@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block head_title %}Profile{% endblock %}
+{% block content %}
+<h1>Profile</h1>
+<form method="post" class="card form">
+  {% csrf_token %}
+  <div class="form-grid">
+    {% include "travel/_field.html" with field=form.name %}
+    {% include "travel/_field.html" with field=form.colour %}
+  </div>
+  {% include "travel/_place_picker.html" with form=home_form label="Home base" %}
+  <div class="form-actions"><button type="submit" class="button">Save</button></div>
+</form>
+<p class="muted small">Your colour is used for your row on the timeline and your route on the map.
+  <a href="{% url 'account_change_password' %}">Change password</a> · <a href="{% url 'account_email' %}">Email addresses</a></p>
+{% endblock %}
+{% block extra_body %}{% load static %}<script src="{% static 'js/app.js' %}"></script>{% endblock %}

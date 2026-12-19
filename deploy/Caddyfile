@@ -1,0 +1,10 @@
+# Django sets HSTS and the other security headers (config/settings/prod.py).
+# Caddy gets and renews the TLS certificate for $DOMAIN automatically.
+# DNS for $DOMAIN must point at this server, and ports 80 and 443 must be open.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:8000
+	header {
+		-Server
+	}
+}

@@ -1,0 +1,247 @@
+"""Data model: who travels (Person), where (Place), when (Stay, Event), and
+who may see it (Share).
+
+Visibility rules live in `travel.access`, not here, so every view goes through
+the same checks.
+"""
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.db.models import Q
+
+PALETTE = [
+    "#2563eb",  # blue
+    "#db2777",  # pink
+    "#16a34a",  # green
+    "#9333ea",  # purple
+    "#ea580c",  # orange
+    "#0891b2",  # cyan
+    "#ca8a04",  # amber
+    "#475569",  # slate
+]
+
+
+class Category(models.TextChoices):
+    WORK = "work", "Work"
+    PERSONAL = "personal", "Personal"
+    JOINT = "joint", "Joint"
+
+
+class Status(models.TextChoices):
+    CONFIRMED = "confirmed", "Confirmed"
+    TENTATIVE = "tentative", "Tentative"
+    IDEA = "idea", "Idea"
+
+
+class Visibility(models.TextChoices):
+    PRIVATE = "private", "Private (only me)"
+    FRIENDS = "friends", "Friends I share with"
+
+
+class Place(models.Model):
+    """A geocoded location. Places are shared across users: they hold no
+    personal data, only a name and coordinates."""
+
+    name = models.CharField(max_length=200)
+    city = models.CharField(max_length=120, blank=True)
+    country = models.CharField(max_length=2, blank=True, help_text="ISO 3166-1 alpha-2")
+    lat = models.FloatField()
+    lng = models.FloatField()
+    source = models.CharField(max_length=40, blank=True, help_text="e.g. photon, seed, manual")
+    source_id = models.CharField(max_length=80, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        bits = [self.name]
+        if self.city and self.city != self.name:
+            bits.append(self.city)
+        if self.country:
+            bits.append(self.country)
+        return ", ".join(bits)
+
+
+class Person(models.Model):
+    """Anyone whose travel is tracked.
+
+    Either linked to a user account (`user`), or a contact without an account,
+    owned by the user who added them (`owner`). Exactly one of the two is set.
+    Name and colour live here for everyone, so map and timeline code needs
+    only Person.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="person",
+    )
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="contacts",
+        help_text="For contacts without an account: the user who tracks them.",
+    )
+    name = models.CharField(max_length=120)
+    colour = models.CharField(max_length=7, default=PALETTE[0])
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name_plural = "people"
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(user__isnull=False, owner__isnull=True)
+                    | Q(user__isnull=True, owner__isnull=False)
+                ),
+                name="person_user_xor_owner",
+            )
+        ]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def is_contact(self) -> bool:
+        return self.user_id is None
+
+
+class Profile(models.Model):
+    """Per-user settings. Display name and colour are on the user's Person."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile"
+    )
+    home_base = models.ForeignKey(Place, null=True, blank=True, on_delete=models.SET_NULL)
+
+    def __str__(self):
+        return f"Profile of {self.user}"
+
+
+class Share(models.Model):
+    """`owner` lets `viewer` see the stays and events they marked "friends".
+
+    One-way on purpose: each user decides who sees their plans. Two rows make
+    a mutual friendship. Phase 2 adds invites and a settings page; for now
+    rows are made in the admin or by the seed command.
+    """
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="shares_given"
+    )
+    viewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="shares_received"
+    )
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "viewer"], name="share_unique"),
+            models.CheckConstraint(condition=~Q(owner=models.F("viewer")), name="share_not_self"),
+        ]
+
+    def __str__(self):
+        return f"{self.owner} → {self.viewer}"
+
+
+class DatedItem(models.Model):
+    """Fields common to stays and events."""
+
+    title = models.CharField(max_length=200, blank=True)
+    start_date = models.DateField()
+    end_date = models.DateField()
+    category = models.CharField(max_length=10, choices=Category.choices, default=Category.PERSONAL)
+    notes = models.TextField(blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        abstract = True
+
+    def clean(self):
+        super().clean()
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValidationError({"end_date": "End date must be on or after the start date."})
+
+    @property
+    def nights(self) -> int:
+        return (self.end_date - self.start_date).days
+
+
+class Stay(DatedItem):
+    """A person being somewhere for a span of days."""
+
+    person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="stays")
+    place = models.ForeignKey(Place, on_delete=models.PROTECT, related_name="stays")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.CONFIRMED)
+    visibility = models.CharField(
+        max_length=10, choices=Visibility.choices, default=Visibility.PRIVATE
+    )
+    companions = models.ManyToManyField(
+        Person,
+        blank=True,
+        related_name="joint_stays",
+        help_text="Other people on this trip (joint trips).",
+    )
+
+    class Meta:
+        ordering = ["start_date", "end_date"]
+        indexes = [models.Index(fields=["start_date", "end_date"])]
+
+    def __str__(self):
+        return self.title or str(self.place)
+
+    @property
+    def label(self) -> str:
+        return self.title or self.place.name
+
+
+class Event(DatedItem):
+    """Something specific (a conference, a wedding, a training), usually inside
+    a stay. Visibility follows its stay when it has one."""
+
+    title = models.CharField(max_length=200)
+    person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="events")
+    stay = models.ForeignKey(
+        Stay, null=True, blank=True, on_delete=models.CASCADE, related_name="events"
+    )
+    place = models.ForeignKey(
+        Place, null=True, blank=True, on_delete=models.PROTECT, related_name="events"
+    )
+    link = models.URLField(blank=True)
+    visibility = models.CharField(
+        max_length=10, choices=Visibility.choices, default=Visibility.PRIVATE
+    )
+
+    class Meta:
+        ordering = ["start_date", "end_date"]
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def effective_place(self):
+        return self.place or (self.stay.place if self.stay_id else None)
+
+    def clean(self):
+        super().clean()
+        if self.stay_id and self.person_id and self.stay.person_id != self.person_id:
+            raise ValidationError({"stay": "The stay must belong to the same person."})
+
+
+class GeocodeCache(models.Model):
+    """Raw geocoder answers, kept so we ask the public service each query once."""
+
+    query = models.CharField(max_length=255, unique=True)
+    results = models.JSONField(default=list)
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.query

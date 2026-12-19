@@ -1,0 +1,55 @@
+{% load travel_tags %}
+{% regroup stays by start_date.year as years %}
+{% for year in years %}
+<h2>{{ year.grouper }}</h2>
+<div class="table-wrap">
+<table class="stays">
+  <thead><tr><th>Dates</th><th>Who</th><th>Where</th><th>What</th><th>Category</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for s in year.list %}
+    <tr id="stay-row-{{ s.pk }}" class="status-{{ s.status }}">
+      <td class="nowrap">{{ s|date_range }}<br><span class="muted small">{{ s.nights }} night{{ s.nights|pluralize }}</span></td>
+      <td class="nowrap"><span class="dot" style="background: {{ s.person.colour }}"></span>{{ s.person.name }}
+        {% for c in s.companions.all %}<br><span class="muted small">+ {{ c.name }}</span>{% endfor %}</td>
+      <td>{{ s.place.name }}{% if s.place.country %} <span class="muted">{{ s.place.country }}</span>{% endif %}</td>
+      <td><a href="{% url 'travel:stay_detail' s.pk %}">{{ s.title|default:"—" }}</a>
+        {% for e in s.events.all %}<br><span class="muted small">◆ {{ e.title }} ({{ e|date_range }})</span>{% endfor %}</td>
+      <td><span class="pill cat-{{ s.category }}">{{ s.get_category_display }}</span></td>
+      <td>{{ s.get_status_display }}{% if s.visibility == "friends" %} <span title="Shared with friends">👥</span>{% endif %}</td>
+      <td class="actions nowrap">
+        {% if s|editable_by:user %}
+        <a href="{% url 'travel:stay_edit' s.pk %}">Edit</a>
+        <button class="link danger" hx-post="{% url 'travel:stay_delete' s.pk %}" hx-target="#stay-row-{{ s.pk }}" hx-swap="outerHTML" hx-confirm="Delete this stay and its events?">Delete</button>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% empty %}
+<p class="empty">No stays{% if filter_form.is_filtered %} match these filters{% endif %}. <a href="{% url 'travel:stay_create' %}">Add one</a>.</p>
+{% endfor %}
+
+{% if loose_events %}
+<h2>Events outside a stay</h2>
+<div class="table-wrap">
+<table class="stays">
+  <tbody>
+  {% for e in loose_events %}
+    <tr id="event-row-{{ e.pk }}">
+      <td class="nowrap">{{ e|date_range }}</td>
+      <td><span class="dot" style="background: {{ e.person.colour }}"></span>{{ e.person.name }}</td>
+      <td>{{ e.place.name|default:"—" }}</td>
+      <td>{% if e.link %}<a href="{{ e.link }}" rel="noopener noreferrer" target="_blank">{{ e.title }}</a>{% else %}{{ e.title }}{% endif %}</td>
+      <td><span class="pill cat-{{ e.category }}">{{ e.get_category_display }}</span></td>
+      <td class="actions nowrap">{% if e|editable_by:user %}
+        <a href="{% url 'travel:event_edit' e.pk %}">Edit</a>
+        <button class="link danger" hx-post="{% url 'travel:event_delete' e.pk %}" hx-target="#event-row-{{ e.pk }}" hx-swap="outerHTML" hx-confirm="Delete this event?">Delete</button>
+      {% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}

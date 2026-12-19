@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load travel_tags %}
+{% block head_title %}{{ stay.label }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'travel:stay_list' %}">← All stays</a></p>
+<div class="page-head">
+  <h1>{{ stay.label }}</h1>
+  {% if editable %}
+  <div class="actions">
+    <a class="button secondary" href="{% url 'travel:stay_edit' stay.pk %}">Edit</a>
+    <a class="button secondary" href="{% url 'travel:event_create' %}?stay={{ stay.pk }}">+ Event</a>
+    <a class="button danger" href="{% url 'travel:stay_delete' stay.pk %}">Delete</a>
+  </div>
+  {% endif %}
+</div>
+<div class="detail-grid">
+  <dl class="facts">
+    <dt>Who</dt><dd><span class="dot" style="background: {{ stay.person.colour }}"></span>{{ stay.person.name }}{% for c in stay.companions.all %}, {{ c.name }}{% endfor %}</dd>
+    <dt>Where</dt><dd>{{ stay.place }}</dd>
+    <dt>When</dt><dd>{{ stay|date_range }} <span class="muted">({{ stay.nights }} night{{ stay.nights|pluralize }})</span></dd>
+    <dt>Category</dt><dd><span class="pill cat-{{ stay.category }}">{{ stay.get_category_display }}</span></dd>
+    <dt>Status</dt><dd>{{ stay.get_status_display }}</dd>
+    <dt>Visible to</dt><dd>{{ stay.get_visibility_display }}</dd>
+    {% if stay.notes %}<dt>Notes</dt><dd class="prose">{{ stay.notes|linebreaksbr }}</dd>{% endif %}
+  </dl>
+  <div id="mini-map" class="mini-map" data-lat="{{ stay.place.lat }}" data-lng="{{ stay.place.lng }}" data-colour="{{ stay.person.colour }}" data-style="{{ map_style_url }}"></div>
+</div>
+
+<h2>Events</h2>
+{% if events %}
+<ul class="events">
+  {% for e in events %}
+  <li id="event-row-{{ e.pk }}">
+    <span class="pill cat-{{ e.category }}">{{ e.get_category_display }}</span>
+    <strong>{% if e.link %}<a href="{{ e.link }}" target="_blank" rel="noopener noreferrer">{{ e.title }}</a>{% else %}{{ e.title }}{% endif %}</strong>
+    <span class="muted">{{ e|date_range }}{% if e.place and e.place != stay.place %} · {{ e.place.name }}{% endif %}</span>
+    {% if e.notes %}<div class="small">{{ e.notes|linebreaksbr }}</div>{% endif %}
+    {% if editable %}
+      <a href="{% url 'travel:event_edit' e.pk %}">Edit</a>
+      <button class="link danger" hx-post="{% url 'travel:event_delete' e.pk %}" hx-target="#event-row-{{ e.pk }}" hx-swap="outerHTML" hx-confirm="Delete this event?">Delete</button>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">No events.{% if editable %} <a href="{% url 'travel:event_create' %}?stay={{ stay.pk }}">Add a conference, wedding, training…</a>{% endif %}</p>
+{% endif %}
+{% endblock %}
+{% block extra_body %}
+{% load static %}
+<link rel="stylesheet" href="{% static 'vendor/maplibre-gl-5.24.2.css' %}">
+<script src="{% static 'vendor/maplibre-gl-5.24.2.js' %}"></script>
+<script src="{% static 'js/minimap.js' %}"></script>
+{% endblock %}

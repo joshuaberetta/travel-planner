@@ -1,0 +1,50 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block head_title %}Travel{% endblock %} · Travel planner</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'vendor/htmx-2.0.11.min.js' %}" defer></script>
+  <script src="{% static 'vendor/alpinejs-3.17.6.min.js' %}" defer></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <header class="topbar">
+    <a class="brand" href="{% if user.is_authenticated %}{% url 'travel:timeline' %}{% else %}/{% endif %}">✈︎ Travel</a>
+    {% if user.is_authenticated %}
+    <nav x-data="{ open: false }" :class="{ open }">
+      <button class="nav-toggle" type="button" @click="open = !open" aria-label="Menu">☰</button>
+      <div class="nav-links">
+        {% url 'travel:timeline' as u %}<a href="{{ u }}" {% if request.path == u %}aria-current="page"{% endif %}>Timeline</a>
+        {% url 'travel:map' as u %}<a href="{{ u }}" {% if request.path == u %}aria-current="page"{% endif %}>Map</a>
+        {% url 'travel:stay_list' as u %}<a href="{{ u }}" {% if request.path == u %}aria-current="page"{% endif %}>List</a>
+        <a class="button small" href="{% url 'travel:stay_create' %}">+ Stay</a>
+        <span class="spacer"></span>
+        <a href="{% url 'travel:profile' %}">
+          <span class="dot" style="background: {{ user.person.colour }}"></span>{{ user.person.name }}
+        </a>
+        {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+        <form method="post" action="{% url 'account_logout' %}" class="inline">
+          {% csrf_token %}<button type="submit" class="link">Sign out</button>
+        </form>
+      </div>
+    </nav>
+    {% endif %}
+  </header>
+
+  {% if messages %}
+  <div class="messages">
+    {% for message in messages %}
+      <div class="message {{ message.tags }}" x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 5000)">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <main class="{% block main_class %}container{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+  {% block extra_body %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block head_title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% include "travel/stay_edit_form.html" %}
+{% endblock %}
+{% block extra_body %}{% load static %}<script src="{% static 'js/app.js' %}"></script>{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block head_title %}List{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Stays</h1>
+  <a class="button" href="{% url 'travel:stay_create' %}">+ Add a stay</a>
+</div>
+{% include "travel/_filters.html" with htmx_target="#results" %}
+<div id="results">{% include "travel/_stay_table.html" %}</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+"""Test runs: fast hashing, no outbound geocoding."""
+
+import warnings
+
+from .dev import *  # noqa: F403
+
+# STATIC_ROOT does not exist before collectstatic; harmless in tests.
+warnings.filterwarnings("ignore", message="No directory at", module="django.core.handlers.base")
+
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+GEOCODER_URL = "http://geocoder.invalid/api/"

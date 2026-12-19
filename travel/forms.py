@@ -1,0 +1,233 @@
+from django import forms
+
+from . import access
+from .geocoding import get_or_create_place
+from .models import Category, Event, Place, Status, Stay
+
+DATE_WIDGET = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+
+
+class PlacePickerMixin(forms.Form):
+    """Hidden fields filled by the place search widget (see
+    templates/travel/_place_picker.html). The place is optional only when
+    `place_required` is False."""
+
+    place_required = True
+
+    place_id = forms.IntegerField(required=False, widget=forms.HiddenInput)
+    place_name = forms.CharField(required=False, max_length=200, widget=forms.HiddenInput)
+    place_city = forms.CharField(required=False, max_length=120, widget=forms.HiddenInput)
+    place_country = forms.CharField(required=False, max_length=2, widget=forms.HiddenInput)
+    place_lat = forms.FloatField(required=False, widget=forms.HiddenInput)
+    place_lng = forms.FloatField(required=False, widget=forms.HiddenInput)
+    place_source = forms.CharField(required=False, max_length=40, widget=forms.HiddenInput)
+    place_source_id = forms.CharField(required=False, max_length=80, widget=forms.HiddenInput)
+
+    def initial_from_place(self, place: Place | None):
+        if not place:
+            return
+        for field, value in {
+            "place_id": place.pk,
+            "place_name": place.name,
+            "place_city": place.city,
+            "place_country": place.country,
+            "place_lat": place.lat,
+            "place_lng": place.lng,
+            "place_source": place.source,
+            "place_source_id": place.source_id,
+        }.items():
+            self.initial.setdefault(field, value)
+
+    def clean_place(self, cleaned):
+        has_place = cleaned.get("place_id") or (
+            cleaned.get("place_name")
+            and cleaned.get("place_lat") is not None
+            and cleaned.get("place_lng") is not None
+        )
+        if not has_place:
+            if self.place_required:
+                self.add_error(None, "Pick a place from the search results.")
+            return None
+        return {
+            "place_id": cleaned.get("place_id"),
+            "name": cleaned.get("place_name"),
+            "city": cleaned.get("place_city"),
+            "country": cleaned.get("place_country"),
+            "lat": cleaned.get("place_lat"),
+            "lng": cleaned.get("place_lng"),
+            "source": cleaned.get("place_source"),
+            "source_id": cleaned.get("place_source_id"),
+        }
+
+    @property
+    def place_display(self) -> str:
+        data = self.data if self.is_bound else self.initial
+        prefix = self.add_prefix if self.is_bound else (lambda name: name)
+        name = data.get(prefix("place_name")) or ""
+        city = data.get(prefix("place_city")) or ""
+        country = data.get(prefix("place_country")) or ""
+        return ", ".join(b for b in [name, city if city != name else "", country] if b)
+
+
+class StayForm(PlacePickerMixin, forms.ModelForm):
+    class Meta:
+        model = Stay
+        fields = [
+            "person",
+            "title",
+            "start_date",
+            "end_date",
+            "category",
+            "status",
+            "visibility",
+            "companions",
+            "notes",
+        ]
+        widgets = {
+            "start_date": DATE_WIDGET,
+            "end_date": DATE_WIDGET,
+            "notes": forms.Textarea(attrs={"rows": 3}),
+            "companions": forms.CheckboxSelectMultiple,
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        self.fields["person"].queryset = access.editable_people(user)
+        self.fields["person"].empty_label = None
+        self.fields["companions"].queryset = access.visible_people(user)
+        self.fields["title"].help_text = "Optional, e.g. the conference or reason."
+        if not self.instance.pk and not self.initial.get("person"):
+            self.initial["person"] = getattr(user, "person", None)
+        self.initial_from_place(self.instance.place if self.instance.place_id else None)
+
+    def clean(self):
+        cleaned = super().clean()
+        self._place_data = self.clean_place(cleaned)
+        companions = cleaned.get("companions")
+        if companions and cleaned.get("person") in companions:
+            cleaned["companions"] = companions.exclude(pk=cleaned["person"].pk)
+        return cleaned
+
+    def _post_clean(self):
+        # Set the place before model validation so Stay.full_clean passes.
+        if getattr(self, "_place_data", None) and not self._errors:
+            self.instance.place = get_or_create_place(self._place_data)
+        super()._post_clean()
+
+
+class EventForm(PlacePickerMixin, forms.ModelForm):
+    place_required = False
+
+    class Meta:
+        model = Event
+        fields = [
+            "person",
+            "stay",
+            "title",
+            "start_date",
+            "end_date",
+            "category",
+            "link",
+            "visibility",
+            "notes",
+        ]
+        widgets = {
+            "start_date": DATE_WIDGET,
+            "end_date": DATE_WIDGET,
+            "notes": forms.Textarea(attrs={"rows": 3}),
+        }
+        help_texts = {
+            "stay": "Optional. An event inside a stay is shown with it and shares its visibility.",
+            "visibility": "Used only when the event is not part of a stay.",
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        people = access.editable_people(user)
+        self.fields["person"].queryset = people
+        self.fields["person"].empty_label = None
+        self.fields["stay"].queryset = Stay.objects.filter(person__in=people).select_related(
+            "place", "person"
+        )
+        self.fields["stay"].label_from_instance = lambda s: (
+            f"{s.person} · {s.label} ({s.start_date:%d %b} – {s.end_date:%d %b %Y})"
+        )
+        if not self.instance.pk and not self.initial.get("person"):
+            self.initial["person"] = getattr(user, "person", None)
+        self.initial_from_place(self.instance.place)
+
+    def clean(self):
+        cleaned = super().clean()
+        self._place_data = self.clean_place(cleaned)
+        return cleaned
+
+    def _post_clean(self):
+        if not self._errors:
+            data = self._place_data
+            self.instance.place = get_or_create_place(data) if data else None
+        super()._post_clean()
+
+
+class ProfileForm(forms.Form):
+    name = forms.CharField(max_length=120, label="Display name")
+    colour = forms.CharField(
+        max_length=7, widget=forms.TextInput(attrs={"type": "color"}), label="Colour"
+    )
+
+    def clean_colour(self):
+        value = self.cleaned_data["colour"]
+        if len(value) != 7 or not value.startswith("#"):
+            raise forms.ValidationError("Use a colour like #2563eb.")
+        return value
+
+
+class HomeBaseForm(PlacePickerMixin, forms.Form):
+    place_required = False
+
+
+class FilterForm(forms.Form):
+    person = forms.ModelMultipleChoiceField(
+        queryset=None, required=False, widget=forms.CheckboxSelectMultiple
+    )
+    category = forms.MultipleChoiceField(
+        choices=Category.choices, required=False, widget=forms.CheckboxSelectMultiple
+    )
+    status = forms.MultipleChoiceField(
+        choices=Status.choices, required=False, widget=forms.CheckboxSelectMultiple
+    )
+    start = forms.DateField(required=False, widget=DATE_WIDGET, label="From")
+    end = forms.DateField(required=False, widget=DATE_WIDGET, label="To")
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["person"].queryset = access.visible_people(user)
+
+    def apply(self, stays, events):
+        """Filter stays and events. Call after is_valid(); invalid values are
+        ignored rather than raising, so a bad query string shows everything."""
+        data = self.cleaned_data if self.is_valid() else {}
+        if data.get("person"):
+            stays = stays.filter(person__in=data["person"])
+            events = events.filter(person__in=data["person"])
+        if data.get("category"):
+            stays = stays.filter(category__in=data["category"])
+            events = events.filter(category__in=data["category"])
+        if data.get("status"):
+            stays = stays.filter(status__in=data["status"])
+            # Events have no status of their own: follow their stay if any.
+            events = events.filter(stay__isnull=True) | events.filter(
+                stay__status__in=data["status"]
+            )
+        if data.get("start"):
+            stays = stays.filter(end_date__gte=data["start"])
+            events = events.filter(end_date__gte=data["start"])
+        if data.get("end"):
+            stays = stays.filter(start_date__lte=data["end"])
+            events = events.filter(start_date__lte=data["end"])
+        return stays, events
+
+    @property
+    def is_filtered(self) -> bool:
+        return self.is_valid() and any(self.cleaned_data.values())

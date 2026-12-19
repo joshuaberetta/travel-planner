@@ -1,0 +1,21 @@
+{# Place search: type, pick a result; hidden fields carry the choice. #}
+<div class="field place-picker" data-place-picker>
+  <label for="place-q-{{ form.prefix|default:'x' }}">{{ label|default:"Place" }}{% if form.place_required %} *{% endif %}</label>
+  <div class="place-chosen" data-place-chosen {% if not form.place_display %}hidden{% endif %}>
+    <span data-place-label>{{ form.place_display }}</span>
+    <button type="button" class="link" data-place-clear>change</button>
+  </div>
+  <input type="search" id="place-q-{{ form.prefix|default:'x' }}" name="q" autocomplete="off"
+         placeholder="Search a city, venue or address…"
+         {% if form.place_display %}hidden{% endif %}
+         data-place-input
+         hx-get="{% url 'travel:place_search' %}"
+         hx-trigger="input changed delay:400ms, search"
+         hx-target="next [data-place-results]"
+         hx-swap="innerHTML"
+         hx-include="this"
+         hx-indicator="next .htmx-indicator">
+  <span class="htmx-indicator muted">searching…</span>
+  <div data-place-results class="place-results"></div>
+  {% for f in form %}{% if f.name|slice:":6" == "place_" %}{{ f }}{% endif %}{% endfor %}
+</div>

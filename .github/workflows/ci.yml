@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.17.8
+      - run: ruff check .
+      - run: ruff format --check .
+
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: travel
+          POSTGRES_USER: travel
+          POSTGRES_PASSWORD: travel
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U travel" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    strategy:
+      matrix:
+        database:
+          - sqlite:///db.sqlite3
+          - postgres://travel:travel@localhost:5432/travel
+    env:
+      DATABASE_URL: ${{ matrix.database }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py test
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t travel-planner .
+      - name: Prod settings pass Django's deploy checks
+        run: >
+          docker run --rm --entrypoint python
+          -e DJANGO_SECRET_KEY=ci-only-$(openssl rand -hex 32)
+          -e DJANGO_ALLOWED_HOSTS=travel.example.com
+          -e DJANGO_HSTS_SECONDS=31536000
+          travel-planner manage.py check --deploy --fail-level WARNING

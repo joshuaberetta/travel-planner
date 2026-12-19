@@ -1,0 +1,63 @@
+from django.contrib import admin
+
+from .models import Event, GeocodeCache, Person, Place, Profile, Share, Stay
+
+
+@admin.register(Place)
+class PlaceAdmin(admin.ModelAdmin):
+    list_display = ["name", "city", "country", "lat", "lng", "source"]
+    search_fields = ["name", "city", "country"]
+    list_filter = ["country", "source"]
+
+
+@admin.register(Person)
+class PersonAdmin(admin.ModelAdmin):
+    list_display = ["name", "user", "owner", "colour"]
+    search_fields = ["name"]
+
+
+@admin.register(Profile)
+class ProfileAdmin(admin.ModelAdmin):
+    list_display = ["user", "home_base"]
+
+
+@admin.register(Share)
+class ShareAdmin(admin.ModelAdmin):
+    list_display = ["owner", "viewer", "created"]
+
+
+class EventInline(admin.TabularInline):
+    model = Event
+    extra = 0
+    fields = ["title", "start_date", "end_date", "category", "link"]
+
+
+@admin.register(Stay)
+class StayAdmin(admin.ModelAdmin):
+    list_display = ["person", "label", "place", "start_date", "end_date", "category", "status"]
+    list_filter = ["person", "category", "status", "visibility"]
+    search_fields = ["title", "place__name", "notes"]
+    date_hierarchy = "start_date"
+    autocomplete_fields = ["place", "companions"]
+    inlines = [EventInline]
+
+    def save_formset(self, request, form, formset, change):
+        for obj in formset.save(commit=False):
+            obj.person = form.instance.person
+            obj.save()
+        formset.save_m2m()
+        for obj in formset.deleted_objects:
+            obj.delete()
+
+
+@admin.register(Event)
+class EventAdmin(admin.ModelAdmin):
+    list_display = ["title", "person", "start_date", "end_date", "category", "stay"]
+    list_filter = ["person", "category"]
+    autocomplete_fields = ["place"]
+
+
+@admin.register(GeocodeCache)
+class GeocodeCacheAdmin(admin.ModelAdmin):
+    list_display = ["query", "created"]
+    search_fields = ["query"]

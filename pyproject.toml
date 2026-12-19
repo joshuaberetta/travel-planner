@@ -1,0 +1,17 @@
+[project]
+name = "travel-planner"
+version = "0.1.0"
+description = "A small self-hosted travel planner: stays, events, map and timeline."
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["travel/migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ"]
+ignore = ["DJ001"]  # blank CharFields are intentional
+
+[tool.ruff.lint.per-file-ignores]
+"config/settings/*.py" = ["F405"]
