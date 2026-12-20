@@ -55,16 +55,177 @@ the viewer may see.
 
 ## Phases
 
-0. **Scaffold**: Django project, settings split (dev/prod via env vars),
-   Dockerfile, docker-compose with Caddy, CI, README with local run and deploy
-   steps. Seed command.
-1. **MVP**: login, profile, CRUD for stays and events (HTMX forms), place
-   search with geocoding, map page, timeline page, filters (person, category,
-   status, date range), list view.
-2. **People**: contacts without accounts, invites for friends, sharing
-   settings, overlaps page and highlights.
-3. **Nice to have**: iCal feed of stays, CSV import, email when a new overlap
+0. **Scaffold** (done): Django project, settings split (dev/prod via env
+   vars), Dockerfile, docker-compose with Caddy, CI, README with local run and
+   deploy steps. Seed command.
+1. **MVP** (done): login, profile, CRUD for stays and events (HTMX forms),
+   place search with geocoding, map page, timeline page, filters (person,
+   category, status, date range), list view.
+2. **People and layered sharing**: contacts without accounts, invites for
+   friends, audiences and detail levels (see "Layered sharing" below),
+   overlaps page and highlights.
+3. **API and MCP server**: a remote MCP server built into the app, so Claude
+   can read and change everything by voice or chat, and act as the
+   orchestrator for email and calendar syncing (see "MCP and Claude
+   integration" below). Read-only tools can ship before Phase 2 is finished,
+   as long as they go through `travel/access.py`.
+4. **Trips, bookings and budgets**: the private planning view (see
+   "Private view and budgets" below).
+5. **Nice to have**: iCal feed of stays, CSV import, email when a new overlap
    appears, mobile-friendly PWA, country count (new countries per year).
+
+Phases 2 to 4 are added design notes (20 Dec 2026), not built yet.
+
+## Layered sharing
+
+Today a stay is either private or visible to everyone the owner shares with.
+The goal is several layers, so one plan can be shown at different levels of
+detail to different people.
+
+- **Audiences**: groups the owner defines, e.g. *Partner*, *Family*, *Close
+  friends*, *All friends*, plus individual users. A user can be in several.
+- **Detail levels**, from least to most:
+  1. *Hidden*: not shown at all.
+  2. *Busy*: "away" on those dates; no place or title. Enough to plan around.
+  3. *Location*: city/country and dates; no title, notes, people or money.
+  4. *Details*: title, events, companions, status.
+  5. *Full*: everything, including notes, bookings and budget. Owner only by
+     default; companions on a joint trip can be given it.
+- **Rules**: each audience gets a default level; any stay, event or trip can
+  override it per audience ("Family sees this one as Busy only"). Tentative
+  and idea items can have a lower default than confirmed ones. Private
+  remains the default for anything new.
+- **One place for the logic**: `travel/access.py` becomes a function that
+  returns the detail level a viewer gets for an item, and serializers trim
+  fields by level. Web pages, the JSON feed, overlaps, iCal and the MCP
+  server all use it, so no channel can leak more than another.
+- Overlap detection uses only what the viewer may see at *Location* level or
+  above; *Busy* items count as "unavailable" but never reveal a place.
+- Contacts (people without accounts) are never shared beyond their owner
+  unless the owner chooses to.
+
+## Private view and budgets
+
+A view for the owner only, showing everything planned, with money attached.
+
+- **Trip**: optional grouping of stays and events into one journey (e.g.
+  "UK in July": MapAction Forum, then Wales). Has its own notes and budget.
+- **Booking**: flights, trains, buses, car hire, accommodation, tickets.
+  Fields: type, provider, confirmation reference, from/to places, departure
+  and arrival times (with time zones), seat or room, cost, link, and the
+  source it came from (email message id, manual, Claude). Linked to a stay or
+  trip.
+- **Budget line / expense**: planned and actual amount, currency, category
+  (transport, lodging, food, visas and fees, insurance, activities, other),
+  who paid, split with whom, and for work trips: reimbursable, claimed,
+  reimbursed. Attached to a trip, stay, event or booking.
+- **Totals**: per trip, per month, per year, by category, work vs personal,
+  converted to a home currency (daily rates cached; keep the original amount
+  and currency).
+- **Private dashboard**: upcoming items and next actions (bookings missing for
+  confirmed stays, visas, unclaimed work expenses), budget vs actual.
+- Money and bookings are *Full* level only: never in shared views unless
+  given explicitly.
+
+## MCP and Claude integration
+
+A first-class way to use the app is through Claude (voice in the Claude app,
+chat, or another MCP client), not only the web UI. Claude should be able to
+read the whole plan, change it, and keep it in sync with email and calendars
+without manual entry.
+
+### Shape
+
+- **Remote MCP server inside the Django app**, at
+  `https://travel.joshuaberetta.com/mcp` (Streamable HTTP), so it can be
+  added to Claude as a custom connector and works from the Claude mobile and
+  desktop apps.
+- **Auth**: OAuth 2.1 with PKCE and dynamic client registration (what remote
+  connectors expect), mapped to the same user accounts. Scopes: `read`,
+  `write`, and `budget` (money and bookings), so a connector can be given
+  read-only access. Personal access tokens for scripts.
+- **Same rules as the web**: every tool goes through `travel/access.py` and
+  the same forms/validation as the UI. The MCP layer is a thin adapter over a
+  service layer (`travel/services.py`), which the HTMX views also use. A
+  plain JSON REST API (same services, same auth) sits beside it for other
+  tools.
+
+### Tools (first cut)
+
+Task-shaped rather than one tool per table, so a voice request maps to one
+or two calls:
+
+- `get_overview(from, to, people?)`: compact summary of who is where, with
+  ids. The default first call.
+- `search(query, from?, to?)`: free text across stays, events, trips,
+  bookings and places.
+- `get_item(id)`: full detail of one stay/event/trip/booking.
+- `where_is(person, date)` and `who_is_near(place_or_person, from, to,
+  radius_km?)`: overlaps and meet-up questions.
+- `plan_stay`, `update_item`, `delete_item`, `add_event`, `add_booking`,
+  `add_expense`: writes. Places accept plain text ("Tbilisi") and are
+  geocoded server-side; dates accept ISO or ranges.
+- `import_from_text(text, source?)`: takes the text of an email, itinerary
+  or message, extracts candidate stays/bookings/expenses, and returns them as
+  **drafts** with what it matched against existing items.
+- `list_drafts`, `confirm_draft`, `discard_draft`: the review inbox.
+- `get_budget(trip_or_range)`: totals and open items (needs `budget` scope).
+- `set_sharing(item, audience, level)` and `explain_visibility(item)`.
+
+Resources: `travel://overview/{year}`, `travel://trip/{id}` for clients that
+read resources. Prompts: "plan a trip", "process travel emails", "weekly
+travel brief".
+
+### Making it work well for Claude
+
+- **Compact, readable results**: short text summaries plus structured JSON
+  (`structuredContent`), stable ids, ISO dates, place names with country
+  codes. No raw HTML, no huge payloads; paginate with cursors.
+- **Clear tool descriptions** that say when to use each tool, with examples
+  of natural requests ("I'm in Brussels 1–2 June for the forum").
+- **Safe writes**: write tools accept `dry_run` and return a preview of the
+  change; deletes need the id returned by a lookup; tools are annotated
+  read-only / destructive so clients can ask for confirmation.
+- **Idempotency and dedupe**: writes accept an `external_ref` (booking
+  reference, email message id) so running the same import twice changes
+  nothing; `import_from_text` matches against existing items by reference,
+  dates and place.
+- **Ambiguity comes back as a question**, not a guess: if "Brussels in June"
+  matches two stays, the tool returns both and asks which.
+- **Audit log**: every change records who, when, and through which channel
+  (web, MCP client name, import), with the source reference. Undo for the
+  last change.
+- **Errors say how to fix the call** (which field, what format).
+
+### Email, calendar and other syncing
+
+Claude is the orchestrator: it reads from the user's other connectors and
+writes here through the MCP tools, so the app does not need its own Gmail
+integration at first.
+
+- *Email*: "Check my email for travel bookings" → Claude searches Gmail for
+  confirmations (airlines, hotels, rail, conference registrations), calls
+  `import_from_text` per message with the message id as `external_ref`,
+  and reviews the drafts with the user. Can run as a scheduled task.
+- *Calendar*: an iCal feed from the app (Phase 5) for read-only calendar
+  subscription; Claude can also create or update Google Calendar events from
+  stays and bookings on request.
+- *Other sources*: chat messages, PDFs of itineraries, forwarded emails all
+  go through `import_from_text`.
+- Later, if useful: an email-in address (forward a confirmation to
+  `trips@…`) that creates drafts without Claude in the loop.
+
+Nothing from an outside source is applied straight to the plan: it lands as
+a draft unless the user confirmed it in the conversation.
+
+### Open questions
+
+- OAuth provider: django-oauth-toolkit vs a small custom implementation of
+  the MCP auth spec; check current Claude connector requirements first.
+- MCP library: the official Python MCP SDK mounted in Django (ASGI) vs a
+  separate small service sharing the database. Prefer in-app for simplicity.
+- Whether friends' Claude connectors get access to shared items at their
+  level (likely yes, read-only, same rules).
 
 ## Seed data (Josh's draft 2027 plan)
 

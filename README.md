@@ -26,7 +26,18 @@ SQLite locally · Docker Compose with Caddy for HTTPS.
   the owner shares with (a `Share` row, set in the admin for now) see it.
 - `seed` command with Josh's and Shantara's draft 2027 plan.
 
-Phase 2 (contacts UI, invites, sharing settings, overlaps) is next.
+## Next steps
+
+Not built yet; designs are in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md):
+
+- **Phase 2, people and layered sharing**: contacts, invites, overlaps, and
+  several sharing levels (hidden / busy / location / details / full) per
+  audience.
+- **Phase 3, API and MCP server**: a remote MCP connector so Claude can read
+  and change the plan by voice or chat and turn travel emails into draft
+  stays and bookings.
+- **Phase 4, trips, bookings and budgets**: a private planning view with
+  costs per trip, stay and booking.
 
 ## Run locally
 
