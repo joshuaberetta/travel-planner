@@ -39,6 +39,38 @@ Not built yet; designs are in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md):
 - **Phase 4, trips, bookings and budgets**: a private planning view with
   costs per trip, stay and booking.
 
+## Name ideas
+
+The app runs at travel.joshuaberetta.com for now. Candidates for its own name
+and domain, in Esperanto. Not yet checked for availability. Esperanto's
+accented letters (ĉ ĝ ĥ ĵ ŝ ŭ) are awkward in domains, so the shortlist avoids
+them; where a word has one, the usual fallbacks are dropping the accent
+(vojago) or the "x" convention (vojagxo).
+
+**Shortlist**
+
+| Name | Meaning | Why |
+|---|---|---|
+| **Vagemo** | wanderlust (*vag-* wander, *-em-* inclination) | Closest to "wanderlust"; short, no accents, easy to say |
+| **Kunvoje** | together on the way | Fits the overlap and meet-up feature, and sharing with Shantara and friends |
+| **Survoje** | on the way, en route | Everyday word, friendly, no accents |
+| **Mondvaganto** | world wanderer | "World traveller", distinctive, so more likely free |
+| **Kien** | where to? | Very short; likely taken as .com, maybe free on .app or .io |
+
+**Also possible**
+
+- *Vojaĝemo* (love of travel), *Vojaĝanto* (traveller), *Vojaĝo* (journey):
+  the most literal, but they have ĝ.
+- *Vagado* (wandering), *Vaganto* (wanderer), *Migremo* (urge to roam).
+- *Kunvojaĝanto* (travel companion): long, but says what the overlap feature does.
+- *Ĉirkaŭmonde* (around the world), *Tutmonde* (worldwide).
+- *Horizonto* (horizon), *Kompaso* (compass), *Valizo* (suitcase), *Itinero*
+  (itinerary): more like ordinary words, so more likely taken.
+
+Suggested order to check: vagemo, kunvoje, survoje, mondvaganto, each on .com,
+.app and .io, plus a subdomain of joshuaberetta.com as a fallback
+(e.g. vagemo.joshuaberetta.com).
+
 ## Run locally
 
 Needs Python 3.12+.
