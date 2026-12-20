@@ -38,8 +38,14 @@ Not built yet; designs are in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md):
   stays and bookings.
 - **Phase 4, trips, bookings and budgets**: a private planning view with
   costs per trip, stay and booking.
+- **Phase 6, SaaS experiment**: open sign-up with email verification,
+  transactional email, and Stripe subscriptions (test mode first), to try the
+  full flow of a small paid app.
 
 ## Name ideas
+
+**Chosen: Vagemo** ("wanderlust"). The domain spelling is to confirm: vagemo.com
+matches the name, vagamo.com was reported as available.
 
 The app runs at travel.joshuaberetta.com for now. Candidates for its own name
 and domain, in Esperanto. Not yet checked for availability. Esperanto's

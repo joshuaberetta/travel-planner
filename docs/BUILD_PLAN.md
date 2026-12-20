@@ -73,8 +73,11 @@ the viewer may see.
    "Private view and budgets" below).
 5. **Nice to have**: iCal feed of stays, CSV import, email when a new overlap
    appears, mobile-friendly PWA, country count (new countries per year).
+6. **SaaS experiment: sign-ups, email and subscriptions**: try the full flow
+   of a small paid app, at tiny scale and in Stripe test mode first (see
+   "Sign-ups, email and subscriptions" below). Not part of v1.
 
-Phases 2 to 4 are added design notes (20 Dec 2026), not built yet.
+Phases 2 to 6 are added design notes (20 Dec 2026), not built yet.
 
 ## Layered sharing
 
@@ -226,6 +229,77 @@ a draft unless the user confirmed it in the conversation.
   separate small service sharing the database. Prefer in-app for simplicity.
 - Whether friends' Claude connectors get access to shared items at their
   level (likely yes, read-only, same rules).
+
+## Sign-ups, email and subscriptions (experiment)
+
+Purpose: learn the whole flow of an app that could make money (public sign-up,
+transactional email, subscription billing) on a small scale. Josh's own use
+must keep working whatever happens to billing.
+
+### Name and domain
+
+- Working name: **Vagemo** (Esperanto for "wanderlust": *vag-* wander, *-em-*
+  inclination).
+- Domain: **to confirm the spelling**. vagemo.com matches the name;
+  vagamo.com was reported as available. Check which one is registered before
+  setting up DNS and email.
+- travel.joshuaberetta.com can stay as Josh's own instance or redirect.
+
+### Sign-ups
+
+- Sign-up becomes a setting: `SIGNUP_MODE = invite | open | closed`.
+  `invite` (today's behaviour plus Phase 2 invites) stays the default;
+  `open` is for the public experiment.
+- Open sign-up uses allauth: email + password, mandatory email verification,
+  optional Google sign-in later. Rate limiting and a honeypot field against
+  bots; no CAPTCHA unless needed.
+- Onboarding after sign-up: name and colour, home base, first stay.
+- Account deletion and data export (JSON/CSV) from the profile page, as GDPR
+  expects.
+
+### Email
+
+- A transactional email provider with a Django backend via `django-anymail`
+  (e.g. Postmark, Amazon SES, Resend). Choose by price and EU data handling.
+- DNS for the sending domain: SPF, DKIM, DMARC, and a dedicated sender like
+  `hello@<domain>`.
+- Emails: verify address, password reset, invite, welcome, payment receipts
+  and failed payments (or Stripe's own), and the Phase 5 overlap alert. Plain
+  templates with a text version.
+- Settings page for which notifications a user gets; one-click unsubscribe on
+  anything that is not strictly transactional.
+- In development, emails go to the console; in CI, to Django's test outbox.
+
+### Subscriptions
+
+- **Stripe Billing**, with the official `stripe` Python library directly
+  rather than a heavy wrapper, so there is little to maintain:
+  - **Stripe Checkout** for subscribing (hosted page: no card data touches
+    the app, Stripe handles 3-D Secure and VAT collection with Stripe Tax).
+  - **Customer Portal** for changing plan, card, invoices and cancelling.
+  - **Webhooks** (`/billing/webhook/`, signature-checked, idempotent by event
+    id) keep a local `Subscription` row in step: status, plan, current period
+    end, cancel-at-period-end. The app reads only this row to decide access.
+- Plans (placeholder, to decide):
+  - *Free*: own stays and events, map, timeline, a few shared friends.
+  - *Paid* (monthly and yearly): MCP/Claude connector, budgets and
+    bookings, email import, unlimited sharing.
+  Feature checks go through one helper (`billing.has_feature(user, ...)`),
+  so plans can change without touching views.
+- Grace period on failed payments; downgrading never deletes data, only
+  hides paid features.
+- Josh's and invited accounts can be marked complimentary.
+- Test end to end with Stripe test mode and the Stripe CLI
+  (`stripe listen --forward-to localhost:8000/billing/webhook/`), including
+  failed cards, cancellation and renewal (test clocks).
+
+### Before taking real money
+
+- Terms of service, privacy policy, refund policy, and a contact address.
+- Stripe account verification, and checking how VAT/sales tax applies.
+- Backups and monitoring in place (error emails or Sentry, uptime check).
+- Secrets (Stripe keys, webhook secret, email API key) only in the server's
+  `.env`.
 
 ## Seed data (Josh's draft 2027 plan)
 
