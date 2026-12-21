@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load travel_tags %}
+{% block head_title %}Overlaps{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Overlaps</h1>
+  <a class="button secondary" href="{% url 'travel:timeline' %}?overlapping=on">Show on timeline</a>
+</div>
+<p class="muted">When you and people you follow are in the same place at the same time, or nearly. Only uses what they let you see. Distance is set on your <a href="{% url 'travel:profile' %}">profile</a>.</p>
+
+{% for f in friends %}
+<section class="card overlap-friend">
+  <div class="card-head">
+    <h2><span class="dot" style="background: {{ f.person.colour }}"></span>{{ f.person.name }}</h2>
+    <div class="reach">
+      {% if f.mailto %}<a class="button small" href="{{ f.mailto }}">Email</a>{% endif %}
+      {% if f.reach_out %}<span class="small">Reach out: {{ f.reach_out|urlize }}</span>{% endif %}
+      {% if not f.mailto and not f.reach_out %}<span class="muted small">No contact details shared</span>{% endif %}
+    </div>
+  </div>
+  {% regroup f.overlaps by start_date|date:"F Y" as months %}
+  {% for month in months %}
+  <h3 class="month">{{ month.grouper }}</h3>
+  <ul class="overlaps">
+    {% for o in month.list %}
+    <li class="kind-{{ o.kind }}">
+      <div><span class="pill kind">{{ o.get_kind_display }}</span>
+      {% if o.possible %}<span class="pill possible" title="A stay is tentative, an idea, or has rough dates">possible</span>{% endif %}
+      {% if o.is_new %}<span class="pill new">new</span>{% endif %}</div>
+      <div>
+        <strong>{% if o.kind == "near_dates" %}{{ o.start_date|date:"j M" }} → {{ o.end_date|date:"j M" }} ({{ o.end_date|timeuntil:o.start_date }} apart){% else %}{{ o|date_range }}{% endif %}</strong>
+        <span class="muted small">{% if o.distance_km %}{{ o.distance_km }} km apart{% else %}same place{% endif %}</span>
+      </div>
+      <div class="small">
+        You: <a href="{% url 'travel:stay_detail' o.my_stay.pk %}">{{ o.my_stay.label }}</a> ({{ o.my_stay|date_range }})
+        · {{ f.person.name }}: <a href="{% url 'travel:stay_detail' o.their_stay.pk %}">{{ o.their_label }}</a> ({{ o.their_stay|date_range }})
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endfor %}
+</section>
+{% empty %}
+<div class="card"><p>No overlaps yet. They show up when someone you follow plans a stay near yours, and lets you see it at Location level or above.</p>
+<p><a href="{% url 'travel:people' %}">Follow someone</a></p></div>
+{% endfor %}
+
+{% if together %}
+<details class="card together">
+  <summary>Trips you're on together ({{ together|length }})</summary>
+  <ul class="overlaps">
+    {% for o in together %}
+    <li><span class="dot" style="background: {{ o.their_stay.person.colour }}"></span>{{ o.their_stay.person.name }} · {{ o.their_label }} · {{ o|date_range }}</li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+{% endblock %}

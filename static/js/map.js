@@ -28,7 +28,7 @@
       properties: {
         title: s.title, place: s.place.name, country: s.place.country,
         start: s.start, end: s.end, dates: s.dates_label, category: s.category, status: s.status,
-        url: s.url, colour: colours[s.person], person: names[s.person],
+        url: s.url, colour: colours[s.person], person: names[s.person], overlap: !!s.overlap,
       },
     }));
     const byPerson = {};
@@ -72,6 +72,17 @@
       id: "lines-tentative", type: "line", source: "lines",
       filter: ["get", "tentative"],
       paint: { "line-color": ["get", "colour"], "line-width": 2, "line-opacity": 0.5, "line-dasharray": [2, 2] },
+    });
+    map.addLayer({
+      id: "overlap-halo", type: "circle", source: "stays",
+      filter: ["==", ["get", "overlap"], true],
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 10, 8, 16],
+        "circle-color": "#f59e0b",
+        "circle-opacity": 0.35,
+        "circle-stroke-color": "#f59e0b",
+        "circle-stroke-width": 1.5,
+      },
     });
     map.addLayer({
       id: "stays", type: "circle", source: "stays",

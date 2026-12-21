@@ -1,10 +1,11 @@
 from allauth.account.signals import user_signed_up
 from django.conf import settings
+from django.db import transaction
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
-from . import invites, notify
-from .models import PALETTE, Person, Profile
+from . import invites, notify, overlaps
+from .models import PALETTE, Follow, FollowLevel, Person, Profile, Stay
 
 
 @receiver(post_save, sender=settings.AUTH_USER_MODEL)
@@ -31,3 +32,29 @@ def accept_invite(sender, request, user, **kwargs):
     notify.invite_accepted(invite, user, request)
     if follow is not None:
         notify.follow_requested(follow, request)
+
+
+def resync_for(person) -> None:
+    """Refresh overlaps for a stay's owner and for everyone who follows them
+    at Location level or above, once the change is committed."""
+    if not person.user_id:
+        return
+    owner = person.user
+
+    def run():
+        overlaps.sync(owner)
+        follows = Follow.objects.filter(
+            followed=owner,
+            status=Follow.Status.APPROVED,
+            level__in=[FollowLevel.LOCATION, FollowLevel.DETAILS],
+        ).select_related("follower")
+        for f in follows:
+            overlaps.sync(f.follower)
+
+    transaction.on_commit(run)
+
+
+@receiver(post_save, sender=Stay)
+def stay_saved(sender, instance, raw=False, **kwargs):
+    if not raw:
+        resync_for(instance.person)

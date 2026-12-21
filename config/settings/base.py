@@ -65,6 +65,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "travel.context_processors.follow_requests",
+                "travel.context_processors.overlap_badge",
             ],
         },
     },

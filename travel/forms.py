@@ -1,7 +1,7 @@
 from django import forms
 from django.db.models import Q
 
-from . import access
+from . import access, overlaps
 from .geocoding import get_or_create_place
 from .models import Category, DatePrecision, Event, Place, Status, Stay
 
@@ -194,6 +194,15 @@ class ProfileForm(forms.Form):
         label="Overlap distance (km)",
         help_text="Stays this close to a friend's count as the same place.",
     )
+    reach_out = forms.CharField(
+        max_length=200,
+        required=False,
+        label="How to reach me",
+        help_text="Shown to people you let follow you, e.g. “WhatsApp +27 …”.",
+    )
+    share_email = forms.BooleanField(
+        required=False, label="Show my email to people I let follow me"
+    )
 
     def clean_colour(self):
         value = self.cleaned_data["colour"]
@@ -218,6 +227,8 @@ class FilterForm(forms.Form):
     )
     start = forms.DateField(required=False, widget=DATE_WIDGET, label="From")
     end = forms.DateField(required=False, widget=DATE_WIDGET, label="To")
+
+    overlapping = forms.BooleanField(required=False, label="Only overlaps with friends")
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
@@ -252,6 +263,10 @@ class FilterForm(forms.Form):
             events = events.filter(stay__isnull=True) | events.filter(
                 stay__status__in=data["status"]
             )
+        if data.get("overlapping"):
+            ids = overlaps.highlighted_stay_ids(self.user)
+            stays = stays.filter(pk__in=ids)
+            events = events.filter(stay_id__in=ids)
         if data.get("start"):
             stays = stays.filter(end_date__gte=data["start"])
             events = events.filter(end_date__gte=data["start"])
