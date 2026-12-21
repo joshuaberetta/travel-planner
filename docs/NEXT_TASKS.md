@@ -50,7 +50,7 @@ Mostly setup; little new code.
   with the window and a "Reach out" link (email, or the friend's preferred
   contact from their profile). Overlaps highlighted on the timeline and map;
   filter "friends who overlap with me".
-- [ ] **B7. Notifications.** Management commands `check_overlaps` and
+- [x] **B7. Notifications.** Management commands `check_overlaps` and
   `send_digests`, run by cron; email on a new overlap (immediate or weekly,
   per user), notification settings on the profile, unsubscribe link.
 

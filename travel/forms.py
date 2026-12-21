@@ -3,7 +3,7 @@ from django.db.models import Q
 
 from . import access, overlaps
 from .geocoding import get_or_create_place
-from .models import Category, DatePrecision, Event, Place, Status, Stay
+from .models import Category, DatePrecision, Event, Place, Profile, Status, Stay
 
 DATE_WIDGET = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -199,6 +199,11 @@ class ProfileForm(forms.Form):
         required=False,
         label="How to reach me",
         help_text="Shown to people you let follow you, e.g. “WhatsApp +27 …”.",
+    )
+    overlap_emails = forms.ChoiceField(
+        choices=Profile.OverlapEmails.choices,
+        label="Emails about overlaps",
+        help_text="When someone you follow plans to be near you.",
     )
     share_email = forms.BooleanField(
         required=False, label="Show my email to people I let follow me"

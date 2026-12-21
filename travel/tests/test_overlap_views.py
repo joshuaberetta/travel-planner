@@ -112,6 +112,7 @@ class OverlapPageTests(TestCase):
                 "name": "Josh",
                 "colour": "#2563eb",
                 "overlap_radius_km": 50,
+                "overlap_emails": "immediate",
                 "reach_out": "WhatsApp +41",
                 "share_email": "on",
             },
@@ -119,6 +120,7 @@ class OverlapPageTests(TestCase):
         self.josh.profile.refresh_from_db()
         self.assertEqual(self.josh.profile.reach_out, "WhatsApp +41")
         self.assertTrue(self.josh.profile.share_email)
+        self.assertEqual(self.josh.profile.overlap_emails, "immediate")
 
 
 class ResyncOnSaveTests(TestCase):

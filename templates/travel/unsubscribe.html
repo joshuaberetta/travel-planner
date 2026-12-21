@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block head_title %}Overlap emails{% endblock %}
+{% block content %}
+<h1>Overlap emails</h1>
+<div class="card">
+  {% if done %}
+    <p>Done: you won't get emails about overlaps any more. You can turn them back on from your profile.</p>
+  {% else %}
+    <p>Stop emails about overlaps with people you follow?</p>
+    <form method="post">{% csrf_token %}<button type="submit" class="button">Stop overlap emails</button></form>
+  {% endif %}
+</div>
+{% endblock %}
