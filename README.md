@@ -45,6 +45,10 @@ Not built yet; designs are in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md):
 - **Phase 6, SaaS experiment**: open sign-up with email verification,
   transactional email, and Stripe subscriptions (test mode first), to try the
   full flow of a small paid app.
+- **Phase 7, proactive travel agent (paid)**: from a rough plan, research
+  runs that track visas and stay limits (e.g. Schengen 90/180), advisories and
+  news affecting the trip, flight prices and accommodation that fits, and
+  send alerts with official sources. Suggests only; never books on its own.
 - **Idea to research, reverse marketplace**: travellers post a request (area,
   dates, budget) and hotels, hosts and other businesses send their best
   offers, so the customer holds the bargaining power.

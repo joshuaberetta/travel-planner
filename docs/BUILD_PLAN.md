@@ -78,7 +78,11 @@ the viewer may see.
    of a small paid app, at tiny scale and in Stripe test mode first (see
    "Sign-ups, email and subscriptions" below). Not part of v1.
 
-Phases 2 to 6 are added design notes (20 Dec 2026), not built yet.
+7. **Proactive travel agent (paid)**: research runs based on the rough
+   plan: advisories, visas and stay limits, news, flight and accommodation
+   alerts (see "Proactive travel agent" below). Needs Phases 3 and 6.
+
+Phases 2 to 7 are added design notes (20–21 Dec 2026), not built yet.
 
 ## Layered sharing
 
@@ -382,6 +386,86 @@ must keep working whatever happens to billing.
 - Backups and monitoring in place (error emails or Sentry, uptime check).
 - Secrets (Stripe keys, webhook secret, email API key) only in the server's
   `.env`.
+
+## Proactive travel agent (paid feature)
+
+The app should not wait to be asked. From a rough plan ("Tbilisi base
+April–September, Pakistan motorbike trip early September, Mexico from
+October") it works out what needs doing, watches for changes, and alerts the
+traveller, like a good assistant who has read the itinerary.
+
+### What it does
+
+- **Entry and visas**: for each upcoming stay and the traveller's
+  nationality (or nationalities), what is needed: visa-free, e-visa, visa on
+  arrival, embassy visa; how long it takes; when to apply. Reminders with lead
+  time ("apply for the Pakistan e-visa by mid-July").
+- **Stay limits, calculated locally**: days used against rules such as the
+  Schengen 90/180-day rule or a country's visa-free period, from the stays
+  already in the app, with warnings before a plan breaks a limit ("Tbilisi to
+  19 Sep is within Georgia's 1-year visa-free stay"). Options and official
+  procedures for extending a stay where they exist.
+- **Documents**: passport validity (often 6 months beyond arrival), blank
+  pages, insurance, vaccinations and health requirements by destination.
+- **Advisories and news**: official travel advice for each destination,
+  plus news that may affect the plan: strikes, elections, unrest, natural
+  disasters (e.g. GDACS alerts), airport or border closures, new entry rules.
+  Alerts only when something changes or matters for dates in the plan.
+- **Flights**: for stays without a booking, watch routes and dates (flexible
+  windows from tentative plans), and alert on good prices or the usual
+  best time to book.
+- **Accommodation and experiences**: suggestions that match the traveller's
+  stated style and budget (e.g. "month-long flat with fast internet near a
+  co-working space"), linking out to where to book. Could later feed the
+  reverse marketplace.
+- **Practical prep**: weather and season for the dates, local holidays and
+  events, connectivity (eSIM), money.
+
+### How it works
+
+- **Scheduled research runs** per user: a full run weekly, a light check
+  daily for stays in the next few weeks, and a run when a stay is added or
+  changed. Only stays from today forward, tentative and idea ones included.
+- **Claude as the research engine**, through the Claude API with web search
+  and the app's own tools (the same services as the MCP server). Each run
+  gets the plan, the traveller's profile and preferences, and what was
+  already reported, and returns structured findings.
+- **Shared, cached research**: country-level facts (advisories, entry rules
+  by nationality, seasonal notes) are researched once and reused across
+  users for a period, which keeps costs down; only the personal part (dates,
+  stay limits, preferences) runs per user.
+- **Structured data where it exists**, rather than web search: official
+  advisory feeds, disaster alerts, flight price APIs, exchange rates. Check
+  each source's terms and current availability before building on it.
+- **Findings** are stored with type, item it relates to, urgency, due date,
+  source links, and when it was checked. Shown as a to-do list ("Before
+  Pakistan: e-visa, insurance, bike permit"), on the stay page, and in a
+  digest.
+- **Delivery**: in the app, email (urgent alerts immediately, the rest in a
+  weekly brief), push later (PWA), and through the MCP server so Claude in
+  the Claude app can say "Two things for your trip this month…".
+
+### Profile it needs (private, Full level only)
+
+- Nationalities and passport expiry dates (no passport numbers).
+- Home airport(s), airline and alliance preferences, loyalty programmes
+  (names only, no logins).
+- Travel style and budget ranges per category; work vs personal rules
+  (e.g. work trips booked by an employer).
+- What to watch and how often; quiet hours; per-trip opt-out.
+
+### Rules
+
+- **Always cite the official source** for visas, entry rules and
+  advisories, with the date checked, and say plainly that the traveller must
+  confirm with the official source. Not legal or medical advice.
+- **Never acts on its own**: no bookings, applications or payments. It
+  suggests and links; the traveller (or Claude in a conversation) decides.
+- **No alert fatigue**: each finding once, then only on material change;
+  urgency levels; a weekly cap on non-urgent alerts.
+- **Costs and limits**: paid tier only (Phase 6), with a monthly run budget
+  per user and logging of model and API costs per run, so pricing can be set
+  from real numbers.
 
 ## Idea for later: reverse marketplace (research first)
 
