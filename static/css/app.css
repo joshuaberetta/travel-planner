@@ -284,3 +284,19 @@ p:has(> input[name=website]) { position: absolute; left: -10000px; width: 1px; h
 table.table { width: 100%; border-collapse: collapse; }
 table.table th, table.table td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
 .pill[class*="level-"] { color: #0f172a; }
+
+/* To-do list (G) */
+ul.findings { display: grid; gap: 0.6rem; padding: 0; }
+ul.findings li.finding { display: block; padding: 0.7rem 0.9rem; }
+.finding { background: var(--card); border: 1px solid var(--line); border-left: 4px solid #94a3b8; border-radius: var(--radius); padding: 0.7rem 0.9rem; list-style: none; }
+.finding.urgency-urgent { border-left-color: #ef4444; }
+.finding.urgency-soon { border-left-color: #f59e0b; }
+.finding-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+.finding .prose { margin: 0.35rem 0; }
+.finding-actions { margin-top: 0.4rem; display: flex; gap: 0.75rem; align-items: center; }
+.pill.urgency-urgent { background: #fee2e2; color: #991b1b; }
+.pill.urgency-soon { background: #fef3c7; color: #92400e; }
+.pill.urgency-info { background: #e2e8f0; color: #334155; }
+details.brief summary { cursor: pointer; font-weight: 600; }
+details.brief + details.brief { margin-top: 0.5rem; }
+details.brief h3 { font-size: 1rem; margin: 0.8rem 0 0.2rem; }

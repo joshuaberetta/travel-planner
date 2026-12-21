@@ -25,7 +25,9 @@ INSTRUCTIONS = (
     "chooses how much others see: busy only, location, details, or full (also "
     "notes and bookings, never costs). "
     "Never guess what is hidden. Trips, bookings and money are the user's "
-    "own and private; bookings and money need the budget scope."
+    "own and private; bookings and money need the budget scope. "
+    "list_todo has what to do before upcoming trips; place_brief has shared "
+    "notes on places. Never book, apply or pay for anything."
 )
 BUDGET = "budget"
 
@@ -1041,3 +1043,8 @@ _draft_item = TOOLS["create_drafts"].input_schema["properties"]["items"]["items"
 for _name, _prop in mcp_money.BOOKING_PROPS.items():
     _draft_item.setdefault(_name, _prop)
 _draft_item["booking_kind"] = mcp_money.BOOKING_PROPS["kind"]
+
+# To-do list and place briefs (G).
+from . import mcp_agent  # noqa: E402
+
+TOOLS.update({t.name: t for t in mcp_agent.TOOLS})

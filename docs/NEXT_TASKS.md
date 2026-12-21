@@ -187,4 +187,38 @@ working whatever happens to billing: everything is off until set in `.env`.
   from every page. Drafts: Josh reviews them and sets `LEGAL_OPERATOR`
   and `LEGAL_REVIEWED`.
 
+## Milestone G: proactive travel agent (to-do list)
+
+See BUILD_PLAN "Proactive travel agent". A first version: the to-do list,
+the local checks, research by Claude with web search, shared place briefs,
+emails, and the connector tools. Not yet: flight watching, advisory and
+disaster feeds (GDACS), accommodation suggestions, quiet hours and per-trip
+opt-out.
+
+- [x] **G1. Travel details and local checks.** Nationalities, passport
+  expiry (no numbers), home airports, interests and style, on a new **To
+  do** page; private. Free for everyone, no AI: the Schengen 90/180-day rule
+  from your stays (skipped for EU/EEA/Swiss citizens) and passport validity
+  (6 months beyond the stay, outside your own countries).
+- [x] **G2. Findings.** One to-do item per (user, key) with kind, urgency,
+  due date, sources and when checked; done, "not relevant", back on the
+  list; a material change reopens it. On the To do page, on the stay page
+  ("Before you go"), and a nav badge for urgent ones.
+- [x] **G3. Place briefs.** Shared notes on a country or city (money, SIM,
+  plugs, getting around, safety; neighbourhoods and prices for cities) plus
+  "on the side" (co-working, studios, classes), with sources and the date
+  checked; on the stay and To do pages. Connector tools `list_todo`,
+  `save_finding`, `place_brief` and `save_place_brief`, so your own Claude
+  can do the research; a fresh brief isn't overwritten.
+- [x] **G4. Research agent** (Plus; Josh sets `AGENT_ENABLED` and
+  `ANTHROPIC_API_KEY`: DEPLOY.md step 10). Claude with web search, weekly,
+  within the hour after a stay changes, or on "Research now"; answers through
+  one strict tool; every entry, advisory and health finding needs an official
+  source or is dropped. Sends nationalities, passport expiry month and
+  places and dates only. Each run's tokens, searches and cost are logged; a
+  monthly budget per user (`AGENT_MONTHLY_BUDGET_USD`, $2).
+- [x] **G5. Emails.** Urgent findings straight away (hourly `run_agent`),
+  the rest in the Monday digest (at most 10 a week), each once and again only
+  on a material change; one-click unsubscribe.
+
 Everything after this is on the roadmap's "Later" list.

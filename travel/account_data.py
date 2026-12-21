@@ -7,12 +7,14 @@ from django.utils import timezone
 
 from . import access
 from .models import (
+    AgentRun,
     Audience,
     Booking,
     Change,
     Draft,
     Event,
     Expense,
+    Finding,
     Follow,
     KnownPerson,
     KnownPlace,
@@ -81,6 +83,8 @@ def export(user) -> dict:
         "drafts": _rows(Draft.objects.filter(user=user)),
         "change_history": _rows(Change.objects.filter(user=user)),
         "subscription": _rows(Subscription.objects.filter(user=user)),
+        "to_do": _rows(Finding.objects.filter(user=user)),
+        "research_runs": _rows(AgentRun.objects.filter(user=user)),
     }
 
 

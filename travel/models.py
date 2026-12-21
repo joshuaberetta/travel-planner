@@ -209,8 +209,58 @@ class Profile(models.Model):
         "you set a group's level on the stay or its trip.",
     )
 
+    # Travel details for the to-do list and research agent (G). Private:
+    # never shown to followers, never in the calendar feed.
+    nationalities = models.CharField(
+        max_length=40,
+        blank=True,
+        help_text="Passport countries as two-letter codes, e.g. “ZA, GB”.",
+    )
+    passport_expiry = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Of the passport you travel on most. No passport numbers here.",
+    )
+    home_airports = models.CharField(max_length=60, blank=True, help_text="e.g. “CPT, LIS”.")
+    interests = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="For “on the side” ideas, e.g. “yoga, climbing, co-working”.",
+    )
+    travel_style = models.CharField(
+        max_length=300,
+        blank=True,
+        help_text="e.g. “month-long flats with fast internet, mid budget”.",
+    )
+    agent_research = models.BooleanField(
+        "Research my upcoming trips",
+        default=False,
+        help_text="Weekly, and when you change a stay: entry rules, documents, "
+        "advisories and place briefs, with sources.",
+    )
+
+    agent_requested = models.BooleanField(
+        default=False, help_text="Asked for a research run; the next run_agent picks it up."
+    )
+
+    class AgentEmails(models.TextChoices):
+        URGENT = "urgent", "Urgent ones straight away, the rest weekly"
+        WEEKLY = "weekly", "Weekly digest only"
+        OFF = "off", "Off"
+
+    agent_emails = models.CharField(
+        "Emails about your to-do list",
+        max_length=10,
+        choices=AgentEmails.choices,
+        default=AgentEmails.URGENT,
+    )
+
     def __str__(self):
         return f"Profile of {self.user}"
+
+    @property
+    def nationality_codes(self) -> list[str]:
+        return [c for c in self.nationalities.replace(",", " ").upper().split() if len(c) == 2]
 
 
 class FollowLevel(models.TextChoices):
@@ -915,3 +965,132 @@ class BillingEvent(models.Model):
 
     def __str__(self):
         return f"{self.event_type} {self.event_id}"
+
+
+class Finding(models.Model):
+    """One thing to know or do before a trip: from the local checks
+    (travel.agent_rules), the research agent (travel.agent) or the user's
+    own assistant through the connector. One row per (user, key), updated in
+    place; a material change reopens it and announces it again."""
+
+    class Kind(models.TextChoices):
+        ENTRY = "entry", "Entry and visas"
+        STAY_LIMIT = "stay_limit", "Stay limits"
+        DOCUMENT = "document", "Documents"
+        HEALTH = "health", "Health"
+        ADVISORY = "advisory", "Advisories and news"
+        PREP = "prep", "Practical prep"
+        OTHER = "other", "Other"
+
+    class Urgency(models.TextChoices):
+        URGENT = "urgent", "Urgent"
+        SOON = "soon", "Do soon"
+        INFO = "info", "Good to know"
+
+    class State(models.TextChoices):
+        OPEN = "open", "To do"
+        DONE = "done", "Done"
+        DISMISSED = "dismissed", "Dismissed"
+
+    class Source(models.TextChoices):
+        RULES = "rules", "Calculated from your plan"
+        AGENT = "agent", "Research agent"
+        CONNECTOR = "connector", "Your assistant"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="findings"
+    )
+    key = models.CharField(max_length=120)
+    kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.OTHER)
+    urgency = models.CharField(max_length=8, choices=Urgency.choices, default=Urgency.INFO)
+    state = models.CharField(max_length=10, choices=State.choices, default=State.OPEN)
+    source = models.CharField(max_length=10, choices=Source.choices)
+    title = models.CharField(max_length=200)
+    detail = models.TextField(blank=True)
+    country = models.CharField(max_length=2, blank=True)
+    stay = models.ForeignKey(
+        Stay, null=True, blank=True, on_delete=models.SET_NULL, related_name="findings"
+    )
+    due = models.DateField(null=True, blank=True)
+    sources = models.JSONField(default=list, blank=True, help_text="[{title, url}]")
+    checked_at = models.DateTimeField()
+    fingerprint = models.CharField(max_length=64)
+    notified_at = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "key"], name="finding_unique_key"),
+        ]
+        indexes = [models.Index(fields=["user", "state"])]
+
+    def __str__(self):
+        return self.title
+
+
+class PlaceBrief(models.Model):
+    """Practical notes on a country (city blank) or city, shared by every
+    user: about the place, never about anyone's plans. Researched once,
+    refreshed when stale (settings.AGENT_BRIEF_DAYS)."""
+
+    class By(models.TextChoices):
+        AGENT = "agent", "Research agent"
+        CONNECTOR = "connector", "A traveller's assistant"
+
+    country = models.CharField(max_length=2)
+    city = models.CharField(max_length=120, blank=True)
+    city_key = models.CharField(max_length=120, blank=True, editable=False)
+    summary = models.TextField()
+    on_the_side = models.TextField(
+        blank=True, help_text="Co-working, studios, classes and activities."
+    )
+    sources = models.JSONField(default=list)
+    checked_at = models.DateTimeField()
+    researched_by = models.CharField(max_length=10, choices=By.choices)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["country", "city_key"], name="brief_unique_place"),
+        ]
+
+    def __str__(self):
+        return f"{self.city}, {self.country}" if self.city else self.country
+
+    def save(self, *args, **kwargs):
+        self.country = self.country.upper()
+        self.city_key = self.city.strip().casefold()
+        super().save(*args, **kwargs)
+
+
+class AgentRun(models.Model):
+    """One call to the research model, with what it cost, so budgets hold
+    and pricing can be set from real numbers."""
+
+    class Status(models.TextChoices):
+        OK = "ok", "Done"
+        FAILED = "failed", "Failed"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="agent_runs"
+    )
+    started = models.DateTimeField(auto_now_add=True)
+    finished = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.FAILED)
+    model = models.CharField(max_length=60, blank=True)
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+    cache_read_tokens = models.PositiveIntegerField(default=0)
+    cache_write_tokens = models.PositiveIntegerField(default=0)
+    web_searches = models.PositiveIntegerField(default=0)
+    cost_usd = models.DecimalField(max_digits=8, decimal_places=4, default=0)
+    findings = models.PositiveIntegerField(default=0)
+    briefs = models.PositiveIntegerField(default=0)
+    error = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-started"]
+
+    def __str__(self):
+        return f"{self.user} {self.started:%Y-%m-%d} {self.status}"

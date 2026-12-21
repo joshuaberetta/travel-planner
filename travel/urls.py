@@ -4,6 +4,7 @@ from django.views.generic import TemplateView
 from . import (
     views,
     views_account,
+    views_agent,
     views_billing,
     views_bookings,
     views_dashboard,
@@ -71,6 +72,10 @@ urlpatterns = [
     path("refunds/", TemplateView.as_view(template_name="legal/refunds.html"), name="refunds"),
     path("contact/", TemplateView.as_view(template_name="legal/contact.html"), name="contact"),
     path("sharing/", views_sharing.sharing_view, name="sharing"),
+    path("todo/", views_agent.todo, name="todo"),
+    path("todo/details/", views_agent.details, name="todo_details"),
+    path("todo/research/", views_agent.research_now, name="todo_research"),
+    path("todo/<int:pk>/<str:action>/", views_agent.finding_action, name="finding_action"),
     path("people/follow/", views_people.follow_request, name="follow_request"),
     path("people/follow-back/<int:user_id>/", views_people.follow_back, name="follow_back"),
     path("people/follows/<int:pk>/approve/", views_people.follow_approve, name="follow_approve"),

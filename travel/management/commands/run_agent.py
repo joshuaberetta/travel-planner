@@ -1,0 +1,53 @@
+"""The to-do list's scheduled work. Run hourly from cron:
+
+- the local checks (Schengen, passport) for everyone with a plan;
+- a research run for Plus users who turned it on, when one is due (weekly,
+  after a stay changes, or when asked), within their monthly budget;
+- urgent findings emailed straight away to people who want that.
+
+The weekly digest of the rest goes out with send_digests.
+"""
+
+from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand
+
+from travel import agent, agent_rules, notifications
+
+
+class Command(BaseCommand):
+    help = "Update to-do lists: local checks, due research runs, urgent emails."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--no-research", action="store_true", help="Local checks only.")
+        parser.add_argument("--user", help="Only this username.")
+        parser.add_argument(
+            "--force", action="store_true", help="Research even if not due (budget still applies)."
+        )
+
+    def handle(self, *args, **opts):
+        checked = researched = emailed = cost = 0
+        users = (
+            get_user_model()
+            .objects.filter(is_active=True, person__isnull=False)
+            .select_related("profile", "person")
+        )
+        if opts["user"]:
+            users = users.filter(username=opts["user"])
+        for user in users:
+            agent_rules.sync(user)
+            checked += 1
+            reason = agent.blocked(user)
+            if opts["user"] and reason:
+                self.stderr.write(f"No research for {user.username}: {reason}")
+            wanted = opts["force"] and agent.upcoming(user) or agent.due(user)
+            if not opts["no_research"] and not reason and wanted:
+                run = agent.research(user)
+                researched += 1
+                cost += run.cost_usd
+                if run.error:
+                    self.stderr.write(f"Research for {user.pk} failed: {run.error}")
+            emailed += notifications.send_findings(user, digest=False)
+        self.stdout.write(
+            f"To-do lists: {checked} checked, {researched} researched (${cost:.2f}), "
+            f"{emailed} urgent emailed."
+        )

@@ -1,0 +1,16 @@
+{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+
+{% if digest %}Things to check or do before your trips:{% else %}This needs doing soon:{% endif %}
+{% for f in items %}
+- {{ f.title }}{% if f.due %} (by {{ f.due|date:"j M Y" }}){% endif %}{% if f.stay %}
+  For: {{ f.stay.label }}, {{ f.stay.start_date|date:"j M Y" }}{% endif %}
+  {{ f.detail|truncatewords:60 }}{% for s in f.sources|slice:":2" %}
+  Source: {{ s.url }}{% endfor %}
+{% endfor %}{% if more %}
+And {{ more }} more on your list.
+{% endif %}
+Always confirm visa, entry and health rules with the official source; this is not legal or medical advice.
+
+Your list: {{ todo_url }}
+Stop these emails: {{ unsubscribe_url }}
+{% endautoescape %}

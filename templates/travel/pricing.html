@@ -11,6 +11,7 @@
       <li>Your stays and events, map, timeline and calendar feed</li>
       <li>Follow up to {{ free_follow_limit }} people, with levels and groups</li>
       <li>Overlap alerts when your plans cross</li>
+      <li>A before-trip to-do list: Schengen days and passport validity</li>
       <li>Export or delete your data any time</li>
     </ul>
     {% if not user.is_authenticated and signup_open %}<a class="button secondary" href="{% url 'account_signup' %}">Sign up</a>{% endif %}
@@ -23,6 +24,7 @@
       <li>Follow as many people as you like</li>
       <li>Trips with bookings, budgets and spending, settle up with friends</li>
       <li>The Claude connector: ask Claude about your plans, add them from emails</li>
+      {% if agent_on %}<li>The research agent: entry rules, advisories and place briefs for your trips, with sources</li>{% endif %}
     </ul>
     {% if is_plus %}
       <p><strong>You have Plus.</strong>{% if billing_enabled %} <a href="{% url 'travel:billing' %}">Your plan</a>{% endif %}</p>

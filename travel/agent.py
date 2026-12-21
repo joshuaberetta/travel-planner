@@ -1,0 +1,472 @@
+"""The research agent (milestone G): Claude, with web search, reads the
+upcoming plan and records findings (entry rules, documents, advisories) and
+missing place briefs, each with official sources.
+
+A workflow, not an open-ended agent: one request per user (resumed if the
+server pauses it), and the model answers by calling `record_findings` once.
+The app checks every finding before saving it (sources, stay ids, keys),
+never acts on one, and logs each run's tokens and cost against a monthly
+budget per user.
+
+What is sent: today's date, the user's nationalities and passport expiry
+month, their upcoming stays (place, country, dates, status), the titles on
+their to-do list, and their interests for the "on the side" part of place
+briefs. Never names, notes, bookings, money or anyone else's plans.
+"""
+
+import logging
+import re
+from datetime import date, timedelta
+from decimal import Decimal
+
+import anthropic
+from django.conf import settings
+from django.db.models import Sum
+from django.utils import timezone
+
+from . import billing, findings
+from .agent_rules import my_stays
+from .models import AgentRun, Finding, PlaceBrief
+
+log = logging.getLogger(__name__)
+
+# USD per million tokens (input, output). Cache reads cost 0.1x input and
+# writes 1.25x. Update when prices change; costs are for budgets and
+# pricing decisions, not billing.
+PRICES = {
+    "claude-opus-5-5": (Decimal("4"), Decimal("20")),
+    "claude-opus-5": (Decimal("5"), Decimal("25")),
+    "claude-opus-4-8": (Decimal("5"), Decimal("25")),
+    "claude-sonnet-5-5": (Decimal("2"), Decimal("10")),
+    "claude-sonnet-5": (Decimal("2"), Decimal("10")),
+    "claude-haiku-5-5": (Decimal("0.10"), Decimal("0.50")),
+}
+WEB_SEARCH_USD = Decimal("0.01")  # $10 per 1,000 searches
+MAX_TURNS = 4  # resumes after pause_turn
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+KINDS = [k for k, _ in Finding.Kind.choices]
+URGENCIES = [u for u, _ in Finding.Urgency.choices]
+COUNTRY = re.compile(r"^[A-Z]{2}$")
+
+SYSTEM = """\
+You research upcoming trips for a traveller who uses a travel planner. You get \
+their plan (places and dates), their nationalities and passport expiry, and \
+what is already on their to-do list. Find what they need to know or do before \
+each trip, and record it by calling the record_findings tool once at the end.
+
+For each country in the plan, look into:
+- Entry: visa-free, e-visa, visa on arrival or embassy visa for their \
+nationalities (pick the best passport and say which), how long they may stay, \
+how long applying takes and when to apply; registration after arrival.
+- Documents and health: passport validity and blank pages, required \
+insurance, vaccinations or health forms.
+- Advisories and news: official travel advice (prefer the traveller's own \
+governments'), and recent events that matter for these dates: strikes, \
+unrest, disasters, border or airport closures, new entry rules.
+- Practical prep only where it needs action before the trip; general \
+background belongs in place briefs.
+
+Rules:
+- Use web search and prefer official sources: immigration and \
+foreign-affairs ministries, embassies, official e-visa portals. Every entry, \
+advisory and health finding must cite at least one official source URL you \
+read; leave out anything you can't source.
+- Write for the traveller: short and specific, what to do, by when and why. \
+Plain text, no markdown. Dates like "12 Mar 2027".
+- urgency: "urgent" if something must happen within about three weeks or the \
+plan breaks a rule; "soon" if it needs action before the trip; "info" \
+otherwise. due: the last sensible date to act (yyyy-mm-dd), or "".
+- stay_id: the stay the finding is about, or 0 for the whole country. \
+country: two-letter code.
+- Reuse the key of a to-do item when you report the same thing, so it \
+updates instead of repeating. Report again every open item that still \
+applies: open items you don't report are removed. Skip items marked done or \
+dismissed unless something material changed. New keys: short, lowercase, \
+e.g. "ge-entry".
+- Don't pad: if a country needs nothing, record nothing for it.
+- Never book, apply or pay for anything, and never suggest you have. Say the \
+traveller must confirm with the official source; this is not legal or \
+medical advice.
+- Place briefs, only for the places asked: practical notes about the place \
+for any traveller (money and cards, SIM and eSIM, plugs, tipping, getting \
+around, emergency numbers, safety linked to an official advisory; for cities \
+also neighbourhoods for a month's stay, airport transport, typical prices). \
+on_the_side: co-working spaces, studios, gyms, classes and activities, prices \
+as "about ..., as of <month year>". Nothing about the traveller in a brief.
+"""
+
+_SOURCES = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {"title": {"type": "string"}, "url": {"type": "string"}},
+        "required": ["title", "url"],
+        "additionalProperties": False,
+    },
+}
+RECORD_TOOL = {
+    "name": "record_findings",
+    "description": (
+        "Save what you found: to-do findings for the traveller and any place "
+        "briefs you were asked for. Call once, after researching."
+    ),
+    "strict": True,
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "findings": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "key": {"type": "string"},
+                        "kind": {"type": "string", "enum": KINDS},
+                        "urgency": {"type": "string", "enum": URGENCIES},
+                        "title": {"type": "string"},
+                        "detail": {"type": "string"},
+                        "country": {"type": "string"},
+                        "stay_id": {"type": "integer"},
+                        "due": {"type": "string"},
+                        "sources": _SOURCES,
+                    },
+                    "required": [
+                        "key",
+                        "kind",
+                        "urgency",
+                        "title",
+                        "detail",
+                        "country",
+                        "stay_id",
+                        "due",
+                        "sources",
+                    ],
+                    "additionalProperties": False,
+                },
+            },
+            "briefs": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "country": {"type": "string"},
+                        "city": {"type": "string"},
+                        "summary": {"type": "string"},
+                        "on_the_side": {"type": "string"},
+                        "sources": _SOURCES,
+                    },
+                    "required": ["country", "city", "summary", "on_the_side", "sources"],
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "required": ["findings", "briefs"],
+        "additionalProperties": False,
+    },
+}
+
+
+class AgentError(Exception):
+    pass
+
+
+# --- Who, when, how much ------------------------------------------------------
+
+
+def configured() -> bool:
+    return settings.AGENT_ENABLED
+
+
+def spent_this_month(user) -> Decimal:
+    start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    total = AgentRun.objects.filter(user=user, started__gte=start).aggregate(t=Sum("cost_usd"))
+    return total["t"] or Decimal("0")
+
+
+def budget_left(user) -> Decimal:
+    return Decimal(str(settings.AGENT_MONTHLY_BUDGET_USD)) - spent_this_month(user)
+
+
+def upcoming(user, today: date | None = None) -> list:
+    """Stays from today up to the horizon, in a country, any status."""
+    today = today or timezone.localdate()
+    horizon = today + timedelta(days=settings.AGENT_HORIZON_DAYS)
+    return [s for s in my_stays(user, today) if s.place.country and s.start_date <= horizon]
+
+
+def blocked(user) -> str:
+    """Why the agent can't research for this user now, or "" if it can."""
+    if not configured():
+        return "The research agent isn't set up on this server."
+    if not billing.has_feature(user, "agent"):
+        return "The research agent is part of Plus."
+    if not user.profile.agent_research:
+        return "Research is off in your travel details."
+    if budget_left(user) <= 0:
+        return "This month's research budget is used up; it resets on the 1st."
+    return ""
+
+
+def due(user, now=None) -> bool:
+    """A run is due when asked for, when none ran for AGENT_RUN_DAYS, or
+    when a stay changed since the last one."""
+    now = now or timezone.now()
+    if not upcoming(user):
+        return False
+    if user.profile.agent_requested:
+        return True
+    last = AgentRun.objects.filter(user=user, status=AgentRun.Status.OK).first()
+    if last is None:
+        # After a failure, wait a day before trying again.
+        failed = AgentRun.objects.filter(user=user).first()
+        return failed is None or now - failed.started >= timedelta(days=1)
+    if now - last.started >= timedelta(days=settings.AGENT_RUN_DAYS):
+        return True
+    return my_stays(user, timezone.localdate()).filter(updated__gt=last.started).exists()
+
+
+# --- Building the request -----------------------------------------------------
+
+
+def briefs_wanted(stays) -> list[tuple[str, str]]:
+    """Places in the plan with no fresh brief: countries first (useful to
+    more people), then cities of stays of a week or more."""
+    fresh_after = timezone.now() - timedelta(days=settings.AGENT_BRIEF_DAYS)
+    fresh = {
+        (b.country, b.city_key) for b in PlaceBrief.objects.filter(checked_at__gte=fresh_after)
+    }
+    wanted, seen = [], set()
+    candidates = [(s.place.country, "") for s in stays] + [
+        (s.place.country, s.place.city or s.place.name) for s in stays if s.nights >= 7
+    ]
+    for country, city in candidates:
+        key = (country, city.strip().casefold())
+        if key in fresh or key in seen:
+            continue
+        seen.add(key)
+        wanted.append((country, city))
+    return wanted[: settings.AGENT_BRIEFS_PER_RUN]
+
+
+def _stay_line(s) -> str:
+    rough = []
+    if s.status != "confirmed":
+        rough.append(s.get_status_display().lower())
+    if s.dates_are_approximate:
+        rough.append("dates approximate")
+    city = s.place.city or s.place.name
+    extra = f" ({', '.join(rough)})" if rough else ""
+    return (
+        f"- stay {s.pk}: {city}, {s.place.country}, "
+        f"{s.start_date:%-d %b %Y} to {s.end_date:%-d %b %Y}{extra}"
+    )
+
+
+def build_prompt(user, stays, wanted, today: date) -> str:
+    p = user.profile
+    nat = ", ".join(p.nationality_codes) or "not given (ask them to add it; say so once)"
+    expiry = p.passport_expiry.strftime("%b %Y") if p.passport_expiry else "not given"
+    current = Finding.objects.filter(user=user).exclude(source=Finding.Source.RULES)
+    lines = [
+        f"Today: {today:%-d %b %Y}.",
+        f"Nationalities: {nat}. Passport expires: {expiry}.",
+        "",
+        "Upcoming stays:",
+        *[_stay_line(s) for s in stays],
+        "",
+        "To-do list now (key, state: title):",
+        *([f'- "{f.key}", {f.state}: {f.title}' for f in current] or ["- (empty)"]),
+        "",
+    ]
+    if wanted:
+        lines.append("Place briefs to write:")
+        lines += [
+            f"- {city}, {country}" if city else f"- {country} (country)" for country, city in wanted
+        ]
+        if p.interests:
+            lines.append(f"For on_the_side, cover among others: {p.interests[:200]}.")
+    else:
+        lines.append("Place briefs to write: none (briefs: []).")
+    lines += ["", "Research, then call record_findings once with everything."]
+    return "\n".join(lines)
+
+
+# --- Calling Claude -----------------------------------------------------------
+
+
+def _client():
+    return anthropic.Anthropic()  # ANTHROPIC_API_KEY from the environment
+
+
+def _cost(model: str, run: AgentRun) -> Decimal:
+    price_in, price_out = PRICES.get(model, PRICES["claude-opus-5-5"])
+    tokens_in = (
+        Decimal(run.input_tokens)
+        + Decimal(run.cache_read_tokens) * Decimal("0.1")
+        + Decimal(run.cache_write_tokens) * Decimal("1.25")
+    )
+    cost = (tokens_in * price_in + Decimal(run.output_tokens) * price_out) / Decimal(1_000_000)
+    return (cost + run.web_searches * WEB_SEARCH_USD).quantize(Decimal("0.0001"))
+
+
+def _add_usage(run: AgentRun, usage) -> None:
+    run.input_tokens += usage.input_tokens or 0
+    run.output_tokens += usage.output_tokens or 0
+    run.cache_read_tokens += getattr(usage, "cache_read_input_tokens", 0) or 0
+    run.cache_write_tokens += getattr(usage, "cache_creation_input_tokens", 0) or 0
+    tools = getattr(usage, "server_tool_use", None)
+    if tools is not None:
+        run.web_searches += getattr(tools, "web_search_requests", 0) or 0
+
+
+def call(prompt: str, run: AgentRun) -> dict:
+    """Ask Claude; returns record_findings' input. Fills in the run's usage
+    as it goes, so a failure still logs what it cost."""
+    client = _client()
+    messages = [{"role": "user", "content": prompt}]
+    response = None
+    for _ in range(MAX_TURNS):
+        response = client.beta.messages.create(
+            model=settings.AGENT_MODEL,
+            max_tokens=16000,
+            system=[{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}],
+            tools=[
+                {
+                    "type": "web_search_20260318",
+                    "name": "web_search",
+                    "max_uses": settings.AGENT_MAX_SEARCHES,
+                },
+                RECORD_TOOL,
+            ],
+            output_config={"effort": settings.AGENT_EFFORT},
+            # On a safety decline, the API retries on a fallback model.
+            betas=[FALLBACK_BETA],
+            fallbacks="default",
+            messages=messages,
+        )
+        run.model = response.model or settings.AGENT_MODEL
+        _add_usage(run, response.usage)
+        if response.stop_reason != "pause_turn":
+            break
+        # Server-side search loop paused: send it back unchanged to resume.
+        messages.append({"role": "assistant", "content": response.content})
+    if response.stop_reason == "refusal":
+        raise AgentError("The model declined this request.")
+    for block in response.content:
+        if block.type == "tool_use" and block.name == "record_findings":
+            if not isinstance(block.input, dict):
+                break
+            return block.input
+    raise AgentError(f"No findings recorded (stopped: {response.stop_reason}).")
+
+
+# --- Saving what came back ----------------------------------------------------
+
+
+def _key(raw: str) -> str:
+    key = re.sub(r"[^a-z0-9:_-]+", "-", str(raw).lower()).strip("-")[:100] or "item"
+    return key if key.startswith("agent:") else f"agent:{key}"
+
+
+def _due(raw) -> date | None:
+    try:
+        return date.fromisoformat(str(raw)[:10]) if raw else None
+    except ValueError:
+        return None
+
+
+def save_findings(user, items, stays) -> set[str]:
+    by_id = {s.pk: s for s in stays}
+    keys = set()
+    for item in items:
+        kind = item.get("kind") if item.get("kind") in KINDS else Finding.Kind.OTHER
+        sources = findings.clean_sources(item.get("sources"))
+        if kind in findings.NEEDS_SOURCE and not sources:
+            continue
+        title = str(item.get("title", "")).strip()
+        if not title:
+            continue
+        country = str(item.get("country", "")).strip().upper()
+        stay = by_id.get(item.get("stay_id"))
+        key = _key(item.get("key") or title)
+        findings.save(
+            user,
+            key,
+            source=Finding.Source.AGENT,
+            kind=kind,
+            urgency=item.get("urgency")
+            if item.get("urgency") in URGENCIES
+            else Finding.Urgency.INFO,
+            title=title,
+            detail=str(item.get("detail", "")),
+            country=country if COUNTRY.match(country) else (stay.place.country if stay else ""),
+            stay=stay,
+            due=_due(item.get("due")),
+            sources=sources,
+        )
+        keys.add(key)
+    return keys
+
+
+def save_brief(country, city, summary, on_the_side, sources, by) -> PlaceBrief | None:
+    """Store a shared brief if it passes the checks: a real country code, some
+    text, at least one http(s) source."""
+    country = str(country).strip().upper()
+    sources = findings.clean_sources(sources)
+    summary = str(summary).strip()
+    if not COUNTRY.match(country) or len(summary) < 40 or not sources:
+        return None
+    city = str(city or "").strip()[:120]
+    brief = PlaceBrief.objects.filter(
+        country=country, city_key=city.casefold()
+    ).first() or PlaceBrief(country=country)
+    brief.city = city
+    brief.summary = summary[:8000]
+    brief.on_the_side = str(on_the_side or "").strip()[:6000]
+    brief.sources = sources
+    brief.checked_at = timezone.now()
+    brief.researched_by = by
+    brief.save()
+    return brief
+
+
+def research(user) -> AgentRun:
+    """One research run for the user. Always returns the logged run."""
+    today = timezone.localdate()
+    stays = upcoming(user, today)
+    wanted = briefs_wanted(stays)
+    run = AgentRun.objects.create(user=user, model=settings.AGENT_MODEL)
+    type(user.profile).objects.filter(pk=user.profile.pk).update(agent_requested=False)
+    try:
+        result = call(build_prompt(user, stays, wanted, today), run)
+        keys = save_findings(user, result.get("findings") or [], stays)
+        findings.retire(user, Finding.Source.AGENT, keys)
+        asked = {(c, city.casefold()) for c, city in wanted}
+        for b in result.get("briefs") or []:
+            place = (str(b.get("country", "")).upper(), str(b.get("city", "")).strip().casefold())
+            if place in asked and save_brief(
+                b.get("country"),
+                b.get("city"),
+                b.get("summary"),
+                b.get("on_the_side"),
+                b.get("sources"),
+                PlaceBrief.By.AGENT,
+            ):
+                run.briefs += 1
+        run.findings = len(keys)
+        run.status = AgentRun.Status.OK
+    except (AgentError, anthropic.AnthropicError) as e:
+        log.warning("Research run %s for user %s failed: %s", run.pk, user.pk, e)
+        run.error = f"{type(e).__name__}: {e}"[:1000]
+    run.finished = timezone.now()
+    run.cost_usd = _cost(run.model, run)
+    run.save()
+    return run
+
+
+def briefs_for(place) -> list[PlaceBrief]:
+    """The city's brief and the country's, whichever exist, city first."""
+    if not place.country:
+        return []
+    city = (place.city or place.name).strip().casefold()
+    briefs = {b.city_key: b for b in PlaceBrief.objects.filter(country=place.country)}
+    return [b for b in (briefs.get(city), briefs.get("")) if b is not None]

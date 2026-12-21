@@ -27,6 +27,7 @@
         {% url 'travel:money' as u %}<a href="{{ u }}" {% if request.path == u %}aria-current="page"{% endif %}>Money</a>
         {% endif %}
         {% url 'travel:overlaps' as u %}<a href="{{ u }}" {% if request.path == u %}aria-current="page"{% endif %}>Overlaps{% if new_overlaps_count %} <span class="badge" title="New overlaps">{{ new_overlaps_count }}</span>{% endif %}</a>
+        {% url 'travel:todo' as u %}<a href="{{ u }}" {% if request.path == u %}aria-current="page"{% endif %}>To do{% if urgent_todo_count %} <span class="badge" title="Urgent">{{ urgent_todo_count }}</span>{% endif %}</a>
         {% url 'travel:people' as u %}<a href="{{ u }}" {% if request.path == u %}aria-current="page"{% endif %}>People{% if follow_requests_count %} <span class="badge" title="Follow requests">{{ follow_requests_count }}</span>{% endif %}</a>
         {% if drafts_count %}{% url 'travel:drafts' as u %}<a href="{{ u }}" {% if request.path == u %}aria-current="page"{% endif %}>Drafts <span class="badge" title="Waiting for review">{{ drafts_count }}</span></a>{% endif %}
         <a class="button small" href="{% url 'travel:stay_create' %}">+ Stay</a>

@@ -533,3 +533,33 @@ class ExpenseForm(forms.ModelForm):
             if cleaned.get(name) is not None and cleaned[name] < 0:
                 self.add_error(name, "Use a positive amount (refunds: lower the amount).")
         return cleaned
+
+
+class TravelDetailsForm(forms.ModelForm):
+    """The private travel details the to-do list and research agent use."""
+
+    class Meta:
+        model = Profile
+        fields = [
+            "nationalities",
+            "passport_expiry",
+            "home_airports",
+            "interests",
+            "travel_style",
+            "agent_research",
+            "agent_emails",
+        ]
+        widgets = {"passport_expiry": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+    def clean_nationalities(self):
+        raw = self.cleaned_data["nationalities"].replace(",", " ").upper().split()
+        bad = [c for c in raw if len(c) != 2 or not c.isalpha()]
+        if bad:
+            raise forms.ValidationError("Use two-letter country codes, e.g. ZA, GB.")
+        return ", ".join(dict.fromkeys(raw))
+
+    def clean_home_airports(self):
+        raw = self.cleaned_data["home_airports"].replace(",", " ").upper().split()
+        if any(len(c) != 3 or not c.isalpha() for c in raw):
+            raise forms.ValidationError("Use three-letter airport codes, e.g. CPT, LIS.")
+        return ", ".join(dict.fromkeys(raw))

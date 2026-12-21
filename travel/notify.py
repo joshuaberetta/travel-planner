@@ -99,7 +99,7 @@ def follow_approved(follow, request):
 UNSUBSCRIBE_SALT = "travel.overlap-emails.unsubscribe"
 
 
-UNSUBSCRIBE_KINDS = ("overlaps", "reach_out")
+UNSUBSCRIBE_KINDS = ("overlaps", "reach_out", "agent")
 
 
 def unsubscribe_token(user, kind: str = "overlaps") -> str:
@@ -208,5 +208,47 @@ def reach_out_email(user, matches) -> bool:
         message.send()
     except Exception:  # noqa: BLE001 - one failure must not stop the batch
         log.exception("Could not send reach-out reminder to user %s", user.pk)
+        return False
+    return True
+
+
+def findings_email(user, items, digest: bool, more: int = 0) -> bool:
+    """The user's own to-do findings: urgent ones as they come, the rest in
+    a weekly digest. Private to the user."""
+    if not user.email or not items:
+        return False
+    unsubscribe = site_url(reverse("travel:unsubscribe", args=[unsubscribe_token(user, "agent")]))
+    if digest:
+        total = len(items) + more
+        subject = f"Before your trips: {total} thing{'s' if total != 1 else ''} to check"
+    elif len(items) == 1:
+        subject = f"Urgent: {items[0].title}"
+    else:
+        subject = f"{len(items)} urgent things before your trips"
+    body = render_to_string(
+        "travel/email/findings.txt",
+        {
+            "to": user,
+            "items": items,
+            "digest": digest,
+            "more": more,
+            "todo_url": site_url(reverse("travel:todo")),
+            "unsubscribe_url": unsubscribe,
+        },
+    )
+    message = EmailMessage(
+        settings.EMAIL_SUBJECT_PREFIX + subject,
+        body,
+        None,
+        [user.email],
+        headers={
+            "List-Unsubscribe": f"<{unsubscribe}>",
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
+    )
+    try:
+        message.send()
+    except Exception:  # noqa: BLE001 - one failure must not stop the batch
+        log.exception("Could not send findings email to user %s", user.pk)
         return False
     return True

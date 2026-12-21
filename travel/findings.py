@@ -1,0 +1,144 @@
+"""The to-do list: findings from the local checks, the research agent and the
+user's own assistant, saved one row per (user, key).
+
+Saving the same finding again changes nothing the user sees. A material
+change (title, detail, urgency, due date) updates it, reopens it if it was
+done or dismissed, and clears notified_at so it is announced again. That is
+the "no alert fatigue" rule: each finding once, then only on real change.
+"""
+
+import hashlib
+from datetime import date
+from urllib.parse import urlparse
+
+from django.db.models import Case, IntegerField, Value, When
+from django.utils import timezone
+
+from .models import Finding, Stay
+
+URGENCY_ORDER = Case(
+    When(urgency=Finding.Urgency.URGENT, then=Value(0)),
+    When(urgency=Finding.Urgency.SOON, then=Value(1)),
+    default=Value(2),
+    output_field=IntegerField(),
+)
+# Facts that must come with an official source; without one they are dropped.
+NEEDS_SOURCE = {Finding.Kind.ENTRY, Finding.Kind.ADVISORY, Finding.Kind.HEALTH}
+MAX_SOURCES = 5
+
+
+def clean_sources(raw) -> list[dict]:
+    """[{title, url}] with http(s) URLs only, at most a few."""
+    out = []
+    for item in raw or []:
+        if not isinstance(item, dict):
+            continue
+        url = str(item.get("url", "")).strip()
+        parsed = urlparse(url)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc or len(url) > 500:
+            continue
+        title = str(item.get("title", "")).strip()[:200] or parsed.netloc
+        out.append({"title": title, "url": url})
+        if len(out) == MAX_SOURCES:
+            break
+    return out
+
+
+def fingerprint(title: str, detail: str, urgency: str, due: date | None) -> str:
+    text = "\x1f".join([title, detail, urgency, due.isoformat() if due else ""])
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def save(
+    user,
+    key: str,
+    *,
+    source,
+    title,
+    kind=Finding.Kind.OTHER,
+    urgency=Finding.Urgency.INFO,
+    detail="",
+    country="",
+    stay=None,
+    due=None,
+    sources=(),
+) -> tuple[Finding, bool]:
+    """Create or update one finding. Returns (finding, changed), where
+    changed means new or materially different."""
+    title, detail = title.strip()[:200], detail.strip()[:4000]
+    print_ = fingerprint(title, detail, urgency, due)
+    now = timezone.now()
+    fields = {
+        "source": source,
+        "kind": kind,
+        "urgency": urgency,
+        "title": title,
+        "detail": detail,
+        "country": (country or "").upper()[:2],
+        "stay": stay,
+        "due": due,
+        "sources": clean_sources(sources),
+        "checked_at": now,
+    }
+    finding = Finding.objects.filter(user=user, key=key).first()
+    if finding is None:
+        finding = Finding.objects.create(user=user, key=key, fingerprint=print_, **fields)
+        return finding, True
+    changed = finding.fingerprint != print_
+    for name, value in fields.items():
+        setattr(finding, name, value)
+    if changed:
+        finding.fingerprint = print_
+        finding.notified_at = None
+        finding.state = Finding.State.OPEN
+    finding.save()
+    return finding, changed
+
+
+def retire(user, source, keep_keys) -> int:
+    """Delete open findings from `source` that its latest run no longer
+    reports (the plan changed, or the problem went away). Done and dismissed
+    ones stay, so the same thing isn't raised again."""
+    gone = Finding.objects.filter(user=user, source=source, state=Finding.State.OPEN).exclude(
+        key__in=list(keep_keys)
+    )
+    count, _ = gone.delete()
+    return count
+
+
+def open_for(user):
+    return (
+        Finding.objects.filter(user=user, state=Finding.State.OPEN)
+        .select_related("stay__place")
+        .annotate(rank=URGENCY_ORDER)
+        .order_by("rank", "due", "created")
+    )
+
+
+def for_stay(user, stay: Stay):
+    """Open findings about this stay, or about its country with no stay."""
+    qs = open_for(user)
+    return [
+        f
+        for f in qs
+        if f.stay_id == stay.pk
+        or (f.stay_id is None and f.country and f.country == stay.place.country)
+    ]
+
+
+def as_dict(f: Finding) -> dict:
+    return {
+        "id": f.pk,
+        "key": f.key,
+        "kind": f.kind,
+        "urgency": f.urgency,
+        "state": f.state,
+        "source": f.source,
+        "title": f.title,
+        "detail": f.detail,
+        "country": f.country,
+        "stay_id": f.stay_id,
+        "due": f.due.isoformat() if f.due else None,
+        "sources": f.sources,
+        "checked_at": f.checked_at.isoformat(),
+    }

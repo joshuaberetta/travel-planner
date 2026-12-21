@@ -1,10 +1,12 @@
 from django.contrib import admin
 
 from .models import (
+    AgentRun,
     Audience,
     BillingEvent,
     Change,
     Event,
+    Finding,
     Follow,
     GeocodeCache,
     Invite,
@@ -13,6 +15,7 @@ from .models import (
     Overlap,
     Person,
     Place,
+    PlaceBrief,
     Profile,
     ReachOut,
     ShareOverride,
@@ -46,6 +49,30 @@ class SubscriptionAdmin(admin.ModelAdmin):
     list_filter = ["status"]
     search_fields = ["user__username", "paddle_subscription_id", "paddle_customer_id"]
     readonly_fields = ["updated"]
+
+
+@admin.register(AgentRun)
+class AgentRunAdmin(admin.ModelAdmin):
+    """What research costs, per run, for budgets and pricing."""
+
+    list_display = ["started", "user", "status", "model", "web_searches", "cost_usd", "findings"]
+    list_filter = ["status", "model"]
+    readonly_fields = [f.name for f in AgentRun._meta.fields]
+
+
+@admin.register(PlaceBrief)
+class PlaceBriefAdmin(admin.ModelAdmin):
+    """Shared briefs: fix or delete a bad one here."""
+
+    list_display = ["country", "city", "researched_by", "checked_at"]
+    list_filter = ["researched_by", "country"]
+    search_fields = ["country", "city"]
+
+
+@admin.register(Finding)
+class FindingAdmin(admin.ModelAdmin):
+    list_display = ["title", "user", "kind", "urgency", "state", "source", "due"]
+    list_filter = ["source", "kind", "urgency", "state"]
 
 
 @admin.register(BillingEvent)

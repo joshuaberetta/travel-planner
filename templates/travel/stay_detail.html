@@ -27,6 +27,14 @@
   <div id="mini-map" class="mini-map" data-lat="{{ map_lat }}" data-lng="{{ map_lng }}" data-zoom="{% if stay.level >= L.DETAILS %}5{% else %}4{% endif %}" data-colour="{{ stay.person.colour }}" data-style="{{ map_style_url }}"></div>
 </div>
 
+{% if stay_findings %}
+<h2>Before you go</h2>
+<ul class="findings plain">
+  {% for f in stay_findings %}{% include "travel/_finding.html" %}{% endfor %}
+</ul>
+<p class="small"><a href="{% url 'travel:todo' %}">Your whole list</a></p>
+{% endif %}
+
 {% if stay.level >= L.DETAILS %}
 <h2>Events</h2>
 {% if events %}
@@ -56,6 +64,10 @@
 {% if has_money %}
 <div class="page-head"><h2>Bookings</h2><a class="button secondary small" href="{% url 'travel:booking_create' %}?stay={{ stay.pk }}">+ Booking</a></div>
 {% if bookings %}{% include "travel/_bookings.html" %}{% else %}<p class="muted">Nothing booked for this stay yet. Only you see bookings.</p>{% endif %}
+{% endif %}
+{% if briefs %}
+<h2>About this place</h2>
+{% include "travel/_briefs.html" %}
 {% endif %}
 <h2>People you know near here</h2>
 {% if known_matches %}
