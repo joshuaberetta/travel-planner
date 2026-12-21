@@ -22,6 +22,9 @@ urlpatterns = [
     path("people/follow-back/<int:user_id>/", views_people.follow_back, name="follow_back"),
     path("people/follows/<int:pk>/approve/", views_people.follow_approve, name="follow_approve"),
     path("people/follows/<int:pk>/level/", views_people.follow_set_level, name="follow_set_level"),
+    path("people/contacts/new/", views_people.contact_create, name="contact_create"),
+    path("people/contacts/<int:pk>/edit/", views_people.contact_edit, name="contact_edit"),
+    path("people/contacts/<int:pk>/delete/", views_people.contact_delete, name="contact_delete"),
     path("people/follows/<int:pk>/remove/", views_people.follow_remove, name="follow_remove"),
     path("data.json", views.data_json, name="data_json"),
 ]

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block head_title %}{% if contact %}Edit {{ contact.name }}{% else %}Add a contact{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if contact %}Edit {{ contact.name }}{% else %}Add a contact{% endif %}</h1>
+<form method="post" class="card narrow">
+  {% csrf_token %}
+  {% for field in form %}{% include "travel/_field.html" %}{% endfor %}
+  <div class="form-actions">
+    <button type="submit" class="button">Save</button>
+    <a href="{% url 'travel:people' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -164,11 +164,14 @@ main form label { display: block; font-weight: 600; font-size: 0.9rem; margin-bo
 main form .check, main form label.check, .filters label, .form .checks label { display: inline-block; font-weight: normal; }
 
 /* People page */
-.card + .card, .card + .two-col, .two-col + p { margin-top: 1rem; }
+.card + .card, .card + .two-col, .two-col + .card, .two-col + p { margin-top: 1rem; }
 .card h2 { margin-top: 0; }
 .card.highlight { border-color: #bfdbfe; background: #f8fbff; }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
 .two-col > .card { margin-top: 0; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.card-head h2 { margin: 0; }
+form.narrow { max-width: 32rem; }
 @media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } }
 ul.people { list-style: none; padding: 0; margin: 0; }
 ul.people li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }

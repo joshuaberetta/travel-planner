@@ -425,9 +425,8 @@ must keep working whatever happens to billing.
 
 - Working name: **Vagemo** (Esperanto for "wanderlust": *vag-* wander, *-em-*
   inclination).
-- Domain: **to confirm the spelling**. vagemo.com matches the name;
-  vagamo.com was reported as available. Check which one is registered before
-  setting up DNS and email.
+- Domain: **vagemo.com** (spelled with an *e*, matching the name). Not bought
+  yet; buy it before setting up DNS and email.
 - travel.joshuaberetta.com can stay as Josh's own instance or redirect.
 
 ### Sign-ups

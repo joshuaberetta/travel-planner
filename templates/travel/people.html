@@ -93,5 +93,26 @@
   </section>
 </div>
 
+<section class="card">
+  <div class="card-head">
+    <h2>Contacts</h2>
+    <a class="button small" href="{% url 'travel:contact_create' %}">+ Add contact</a>
+  </div>
+  <p class="muted small">People without an account whose plans you keep yourself, such as a partner who isn't on here yet. Only you see them.</p>
+  {% if contacts %}
+  <ul class="people">
+    {% for c in contacts %}
+    <li>
+      <span class="dot" style="background: {{ c.colour }}"></span><strong>{{ c.name }}</strong>
+      <span class="muted small">{{ c.stay_count }} stay{{ c.stay_count|pluralize }}</span>
+      <a class="small" href="{% url 'travel:stay_create' %}?person={{ c.pk }}">+ Stay</a>
+      <a class="small" href="{% url 'travel:contact_edit' c.pk %}">Edit</a>
+      <a class="small danger" href="{% url 'travel:contact_delete' c.pk %}">Delete</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">None yet.</p>{% endif %}
+</section>
+
 <p class="muted small">Followers only see stays you mark “People I let follow me”. Notes are never shared.</p>
 {% endblock %}
