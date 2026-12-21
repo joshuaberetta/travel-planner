@@ -1,18 +1,19 @@
-"""Following: ask to follow someone, approve or decline requests, choose what
-each follower sees, unfollow."""
+"""The People page: following (ask, approve or decline, choose what each
+follower sees, unfollow) and contacts (people without an account whose plans
+you keep yourself)."""
 
 from allauth.account.models import EmailAddress
 from django import forms
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import notify
-from .models import Follow, FollowLevel
+from . import access, notify
+from .models import PALETTE, Follow, FollowLevel, Person
 
 
 class FollowRequestForm(forms.Form):
@@ -57,6 +58,9 @@ def people(request):
             "i_follow_ids": i_follow_ids,
             "request_form": FollowRequestForm(),
             "levels": FollowLevel.choices,
+            "contacts": Person.objects.filter(owner=me)
+            .annotate(stay_count=Count("stays", distinct=True))
+            .order_by("name"),
         },
     )
 
@@ -137,3 +141,75 @@ def follow_remove(request, pk):
     follow.delete()
     messages.success(request, "Done.")
     return redirect("travel:people")
+
+
+# --- Contacts ----------------------------------------------------------------
+
+
+class ContactForm(forms.ModelForm):
+    class Meta:
+        model = Person
+        fields = ["name", "colour", "notes"]
+        widgets = {
+            "colour": forms.TextInput(attrs={"type": "color"}),
+            "notes": forms.Textarea(attrs={"rows": 3}),
+        }
+        help_texts = {"notes": "Only you see these."}
+
+    def clean_colour(self):
+        value = self.cleaned_data["colour"]
+        if len(value) != 7 or not value.startswith("#"):
+            raise forms.ValidationError("Use a colour like #2563eb.")
+        return value
+
+
+def _next_colour(user):
+    """The first palette colour not used by anyone on your timeline."""
+    used = set(access.visible_people(user).values_list("colour", flat=True))
+    return next((c for c in PALETTE if c not in used), PALETTE[len(used) % len(PALETTE)])
+
+
+def _my_contact(request, pk):
+    return get_object_or_404(Person, pk=pk, owner=request.user)
+
+
+@login_required
+def contact_create(request):
+    form = ContactForm(request.POST or None, initial={"colour": _next_colour(request.user)})
+    if request.method == "POST" and form.is_valid():
+        contact = form.save(commit=False)
+        contact.owner = request.user
+        contact.save()
+        messages.success(request, f"Added {contact.name}. You can now add stays for them.")
+        return redirect("travel:people")
+    return render(request, "travel/contact_edit.html", {"form": form})
+
+
+@login_required
+def contact_edit(request, pk):
+    contact = _my_contact(request, pk)
+    form = ContactForm(request.POST or None, instance=contact)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, f"Saved {contact.name}.")
+        return redirect("travel:people")
+    return render(request, "travel/contact_edit.html", {"form": form, "contact": contact})
+
+
+@login_required
+def contact_delete(request, pk):
+    contact = _my_contact(request, pk)
+    if request.method == "POST":
+        name = contact.name
+        contact.delete()
+        messages.success(request, f"Deleted {name}.")
+        return redirect("travel:people")
+    stays, events = contact.stays.count(), contact.events.count()
+    warning = ""
+    if stays or events:
+        warning = f"This also deletes their {stays} stay(s) and {events} event(s)."
+    return render(
+        request,
+        "travel/confirm_delete.html",
+        {"object": contact, "kind": "contact", "warning": warning},
+    )

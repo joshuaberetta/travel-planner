@@ -35,7 +35,7 @@ Mostly setup; little new code.
   back, remove; data migration from `Share`. `travel/access.py` returns a
   level per viewer, and serializers (list, detail, JSON feed) trim fields by
   level. Tests for every level on every view.
-- [ ] **B3. People page.** Followers, following, requests, and contacts
+- [x] **B3. People page.** Followers, following, requests, and contacts
   (add/edit/delete people without accounts) on one page.
 - [ ] **B4. Invites.** Invite by email: a signed link that lets one person
   sign up while sign-up is otherwise closed, then sends a follow request.

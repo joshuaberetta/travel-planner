@@ -1,0 +1,106 @@
+from django.test import TestCase
+from django.urls import reverse
+
+from travel import access
+from travel.models import PALETTE, Event, Person, Stay
+
+from .factories import make_place, make_stay, make_user
+
+
+class ContactTests(TestCase):
+    def setUp(self):
+        self.josh = make_user("josh")
+        self.eve = make_user("eve")
+        self.client.force_login(self.josh)
+
+    def add(self, **data):
+        data = {"name": "Mum", "colour": "#16a34a", "notes": "lives in Cape Town", **data}
+        return self.client.post(reverse("travel:contact_create"), data)
+
+    def test_add_contact(self):
+        resp = self.add()
+        self.assertRedirects(resp, reverse("travel:people"))
+        mum = Person.objects.get(name="Mum")
+        self.assertEqual((mum.owner, mum.user), (self.josh, None))
+        self.assertIn(mum, access.editable_people(self.josh))
+        self.assertNotIn(mum, access.visible_people(self.eve))
+        page = self.client.get(reverse("travel:people"))
+        self.assertContains(page, "Mum")
+        self.assertContains(page, "0 stays")
+
+    def test_new_contact_gets_an_unused_colour(self):
+        self.josh.person.colour = PALETTE[0]
+        self.josh.person.save()
+        form = self.client.get(reverse("travel:contact_create")).context["form"]
+        self.assertEqual(form.initial["colour"], PALETTE[1])
+
+    def test_new_contact_avoids_followed_colours(self):
+        from .factories import follow
+
+        self.josh.person.colour = PALETTE[0]
+        self.josh.person.save()
+        self.eve.person.colour = PALETTE[1]
+        self.eve.person.save()
+        follow(self.josh, self.eve)
+        form = self.client.get(reverse("travel:contact_create")).context["form"]
+        self.assertEqual(form.initial["colour"], PALETTE[2])
+
+    def test_contacts_listed_by_name(self):
+        self.add(name="Zed")
+        self.add(name="Amy")
+        names = [c.name for c in self.client.get(reverse("travel:people")).context["contacts"]]
+        self.assertEqual(names, ["Amy", "Zed"])
+
+    def test_bad_colour_rejected(self):
+        resp = self.add(colour="green")
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(Person.objects.filter(name="Mum").exists())
+
+    def test_edit_contact(self):
+        self.add()
+        mum = Person.objects.get(name="Mum")
+        self.client.post(
+            reverse("travel:contact_edit", args=[mum.pk]),
+            {"name": "Mom", "colour": "#2563eb", "notes": ""},
+        )
+        mum.refresh_from_db()
+        self.assertEqual(mum.name, "Mom")
+
+    def test_delete_contact_warns_and_cascades(self):
+        self.add()
+        mum = Person.objects.get(name="Mum")
+        stay = make_stay(mum, make_place())
+        Event.objects.create(
+            person=mum,
+            stay=stay,
+            title="Dinner",
+            start_date=stay.start_date,
+            end_date=stay.start_date,
+        )
+        url = reverse("travel:contact_delete", args=[mum.pk])
+        self.assertContains(self.client.get(url), "1 stay(s) and 1 event(s)")
+        self.client.post(url)
+        self.assertFalse(Person.objects.filter(pk=mum.pk).exists())
+        self.assertFalse(Stay.objects.filter(pk=stay.pk).exists())
+
+    def test_cannot_touch_others_contacts_or_users(self):
+        self.client.force_login(self.eve)
+        self.client.post(
+            reverse("travel:contact_create"), {"name": "Eve's friend", "colour": "#2563eb"}
+        )
+        theirs = Person.objects.get(name="Eve's friend")
+        self.client.force_login(self.josh)
+        for name in ["travel:contact_edit", "travel:contact_delete"]:
+            for pk in [theirs.pk, self.eve.person.pk, self.josh.person.pk]:
+                self.assertEqual(self.client.post(reverse(name, args=[pk])).status_code, 404)
+        self.assertTrue(Person.objects.filter(pk=theirs.pk).exists())
+
+    def test_add_stay_for_contact(self):
+        self.add()
+        mum = Person.objects.get(name="Mum")
+        url = reverse("travel:stay_create")
+        form = self.client.get(url, {"person": mum.pk}).context["form"]
+        self.assertEqual(form.initial["person"], mum.pk)
+        # Someone else's person id is ignored.
+        form = self.client.get(url, {"person": self.eve.person.pk}).context["form"]
+        self.assertEqual(form.initial["person"], self.josh.person)

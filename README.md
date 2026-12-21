@@ -27,6 +27,9 @@ SQLite locally · Docker Compose with Caddy for HTTPS.
   choose what you see: *Busy* (only that they're away), *Location* (city and
   dates) or *Details* (titles, events, who they're with). Emails on request
   and approval. Manage it all on the People page.
+- Contacts: people without an account (say, a partner not on here yet) whose
+  stays you add yourself. Add, edit and delete them on the People page. Only
+  you see them.
 - Visibility: a stay is private unless marked "People I let follow me", and
   then followers see it at their level. Notes are never shared.
 - `seed` command with Josh's and Shantara's draft 2027 plan.
@@ -51,8 +54,8 @@ task list in [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md). In short:
 
 ## Name ideas
 
-**Chosen: Vagemo** ("wanderlust"). The domain spelling is to confirm: vagemo.com
-matches the name, vagamo.com was reported as available.
+**Chosen: Vagemo** ("wanderlust"), spelled with an *e*. The domain will be
+vagemo.com (not bought yet).
 
 The app runs at travel.joshuaberetta.com for now. Candidates for its own name
 and domain, in Esperanto. Not yet checked for availability. Esperanto's

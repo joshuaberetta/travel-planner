@@ -5,6 +5,7 @@
 <form method="post" class="card">
   {% csrf_token %}
   <p>Delete <strong>{{ object }}</strong>{% if kind == "stay" %} and its events{% endif %}? This cannot be undone.</p>
+  {% if warning %}<p><strong>{{ warning }}</strong></p>{% endif %}
   <div class="form-actions">
     <button type="submit" class="button danger">Delete</button>
     <a href="javascript:history.back()">Cancel</a>

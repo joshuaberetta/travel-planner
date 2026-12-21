@@ -134,6 +134,9 @@ def stay_create(request):
     if request.GET.get("start"):
         initial["start_date"] = request.GET["start"]
         initial["end_date"] = request.GET["start"]
+    person = request.GET.get("person", "")
+    if person.isdigit() and access.editable_people(request.user).filter(pk=person).exists():
+        initial["person"] = int(person)
     form = StayForm(request.POST or None, user=request.user, initial=initial)
     return _form_view(
         request,
