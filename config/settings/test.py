@@ -13,6 +13,7 @@ STORAGES = {
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 GEOCODER_URL = "http://geocoder.invalid/api/"
+FX_RATES_URL = "http://rates.invalid"
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 MCP_ENABLED = True
 OAUTH2_PROVIDER = {**OAUTH2_PROVIDER, "DCR_ENABLED": True}  # noqa: F405

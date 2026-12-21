@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block head_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="narrow">
+<h1>{{ title }}</h1>
+<form method="post" class="card form">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="error box">{{ form.non_field_errors }}</div>{% endif %}
+  {% include "travel/_field.html" with field=form.description %}
+  <div class="form-grid">
+    {% include "travel/_field.html" with field=form.category %}
+    {% include "travel/_field.html" with field=form.date %}
+    {% include "travel/_field.html" with field=form.planned %}
+    {% include "travel/_field.html" with field=form.actual %}
+    {% include "travel/_field.html" with field=form.currency %}
+    {% include "travel/_field.html" with field=form.paid_by %}
+    {% include "travel/_field.html" with field=form.is_work %}
+    {% include "travel/_field.html" with field=form.claim %}
+    {% if form.fields.trip.queryset.exists %}{% include "travel/_field.html" with field=form.trip %}{% endif %}
+    {% include "travel/_field.html" with field=form.stay %}
+    {% if form.fields.booking.queryset.exists %}{% include "travel/_field.html" with field=form.booking %}{% endif %}
+  </div>
+  {% if form.fields.split_with.queryset.exists %}{% include "travel/_field.html" with field=form.split_with %}{% endif %}
+  {% include "travel/_field.html" with field=form.notes %}
+  <div class="form-actions">
+    <button type="submit" class="button">Save</button>
+    <a href="{% url 'travel:money' %}">Cancel</a>
+    {% if expense %}<span class="spacer"></span><a class="danger" href="{% url 'travel:expense_delete' expense.pk %}">Delete</a>{% endif %}
+  </div>
+</form>
+</div>
+{% endblock %}

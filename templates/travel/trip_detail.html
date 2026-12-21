@@ -38,6 +38,9 @@
 <div class="page-head"><h2>Bookings</h2><a class="button secondary small" href="{% url 'travel:booking_create' %}?trip={{ summary.trip.pk }}">+ Booking</a></div>
 {% if bookings %}{% include "travel/_bookings.html" with show_context=True %}{% else %}<p class="muted">No bookings yet.</p>{% endif %}
 
+<div class="page-head"><h2>Budget</h2><span><a href="{% url 'travel:money' %}?trip={{ summary.trip.pk }}">Details</a> · <a class="button secondary small" href="{% url 'travel:expense_create' %}?trip={{ summary.trip.pk }}">+ Budget or expense</a></span></div>
+{% include "travel/_money_summary.html" %}
+
 <h2>Choose stays</h2>
 {% if candidates %}
 <form method="post" class="card">

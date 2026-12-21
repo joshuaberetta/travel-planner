@@ -117,11 +117,13 @@ and budgets".
   in the audit log with undo; same reference at the same time is refused
   (a return leg on the same reference is fine). Kept out of the connector
   until D5. Not yet: bookings in the calendar feed.
-- [ ] **D3. Budgets and expenses.** Planned and actual amounts in any
+- [x] **D3. Budgets and expenses.** Planned and actual amounts in any
   currency, category, who paid, split, work reimbursement (reimbursable,
   claimed, reimbursed). Home currency on the profile, daily rates cached,
   originals kept. Totals per trip, month and year, by category, work vs
-  personal.
+  personal. Booking costs count as spending unless an expense is linked to
+  the booking. Rates: ECB via Frankfurter; with no rate an item is left out
+  and flagged, never guessed. Not yet: who owes whom from splits.
 - [ ] **D4. Private dashboard.** Next actions (confirmed stays with no
   lodging booked, unclaimed work expenses, trips over budget) and budget vs
   actual.

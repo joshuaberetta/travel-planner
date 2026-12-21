@@ -245,6 +245,7 @@ def profile(request):
             "share_email": prof.share_email,
             "overlap_emails": prof.overlap_emails,
             "reach_out_weeks": prof.reach_out_weeks,
+            "home_currency": prof.home_currency,
         },
     )
     home = HomeBaseForm(request.POST or None, prefix="home")
@@ -258,6 +259,7 @@ def profile(request):
         prof.share_email = form.cleaned_data["share_email"]
         prof.overlap_emails = form.cleaned_data["overlap_emails"]
         prof.reach_out_weeks = form.cleaned_data["reach_out_weeks"]
+        prof.home_currency = form.cleaned_data["home_currency"]
         place_data = home.clean_place(home.cleaned_data)
         prof.home_base = get_or_create_place(place_data) if place_data else None
         prof.save()
