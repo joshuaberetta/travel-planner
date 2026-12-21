@@ -96,6 +96,9 @@ Mostly setup; little new code.
   and keeps it as a draft. `list_drafts`, `confirm_draft` (update the match
   or save as new, with overrides), `discard_draft`, and a Drafts inbox on
   the web with a badge in the menu. The email text itself is not stored.
-- [ ] **C6. iCal feed** per user (private URL with a token).
+- [x] **C6. iCal feed** per user (private URL with a token). Off until
+  turned on in the profile; your stays and events, never notes; people you
+  follow only if you choose, at their level (Busy never shows). Reset or
+  turn off breaks the old link.
 
 Everything after this is on the roadmap's "Later" list.

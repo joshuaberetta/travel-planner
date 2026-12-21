@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import access, known, mcp_auth, present, services
+from . import access, calendar, known, mcp_auth, present, services
 from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search
 from .models import Category, Event, Stay
@@ -271,6 +271,13 @@ def profile(request):
             "has_mfa": has_mfa,
             "connected_apps": mcp_auth.connected_apps(request.user),
             "recent_changes": services.recent_changes(request.user, 10),
+            "calendar_url": (
+                request.build_absolute_uri(
+                    reverse("travel:calendar_feed", args=[calendar.token_for(prof)])
+                )
+                if prof.calendar_key
+                else ""
+            ),
             "mcp_enabled": settings.MCP_ENABLED,
             "mcp_url": mcp_auth.resource_url(request),
         },
@@ -315,3 +322,47 @@ def data_json(request):
             "category_colours": {str(k): v for k, v in CATEGORY_COLOURS.items()},
         }
     )
+
+
+# --- Calendar feed ----------------------------------------------------------
+
+
+@require_GET
+def calendar_feed(request, token):
+    """The private iCal feed. The token in the URL is the only credential."""
+    prof = calendar.profile_for_token(token)
+    if prof is None:
+        raise Http404
+    body = calendar.feed(
+        prof.user,
+        prof.calendar_include_following,
+        host=request.get_host().split(":")[0],
+        site=settings.SITE_URL,
+    )
+    response = HttpResponse(body, content_type="text/calendar; charset=utf-8")
+    response["Cache-Control"] = "private, max-age=900"
+    response["X-Robots-Tag"] = "noindex"
+    response["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+@login_required
+@require_POST
+def calendar_settings(request):
+    prof = request.user.profile
+    action = request.POST.get("action")
+    if action in ("on", "reset"):
+        prof.calendar_key = calendar.new_key()
+        messages.success(
+            request,
+            "New calendar link made; the old one no longer works."
+            if action == "reset"
+            else "Calendar feed on. Copy the link into your calendar app.",
+        )
+    elif action == "off":
+        prof.calendar_key = ""
+        messages.success(request, "Calendar feed off. The link no longer works.")
+    elif action == "following":
+        prof.calendar_include_following = request.POST.get("include") == "1"
+    prof.save(update_fields=["calendar_key", "calendar_include_following"])
+    return redirect(reverse("travel:profile") + "#calendar")
