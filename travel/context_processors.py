@@ -14,6 +14,7 @@ def site(request):
         "signup_open": settings.SIGNUP_MODE == "open",
         "billing_enabled": billing.enabled(),
         "has_money": billing.has_feature(user, "money") if user else False,
+        "agent_on": settings.AGENT_ENABLED,
     }
 
 
