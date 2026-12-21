@@ -36,6 +36,7 @@ FEATURES = {
     "connector": "the Claude connector",
     "money": "bookings, budgets and spending",
     "follows": "following more people",
+    "agent": "the research agent",
 }
 PAID = {Subscription.Status.ACTIVE, Subscription.Status.TRIALING, Subscription.Status.PAST_DUE}
 SIGNATURE_TOLERANCE = 300  # seconds

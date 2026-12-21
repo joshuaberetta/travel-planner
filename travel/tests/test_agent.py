@@ -1,0 +1,472 @@
+"""The to-do list and research agent (G): local checks, findings, research
+runs (with Claude mocked: the API isn't reachable from tests), emails, pages
+and connector tools."""
+
+from datetime import timedelta
+from decimal import Decimal
+from types import SimpleNamespace
+from unittest import mock
+
+from django.core import mail
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from travel import agent, agent_rules, findings, mcp, notify
+from travel.models import AgentRun, Finding, PlaceBrief, Profile, Stay
+
+from .factories import make_place, make_stay, make_user
+
+ON = {"AGENT_ENABLED": True, "AGENT_MONTHLY_BUDGET_USD": 2.0}
+SOURCE = [{"title": "Georgia MFA", "url": "https://www.geoconsul.gov.ge/en/visa-free"}]
+
+
+def usage(i=1000, o=500, searches=2):
+    return SimpleNamespace(
+        input_tokens=i,
+        output_tokens=o,
+        cache_read_input_tokens=0,
+        cache_creation_input_tokens=0,
+        server_tool_use=SimpleNamespace(web_search_requests=searches),
+    )
+
+
+def response(stop="tool_use", content=None, u=None):
+    return SimpleNamespace(
+        stop_reason=stop, content=content or [], usage=u or usage(), model="claude-opus-5-5"
+    )
+
+
+def record(findings_=(), briefs=()):
+    block = SimpleNamespace(
+        type="tool_use",
+        name="record_findings",
+        input={"findings": list(findings_), "briefs": list(briefs)},
+    )
+    return response(content=[SimpleNamespace(type="text", text="Done."), block])
+
+
+def item(key="ge-entry", kind="entry", stay_id=0, sources=SOURCE, **kw):
+    return {
+        "key": key,
+        "kind": kind,
+        "urgency": kw.pop("urgency", "soon"),
+        "title": kw.pop("title", "Georgia: visa-free for a year"),
+        "detail": kw.pop("detail", "South African passport: up to 365 days visa-free."),
+        "country": kw.pop("country", "GE"),
+        "stay_id": stay_id,
+        "due": kw.pop("due", ""),
+        "sources": sources,
+    }
+
+
+def fake_client(*responses):
+    client = mock.Mock()
+    client.beta.messages.create.side_effect = list(responses)
+    return client
+
+
+class Base(TestCase):
+    def setUp(self):
+        self.today = timezone.localdate()
+        self.josh = make_user("josh")
+        self.josh.email = "josh@example.com"
+        self.josh.save()
+        p = self.josh.profile
+        p.nationalities = "ZA"
+        p.save()
+
+    def stay(self, place, start_in, nights, **kw):
+        start = self.today + timedelta(days=start_in)
+        return make_stay(
+            self.josh.person, place, start=start, end=start + timedelta(days=nights), **kw
+        )
+
+
+class RulesTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.paris = make_place("Paris", 48.85, 2.35, "FR")
+        self.berlin = make_place("Berlin", 52.52, 13.40, "DE")
+
+    def test_schengen_over_the_limit(self):
+        self.stay(self.paris, 10, 59)  # 60 days
+        berlin = self.stay(self.berlin, 80, 39)  # 40 days, within 180
+        agent_rules.sync(self.josh)
+        f = Finding.objects.get(user=self.josh, key="rules:schengen-90-180")
+        self.assertEqual(f.urgency, Finding.Urgency.URGENT)
+        self.assertEqual(f.stay, berlin)
+        self.assertIn("100 days", f.detail)
+        self.assertTrue(f.sources[0]["url"].startswith("https://eur-lex"))
+
+    def test_close_to_the_limit_and_free_movement(self):
+        self.stay(self.paris, 10, 81)  # 82 days
+        agent_rules.sync(self.josh)
+        f = Finding.objects.get(user=self.josh, key="rules:schengen-90-180")
+        self.assertEqual(f.urgency, Finding.Urgency.SOON)
+        self.josh.profile.nationalities = "ZA, PT"
+        self.josh.profile.save()
+        agent_rules.sync(self.josh)
+        self.assertFalse(Finding.objects.filter(user=self.josh).exists())
+
+    def test_gone_when_the_plan_changes(self):
+        s = self.stay(self.paris, 10, 95)
+        agent_rules.sync(self.josh)
+        self.assertTrue(Finding.objects.filter(user=self.josh).exists())
+        s.end_date = s.start_date + timedelta(days=20)
+        s.save()
+        agent_rules.sync(self.josh)
+        self.assertFalse(Finding.objects.filter(user=self.josh).exists())
+
+    def test_passport(self):
+        tbilisi = make_place("Tbilisi", 41.7, 44.8, "GE")
+        s = self.stay(tbilisi, 30, 20)
+        p = self.josh.profile
+        p.passport_expiry = s.end_date + timedelta(days=60)
+        p.save()
+        agent_rules.sync(self.josh)
+        f = Finding.objects.get(key="rules:passport-validity")
+        self.assertEqual(f.urgency, Finding.Urgency.SOON)
+        p.passport_expiry = s.start_date + timedelta(days=3)
+        p.save()
+        agent_rules.sync(self.josh)
+        f.refresh_from_db()
+        self.assertEqual(f.urgency, Finding.Urgency.URGENT)
+        p.nationalities = "GE"
+        p.save()
+        agent_rules.sync(self.josh)
+        self.assertFalse(Finding.objects.filter(key="rules:passport-validity").exists())
+
+
+class FindingTests(Base):
+    def test_material_change_reopens_and_announces_again(self):
+        f, new = findings.save(self.josh, "k", source="rules", title="A", detail="x")
+        self.assertTrue(new)
+        f.state, f.notified_at = Finding.State.DISMISSED, timezone.now()
+        f.save()
+        f, changed = findings.save(self.josh, "k", source="rules", title="A", detail="x")
+        self.assertFalse(changed)
+        self.assertEqual(f.state, Finding.State.DISMISSED)
+        f, changed = findings.save(self.josh, "k", source="rules", title="A", detail="y")
+        self.assertTrue(changed)
+        self.assertEqual(f.state, Finding.State.OPEN)
+        self.assertIsNone(f.notified_at)
+
+    def test_sources_are_cleaned(self):
+        out = findings.clean_sources(
+            [{"title": "x", "url": "javascript:alert(1)"}, {"url": "https://gov.ge/a"}, "junk"]
+        )
+        self.assertEqual(out, [{"title": "gov.ge", "url": "https://gov.ge/a"}])
+
+
+@override_settings(**ON)
+class ResearchTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.tbilisi = make_place("Tbilisi", 41.7, 44.8, "GE")
+        self.stay_ = self.stay(self.tbilisi, 20, 60, notes="flat code 4321", title="Base")
+        p = self.josh.profile
+        p.agent_research = True
+        p.interests = "yoga"
+        p.save()
+
+    def run_with(self, *responses):
+        client = fake_client(*responses)
+        with mock.patch.object(agent, "_client", return_value=client):
+            return agent.research(self.josh), client
+
+    def test_saves_checked_findings_and_requested_briefs(self):
+        old, _ = findings.save(self.josh, "agent:old", source="agent", title="Stale")
+        run, client = self.run_with(
+            record(
+                [
+                    item(stay_id=self.stay_.pk),
+                    item(key="no-source", sources=[]),  # entry needs a source: dropped
+                    item(key="prep", kind="prep", sources=[], stay_id=999, title="Buy an eSIM"),
+                ],
+                [
+                    {
+                        "country": "GE",
+                        "city": "",
+                        "summary": "Lari (GEL). Cards widely taken in Tbilisi; " * 2,
+                        "on_the_side": "Yoga: about 25 GEL a class, as of Dec 2026.",
+                        "sources": SOURCE,
+                    },
+                    {
+                        "country": "FR",
+                        "city": "",
+                        "summary": "Not asked for, so not saved. " * 3,
+                        "on_the_side": "",
+                        "sources": SOURCE,
+                    },
+                ],
+            )
+        )
+        self.assertEqual(run.status, AgentRun.Status.OK, run.error)
+        keys = set(Finding.objects.filter(user=self.josh).values_list("key", flat=True))
+        self.assertEqual(keys, {"agent:ge-entry", "agent:prep"})  # old one retired
+        self.assertFalse(Finding.objects.filter(pk=old.pk).exists())
+        entry = Finding.objects.get(key="agent:ge-entry")
+        self.assertEqual(entry.stay, self.stay_)
+        self.assertEqual(entry.sources, SOURCE)
+        self.assertIsNone(Finding.objects.get(key="agent:prep").stay)  # not their stay
+        self.assertEqual(list(PlaceBrief.objects.values_list("country", flat=True)), ["GE"])
+        self.assertEqual(run.briefs, 1)
+        self.assertEqual(run.web_searches, 2)
+        # 1000 in x $4 + 500 out x $20 per million, plus 2 searches at $0.01
+        self.assertEqual(run.cost_usd, Decimal("0.0340"))
+        kwargs = client.beta.messages.create.call_args.kwargs
+        prompt = kwargs["messages"][0]["content"]
+        self.assertIn("Nationalities: ZA", prompt)
+        self.assertIn(f"stay {self.stay_.pk}: Tbilisi, GE", prompt)
+        self.assertIn("Tbilisi, GE\n", prompt + "\n")  # city brief asked for (60 nights)
+        self.assertNotIn("4321", prompt)  # notes never sent
+        self.assertNotIn("josh", prompt)
+        self.assertEqual(kwargs["model"], "claude-opus-5-5")
+        self.assertEqual(kwargs["fallbacks"], "default")
+        self.assertNotIn("tool_choice", kwargs)
+
+    def test_resumes_after_pause_turn(self):
+        paused = response(stop="pause_turn", content=[SimpleNamespace(type="server_tool_use")])
+        run, client = self.run_with(paused, record([item()]))
+        self.assertEqual(run.status, AgentRun.Status.OK)
+        self.assertEqual(client.beta.messages.create.call_count, 2)
+        second = client.beta.messages.create.call_args_list[1].kwargs["messages"]
+        self.assertEqual(second[-1], {"role": "assistant", "content": paused.content})
+        self.assertEqual(run.input_tokens, 2000)
+
+    def test_refusal_and_no_record_fail_but_log_cost(self):
+        run, _ = self.run_with(response(stop="refusal"))
+        self.assertEqual(run.status, AgentRun.Status.FAILED)
+        self.assertIn("declined", run.error)
+        self.assertGreater(run.cost_usd, 0)
+        run, _ = self.run_with(response(stop="end_turn", content=[]))
+        self.assertIn("No findings recorded", run.error)
+        self.assertFalse(Finding.objects.filter(source="agent").exists())
+
+    def test_api_error_is_caught(self):
+        import anthropic
+
+        err = anthropic.APIConnectionError(request=mock.Mock())
+        run, _ = self.run_with(err)
+        self.assertEqual(run.status, AgentRun.Status.FAILED)
+        self.assertIn("APIConnectionError", run.error)
+
+    def test_blocked(self):
+        self.assertEqual(agent.blocked(self.josh), "")
+        with override_settings(AGENT_ENABLED=False):
+            self.assertIn("isn't set up", agent.blocked(self.josh))
+        with override_settings(BILLING_ENABLED=True):
+            self.assertIn("Plus", agent.blocked(self.josh))
+        AgentRun.objects.create(user=self.josh, cost_usd=Decimal("2.00"))
+        self.assertIn("budget", agent.blocked(self.josh))
+
+    def test_due(self):
+        self.assertTrue(agent.due(self.josh))  # never ran
+        run = AgentRun.objects.create(user=self.josh, status=AgentRun.Status.OK)
+        self.assertFalse(agent.due(self.josh))
+        Profile.objects.filter(user=self.josh).update(agent_requested=True)
+        self.josh.profile.refresh_from_db()
+        self.assertTrue(agent.due(self.josh))
+        Profile.objects.filter(user=self.josh).update(agent_requested=False)
+        self.josh.profile.refresh_from_db()
+        Stay.objects.filter(pk=self.stay_.pk).update(updated=run.started + timedelta(seconds=1))
+        self.assertTrue(agent.due(self.josh))
+
+    def test_command_researches_and_emails_urgent_once(self):
+        client = fake_client(record([item(urgency="urgent", title="Apply now")]))
+        with mock.patch.object(agent, "_client", return_value=client):
+            call_command("run_agent", stdout=mock.Mock())
+            call_command("run_agent", stdout=mock.Mock())  # not due again
+        self.assertEqual(client.beta.messages.create.call_count, 1)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("Urgent: Apply now", mail.outbox[0].subject)
+        self.assertIn("geoconsul", mail.outbox[0].body)
+        self.assertIn("List-Unsubscribe", mail.outbox[0].extra_headers)
+
+
+class EmailTests(Base):
+    def test_weekly_digest_and_settings(self):
+        for n in range(12):
+            findings.save(self.josh, f"k{n}", source="rules", title=f"Thing {n}")
+        call_command("send_digests", stdout=mock.Mock())
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("12 things", mail.outbox[0].subject)
+        self.assertIn("And 2 more", mail.outbox[0].body)
+        call_command("send_digests", stdout=mock.Mock())
+        self.assertEqual(len(mail.outbox), 2)  # the 2 left over
+        call_command("send_digests", stdout=mock.Mock())
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_off_and_unsubscribe(self):
+        findings.save(self.josh, "k", source="rules", title="T", urgency="urgent")
+        token = notify.unsubscribe_token(self.josh, "agent")
+        self.client.post(reverse("travel:unsubscribe", args=[token]))
+        self.josh.profile.refresh_from_db()
+        self.assertEqual(self.josh.profile.agent_emails, Profile.AgentEmails.OFF)
+        call_command("run_agent", "--no-research", stdout=mock.Mock())
+        call_command("send_digests", stdout=mock.Mock())
+        self.assertEqual(len(mail.outbox), 0)
+
+
+class PageTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.josh)
+        self.tbilisi = make_place("Tbilisi", 41.7, 44.8, "GE")
+        self.stay_ = self.stay(self.tbilisi, 20, 30)
+
+    def test_todo_page_and_actions(self):
+        f, _ = findings.save(
+            self.josh,
+            "agent:x",
+            source="agent",
+            title="Get insurance",
+            stay=self.stay_,
+            urgency="urgent",
+            sources=SOURCE,
+        )
+        resp = self.client.get(reverse("travel:todo"))
+        self.assertContains(resp, "Get insurance")
+        self.assertContains(resp, "Georgia MFA")
+        self.assertContains(resp, 'title="Urgent">1<')  # nav badge
+        resp = self.client.post(
+            reverse("travel:finding_action", args=[f.pk, "done"]), {"next": "https://evil.com/"}
+        )
+        self.assertRedirects(resp, reverse("travel:todo"))
+        f.refresh_from_db()
+        self.assertEqual(f.state, Finding.State.DONE)
+        other = make_user("eve")
+        g, _ = findings.save(other, "x", source="rules", title="Hers")
+        resp = self.client.post(reverse("travel:finding_action", args=[g.pk, "done"]))
+        self.assertEqual(resp.status_code, 404)
+
+    def test_details_form(self):
+        url = reverse("travel:todo_details")
+        resp = self.client.post(url, {"nationalities": "zaf", "agent_emails": "urgent"})
+        self.assertContains(resp, "two-letter country codes")
+        self.client.post(
+            url,
+            {
+                "nationalities": "za gb za",
+                "home_airports": "cpt",
+                "passport_expiry": "2030-01-31",
+                "agent_research": "on",
+                "agent_emails": "weekly",
+            },
+        )
+        p = Profile.objects.get(user=self.josh)
+        self.assertEqual(p.nationalities, "ZA, GB")
+        self.assertEqual(p.home_airports, "CPT")
+        self.assertTrue(p.agent_research)  # billing off: everyone has the agent
+        with override_settings(BILLING_ENABLED=True):
+            self.client.post(
+                url, {"nationalities": "ZA", "agent_research": "on", "agent_emails": "weekly"}
+            )
+        self.assertFalse(Profile.objects.get(user=self.josh).agent_research)
+
+    @override_settings(**ON)
+    def test_research_now(self):
+        url = reverse("travel:todo_research")
+        self.client.post(url)
+        self.assertFalse(Profile.objects.get(user=self.josh).agent_requested)  # research off
+        Profile.objects.filter(user=self.josh).update(agent_research=True)
+        self.client.post(url)
+        self.assertTrue(Profile.objects.get(user=self.josh).agent_requested)
+        resp = self.client.get(reverse("travel:todo"))
+        self.assertContains(resp, "Used this month: $0.00 of $2.00")
+
+    def test_stay_page_shows_findings_and_briefs(self):
+        findings.save(self.josh, "k", source="rules", title="Check entry", stay=self.stay_)
+        agent.save_brief("GE", "", "Lari (GEL). Bolt works in Tbilisi. " * 3, "", SOURCE, "agent")
+        resp = self.client.get(reverse("travel:stay_detail", args=[self.stay_.pk]))
+        self.assertContains(resp, "Before you go")
+        self.assertContains(resp, "Check entry")
+        self.assertContains(resp, "Bolt works")
+        eve = make_user("eve")
+        self.client.force_login(eve)
+        from .factories import share
+
+        share(self.josh, eve, "details")
+        Stay.objects.filter(pk=self.stay_.pk).update(visibility="friends")
+        resp = self.client.get(reverse("travel:stay_detail", args=[self.stay_.pk]))
+        self.assertNotContains(resp, "Check entry")
+
+
+@override_settings(**ON)
+class ConnectorTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.tbilisi = make_place("Tbilisi", 41.7, 44.8, "GE")
+        self.stay_ = self.stay(self.tbilisi, 20, 30)
+
+    def call(self, name, scopes=("read", "write"), **arguments):
+        reply = mcp.handle(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": name, "arguments": arguments},
+            },
+            self.josh,
+            set(scopes),
+        )
+        return reply.get("result") or reply.get("error")
+
+    def test_tools_and_scopes(self):
+        names = {
+            t["name"]
+            for t in mcp.handle(
+                {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, self.josh, {"read"}
+            )["result"]["tools"]
+        }
+        self.assertTrue({"list_todo", "place_brief"} <= names)
+        self.assertFalse({"save_finding", "save_place_brief"} & names)
+
+    def test_save_and_list_findings(self):
+        r = self.call("save_finding", kind="entry", title="Visa-free 1 year", stay_id=self.stay_.pk)
+        self.assertTrue(r["isError"])
+        self.assertIn("official source", r["content"][0]["text"])
+        r = self.call(
+            "save_finding",
+            kind="entry",
+            title="Visa-free 1 year",
+            stay_id=self.stay_.pk,
+            sources=SOURCE,
+            key="ge-entry",
+            due="2027-01-05",
+        )
+        self.assertFalse(r.get("isError"), r)
+        f = Finding.objects.get(user=self.josh)
+        self.assertEqual((f.key, f.source, f.country), ("connector:ge-entry", "connector", "GE"))
+        data = self.call("list_todo", scopes=("read",))["structuredContent"]
+        self.assertEqual(data["findings"][0]["title"], "Visa-free 1 year")
+        self.assertEqual(data["traveller"]["nationalities"], ["ZA"])
+        self.assertEqual(data["upcoming_stays"][0]["id"], self.stay_.pk)
+        eve = make_user("eve")
+        her = make_stay(eve.person, self.tbilisi)
+        r = self.call("save_finding", kind="prep", title="x", stay_id=her.pk)
+        self.assertTrue(r["isError"])
+
+    def test_place_briefs(self):
+        data = self.call("place_brief", scopes=("read",), country="ge", city="Tbilisi")
+        data = data["structuredContent"]
+        self.assertEqual(data["briefs"], [])
+        self.assertEqual(sorted(data["missing"]), ["(country)", "Tbilisi"])
+        r = self.call("save_place_brief", country="GE", summary="Too short", sources=SOURCE)
+        self.assertTrue(r["isError"])
+        text = "Neighbourhoods: Vake, Vera, Sololaki. Airport bus 337. " * 2
+        r = self.call(
+            "save_place_brief", country="GE", city="Tbilisi", summary=text, sources=SOURCE
+        )
+        self.assertFalse(r.get("isError"), r)
+        r = self.call(
+            "save_place_brief", country="GE", city="tbilisi", summary=text, sources=SOURCE
+        )
+        self.assertTrue(r["isError"])  # fresh: not overwritten
+        b = PlaceBrief.objects.get()
+        self.assertEqual((b.city_key, b.researched_by), ("tbilisi", "connector"))
+        PlaceBrief.objects.update(checked_at=timezone.now() - timedelta(days=200))
+        data = self.call("place_brief", scopes=("read",), country="GE", city="Tbilisi")
+        self.assertTrue(data["structuredContent"]["briefs"][0]["stale"])

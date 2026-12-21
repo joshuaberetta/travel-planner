@@ -10,3 +10,5 @@ requests>=2.32,<3
 django-oauth-toolkit>=3.4,<3.5
 # Email via an API provider (Postmark, Resend, ...); see EMAIL_PROVIDER.
 django-anymail>=13,<14
+# The research agent (G), with web search; see travel/agent.py.
+anthropic>=2.23,<3

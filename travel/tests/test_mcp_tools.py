@@ -91,6 +91,8 @@ class ToolTests(TestCase):
                 "list_drafts",
                 "list_trips",
                 "get_trip",
+                "list_todo",
+                "place_brief",
             ],
         )
         for tool in reply["result"]["tools"]:

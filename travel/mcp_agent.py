@@ -1,0 +1,253 @@
+"""Connector tools for the to-do list and place briefs (milestone G).
+
+The user's own Claude can do the research the app's agent would do, on the
+user's own plan: read the list and the cached briefs, look things up, and
+save findings and missing briefs back. Briefs are shared by every user, so
+they must be about the place only, with sources; a fresh one isn't
+overwritten.
+"""
+
+from datetime import date, timedelta
+
+from django.conf import settings
+from django.utils import timezone
+
+from . import agent, agent_rules, findings, services
+from .mcp import DATE, Tool, _schema
+from .models import Finding, PlaceBrief
+
+SOURCES = {
+    "type": "array",
+    "items": _schema(
+        {"title": {"type": "string"}, "url": {"type": "string", "description": "http(s) link"}},
+        ("title", "url"),
+    ),
+    "maxItems": findings.MAX_SOURCES,
+}
+PLACE = {
+    "country": {"type": "string", "description": "Two-letter country code, e.g. GE"},
+    "city": {"type": "string", "description": "City name; leave out for the country brief"},
+}
+
+
+def _brief_dict(b: PlaceBrief) -> dict:
+    return {
+        "country": b.country,
+        "city": b.city,
+        "summary": b.summary,
+        "on_the_side": b.on_the_side,
+        "sources": b.sources,
+        "checked_at": b.checked_at.isoformat(),
+        "researched_by": b.researched_by,
+    }
+
+
+def _list_todo(user, arguments: dict, channel: str = "mcp") -> dict:
+    agent_rules.sync(user)
+    p = user.profile
+    rows = Finding.objects.filter(user=user).select_related("stay")
+    if not arguments.get("include_closed"):
+        rows = findings.open_for(user)
+    return {
+        "findings": [findings.as_dict(f) for f in rows],
+        "traveller": {
+            "nationalities": p.nationality_codes,
+            "passport_expiry": p.passport_expiry.strftime("%Y-%m") if p.passport_expiry else None,
+            "home_airports": p.home_airports,
+            "interests": p.interests,
+            "travel_style": p.travel_style,
+        },
+        "upcoming_stays": [
+            {
+                "id": s.pk,
+                "place": s.place.city or s.place.name,
+                "country": s.place.country,
+                "start": s.start_date,
+                "end": s.end_date,
+                "status": s.status,
+            }
+            for s in agent.upcoming(user)
+        ],
+        "note": (
+            "Not legal or medical advice: the traveller must confirm entry, visa "
+            "and health rules with the official source."
+        ),
+    }
+
+
+def _save_finding(user, arguments: dict, channel: str = "mcp") -> dict:
+    kind = arguments.get("kind", Finding.Kind.OTHER)
+    if kind not in Finding.Kind.values:
+        raise services.ServiceError("Unknown kind", {"kind": "Not a valid kind."})
+    urgency = arguments.get("urgency", Finding.Urgency.INFO)
+    if urgency not in Finding.Urgency.values:
+        raise services.ServiceError("Unknown urgency", {"urgency": "Not a valid urgency."})
+    title = str(arguments.get("title", "")).strip()
+    if not title:
+        raise services.ServiceError("A title is needed", {"title": "Required."})
+    sources = findings.clean_sources(arguments.get("sources"))
+    if kind in findings.NEEDS_SOURCE and not sources:
+        raise services.ServiceError(
+            "Entry, advisory and health findings need an official source link.",
+            {"sources": "Add at least one http(s) link to an official source."},
+        )
+    stay = None
+    if arguments.get("stay_id"):
+        stay = agent_rules.my_stays(user).filter(pk=arguments["stay_id"]).first()
+        if stay is None:
+            raise services.ServiceError("No such stay", {"stay_id": "Not one of your stays."})
+    due = None
+    if arguments.get("due"):
+        try:
+            due = date.fromisoformat(str(arguments["due"]))
+        except ValueError as e:
+            raise services.ServiceError("Bad date", {"due": "Use YYYY-MM-DD."}) from e
+    country = str(arguments.get("country", "")).strip().upper()
+    if country and not agent.COUNTRY.match(country):
+        raise services.ServiceError("Bad country", {"country": "Two-letter code."})
+    raw_key = str(arguments.get("key") or title)
+    key = "connector:" + agent._key(raw_key).removeprefix("agent:")
+    finding, changed = findings.save(
+        user,
+        key,
+        source=Finding.Source.CONNECTOR,
+        kind=kind,
+        urgency=urgency,
+        title=title,
+        detail=str(arguments.get("detail", "")),
+        country=country or (stay.place.country if stay else ""),
+        stay=stay,
+        due=due,
+        sources=sources,
+    )
+    return {"saved": findings.as_dict(finding), "changed": changed}
+
+
+def _place_brief(user, arguments: dict, channel: str = "mcp") -> dict:
+    country = str(arguments.get("country", "")).strip().upper()
+    if not agent.COUNTRY.match(country):
+        raise services.ServiceError("Bad country", {"country": "Two-letter code."})
+    city = str(arguments.get("city", "")).strip()
+    found = PlaceBrief.objects.filter(country=country, city_key__in={"", city.casefold()})
+    briefs = sorted(found, key=lambda b: b.city_key == "")
+    stale_before = timezone.now() - timedelta(days=settings.AGENT_BRIEF_DAYS)
+    result = {"briefs": [{**_brief_dict(b), "stale": b.checked_at < stale_before} for b in briefs]}
+    have = {b.city_key for b in briefs}
+    missing = [c for c in ({"", city.casefold()} if city else {""}) if c not in have]
+    if missing:
+        result["missing"] = [city if c else "(country)" for c in missing]
+        result["hint"] = (
+            "No brief yet. If you research it, save it with save_place_brief so "
+            "every traveller can use it."
+        )
+    return result
+
+
+def _save_place_brief(user, arguments: dict, channel: str = "mcp") -> dict:
+    country = str(arguments.get("country", "")).strip().upper()
+    city = str(arguments.get("city", "")).strip()
+    existing = PlaceBrief.objects.filter(country=country, city_key=city.casefold()).first()
+    fresh_after = timezone.now() - timedelta(days=settings.AGENT_BRIEF_DAYS)
+    if existing and existing.checked_at >= fresh_after:
+        raise services.ServiceError(
+            f"A brief checked on {existing.checked_at:%-d %b %Y} exists; it can be "
+            "replaced once it is stale.",
+        )
+    brief = agent.save_brief(
+        country,
+        city,
+        arguments.get("summary", ""),
+        arguments.get("on_the_side", ""),
+        arguments.get("sources"),
+        PlaceBrief.By.CONNECTOR,
+    )
+    if brief is None:
+        raise services.ServiceError(
+            "Not saved: a brief needs a two-letter country code, a summary of a few "
+            "sentences and at least one http(s) source.",
+        )
+    return {"saved": _brief_dict(brief)}
+
+
+TOOLS = [
+    Tool(
+        name="list_todo",
+        title="Before-trip to-do list",
+        description=(
+            "The user's to-do list for upcoming trips (entry rules, stay limits, "
+            "documents, advisories), urgent first, with sources; plus their "
+            "private travel details (nationalities, passport expiry month, home "
+            "airports, interests) and upcoming stays, for research. "
+            "Use this to tell the user what needs doing before a trip."
+        ),
+        input_schema=_schema(
+            {"include_closed": {"type": "boolean", "description": "Also done and dismissed"}}
+        ),
+        scope="read",
+        run=_list_todo,
+    ),
+    Tool(
+        name="save_finding",
+        title="Add to the to-do list",
+        description=(
+            "Save something the user must know or do before a trip, after "
+            "researching it. Entry, advisory and health items need at least one "
+            "official source link (government, embassy, official e-visa site). "
+            "Same key again updates the item. Never book, apply or pay; this "
+            "only records. Say it isn't legal or medical advice."
+        ),
+        input_schema=_schema(
+            {
+                "key": {"type": "string", "description": "Short id, e.g. 'ge-entry'"},
+                "kind": {"type": "string", "enum": Finding.Kind.values},
+                "urgency": {"type": "string", "enum": Finding.Urgency.values},
+                "title": {"type": "string"},
+                "detail": {"type": "string"},
+                "country": {"type": "string", "description": "Two-letter code"},
+                "stay_id": {"type": "integer"},
+                "due": {**DATE, "description": "Last sensible day to act (YYYY-MM-DD)"},
+                "sources": SOURCES,
+            },
+            ("title", "kind"),
+        ),
+        scope="write",
+        run=_save_finding,
+        read_only=False,
+        idempotent=True,
+    ),
+    Tool(
+        name="place_brief",
+        title="Place brief",
+        description=(
+            "Practical notes on a country or city (money, SIM, plugs, getting "
+            "around, safety, neighbourhoods, typical prices) and 'on the side' "
+            "ideas (co-working, studios, classes), shared by all travellers, "
+            "with sources and when checked. Says which are missing."
+        ),
+        input_schema=_schema(PLACE, ("country",)),
+        scope="read",
+        run=_place_brief,
+    ),
+    Tool(
+        name="save_place_brief",
+        title="Save a place brief",
+        description=(
+            "Save a brief you researched for a country (no city) or city, for "
+            "every traveller: about the place only, nothing about the user. Plain "
+            "text; prices as 'about ..., as of <month year>'. Needs at least one "
+            "source link. Only when none exists or the existing one is stale."
+        ),
+        input_schema=_schema(
+            {
+                **PLACE,
+                "summary": {"type": "string"},
+                "on_the_side": {"type": "string"},
+                "sources": SOURCES,
+            },
+            ("country", "summary", "sources"),
+        ),
+        scope="write",
+        run=_save_place_brief,
+        read_only=False,
+    ),
+]

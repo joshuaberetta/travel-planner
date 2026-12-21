@@ -113,8 +113,9 @@ The feature that sets the app apart. Kept deliberately small.
 - ~~SaaS experiment: open sign-up, Paddle subscriptions, on the Vagemo
   domain.~~ Built (milestone F); going live waits on the domain, Paddle
   review and a legal read-through.
-- Proactive travel agent (paid), including place briefs and "on the side"
-  recommendations (see below).
+- ~~Proactive travel agent (paid), including place briefs and "on the side"
+  recommendations (see below).~~ First version in G; flights, feeds and
+  suggestions still to do.
 - Weekly newsletter (free plan), automated; see "Weekly newsletter".
 - CSV import, PWA, country count.
 - Reverse marketplace: research only.
@@ -629,6 +630,14 @@ never to sell or train on it, and collect as little as works.
   processing; no DPO needed at this size.
 
 ## Proactive travel agent (paid feature)
+
+*A first version was built in milestone G (December 2026): the to-do list
+with local Schengen and passport checks (free), research by Claude with web
+search (Plus, with a monthly budget per user), shared place briefs, emails,
+and connector tools so the traveller's own Claude can fill the list and the
+briefs. Not built yet: flights, structured advisory and disaster feeds,
+accommodation suggestions, quiet hours, per-trip opt-out, a daily light
+check.*
 
 The app should not wait to be asked. From a rough plan ("Tbilisi base
 April–September, Pakistan motorbike trip early September, Mexico from

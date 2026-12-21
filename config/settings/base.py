@@ -281,3 +281,17 @@ PLUS_PRICE_MONTHLY = os.environ.get("PLUS_PRICE_MONTHLY", "")
 PLUS_PRICE_YEARLY = os.environ.get("PLUS_PRICE_YEARLY", "")
 # How many people a Free account can follow.
 FREE_FOLLOW_LIMIT = int(os.environ.get("FREE_FOLLOW_LIMIT", "5"))
+
+# Research agent (milestone G; travel/agent.py). Off unless AGENT_ENABLED=1
+# and ANTHROPIC_API_KEY is set (read by the anthropic SDK from the
+# environment; never put it in a file in the repo). The local checks (Schengen,
+# passport) need neither and are on for everyone.
+AGENT_ENABLED = env_bool("AGENT_ENABLED")
+AGENT_MODEL = os.environ.get("AGENT_MODEL", "claude-opus-5-5")
+AGENT_EFFORT = os.environ.get("AGENT_EFFORT", "high")  # low, medium, high, xhigh
+AGENT_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_MONTHLY_BUDGET_USD", "2.00"))
+AGENT_MAX_SEARCHES = int(os.environ.get("AGENT_MAX_SEARCHES", "12"))
+AGENT_BRIEFS_PER_RUN = int(os.environ.get("AGENT_BRIEFS_PER_RUN", "2"))
+AGENT_BRIEF_DAYS = int(os.environ.get("AGENT_BRIEF_DAYS", "90"))  # refresh after
+AGENT_RUN_DAYS = int(os.environ.get("AGENT_RUN_DAYS", "7"))  # full run at most this often
+AGENT_HORIZON_DAYS = int(os.environ.get("AGENT_HORIZON_DAYS", "270"))  # stays this far ahead

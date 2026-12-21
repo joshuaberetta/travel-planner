@@ -10,7 +10,19 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import access, billing, calendar, known, mcp_auth, present, services, sharing, signals
+from . import (
+    access,
+    agent,
+    billing,
+    calendar,
+    findings,
+    known,
+    mcp_auth,
+    present,
+    services,
+    sharing,
+    signals,
+)
 from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search
 from .models import Category, Event, ShareLevel, Stay
@@ -96,6 +108,10 @@ def stay_detail(request, pk):
     events = access.visible_events(request.user).filter(stay=stay)
     map_place = present.place_dict(stay.place, coarse=stay.level < access.Level.DETAILS)
     known_matches, bookings = [], []
+    stay_findings, briefs = [], []
+    if stay.level >= access.Level.FULL:
+        stay_findings = findings.for_stay(request.user, stay)
+        briefs = agent.briefs_for(stay.place)
     if stay.level == access.Level.OWNER:
         known_matches = known.matches_for_stays(request.user, [stay]).get(stay.pk, [])
         bookings = stay.bookings.filter(owner=request.user)
@@ -116,6 +132,8 @@ def stay_detail(request, pk):
             known_matches=known_matches,
             bookings=bookings,
             actions=known.ACTIONS,
+            stay_findings=stay_findings,
+            briefs=briefs,
         ),
     )
 

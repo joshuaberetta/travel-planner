@@ -98,8 +98,13 @@ def unsubscribe(request, token):
     if request.method == "POST":
         if kind == "reach_out":
             Profile.objects.filter(user=user).update(reach_out_weeks=0)
+        elif kind == "agent":
+            Profile.objects.filter(user=user).update(agent_emails=Profile.AgentEmails.OFF)
         else:
             Profile.objects.filter(user=user).update(overlap_emails=Profile.OverlapEmails.OFF)
         done = True
-    what = "reach-out reminders" if kind == "reach_out" else "emails about overlaps"
+    what = {
+        "reach_out": "reach-out reminders",
+        "agent": "emails about your to-do list",
+    }.get(kind, "emails about overlaps")
     return render(request, "travel/unsubscribe.html", {"done": done, "what": what})

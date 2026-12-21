@@ -156,6 +156,7 @@ Run `crontab -e` on the droplet and add:
 
 ```sh
 5 * * * *  cd /opt/travel && docker compose exec -T web python manage.py check_overlaps >> /var/log/travel-overlaps.log 2>&1
+25 * * * * cd /opt/travel && docker compose exec -T web python manage.py run_agent >> /var/log/travel-agent.log 2>&1
 40 7 * * 1 cd /opt/travel && docker compose exec -T web python manage.py send_digests >> /var/log/travel-overlaps.log 2>&1
 15 3 * * * cd /opt/travel && deploy/backup.sh >> /var/log/travel-backup.log 2>&1
 20 3 * * * cd /opt/travel && docker compose exec -T web python manage.py cleartokens >> /var/log/travel-overlaps.log 2>&1
@@ -163,6 +164,12 @@ Run `crontab -e` on the droplet and add:
 
 What each job does:
 
+- `check_overlaps` (hourly) finds new overlaps and sends "straight away" emails.
+- `run_agent` (hourly) updates everyone's to-do list (Schengen days,
+  passport validity), runs research where it's due if the agent is on
+  (step 10), and emails urgent findings.
+- `send_digests` (Mondays) sends the weekly overlap digest and the to-do
+  list's weekly email.
 - `cleartokens` removes expired connector tokens.
 - `backup.sh` keeps 7 days of backups on the droplet. To copy them off the
   droplet as well, set the `BACKUP_S3_*` values; the README explains them.
@@ -229,6 +236,41 @@ and count as confirmed.
 
 To give someone Plus for free, tick **Plus for free** on their profile in
 `/admin/` (Profiles).
+
+## 10. The research agent (optional, costs money)
+
+The to-do list's own checks need nothing. The research agent (entry rules,
+advisories and place briefs, looked up with web search) uses the Claude API
+on your Anthropic account, billed per use.
+
+1. Create an API key in the Claude Console (platform.claude.com → API keys),
+   and set a monthly spend limit there too, as a backstop.
+2. Add to `.env`, then `docker compose up -d`:
+
+   ```sh
+   AGENT_ENABLED=true
+   ANTHROPIC_API_KEY=sk-ant-...        # secret: only in .env
+   # AGENT_MONTHLY_BUDGET_USD=2.00     # per user per month
+   # AGENT_EFFORT=high                 # medium is cheaper
+   ```
+
+3. In the app, open **To do**, add your nationality and passport expiry,
+   and tick **Research my upcoming trips**.
+4. Try one run now instead of waiting for cron:
+
+   ```sh
+   docker compose exec web python manage.py run_agent --user josh --force
+   ```
+
+   It prints what it cost; each run is also in the admin under **Agent
+   runs**, with tokens and searches, and shared briefs under **Place briefs**
+   (fix or delete a bad one there).
+
+A run is due weekly, within the hour after a stay changes, or when someone
+presses **Research now**; never above their monthly budget. With billing on,
+it's a Plus feature. People can also skip it and ask Claude, through the
+connector, to research a trip and save the findings (`save_finding`,
+`save_place_brief`).
 
 ## Updating later
 

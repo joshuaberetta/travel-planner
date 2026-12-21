@@ -1,7 +1,7 @@
 from django.conf import settings
 
 from . import billing, overlaps
-from .models import Draft, Follow
+from .models import Draft, Finding, Follow
 
 
 def site(request):
@@ -35,4 +35,7 @@ def overlap_badge(request):
     return {
         "new_overlaps_count": overlaps.new_count(user),
         "drafts_count": Draft.objects.filter(user=user, status=Draft.Status.PENDING).count(),
+        "urgent_todo_count": Finding.objects.filter(
+            user=user, state=Finding.State.OPEN, urgency=Finding.Urgency.URGENT
+        ).count(),
     }

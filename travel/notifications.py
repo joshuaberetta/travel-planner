@@ -4,9 +4,9 @@ changes materially (overlaps.sync clears notified_at)."""
 
 from django.utils import timezone
 
-from . import access, known, notify, present
+from . import access, findings, known, notify, present
 from .dates import format_dates
-from .models import Overlap
+from .models import Finding, Overlap, Profile
 
 
 def describe(user, overlap, levels) -> dict | None:
@@ -81,3 +81,27 @@ def send_reach_out_reminders(user) -> int:
     for m in matches:
         known.record(m, reminded_at=now)
     return len(matches)
+
+
+DIGEST_CAP = 10  # non-urgent findings per weekly email; the rest wait a week
+
+
+def send_findings(user, digest: bool) -> int:
+    """Email unannounced to-do findings. Straight away: urgent ones, for
+    people who want those. Weekly: everything not yet announced, capped."""
+    setting = user.profile.agent_emails
+    if not user.email or setting == Profile.AgentEmails.OFF:
+        return 0
+    if not digest and setting != Profile.AgentEmails.URGENT:
+        return 0
+    qs = findings.open_for(user).filter(notified_at__isnull=True)
+    if not digest:
+        qs = qs.filter(urgency=Finding.Urgency.URGENT)
+    rows = list(qs)
+    if not rows:
+        return 0
+    shown = rows[:DIGEST_CAP] if digest else rows
+    if not notify.findings_email(user, shown, digest=digest, more=len(rows) - len(shown)):
+        return 0
+    Finding.objects.filter(pk__in=[f.pk for f in shown]).update(notified_at=timezone.now())
+    return len(shown)

@@ -226,6 +226,19 @@ before billing existed keep every feature. Setup and testing:
 [docs/DEPLOY.md](docs/DEPLOY.md), step 9. Each user can download all their
 data or delete their account from their profile.
 
+**To do before trips (the travel agent)**: the To do page lists what to
+check before upcoming stays. Schengen days and passport validity are worked
+out locally for everyone; `run_agent` (hourly cron) keeps the lists fresh and
+emails urgent items, and `send_digests` includes the rest weekly. With
+`AGENT_ENABLED=true` and `ANTHROPIC_API_KEY` set, a research agent (Claude
+with web search, Plus only, budgeted per user) adds entry rules, advisories
+and shared place briefs, with sources: [docs/DEPLOY.md](docs/DEPLOY.md),
+step 10.
+
+```sh
+25 * * * * cd /opt/travel && docker compose exec -T web python manage.py run_agent >> /var/log/travel-agent.log 2>&1
+```
+
 **Two-factor login**: each user turns it on from their profile page
 (authenticator app, with recovery codes).
 
