@@ -2,76 +2,117 @@
 
 A small, self-hosted travel planner for a handful of people: stays and events
 on a map and a timeline, marked work / personal / joint, private by default.
-Runs at **travel.joshuaberetta.com**. See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md)
-for the plan and phases.
+Runs at **travel.joshuaberetta.com**; a public trial as **Vagemo** is built
+but off until configured. See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for the
+plan and [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md) for what is done, milestone
+by milestone.
 
 Django 5 · server-rendered templates + HTMX + Alpine.js · MapLibre GL (OpenFreeMap
-tiles) · vis-timeline · django-allauth (invite-only) · Postgres in production,
-SQLite locally · Docker Compose with Caddy for HTTPS.
+tiles) · vis-timeline · django-allauth (with two-factor login) · Postgres in
+production, SQLite locally · Docker Compose with Caddy for HTTPS · django-anymail
+(Resend) for email · django-oauth-toolkit for the Claude connector · Paddle for
+subscriptions · the Anthropic SDK for the research agent.
 
-## What works (Phases 0–1)
+## What works
 
-- Sign-in (username or email) with optional two-factor login; sign-up is
-  closed. Accounts are made by an admin.
-- Profile: display name, colour, home base.
-- Stays: add, edit, delete (HTMX forms with inline validation), with place
-  search (saved places first, then Photon/OpenStreetMap, cached in the DB).
-- Events (conference, wedding…) inside a stay or on their own.
-- Timeline: one row per person, coloured by category; tentative hatched, ideas
-  dashed. Click to open, double-click empty space to add a stay on that date.
-- Map: pins per stay (fill = category, ring = person), lines joining each
-  person's stays in date order (dashed towards tentative plans).
-- List view grouped by year.
-- Filters on all three: person, category, status, date range (kept in the URL).
-- Following: ask to follow someone by username or email; they approve and
-  choose what you see: *Busy* (only that they're away), *Location* (city and
-  dates) or *Details* (titles, events, who they're with). Emails on request
-  and approval. Manage it all on the People page.
-- Invites: ask to follow someone by email who isn't on here yet and they get
-  a single-use sign-up link (valid 14 days). When they join, your follow
-  request is waiting for them. Sign-up is otherwise closed; set
-  `SIGNUP_MODE=closed` to turn invites off too.
-- Overlaps: when you and someone you follow are within your overlap distance
-  (default 50 km, on your profile) on the same dates, a few days apart, or
-  nearby (up to 300 km). The Overlaps page lists them by friend and month,
-  with how to reach them (their "How to reach me" note, and email if they
-  chose to share it); a badge counts new ones. Overlapping stays glow on the
-  timeline and map, and a filter shows only those. Only uses what they let
-  you see at Location level or above. Trips you're on together are tucked
-  away.
-- People I know, by place (private): note where friends and colleagues are
-  based (a city, or anywhere in a country) and how to reach them. Each of
-  your upcoming stays lists who you know there, nearby or in the country,
-  on the stay page and the Overlaps page, with snooze, "not this trip" and
-  "met them". A reminder email comes a set time before arrival (default 3
-  weeks, per person if you like). Only you ever see any of this.
-- Contacts: people without an account (say, a partner not on here yet) whose
-  stays you add yourself. Add, edit and delete them on the People page. Only
-  you see them.
-- Visibility: a stay is private unless marked "People I let follow me", and
-  then followers see it at their level. Notes are never shared.
+**Your plans**
+
+- Sign-in (username or email) with optional two-factor login.
+- Profile: display name, colour, home base, home currency, email settings.
+- Stays and events (conference, wedding…), added with HTMX forms and place
+  search (saved places first, then Photon/OpenStreetMap, cached). Dates can be
+  exact, approximate ("~22 Feb") or a month ("June 2027 (TBC)"); stays can be
+  confirmed, tentative or an idea.
+- Timeline (one row per person; tentative hatched, ideas dashed), map (pins
+  and routes per person) and a list by year, with filters kept in the URL.
+- Contacts: people without an account whose stays you add yourself.
+- Change history of web and connector edits on the profile; Claude can undo
+  the latest through the connector.
+- Private calendar feed (iCal) to subscribe to from Google, Apple or Outlook;
+  optional bookings and people you follow.
 - `seed` command with Josh's and Shantara's draft 2027 plan.
+
+**Sharing and friends**
+
+- Following: ask to follow someone by username or email; they approve and
+  choose your level: *Busy* (away, not where), *Location* (city and dates),
+  *Details* (titles, events, who they're with) or *Full* (also notes and
+  bookings, never costs, for a partner or travel companion).
+- Invites by email for people not on here yet (single-use link, 14 days).
+- Layered sharing (Sharing page): groups of your followers ("Family", "Close
+  friends"), and on any stay, event or trip a level per group that overrides
+  their own, up or down, even on a private stay. Tentative stays and ideas
+  can be capped at Busy or Location. "See it as a follower" previews your
+  plans as one follower sees them.
+- Overlaps: when you and someone you follow are near each other on the same
+  dates, a few days apart, or nearby; Overlaps page with a badge, highlights
+  on the timeline and map, and emails straight away or weekly.
+- People I know, by place (private): where friends and colleagues are based,
+  matched to your upcoming stays, with reach-out reminders before you arrive.
+
+**Trips and money** (private; Plus when billing is on)
+
+- Trips grouping stays and events, with the gaps between stays and private
+  notes.
+- Bookings (flights, trains, buses, car hire, lodging, tickets) with times in
+  their time zones, references and costs; optionally in your calendar feed.
+- Budgets and expenses in any currency (daily ECB rates), work
+  reimbursements, splits and settle up with friends.
+- Dashboard: next actions (stays without lodging, unclaimed expenses, trips
+  over budget, tentative stays coming up), budget against actual, who owes
+  you.
+
+**Before your trips (the travel agent)**
+
+- To do page: what to check or do before upcoming stays, urgent first, with
+  sources; on each stay page too ("Before you go"), and a badge for urgent
+  items. Mark items done or not relevant; they come back only if something
+  material changes.
+- Checks for everyone, worked out locally: the Schengen 90/180-day rule and
+  passport validity, from your travel details (nationalities, passport
+  expiry; never passport numbers).
+- Research agent (Plus, off until configured): Claude with web search looks
+  up entry rules, documents, health and advisories for each upcoming country,
+  with official sources, and writes shared place briefs (money, SIM, plugs,
+  getting around, neighbourhoods, prices, and "on the side": co-working,
+  studios, classes). Weekly, after a stay changes, or on request; a monthly
+  budget per user and the cost of every run logged.
+- Urgent items emailed straight away, the rest in a weekly digest.
+
+**Claude connector (MCP)**
+
+- Connect Claude (or another MCP app) at `/mcp` with OAuth: it can read your
+  plans and what others share with you, plan and change stays and events
+  (with dry runs and undo), turn booking emails into drafts you confirm in
+  the Drafts inbox, work with trips, and, with the separate money permission,
+  bookings and expenses. It can also read your to-do list and place briefs
+  and save findings and briefs it researched.
+
+**Accounts, plans and your data**
+
+- Sign-up is invite-only by default; `SIGNUP_MODE=open` lets anyone join
+  (email confirmation, a spam trap, a short welcome).
+- Free and Plus plans, sold through Paddle, when `BILLING_ENABLED` is set:
+  Plus adds trips and money, the connector, the research agent and following
+  more than 5 people. With billing off everyone has everything; accounts made
+  before billing, and staff, keep Plus for free.
+- Export everything as JSON, or delete your account, from the profile.
+- Terms, privacy, refunds and contact pages (drafts until reviewed).
 
 ## Next steps
 
 The roadmap is in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md#roadmap) and the
-task list in [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md). In short:
+task list in [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md). Built so far:
+milestones A to G (A2 deploy and A6 uptime check are Josh's). Still to come:
 
-- **Now, live for Josh**: deploy, email provider, off-site backups,
-  two-factor login.
-- **Next, v1 friends and overlaps**: approximate dates, following with three
-  sharing levels, invites, contacts, overlap detection, overlaps page and
-  email alerts, and private reminders to reach out to people you know who
-  live near where you are going.
-- **Then, v1.1 Claude connector**: an MCP server so Claude can read and
-  change the plan by voice or chat, and turn booking emails into drafts;
-  iCal feed.
-- **Later**: full layered sharing, trips and budgets, journal and links to
-  other travel apps, open sign-up with Paddle subscriptions (as Vagemo), a
-  proactive travel agent (paid, with place briefs: currency, SIM, plugs,
-  weather, co-working, and activities that match your interests), and
-  research into a reverse marketplace. A weekly newsletter for the free plan,
-  with a plain privacy policy: no selling data, no training AI on it.
+- **Going live**: deploy, then the email domain, backups bucket, Paddle
+  (sandbox, then live), the vagemo.com domain and a legal read-through.
+- **The travel agent, continued**: flight price watching, official advisory
+  and disaster feeds (e.g. GDACS), accommodation suggestions, quiet hours and
+  per-trip opt-out.
+- **Later**: a weekly newsletter for the free plan, CSV import, PWA, country
+  count, a light journal and links to other travel apps; research into a
+  reverse marketplace and a concierge that phones places for you.
 
 ## Name ideas
 

@@ -65,6 +65,8 @@ Done:
 
 ### Now: live for Josh
 
+*Code done (milestone A); the deploy, uptime check and real data are Josh's.*
+
 Get the existing app running on the droplet with real data and safe
 operations. No new features.
 
@@ -75,6 +77,8 @@ operations. No new features.
 - Two-factor login (allauth's built-in MFA).
 
 ### Next: v1, friends and overlaps
+
+*Built (milestone B).*
 
 The feature that sets the app apart. Kept deliberately small.
 
@@ -97,6 +101,8 @@ The feature that sets the app apart. Kept deliberately small.
 - **Scheduled jobs** via cron and management commands.
 
 ### Then: v1.1, Claude connector
+
+*Built (milestone C); adding it in the Claude app waits for the deploy.*
 
 - Service layer shared by web views and the MCP server.
 - Read-only MCP tools first (overview, search, where is, overlaps), with
