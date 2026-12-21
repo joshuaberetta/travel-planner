@@ -34,6 +34,15 @@ class Status(models.TextChoices):
     IDEA = "idea", "Idea"
 
 
+class DatePrecision(models.TextChoices):
+    """How firm the dates are. Approximate dates still need a start and end
+    (a best guess), so sorting, the timeline and overlaps keep working."""
+
+    EXACT = "exact", "Exact dates"
+    ABOUT = "about", "Approximate (± a few days)"
+    MONTH = "month", "Month only"
+
+
 class Visibility(models.TextChoices):
     PRIVATE = "private", "Private (only me)"
     FRIENDS = "friends", "Friends I share with"
@@ -157,6 +166,13 @@ class DatedItem(models.Model):
     title = models.CharField(max_length=200, blank=True)
     start_date = models.DateField()
     end_date = models.DateField()
+    date_precision = models.CharField(
+        "Dates are",
+        max_length=10,
+        choices=DatePrecision.choices,
+        default=DatePrecision.EXACT,
+        help_text="For rough plans: give your best guess for the dates.",
+    )
     category = models.CharField(max_length=10, choices=Category.choices, default=Category.PERSONAL)
     notes = models.TextField(blank=True)
     created = models.DateTimeField(auto_now_add=True)
@@ -173,6 +189,10 @@ class DatedItem(models.Model):
     @property
     def nights(self) -> int:
         return (self.end_date - self.start_date).days
+
+    @property
+    def dates_are_approximate(self) -> bool:
+        return self.date_precision != DatePrecision.EXACT
 
 
 class Stay(DatedItem):

@@ -42,7 +42,7 @@ task list in [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md). In short:
   change the plan by voice or chat, and turn booking emails into drafts;
   iCal feed.
 - **Later**: full layered sharing, trips and budgets, journal and links to
-  other travel apps, open sign-up with Stripe subscriptions (as Vagemo), a
+  other travel apps, open sign-up with Paddle subscriptions (as Vagemo), a
   proactive travel agent (paid), and research into a reverse marketplace.
 
 ## Name ideas
@@ -140,9 +140,11 @@ starts. A 1 GB droplet is plenty.
 
 **Update**: `cd /opt/travel && git pull && docker compose up -d --build`.
 
-**Email**: set `EMAIL_PROVIDER` and `EMAIL_API_KEY` in `.env` (Postmark or
-Resend are simple choices), add the provider's SPF and DKIM DNS records for
-the sending domain, and `DJANGO_ADMINS` to get server errors by email. Test
+**Email** (Resend): in Resend, add the sending domain and create the DNS
+records it lists (DKIM and SPF; add a DMARC record too), then create an API
+key with sending access only. In `.env` set `EMAIL_PROVIDER=resend`,
+`EMAIL_API_KEY`, `DEFAULT_FROM_EMAIL` (an address on that domain), and
+`DJANGO_ADMINS` to get server errors by email. Test
 with `docker compose exec web python manage.py sendtestemail you@example.com --admins`.
 
 **Backups**: all data is in Postgres. `deploy/backup.sh` dumps it, keeps 7

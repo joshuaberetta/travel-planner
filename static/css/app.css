@@ -78,6 +78,7 @@ button.link.danger, a.danger { color: var(--danger); }
 .swatch { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 3px; vertical-align: -2px; margin-right: 0.3rem; background: var(--cat, #94a3b8); }
 .swatch.status-tentative { background: repeating-linear-gradient(135deg, #94a3b8 0 3px, #fff 3px 6px); border: 1px solid #94a3b8; }
 .swatch.status-idea { background: #fff; border: 1.5px dashed #94a3b8; }
+.swatch.precision-approx { background: linear-gradient(90deg, transparent, #94a3b8 40%, #94a3b8 60%, transparent); }
 .legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.85rem; color: var(--muted); margin: 0.5rem 0; }
 
 /* Filters */
@@ -141,6 +142,10 @@ ul.events li { background: var(--card); border: 1px solid var(--line); border-ra
 .vis-timeline .vis-item.vis-selected { border-color: #0f172a; box-shadow: 0 0 0 2px #0f172a; }
 .vis-timeline .vis-item.status-tentative { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.35) 0 6px, transparent 6px 12px); opacity: 0.8; }
 .vis-timeline .vis-item.status-idea { background: #fff; color: var(--cat); border: 1.5px dashed var(--cat); }
+/* Approximate dates: soft edges, so the bar does not look pinned to a day. */
+.vis-timeline .vis-item.precision-about, .vis-timeline .vis-item.precision-month {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 min(14px, 25%), #000 max(calc(100% - 14px), 75%), transparent 100%);
+          mask-image: linear-gradient(90deg, transparent 0, #000 min(14px, 25%), #000 max(calc(100% - 14px), 75%), transparent 100%); }
 .vis-timeline .vis-item.event { background: #fff; color: var(--cat); border: 1.5px solid var(--cat); font-size: 0.78rem; }
 .vis-labelset .vis-label .vis-inner { font-weight: 600; padding: 0.4rem 0.6rem; }
 .vis-time-axis .vis-text { color: var(--muted); }

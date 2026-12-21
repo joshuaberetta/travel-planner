@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods
 
 from . import access
+from .dates import format_dates
 from .forms import EventForm, FilterForm, HomeBaseForm, ProfileForm, StayForm
 from .geocoding import get_or_create_place, search
 from .models import Category, Event, Stay
@@ -286,6 +287,8 @@ def data_json(request):
             # vis-timeline treats `end` as exclusive; a stay ending on the 22nd
             # should fill the 22nd.
             "end_exclusive": (s.end_date + timedelta(days=1)).isoformat(),
+            "date_precision": s.date_precision,
+            "dates_label": format_dates(s.start_date, s.end_date, s.date_precision),
             "category": s.category,
             "status": s.status,
             "url": reverse("travel:stay_detail", args=[s.pk]),
@@ -302,6 +305,8 @@ def data_json(request):
             "start": e.start_date.isoformat(),
             "end": e.end_date.isoformat(),
             "end_exclusive": (e.end_date + timedelta(days=1)).isoformat(),
+            "date_precision": e.date_precision,
+            "dates_label": format_dates(e.start_date, e.end_date, e.date_precision),
             "category": e.category,
             "status": e.stay.status if e.stay_id else "confirmed",
             "url": reverse("travel:stay_detail", args=[e.stay_id]) if e.stay_id else None,

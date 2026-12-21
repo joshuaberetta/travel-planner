@@ -21,6 +21,11 @@ class SeedTests(TestCase):
         tbilisi = Stay.objects.get(person__user__username="josh", title="Tbilisi base")
         self.assertEqual(tbilisi.status, Status.TENTATIVE)
         self.assertEqual(Stay.objects.get(title="Understanding Risk").status, Status.IDEA)
+        self.assertEqual(Stay.objects.get(title="Seoul workshop").date_precision, "month")
+        self.assertEqual(Stay.objects.get(title="WFP HIA").date_precision, "about")
+        self.assertEqual(Stay.objects.get(place__source_id="brazil").date_precision, "month")
+        self.assertEqual(Stay.objects.get(place__source_id="norway").date_precision, "about")
+        self.assertEqual(tbilisi.date_precision, "exact")
         josh = tbilisi.person.user
         self.assertTrue(josh.is_superuser)
         self.assertEqual(access.visible_stays(josh).count(), 26)

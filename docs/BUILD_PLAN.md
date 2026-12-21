@@ -70,7 +70,7 @@ operations. No new features.
 
 - Merge to `main`, deploy, DNS for travel.joshuaberetta.com.
 - Off-site backups, error reporting, uptime check (see "Operations").
-- Transactional email provider set up (needed for password reset, invites
+- Transactional email through Resend (needed for password reset, invites
   and alerts; moved forward from Phase 6).
 - Two-factor login (allauth's built-in MFA).
 
@@ -109,7 +109,7 @@ The feature that sets the app apart. Kept deliberately small.
 - Full layered sharing: custom audiences, five levels, per-item overrides.
 - Trips, bookings and budgets (private view).
 - Light journal and links to other apps (hub positioning).
-- SaaS experiment: open sign-up, Stripe subscriptions, on the Vagemo domain.
+- SaaS experiment: open sign-up, Paddle subscriptions, on the Vagemo domain.
 - Proactive travel agent (paid).
 - CSV import, PWA, country count.
 - Reverse marketplace: research only.
@@ -147,7 +147,7 @@ above sets the order.
 - Phase 3: API and MCP server (v1.1).
 - Phase 4: trips, bookings and budgets.
 - Phase 5: nice to have: iCal feed, CSV import, PWA, country count.
-- Phase 6: SaaS experiment: open sign-up, email, Stripe subscriptions.
+- Phase 6: SaaS experiment: open sign-up, email (Resend), Paddle subscriptions.
 - Phase 7: proactive travel agent (paid).
 
 ## Layered sharing
@@ -444,12 +444,13 @@ must keep working whatever happens to billing.
 
 ### Email
 
-- A transactional email provider with a Django backend via `django-anymail`
-  (e.g. Postmark, Amazon SES, Resend). Choose by price and EU data handling.
+- **Resend** (chosen 21 Dec 2026; Josh already has an account), through
+  `django-anymail` (`EMAIL_PROVIDER=resend`). Other providers stay one
+  setting away.
 - DNS for the sending domain: SPF, DKIM, DMARC, and a dedicated sender like
   `hello@<domain>`.
 - Emails: verify address, password reset, invite, welcome, payment receipts
-  and failed payments (or Stripe's own), and the Phase 5 overlap alert. Plain
+  and failed payments (or Paddle's own), and the Phase 5 overlap alert. Plain
   templates with a text version.
 - Settings page for which notifications a user gets; one-click unsubscribe on
   anything that is not strictly transactional.
@@ -457,14 +458,20 @@ must keep working whatever happens to billing.
 
 ### Subscriptions
 
-- **Stripe Billing**, with the official `stripe` Python library directly
-  rather than a heavy wrapper, so there is little to maintain:
-  - **Stripe Checkout** for subscribing (hosted page: no card data touches
-    the app, Stripe handles 3-D Secure and VAT collection with Stripe Tax).
-  - **Customer Portal** for changing plan, card, invoices and cancelling.
+- **Paddle Billing** (chosen 21 Dec 2026; Josh already has a Paddle seller
+  account). Paddle is a *merchant of record*: it is the legal seller, so it
+  collects and pays VAT and sales tax worldwide and issues invoices, which
+  suits a one-person experiment. Use its HTTP API directly (or the official
+  Python SDK) rather than a heavy wrapper:
+  - **Checkout** with Paddle.js (overlay or inline): no card data touches the
+    app; the checkout is opened with the user's id in `custom_data` so
+    webhooks can be matched to the account.
+  - **Customer portal** (Paddle-hosted) for changing plan, payment method,
+    invoices and cancelling.
   - **Webhooks** (`/billing/webhook/`, signature-checked, idempotent by event
     id) keep a local `Subscription` row in step: status, plan, current period
-    end, cancel-at-period-end. The app reads only this row to decide access.
+    end, scheduled cancellation. The app reads only this row to decide
+    access.
 - Plans (placeholder, to decide):
   - *Free*: own stays and events, map, timeline, a few shared friends.
   - *Paid* (monthly and yearly): MCP/Claude connector, budgets and
@@ -474,17 +481,20 @@ must keep working whatever happens to billing.
 - Grace period on failed payments; downgrading never deletes data, only
   hides paid features.
 - Josh's and invited accounts can be marked complimentary.
-- Test end to end with Stripe test mode and the Stripe CLI
-  (`stripe listen --forward-to localhost:8000/billing/webhook/`), including
-  failed cards, cancellation and renewal (test clocks).
+- Test end to end in Paddle's **sandbox** environment (separate account and
+  keys, test cards), with webhooks delivered to a public URL (the staging or
+  production site, or a tunnel in development), including failed payments,
+  cancellation and renewal. Paddle reviews the website and product before
+  live payments are switched on, so the terms, privacy and refund pages need
+  to exist first.
 
 ### Before taking real money
 
 - Terms of service, privacy policy, refund policy, and a contact address.
-- Stripe account verification, and checking how VAT/sales tax applies.
+- Paddle's website and domain review passed, and live keys swapped in.
 - Backups and monitoring in place (error emails or Sentry, uptime check).
-- Secrets (Stripe keys, webhook secret, email API key) only in the server's
-  `.env`.
+- Secrets (Paddle API key and webhook secret, email API key) only in the
+  server's `.env`.
 
 ## Proactive travel agent (paid feature)
 

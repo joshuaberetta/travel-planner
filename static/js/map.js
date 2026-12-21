@@ -18,7 +18,6 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[c]));
-  const fmt = (iso) => new Date(iso + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
   function toGeoJSON(data) {
     const colours = Object.fromEntries(data.people.map((p) => [p.id, p.colour]));
@@ -28,7 +27,7 @@
       geometry: { type: "Point", coordinates: [s.place.lng, s.place.lat] },
       properties: {
         title: s.title, place: s.place.name, country: s.place.country,
-        start: s.start, end: s.end, category: s.category, status: s.status,
+        start: s.start, end: s.end, dates: s.dates_label, category: s.category, status: s.status,
         url: s.url, colour: colours[s.person], person: names[s.person],
       },
     }));
@@ -107,7 +106,7 @@
           const p = f.properties;
           return `<div class="popup-row"><span class="dot" style="background:${esc(p.colour)}"></span>
             <a href="${esc(p.url)}">${esc(p.title)}</a><br>
-            <span class="muted">${esc(p.person)} · ${fmt(p.start)} – ${fmt(p.end)} · ${esc(p.category)}${p.status !== "confirmed" ? " · " + esc(p.status) : ""}</span></div>`;
+            <span class="muted">${esc(p.person)} · ${esc(p.dates)} · ${esc(p.category)}${p.status !== "confirmed" ? " · " + esc(p.status) : ""}</span></div>`;
         }).join("");
       const head = esc(ev.features[0].properties.place);
       new maplibregl.Popup({ maxWidth: "320px" })

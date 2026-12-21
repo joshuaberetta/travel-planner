@@ -24,6 +24,7 @@ class ViewTests(TestCase):
             "place_id": self.place.pk,
             "start_date": "2027-01-15",
             "end_date": "2027-01-22",
+            "date_precision": "exact",
             "category": "work",
             "status": "confirmed",
             "visibility": "private",
@@ -228,6 +229,20 @@ class ViewTests(TestCase):
         self.assertEqual(self.josh.person.name, "Josh B")
         self.assertEqual(self.josh.profile.home_base, self.place)
 
+    def test_approximate_dates_are_saved_and_shown(self):
+        self.client.post(
+            reverse("travel:stay_create"),
+            self.stay_post(start_date="2027-06-01", end_date="2027-06-30", date_precision="month"),
+        )
+        stay = Stay.objects.get()
+        self.assertEqual(stay.date_precision, "month")
+        self.assertTrue(stay.dates_are_approximate)
+        resp = self.client.get(reverse("travel:stay_list"))
+        self.assertContains(resp, "Jun 2027 (TBC)")
+        self.assertNotContains(resp, "29 nights")
+        data = self.client.get(reverse("travel:data_json")).json()["stays"][0]
+        self.assertEqual((data["date_precision"], data["dates_label"]), ("month", "Jun 2027 (TBC)"))
+
     def test_date_range_filter(self):
         from travel.templatetags.travel_tags import date_range
 
@@ -235,3 +250,10 @@ class ViewTests(TestCase):
         self.assertEqual(date_range(s), "29 Jan – 20 Feb 2027")
         s.end_date = date(2027, 1, 31)
         self.assertEqual(date_range(s), "29–31 Jan 2027")
+        s.date_precision = "about"
+        self.assertEqual(date_range(s), "~29–31 Jan 2027")
+        s.date_precision = "month"
+        s.end_date = date(2027, 3, 5)
+        self.assertEqual(date_range(s), "Jan–Mar 2027 (TBC)")
+        s.end_date = date(2028, 1, 5)
+        self.assertEqual(date_range(s), "Jan 2027 – Jan 2028 (TBC)")
