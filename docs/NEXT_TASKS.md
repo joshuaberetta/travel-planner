@@ -168,19 +168,23 @@ show the same.
 See BUILD_PLAN "Sign-ups, email and subscriptions". Josh's own use keeps
 working whatever happens to billing: everything is off until set in `.env`.
 
-- [ ] **F1. Name and settings.** `SITE_NAME` (Travel or Vagemo) in titles,
+- [x] **F1. Name and settings.** `SITE_NAME` (Travel or Vagemo) in titles,
   nav and emails; `SIGNUP_MODE=open` with allauth sign-up, required email
   verification and a honeypot; a short welcome (name, colour, home base).
-- [ ] **F2. Your data.** Export everything as JSON from the profile;
+  Accounts made before this count as confirmed, so turning it on locks
+  nobody out.
+- [x] **F2. Your data.** Export everything as JSON from the profile;
   delete the account (with a typed confirmation).
-- [ ] **F3. Plans.** `billing.has_feature(user, feature)` as the one check;
+- [x] **F3. Plans.** `billing.has_feature(user, feature)` as the one check;
   Free and Plus; complimentary accounts; with billing off everyone has
   everything. Plus: the Claude connector, bookings and money, and more
-  than a few people followed.
-- [ ] **F4. Paddle.** Pricing page, checkout with Paddle.js, a signed and
+  than a few people followed (`FREE_FOLLOW_LIMIT`, 5). Accounts made before
+  billing, and staff, have Plus for free.
+- [x] **F4. Paddle** (code done; Josh sets up the sandbox, then live: DEPLOY.md step 9). Pricing page, checkout with Paddle.js, a signed and
   idempotent webhook keeping a local `Subscription` in step, the Paddle
   customer portal, sandbox first. Josh adds the keys once deployed.
-- [ ] **F5. Pages Paddle reviews.** Terms, privacy, refunds, contact, linked
-  from every page.
+- [x] **F5. Pages Paddle reviews.** Terms, privacy, refunds, contact, linked
+  from every page. Drafts: Josh reviews them and sets `LEGAL_OPERATOR`
+  and `LEGAL_REVIEWED`.
 
 Everything after this is on the roadmap's "Later" list.

@@ -188,6 +188,12 @@ class Profile(models.Model):
         help_text="Budgets and spending are totalled in this currency.",
     )
 
+    complimentary = models.BooleanField(
+        "Plus for free",
+        default=False,
+        help_text="Has every paid feature without a subscription (friends, family, testers).",
+    )
+
     class RoughLevel(models.TextChoices):
         SAME = "", "Same as confirmed stays"
         LOCATION = "location", "At most Location"
@@ -264,6 +270,11 @@ class Follow(models.Model):
     @property
     def is_approved(self) -> bool:
         return self.status == self.Status.APPROVED
+
+    @property
+    def level_name(self) -> str:
+        """The level's short name, e.g. Details."""
+        return self.get_level_display().split(":")[0]
 
 
 class Invite(models.Model):
@@ -861,3 +872,46 @@ class ShareOverride(models.Model):
 
     def __str__(self):
         return f"{self.audience}: {self.level} on {self.stay or self.event or self.trip}"
+
+
+class Subscription(models.Model):
+    """A user's Paddle subscription, kept in step by Paddle's webhooks
+    (travel.billing). The app reads only this row to decide access."""
+
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Active"
+        TRIALING = "trialing", "Trial"
+        PAST_DUE = "past_due", "Payment due"
+        PAUSED = "paused", "Paused"
+        CANCELED = "canceled", "Cancelled"
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="subscription"
+    )
+    paddle_subscription_id = models.CharField(max_length=64, unique=True)
+    paddle_customer_id = models.CharField(max_length=64, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices)
+    price_id = models.CharField(max_length=64, blank=True)
+    current_period_end = models.DateTimeField(null=True, blank=True)
+    cancel_at = models.DateTimeField(
+        null=True, blank=True, help_text="When a scheduled cancellation takes effect."
+    )
+    event_at = models.DateTimeField(
+        null=True, blank=True, help_text="When the last event applied here happened."
+    )
+    updated = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user}: {self.status}"
+
+
+class BillingEvent(models.Model):
+    """Paddle webhook events already handled, so a retried delivery is
+    applied only once."""
+
+    event_id = models.CharField(max_length=64, unique=True)
+    event_type = models.CharField(max_length=64)
+    received = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.event_type} {self.event_id}"

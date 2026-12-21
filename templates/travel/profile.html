@@ -86,5 +86,19 @@
   </ul>
 </div>
 {% endif %}
+
+{% if billing_enabled %}
+<h2>Plan</h2>
+<div class="card"><p><a href="{% url 'travel:billing' %}">Your plan and billing</a></p></div>
+{% endif %}
+
+<h2>Your data</h2>
+<div class="card">
+  <form method="post" action="{% url 'travel:account_export' %}" class="inline-form">
+    {% csrf_token %}<button type="submit" class="button secondary small">Download everything (JSON)</button>
+  </form>
+  <p class="muted small">Your stays, events, trips, bookings, money, contacts, people you know, follows, groups and change history, in one file.</p>
+  <p><a class="danger" href="{% url 'travel:account_delete' %}">Delete my account</a></p>
+</div>
 {% endblock %}
 {% block extra_body %}{% load static %}<script src="{% static 'js/app.js' %}"></script>{% endblock %}

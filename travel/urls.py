@@ -1,7 +1,10 @@
 from django.urls import path
+from django.views.generic import TemplateView
 
 from . import (
     views,
+    views_account,
+    views_billing,
     views_bookings,
     views_dashboard,
     views_drafts,
@@ -56,6 +59,17 @@ urlpatterns = [
         name="unsubscribe",
     ),
     path("people/", views_people.people, name="people"),
+    path("welcome/", views_account.welcome, name="welcome"),
+    path("account/export/", views_account.export, name="account_export"),
+    path("account/delete/", views_account.delete_account, name="account_delete"),
+    path("pricing/", views_billing.pricing, name="pricing"),
+    path("billing/", views_billing.billing_view, name="billing"),
+    path("billing/portal/", views_billing.billing_portal, name="billing_portal"),
+    path("billing/webhook/", views_billing.paddle_webhook, name="paddle_webhook"),
+    path("terms/", TemplateView.as_view(template_name="legal/terms.html"), name="terms"),
+    path("privacy/", TemplateView.as_view(template_name="legal/privacy.html"), name="privacy"),
+    path("refunds/", TemplateView.as_view(template_name="legal/refunds.html"), name="refunds"),
+    path("contact/", TemplateView.as_view(template_name="legal/contact.html"), name="contact"),
     path("sharing/", views_sharing.sharing_view, name="sharing"),
     path("people/follow/", views_people.follow_request, name="follow_request"),
     path("people/follow-back/<int:user_id>/", views_people.follow_back, name="follow_back"),

@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import money, services, trips
+from . import billing, money, services, trips
 from .models import Booking, Expense, Stay, Trip
 
 
@@ -23,6 +23,7 @@ def _int(value):
 
 
 @login_required
+@billing.requires("money")
 def money_overview(request):
     user = request.user
     home = user.profile.home_currency
@@ -145,6 +146,7 @@ def _initial(request) -> dict:
 
 
 @login_required
+@billing.requires("money")
 @require_http_methods(["GET", "POST"])
 def expense_create(request):
     form = services.expense_form(request.user, request.POST or None, initial=_initial(request))
@@ -152,6 +154,7 @@ def expense_create(request):
 
 
 @login_required
+@billing.requires("money")
 @require_http_methods(["GET", "POST"])
 def expense_edit(request, pk):
     expense = _get(request, pk)
@@ -160,6 +163,7 @@ def expense_edit(request, pk):
 
 
 @login_required
+@billing.requires("money")
 @require_http_methods(["GET", "POST"])
 def expense_delete(request, pk):
     expense = _get(request, pk)
@@ -172,6 +176,7 @@ def expense_delete(request, pk):
 
 
 @login_required
+@billing.requires("money")
 @require_POST
 def settle(request, person_pk):
     """Mark this person settled on every open shared expense (logged)."""

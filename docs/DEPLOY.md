@@ -170,6 +170,66 @@ What each job does:
 Also set up an uptime check on `https://travel.joshuaberetta.com/healthz`,
 for example with UptimeRobot (free).
 
+## 9. Open sign-up and Paddle (the Vagemo trial)
+
+Do this only once email works: open sign-up asks every new user to confirm
+their address. Accounts that existed before this version keep Plus for free
+and count as confirmed.
+
+1. **Name and pages.** In `.env`:
+
+   ```ini
+   SITE_NAME=Vagemo
+   CONTACT_EMAIL=hello@vagemo.com
+   LEGAL_OPERATOR=<your full name or company>
+   ```
+
+   Then read `/terms/`, `/privacy/`, `/refunds/` and `/contact/` and change
+   anything that isn't true for you. They live in `templates/legal/`. Once
+   you're happy with them, set `LEGAL_REVIEWED=true` to remove the draft note.
+2. **Paddle sandbox.** At sandbox-vendors.paddle.com:
+   - **Catalog → Products:** add "Plus" with a monthly and a yearly price. Note
+     both price ids (`pri_…`).
+   - **Developer tools → Authentication:** make a client-side token and an API
+     key.
+   - **Developer tools → Notifications:** add a destination
+     `https://<your domain>/billing/webhook/` for the `subscription.*` events,
+     and copy its secret key.
+   - **Checkout → Website approval / default payment link:** set it to your
+     domain's `/pricing/`.
+3. **`.env`:**
+
+   ```ini
+   BILLING_ENABLED=true
+   PADDLE_ENV=sandbox
+   PADDLE_CLIENT_TOKEN=test_...
+   PADDLE_API_KEY=...
+   PADDLE_WEBHOOK_SECRET=...
+   PADDLE_PRICE_MONTHLY=pri_...
+   PADDLE_PRICE_YEARLY=pri_...
+   PLUS_PRICE_MONTHLY=4 EUR a month
+   PLUS_PRICE_YEARLY=40 EUR a year
+   ```
+
+   Run `docker compose up -d`.
+4. **Test end to end** with a new account (not yours: yours is
+   complimentary):
+   1. Sign up and confirm the email.
+   2. Go to Pricing → Get Plus, and pay with Paddle's test card
+      `4242 4242 4242 4242`, any future date, CVC `100`.
+   3. **Your plan** should show Plus within a minute.
+   4. Try **Manage subscription → cancel**: Plus should stay on until the
+      period ends.
+
+   Paddle's dashboard can also simulate a failed renewal or a cancellation.
+5. **Go live** once Paddle has approved the site:
+   1. Repeat step 2 in the live dashboard.
+   2. Swap the keys, ids and secret in `.env` and set `PADDLE_ENV=live`.
+   3. Set `SIGNUP_MODE=open`.
+
+To give someone Plus for free, tick **Plus for free** on their profile in
+`/admin/` (Profiles).
+
 ## Updating later
 
 ```sh
@@ -187,3 +247,5 @@ Connected apps stay connected across updates.
 | Sign-in loops back to the login page | Wrong `DOMAIN` in `.env` (it must match the address exactly) |
 | Claude can't see bookings or budgets | You didn't tick the budget box: disconnect, then connect again and tick it |
 | `docker compose up` stops with "set POSTGRES_PASSWORD" | `.env` is missing or isn't in `/opt/travel` |
+| Claude says the connector "comes with Plus" | Billing is on and that account is Free: tick **Plus for free** in the admin |
+| Paid, but the plan still shows Free | Webhook not arriving: check the notification destination's URL and secret, and `docker compose logs web \| grep Paddle` |

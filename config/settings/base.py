@@ -67,6 +67,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "travel.context_processors.site",
                 "travel.context_processors.follow_requests",
                 "travel.context_processors.overlap_badge",
             ],
@@ -107,27 +108,43 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# --- Auth (django-allauth), invite-only: see travel.adapters ---
+# The app's name in page titles, the nav and email subjects: "Travel" for a
+# personal instance, "Vagemo" for the public trial.
+SITE_NAME = os.environ.get("SITE_NAME", "Travel").strip() or "Travel"
+# Where people can write to (shown on the contact and legal pages).
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip()
+# Who runs the site, as named in the terms and privacy policy.
+LEGAL_OPERATOR = os.environ.get("LEGAL_OPERATOR", "").strip()
+# The legal pages show a "draft" note until this is set.
+LEGAL_REVIEWED = env_bool("LEGAL_REVIEWED")
+
+# --- Auth (django-allauth): see travel.adapters ---
 LOGIN_URL = "account_login"
 LOGIN_REDIRECT_URL = "travel:timeline"
 ACCOUNT_LOGOUT_REDIRECT_URL = "account_login"
 ACCOUNT_ADAPTER = "travel.adapters.InviteOnlyAccountAdapter"
 ACCOUNT_LOGIN_METHODS = {"username", "email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
-ACCOUNT_EMAIL_VERIFICATION = "none"
 ACCOUNT_LOGOUT_ON_GET = False
+ACCOUNT_FORMS = {"signup": "travel.forms_account.SignupForm"}
+ACCOUNT_SIGNUP_REDIRECT_URL = "travel:welcome"
 
 # "invite": people can join only through an invite link from an existing
 # user. "closed": no invites either; accounts are made in the admin.
+# "open": anyone can sign up, and must confirm their email address first
+# (invite links still work and skip that step).
 SIGNUP_MODE = os.environ.get("SIGNUP_MODE", "invite").strip().lower()
-if SIGNUP_MODE not in {"invite", "closed"}:
-    raise ImproperlyConfigured("SIGNUP_MODE must be 'invite' or 'closed'.")
+if SIGNUP_MODE not in {"invite", "closed", "open"}:
+    raise ImproperlyConfigured("SIGNUP_MODE must be 'invite', 'closed' or 'open'.")
+# With open sign-up, everyone must confirm their address before signing in,
+# including existing accounts the first time (so set up email first).
+ACCOUNT_EMAIL_VERIFICATION = "mandatory" if SIGNUP_MODE == "open" else "none"
 INVITE_DAYS = 14
 INVITE_MAX_PENDING = 20
 
 # --- Two-factor login (allauth.mfa) ---
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
-MFA_TOTP_ISSUER = os.environ.get("MFA_TOTP_ISSUER", "Travel planner")
+MFA_TOTP_ISSUER = os.environ.get("MFA_TOTP_ISSUER", SITE_NAME)
 
 # --- Email ---
 # EMAIL_PROVIDER picks the backend:
@@ -163,8 +180,8 @@ EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 EMAIL_TIMEOUT = 10
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Travel <travel@localhost>")
 SERVER_EMAIL = os.environ.get("SERVER_EMAIL", DEFAULT_FROM_EMAIL)
-EMAIL_SUBJECT_PREFIX = "[Travel] "
-ACCOUNT_EMAIL_SUBJECT_PREFIX = "[Travel] "
+EMAIL_SUBJECT_PREFIX = f"[{SITE_NAME}] "
+ACCOUNT_EMAIL_SUBJECT_PREFIX = f"[{SITE_NAME}] "
 # Server errors (HTTP 500) are emailed here: "Name <a@b.c>, Other <d@e.f>"
 ADMINS = [
     (addr.split("<")[0].strip() or addr, addr.split("<")[-1].rstrip(">").strip())
@@ -247,3 +264,20 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": os.environ.get("DJANGO_LOG_LEVEL", "INFO")},
 }
+
+# --- Billing (Paddle), for the public trial. Off unless BILLING_ENABLED is
+# set: then every account has every feature, as before. See travel.billing.
+BILLING_ENABLED = env_bool("BILLING_ENABLED")
+PADDLE_ENV = os.environ.get("PADDLE_ENV", "sandbox").strip().lower()
+if PADDLE_ENV not in {"sandbox", "live"}:
+    raise ImproperlyConfigured("PADDLE_ENV must be 'sandbox' or 'live'.")
+PADDLE_CLIENT_TOKEN = os.environ.get("PADDLE_CLIENT_TOKEN", "")  # public, for Paddle.js
+PADDLE_API_KEY = os.environ.get("PADDLE_API_KEY", "")
+PADDLE_WEBHOOK_SECRET = os.environ.get("PADDLE_WEBHOOK_SECRET", "")
+PADDLE_PRICE_MONTHLY = os.environ.get("PADDLE_PRICE_MONTHLY", "")
+PADDLE_PRICE_YEARLY = os.environ.get("PADDLE_PRICE_YEARLY", "")
+# Shown on the pricing page; Paddle's checkout shows the real price with tax.
+PLUS_PRICE_MONTHLY = os.environ.get("PLUS_PRICE_MONTHLY", "")
+PLUS_PRICE_YEARLY = os.environ.get("PLUS_PRICE_YEARLY", "")
+# How many people a Free account can follow.
+FREE_FOLLOW_LIMIT = int(os.environ.get("FREE_FOLLOW_LIMIT", "5"))

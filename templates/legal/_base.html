@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<article class="prose-page">
+{% if not legal_reviewed %}<p class="draft-note small">Draft, not yet reviewed. Ask us if anything is unclear.</p>{% endif %}
+{% block page %}{% endblock %}
+<p class="muted small">Questions: {% if contact_email %}<a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% else %}see the <a href="{% url 'travel:contact' %}">contact page</a>{% endif %}.</p>
+</article>
+{% endblock %}

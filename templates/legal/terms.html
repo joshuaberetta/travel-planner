@@ -1,0 +1,44 @@
+{% extends "legal/_base.html" %}
+{% block head_title %}Terms{% endblock %}
+{% block page %}
+<h1>Terms of service</h1>
+<p>{{ site_name }} is a travel planner: you keep your plans, choose who sees them, and find out when they cross with friends'. It is run by {{ legal_operator }} ("we"). By making an account you agree to these terms.</p>
+
+<h2>Your account</h2>
+<ul>
+  <li>You need to be at least 16, and to give a working email address.</li>
+  <li>Keep your password safe; we recommend turning on two-factor login.</li>
+  <li>One person per account. You're responsible for what's done with it.</li>
+</ul>
+
+<h2>Your content</h2>
+<ul>
+  <li>Your plans, notes and other content stay yours. You give us permission to store and process them only to run the service for you, as the <a href="{% url 'travel:privacy' %}">privacy policy</a> describes.</li>
+  <li>Others see your plans only at the level you choose. Private is the default.</li>
+  <li>Don't use {{ site_name }} to track people without their knowledge, to harass anyone, or for anything illegal. Contacts you add (people without an account) are yours to look after; only add what they'd be happy with.</li>
+</ul>
+
+<h2>Plans and payment</h2>
+<ul>
+  <li>Free is free. Plus is a subscription, monthly or yearly, sold by our reseller Paddle (Paddle.com Market Ltd), who is the merchant of record and handles payment, tax and invoices. Paddle's <a href="https://www.paddle.com/legal/checkout-buyer-terms" rel="noopener">buyer terms</a> apply to the purchase.</li>
+  <li>Subscriptions renew until you cancel. You can cancel any time from <em>Your plan</em>; Plus stays on until the end of the period you paid for. Refunds: see the <a href="{% url 'travel:refunds' %}">refund policy</a>.</li>
+  <li>If a payment fails we'll try again for a while; after that the account goes back to Free. Nothing is deleted: paid features are only hidden.</li>
+  <li>We may change prices with at least 30 days' notice by email; the new price applies from your next renewal.</li>
+</ul>
+
+<h2>The service</h2>
+<ul>
+  <li>We work to keep {{ site_name }} running and your data backed up, but it's provided as is, without guarantees. Keep important booking details with the airline, hotel or other provider too.</li>
+  <li>Overlap alerts, place information and anything the Claude connector or other assistants produce can be wrong or out of date. Check before you rely on it.</li>
+  <li>As far as the law allows, we're not liable for indirect losses, and our total liability is limited to what you paid us in the last 12 months. Nothing here limits rights you have as a consumer that can't be limited.</li>
+</ul>
+
+<h2>Ending</h2>
+<ul>
+  <li>You can export your data and delete your account any time from your profile.</li>
+  <li>We may suspend or close an account that breaks these terms, after a warning where reasonable. If we ever shut {{ site_name }} down, we'll give at least 30 days' notice so you can export your data, and refund unused paid time.</li>
+</ul>
+
+<h2>Changes</h2>
+<p>If we change these terms in a way that matters, we'll tell you by email at least 30 days before. Last updated: 21 December 2026.</p>
+{% endblock %}

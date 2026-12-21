@@ -9,7 +9,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from oauth2_provider.oauth2_backends import get_oauthlib_core
 
-from . import mcp, mcp_auth
+from . import billing, mcp, mcp_auth
 
 
 def _origin_allowed(origin: str) -> bool:
@@ -41,6 +41,15 @@ def endpoint(request):
         return _unauthorized(request, oauthlib_request)
     token = oauthlib_request.access_token
     user, scopes = token.user, set(token.scope.split())
+    if not billing.has_feature(user, "connector"):
+        return _rpc_error(
+            403,
+            mcp.INVALID_REQUEST,
+            "The Claude connector comes with Plus. Upgrade at "
+            f"{settings.SITE_URL.rstrip('/')}/pricing/ and try again.",
+        )
+    if not billing.has_feature(user, "money"):
+        scopes.discard("budget")
     channel = f"mcp:{token.application.name or 'app'}" if token.application else "mcp"
 
     if request.method != "POST":

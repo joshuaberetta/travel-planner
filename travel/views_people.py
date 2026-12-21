@@ -5,6 +5,7 @@ you keep yourself)."""
 from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress
 from django import forms
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -13,7 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import access, invites, known, notify
+from . import access, billing, invites, known, notify
 from .models import PALETTE, Follow, FollowLevel, Invite, KnownPlace, Person
 
 
@@ -39,6 +40,13 @@ def find_user(who: str):
         address = EmailAddress.objects.filter(email__iexact=who).select_related("user").first()
         user = address.user if address else None
     return user if user and user.is_active else None
+
+
+def _follow_limit_text():
+    return (
+        f"The Free plan follows up to {settings.FREE_FOLLOW_LIMIT} people. "
+        "Plus has no limit: see Pricing."
+    )
 
 
 @login_required
@@ -74,6 +82,9 @@ def people(request):
 @login_required
 @require_POST
 def follow_request(request):
+    if not billing.can_follow_more(request.user):
+        messages.info(request, _follow_limit_text())
+        return redirect("travel:people")
     form = FollowRequestForm(request.POST)
     if form.is_valid():
         target = find_user(form.cleaned_data["who"])
@@ -111,6 +122,9 @@ def follow_request(request):
 def follow_back(request, user_id):
     # Only offered to people who follow you, so this reveals nothing new.
     get_object_or_404(Follow, follower_id=user_id, followed=request.user)
+    if not billing.can_follow_more(request.user):
+        messages.info(request, _follow_limit_text())
+        return redirect("travel:people")
     follow, created = Follow.objects.get_or_create(follower=request.user, followed_id=user_id)
     if created:
         notify.follow_requested(follow, request)

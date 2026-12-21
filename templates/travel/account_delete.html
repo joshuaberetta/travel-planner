@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block head_title %}Delete account{% endblock %}
+{% block content %}
+<div class="narrow">
+<h1>Delete your account</h1>
+{% if sub %}
+<div class="card highlight">
+  <p>You have a subscription ({{ sub.get_status_display|lower }}). Cancel it first, so you aren't charged again:</p>
+  <form method="post" action="{% url 'travel:billing_portal' %}">{% csrf_token %}<button type="submit" class="button secondary">Manage subscription</button></form>
+  <p class="muted small">Once it shows as cancelled you can delete the account here.</p>
+</div>
+{% else %}
+<p>This deletes your account and everything in it straight away: stays, events, trips, bookings, money, contacts, people you know, follows and groups. People who followed you stop seeing your plans. It can't be undone.</p>
+<p class="muted small">Want a copy first? <a href="{% url 'travel:profile' %}">Download everything</a> from your profile.</p>
+<form method="post" class="card form">
+  {% csrf_token %}
+  {% include "travel/_field.html" with field=form.username %}
+  <div class="form-actions">
+    <button type="submit" class="button danger">Delete my account</button>
+    <a href="{% url 'travel:profile' %}">Cancel</a>
+  </div>
+</form>
+{% endif %}
+</div>
+{% endblock %}

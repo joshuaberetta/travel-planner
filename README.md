@@ -219,6 +219,13 @@ profile and subscribe to it from Google Calendar, Apple Calendar or Outlook. Boo
 (flights, trains, check-in and check-out) are left out unless they tick
 "Include my bookings" there.
 
+**Sign-up and billing (Vagemo trial)**: `SIGNUP_MODE=open` lets anyone
+join (with email confirmation); `BILLING_ENABLED=true` turns on the Free and
+Plus plans, sold through Paddle. Both are off by default, and accounts made
+before billing existed keep every feature. Setup and testing:
+[docs/DEPLOY.md](docs/DEPLOY.md), step 9. Each user can download all their
+data or delete their account from their profile.
+
 **Two-factor login**: each user turns it on from their profile page
 (authenticator app, with recovery codes).
 

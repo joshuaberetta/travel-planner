@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import access, calendar, known, mcp_auth, present, services, sharing, signals
+from . import access, billing, calendar, known, mcp_auth, present, services, sharing, signals
 from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search
 from .models import Category, Event, ShareLevel, Stay
@@ -360,7 +360,7 @@ def calendar_feed(request, token):
         prof.calendar_include_following,
         host=request.get_host().split(":")[0],
         site=settings.SITE_URL,
-        include_bookings=prof.calendar_include_bookings,
+        include_bookings=prof.calendar_include_bookings and billing.has_feature(prof.user, "money"),
     )
     response = HttpResponse(body, content_type="text/calendar; charset=utf-8")
     response["Cache-Control"] = "private, max-age=900"

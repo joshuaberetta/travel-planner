@@ -110,7 +110,9 @@ The feature that sets the app apart. Kept deliberately small.
   overrides.~~ Built (milestone E).
 - ~~Trips, bookings and budgets (private view).~~ Built (milestone D).
 - Light journal and links to other apps (hub positioning).
-- SaaS experiment: open sign-up, Paddle subscriptions, on the Vagemo domain.
+- ~~SaaS experiment: open sign-up, Paddle subscriptions, on the Vagemo
+  domain.~~ Built (milestone F); going live waits on the domain, Paddle
+  review and a legal read-through.
 - Proactive travel agent (paid), including place briefs and "on the side"
   recommendations (see below).
 - Weekly newsletter (free plan), automated; see "Weekly newsletter".

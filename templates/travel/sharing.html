@@ -70,7 +70,7 @@
   <form method="get" class="inline-form">
     <select name="as" aria-label="Follower" onchange="this.form.submit()">
       <option value="">Pick someone…</option>
-      {% for f in followers %}<option value="{{ f.pk }}" {% if preview_for and f.pk == preview_for.pk %}selected{% endif %}>{{ f.follower.person.name }} ({{ f.get_level_display|cut:":"|truncatewords:1|cut:"…" }})</option>{% endfor %}
+      {% for f in followers %}<option value="{{ f.pk }}" {% if preview_for and f.pk == preview_for.pk %}selected{% endif %}>{{ f.follower.person.name }} ({{ f.level_name }})</option>{% endfor %}
     </select>
     <noscript><button type="submit" class="button small">Show</button></noscript>
   </form>
