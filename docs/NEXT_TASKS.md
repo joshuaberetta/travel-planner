@@ -54,13 +54,20 @@ Mostly setup; little new code.
   `send_digests`, run by cron; email on a new overlap (immediate or weekly,
   per user), notification settings on the profile, unsubscribe link.
 
-- [ ] **B8. People I know, by place.** Places (city, region or country) on
+- [x] **B8. People I know, by place.** Places (city, region or country) on
   contacts, with tags, how to reach them and last met; strictly private to
   the owner. For each upcoming stay, list known people in the same city,
   within a distance, or in the country. Reminder email a configurable time
   before arrival (default 3 weeks; per tag, person or trip), plus snooze,
   "not this trip" and "met them". Shown on the stay page, overlaps page and
   digest. Reuses the B5 distance code and B7 jobs.
+
+## Later (filed, not scheduled)
+
+- Weekly newsletter (free plan) and the privacy policy that goes with it:
+  see BUILD_PLAN "Weekly newsletter" and "Privacy: what we do with travel
+  plans". Needs open sign-up and the place-brief cache first.
+- Reach-out lead time per tag and per trip (B8 has per user and per person).
 
 ## Milestone C: v1.1, Claude connector
 

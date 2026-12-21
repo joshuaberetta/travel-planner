@@ -110,7 +110,7 @@ class OverlapEmailTests(TestCase):
     def test_unsubscribe_link(self):
         token = notify.unsubscribe_token(self.josh)
         url = reverse("travel:unsubscribe", args=[token])
-        self.assertContains(self.client.get(url), "Stop overlap emails")
+        self.assertContains(self.client.get(url), "Stop emails about overlaps")
         self.josh.profile.refresh_from_db()
         self.assertEqual(self.josh.profile.overlap_emails, "weekly")  # GET changes nothing
         # One-click POST from a mail client: no session, no CSRF token.

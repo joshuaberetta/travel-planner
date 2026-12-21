@@ -227,6 +227,7 @@ class ViewTests(TestCase):
                 "colour": "#123456",
                 "overlap_radius_km": 80,
                 "overlap_emails": "weekly",
+                "reach_out_weeks": 3,
                 "home-place_id": self.place.pk,
             },
         )

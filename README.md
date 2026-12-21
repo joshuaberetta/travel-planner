@@ -39,6 +39,12 @@ SQLite locally · Docker Compose with Caddy for HTTPS.
   timeline and map, and a filter shows only those. Only uses what they let
   you see at Location level or above. Trips you're on together are tucked
   away.
+- People I know, by place (private): note where friends and colleagues are
+  based (a city, or anywhere in a country) and how to reach them. Each of
+  your upcoming stays lists who you know there, nearby or in the country,
+  on the stay page and the Overlaps page, with snooze, "not this trip" and
+  "met them". A reminder email comes a set time before arrival (default 3
+  weeks, per person if you like). Only you ever see any of this.
 - Contacts: people without an account (say, a partner not on here yet) whose
   stays you add yourself. Add, edit and delete them on the People page. Only
   you see them.
@@ -64,7 +70,8 @@ task list in [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md). In short:
   other travel apps, open sign-up with Paddle subscriptions (as Vagemo), a
   proactive travel agent (paid, with place briefs: currency, SIM, plugs,
   weather, co-working, and activities that match your interests), and
-  research into a reverse marketplace.
+  research into a reverse marketplace. A weekly newsletter for the free plan,
+  with a plain privacy policy: no selling data, no training AI on it.
 
 ## Name ideas
 

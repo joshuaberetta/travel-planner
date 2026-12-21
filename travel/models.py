@@ -159,6 +159,11 @@ class Profile(models.Model):
         choices=OverlapEmails.choices,
         default=OverlapEmails.WEEKLY,
     )
+    reach_out_weeks = models.PositiveSmallIntegerField(
+        "Remind me to reach out (weeks before)",
+        default=3,
+        help_text="For people you know near where you're going. 0 turns reminders off.",
+    )
 
     def __str__(self):
         return f"Profile of {self.user}"
@@ -384,3 +389,82 @@ class Overlap(models.Model):
 
     def __str__(self):
         return f"{self.viewer}: {self.my_stay_id} × {self.their_stay_id} ({self.kind})"
+
+
+class KnownPerson(models.Model):
+    """The owner's private notes on someone they know: a contact or a user
+    they follow. Never shown to anyone else, never used for anyone else's
+    overlaps."""
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="known_people"
+    )
+    person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="+")
+    how_known = models.CharField("How you know them", max_length=200, blank=True)
+    reach_out = models.CharField(
+        "How to reach them",
+        max_length=200,
+        blank=True,
+        help_text="Email, phone, WhatsApp, Signal or a link.",
+    )
+    tags = models.CharField(
+        max_length=200, blank=True, help_text="Comma-separated, e.g. colleague, host."
+    )
+    last_met = models.DateField(null=True, blank=True)
+    lead_weeks = models.PositiveSmallIntegerField(
+        "Remind me (weeks before)",
+        null=True,
+        blank=True,
+        help_text="Leave blank to use your default.",
+    )
+    muted = models.BooleanField(default=False, help_text="No reminders or suggestions.")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "person"], name="known_person_unique")
+        ]
+
+    def __str__(self):
+        return f"{self.owner} knows {self.person}"
+
+    @property
+    def tag_list(self) -> list[str]:
+        return [t.strip() for t in self.tags.split(",") if t.strip()]
+
+
+class KnownPlace(models.Model):
+    """Where someone the owner knows is based. A city matches by distance; a
+    country matches any stay in that country."""
+
+    class Scope(models.TextChoices):
+        CITY = "city", "This city and around"
+        COUNTRY = "country", "Anywhere in the country"
+
+    known = models.ForeignKey(KnownPerson, on_delete=models.CASCADE, related_name="places")
+    place = models.ForeignKey(Place, on_delete=models.PROTECT, related_name="+")
+    scope = models.CharField(max_length=10, choices=Scope.choices, default=Scope.CITY)
+    note = models.CharField(max_length=120, blank=True, help_text="e.g. usually there Dec-Feb")
+
+    def __str__(self):
+        return f"{self.known.person} in {self.place}"
+
+
+class ReachOut(models.Model):
+    """What the owner did about someone they know near one of their stays."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        SKIPPED = "skipped", "Not this trip"
+        MET = "met", "Met"
+
+    known = models.ForeignKey(KnownPerson, on_delete=models.CASCADE, related_name="reach_outs")
+    stay = models.ForeignKey(Stay, on_delete=models.CASCADE, related_name="+")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    snooze_until = models.DateField(null=True, blank=True)
+    reminded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["known", "stay"], name="reach_out_unique")]
+
+    def __str__(self):
+        return f"{self.known} for stay {self.stay_id}: {self.status}"

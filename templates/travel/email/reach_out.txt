@@ -1,0 +1,14 @@
+{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+
+People you know near where you're going (from your private notes):
+{% for m in matches %}
+- {{ m.known.person.name }}{% if m.where == "here" %} in {{ m.place.place.city|default:m.place.place.name }}{% elif m.where == "nearby" %}, {{ m.distance_km }} km from {{ m.stay.place.city|default:m.stay.place.name }}{% else %}, somewhere in {{ m.place.place.country }}{% endif %}{% if m.place.note %} ({{ m.place.note }}){% endif %}
+  Your trip: {{ m.stay.label }}, {{ m.stay.start_date|date:"j M Y" }}{% if m.stay.status != "confirmed" %} ({{ m.stay.get_status_display|lower }}){% endif %}{% if m.known.reach_out %}
+  Reach them: {{ m.known.reach_out }}{% endif %}{% if m.known.last_met %}
+  Last met: {{ m.known.last_met|date:"M Y" }}{% endif %}
+{% endfor %}
+Snooze, skip this trip or mark as met: {{ overlaps_url }}
+
+Change how early you hear: {{ profile_url }}
+Stop these reminders: {{ unsubscribe_url }}
+{% endautoescape %}

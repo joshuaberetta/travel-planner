@@ -112,6 +112,7 @@ The feature that sets the app apart. Kept deliberately small.
 - SaaS experiment: open sign-up, Paddle subscriptions, on the Vagemo domain.
 - Proactive travel agent (paid), including place briefs and "on the side"
   recommendations (see below).
+- Weekly newsletter (free plan), automated; see "Weekly newsletter".
 - CSV import, PWA, country count.
 - Reverse marketplace: research only.
 
@@ -500,11 +501,77 @@ must keep working whatever happens to billing.
 
 ### Before taking real money
 
-- Terms of service, privacy policy, refund policy, and a contact address.
+- Terms of service, privacy policy (see "Privacy: what we do with travel
+  plans"), refund policy, and a contact address.
+- Account export and deletion working.
 - Paddle's website and domain review passed, and live keys swapped in.
 - Backups and monitoring in place (error emails or Sentry, uptime check).
 - Secrets (Paddle API key and webhook secret, email API key) only in the
   server's `.env`.
+
+## Weekly newsletter (free plan)
+
+Added 21 Dec 2026. An automated weekly email for free users that is useful
+on its own and shows what the paid plans add, so people upgrade because they
+have seen the value, not because of nagging.
+
+- **What's in it**, personalised from the reader's own plans:
+  - the next few weeks: upcoming stays, overlaps, people they know nearby
+    (the B7 digest and B8 reminders folded in, so one email, not three);
+  - a short place brief for their next destination from the shared cache
+    (season, money, SIM, plug), with "the full brief and co-working, yoga
+    and activity picks are on Plus";
+  - travel ideas: places that fit the dates and gaps in their plan, and
+    where people are heading this season;
+  - one clearly marked paid-feature highlight per issue (e.g. a stay limit
+    warning or a visa reminder the Agent plan would have sent), shown as an
+    example from their own plan only if the needed data is already there.
+- **"Where people are going"** uses aggregates only: counts by city or
+  country and month across all users, never a person, never a single trip,
+  and only when at least 10 different people contribute (k-anonymity
+  threshold), excluding private stays unless the user allows it.
+- **Built** on the B7 jobs: one `send_newsletter` command (weekly cron), a
+  template per section that is skipped when empty, and the same signed
+  unsubscribe link and one-click headers. Its own setting (on/off), separate
+  from overlap emails and reminders.
+- **Consent**: the newsletter is marketing as well as a service email, so it
+  is opt-in at sign-up (unticked box), with one-click unsubscribe. The
+  service emails (overlaps, reminders, security) stay separate settings.
+
+## Privacy: what we do with travel plans
+
+Plain-language policy, written before open sign-up and Paddle review (see
+"Before taking real money"). The principle: use people's data to serve them,
+never to sell or train on it, and collect as little as works.
+
+- **We process** stays, places, dates and preferences to run the app for you:
+  show your plans, find overlaps, remind you, personalise briefs, the
+  newsletter and recommendations.
+- **Shared with others only by your choice**: followers see what your
+  follow level allows; private notes, contacts and "people I know" never
+  leave your account.
+- **Aggregates**: we may count where people are going (city or country,
+  month) across all users to suggest destinations and seasons, only as
+  totals of at least 10 people, never linked to anyone. Users can opt out
+  in settings.
+- **No selling, no advertising profiles**, and no sharing of personal data
+  with partners. Links out to booking sites carry no personal data (affiliate
+  tags, if ever used, identify the app, not the person).
+- **No model training**: travel data is not used to train AI models, ours or
+  anyone's. When an AI model processes data for a feature (briefs, the
+  agent, import from emails), it goes through a provider's API under terms
+  that exclude training on it, with the minimum needed (e.g. a city and
+  dates, not who you are). Shared place research holds no personal data.
+- **Providers** (processors): hosting, email (Resend), payments (Paddle), AI
+  API (Anthropic). Listed by name in the policy.
+- **Your controls**: export everything (JSON), delete your account and data,
+  turn off each kind of email, opt out of aggregates.
+- **Retention**: deleted data is gone from the live database at once and
+  from backups within 30 days.
+- Lawful bases (GDPR, since users will be in the EU): contract for running
+  the service, consent for the newsletter and marketing, legitimate interest
+  for aggregate statistics with the opt-out. Keep a short record of
+  processing; no DPO needed at this size.
 
 ## Proactive travel agent (paid feature)
 

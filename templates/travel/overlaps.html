@@ -41,9 +41,20 @@
   {% endfor %}
 </section>
 {% empty %}
-<div class="card"><p>No overlaps yet. They show up when someone you follow plans a stay near yours, and lets you see it at Location level or above.</p>
+<div class="card"><p>No overlaps with friends yet. They show up when someone you follow plans a stay near yours, and lets you see it at Location level or above.</p>
 <p><a href="{% url 'travel:people' %}">Follow someone</a></p></div>
 {% endfor %}
+
+{% if known_trips %}
+<h2>People you know where you're going</h2>
+<p class="muted small">From your private notes on where people are based. Only you see this.</p>
+{% for stay, matches in known_trips %}
+<section class="card">
+  <h3><a href="{% url 'travel:stay_detail' stay.pk %}">{{ stay.label }}</a> <span class="muted small">{{ stay|date_range }}</span></h3>
+  {% include "travel/_known_matches.html" %}
+</section>
+{% endfor %}
+{% endif %}
 
 {% if together %}
 <details class="card together">

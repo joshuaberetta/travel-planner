@@ -10,7 +10,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
-from . import access, notify, overlaps, present
+from . import access, known, notify, overlaps, present
 from .dates import format_dates
 from .models import Overlap, Profile
 
@@ -18,6 +18,13 @@ from .models import Overlap, Profile
 def _mailto(user, overlap, their_label):
     subject = f"We're both near {their_label}, {format_dates(overlap.start_date, overlap.end_date)}"
     return f"mailto:{user.email}?subject={quote(subject)}"
+
+
+def _known_trips(user):
+    """[(stay, [Match])] for upcoming stays with people the user knows."""
+    by_stay = known.upcoming(user)
+    stays = {m.stay.pk: m.stay for ms in by_stay.values() for m in ms}
+    return [(stays[pk], by_stay[pk]) for pk in sorted(by_stay, key=lambda pk: stays[pk].start_date)]
 
 
 @login_required
@@ -66,7 +73,13 @@ def overlap_list(request):
     return render(
         request,
         "travel/overlaps.html",
-        {"friends": list(friends.values()), "together": together, "L": access.Level},
+        {
+            "friends": list(friends.values()),
+            "together": together,
+            "L": access.Level,
+            "known_trips": _known_trips(me),
+            "actions": known.ACTIONS,
+        },
     )
 
 
@@ -74,14 +87,19 @@ def overlap_list(request):
 def unsubscribe(request, token):
     """Turn off overlap emails from a link in one. The signed token is the
     authorisation; it can only switch emails off."""
-    user_id = notify.user_id_from_unsubscribe_token(token)
-    if user_id is None:
+    found = notify.read_unsubscribe_token(token)
+    if found is None:
         raise Http404
+    user_id, kind = found
     user = get_user_model().objects.filter(pk=user_id).select_related("profile").first()
     if user is None:
         raise Http404
     done = False
     if request.method == "POST":
-        Profile.objects.filter(user=user).update(overlap_emails=Profile.OverlapEmails.OFF)
+        if kind == "reach_out":
+            Profile.objects.filter(user=user).update(reach_out_weeks=0)
+        else:
+            Profile.objects.filter(user=user).update(overlap_emails=Profile.OverlapEmails.OFF)
         done = True
-    return render(request, "travel/unsubscribe.html", {"done": done})
+    what = "reach-out reminders" if kind == "reach_out" else "emails about overlaps"
+    return render(request, "travel/unsubscribe.html", {"done": done, "what": what})

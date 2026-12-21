@@ -1,0 +1,115 @@
+"""People I know, by place: private notes on where people are based, and
+what to do about them on each trip. Only the owner ever sees any of this."""
+
+from datetime import timedelta
+
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
+from . import access, known
+from .forms import PlacePickerMixin
+from .geocoding import get_or_create_place
+from .models import KnownPerson, KnownPlace, ReachOut, Stay
+
+
+class KnownPersonForm(forms.ModelForm):
+    class Meta:
+        model = KnownPerson
+        fields = ["how_known", "reach_out", "tags", "last_met", "lead_weeks", "muted"]
+        widgets = {"last_met": forms.DateInput(attrs={"type": "date"})}
+
+
+class KnownPlaceForm(PlacePickerMixin, forms.Form):
+    scope = forms.ChoiceField(choices=KnownPlace.Scope.choices, initial=KnownPlace.Scope.CITY)
+    note = forms.CharField(max_length=120, required=False)
+
+    def clean(self):
+        cleaned = super().clean()
+        cleaned["place_data"] = self.clean_place(cleaned)
+        return cleaned
+
+
+def _person(request, person_pk):
+    """A person the user may keep notes on: their contact or someone they
+    follow, never themselves."""
+    people = access.visible_people(request.user).exclude(user=request.user)
+    return get_object_or_404(people, pk=person_pk)
+
+
+@login_required
+def known_edit(request, person_pk):
+    person = _person(request, person_pk)
+    record, _ = KnownPerson.objects.get_or_create(owner=request.user, person=person)
+    form = KnownPersonForm(request.POST or None, instance=record, prefix="k")
+    place_form = KnownPlaceForm(request.POST or None, prefix="kp")
+    if request.method == "POST":
+        if "add_place" in request.POST:
+            if place_form.is_valid() and place_form.cleaned_data["place_data"]:
+                KnownPlace.objects.create(
+                    known=record,
+                    place=get_or_create_place(place_form.cleaned_data["place_data"]),
+                    scope=place_form.cleaned_data["scope"],
+                    note=place_form.cleaned_data["note"],
+                )
+                messages.success(request, "Place added.")
+                return redirect("travel:known_edit", person_pk=person.pk)
+        elif form.is_valid():
+            form.save()
+            messages.success(request, f"Saved your notes on {person.name}.")
+            return redirect("travel:known_edit", person_pk=person.pk)
+    return render(
+        request,
+        "travel/known_edit.html",
+        {
+            "person": person,
+            "form": form,
+            "place_form": place_form,
+            "places": record.places.select_related("place"),
+        },
+    )
+
+
+@login_required
+@require_POST
+def known_place_delete(request, pk):
+    kp = get_object_or_404(KnownPlace, pk=pk, known__owner=request.user)
+    person_pk = kp.known.person_id
+    kp.delete()
+    messages.success(request, "Place removed.")
+    return redirect("travel:known_edit", person_pk=person_pk)
+
+
+@login_required
+@require_POST
+def reach_out_action(request, stay_pk, known_pk):
+    stay = get_object_or_404(Stay, pk=stay_pk, person__user=request.user)
+    record = get_object_or_404(known.known_people(request.user), pk=known_pk)
+    today = timezone.localdate()
+    action = request.POST.get("action")
+    if action == "skip":
+        fields = {"status": ReachOut.Status.SKIPPED}
+    elif action == "met":
+        fields = {"status": ReachOut.Status.MET}
+        record.last_met = today
+        record.save(update_fields=["last_met"])
+    elif action == "snooze":
+        fields = {
+            "status": ReachOut.Status.PENDING,
+            "snooze_until": today + timedelta(days=7),
+            "reminded_at": None,
+        }
+    elif action == "undo":
+        fields = {"status": ReachOut.Status.PENDING, "snooze_until": None}
+    else:
+        raise Http404
+    ReachOut.objects.update_or_create(known=record, stay=stay, defaults=fields)
+    nxt = request.POST.get("next", "")
+    if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
+        return redirect(nxt)
+    return redirect("travel:stay_detail", pk=stay.pk)

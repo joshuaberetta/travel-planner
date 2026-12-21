@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods
 
-from . import access, overlaps, present
+from . import access, known, overlaps, present
 from .forms import EventForm, FilterForm, HomeBaseForm, ProfileForm, StayForm
 from .geocoding import get_or_create_place, search
 from .models import Category, Event, Stay
@@ -93,6 +93,9 @@ def stay_detail(request, pk):
         raise Http404  # Busy-level followers only see that the person is away.
     events = access.visible_events(request.user).filter(stay=stay)
     map_place = present.place_dict(stay.place, coarse=stay.level < access.Level.DETAILS)
+    known_matches = []
+    if stay.level == access.Level.OWNER:
+        known_matches = known.matches_for_stays(request.user, [stay]).get(stay.pk, [])
     return render(
         request,
         "travel/stay_detail.html",
@@ -105,6 +108,8 @@ def stay_detail(request, pk):
             place_label=present.place_label(stay.place),
             map_lat=map_place["lat"],
             map_lng=map_place["lng"],
+            known_matches=known_matches,
+            actions=known.ACTIONS,
         ),
     )
 
@@ -238,6 +243,7 @@ def profile(request):
             "reach_out": prof.reach_out,
             "share_email": prof.share_email,
             "overlap_emails": prof.overlap_emails,
+            "reach_out_weeks": prof.reach_out_weeks,
         },
     )
     home = HomeBaseForm(request.POST or None, prefix="home")
@@ -250,6 +256,7 @@ def profile(request):
         prof.reach_out = form.cleaned_data["reach_out"]
         prof.share_email = form.cleaned_data["share_email"]
         prof.overlap_emails = form.cleaned_data["overlap_emails"]
+        prof.reach_out_weeks = form.cleaned_data["reach_out_weeks"]
         place_data = home.clean_place(home.cleaned_data)
         prof.home_base = get_or_create_place(place_data) if place_data else None
         prof.save()
