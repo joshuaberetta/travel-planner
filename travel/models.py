@@ -165,6 +165,16 @@ class Profile(models.Model):
         help_text="For people you know near where you're going. 0 turns reminders off.",
     )
 
+    # Private calendar feed (iCal): empty means off. The key is the secret
+    # part of the feed's URL; resetting it breaks old links.
+    calendar_key = models.CharField(max_length=64, blank=True)
+    calendar_include_following = models.BooleanField(
+        "Include people I follow",
+        default=False,
+        help_text="Their stays as they share them with you. Off by default: "
+        "your calendar provider would store them too.",
+    )
+
     def __str__(self):
         return f"Profile of {self.user}"
 

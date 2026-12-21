@@ -210,6 +210,9 @@ clear them nightly:
 20 3 * * * cd /opt/travel && docker compose exec -T web python manage.py cleartokens >> /var/log/travel-overlaps.log 2>&1
 ```
 
+**Calendar feed**: each user can turn on a private iCal link on their
+profile and subscribe to it from Google Calendar, Apple Calendar or Outlook.
+
 **Two-factor login**: each user turns it on from their profile page
 (authenticator app, with recovery codes).
 

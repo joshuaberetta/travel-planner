@@ -31,6 +31,26 @@
   <a class="button secondary" href="{% url 'mfa_index' %}">{% if has_mfa %}Manage{% else %}Turn on{% endif %} two-factor login</a>
 </div>
 
+<h2 id="calendar">Calendar feed</h2>
+<div class="card">
+  {% if calendar_url %}
+    <p>Add this link to Google Calendar (“From URL”), Apple Calendar or Outlook (“Subscribe”). Calendars refresh it every few hours.</p>
+    <p><input type="text" readonly value="{{ calendar_url }}" onclick="this.select()" class="copy-field" aria-label="Calendar link"></p>
+    <p class="muted small">Anyone with the link can see what's in the feed: your stays and events (never notes){% if user.profile.calendar_include_following %}, and stays of people you follow as they share them with you{% endif %}. Reset it if it leaks.</p>
+    <form method="post" action="{% url 'travel:calendar_settings' %}" class="inline">{% csrf_token %}
+      <input type="hidden" name="action" value="following">
+      <label><input type="checkbox" name="include" value="1" onchange="this.form.submit()" {% if user.profile.calendar_include_following %}checked{% endif %}> Include people I follow</label>
+    </form>
+    <div class="form-actions">
+      <form method="post" action="{% url 'travel:calendar_settings' %}" class="inline">{% csrf_token %}<button class="button secondary" name="action" value="reset">Reset link</button></form>
+      <form method="post" action="{% url 'travel:calendar_settings' %}" class="inline">{% csrf_token %}<button class="button secondary" name="action" value="off">Turn off</button></form>
+    </div>
+  {% else %}
+    <p>Off. Turn it on to see your trips in your own calendar app, through a private link.</p>
+    <form method="post" action="{% url 'travel:calendar_settings' %}">{% csrf_token %}<button class="button" name="action" value="on">Turn on</button></form>
+  {% endif %}
+</div>
+
 <h2>Connected apps</h2>
 <div class="card">
   {% if connected_apps %}
