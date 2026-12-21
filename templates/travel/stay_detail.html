@@ -20,6 +20,7 @@
     <dt>When</dt><dd>{{ stay|date_range }}{% if stay.date_precision != "month" %} <span class="muted">({% if stay.dates_are_approximate %}about {% endif %}{{ stay.nights }} night{{ stay.nights|pluralize }})</span>{% endif %}{% if stay.dates_are_approximate %}<br><span class="muted small">Dates not fixed yet</span>{% endif %}</dd>
     {% if stay.level >= L.DETAILS %}<dt>Category</dt><dd><span class="pill cat-{{ stay.category }}">{{ stay.get_category_display }}</span></dd>{% endif %}
     <dt>Status</dt><dd>{{ stay.get_status_display }}</dd>
+    {% if editable and stay.trip %}<dt>Trip</dt><dd><a href="{% url 'travel:trip_detail' stay.trip.pk %}">{{ stay.trip.title }}</a> <span class="muted small">(only you see this)</span></dd>{% endif %}
     {% if editable %}<dt>Visible to</dt><dd>{{ stay.get_visibility_display }}</dd>
     {% if stay.notes %}<dt>Notes</dt><dd class="prose">{{ stay.notes|linebreaksbr }}</dd>{% endif %}{% endif %}
   </dl>

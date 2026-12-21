@@ -3,7 +3,7 @@ from django.db.models import Q
 
 from . import access, overlaps
 from .geocoding import get_or_create_place
-from .models import Category, DatePrecision, Event, Place, Profile, Status, Stay
+from .models import Category, DatePrecision, Event, Place, Profile, Status, Stay, Trip
 
 DATE_WIDGET = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -91,6 +91,7 @@ class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
             "status",
             "visibility",
             "companions",
+            "trip",
             "notes",
         ]
         widgets = {
@@ -107,6 +108,8 @@ class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
         self.fields["date_precision"].required = False
         self.fields["person"].empty_label = None
         self.fields["companions"].queryset = access.visible_people(user)
+        self.fields["trip"].queryset = Trip.objects.filter(owner=user)
+        self.fields["trip"].empty_label = "No trip"
         self.fields["title"].help_text = "Optional, e.g. the conference or reason."
         if not self.instance.pk and not self.initial.get("person"):
             self.initial["person"] = getattr(user, "person", None)
@@ -289,3 +292,11 @@ class FilterForm(forms.Form):
     @property
     def is_filtered(self) -> bool:
         return self.is_valid() and any(self.cleaned_data.values())
+
+
+class TripForm(forms.ModelForm):
+    class Meta:
+        model = Trip
+        fields = ["title", "notes"]
+        widgets = {"notes": forms.Textarea(attrs={"rows": 4})}
+        help_texts = {"notes": "Private to you, like the trip itself."}

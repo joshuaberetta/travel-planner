@@ -22,7 +22,7 @@ from .forms import EventForm, StayForm
 from .geo import haversine_km
 from .geocoding import search_local, search_remote
 from .known import ORDER, known_people
-from .models import Change, Event, KnownPlace, Overlap, Person, Stay
+from .models import Change, Event, KnownPlace, Overlap, Person, Stay, Trip
 
 
 class ServiceError(Exception):
@@ -257,6 +257,8 @@ def undo(user, change: Change, channel: str = "web") -> dict:
             result = {"undone": "create", "deleted": change.label}
         else:
             data = {k: v for k, v in change.before.items() if k not in ("events", "external_ref")}
+            if data.get("trip") and not Trip.objects.filter(pk=data["trip"], owner=user).exists():
+                data["trip"] = None  # the trip was deleted since; keep the stay ungrouped
             ref = change.before.get("external_ref", "")
             if change.action == Change.Action.UPDATE:
                 if current is None:
@@ -421,6 +423,7 @@ def stay_detail(user, pk) -> dict:
     if stay.level == access.Level.OWNER:
         data["notes"] = stay.notes
         data["visibility"] = stay.visibility
+        data["trip"] = {"id": stay.trip_id, "title": stay.trip.title} if stay.trip_id else None
     return data
 
 

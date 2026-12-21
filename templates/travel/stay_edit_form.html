@@ -15,6 +15,7 @@
     {% include "travel/_field.html" with field=form.status %}
     {% include "travel/_field.html" with field=form.visibility %}
   </div>
+  {% if form.fields.trip.queryset.exists %}{% include "travel/_field.html" with field=form.trip %}{% endif %}
   {% if form.fields.companions.queryset.exists %}{% include "travel/_field.html" with field=form.companions %}{% endif %}
   {% include "travel/_field.html" with field=form.notes %}
   <div class="form-actions">

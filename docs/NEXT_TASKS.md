@@ -101,4 +101,28 @@ Mostly setup; little new code.
   follow only if you choose, at their level (Busy never shows). Reset or
   turn off breaks the old link.
 
+## Milestone D: trips, bookings and budgets (private view)
+
+Owner-only: none of this shows to followers. See BUILD_PLAN "Private view
+and budgets".
+
+- [x] **D1. Trips.** Group stays into a trip ("UK in July": the forum, then
+  Wales) with its own private notes. Trips page (upcoming and past, dates
+  and places from its stays), trip page with the stays in order and the
+  gaps between them, pick a trip on the stay form. Owner-only; linking a
+  stay is logged like any edit. Events without a stay don't join trips yet.
+- [ ] **D2. Bookings.** Flights, trains, buses, car hire, lodging, tickets:
+  provider, reference, from/to, times with time zones, seat or room, link,
+  source, cost. On a trip or stay; deduplicated by reference.
+- [ ] **D3. Budgets and expenses.** Planned and actual amounts in any
+  currency, category, who paid, split, work reimbursement (reimbursable,
+  claimed, reimbursed). Home currency on the profile, daily rates cached,
+  originals kept. Totals per trip, month and year, by category, work vs
+  personal.
+- [ ] **D4. Private dashboard.** Next actions (confirmed stays with no
+  lodging booked, unclaimed work expenses, trips over budget) and budget vs
+  actual.
+- [ ] **D5. Connector.** Trip, booking and expense tools, a `budget` OAuth
+  scope for money, and drafts for bookings from emails.
+
 Everything after this is on the roadmap's "Later" list.
