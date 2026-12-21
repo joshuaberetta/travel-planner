@@ -30,7 +30,7 @@ Mostly setup; little new code.
   about / month); form field; display ("June 2027 (TBC)", "~22 Feb");
   timeline shows approximate items faded at the edges; seed updated (Seoul,
   China, Brazil, Ethiopia, Finland, Norway).
-- [ ] **B2. Following.** `Follow` model (follower, followed, status
+- [x] **B2. Following.** `Follow` model (follower, followed, status
   requested/approved, level busy/location/details). Request, approve, follow
   back, remove; data migration from `Share`. `travel/access.py` returns a
   level per viewer, and serializers (list, detail, JSON feed) trim fields by

@@ -1,5 +1,4 @@
 import json
-from datetime import timedelta
 
 from allauth.mfa.models import Authenticator
 from django.conf import settings
@@ -10,8 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods
 
-from . import access
-from .dates import format_dates
+from . import access, present
 from .forms import EventForm, FilterForm, HomeBaseForm, ProfileForm, StayForm
 from .geocoding import get_or_create_place, search
 from .models import Category, Event, Stay
@@ -75,12 +73,13 @@ def map_view(request):
 @login_required
 def stay_list(request):
     form, stays, events = _filtered(request)
-    stays = stays.prefetch_related("companions", "events")
+    stays = access.with_levels(request.user, stays.prefetch_related("companions", "events"))
     context = page_context(
         request,
         filter_form=form,
         stays=stays,
         loose_events=events.filter(stay__isnull=True),
+        L=access.Level,
     )
     template = "travel/_stay_table.html" if is_htmx(request) else "travel/stay_list.html"
     return render(request, template, context)
@@ -89,12 +88,23 @@ def stay_list(request):
 @login_required
 def stay_detail(request, pk):
     stay = get_object_or_404(access.visible_stays(request.user), pk=pk)
+    stay.level = access.level_for(request.user, stay)
+    if stay.level < access.Level.LOCATION:
+        raise Http404  # Busy-level followers only see that the person is away.
     events = access.visible_events(request.user).filter(stay=stay)
+    map_place = present.place_dict(stay.place, coarse=stay.level < access.Level.DETAILS)
     return render(
         request,
         "travel/stay_detail.html",
         page_context(
-            request, stay=stay, events=events, editable=access.can_edit(request.user, stay)
+            request,
+            stay=stay,
+            events=events,
+            editable=stay.level == access.Level.OWNER,
+            L=access.Level,
+            place_label=present.place_label(stay.place),
+            map_lat=map_place["lat"],
+            map_lng=map_place["lng"],
         ),
     )
 
@@ -254,63 +264,17 @@ def place_search(request):
     )
 
 
-def _place_json(place):
-    if place is None:
-        return None
-    return {
-        "name": place.name,
-        "city": place.city,
-        "country": place.country,
-        "lat": place.lat,
-        "lng": place.lng,
-    }
-
-
 @login_required
 @require_GET
 def data_json(request):
     """Everything the map and timeline draw, already filtered for the viewer."""
     _, stays, events = _filtered(request)
-    stays = list(stays.order_by("person_id", "start_date"))
-    events = list(events)
-    people = {s.person for s in stays} | {e.person for e in events}
     user = request.user
-
-    def stay_dict(s):
-        return {
-            "id": s.pk,
-            "person": s.person_id,
-            "title": s.label,
-            "place": _place_json(s.place),
-            "start": s.start_date.isoformat(),
-            "end": s.end_date.isoformat(),
-            # vis-timeline treats `end` as exclusive; a stay ending on the 22nd
-            # should fill the 22nd.
-            "end_exclusive": (s.end_date + timedelta(days=1)).isoformat(),
-            "date_precision": s.date_precision,
-            "dates_label": format_dates(s.start_date, s.end_date, s.date_precision),
-            "category": s.category,
-            "status": s.status,
-            "url": reverse("travel:stay_detail", args=[s.pk]),
-            "editable": access.can_edit(user, s),
-        }
-
-    def event_dict(e):
-        return {
-            "id": e.pk,
-            "person": e.person_id,
-            "stay": e.stay_id,
-            "title": e.title,
-            "place": _place_json(e.effective_place),
-            "start": e.start_date.isoformat(),
-            "end": e.end_date.isoformat(),
-            "end_exclusive": (e.end_date + timedelta(days=1)).isoformat(),
-            "date_precision": e.date_precision,
-            "dates_label": format_dates(e.start_date, e.end_date, e.date_precision),
-            "category": e.category,
-            "status": e.stay.status if e.stay_id else "confirmed",
-            "url": reverse("travel:stay_detail", args=[e.stay_id]) if e.stay_id else None,
-        }
+    stays = access.with_levels(user, stays.order_by("person_id", "start_date"))
+    events = access.with_levels(user, events)
+    stay_rows = [d for d in (present.stay_dict(s, s.level) for s in stays) if d]
+    event_rows = [d for d in (present.event_dict(e, e.level) for e in events) if d]
+    people = {s.person for s in stays} | {e.person for e in events if e.level}
 
     return JsonResponse(
         {
@@ -319,8 +283,8 @@ def data_json(request):
                 {"id": p.pk, "name": p.name, "colour": p.colour}
                 for p in sorted(people, key=lambda p: (p.user_id != user.id, p.name))
             ],
-            "stays": [stay_dict(s) for s in stays],
-            "events": [event_dict(e) for e in events],
+            "stays": stay_rows,
+            "events": event_rows,
             "category_colours": {str(k): v for k, v in CATEGORY_COLOURS.items()},
         }
     )

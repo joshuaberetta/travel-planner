@@ -1,4 +1,5 @@
 from django import forms
+from django.db.models import Q
 
 from . import access
 from .geocoding import get_or_create_place
@@ -214,20 +215,33 @@ class FilterForm(forms.Form):
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
+        self.user = user
         self.fields["person"].queryset = access.visible_people(user)
 
     def apply(self, stays, events):
         """Filter stays and events. Call after is_valid(); invalid values are
-        ignored rather than raising, so a bad query string shows everything."""
+        ignored rather than raising, so a bad query string shows everything.
+
+        Filters must not reveal what a viewer's level hides: filtering by
+        category only matches stays whose category the viewer may see
+        (their own, or Details level), and by status only Location or above.
+        """
         data = self.cleaned_data if self.is_valid() else {}
+        levels = access.followed_levels(self.user)
+        mine = Q(person__user=self.user) | Q(person__owner=self.user)
+
+        def at_least(lvl):
+            allowed = [uid for uid, v in levels.items() if v >= lvl]
+            return mine | Q(person__user_id__in=allowed)
+
         if data.get("person"):
             stays = stays.filter(person__in=data["person"])
             events = events.filter(person__in=data["person"])
         if data.get("category"):
-            stays = stays.filter(category__in=data["category"])
+            stays = stays.filter(at_least(access.Level.DETAILS), category__in=data["category"])
             events = events.filter(category__in=data["category"])
         if data.get("status"):
-            stays = stays.filter(status__in=data["status"])
+            stays = stays.filter(at_least(access.Level.LOCATION), status__in=data["status"])
             # Events have no status of their own: follow their stay if any.
             events = events.filter(stay__isnull=True) | events.filter(
                 stay__status__in=data["status"]

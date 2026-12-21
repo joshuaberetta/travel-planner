@@ -1,8 +1,9 @@
 from datetime import date
 
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
-from travel.models import Person, Place, Share, Stay
+from travel.models import Follow, Person, Place, Stay
 
 
 def make_user(username, password="pw-12345-test"):
@@ -23,5 +24,16 @@ def make_contact(owner, name="Liam"):
     return Person.objects.create(owner=owner, name=name)
 
 
-def share(owner, viewer):
-    return Share.objects.create(owner=owner, viewer=viewer)
+def follow(follower, followed, level="details", approved=True):
+    return Follow.objects.create(
+        follower=follower,
+        followed=followed,
+        level=level,
+        status=Follow.Status.APPROVED if approved else Follow.Status.REQUESTED,
+        approved_at=timezone.now() if approved else None,
+    )
+
+
+def share(owner, viewer, level="details"):
+    """`owner` lets `viewer` see their plans (viewer follows owner, approved)."""
+    return follow(viewer, owner, level)

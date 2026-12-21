@@ -1,0 +1,6 @@
+{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+
+{{ name }} approved your request. You can now see their plans ({{ follow.get_level_display }}).
+
+See who you follow: {{ people_url }}
+{% endautoescape %}

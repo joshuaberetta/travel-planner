@@ -29,6 +29,13 @@ class AccessTests(TestCase):
         self.assertIn(stay, access.visible_stays(self.shan))
         self.assertNotIn(stay, access.visible_stays(self.josh))
 
+    def test_requested_follow_shows_nothing(self):
+        from .factories import follow
+
+        stay = make_stay(self.shan.person, visibility=Visibility.FRIENDS)
+        follow(self.josh, self.shan, approved=False)
+        self.assertNotIn(stay, access.visible_stays(self.josh))
+
     def test_friends_stays_need_a_share(self):
         stay = make_stay(self.shan.person, visibility=Visibility.FRIENDS)
         self.assertNotIn(stay, access.visible_stays(self.josh))
