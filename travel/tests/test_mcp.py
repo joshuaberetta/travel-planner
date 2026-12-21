@@ -1,0 +1,265 @@
+"""The Claude connector end to end: discovery, client registration, the
+OAuth code flow with PKCE, the MCP endpoint, refresh rotation, disconnect."""
+
+import base64
+import hashlib
+import json
+import secrets
+from datetime import date, timedelta
+from urllib.parse import parse_qs, urlsplit
+
+from django.test import TestCase, override_settings
+from django.utils import timezone
+from oauth2_provider.models import RefreshToken
+
+from travel import mcp_auth
+from travel.models import Visibility
+
+from .factories import make_place, make_stay, make_user, share
+
+CLAUDE = "https://claude.ai/api/mcp/auth_callback"
+MCP_HEADERS = {"HTTP_ACCEPT": "application/json, text/event-stream"}
+
+
+def pkce():
+    verifier = secrets.token_urlsafe(48)
+    digest = hashlib.sha256(verifier.encode()).digest()
+    return verifier, base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
+
+
+class ConnectorFlow(TestCase):
+    """What Claude does, step by step."""
+
+    def setUp(self):
+        self.josh = make_user("josh", "pw-josh-123")
+        self.eve = make_user("eve")
+        make_stay(self.josh.person, title="Forum", visibility=Visibility.FRIENDS)
+        make_stay(
+            self.eve.person,
+            make_place("Lisbon", 38.72, -9.14, "PT"),
+            start=date(2027, 1, 18),
+            end=date(2027, 1, 25),
+            title="Secret retreat",
+            visibility=Visibility.FRIENDS,
+        )
+        share(self.eve, self.josh, level="location")
+
+    # --- helpers -----------------------------------------------------------
+
+    def register(self, redirect_uris=(CLAUDE,)):
+        return self.client.post(
+            "/o/register/",
+            json.dumps(
+                {
+                    "client_name": "Claude",
+                    "redirect_uris": list(redirect_uris),
+                    "grant_types": ["authorization_code", "refresh_token"],
+                    "token_endpoint_auth_method": "none",
+                }
+            ),
+            content_type="application/json",
+        )
+
+    def authorize(self, client_id, scope="read"):
+        verifier, challenge = pkce()
+        self.client.login(username="josh", password="pw-josh-123")
+        params = {
+            "response_type": "code",
+            "client_id": client_id,
+            "redirect_uri": CLAUDE,
+            "scope": scope,
+            "state": "xyz",
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
+            "resource": "http://testserver/mcp",
+        }
+        page = self.client.get("/o/authorize/", params)
+        self.assertContains(page, "Let Claude use your travel planner?")
+        form = {k: v for k, v in page.context["form"].initial.items() if v is not None}
+        done = self.client.post("/o/authorize/", {**form, "allow": "Authorize"})
+        self.client.logout()
+        self.assertEqual(done.status_code, 302)
+        query = parse_qs(urlsplit(done["Location"]).query)
+        self.assertEqual(query["state"], ["xyz"])
+        self.assertIn("iss", query)
+        return query["code"][0], verifier
+
+    def token(self, **data):
+        return self.client.post("/o/token/", data)
+
+    def connect(self, scope="read"):
+        client_id = self.register().json()["client_id"]
+        code, verifier = self.authorize(client_id, scope)
+        tokens = self.token(
+            grant_type="authorization_code",
+            code=code,
+            redirect_uri=CLAUDE,
+            client_id=client_id,
+            code_verifier=verifier,
+            resource="http://testserver/mcp",
+        ).json()
+        return client_id, tokens
+
+    def rpc(self, token, method, params=None, id_=1, **headers):
+        body = {"jsonrpc": "2.0", "method": method, "params": params or {}}
+        if id_ is not None:
+            body["id"] = id_
+        return self.client.post(
+            "/mcp",
+            json.dumps(body),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+            **MCP_HEADERS,
+            **headers,
+        )
+
+    # --- the flow ----------------------------------------------------------
+
+    def test_discovery(self):
+        r = self.client.post("/mcp", "{}", content_type="application/json", **MCP_HEADERS)
+        self.assertEqual(r.status_code, 401)
+        prm_url = "http://testserver/.well-known/oauth-protected-resource/mcp"
+        self.assertIn(f'resource_metadata="{prm_url}"', r["WWW-Authenticate"])
+
+        prm = self.client.get(prm_url).json()
+        self.assertEqual(prm["resource"], "http://testserver/mcp")
+        self.assertEqual(prm["authorization_servers"], ["http://testserver"])
+        self.assertEqual(prm["scopes_supported"], ["read", "write"])
+
+        meta = self.client.get("/.well-known/oauth-authorization-server").json()
+        self.assertEqual(meta["issuer"], "http://testserver")
+        self.assertEqual(meta["authorization_endpoint"], "http://testserver/o/authorize/")
+        self.assertEqual(meta["token_endpoint"], "http://testserver/o/token/")
+        self.assertEqual(meta["registration_endpoint"], "http://testserver/o/register/")
+        self.assertEqual(meta["code_challenge_methods_supported"], ["S256"])
+        self.assertEqual(meta["response_types_supported"], ["code"])
+        self.assertIn("none", meta["token_endpoint_auth_methods_supported"])
+
+    def test_registration_only_for_allowed_redirects(self):
+        r = self.register()
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.json()["token_endpoint_auth_method"], "none")
+        self.assertNotIn("client_secret", r.json())
+        self.assertEqual(self.register(["http://127.0.0.1:33418/callback"]).status_code, 201)
+        self.assertEqual(self.register(["https://evil.example/callback"]).status_code, 401)
+        self.assertEqual(self.register([CLAUDE, "https://evil.example/cb"]).status_code, 401)
+        self.assertEqual(self.register([]).status_code, 401)
+
+    def test_pkce_is_required(self):
+        client_id = self.register().json()["client_id"]
+        self.client.login(username="josh", password="pw-josh-123")
+        r = self.client.get(
+            "/o/authorize/",
+            {"response_type": "code", "client_id": client_id, "redirect_uri": CLAUDE},
+        )
+        self.assertNotIn("code=", r.get("Location", ""))
+
+    def test_full_flow_and_tools(self):
+        client_id, tokens = self.connect()
+        access = tokens["access_token"]
+        self.assertIn("refresh_token", tokens)
+        self.assertEqual(tokens["scope"], "read")
+
+        init = self.rpc(
+            access,
+            "initialize",
+            {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "test", "version": "1"},
+            },
+        ).json()["result"]
+        self.assertEqual(init["protocolVersion"], "2025-06-18")
+        self.assertIn("tools", init["capabilities"])
+
+        r = self.rpc(access, "notifications/initialized", id_=None)
+        self.assertEqual(r.status_code, 202)
+
+        tools = self.rpc(access, "tools/list").json()["result"]["tools"]
+        self.assertEqual([t["name"] for t in tools], ["get_overview"])
+
+        result = self.rpc(
+            access,
+            "tools/call",
+            {"name": "get_overview", "arguments": {"start": "2027-01-01", "end": "2027-01-31"}},
+            HTTP_MCP_PROTOCOL_VERSION="2025-06-18",
+        ).json()["result"]
+        data = result["structuredContent"]
+        self.assertEqual(json.loads(result["content"][0]["text"]), data)
+        titles = {s["title"] for s in data["stays"]}
+        # Eve shares location only: her city, not her title.
+        self.assertEqual(titles, {"Forum", "Lisbon, PT"})
+        self.assertNotIn("Secret retreat", json.dumps(result))
+
+    def test_bad_arguments_and_unknown_things(self):
+        _, tokens = self.connect()
+        access = tokens["access_token"]
+        err = self.rpc(
+            access, "tools/call", {"name": "get_overview", "arguments": {"start": "soon"}}
+        ).json()["error"]
+        self.assertEqual(err["code"], -32602)
+        err = self.rpc(access, "tools/call", {"name": "delete_everything"}).json()["error"]
+        self.assertEqual(err["code"], -32602)
+        self.assertEqual(self.rpc(access, "resources/list").json()["error"]["code"], -32601)
+        self.assertEqual(self.rpc(access, "ping").json()["result"], {})
+
+    def test_transport_rules(self):
+        _, tokens = self.connect()
+        access = tokens["access_token"]
+        auth = {"HTTP_AUTHORIZATION": f"Bearer {access}"}
+        self.assertEqual(self.client.get("/mcp", **auth).status_code, 405)
+        r = self.rpc(access, "ping", HTTP_ORIGIN="https://evil.example")
+        self.assertEqual(r.status_code, 403)
+        self.assertEqual(self.rpc(access, "ping", HTTP_ORIGIN="https://claude.ai").status_code, 200)
+        r = self.rpc(access, "ping", HTTP_MCP_PROTOCOL_VERSION="2026-07-28")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("2025-11-25", r.json()["error"]["data"]["supported"])
+        r = self.client.post("/mcp", "{nope", content_type="application/json", **auth)
+        self.assertEqual(r.json()["error"]["code"], -32700)
+        batch = [
+            {"jsonrpc": "2.0", "id": 1, "method": "ping"},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        ]
+        r = self.client.post("/mcp", json.dumps(batch), content_type="application/json", **auth)
+        self.assertEqual(len(r.json()), 1)
+        # Tokens in the URL are refused.
+        r = self.client.post(f"/mcp?access_token={access}", "{}", content_type="application/json")
+        self.assertEqual(r.status_code, 401)
+
+    def test_refresh_rotates_and_reuse_is_refused(self):
+        client_id, tokens = self.connect()
+        fresh = self.token(
+            grant_type="refresh_token", refresh_token=tokens["refresh_token"], client_id=client_id
+        ).json()
+        self.assertNotEqual(fresh["refresh_token"], tokens["refresh_token"])
+        self.assertEqual(self.rpc(fresh["access_token"], "ping").status_code, 200)
+
+        # Past the grace period, reusing a rotated token is refused.
+        RefreshToken.objects.filter(revoked__isnull=False).update(
+            revoked=timezone.now() - timedelta(hours=1)
+        )
+        reuse = self.token(
+            grant_type="refresh_token", refresh_token=tokens["refresh_token"], client_id=client_id
+        )
+        self.assertEqual(reuse.status_code, 400)
+        self.assertEqual(reuse.json()["error"], "invalid_grant")
+
+    def test_disconnect_from_profile(self):
+        _, tokens = self.connect()
+        self.client.login(username="josh", password="pw-josh-123")
+        page = self.client.get("/profile/")
+        self.assertContains(page, "Claude")
+        app = page.context["connected_apps"][0]
+        self.client.post(f"/profile/apps/{app.pk}/disconnect/")
+        self.assertEqual(list(mcp_auth.connected_apps(self.josh)), [])
+        self.assertEqual(self.rpc(tokens["access_token"], "ping").status_code, 401)
+        # Someone else cannot disconnect it for you.
+        self.client.login(username="eve", password="pw-12345-test")
+        self.assertEqual(self.client.post(f"/profile/apps/{app.pk}/disconnect/").status_code, 404)
+
+    @override_settings(MCP_ENABLED=False)
+    def test_off_switch(self):
+        self.assertEqual(
+            self.client.post("/mcp", "{}", content_type="application/json").status_code, 404
+        )
+        self.assertEqual(self.register().status_code, 401)

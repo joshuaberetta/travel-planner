@@ -172,6 +172,9 @@ main form .check, main form label.check, .filters label, .form .checks label { d
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .card-head h2 { margin: 0; }
 form.narrow { max-width: 32rem; }
+div.narrow { max-width: 36rem; }
+ul.plain { list-style: none; padding: 0; margin: 0 0 .5rem; }
+ul.plain li { display: flex; gap: .75rem; align-items: center; justify-content: space-between; padding: .25rem 0; }
 @media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } }
 ul.people { list-style: none; padding: 0; margin: 0; }
 ul.people li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }

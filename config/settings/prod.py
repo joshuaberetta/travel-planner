@@ -25,7 +25,9 @@ SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "3600"))
 # Covers only *.travel.joshuaberetta.com, not the parent domain.
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 # Preloading is a one-way door for a whole domain; not wanted here.
-SILENCED_SYSTEM_CHECKS = ["security.W021"]
+# W008: http redirect URIs are allowed, but only loopback ones for Claude
+# Code get past registration (travel.mcp_auth.redirect_allowed).
+SILENCED_SYSTEM_CHECKS = ["security.W021", "oauth2_provider.W008"]
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 

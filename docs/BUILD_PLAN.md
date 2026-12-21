@@ -408,14 +408,51 @@ integration at first.
 Nothing from an outside source is applied straight to the plan: it lands as
 a draft unless the user confirmed it in the conversation.
 
+### Decisions (C2 spike, December 2026)
+
+What Claude's custom connectors require, from Claude's connector docs and
+the MCP spec, and how the app meets it:
+
+- **Transport**: Streamable HTTP at one URL (`/mcp`). Claude speaks the
+  2025-03-26, 2025-06-18 and 2025-11-25 versions, so the server answers
+  those: `initialize`, `ping`, `tools/list`, `tools/call`, each POST answered
+  with plain JSON. No server-sent events, sessions or GET stream, so it runs
+  in the normal WSGI app (GET gets 405). A client asking for 2026-07-28 gets
+  a 400 listing the versions we speak and falls back to `initialize` (checked
+  with the official Python SDK, which probes 2026-07-28 first).
+- **Library**: no MCP SDK on the server. The protocol part is ~150 lines
+  (`travel/mcp.py`); the official SDK would need ASGI and many dependencies.
+  The SDK is used only to test interoperability.
+- **Auth**: django-oauth-toolkit 3.4, which now covers everything the
+  connector flow needs: OAuth 2.1 code flow with PKCE (S256 only), dynamic
+  client registration (RFC 7591), authorization-server metadata (RFC 8414),
+  protected-resource metadata (RFC 9728, path form
+  `/.well-known/oauth-protected-resource/mcp`), resource indicators
+  (RFC 8707), refresh-token rotation with reuse detection, `iss` on the
+  redirect, tokens hashed at rest. `/mcp` answers 401 with
+  `WWW-Authenticate: Bearer resource_metadata="…"`, which starts discovery.
+- **Registration**: open, as Claude expects, but only with an allowed
+  redirect URI: `https://claude.ai/api/mcp/auth_callback` (and claude.com),
+  plus loopback URLs for Claude Code. The user still signs in (with 2FA if
+  on) and presses Allow on a consent page. Client ID metadata documents
+  (CIMD) are supported by the library but left off; Claude then uses DCR.
+- **Scopes**: `read` and `write`. Tools are listed and callable only with
+  their scope. `budget` comes with budgets.
+- **Off switch**: `MCP_ENABLED` (off by default). When off, `/mcp` is a 404
+  and registration is refused.
+- **Revoking**: Profile → Connected apps → Disconnect deletes the app's
+  tokens for that user.
+- **Not yet checked**: adding the connector in the Claude app itself. That
+  needs the site on public HTTPS (port 443, reachable from Anthropic's IP
+  ranges), so it happens after the deploy.
+
 ### Open questions
 
-- OAuth provider: django-oauth-toolkit vs a small custom implementation of
-  the MCP auth spec; check current Claude connector requirements first.
-- MCP library: the official Python MCP SDK mounted in Django (ASGI) vs a
-  separate small service sharing the database. Prefer in-app for simplicity.
 - Whether friends' Claude connectors get access to shared items at their
-  level (likely yes, read-only, same rules).
+  level (likely yes, read-only, same rules). With the current design they do:
+  a token acts as its user, with that user's levels.
+- Cleaning up registered clients nobody approved (a periodic job), and a rate
+  limit on registration if it gets abused.
 
 ## Sign-ups, email and subscriptions (experiment)
 

@@ -30,5 +30,24 @@
   {% endif %}
   <a class="button secondary" href="{% url 'mfa_index' %}">{% if has_mfa %}Manage{% else %}Turn on{% endif %} two-factor login</a>
 </div>
+
+<h2>Connected apps</h2>
+<div class="card">
+  {% if connected_apps %}
+    <p>These assistants can read your trips (and what people share with you) as you.</p>
+    <ul class="plain">
+    {% for app in connected_apps %}
+      <li>
+        <strong>{{ app.name|default:"Unnamed app" }}</strong>
+        <form method="post" action="{% url 'travel:app_disconnect' app.pk %}" class="inline">
+          {% csrf_token %}<button type="submit" class="button small danger">Disconnect</button>
+        </form>
+      </li>
+    {% endfor %}
+    </ul>
+  {% else %}
+    <p>None. {% if mcp_enabled %}To use your trips from Claude, add <code>{{ mcp_url }}</code> as a custom connector.{% endif %}</p>
+  {% endif %}
+</div>
 {% endblock %}
 {% block extra_body %}{% load static %}<script src="{% static 'js/app.js' %}"></script>{% endblock %}

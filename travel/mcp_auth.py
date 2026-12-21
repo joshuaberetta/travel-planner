@@ -1,0 +1,95 @@
+"""OAuth glue for the Claude connector.
+
+django-oauth-toolkit does the OAuth 2.1 work: authorization with PKCE,
+tokens, refresh-token rotation, dynamic client registration (RFC 7591) and
+the discovery documents (RFC 8414, RFC 9728). This module holds the few
+decisions that are ours.
+"""
+
+import json
+from urllib.parse import urlsplit
+
+from django.conf import settings
+from django.db.models import Q
+from django.urls import reverse
+from django.utils import timezone
+from oauth2_provider.models import (
+    get_access_token_model,
+    get_application_model,
+    get_grant_model,
+    get_refresh_token_model,
+)
+from oauth2_provider.www_authenticate import build_bearer_challenge
+
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def redirect_allowed(uri: str) -> bool:
+    """Claude's own callbacks, or a loopback callback for Claude Code."""
+    if uri in settings.MCP_REDIRECT_URIS:
+        return True
+    if not settings.MCP_ALLOW_LOOPBACK:
+        return False
+    parts = urlsplit(uri)
+    return parts.scheme == "http" and parts.hostname in LOOPBACK_HOSTS and not parts.username
+
+
+class AllowedRedirectsDCRPermission:
+    """Open registration, but only for clients that send people back to an
+    allowed redirect URI. That stops a look-alike app from collecting
+    approvals with a callback to its own site."""
+
+    def has_permission(self, request) -> bool:
+        if not settings.MCP_ENABLED:
+            return False
+        try:
+            data = json.loads(request.body or b"{}")
+        except ValueError:
+            return True  # let the view answer with invalid_client_metadata
+        uris = data.get("redirect_uris") if isinstance(data, dict) else None
+        if not isinstance(uris, list) or not uris:
+            return False
+        return all(isinstance(u, str) and redirect_allowed(u) for u in uris)
+
+
+def resource_url(request) -> str:
+    """The MCP endpoint's address, which is the OAuth resource identifier."""
+    return request.build_absolute_uri(reverse("mcp"))
+
+
+def resource_metadata_url(request) -> str:
+    """RFC 9728 path form: /.well-known/oauth-protected-resource/mcp."""
+    return request.build_absolute_uri(
+        reverse(
+            "oauth2_provider:oauth-resource-metadata-path",
+            kwargs={"resource_path": reverse("mcp").lstrip("/")},
+        )
+    )
+
+
+def challenge(request, oauth2_error=None) -> str:
+    return build_bearer_challenge(
+        request, oauth2_error=oauth2_error, resource_metadata_url=resource_metadata_url(request)
+    )
+
+
+def connected_apps(user):
+    """Apps the user has approved that can still get in: a live access token
+    or a refresh token that has not been revoked."""
+    now = timezone.now()
+    return (
+        get_application_model()
+        .objects.filter(
+            Q(refreshtoken__user=user, refreshtoken__revoked__isnull=True)
+            | Q(accesstoken__user=user, accesstoken__expires__gt=now)
+        )
+        .distinct()
+        .order_by("name", "pk")
+    )
+
+
+def disconnect(user, application) -> None:
+    """Remove every token and code the user granted this app."""
+    get_refresh_token_model().objects.filter(user=user, application=application).delete()
+    get_access_token_model().objects.filter(user=user, application=application).delete()
+    get_grant_model().objects.filter(user=user, application=application).delete()
