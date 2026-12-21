@@ -43,11 +43,11 @@ Low load: a handful of users.
   (private / friends). A stay can list other people on it (joint trips).
 - **Event**: optional, inside or beside a stay (a conference, a wedding, a
   training): title, dates, place, category, link, notes.
-- *Planned for v1*: **date precision** on stays and events (exact / about /
-  month), so "Seoul, sometime in June" is not shown as fixed dates.
+- **Date precision** on stays and events (exact / about / month), so
+  "Seoul, sometime in June" is not shown as fixed dates.
 - **Friendship / sharing**: users choose who can see their stays. Private by
-  default. Built as one-way `Share` rows; v1 replaces these with following
-  (request, approve, level).
+  default. Built as `Follow` rows (follower, followed, requested/approved,
+  level busy/location/details).
 
 ## Roadmap
 
@@ -80,7 +80,7 @@ The feature that sets the app apart. Kept deliberately small.
 
 - **Approximate dates**: a date precision on stays (exact / about / month),
   shown as "June (TBC)"; counted as "possible" in overlaps.
-- **Following**: request and approve, replacing today's `Share` rows. Each
+- **Following** (built): request and approve, replacing the old `Share` rows. Each
   follower gets one of **three levels**: *Busy* (away, no place), *Location*
   (city and dates), *Details* (title, events, companions). Each stay can still
   be marked private. Custom audiences and per-item overrides come later.
@@ -191,7 +191,7 @@ spotting it on Instagram once they are already in the same city.
 
 - A user **follows** another user; the other user **approves** and chooses
   what the follower sees (an audience and so a detail level, see "Layered
-  sharing"). This replaces today's one-way `Share` rows.
+  sharing"). This replaced the old one-way `Share` rows.
 - Following is not automatically mutual: approving someone does not let you
   see their plans. Following each other is the usual case and the UI makes it
   one click ("Follow back").

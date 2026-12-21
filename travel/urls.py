@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, views_people
 
 app_name = "travel"
 
@@ -17,5 +17,11 @@ urlpatterns = [
     path("events/<int:pk>/delete/", views.event_delete, name="event_delete"),
     path("places/search/", views.place_search, name="place_search"),
     path("profile/", views.profile, name="profile"),
+    path("people/", views_people.people, name="people"),
+    path("people/follow/", views_people.follow_request, name="follow_request"),
+    path("people/follow-back/<int:user_id>/", views_people.follow_back, name="follow_back"),
+    path("people/follows/<int:pk>/approve/", views_people.follow_approve, name="follow_approve"),
+    path("people/follows/<int:pk>/level/", views_people.follow_set_level, name="follow_set_level"),
+    path("people/follows/<int:pk>/remove/", views_people.follow_remove, name="follow_remove"),
     path("data.json", views.data_json, name="data_json"),
 ]

@@ -1,0 +1,13 @@
+{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+
+{{ name }} would like to follow your travel plans.
+
+If you approve, you choose how much they see of the stays you mark for followers:
+- Busy: only that you're away, not where
+- Location: city and dates
+- Details: also titles, events and who you're with
+
+Approving does not let you see their plans; you can ask to follow them back.
+
+Approve or decline: {{ people_url }}
+{% endautoescape %}

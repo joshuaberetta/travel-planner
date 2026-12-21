@@ -23,8 +23,12 @@ SQLite locally · Docker Compose with Caddy for HTTPS.
   person's stays in date order (dashed towards tentative plans).
 - List view grouped by year.
 - Filters on all three: person, category, status, date range (kept in the URL).
-- Visibility: a stay is private unless marked "friends", and then only users
-  the owner shares with (a `Share` row, set in the admin for now) see it.
+- Following: ask to follow someone by username or email; they approve and
+  choose what you see: *Busy* (only that they're away), *Location* (city and
+  dates) or *Details* (titles, events, who they're with). Emails on request
+  and approval. Manage it all on the People page.
+- Visibility: a stay is private unless marked "People I let follow me", and
+  then followers see it at their level. Notes are never shared.
 - `seed` command with Josh's and Shantara's draft 2027 plan.
 
 ## Next steps

@@ -1,5 +1,5 @@
 """Data model: who travels (Person), where (Place), when (Stay, Event), and
-who may see it (Share).
+who may see it (Follow).
 
 Visibility rules live in `travel.access`, not here, so every view goes through
 the same checks.
@@ -44,8 +44,8 @@ class DatePrecision(models.TextChoices):
 
 
 class Visibility(models.TextChoices):
-    PRIVATE = "private", "Private (only me)"
-    FRIENDS = "friends", "Friends I share with"
+    PRIVATE = "private", "Only me"
+    FRIENDS = "friends", "People I let follow me (at the level I chose)"
 
 
 class Place(models.Model):
@@ -134,30 +134,51 @@ class Profile(models.Model):
         return f"Profile of {self.user}"
 
 
-class Share(models.Model):
-    """`owner` lets `viewer` see the stays and events they marked "friends".
+class FollowLevel(models.TextChoices):
+    """How much a follower sees of someone's stays (those marked for
+    followers). Notes, visibility settings and anything private never show."""
 
-    One-way on purpose: each user decides who sees their plans. Two rows make
-    a mutual friendship. Phase 2 adds invites and a settings page; for now
-    rows are made in the admin or by the seed command.
-    """
+    BUSY = "busy", "Busy: only that I'm away, not where"
+    LOCATION = "location", "Location: city and dates"
+    DETAILS = "details", "Details: also titles, events and who I'm with"
 
-    owner = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="shares_given"
+
+class Follow(models.Model):
+    """`follower` asks to see `followed`'s plans; `followed` approves and picks
+    the level. One-way: approving someone does not let you see their plans."""
+
+    class Status(models.TextChoices):
+        REQUESTED = "requested", "Requested"
+        APPROVED = "approved", "Approved"
+
+    follower = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="following"
     )
-    viewer = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="shares_received"
+    followed = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="followers"
+    )
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.REQUESTED)
+    level = models.CharField(
+        max_length=10, choices=FollowLevel.choices, default=FollowLevel.LOCATION
     )
     created = models.DateTimeField(auto_now_add=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
+        ordering = ["-created"]
         constraints = [
-            models.UniqueConstraint(fields=["owner", "viewer"], name="share_unique"),
-            models.CheckConstraint(condition=~Q(owner=models.F("viewer")), name="share_not_self"),
+            models.UniqueConstraint(fields=["follower", "followed"], name="follow_unique"),
+            models.CheckConstraint(
+                condition=~Q(follower=models.F("followed")), name="follow_not_self"
+            ),
         ]
 
     def __str__(self):
-        return f"{self.owner} → {self.viewer}"
+        return f"{self.follower} → {self.followed} ({self.status}, {self.level})"
+
+    @property
+    def is_approved(self) -> bool:
+        return self.status == self.Status.APPROVED
 
 
 class DatedItem(models.Model):

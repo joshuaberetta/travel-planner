@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block head_title %}People{% endblock %}
+{% block content %}
+<h1>People</h1>
+
+{% if requests %}
+<section class="card highlight">
+  <h2>Requests to follow you</h2>
+  <p class="muted small">Choose how much each person sees of the stays you mark for followers. Approving does not let you see their plans.</p>
+  <ul class="people">
+    {% for f in requests %}
+    <li>
+      <span class="dot" style="background: {{ f.follower.person.colour }}"></span><strong>{{ f.follower.person.name }}</strong>
+      <span class="muted small">@{{ f.follower.username }}</span>
+      <form method="post" action="{% url 'travel:follow_approve' f.pk %}" class="inline-form">
+        {% csrf_token %}
+        <select name="level" aria-label="What they see">
+          {% for value, label in levels %}<option value="{{ value }}" {% if value == "location" %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="button small">Approve</button>
+      </form>
+      <form method="post" action="{% url 'travel:follow_remove' f.pk %}" class="inline-form">
+        {% csrf_token %}<button type="submit" class="link danger">Decline</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Follow someone</h2>
+  <form method="post" action="{% url 'travel:follow_request' %}" class="inline-form">
+    {% csrf_token %}
+    {{ request_form.who }}
+    <button type="submit" class="button">Send request</button>
+  </form>
+  <p class="muted small">They need an account. They'll get an email and choose what you see.</p>
+  {% if pending %}
+  <p class="small">Waiting for:
+    {% for f in pending %}
+      {{ f.followed.person.name }}
+      <form method="post" action="{% url 'travel:follow_remove' f.pk %}" class="inline">{% csrf_token %}<button type="submit" class="link small">cancel</button></form>{% if not forloop.last %}, {% endif %}
+    {% endfor %}
+  </p>
+  {% endif %}
+</section>
+
+<div class="two-col">
+  <section class="card">
+    <h2>You follow</h2>
+    {% if following %}
+    <ul class="people">
+      {% for f in following %}
+      <li>
+        <span class="dot" style="background: {{ f.followed.person.colour }}"></span><strong>{{ f.followed.person.name }}</strong>
+        <span class="muted small">shows you: {{ f.get_level_display|cut:":"|truncatewords:1|cut:"…" }}</span>
+        <form method="post" action="{% url 'travel:follow_remove' f.pk %}" class="inline-form">
+          {% csrf_token %}<button type="submit" class="link danger" onclick="return confirm('Unfollow?')">Unfollow</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Nobody yet.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Following you</h2>
+    {% if followers %}
+    <ul class="people">
+      {% for f in followers %}
+      <li>
+        <span class="dot" style="background: {{ f.follower.person.colour }}"></span><strong>{{ f.follower.person.name }}</strong>
+        <form method="post" action="{% url 'travel:follow_set_level' f.pk %}" class="inline-form">
+          {% csrf_token %}
+          <select name="level" aria-label="What they see" onchange="this.form.submit()">
+            {% for value, label in levels %}<option value="{{ value }}" {% if value == f.level %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+          <noscript><button type="submit" class="button small">Save</button></noscript>
+        </form>
+        {% if f.follower_id not in i_follow_ids %}
+        <form method="post" action="{% url 'travel:follow_back' f.follower_id %}" class="inline-form">
+          {% csrf_token %}<button type="submit" class="button secondary small">Follow back</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{% url 'travel:follow_remove' f.pk %}" class="inline-form">
+          {% csrf_token %}<button type="submit" class="link danger" onclick="return confirm('Remove this follower? They will no longer see your plans.')">Remove</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Nobody yet.</p>{% endif %}
+  </section>
+</div>
+
+<p class="muted small">Followers only see stays you mark “People I let follow me”. Notes are never shared.</p>
+{% endblock %}

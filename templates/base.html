@@ -20,6 +20,7 @@
         {% url 'travel:timeline' as u %}<a href="{{ u }}" {% if request.path == u %}aria-current="page"{% endif %}>Timeline</a>
         {% url 'travel:map' as u %}<a href="{{ u }}" {% if request.path == u %}aria-current="page"{% endif %}>Map</a>
         {% url 'travel:stay_list' as u %}<a href="{{ u }}" {% if request.path == u %}aria-current="page"{% endif %}>List</a>
+        {% url 'travel:people' as u %}<a href="{{ u }}" {% if request.path == u %}aria-current="page"{% endif %}>People{% if follow_requests_count %} <span class="badge" title="Follow requests">{{ follow_requests_count }}</span>{% endif %}</a>
         <a class="button small" href="{% url 'travel:stay_create' %}">+ Stay</a>
         <span class="spacer"></span>
         <a href="{% url 'travel:profile' %}">

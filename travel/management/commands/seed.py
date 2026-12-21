@@ -16,14 +16,16 @@ from datetime import date
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 
 from travel.models import (
     Category,
     DatePrecision,
     Event,
+    Follow,
+    FollowLevel,
     Person,
     Place,
-    Share,
     Status,
     Stay,
     Visibility,
@@ -204,8 +206,16 @@ class Command(BaseCommand):
             category=J,
         )
 
-        Share.objects.get_or_create(owner=users["josh"], viewer=users["shantara"])
-        Share.objects.get_or_create(owner=users["shantara"], viewer=users["josh"])
+        for a, b in [("josh", "shantara"), ("shantara", "josh")]:
+            Follow.objects.get_or_create(
+                follower=users[a],
+                followed=users[b],
+                defaults={
+                    "status": Follow.Status.APPROVED,
+                    "level": FollowLevel.DETAILS,
+                    "approved_at": timezone.now(),
+                },
+            )
         self.stdout.write(
             self.style.SUCCESS(f"Seeded {len(JOSH)} stays for Josh, {len(SHANTARA)} for Shantara.")
         )

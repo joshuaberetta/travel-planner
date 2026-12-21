@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Event, GeocodeCache, Person, Place, Profile, Share, Stay
+from .models import Event, Follow, GeocodeCache, Person, Place, Profile, Stay
 
 
 @admin.register(Place)
@@ -21,9 +21,10 @@ class ProfileAdmin(admin.ModelAdmin):
     list_display = ["user", "home_base"]
 
 
-@admin.register(Share)
-class ShareAdmin(admin.ModelAdmin):
-    list_display = ["owner", "viewer", "created"]
+@admin.register(Follow)
+class FollowAdmin(admin.ModelAdmin):
+    list_display = ["follower", "followed", "status", "level", "created"]
+    list_filter = ["status", "level"]
 
 
 class EventInline(admin.TabularInline):
