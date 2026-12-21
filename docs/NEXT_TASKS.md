@@ -80,8 +80,11 @@ Mostly setup; little new code.
   page and Connected apps. Checked end to end with the official MCP SDK
   client; adding it in the Claude app waits for the deploy (see BUILD_PLAN,
   "Decisions (C2 spike)").
-- [ ] **C3. Read-only tools.** `get_overview`, `search`, `get_item`,
-  `where_is`, `who_is_near`, `list_overlaps`, all through `access.py`.
+- [x] **C3. Read-only tools.** `get_overview`, `search`, `get_item`,
+  `where_is`, `who_is_near`, `list_overlaps`, all through `access.py`. Also
+  `who_do_i_know` (the private people-I-know list, by place or country).
+  Distances to Location-level stays are rounded to 10 km so repeated
+  questions can't pin anyone down past their city.
 - [ ] **C4. Write tools.** `plan_stay`, `update_item`, `delete_item`,
   `add_event` with `dry_run`, `external_ref` and an audit log.
 - [ ] **C5. Drafts and `import_from_text`**, so Claude can turn booking

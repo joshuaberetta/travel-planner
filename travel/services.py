@@ -14,10 +14,14 @@ from dataclasses import dataclass
 from datetime import date
 
 from django.db.models import Q
+from django.utils import timezone
 
 from . import access, overlaps, present
 from .forms import EventForm, StayForm
-from .models import Event, Person, Stay
+from .geo import haversine_km
+from .geocoding import search_local, search_remote
+from .known import ORDER, known_people
+from .models import Event, KnownPlace, Overlap, Person, Stay
 
 
 class ServiceError(Exception):
@@ -215,4 +219,155 @@ def find_people(user, name: str):
     name = name.strip()
     return access.visible_people(user).filter(
         Q(name__icontains=name) | Q(user__username__iexact=name)
+    )
+
+
+# --- Assistant queries (the Claude connector, C3) ---------------------------
+
+
+def _person(p) -> dict:
+    return {"id": p.pk, "name": p.name}
+
+
+def stay_detail(user, pk) -> dict:
+    """One stay with what the viewer may see of it: companions and events
+    from Details level, notes only for the owner."""
+    stay = get_stay(user, pk)
+    data = present.stay_dict(stay, stay.level)
+    data["person"] = _person(stay.person)
+    if stay.level >= access.Level.DETAILS:
+        data["companions"] = [c.name for c in stay.companions.all()]
+        events = access.with_levels(user, access.visible_events(user).filter(stay=stay))
+        data["events"] = [event_dict_for(user, e) for e in events if e.level]
+    if stay.level == access.Level.OWNER:
+        data["notes"] = stay.notes
+        data["visibility"] = stay.visibility
+    return data
+
+
+def event_dict_for(user, event) -> dict:
+    data = present.event_dict(event, event.level)
+    if event.level == access.Level.OWNER:
+        data["notes"] = event.notes
+    return data
+
+
+def event_detail(user, pk) -> dict:
+    event = access.visible_events(user).filter(pk=pk).first()
+    if event is not None:
+        event.level = access.level_for(user, event)
+    if event is None or event.level < access.Level.DETAILS:
+        raise NotFound("No such event.")
+    data = event_dict_for(user, event)
+    data["person"] = _person(event.person)
+    return data
+
+
+def resolve_place(query: str):
+    """A place for a free-text name: one already saved first, else the
+    geocoder (cached). None if nothing matches."""
+    results = search_local(query, limit=1) or search_remote(query, limit=1)
+    return results[0] if results else None
+
+
+# Distances to someone seen at Location level are rounded, so that asking
+# from many points can't pin down more than the city they chose to share.
+COARSE_KM = 10
+
+
+def who_is_near(user, lat: float, lng: float, start: date, end: date, radius_km: int) -> list[dict]:
+    """People the user may see (Location level or more) with a stay within
+    `radius_km` of a point, overlapping the dates. Closest first."""
+    stays = access.with_levels(user, stays_between(user, start, end).exclude(person__user=user))
+    rows = []
+    for s in stays:
+        if s.level < access.Level.LOCATION:
+            continue
+        coarse = s.level < access.Level.DETAILS
+        here = present.place_dict(s.place, coarse=coarse)
+        km = haversine_km(lat, lng, here["lat"], here["lng"])
+        if km > radius_km:
+            continue
+        km = round(km / COARSE_KM) * COARSE_KM if coarse else round(km)
+        row = present.stay_dict(s, s.level)
+        rows.append({**row, "person": _person(s.person), "distance_km": km})
+    rows.sort(key=lambda r: (r["distance_km"], r["start"]))
+    return rows
+
+
+def list_overlaps(user, include_past: bool = False) -> list[dict]:
+    """Stored overlaps between the user's stays and people they follow,
+    refreshed first, each trimmed to the level the viewer may see."""
+    overlaps.sync(user)
+    levels = access.followed_levels(user)
+    seen = user.profile.overlaps_seen_at
+    rows = Overlap.objects.filter(viewer=user).select_related(
+        "my_stay__place", "their_stay__place", "their_stay__person"
+    )
+    if not include_past:
+        rows = rows.filter(end_date__gte=timezone.localdate())
+    out = []
+    for o in rows.order_by("start_date"):
+        level = access.level_for(user, o.their_stay, levels)
+        if level < access.Level.LOCATION:
+            continue
+        coarse_km = level < access.Level.DETAILS
+        km = o.distance_km
+        if km is not None:
+            km = round(km / COARSE_KM) * COARSE_KM if coarse_km else round(km)
+        out.append(
+            {
+                "kind": o.kind,
+                "kind_label": o.get_kind_display(),
+                "start": o.start_date.isoformat(),
+                "end": o.end_date.isoformat(),
+                "distance_km": km,
+                "possible": o.possible,
+                "together": o.together,
+                "new": seen is None or o.changed > seen,
+                "person": _person(o.their_stay.person),
+                "mine": present.stay_dict(o.my_stay, access.Level.OWNER),
+                "theirs": present.stay_dict(o.their_stay, level),
+            }
+        )
+    return out
+
+
+def who_do_i_know(user, place=None, country: str = "") -> list[dict]:
+    """The user's private "people I know" list, filtered to a place (within
+    their overlap radius, or nearby) or a country. Owner-only data."""
+    radius = user.profile.overlap_radius_km
+    country = country.strip().upper()
+    out = {}
+    places = KnownPlace.objects.filter(known__in=known_people(user)).select_related(
+        "known__person", "place"
+    )
+    for kp in places:
+        where, km = None, None
+        if place is not None and kp.scope == KnownPlace.Scope.CITY:
+            km = round(haversine_km(place.lat, place.lng, kp.place.lat, kp.place.lng))
+            where = "here" if km <= radius else "nearby" if km <= overlaps.NEARBY_KM else None
+        target_country = country or (place.country if place is not None else "")
+        if where is None and target_country and kp.place.country == target_country:
+            where, km = "country", None
+        if where is None:
+            continue
+        k = kp.known
+        best = out.get(k.pk)
+        if best and ORDER[best["where"]] <= ORDER[where]:
+            continue
+        out[k.pk] = {
+            "person": _person(k.person),
+            "where": where,
+            "distance_km": km,
+            "place": present.place_label(kp.place),
+            "note": kp.note,
+            "how_known": k.how_known,
+            "reach_out": k.reach_out,
+            "tags": k.tag_list,
+            "last_met": k.last_met.isoformat() if k.last_met else None,
+            "muted": k.muted,
+        }
+    return sorted(
+        out.values(), key=lambda r: (ORDER[r["where"]], r["distance_km"] or 0, r["person"]["name"])
     )

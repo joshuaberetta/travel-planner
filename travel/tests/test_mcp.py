@@ -176,7 +176,7 @@ class ConnectorFlow(TestCase):
         self.assertEqual(r.status_code, 202)
 
         tools = self.rpc(access, "tools/list").json()["result"]["tools"]
-        self.assertEqual([t["name"] for t in tools], ["get_overview"])
+        self.assertIn("get_overview", [t["name"] for t in tools])
 
         result = self.rpc(
             access,
