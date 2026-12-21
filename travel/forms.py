@@ -188,6 +188,12 @@ class ProfileForm(forms.Form):
     colour = forms.CharField(
         max_length=7, widget=forms.TextInput(attrs={"type": "color"}), label="Colour"
     )
+    overlap_radius_km = forms.IntegerField(
+        min_value=1,
+        max_value=500,
+        label="Overlap distance (km)",
+        help_text="Stays this close to a friend's count as the same place.",
+    )
 
     def clean_colour(self):
         value = self.cleaned_data["colour"]

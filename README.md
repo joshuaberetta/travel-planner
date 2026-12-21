@@ -31,6 +31,10 @@ SQLite locally · Docker Compose with Caddy for HTTPS.
   a single-use sign-up link (valid 14 days). When they join, your follow
   request is waiting for them. Sign-up is otherwise closed; set
   `SIGNUP_MODE=closed` to turn invites off too.
+- Overlaps (engine only so far; the page and emails come next): finds when
+  you and someone you follow are within your overlap distance (default
+  50 km, on your profile) on the same dates, a few days apart, or nearby
+  (up to 300 km). Only uses what they let you see at Location level or above.
 - Contacts: people without an account (say, a partner not on here yet) whose
   stays you add yourself. Add, edit and delete them on the People page. Only
   you see them.
@@ -168,6 +172,13 @@ on the bucket). Nightly cron on the droplet:
 ```
 
 `deploy/restore.sh <file>` restores a dump (replaces all data; asks first).
+
+**Overlaps**: `check_overlaps` refreshes everyone's stored overlaps. Hourly
+cron on the droplet:
+
+```sh
+5 * * * * cd /opt/travel && docker compose exec -T web python manage.py check_overlaps >> /var/log/travel-overlaps.log 2>&1
+```
 
 **Two-factor login**: each user turns it on from their profile page
 (authenticator app, with recovery codes).

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Event, Follow, GeocodeCache, Invite, Person, Place, Profile, Stay
+from .models import Event, Follow, GeocodeCache, Invite, Overlap, Person, Place, Profile, Stay
 
 
 @admin.register(Place)
@@ -69,3 +69,10 @@ class InviteAdmin(admin.ModelAdmin):
     list_display = ["email", "inviter", "created", "accepted_at", "accepted_by"]
     search_fields = ["email", "inviter__username"]
     readonly_fields = ["token_hash", "created", "accepted_at", "accepted_by"]
+
+
+@admin.register(Overlap)
+class OverlapAdmin(admin.ModelAdmin):
+    list_display = ["viewer", "my_stay", "their_stay", "kind", "start_date", "end_date"]
+    list_filter = ["kind", "possible"]
+    raw_id_fields = ["my_stay", "their_stay"]

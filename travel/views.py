@@ -229,13 +229,21 @@ def event_delete(request, pk):
 def profile(request):
     person = request.user.person
     prof = request.user.profile
-    form = ProfileForm(request.POST or None, initial={"name": person.name, "colour": person.colour})
+    form = ProfileForm(
+        request.POST or None,
+        initial={
+            "name": person.name,
+            "colour": person.colour,
+            "overlap_radius_km": prof.overlap_radius_km,
+        },
+    )
     home = HomeBaseForm(request.POST or None, prefix="home")
     home.initial_from_place(prof.home_base)
     if request.method == "POST" and form.is_valid() and home.is_valid():
         person.name = form.cleaned_data["name"]
         person.colour = form.cleaned_data["colour"]
         person.save()
+        prof.overlap_radius_km = form.cleaned_data["overlap_radius_km"]
         place_data = home.clean_place(home.cleaned_data)
         prof.home_base = get_or_create_place(place_data) if place_data else None
         prof.save()

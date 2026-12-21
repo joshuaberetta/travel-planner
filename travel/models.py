@@ -129,6 +129,11 @@ class Profile(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile"
     )
     home_base = models.ForeignKey(Place, null=True, blank=True, on_delete=models.SET_NULL)
+    overlap_radius_km = models.PositiveSmallIntegerField(
+        "Overlap distance (km)",
+        default=50,
+        help_text="Stays this close count as the same place.",
+    )
 
     def __str__(self):
         return f"Profile of {self.user}"
@@ -312,3 +317,45 @@ class GeocodeCache(models.Model):
 
     def __str__(self):
         return self.query
+
+
+class Overlap(models.Model):
+    """A found overlap between one of the viewer's stays and a stay of someone
+    they follow, as the viewer may see it. Stored so each is new only once;
+    refreshed by travel.overlaps.sync()."""
+
+    class Kind(models.TextChoices):
+        OVERLAP = "overlap", "Same place, same time"
+        NEAR_DATES = "near_dates", "Same place, a few days apart"
+        NEARBY = "nearby", "Nearby, same time"
+
+    viewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="overlaps"
+    )
+    my_stay = models.ForeignKey(Stay, on_delete=models.CASCADE, related_name="+")
+    their_stay = models.ForeignKey(Stay, on_delete=models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    # Overlap window (or, for near misses, the gap between the stays).
+    start_date = models.DateField()
+    end_date = models.DateField()
+    distance_km = models.PositiveIntegerField()
+    possible = models.BooleanField(
+        default=False, help_text="A stay is tentative, an idea, or has rough dates."
+    )
+    together = models.BooleanField(
+        default=False, help_text="One stay lists the other person as a companion."
+    )
+    first_seen = models.DateTimeField(auto_now_add=True)
+    changed = models.DateTimeField(help_text="When it was found or last changed materially.")
+    notified_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["start_date"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["viewer", "my_stay", "their_stay"], name="overlap_unique"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.viewer}: {self.my_stay_id} × {self.their_stay_id} ({self.kind})"

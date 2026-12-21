@@ -40,7 +40,7 @@ Mostly setup; little new code.
 - [x] **B4. Invites.** Invite by email: a signed link that lets one person
   sign up while sign-up is otherwise closed, then sends a follow request.
   `SIGNUP_MODE` setting (invite/closed).
-- [ ] **B5. Overlap engine.** `find_overlaps(viewer)`: same place
+- [x] **B5. Overlap engine.** `find_overlaps(viewer)`: same place
   (haversine ≤ radius, default 50 km) and overlapping dates; near misses
   (≤ 3 days apart); only what the viewer may see at Location level or above.
   Stored `Overlap` rows keyed by the two stays so each is new once. Thorough

@@ -7,6 +7,7 @@
   <div class="form-grid">
     {% include "travel/_field.html" with field=form.name %}
     {% include "travel/_field.html" with field=form.colour %}
+    {% include "travel/_field.html" with field=form.overlap_radius_km %}
   </div>
   {% include "travel/_place_picker.html" with form=home_form label="Home base" %}
   <div class="form-actions"><button type="submit" class="button">Save</button></div>

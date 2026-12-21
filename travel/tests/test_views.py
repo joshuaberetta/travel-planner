@@ -222,10 +222,16 @@ class ViewTests(TestCase):
     def test_profile_update(self):
         resp = self.client.post(
             reverse("travel:profile"),
-            {"name": "Josh B", "colour": "#123456", "home-place_id": self.place.pk},
+            {
+                "name": "Josh B",
+                "colour": "#123456",
+                "overlap_radius_km": 80,
+                "home-place_id": self.place.pk,
+            },
         )
         self.assertRedirects(resp, reverse("travel:profile"))
         self.josh.refresh_from_db()
+        self.assertEqual(self.josh.profile.overlap_radius_km, 80)
         self.assertEqual(self.josh.person.name, "Josh B")
         self.assertEqual(self.josh.profile.home_base, self.place)
 
