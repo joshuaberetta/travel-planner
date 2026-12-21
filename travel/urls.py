@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_overlaps, views_people
+from . import views, views_known, views_overlaps, views_people
 
 app_name = "travel"
 
@@ -30,6 +30,17 @@ urlpatterns = [
     path("people/follows/<int:pk>/level/", views_people.follow_set_level, name="follow_set_level"),
     path("people/invites/<int:pk>/cancel/", views_people.invite_cancel, name="invite_cancel"),
     path("invite/<str:token>/", views_people.invite_accept, name="invite_accept"),
+    path("people/<int:person_pk>/known/", views_known.known_edit, name="known_edit"),
+    path(
+        "people/known-places/<int:pk>/delete/",
+        views_known.known_place_delete,
+        name="known_place_delete",
+    ),
+    path(
+        "stays/<int:stay_pk>/reach-out/<int:known_pk>/",
+        views_known.reach_out_action,
+        name="reach_out_action",
+    ),
     path("people/contacts/new/", views_people.contact_create, name="contact_create"),
     path("people/contacts/<int:pk>/edit/", views_people.contact_edit, name="contact_edit"),
     path("people/contacts/<int:pk>/delete/", views_people.contact_delete, name="contact_delete"),

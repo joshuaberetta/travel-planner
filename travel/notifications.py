@@ -4,7 +4,7 @@ changes materially (overlaps.sync clears notified_at)."""
 
 from django.utils import timezone
 
-from . import access, notify, present
+from . import access, known, notify, present
 from .dates import format_dates
 from .models import Overlap
 
@@ -66,3 +66,18 @@ def send_pending(user, digest: bool) -> int:
 def wants(user, setting) -> bool:
     profile = getattr(user, "profile", None)
     return bool(user.email) and profile is not None and profile.overlap_emails == setting
+
+
+def send_reach_out_reminders(user) -> int:
+    """Email reminders that are due for people the user knows near upcoming
+    stays; each (person, stay) once."""
+    if not user.email or user.profile.reach_out_weeks == 0:
+        # A per-person lead time still counts only if reminders are on.
+        return 0
+    matches = known.due(user)
+    if not matches or not notify.reach_out_email(user, matches):
+        return 0
+    now = timezone.now()
+    for m in matches:
+        known.record(m, reminded_at=now)
+    return len(matches)

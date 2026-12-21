@@ -58,7 +58,7 @@ class OverlapPageTests(TestCase):
         self.follow.level = "busy"
         self.follow.save()
         resp = self.page()
-        self.assertContains(resp, "No overlaps yet")
+        self.assertContains(resp, "No overlaps with friends yet")
         self.assertNotContains(resp, "Brussels")
 
     def test_reach_out_and_email_when_shared(self):
@@ -113,6 +113,7 @@ class OverlapPageTests(TestCase):
                 "colour": "#2563eb",
                 "overlap_radius_km": 50,
                 "overlap_emails": "immediate",
+                "reach_out_weeks": 3,
                 "reach_out": "WhatsApp +41",
                 "share_email": "on",
             },

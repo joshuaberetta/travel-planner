@@ -13,8 +13,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import access, invites, notify
-from .models import PALETTE, Follow, FollowLevel, Invite, Person
+from . import access, invites, known, notify
+from .models import PALETTE, Follow, FollowLevel, Invite, KnownPlace, Person
 
 
 class FollowRequestForm(forms.Form):
@@ -59,6 +59,9 @@ def people(request):
             "i_follow_ids": i_follow_ids,
             "request_form": FollowRequestForm(),
             "levels": FollowLevel.choices,
+            "known_places": KnownPlace.objects.filter(known__in=known.known_people(me))
+            .select_related("known__person", "place")
+            .order_by("place__country", "known__person__name"),
             "invites": invites.pending(Invite.objects.filter(inviter=me)),
             "invites_enabled": invites.invites_enabled(),
             "contacts": Person.objects.filter(owner=me)

@@ -99,15 +99,26 @@ def follow_approved(follow, request):
 UNSUBSCRIBE_SALT = "travel.overlap-emails.unsubscribe"
 
 
-def unsubscribe_token(user) -> str:
-    return signing.dumps(user.pk, salt=UNSUBSCRIBE_SALT)
+UNSUBSCRIBE_KINDS = ("overlaps", "reach_out")
+
+
+def unsubscribe_token(user, kind: str = "overlaps") -> str:
+    return signing.dumps({"u": user.pk, "k": kind}, salt=UNSUBSCRIBE_SALT)
+
+
+def read_unsubscribe_token(token: str) -> tuple[int, str] | None:
+    """(user id, kind) from a token, or None if it was tampered with."""
+    try:
+        data = signing.loads(token, salt=UNSUBSCRIBE_SALT)
+        user_id, kind = int(data["u"]), data["k"]
+    except (signing.BadSignature, TypeError, ValueError, KeyError):
+        return None
+    return (user_id, kind) if kind in UNSUBSCRIBE_KINDS else None
 
 
 def user_id_from_unsubscribe_token(token: str) -> int | None:
-    try:
-        return int(signing.loads(token, salt=UNSUBSCRIBE_SALT))
-    except (signing.BadSignature, TypeError, ValueError):
-        return None
+    found = read_unsubscribe_token(token)
+    return found[0] if found else None
 
 
 def site_url(path: str) -> str:
@@ -154,5 +165,48 @@ def overlaps_email(user, items, digest: bool) -> bool:
         message.send()
     except Exception:  # noqa: BLE001 - one failure must not stop the batch
         log.exception("Could not send overlap email to user %s", user.pk)
+        return False
+    return True
+
+
+def reach_out_email(user, matches) -> bool:
+    """Reminder to get in touch with people the user knows near upcoming
+    stays. Private: about the user's own notes only."""
+    if not user.email or not matches:
+        return False
+    unsubscribe = site_url(
+        reverse("travel:unsubscribe", args=[unsubscribe_token(user, "reach_out")])
+    )
+    names = sorted({m.known.person.name for m in matches})
+    places = sorted({m.stay.place.city or m.stay.place.name for m in matches})
+    subject = (
+        f"Reach out to {names[0]} before {places[0]}?"
+        if len(names) == 1
+        else f"{len(names)} people you know near your next trips"
+    )
+    body = render_to_string(
+        "travel/email/reach_out.txt",
+        {
+            "to": user,
+            "matches": matches,
+            "overlaps_url": site_url(reverse("travel:overlaps")),
+            "profile_url": site_url(reverse("travel:profile")),
+            "unsubscribe_url": unsubscribe,
+        },
+    )
+    message = EmailMessage(
+        settings.EMAIL_SUBJECT_PREFIX + subject,
+        body,
+        None,
+        [user.email],
+        headers={
+            "List-Unsubscribe": f"<{unsubscribe}>",
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
+    )
+    try:
+        message.send()
+    except Exception:  # noqa: BLE001 - one failure must not stop the batch
+        log.exception("Could not send reach-out reminder to user %s", user.pk)
         return False
     return True

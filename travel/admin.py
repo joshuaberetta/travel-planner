@@ -1,6 +1,19 @@
 from django.contrib import admin
 
-from .models import Event, Follow, GeocodeCache, Invite, Overlap, Person, Place, Profile, Stay
+from .models import (
+    Event,
+    Follow,
+    GeocodeCache,
+    Invite,
+    KnownPerson,
+    KnownPlace,
+    Overlap,
+    Person,
+    Place,
+    Profile,
+    ReachOut,
+    Stay,
+)
 
 
 @admin.register(Place)
@@ -76,3 +89,21 @@ class OverlapAdmin(admin.ModelAdmin):
     list_display = ["viewer", "my_stay", "their_stay", "kind", "start_date", "end_date"]
     list_filter = ["kind", "possible"]
     raw_id_fields = ["my_stay", "their_stay"]
+
+
+class KnownPlaceInline(admin.TabularInline):
+    model = KnownPlace
+    raw_id_fields = ["place"]
+    extra = 0
+
+
+@admin.register(KnownPerson)
+class KnownPersonAdmin(admin.ModelAdmin):
+    list_display = ["owner", "person", "tags", "last_met", "muted"]
+    inlines = [KnownPlaceInline]
+
+
+@admin.register(ReachOut)
+class ReachOutAdmin(admin.ModelAdmin):
+    list_display = ["known", "stay", "status", "snooze_until", "reminded_at"]
+    raw_id_fields = ["stay"]

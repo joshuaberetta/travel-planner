@@ -68,6 +68,7 @@
       <li>
         <span class="dot" style="background: {{ f.followed.person.colour }}"></span><strong>{{ f.followed.person.name }}</strong>
         <span class="muted small">shows you: {{ f.get_level_display|cut:":"|truncatewords:1|cut:"…" }}</span>
+        <a class="small" href="{% url 'travel:known_edit' f.followed.person.pk %}">where they're based</a>
         <form method="post" action="{% url 'travel:follow_remove' f.pk %}" class="inline-form">
           {% csrf_token %}<button type="submit" class="link danger" onclick="return confirm('Unfollow?')">Unfollow</button>
         </form>
@@ -120,11 +121,25 @@
       <span class="muted small">{{ c.stay_count }} stay{{ c.stay_count|pluralize }}</span>
       <a class="small" href="{% url 'travel:stay_create' %}?person={{ c.pk }}">+ Stay</a>
       <a class="small" href="{% url 'travel:contact_edit' c.pk %}">Edit</a>
+      <a class="small" href="{% url 'travel:known_edit' c.pk %}">Where they're based</a>
       <a class="small danger" href="{% url 'travel:contact_delete' c.pk %}">Delete</a>
     </li>
     {% endfor %}
   </ul>
   {% else %}<p class="muted">None yet.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>People I know, by place</h2>
+  <p class="muted small">Private: where friends and colleagues are based, so you get a reminder to reach out before a trip near them (set how early on your <a href="{% url 'travel:profile' %}">profile</a>). Add places from a contact or someone you follow. Only you see this.</p>
+  {% regroup known_places by place.country as countries %}
+  {% for c in countries %}
+  <p><strong>{{ c.grouper|default:"Other" }}</strong>:
+    {% for kp in c.list %}<a href="{% url 'travel:known_edit' kp.known.person_id %}">{{ kp.known.person.name }}</a> <span class="muted small">({% if kp.scope == "country" %}anywhere{% else %}{{ kp.place.city|default:kp.place.name }}{% endif %})</span>{% if not forloop.last %}, {% endif %}{% endfor %}
+  </p>
+  {% empty %}
+  <p class="muted">Nobody yet.</p>
+  {% endfor %}
 </section>
 
 <p class="muted small">Followers only see stays you mark “People I let follow me”. Notes are never shared.</p>

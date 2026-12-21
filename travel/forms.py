@@ -205,6 +205,12 @@ class ProfileForm(forms.Form):
         label="Emails about overlaps",
         help_text="When someone you follow plans to be near you.",
     )
+    reach_out_weeks = forms.IntegerField(
+        min_value=0,
+        max_value=26,
+        label="Remind me to reach out (weeks before)",
+        help_text="For people you know near where you're going. 0 turns reminders off.",
+    )
     share_email = forms.BooleanField(
         required=False, label="Show my email to people I let follow me"
     )

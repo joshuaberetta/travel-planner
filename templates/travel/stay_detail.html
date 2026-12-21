@@ -47,6 +47,14 @@
 <p class="muted">No events.{% if editable %} <a href="{% url 'travel:event_create' %}?stay={{ stay.pk }}">Add a conference, wedding, training…</a>{% endif %}</p>
 {% endif %}
 {% endif %}
+{% if editable %}
+<h2>People you know near here</h2>
+{% if known_matches %}
+{% include "travel/_known_matches.html" with matches=known_matches %}
+{% else %}
+<p class="muted">Nobody yet. Add where friends and colleagues are based from the <a href="{% url 'travel:people' %}">People</a> page; only you see it.</p>
+{% endif %}
+{% endif %}
 {% endblock %}
 {% block extra_body %}
 {% load static %}
