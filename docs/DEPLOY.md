@@ -1,0 +1,189 @@
+# Deploy and connect Claude: step by step
+
+This guide takes you from an empty droplet to Claude.ai using your trips. It
+takes about 30 minutes. The README's "Deploy" section has the same steps in
+short, plus email, backups and the background jobs.
+
+You need:
+
+- a DigitalOcean droplet: Ubuntu, 1 GB RAM;
+- the DNS for joshuaberetta.com;
+- a Claude.ai account that can add custom connectors.
+
+## 1. Point the domain at the droplet
+
+1. In your DNS provider, add an `A` record: `travel` →
+   the droplet's IPv4 address. If the droplet has IPv6, add an `AAAA` record too.
+2. Wait until it resolves. Check from your own computer:
+
+   ```sh
+   dig +short travel.joshuaberetta.com
+   ```
+
+   This should print the droplet's IP. Caddy can't get an HTTPS certificate
+   until it does, and the connector only works over HTTPS.
+
+## 2. Prepare the droplet
+
+SSH in (`ssh root@<droplet-ip>`), then:
+
+```sh
+# Firewall: SSH, HTTP, HTTPS
+ufw allow OpenSSH && ufw allow 80,443/tcp && ufw --force enable
+
+# Docker
+curl -fsSL https://get.docker.com | sh
+```
+
+If you use a DigitalOcean cloud firewall instead, open ports 22, 80 and 443
+there.
+
+## 3. Get the code
+
+```sh
+git clone https://github.com/joshuaberetta/travel-planner.git /opt/travel
+cd /opt/travel
+```
+
+If the repository is private, the droplet needs a read-only deploy key:
+
+1. On the droplet, run `ssh-keygen -t ed25519 -f ~/.ssh/travel_deploy -N ""`.
+2. On GitHub, add `~/.ssh/travel_deploy.pub` under repo → Settings → Deploy
+   keys. Leave "Allow write access" unticked.
+3. Clone with:
+
+   ```sh
+   GIT_SSH_COMMAND="ssh -i ~/.ssh/travel_deploy" git clone git@github.com:joshuaberetta/travel-planner.git /opt/travel
+   ```
+
+## 4. Configure
+
+```sh
+cp .env.example .env
+python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # run twice
+nano .env
+```
+
+Set at least these values:
+
+```ini
+DOMAIN=travel.joshuaberetta.com
+DJANGO_SECRET_KEY=<first random value>
+POSTGRES_PASSWORD=<second random value>
+SIGNUP_MODE=invite
+MCP_ENABLED=true
+```
+
+`.env` holds your secrets. It stays on the droplet and is never committed.
+Email (Resend), backups and error emails can be added later; the README covers
+each one.
+
+## 5. Start it
+
+```sh
+docker compose up -d --build
+docker compose exec web python manage.py createsuperuser
+```
+
+The first build takes a few minutes. Migrations run by themselves on start.
+
+Check that it works:
+
+```sh
+curl https://travel.joshuaberetta.com/healthz          # → ok
+```
+
+Then open the site in a browser and sign in.
+
+Turn on two-factor login from your profile now. Claude will reach your data
+through this same login.
+
+If the healthcheck fails, see what went wrong with
+`docker compose logs -f caddy web`. The usual cause is DNS not resolving yet,
+which makes Caddy keep retrying the certificate.
+
+## 6. Check the connector is on
+
+These two checks need no login:
+
+```sh
+curl https://travel.joshuaberetta.com/.well-known/oauth-protected-resource
+# JSON naming the authorization server and the scopes read, write, budget
+
+curl -i -X POST https://travel.joshuaberetta.com/mcp
+# HTTP 401 with a WWW-Authenticate header: that's correct, it wants a login
+```
+
+A 404 on `/mcp` means `MCP_ENABLED=true` isn't set. Fix `.env`, then run
+`docker compose up -d`.
+
+## 7. Add it to Claude.ai
+
+1. In Claude.ai, go to **Settings → Connectors → Add custom connector**.
+2. Name it `Travel` and paste the URL
+   `https://travel.joshuaberetta.com/mcp`. Leave the OAuth client ID and secret
+   empty: Claude registers itself.
+3. Click **Connect**. Claude opens your travel site.
+4. Sign in, with two-factor if it's on. The consent page lists what Claude may
+   do: read and change your stays and events.
+5. Optionally tick **"Also: see and change your bookings, budgets and
+   spending"**. Leave it off unless you want Claude to work with money and
+   bookings. You can reconnect later to change this.
+6. Click **Allow**. You're sent back to Claude, and the connector shows as
+   connected.
+
+To try it, enable the connector in a chat (the tools menu under the message
+box) and ask:
+
+- "What's on my travel calendar in the next two months?"
+- "Add a tentative stay in Lisbon from 3 to 7 March."
+- "Undo that."
+
+Every change Claude makes shows in your change history, and can be undone
+there or by asking Claude.
+
+**Other AI apps** that support remote MCP connectors with OAuth (Claude
+Desktop and Claude Code among them) use the same URL and the same sign-in.
+For Claude Code, run `claude mcp add --transport http travel https://travel.joshuaberetta.com/mcp`,
+then `/mcp` to sign in.
+
+**To disconnect**, open your profile → **Connected apps** → Disconnect. This
+revokes the app's tokens straight away.
+
+## 8. Nightly jobs
+
+Run `crontab -e` on the droplet and add:
+
+```sh
+5 * * * *  cd /opt/travel && docker compose exec -T web python manage.py check_overlaps >> /var/log/travel-overlaps.log 2>&1
+40 7 * * 1 cd /opt/travel && docker compose exec -T web python manage.py send_digests >> /var/log/travel-overlaps.log 2>&1
+15 3 * * * cd /opt/travel && deploy/backup.sh >> /var/log/travel-backup.log 2>&1
+20 3 * * * cd /opt/travel && docker compose exec -T web python manage.py cleartokens >> /var/log/travel-overlaps.log 2>&1
+```
+
+What each job does:
+
+- `cleartokens` removes expired connector tokens.
+- `backup.sh` keeps 7 days of backups on the droplet. To copy them off the
+  droplet as well, set the `BACKUP_S3_*` values; the README explains them.
+
+Also set up an uptime check on `https://travel.joshuaberetta.com/healthz`,
+for example with UptimeRobot (free).
+
+## Updating later
+
+```sh
+cd /opt/travel && git pull && docker compose up -d --build
+```
+
+Connected apps stay connected across updates.
+
+## If something goes wrong
+
+| Symptom | Likely cause |
+|---|---|
+| Browser shows a certificate error | DNS not pointing at the droplet yet, or port 80 closed |
+| Claude says it couldn't connect | `MCP_ENABLED` not set (step 6), or the site isn't reachable over HTTPS |
+| Sign-in loops back to the login page | Wrong `DOMAIN` in `.env` (it must match the address exactly) |
+| Claude can't see bookings or budgets | You didn't tick the budget box: disconnect, then connect again and tick it |
+| `docker compose up` stops with "set POSTGRES_PASSWORD" | `.env` is missing or isn't in `/opt/travel` |

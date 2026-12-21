@@ -134,6 +134,8 @@ machine-specific comes from environment variables, listed in `.env.example`.
 
 ## Deploy (DigitalOcean droplet or any small VPS)
 
+Full walkthrough, including connecting Claude: [docs/DEPLOY.md](docs/DEPLOY.md).
+
 The stack is three containers: `db` (Postgres 16), `web` (gunicorn), `caddy`
 (HTTPS with automatic Let's Encrypt certificates). Migrations run when `web`
 starts. A 1 GB droplet is plenty.
@@ -202,7 +204,9 @@ Links in these emails use `SITE_URL`, which Compose sets to `https://$DOMAIN`.
 **Claude connector (MCP)**: set `MCP_ENABLED=true` in `.env` and restart.
 Then in Claude: Settings → Connectors → Add custom connector, with the URL
 `https://$DOMAIN/mcp`. Claude registers itself, sends you to the site to sign
-in and press Allow, and can then read your trips (only what you can see).
+in and press Allow. It can then read and change your stays and events, and
+with the opt-in budget box ticked, your trips' bookings and money. Step by
+step: [docs/DEPLOY.md](docs/DEPLOY.md).
 Each user can disconnect it from their profile. Expired tokens pile up, so
 clear them nightly:
 
