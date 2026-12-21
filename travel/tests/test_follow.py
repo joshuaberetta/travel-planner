@@ -30,7 +30,7 @@ class FollowFlowTests(TestCase):
     def test_unknown_user_gets_the_same_answer(self):
         known = self.client.post(reverse("travel:follow_request"), {"who": "shantara"}, follow=True)
         unknown = self.client.post(reverse("travel:follow_request"), {"who": "nobody"}, follow=True)
-        msg = "If there&#x27;s an account with that username or email"
+        msg = "If they have an account, they&#x27;ve been sent your request"
         self.assertContains(known, msg)
         self.assertContains(unknown, msg)
         self.assertEqual(Follow.objects.count(), 1)

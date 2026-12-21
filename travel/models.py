@@ -181,6 +181,32 @@ class Follow(models.Model):
         return self.status == self.Status.APPROVED
 
 
+class Invite(models.Model):
+    """An emailed link that lets one person sign up while sign-up is closed.
+    Only a hash of the token is stored; the link itself is in the email."""
+
+    inviter = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="invites_sent"
+    )
+    email = models.EmailField()
+    token_hash = models.CharField(max_length=64, unique=True)
+    created = models.DateTimeField(auto_now_add=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    accepted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="invites_accepted",
+    )
+
+    class Meta:
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.inviter} invited {self.email}"
+
+
 class DatedItem(models.Model):
     """Fields common to stays and events."""
 

@@ -35,6 +35,37 @@ def _send(to_user, subject, template, context, request):
     return True
 
 
+def invite(invite, token, request):
+    name = display_name(invite.inviter)
+    url = request.build_absolute_uri(reverse("travel:invite_accept", args=[token]))
+    body = render_to_string(
+        "travel/email/invite.txt",
+        {"name": name, "url": url, "days": settings.INVITE_DAYS},
+    )
+    try:
+        send_mail(
+            settings.EMAIL_SUBJECT_PREFIX + f"{name} invited you to share travel plans",
+            body,
+            None,
+            [invite.email],
+        )
+    except Exception:  # noqa: BLE001 - email trouble must not block the action
+        log.exception("Could not send invite %s", invite.pk)
+        return False
+    return True
+
+
+def invite_accepted(invite, user, request):
+    name = display_name(user)
+    return _send(
+        invite.inviter,
+        f"{name} joined from your invite",
+        "travel/email/invite_accepted.txt",
+        {"name": name, "username": user.get_username()},
+        request,
+    )
+
+
 def display_name(user) -> str:
     person = getattr(user, "person", None)
     return person.name if person else user.get_username()

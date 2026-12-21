@@ -27,6 +27,10 @@ SQLite locally · Docker Compose with Caddy for HTTPS.
   choose what you see: *Busy* (only that they're away), *Location* (city and
   dates) or *Details* (titles, events, who they're with). Emails on request
   and approval. Manage it all on the People page.
+- Invites: ask to follow someone by email who isn't on here yet and they get
+  a single-use sign-up link (valid 14 days). When they join, your follow
+  request is waiting for them. Sign-up is otherwise closed; set
+  `SIGNUP_MODE=closed` to turn invites off too.
 - Contacts: people without an account (say, a partner not on here yet) whose
   stays you add yourself. Add, edit and delete them on the People page. Only
   you see them.

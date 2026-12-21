@@ -84,7 +84,7 @@ The feature that sets the app apart. Kept deliberately small.
   follower gets one of **three levels**: *Busy* (away, no place), *Location*
   (city and dates), *Details* (title, events, companions). Each stay can still
   be marked private. Custom audiences and per-item overrides come later.
-- **Invites** by email link; sign-up stays invite-only.
+- **Invites** (built) by email link; sign-up stays invite-only.
 - **Contacts** without accounts: add, edit, private to their owner; with
   export and delete.
 - **Overlap detection**: same place and time, and near misses (a few days

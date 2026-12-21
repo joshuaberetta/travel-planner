@@ -2,6 +2,7 @@
 follower sees, unfollow) and contacts (people without an account whose plans
 you keep yourself)."""
 
+from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress
 from django import forms
 from django.contrib import messages
@@ -12,8 +13,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import access, notify
-from .models import PALETTE, Follow, FollowLevel, Person
+from . import access, invites, notify
+from .models import PALETTE, Follow, FollowLevel, Invite, Person
 
 
 class FollowRequestForm(forms.Form):
@@ -58,6 +59,8 @@ def people(request):
             "i_follow_ids": i_follow_ids,
             "request_form": FollowRequestForm(),
             "levels": FollowLevel.choices,
+            "invites": invites.pending(Invite.objects.filter(inviter=me)),
+            "invites_enabled": invites.invites_enabled(),
             "contacts": Person.objects.filter(owner=me)
             .annotate(stay_count=Count("stays", distinct=True))
             .order_by("name"),
@@ -74,16 +77,27 @@ def follow_request(request):
         if target == request.user:
             messages.error(request, "That's you.")
             return redirect("travel:people")
+        who = form.cleaned_data["who"]
         if target is not None:
             follow, created = Follow.objects.get_or_create(follower=request.user, followed=target)
             if created:
                 notify.follow_requested(follow, request)
-        # Same answer whether or not the account exists.
-        messages.success(
-            request,
-            "If there's an account with that username or email, they've been sent your "
-            "request. Not on here yet? Invites are coming soon.",
-        )
+        elif "@" in who:
+            invite, token = invites.create(request.user, who)
+            if invite is not None:
+                notify.invite(invite, token, request)
+        # Same answer whether or not the account exists, so this can't be used
+        # to find out who is on here.
+        if invites.invites_enabled():
+            text = (
+                "Done. If they have an account, they've been sent your request; if you "
+                "gave an email address with no account yet, they've been sent an invite."
+            )
+        else:
+            text = (
+                "If there's an account with that username or email, they've been sent your request."
+            )
+        messages.success(request, text)
     else:
         messages.error(request, "Enter a username or email address.")
     return redirect("travel:people")
@@ -141,6 +155,41 @@ def follow_remove(request, pk):
     follow.delete()
     messages.success(request, "Done.")
     return redirect("travel:people")
+
+
+# --- Invites -----------------------------------------------------------------
+
+
+@login_required
+@require_POST
+def invite_cancel(request, pk):
+    invite = get_object_or_404(Invite, pk=pk, inviter=request.user, accepted_at__isnull=True)
+    invite.delete()
+    messages.success(request, f"Cancelled the invite to {invite.email}.")
+    return redirect("travel:people")
+
+
+def invite_accept(request, token):
+    """The link in an invite email. Signed out: remember the invite and go to
+    sign-up with the address filled in. Signed in: accept it for this
+    account."""
+    invite = invites.find(token)
+    if invite is None:
+        return render(request, "travel/invite_invalid.html", status=404)
+    if request.user.is_authenticated:
+        follow = invites.accept(invite, request.user)
+        if follow is not None:
+            notify.invite_accepted(invite, request.user, request)
+            messages.info(
+                request,
+                f"{notify.display_name(invite.inviter)} would like to follow you. "
+                "Choose what they see below.",
+            )
+        return redirect("travel:people")
+    request.session[invites.SESSION_KEY] = invite.pk
+    # Arriving here proves the address, so allauth marks it verified.
+    get_adapter(request).stash_verified_email(request, invite.email)
+    return redirect("account_signup")
 
 
 # --- Contacts ----------------------------------------------------------------

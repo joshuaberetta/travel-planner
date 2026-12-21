@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block head_title %}Invite not valid{% endblock %}
+{% block content %}
+<h1>This invite link doesn't work</h1>
+<div class="card">
+  <p>It may have been used already, cancelled, or it's more than 14 days old.</p>
+  <p>Ask the person who invited you to send a new one. If you already have an account, <a href="{% url 'account_login' %}">sign in</a>.</p>
+</div>
+{% endblock %}

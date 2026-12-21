@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Event, Follow, GeocodeCache, Person, Place, Profile, Stay
+from .models import Event, Follow, GeocodeCache, Invite, Person, Place, Profile, Stay
 
 
 @admin.register(Place)
@@ -62,3 +62,10 @@ class EventAdmin(admin.ModelAdmin):
 class GeocodeCacheAdmin(admin.ModelAdmin):
     list_display = ["query", "created"]
     search_fields = ["query"]
+
+
+@admin.register(Invite)
+class InviteAdmin(admin.ModelAdmin):
+    list_display = ["email", "inviter", "created", "accepted_at", "accepted_by"]
+    search_fields = ["email", "inviter__username"]
+    readonly_fields = ["token_hash", "created", "accepted_at", "accepted_by"]

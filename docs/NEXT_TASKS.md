@@ -37,7 +37,7 @@ Mostly setup; little new code.
   level. Tests for every level on every view.
 - [x] **B3. People page.** Followers, following, requests, and contacts
   (add/edit/delete people without accounts) on one page.
-- [ ] **B4. Invites.** Invite by email: a signed link that lets one person
+- [x] **B4. Invites.** Invite by email: a signed link that lets one person
   sign up while sign-up is otherwise closed, then sends a follow request.
   `SIGNUP_MODE` setting (invite/closed).
 - [ ] **B5. Overlap engine.** `find_overlaps(viewer)`: same place

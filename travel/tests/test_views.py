@@ -43,7 +43,7 @@ class ViewTests(TestCase):
     def test_signup_closed(self):
         self.client.logout()
         resp = self.client.get(reverse("account_signup"))
-        self.assertContains(resp, "Sign Up Closed")
+        self.assertContains(resp, "Sign-up is by invitation")
 
     def test_pages_render(self):
         stay = make_stay(self.josh.person, self.place)
