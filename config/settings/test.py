@@ -14,3 +14,5 @@ STORAGES = {
 }
 GEOCODER_URL = "http://geocoder.invalid/api/"
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+MCP_ENABLED = True
+OAUTH2_PROVIDER = {**OAUTH2_PROVIDER, "DCR_ENABLED": True}  # noqa: F405

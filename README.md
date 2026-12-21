@@ -199,6 +199,17 @@ link (also one-click from the mail client). Cron on the droplet:
 
 Links in these emails use `SITE_URL`, which Compose sets to `https://$DOMAIN`.
 
+**Claude connector (MCP)**: set `MCP_ENABLED=true` in `.env` and restart.
+Then in Claude: Settings → Connectors → Add custom connector, with the URL
+`https://$DOMAIN/mcp`. Claude registers itself, sends you to the site to sign
+in and press Allow, and can then read your trips (only what you can see).
+Each user can disconnect it from their profile. Expired tokens pile up, so
+clear them nightly:
+
+```sh
+20 3 * * * cd /opt/travel && docker compose exec -T web python manage.py cleartokens >> /var/log/travel-overlaps.log 2>&1
+```
+
 **Two-factor login**: each user turns it on from their profile page
 (authenticator app, with recovery codes).
 

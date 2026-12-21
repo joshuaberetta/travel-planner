@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "allauth.account",
     "allauth.mfa",
     "anymail",
+    "oauth2_provider",
     "travel",
 ]
 
@@ -169,6 +170,58 @@ ADMINS = [
     (addr.split("<")[0].strip() or addr, addr.split("<")[-1].rstrip(">").strip())
     for addr in env_list("DJANGO_ADMINS")
 ]
+
+# --- Claude connector: MCP server with OAuth (django-oauth-toolkit) ---
+# Off unless MCP_ENABLED is set. When off, /mcp and client registration 404,
+# so nobody can connect an assistant to the site.
+MCP_ENABLED = env_bool("MCP_ENABLED")
+# Where an OAuth client may send people back to after they approve access.
+# Only these are accepted at registration: Claude's web and desktop apps,
+# plus loopback callbacks for Claude Code when MCP_ALLOW_LOOPBACK is on.
+MCP_REDIRECT_URIS = env_list(
+    "MCP_REDIRECT_URIS",
+    "https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback",
+)
+MCP_ALLOW_LOOPBACK = env_bool("MCP_ALLOW_LOOPBACK", True)
+# Browsers that may call /mcp directly (DNS-rebinding check). Server-to-server
+# calls, like Claude's, send no Origin header and are not affected.
+MCP_ALLOWED_ORIGINS = env_list("MCP_ALLOWED_ORIGINS", "https://claude.ai,https://claude.com")
+
+OAUTH2_PROVIDER = {
+    "SCOPES": {
+        "read": "See your trips and what people you follow share with you",
+        "write": "Add and change your own trips",
+    },
+    "DEFAULT_SCOPES": ["read"],
+    "PKCE_REQUIRED": True,
+    "ACCESS_TOKEN_EXPIRE_SECONDS": 3600,
+    "REFRESH_TOKEN_EXPIRE_SECONDS": 60 * 60 * 24 * 60,
+    "ROTATE_REFRESH_TOKEN": True,
+    "REFRESH_TOKEN_REUSE_PROTECTION": True,
+    "AUTHORIZATION_CODE_EXPIRE_SECONDS": 120,
+    # Only the authorization-code flow, for public clients with PKCE.
+    "OAUTH2_RESPONSE_TYPES_SUPPORTED": ["code"],
+    "OAUTH2_GRANT_TYPES_SUPPORTED": ["authorization_code", "refresh_token"],
+    "OAUTH2_TOKEN_ENDPOINT_AUTH_METHODS_SUPPORTED": [
+        "none",
+        "client_secret_post",
+        "client_secret_basic",
+    ],
+    # The safer behaviour that becomes the default in django-oauth-toolkit 4:
+    # S256 only, no tokens in URLs, `iss` on redirects, tokens hashed at rest.
+    "COMPLIANT_BCP_RFC9700_IMPLICIT_GRANT": True,
+    "COMPLIANT_BCP_RFC9700_PASSWORD_GRANT": True,
+    "COMPLIANT_BCP_RFC9700_PKCE_METHOD": True,
+    "COMPLIANT_BCP_RFC9700_ACCESS_TOKEN_TRANSPORT": True,
+    "COMPLIANT_BCP_RFC9700_AUTHZ_RESPONSE_ISS": True,
+    "COMPLIANT_BCP_RFC9700_TOKEN_STORAGE": True,
+    # Dynamic client registration (RFC 7591), which is how Claude signs up.
+    # Anyone may register a client, but only with an allowed redirect URI,
+    # and a client can do nothing until a signed-in user approves it.
+    "DCR_ENABLED": MCP_ENABLED,
+    "DCR_REGISTRATION_PERMISSION_CLASSES": ("travel.mcp_auth.AllowedRedirectsDCRPermission",),
+    "OAUTH2_PROTECTED_RESOURCE_NAME": "Travel planner",
+}
 
 # --- Geocoding ---
 # Photon (komoot) is free and keyless. Their fair-use policy asks for a

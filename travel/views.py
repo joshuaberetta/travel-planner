@@ -5,11 +5,11 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import access, known, present, services
+from . import access, known, mcp_auth, present, services
 from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search
 from .models import Category, Event, Stay
@@ -265,8 +265,24 @@ def profile(request):
     return render(
         request,
         "travel/profile.html",
-        {"form": form, "home_form": home, "has_mfa": has_mfa},
+        {
+            "form": form,
+            "home_form": home,
+            "has_mfa": has_mfa,
+            "connected_apps": mcp_auth.connected_apps(request.user),
+            "mcp_enabled": settings.MCP_ENABLED,
+            "mcp_url": mcp_auth.resource_url(request),
+        },
     )
+
+
+@login_required
+@require_POST
+def app_disconnect(request, pk):
+    app = get_object_or_404(mcp_auth.connected_apps(request.user), pk=pk)
+    mcp_auth.disconnect(request.user, app)
+    messages.success(request, f"Disconnected {app.name or 'the app'}.")
+    return redirect("travel:profile")
 
 
 # --- HTMX and JSON endpoints ------------------------------------------------

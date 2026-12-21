@@ -73,9 +73,13 @@ Mostly setup; little new code.
 
 - [x] **C1. Service layer.** `travel/services.py` for create/update/delete
   and queries, used by the views; no behaviour change.
-- [ ] **C2. MCP auth spike.** Check what Claude custom connectors currently
+- [x] **C2. MCP auth spike.** Check what Claude custom connectors currently
   require (OAuth flow, dynamic client registration), choose the library, and
-  get a hello-world tool working from the Claude app.
+  get a hello-world tool working from the Claude app. Done: OAuth with
+  django-oauth-toolkit, a small `/mcp` endpoint with `get_overview`, consent
+  page and Connected apps. Checked end to end with the official MCP SDK
+  client; adding it in the Claude app waits for the deploy (see BUILD_PLAN,
+  "Decisions (C2 spike)").
 - [ ] **C3. Read-only tools.** `get_overview`, `search`, `get_item`,
   `where_is`, `who_is_near`, `list_overlaps`, all through `access.py`.
 - [ ] **C4. Write tools.** `plan_stay`, `update_item`, `delete_item`,

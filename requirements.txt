@@ -6,5 +6,7 @@ psycopg[binary]>=3.2,<4
 gunicorn>=23,<28
 whitenoise>=6.12,<7
 requests>=2.32,<3
+# OAuth for the Claude connector (MCP); see travel/mcp_auth.py.
+django-oauth-toolkit>=3.4,<3.5
 # Email via an API provider (Postmark, Resend, ...); see EMAIL_PROVIDER.
 django-anymail>=13,<14
