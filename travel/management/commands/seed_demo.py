@@ -1,0 +1,245 @@
+"""Made-up people and plans for the homepage screenshots (site/img).
+
+    DATABASE_URL=sqlite:////tmp/demo.sqlite3 python manage.py migrate
+    DATABASE_URL=sqlite:////tmp/demo.sqlite3 python manage.py seed_demo
+    # then sign in as maya and run site/screenshots.js (see its header)
+
+Use a throwaway database: this never touches real accounts, but it is meant
+to be the only data there. Running it again replaces the demo stays.
+"""
+
+from datetime import date, datetime
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import BaseCommand
+from django.db import transaction
+from django.utils import timezone
+
+from travel.models import (
+    Booking,
+    Category,
+    DatePrecision,
+    Event,
+    Expense,
+    Follow,
+    FollowLevel,
+    Place,
+    Status,
+    Stay,
+    Trip,
+    Visibility,
+)
+
+EX, ABOUT, MONTH = DatePrecision.EXACT, DatePrecision.ABOUT, DatePrecision.MONTH
+W, P, J = Category.WORK, Category.PERSONAL, Category.JOINT
+C, T, IDEA = Status.CONFIRMED, Status.TENTATIVE, Status.IDEA
+
+PEOPLE = [("maya", "Maya", "#2563eb"), ("tomas", "Tomas", "#db2777"), ("ines", "Inès", "#16a34a")]
+
+# key: (name, city, country, lat, lng)
+PLACES = {
+    "lisbon": ("Lisbon", "Lisbon", "PT", 38.7223, -9.1393),
+    "porto": ("Porto", "Porto", "PT", 41.1579, -8.6291),
+    "berlin": ("Berlin", "Berlin", "DE", 52.5200, 13.4050),
+    "marrakesh": ("Marrakesh", "Marrakesh", "MA", 31.6295, -7.9811),
+    "tbilisi": ("Tbilisi", "Tbilisi", "GE", 41.7151, 44.8271),
+    "kazbegi": ("Kazbegi", "Stepantsminda", "GE", 42.6567, 44.6433),
+    "athens": ("Athens", "Athens", "GR", 37.9838, 23.7275),
+    "london": ("London", "London", "GB", 51.5074, -0.1278),
+    "capetown": ("Cape Town", "Cape Town", "ZA", -33.9249, 18.4241),
+    "oaxaca": ("Oaxaca", "Oaxaca de Juárez", "MX", 17.0732, -96.7266),
+    "tokyo": ("Tokyo", "Tokyo", "JP", 35.6762, 139.6503),
+    "bali": ("Bali", "Ubud", "ID", -8.5069, 115.2625),
+}
+
+
+def d(month, day, year=2027):
+    return date(year, month, day)
+
+
+# username: [(place, start, end, category, status, precision, title, companion)]
+PLANS = {
+    "maya": [
+        ("lisbon", d(1, 8), d(2, 12), P, C, EX, "Lisbon flat", None),
+        ("porto", d(2, 12), d(2, 19), P, C, EX, "Porto", None),
+        ("berlin", d(2, 22), d(2, 28), W, C, EX, "Client visit", None),
+        ("marrakesh", d(3, 4), d(3, 18), J, C, EX, "Marrakesh with Tomas", "tomas"),
+        ("tbilisi", d(4, 15), d(7, 31), P, T, ABOUT, "Tbilisi base", None),
+        ("athens", d(5, 30), d(6, 5), W, C, EX, "Conference", None),
+        ("tokyo", d(10, 1), d(10, 31), P, IDEA, MONTH, "Japan in autumn", None),
+    ],
+    "tomas": [
+        ("london", d(1, 3), d(1, 20), W, C, EX, "London office", None),
+        ("lisbon", d(1, 28), d(2, 6), P, C, EX, "Lisbon", None),
+        ("marrakesh", d(3, 4), d(3, 18), J, C, EX, "Marrakesh with Maya", "maya"),
+        ("capetown", d(4, 10), d(5, 25), P, T, ABOUT, "Cape Town", None),
+        ("athens", d(6, 1), d(6, 12), P, C, EX, "Athens", None),
+    ],
+    "ines": [
+        ("oaxaca", d(1, 1), d(2, 15), P, C, EX, "Oaxaca", None),
+        ("berlin", d(2, 20), d(3, 15), W, C, EX, "Berlin", None),
+        ("kazbegi", d(5, 3), d(5, 20), P, C, EX, "Hiking near Kazbegi", None),
+        ("bali", d(9, 1), d(9, 30), P, IDEA, MONTH, "Bali", None),
+    ],
+}
+
+
+def at(day, hhmm, tz):
+    h, m = map(int, hhmm.split(":"))
+    zone = ZoneInfo(tz)
+    return datetime(day.year, day.month, day.day, h, m, tzinfo=zone), tz
+
+
+class Command(BaseCommand):
+    help = "Create made-up users maya, tomas and ines with plans, for homepage screenshots."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--password", default="demo-pass-123", help="Password for all three.")
+
+    @transaction.atomic
+    def handle(self, *args, password, **opts):
+        User = get_user_model()
+        users = {}
+        for username, name, colour in PEOPLE:
+            user = User.objects.filter(username=username).first()
+            if user is None:
+                user = User.objects.create_user(username=username, first_name=name)
+            user.set_password(password)
+            user.save()
+            user.person.name, user.person.colour = name, colour
+            user.person.save()
+            users[username] = user
+        persons = {u: users[u].person for u in users}
+
+        Stay.objects.filter(person__in=persons.values()).delete()
+        Trip.objects.filter(owner__in=users.values()).delete()
+        Booking.objects.filter(owner__in=users.values()).delete()
+        Expense.objects.filter(owner__in=users.values()).delete()
+
+        places = {}
+        for key, (name, city, country, lat, lng) in PLACES.items():
+            places[key], _ = Place.objects.get_or_create(
+                source="demo",
+                source_id=key,
+                defaults=dict(name=name, city=city, country=country, lat=lat, lng=lng),
+            )
+
+        stays = {}
+        for username, plan in PLANS.items():
+            for key, start, end, cat, status, precision, title, companion in plan:
+                stay = Stay.objects.create(
+                    person=persons[username],
+                    place=places[key],
+                    start_date=start,
+                    end_date=end,
+                    category=cat,
+                    status=status,
+                    date_precision=precision,
+                    title=title,
+                    visibility=Visibility.FRIENDS,
+                )
+                if companion:
+                    stay.companions.add(persons[companion])
+                stays[(username, title)] = stay
+
+        Event.objects.create(
+            person=persons["maya"],
+            stay=stays[("maya", "Lisbon flat")],
+            title="Surf weekend",
+            start_date=d(1, 23),
+            end_date=d(1, 24),
+            category=P,
+        )
+
+        for a in users:
+            for b in users:
+                if a != b:
+                    Follow.objects.update_or_create(
+                        follower=users[a],
+                        followed=users[b],
+                        defaults={
+                            "status": Follow.Status.APPROVED,
+                            "level": FollowLevel.DETAILS,
+                            "approved_at": timezone.now(),
+                        },
+                    )
+
+        maya = users["maya"]
+        trip = Trip.objects.create(owner=maya, title="Portugal in spring")
+        for title in ("Lisbon flat", "Porto"):
+            stays[("maya", title)].trip = trip
+            stays[("maya", title)].save()
+        lisbon, porto = stays[("maya", "Lisbon flat")], stays[("maya", "Porto")]
+        for kind, title, ref, start, end, cost, stay in [
+            (
+                Booking.Kind.FLIGHT,
+                "Flight Berlin → Lisbon",
+                "SAMPLE1",
+                at(d(1, 8), "10:10", "Europe/Berlin"),
+                at(d(1, 8), "12:50", "Europe/Lisbon"),
+                "142.00",
+                lisbon,
+            ),
+            (
+                Booking.Kind.LODGING,
+                "Flat in Graça",
+                "SAMPLE2",
+                at(d(1, 8), "15:00", "Europe/Lisbon"),
+                at(d(2, 12), "10:00", "Europe/Lisbon"),
+                "1450.00",
+                lisbon,
+            ),
+            (
+                Booking.Kind.TRAIN,
+                "Train Lisbon → Porto",
+                "SAMPLE3",
+                at(d(2, 12), "11:09", "Europe/Lisbon"),
+                at(d(2, 12), "14:00", "Europe/Lisbon"),
+                "31.00",
+                porto,
+            ),
+        ]:
+            Booking.objects.create(
+                owner=maya,
+                kind=kind,
+                title=title,
+                reference=ref,
+                starts_at=start[0],
+                start_tz=start[1],
+                ends_at=end[0],
+                end_tz=end[1],
+                cost=Decimal(cost),
+                currency="EUR",
+                trip=trip,
+                stay=stay,
+            )
+        for kind, desc, day, planned in [
+            (Expense.Kind.TRANSPORT, "Flights and trains", d(1, 8), "200"),
+            (Expense.Kind.LODGING, "Lodging", d(1, 8), "1500"),
+            (Expense.Kind.FOOD, "Food and drink", d(1, 8), "700"),
+            (Expense.Kind.ACTIVITIES, "Surf lessons and day trips", d(1, 23), "260"),
+        ]:
+            Expense.objects.create(
+                owner=maya,
+                category=kind,
+                description=desc,
+                date=day,
+                planned=Decimal(planned),
+                currency="EUR",
+                trip=trip,
+            )
+
+        profile = maya.profile
+        profile.nationalities = "DE"
+        profile.passport_expiry = d(9, 1)
+        profile.home_currency = "EUR"
+        profile.save()
+
+        call_command("check_overlaps", no_email=True, stdout=self.stdout)
+        call_command("run_agent", no_research=True, user="maya", force=True, stdout=self.stdout)
+        profile.overlaps_seen_at = timezone.now()  # no "new" pills in the screenshots
+        profile.save(update_fields=["overlaps_seen_at"])
+        self.stdout.write(self.style.SUCCESS("Demo ready: sign in as maya, tomas or ines."))

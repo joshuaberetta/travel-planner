@@ -1,0 +1,53 @@
+// Retake the homepage screenshots (site/img) from the made-up demo data.
+//
+//   DATABASE_URL=sqlite:////tmp/demo.sqlite3 python manage.py migrate
+//   DATABASE_URL=sqlite:////tmp/demo.sqlite3 python manage.py seed_demo
+//   SITE_NAME=Vagemo DATABASE_URL=sqlite:////tmp/demo.sqlite3 python manage.py runserver 8013
+//   node scripts/homepage-screenshots.js http://localhost:8013 /tmp/shots
+//   python3 scripts/to-webp.py /tmp/shots site/img
+//
+// Needs Playwright with Chromium, and network access to the map tiles.
+const { chromium } = require("playwright");
+
+const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1120, height: 900 }, deviceScaleFactor: 2 });
+  const open = async (path) => {
+    await page.goto(base + path);
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(800);
+  };
+  await open("/accounts/login/");
+  await page.fill("input[name=login]", "maya");
+  await page.fill("input[name=password]", "demo-pass-123");
+  await page.click("button[type=submit]");
+  await page.waitForLoadState();
+
+  // Whole-page views, clipped to the top.
+  await open("/");
+  await page.screenshot({ path: `${out}/timeline.png`, clip: { x: 0, y: 0, width: 1120, height: 530 } });
+  await page.screenshot({ path: `${out}/share.png`, clip: { x: 0, y: 0, width: 1120, height: 588 } });
+  await open("/map/");
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `${out}/map.png`, clip: { x: 0, y: 0, width: 1120, height: 618 } });
+
+  // Single elements, at a narrower width.
+  await page.setViewportSize({ width: 720, height: 900 });
+  await open("/overlaps/");
+  await page.locator("section.overlap-friend").first().screenshot({ path: `${out}/overlaps.png` });
+  await open("/todo/");
+  await page.locator("li.finding").first().screenshot({ path: `${out}/todo.png` });
+  await open("/trips/");
+  await page.locator("a.trip-card").first().click();
+  await page.waitForLoadState("networkidle");
+  const top = await page.locator("h2", { hasText: "Bookings" }).boundingBox();
+  const end = await page.locator(".money-cards").first().boundingBox();
+  await page.screenshot({
+    path: `${out}/trip.png`,
+    clip: { x: 0, y: top.y - 24, width: 720, height: end.y + end.height - top.y + 48 },
+    fullPage: true,
+  });
+  await browser.close();
+})();
