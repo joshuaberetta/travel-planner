@@ -62,7 +62,9 @@ task list in [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md). In short:
   iCal feed.
 - **Later**: full layered sharing, trips and budgets, journal and links to
   other travel apps, open sign-up with Paddle subscriptions (as Vagemo), a
-  proactive travel agent (paid), and research into a reverse marketplace.
+  proactive travel agent (paid, with place briefs: currency, SIM, plugs,
+  weather, co-working, and activities that match your interests), and
+  research into a reverse marketplace.
 
 ## Name ideas
 

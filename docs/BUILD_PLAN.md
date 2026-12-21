@@ -110,7 +110,8 @@ The feature that sets the app apart. Kept deliberately small.
 - Trips, bookings and budgets (private view).
 - Light journal and links to other apps (hub positioning).
 - SaaS experiment: open sign-up, Paddle subscriptions, on the Vagemo domain.
-- Proactive travel agent (paid).
+- Proactive travel agent (paid), including place briefs and "on the side"
+  recommendations (see below).
 - CSV import, PWA, country count.
 - Reverse marketplace: research only.
 
@@ -471,10 +472,20 @@ must keep working whatever happens to billing.
     id) keep a local `Subscription` row in step: status, plan, current period
     end, scheduled cancellation. The app reads only this row to decide
     access.
-- Plans (placeholder, to decide):
-  - *Free*: own stays and events, map, timeline, a few shared friends.
-  - *Paid* (monthly and yearly): MCP/Claude connector, budgets and
-    bookings, email import, unlimited sharing.
+- Plans (placeholder, to decide). Few and grouped, not a menu of dozens of
+  add-ons:
+  - *Free*: own stays and events, map, timeline, following and overlaps
+    with a few friends, and the basic cached place brief (cheap to serve,
+    shows what the app can do).
+  - *Plus* (monthly and yearly): MCP/Claude connector (bring your own
+    agent), budgets and bookings, email and calendar import, unlimited
+    following, full place briefs and "on the side" recommendations from the
+    shared cache.
+  - *Agent* (upgrade on Plus, or a higher tier): the proactive travel agent
+    running for you: entry and visa checks, stay limits, advisories and
+    news, flight watching, personalised recommendations and fresh research
+    on demand, with alerts and a weekly brief. Priced from real cost per
+    run once measured.
   Feature checks go through one helper (`billing.has_feature(user, ...)`),
   so plans can change without touching views.
 - Grace period on failed payments; downgrading never deletes data, only
@@ -527,7 +538,65 @@ traveller, like a good assistant who has read the itinerary.
   co-working space"), linking out to where to book. Could later feed the
   reverse marketplace.
 - **Practical prep**: weather and season for the dates, local holidays and
-  events, connectivity (eSIM), money.
+  events, connectivity (eSIM), money. Collected into a place brief (below).
+
+### Place briefs
+
+A short, practical brief for each country and city in the plan, like a
+well-travelled friend's notes. Shown on the stay page and in the weekly
+brief before a trip.
+
+- **Country level**: currency, cash vs card, ATMs and fees, the cheapest
+  way to change money; SIM and eSIM options with rough prices; plug type and
+  voltage; tipping; language basics; emergency numbers; getting around
+  (ride-hailing apps that work there, public transport, driving); safety
+  notes, linked to the official advisory.
+- **City level**: neighbourhoods to stay in for a month, transport from the
+  airport, typical prices (coffee, lunch, a month's rent).
+- **For the dates**: weather and season (averages for those weeks, rainy
+  season, heat), public holidays and big events.
+- **Researched once, shared by everyone**: a brief belongs to the place, not
+  the user, so it is researched the first time anyone plans to go there,
+  cached with the date checked and sources, and refreshed on a schedule
+  (prices and SIM deals more often than plug types). The personal part
+  (dates, preferences) is applied on top. This is what keeps the cost per
+  user low as the app grows.
+
+### On the side: activities and services
+
+Recommendations for life around the trip, from interests the traveller sets
+once (for example yoga, climbing, running groups, co-working, language
+classes, diving):
+
+- **Co-working spaces** near the stay: day and monthly prices, opening
+  hours, internet quality where reported.
+- **Studios, gyms and classes** that match the interests (yoga studios with
+  drop-in and monthly prices, climbing gyms, surf schools).
+- **Activities and day trips** worth fitting in, with rough prices and how
+  far ahead to book.
+- Each recommendation links to the provider's own site or a listing; prices
+  are shown as "about, as of <date>" with the source. No bookings.
+- Same caching rule as briefs: a city's list of co-working spaces or yoga
+  studios is shared; the ranking by the traveller's interests and dates is
+  personal. Ties into the hub idea (links out to Booking.com, Workaway and
+  others rather than competing) and later the reverse marketplace.
+
+### Who does the research (and pays for it)
+
+Two ways, both supported, so the feature works for different people:
+
+1. **The app's own agent** (paid add-on): scheduled runs on the app's
+   Claude API account, with the shared cache, monthly budgets per user and
+   cost logging (below). Needed for anything proactive, since nothing runs
+   unless the app runs it.
+2. **The traveller's own agent** through the MCP connector: Claude in the
+   Claude app (on the user's own plan) reads the plan and the cached briefs
+   through tools such as `place_brief(place)` and
+   `recommendations(stay, interests)`, does any extra research itself, and
+   can save findings back. No research cost to the app beyond the cache.
+
+Cached briefs make both cheaper: whichever agent researches a place first
+fills the cache (after a quality check, with sources) for everyone.
 
 ### How it works
 
@@ -558,6 +627,8 @@ traveller, like a good assistant who has read the itinerary.
 - Nationalities and passport expiry dates (no passport numbers).
 - Home airport(s), airline and alliance preferences, loyalty programmes
   (names only, no logins).
+- Interests for "on the side" recommendations (yoga, climbing, co-working,
+  diving, ...) and whether to include prices.
 - Travel style and budget ranges per category; work vs personal rules
   (e.g. work trips booked by an employer).
 - What to watch and how often; quiet hours; per-trip opt-out.
