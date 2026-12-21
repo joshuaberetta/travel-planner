@@ -148,6 +148,18 @@ class Profile(models.Model):
     )
     overlaps_seen_at = models.DateTimeField(null=True, blank=True)
 
+    class OverlapEmails(models.TextChoices):
+        IMMEDIATE = "immediate", "Straight away"
+        WEEKLY = "weekly", "Weekly digest"
+        OFF = "off", "Off"
+
+    overlap_emails = models.CharField(
+        "Emails about overlaps",
+        max_length=10,
+        choices=OverlapEmails.choices,
+        default=OverlapEmails.WEEKLY,
+    )
+
     def __str__(self):
         return f"Profile of {self.user}"
 

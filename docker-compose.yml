@@ -24,6 +24,7 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-travel}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-travel}
       DJANGO_ALLOWED_HOSTS: ${DOMAIN:?set DOMAIN in .env}
       DJANGO_CSRF_TRUSTED_ORIGINS: https://${DOMAIN}
+      SITE_URL: https://${DOMAIN}
     depends_on:
       db:
         condition: service_healthy

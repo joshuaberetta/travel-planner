@@ -3,13 +3,16 @@
 from collections import OrderedDict
 from urllib.parse import quote
 
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.http import Http404
 from django.shortcuts import render
 from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
 
-from . import access, overlaps, present
+from . import access, notify, overlaps, present
 from .dates import format_dates
-from .models import Overlap
+from .models import Overlap, Profile
 
 
 def _mailto(user, overlap, their_label):
@@ -65,3 +68,20 @@ def overlap_list(request):
         "travel/overlaps.html",
         {"friends": list(friends.values()), "together": together, "L": access.Level},
     )
+
+
+@csrf_exempt  # one-click unsubscribe (RFC 8058) posts from the mail client
+def unsubscribe(request, token):
+    """Turn off overlap emails from a link in one. The signed token is the
+    authorisation; it can only switch emails off."""
+    user_id = notify.user_id_from_unsubscribe_token(token)
+    if user_id is None:
+        raise Http404
+    user = get_user_model().objects.filter(pk=user_id).select_related("profile").first()
+    if user is None:
+        raise Http404
+    done = False
+    if request.method == "POST":
+        Profile.objects.filter(user=user).update(overlap_emails=Profile.OverlapEmails.OFF)
+        done = True
+    return render(request, "travel/unsubscribe.html", {"done": done})

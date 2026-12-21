@@ -179,12 +179,18 @@ on the bucket). Nightly cron on the droplet:
 
 `deploy/restore.sh <file>` restores a dump (replaces all data; asks first).
 
-**Overlaps**: `check_overlaps` refreshes everyone's stored overlaps. Hourly
-cron on the droplet:
+**Overlaps**: `check_overlaps` refreshes everyone's stored overlaps and emails
+people who chose "straight away"; `send_digests` sends the weekly digest to
+people who chose "weekly" (the default). Each overlap is emailed once, and
+again only if its dates or certainty change. Every email has an unsubscribe
+link (also one-click from the mail client). Cron on the droplet:
 
 ```sh
 5 * * * * cd /opt/travel && docker compose exec -T web python manage.py check_overlaps >> /var/log/travel-overlaps.log 2>&1
+40 7 * * 1 cd /opt/travel && docker compose exec -T web python manage.py send_digests >> /var/log/travel-overlaps.log 2>&1
 ```
+
+Links in these emails use `SITE_URL`, which Compose sets to `https://$DOMAIN`.
 
 **Two-factor login**: each user turns it on from their profile page
 (authenticator app, with recovery codes).

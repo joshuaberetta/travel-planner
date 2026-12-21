@@ -1,0 +1,13 @@
+{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+
+{% if digest %}New overlaps with people you follow this week:{% else %}You and people you follow will cross paths:{% endif %}
+{% for i in items %}
+- {{ i.friend }}: {{ i.kind|lower }}, {{ i.when }}
+  {{ i.place }}{% if i.title %} ({{ i.title }}){% endif %}{% if i.distance_km %}, {{ i.distance_km }} km from you{% endif %}{% if i.possible %} - possible: plans not final{% endif %}
+  You: {{ i.mine }}
+{% endfor %}
+See them all and how to reach out: {{ overlaps_url }}
+
+Change how often you get these: {{ profile_url }}
+Stop these emails: {{ unsubscribe_url }}
+{% endautoescape %}

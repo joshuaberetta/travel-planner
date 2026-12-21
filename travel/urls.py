@@ -18,6 +18,11 @@ urlpatterns = [
     path("places/search/", views.place_search, name="place_search"),
     path("profile/", views.profile, name="profile"),
     path("overlaps/", views_overlaps.overlap_list, name="overlaps"),
+    path(
+        "notifications/unsubscribe/<str:token>/",
+        views_overlaps.unsubscribe,
+        name="unsubscribe",
+    ),
     path("people/", views_people.people, name="people"),
     path("people/follow/", views_people.follow_request, name="follow_request"),
     path("people/follow-back/<int:user_id>/", views_people.follow_back, name="follow_back"),

@@ -237,6 +237,7 @@ def profile(request):
             "overlap_radius_km": prof.overlap_radius_km,
             "reach_out": prof.reach_out,
             "share_email": prof.share_email,
+            "overlap_emails": prof.overlap_emails,
         },
     )
     home = HomeBaseForm(request.POST or None, prefix="home")
@@ -248,6 +249,7 @@ def profile(request):
         prof.overlap_radius_km = form.cleaned_data["overlap_radius_km"]
         prof.reach_out = form.cleaned_data["reach_out"]
         prof.share_email = form.cleaned_data["share_email"]
+        prof.overlap_emails = form.cleaned_data["overlap_emails"]
         place_data = home.clean_place(home.cleaned_data)
         prof.home_base = get_or_create_place(place_data) if place_data else None
         prof.save()

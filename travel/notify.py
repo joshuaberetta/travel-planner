@@ -6,7 +6,8 @@ Sending must never break the action that triggered it: failures are logged.
 import logging
 
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core import signing
+from django.core.mail import EmailMessage, send_mail
 from django.template.loader import render_to_string
 from django.urls import reverse
 
@@ -91,3 +92,67 @@ def follow_approved(follow, request):
         {"follow": follow, "name": name},
         request,
     )
+
+
+# --- Overlap emails (sent from cron jobs, so no request) ----------------------
+
+UNSUBSCRIBE_SALT = "travel.overlap-emails.unsubscribe"
+
+
+def unsubscribe_token(user) -> str:
+    return signing.dumps(user.pk, salt=UNSUBSCRIBE_SALT)
+
+
+def user_id_from_unsubscribe_token(token: str) -> int | None:
+    try:
+        return int(signing.loads(token, salt=UNSUBSCRIBE_SALT))
+    except (signing.BadSignature, TypeError, ValueError):
+        return None
+
+
+def site_url(path: str) -> str:
+    return settings.SITE_URL + path
+
+
+def overlaps_email(user, items, digest: bool) -> bool:
+    """One email listing overlaps. `items` are dicts from
+    travel.notifications.describe(); the caller has already trimmed them to
+    what the user may see."""
+    if not user.email or not items:
+        return False
+    unsubscribe = site_url(reverse("travel:unsubscribe", args=[unsubscribe_token(user)]))
+    names = sorted({i["friend"] for i in items})
+    who = names[0] if len(names) == 1 else f"{len(names)} friends"
+    if digest:
+        subject = f"This week: {len(items)} new overlap{'s' if len(items) != 1 else ''}"
+    elif len(items) == 1:
+        subject = f"You'll overlap with {who} in {items[0]['place']}"
+    else:
+        subject = f"{len(items)} new overlaps with {who}"
+    body = render_to_string(
+        "travel/email/overlaps.txt",
+        {
+            "to": user,
+            "items": items,
+            "digest": digest,
+            "overlaps_url": site_url(reverse("travel:overlaps")),
+            "profile_url": site_url(reverse("travel:profile")),
+            "unsubscribe_url": unsubscribe,
+        },
+    )
+    message = EmailMessage(
+        settings.EMAIL_SUBJECT_PREFIX + subject,
+        body,
+        None,
+        [user.email],
+        headers={
+            "List-Unsubscribe": f"<{unsubscribe}>",
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
+    )
+    try:
+        message.send()
+    except Exception:  # noqa: BLE001 - one failure must not stop the batch
+        log.exception("Could not send overlap email to user %s", user.pk)
+        return False
+    return True

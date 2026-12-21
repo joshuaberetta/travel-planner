@@ -1,19 +1,26 @@
-"""Refresh stored overlaps for every active user. Run from cron (see
-README). Email notifications come in B7."""
+"""Refresh stored overlaps for every active user, then email people who
+asked to hear about new overlaps straight away. Run hourly from cron."""
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 
-from travel import overlaps
+from travel import notifications, overlaps
+from travel.models import Profile
 
 
 class Command(BaseCommand):
-    help = "Find and store overlaps between users' stays and the people they follow."
+    help = "Find and store overlaps, and send immediate overlap emails."
 
-    def handle(self, *args, **opts):
-        total_new = total_changed = 0
-        for user in get_user_model().objects.filter(is_active=True):
+    def add_arguments(self, parser):
+        parser.add_argument("--no-email", action="store_true", help="Only refresh, send nothing.")
+
+    def handle(self, *args, no_email=False, **opts):
+        total_new = total_changed = emailed = 0
+        users = get_user_model().objects.filter(is_active=True).select_related("profile")
+        for user in users:
             new, changed = overlaps.sync(user)
             total_new += len(new)
             total_changed += len(changed)
-        self.stdout.write(f"Overlaps: {total_new} new, {total_changed} changed.")
+            if not no_email and notifications.wants(user, Profile.OverlapEmails.IMMEDIATE):
+                emailed += notifications.send_pending(user, digest=False)
+        self.stdout.write(f"Overlaps: {total_new} new, {total_changed} changed; {emailed} emailed.")
