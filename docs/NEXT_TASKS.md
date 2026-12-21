@@ -129,7 +129,12 @@ and budgets".
   actual. Also: tentative stays starting within 30 days, claims unpaid after
   30 days, bookings in the next 30 days. Stays near your home base or with
   rough dates don't ask for lodging.
-- [ ] **D5. Connector.** Trip, booking and expense tools, a `budget` OAuth
-  scope for money, and drafts for bookings from emails.
+- [x] **D5. Connector.** Trip, booking and expense tools, a `budget` OAuth
+  scope for money, and drafts for bookings from emails. Trips: list_trips,
+  get_trip, save_trip (read/write). Money: list_bookings, add_booking (same
+  reference and start updates), add_expense, get_budget, and bookings and
+  expenses in get_item, delete_item, list_changes, undo and drafts, all
+  only with `budget`, which the user ticks on the consent page (off by
+  default).
 
 Everything after this is on the roadmap's "Later" list.

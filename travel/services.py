@@ -11,15 +11,17 @@ Writes take a `channel` ("web", "mcp:<client>", "import") so the audit log
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from . import access, overlaps, present
-from .forms import BookingForm, EventForm, ExpenseForm, StayForm
+from .forms import BookingForm, EventForm, ExpenseForm, LocalDateTimeField, StayForm
 from .geo import haversine_km
 from .geocoding import search_local, search_remote
 from .known import ORDER, known_people
@@ -202,14 +204,17 @@ def snapshot(obj) -> dict:
             data[name] = getattr(obj, field.attname)
         else:
             value = getattr(obj, name)
-            if isinstance(value, date):
+            if isinstance(value, datetime):
+                value = value.astimezone(UTC).isoformat()  # one form, whatever zone it came in
+            elif isinstance(value, date):
                 value = value.isoformat()
             elif isinstance(value, Decimal):
-                value = str(value)
+                value = str(value.quantize(Decimal(1).scaleb(-field.decimal_places)))
             data[name] = value
     if hasattr(obj, "place_id"):
         data["place_id"] = obj.place_id
-    data["external_ref"] = getattr(obj, "external_ref", "")
+    if hasattr(obj, "external_ref"):
+        data["external_ref"] = obj.external_ref
     return data
 
 
@@ -325,6 +330,35 @@ def undo(user, change: Change, channel: str = "web") -> dict:
             reverts=change
         )
     return result
+
+
+def save_item(kind: str, user, data: dict, instance=None, channel="web", ref=None):
+    """Save any logged kind from plain data."""
+    return _saver(LOGGED[kind])(user, data, instance, channel, ref)
+
+
+def booking_start(data: dict):
+    """The instant a booking's data starts at (or None if it can't tell)."""
+    try:
+        value = LocalDateTimeField().clean(data.get("starts_at"))
+    except ValidationError:
+        return None
+    if value is not None and value.tzinfo is None:
+        try:
+            value = value.replace(tzinfo=ZoneInfo(str(data.get("start_tz") or "")))
+        except (ValueError, ZoneInfoNotFoundError):
+            return None
+    return value
+
+
+def find_booking(user, reference: str, starts_at):
+    """The user's booking with this reference starting at this instant."""
+    reference = (reference or "").strip()
+    if not reference or starts_at is None:
+        return None
+    return Booking.objects.filter(
+        owner_id=user.pk, reference__iexact=reference, starts_at=starts_at
+    ).first()
 
 
 def _saver(model):

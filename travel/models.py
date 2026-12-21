@@ -689,7 +689,7 @@ class Change(models.Model):
     )
     channel = models.CharField(max_length=80, default="web")
     action = models.CharField(max_length=10, choices=Action.choices)
-    kind = models.CharField(max_length=10)  # stay | event
+    kind = models.CharField(max_length=10)  # stay | event | booking | expense
     item_id = models.PositiveBigIntegerField()
     label = models.CharField(max_length=300, blank=True)
     before = models.JSONField(null=True, blank=True)
@@ -723,7 +723,7 @@ class Draft(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="drafts"
     )
-    kind = models.CharField(max_length=10)  # stay | event
+    kind = models.CharField(max_length=10)  # stay | event | booking
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     # Form data, as for services.save_stay / save_event.
     data = models.JSONField(default=dict)

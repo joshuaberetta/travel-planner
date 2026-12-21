@@ -1,20 +1,25 @@
 {% extends "base.html" %}
+{% load travel_tags %}
 {% block head_title %}Connect an app{% endblock %}
 {% block content %}
 <div class="card form narrow">
 {% if not error %}
   <h1>Let {{ application.name|default:"this app" }} use your travel planner?</h1>
+  {% consent_scopes form.scope.value as consent %}
   <p>It will act as you, <strong>{{ request.user.person.name }}</strong>, and can:</p>
   <ul>
-    {% for scope in scopes_descriptions %}<li>{{ scope }}</li>{% endfor %}
+    {% for scope in consent.descriptions %}<li>{{ scope }}</li>{% endfor %}
   </ul>
   <p class="muted small">It sees only what you see: the levels people chose for you still apply,
     and private notes stay yours. It will send you back to
     <code>{{ form.redirect_uri.value }}</code>.
     You can disconnect it at any time from your <a href="{% url 'travel:profile' %}">profile</a>.</p>
-  <form id="authorizationForm" method="post">
+  <form id="authorizationForm" method="post" x-data="{ money: false }">
     {% csrf_token %}
-    {% for field in form %}{% if field.is_hidden %}{{ field }}{% endif %}{% endfor %}
+    {% for field in form %}{% if field.is_hidden and field.name != "scope" %}{{ field }}{% endif %}{% endfor %}
+    <input type="hidden" name="scope" value="{{ consent.base }}" :value="money ? '{{ consent.with_budget }}' : '{{ consent.base }}'">
+    <label class="checks"><input type="checkbox" name="with_budget" x-model="money">
+      Also: {{ consent.budget|lower }} <span class="muted small">(off unless you tick it)</span></label>
     {{ form.non_field_errors }}
     <div class="form-actions">
       <button type="submit" class="button" name="allow" value="Authorize">Allow</button>

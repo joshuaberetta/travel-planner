@@ -23,8 +23,17 @@ SERVER_INFO = {"name": "travel-planner", "title": "Travel planner", "version": "
 INSTRUCTIONS = (
     "Trips for the signed-in user and the people they follow. Each person "
     "chooses how much others see: busy only, location, or full details. "
-    "Never guess what is hidden."
+    "Never guess what is hidden. Trips, bookings and money are the user's "
+    "own and private; bookings and money need the budget scope."
 )
+BUDGET = "budget"
+
+
+def _kinds(scopes) -> tuple:
+    """Item kinds this connection may touch."""
+    kinds = tuple(services.KINDS)
+    return kinds + ("booking", "expense") if BUDGET in scopes else kinds
+
 
 PARSE_ERROR = -32700
 INVALID_REQUEST = -32600
@@ -49,6 +58,7 @@ class Tool:
     read_only: bool = True
     destructive: bool = False
     idempotent: bool = False
+    pass_scopes: bool = False  # run(user, arguments, channel, scopes=...)
 
     def describe(self) -> dict:
         annotations = {"readOnlyHint": self.read_only, "openWorldHint": False}
@@ -139,16 +149,23 @@ def _search(user, arguments: dict, channel: str = "mcp") -> dict:
     return {"results": _with_names(services.search(user, query, start, end))}
 
 
-def _get_item(user, arguments: dict, channel: str = "mcp") -> dict:
+def _get_item(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
+    from . import mcp_money
+
     kind, pk = _text(arguments, "kind") or "stay", _int(arguments, "id", required=True)
     try:
         if kind == "stay":
             return services.stay_detail(user, pk)
         if kind == "event":
             return services.event_detail(user, pk)
+        if kind == "trip":
+            return mcp_money._get_trip(user, {"id": pk}, channel, scopes)
+        if kind in ("booking", "expense") and BUDGET in scopes:
+            obj = services.get_editable(user, services.LOGGED[kind], pk)
+            return (mcp_money.booking_dict if kind == "booking" else mcp_money.expense_dict)(obj)
     except services.NotFound:
         raise RpcError(INVALID_PARAMS, f"No {kind} with id {pk} that you can see") from None
-    raise RpcError(INVALID_PARAMS, "kind must be 'stay' or 'event'")
+    raise RpcError(INVALID_PARAMS, f"kind must be one of {', '.join((*_kinds(scopes), 'trip'))}")
 
 
 def _where_is(user, arguments: dict, channel: str = "mcp") -> dict:
@@ -233,7 +250,16 @@ def _who_do_i_know(user, arguments: dict, channel: str = "mcp") -> dict:
 # --- Writes (scope "write") ---------------------------------------------------
 
 # Tool argument -> form field.
-FORM_NAMES = {"start": "start_date", "end": "end_date", "companion_ids": "companions"}
+FORM_NAMES = {
+    "start": "start_date",
+    "end": "end_date",
+    "companion_ids": "companions",
+    "stay_id": "stay",
+    "trip_id": "trip",
+    "booking_id": "booking",
+    "paid_by_id": "paid_by",
+    "split_with_ids": "split_with",
+}
 ARG_NAMES = {v: k for k, v in FORM_NAMES.items()}
 STAY_ARGS = (
     "title",
@@ -275,8 +301,12 @@ def _person_field(user, arguments: dict) -> dict:
 
 
 def _result(user, obj, dry_run: bool, matched: bool = False) -> dict:
-    change = obj.change
     kind = services.kind_of(obj)
+    if kind not in services.KINDS:
+        from .mcp_money import _saved
+
+        return _saved(obj, dry_run, matched)
+    change = obj.change
     detail = services.stay_detail if kind == "stay" else services.event_detail
     created = change is not None and change.action == Change.Action.CREATE
     return {
@@ -348,11 +378,11 @@ def _add_event(user, arguments: dict, channel: str = "mcp") -> dict:
     return _run_write(arguments, run)
 
 
-def _editable_item(user, arguments: dict):
+def _editable_item(user, arguments: dict, kinds=tuple(services.KINDS)):
     kind, pk = _text(arguments, "kind") or "stay", _int(arguments, "id", required=True)
-    model = services.KINDS.get(kind)
+    model = services.LOGGED.get(kind) if kind in kinds else None
     if model is None:
-        raise RpcError(INVALID_PARAMS, "kind must be 'stay' or 'event'")
+        raise RpcError(INVALID_PARAMS, f"kind must be one of {', '.join(kinds)}")
     try:
         return services.get_editable(user, model, pk)
     except services.NotFound:
@@ -378,8 +408,8 @@ def _update_item(user, arguments: dict, channel: str = "mcp") -> dict:
     return _run_write(arguments, run)
 
 
-def _delete_item(user, arguments: dict, channel: str = "mcp") -> dict:
-    obj = _editable_item(user, arguments)
+def _delete_item(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
+    obj = _editable_item(user, arguments, _kinds(scopes))
     kind, pk = services.kind_of(obj), obj.pk
     events = obj.events.count() if kind == "stay" else 0
 
@@ -413,16 +443,15 @@ def _change_dict(c) -> dict:
     }
 
 
-def _list_changes(user, arguments: dict, channel: str = "mcp") -> dict:
+def _list_changes(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
     limit = min(max(_int(arguments, "limit") or 10, 1), 50)
-    return {
-        "changes": [_change_dict(c) for c in services.recent_changes(user, limit, services.KINDS)]
-    }
+    changes = services.recent_changes(user, limit, _kinds(scopes))
+    return {"changes": [_change_dict(c) for c in changes]}
 
 
-def _undo_last_change(user, arguments: dict, channel: str = "mcp") -> dict:
+def _undo_last_change(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
     change_id = _int(arguments, "change_id")
-    changes = Change.objects.filter(user=user, undone_at=None, kind__in=services.KINDS)
+    changes = Change.objects.filter(user=user, undone_at=None, kind__in=_kinds(scopes))
     if change_id is not None:
         change = changes.filter(pk=change_id).first()
     else:
@@ -440,7 +469,7 @@ ITEM_ARGS = {"stay": STAY_ARGS, "event": EVENT_ARGS}
 MAX_DRAFTS = 20
 
 
-def _create_drafts(user, arguments: dict, channel: str = "mcp") -> dict:
+def _create_drafts(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
     items = arguments.get("items")
     if not isinstance(items, list) or not items:
         raise RpcError(INVALID_PARAMS, "items must be a non-empty list")
@@ -452,8 +481,22 @@ def _create_drafts(user, arguments: dict, channel: str = "mcp") -> dict:
         if not isinstance(item, dict):
             raise RpcError(INVALID_PARAMS, f"items[{n}] must be an object")
         kind = item.get("kind") or "stay"
-        if kind not in ITEM_ARGS:
-            raise RpcError(INVALID_PARAMS, f"items[{n}].kind must be 'stay' or 'event'")
+        allowed = [k for k in ITEM_ARGS if k != "booking" or BUDGET in scopes]
+        if kind not in allowed:
+            raise RpcError(INVALID_PARAMS, f"items[{n}].kind must be one of {', '.join(allowed)}")
+        if kind == "booking":
+            from .mcp_money import _amounts
+
+            # "kind" names the draft's kind here; the booking's own is booking_kind.
+            data = _amounts(_form_data(item, [a for a in ITEM_ARGS[kind] if a != "kind"]))
+            data["kind"] = _text(item, "booking_kind") or "flight"
+            label = " → ".join(x for x in (data.get("origin"), data.get("destination")) if x)
+            item_ref = _text(item, "external_ref") or (
+                f"{ref}#{n}" if ref and len(items) > 1 else ref
+            )
+            draft = drafts.propose(user, kind, data, label, source, item_ref, channel)
+            out.append(drafts.as_dict(draft))
+            continue
         data = _form_data(item, ITEM_ARGS[kind]) | _person_field(user, item)
         if kind == "event" and "start_date" in data:
             data.setdefault("end_date", data["start_date"])
@@ -479,19 +522,23 @@ def _create_drafts(user, arguments: dict, channel: str = "mcp") -> dict:
     }
 
 
-def _list_drafts(user, arguments: dict, channel: str = "mcp") -> dict:
-    return {"drafts": [drafts.as_dict(d) for d in drafts.pending(user)]}
+def _list_drafts(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
+    pending = drafts.pending(user).filter(kind__in=_kinds(scopes))
+    return {"drafts": [drafts.as_dict(d) for d in pending]}
 
 
-def _pending_draft(user, arguments: dict):
+def _pending_draft(user, arguments: dict, scopes=frozenset()):
     try:
-        return drafts.get_pending(user, _int(arguments, "id", required=True))
+        draft = drafts.get_pending(user, _int(arguments, "id", required=True))
     except services.NotFound:
-        raise RpcError(INVALID_PARAMS, "No draft with that id waiting for review") from None
+        draft = None
+    if draft is None or draft.kind not in _kinds(scopes):
+        raise RpcError(INVALID_PARAMS, "No draft with that id waiting for review")
+    return draft
 
 
-def _confirm_draft(user, arguments: dict, channel: str = "mcp") -> dict:
-    draft = _pending_draft(user, arguments)
+def _confirm_draft(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
+    draft = _pending_draft(user, arguments, scopes)
     overrides = _form_data(arguments, ITEM_ARGS[draft.kind])
     if _text(arguments, "place"):
         overrides |= _place_fields(_text(arguments, "place"))
@@ -504,8 +551,8 @@ def _confirm_draft(user, arguments: dict, channel: str = "mcp") -> dict:
     return _run_write(arguments, run)
 
 
-def _discard_draft(user, arguments: dict, channel: str = "mcp") -> dict:
-    draft = _pending_draft(user, arguments)
+def _discard_draft(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
+    draft = _pending_draft(user, arguments, scopes)
     drafts.discard(user, draft)
     return {"discarded": draft.pk}
 
@@ -588,20 +635,26 @@ TOOLS = {
         ),
         Tool(
             name="get_item",
-            title="Stay or event details",
+            title="Item details",
             description=(
                 "One stay or event by id (ids come from the other tools). Companions "
-                "and events from Details level; notes only on your own. " + LEVELS
+                "and events from Details level; notes only on your own. Also your "
+                "trips, and with money access your bookings and expenses. " + LEVELS
             ),
             input_schema=_schema(
                 {
-                    "kind": {"type": "string", "enum": ["stay", "event"], "default": "stay"},
+                    "kind": {
+                        "type": "string",
+                        "enum": ["stay", "event", "trip", "booking", "expense"],
+                        "default": "stay",
+                    },
                     "id": {"type": "integer"},
                 },
                 ("id",),
             ),
             scope="read",
             run=_get_item,
+            pass_scopes=True,
         ),
         Tool(
             name="where_is",
@@ -752,15 +805,19 @@ TOOLS = {
         ),
         Tool(
             name="delete_item",
-            title="Delete a stay or event",
+            title="Delete a stay, event, booking or expense",
             description=(
-                "Delete one of your stays (with its events) or events. Confirm "
-                "with the user first; dry_run shows what would go. "
-                "undo_last_change can put it back."
+                "Delete one of your stays (with its events), events, or (with "
+                "money access) bookings and expenses. Confirm with the user first; "
+                "dry_run shows what would go. undo_last_change can put it back."
             ),
             input_schema=_schema(
                 {
-                    "kind": {"type": "string", "enum": ["stay", "event"], "default": "stay"},
+                    "kind": {
+                        "type": "string",
+                        "enum": ["stay", "event", "booking", "expense"],
+                        "default": "stay",
+                    },
                     "id": {"type": "integer"},
                     "dry_run": DRY_RUN,
                 },
@@ -768,6 +825,7 @@ TOOLS = {
             ),
             scope="write",
             run=_delete_item,
+            pass_scopes=True,
             read_only=False,
             destructive=True,
         ),
@@ -781,6 +839,7 @@ TOOLS = {
             input_schema=_schema({"limit": {"type": "integer", "minimum": 1, "maximum": 50}}),
             scope="read",
             run=_list_changes,
+            pass_scopes=True,
         ),
         Tool(
             name="undo_last_change",
@@ -793,6 +852,7 @@ TOOLS = {
             input_schema=_schema({"change_id": {"type": "integer"}}),
             scope="write",
             run=_undo_last_change,
+            pass_scopes=True,
             read_only=False,
         ),
         Tool(
@@ -806,7 +866,10 @@ TOOLS = {
                 "until confirmed. Give source (e.g. 'Email from TAP, 3 Jan') and "
                 "external_ref (the booking reference or email message id) so the "
                 "same email twice updates the same drafts. Then show the drafts to "
-                "the user and confirm the ones they want."
+                "the user and confirm the ones they want. With money access, "
+                "bookings too (kind 'booking', with add_booking's fields and the "
+                "booking's own type in booking_kind, e.g. 'flight'): they "
+                "match an existing booking with the same reference and start."
             ),
             input_schema=_schema(
                 {
@@ -816,7 +879,7 @@ TOOLS = {
                         "items": {
                             "type": "object",
                             "properties": {
-                                "kind": {"type": "string", "enum": ["stay", "event"]},
+                                "kind": {"type": "string", "enum": ["stay", "event", "booking"]},
                                 "place": {"type": "string"},
                                 **WINDOW,
                                 **STAY_PROPS,
@@ -834,6 +897,7 @@ TOOLS = {
             ),
             scope="write",
             run=_create_drafts,
+            pass_scopes=True,
             read_only=False,
             idempotent=True,
         ),
@@ -844,6 +908,7 @@ TOOLS = {
             input_schema=_schema({}),
             scope="read",
             run=_list_drafts,
+            pass_scopes=True,
         ),
         Tool(
             name="confirm_draft",
@@ -866,6 +931,7 @@ TOOLS = {
             ),
             scope="write",
             run=_confirm_draft,
+            pass_scopes=True,
             read_only=False,
         ),
         Tool(
@@ -875,6 +941,7 @@ TOOLS = {
             input_schema=_schema({"id": {"type": "integer"}}, ("id",)),
             scope="write",
             run=_discard_draft,
+            pass_scopes=True,
             read_only=False,
         ),
     ]
@@ -906,7 +973,10 @@ def _tools_call(user, scopes, params, channel) -> dict:
     if not isinstance(arguments, dict):
         raise RpcError(INVALID_PARAMS, "arguments must be an object")
     try:
-        data = tool.run(user, arguments, channel)
+        if tool.pass_scopes:
+            data = tool.run(user, arguments, channel, scopes=frozenset(scopes))
+        else:
+            data = tool.run(user, arguments, channel)
     except services.ServiceError as e:
         # A problem the assistant can fix and retry: a tool result, not a protocol error.
         errors = {ARG_NAMES.get(k, k): v for k, v in e.errors.items()}
@@ -957,3 +1027,14 @@ def handle(message, user, scopes, channel: str = "mcp") -> dict | None:
     except RpcError as e:
         return _error(id_, e.code, e.message, e.data)
     return {"jsonrpc": "2.0", "id": id_, "result": result}
+
+
+# Trips, bookings and money (D5) live in their own module.
+from . import mcp_money  # noqa: E402
+
+TOOLS.update({t.name: t for t in mcp_money.TOOLS})
+ITEM_ARGS["booking"] = mcp_money.BOOKING_ARGS
+_draft_item = TOOLS["create_drafts"].input_schema["properties"]["items"]["items"]["properties"]
+for _name, _prop in mcp_money.BOOKING_PROPS.items():
+    _draft_item.setdefault(_name, _prop)
+_draft_item["booking_kind"] = mcp_money.BOOKING_PROPS["kind"]
