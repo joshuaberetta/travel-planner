@@ -259,6 +259,7 @@ FORM_NAMES = {
     "booking_id": "booking",
     "paid_by_id": "paid_by",
     "split_with_ids": "split_with",
+    "settled_with_ids": "settled_with",
 }
 ARG_NAMES = {v: k for k, v in FORM_NAMES.items()}
 STAY_ARGS = (

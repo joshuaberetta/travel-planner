@@ -162,6 +162,11 @@ def delete(user, obj, channel: str = "web") -> str:
     before = snapshot(obj)
     if isinstance(obj, Stay):
         before["events"] = [snapshot(e) for e in obj.events.all()]
+        # Bookings and expenses outlive the stay, unlinked; an undo links them back.
+        before["linked"] = {
+            "bookings": list(obj.bookings.filter(owner=user).values_list("pk", flat=True)),
+            "expenses": list(obj.expenses.filter(owner=user).values_list("pk", flat=True)),
+        }
     with transaction.atomic():
         _log(user, channel, Change.Action.DELETE, obj, before, None)
         obj.delete()
@@ -235,7 +240,7 @@ def _log(user, channel, action, obj, before, after) -> Change:
 def diff(before: dict | None, after: dict | None) -> dict:
     """{field: [before, after]} for fields that differ."""
     before, after = before or {}, after or {}
-    keys = [k for k in {**before, **after} if k != "events"]
+    keys = [k for k in {**before, **after} if k not in ("events", "linked")]
     return {k: [before.get(k), after.get(k)] for k in keys if before.get(k) != after.get(k)}
 
 
@@ -305,7 +310,8 @@ def undo(user, change: Change, channel: str = "web") -> dict:
             delete(user, current, channel)
             result = {"undone": "create", "deleted": change.label}
         else:
-            data = {k: v for k, v in change.before.items() if k not in ("events", "external_ref")}
+            skip = ("events", "external_ref", "linked")
+            data = {k: v for k, v in change.before.items() if k not in skip}
             if data.get("trip") and not Trip.objects.filter(pk=data["trip"], owner=user).exists():
                 data["trip"] = None  # the trip was deleted since; keep the stay ungrouped
             for name, linked in (("stay", Stay), ("booking", Booking)):
@@ -323,6 +329,13 @@ def undo(user, change: Change, channel: str = "web") -> dict:
                 for event in change.before.get("events", []):
                     event = {**event, "stay": obj.pk}
                     save_event(user, event, None, channel, event.pop("external_ref", ""))
+                linked = change.before.get("linked") or {}
+                Booking.objects.filter(
+                    owner=user, pk__in=linked.get("bookings", []), stay=None
+                ).update(stay=obj)
+                Expense.objects.filter(
+                    owner=user, pk__in=linked.get("expenses", []), stay=None
+                ).update(stay=obj)
             result = {"undone": change.action, "kind": change.kind, "id": obj.pk}
         change.undone_at = timezone.now()
         change.save(update_fields=["undone_at"])

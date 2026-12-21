@@ -12,6 +12,22 @@
 
 {% include "travel/_money_summary.html" %}
 
+{% if balances and not trip and not claim %}
+<h2>Settle up</h2>
+<p class="muted small">From shared costs not yet settled, all years, in {{ home }}.</p>
+<ul class="actions-list">
+  {% for b in balances %}
+  <li class="card">
+    <span>{% if b.owes_you %}{{ b.person.name }} owes you{% else %}You owe {{ b.person.name }}{% endif %}</span>
+    <span class="amount">{{ b.size|floatformat:"2g" }} {{ home }}</span>
+    <span class="muted small">{{ b.expense_ids|length }} item{{ b.expense_ids|length|pluralize }}</span>
+    <form method="post" action="{% url 'travel:settle' b.person.pk %}" class="inline">{% csrf_token %}<button class="button secondary small">Mark settled</button></form>
+  </li>
+  {% endfor %}
+</ul>
+{% if balances_missing %}<p class="small error">{{ balances_missing }} shared item{{ balances_missing|pluralize }} left out: no exchange rate available right now.</p>{% endif %}
+{% endif %}
+
 {% if rows %}
 <div class="money-grid">
   <div>

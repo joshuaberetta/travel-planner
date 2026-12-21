@@ -211,7 +211,9 @@ clear them nightly:
 ```
 
 **Calendar feed**: each user can turn on a private iCal link on their
-profile and subscribe to it from Google Calendar, Apple Calendar or Outlook.
+profile and subscribe to it from Google Calendar, Apple Calendar or Outlook. Bookings
+(flights, trains, check-in and check-out) are left out unless they tick
+"Include my bookings" there.
 
 **Two-factor login**: each user turns it on from their profile page
 (authenticator app, with recovery codes).

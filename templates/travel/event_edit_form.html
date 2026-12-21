@@ -15,6 +15,7 @@
   </div>
   {% include "travel/_place_picker.html" with label="Place (if different from the stay)" %}
   {% include "travel/_field.html" with field=form.link %}
+  {% if form.fields.trip.queryset.exists %}{% include "travel/_field.html" with field=form.trip %}{% endif %}
   {% include "travel/_field.html" with field=form.notes %}
   <div class="form-actions">
     <button type="submit" class="button">Save</button>

@@ -110,25 +110,30 @@ and budgets".
   Wales) with its own private notes. Trips page (upcoming and past, dates
   and places from its stays), trip page with the stays in order and the
   gaps between them, pick a trip on the stay form. Owner-only; linking a
-  stay is logged like any edit. Events without a stay don't join trips yet.
+  stay is logged like any edit. Events without a stay can join a trip too
+  ("Events on their own" on the trip page).
 - [x] **D2. Bookings.** Flights, trains, buses, car hire, lodging, tickets:
   provider, reference, from/to, times with time zones, seat or room, link,
   source, cost. On a trip or stay; deduplicated by reference. Owner-only,
   in the audit log with undo; same reference at the same time is refused
   (a return leg on the same reference is fine). Kept out of the connector
-  until D5. Not yet: bookings in the calendar feed.
+  until D5. Bookings can go in your calendar feed (opt-in on the profile:
+  flights and trains as timed events, lodging as check-in and check-out).
+  Undoing a stay's deletion re-links its bookings and expenses.
 - [x] **D3. Budgets and expenses.** Planned and actual amounts in any
   currency, category, who paid, split, work reimbursement (reimbursable,
   claimed, reimbursed). Home currency on the profile, daily rates cached,
   originals kept. Totals per trip, month and year, by category, work vs
   personal. Booking costs count as spending unless an expense is linked to
   the booking. Rates: ECB via Frankfurter; with no rate an item is left out
-  and flagged, never guessed. Not yet: who owes whom from splits.
+  and flagged, never guessed. Settle up: who owes whom from splits, settled
+  per person ("Settled with" on the expense, or one click on the money page).
 - [x] **D4. Private dashboard.** Next actions (confirmed stays with no
   lodging booked, unclaimed work expenses, trips over budget) and budget vs
   actual. Also: tentative stays starting within 30 days, claims unpaid after
-  30 days, bookings in the next 30 days. Stays near your home base or with
-  rough dates don't ask for lodging.
+  30 days, bookings in the next 30 days. Stays near your home base, with
+  rough dates or marked "No lodging to book" don't ask for lodging. Also
+  people who owe you money.
 - [x] **D5. Connector.** Trip, booking and expense tools, a `budget` OAuth
   scope for money, and drafts for bookings from emails. Trips: list_trips,
   get_trip, save_trip (read/write). Money: list_bookings, add_booking (same

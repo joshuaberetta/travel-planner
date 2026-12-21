@@ -75,6 +75,7 @@ def expense_dict(e: Expense) -> dict:
         "trip_id": e.trip_id,
         "stay_id": e.stay_id,
         "booking_id": e.booking_id,
+        "settled_with_ids": sorted(p.pk for p in e.settled_with.all()),
         "notes": e.notes,
     }
 
@@ -111,6 +112,7 @@ def trip_dict(user, summary: trips.Summary, scopes=(), detail=False) -> dict:
         "places": summary.places,
         "countries": summary.countries,
         "stay_ids": [leg.stay.pk for leg in summary.legs],
+        "event_ids": [e.pk for e in summary.loose_events],
     }
     if detail:
         data["notes"] = summary.trip.notes
@@ -234,6 +236,7 @@ EXPENSE_ARGS = (
     "trip_id",
     "stay_id",
     "booking_id",
+    "settled_with_ids",
     "notes",
 )
 
@@ -354,7 +357,17 @@ def _get_budget(user, arguments: dict, channel="mcp") -> dict:
             }
             for r in rows
         ],
-        "note": "Booking costs count as spending unless an expense is linked to the booking.",
+        "settle_up": [
+            {
+                "person": {"id": b.person.pk, "name": b.person.name},
+                "they_owe_you": _money(b.amount) if b.owes_you else None,
+                "you_owe_them": None if b.owes_you else _money(b.size),
+                "expense_ids": b.expense_ids,
+            }
+            for b in money.balances(user, home)[0]
+        ],
+        "note": "Booking costs count as spending unless an expense is linked to the booking. "
+        "settle_up covers shared expenses not yet settled, all years.",
     }
 
 
@@ -406,6 +419,11 @@ EXPENSE_PROPS = {
     "booking_id": {
         "type": "integer",
         "description": "Link to a booking: then this expense counts instead of its cost",
+    },
+    "settled_with_ids": {
+        "type": "array",
+        "items": {"type": "integer"},
+        "description": "People who have squared up with you for this one",
     },
     "notes": {"type": "string"},
 }

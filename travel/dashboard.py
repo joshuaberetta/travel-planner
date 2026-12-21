@@ -4,11 +4,12 @@ Owner-only, like trips, bookings and money. Rules are simple on purpose:
 
 - a confirmed stay coming up, away from home, with exact dates and no
   lodging (a lodging booking on it, or covering its first night, or a
-  lodging expense on it) needs lodging;
+  lodging expense on it) needs lodging, unless marked "no lodging to book";
 - a tentative stay starting soon needs confirming or dropping;
 - reimbursable work spending needs claiming; claims older than a month
   need chasing;
-- a trip that hasn't ended and has spent more than its budget is over.
+- a trip that hasn't ended and has spent more than its budget is over;
+- shared costs not yet settled show who owes whom.
 """
 
 from dataclasses import dataclass
@@ -71,6 +72,7 @@ def actions(user) -> list[Action]:
     for stay in mine.filter(
         status=Status.CONFIRMED,
         date_precision=DatePrecision.EXACT,
+        no_lodging_needed=False,
         start_date__lte=today + timedelta(days=LODGING_DAYS),
     ):
         if stay.nights and _away_from_home(user, stay) and not _has_lodging(user, stay):
@@ -118,6 +120,15 @@ def actions(user) -> list[Action]:
                 f"after {CHASE_DAYS} days",
                 reverse("travel:money") + "?claim=claimed",
                 amount=f"{t.actual:,.2f} {home}",
+            )
+        )
+    for b in money.balances(user, home)[0]:
+        out.append(
+            Action(
+                "settle",
+                f"{b.person.name} owes you" if b.owes_you else f"You owe {b.person.name}",
+                reverse("travel:money"),
+                amount=f"{b.size:,.2f} {home}",
             )
         )
     for s in trip_budgets(user):

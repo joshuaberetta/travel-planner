@@ -33,6 +33,7 @@ urlpatterns = [
     path("bookings/<int:pk>/edit/", views_bookings.booking_edit, name="booking_edit"),
     path("bookings/<int:pk>/delete/", views_bookings.booking_delete, name="booking_delete"),
     path("money/", views_money.money_overview, name="money"),
+    path("money/settle/<int:person_pk>/", views_money.settle, name="settle"),
     path("money/new/", views_money.expense_create, name="expense_create"),
     path("money/<int:pk>/edit/", views_money.expense_edit, name="expense_edit"),
     path("money/<int:pk>/delete/", views_money.expense_delete, name="expense_delete"),

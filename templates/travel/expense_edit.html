@@ -20,7 +20,8 @@
     {% include "travel/_field.html" with field=form.stay %}
     {% if form.fields.booking.queryset.exists %}{% include "travel/_field.html" with field=form.booking %}{% endif %}
   </div>
-  {% if form.fields.split_with.queryset.exists %}{% include "travel/_field.html" with field=form.split_with %}{% endif %}
+  {% if form.fields.split_with.queryset.exists %}{% include "travel/_field.html" with field=form.split_with %}
+  {% include "travel/_field.html" with field=form.settled_with %}{% endif %}
   {% include "travel/_field.html" with field=form.notes %}
   <div class="form-actions">
     <button type="submit" class="button">Save</button>

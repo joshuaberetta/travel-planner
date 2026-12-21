@@ -46,6 +46,11 @@ class DashboardTests(TestCase):
         self.booking(stay=self.stay)
         self.assertEqual(kinds(self.josh), [])
 
+    def test_no_lodging_needed(self):
+        self.stay.no_lodging_needed = True
+        self.stay.save()
+        self.assertEqual(kinds(self.josh), [])
+
     def test_lodging_covering_the_night_counts(self):
         self.booking()  # not linked, but covers the first night
         self.assertEqual(kinds(self.josh), [])
