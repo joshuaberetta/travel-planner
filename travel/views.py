@@ -1,6 +1,7 @@
 import json
 from datetime import timedelta
 
+from allauth.mfa.models import Authenticator
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -226,7 +227,12 @@ def profile(request):
         prof.save()
         messages.success(request, "Profile saved.")
         return redirect("travel:profile")
-    return render(request, "travel/profile.html", {"form": form, "home_form": home})
+    has_mfa = Authenticator.objects.filter(user=request.user).exists()
+    return render(
+        request,
+        "travel/profile.html",
+        {"form": form, "home_form": home, "has_mfa": has_mfa},
+    )
 
 
 # --- HTMX and JSON endpoints ------------------------------------------------
