@@ -12,17 +12,18 @@ Writes take a `channel` ("web", "mcp:<client>", "import") so the audit log
 
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from . import access, overlaps, present
-from .forms import EventForm, StayForm
+from .forms import BookingForm, EventForm, StayForm
 from .geo import haversine_km
 from .geocoding import search_local, search_remote
 from .known import ORDER, known_people
-from .models import Change, Event, KnownPlace, Overlap, Person, Stay, Trip
+from .models import Booking, Change, Event, KnownPlace, Overlap, Person, Stay, Trip
 
 
 class ServiceError(Exception):
@@ -54,7 +55,12 @@ def get_stay(user, pk) -> Stay:
 
 
 def get_editable(user, model, pk):
-    """A stay or event the user may change."""
+    """A stay, event or booking the user may change."""
+    if model is Booking:
+        obj = Booking.objects.filter(pk=pk, owner_id=user.pk).first()
+        if obj is None:
+            raise NotFound("No such booking.")
+        return obj
     obj = model.objects.filter(pk=pk).select_related("person").first()
     if obj is None or not access.can_edit(user, obj):
         raise NotFound(f"No such {model._meta.verbose_name}.")
@@ -72,8 +78,12 @@ def event_form(user, data=None, instance=None, initial=None) -> EventForm:
     return EventForm(data, instance=instance, user=user, initial=initial)
 
 
+def booking_form(user, data=None, instance=None, initial=None) -> BookingForm:
+    return BookingForm(data, instance=instance, user=user, initial=initial)
+
+
 def save_form(user, form, channel: str = "web", external_ref: str | None = None):
-    """Save a valid StayForm or EventForm. The one place writes happen, so
+    """Save a valid StayForm, EventForm or BookingForm. The one place writes happen, so
     the audit log (and the overlap refresh, by signal) hook in here. The
     saved object gets `.change`: the logged Change, or None if nothing
     changed."""
@@ -83,6 +93,8 @@ def save_form(user, form, channel: str = "web", external_ref: str | None = None)
     before = snapshot(type(instance).objects.get(pk=instance.pk)) if instance.pk else None
     if external_ref is not None:
         instance.external_ref = external_ref.strip()
+    if isinstance(instance, Booking) and not instance.owner_id:
+        instance.owner = user
     with transaction.atomic():
         obj = form.save()
         after = snapshot(obj)
@@ -120,8 +132,17 @@ def save_event(
     return save_form(user, form, channel, external_ref)
 
 
+def save_booking(user, data: dict, instance: Booking | None = None, channel: str = "web"):
+    """Create or update a booking from plain data (the form's field names)."""
+    if instance is not None and not access.can_edit(user, instance):
+        raise NotFound("No such booking.")
+    form = booking_form(user, _with_defaults(data, instance), instance)
+    return save_form(user, form, channel)
+
+
 def delete(user, obj, channel: str = "web") -> str:
-    """Delete a stay (and its events) or an event. Returns its label."""
+    """Delete a stay (and its events), an event or a booking. Returns its
+    label. A stay's bookings stay, unlinked."""
     if not access.can_edit(user, obj):
         raise NotFound("No such item.")
     label = str(obj)
@@ -146,19 +167,22 @@ def with_model_defaults(model, data: dict) -> dict:
 
 # --- Audit log, undo, references and previews -------------------------------
 
+# What the connector reads and edits today. Bookings are logged and undone
+# on the web too, but stay out of the connector until D5 (`budget` scope).
 KINDS = {"stay": Stay, "event": Event}
+LOGGED = {**KINDS, "booking": Booking}
+FORMS = {Stay: StayForm, Event: EventForm, Booking: BookingForm}
 
 
 def kind_of(obj) -> str:
-    return "stay" if isinstance(obj, Stay) else "event"
+    return {Stay: "stay", Event: "event", Booking: "booking"}[type(obj)]
 
 
 def snapshot(obj) -> dict:
     """The item as plain form data: enough to show what changed and to put
     it back."""
-    form_cls = StayForm if isinstance(obj, Stay) else EventForm
     data = {}
-    for name in form_cls._meta.fields:
+    for name in FORMS[type(obj)]._meta.fields:
         field = obj._meta.get_field(name)
         if field.many_to_many:
             data[name] = sorted(obj.companions.values_list("pk", flat=True)) if obj.pk else []
@@ -166,9 +190,14 @@ def snapshot(obj) -> dict:
             data[name] = getattr(obj, field.attname)
         else:
             value = getattr(obj, name)
-            data[name] = value.isoformat() if isinstance(value, date) else value
-    data["place_id"] = obj.place_id
-    data["external_ref"] = obj.external_ref
+            if isinstance(value, date):
+                value = value.isoformat()
+            elif isinstance(value, Decimal):
+                value = str(value)
+            data[name] = value
+    if hasattr(obj, "place_id"):
+        data["place_id"] = obj.place_id
+    data["external_ref"] = getattr(obj, "external_ref", "")
     return data
 
 
@@ -182,7 +211,7 @@ def _log(user, channel, action, obj, before, after) -> Change:
         label=str(obj)[:300],
         before=before,
         after=after,
-        external_ref=obj.external_ref,
+        external_ref=getattr(obj, "external_ref", ""),
     )
 
 
@@ -222,8 +251,11 @@ def preview(fn):
     return box["result"]
 
 
-def recent_changes(user, limit: int = 20):
-    return Change.objects.filter(user=user)[:limit]
+def recent_changes(user, limit: int = 20, kinds=None):
+    changes = Change.objects.filter(user=user)
+    if kinds is not None:
+        changes = changes.filter(kind__in=kinds)
+    return changes[:limit]
 
 
 def undo(user, change: Change, channel: str = "web") -> dict:
@@ -246,7 +278,7 @@ def undo(user, change: Change, channel: str = "web") -> dict:
             "Not the latest change.",
             {"__all__": ["The item changed again since; undo the later change first."]},
         )
-    model = KINDS[change.kind]
+    model = LOGGED[change.kind]
     current = model.objects.filter(pk=change.item_id).first()
     last_pk = Change.objects.order_by("-pk").values_list("pk", flat=True).first() or 0
     with transaction.atomic():
@@ -259,17 +291,17 @@ def undo(user, change: Change, channel: str = "web") -> dict:
             data = {k: v for k, v in change.before.items() if k not in ("events", "external_ref")}
             if data.get("trip") and not Trip.objects.filter(pk=data["trip"], owner=user).exists():
                 data["trip"] = None  # the trip was deleted since; keep the stay ungrouped
+            if model is Booking and data.get("stay") and not Stay.objects.filter(pk=data["stay"]):
+                data["stay"] = None  # likewise a booking's stay
             ref = change.before.get("external_ref", "")
             if change.action == Change.Action.UPDATE:
                 if current is None:
                     raise ServiceError(
                         "Already gone.", {"__all__": ["That item no longer exists."]}
                     )
-                saver = save_stay if model is Stay else save_event
-                obj = saver(user, data, current, channel, ref)
+                obj = _saver(model)(user, data, current, channel, ref)
             else:  # delete: make it again, with its events
-                saver = save_stay if model is Stay else save_event
-                obj = saver(user, data, None, channel, ref)
+                obj = _saver(model)(user, data, None, channel, ref)
                 for event in change.before.get("events", []):
                     event = {**event, "stay": obj.pk}
                     save_event(user, event, None, channel, event.pop("external_ref", ""))
@@ -282,13 +314,20 @@ def undo(user, change: Change, channel: str = "web") -> dict:
     return result
 
 
+def _saver(model):
+    if model is Booking:
+        return lambda user, data, instance, channel, ref: save_booking(
+            user, data, instance, channel
+        )
+    return save_stay if model is Stay else save_event
+
+
 def _with_defaults(data: dict, instance) -> dict:
     """For updates from plain data: keep current values for fields the
     caller left out, so "move the end date" doesn't blank the rest."""
     data = dict(data)
     if instance is not None:
-        form_cls = StayForm if isinstance(instance, Stay) else EventForm
-        for name in form_cls._meta.fields:
+        for name in FORMS[type(instance)]._meta.fields:
             if name in data:
                 continue
             value = getattr(instance, name, None)

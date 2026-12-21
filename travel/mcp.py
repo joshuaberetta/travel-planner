@@ -415,12 +415,14 @@ def _change_dict(c) -> dict:
 
 def _list_changes(user, arguments: dict, channel: str = "mcp") -> dict:
     limit = min(max(_int(arguments, "limit") or 10, 1), 50)
-    return {"changes": [_change_dict(c) for c in services.recent_changes(user, limit)]}
+    return {
+        "changes": [_change_dict(c) for c in services.recent_changes(user, limit, services.KINDS)]
+    }
 
 
 def _undo_last_change(user, arguments: dict, channel: str = "mcp") -> dict:
     change_id = _int(arguments, "change_id")
-    changes = Change.objects.filter(user=user, undone_at=None)
+    changes = Change.objects.filter(user=user, undone_at=None, kind__in=services.KINDS)
     if change_id is not None:
         change = changes.filter(pk=change_id).first()
     else:

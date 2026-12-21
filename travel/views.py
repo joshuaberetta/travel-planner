@@ -94,9 +94,10 @@ def stay_detail(request, pk):
         raise Http404 from exc
     events = access.visible_events(request.user).filter(stay=stay)
     map_place = present.place_dict(stay.place, coarse=stay.level < access.Level.DETAILS)
-    known_matches = []
+    known_matches, bookings = [], []
     if stay.level == access.Level.OWNER:
         known_matches = known.matches_for_stays(request.user, [stay]).get(stay.pk, [])
+        bookings = stay.bookings.filter(owner=request.user)
     return render(
         request,
         "travel/stay_detail.html",
@@ -110,6 +111,7 @@ def stay_detail(request, pk):
             map_lat=map_place["lat"],
             map_lng=map_place["lng"],
             known_matches=known_matches,
+            bookings=bookings,
             actions=known.ACTIONS,
         ),
     )

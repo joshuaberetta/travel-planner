@@ -5,6 +5,8 @@ Visibility rules live in `travel.access`, not here, so every view goes through
 the same checks.
 """
 
+from zoneinfo import ZoneInfo
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -377,6 +379,82 @@ class Event(DatedItem):
         super().clean()
         if self.stay_id and self.person_id and self.stay.person_id != self.person_id:
             raise ValidationError({"stay": "The stay must belong to the same person."})
+
+
+class Booking(models.Model):
+    """Something booked: a flight, train, bus, car hire, lodging or ticket.
+    Private to its owner, like trips: followers never see bookings.
+
+    Times are stored as instants (UTC) with the time zone they were given in,
+    so "departs 10:05 Lisbon, arrives 12:40 London" shows as booked."""
+
+    class Kind(models.TextChoices):
+        FLIGHT = "flight", "Flight"
+        TRAIN = "train", "Train"
+        BUS = "bus", "Bus or coach"
+        CAR = "car", "Car hire"
+        LODGING = "lodging", "Lodging"
+        TICKET = "ticket", "Ticket"
+        OTHER = "other", "Other"
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="bookings"
+    )
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.FLIGHT)
+    title = models.CharField(
+        max_length=200, blank=True, help_text="Optional, e.g. the flight number or hotel."
+    )
+    provider = models.CharField(max_length=120, blank=True, help_text="Airline, hotel, site…")
+    reference = models.CharField(
+        "Confirmation reference", max_length=100, blank=True, db_index=True
+    )
+    origin = models.CharField("From", max_length=200, blank=True)
+    destination = models.CharField("To", max_length=200, blank=True)
+    starts_at = models.DateTimeField("Departs or checks in")
+    start_tz = models.CharField("Time zone", max_length=64)
+    ends_at = models.DateTimeField("Arrives or checks out", null=True, blank=True)
+    end_tz = models.CharField(
+        "Time zone at the end", max_length=64, blank=True, help_text="If different."
+    )
+    seat = models.CharField("Seat or room", max_length=100, blank=True)
+    cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=3, blank=True, help_text="e.g. EUR")
+    link = models.URLField(blank=True, help_text="Manage-booking page or the confirmation.")
+    source = models.CharField(
+        max_length=200, blank=True, help_text="Where it came from: an email, the site…"
+    )
+    trip = models.ForeignKey(
+        Trip, null=True, blank=True, on_delete=models.SET_NULL, related_name="bookings"
+    )
+    stay = models.ForeignKey(
+        Stay, null=True, blank=True, on_delete=models.SET_NULL, related_name="bookings"
+    )
+    notes = models.TextField(blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["starts_at", "pk"]
+        indexes = [models.Index(fields=["owner", "starts_at"])]
+
+    def __str__(self):
+        return self.label
+
+    @property
+    def label(self) -> str:
+        route = " → ".join(p for p in (self.origin, self.destination) if p)
+        name = self.title or self.provider or self.get_kind_display()
+        return f"{name} {route}" if route and self.kind != self.Kind.LODGING else name
+
+    @property
+    def local_start(self):
+        return self.starts_at.astimezone(ZoneInfo(self.start_tz))
+
+    @property
+    def local_end(self):
+        if self.ends_at is None:
+            return None
+        return self.ends_at.astimezone(ZoneInfo(self.end_tz or self.start_tz))
 
 
 class GeocodeCache(models.Model):

@@ -88,6 +88,8 @@ def visible_people(user) -> QuerySet[Person]:
 
 
 def can_edit(user, obj) -> bool:
+    if hasattr(obj, "owner_id") and not isinstance(obj, Person):  # trips, bookings
+        return user.is_authenticated and obj.owner_id == user.id
     person = obj if isinstance(obj, Person) else obj.person
     return user.is_authenticated and (person.user_id == user.id or person.owner_id == user.id)
 

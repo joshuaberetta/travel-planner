@@ -15,7 +15,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from . import access, services
-from .models import Stay, Trip
+from .models import Booking, Stay, Trip
 
 
 @dataclass
@@ -155,3 +155,12 @@ def delete_trip(user, trip: Trip) -> str:
     title = trip.title
     trip.delete()
     return title
+
+
+def bookings(user, trip: Trip):
+    """The trip's bookings: on the trip itself or on one of its stays."""
+    return (
+        Booking.objects.filter(owner=user)
+        .filter(Q(trip=trip) | Q(stay__trip=trip))
+        .select_related("stay", "trip")
+    )

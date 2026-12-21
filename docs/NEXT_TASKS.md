@@ -111,9 +111,12 @@ and budgets".
   and places from its stays), trip page with the stays in order and the
   gaps between them, pick a trip on the stay form. Owner-only; linking a
   stay is logged like any edit. Events without a stay don't join trips yet.
-- [ ] **D2. Bookings.** Flights, trains, buses, car hire, lodging, tickets:
+- [x] **D2. Bookings.** Flights, trains, buses, car hire, lodging, tickets:
   provider, reference, from/to, times with time zones, seat or room, link,
-  source, cost. On a trip or stay; deduplicated by reference.
+  source, cost. On a trip or stay; deduplicated by reference. Owner-only,
+  in the audit log with undo; same reference at the same time is refused
+  (a return leg on the same reference is fine). Kept out of the connector
+  until D5. Not yet: bookings in the calendar feed.
 - [ ] **D3. Budgets and expenses.** Planned and actual amounts in any
   currency, category, who paid, split, work reimbursement (reimbursable,
   claimed, reimbursed). Home currency on the profile, daily rates cached,

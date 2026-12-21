@@ -218,3 +218,13 @@ ol.legs .gap { padding-left: 1rem; border-left: 2px dashed var(--line); margin-l
 ol.legs .events { margin: 0.4rem 0 0; }
 .pick-list { display: grid; gap: 0.3rem; max-height: 24rem; overflow-y: auto; margin-bottom: 0.75rem; }
 .pick-list label { display: flex; gap: 0.5rem; align-items: baseline; }
+
+/* Bookings */
+ul.bookings { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+.booking-head { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
+.booking-head .spacer { flex: 1; }
+.booking .kind { width: 1.4rem; text-align: center; }
+code.ref { font-size: 0.85rem; background: var(--bg, #f1f5f9); border: 1px solid var(--line); border-radius: 4px; padding: 0 0.3rem; }
+details.past summary { cursor: pointer; }
+details.past summary h2 { display: inline; }
+.form-actions .spacer { flex: 1; }

@@ -70,6 +70,7 @@ def trip_detail(request, pk):
         {
             "summary": trips.trip_summary(request.user, trip),
             "candidates": trips.candidates(request.user, trip),
+            "bookings": trips.bookings(request.user, trip),
             "L": access.Level,
         },
     )
