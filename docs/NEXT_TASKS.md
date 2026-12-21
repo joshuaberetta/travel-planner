@@ -85,8 +85,10 @@ Mostly setup; little new code.
   `who_do_i_know` (the private people-I-know list, by place or country).
   Distances to Location-level stays are rounded to 10 km so repeated
   questions can't pin anyone down past their city.
-- [ ] **C4. Write tools.** `plan_stay`, `update_item`, `delete_item`,
-  `add_event` with `dry_run`, `external_ref` and an audit log.
+- [x] **C4. Write tools.** `plan_stay`, `update_item`, `delete_item`,
+  `add_event` with `dry_run`, `external_ref` and an audit log. Also
+  `list_changes` and `undo_last_change`; web edits are logged too, and the
+  profile shows recent changes.
 - [ ] **C5. Drafts and `import_from_text`**, so Claude can turn booking
   emails into draft stays for review.
 - [ ] **C6. iCal feed** per user (private URL with a token).

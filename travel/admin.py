@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from .models import (
+    Change,
     Event,
     Follow,
     GeocodeCache,
@@ -107,3 +108,13 @@ class KnownPersonAdmin(admin.ModelAdmin):
 class ReachOutAdmin(admin.ModelAdmin):
     list_display = ["known", "stay", "status", "snooze_until", "reminded_at"]
     raw_id_fields = ["stay"]
+
+
+@admin.register(Change)
+class ChangeAdmin(admin.ModelAdmin):
+    list_display = ["created", "user", "action", "kind", "item_id", "label", "channel"]
+    list_filter = ["action", "kind", "channel"]
+    readonly_fields = [f.name for f in Change._meta.fields]
+
+    def has_add_permission(self, request):
+        return False

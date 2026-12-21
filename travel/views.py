@@ -270,6 +270,7 @@ def profile(request):
             "home_form": home,
             "has_mfa": has_mfa,
             "connected_apps": mcp_auth.connected_apps(request.user),
+            "recent_changes": services.recent_changes(request.user, 10),
             "mcp_enabled": settings.MCP_ENABLED,
             "mcp_url": mcp_auth.resource_url(request),
         },

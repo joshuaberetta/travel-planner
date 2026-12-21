@@ -41,6 +41,7 @@ def endpoint(request):
         return _unauthorized(request, oauthlib_request)
     token = oauthlib_request.access_token
     user, scopes = token.user, set(token.scope.split())
+    channel = f"mcp:{token.application.name or 'app'}" if token.application else "mcp"
 
     if request.method != "POST":
         # No server-to-client stream, and no sessions to end.
@@ -65,10 +66,10 @@ def endpoint(request):
     if isinstance(body, list):  # batches, allowed by 2025-03-26 only
         if not body:
             return _rpc_error(400, mcp.INVALID_REQUEST, "Empty batch")
-        replies = [r for r in (mcp.handle(m, user, scopes) for m in body) if r is not None]
+        replies = [r for r in (mcp.handle(m, user, scopes, channel) for m in body) if r is not None]
         return JsonResponse(replies, safe=False) if replies else HttpResponse(status=202)
 
-    reply = mcp.handle(body, user, scopes)
+    reply = mcp.handle(body, user, scopes, channel)
     if reply is None:
         return HttpResponse(status=202)
     return JsonResponse(reply)
