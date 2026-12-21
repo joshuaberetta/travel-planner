@@ -20,12 +20,17 @@
     <a class="wide" href="#features">Features</a>
     <a class="wide" href="#pricing">Pricing</a>
     <a class="wide" href="#roadmap">Roadmap</a>
-    <a href="https://app.vagemo.com/">Sign in</a>
+    <a class="button signin" href="https://app.vagemo.com/">Sign in</a>
   </nav>
+</header>
+<script>addEventListener("scroll", () => document.querySelector(".top").classList.toggle("scrolled", scrollY > 8), {passive: true});</script>
+
+<div class="hero-band">
   <div class="hero">
+    <span class="eyebrow">Travel plans, shared</span>
     <h1>Find out when your travels cross</h1>
     <p>Vagemo keeps your stays on one timeline, next to those of the people you follow, and tells you when you'll be in the same place.</p>
-    <div class="go"><a class="button" href="#join">Join the waiting list</a> <a href="#invited">I have an invite</a></div>
+    <div class="go"><a class="button" href="#join">Join the waiting list</a> <a class="arrow" href="#invited">I have an invite</a></div>
   </div>
   <div class="plan" role="img" aria-label="Example timeline, January to April. Maya is in Lisbon from 8 January to 12 February and Tomas from 28 January to 6 February, so they overlap for nine nights.">
     <div class="track" aria-hidden="true">
@@ -39,10 +44,11 @@
       </div>
     </div>
   </div>
-</header>
+</div>
 
 <main>
 <section id="features">
+  <span class="eyebrow">Features</span>
   <h2>Every stay on one timeline</h2>
   <p>Add where you'll be and when. Dates can be exact, approximate or just a month, and a plan can be confirmed, tentative or only an idea.</p>
   <div class="shot lead-shot" tabindex="0" role="group" aria-label="Screenshot of the timeline"><img src="img/timeline.webp" width="2240" height="1060" alt="The timeline in Vagemo, with stays for three people from January to April and overlaps outlined in yellow"></div>
@@ -88,6 +94,7 @@
 </section>
 
 <section class="tint">
+  <span class="eyebrow">Privacy</span>
   <h2>You choose who sees what</h2>
   <p>New stays are private until you share them. People ask to follow you, and you pick how much each one sees. Here is one stay at each level:</p>
   <dl class="levels">
@@ -100,7 +107,8 @@
 </section>
 
 <section id="pricing">
-  <h2>Pricing</h2>
+  <span class="eyebrow">Pricing</span>
+  <h2>Free during early access</h2>
   <p>During early access, everything is free. These are the plans we expect to offer afterwards, and prices may change.</p>
   <div class="plans">
     <div>
@@ -113,7 +121,7 @@
         <li>Schengen and passport checks</li>
       </ul>
     </div>
-    <div>
+    <div class="featured">
       <h3>Plus</h3>
       <p class="price">€4 a month</p>
       <p class="muted">or €40 a year</p>
@@ -128,7 +136,8 @@
 </section>
 
 <section class="tint" id="roadmap">
-  <h2>Roadmap</h2>
+  <span class="eyebrow">Roadmap</span>
+  <h2>What works, and what comes next</h2>
   <p>Drawn the way Vagemo draws plans: solid is confirmed, hatched is tentative, dashed is an idea.</p>
   <div class="road">
     <div><h3 class="done">Working today</h3><ul><li>Timeline, map and overlaps</li><li>Sharing levels and groups</li><li>Trips, bookings and budgets</li><li>Claude connection</li></ul></div>
