@@ -228,3 +228,16 @@ code.ref { font-size: 0.85rem; background: var(--bg, #f1f5f9); border: 1px solid
 details.past summary { cursor: pointer; }
 details.past summary h2 { display: inline; }
 .form-actions .spacer { flex: 1; }
+
+/* Money */
+.money-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+.money-cards .stat { margin: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+.money-cards .stat strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.money-cards .stat.over strong { color: #b91c1c; }
+.money-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+table.money { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+table.money th, table.money td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); text-align: left; }
+table.money td:nth-child(n+2), table.money th:nth-child(n+2) { font-variant-numeric: tabular-nums; }
+table.money.items td:nth-child(4), table.money.items td:nth-child(5), table.money.items td:nth-child(6) { text-align: right; }
+.year-tabs a, .year-tabs strong { padding: 0 0.2rem; }
+.trip-grid > .card, ul.bookings > .card, ol.legs > .card { margin-top: 0; }

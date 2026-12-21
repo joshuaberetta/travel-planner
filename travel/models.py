@@ -176,6 +176,11 @@ class Profile(models.Model):
         help_text="Their stays as they share them with you. Off by default: "
         "your calendar provider would store them too.",
     )
+    home_currency = models.CharField(
+        max_length=3,
+        default="EUR",
+        help_text="Budgets and spending are totalled in this currency.",
+    )
 
     def __str__(self):
         return f"Profile of {self.user}"
@@ -455,6 +460,86 @@ class Booking(models.Model):
         if self.ends_at is None:
             return None
         return self.ends_at.astimezone(ZoneInfo(self.end_tz or self.start_tz))
+
+
+class Expense(models.Model):
+    """Money for travel: a budget line (planned), what was spent (actual),
+    or both. Private to its owner. The amount stays in the currency it was
+    given in; totals convert it with that day's rate (travel.money)."""
+
+    class Kind(models.TextChoices):
+        TRANSPORT = "transport", "Transport"
+        LODGING = "lodging", "Lodging"
+        FOOD = "food", "Food and drink"
+        FEES = "fees", "Visas and fees"
+        INSURANCE = "insurance", "Insurance"
+        ACTIVITIES = "activities", "Activities"
+        OTHER = "other", "Other"
+
+    class Claim(models.TextChoices):
+        NONE = "", "Not reimbursable"
+        REIMBURSABLE = "reimbursable", "Reimbursable, not claimed yet"
+        CLAIMED = "claimed", "Claimed"
+        REIMBURSED = "reimbursed", "Reimbursed"
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="expenses"
+    )
+    description = models.CharField(max_length=200)
+    category = models.CharField(max_length=12, choices=Kind.choices, default=Kind.OTHER)
+    date = models.DateField(help_text="When it's paid, or the day it's for.")
+    planned = models.DecimalField("Budget", max_digits=12, decimal_places=2, null=True, blank=True)
+    actual = models.DecimalField("Spent", max_digits=12, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=3)
+    is_work = models.BooleanField("Work", default=False)
+    claim = models.CharField(
+        "Reimbursement", max_length=12, choices=Claim.choices, blank=True, default=Claim.NONE
+    )
+    paid_by = models.ForeignKey(
+        Person, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    split_with = models.ManyToManyField(
+        Person,
+        blank=True,
+        related_name="+",
+        help_text="Shared equally with these people; totals count your share.",
+    )
+    trip = models.ForeignKey(
+        Trip, null=True, blank=True, on_delete=models.SET_NULL, related_name="expenses"
+    )
+    stay = models.ForeignKey(
+        Stay, null=True, blank=True, on_delete=models.SET_NULL, related_name="expenses"
+    )
+    booking = models.ForeignKey(
+        Booking, null=True, blank=True, on_delete=models.SET_NULL, related_name="expenses"
+    )
+    notes = models.TextField(blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["date", "pk"]
+        indexes = [models.Index(fields=["owner", "date"])]
+
+    def __str__(self):
+        return self.description
+
+
+class ExchangeRate(models.Model):
+    """One day's reference rates, per euro (ECB, via Frankfurter), cached so
+    each day is fetched once."""
+
+    date = models.DateField()
+    currency = models.CharField(max_length=3)
+    per_euro = models.DecimalField(max_digits=18, decimal_places=6)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["date", "currency"], name="one_rate_per_day")
+        ]
+
+    def __str__(self):
+        return f"{self.date} {self.currency} {self.per_euro}"
 
 
 class GeocodeCache(models.Model):

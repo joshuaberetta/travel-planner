@@ -1,0 +1,242 @@
+"""Budgets and spending (D3): exchange rates and totals.
+
+Amounts are kept in the currency they were given in. Totals convert each
+amount with the reference rate for its day (European Central Bank rates,
+fetched from Frankfurter, a free service with no key) and cache every day
+fetched, so each date is asked for once. Future dates use the latest rate.
+If no rate can be had, the amount is left out of the totals and counted as
+"not converted", never guessed.
+
+Bookings with a cost count as spending too, unless an expense is linked to
+the booking (then the expense counts instead), so nothing is entered twice.
+"""
+
+import logging
+from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
+
+import requests
+from django.conf import settings
+from django.core.cache import cache
+from django.db.models import Count, Q
+from django.utils import timezone
+
+from .models import Booking, ExchangeRate, Expense
+
+log = logging.getLogger(__name__)
+CENT = Decimal("0.01")
+BOOKING_CATEGORY = {
+    Booking.Kind.LODGING: Expense.Kind.LODGING,
+    Booking.Kind.TICKET: Expense.Kind.ACTIVITIES,
+    Booking.Kind.OTHER: Expense.Kind.OTHER,
+}
+
+
+# --- Rates ---------------------------------------------------------------------
+
+
+def _fetch(day: date) -> dict | None:
+    """{currency: per euro} for `day` from the rates service, or None."""
+    url = f"{settings.FX_RATES_URL.rstrip('/')}/{day.isoformat()}"
+    try:
+        resp = requests.get(url, timeout=settings.FX_TIMEOUT)
+        resp.raise_for_status()
+        data = resp.json()
+        return {k.upper(): Decimal(str(v)) for k, v in data["rates"].items()}
+    except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+        log.warning("Exchange rates for %s unavailable: %s", day, exc)
+        return None
+
+
+def rates_on(day: date, memo: dict | None = None) -> dict | None:
+    """Rates per euro for `day` (today's for a future day), from the cache
+    or fetched once. Falls back to the nearest cached day before it."""
+    day = min(day, timezone.localdate())
+    if memo is not None and day in memo:
+        return memo[day]
+    rows = ExchangeRate.objects.filter(date=day)
+    rates = {r.currency: r.per_euro for r in rows}
+    if not rates and not cache.get(f"fx-failed-{day}"):
+        fetched = _fetch(day)
+        if fetched:
+            ExchangeRate.objects.bulk_create(
+                [ExchangeRate(date=day, currency=c, per_euro=v) for c, v in fetched.items()],
+                ignore_conflicts=True,
+            )
+            rates = fetched
+        else:
+            cache.set(f"fx-failed-{day}", True, 3600)  # don't ask again for an hour
+    if not rates:
+        nearest = ExchangeRate.objects.filter(date__lt=day).order_by("-date").values("date").first()
+        if nearest:
+            rates = {
+                r.currency: r.per_euro for r in ExchangeRate.objects.filter(date=nearest["date"])
+            }
+    result = {**rates, "EUR": Decimal(1)} if rates else None
+    if memo is not None:
+        memo[day] = result
+    return result
+
+
+def convert(amount: Decimal, source: str, target: str, day: date, memo=None) -> Decimal | None:
+    if amount is None:
+        return None
+    if source == target:
+        return amount
+    rates = rates_on(day, memo)
+    if not rates or source not in rates or target not in rates:
+        return None
+    return amount / rates[source] * rates[target]
+
+
+# --- Rows and totals -------------------------------------------------------------
+
+
+@dataclass
+class Row:
+    """One line in the totals: an expense, or a booking's cost."""
+
+    description: str
+    category: str
+    date: date
+    currency: str
+    planned: Decimal | None
+    actual: Decimal | None
+    is_work: bool
+    claim: str = ""
+    share: Decimal = Decimal(1)  # your part of it (split equally)
+    expense: Expense | None = None
+    booking: Booking | None = None
+    trip_id: int | None = None
+    planned_home: Decimal | None = None
+    actual_home: Decimal | None = None
+    converted: bool = True
+
+    @property
+    def category_label(self) -> str:
+        return Expense.Kind(self.category).label
+
+
+@dataclass
+class Totals:
+    currency: str
+    planned: Decimal = Decimal(0)
+    actual: Decimal = Decimal(0)
+    work: Decimal = Decimal(0)
+    personal: Decimal = Decimal(0)
+    owed: Decimal = Decimal(0)  # reimbursable or claimed, not yet paid back
+    not_converted: int = 0
+    by_category: dict = field(default_factory=lambda: defaultdict(lambda: [Decimal(0)] * 2))
+    by_month: dict = field(default_factory=lambda: defaultdict(lambda: [Decimal(0)] * 2))
+    by_trip: dict = field(default_factory=lambda: defaultdict(lambda: [Decimal(0)] * 2))
+
+    @property
+    def remaining(self) -> Decimal:
+        return self.planned - self.actual
+
+    @property
+    def over(self) -> Decimal:
+        return self.actual - self.planned
+
+    @property
+    def over_budget(self) -> bool:
+        return self.planned > 0 and self.actual > self.planned
+
+
+def expense_rows(expenses) -> list[Row]:
+    expenses = expenses.select_related("stay", "booking").annotate(n_split=Count("split_with"))
+    return [
+        Row(
+            description=e.description,
+            category=e.category,
+            date=e.date,
+            currency=e.currency,
+            planned=e.planned,
+            actual=e.actual,
+            is_work=e.is_work,
+            claim=e.claim,
+            share=Decimal(1) / (1 + e.n_split),
+            expense=e,
+            trip_id=e.trip_id or (e.stay.trip_id if e.stay_id else None),
+        )
+        for e in expenses
+    ]
+
+
+def booking_rows(user, bookings) -> list[Row]:
+    """Bookings with a cost and no expense of their own."""
+    bookings = (
+        bookings.filter(owner=user, cost__isnull=False)
+        .exclude(expenses__isnull=False)
+        .select_related("stay")
+    )
+    return [
+        Row(
+            description=b.label,
+            category=BOOKING_CATEGORY.get(b.kind, Expense.Kind.TRANSPORT),
+            date=b.local_start.date(),
+            currency=b.currency,
+            planned=None,
+            actual=b.cost,
+            is_work=bool(b.stay_id and b.stay.category == "work"),
+            booking=b,
+            trip_id=b.trip_id or (b.stay.trip_id if b.stay_id else None),
+        )
+        for b in bookings
+        if b.currency
+    ]
+
+
+def rows_for(user, start: date | None = None, end: date | None = None, trip=None) -> list[Row]:
+    expenses = Expense.objects.filter(owner=user)
+    bookings = Booking.objects.filter(owner=user)
+    if trip is not None:
+        expenses = expenses.filter(models_q_trip(trip))
+        bookings = bookings.filter(models_q_trip(trip))
+    rows = expense_rows(expenses) + booking_rows(user, bookings)
+    rows = [
+        r for r in rows if (start is None or r.date >= start) and (end is None or r.date <= end)
+    ]
+    return sorted(rows, key=lambda r: (r.date, r.description))
+
+
+def models_q_trip(trip):
+    return Q(trip=trip) | Q(stay__trip=trip)
+
+
+def _money(value: Decimal) -> Decimal:
+    return value.quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def total(rows: list[Row], currency: str) -> Totals:
+    """Convert each row to `currency` (your share) and add them up."""
+    t = Totals(currency=currency)
+    memo = {}
+    for r in rows:
+        planned = convert(r.planned, r.currency, currency, r.date, memo)
+        actual = convert(r.actual, r.currency, currency, r.date, memo)
+        if (r.planned is not None and planned is None) or (r.actual is not None and actual is None):
+            r.converted = False
+            t.not_converted += 1
+            continue
+        r.planned_home = _money(planned * r.share) if planned is not None else None
+        r.actual_home = _money(actual * r.share) if actual is not None else None
+        p, a = r.planned_home or Decimal(0), r.actual_home or Decimal(0)
+        t.planned += p
+        t.actual += a
+        if r.is_work:
+            t.work += a
+        else:
+            t.personal += a
+        if r.claim in (Expense.Claim.REIMBURSABLE, Expense.Claim.CLAIMED):
+            t.owed += a
+        for bucket, key in (
+            (t.by_category, r.category),
+            (t.by_month, r.date.replace(day=1)),
+            (t.by_trip, r.trip_id),
+        ):
+            bucket[key][0] += p
+            bucket[key][1] += a
+    return t

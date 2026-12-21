@@ -6,7 +6,7 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
-from . import access, services, trips
+from . import access, money, services, trips
 from .forms import TripForm
 
 
@@ -71,6 +71,10 @@ def trip_detail(request, pk):
             "summary": trips.trip_summary(request.user, trip),
             "candidates": trips.candidates(request.user, trip),
             "bookings": trips.bookings(request.user, trip),
+            "totals": money.total(
+                money.rows_for(request.user, trip=trip), request.user.profile.home_currency
+            ),
+            "home": request.user.profile.home_currency,
             "L": access.Level,
         },
     )

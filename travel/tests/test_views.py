@@ -228,6 +228,7 @@ class ViewTests(TestCase):
                 "overlap_radius_km": 80,
                 "overlap_emails": "weekly",
                 "reach_out_weeks": 3,
+                "home_currency": "EUR",
                 "home-place_id": self.place.pk,
             },
         )

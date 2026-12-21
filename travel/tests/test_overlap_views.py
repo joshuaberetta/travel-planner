@@ -114,6 +114,7 @@ class OverlapPageTests(TestCase):
                 "overlap_radius_km": 50,
                 "overlap_emails": "immediate",
                 "reach_out_weeks": 3,
+                "home_currency": "EUR",
                 "reach_out": "WhatsApp +41",
                 "share_email": "on",
             },

@@ -232,6 +232,11 @@ GEOCODER_USER_AGENT = os.environ.get(
 )
 GEOCODER_TIMEOUT = float(os.environ.get("GEOCODER_TIMEOUT", "6"))
 
+# Exchange rates for budget totals: daily ECB reference rates via
+# Frankfurter (free, no key). Each day is fetched once and kept.
+FX_RATES_URL = os.environ.get("FX_RATES_URL", "https://api.frankfurter.dev/v1")
+FX_TIMEOUT = float(os.environ.get("FX_TIMEOUT", "6"))
+
 # --- Map ---
 MAP_STYLE_URL = os.environ.get("MAP_STYLE_URL", "https://tiles.openfreemap.org/styles/liberty")
 

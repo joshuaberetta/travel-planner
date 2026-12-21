@@ -19,11 +19,11 @@ from django.db.models import Q
 from django.utils import timezone
 
 from . import access, overlaps, present
-from .forms import BookingForm, EventForm, StayForm
+from .forms import BookingForm, EventForm, ExpenseForm, StayForm
 from .geo import haversine_km
 from .geocoding import search_local, search_remote
 from .known import ORDER, known_people
-from .models import Booking, Change, Event, KnownPlace, Overlap, Person, Stay, Trip
+from .models import Booking, Change, Event, Expense, KnownPlace, Overlap, Person, Stay, Trip
 
 
 class ServiceError(Exception):
@@ -56,10 +56,10 @@ def get_stay(user, pk) -> Stay:
 
 def get_editable(user, model, pk):
     """A stay, event or booking the user may change."""
-    if model is Booking:
-        obj = Booking.objects.filter(pk=pk, owner_id=user.pk).first()
+    if model in OWNED:
+        obj = model.objects.filter(pk=pk, owner_id=user.pk).first()
         if obj is None:
-            raise NotFound("No such booking.")
+            raise NotFound(f"No such {model._meta.verbose_name}.")
         return obj
     obj = model.objects.filter(pk=pk).select_related("person").first()
     if obj is None or not access.can_edit(user, obj):
@@ -82,6 +82,10 @@ def booking_form(user, data=None, instance=None, initial=None) -> BookingForm:
     return BookingForm(data, instance=instance, user=user, initial=initial)
 
 
+def expense_form(user, data=None, instance=None, initial=None) -> ExpenseForm:
+    return ExpenseForm(data, instance=instance, user=user, initial=initial)
+
+
 def save_form(user, form, channel: str = "web", external_ref: str | None = None):
     """Save a valid StayForm, EventForm or BookingForm. The one place writes happen, so
     the audit log (and the overlap refresh, by signal) hook in here. The
@@ -93,7 +97,7 @@ def save_form(user, form, channel: str = "web", external_ref: str | None = None)
     before = snapshot(type(instance).objects.get(pk=instance.pk)) if instance.pk else None
     if external_ref is not None:
         instance.external_ref = external_ref.strip()
-    if isinstance(instance, Booking) and not instance.owner_id:
+    if isinstance(instance, OWNED) and not instance.owner_id:
         instance.owner = user
     with transaction.atomic():
         obj = form.save()
@@ -140,6 +144,13 @@ def save_booking(user, data: dict, instance: Booking | None = None, channel: str
     return save_form(user, form, channel)
 
 
+def save_expense(user, data: dict, instance: Expense | None = None, channel: str = "web"):
+    if instance is not None and not access.can_edit(user, instance):
+        raise NotFound("No such expense.")
+    form = expense_form(user, _with_defaults(data, instance), instance)
+    return save_form(user, form, channel)
+
+
 def delete(user, obj, channel: str = "web") -> str:
     """Delete a stay (and its events), an event or a booking. Returns its
     label. A stay's bookings stay, unlinked."""
@@ -170,12 +181,13 @@ def with_model_defaults(model, data: dict) -> dict:
 # What the connector reads and edits today. Bookings are logged and undone
 # on the web too, but stay out of the connector until D5 (`budget` scope).
 KINDS = {"stay": Stay, "event": Event}
-LOGGED = {**KINDS, "booking": Booking}
-FORMS = {Stay: StayForm, Event: EventForm, Booking: BookingForm}
+LOGGED = {**KINDS, "booking": Booking, "expense": Expense}
+FORMS = {Stay: StayForm, Event: EventForm, Booking: BookingForm, Expense: ExpenseForm}
+OWNED = (Booking, Expense)  # private to their owner, no Person
 
 
 def kind_of(obj) -> str:
-    return {Stay: "stay", Event: "event", Booking: "booking"}[type(obj)]
+    return {Stay: "stay", Event: "event", Booking: "booking", Expense: "expense"}[type(obj)]
 
 
 def snapshot(obj) -> dict:
@@ -185,7 +197,7 @@ def snapshot(obj) -> dict:
     for name in FORMS[type(obj)]._meta.fields:
         field = obj._meta.get_field(name)
         if field.many_to_many:
-            data[name] = sorted(obj.companions.values_list("pk", flat=True)) if obj.pk else []
+            data[name] = sorted(getattr(obj, name).values_list("pk", flat=True)) if obj.pk else []
         elif field.is_relation:
             data[name] = getattr(obj, field.attname)
         else:
@@ -291,8 +303,9 @@ def undo(user, change: Change, channel: str = "web") -> dict:
             data = {k: v for k, v in change.before.items() if k not in ("events", "external_ref")}
             if data.get("trip") and not Trip.objects.filter(pk=data["trip"], owner=user).exists():
                 data["trip"] = None  # the trip was deleted since; keep the stay ungrouped
-            if model is Booking and data.get("stay") and not Stay.objects.filter(pk=data["stay"]):
-                data["stay"] = None  # likewise a booking's stay
+            for name, linked in (("stay", Stay), ("booking", Booking)):
+                if model in OWNED and data.get(name) and not linked.objects.filter(pk=data[name]):
+                    data[name] = None  # likewise a stay or booking deleted since
             ref = change.before.get("external_ref", "")
             if change.action == Change.Action.UPDATE:
                 if current is None:
@@ -315,10 +328,9 @@ def undo(user, change: Change, channel: str = "web") -> dict:
 
 
 def _saver(model):
-    if model is Booking:
-        return lambda user, data, instance, channel, ref: save_booking(
-            user, data, instance, channel
-        )
+    if model in OWNED:
+        save = save_booking if model is Booking else save_expense
+        return lambda user, data, instance, channel, ref: save(user, data, instance, channel)
     return save_stay if model is Stay else save_event
 
 
@@ -331,8 +343,8 @@ def _with_defaults(data: dict, instance) -> dict:
             if name in data:
                 continue
             value = getattr(instance, name, None)
-            if name == "companions":
-                data[name] = [p.pk for p in instance.companions.all()]
+            if instance._meta.get_field(name).many_to_many:
+                data[name] = [p.pk for p in getattr(instance, name).all()]
             elif hasattr(value, "pk"):
                 data[name] = value.pk
             elif value is not None:

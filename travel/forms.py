@@ -7,7 +7,18 @@ from django.db.models import Q
 
 from . import access, overlaps
 from .geocoding import get_or_create_place
-from .models import Booking, Category, DatePrecision, Event, Place, Profile, Status, Stay, Trip
+from .models import (
+    Booking,
+    Category,
+    DatePrecision,
+    Event,
+    Expense,
+    Place,
+    Profile,
+    Status,
+    Stay,
+    Trip,
+)
 
 DATE_WIDGET = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -221,6 +232,17 @@ class ProfileForm(forms.Form):
     share_email = forms.BooleanField(
         required=False, label="Show my email to people I let follow me"
     )
+    home_currency = forms.CharField(
+        max_length=3,
+        label="Home currency",
+        help_text="Budgets and spending are totalled in this, e.g. EUR.",
+    )
+
+    def clean_home_currency(self):
+        value = self.cleaned_data["home_currency"].strip().upper()
+        if not (len(value) == 3 and value.isalpha()):
+            raise forms.ValidationError("Use the three-letter code, e.g. EUR.")
+        return value
 
     def clean_colour(self):
         value = self.cleaned_data["colour"]
@@ -430,4 +452,75 @@ class BookingForm(forms.ModelForm):
                 raise forms.ValidationError(
                     f"You already saved this booking: “{same.first()}”, same reference and time."
                 )
+        return cleaned
+
+
+class ExpenseForm(forms.ModelForm):
+    class Meta:
+        model = Expense
+        fields = [
+            "description",
+            "category",
+            "date",
+            "planned",
+            "actual",
+            "currency",
+            "is_work",
+            "claim",
+            "paid_by",
+            "split_with",
+            "trip",
+            "stay",
+            "booking",
+            "notes",
+        ]
+        widgets = {
+            "date": DATE_WIDGET,
+            "notes": forms.Textarea(attrs={"rows": 2}),
+            "split_with": forms.CheckboxSelectMultiple,
+        }
+        help_texts = {
+            "planned": "What you expect to spend. Leave empty if you only track spending.",
+            "actual": "What it cost. Leave empty while it's only a budget.",
+            "is_work": "Counts as work spending in the totals.",
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        people = access.visible_people(user)
+        self.fields["paid_by"].queryset = people
+        self.fields["paid_by"].empty_label = "—"
+        self.fields["split_with"].queryset = people.exclude(user=user)
+        self.fields["trip"].queryset = Trip.objects.filter(owner=user)
+        self.fields["trip"].empty_label = "No trip"
+        self.fields["stay"].queryset = (
+            Stay.objects.filter(person__in=access.editable_people(user))
+            .select_related("place")
+            .order_by("-start_date")
+        )
+        self.fields["stay"].empty_label = "No stay"
+        self.fields["stay"].label_from_instance = lambda s: (
+            f"{s.label} ({s.start_date.day} {s.start_date:%b %Y})"
+        )
+        self.fields["booking"].queryset = Booking.objects.filter(owner=user).order_by("-starts_at")
+        self.fields["booking"].empty_label = "No booking"
+        if not self.instance.pk:
+            profile = getattr(user, "profile", None)
+            self.initial.setdefault("currency", profile.home_currency if profile else "EUR")
+            self.initial.setdefault("paid_by", getattr(user, "person", None))
+
+    def clean_currency(self):
+        value = (self.cleaned_data.get("currency") or "").strip().upper()
+        if not (len(value) == 3 and value.isalpha()):
+            raise forms.ValidationError("Use the three-letter code, e.g. EUR.")
+        return value
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("planned") is None and cleaned.get("actual") is None:
+            raise forms.ValidationError("Give a budget, what it cost, or both.")
+        for name in ("planned", "actual"):
+            if cleaned.get(name) is not None and cleaned[name] < 0:
+                self.add_error(name, "Use a positive amount (refunds: lower the amount).")
         return cleaned
