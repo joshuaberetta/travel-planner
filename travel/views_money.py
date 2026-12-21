@@ -34,7 +34,12 @@ def money_overview(request):
             raise Http404 from exc
     this_year = timezone.localdate().year
     year = _int(request.GET.get("year")) or this_year
-    if trip:
+    claim = request.GET.get("claim")
+    if claim not in (Expense.Claim.REIMBURSABLE, Expense.Claim.CLAIMED):
+        claim = None
+    if claim:
+        rows = money.expense_rows(Expense.objects.filter(owner=user, claim=claim))
+    elif trip:
         rows = money.rows_for(user, trip=trip)
     else:
         rows = money.rows_for(user, date(year, 1, 1), date(year, 12, 31))
@@ -53,6 +58,7 @@ def money_overview(request):
         "travel/money.html",
         {
             "trip": trip,
+            "claim": claim and Expense.Claim(claim).label,
             "year": year,
             "years": sorted(years),
             "rows": rows,

@@ -241,3 +241,11 @@ table.money td:nth-child(n+2), table.money th:nth-child(n+2) { font-variant-nume
 table.money.items td:nth-child(4), table.money.items td:nth-child(5), table.money.items td:nth-child(6) { text-align: right; }
 .year-tabs a, .year-tabs strong { padding: 0 0.2rem; }
 .trip-grid > .card, ul.bookings > .card, ol.legs > .card { margin-top: 0; }
+
+/* Dashboard */
+ul.actions-list { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+ul.actions-list > .card { margin-top: 0; display: flex; gap: 0.75rem; align-items: baseline; flex-wrap: wrap; border-left: 4px solid var(--line); }
+.action .amount { font-variant-numeric: tabular-nums; font-weight: 600; }
+.action-lodging, .action-confirm { border-left-color: #d97706 !important; }
+.action-claim, .action-chase { border-left-color: #0f766e !important; }
+.action-over_budget { border-left-color: #b91c1c !important; }

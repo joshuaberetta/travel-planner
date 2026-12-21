@@ -3,6 +3,7 @@ from django.urls import path
 from . import (
     views,
     views_bookings,
+    views_dashboard,
     views_drafts,
     views_known,
     views_money,
@@ -21,6 +22,7 @@ urlpatterns = [
     path("stays/<int:pk>/", views.stay_detail, name="stay_detail"),
     path("stays/<int:pk>/edit/", views.stay_edit, name="stay_edit"),
     path("stays/<int:pk>/delete/", views.stay_delete, name="stay_delete"),
+    path("dashboard/", views_dashboard.dashboard_view, name="dashboard"),
     path("trips/", views_trips.trip_list, name="trips"),
     path("trips/new/", views_trips.trip_create, name="trip_create"),
     path("trips/<int:pk>/", views_trips.trip_detail, name="trip_detail"),

@@ -2,11 +2,12 @@
 {% block head_title %}Money{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>{% if trip %}Money: {{ trip.title }}{% else %}Money {{ year }}{% endif %}</h1>
+  <h1>{% if claim %}Work expenses: {{ claim|lower }}{% elif trip %}Money: {{ trip.title }}{% else %}Money {{ year }}{% endif %}</h1>
   <a class="button" href="{% url 'travel:expense_create' %}{% if trip %}?trip={{ trip.pk }}{% endif %}">+ Budget or expense</a>
 </div>
 <p class="muted small">Only you see this. Totals are your share, in {{ home }} at each day's ECB rate (change the currency on your <a href="{% url 'travel:profile' %}">profile</a>). Booking costs count as spending unless an expense is linked to the booking.</p>
-{% if trip %}<p><a href="{% url 'travel:trip_detail' trip.pk %}">← {{ trip.title }}</a> · <a href="{% url 'travel:money' %}">All money</a></p>
+{% if claim %}<p><a href="{% url 'travel:money' %}">← All money</a></p>
+{% elif trip %}<p><a href="{% url 'travel:trip_detail' trip.pk %}">← {{ trip.title }}</a> · <a href="{% url 'travel:money' %}">All money</a></p>
 {% else %}<p class="year-tabs">{% for y in years %}{% if y == year %}<strong>{{ y }}</strong>{% else %}<a href="?year={{ y }}">{{ y }}</a>{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 
 {% include "travel/_money_summary.html" %}
@@ -20,7 +21,7 @@
     </tbody></table>
     <p class="small muted">Spent on work: {{ totals.work|floatformat:"2g" }} · personal: {{ totals.personal|floatformat:"2g" }} {{ home }}</p>
   </div>
-  {% if not trip %}
+  {% if not trip and not claim %}
   <div>
     <h2>By month</h2>
     <table class="money"><thead><tr><th></th><th>Budget</th><th>Spent</th></tr></thead><tbody>

@@ -17,6 +17,7 @@
     <nav x-data="{ open: false }" :class="{ open }">
       <button class="nav-toggle" type="button" @click="open = !open" aria-label="Menu">☰</button>
       <div class="nav-links">
+        {% url 'travel:dashboard' as u %}<a href="{{ u }}" {% if request.path == u %}aria-current="page"{% endif %}>Dashboard</a>
         {% url 'travel:timeline' as u %}<a href="{{ u }}" {% if request.path == u %}aria-current="page"{% endif %}>Timeline</a>
         {% url 'travel:map' as u %}<a href="{{ u }}" {% if request.path == u %}aria-current="page"{% endif %}>Map</a>
         {% url 'travel:stay_list' as u %}<a href="{{ u }}" {% if request.path == u %}aria-current="page"{% endif %}>List</a>

@@ -124,9 +124,11 @@ and budgets".
   personal. Booking costs count as spending unless an expense is linked to
   the booking. Rates: ECB via Frankfurter; with no rate an item is left out
   and flagged, never guessed. Not yet: who owes whom from splits.
-- [ ] **D4. Private dashboard.** Next actions (confirmed stays with no
+- [x] **D4. Private dashboard.** Next actions (confirmed stays with no
   lodging booked, unclaimed work expenses, trips over budget) and budget vs
-  actual.
+  actual. Also: tentative stays starting within 30 days, claims unpaid after
+  30 days, bookings in the next 30 days. Stays near your home base or with
+  rough dates don't ask for lodging.
 - [ ] **D5. Connector.** Trip, booking and expense tools, a `budget` OAuth
   scope for money, and drafts for bookings from emails.
 
