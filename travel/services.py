@@ -13,6 +13,7 @@ Writes take a `channel` ("web", "mcp:<client>", "import") so the audit log
 from dataclasses import dataclass
 from datetime import date
 
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -21,7 +22,7 @@ from .forms import EventForm, StayForm
 from .geo import haversine_km
 from .geocoding import search_local, search_remote
 from .known import ORDER, known_people
-from .models import Event, KnownPlace, Overlap, Person, Stay
+from .models import Change, Event, KnownPlace, Overlap, Person, Stay
 
 
 class ServiceError(Exception):
@@ -71,25 +72,52 @@ def event_form(user, data=None, instance=None, initial=None) -> EventForm:
     return EventForm(data, instance=instance, user=user, initial=initial)
 
 
-def save_form(user, form, channel: str = "web"):
+def save_form(user, form, channel: str = "web", external_ref: str | None = None):
     """Save a valid StayForm or EventForm. The one place writes happen, so
-    side effects (audit log, overlap refresh) hook in here."""
+    the audit log (and the overlap refresh, by signal) hook in here. The
+    saved object gets `.change`: the logged Change, or None if nothing
+    changed."""
     if not form.is_valid():
         raise ServiceError("Please fix the highlighted fields.", _errors(form))
-    return form.save()
+    instance = form.instance
+    before = snapshot(type(instance).objects.get(pk=instance.pk)) if instance.pk else None
+    if external_ref is not None:
+        instance.external_ref = external_ref.strip()
+    with transaction.atomic():
+        obj = form.save()
+        after = snapshot(obj)
+        obj.change = None
+        if before != after:
+            action = Change.Action.UPDATE if before else Change.Action.CREATE
+            obj.change = _log(user, channel, action, obj, before, after)
+    return obj
 
 
-def save_stay(user, data: dict, instance: Stay | None = None, channel: str = "web") -> Stay:
+def save_stay(
+    user,
+    data: dict,
+    instance: Stay | None = None,
+    channel: str = "web",
+    external_ref: str | None = None,
+) -> Stay:
     """Create or update a stay from plain data (the form's field names)."""
     if instance is not None and not access.can_edit(user, instance):
         raise NotFound("No such stay.")
-    return save_form(user, stay_form(user, _with_defaults(data, instance), instance), channel)
+    form = stay_form(user, _with_defaults(data, instance), instance)
+    return save_form(user, form, channel, external_ref)
 
 
-def save_event(user, data: dict, instance: Event | None = None, channel: str = "web") -> Event:
+def save_event(
+    user,
+    data: dict,
+    instance: Event | None = None,
+    channel: str = "web",
+    external_ref: str | None = None,
+) -> Event:
     if instance is not None and not access.can_edit(user, instance):
         raise NotFound("No such event.")
-    return save_form(user, event_form(user, _with_defaults(data, instance), instance), channel)
+    form = event_form(user, _with_defaults(data, instance), instance)
+    return save_form(user, form, channel, external_ref)
 
 
 def delete(user, obj, channel: str = "web") -> str:
@@ -97,8 +125,149 @@ def delete(user, obj, channel: str = "web") -> str:
     if not access.can_edit(user, obj):
         raise NotFound("No such item.")
     label = str(obj)
-    obj.delete()
+    before = snapshot(obj)
+    if isinstance(obj, Stay):
+        before["events"] = [snapshot(e) for e in obj.events.all()]
+    with transaction.atomic():
+        _log(user, channel, Change.Action.DELETE, obj, before, None)
+        obj.delete()
     return label
+
+
+# --- Audit log, undo, references and previews -------------------------------
+
+KINDS = {"stay": Stay, "event": Event}
+
+
+def kind_of(obj) -> str:
+    return "stay" if isinstance(obj, Stay) else "event"
+
+
+def snapshot(obj) -> dict:
+    """The item as plain form data: enough to show what changed and to put
+    it back."""
+    form_cls = StayForm if isinstance(obj, Stay) else EventForm
+    data = {}
+    for name in form_cls._meta.fields:
+        field = obj._meta.get_field(name)
+        if field.many_to_many:
+            data[name] = sorted(obj.companions.values_list("pk", flat=True)) if obj.pk else []
+        elif field.is_relation:
+            data[name] = getattr(obj, field.attname)
+        else:
+            value = getattr(obj, name)
+            data[name] = value.isoformat() if isinstance(value, date) else value
+    data["place_id"] = obj.place_id
+    data["external_ref"] = obj.external_ref
+    return data
+
+
+def _log(user, channel, action, obj, before, after) -> Change:
+    return Change.objects.create(
+        user=user,
+        channel=channel[:80],
+        action=action,
+        kind=kind_of(obj),
+        item_id=obj.pk,
+        label=str(obj)[:300],
+        before=before,
+        after=after,
+        external_ref=obj.external_ref,
+    )
+
+
+def diff(before: dict | None, after: dict | None) -> dict:
+    """{field: [before, after]} for fields that differ."""
+    before, after = before or {}, after or {}
+    keys = [k for k in {**before, **after} if k != "events"]
+    return {k: [before.get(k), after.get(k)] for k in keys if before.get(k) != after.get(k)}
+
+
+def find_by_ref(user, model, ref: str):
+    """The user's own stay or event with this external reference, if any."""
+    ref = (ref or "").strip()
+    if not ref:
+        return None
+    return (
+        model.objects.filter(person__in=access.editable_people(user), external_ref=ref)
+        .order_by("pk")
+        .first()
+    )
+
+
+class _Rollback(Exception):
+    pass
+
+
+def preview(fn):
+    """Run `fn` (which writes and returns a result) and roll everything back:
+    a dry run that goes through exactly the same checks as the real thing."""
+    box = {}
+    try:
+        with transaction.atomic():
+            box["result"] = fn()
+            raise _Rollback
+    except _Rollback:
+        pass
+    return box["result"]
+
+
+def recent_changes(user, limit: int = 20):
+    return Change.objects.filter(user=user)[:limit]
+
+
+def undo(user, change: Change, channel: str = "web") -> dict:
+    """Put an item back the way it was before `change`. Only the latest
+    change to an item can be undone, and only once."""
+    if change.user_id != user.pk:
+        raise NotFound("No such change.")
+    if change.undone_at:
+        raise ServiceError("Already undone.", {"__all__": ["That change was already undone."]})
+    later = Change.objects.filter(
+        user=user,
+        kind=change.kind,
+        item_id=change.item_id,
+        pk__gt=change.pk,
+        undone_at=None,
+        reverts=None,
+    )
+    if later.exists():
+        raise ServiceError(
+            "Not the latest change.",
+            {"__all__": ["The item changed again since; undo the later change first."]},
+        )
+    model = KINDS[change.kind]
+    current = model.objects.filter(pk=change.item_id).first()
+    last_pk = Change.objects.order_by("-pk").values_list("pk", flat=True).first() or 0
+    with transaction.atomic():
+        if change.action == Change.Action.CREATE:
+            if current is None:
+                raise ServiceError("Already gone.", {"__all__": ["That item no longer exists."]})
+            delete(user, current, channel)
+            result = {"undone": "create", "deleted": change.label}
+        else:
+            data = {k: v for k, v in change.before.items() if k not in ("events", "external_ref")}
+            ref = change.before.get("external_ref", "")
+            if change.action == Change.Action.UPDATE:
+                if current is None:
+                    raise ServiceError(
+                        "Already gone.", {"__all__": ["That item no longer exists."]}
+                    )
+                saver = save_stay if model is Stay else save_event
+                obj = saver(user, data, current, channel, ref)
+            else:  # delete: make it again, with its events
+                saver = save_stay if model is Stay else save_event
+                obj = saver(user, data, None, channel, ref)
+                for event in change.before.get("events", []):
+                    event = {**event, "stay": obj.pk}
+                    save_event(user, event, None, channel, event.pop("external_ref", ""))
+            result = {"undone": change.action, "kind": change.kind, "id": obj.pk}
+        change.undone_at = timezone.now()
+        change.save(update_fields=["undone_at"])
+        Change.objects.filter(user=user, pk__gt=last_pk).exclude(pk=change.pk).update(
+            reverts=change
+        )
+    return result
 
 
 def _with_defaults(data: dict, instance) -> dict:

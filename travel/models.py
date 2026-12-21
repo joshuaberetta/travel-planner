@@ -257,6 +257,9 @@ class DatedItem(models.Model):
     )
     category = models.CharField(max_length=10, choices=Category.choices, default=Category.PERSONAL)
     notes = models.TextField(blank=True)
+    # A booking reference or email message id from where this came from, so
+    # the same import twice updates one item instead of making two.
+    external_ref = models.CharField(max_length=200, blank=True, db_index=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
@@ -468,3 +471,39 @@ class ReachOut(models.Model):
 
     def __str__(self):
         return f"{self.known} for stay {self.stay_id}: {self.status}"
+
+
+class Change(models.Model):
+    """The audit log: every create, update and delete of a stay or event,
+    who made it and through which channel ("web", "mcp:Claude", ...), with
+    the values before and after, so a change can be undone."""
+
+    class Action(models.TextChoices):
+        CREATE = "create", "Added"
+        UPDATE = "update", "Changed"
+        DELETE = "delete", "Deleted"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="changes"
+    )
+    channel = models.CharField(max_length=80, default="web")
+    action = models.CharField(max_length=10, choices=Action.choices)
+    kind = models.CharField(max_length=10)  # stay | event
+    item_id = models.PositiveBigIntegerField()
+    label = models.CharField(max_length=300, blank=True)
+    before = models.JSONField(null=True, blank=True)
+    after = models.JSONField(null=True, blank=True)
+    external_ref = models.CharField(max_length=200, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    undone_at = models.DateTimeField(null=True, blank=True)
+    # Set on the changes an undo made, pointing at the change it undid.
+    reverts = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["-created", "-pk"]
+        indexes = [models.Index(fields=["user", "-created"])]
+
+    def __str__(self):
+        return f"{self.user} {self.action} {self.kind} {self.item_id} via {self.channel}"

@@ -87,6 +87,7 @@ class ToolTests(TestCase):
                 "who_is_near",
                 "list_overlaps",
                 "who_do_i_know",
+                "list_changes",
             ],
         )
         for tool in reply["result"]["tools"]:

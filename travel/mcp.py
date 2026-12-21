@@ -14,7 +14,7 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.utils import timezone
 
 from . import access, present, services
-from .models import Person
+from .models import Category, Change, DatePrecision, Event, Person, Status, Stay, Visibility
 
 # Newest first. 2026-07-28 drops the initialize handshake; a client that
 # speaks only that version gets a 400 naming these and can fall back.
@@ -47,14 +47,20 @@ class Tool:
     scope: str
     run: object  # callable(user, arguments) -> dict
     read_only: bool = True
+    destructive: bool = False
+    idempotent: bool = False
 
     def describe(self) -> dict:
+        annotations = {"readOnlyHint": self.read_only, "openWorldHint": False}
+        if not self.read_only:
+            annotations["destructiveHint"] = self.destructive
+            annotations["idempotentHint"] = self.idempotent
         return {
             "name": self.name,
             "title": self.title,
             "description": self.description,
             "inputSchema": self.input_schema,
-            "annotations": {"readOnlyHint": self.read_only, "openWorldHint": False},
+            "annotations": annotations,
         }
 
 
@@ -68,7 +74,7 @@ def _date(arguments: dict, key: str) -> date | None:
         raise RpcError(INVALID_PARAMS, f"{key} must be a date like 2027-03-01") from None
 
 
-def _get_overview(user, arguments: dict) -> dict:
+def _get_overview(user, arguments: dict, channel: str = "mcp") -> dict:
     start, end = _window(arguments)
     return services.overview(user, start, end)
 
@@ -125,7 +131,7 @@ def _place_or_error(query: str):
     return place
 
 
-def _search(user, arguments: dict) -> dict:
+def _search(user, arguments: dict, channel: str = "mcp") -> dict:
     query = _text(arguments, "query")
     if not query:
         raise RpcError(INVALID_PARAMS, "query is required")
@@ -133,7 +139,7 @@ def _search(user, arguments: dict) -> dict:
     return {"results": _with_names(services.search(user, query, start, end))}
 
 
-def _get_item(user, arguments: dict) -> dict:
+def _get_item(user, arguments: dict, channel: str = "mcp") -> dict:
     kind, pk = _text(arguments, "kind") or "stay", _int(arguments, "id", required=True)
     try:
         if kind == "stay":
@@ -145,7 +151,7 @@ def _get_item(user, arguments: dict) -> dict:
     raise RpcError(INVALID_PARAMS, "kind must be 'stay' or 'event'")
 
 
-def _where_is(user, arguments: dict) -> dict:
+def _where_is(user, arguments: dict, channel: str = "mcp") -> dict:
     on = _date(arguments, "date") or timezone.localdate()
     person_id, name = _int(arguments, "person_id"), _text(arguments, "person")
     if person_id is not None:
@@ -174,7 +180,7 @@ def _where_is(user, arguments: dict) -> dict:
     }
 
 
-def _who_is_near(user, arguments: dict) -> dict:
+def _who_is_near(user, arguments: dict, channel: str = "mcp") -> dict:
     stay_id, query = _int(arguments, "stay_id"), _text(arguments, "place")
     radius = _int(arguments, "radius_km")
     if radius is None:
@@ -209,11 +215,11 @@ def _who_is_near(user, arguments: dict) -> dict:
     }
 
 
-def _list_overlaps(user, arguments: dict) -> dict:
+def _list_overlaps(user, arguments: dict, channel: str = "mcp") -> dict:
     return {"overlaps": services.list_overlaps(user, bool(arguments.get("include_past")))}
 
 
-def _who_do_i_know(user, arguments: dict) -> dict:
+def _who_do_i_know(user, arguments: dict, channel: str = "mcp") -> dict:
     query, country = _text(arguments, "place"), _text(arguments, "country")
     if not query and not country:
         raise RpcError(INVALID_PARAMS, "Give place (a name) or country (two letters)")
@@ -224,10 +230,257 @@ def _who_do_i_know(user, arguments: dict) -> dict:
     return {"where": label, "people": services.who_do_i_know(user, place, country)}
 
 
+# --- Writes (scope "write") ---------------------------------------------------
+
+# Tool argument -> form field.
+FORM_NAMES = {"start": "start_date", "end": "end_date", "companion_ids": "companions"}
+ARG_NAMES = {v: k for k, v in FORM_NAMES.items()}
+STAY_ARGS = (
+    "title",
+    "start",
+    "end",
+    "date_precision",
+    "category",
+    "status",
+    "visibility",
+    "notes",
+    "companion_ids",
+)
+EVENT_ARGS = ("title", "start", "end", "date_precision", "category", "link", "visibility", "notes")
+
+
+def _form_data(arguments: dict, names) -> dict:
+    data = {}
+    for name in names:
+        if name in arguments and arguments[name] is not None:
+            data[FORM_NAMES.get(name, name)] = arguments[name]
+    return data
+
+
+def _defaults(model, data: dict) -> dict:
+    """Model defaults for choice fields the caller left out, on create."""
+    for name in ("date_precision", "category", "status", "visibility"):
+        if name not in data and hasattr(model, name):
+            data[name] = model._meta.get_field(name).default
+    return data
+
+
+def _place_fields(query: str) -> dict:
+    place = _place_or_error(query)
+    if place.place_id:
+        return {"place_id": place.place_id}
+    return {
+        "place_name": place.name,
+        "place_city": place.city,
+        "place_country": place.country,
+        "place_lat": place.lat,
+        "place_lng": place.lng,
+        "place_source": place.source,
+        "place_source_id": place.source_id,
+    }
+
+
+def _person_field(user, arguments: dict) -> dict:
+    person_id = _int(arguments, "person_id")
+    if person_id is None:
+        return {}
+    if not access.editable_people(user).filter(pk=person_id).exists():
+        raise RpcError(INVALID_PARAMS, "person_id must be you or one of your contacts")
+    return {"person": person_id}
+
+
+def _result(user, obj, dry_run: bool, matched: bool = False) -> dict:
+    change = obj.change
+    kind = services.kind_of(obj)
+    detail = services.stay_detail if kind == "stay" else services.event_detail
+    created = change is not None and change.action == Change.Action.CREATE
+    return {
+        "dry_run": dry_run,
+        "action": change.action if change else "unchanged",
+        "matched_external_ref": matched,
+        "kind": kind,
+        "id": None if dry_run and created else obj.pk,
+        "item": detail(user, obj.pk),
+        "changes": services.diff(change.before, change.after) if change else {},
+        "change_id": None if dry_run or change is None else change.pk,
+    }
+
+
+def _run_write(arguments: dict, fn) -> dict:
+    """Run a write, or only preview it (and roll back) with dry_run."""
+    if arguments.get("dry_run"):
+        return services.preview(lambda: fn(True))
+    return fn(False)
+
+
+def _plan_stay(user, arguments: dict, channel: str = "mcp") -> dict:
+    query, ref = _text(arguments, "place"), _text(arguments, "external_ref")
+    existing = services.find_by_ref(user, Stay, ref)
+    if existing is None:
+        for key in ("place", "start", "end"):
+            if not arguments.get(key):
+                raise RpcError(INVALID_PARAMS, f"{key} is required")
+    data = _form_data(arguments, STAY_ARGS) | _person_field(user, arguments)
+    if query:
+        data |= _place_fields(query)
+    if existing is None:
+        data.setdefault("person", user.person.pk)
+        data = _defaults(Stay, data)
+
+    def run(dry):
+        obj = services.save_stay(user, data, existing, channel, ref or None)
+        return _result(user, obj, dry, matched=existing is not None)
+
+    return _run_write(arguments, run)
+
+
+def _add_event(user, arguments: dict, channel: str = "mcp") -> dict:
+    ref = _text(arguments, "external_ref")
+    existing = services.find_by_ref(user, Event, ref)
+    data = _form_data(arguments, EVENT_ARGS) | _person_field(user, arguments)
+    stay_id = _int(arguments, "stay_id")
+    if stay_id is not None:
+        try:
+            stay = services.get_editable(user, Stay, stay_id)
+        except services.NotFound:
+            raise RpcError(INVALID_PARAMS, f"No stay of yours with id {stay_id}") from None
+        data["stay"] = stay.pk
+        data.setdefault("person", stay.person_id)
+    if existing is None:
+        for key in ("title", "start"):
+            if not arguments.get(key):
+                raise RpcError(INVALID_PARAMS, f"{key} is required")
+        data.setdefault("end_date", data["start_date"])
+        data.setdefault("person", user.person.pk)
+        data = _defaults(Event, data)
+    if _text(arguments, "place"):
+        data |= _place_fields(_text(arguments, "place"))
+
+    def run(dry):
+        obj = services.save_event(user, data, existing, channel, ref or None)
+        return _result(user, obj, dry, matched=existing is not None)
+
+    return _run_write(arguments, run)
+
+
+def _editable_item(user, arguments: dict):
+    kind, pk = _text(arguments, "kind") or "stay", _int(arguments, "id", required=True)
+    model = services.KINDS.get(kind)
+    if model is None:
+        raise RpcError(INVALID_PARAMS, "kind must be 'stay' or 'event'")
+    try:
+        return services.get_editable(user, model, pk)
+    except services.NotFound:
+        raise RpcError(INVALID_PARAMS, f"No {kind} of yours with id {pk}") from None
+
+
+def _update_item(user, arguments: dict, channel: str = "mcp") -> dict:
+    obj = _editable_item(user, arguments)
+    is_stay = isinstance(obj, Stay)
+    data = _form_data(arguments, STAY_ARGS if is_stay else EVENT_ARGS)
+    data |= _person_field(user, arguments)
+    if _text(arguments, "place"):
+        data |= _place_fields(_text(arguments, "place"))
+    ref = arguments.get("external_ref")
+    if not data and ref is None:
+        raise RpcError(INVALID_PARAMS, "Nothing to change: give at least one field")
+    saver = services.save_stay if is_stay else services.save_event
+
+    def run(dry):
+        saved = saver(user, data, obj, channel, ref if isinstance(ref, str) else None)
+        return _result(user, saved, dry)
+
+    return _run_write(arguments, run)
+
+
+def _delete_item(user, arguments: dict, channel: str = "mcp") -> dict:
+    obj = _editable_item(user, arguments)
+    kind, pk = services.kind_of(obj), obj.pk
+    events = obj.events.count() if kind == "stay" else 0
+
+    def run(dry):
+        label = services.delete(user, obj, channel)
+        return {
+            "dry_run": dry,
+            "action": "delete",
+            "kind": kind,
+            "id": pk,
+            "deleted": label,
+            "events_deleted_too": events,
+            "undo": "undo_last_change puts it back" if not dry else "",
+        }
+
+    return _run_write(arguments, run)
+
+
+def _change_dict(c) -> dict:
+    return {
+        "id": c.pk,
+        "when": c.created.isoformat(timespec="seconds"),
+        "action": c.action,
+        "kind": c.kind,
+        "item_id": c.item_id,
+        "label": c.label,
+        "channel": c.channel,
+        "external_ref": c.external_ref,
+        "undone": c.undone_at is not None,
+        "changes": services.diff(c.before, c.after),
+    }
+
+
+def _list_changes(user, arguments: dict, channel: str = "mcp") -> dict:
+    limit = min(max(_int(arguments, "limit") or 10, 1), 50)
+    return {"changes": [_change_dict(c) for c in services.recent_changes(user, limit)]}
+
+
+def _undo_last_change(user, arguments: dict, channel: str = "mcp") -> dict:
+    change_id = _int(arguments, "change_id")
+    changes = Change.objects.filter(user=user, undone_at=None)
+    if change_id is not None:
+        change = changes.filter(pk=change_id).first()
+    else:
+        # The latest change made through the connector, other than an undo.
+        change = changes.filter(channel__startswith="mcp", reverts=None).first()
+    if change is None:
+        raise RpcError(INVALID_PARAMS, "No change to undo")
+    result = services.undo(user, change, channel)
+    return {**result, "change": _change_dict(change)}
+
+
 DATE = {"type": "string", "format": "date"}
 WINDOW = {
     "start": {**DATE, "description": "First day, inclusive (YYYY-MM-DD)"},
     "end": {**DATE, "description": "Last day, inclusive (YYYY-MM-DD)"},
+}
+DRY_RUN = {"type": "boolean", "default": False, "description": "Preview only; save nothing"}
+CHOICES = {
+    "date_precision": {
+        "type": "string",
+        "enum": [c for c, _ in DatePrecision.choices],
+        "description": "How exact the dates are",
+    },
+    "category": {"type": "string", "enum": [c for c, _ in Category.choices]},
+    "visibility": {
+        "type": "string",
+        "enum": [c for c, _ in Visibility.choices],
+        "description": "private (default) or friends (people who follow you, at their level)",
+    },
+}
+STAY_PROPS = {
+    "title": {"type": "string", "description": "Optional, e.g. the conference"},
+    **CHOICES,
+    "status": {"type": "string", "enum": [c for c, _ in Status.choices]},
+    "notes": {"type": "string", "description": "Private to you"},
+    "companion_ids": {
+        "type": "array",
+        "items": {"type": "integer"},
+        "description": "People travelling with you (ids from where_is or get_overview)",
+    },
+}
+EVENT_PROPS = {
+    **CHOICES,
+    "link": {"type": "string", "format": "uri"},
+    "notes": {"type": "string", "description": "Private to you"},
 }
 LEVELS = (
     "Each stay has a level: 'busy' (away, place hidden), 'location' (city "
@@ -357,6 +610,128 @@ TOOLS = {
             scope="read",
             run=_who_do_i_know,
         ),
+        Tool(
+            name="plan_stay",
+            title="Add a stay",
+            description=(
+                "Add a stay: you (or one of your contacts, person_id) in a place "
+                "from start to end. Place is plain text ('Tbilisi', 'Hotel X, "
+                "Lisbon'). New stays are private unless visibility is 'friends'. "
+                "With external_ref (a booking reference or email id), calling again "
+                "updates the same stay instead of adding another. Use dry_run to "
+                "preview, and ask before saving if the user hasn't confirmed."
+            ),
+            input_schema=_schema(
+                {
+                    "place": {"type": "string"},
+                    **WINDOW,
+                    **STAY_PROPS,
+                    "person_id": {"type": "integer", "description": "Default: you"},
+                    "external_ref": {"type": "string"},
+                    "dry_run": DRY_RUN,
+                }
+            ),
+            scope="write",
+            run=_plan_stay,
+            read_only=False,
+            idempotent=True,
+        ),
+        Tool(
+            name="add_event",
+            title="Add an event",
+            description=(
+                "Add a dated event (a talk, a dinner, a flight), inside one of your "
+                "stays (stay_id) or on its own. end defaults to start. "
+                "external_ref and dry_run work as for plan_stay."
+            ),
+            input_schema=_schema(
+                {
+                    "title": {"type": "string"},
+                    **WINDOW,
+                    "stay_id": {"type": "integer"},
+                    "place": {"type": "string"},
+                    **EVENT_PROPS,
+                    "person_id": {"type": "integer"},
+                    "external_ref": {"type": "string"},
+                    "dry_run": DRY_RUN,
+                }
+            ),
+            scope="write",
+            run=_add_event,
+            read_only=False,
+            idempotent=True,
+        ),
+        Tool(
+            name="update_item",
+            title="Change a stay or event",
+            description=(
+                "Change some fields of one of your stays or events; fields you "
+                "leave out stay as they are. The answer lists what changed. "
+                "dry_run previews."
+            ),
+            input_schema=_schema(
+                {
+                    "kind": {"type": "string", "enum": ["stay", "event"], "default": "stay"},
+                    "id": {"type": "integer"},
+                    "place": {"type": "string"},
+                    **WINDOW,
+                    **STAY_PROPS,
+                    "link": EVENT_PROPS["link"],
+                    "person_id": {"type": "integer"},
+                    "external_ref": {"type": "string"},
+                    "dry_run": DRY_RUN,
+                },
+                ("id",),
+            ),
+            scope="write",
+            run=_update_item,
+            read_only=False,
+        ),
+        Tool(
+            name="delete_item",
+            title="Delete a stay or event",
+            description=(
+                "Delete one of your stays (with its events) or events. Confirm "
+                "with the user first; dry_run shows what would go. "
+                "undo_last_change can put it back."
+            ),
+            input_schema=_schema(
+                {
+                    "kind": {"type": "string", "enum": ["stay", "event"], "default": "stay"},
+                    "id": {"type": "integer"},
+                    "dry_run": DRY_RUN,
+                },
+                ("id",),
+            ),
+            scope="write",
+            run=_delete_item,
+            read_only=False,
+            destructive=True,
+        ),
+        Tool(
+            name="list_changes",
+            title="Recent changes",
+            description=(
+                "Your latest changes to stays and events, newest first, with what "
+                "changed and where from (web, or the app that made it)."
+            ),
+            input_schema=_schema({"limit": {"type": "integer", "minimum": 1, "maximum": 50}}),
+            scope="read",
+            run=_list_changes,
+        ),
+        Tool(
+            name="undo_last_change",
+            title="Undo a change",
+            description=(
+                "Undo the latest change made through this connector, or the change "
+                "with change_id (from list_changes). Only the latest change to an "
+                "item can be undone."
+            ),
+            input_schema=_schema({"change_id": {"type": "integer"}}),
+            scope="write",
+            run=_undo_last_change,
+            read_only=False,
+        ),
     ]
 }
 
@@ -365,7 +740,7 @@ def negotiate(requested) -> str:
     return requested if requested in PROTOCOL_VERSIONS else PROTOCOL_VERSIONS[0]
 
 
-def _initialize(user, scopes, params) -> dict:
+def _initialize(user, scopes, params, channel) -> dict:
     return {
         "protocolVersion": negotiate(params.get("protocolVersion")),
         "capabilities": {"tools": {"listChanged": False}},
@@ -374,11 +749,11 @@ def _initialize(user, scopes, params) -> dict:
     }
 
 
-def _tools_list(user, scopes, params) -> dict:
+def _tools_list(user, scopes, params, channel) -> dict:
     return {"tools": [t.describe() for t in TOOLS.values() if t.scope in scopes]}
 
 
-def _tools_call(user, scopes, params) -> dict:
+def _tools_call(user, scopes, params, channel) -> dict:
     tool = TOOLS.get(params.get("name"))
     if tool is None or tool.scope not in scopes:
         raise RpcError(INVALID_PARAMS, f"Unknown tool: {params.get('name')}")
@@ -386,10 +761,12 @@ def _tools_call(user, scopes, params) -> dict:
     if not isinstance(arguments, dict):
         raise RpcError(INVALID_PARAMS, "arguments must be an object")
     try:
-        data = tool.run(user, arguments)
+        data = tool.run(user, arguments, channel)
     except services.ServiceError as e:
         # A problem the assistant can fix and retry: a tool result, not a protocol error.
-        return {"content": [{"type": "text", "text": json.dumps(e.errors)}], "isError": True}
+        errors = {ARG_NAMES.get(k, k): v for k, v in e.errors.items()}
+        text = json.dumps({"error": str(e), "fields": errors}, ensure_ascii=False)
+        return {"content": [{"type": "text", "text": text}], "isError": True}
     # Round-trip through JSON so dates and other values come out as plain JSON.
     structured = json.loads(json.dumps(data, cls=DjangoJSONEncoder))
     return {
@@ -400,7 +777,7 @@ def _tools_call(user, scopes, params) -> dict:
 
 METHODS = {
     "initialize": _initialize,
-    "ping": lambda user, scopes, params: {},
+    "ping": lambda user, scopes, params, channel: {},
     "tools/list": _tools_list,
     "tools/call": _tools_call,
 }
@@ -413,7 +790,7 @@ def _error(id_, code, message, data=None) -> dict:
     return {"jsonrpc": "2.0", "id": id_, "error": error}
 
 
-def handle(message, user, scopes) -> dict | None:
+def handle(message, user, scopes, channel: str = "mcp") -> dict | None:
     """Answer one JSON-RPC message. Returns None for notifications and
     responses, which get no reply."""
     if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
@@ -431,7 +808,7 @@ def handle(message, user, scopes) -> dict | None:
     if handler is None:
         return _error(id_, METHOD_NOT_FOUND, f"Method not found: {method}")
     try:
-        result = handler(user, scopes, params)
+        result = handler(user, scopes, params, channel)
     except RpcError as e:
         return _error(id_, e.code, e.message, e.data)
     return {"jsonrpc": "2.0", "id": id_, "result": result}

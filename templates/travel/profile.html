@@ -49,5 +49,17 @@
     <p>None. {% if mcp_enabled %}To use your trips from Claude, add <code>{{ mcp_url }}</code> as a custom connector.{% endif %}</p>
   {% endif %}
 </div>
+
+{% if recent_changes %}
+<h2>Recent changes</h2>
+<div class="card">
+  <ul class="plain small">
+  {% for c in recent_changes %}
+    <li><span>{{ c.get_action_display }} {{ c.kind }} “{{ c.label }}”{% if c.undone_at %} <span class="muted">(undone)</span>{% endif %}</span>
+      <span class="muted">{% if c.channel == "web" %}on the web{% else %}via {{ c.channel|slice:"4:" }}{% endif %}, {{ c.created|timesince }} ago</span></li>
+  {% endfor %}
+  </ul>
+</div>
+{% endif %}
 {% endblock %}
 {% block extra_body %}{% load static %}<script src="{% static 'js/app.js' %}"></script>{% endblock %}

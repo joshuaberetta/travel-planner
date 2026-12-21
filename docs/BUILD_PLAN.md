@@ -115,6 +115,9 @@ The feature that sets the app apart. Kept deliberately small.
 - Weekly newsletter (free plan), automated; see "Weekly newsletter".
 - CSV import, PWA, country count.
 - Reverse marketplace: research only.
+- Concierge (idea, top tier): the agent phones places to check prices and
+  availability, and later books with your approval; see "Concierge: calls
+  and bookings".
 
 ### Not in v1, on purpose
 
@@ -524,6 +527,9 @@ must keep working whatever happens to billing.
     news, flight watching, personalised recommendations and fresh research
     on demand, with alerts and a weekly brief. Priced from real cost per
     run once measured.
+  - *Concierge* (idea, above Agent, possibly per use): the agent can phone
+    places for you and, with your approval each time, book. See
+    "Concierge: calls and bookings".
   Feature checks go through one helper (`billing.has_feature(user, ...)`),
   so plans can change without touching views.
 - Grace period on failed payments; downgrading never deletes data, only
@@ -744,11 +750,74 @@ fills the cache (after a quality check, with sources) for everyone.
   confirm with the official source. Not legal or medical advice.
 - **Never acts on its own**: no bookings, applications or payments. It
   suggests and links; the traveller (or Claude in a conversation) decides.
+  (The Concierge idea below would add calls and approved bookings, each one
+  approved by the traveller.)
 - **No alert fatigue**: each finding once, then only on material change;
   urgency levels; a weekly cap on non-urgent alerts.
 - **Costs and limits**: paid tier only (Phase 6), with a monthly run budget
   per user and logging of model and API costs per run, so pricing can be set
   from real numbers.
+
+## Concierge: calls and bookings (idea, top tier)
+
+Filed for later. Like a human travel concierge: the agent picks up the
+phone. "Call the three co-working spaces near my Tbilisi flat and ask for
+monthly prices", "ask the guesthouse if they have a room 3–9 May", and
+later "book it".
+
+### What it could do, in steps
+
+1. **Ask, don't commit**: calls to check prices, availability, opening
+   hours, whether a yoga studio takes drop-ins. Results come back as
+   findings on the stay (who was called, when, what they said, a short
+   transcript), like the agent's research.
+2. **Hold or book with approval**: only after the traveller approves that
+   specific booking (what, where, dates, price cap) in the app or in a
+   Claude conversation. Never a standing permission.
+3. **Online first**: where a place can be booked online or by email, do
+   that instead of calling; calls are for the long tail (small guesthouses,
+   studios, local services) that only answer the phone or WhatsApp.
+
+### How it could be built
+
+- Not built in from scratch: a **voice-agent service** (an AI voice model on
+  top of a telephony API that places the call and streams the audio) driven
+  by the app, which gives it the script, the questions, the limits and the
+  traveller's details it may share. Several services do this; compare
+  languages, call quality, cost per minute, recording and data terms,
+  and whether their models train on call data (must be no).
+- The app keeps control: it starts each call, sets a time and spend cap,
+  stores the outcome, and shows it to the traveller. The voice service
+  only sees what that call needs.
+- Messaging (WhatsApp Business, email) as a cheaper channel for the same
+  questions, with the same rules.
+
+### Rules (stricter than the agent's)
+
+- **Says it is an AI assistant calling on behalf of a named traveller**, at
+  the start of every call. No pretending to be the traveller.
+- **Consent and recording laws** differ by country (who must agree to a
+  recording, calling businesses vs people): check before launching in each
+  market, and call businesses only.
+- **No payments by voice.** Card details never go through the call; a
+  booking that needs payment comes back to the traveller with a link or the
+  venue's instructions.
+- **Every action needs explicit approval** for that action, with a spending
+  cap, and is logged in the audit log with the call record. Quiet hours in
+  the venue's time zone; a limit on calls per day.
+- Costs per call are real (telephony and voice minutes): price it per call
+  or as a monthly allowance on the top tier, from measured costs.
+
+### Questions to research
+
+- Which voice-agent services are good enough in the languages that matter
+  (English, Spanish, Portuguese, French, Georgian, ...), and their terms.
+- Legal: AI disclosure rules, call recording consent, telemarketing rules
+  (these are service calls to businesses, but check), liability for a
+  wrong booking.
+- Whether venues hang up on AI callers, and whether messaging works better.
+- Whether Claude itself gains a calling tool that could be used through the
+  connector instead (bring your own agent, as with research).
 
 ## Idea for later: reverse marketplace (research first)
 
