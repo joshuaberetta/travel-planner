@@ -13,7 +13,7 @@ from datetime import date, timedelta
 from django.core.serializers.json import DjangoJSONEncoder
 from django.utils import timezone
 
-from . import access, present, services
+from . import access, drafts, present, services
 from .models import Category, Change, DatePrecision, Event, Person, Status, Stay, Visibility
 
 # Newest first. 2026-07-28 drops the initialize handshake; a client that
@@ -258,26 +258,11 @@ def _form_data(arguments: dict, names) -> dict:
 
 
 def _defaults(model, data: dict) -> dict:
-    """Model defaults for choice fields the caller left out, on create."""
-    for name in ("date_precision", "category", "status", "visibility"):
-        if name not in data and hasattr(model, name):
-            data[name] = model._meta.get_field(name).default
-    return data
+    return services.with_model_defaults(model, data)
 
 
 def _place_fields(query: str) -> dict:
-    place = _place_or_error(query)
-    if place.place_id:
-        return {"place_id": place.place_id}
-    return {
-        "place_name": place.name,
-        "place_city": place.city,
-        "place_country": place.country,
-        "place_lat": place.lat,
-        "place_lng": place.lng,
-        "place_source": place.source,
-        "place_source_id": place.source_id,
-    }
+    return services.place_fields(query)[0]
 
 
 def _person_field(user, arguments: dict) -> dict:
@@ -445,6 +430,82 @@ def _undo_last_change(user, arguments: dict, channel: str = "mcp") -> dict:
         raise RpcError(INVALID_PARAMS, "No change to undo")
     result = services.undo(user, change, channel)
     return {**result, "change": _change_dict(change)}
+
+
+# --- Drafts (C5) ---------------------------------------------------------------
+
+ITEM_ARGS = {"stay": STAY_ARGS, "event": EVENT_ARGS}
+MAX_DRAFTS = 20
+
+
+def _create_drafts(user, arguments: dict, channel: str = "mcp") -> dict:
+    items = arguments.get("items")
+    if not isinstance(items, list) or not items:
+        raise RpcError(INVALID_PARAMS, "items must be a non-empty list")
+    if len(items) > MAX_DRAFTS:
+        raise RpcError(INVALID_PARAMS, f"At most {MAX_DRAFTS} items at a time")
+    source, ref = _text(arguments, "source"), _text(arguments, "external_ref")
+    out = []
+    for n, item in enumerate(items, 1):
+        if not isinstance(item, dict):
+            raise RpcError(INVALID_PARAMS, f"items[{n}] must be an object")
+        kind = item.get("kind") or "stay"
+        if kind not in ITEM_ARGS:
+            raise RpcError(INVALID_PARAMS, f"items[{n}].kind must be 'stay' or 'event'")
+        data = _form_data(item, ITEM_ARGS[kind]) | _person_field(user, item)
+        if kind == "event" and "start_date" in data:
+            data.setdefault("end_date", data["start_date"])
+        if kind == "event" and item.get("stay_id") is not None:
+            data["stay"] = _int(item, "stay_id")
+        label, problems = "", {}
+        if _text(item, "place"):
+            try:
+                fields, label = services.place_fields(_text(item, "place"))
+                data |= fields
+            except services.ServiceError as e:
+                problems = e.errors
+        # One reference per item: an email with a flight and a hotel gives two.
+        item_ref = _text(item, "external_ref") or (f"{ref}#{n}" if ref and len(items) > 1 else ref)
+        draft = drafts.propose(user, kind, data, label, source, item_ref, channel)
+        if problems:
+            draft.problems = {**problems, **draft.problems}
+            draft.save(update_fields=["problems"])
+        out.append(drafts.as_dict(draft))
+    return {
+        "drafts": out,
+        "note": "Saved as drafts only. Show them to the user; confirm_draft saves one.",
+    }
+
+
+def _list_drafts(user, arguments: dict, channel: str = "mcp") -> dict:
+    return {"drafts": [drafts.as_dict(d) for d in drafts.pending(user)]}
+
+
+def _pending_draft(user, arguments: dict):
+    try:
+        return drafts.get_pending(user, _int(arguments, "id", required=True))
+    except services.NotFound:
+        raise RpcError(INVALID_PARAMS, "No draft with that id waiting for review") from None
+
+
+def _confirm_draft(user, arguments: dict, channel: str = "mcp") -> dict:
+    draft = _pending_draft(user, arguments)
+    overrides = _form_data(arguments, ITEM_ARGS[draft.kind])
+    if _text(arguments, "place"):
+        overrides |= _place_fields(_text(arguments, "place"))
+    as_new = bool(arguments.get("as_new"))
+
+    def run(dry):
+        obj = drafts.confirm(user, draft, overrides, as_new, channel)
+        return {**_result(user, obj, dry), "draft_id": draft.pk}
+
+    return _run_write(arguments, run)
+
+
+def _discard_draft(user, arguments: dict, channel: str = "mcp") -> dict:
+    draft = _pending_draft(user, arguments)
+    drafts.discard(user, draft)
+    return {"discarded": draft.pk}
 
 
 DATE = {"type": "string", "format": "date"}
@@ -730,6 +791,88 @@ TOOLS = {
             input_schema=_schema({"change_id": {"type": "integer"}}),
             scope="write",
             run=_undo_last_change,
+            read_only=False,
+        ),
+        Tool(
+            name="create_drafts",
+            title="Propose stays and events for review",
+            description=(
+                "For anything read from an outside source (a booking email, an "
+                "itinerary, a message): you extract the stays and events and pass "
+                "them here; they are saved as drafts, matched against the plan "
+                "(same reference, or same dates and place), and change nothing "
+                "until confirmed. Give source (e.g. 'Email from TAP, 3 Jan') and "
+                "external_ref (the booking reference or email message id) so the "
+                "same email twice updates the same drafts. Then show the drafts to "
+                "the user and confirm the ones they want."
+            ),
+            input_schema=_schema(
+                {
+                    "items": {
+                        "type": "array",
+                        "maxItems": MAX_DRAFTS,
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "kind": {"type": "string", "enum": ["stay", "event"]},
+                                "place": {"type": "string"},
+                                **WINDOW,
+                                **STAY_PROPS,
+                                "link": EVENT_PROPS["link"],
+                                "stay_id": {"type": "integer"},
+                                "person_id": {"type": "integer"},
+                                "external_ref": {"type": "string"},
+                            },
+                        },
+                    },
+                    "source": {"type": "string"},
+                    "external_ref": {"type": "string"},
+                },
+                ("items",),
+            ),
+            scope="write",
+            run=_create_drafts,
+            read_only=False,
+            idempotent=True,
+        ),
+        Tool(
+            name="list_drafts",
+            title="Drafts waiting for review",
+            description="Drafts not yet confirmed or discarded, with what each would change.",
+            input_schema=_schema({}),
+            scope="read",
+            run=_list_drafts,
+        ),
+        Tool(
+            name="confirm_draft",
+            title="Save a draft",
+            description=(
+                "Save a draft into the plan once the user agrees. If it matched an "
+                "existing item, that item is updated, unless as_new. Any field "
+                "given here overrides the draft's. dry_run previews."
+            ),
+            input_schema=_schema(
+                {
+                    "id": {"type": "integer"},
+                    "as_new": {"type": "boolean", "default": False},
+                    "place": {"type": "string"},
+                    **WINDOW,
+                    **STAY_PROPS,
+                    "dry_run": DRY_RUN,
+                },
+                ("id",),
+            ),
+            scope="write",
+            run=_confirm_draft,
+            read_only=False,
+        ),
+        Tool(
+            name="discard_draft",
+            title="Discard a draft",
+            description="Drop a draft the user doesn't want. The plan is not touched.",
+            input_schema=_schema({"id": {"type": "integer"}}, ("id",)),
+            scope="write",
+            run=_discard_draft,
             read_only=False,
         ),
     ]

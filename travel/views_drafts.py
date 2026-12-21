@@ -1,0 +1,46 @@
+"""The drafts inbox: stays and events proposed from outside sources."""
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import Http404
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
+
+from . import drafts, services
+
+
+@login_required
+def draft_list(request):
+    rows = [drafts.as_dict(d) for d in drafts.pending(request.user)]
+    return render(request, "travel/drafts.html", {"drafts": rows})
+
+
+def _get(request, pk):
+    try:
+        return drafts.get_pending(request.user, pk)
+    except services.NotFound as exc:
+        raise Http404 from exc
+
+
+@login_required
+@require_POST
+def draft_confirm(request, pk):
+    draft = _get(request, pk)
+    try:
+        obj = drafts.confirm(
+            request.user, draft, as_new=request.POST.get("as_new") == "1", channel="web"
+        )
+    except services.ServiceError as e:
+        problems = "; ".join(m for msgs in e.errors.values() for m in msgs)
+        messages.error(request, f"Couldn't save it: {problems}")
+        return redirect("travel:drafts")
+    messages.success(request, f"Saved “{obj}”.")
+    return redirect("travel:drafts")
+
+
+@login_required
+@require_POST
+def draft_discard(request, pk):
+    drafts.discard(request.user, _get(request, pk))
+    messages.success(request, "Draft discarded.")
+    return redirect("travel:drafts")

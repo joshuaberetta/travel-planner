@@ -507,3 +507,39 @@ class Change(models.Model):
 
     def __str__(self):
         return f"{self.user} {self.action} {self.kind} {self.item_id} via {self.channel}"
+
+
+class Draft(models.Model):
+    """A stay or event proposed from an outside source (a booking email read
+    by Claude, an itinerary), waiting for the owner to confirm or discard.
+    Nothing from outside goes straight into the plan."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting for review"
+        CONFIRMED = "confirmed", "Saved"
+        DISCARDED = "discarded", "Discarded"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="drafts"
+    )
+    kind = models.CharField(max_length=10)  # stay | event
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    # Form data, as for services.save_stay / save_event.
+    data = models.JSONField(default=dict)
+    place_label = models.CharField(max_length=300, blank=True)
+    source = models.CharField(max_length=200, blank=True, help_text="Where it came from")
+    external_ref = models.CharField(max_length=200, blank=True)
+    # An existing item this probably is: same reference, or same dates and place.
+    match_id = models.PositiveBigIntegerField(null=True, blank=True)
+    match_reason = models.CharField(max_length=20, blank=True)
+    problems = models.JSONField(default=dict, blank=True)
+    channel = models.CharField(max_length=80, default="web")
+    created = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    item_id = models.PositiveBigIntegerField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created", "pk"]
+
+    def __str__(self):
+        return f"{self.kind} draft {self.data.get('title') or self.place_label} ({self.status})"

@@ -360,7 +360,11 @@ or two calls:
   geocoded server-side; dates accept ISO or ranges.
 - `import_from_text(text, source?)`: takes the text of an email, itinerary
   or message, extracts candidate stays/bookings/expenses, and returns them as
-  **drafts** with what it matched against existing items.
+  **drafts** with what it matched against existing items. Built (C5) as
+  `create_drafts(items, source, external_ref)`: the assistant extracts, the
+  server matches and stores drafts; only a short source label and the
+  reference are kept, never the email text. The app's own agent (paid plan)
+  can feed the same drafts later. Bookings and expenses come with budgets.
 - `list_drafts`, `confirm_draft`, `discard_draft`: the review inbox.
 - `get_budget(trip_or_range)`: totals and open items (needs `budget` scope).
 - `set_sharing(item, audience, level)` and `explain_visibility(item)`.
