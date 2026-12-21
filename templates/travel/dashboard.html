@@ -19,6 +19,7 @@
 <p class="empty">Nothing needs doing. Lodging is booked, claims are in, and no trip is over budget.</p>
 {% endif %}
 
+{% if has_money %}
 <h2>Coming up: bookings</h2>
 {% if bookings %}{% include "travel/_bookings.html" with show_context=True %}
 {% else %}<p class="muted">Nothing booked in the next 30 days.</p>{% endif %}
@@ -41,5 +42,8 @@
   {% endfor %}
   </tbody>
 </table>
+{% endif %}
+{% else %}
+<p class="muted small">Bookings, budgets and spending come with Plus. <a href="{% url 'travel:pricing' %}">See plans</a></p>
 {% endif %}
 {% endblock %}

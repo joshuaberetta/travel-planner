@@ -470,7 +470,7 @@ def search(user, query: str, start: date | None = None, end: date | None = None)
         haystack = [place.city, place.country, s.person.name]
         if s.level >= access.Level.DETAILS:
             haystack += [place.name, s.title]
-        if s.level == access.Level.OWNER:
+        if s.level >= access.Level.FULL:
             haystack.append(s.notes)
         if any(q in (h or "").lower() for h in haystack):
             results.append(present.stay_dict(s, s.level))
@@ -510,7 +510,7 @@ def _person(p) -> dict:
 
 def stay_detail(user, pk) -> dict:
     """One stay with what the viewer may see of it: companions and events
-    from Details level, notes only for the owner."""
+    from Details level, notes and bookings (not their cost) from Full."""
     stay = get_stay(user, pk)
     data = present.stay_dict(stay, stay.level)
     data["person"] = _person(stay.person)
@@ -518,16 +518,38 @@ def stay_detail(user, pk) -> dict:
         data["companions"] = [c.name for c in stay.companions.all()]
         events = access.with_levels(user, access.visible_events(user).filter(stay=stay))
         data["events"] = [event_dict_for(user, e) for e in events if e.level]
-    if stay.level == access.Level.OWNER:
+    if stay.level >= access.Level.FULL:
         data["notes"] = stay.notes
+    if stay.level == access.Level.FULL:
+        data["bookings"] = [shared_booking_dict(b) for b in shared_bookings(stay)]
+    if stay.level == access.Level.OWNER:
         data["visibility"] = stay.visibility
         data["trip"] = {"id": stay.trip_id, "title": stay.trip.title} if stay.trip_id else None
     return data
 
 
+def shared_bookings(stay):
+    """The stay owner's bookings for a stay, for a Full-level follower."""
+    return stay.bookings.filter(owner_id=stay.person.user_id).order_by("starts_at")
+
+
+def shared_booking_dict(b) -> dict:
+    """A booking as a Full-level follower sees it: when, where and the
+    reference, never the cost."""
+    return {
+        "kind": b.kind,
+        "title": b.label,
+        "provider": b.provider,
+        "reference": b.reference,
+        "starts_at": b.local_start.isoformat() if b.starts_at else None,
+        "ends_at": b.local_end.isoformat() if b.ends_at else None,
+        "seat": b.seat,
+    }
+
+
 def event_dict_for(user, event) -> dict:
     data = present.event_dict(event, event.level)
-    if event.level == access.Level.OWNER:
+    if event.level >= access.Level.FULL:
         data["notes"] = event.notes
     return data
 
@@ -603,7 +625,7 @@ def list_overlaps(user, include_past: bool = False) -> list[dict]:
     """Stored overlaps between the user's stays and people they follow,
     refreshed first, each trimmed to the level the viewer may see."""
     overlaps.sync(user)
-    levels = access.followed_levels(user)
+    levels = access.grants(user)
     seen = user.profile.overlaps_seen_at
     rows = Overlap.objects.filter(viewer=user).select_related(
         "my_stay__place", "their_stay__place", "their_stay__person"

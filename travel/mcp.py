@@ -22,7 +22,8 @@ PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
 SERVER_INFO = {"name": "travel-planner", "title": "Travel planner", "version": "0.1"}
 INSTRUCTIONS = (
     "Trips for the signed-in user and the people they follow. Each person "
-    "chooses how much others see: busy only, location, or full details. "
+    "chooses how much others see: busy only, location, details, or full (also "
+    "notes and bookings, never costs). "
     "Never guess what is hidden. Trips, bookings and money are the user's "
     "own and private; bookings and money need the budget scope."
 )
@@ -595,7 +596,8 @@ EVENT_PROPS = {
 }
 LEVELS = (
     "Each stay has a level: 'busy' (away, place hidden), 'location' (city "
-    "only), 'details' or 'owner'. Never guess what a level hides."
+    "only), 'details', 'full' (also notes and bookings) or 'owner'. Never guess "
+    "what a level hides."
 )
 
 
@@ -639,7 +641,7 @@ TOOLS = {
             title="Item details",
             description=(
                 "One stay or event by id (ids come from the other tools). Companions "
-                "and events from Details level; notes only on your own. Also your "
+                "and events from Details level; notes and bookings from Full. Also your "
                 "trips, and with money access your bookings and expenses. " + LEVELS
             ),
             input_schema=_schema(

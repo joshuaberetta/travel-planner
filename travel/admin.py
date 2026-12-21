@@ -1,6 +1,8 @@
 from django.contrib import admin
 
 from .models import (
+    Audience,
+    BillingEvent,
     Change,
     Event,
     Follow,
@@ -13,7 +15,9 @@ from .models import (
     Place,
     Profile,
     ReachOut,
+    ShareOverride,
     Stay,
+    Subscription,
 )
 
 
@@ -32,7 +36,32 @@ class PersonAdmin(admin.ModelAdmin):
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
-    list_display = ["user", "home_base"]
+    list_display = ["user", "home_base", "complimentary"]
+    list_editable = ["complimentary"]
+
+
+@admin.register(Subscription)
+class SubscriptionAdmin(admin.ModelAdmin):
+    list_display = ["user", "status", "price_id", "current_period_end", "cancel_at", "updated"]
+    list_filter = ["status"]
+    search_fields = ["user__username", "paddle_subscription_id", "paddle_customer_id"]
+    readonly_fields = ["updated"]
+
+
+@admin.register(BillingEvent)
+class BillingEventAdmin(admin.ModelAdmin):
+    list_display = ["event_type", "event_id", "received"]
+    list_filter = ["event_type"]
+
+
+@admin.register(Audience)
+class AudienceAdmin(admin.ModelAdmin):
+    list_display = ["name", "owner"]
+
+
+@admin.register(ShareOverride)
+class ShareOverrideAdmin(admin.ModelAdmin):
+    list_display = ["audience", "level", "stay", "event", "trip"]
 
 
 @admin.register(Follow)

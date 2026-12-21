@@ -19,7 +19,7 @@ from django.utils import timezone
 
 from . import access
 from .geo import distance_km
-from .models import DatePrecision, Overlap, Status, Stay, Visibility
+from .models import DatePrecision, Overlap, Status, Stay
 
 NEAR_MISS_DAYS = 3
 NEARBY_KM = 300
@@ -98,20 +98,22 @@ def find_overlaps(viewer, today: date | None = None) -> list[Found]:
     today = today or timezone.localdate()
     since = today - timedelta(days=NEAR_MISS_DAYS)
     radius = _radius(viewer)
-    followed = [
-        uid for uid, lvl in access.followed_levels(viewer).items() if lvl >= access.Level.LOCATION
-    ]
-    if not followed:
+    g = access.grants(viewer)
+    if not g.follows:
         return []
     base = Stay.objects.select_related("place", "person").prefetch_related("companions")
     mine = list(base.filter(person__user=viewer, end_date__gte=today))
-    theirs = list(
-        base.filter(
-            person__user_id__in=followed,
-            visibility=Visibility.FRIENDS,
-            end_date__gte=since,
+    theirs = [
+        s
+        for s in access.with_levels(
+            viewer,
+            access.visible_stays(viewer, g)
+            .filter(person__user_id__in=list(g.follows), end_date__gte=since)
+            .prefetch_related("companions"),
+            g,
         )
-    )
+        if s.level >= access.Level.LOCATION
+    ]
     found = []
     window = timedelta(days=NEAR_MISS_DAYS)
     for m in mine:

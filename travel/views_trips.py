@@ -2,12 +2,14 @@
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
-from . import access, money, services, trips
+from . import access, money, services, sharing, signals, trips
 from .forms import TripForm
+from .models import ShareLevel
 
 
 def _get(request, pk):
@@ -40,11 +42,23 @@ def trip_edit(request, pk):
     trip = _get(request, pk)
     form = TripForm(request.POST or None, instance=trip)
     if request.method == "POST" and form.is_valid():
-        trips.save_trip(request.user, form)
+        with transaction.atomic():
+            trips.save_trip(request.user, form)
+            if sharing.save_levels(request.user, trip, request.POST):
+                signals.resync_for(request.user.person)
         messages.success(request, f"Saved “{trip}”.")
         return redirect("travel:trip_detail", trip.pk)
     return render(
-        request, "travel/trip_edit.html", {"form": form, "title": f"Edit {trip}", "trip": trip}
+        request,
+        "travel/trip_edit.html",
+        {
+            "form": form,
+            "title": f"Edit {trip}",
+            "trip": trip,
+            "group_rows": sharing.group_rows(request.user, trip),
+            "group_levels": ShareLevel.choices,
+            "is_trip": True,
+        },
     )
 
 

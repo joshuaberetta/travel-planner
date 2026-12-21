@@ -50,7 +50,7 @@ def send_pending(user, digest: bool) -> int:
     rows = list(pending(user))
     if not rows:
         return 0
-    levels = access.followed_levels(user)
+    levels = access.grants(user)
     items = []
     for o in rows:
         item = describe(user, o, levels)

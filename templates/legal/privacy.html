@@ -1,0 +1,42 @@
+{% extends "legal/_base.html" %}
+{% block head_title %}Privacy{% endblock %}
+{% block page %}
+<h1>Privacy policy</h1>
+<p>We use your data to run {{ site_name }} for you, never to sell it or to train AI on it, and we collect as little as works. {{ site_name }} is run by {{ legal_operator }}, the controller of your data.</p>
+
+<h2>What we keep</h2>
+<ul>
+  <li><strong>Account</strong>: username, email address, password (stored hashed), two-factor settings.</li>
+  <li><strong>Your plans</strong>: stays, events, trips, places, dates, notes, and, if you add them, bookings, budgets and expenses, contacts, and where people you know are based.</li>
+  <li><strong>Sharing</strong>: who follows whom, at what level, and your groups.</li>
+  <li><strong>Technical</strong>: logs of requests (address, time, page) kept for up to 14 days for security and fixing errors. No tracking or advertising cookies; one cookie keeps you signed in.</li>
+  <li><strong>Payments</strong>: handled by Paddle. We only keep your subscription's status and Paddle's ids for it, never card details.</li>
+</ul>
+
+<h2>What we do with it</h2>
+<ul>
+  <li>Show your plans to you, and to others only at the level you choose. Private notes, contacts and "people I know" never leave your account.</li>
+  <li>Find overlaps with people you follow and email you about them, if you want (each kind of email can be turned off).</li>
+  <li>If you connect Claude or another assistant, it sees what you allow on the consent page, while connected. You can disconnect it from your profile.</li>
+  <li>We don't sell data, build advertising profiles, or share personal data with partners. We don't use your data to train AI models, ours or anyone's.</li>
+</ul>
+
+<h2>Who processes it for us</h2>
+<ul>
+  <li>Hosting: DigitalOcean (servers and backups, in the EU where available).</li>
+  <li>Email: Resend.</li>
+  <li>Payments: Paddle (merchant of record).</li>
+  <li>Maps and place search: OpenStreetMap-based services, which receive what you type in a place search, not who you are.</li>
+</ul>
+
+<h2>Legal bases</h2>
+<p>Running the service you signed up for (contract); emails you opted into (consent, withdrawable any time); security logs and keeping the service working (legitimate interest).</p>
+
+<h2>Your rights and controls</h2>
+<ul>
+  <li>Download everything as a file from your profile, and correct anything by editing it.</li>
+  <li>Delete your account from your profile: your data leaves the live database at once and backups within 30 days.</li>
+  <li>You can also ask us for a copy, a correction or deletion, or object, by email; and you can complain to your data protection authority.</li>
+</ul>
+<p>Last updated: 21 December 2026.</p>
+{% endblock %}

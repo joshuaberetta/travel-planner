@@ -106,10 +106,13 @@ The feature that sets the app apart. Kept deliberately small.
 
 ### Later, in rough order
 
-- Full layered sharing: custom audiences, five levels, per-item overrides.
-- Trips, bookings and budgets (private view).
+- ~~Full layered sharing: custom audiences, five levels, per-item
+  overrides.~~ Built (milestone E).
+- ~~Trips, bookings and budgets (private view).~~ Built (milestone D).
 - Light journal and links to other apps (hub positioning).
-- SaaS experiment: open sign-up, Paddle subscriptions, on the Vagemo domain.
+- ~~SaaS experiment: open sign-up, Paddle subscriptions, on the Vagemo
+  domain.~~ Built (milestone F); going live waits on the domain, Paddle
+  review and a legal read-through.
 - Proactive travel agent (paid), including place briefs and "on the side"
   recommendations (see below).
 - Weekly newsletter (free plan), automated; see "Weekly newsletter".
@@ -157,8 +160,13 @@ above sets the order.
 
 ## Layered sharing
 
-*v1 uses a simpler version: three levels (Busy, Location, Details) set per
-follower, plus a private flag per stay. The full design below is for later.*
+*Built in milestone E (December 2026), a little simpler than the design
+below: each follower keeps their own level (Busy, Location, Details, or the
+new Full); groups ("audiences") hold followers but have no default level of
+their own, and only matter where a level is set for a group on a stay, event
+or trip. Unconfirmed stays can be capped for followers. Group levels are not
+in the change history, and undoing a deleted stay doesn't bring back its
+group levels.*
 
 Today a stay is either private or visible to everyone the owner shares with.
 The goal is several layers, so one plan can be shown at different levels of

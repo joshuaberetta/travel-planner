@@ -1,0 +1,326 @@
+"""Vagemo trial (F): open sign-up, export and deletion, plans, Paddle
+webhooks and checkout, legal pages."""
+
+import hashlib
+import hmac
+import json
+import time
+from datetime import timedelta
+from unittest import mock
+
+from allauth.account.models import EmailAddress
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from travel import billing
+from travel.models import BillingEvent, Follow, Stay, Subscription
+
+from . import test_mcp
+from .factories import follow, make_stay, make_user
+
+SECRET = "pdl_ntfset_test_secret"
+BILLING = {
+    "BILLING_ENABLED": True,
+    "PADDLE_WEBHOOK_SECRET": SECRET,
+    "PADDLE_CLIENT_TOKEN": "test_client_token",
+    "PADDLE_API_KEY": "test_api_key",
+    "PADDLE_PRICE_MONTHLY": "pri_monthly",
+    "PADDLE_PRICE_YEARLY": "pri_yearly",
+    "PLUS_PRICE_MONTHLY": "4 EUR a month",
+}
+
+
+def signed(body: bytes, ts=None, secret=SECRET) -> str:
+    ts = str(int(ts or time.time()))
+    h1 = hmac.new(secret.encode(), f"{ts}:".encode() + body, hashlib.sha256).hexdigest()
+    return f"ts={ts};h1={h1}"
+
+
+class BillingOffTests(TestCase):
+    def test_everything_on_while_billing_is_off(self):
+        user = make_user("ann")
+        for feature in billing.FEATURES:
+            self.assertTrue(billing.has_feature(user, feature))
+        self.client.force_login(user)
+        self.assertEqual(self.client.get(reverse("travel:money")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("travel:billing")).status_code, 404)
+        self.assertEqual(self.client.post(reverse("travel:paddle_webhook")).status_code, 404)
+
+
+@override_settings(**BILLING)
+class PlanTests(TestCase):
+    def setUp(self):
+        self.ann = make_user("ann")
+
+    def subscribe(self, user, status="active", **kw):
+        return Subscription.objects.create(
+            user=user, paddle_subscription_id=f"sub_{user.pk}", status=status, **kw
+        )
+
+    def test_free_user_gets_free_features_only(self):
+        self.assertFalse(billing.has_feature(self.ann, "money"))
+        self.client.force_login(self.ann)
+        for name in ["money", "bookings", "expense_create", "booking_create"]:
+            resp = self.client.get(reverse(f"travel:{name}"))
+            self.assertRedirects(resp, reverse("travel:pricing"), fetch_redirect_response=False)
+        page = self.client.get(reverse("travel:dashboard"))
+        self.assertContains(page, "come with Plus")
+        self.assertNotContains(page, 'href="/money/"')
+
+    def test_who_has_plus(self):
+        self.ann.profile.complimentary = True
+        self.ann.profile.save()
+        self.assertTrue(billing.has_feature(self.ann, "money"))
+        bob = make_user("bob")
+        bob.is_staff = True
+        bob.save()
+        self.assertTrue(billing.has_feature(bob, "connector"))
+        cat = make_user("cat")
+        sub = self.subscribe(cat, "past_due")
+        self.assertTrue(billing.has_feature(cat, "money"))
+        sub.status = "canceled"
+        sub.save()
+        self.assertFalse(billing.has_feature(cat, "money"))
+
+    @override_settings(FREE_FOLLOW_LIMIT=1)
+    def test_free_follow_limit(self):
+        follow(self.ann, make_user("bob"))
+        make_user("cat")
+        self.client.force_login(self.ann)
+        self.client.post(reverse("travel:follow_request"), {"who": "cat"})
+        self.assertFalse(Follow.objects.filter(followed__username="cat").exists())
+        self.subscribe(self.ann)
+        self.client.post(reverse("travel:follow_request"), {"who": "cat"})
+        self.assertTrue(Follow.objects.filter(followed__username="cat").exists())
+
+    def test_downgrade_keeps_data(self):
+        self.subscribe(self.ann, "canceled")
+        stay = make_stay(self.ann.person, title="Kept")
+        self.client.force_login(self.ann)
+        self.assertContains(self.client.get(reverse("travel:stay_detail", args=[stay.pk])), "Kept")
+
+
+@override_settings(**BILLING)
+class ConnectorPlanTests(TestCase):
+    setUp = test_mcp.ConnectorFlow.setUp
+    register = test_mcp.ConnectorFlow.register
+    authorize = test_mcp.ConnectorFlow.authorize
+    token = test_mcp.ConnectorFlow.token
+    connect = test_mcp.ConnectorFlow.connect
+    rpc = test_mcp.ConnectorFlow.rpc
+
+    def test_connector_needs_plus(self):
+        _, tokens = self.connect("read write budget", grant="read write budget")
+        resp = self.rpc(tokens["access_token"], "tools/list")
+        self.assertEqual(resp.status_code, 403)
+        self.assertIn("/pricing/", resp.json()["error"]["message"])
+        self.josh.profile.complimentary = True
+        self.josh.profile.save()
+        names = [
+            t["name"]
+            for t in self.rpc(tokens["access_token"], "tools/list").json()["result"]["tools"]
+        ]
+        self.assertIn("add_booking", names)
+
+
+@override_settings(**BILLING)
+class WebhookTests(TestCase):
+    def setUp(self):
+        self.ann = make_user("ann")
+        self.url = reverse("travel:paddle_webhook")
+
+    def event(
+        self, status="active", event_id="evt_1", occurred=None, ref=None, sub_id="sub_1", **data
+    ):
+        return {
+            "event_id": event_id,
+            "event_type": f"subscription.{'created' if event_id == 'evt_1' else 'updated'}",
+            "occurred_at": (occurred or timezone.now()).isoformat(),
+            "data": {
+                "id": sub_id,
+                "status": status,
+                "customer_id": "ctm_1",
+                "custom_data": {"ref": ref if ref is not None else billing.checkout_ref(self.ann)},
+                "items": [{"price": {"id": "pri_monthly"}}],
+                "current_billing_period": {"ends_at": "2027-01-21T00:00:00Z"},
+                **data,
+            },
+        }
+
+    def post(self, event, sig=None):
+        body = json.dumps(event).encode()
+        return self.client.post(
+            self.url,
+            body,
+            content_type="application/json",
+            HTTP_PADDLE_SIGNATURE=sig or signed(body),
+        )
+
+    def test_signature(self):
+        body = b'{"a":1}'
+        now = time.time()
+        self.assertTrue(billing.verify_signature(signed(body, now), body, SECRET, now))
+        self.assertFalse(billing.verify_signature(signed(body, now), b'{"a":2}', SECRET, now))
+        self.assertFalse(billing.verify_signature(signed(body, now, "other"), body, SECRET, now))
+        self.assertFalse(billing.verify_signature(signed(body, now - 3600), body, SECRET, now))
+        self.assertFalse(billing.verify_signature("", body, SECRET, now))
+
+    def test_bad_signature_rejected(self):
+        resp = self.post(self.event(), sig="ts=1;h1=deadbeef")
+        self.assertEqual(resp.status_code, 400)
+        self.assertFalse(Subscription.objects.exists())
+
+    def test_created_then_cancelled(self):
+        self.assertEqual(self.post(self.event()).status_code, 200)
+        sub = Subscription.objects.get(user=self.ann)
+        self.assertEqual(
+            (sub.status, sub.paddle_customer_id, sub.price_id), ("active", "ctm_1", "pri_monthly")
+        )
+        self.assertTrue(billing.has_feature(self.ann, "money"))
+        later = timezone.now() + timedelta(minutes=5)
+        cancel = self.event(
+            event_id="evt_2",
+            occurred=later,
+            ref="",
+            scheduled_change={"action": "cancel", "effective_at": "2027-01-21T00:00:00Z"},
+        )
+        self.post(cancel)
+        sub.refresh_from_db()
+        self.assertIsNotNone(sub.cancel_at)
+        self.assertEqual(sub.status, "active")
+        self.post(self.event("canceled", event_id="evt_3", occurred=later + timedelta(minutes=1)))
+        self.assertFalse(billing.has_feature(self.ann, "money"))
+
+    def test_retries_and_out_of_order_events(self):
+        now = timezone.now()
+        self.post(self.event("active", event_id="evt_2", occurred=now))
+        self.post(self.event("active", event_id="evt_2", occurred=now))  # retried delivery
+        self.assertEqual(BillingEvent.objects.count(), 1)
+        self.post(self.event("past_due", event_id="evt_0", occurred=now - timedelta(hours=1)))
+        self.assertEqual(Subscription.objects.get().status, "active")
+
+    def test_reference_must_be_signed(self):
+        self.post(self.event(ref=str(self.ann.pk)))
+        self.assertFalse(Subscription.objects.exists())
+
+    def test_lapsed_second_subscription_keeps_the_active_one(self):
+        self.post(self.event())
+        self.post(self.event("canceled", event_id="evt_9", sub_id="sub_2"))
+        sub = Subscription.objects.get(user=self.ann)
+        self.assertEqual((sub.paddle_subscription_id, sub.status), ("sub_1", "active"))
+
+
+@override_settings(**BILLING)
+class CheckoutAndPortalTests(TestCase):
+    def setUp(self):
+        self.ann = make_user("ann")
+
+    def test_pricing_page(self):
+        page = self.client.get(reverse("travel:pricing"))
+        self.assertContains(page, "Plus")
+        self.assertNotContains(page, "paddle.js")
+        self.client.force_login(self.ann)
+        page = self.client.get(reverse("travel:pricing"))
+        self.assertContains(page, "cdn.paddle.com/paddle/v2/paddle.js")
+        self.assertContains(page, 'data-price="pri_yearly"')
+        self.assertContains(page, "4 EUR a month")
+        self.assertContains(page, 'Paddle.Environment.set("sandbox")')
+
+    @mock.patch("travel.billing.requests.post")
+    def test_portal(self, post):
+        Subscription.objects.create(
+            user=self.ann,
+            paddle_subscription_id="sub_1",
+            paddle_customer_id="ctm_1",
+            status="active",
+        )
+        post.return_value.json.return_value = {
+            "data": {"urls": {"general": {"overview": "https://customer-portal.paddle.com/x"}}}
+        }
+        self.client.force_login(self.ann)
+        page = self.client.get(reverse("travel:billing"))
+        self.assertContains(page, "Manage subscription")
+        resp = self.client.post(reverse("travel:billing_portal"))
+        self.assertRedirects(
+            resp, "https://customer-portal.paddle.com/x", fetch_redirect_response=False
+        )
+        self.assertIn(
+            "sandbox-api.paddle.com/customers/ctm_1/portal-sessions", post.call_args[0][0]
+        )
+
+
+class SignupTests(TestCase):
+    def signup(self, **extra):
+        return self.client.post(
+            reverse("account_signup"),
+            {
+                "email": "new@example.com",
+                "username": "newbie",
+                "password1": "a-long-pass-phrase-9",
+                "password2": "a-long-pass-phrase-9",
+                **extra,
+            },
+        )
+
+    def test_invite_mode_is_closed(self):
+        self.assertContains(self.client.get(reverse("account_signup")), "by invitation")
+
+    @override_settings(SIGNUP_MODE="open", ACCOUNT_EMAIL_VERIFICATION="mandatory")
+    def test_open_signup_confirms_email(self):
+        self.signup()
+        user = get_user_model().objects.get(username="newbie")
+        self.assertFalse(EmailAddress.objects.get(user=user).verified)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(user.person.name, "newbie")
+
+    @override_settings(SIGNUP_MODE="open", ACCOUNT_EMAIL_VERIFICATION="mandatory")
+    def test_honeypot(self):
+        self.signup(website="http://spam.example")
+        self.assertFalse(get_user_model().objects.filter(username="newbie").exists())
+
+    @override_settings(SITE_NAME="Vagemo")
+    def test_site_name(self):
+        self.assertContains(self.client.get(reverse("travel:terms")), "Vagemo")
+
+
+class AccountDataTests(TestCase):
+    def setUp(self):
+        self.ann = make_user("ann")
+        self.bob = make_user("bob")
+        make_stay(self.ann.person, title="Mine")
+        make_stay(self.bob.person, title="Not mine")
+        self.ann.profile.calendar_key = "secret-key-123"
+        self.ann.profile.save()
+        self.client.force_login(self.ann)
+
+    def test_export(self):
+        resp = self.client.post(reverse("travel:account_export"))
+        self.assertEqual(resp["Content-Type"], "application/json")
+        data = json.loads(resp.content)
+        self.assertEqual([s["title"] for s in data["stays"]], ["Mine"])
+        self.assertEqual(data["account"]["username"], "ann")
+        self.assertNotIn("secret-key-123", resp.content.decode())
+
+    def test_delete_needs_username(self):
+        url = reverse("travel:account_delete")
+        self.client.post(url, {"username": "bob"})
+        self.assertTrue(get_user_model().objects.filter(username="ann").exists())
+        resp = self.client.post(url, {"username": "ann"})
+        self.assertRedirects(resp, reverse("account_login"), fetch_redirect_response=False)
+        self.assertFalse(get_user_model().objects.filter(username="ann").exists())
+        self.assertEqual(list(Stay.objects.values_list("title", flat=True)), ["Not mine"])
+
+    def test_delete_blocked_while_subscribed(self):
+        Subscription.objects.create(user=self.ann, paddle_subscription_id="sub_1", status="active")
+        page = self.client.post(reverse("travel:account_delete"), {"username": "ann"})
+        self.assertContains(page, "Cancel it first")
+        self.assertTrue(get_user_model().objects.filter(username="ann").exists())
+
+
+class LegalPageTests(TestCase):
+    def test_public(self):
+        for name in ["terms", "privacy", "refunds", "contact", "pricing"]:
+            self.assertEqual(self.client.get(reverse(f"travel:{name}")).status_code, 200, name)

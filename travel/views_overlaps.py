@@ -31,7 +31,7 @@ def _known_trips(user):
 def overlap_list(request):
     me = request.user
     overlaps.sync(me)
-    levels = access.followed_levels(me)
+    levels = access.grants(me)
     rows = (
         Overlap.objects.filter(viewer=me)
         .select_related(

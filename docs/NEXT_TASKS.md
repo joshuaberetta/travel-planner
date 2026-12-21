@@ -142,4 +142,49 @@ and budgets".
   only with `budget`, which the user ticks on the consent page (off by
   default).
 
+## Milestone E: layered sharing
+
+See BUILD_PLAN "Layered sharing". One place for the rules (`access.py`), so
+web pages, the JSON feed, overlaps, the calendar feed and the connector all
+show the same.
+
+- [x] **E1. Full level.** A fifth follower level above Details: also notes
+  and bookings (times, references, never costs), for a partner or travel
+  companion. On the stay page and in the connector.
+- [x] **E2. Groups.** Groups of your followers ("Family", "Close friends")
+  on a new Sharing page; only your own followers can be in them, and
+  unfollowing takes someone out.
+- [x] **E3. Levels per item.** On a stay, event or trip form, a level per
+  group (Hidden to Full) that replaces the member's own for that item, up
+  or down, even on a private stay. A stay's own beats its trip's; the
+  highest group wins; events never show above their stay. The connector's
+  saves leave them alone.
+- [x] **E4. Unconfirmed stays and preview.** Cap tentative stays and ideas at
+  Busy or Location for followers; "See it as a follower" lists your
+  upcoming stays as one follower sees them.
+
+## Milestone F: Vagemo trial (sign-up and subscriptions)
+
+See BUILD_PLAN "Sign-ups, email and subscriptions". Josh's own use keeps
+working whatever happens to billing: everything is off until set in `.env`.
+
+- [x] **F1. Name and settings.** `SITE_NAME` (Travel or Vagemo) in titles,
+  nav and emails; `SIGNUP_MODE=open` with allauth sign-up, required email
+  verification and a honeypot; a short welcome (name, colour, home base).
+  Accounts made before this count as confirmed, so turning it on locks
+  nobody out.
+- [x] **F2. Your data.** Export everything as JSON from the profile;
+  delete the account (with a typed confirmation).
+- [x] **F3. Plans.** `billing.has_feature(user, feature)` as the one check;
+  Free and Plus; complimentary accounts; with billing off everyone has
+  everything. Plus: the Claude connector, bookings and money, and more
+  than a few people followed (`FREE_FOLLOW_LIMIT`, 5). Accounts made before
+  billing, and staff, have Plus for free.
+- [x] **F4. Paddle** (code done; Josh sets up the sandbox, then live: DEPLOY.md step 9). Pricing page, checkout with Paddle.js, a signed and
+  idempotent webhook keeping a local `Subscription` in step, the Paddle
+  customer portal, sandbox first. Josh adds the keys once deployed.
+- [x] **F5. Pages Paddle reviews.** Terms, privacy, refunds, contact, linked
+  from every page. Drafts: Josh reviews them and sets `LEGAL_OPERATOR`
+  and `LEGAL_REVIEWED`.
+
 Everything after this is on the roadmap's "Later" list.

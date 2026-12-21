@@ -1,0 +1,91 @@
+"""Everything a user has in the app, as JSON (export), and deleting it all
+(milestone F2)."""
+
+from django.core import serializers
+from django.db import transaction
+from django.utils import timezone
+
+from . import access
+from .models import (
+    Audience,
+    Booking,
+    Change,
+    Draft,
+    Event,
+    Expense,
+    Follow,
+    KnownPerson,
+    KnownPlace,
+    Place,
+    ReachOut,
+    ShareOverride,
+    Stay,
+    Subscription,
+    Trip,
+)
+
+# Secrets that stay out of the file even though they're the user's own.
+SECRET_FIELDS = {"calendar_key"}
+
+
+def _rows(qs) -> list[dict]:
+    rows = serializers.serialize("python", qs)
+    for row in rows:
+        for key in SECRET_FIELDS & set(row["fields"]):
+            del row["fields"][key]
+    return [{"model": r["model"].split(".")[-1], "id": r["pk"], **r["fields"]} for r in rows]
+
+
+def export(user) -> dict:
+    people = access.editable_people(user)
+    stays = Stay.objects.filter(person__in=people)
+    events = Event.objects.filter(person__in=people)
+    known = KnownPerson.objects.filter(owner=user)
+    place_ids = set(stays.values_list("place_id", flat=True)) | set(
+        events.exclude(place=None).values_list("place_id", flat=True)
+    )
+    place_ids |= set(KnownPlace.objects.filter(known__in=known).values_list("place_id", flat=True))
+    if user.profile.home_base_id:
+        place_ids.add(user.profile.home_base_id)
+    return {
+        "exported_at": timezone.now().isoformat(),
+        "account": {
+            "username": user.username,
+            "email": user.email,
+            "date_joined": user.date_joined.isoformat(),
+        },
+        "profile": _rows([user.profile])[0],
+        "people": _rows(people),
+        "places": _rows(Place.objects.filter(pk__in=place_ids)),
+        "stays": _rows(stays),
+        "events": _rows(events),
+        "trips": _rows(Trip.objects.filter(owner=user)),
+        "bookings": _rows(Booking.objects.filter(owner=user)),
+        "expenses": _rows(Expense.objects.filter(owner=user)),
+        "following": [
+            {"user": f.followed.username, "status": f.status, "level": f.level}
+            for f in Follow.objects.filter(follower=user).select_related("followed")
+        ],
+        "followers": [
+            {"user": f.follower.username, "status": f.status, "level": f.level}
+            for f in Follow.objects.filter(followed=user).select_related("follower")
+        ],
+        "groups": [
+            {"name": g.name, "members": [m.follower.username for m in g.members.all()]}
+            for g in Audience.objects.filter(owner=user).prefetch_related("members__follower")
+        ],
+        "group_levels": _rows(ShareOverride.objects.filter(audience__owner=user)),
+        "people_i_know": _rows(known),
+        "people_i_know_places": _rows(KnownPlace.objects.filter(known__in=known)),
+        "reach_outs": _rows(ReachOut.objects.filter(known__in=known)),
+        "drafts": _rows(Draft.objects.filter(user=user)),
+        "change_history": _rows(Change.objects.filter(user=user)),
+        "subscription": _rows(Subscription.objects.filter(user=user)),
+    }
+
+
+@transaction.atomic
+def delete_account(user) -> None:
+    """Delete the user and everything of theirs: plans, contacts, trips,
+    money, follows, tokens. Shared places stay (they hold no personal data)."""
+    user.delete()

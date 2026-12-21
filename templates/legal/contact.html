@@ -1,0 +1,8 @@
+{% extends "legal/_base.html" %}
+{% block head_title %}Contact{% endblock %}
+{% block page %}
+<h1>Contact</h1>
+<p>{{ site_name }} is run by {{ legal_operator }}.</p>
+{% if contact_email %}<p>Email: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>. We usually reply within two working days.</p>{% endif %}
+<p>For payments and invoices you can also reply to Paddle's receipt email.</p>
+{% endblock %}

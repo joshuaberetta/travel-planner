@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block head_title %}Your plan{% endblock %}
+{% block content %}
+<div class="narrow">
+<h1>Your plan</h1>
+{% if just_paid and not sub %}
+<div class="card highlight"><p>Thanks! Paddle is confirming your payment. This page shows Plus within a minute; <a href="{% url 'travel:billing' %}">refresh</a>.</p></div>
+{% endif %}
+{% if complimentary %}
+<div class="card"><p><strong>Plus</strong>, on the house. Nothing to pay.</p></div>
+{% elif sub %}
+<div class="card">
+  <dl class="facts">
+    <dt>Plan</dt><dd>{% if is_plus %}Plus{% else %}Free{% endif %}</dd>
+    <dt>Subscription</dt><dd>{{ sub.get_status_display }}</dd>
+    {% if sub.cancel_at %}<dt>Ends</dt><dd>{{ sub.cancel_at|date:"j F Y" }} <span class="muted small">(cancelled; Plus until then)</span></dd>
+    {% elif sub.current_period_end and is_plus %}<dt>Renews</dt><dd>{{ sub.current_period_end|date:"j F Y" }}</dd>{% endif %}
+  </dl>
+  {% if sub.status == "past_due" %}<p class="error">The last payment didn't go through. Update your card to keep Plus.</p>{% endif %}
+  <form method="post" action="{% url 'travel:billing_portal' %}">{% csrf_token %}<button type="submit" class="button secondary">Manage subscription</button></form>
+  <p class="muted small">Change plan or card, see invoices, or cancel, on Paddle's secure page. Cancelling keeps Plus until the end of the period you paid for.</p>
+</div>
+{% else %}
+<div class="card"><p><strong>Free.</strong> <a href="{% url 'travel:pricing' %}">See what Plus adds</a>.</p></div>
+{% endif %}
+</div>
+{% endblock %}

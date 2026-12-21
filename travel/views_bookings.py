@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from . import services, trips
+from . import billing, services, trips
 from .forms import TIME_ZONES
 from .models import Booking, Stay
 
@@ -31,6 +31,7 @@ def _back(booking):
 
 
 @login_required
+@billing.requires("money")
 def booking_list(request):
     mine = Booking.objects.filter(owner=request.user).select_related("stay", "trip")
     since = timezone.now() - timedelta(days=1)
@@ -60,6 +61,7 @@ def _form_page(request, form, title, booking=None):
 
 
 @login_required
+@billing.requires("money")
 @require_http_methods(["GET", "POST"])
 def booking_create(request):
     initial = {}
@@ -83,6 +85,7 @@ def booking_create(request):
 
 
 @login_required
+@billing.requires("money")
 @require_http_methods(["GET", "POST"])
 def booking_edit(request, pk):
     booking = _get(request, pk)
@@ -91,6 +94,7 @@ def booking_edit(request, pk):
 
 
 @login_required
+@billing.requires("money")
 @require_http_methods(["GET", "POST"])
 def booking_delete(request, pk):
     booking = _get(request, pk)

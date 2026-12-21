@@ -19,6 +19,7 @@
   {% include "travel/_field.html" with field=form.no_lodging_needed %}
   {% if form.fields.companions.queryset.exists %}{% include "travel/_field.html" with field=form.companions %}{% endif %}
   {% include "travel/_field.html" with field=form.notes %}
+  {% include "travel/_group_levels.html" %}
   <div class="form-actions">
     <button type="submit" class="button">Save</button>
     <a href="{% if object.pk %}{% url 'travel:stay_detail' object.pk %}{% else %}{% url 'travel:stay_list' %}{% endif %}">Cancel</a>

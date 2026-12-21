@@ -67,7 +67,7 @@
       {% for f in following %}
       <li>
         <span class="dot" style="background: {{ f.followed.person.colour }}"></span><strong>{{ f.followed.person.name }}</strong>
-        <span class="muted small">shows you: {{ f.get_level_display|cut:":"|truncatewords:1|cut:"…" }}</span>
+        <span class="muted small">shows you: {{ f.level_name }}</span>
         <a class="small" href="{% url 'travel:known_edit' f.followed.person.pk %}">where they're based</a>
         <form method="post" action="{% url 'travel:follow_remove' f.pk %}" class="inline-form">
           {% csrf_token %}<button type="submit" class="link danger" onclick="return confirm('Unfollow?')">Unfollow</button>
@@ -79,7 +79,7 @@
   </section>
 
   <section class="card">
-    <h2>Following you</h2>
+    <div class="card-head"><h2>Following you</h2><a class="small" href="{% url 'travel:sharing' %}">Groups and preview</a></div>
     {% if followers %}
     <ul class="people">
       {% for f in followers %}

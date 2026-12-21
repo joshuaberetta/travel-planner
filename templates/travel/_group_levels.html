@@ -1,0 +1,17 @@
+{% if group_rows %}
+<fieldset class="group-levels">
+  <legend>Who sees this <span class="muted small">(optional)</span></legend>
+  <p class="muted small">By default each follower sees {% if is_trip %}the trip's stays{% else %}this{% endif %} at the level you gave them{% if not is_trip %}, if it's marked for followers{% endif %}. Set a level for a group to change that for its members, up or down. <a href="{% url 'travel:sharing' %}">Groups</a></p>
+  <div class="form-grid">
+    {% for row in group_rows %}
+    <div class="field">
+      <label for="id_{{ row.name }}">{{ row.group.name }}</label>
+      <select name="{{ row.name }}" id="id_{{ row.name }}">
+        <option value="" {% if not row.value %}selected{% endif %}>Their own level</option>
+        {% for value, label in group_levels %}<option value="{{ value }}" {% if value == row.value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endfor %}
+  </div>
+</fieldset>
+{% endif %}
