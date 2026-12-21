@@ -30,9 +30,13 @@ SQLite locally · Docker Compose with Caddy for HTTPS.
 
 Not built yet; designs are in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md):
 
-- **Phase 2, people and layered sharing**: contacts, invites, overlaps, and
-  several sharing levels (hidden / busy / location / details / full) per
-  audience.
+- **Phase 2, people, following and overlaps**: follow friends, get notified
+  when your plans cross (same place and time, or near misses), and reach out
+  to make a plan. Contacts, invites, and several sharing levels
+  (hidden / busy / location / details / full) per audience.
+- **Positioning**: a planning hub that links to Polarsteps, Couchsurfing,
+  Workaway, Booking.com and others (mainly via email import through Claude
+  and calendar feeds), rather than competing with them.
 - **Phase 3, API and MCP server**: a remote MCP connector so Claude can read
   and change the plan by voice or chat and turn travel emails into draft
   stays and bookings.

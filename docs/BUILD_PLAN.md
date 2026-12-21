@@ -61,9 +61,10 @@ the viewer may see.
 1. **MVP** (done): login, profile, CRUD for stays and events (HTMX forms),
    place search with geocoding, map page, timeline page, filters (person,
    category, status, date range), list view.
-2. **People and layered sharing**: contacts without accounts, invites for
-   friends, audiences and detail levels (see "Layered sharing" below),
-   overlaps page and highlights.
+2. **People, following and overlaps**: contacts without accounts, invites
+   for friends, following (see "Following friends and overlap alerts"),
+   audiences and detail levels (see "Layered sharing"), overlaps page,
+   highlights and notifications. This is the feature that sets the app apart.
 3. **API and MCP server**: a remote MCP server built into the app, so Claude
    can read and change everything by voice or chat, and act as the
    orchestrator for email and calendar syncing (see "MCP and Claude
@@ -106,6 +107,87 @@ detail to different people.
   above; *Busy* items count as "unavailable" but never reveal a place.
 - Contacts (people without accounts) are never shared beyond their owner
   unless the owner chooses to.
+
+## Following friends and overlap alerts
+
+The core social idea: friends scattered around the world, many travelling
+independently, find out ahead of time when their plans cross, instead of
+spotting it on Instagram once they are already in the same city.
+
+### Following
+
+- A user **follows** another user; the other user **approves** and chooses
+  what the follower sees (an audience and so a detail level, see "Layered
+  sharing"). This replaces today's one-way `Share` rows.
+- Following is not automatically mutual: approving someone does not let you
+  see their plans. Following each other is the usual case and the UI makes it
+  one click ("Follow back").
+- Invite links for friends who have no account yet; they can sign up and
+  follow straight away (Phase 6 open sign-up, or an invite in invite-only
+  mode).
+- Unfollow, remove a follower, or lower their level at any time.
+
+### Overlap detection
+
+- **Same place, same time**: two people's stays within a set distance
+  (default 50 km, per-user setting) with overlapping dates. Shows the
+  overlap window.
+- **Near misses**: same place within a few days of each other ("you leave
+  Brussels on the 22nd, Anna arrives on the 24th"), or nearby (a few hundred
+  km) at the same time. Worth a nudge: one of you could shift a day.
+- **Same destination, different time**: "Liam is going to Tbilisi in
+  October, you will be there April–September": useful for tips, lower
+  priority, off by default.
+- Each person only gets results from what they may see: if Anna shows me her
+  plans at *Location* level, I can see the overlap; if I show her only *Busy*,
+  she sees nothing about mine. Overlaps never reveal more than the sharing
+  levels allow.
+- Tentative and idea stays count, marked as such ("possible overlap").
+- Computed when a stay changes (signal or background task) and stored, so
+  notifications fire once per new overlap, and again only if it changes
+  materially.
+
+### Notifications and reaching out
+
+- **Where**: in the app (an overlaps page and a badge), email (immediate or a
+  weekly digest, per user), and through the MCP server, so Claude can say
+  "Anna will be in Cape Town on 20 March, overlapping you by 5 days."
+- **On the map and timeline**: overlaps highlighted; a filter "only show
+  friends who overlap with me".
+- **Reach out**: a button on each overlap that opens a short message to the
+  friend, by email through the app, or links to how they prefer to be
+  contacted (WhatsApp, Signal, Instagram handle on their profile). No full
+  chat system: other apps do that well.
+- **Mute** a person, a trip, or overlaps shorter than N days.
+
+## Positioning: a hub, not a competitor
+
+The app is for **planning**, and for seeing where friends' plans cross. It
+should not try to be Polarsteps (travel journal and tracking), Couchsurfing or
+Workaway (hosting communities), or Booking.com and Airbnb (bookings). Instead it
+gathers the plans that live in those places into one timeline and map, and
+links back out to them.
+
+- **Every item can carry links** to where it lives elsewhere: the Booking.com
+  or Airbnb reservation, the Couchsurfing or Workaway host, the Polarsteps
+  trip, the conference page. Shown as small icons on the stay.
+- **Getting data in**, in order of how realistic it is:
+  1. **Email import through Claude** (Phase 3): most of these services email
+     confirmations; Claude reads them via Gmail and creates draft stays and
+     bookings. Works for nearly everything without anyone's API.
+  2. **Calendar feeds (iCal) in and out**: subscribe to the app's feed in any
+     calendar; import iCal feeds where a service offers them.
+  3. **Official APIs where they exist for travellers**: to check one by one.
+     Most of these platforms offer APIs to partners and businesses rather than
+     to individual travellers, so expect few.
+  4. **Exports and manual paste**: e.g. paste an itinerary or an exported
+     file into `import_from_text`.
+- **Journal, lightly**: a short note and a few photos per stay after the
+  fact ("what we did, who we met"), mainly as memory and for the year-end
+  country count. Link to a Polarsteps trip for the full travel story rather
+  than rebuilding it.
+- Social features stay small: following, overlaps and reaching out. No
+  public feed, likes or comments for now.
 
 ## Private view and budgets
 
