@@ -4,6 +4,13 @@ This guide takes you from an empty droplet to Claude.ai using your trips. It
 takes about 30 minutes. The README's "Deploy" section has the same steps in
 short, plus email, backups and the background jobs.
 
+**Sharing a droplet with other sites?** If it already runs its own Caddy, use
+`deploy/setup-shared-droplet.sh` instead of steps 1 to 5 and 8. It puts the app
+on `app.vagemo.com` and the static homepage (`site/`) on `vagemo.com`; point
+DNS for both, and `www`, at the droplet first. Homepage changes go live with
+`git pull`. People who join the waiting list are in the admin under
+**Newsletter subscribers**.
+
 You need:
 
 - a DigitalOcean droplet: Ubuntu, 1 GB RAM;
@@ -273,6 +280,18 @@ connector, to research a trip and save the findings (`save_finding`,
 `save_place_brief`).
 
 ## Updating later
+
+**With the shared-droplet install, pushes to `main` deploy themselves** once CI
+passes (the `deploy` job in `.github/workflows/ci.yml`). It connects as
+`travel-deploy`, whose key can only run `deploy/travel-deploy.sh`: back up,
+move to the tested commit, rebuild, check health. Details of each run are in
+`/var/log/travel-deploy.log` on the droplet (Actions logs are public). If a
+deploy fails, fix it with a new push; it doesn't roll back by itself, because
+migrations may have run. To pause deploys, delete the repo's `DEPLOY_HOST`
+variable. After changing `travel-deploy.sh` itself, run
+`setup-shared-droplet.sh` again to install it.
+
+By hand:
 
 ```sh
 cd /opt/travel && git pull && docker compose up -d --build

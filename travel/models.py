@@ -1094,3 +1094,18 @@ class AgentRun(models.Model):
 
     def __str__(self):
         return f"{self.user} {self.started:%Y-%m-%d} {self.status}"
+
+
+class NewsletterSubscriber(models.Model):
+    """Someone who left their address on the public homepage: tell them when
+    sign-up opens, and send the newsletter. Unconfirmed: anyone can type any
+    address, so ask people to confirm before sending more than one email."""
+
+    email = models.EmailField(unique=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created"]
+
+    def __str__(self):
+        return self.email
