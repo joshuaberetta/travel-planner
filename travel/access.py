@@ -1,24 +1,44 @@
-"""Who may see and edit what, and how much. Every view goes through here.
+"""Who may see and edit what, and how much. Every view goes through here:
+web pages, the JSON feed, overlaps, the calendar feed and the connector all
+ask `level_for`, so no channel can show more than another.
 
 Rules (private by default):
 - You see and edit your own Person and the contacts you own: everything.
-- You see another user's stays only if you follow them (approved) and they
-  marked the stay for followers. How much you see depends on the level they
-  gave you:
+- You see another user's stays only if you follow them (approved). How much
+  depends on the level they gave you:
     BUSY      that they are away on those dates; no place, title or category
     LOCATION  also the place (city, country) and status
     DETAILS   also title, category, events and companions
-  Notes and visibility settings are never shown to anyone but the owner.
-- Events are shown to followers only at DETAILS level, when their stay (or,
-  for an event outside a stay, the event itself) is marked for followers.
-- Contacts (people without accounts) are never shown to anyone else.
+    FULL      also notes and bookings (not what they cost)
+  A stay counts only if they marked it for followers, except:
+- Groups: the owner can put followers in groups ("Family") and set a level
+  for a group on one stay, event or trip, from Hidden to Full. That level
+  replaces the member's own for that item, up or down, whether or not the
+  item is marked for followers. A stay's own setting beats its trip's; in
+  several groups, the highest level wins.
+- Unconfirmed stays (tentative, idea) can be capped for followers
+  (Profile.rough_level); a group's level on the item is not capped.
+- Events are shown to followers only at DETAILS level or above, never above
+  their stay's level.
+- Visibility settings, money and contacts (people without accounts) are never
+  shown to anyone else.
 """
 
+from dataclasses import dataclass, field
 from enum import IntEnum, nonmember
 
-from django.db.models import Q, QuerySet
+from django.db.models import F, Q, QuerySet
 
-from .models import Event, Follow, FollowLevel, Person, Stay, Visibility
+from .models import (
+    Event,
+    Follow,
+    Person,
+    Profile,
+    ShareOverride,
+    Status,
+    Stay,
+    Visibility,
+)
 
 
 class Level(IntEnum):
@@ -26,27 +46,100 @@ class Level(IntEnum):
     BUSY = 1
     LOCATION = 2
     DETAILS = 3
-    OWNER = 4
+    FULL = 4
+    OWNER = 5
 
     # Templates get the class as `L`; stop Django calling it.
     do_not_call_in_templates = nonmember(True)
 
 
-_FROM_FOLLOW = {
-    FollowLevel.BUSY: Level.BUSY,
-    FollowLevel.LOCATION: Level.LOCATION,
-    FollowLevel.DETAILS: Level.DETAILS,
+NAMED = {
+    "hidden": Level.NONE,
+    "busy": Level.BUSY,
+    "location": Level.LOCATION,
+    "details": Level.DETAILS,
+    "full": Level.FULL,
 }
 
 
-def followed_levels(user) -> dict[int, Level]:
-    """{user id: Level} for everyone `user` follows with an approved follow."""
+@dataclass
+class Grants:
+    """Everything that decides what one viewer sees: their approved follows
+    and the group levels set on items for groups they're in. Load once per
+    request with `grants(user)` and pass it around when checking many items."""
+
+    follows: dict[int, Level] = field(default_factory=dict)  # owner's user id → level
+    stays: dict[int, Level] = field(default_factory=dict)
+    events: dict[int, Level] = field(default_factory=dict)
+    trips: dict[int, Level] = field(default_factory=dict)
+    caps: dict[int, Level] = field(default_factory=dict)  # owner → cap on rough stays
+
+    def stay_level(self, owner_id, stay_id, visibility, status, trip_id) -> Level:
+        if owner_id not in self.follows:
+            return Level.NONE
+        if stay_id in self.stays:
+            return self.stays[stay_id]
+        if trip_id is not None and trip_id in self.trips:
+            return self.trips[trip_id]
+        if visibility != Visibility.FRIENDS:
+            return Level.NONE
+        level = self.follows[owner_id]
+        if status != Status.CONFIRMED and owner_id in self.caps:
+            level = min(level, self.caps[owner_id])
+        return level
+
+    def event_level(self, owner_id, event_id, stay_level, visibility, trip_id) -> Level:
+        """`stay_level` is the level of the event's stay, or None for an
+        event on its own."""
+        if owner_id not in self.follows:
+            return Level.NONE
+        if stay_level is not None:
+            level = min(self.events.get(event_id, stay_level), stay_level)
+        elif event_id in self.events:
+            level = self.events[event_id]
+        elif trip_id is not None and trip_id in self.trips:
+            level = self.trips[trip_id]
+        elif visibility == Visibility.FRIENDS:
+            level = self.follows[owner_id]
+        else:
+            level = Level.NONE
+        return level if level >= Level.DETAILS else Level.NONE
+
+
+def grants(user) -> Grants:
     if not user.is_authenticated:
-        return {}
+        return Grants()
     rows = Follow.objects.filter(follower=user, status=Follow.Status.APPROVED).values_list(
         "followed_id", "level"
     )
-    return {uid: _FROM_FOLLOW[level] for uid, level in rows}
+    g = Grants(follows={uid: NAMED[level] for uid, level in rows})
+    if not g.follows:
+        return g
+    # Group levels for groups this viewer is in. A group only ever holds its
+    # owner's followers; checking it here too means a bad row can't leak.
+    overrides = ShareOverride.objects.filter(
+        audience__members__follower=user,
+        audience__members__status=Follow.Status.APPROVED,
+        audience__members__followed=F("audience__owner"),
+    ).values_list("stay_id", "event_id", "trip_id", "level")
+    for stay_id, event_id, trip_id, name in overrides:
+        target, key = (
+            (g.stays, stay_id)
+            if stay_id
+            else (g.events, event_id)
+            if event_id
+            else (g.trips, trip_id)
+        )
+        target[key] = max(target.get(key, Level.NONE), NAMED[name])
+    caps = Profile.objects.filter(user_id__in=list(g.follows)).exclude(rough_level="")
+    g.caps = {uid: NAMED[name] for uid, name in caps.values_list("user_id", "rough_level")}
+    return g
+
+
+def followed_levels(user) -> dict[int, Level]:
+    """{user id: Level} for everyone `user` follows with an approved follow:
+    their own level, before any group levels."""
+    return grants(user).follows
 
 
 def editable_people(user) -> QuerySet[Person]:
@@ -55,26 +148,45 @@ def editable_people(user) -> QuerySet[Person]:
     return Person.objects.filter(Q(user=user) | Q(owner=user))
 
 
-def visible_stays(user) -> QuerySet[Stay]:
+def _mine(user) -> Q:
+    return Q(person__user=user) | Q(person__owner=user)
+
+
+def visible_stays(user, g: Grants | None = None) -> QuerySet[Stay]:
     if not user.is_authenticated:
         return Stay.objects.none()
-    return Stay.objects.filter(
-        Q(person__user=user)
-        | Q(person__owner=user)
-        | Q(visibility=Visibility.FRIENDS, person__user_id__in=list(followed_levels(user)))
-    ).select_related("person", "place")
+    g = g or grants(user)
+    rows = Stay.objects.filter(person__user_id__in=list(g.follows)).values_list(
+        "pk", "person__user_id", "visibility", "status", "trip_id"
+    )
+    ids = [
+        pk for pk, owner, vis, status, trip in rows if g.stay_level(owner, pk, vis, status, trip)
+    ]
+    return Stay.objects.filter(_mine(user) | Q(pk__in=ids)).select_related("person", "place")
 
 
-def visible_events(user) -> QuerySet[Event]:
+def visible_events(user, g: Grants | None = None) -> QuerySet[Event]:
     if not user.is_authenticated:
         return Event.objects.none()
-    details = [uid for uid, lvl in followed_levels(user).items() if lvl >= Level.DETAILS]
-    return Event.objects.filter(
-        Q(person__user=user)
-        | Q(person__owner=user)
-        | Q(stay__isnull=False, stay__visibility=Visibility.FRIENDS, person__user_id__in=details)
-        | Q(stay__isnull=True, visibility=Visibility.FRIENDS, person__user_id__in=details)
-    ).select_related("person", "place", "stay__place")
+    g = g or grants(user)
+    rows = Event.objects.filter(person__user_id__in=list(g.follows)).values_list(
+        "pk",
+        "person__user_id",
+        "visibility",
+        "trip_id",
+        "stay_id",
+        "stay__visibility",
+        "stay__status",
+        "stay__trip_id",
+    )
+    ids = []
+    for pk, owner, vis, trip, stay, s_vis, s_status, s_trip in rows:
+        stay_level = g.stay_level(owner, stay, s_vis, s_status, s_trip) if stay else None
+        if g.event_level(owner, pk, stay_level, vis, trip) > Level.NONE:
+            ids.append(pk)
+    return Event.objects.filter(_mine(user) | Q(pk__in=ids)).select_related(
+        "person", "place", "stay__place"
+    )
 
 
 def visible_people(user) -> QuerySet[Person]:
@@ -94,28 +206,27 @@ def can_edit(user, obj) -> bool:
     return user.is_authenticated and (person.user_id == user.id or person.owner_id == user.id)
 
 
-def level_for(user, obj, levels: dict[int, Level] | None = None) -> Level:
-    """How much `user` may see of a stay or event. Pass `levels` (from
-    followed_levels) when checking many objects."""
+def level_for(user, obj, g: Grants | None = None) -> Level:
+    """How much `user` may see of a stay or event. Pass `g` (from grants)
+    when checking many objects."""
     if can_edit(user, obj):
         return Level.OWNER
-    if levels is None:
-        levels = followed_levels(user)
+    g = g or grants(user)
+    owner = obj.person.user_id
     stay = obj if isinstance(obj, Stay) else obj.stay
-    marked = (stay.visibility if stay else obj.visibility) == Visibility.FRIENDS
-    if not marked:
-        return Level.NONE
-    level = levels.get(obj.person.user_id, Level.NONE)
-    if isinstance(obj, Event) and level < Level.DETAILS:
-        return Level.NONE
-    return level
+    stay_level = (
+        g.stay_level(owner, stay.pk, stay.visibility, stay.status, stay.trip_id) if stay else None
+    )
+    if isinstance(obj, Stay):
+        return stay_level
+    return g.event_level(owner, obj.pk, stay_level, obj.visibility, obj.trip_id)
 
 
-def with_levels(user, items):
+def with_levels(user, items, g: Grants | None = None):
     """Attach `.level` to each stay or event, for templates and serializers.
     Returns a list."""
-    levels = followed_levels(user)
+    g = g or grants(user)
     items = list(items)
     for item in items:
-        item.level = level_for(user, item, levels)
+        item.level = level_for(user, item, g)
     return items

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block head_title %}Sharing{% endblock %}
+{% block content %}
+<p><a href="{% url 'travel:people' %}">← People</a></p>
+<h1>Sharing</h1>
+<p class="muted">Who sees how much of your plans. Each follower has their own level (set on the <a href="{% url 'travel:people' %}">People</a> page), from Busy to Full. Groups let you change that for one stay, event or trip: "Family sees this one as Busy only", or "my partner sees this trip in full". New stays stay private until you mark them for followers.</p>
+
+<section class="card">
+  <h2>Levels</h2>
+  <dl class="levels">
+    <dt>Hidden</dt><dd>Not shown at all. Only as a group level on one item.</dd>
+    <dt>Busy</dt><dd>That you're away on those dates; not where.</dd>
+    <dt>Location</dt><dd>City and dates, and whether it's confirmed.</dd>
+    <dt>Details</dt><dd>Also titles, events and who you're with.</dd>
+    <dt>Full</dt><dd>Also your notes and bookings (times and references, never what they cost). For a partner or travel companion.</dd>
+  </dl>
+</section>
+
+<section class="card">
+  <h2>Groups</h2>
+  {% if not followers %}
+  <p class="muted">Nobody follows you yet. Groups are made of your followers.</p>
+  {% endif %}
+  {% for g, member_ids in groups %}
+  <div class="group">
+    <form method="post" class="inline-form">
+      {% csrf_token %}<input type="hidden" name="action" value="rename"><input type="hidden" name="group" value="{{ g.pk }}">
+      <input type="text" name="name" value="{{ g.name }}" maxlength="60" aria-label="Group name">
+      <button type="submit" class="button secondary small">Rename</button>
+    </form>
+    <form method="post" class="inline-form">
+      {% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="group" value="{{ g.pk }}">
+      <button type="submit" class="link danger" onclick="return confirm('Delete this group? Levels set for it on stays and trips go too.')">Delete</button>
+    </form>
+    {% if followers %}
+    <form method="post" class="members">
+      {% csrf_token %}<input type="hidden" name="action" value="members"><input type="hidden" name="group" value="{{ g.pk }}">
+      {% for f in followers %}
+      <label><input type="checkbox" name="members" value="{{ f.pk }}" {% if f.pk in member_ids %}checked{% endif %}> {{ f.follower.person.name }}</label>
+      {% endfor %}
+      <button type="submit" class="button small">Save members</button>
+    </form>
+    {% endif %}
+  </div>
+  {% empty %}
+  <p class="muted">No groups yet. Make one, such as "Family" or "Close friends", then set its level on any stay, event or trip from that item's form.</p>
+  {% endfor %}
+  <form method="post" class="inline-form">
+    {% csrf_token %}<input type="hidden" name="action" value="create">
+    <input type="text" name="name" maxlength="60" placeholder="New group, e.g. Family" aria-label="New group name" required>
+    <button type="submit" class="button small">Add group</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Tentative stays and ideas</h2>
+  <form method="post" class="inline-form">
+    {% csrf_token %}<input type="hidden" name="action" value="rough">
+    <select name="rough_level" aria-label="Unconfirmed stays show at most">
+      {% for value, label in rough_levels %}<option value="{{ value }}" {% if value == rough_level %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="button small">Save</button>
+  </form>
+  <p class="muted small">Plans that aren't fixed yet can show less: "At most Busy" means followers only see that you might be away. A group level set on the stay or its trip still applies.</p>
+</section>
+
+<section class="card">
+  <h2>See it as a follower</h2>
+  {% if followers %}
+  <form method="get" class="inline-form">
+    <select name="as" aria-label="Follower" onchange="this.form.submit()">
+      <option value="">Pick someone…</option>
+      {% for f in followers %}<option value="{{ f.pk }}" {% if preview_for and f.pk == preview_for.pk %}selected{% endif %}>{{ f.follower.person.name }} ({{ f.get_level_display|cut:":"|truncatewords:1|cut:"…" }})</option>{% endfor %}
+    </select>
+    <noscript><button type="submit" class="button small">Show</button></noscript>
+  </form>
+  {% if preview_for %}
+  <p class="muted small">Your stays from today, as {{ preview_for.follower.person.name }} sees them.</p>
+  <table class="table">
+    <thead><tr><th>Your stay</th><th>When</th><th>They see</th></tr></thead>
+    <tbody>
+    {% for row in preview %}
+    <tr>
+      <td><a href="{% url 'travel:stay_detail' row.stay.pk %}">{{ row.stay.label }}</a></td>
+      <td>{{ row.stay.start_date|date:"j M Y" }}</td>
+      <td>{% if row.level %}<span class="pill level-{{ row.level.name|lower }}">{{ row.level.name|title }}</span> {{ row.shown }}{% if row.level >= L.FULL %} <span class="muted small">with notes and bookings</span>{% endif %}{% if row.events %}<div class="muted small">Events: {% for e in row.events %}{{ e.title }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}{% else %}<span class="muted">Nothing</span>{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="3" class="muted">No upcoming stays.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% else %}
+  <p class="muted">Nobody follows you yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

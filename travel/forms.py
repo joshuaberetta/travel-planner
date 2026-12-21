@@ -290,12 +290,12 @@ class FilterForm(forms.Form):
         (their own, or Details level), and by status only Location or above.
         """
         data = self.cleaned_data if self.is_valid() else {}
-        levels = access.followed_levels(self.user)
-        mine = Q(person__user=self.user) | Q(person__owner=self.user)
+        g = access.grants(self.user)
 
         def at_least(lvl):
-            allowed = [uid for uid, v in levels.items() if v >= lvl]
-            return mine | Q(person__user_id__in=allowed)
+            return Q(
+                pk__in=[s.pk for s in access.with_levels(self.user, stays, g) if s.level >= lvl]
+            )
 
         if data.get("person"):
             stays = stays.filter(person__in=data["person"])

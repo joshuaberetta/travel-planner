@@ -7,6 +7,7 @@
   {% csrf_token %}
   {% include "travel/_field.html" with field=form.title %}
   {% include "travel/_field.html" with field=form.notes %}
+  {% include "travel/_group_levels.html" %}
   <div class="form-actions">
     <button type="submit" class="button">Save</button>
     <a href="{% if trip %}{% url 'travel:trip_detail' trip.pk %}{% else %}{% url 'travel:trips' %}{% endif %}">Cancel</a>

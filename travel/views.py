@@ -4,15 +4,16 @@ from allauth.mfa.models import Authenticator
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import access, calendar, known, mcp_auth, present, services
+from . import access, calendar, known, mcp_auth, present, services, sharing, signals
 from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search
-from .models import Category, Event, Stay
+from .models import Category, Event, ShareLevel, Stay
 
 CATEGORY_COLOURS = {
     Category.WORK: "#0f766e",
@@ -98,6 +99,8 @@ def stay_detail(request, pk):
     if stay.level == access.Level.OWNER:
         known_matches = known.matches_for_stays(request.user, [stay]).get(stay.pk, [])
         bookings = stay.bookings.filter(owner=request.user)
+    elif stay.level == access.Level.FULL:
+        bookings = services.shared_bookings(stay)
     return render(
         request,
         "travel/stay_detail.html",
@@ -119,10 +122,20 @@ def stay_detail(request, pk):
 
 def _form_view(request, form, template, title, success):
     if request.method == "POST" and form.is_valid():
-        obj = services.save_form(request.user, form, channel="web")
+        with transaction.atomic():
+            obj = services.save_form(request.user, form, channel="web")
+            if sharing.save_levels(request.user, obj, request.POST):
+                signals.resync_for(obj.person)
         messages.success(request, f"Saved “{obj}”.")
         return htmx_redirect(request, success(obj))
-    context = page_context(request, form=form, title=title, object=form.instance)
+    context = page_context(
+        request,
+        form=form,
+        title=title,
+        object=form.instance,
+        group_rows=sharing.group_rows(request.user, form.instance),
+        group_levels=ShareLevel.choices,
+    )
     if is_htmx(request) and request.method == "POST":
         return render(request, template.replace(".html", "_form.html"), context)
     return render(request, template, context)

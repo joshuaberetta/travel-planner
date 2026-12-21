@@ -5,7 +5,7 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 from . import invites, notify, overlaps
-from .models import PALETTE, Follow, FollowLevel, Person, Profile, Stay
+from .models import PALETTE, Follow, Person, Profile, Stay
 
 
 @receiver(post_save, sender=settings.AUTH_USER_MODEL)
@@ -43,10 +43,10 @@ def resync_for(person) -> None:
 
     def run():
         overlaps.sync(owner)
+        # Every follower: a group level on a stay can raise a Busy follower
+        # to Location.
         follows = Follow.objects.filter(
-            followed=owner,
-            status=Follow.Status.APPROVED,
-            level__in=[FollowLevel.LOCATION, FollowLevel.DETAILS],
+            followed=owner, status=Follow.Status.APPROVED
         ).select_related("follower")
         for f in follows:
             overlaps.sync(f.follower)

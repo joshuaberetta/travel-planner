@@ -79,7 +79,7 @@
   </section>
 
   <section class="card">
-    <h2>Following you</h2>
+    <div class="card-head"><h2>Following you</h2><a class="small" href="{% url 'travel:sharing' %}">Groups and preview</a></div>
     {% if followers %}
     <ul class="people">
       {% for f in followers %}

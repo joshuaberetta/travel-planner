@@ -9,6 +9,7 @@ from . import (
     views_money,
     views_overlaps,
     views_people,
+    views_sharing,
     views_trips,
 )
 
@@ -55,6 +56,7 @@ urlpatterns = [
         name="unsubscribe",
     ),
     path("people/", views_people.people, name="people"),
+    path("sharing/", views_sharing.sharing_view, name="sharing"),
     path("people/follow/", views_people.follow_request, name="follow_request"),
     path("people/follow-back/<int:user_id>/", views_people.follow_back, name="follow_back"),
     path("people/follows/<int:pk>/approve/", views_people.follow_approve, name="follow_approve"),

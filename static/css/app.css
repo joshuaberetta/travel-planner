@@ -112,6 +112,8 @@ td.actions > * { margin-right: 0.5rem; }
 .form .has-error input, .form .has-error select { border-color: var(--danger); }
 .form .checks > div { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
 .form .checks > div label { font-weight: normal; }
+.group-levels { border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.5rem 1rem 0; margin: 0 0 1rem; }
+.group-levels legend { font-weight: 600; font-size: 0.9rem; padding: 0 0.3rem; }
 .form-actions { display: flex; gap: 1rem; align-items: center; }
 .place-picker { position: relative; }
 .place-chosen { padding: 0.45rem 0.6rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; }
@@ -251,3 +253,14 @@ ul.actions-list > .card { margin-top: 0; display: flex; gap: 0.75rem; align-item
 .action-claim, .action-chase { border-left-color: #0f766e !important; }
 .action-over_budget { border-left-color: #b91c1c !important; }
 .action-settle { border-left-color: #7c3aed !important; }
+
+/* Sharing page */
+dl.levels { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1rem; margin: 0; }
+dl.levels dt { font-weight: 600; }
+dl.levels dd { margin: 0; }
+.group { border-top: 1px solid #e2e8f0; padding: 0.75rem 0; }
+.group form.members { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; align-items: center; margin-top: 0.5rem; }
+.pill.level-busy { background: #e2e8f0; }
+.pill.level-location { background: #dbeafe; }
+.pill.level-details { background: #dcfce7; }
+.pill.level-full { background: #fef3c7; }

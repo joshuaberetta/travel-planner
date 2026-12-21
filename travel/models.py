@@ -188,6 +188,21 @@ class Profile(models.Model):
         help_text="Budgets and spending are totalled in this currency.",
     )
 
+    class RoughLevel(models.TextChoices):
+        SAME = "", "Same as confirmed stays"
+        LOCATION = "location", "At most Location"
+        BUSY = "busy", "At most Busy"
+
+    rough_level = models.CharField(
+        "Tentative stays and ideas",
+        max_length=10,
+        choices=RoughLevel.choices,
+        default=RoughLevel.SAME,
+        blank=True,
+        help_text="Followers see unconfirmed stays at most at this level, unless "
+        "you set a group's level on the stay or its trip.",
+    )
+
     def __str__(self):
         return f"Profile of {self.user}"
 
@@ -199,6 +214,18 @@ class FollowLevel(models.TextChoices):
     BUSY = "busy", "Busy: only that I'm away, not where"
     LOCATION = "location", "Location: city and dates"
     DETAILS = "details", "Details: also titles, events and who I'm with"
+    FULL = "full", "Full: also notes and bookings (a partner or travel companion)"
+
+
+class ShareLevel(models.TextChoices):
+    """A level set on one stay, event or trip for a group ("Family sees this
+    one as Busy only"). Unlike FollowLevel it can hide an item."""
+
+    HIDDEN = "hidden", "Hidden"
+    BUSY = "busy", "Busy"
+    LOCATION = "location", "Location"
+    DETAILS = "details", "Details"
+    FULL = "full", "Full"
 
 
 class Follow(models.Model):
@@ -321,6 +348,28 @@ class Trip(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class Audience(models.Model):
+    """A group of the owner's followers ("Family", "Close friends"), used to
+    set how much they see of one stay, event or trip. Being in a group
+    changes nothing until a level is set on an item for it."""
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="audiences"
+    )
+    name = models.CharField(max_length=60)
+    members = models.ManyToManyField(Follow, related_name="audiences", blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "name"], name="audience_unique_name"),
+        ]
+
+    def __str__(self):
+        return self.name
 
 
 class Stay(DatedItem):
@@ -770,3 +819,45 @@ class Draft(models.Model):
 
     def __str__(self):
         return f"{self.kind} draft {self.data.get('title') or self.place_label} ({self.status})"
+
+
+class ShareOverride(models.Model):
+    """How much one group sees of one stay, event or trip, overriding each
+    member's own level. A trip's level applies to its stays and loose events
+    unless they have their own."""
+
+    audience = models.ForeignKey(Audience, on_delete=models.CASCADE, related_name="overrides")
+    level = models.CharField(max_length=10, choices=ShareLevel.choices)
+    stay = models.ForeignKey(
+        Stay, null=True, blank=True, on_delete=models.CASCADE, related_name="overrides"
+    )
+    event = models.ForeignKey(
+        Event, null=True, blank=True, on_delete=models.CASCADE, related_name="overrides"
+    )
+    trip = models.ForeignKey(
+        Trip, null=True, blank=True, on_delete=models.CASCADE, related_name="overrides"
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(stay__isnull=False, event__isnull=True, trip__isnull=True)
+                | Q(stay__isnull=True, event__isnull=False, trip__isnull=True)
+                | Q(stay__isnull=True, event__isnull=True, trip__isnull=False),
+                name="override_one_target",
+            ),
+            models.UniqueConstraint(
+                fields=["audience", "stay"], condition=Q(stay__isnull=False), name="override_stay"
+            ),
+            models.UniqueConstraint(
+                fields=["audience", "event"],
+                condition=Q(event__isnull=False),
+                name="override_event",
+            ),
+            models.UniqueConstraint(
+                fields=["audience", "trip"], condition=Q(trip__isnull=False), name="override_trip"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.audience}: {self.level} on {self.stay or self.event or self.trip}"
