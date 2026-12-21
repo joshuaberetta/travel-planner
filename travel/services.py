@@ -134,6 +134,16 @@ def delete(user, obj, channel: str = "web") -> str:
     return label
 
 
+def with_model_defaults(model, data: dict) -> dict:
+    """Model defaults for choice fields left out, for a new item (an update
+    keeps the item's own values instead)."""
+    data = dict(data)
+    for name in ("date_precision", "category", "status", "visibility"):
+        if name not in data and hasattr(model, name):
+            data[name] = model._meta.get_field(name).default
+    return data
+
+
 # --- Audit log, undo, references and previews -------------------------------
 
 KINDS = {"stay": Stay, "event": Event}
@@ -437,6 +447,30 @@ def resolve_place(query: str):
     geocoder (cached). None if nothing matches."""
     results = search_local(query, limit=1) or search_remote(query, limit=1)
     return results[0] if results else None
+
+
+def place_fields(query: str) -> tuple[dict, str]:
+    """Form fields and a label for a place given as text. Raises
+    ServiceError when nothing matches."""
+    place = resolve_place(query)
+    if place is None:
+        raise ServiceError(
+            "Place not found", {"place": [f"Couldn't find a place called {query!r}."]}
+        )
+    city = place.city if place.city != place.name else ""
+    label = ", ".join(b for b in [place.name, city, place.country] if b)
+    if place.place_id:
+        return {"place_id": place.place_id}, label
+    fields = {
+        "place_name": place.name,
+        "place_city": place.city,
+        "place_country": place.country,
+        "place_lat": place.lat,
+        "place_lng": place.lng,
+        "place_source": place.source,
+        "place_source_id": place.source_id,
+    }
+    return fields, label
 
 
 # Distances to someone seen at Location level are rounded, so that asking

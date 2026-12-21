@@ -127,6 +127,7 @@ td.actions > * { margin-right: 0.5rem; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1rem; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
+.draft .facts { border: 0; padding: 0; margin-bottom: .75rem; }
 .mini-map { min-height: 240px; border-radius: var(--radius); border: 1px solid var(--line); }
 ul.events { list-style: none; padding: 0; }
 ul.events li { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem 0.9rem; margin-bottom: 0.5rem; }
@@ -205,3 +206,4 @@ ul.known-matches li:first-child { border-top: 0; }
 ul.known-matches li.status-skipped, ul.known-matches li.status-met { opacity: .6; }
 .pill.tag { background: #ede9fe; color: #5b21b6; margin-left: .25rem; }
 form.add-place { margin-top: 1rem; border-top: 1px solid #e2e8f0; padding-top: 1rem; }
+.button:disabled, button.button:disabled { opacity: .45; cursor: not-allowed; }

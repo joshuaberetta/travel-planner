@@ -89,8 +89,13 @@ Mostly setup; little new code.
   `add_event` with `dry_run`, `external_ref` and an audit log. Also
   `list_changes` and `undo_last_change`; web edits are logged too, and the
   profile shows recent changes.
-- [ ] **C5. Drafts and `import_from_text`**, so Claude can turn booking
-  emails into draft stays for review.
+- [x] **C5. Drafts and `import_from_text`**, so Claude can turn booking
+  emails into draft stays for review. Built as `create_drafts`: Claude does
+  the reading and extracting (no model cost to the app), the server geocodes,
+  validates and matches each item (same reference, or same dates and place)
+  and keeps it as a draft. `list_drafts`, `confirm_draft` (update the match
+  or save as new, with overrides), `discard_draft`, and a Drafts inbox on
+  the web with a badge in the menu. The email text itself is not stored.
 - [ ] **C6. iCal feed** per user (private URL with a token).
 
 Everything after this is on the roadmap's "Later" list.

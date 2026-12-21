@@ -88,6 +88,7 @@ class ToolTests(TestCase):
                 "list_overlaps",
                 "who_do_i_know",
                 "list_changes",
+                "list_drafts",
             ],
         )
         for tool in reply["result"]["tools"]:

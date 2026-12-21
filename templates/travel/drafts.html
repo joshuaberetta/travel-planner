@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block head_title %}Drafts{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Drafts</h1></div>
+<p class="muted">Stays and events proposed from emails and other sources (for example by Claude). Nothing here is in your plan until you save it.</p>
+{% for d in drafts %}
+<section class="card draft">
+  <div class="card-head">
+    <h2>{{ d.title|default:d.place|default:"Untitled" }}</h2>
+    <span class="pill">{{ d.kind }}</span>
+  </div>
+  <dl class="facts">
+    {% if d.place %}<dt>Where</dt><dd>{{ d.place }}</dd>{% endif %}
+    <dt>When</dt><dd>{{ d.start|default:"?" }} – {{ d.end|default:"?" }}</dd>
+    {% if d.source %}<dt>From</dt><dd>{{ d.source }}{% if d.external_ref %} <span class="muted small">({{ d.external_ref }})</span>{% endif %}</dd>{% endif %}
+    {% if d.match %}<dt>Matches</dt><dd>“{{ d.match.label }}”, {{ d.match.start }} – {{ d.match.end }}
+      <span class="muted small">({% if d.match.reason == "external_ref" %}same reference{% else %}same dates and place{% endif %})</span>
+      {% if d.match.would_change %}<ul class="small">{% for field, pair in d.match.would_change.items %}<li>{{ field }}: {{ pair.0|default:"–" }} → {{ pair.1|default:"–" }}</li>{% endfor %}</ul>{% else %}<div class="small muted">No changes.</div>{% endif %}
+    </dd>{% endif %}
+    {% if d.problems %}<dt>Problems</dt><dd class="error">{% for field, msgs in d.problems.items %}{% for m in msgs %}{{ m }} {% endfor %}{% endfor %}</dd>{% endif %}
+  </dl>
+  <div class="form-actions">
+    <form method="post" action="{% url 'travel:draft_confirm' d.id %}" class="inline">{% csrf_token %}
+      <button type="submit" class="button" {% if d.problems %}disabled{% endif %}>{% if d.match %}Update “{{ d.match.label }}”{% else %}Save{% endif %}</button>
+    </form>
+    {% if d.match %}<form method="post" action="{% url 'travel:draft_confirm' d.id %}" class="inline">{% csrf_token %}<input type="hidden" name="as_new" value="1">
+      <button type="submit" class="button secondary" {% if d.problems %}disabled{% endif %}>Save as new</button></form>{% endif %}
+    <form method="post" action="{% url 'travel:draft_discard' d.id %}" class="inline">{% csrf_token %}
+      <button type="submit" class="button secondary">Discard</button>
+    </form>
+  </div>
+</section>
+{% empty %}
+<p>No drafts waiting. Ask Claude to “check my email for travel bookings” and they will show up here.</p>
+{% endfor %}
+{% endblock %}
