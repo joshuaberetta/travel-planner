@@ -4,6 +4,13 @@ This guide takes you from an empty droplet to Claude.ai using your trips. It
 takes about 30 minutes. The README's "Deploy" section has the same steps in
 short, plus email, backups and the background jobs.
 
+**Sharing a droplet with other sites?** If it already runs its own Caddy, use
+`deploy/setup-shared-droplet.sh` instead of steps 1 to 5 and 8. It puts the app
+on `app.vagemo.com` and the static homepage (`site/`) on `vagemo.com`; point
+DNS for both, and `www`, at the droplet first. Homepage changes go live with
+`git pull`. People who join the waiting list are in the admin under
+**Newsletter subscribers**.
+
 You need:
 
 - a DigitalOcean droplet: Ubuntu, 1 GB RAM;

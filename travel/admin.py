@@ -12,6 +12,7 @@ from .models import (
     Invite,
     KnownPerson,
     KnownPlace,
+    NewsletterSubscriber,
     Overlap,
     Person,
     Place,
@@ -174,3 +175,9 @@ class ChangeAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+
+@admin.register(NewsletterSubscriber)
+class NewsletterSubscriberAdmin(admin.ModelAdmin):
+    list_display = ["email", "created"]
+    search_fields = ["email"]
