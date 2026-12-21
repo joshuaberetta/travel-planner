@@ -92,6 +92,8 @@ The feature that sets the app apart. Kept deliberately small.
   reported once.
 - **Overlaps page**, highlights on map and timeline, weekly digest and
   immediate email for new overlaps, per-user notification settings.
+- **People I know, by place**: private home bases for contacts and
+  reach-out reminders a configurable time before a trip.
 - **Scheduled jobs** via cron and management commands.
 
 ### Then: v1.1, Claude connector
@@ -230,6 +232,36 @@ spotting it on Instagram once they are already in the same city.
   contacted (WhatsApp, Signal, Instagram handle on their profile). No full
   chat system: other apps do that well.
 - **Mute** a person, a trip, or overlaps shorter than N days.
+
+## People I know, by place (private)
+
+Added 21 Dec 2026. Many people Josh would happily meet are not travelling and
+will never have an account: colleagues, old friends, contacts from past
+deployments who live in Nairobi, Geneva or Tbilisi. Today he remembers them on
+the plane or after landing. The app should remind him weeks before.
+
+- **Where people are based**: each contact (and each followed friend) can
+  have one or more places: home city, work base, "usually in Cape Town
+  Dec–Feb". A place can be a city, a region or just a country. Optional:
+  how you know them, how to reach them (email, WhatsApp, Signal, LinkedIn),
+  tags (colleague, friend, family, host), last time you met.
+- **Strictly private**: only the user who added them sees these people and
+  where they live; never shared, never shown to friends, never used for
+  anyone else's overlaps. Kept minimal, as they have not agreed to be in the
+  app (see "Operations", privacy).
+- **Reach-out reminders**: for each upcoming stay, list known people in the
+  same city, nearby (configurable distance), or in the same country.
+  Reminder a set time before arrival: default 3 weeks, per user, per tag
+  (e.g. 4 weeks for "host" so there is time to ask about staying), per
+  person, or per trip. Tentative trips can remind too, marked as such.
+- **Where it shows**: on the stay page ("People you know near Tbilisi"), in
+  the overlaps page alongside friends' overlaps, in the weekly digest and as
+  an email reminder, and through the MCP server ("Who do I know in Kenya?").
+  Later, the proactive agent can draft the message.
+- **Actions**: reach out (opens the preferred contact method), snooze,
+  "not this trip", "met them" (updates last met), mute a person.
+- Uses the same distance and scheduling code as friends' overlaps, so it is a
+  small addition to v1 once contacts and the overlap engine exist.
 
 ## Positioning: a hub, not a competitor
 

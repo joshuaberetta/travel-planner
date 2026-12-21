@@ -36,7 +36,8 @@ task list in [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md). In short:
   two-factor login.
 - **Next, v1 friends and overlaps**: approximate dates, following with three
   sharing levels, invites, contacts, overlap detection, overlaps page and
-  email alerts.
+  email alerts, and private reminders to reach out to people you know who
+  live near where you are going.
 - **Then, v1.1 Claude connector**: an MCP server so Claude can read and
   change the plan by voice or chat, and turn booking emails into drafts;
   iCal feed.
