@@ -196,6 +196,11 @@ def event_create(request):
             end_date=stay.start_date,
             category=stay.category,
         )
+    trip_id = request.GET.get("trip")
+    if trip_id and trip_id.isdigit():
+        trip = request.user.trips.filter(pk=trip_id).first()
+        if trip:
+            initial["trip"] = trip
     form = services.event_form(request.user, request.POST or None, initial=initial)
     return _form_view(request, form, "travel/event_edit.html", "Add an event", _event_success)
 
@@ -342,6 +347,7 @@ def calendar_feed(request, token):
         prof.calendar_include_following,
         host=request.get_host().split(":")[0],
         site=settings.SITE_URL,
+        include_bookings=prof.calendar_include_bookings,
     )
     response = HttpResponse(body, content_type="text/calendar; charset=utf-8")
     response["Cache-Control"] = "private, max-age=900"
@@ -368,5 +374,9 @@ def calendar_settings(request):
         messages.success(request, "Calendar feed off. The link no longer works.")
     elif action == "following":
         prof.calendar_include_following = request.POST.get("include") == "1"
-    prof.save(update_fields=["calendar_key", "calendar_include_following"])
+    elif action == "bookings":
+        prof.calendar_include_bookings = request.POST.get("include") == "1"
+    prof.save(
+        update_fields=["calendar_key", "calendar_include_following", "calendar_include_bookings"]
+    )
     return redirect(reverse("travel:profile") + "#calendar")

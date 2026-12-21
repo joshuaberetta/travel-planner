@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block head_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Dashboard</h1></div>
+<p class="muted small">Only you see this page.</p>
+
+<h2>Next actions</h2>
+{% if actions %}
+<ul class="actions-list">
+  {% for a in actions %}
+  <li class="card action action-{{ a.kind }}">
+    <a href="{{ a.url }}">{{ a.text }}</a>
+    {% if a.amount %}<span class="amount">{{ a.amount }}</span>{% endif %}
+    {% if a.when %}<span class="muted small">{{ a.when|date:"j M Y" }}{% if a.when|timeuntil != "0 minutes" %} · in {{ a.when|timeuntil }}{% endif %}</span>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty">Nothing needs doing. Lodging is booked, claims are in, and no trip is over budget.</p>
+{% endif %}
+
+<h2>Coming up: bookings</h2>
+{% if bookings %}{% include "travel/_bookings.html" with show_context=True %}
+{% else %}<p class="muted">Nothing booked in the next 30 days.</p>{% endif %}
+
+<h2>Budget vs spent</h2>
+<p class="muted small">{{ year }}, in {{ home }}. <a href="{% url 'travel:money' %}">Details</a></p>
+{% include "travel/_money_summary.html" %}
+{% if trip_budgets %}
+<table class="money">
+  <thead><tr><th>Trip</th><th>When</th><th>Budget</th><th>Spent</th><th></th></tr></thead>
+  <tbody>
+  {% for t in trip_budgets %}
+  <tr>
+    <td><a href="{% url 'travel:trip_detail' t.summary.trip.pk %}">{{ t.summary.trip.title }}</a></td>
+    <td class="nowrap">{% if t.summary.start %}{{ t.summary.start|date:"j M" }} – {{ t.summary.end|date:"j M Y" }}{% endif %}</td>
+    <td>{{ t.totals.planned|floatformat:"2g" }}</td>
+    <td{% if t.totals.over_budget %} class="error"{% endif %}>{{ t.totals.actual|floatformat:"2g" }}</td>
+    <td class="small">{% if t.totals.not_converted %}<span class="error">{{ t.totals.not_converted }} without a rate</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

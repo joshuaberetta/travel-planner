@@ -37,10 +37,14 @@
   {% if calendar_url %}
     <p>Add this link to Google Calendar (“From URL”), Apple Calendar or Outlook (“Subscribe”). Calendars refresh it every few hours.</p>
     <p><input type="text" readonly value="{{ calendar_url }}" onclick="this.select()" class="copy-field" aria-label="Calendar link"></p>
-    <p class="muted small">Anyone with the link can see what's in the feed: your stays and events (never notes){% if user.profile.calendar_include_following %}, and stays of people you follow as they share them with you{% endif %}. Reset it if it leaks.</p>
+    <p class="muted small">Anyone with the link can see what's in the feed: your stays and events (never notes){% if user.profile.calendar_include_bookings %}, your bookings with their references{% endif %}{% if user.profile.calendar_include_following %}, and stays of people you follow as they share them with you{% endif %}. Reset it if it leaks.</p>
     <form method="post" action="{% url 'travel:calendar_settings' %}" class="inline">{% csrf_token %}
       <input type="hidden" name="action" value="following">
       <label><input type="checkbox" name="include" value="1" onchange="this.form.submit()" {% if user.profile.calendar_include_following %}checked{% endif %}> Include people I follow</label>
+    </form>
+    <form method="post" action="{% url 'travel:calendar_settings' %}" class="inline">{% csrf_token %}
+      <input type="hidden" name="action" value="bookings">
+      <label><input type="checkbox" name="include" value="1" onchange="this.form.submit()" {% if user.profile.calendar_include_bookings %}checked{% endif %}> Include my bookings <span class="muted small">(flight and train times, check-in and check-out, with references)</span></label>
     </form>
     <div class="form-actions">
       <form method="post" action="{% url 'travel:calendar_settings' %}" class="inline">{% csrf_token %}<button class="button secondary" name="action" value="reset">Reset link</button></form>

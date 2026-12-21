@@ -107,6 +107,7 @@ class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
             "visibility",
             "companions",
             "trip",
+            "no_lodging_needed",
             "notes",
         ]
         widgets = {
@@ -160,6 +161,7 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
             "category",
             "link",
             "visibility",
+            "trip",
             "notes",
         ]
         widgets = {
@@ -185,12 +187,16 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
         self.fields["stay"].label_from_instance = lambda s: (
             f"{s.person} · {s.label} ({s.start_date:%d %b} – {s.end_date:%d %b %Y})"
         )
+        self.fields["trip"].queryset = Trip.objects.filter(owner=user)
+        self.fields["trip"].empty_label = "No trip"
         if not self.instance.pk and not self.initial.get("person"):
             self.initial["person"] = getattr(user, "person", None)
         self.initial_from_place(self.instance.place)
 
     def clean(self):
         cleaned = super().clean()
+        if cleaned.get("stay"):
+            cleaned["trip"] = None  # it goes with its stay's trip
         self._place_data = self.clean_place(cleaned)
         return cleaned
 
@@ -472,12 +478,14 @@ class ExpenseForm(forms.ModelForm):
             "trip",
             "stay",
             "booking",
+            "settled_with",
             "notes",
         ]
         widgets = {
             "date": DATE_WIDGET,
             "notes": forms.Textarea(attrs={"rows": 2}),
             "split_with": forms.CheckboxSelectMultiple,
+            "settled_with": forms.CheckboxSelectMultiple,
         }
         help_texts = {
             "planned": "What you expect to spend. Leave empty if you only track spending.",
@@ -492,6 +500,7 @@ class ExpenseForm(forms.ModelForm):
         self.fields["paid_by"].queryset = people
         self.fields["paid_by"].empty_label = "—"
         self.fields["split_with"].queryset = people.exclude(user=user)
+        self.fields["settled_with"].queryset = people.exclude(user=user)
         self.fields["trip"].queryset = Trip.objects.filter(owner=user)
         self.fields["trip"].empty_label = "No trip"
         self.fields["stay"].queryset = (

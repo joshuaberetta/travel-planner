@@ -1,4 +1,4 @@
-"""Drafts: stays and events proposed from outside sources, for review.
+"""Drafts: stays, events and bookings proposed from outside sources, for review.
 
 Claude (or later the app's own agent) reads a booking email or itinerary
 and proposes items; they land here, matched against what is already in the
@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from . import access, services
 from .geo import haversine_km
-from .models import Draft, Place, Stay
+from .models import Booking, Draft, Place, Stay
 
 # A proposed stay this close (and overlapping in dates) to one of the
 # person's stays is probably the same trip.
@@ -30,6 +30,10 @@ def _point(data: dict):
 
 def find_match(user, kind: str, data: dict, ref: str):
     """(item, reason) for an existing item this draft probably is."""
+    if kind == "booking":
+        start = services.booking_start(data)
+        found = services.find_booking(user, data.get("reference", ""), start)
+        return (found, "reference") if found else (None, "")
     model = services.KINDS[kind]
     found = services.find_by_ref(user, model, ref)
     if found is not None:
@@ -58,11 +62,10 @@ def find_match(user, kind: str, data: dict, ref: str):
 
 def _check(user, kind: str, data: dict, instance) -> dict:
     """Validation problems saving this would hit, found by a dry run."""
-    saver = services.save_stay if kind == "stay" else services.save_event
 
     def attempt():
         try:
-            saver(user, data, instance, "draft-check")
+            services.save_item(kind, user, data, instance, "draft-check")
         except services.ServiceError as e:
             return e.errors
         return {}
@@ -81,10 +84,13 @@ def propose(
 ) -> Draft:
     """Store a draft (or refresh the pending one with the same reference)."""
     data = dict(data)
-    data.setdefault("person", user.person.pk)
+    if kind == "booking":
+        data.setdefault("source", source[:200])
+    else:
+        data.setdefault("person", user.person.pk)
     match, reason = find_match(user, kind, data, ref)
     if match is None:
-        data = services.with_model_defaults(services.KINDS[kind], data)
+        data = services.with_model_defaults(services.LOGGED[kind], data)
     problems = _check(user, kind, data, match)
     draft = None
     if ref:
@@ -117,7 +123,7 @@ def get_pending(user, pk) -> Draft:
 def confirm(user, draft: Draft, overrides: dict | None = None, as_new=False, channel="web"):
     """Save the draft into the plan: as an update of its match, unless
     `as_new`, else as a new item. Returns the saved stay or event."""
-    model = services.KINDS[draft.kind]
+    model = services.LOGGED[draft.kind]
     instance = None
     if draft.match_id and not as_new:
         instance = model.objects.filter(pk=draft.match_id).first()
@@ -129,9 +135,10 @@ def confirm(user, draft: Draft, overrides: dict | None = None, as_new=False, cha
         data.pop("person", None)
     else:
         data = services.with_model_defaults(model, data)
-    saver = services.save_stay if model is Stay else services.save_event
     with transaction.atomic():
-        obj = saver(user, data, instance, channel, draft.external_ref or None)
+        obj = services.save_item(
+            draft.kind, user, data, instance, channel, draft.external_ref or None
+        )
         draft.status = Draft.Status.CONFIRMED
         draft.item_id = obj.pk
         draft.decided_at = timezone.now()
@@ -146,18 +153,26 @@ def discard(user, draft: Draft) -> None:
     draft.save(update_fields=["status", "decided_at"])
 
 
+def _span(item) -> tuple[str, str]:
+    if isinstance(item, Booking):
+        end = item.local_end
+        return item.local_start.isoformat(), end.isoformat() if end else ""
+    return item.start_date.isoformat(), item.end_date.isoformat()
+
+
 def as_dict(draft: Draft) -> dict:
     d = draft.data
     match = None
     if draft.match_id:
-        model = services.KINDS[draft.kind]
-        item = model.objects.filter(pk=draft.match_id).select_related("place").first()
+        model = services.LOGGED[draft.kind]
+        item = model.objects.filter(pk=draft.match_id).first()
         if item is not None:
+            start, end = _span(item)
             match = {
                 "id": item.pk,
                 "label": str(item),
-                "start": item.start_date.isoformat(),
-                "end": item.end_date.isoformat(),
+                "start": start,
+                "end": end,
                 "reason": draft.match_reason,
                 "would_change": services.diff(
                     {k: v for k, v in services.snapshot(item).items() if k in d},
@@ -170,8 +185,8 @@ def as_dict(draft: Draft) -> dict:
         "status": draft.status,
         "title": d.get("title", ""),
         "place": draft.place_label,
-        "start": d.get("start_date"),
-        "end": d.get("end_date"),
+        "start": d.get("start_date") or d.get("starts_at"),
+        "end": d.get("end_date") or d.get("ends_at"),
         "fields": {k: v for k, v in d.items() if not k.startswith("place_")},
         "source": draft.source,
         "external_ref": draft.external_ref,

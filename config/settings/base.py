@@ -191,6 +191,7 @@ OAUTH2_PROVIDER = {
     "SCOPES": {
         "read": "See your trips and what people you follow share with you",
         "write": "Add and change your own trips",
+        "budget": "See and change your bookings, budgets and spending",
     },
     "DEFAULT_SCOPES": ["read"],
     "PKCE_REQUIRED": True,

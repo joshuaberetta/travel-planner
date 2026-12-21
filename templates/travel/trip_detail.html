@@ -35,6 +35,14 @@
 </ol>
 {% endif %}
 
+{% if summary.loose_events %}
+<h2>Events on their own</h2>
+<ul class="events">
+  {% for e in summary.loose_events %}<li><span class="pill cat-{{ e.category }}">{{ e.get_category_display }}</span> <a href="{% url 'travel:event_edit' e.pk %}">{{ e.title }}</a> <span class="muted">{{ e|date_range }}{% if e.place %} · {{ e.place.name }}{% endif %}</span></li>{% endfor %}
+</ul>
+{% endif %}
+<p class="small"><a href="{% url 'travel:event_create' %}?trip={{ summary.trip.pk }}">+ Event on its own</a> <span class="muted">(e.g. a day trip or a flight with no stay)</span></p>
+
 <div class="page-head"><h2>Bookings</h2><a class="button secondary small" href="{% url 'travel:booking_create' %}?trip={{ summary.trip.pk }}">+ Booking</a></div>
 {% if bookings %}{% include "travel/_bookings.html" with show_context=True %}{% else %}<p class="muted">No bookings yet.</p>{% endif %}
 

@@ -2,14 +2,31 @@
 {% block head_title %}Money{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>{% if trip %}Money: {{ trip.title }}{% else %}Money {{ year }}{% endif %}</h1>
+  <h1>{% if claim %}Work expenses: {{ claim|lower }}{% elif trip %}Money: {{ trip.title }}{% else %}Money {{ year }}{% endif %}</h1>
   <a class="button" href="{% url 'travel:expense_create' %}{% if trip %}?trip={{ trip.pk }}{% endif %}">+ Budget or expense</a>
 </div>
 <p class="muted small">Only you see this. Totals are your share, in {{ home }} at each day's ECB rate (change the currency on your <a href="{% url 'travel:profile' %}">profile</a>). Booking costs count as spending unless an expense is linked to the booking.</p>
-{% if trip %}<p><a href="{% url 'travel:trip_detail' trip.pk %}">← {{ trip.title }}</a> · <a href="{% url 'travel:money' %}">All money</a></p>
+{% if claim %}<p><a href="{% url 'travel:money' %}">← All money</a></p>
+{% elif trip %}<p><a href="{% url 'travel:trip_detail' trip.pk %}">← {{ trip.title }}</a> · <a href="{% url 'travel:money' %}">All money</a></p>
 {% else %}<p class="year-tabs">{% for y in years %}{% if y == year %}<strong>{{ y }}</strong>{% else %}<a href="?year={{ y }}">{{ y }}</a>{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 
 {% include "travel/_money_summary.html" %}
+
+{% if balances and not trip and not claim %}
+<h2>Settle up</h2>
+<p class="muted small">From shared costs not yet settled, all years, in {{ home }}.</p>
+<ul class="actions-list">
+  {% for b in balances %}
+  <li class="card">
+    <span>{% if b.owes_you %}{{ b.person.name }} owes you{% else %}You owe {{ b.person.name }}{% endif %}</span>
+    <span class="amount">{{ b.size|floatformat:"2g" }} {{ home }}</span>
+    <span class="muted small">{{ b.expense_ids|length }} item{{ b.expense_ids|length|pluralize }}</span>
+    <form method="post" action="{% url 'travel:settle' b.person.pk %}" class="inline">{% csrf_token %}<button class="button secondary small">Mark settled</button></form>
+  </li>
+  {% endfor %}
+</ul>
+{% if balances_missing %}<p class="small error">{{ balances_missing }} shared item{{ balances_missing|pluralize }} left out: no exchange rate available right now.</p>{% endif %}
+{% endif %}
 
 {% if rows %}
 <div class="money-grid">
@@ -20,7 +37,7 @@
     </tbody></table>
     <p class="small muted">Spent on work: {{ totals.work|floatformat:"2g" }} · personal: {{ totals.personal|floatformat:"2g" }} {{ home }}</p>
   </div>
-  {% if not trip %}
+  {% if not trip and not claim %}
   <div>
     <h2>By month</h2>
     <table class="money"><thead><tr><th></th><th>Budget</th><th>Spent</th></tr></thead><tbody>

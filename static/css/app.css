@@ -31,14 +31,15 @@ h2 { font-size: 1.15rem; margin: 1.5rem 0 0.5rem; }
 .topbar a { color: #e2e8f0; text-decoration: none; }
 .topbar .brand { font-weight: 700; color: #fff; white-space: nowrap; }
 .topbar nav { flex: 1; }
-.nav-links { display: flex; align-items: center; gap: 1rem; }
+.nav-links { display: flex; align-items: center; gap: 0.9rem; white-space: nowrap; }
 .nav-links a[aria-current] { color: #fff; border-bottom: 2px solid #fff; }
 .nav-links .spacer { flex: 1; }
 .nav-toggle { display: none; background: none; border: 0; color: #fff; font-size: 1.4rem; }
 .topbar .button { color: #fff; }
 .topbar button.link { color: #e2e8f0; }
 form.inline { display: inline; margin: 0; }
-@media (max-width: 760px) {
+/* The menu folds away before its links would wrap. */
+@media (max-width: 1100px) {
   .nav-toggle { display: block; margin-left: auto; }
   .nav-links { display: none; }
   nav.open .nav-links { display: flex; flex-direction: column; align-items: flex-start; position: absolute; left: 0; right: 0; top: 2.8rem; background: #0f172a; padding: 1rem; z-index: 20; }
@@ -241,3 +242,12 @@ table.money td:nth-child(n+2), table.money th:nth-child(n+2) { font-variant-nume
 table.money.items td:nth-child(4), table.money.items td:nth-child(5), table.money.items td:nth-child(6) { text-align: right; }
 .year-tabs a, .year-tabs strong { padding: 0 0.2rem; }
 .trip-grid > .card, ul.bookings > .card, ol.legs > .card { margin-top: 0; }
+
+/* Dashboard */
+ul.actions-list { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+ul.actions-list > .card { margin-top: 0; display: flex; gap: 0.75rem; align-items: baseline; flex-wrap: wrap; border-left: 4px solid var(--line); }
+.action .amount { font-variant-numeric: tabular-nums; font-weight: 600; }
+.action-lodging, .action-confirm { border-left-color: #d97706 !important; }
+.action-claim, .action-chase { border-left-color: #0f766e !important; }
+.action-over_budget { border-left-color: #b91c1c !important; }
+.action-settle { border-left-color: #7c3aed !important; }

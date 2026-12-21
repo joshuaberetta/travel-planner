@@ -240,3 +240,67 @@ def total(rows: list[Row], currency: str) -> Totals:
             bucket[key][0] += p
             bucket[key][1] += a
     return t
+
+
+# --- Settling up -----------------------------------------------------------------
+
+
+@dataclass
+class Balance:
+    person: object  # Person
+    amount: Decimal  # > 0: they owe you; < 0: you owe them
+    expense_ids: list = field(default_factory=list)
+
+    @property
+    def owes_you(self) -> bool:
+        return self.amount > 0
+
+    @property
+    def size(self) -> Decimal:
+        return abs(self.amount)
+
+
+def balances(user, currency: str) -> tuple[list[Balance], int]:
+    """Who owes whom from split expenses not yet settled, in `currency`.
+    You paid: each person you split with owes you their share. They paid
+    and split it with you: you owe them yours. Returns (balances,
+    expenses left out for want of a rate)."""
+    me = user.person.pk
+    expenses = (
+        Expense.objects.filter(owner=user, actual__isnull=False, split_with__isnull=False)
+        .distinct()
+        .select_related("paid_by")
+        .prefetch_related("split_with", "settled_with")
+    )
+    out: dict = {}
+    memo, missing = {}, 0
+    for e in expenses:
+        others = list(e.split_with.all())
+        settled = {p.pk for p in e.settled_with.all()}
+        open_ = [p for p in others if p.pk not in settled]
+        if e.paid_by_id == me:
+            owing = open_
+        elif e.paid_by_id in {p.pk for p in open_}:
+            owing = None  # you owe the payer
+        else:
+            continue  # settled, or between others
+        amount = convert(e.actual, e.currency, currency, e.date, memo)
+        if amount is None:
+            missing += 1
+            continue
+        share = amount / (len(others) + 1)
+        if owing is not None:
+            for p in owing:
+                b = out.setdefault(p.pk, Balance(p, Decimal(0)))
+                b.amount += share
+                b.expense_ids.append(e.pk)
+        else:
+            b = out.setdefault(e.paid_by_id, Balance(e.paid_by, Decimal(0)))
+            b.amount -= share
+            b.expense_ids.append(e.pk)
+    result = []
+    for b in out.values():
+        b.amount = _money(b.amount)
+        if b.amount:
+            result.append(b)
+    return sorted(result, key=lambda b: (-abs(b.amount), b.person.name)), missing

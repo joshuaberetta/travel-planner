@@ -11,15 +11,17 @@ Writes take a `channel` ("web", "mcp:<client>", "import") so the audit log
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from . import access, overlaps, present
-from .forms import BookingForm, EventForm, ExpenseForm, StayForm
+from .forms import BookingForm, EventForm, ExpenseForm, LocalDateTimeField, StayForm
 from .geo import haversine_km
 from .geocoding import search_local, search_remote
 from .known import ORDER, known_people
@@ -160,6 +162,11 @@ def delete(user, obj, channel: str = "web") -> str:
     before = snapshot(obj)
     if isinstance(obj, Stay):
         before["events"] = [snapshot(e) for e in obj.events.all()]
+        # Bookings and expenses outlive the stay, unlinked; an undo links them back.
+        before["linked"] = {
+            "bookings": list(obj.bookings.filter(owner=user).values_list("pk", flat=True)),
+            "expenses": list(obj.expenses.filter(owner=user).values_list("pk", flat=True)),
+        }
     with transaction.atomic():
         _log(user, channel, Change.Action.DELETE, obj, before, None)
         obj.delete()
@@ -202,14 +209,17 @@ def snapshot(obj) -> dict:
             data[name] = getattr(obj, field.attname)
         else:
             value = getattr(obj, name)
-            if isinstance(value, date):
+            if isinstance(value, datetime):
+                value = value.astimezone(UTC).isoformat()  # one form, whatever zone it came in
+            elif isinstance(value, date):
                 value = value.isoformat()
             elif isinstance(value, Decimal):
-                value = str(value)
+                value = str(value.quantize(Decimal(1).scaleb(-field.decimal_places)))
             data[name] = value
     if hasattr(obj, "place_id"):
         data["place_id"] = obj.place_id
-    data["external_ref"] = getattr(obj, "external_ref", "")
+    if hasattr(obj, "external_ref"):
+        data["external_ref"] = obj.external_ref
     return data
 
 
@@ -230,7 +240,7 @@ def _log(user, channel, action, obj, before, after) -> Change:
 def diff(before: dict | None, after: dict | None) -> dict:
     """{field: [before, after]} for fields that differ."""
     before, after = before or {}, after or {}
-    keys = [k for k in {**before, **after} if k != "events"]
+    keys = [k for k in {**before, **after} if k not in ("events", "linked")]
     return {k: [before.get(k), after.get(k)] for k in keys if before.get(k) != after.get(k)}
 
 
@@ -300,7 +310,8 @@ def undo(user, change: Change, channel: str = "web") -> dict:
             delete(user, current, channel)
             result = {"undone": "create", "deleted": change.label}
         else:
-            data = {k: v for k, v in change.before.items() if k not in ("events", "external_ref")}
+            skip = ("events", "external_ref", "linked")
+            data = {k: v for k, v in change.before.items() if k not in skip}
             if data.get("trip") and not Trip.objects.filter(pk=data["trip"], owner=user).exists():
                 data["trip"] = None  # the trip was deleted since; keep the stay ungrouped
             for name, linked in (("stay", Stay), ("booking", Booking)):
@@ -318,6 +329,13 @@ def undo(user, change: Change, channel: str = "web") -> dict:
                 for event in change.before.get("events", []):
                     event = {**event, "stay": obj.pk}
                     save_event(user, event, None, channel, event.pop("external_ref", ""))
+                linked = change.before.get("linked") or {}
+                Booking.objects.filter(
+                    owner=user, pk__in=linked.get("bookings", []), stay=None
+                ).update(stay=obj)
+                Expense.objects.filter(
+                    owner=user, pk__in=linked.get("expenses", []), stay=None
+                ).update(stay=obj)
             result = {"undone": change.action, "kind": change.kind, "id": obj.pk}
         change.undone_at = timezone.now()
         change.save(update_fields=["undone_at"])
@@ -325,6 +343,35 @@ def undo(user, change: Change, channel: str = "web") -> dict:
             reverts=change
         )
     return result
+
+
+def save_item(kind: str, user, data: dict, instance=None, channel="web", ref=None):
+    """Save any logged kind from plain data."""
+    return _saver(LOGGED[kind])(user, data, instance, channel, ref)
+
+
+def booking_start(data: dict):
+    """The instant a booking's data starts at (or None if it can't tell)."""
+    try:
+        value = LocalDateTimeField().clean(data.get("starts_at"))
+    except ValidationError:
+        return None
+    if value is not None and value.tzinfo is None:
+        try:
+            value = value.replace(tzinfo=ZoneInfo(str(data.get("start_tz") or "")))
+        except (ValueError, ZoneInfoNotFoundError):
+            return None
+    return value
+
+
+def find_booking(user, reference: str, starts_at):
+    """The user's booking with this reference starting at this instant."""
+    reference = (reference or "").strip()
+    if not reference or starts_at is None:
+        return None
+    return Booking.objects.filter(
+        owner_id=user.pk, reference__iexact=reference, starts_at=starts_at
+    ).first()
 
 
 def _saver(model):

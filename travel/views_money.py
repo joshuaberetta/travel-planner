@@ -9,7 +9,7 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 
 from . import money, services, trips
 from .models import Booking, Expense, Stay, Trip
@@ -34,7 +34,12 @@ def money_overview(request):
             raise Http404 from exc
     this_year = timezone.localdate().year
     year = _int(request.GET.get("year")) or this_year
-    if trip:
+    claim = request.GET.get("claim")
+    if claim not in (Expense.Claim.REIMBURSABLE, Expense.Claim.CLAIMED):
+        claim = None
+    if claim:
+        rows = money.expense_rows(Expense.objects.filter(owner=user, claim=claim))
+    elif trip:
         rows = money.rows_for(user, trip=trip)
     else:
         rows = money.rows_for(user, date(year, 1, 1), date(year, 12, 31))
@@ -48,16 +53,20 @@ def money_overview(request):
     years |= {b.local_start.year for b in Booking.objects.filter(owner=user, cost__isnull=False)}
     years |= {this_year, year}
     titles = dict(Trip.objects.filter(owner=user).values_list("pk", "title"))
+    owed, owed_missing = money.balances(user, home)
     return render(
         request,
         "travel/money.html",
         {
             "trip": trip,
+            "claim": claim and Expense.Claim(claim).label,
             "year": year,
             "years": sorted(years),
             "rows": rows,
             "totals": totals,
             "home": home,
+            "balances": owed,
+            "balances_missing": owed_missing,
             "categories": [
                 (label, *totals.by_category[key])
                 for key, label in Expense.Kind.choices
@@ -160,3 +169,18 @@ def expense_delete(request, pk):
         messages.success(request, f"Deleted “{label}”.")
         return redirect(back)
     return render(request, "travel/confirm_delete.html", {"object": expense, "kind": "expense"})
+
+
+@login_required
+@require_POST
+def settle(request, person_pk):
+    """Mark this person settled on every open shared expense (logged)."""
+    owed, _ = money.balances(request.user, request.user.profile.home_currency)
+    balance = next((b for b in owed if b.person.pk == person_pk), None)
+    if balance is None:
+        raise Http404
+    for expense in Expense.objects.filter(owner=request.user, pk__in=balance.expense_ids):
+        settled = [p.pk for p in expense.settled_with.all()] + [person_pk]
+        services.save_expense(request.user, {"settled_with": settled}, expense, channel="web")
+    messages.success(request, f"Settled up with {balance.person.name}.")
+    return redirect("travel:money")

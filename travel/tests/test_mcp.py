@@ -60,7 +60,7 @@ class ConnectorFlow(TestCase):
             content_type="application/json",
         )
 
-    def authorize(self, client_id, scope="read"):
+    def authorize(self, client_id, scope="read", grant=None):
         verifier, challenge = pkce()
         self.client.login(username="josh", password="pw-josh-123")
         params = {
@@ -76,6 +76,9 @@ class ConnectorFlow(TestCase):
         page = self.client.get("/o/authorize/", params)
         self.assertContains(page, "Let Claude use your travel planner?")
         form = {k: v for k, v in page.context["form"].initial.items() if v is not None}
+        self.consent_page = page
+        if grant is not None:
+            form["scope"] = grant  # what the page's hidden scope field posts
         done = self.client.post("/o/authorize/", {**form, "allow": "Authorize"})
         self.client.logout()
         self.assertEqual(done.status_code, 302)
@@ -87,9 +90,9 @@ class ConnectorFlow(TestCase):
     def token(self, **data):
         return self.client.post("/o/token/", data)
 
-    def connect(self, scope="read"):
+    def connect(self, scope="read", grant=None):
         client_id = self.register().json()["client_id"]
-        code, verifier = self.authorize(client_id, scope)
+        code, verifier = self.authorize(client_id, scope, grant)
         tokens = self.token(
             grant_type="authorization_code",
             code=code,
@@ -115,6 +118,25 @@ class ConnectorFlow(TestCase):
 
     # --- the flow ----------------------------------------------------------
 
+    def test_budget_is_opt_in(self):
+        _, tokens = self.connect("read write budget", grant="read write")
+        page = self.consent_page.content.decode()
+        self.assertIn('name="scope" value="read write"', page)
+        self.assertIn("bookings, budgets and spending", page)
+        self.assertEqual(tokens["scope"], "read write")
+        names = [
+            t["name"]
+            for t in self.rpc(tokens["access_token"], "tools/list").json()["result"]["tools"]
+        ]
+        self.assertNotIn("add_booking", names)
+        _, tokens = self.connect("read write budget", grant="read write budget")
+        self.assertEqual(set(tokens["scope"].split()), {"read", "write", "budget"})
+        names = [
+            t["name"]
+            for t in self.rpc(tokens["access_token"], "tools/list").json()["result"]["tools"]
+        ]
+        self.assertIn("add_booking", names)
+
     def test_discovery(self):
         r = self.client.post("/mcp", "{}", content_type="application/json", **MCP_HEADERS)
         self.assertEqual(r.status_code, 401)
@@ -124,7 +146,7 @@ class ConnectorFlow(TestCase):
         prm = self.client.get(prm_url).json()
         self.assertEqual(prm["resource"], "http://testserver/mcp")
         self.assertEqual(prm["authorization_servers"], ["http://testserver"])
-        self.assertEqual(prm["scopes_supported"], ["read", "write"])
+        self.assertEqual(prm["scopes_supported"], ["budget", "read", "write"])
 
         meta = self.client.get("/.well-known/oauth-authorization-server").json()
         self.assertEqual(meta["issuer"], "http://testserver")

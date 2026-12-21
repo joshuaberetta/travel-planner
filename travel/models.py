@@ -176,6 +176,12 @@ class Profile(models.Model):
         help_text="Their stays as they share them with you. Off by default: "
         "your calendar provider would store them too.",
     )
+    calendar_include_bookings = models.BooleanField(
+        "Include my bookings",
+        default=False,
+        help_text="Flight and train times, check-in and check-out, with references. "
+        "Off by default: your calendar provider would store them too.",
+    )
     home_currency = models.CharField(
         max_length=3,
         default="EUR",
@@ -332,6 +338,11 @@ class Stay(DatedItem):
         related_name="joint_stays",
         help_text="Other people on this trip (joint trips).",
     )
+    no_lodging_needed = models.BooleanField(
+        "No lodging to book",
+        default=False,
+        help_text="Staying with friends, or it's sorted another way: the dashboard won't ask.",
+    )
     trip = models.ForeignKey(
         Trip,
         null=True,
@@ -368,6 +379,14 @@ class Event(DatedItem):
     link = models.URLField(blank=True)
     visibility = models.CharField(
         max_length=10, choices=Visibility.choices, default=Visibility.PRIVATE
+    )
+    trip = models.ForeignKey(
+        Trip,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="events",
+        help_text="For an event on its own; an event in a stay goes with the stay's trip.",
     )
 
     class Meta:
@@ -512,6 +531,13 @@ class Expense(models.Model):
     )
     booking = models.ForeignKey(
         Booking, null=True, blank=True, on_delete=models.SET_NULL, related_name="expenses"
+    )
+    settled_with = models.ManyToManyField(
+        Person,
+        blank=True,
+        related_name="+",
+        verbose_name="Settled with",
+        help_text="People you've squared up with for this one.",
     )
     notes = models.TextField(blank=True)
     created = models.DateTimeField(auto_now_add=True)
@@ -689,7 +715,7 @@ class Change(models.Model):
     )
     channel = models.CharField(max_length=80, default="web")
     action = models.CharField(max_length=10, choices=Action.choices)
-    kind = models.CharField(max_length=10)  # stay | event
+    kind = models.CharField(max_length=10)  # stay | event | booking | expense
     item_id = models.PositiveBigIntegerField()
     label = models.CharField(max_length=300, blank=True)
     before = models.JSONField(null=True, blank=True)
@@ -723,7 +749,7 @@ class Draft(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="drafts"
     )
-    kind = models.CharField(max_length=10)  # stay | event
+    kind = models.CharField(max_length=10)  # stay | event | booking
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     # Form data, as for services.save_stay / save_event.
     data = models.JSONField(default=dict)

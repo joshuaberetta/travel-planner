@@ -1,0 +1,542 @@
+"""Connector tools for trips, bookings and money (D5).
+
+Trips use the `read` and `write` scopes like stays. Bookings and money need
+the `budget` scope, which the user grants separately on the consent page,
+so a connector can plan trips without seeing what anything cost.
+"""
+
+from datetime import date
+from decimal import Decimal
+
+from django.db import transaction
+from django.utils import timezone
+
+from . import money, services, trips
+from .forms import TripForm
+from .mcp import (
+    DATE,
+    DRY_RUN,
+    INVALID_PARAMS,
+    RpcError,
+    Tool,
+    _form_data,
+    _int,
+    _run_write,
+    _schema,
+    _window,
+)
+from .models import Booking, Expense
+
+BUDGET = "budget"
+
+
+# --- Plain dicts -----------------------------------------------------------------
+
+
+def booking_dict(b: Booking) -> dict:
+    end = b.local_end
+    return {
+        "id": b.pk,
+        "kind": b.kind,
+        "label": b.label,
+        "title": b.title,
+        "provider": b.provider,
+        "reference": b.reference,
+        "origin": b.origin,
+        "destination": b.destination,
+        "starts_at": b.local_start.isoformat(),
+        "start_tz": b.start_tz,
+        "ends_at": end.isoformat() if end else None,
+        "end_tz": b.end_tz or (b.start_tz if end else ""),
+        "seat": b.seat,
+        "cost": str(b.cost) if b.cost is not None else None,
+        "currency": b.currency,
+        "link": b.link,
+        "source": b.source,
+        "trip_id": b.trip_id,
+        "stay_id": b.stay_id,
+        "notes": b.notes,
+    }
+
+
+def expense_dict(e: Expense) -> dict:
+    return {
+        "id": e.pk,
+        "description": e.description,
+        "category": e.category,
+        "date": e.date.isoformat(),
+        "planned": str(e.planned) if e.planned is not None else None,
+        "actual": str(e.actual) if e.actual is not None else None,
+        "currency": e.currency,
+        "is_work": e.is_work,
+        "claim": e.claim,
+        "paid_by_id": e.paid_by_id,
+        "split_with_ids": sorted(p.pk for p in e.split_with.all()),
+        "trip_id": e.trip_id,
+        "stay_id": e.stay_id,
+        "booking_id": e.booking_id,
+        "settled_with_ids": sorted(p.pk for p in e.settled_with.all()),
+        "notes": e.notes,
+    }
+
+
+def _money(value):
+    return str(value.quantize(Decimal("0.01"))) if value is not None else None
+
+
+def totals_dict(t: money.Totals) -> dict:
+    return {
+        "currency": t.currency,
+        "budget": _money(t.planned),
+        "spent": _money(t.actual),
+        "left": _money(t.remaining),
+        "over_budget": t.over_budget,
+        "work": _money(t.work),
+        "personal": _money(t.personal),
+        "owed_back": _money(t.owed),
+        "not_converted": t.not_converted,
+        "by_category": {
+            k: {"budget": _money(v[0]), "spent": _money(v[1])} for k, v in t.by_category.items()
+        },
+    }
+
+
+def trip_dict(user, summary: trips.Summary, scopes=(), detail=False) -> dict:
+    data = {
+        "id": summary.trip.pk,
+        "title": summary.trip.title,
+        "start": summary.start,
+        "end": summary.end,
+        "nights": summary.nights,
+        "nights_approximate": summary.approximate,
+        "places": summary.places,
+        "countries": summary.countries,
+        "stay_ids": [leg.stay.pk for leg in summary.legs],
+        "event_ids": [e.pk for e in summary.loose_events],
+    }
+    if detail:
+        data["notes"] = summary.trip.notes
+        data["stays"] = [
+            {
+                "id": leg.stay.pk,
+                "label": leg.stay.label,
+                "start": leg.stay.start_date,
+                "end": leg.stay.end_date,
+                "free_days_before": leg.gap_before,
+                "overlaps_previous": leg.overlap_before,
+                "events": [{"id": e.pk, "title": e.title} for e in leg.events],
+            }
+            for leg in summary.legs
+        ]
+        if BUDGET in scopes:
+            trip = summary.trip
+            data["bookings"] = [booking_dict(b) for b in trips.bookings(user, trip)]
+            rows = money.rows_for(user, trip=trip)
+            data["budget"] = totals_dict(money.total(rows, user.profile.home_currency))
+    return data
+
+
+# --- Trips (read / write) ---------------------------------------------------------
+
+
+def _list_trips(user, arguments: dict, channel="mcp") -> dict:
+    upcoming, past = trips.list_trips(user)
+    return {
+        "upcoming": [trip_dict(user, s) for s in upcoming],
+        "past": [
+            trip_dict(user, s)
+            for s in past[
+                : 10 if _int(arguments, "past_limit") is None else _int(arguments, "past_limit")
+            ]
+        ],
+    }
+
+
+def _get_trip(user, arguments: dict, channel="mcp", scopes=()) -> dict:
+    try:
+        trip = trips.get_trip(user, _int(arguments, "id", required=True))
+    except services.NotFound:
+        raise RpcError(INVALID_PARAMS, "No trip of yours with that id") from None
+    return trip_dict(user, trips.trip_summary(user, trip), scopes, detail=True)
+
+
+def _save_trip(user, arguments: dict, channel="mcp") -> dict:
+    trip = None
+    if _int(arguments, "id") is not None:
+        try:
+            trip = trips.get_trip(user, _int(arguments, "id"))
+        except services.NotFound:
+            raise RpcError(INVALID_PARAMS, "No trip of yours with that id") from None
+    data = {"title": trip.title if trip else "", "notes": trip.notes if trip else ""}
+    data |= _form_data(arguments, ("title", "notes"))
+    stay_ids = arguments.get("stay_ids")
+    if stay_ids is not None and not (
+        isinstance(stay_ids, list) and all(isinstance(i, int) for i in stay_ids)
+    ):
+        raise RpcError(INVALID_PARAMS, "stay_ids must be a list of stay ids")
+
+    @transaction.atomic
+    def run(dry):
+        saved = trips.save_trip(user, TripForm(data, instance=trip))
+        added = removed = 0
+        if stay_ids is not None:
+            pickable = {s.pk for s in trips.candidates(user, saved)}
+            unknown = sorted(set(stay_ids) - pickable)
+            if unknown:
+                raise services.ServiceError(
+                    "Some stays can't go in this trip.",
+                    {"stay_ids": [f"Not yours, or already in another trip: {unknown}"]},
+                )
+            added, removed = trips.set_stays(user, saved, stay_ids, channel)
+        result = trip_dict(user, trips.trip_summary(user, saved), detail=True)
+        return {
+            "dry_run": dry,
+            "action": "update" if trip else "create",
+            "stays_added": added,
+            "stays_removed": removed,
+            "trip": {**result, "id": None if dry and not trip else saved.pk},
+        }
+
+    return _run_write(arguments, run)
+
+
+# --- Bookings and money (budget) ---------------------------------------------------
+
+BOOKING_ARGS = (
+    "kind",
+    "title",
+    "provider",
+    "reference",
+    "origin",
+    "destination",
+    "starts_at",
+    "start_tz",
+    "ends_at",
+    "end_tz",
+    "seat",
+    "cost",
+    "currency",
+    "link",
+    "source",
+    "trip_id",
+    "stay_id",
+    "notes",
+)
+EXPENSE_ARGS = (
+    "description",
+    "category",
+    "date",
+    "planned",
+    "actual",
+    "currency",
+    "is_work",
+    "claim",
+    "paid_by_id",
+    "split_with_ids",
+    "trip_id",
+    "stay_id",
+    "booking_id",
+    "settled_with_ids",
+    "notes",
+)
+
+
+def _amounts(data: dict) -> dict:
+    for key in ("cost", "planned", "actual"):
+        if isinstance(data.get(key), int | float):
+            data[key] = str(data[key])
+    return data
+
+
+def _owned(user, model, arguments):
+    pk = _int(arguments, "id")
+    if pk is None:
+        return None
+    try:
+        return services.get_editable(user, model, pk)
+    except services.NotFound:
+        name = model._meta.verbose_name
+        raise RpcError(INVALID_PARAMS, f"No {name} of yours with id {pk}") from None
+
+
+def _saved(obj, dry: bool, matched: bool = False) -> dict:
+    change = obj.change
+    created = change is not None and change.action == "create"
+    as_dict = booking_dict if isinstance(obj, Booking) else expense_dict
+    return {
+        "dry_run": dry,
+        "action": change.action if change else "unchanged",
+        "matched_existing": matched,
+        "kind": services.kind_of(obj),
+        "id": None if dry and created else obj.pk,
+        "item": as_dict(obj),
+        "changes": services.diff(change.before, change.after) if change else {},
+        "change_id": None if dry or change is None else change.pk,
+    }
+
+
+def _add_booking(user, arguments: dict, channel="mcp") -> dict:
+    existing = _owned(user, Booking, arguments)
+    data = _amounts(_form_data(arguments, BOOKING_ARGS))
+    matched = False
+    if existing is None:
+        if "starts_at" not in data or "start_tz" not in data:
+            raise RpcError(INVALID_PARAMS, "starts_at and start_tz are required for a new booking")
+        found = services.find_booking(user, data.get("reference", ""), services.booking_start(data))
+        if found is not None:
+            existing, matched = found, True
+        data.setdefault("source", channel.removeprefix("mcp:"))
+
+    def run(dry):
+        return _saved(services.save_booking(user, data, existing, channel), dry, matched)
+
+    return _run_write(arguments, run)
+
+
+def _list_bookings(user, arguments: dict, channel="mcp") -> dict:
+    start, end = _window(arguments)
+    bookings = Booking.objects.filter(owner=user)
+    if start:
+        bookings = bookings.filter(starts_at__date__gte=start)
+    if end:
+        bookings = bookings.filter(starts_at__date__lte=end)
+    if start is None and end is None:
+        bookings = bookings.filter(starts_at__gte=timezone.now())
+    return {"bookings": [booking_dict(b) for b in bookings[:100]]}
+
+
+def _add_expense(user, arguments: dict, channel="mcp") -> dict:
+    existing = _owned(user, Expense, arguments)
+    data = _amounts(_form_data(arguments, EXPENSE_ARGS))
+    if existing is None:
+        data.setdefault("currency", user.profile.home_currency)
+        data.setdefault("paid_by", user.person.pk)
+        data.setdefault("date", timezone.localdate().isoformat())
+        data.setdefault("category", Expense.Kind.OTHER)
+
+    def run(dry):
+        return _saved(services.save_expense(user, data, existing, channel), dry)
+
+    return _run_write(arguments, run)
+
+
+def _get_budget(user, arguments: dict, channel="mcp") -> dict:
+    home = user.profile.home_currency
+    trip_id = _int(arguments, "trip_id")
+    if trip_id is not None:
+        try:
+            trip = trips.get_trip(user, trip_id)
+        except services.NotFound:
+            raise RpcError(INVALID_PARAMS, "No trip of yours with that id") from None
+        rows, scope = money.rows_for(user, trip=trip), {"trip_id": trip.pk, "title": trip.title}
+    else:
+        start, end = _window(arguments)
+        year = _int(arguments, "year") or timezone.localdate().year
+        start, end = start or date(year, 1, 1), end or date(year, 12, 31)
+        rows, scope = money.rows_for(user, start, end), {"start": start, "end": end}
+    totals = money.total(rows, home)
+    return {
+        **scope,
+        "totals": totals_dict(totals),
+        "items": [
+            {
+                "date": r.date,
+                "description": r.description,
+                "category": r.category,
+                "budget": _money(r.planned),
+                "spent": _money(r.actual),
+                "currency": r.currency,
+                "your_share_in_home_currency": _money(
+                    r.actual_home if r.actual_home is not None else r.planned_home
+                ),
+                "is_work": r.is_work,
+                "claim": r.claim,
+                "expense_id": r.expense.pk if r.expense else None,
+                "booking_id": r.booking.pk if r.booking else None,
+                "converted": r.converted,
+            }
+            for r in rows
+        ],
+        "settle_up": [
+            {
+                "person": {"id": b.person.pk, "name": b.person.name},
+                "they_owe_you": _money(b.amount) if b.owes_you else None,
+                "you_owe_them": None if b.owes_you else _money(b.size),
+                "expense_ids": b.expense_ids,
+            }
+            for b in money.balances(user, home)[0]
+        ],
+        "note": "Booking costs count as spending unless an expense is linked to the booking. "
+        "settle_up covers shared expenses not yet settled, all years.",
+    }
+
+
+# --- Tool definitions ----------------------------------------------------------------
+
+AMOUNT = {"type": ["number", "string"], "description": "Decimal amount, e.g. 189.50"}
+TIME = {
+    "type": "string",
+    "description": "Local time where it happens, YYYY-MM-DDTHH:MM (or ISO with an offset)",
+}
+ZONE = {"type": "string", "description": "IANA time zone, e.g. Europe/Lisbon"}
+BOOKING_PROPS = {
+    "kind": {"type": "string", "enum": [c for c, _ in Booking.Kind.choices]},
+    "title": {"type": "string", "description": "e.g. flight number or hotel name"},
+    "provider": {"type": "string"},
+    "reference": {"type": "string", "description": "Confirmation code"},
+    "origin": {"type": "string"},
+    "destination": {"type": "string"},
+    "starts_at": TIME,
+    "start_tz": ZONE,
+    "ends_at": TIME,
+    "end_tz": {**ZONE, "description": "If different from start_tz"},
+    "seat": {"type": "string", "description": "Seat or room"},
+    "cost": AMOUNT,
+    "currency": {"type": "string", "description": "ISO code, e.g. EUR"},
+    "link": {"type": "string", "format": "uri"},
+    "source": {"type": "string", "description": "Where it came from, e.g. 'Email from TAP'"},
+    "trip_id": {"type": "integer"},
+    "stay_id": {"type": "integer"},
+    "notes": {"type": "string"},
+}
+EXPENSE_PROPS = {
+    "description": {"type": "string"},
+    "category": {"type": "string", "enum": [c for c, _ in Expense.Kind.choices]},
+    "date": {**DATE, "description": "When paid, or the day it's for (default today)"},
+    "planned": {**AMOUNT, "description": "Budget: what you expect to spend"},
+    "actual": {**AMOUNT, "description": "What it cost"},
+    "currency": {"type": "string", "description": "Default: your home currency"},
+    "is_work": {"type": "boolean"},
+    "claim": {"type": "string", "enum": [c for c, _ in Expense.Claim.choices]},
+    "paid_by_id": {"type": "integer", "description": "Default: you"},
+    "split_with_ids": {
+        "type": "array",
+        "items": {"type": "integer"},
+        "description": "People sharing it equally; totals count your share",
+    },
+    "trip_id": {"type": "integer"},
+    "stay_id": {"type": "integer"},
+    "booking_id": {
+        "type": "integer",
+        "description": "Link to a booking: then this expense counts instead of its cost",
+    },
+    "settled_with_ids": {
+        "type": "array",
+        "items": {"type": "integer"},
+        "description": "People who have squared up with you for this one",
+    },
+    "notes": {"type": "string"},
+}
+
+TOOLS = [
+    Tool(
+        name="list_trips",
+        title="List trips",
+        description=(
+            "Your trips (private groupings of your stays), upcoming first, with "
+            "dates, nights, places and stay ids."
+        ),
+        input_schema=_schema({"past_limit": {"type": "integer", "minimum": 0, "maximum": 50}}),
+        scope="read",
+        run=_list_trips,
+    ),
+    Tool(
+        name="get_trip",
+        title="Get a trip",
+        description=(
+            "One trip: stays in order with gaps, events and notes; with money "
+            "access also its bookings and budget."
+        ),
+        input_schema=_schema({"id": {"type": "integer"}}, ("id",)),
+        scope="read",
+        run=_get_trip,
+        pass_scopes=True,
+    ),
+    Tool(
+        name="save_trip",
+        title="Create or change a trip",
+        description=(
+            "Create a trip (no id) or change one. stay_ids, if given, becomes "
+            "exactly the trip's stays (your own stays not in another trip). "
+            "Only you ever see trips. dry_run previews."
+        ),
+        input_schema=_schema(
+            {
+                "id": {"type": "integer"},
+                "title": {"type": "string"},
+                "notes": {"type": "string"},
+                "stay_ids": {"type": "array", "items": {"type": "integer"}},
+                "dry_run": DRY_RUN,
+            }
+        ),
+        scope="write",
+        run=_save_trip,
+        read_only=False,
+    ),
+    Tool(
+        name="list_bookings",
+        title="List bookings",
+        description=(
+            "Your bookings (flights, trains, lodging...) with references and local "
+            "times. Default: upcoming; or give start/end."
+        ),
+        input_schema=_schema(
+            {
+                "start": {**DATE, "description": "First day (YYYY-MM-DD)"},
+                "end": {**DATE, "description": "Last day (YYYY-MM-DD)"},
+            }
+        ),
+        scope=BUDGET,
+        run=_list_bookings,
+    ),
+    Tool(
+        name="add_booking",
+        title="Add or change a booking",
+        description=(
+            "Save a booking. Times are local where they happen, with their time "
+            "zone (a flight: start_tz where it departs, end_tz where it lands). "
+            "The same reference at the same start time updates the existing "
+            "booking instead of adding another. Give id to change one. For "
+            "bookings read from an email, prefer create_drafts so the user "
+            "reviews first. dry_run previews."
+        ),
+        input_schema=_schema({"id": {"type": "integer"}, **BOOKING_PROPS, "dry_run": DRY_RUN}),
+        scope=BUDGET,
+        run=_add_booking,
+        read_only=False,
+        idempotent=True,
+    ),
+    Tool(
+        name="add_expense",
+        title="Add or change a budget line or expense",
+        description=(
+            "Save a budget line (planned), an expense (actual) or both. Give id "
+            "to change one. Booking costs already count as spending, so link "
+            "with booking_id instead of entering a booking's cost twice. "
+            "dry_run previews."
+        ),
+        input_schema=_schema({"id": {"type": "integer"}, **EXPENSE_PROPS, "dry_run": DRY_RUN}),
+        scope=BUDGET,
+        run=_add_expense,
+        read_only=False,
+    ),
+    Tool(
+        name="get_budget",
+        title="Budget and spending",
+        description=(
+            "Totals in the user's home currency (their share, at each day's ECB "
+            "rate) and the items behind them: for a trip (trip_id), a year, or "
+            "start/end. Includes work vs personal and what's owed back."
+        ),
+        input_schema=_schema(
+            {
+                "trip_id": {"type": "integer"},
+                "year": {"type": "integer"},
+                "start": DATE,
+                "end": DATE,
+            }
+        ),
+        scope=BUDGET,
+        run=_get_budget,
+    ),
+]

@@ -15,7 +15,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from . import access, services
-from .models import Booking, Stay, Trip
+from .models import Booking, Event, Stay, Trip
 
 
 @dataclass
@@ -30,6 +30,7 @@ class Leg:
 class Summary:
     trip: Trip
     legs: list = field(default_factory=list)
+    loose_events: list = field(default_factory=list)  # events on their own, not in a stay
     start: date | None = None
     end: date | None = None
     nights: int = 0
@@ -58,8 +59,8 @@ def _stays(user, trips):
     )
 
 
-def summarise(trip: Trip, stays) -> Summary:
-    summary = Summary(trip=trip)
+def summarise(trip: Trip, stays, loose_events=()) -> Summary:
+    summary = Summary(trip=trip, loose_events=list(loose_events))
     previous = None
     for stay in stays:
         leg = Leg(stay=stay, events=list(stay.events.all()))
@@ -84,11 +85,26 @@ def summarise(trip: Trip, stays) -> Summary:
                 summary.places.append(label)
             if s.place.country and s.place.country not in summary.countries:
                 summary.countries.append(s.place.country)
+    if summary.loose_events:
+        starts = [e.start_date for e in summary.loose_events]
+        ends = [e.end_date for e in summary.loose_events]
+        summary.start = min([summary.start, *starts] if summary.start else starts)
+        summary.end = max([summary.end, *ends] if summary.end else ends)
     return summary
 
 
+def _loose_events(user, trips):
+    return (
+        Event.objects.filter(
+            trip__in=trips, stay__isnull=True, person__in=access.editable_people(user)
+        )
+        .select_related("place")
+        .order_by("start_date", "pk")
+    )
+
+
 def trip_summary(user, trip: Trip) -> Summary:
-    return summarise(trip, _stays(user, [trip]))
+    return summarise(trip, _stays(user, [trip]), _loose_events(user, [trip]))
 
 
 def list_trips(user) -> tuple[list[Summary], list[Summary]]:
@@ -96,9 +112,12 @@ def list_trips(user) -> tuple[list[Summary], list[Summary]]:
     no stays yet; past runs most recent first."""
     trips = list(Trip.objects.filter(owner=user))
     by_trip = {t.pk: [] for t in trips}
+    loose = {t.pk: [] for t in trips}
     for stay in _stays(user, trips):
         by_trip[stay.trip_id].append(stay)
-    summaries = [summarise(t, by_trip[t.pk]) for t in trips]
+    for event in _loose_events(user, trips):
+        loose[event.trip_id].append(event)
+    summaries = [summarise(t, by_trip[t.pk], loose[t.pk]) for t in trips]
     upcoming = sorted(
         (s for s in summaries if not s.is_past), key=lambda s: (s.start or date.max, s.trip.title)
     )

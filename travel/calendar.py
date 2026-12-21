@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from . import access, present, services
 from .access import Level
-from .models import Profile, Status
+from .models import Booking, Profile, Status
 
 PRODID = "-//Travel planner//Calendar feed//EN"
 PAST_DAYS = 365
@@ -88,11 +88,72 @@ def _event(uid, stamp, start, end, summary, location="", description="", status=
     return lines
 
 
+def _timed(uid, stamp, start: datetime, end: datetime, summary, location="", description=""):
+    lines = [
+        "BEGIN:VEVENT",
+        f"UID:{uid}",
+        f"DTSTAMP:{stamp}",
+        f"DTSTART:{_stamp(start)}",
+        f"DTEND:{_stamp(end)}",
+        f"SUMMARY:{_escape(summary)}",
+    ]
+    if location:
+        lines.append(f"LOCATION:{_escape(location)}")
+    if description:
+        lines.append(f"DESCRIPTION:{_escape(description)}")
+    lines.append("END:VEVENT")
+    return lines
+
+
+ICONS = {"flight": "✈", "train": "🚆", "bus": "🚌", "car": "🚗", "lodging": "🛏", "ticket": "🎟"}
+
+
+def _booking_events(b: Booking, host: str, site: str) -> list[str]:
+    """A booking as calendar events, in UTC (calendars show local time).
+    Lodging becomes a check-in and a check-out; the rest one event each."""
+    icon = ICONS.get(b.kind, "•")
+    ref = f" ({b.reference})" if b.reference else ""
+    facts = [b.provider, f"Seat or room: {b.seat}" if b.seat else "", f"{site}/bookings/"]
+    description = "\n".join(f for f in facts if f)
+    stamp = _stamp(b.updated)
+    if b.kind == Booking.Kind.LODGING:
+        out = _timed(
+            f"booking-{b.pk}-in@{host}",
+            stamp,
+            b.starts_at,
+            b.starts_at + timedelta(minutes=30),
+            f"{icon} Check in: {b.label}{ref}",
+            b.destination,
+            description,
+        )
+        if b.ends_at:
+            out += _timed(
+                f"booking-{b.pk}-out@{host}",
+                stamp,
+                b.ends_at,
+                b.ends_at + timedelta(minutes=30),
+                f"{icon} Check out: {b.label}",
+                b.destination,
+                description,
+            )
+        return out
+    end = b.ends_at or b.starts_at + timedelta(hours=1)
+    return _timed(
+        f"booking-{b.pk}@{host}",
+        stamp,
+        b.starts_at,
+        end,
+        f"{icon} {b.label}{ref}",
+        b.origin,
+        description,
+    )
+
+
 def _stamp(dt: datetime) -> str:
     return dt.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
-def feed(user, include_following: bool, host: str, site: str) -> str:
+def feed(user, include_following: bool, host: str, site: str, include_bookings=False) -> str:
     since = timezone.localdate() - timedelta(days=PAST_DAYS)
     stays = services.stays_between(user, since)
     if not include_following:
@@ -153,5 +214,9 @@ def feed(user, include_following: bool, host: str, site: str) -> str:
             location=str(place) if place else "",
             url=e.link,
         )
+    if include_bookings:
+        since_dt = timezone.now() - timedelta(days=PAST_DAYS)
+        for b in Booking.objects.filter(owner=user, starts_at__gte=since_dt):
+            lines += _booking_events(b, host, site)
     lines.append("END:VCALENDAR")
     return "\r\n".join(_fold(line) for line in lines) + "\r\n"
