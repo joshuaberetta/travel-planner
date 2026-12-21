@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -111,6 +112,14 @@ ACCOUNT_LOGIN_METHODS = {"username", "email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "none"
 ACCOUNT_LOGOUT_ON_GET = False
+
+# "invite": people can join only through an invite link from an existing
+# user. "closed": no invites either; accounts are made in the admin.
+SIGNUP_MODE = os.environ.get("SIGNUP_MODE", "invite").strip().lower()
+if SIGNUP_MODE not in {"invite", "closed"}:
+    raise ImproperlyConfigured("SIGNUP_MODE must be 'invite' or 'closed'.")
+INVITE_DAYS = 14
+INVITE_MAX_PENDING = 20
 
 # --- Two-factor login (allauth.mfa) ---
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]

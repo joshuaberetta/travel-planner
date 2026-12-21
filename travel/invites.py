@@ -1,0 +1,67 @@
+"""Invites: an emailed, single-use link that lets someone sign up while
+sign-up is otherwise closed. When they join, the inviter's follow request is
+waiting for them, as if they had already had an account."""
+
+import hashlib
+import secrets
+from datetime import timedelta
+
+from django.conf import settings
+from django.utils import timezone
+
+from .models import Follow, Invite
+
+SESSION_KEY = "travel_invite_id"
+
+
+def _hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def invites_enabled() -> bool:
+    return settings.SIGNUP_MODE == "invite"
+
+
+def pending(qs=None):
+    """Invites not yet used and not expired."""
+    qs = Invite.objects.all() if qs is None else qs
+    cutoff = timezone.now() - timedelta(days=settings.INVITE_DAYS)
+    return qs.filter(accepted_at__isnull=True, created__gte=cutoff)
+
+
+def create(inviter, email) -> tuple[Invite | None, str | None]:
+    """Make an invite and return it with its token, or (None, None) when
+    invites are off, one is already pending for that address, or the
+    inviter has too many open."""
+    email = email.strip().lower()
+    mine = pending(Invite.objects.filter(inviter=inviter))
+    if not invites_enabled() or mine.filter(email=email).exists():
+        return None, None
+    if mine.count() >= settings.INVITE_MAX_PENDING:
+        return None, None
+    token = secrets.token_urlsafe(24)
+    return Invite.objects.create(inviter=inviter, email=email, token_hash=_hash(token)), token
+
+
+def find(token: str) -> Invite | None:
+    if not invites_enabled():
+        return None
+    return pending().filter(token_hash=_hash(token)).select_related("inviter").first()
+
+
+def from_session(request) -> Invite | None:
+    pk = request.session.get(SESSION_KEY)
+    if not pk or not invites_enabled():
+        return None
+    return pending().filter(pk=pk).first()
+
+
+def accept(invite: Invite, user) -> Follow | None:
+    """Mark the invite used and put the inviter's follow request in place."""
+    invite.accepted_at = timezone.now()
+    invite.accepted_by = user
+    invite.save(update_fields=["accepted_at", "accepted_by"])
+    if invite.inviter_id == user.pk:
+        return None
+    follow, _ = Follow.objects.get_or_create(follower=invite.inviter, followed=user)
+    return follow

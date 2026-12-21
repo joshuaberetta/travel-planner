@@ -22,6 +22,11 @@
       <form method="post" action="{% url 'travel:follow_remove' f.pk %}" class="inline-form">
         {% csrf_token %}<button type="submit" class="link danger">Decline</button>
       </form>
+      {% if f.follower_id not in i_follow_ids %}
+      <form method="post" action="{% url 'travel:follow_back' f.follower_id %}" class="inline-form">
+        {% csrf_token %}<button type="submit" class="button secondary small">Ask to follow them too</button>
+      </form>
+      {% endif %}
     </li>
     {% endfor %}
   </ul>
@@ -35,12 +40,20 @@
     {{ request_form.who }}
     <button type="submit" class="button">Send request</button>
   </form>
-  <p class="muted small">They need an account. They'll get an email and choose what you see.</p>
+  <p class="muted small">They'll get an email and choose what you see.{% if invites_enabled %} Not on here yet? Enter their email address and they'll get an invite to join.{% endif %}</p>
   {% if pending %}
   <p class="small">Waiting for:
     {% for f in pending %}
       {{ f.followed.person.name }}
       <form method="post" action="{% url 'travel:follow_remove' f.pk %}" class="inline">{% csrf_token %}<button type="submit" class="link small">cancel</button></form>{% if not forloop.last %}, {% endif %}
+    {% endfor %}
+  </p>
+  {% endif %}
+  {% if invites %}
+  <p class="small">Invited:
+    {% for i in invites %}
+      {{ i.email }} <span class="muted">({{ i.created|date:"j M" }})</span>
+      <form method="post" action="{% url 'travel:invite_cancel' i.pk %}" class="inline">{% csrf_token %}<button type="submit" class="link small">cancel</button></form>{% if not forloop.last %}, {% endif %}
     {% endfor %}
   </p>
   {% endif %}
