@@ -13,7 +13,9 @@
 set -eu
 
 cd "$(dirname "$0")/.."
-set -a; . ./.env; set +a
+. deploy/env.sh
+load_env POSTGRES_USER POSTGRES_DB BACKUP_DIR BACKUP_KEEP_LOCAL_DAYS \
+  BACKUP_S3_BUCKET BACKUP_S3_ENDPOINT BACKUP_S3_KEY BACKUP_S3_SECRET BACKUP_S3_REGION
 
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/travel}"
 KEEP_LOCAL_DAYS="${BACKUP_KEEP_LOCAL_DAYS:-7}"
