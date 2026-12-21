@@ -34,6 +34,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "allauth",
     "allauth.account",
+    "allauth.mfa",
+    "anymail",
     "travel",
 ]
 
@@ -109,16 +111,51 @@ ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "none"
 ACCOUNT_LOGOUT_ON_GET = False
 
-# --- Email (password reset; later: overlap alerts) ---
-EMAIL_BACKEND = os.environ.get(
-    "DJANGO_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
-)
+# --- Two-factor login (allauth.mfa) ---
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
+MFA_TOTP_ISSUER = os.environ.get("MFA_TOTP_ISSUER", "Travel planner")
+
+# --- Email ---
+# EMAIL_PROVIDER picks the backend:
+#   console (default): print emails to the log, for development
+#   smtp: EMAIL_HOST, EMAIL_PORT, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD
+#   postmark | resend | sendgrid | mailgun | brevo: an API provider via
+#     django-anymail, with its key in EMAIL_API_KEY
+EMAIL_PROVIDER = os.environ.get("EMAIL_PROVIDER", "console").strip().lower()
+_ANYMAIL_BACKENDS = {
+    "postmark": ("anymail.backends.postmark.EmailBackend", "POSTMARK_SERVER_TOKEN"),
+    "resend": ("anymail.backends.resend.EmailBackend", "RESEND_API_KEY"),
+    "sendgrid": ("anymail.backends.sendgrid.EmailBackend", "SENDGRID_API_KEY"),
+    "mailgun": ("anymail.backends.mailgun.EmailBackend", "MAILGUN_API_KEY"),
+    "brevo": ("anymail.backends.brevo.EmailBackend", "BREVO_API_KEY"),
+}
+ANYMAIL = {}
+if EMAIL_PROVIDER in _ANYMAIL_BACKENDS:
+    EMAIL_BACKEND, _key_setting = _ANYMAIL_BACKENDS[EMAIL_PROVIDER]
+    ANYMAIL[_key_setting] = os.environ.get("EMAIL_API_KEY", "")
+    if EMAIL_PROVIDER == "mailgun":
+        ANYMAIL["MAILGUN_SENDER_DOMAIN"] = os.environ.get("MAILGUN_SENDER_DOMAIN", "")
+elif EMAIL_PROVIDER == "smtp":
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+elif EMAIL_PROVIDER == "console":
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+else:
+    raise ValueError(f"Unknown EMAIL_PROVIDER {EMAIL_PROVIDER!r}")
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "travel@localhost")
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Travel <travel@localhost>")
+SERVER_EMAIL = os.environ.get("SERVER_EMAIL", DEFAULT_FROM_EMAIL)
+EMAIL_SUBJECT_PREFIX = "[Travel] "
+ACCOUNT_EMAIL_SUBJECT_PREFIX = "[Travel] "
+# Server errors (HTTP 500) are emailed here: "Name <a@b.c>, Other <d@e.f>"
+ADMINS = [
+    (addr.split("<")[0].strip() or addr, addr.split("<")[-1].rstrip(">").strip())
+    for addr in env_list("DJANGO_ADMINS")
+]
 
 # --- Geocoding ---
 # Photon (komoot) is free and keyless. Their fair-use policy asks for a

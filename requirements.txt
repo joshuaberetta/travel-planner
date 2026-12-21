@@ -1,8 +1,10 @@
 # Runtime dependencies. Pinned to minor versions; bump deliberately.
 Django>=5.2,<5.3
-django-allauth>=65.23,<66
+django-allauth[mfa]>=65.23,<66
 dj-database-url>=3.2,<4
 psycopg[binary]>=3.2,<4
 gunicorn>=23,<28
 whitenoise>=6.12,<7
 requests>=2.32,<3
+# Email via an API provider (Postmark, Resend, ...); see EMAIL_PROVIDER.
+django-anymail>=13,<14

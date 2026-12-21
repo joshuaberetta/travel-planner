@@ -11,7 +11,8 @@ SQLite locally · Docker Compose with Caddy for HTTPS.
 
 ## What works (Phases 0–1)
 
-- Sign-in (username or email); sign-up is closed. Accounts are made by an admin.
+- Sign-in (username or email) with optional two-factor login; sign-up is
+  closed. Accounts are made by an admin.
 - Profile: display name, colour, home base.
 - Stays: add, edit, delete (HTMX forms with inline validation), with place
   search (saved places first, then Photon/OpenStreetMap, cached in the DB).
@@ -123,8 +124,8 @@ starts. A 1 GB droplet is plenty.
    # fill in DJANGO_SECRET_KEY and POSTGRES_PASSWORD:
    python3 -c "import secrets; print(secrets.token_urlsafe(50))"
    ```
-   The repository is private, so the clone needs a deploy key or a token
-   (GitHub → repo → Settings → Deploy keys, read-only).
+   If the repository is private, the clone needs a read-only deploy key
+   (GitHub → repo → Settings → Deploy keys).
 5. **Start**:
    ```sh
    docker compose up -d --build
@@ -138,13 +139,24 @@ starts. A 1 GB droplet is plenty.
 
 **Update**: `cd /opt/travel && git pull && docker compose up -d --build`.
 
-**Backups**: the data is all in Postgres. A nightly cron on the droplet:
+**Email**: set `EMAIL_PROVIDER` and `EMAIL_API_KEY` in `.env` (Postmark or
+Resend are simple choices), add the provider's SPF and DKIM DNS records for
+the sending domain, and `DJANGO_ADMINS` to get server errors by email. Test
+with `docker compose exec web python manage.py sendtestemail you@example.com --admins`.
+
+**Backups**: all data is in Postgres. `deploy/backup.sh` dumps it, keeps 7
+days locally and, with the `BACKUP_S3_*` settings, copies each dump to
+S3-compatible storage such as DigitalOcean Spaces (add a 30-day lifecycle rule
+on the bucket). Nightly cron on the droplet:
 
 ```sh
-0 3 * * * cd /opt/travel && docker compose exec -T db pg_dump -U travel travel | gzip > /var/backups/travel-$(date +\%F).sql.gz
+15 3 * * * cd /opt/travel && deploy/backup.sh >> /var/log/travel-backup.log 2>&1
 ```
 
-Copy those off the server (or enable DigitalOcean droplet backups).
+`deploy/restore.sh <file>` restores a dump (replaces all data; asks first).
+
+**Two-factor login**: each user turns it on from their profile page
+(authenticator app, with recovery codes).
 
 **Logs**: `docker compose logs -f web caddy`.
 

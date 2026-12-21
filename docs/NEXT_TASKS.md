@@ -7,19 +7,19 @@ passing and CI green. See the roadmap in [BUILD_PLAN.md](BUILD_PLAN.md).
 
 Mostly setup; little new code.
 
-- [ ] **A1. Merge to `main`.** Open a pull request from
+- [x] **A1. Merge to `main`.** Open a pull request from
   `claude/great-brahmagupta-9y9wns`, review, merge.
 - [ ] **A2. Deploy** (Josh, or Claude through Remote Control): droplet, DNS
   `A` record for travel.joshuaberetta.com, firewall, Docker, `.env`,
   `docker compose up -d --build`, `createsuperuser`. Steps in the README.
-- [ ] **A3. Email provider.** Pick one (Postmark, Amazon SES or Resend), add
+- [x] **A3. Email provider** (code done; Josh picks the provider, adds the key and DNS records). Pick one (Postmark, Amazon SES or Resend), add
   `django-anymail`, SPF/DKIM/DMARC records for the sending domain, settings
   from env. Test: password reset email arrives. Set `ADMINS` so server errors
   are emailed.
-- [ ] **A4. Off-site backups.** `deploy/backup.sh`: `pg_dump` → gzip →
+- [x] **A4. Off-site backups** (scripts done and restore tested; Josh creates the bucket and cron entry). `deploy/backup.sh`: `pg_dump` → gzip →
   upload to object storage (e.g. DigitalOcean Spaces), keep 30 days; cron
   entry in the README; restore tested once into a local database.
-- [ ] **A5. Two-factor login.** Enable `allauth.mfa` (TOTP and recovery
+- [x] **A5. Two-factor login.** Enable `allauth.mfa` (TOTP and recovery
   codes); link from the profile page.
 - [ ] **A6. Uptime check** on `/healthz` (any free monitor) and real data
   in: Josh's and Shantara's plans entered or seeded, seed passwords changed.

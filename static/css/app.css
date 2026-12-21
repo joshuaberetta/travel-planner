@@ -145,3 +145,14 @@ ul.events li { background: var(--card); border: 1px solid var(--line); border-ra
 .vis-labelset .vis-label .vis-inner { font-weight: 600; padding: 0.4rem 0.6rem; }
 .vis-time-axis .vis-text { color: var(--muted); }
 .vis-tooltip { font-family: inherit !important; font-size: 0.85rem !important; border-radius: 6px !important; }
+
+/* Pages rendered by django-allauth (login, password, two-factor) use plain
+   form markup; give their inputs and buttons the same look. */
+main form input[type=text], main form input[type=password], main form input[type=email],
+main form input[type=number], main form input:not([type]) {
+  font: inherit; padding: 0.45rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; max-width: 22rem; width: 100%; }
+main form button[type=submit]:not(.link):not(.button) {
+  background: var(--accent); color: #fff; border: 0; border-radius: var(--radius); padding: 0.5rem 0.9rem; font: inherit; cursor: pointer; }
+main form p { margin: 0.6rem 0; }
+main form label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.2rem; }
+main form .check, main form label.check, .filters label, .form .checks label { display: inline-block; font-weight: normal; }

@@ -13,3 +13,4 @@ STORAGES = {
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 GEOCODER_URL = "http://geocoder.invalid/api/"
+EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"

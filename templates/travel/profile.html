@@ -13,5 +13,15 @@
 </form>
 <p class="muted small">Your colour is used for your row on the timeline and your route on the map.
   <a href="{% url 'account_change_password' %}">Change password</a> · <a href="{% url 'account_email' %}">Email addresses</a></p>
+
+<h2>Two-factor login</h2>
+<div class="card">
+  {% if has_mfa %}
+    <p>On. You need your authenticator app (or a recovery code) to sign in.</p>
+  {% else %}
+    <p>Off. Your travel dates show when you are away from home, so turning this on is worth it.</p>
+  {% endif %}
+  <a class="button secondary" href="{% url 'mfa_index' %}">{% if has_mfa %}Manage{% else %}Turn on{% endif %} two-factor login</a>
+</div>
 {% endblock %}
 {% block extra_body %}{% load static %}<script src="{% static 'js/app.js' %}"></script>{% endblock %}
