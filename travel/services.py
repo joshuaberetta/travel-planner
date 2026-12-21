@@ -1,0 +1,218 @@
+"""The service layer: every create, update, delete and query on stays and
+events goes through here, whoever asks (the web views today; the MCP
+connector and a JSON API next). Rules live in one place:
+
+- access: `travel.access` decides what a user may see or change;
+- validation: the same forms the web UI uses (StayForm, EventForm);
+- trimming: `travel.present` decides which fields a viewer gets.
+
+Writes take a `channel` ("web", "mcp:<client>", "import") so the audit log
+(C4) can record where a change came from.
+"""
+
+from dataclasses import dataclass
+from datetime import date
+
+from django.db.models import Q
+
+from . import access, overlaps, present
+from .forms import EventForm, StayForm
+from .models import Event, Person, Stay
+
+
+class ServiceError(Exception):
+    """A request that can't be done as asked. `errors` maps field names (or
+    "__all__") to messages, ready to show to a person or a model."""
+
+    def __init__(self, message: str, errors: dict | None = None):
+        super().__init__(message)
+        self.errors = errors or {}
+
+
+class NotFound(ServiceError):
+    """No such item, or not one this user may see or change (deliberately
+    the same answer, so ids can't be probed)."""
+
+
+# --- Lookups -------------------------------------------------------------------
+
+
+def get_stay(user, pk) -> Stay:
+    """A stay the user may see at Location level or above, with `.level`."""
+    stay = access.visible_stays(user).filter(pk=pk).first()
+    if stay is None:
+        raise NotFound("No such stay.")
+    stay.level = access.level_for(user, stay)
+    if stay.level < access.Level.LOCATION:
+        raise NotFound("No such stay.")
+    return stay
+
+
+def get_editable(user, model, pk):
+    """A stay or event the user may change."""
+    obj = model.objects.filter(pk=pk).select_related("person").first()
+    if obj is None or not access.can_edit(user, obj):
+        raise NotFound(f"No such {model._meta.verbose_name}.")
+    return obj
+
+
+# --- Writes --------------------------------------------------------------------
+
+
+def stay_form(user, data=None, instance=None, initial=None) -> StayForm:
+    return StayForm(data, instance=instance, user=user, initial=initial)
+
+
+def event_form(user, data=None, instance=None, initial=None) -> EventForm:
+    return EventForm(data, instance=instance, user=user, initial=initial)
+
+
+def save_form(user, form, channel: str = "web"):
+    """Save a valid StayForm or EventForm. The one place writes happen, so
+    side effects (audit log, overlap refresh) hook in here."""
+    if not form.is_valid():
+        raise ServiceError("Please fix the highlighted fields.", _errors(form))
+    return form.save()
+
+
+def save_stay(user, data: dict, instance: Stay | None = None, channel: str = "web") -> Stay:
+    """Create or update a stay from plain data (the form's field names)."""
+    if instance is not None and not access.can_edit(user, instance):
+        raise NotFound("No such stay.")
+    return save_form(user, stay_form(user, _with_defaults(data, instance), instance), channel)
+
+
+def save_event(user, data: dict, instance: Event | None = None, channel: str = "web") -> Event:
+    if instance is not None and not access.can_edit(user, instance):
+        raise NotFound("No such event.")
+    return save_form(user, event_form(user, _with_defaults(data, instance), instance), channel)
+
+
+def delete(user, obj, channel: str = "web") -> str:
+    """Delete a stay (and its events) or an event. Returns its label."""
+    if not access.can_edit(user, obj):
+        raise NotFound("No such item.")
+    label = str(obj)
+    obj.delete()
+    return label
+
+
+def _with_defaults(data: dict, instance) -> dict:
+    """For updates from plain data: keep current values for fields the
+    caller left out, so "move the end date" doesn't blank the rest."""
+    data = dict(data)
+    if instance is not None:
+        form_cls = StayForm if isinstance(instance, Stay) else EventForm
+        for name in form_cls._meta.fields:
+            if name in data:
+                continue
+            value = getattr(instance, name, None)
+            if name == "companions":
+                data[name] = [p.pk for p in instance.companions.all()]
+            elif hasattr(value, "pk"):
+                data[name] = value.pk
+            elif value is not None:
+                data[name] = value
+        place = getattr(instance, "place", None)
+        if place is not None and "place_id" not in data and "place_name" not in data:
+            data["place_id"] = place.pk
+    return data
+
+
+def _errors(form) -> dict:
+    return {field: [str(e) for e in errs] for field, errs in form.errors.items()}
+
+
+# --- Queries -------------------------------------------------------------------
+
+
+def stays_between(user, start: date | None = None, end: date | None = None, people=None):
+    """Stays the user may see (any level), overlapping the window."""
+    qs = access.visible_stays(user)
+    if start:
+        qs = qs.filter(end_date__gte=start)
+    if end:
+        qs = qs.filter(start_date__lte=end)
+    if people:
+        qs = qs.filter(person__in=people)
+    return qs.order_by("start_date", "end_date")
+
+
+def feed(user, stays, events) -> dict:
+    """The map and timeline data for already filtered stays and events,
+    trimmed to what the user may see."""
+    stays = access.with_levels(user, stays.order_by("person_id", "start_date"))
+    events = access.with_levels(user, events)
+    highlighted = overlaps.highlighted_stay_ids(user)
+    stay_rows = [d for d in (present.stay_dict(s, s.level, highlighted) for s in stays) if d]
+    event_rows = [d for d in (present.event_dict(e, e.level) for e in events) if d]
+    people = {s.person for s in stays} | {e.person for e in events if e.level}
+    return {
+        "me": getattr(user, "person", None) and user.person.pk,
+        "people": [
+            {"id": p.pk, "name": p.name, "colour": p.colour}
+            for p in sorted(people, key=lambda p: (p.user_id != user.id, p.name))
+        ],
+        "stays": stay_rows,
+        "events": event_rows,
+    }
+
+
+def overview(user, start: date | None = None, end: date | None = None, people=None) -> dict:
+    """Who is where in a window: the default first call for an assistant."""
+    stays = stays_between(user, start, end, people)
+    events = access.visible_events(user)
+    if start:
+        events = events.filter(end_date__gte=start)
+    if end:
+        events = events.filter(start_date__lte=end)
+    if people:
+        events = events.filter(person__in=people)
+    return feed(user, stays, events)
+
+
+def search(user, query: str, start: date | None = None, end: date | None = None) -> list[dict]:
+    """Free-text search over what the user may see. Titles and notes only
+    match where the viewer may see them (Details level, or their own)."""
+    query = query.strip()
+    if not query:
+        return []
+    stays = access.with_levels(user, stays_between(user, start, end))
+    q = query.lower()
+    results = []
+    for s in stays:
+        if s.level < access.Level.LOCATION:
+            continue
+        place = s.place
+        haystack = [place.city, place.country, s.person.name]
+        if s.level >= access.Level.DETAILS:
+            haystack += [place.name, s.title]
+        if s.level == access.Level.OWNER:
+            haystack.append(s.notes)
+        if any(q in (h or "").lower() for h in haystack):
+            results.append(present.stay_dict(s, s.level))
+    return results
+
+
+@dataclass
+class Whereabouts:
+    person: Person
+    stays: list[dict]
+
+
+def where_is(user, person: Person, on: date) -> Whereabouts:
+    """Where a person the user may see is on a date (empty if unknown)."""
+    if not access.visible_people(user).filter(pk=person.pk).exists():
+        raise NotFound("No such person.")
+    stays = access.with_levels(
+        user, access.visible_stays(user).filter(person=person, start_date__lte=on, end_date__gte=on)
+    )
+    return Whereabouts(person, [d for d in (present.stay_dict(s, s.level) for s in stays) if d])
+
+
+def find_people(user, name: str):
+    """People the user may see whose name or username matches."""
+    name = name.strip()
+    return access.visible_people(user).filter(
+        Q(name__icontains=name) | Q(user__username__iexact=name)
+    )
