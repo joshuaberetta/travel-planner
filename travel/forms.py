@@ -1,9 +1,13 @@
+from datetime import datetime
+from zoneinfo import ZoneInfo, available_timezones
+
 from django import forms
+from django.conf import settings
 from django.db.models import Q
 
 from . import access, overlaps
 from .geocoding import get_or_create_place
-from .models import Category, DatePrecision, Event, Place, Profile, Status, Stay, Trip
+from .models import Booking, Category, DatePrecision, Event, Place, Profile, Status, Stay, Trip
 
 DATE_WIDGET = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -300,3 +304,130 @@ class TripForm(forms.ModelForm):
         fields = ["title", "notes"]
         widgets = {"notes": forms.Textarea(attrs={"rows": 4})}
         help_texts = {"notes": "Private to you, like the trip itself."}
+
+
+TIME_ZONES = sorted(available_timezones())
+DATETIME_WIDGET = forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")
+
+
+class LocalDateTimeField(forms.DateTimeField):
+    """A wall-clock time, read as given: naive input stays naive (the form
+    puts it in the booking's own time zone), an ISO time with an offset
+    stays aware. Django's own field would read naive input in the server's
+    zone instead."""
+
+    widget = DATETIME_WIDGET
+
+    def to_python(self, value):
+        if isinstance(value, datetime) or value in self.empty_values:
+            return value or None
+        try:
+            return datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+        except ValueError:
+            raise forms.ValidationError(self.error_messages["invalid"], code="invalid") from None
+
+    def prepare_value(self, value):
+        return value
+
+
+def _zone(name: str):
+    name = (name or "").strip()
+    if name not in TIME_ZONES:
+        raise forms.ValidationError("Pick a time zone from the list, e.g. Europe/Lisbon.")
+    return name
+
+
+class BookingForm(forms.ModelForm):
+    starts_at = LocalDateTimeField(label="Departs or checks in")
+    ends_at = LocalDateTimeField(label="Arrives or checks out", required=False)
+
+    class Meta:
+        model = Booking
+        fields = [
+            "kind",
+            "title",
+            "provider",
+            "reference",
+            "origin",
+            "destination",
+            "starts_at",
+            "start_tz",
+            "ends_at",
+            "end_tz",
+            "seat",
+            "cost",
+            "currency",
+            "link",
+            "source",
+            "trip",
+            "stay",
+            "notes",
+        ]
+        widgets = {
+            "notes": forms.Textarea(attrs={"rows": 3}),
+            "start_tz": forms.TextInput(attrs={"list": "time-zones", "autocomplete": "off"}),
+            "end_tz": forms.TextInput(attrs={"list": "time-zones", "autocomplete": "off"}),
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        self.fields["trip"].queryset = Trip.objects.filter(owner=user)
+        self.fields["trip"].empty_label = "No trip"
+        self.fields["stay"].queryset = (
+            Stay.objects.filter(person__in=access.editable_people(user))
+            .select_related("place")
+            .order_by("-start_date")
+        )
+        self.fields["stay"].empty_label = "No stay"
+        self.fields["stay"].label_from_instance = lambda s: (
+            f"{s.label} ({s.start_date.day} {s.start_date:%b %Y})"
+        )
+        b = self.instance
+        if b.pk:
+            # Show times on the clock where they happen, not in UTC.
+            self.initial["starts_at"] = b.local_start.replace(tzinfo=None)
+            if b.ends_at:
+                self.initial["ends_at"] = b.local_end.replace(tzinfo=None)
+        elif not self.initial.get("start_tz"):
+            last = Booking.objects.filter(owner=user).order_by("-created").first()
+            self.initial["start_tz"] = (
+                (last.end_tz or last.start_tz) if last else settings.TIME_ZONE
+            )
+
+    def clean_start_tz(self):
+        return _zone(self.cleaned_data.get("start_tz"))
+
+    def clean_end_tz(self):
+        value = (self.cleaned_data.get("end_tz") or "").strip()
+        return _zone(value) if value else ""
+
+    def clean_currency(self):
+        value = (self.cleaned_data.get("currency") or "").strip().upper()
+        if value and not (len(value) == 3 and value.isalpha()):
+            raise forms.ValidationError("Use the three-letter code, e.g. EUR.")
+        return value
+
+    def clean(self):
+        cleaned = super().clean()
+        start, end = cleaned.get("starts_at"), cleaned.get("ends_at")
+        start_tz = cleaned.get("start_tz")
+        if start_tz and start and start.tzinfo is None:
+            start = cleaned["starts_at"] = start.replace(tzinfo=ZoneInfo(start_tz))
+        end_tz = cleaned.get("end_tz") or start_tz
+        if end_tz and end and end.tzinfo is None:
+            end = cleaned["ends_at"] = end.replace(tzinfo=ZoneInfo(end_tz))
+        if start and end and start.tzinfo and end.tzinfo and end < start:
+            self.add_error("ends_at", "That's before it starts (check the time zones).")
+        if cleaned.get("cost") is not None and not cleaned.get("currency"):
+            self.add_error("currency", "Which currency?")
+        ref = (cleaned.get("reference") or "").strip()
+        if ref and start and start.tzinfo:
+            same = Booking.objects.filter(owner=self.user, reference__iexact=ref, starts_at=start)
+            if self.instance.pk:
+                same = same.exclude(pk=self.instance.pk)
+            if same.exists():
+                raise forms.ValidationError(
+                    f"You already saved this booking: “{same.first()}”, same reference and time."
+                )
+        return cleaned

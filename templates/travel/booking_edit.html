@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block head_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="narrow">
+<h1>{{ title }}</h1>
+<form method="post" class="card form">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="error box">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="form-grid">
+    {% include "travel/_field.html" with field=form.kind %}
+    {% include "travel/_field.html" with field=form.title %}
+    {% include "travel/_field.html" with field=form.provider %}
+    {% include "travel/_field.html" with field=form.reference %}
+    {% include "travel/_field.html" with field=form.origin %}
+    {% include "travel/_field.html" with field=form.destination %}
+    {% include "travel/_field.html" with field=form.starts_at %}
+    {% include "travel/_field.html" with field=form.start_tz %}
+    {% include "travel/_field.html" with field=form.ends_at %}
+    {% include "travel/_field.html" with field=form.end_tz %}
+    {% include "travel/_field.html" with field=form.seat %}
+    {% include "travel/_field.html" with field=form.link %}
+    {% include "travel/_field.html" with field=form.cost %}
+    {% include "travel/_field.html" with field=form.currency %}
+    {% include "travel/_field.html" with field=form.stay %}
+    {% if form.fields.trip.queryset.exists %}{% include "travel/_field.html" with field=form.trip %}{% endif %}
+  </div>
+  {% include "travel/_field.html" with field=form.source %}
+  {% include "travel/_field.html" with field=form.notes %}
+  <datalist id="time-zones">{% for z in time_zones %}<option value="{{ z }}">{% endfor %}</datalist>
+  <div class="form-actions">
+    <button type="submit" class="button">Save</button>
+    <a href="{% url 'travel:bookings' %}">Cancel</a>
+    {% if booking %}<span class="spacer"></span><a class="danger" href="{% url 'travel:booking_delete' booking.pk %}">Delete</a>{% endif %}
+  </div>
+</form>
+</div>
+{% endblock %}

@@ -35,6 +35,9 @@
 </ol>
 {% endif %}
 
+<div class="page-head"><h2>Bookings</h2><a class="button secondary small" href="{% url 'travel:booking_create' %}?trip={{ summary.trip.pk }}">+ Booking</a></div>
+{% if bookings %}{% include "travel/_bookings.html" with show_context=True %}{% else %}<p class="muted">No bookings yet.</p>{% endif %}
+
 <h2>Choose stays</h2>
 {% if candidates %}
 <form method="post" class="card">

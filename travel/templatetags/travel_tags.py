@@ -14,3 +14,18 @@ def date_range(obj) -> str:
 @register.filter
 def editable_by(obj, user) -> bool:
     return access.can_edit(user, obj)
+
+
+BOOKING_ICONS = {
+    "flight": "✈︎",
+    "train": "🚆",
+    "bus": "🚌",
+    "car": "🚗",
+    "lodging": "🛏",
+    "ticket": "🎟",
+}
+
+
+@register.filter
+def booking_icon(kind: str) -> str:
+    return BOOKING_ICONS.get(kind, "•")

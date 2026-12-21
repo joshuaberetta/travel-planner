@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block head_title %}Bookings{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Bookings</h1>
+  <a class="button" href="{% url 'travel:booking_create' %}">+ Booking</a>
+</div>
+<p class="muted">Flights, trains, buses, car hire, lodging and tickets, with their references and times where they happen. Only you see bookings.</p>
+<h2>Upcoming</h2>
+{% if upcoming %}{% include "travel/_bookings.html" with bookings=upcoming show_context=True %}
+{% else %}<p class="empty">Nothing booked ahead. <a href="{% url 'travel:booking_create' %}">Add a booking</a>.</p>{% endif %}
+{% if past %}
+<details class="past"><summary><h2>Past ({{ past|length }})</h2></summary>
+{% include "travel/_bookings.html" with bookings=past show_context=True %}
+</details>
+{% endif %}
+{% endblock %}
