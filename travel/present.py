@@ -58,7 +58,7 @@ def _dates(obj) -> dict:
     }
 
 
-def stay_dict(stay, level: Level) -> dict | None:
+def stay_dict(stay, level: Level, highlighted: set | frozenset = frozenset()) -> dict | None:
     if level <= Level.NONE:
         return None
     data = {"id": stay.pk, "person": stay.person_id, "level": level.name.lower(), **_dates(stay)}
@@ -81,6 +81,7 @@ def stay_dict(stay, level: Level) -> dict | None:
             url=reverse("travel:stay_detail", args=[stay.pk]),
         )
     data["editable"] = level == Level.OWNER
+    data["overlap"] = level >= Level.LOCATION and stay.pk in highlighted
     return data
 
 

@@ -1,3 +1,4 @@
+from . import overlaps
 from .models import Follow
 
 
@@ -10,3 +11,10 @@ def follow_requests(request):
             followed=user, status=Follow.Status.REQUESTED
         ).count()
     }
+
+
+def overlap_badge(request):
+    user = getattr(request, "user", None)
+    if not user or not user.is_authenticated:
+        return {}
+    return {"new_overlaps_count": overlaps.new_count(user)}

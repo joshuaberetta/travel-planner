@@ -44,7 +44,7 @@
         start: s.start,
         end: s.end_exclusive,
         content: esc(s.title),
-        className: `cat-${s.category} status-${s.status} precision-${s.date_precision}`,
+        className: `cat-${s.category} status-${s.status} precision-${s.date_precision}${s.overlap ? " has-overlap" : ""}`,
         title: `<strong>${esc(s.title)}</strong><br>${esc(where)}<br>${esc(s.dates_label)}<br>${esc(s.category)} · ${esc(s.status)}`,
       };
     });

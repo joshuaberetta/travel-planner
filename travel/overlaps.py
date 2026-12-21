@@ -165,3 +165,24 @@ def sync(viewer, today: date | None = None) -> tuple[list[Overlap], list[Overlap
             changed.append(row)
         row.save()
     return new, changed
+
+
+def highlighted_stay_ids(viewer) -> set[int]:
+    """Stays (both sides) in the viewer's stored overlaps, leaving out trips
+    taken together. Used to highlight the timeline and map, and by the
+    "only overlaps" filter."""
+    if not viewer.is_authenticated:
+        return set()
+    ids = set()
+    for mine, theirs in Overlap.objects.filter(viewer=viewer, together=False).values_list(
+        "my_stay_id", "their_stay_id"
+    ):
+        ids.update((mine, theirs))
+    return ids
+
+
+def new_count(viewer) -> int:
+    """Overlaps found or changed since the viewer last opened the overlaps page."""
+    qs = Overlap.objects.filter(viewer=viewer, together=False)
+    seen = getattr(getattr(viewer, "profile", None), "overlaps_seen_at", None)
+    return qs.filter(changed__gt=seen).count() if seen else qs.count()

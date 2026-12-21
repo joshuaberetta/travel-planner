@@ -46,7 +46,7 @@ Mostly setup; little new code.
   Stored `Overlap` rows keyed by the two stays so each is new once. Thorough
   unit tests, including the seed (Josh and Shantara overlap in Sri Lanka,
   Cape Town, Tbilisi and Mexico).
-- [ ] **B6. Overlaps page and highlights.** List grouped by friend and month,
+- [x] **B6. Overlaps page and highlights.** List grouped by friend and month,
   with the window and a "Reach out" link (email, or the friend's preferred
   contact from their profile). Overlaps highlighted on the timeline and map;
   filter "friends who overlap with me".

@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods
 
-from . import access, present
+from . import access, overlaps, present
 from .forms import EventForm, FilterForm, HomeBaseForm, ProfileForm, StayForm
 from .geocoding import get_or_create_place, search
 from .models import Category, Event, Stay
@@ -235,6 +235,8 @@ def profile(request):
             "name": person.name,
             "colour": person.colour,
             "overlap_radius_km": prof.overlap_radius_km,
+            "reach_out": prof.reach_out,
+            "share_email": prof.share_email,
         },
     )
     home = HomeBaseForm(request.POST or None, prefix="home")
@@ -244,6 +246,8 @@ def profile(request):
         person.colour = form.cleaned_data["colour"]
         person.save()
         prof.overlap_radius_km = form.cleaned_data["overlap_radius_km"]
+        prof.reach_out = form.cleaned_data["reach_out"]
+        prof.share_email = form.cleaned_data["share_email"]
         place_data = home.clean_place(home.cleaned_data)
         prof.home_base = get_or_create_place(place_data) if place_data else None
         prof.save()
@@ -283,7 +287,8 @@ def data_json(request):
     user = request.user
     stays = access.with_levels(user, stays.order_by("person_id", "start_date"))
     events = access.with_levels(user, events)
-    stay_rows = [d for d in (present.stay_dict(s, s.level) for s in stays) if d]
+    hl = overlaps.highlighted_stay_ids(user)
+    stay_rows = [d for d in (present.stay_dict(s, s.level, hl) for s in stays) if d]
     event_rows = [d for d in (present.event_dict(e, e.level) for e in events) if d]
     people = {s.person for s in stays} | {e.person for e in events if e.level}
 

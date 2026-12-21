@@ -134,6 +134,19 @@ class Profile(models.Model):
         default=50,
         help_text="Stays this close count as the same place.",
     )
+    reach_out = models.CharField(
+        "How to reach me",
+        max_length=200,
+        blank=True,
+        help_text="Shown to people you let follow you (Location level or above), "
+        "e.g. “WhatsApp +27 …” or a Signal link.",
+    )
+    share_email = models.BooleanField(
+        "Show my email to people I let follow me",
+        default=False,
+        help_text="Adds an email button on their overlaps with you.",
+    )
+    overlaps_seen_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return f"Profile of {self.user}"

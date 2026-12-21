@@ -31,10 +31,14 @@ SQLite locally · Docker Compose with Caddy for HTTPS.
   a single-use sign-up link (valid 14 days). When they join, your follow
   request is waiting for them. Sign-up is otherwise closed; set
   `SIGNUP_MODE=closed` to turn invites off too.
-- Overlaps (engine only so far; the page and emails come next): finds when
-  you and someone you follow are within your overlap distance (default
-  50 km, on your profile) on the same dates, a few days apart, or nearby
-  (up to 300 km). Only uses what they let you see at Location level or above.
+- Overlaps: when you and someone you follow are within your overlap distance
+  (default 50 km, on your profile) on the same dates, a few days apart, or
+  nearby (up to 300 km). The Overlaps page lists them by friend and month,
+  with how to reach them (their "How to reach me" note, and email if they
+  chose to share it); a badge counts new ones. Overlapping stays glow on the
+  timeline and map, and a filter shows only those. Only uses what they let
+  you see at Location level or above. Trips you're on together are tucked
+  away.
 - Contacts: people without an account (say, a partner not on here yet) whose
   stays you add yourself. Add, edit and delete them on the People page. Only
   you see them.
