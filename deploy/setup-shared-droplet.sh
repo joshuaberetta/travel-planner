@@ -12,6 +12,8 @@
 #   - adds site blocks for the app and the homepage (site/) to the host's Caddyfile (backup kept, checked
 #     before reloading, put back if it's invalid); other sites are left alone
 #   - adds the nightly jobs to /etc/cron.d/travel
+#   - lets GitHub Actions deploy: a travel-deploy user whose key can only run
+#     deploy/travel-deploy.sh
 #   - creates the first admin account if there isn't one
 set -euo pipefail
 
@@ -22,6 +24,9 @@ APP_PORT="${APP_PORT:-8001}"
 APP_DIR=/opt/travel
 REPO=https://github.com/joshuaberetta/travel-planner.git
 CADDYFILE=/etc/caddy/Caddyfile
+# Public half of the key GitHub Actions deploys with; the private half is the
+# DEPLOY_SSH_KEY secret in the repo's "production" environment.
+DEPLOY_KEY="${DEPLOY_KEY:-ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIvdGfuescyb1oO2FfqCkM4FEC6VqLjxkwQJkGHQ83TJ github-actions-travel-deploy}"
 
 say() { printf '\n== %s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -113,7 +118,7 @@ EOF
 		die "Caddy refused the new config; the old one is back"
 	fi
 fi
-if ufw status | grep -q 'Status: active'; then ufw allow 80/tcp; fi
+if [[ $(ufw status) == *'Status: active'* ]]; then ufw allow 80/tcp; fi
 
 say "Scheduled jobs"
 cat > /etc/cron.d/travel <<EOF
@@ -125,6 +130,19 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 20 3 * * * root cd $APP_DIR && docker compose exec -T web python manage.py cleartokens >> /var/log/travel-jobs.log 2>&1
 EOF
 chmod 644 /etc/cron.d/travel
+
+say "Deploys from GitHub Actions"
+install -o root -g root -m 755 deploy/travel-deploy.sh /usr/local/sbin/travel-deploy
+id travel-deploy >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/travel-deploy --shell /bin/sh travel-deploy
+install -d -o root -g travel-deploy -m 750 /var/lib/travel-deploy/.ssh
+printf 'restrict,command="sudo -n /usr/local/sbin/travel-deploy \\"$SSH_ORIGINAL_COMMAND\\"" %s\n' "$DEPLOY_KEY" > /var/lib/travel-deploy/.ssh/authorized_keys
+chown root:travel-deploy /var/lib/travel-deploy/.ssh/authorized_keys
+chmod 640 /var/lib/travel-deploy/.ssh/authorized_keys
+echo 'travel-deploy ALL=(root) NOPASSWD: /usr/local/sbin/travel-deploy' > /etc/sudoers.d/.travel-deploy.new
+chmod 440 /etc/sudoers.d/.travel-deploy.new
+visudo -cqf /etc/sudoers.d/.travel-deploy.new || die "bad sudoers rule"
+mv /etc/sudoers.d/.travel-deploy.new /etc/sudoers.d/travel-deploy
+# end of deploys
 
 say "Admin account"
 if docker compose exec -T web python manage.py shell -c \

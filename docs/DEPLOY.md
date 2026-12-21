@@ -281,6 +281,18 @@ connector, to research a trip and save the findings (`save_finding`,
 
 ## Updating later
 
+**With the shared-droplet install, pushes to `main` deploy themselves** once CI
+passes (the `deploy` job in `.github/workflows/ci.yml`). It connects as
+`travel-deploy`, whose key can only run `deploy/travel-deploy.sh`: back up,
+move to the tested commit, rebuild, check health. Details of each run are in
+`/var/log/travel-deploy.log` on the droplet (Actions logs are public). If a
+deploy fails, fix it with a new push; it doesn't roll back by itself, because
+migrations may have run. To pause deploys, delete the repo's `DEPLOY_HOST`
+variable. After changing `travel-deploy.sh` itself, run
+`setup-shared-droplet.sh` again to install it.
+
+By hand:
+
 ```sh
 cd /opt/travel && git pull && docker compose up -d --build
 ```
