@@ -17,7 +17,7 @@
   <dl class="facts">
     <dt>Who</dt><dd><span class="dot" style="background: {{ stay.person.colour }}"></span>{{ stay.person.name }}{% for c in stay.companions.all %}, {{ c.name }}{% endfor %}</dd>
     <dt>Where</dt><dd>{{ stay.place }}</dd>
-    <dt>When</dt><dd>{{ stay|date_range }} <span class="muted">({{ stay.nights }} night{{ stay.nights|pluralize }})</span></dd>
+    <dt>When</dt><dd>{{ stay|date_range }}{% if stay.date_precision != "month" %} <span class="muted">({% if stay.dates_are_approximate %}about {% endif %}{{ stay.nights }} night{{ stay.nights|pluralize }})</span>{% endif %}{% if stay.dates_are_approximate %}<br><span class="muted small">Dates not fixed yet</span>{% endif %}</dd>
     <dt>Category</dt><dd><span class="pill cat-{{ stay.category }}">{{ stay.get_category_display }}</span></dd>
     <dt>Status</dt><dd>{{ stay.get_status_display }}</dd>
     <dt>Visible to</dt><dd>{{ stay.get_visibility_display }}</dd>

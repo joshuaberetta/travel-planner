@@ -2,7 +2,7 @@ from django import forms
 
 from . import access
 from .geocoding import get_or_create_place
-from .models import Category, Event, Place, Status, Stay
+from .models import Category, DatePrecision, Event, Place, Status, Stay
 
 DATE_WIDGET = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -69,7 +69,15 @@ class PlacePickerMixin(forms.Form):
         return ", ".join(b for b in [name, city if city != name else "", country] if b)
 
 
-class StayForm(PlacePickerMixin, forms.ModelForm):
+class DatePrecisionMixin:
+    """Older clients and quick adds may leave out date_precision: treat that
+    as exact dates."""
+
+    def clean_date_precision(self):
+        return self.cleaned_data.get("date_precision") or DatePrecision.EXACT
+
+
+class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
     class Meta:
         model = Stay
         fields = [
@@ -77,6 +85,7 @@ class StayForm(PlacePickerMixin, forms.ModelForm):
             "title",
             "start_date",
             "end_date",
+            "date_precision",
             "category",
             "status",
             "visibility",
@@ -94,6 +103,7 @@ class StayForm(PlacePickerMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.user = user
         self.fields["person"].queryset = access.editable_people(user)
+        self.fields["date_precision"].required = False
         self.fields["person"].empty_label = None
         self.fields["companions"].queryset = access.visible_people(user)
         self.fields["title"].help_text = "Optional, e.g. the conference or reason."
@@ -116,7 +126,7 @@ class StayForm(PlacePickerMixin, forms.ModelForm):
         super()._post_clean()
 
 
-class EventForm(PlacePickerMixin, forms.ModelForm):
+class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
     place_required = False
 
     class Meta:
@@ -127,6 +137,7 @@ class EventForm(PlacePickerMixin, forms.ModelForm):
             "title",
             "start_date",
             "end_date",
+            "date_precision",
             "category",
             "link",
             "visibility",
@@ -147,6 +158,7 @@ class EventForm(PlacePickerMixin, forms.ModelForm):
         self.user = user
         people = access.editable_people(user)
         self.fields["person"].queryset = people
+        self.fields["date_precision"].required = False
         self.fields["person"].empty_label = None
         self.fields["stay"].queryset = Stay.objects.filter(person__in=people).select_related(
             "place", "person"

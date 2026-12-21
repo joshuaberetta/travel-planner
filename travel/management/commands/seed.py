@@ -17,8 +17,19 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from travel.models import Category, Event, Person, Place, Share, Status, Stay, Visibility
+from travel.models import (
+    Category,
+    DatePrecision,
+    Event,
+    Person,
+    Place,
+    Share,
+    Status,
+    Stay,
+    Visibility,
+)
 
+EX, ABOUT, MONTH = DatePrecision.EXACT, DatePrecision.ABOUT, DatePrecision.MONTH
 W, P, J = Category.WORK, Category.PERSONAL, Category.JOINT
 C, T, IDEA = Status.CONFIRMED, Status.TENTATIVE, Status.IDEA
 
@@ -51,6 +62,18 @@ PLACES = {
 def d(month, day, year=2027):
     return date(year, month, day)
 
+
+# How firm the dates are, where the plan said "week of", "late June", etc.
+PRECISION = {
+    "WFP HIA": ABOUT,
+    "Seoul workshop": MONTH,
+    "UNDAC induction": ABOUT,  # China, late June; Brazil is overridden below
+    "Peaks of the Balkans with Liam": ABOUT,
+    "Pakistan motorbike trip": ABOUT,
+    "Team week": ABOUT,
+    "UNDAC refresher": EX,
+    "Mexico base": MONTH,
+}
 
 # (place, start, end, category, status, title, notes)
 JOSH = [
@@ -96,6 +119,16 @@ class Command(BaseCommand):
             default=None,
             help="Password for new users (default: $SEED_PASSWORD, else random and printed).",
         )
+
+    @staticmethod
+    def precision(person, key, title):
+        if person.user.username != "josh":
+            return EX
+        if key == "brazil":
+            return MONTH
+        if key == "norway":
+            return ABOUT
+        return PRECISION.get(title, EX)
 
     @transaction.atomic
     def handle(self, *args, reset=False, password=None, **opts):
@@ -148,6 +181,7 @@ class Command(BaseCommand):
                     title=title,
                     notes=notes,
                     visibility=Visibility.FRIENDS,
+                    date_precision=self.precision(person, key, title),
                 )
                 if cat == J:
                     stay.companions.add(partner)

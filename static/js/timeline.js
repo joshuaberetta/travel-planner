@@ -25,10 +25,6 @@
     xss: { disabled: true },
   });
 
-  function fmt(iso) {
-    return new Date(iso + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  }
-
   function render(data) {
     urls = {};
     groups.clear();
@@ -48,8 +44,8 @@
         start: s.start,
         end: s.end_exclusive,
         content: esc(s.title),
-        className: `cat-${s.category} status-${s.status}`,
-        title: `<strong>${esc(s.title)}</strong><br>${esc(where)}<br>${fmt(s.start)} – ${fmt(s.end)}<br>${esc(s.category)} · ${esc(s.status)}`,
+        className: `cat-${s.category} status-${s.status} precision-${s.date_precision}`,
+        title: `<strong>${esc(s.title)}</strong><br>${esc(where)}<br>${esc(s.dates_label)}<br>${esc(s.category)} · ${esc(s.status)}`,
       };
     });
     const eventItems = data.events.map((e) => {
@@ -60,8 +56,8 @@
         start: e.start,
         end: e.end_exclusive,
         content: `◆ ${esc(e.title)}`,
-        className: `event cat-${e.category} status-${e.status}`,
-        title: `<strong>${esc(e.title)}</strong><br>${fmt(e.start)} – ${fmt(e.end)}`,
+        className: `event cat-${e.category} status-${e.status} precision-${e.date_precision}`,
+        title: `<strong>${esc(e.title)}</strong><br>${esc(e.dates_label)}`,
       };
     });
     items.add([...stayItems, ...eventItems]);

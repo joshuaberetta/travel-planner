@@ -12,7 +12,7 @@ Mostly setup; little new code.
 - [ ] **A2. Deploy** (Josh, or Claude through Remote Control): droplet, DNS
   `A` record for travel.joshuaberetta.com, firewall, Docker, `.env`,
   `docker compose up -d --build`, `createsuperuser`. Steps in the README.
-- [x] **A3. Email provider** (code done; Josh picks the provider, adds the key and DNS records). Pick one (Postmark, Amazon SES or Resend), add
+- [x] **A3. Email provider** (code done; Resend chosen: Josh adds the domain, DNS records and API key). Pick one (Postmark, Amazon SES or Resend), add
   `django-anymail`, SPF/DKIM/DMARC records for the sending domain, settings
   from env. Test: password reset email arrives. Set `ADMINS` so server errors
   are emailed.
@@ -26,7 +26,7 @@ Mostly setup; little new code.
 
 ## Milestone B: v1, friends and overlaps
 
-- [ ] **B1. Date precision.** `date_precision` on Stay and Event (exact /
+- [x] **B1. Date precision.** `date_precision` on Stay and Event (exact /
   about / month); form field; display ("June 2027 (TBC)", "~22 Feb");
   timeline shows approximate items faded at the edges; seed updated (Seoul,
   China, Brazil, Ethiopia, Finland, Norway).

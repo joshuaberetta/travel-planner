@@ -8,7 +8,7 @@
   <tbody>
   {% for s in year.list %}
     <tr id="stay-row-{{ s.pk }}" class="status-{{ s.status }}">
-      <td class="nowrap">{{ s|date_range }}<br><span class="muted small">{{ s.nights }} night{{ s.nights|pluralize }}</span></td>
+      <td class="nowrap">{{ s|date_range }}{% if s.date_precision != "month" %}<br><span class="muted small">{% if s.date_precision == "about" %}~{% endif %}{{ s.nights }} night{{ s.nights|pluralize }}</span>{% endif %}</td>
       <td class="nowrap"><span class="dot" style="background: {{ s.person.colour }}"></span>{{ s.person.name }}
         {% for c in s.companions.all %}<br><span class="muted small">+ {{ c.name }}</span>{% endfor %}</td>
       <td>{{ s.place.name }}{% if s.place.country %} <span class="muted">{{ s.place.country }}</span>{% endif %}</td>
