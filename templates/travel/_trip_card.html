@@ -1,0 +1,8 @@
+{% load travel_tags %}
+<a class="card trip-card" href="{% url 'travel:trip_detail' s.trip.pk %}">
+  <strong>{{ s.trip.title }}</strong>
+  <div class="muted small">
+    {% if s.start %}{{ s.start|date:"j M Y" }} – {{ s.end|date:"j M Y" }} · {{ s.legs|length }} stay{{ s.legs|length|pluralize }} · {% if s.approximate %}about {% endif %}{{ s.nights }} night{{ s.nights|pluralize }}{% else %}No stays yet{% endif %}
+  </div>
+  {% if s.places %}<div class="small">{{ s.places|join:" → " }}</div>{% endif %}
+</a>

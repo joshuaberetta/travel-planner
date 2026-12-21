@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load travel_tags %}
+{% block head_title %}{{ summary.trip.title }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'travel:trips' %}">← All trips</a></p>
+<div class="page-head">
+  <h1>{{ summary.trip.title }}</h1>
+  <div class="actions">
+    <a class="button secondary" href="{% url 'travel:trip_edit' summary.trip.pk %}">Edit</a>
+    <a class="button danger" href="{% url 'travel:trip_delete' summary.trip.pk %}">Delete</a>
+  </div>
+</div>
+<dl class="facts">
+  <dt>When</dt><dd>{% if summary.start %}{{ summary.start|date:"j M Y" }} – {{ summary.end|date:"j M Y" }}{% else %}<span class="muted">No stays yet</span>{% endif %}</dd>
+  {% if summary.legs %}<dt>Stays</dt><dd>{{ summary.legs|length }} · {% if summary.approximate %}about {% endif %}{{ summary.nights }} night{{ summary.nights|pluralize }}</dd>
+  <dt>Route</dt><dd>{{ summary.places|join:" → " }}{% if summary.countries %} <span class="muted">({{ summary.countries|join:", " }})</span>{% endif %}</dd>{% endif %}
+  {% if summary.trip.notes %}<dt>Notes</dt><dd class="prose">{{ summary.trip.notes|linebreaksbr }}</dd>{% endif %}
+  <dt>Visible to</dt><dd>Only you</dd>
+</dl>
+
+{% if summary.legs %}
+<h2>Itinerary</h2>
+<ol class="legs">
+  {% for leg in summary.legs %}
+  {% if leg.gap_before %}<li class="gap muted small">{{ leg.gap_before }} day{{ leg.gap_before|pluralize }} with nothing planned</li>{% endif %}
+  {% if leg.overlap_before %}<li class="gap error small">Overlaps the stay before</li>{% endif %}
+  <li class="card leg">
+    <div><strong><a href="{% url 'travel:stay_detail' leg.stay.pk %}">{{ leg.stay.label }}</a></strong>
+      <span class="muted">{{ leg.stay|date_range }}{% if leg.stay.date_precision != "month" %} · {{ leg.stay.nights }} night{{ leg.stay.nights|pluralize }}{% endif %}</span>
+      {% if leg.stay.person.user_id != request.user.pk %}<span class="small"> · {{ leg.stay.person.name }}</span>{% endif %}
+    </div>
+    {% if leg.events %}<ul class="events small">{% for e in leg.events %}<li><span class="pill cat-{{ e.category }}">{{ e.get_category_display }}</span> {{ e.title }} <span class="muted">{{ e|date_range }}</span></li>{% endfor %}</ul>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}
+
+<h2>Choose stays</h2>
+{% if candidates %}
+<form method="post" class="card">
+  {% csrf_token %}
+  <p class="muted small">Your stays that aren't in another trip, newest first.</p>
+  <div class="pick-list">
+  {% for s in candidates %}
+    <label><input type="checkbox" name="stays" value="{{ s.pk }}" {% if s.trip_id == summary.trip.pk %}checked{% endif %}>
+      {{ s.label }} <span class="muted small">{{ s|date_range }}{% if s.person.user_id != request.user.pk %} · {{ s.person.name }}{% endif %}</span></label>
+  {% endfor %}
+  </div>
+  <div class="form-actions"><button type="submit" class="button">Save stays</button></div>
+</form>
+{% else %}
+<p class="empty">No stays to add yet. <a href="{% url 'travel:stay_create' %}">Add a stay</a> first.</p>
+{% endif %}
+{% endblock %}

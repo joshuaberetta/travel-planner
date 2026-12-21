@@ -290,6 +290,26 @@ class DatedItem(models.Model):
         return self.date_precision != DatePrecision.EXACT
 
 
+class Trip(models.Model):
+    """A journey that groups some of the owner's stays ("UK in July": the
+    forum, then Wales). Private to the owner: followers see the stays at
+    their level, never the trip. Dates come from its stays."""
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="trips"
+    )
+    title = models.CharField(max_length=200)
+    notes = models.TextField(blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["title"]
+
+    def __str__(self):
+        return self.title
+
+
 class Stay(DatedItem):
     """A person being somewhere for a span of days."""
 
@@ -304,6 +324,14 @@ class Stay(DatedItem):
         blank=True,
         related_name="joint_stays",
         help_text="Other people on this trip (joint trips).",
+    )
+    trip = models.ForeignKey(
+        Trip,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="stays",
+        help_text="Optional. Group stays into one journey; only you see trips.",
     )
 
     class Meta:
