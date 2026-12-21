@@ -28,30 +28,20 @@ SQLite locally · Docker Compose with Caddy for HTTPS.
 
 ## Next steps
 
-Not built yet; designs are in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md):
+The roadmap is in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md#roadmap) and the
+task list in [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md). In short:
 
-- **Phase 2, people, following and overlaps**: follow friends, get notified
-  when your plans cross (same place and time, or near misses), and reach out
-  to make a plan. Contacts, invites, and several sharing levels
-  (hidden / busy / location / details / full) per audience.
-- **Positioning**: a planning hub that links to Polarsteps, Couchsurfing,
-  Workaway, Booking.com and others (mainly via email import through Claude
-  and calendar feeds), rather than competing with them.
-- **Phase 3, API and MCP server**: a remote MCP connector so Claude can read
-  and change the plan by voice or chat and turn travel emails into draft
-  stays and bookings.
-- **Phase 4, trips, bookings and budgets**: a private planning view with
-  costs per trip, stay and booking.
-- **Phase 6, SaaS experiment**: open sign-up with email verification,
-  transactional email, and Stripe subscriptions (test mode first), to try the
-  full flow of a small paid app.
-- **Phase 7, proactive travel agent (paid)**: from a rough plan, research
-  runs that track visas and stay limits (e.g. Schengen 90/180), advisories and
-  news affecting the trip, flight prices and accommodation that fits, and
-  send alerts with official sources. Suggests only; never books on its own.
-- **Idea to research, reverse marketplace**: travellers post a request (area,
-  dates, budget) and hotels, hosts and other businesses send their best
-  offers, so the customer holds the bargaining power.
+- **Now, live for Josh**: deploy, email provider, off-site backups,
+  two-factor login.
+- **Next, v1 friends and overlaps**: approximate dates, following with three
+  sharing levels, invites, contacts, overlap detection, overlaps page and
+  email alerts.
+- **Then, v1.1 Claude connector**: an MCP server so Claude can read and
+  change the plan by voice or chat, and turn booking emails into drafts;
+  iCal feed.
+- **Later**: full layered sharing, trips and budgets, journal and links to
+  other travel apps, open sign-up with Stripe subscriptions (as Vagemo), a
+  proactive travel agent (paid), and research into a reverse marketplace.
 
 ## Name ideas
 

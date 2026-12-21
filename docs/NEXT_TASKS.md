@@ -1,0 +1,72 @@
+# Next build tasks
+
+Ordered. Each task is small enough for one session and ends with tests
+passing and CI green. See the roadmap in [BUILD_PLAN.md](BUILD_PLAN.md).
+
+## Milestone A: live for Josh
+
+Mostly setup; little new code.
+
+- [ ] **A1. Merge to `main`.** Open a pull request from
+  `claude/great-brahmagupta-9y9wns`, review, merge.
+- [ ] **A2. Deploy** (Josh, or Claude through Remote Control): droplet, DNS
+  `A` record for travel.joshuaberetta.com, firewall, Docker, `.env`,
+  `docker compose up -d --build`, `createsuperuser`. Steps in the README.
+- [ ] **A3. Email provider.** Pick one (Postmark, Amazon SES or Resend), add
+  `django-anymail`, SPF/DKIM/DMARC records for the sending domain, settings
+  from env. Test: password reset email arrives. Set `ADMINS` so server errors
+  are emailed.
+- [ ] **A4. Off-site backups.** `deploy/backup.sh`: `pg_dump` → gzip →
+  upload to object storage (e.g. DigitalOcean Spaces), keep 30 days; cron
+  entry in the README; restore tested once into a local database.
+- [ ] **A5. Two-factor login.** Enable `allauth.mfa` (TOTP and recovery
+  codes); link from the profile page.
+- [ ] **A6. Uptime check** on `/healthz` (any free monitor) and real data
+  in: Josh's and Shantara's plans entered or seeded, seed passwords changed.
+
+## Milestone B: v1, friends and overlaps
+
+- [ ] **B1. Date precision.** `date_precision` on Stay and Event (exact /
+  about / month); form field; display ("June 2027 (TBC)", "~22 Feb");
+  timeline shows approximate items faded at the edges; seed updated (Seoul,
+  China, Brazil, Ethiopia, Finland, Norway).
+- [ ] **B2. Following.** `Follow` model (follower, followed, status
+  requested/approved, level busy/location/details). Request, approve, follow
+  back, remove; data migration from `Share`. `travel/access.py` returns a
+  level per viewer, and serializers (list, detail, JSON feed) trim fields by
+  level. Tests for every level on every view.
+- [ ] **B3. People page.** Followers, following, requests, and contacts
+  (add/edit/delete people without accounts) on one page.
+- [ ] **B4. Invites.** Invite by email: a signed link that lets one person
+  sign up while sign-up is otherwise closed, then sends a follow request.
+  `SIGNUP_MODE` setting (invite/closed).
+- [ ] **B5. Overlap engine.** `find_overlaps(viewer)`: same place
+  (haversine ≤ radius, default 50 km) and overlapping dates; near misses
+  (≤ 3 days apart); only what the viewer may see at Location level or above.
+  Stored `Overlap` rows keyed by the two stays so each is new once. Thorough
+  unit tests, including the seed (Josh and Shantara overlap in Sri Lanka,
+  Cape Town, Tbilisi and Mexico).
+- [ ] **B6. Overlaps page and highlights.** List grouped by friend and month,
+  with the window and a "Reach out" link (email, or the friend's preferred
+  contact from their profile). Overlaps highlighted on the timeline and map;
+  filter "friends who overlap with me".
+- [ ] **B7. Notifications.** Management commands `check_overlaps` and
+  `send_digests`, run by cron; email on a new overlap (immediate or weekly,
+  per user), notification settings on the profile, unsubscribe link.
+
+## Milestone C: v1.1, Claude connector
+
+- [ ] **C1. Service layer.** `travel/services.py` for create/update/delete
+  and queries, used by the views; no behaviour change.
+- [ ] **C2. MCP auth spike.** Check what Claude custom connectors currently
+  require (OAuth flow, dynamic client registration), choose the library, and
+  get a hello-world tool working from the Claude app.
+- [ ] **C3. Read-only tools.** `get_overview`, `search`, `get_item`,
+  `where_is`, `who_is_near`, `list_overlaps`, all through `access.py`.
+- [ ] **C4. Write tools.** `plan_stay`, `update_item`, `delete_item`,
+  `add_event` with `dry_run`, `external_ref` and an audit log.
+- [ ] **C5. Drafts and `import_from_text`**, so Claude can turn booking
+  emails into draft stays for review.
+- [ ] **C6. iCal feed** per user (private URL with a token).
+
+Everything after this is on the roadmap's "Later" list.

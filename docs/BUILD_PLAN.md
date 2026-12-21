@@ -43,48 +43,115 @@ Low load: a handful of users.
   (private / friends). A stay can list other people on it (joint trips).
 - **Event**: optional, inside or beside a stay (a conference, a wedding, a
   training): title, dates, place, category, link, notes.
+- *Planned for v1*: **date precision** on stays and events (exact / about /
+  month), so "Seoul, sometime in June" is not shown as fixed dates.
 - **Friendship / sharing**: users choose who can see their stays. Private by
-  default.
+  default. Built as one-way `Share` rows; v1 replaces these with following
+  (request, approve, level).
 
-## Overlaps
+## Roadmap
 
-A query and a page: for a person, list other people whose stays share a city
-(or lie within a set distance, default 50 km) on overlapping dates, with the
-overlap window. Highlight overlaps on the timeline and the map. Show only stays
-the viewer may see.
+Reviewed 21 Dec 2026. The phases below were design notes written as ideas
+came up; this section sets the order. Design detail for each item stays in the
+sections further down. The concrete task list is in
+[NEXT_TASKS.md](NEXT_TASKS.md).
 
-## Phases
+Done:
 
-0. **Scaffold** (done): Django project, settings split (dev/prod via env
-   vars), Dockerfile, docker-compose with Caddy, CI, README with local run and
-   deploy steps. Seed command.
-1. **MVP** (done): login, profile, CRUD for stays and events (HTMX forms),
-   place search with geocoding, map page, timeline page, filters (person,
-   category, status, date range), list view.
-2. **People, following and overlaps**: contacts without accounts, invites
-   for friends, following (see "Following friends and overlap alerts"),
-   audiences and detail levels (see "Layered sharing"), overlaps page,
-   highlights and notifications. This is the feature that sets the app apart.
-3. **API and MCP server**: a remote MCP server built into the app, so Claude
-   can read and change everything by voice or chat, and act as the
-   orchestrator for email and calendar syncing (see "MCP and Claude
-   integration" below). Read-only tools can ship before Phase 2 is finished,
-   as long as they go through `travel/access.py`.
-4. **Trips, bookings and budgets**: the private planning view (see
-   "Private view and budgets" below).
-5. **Nice to have**: iCal feed of stays, CSV import, email when a new overlap
-   appears, mobile-friendly PWA, country count (new countries per year).
-6. **SaaS experiment: sign-ups, email and subscriptions**: try the full flow
-   of a small paid app, at tiny scale and in Stripe test mode first (see
-   "Sign-ups, email and subscriptions" below). Not part of v1.
+- **Phase 0, scaffold**: settings split, Docker Compose with Caddy, CI,
+  README, seed command.
+- **Phase 1, MVP**: login, profile, stays and events (HTMX forms), place
+  search, map, timeline, list, filters.
 
-7. **Proactive travel agent (paid)**: research runs based on the rough
-   plan: advisories, visas and stay limits, news, flight and accommodation
-   alerts (see "Proactive travel agent" below). Needs Phases 3 and 6.
+### Now: live for Josh
 
-Phases 2 to 7 are added design notes (20–21 Dec 2026), not built yet.
+Get the existing app running on the droplet with real data and safe
+operations. No new features.
+
+- Merge to `main`, deploy, DNS for travel.joshuaberetta.com.
+- Off-site backups, error reporting, uptime check (see "Operations").
+- Transactional email provider set up (needed for password reset, invites
+  and alerts; moved forward from Phase 6).
+- Two-factor login (allauth's built-in MFA).
+
+### Next: v1, friends and overlaps
+
+The feature that sets the app apart. Kept deliberately small.
+
+- **Approximate dates**: a date precision on stays (exact / about / month),
+  shown as "June (TBC)"; counted as "possible" in overlaps.
+- **Following**: request and approve, replacing today's `Share` rows. Each
+  follower gets one of **three levels**: *Busy* (away, no place), *Location*
+  (city and dates), *Details* (title, events, companions). Each stay can still
+  be marked private. Custom audiences and per-item overrides come later.
+- **Invites** by email link; sign-up stays invite-only.
+- **Contacts** without accounts: add, edit, private to their owner; with
+  export and delete.
+- **Overlap detection**: same place and time, and near misses (a few days
+  apart), within what each person may see; stored so each new overlap is
+  reported once.
+- **Overlaps page**, highlights on map and timeline, weekly digest and
+  immediate email for new overlaps, per-user notification settings.
+- **Scheduled jobs** via cron and management commands.
+
+### Then: v1.1, Claude connector
+
+- Service layer shared by web views and the MCP server.
+- Read-only MCP tools first (overview, search, where is, overlaps), with
+  OAuth so it works as a Claude custom connector.
+- Write tools with dry-run, drafts and `import_from_text` for emails.
+- iCal feed (cheap, useful for calendars).
+
+### Later, in rough order
+
+- Full layered sharing: custom audiences, five levels, per-item overrides.
+- Trips, bookings and budgets (private view).
+- Light journal and links to other apps (hub positioning).
+- SaaS experiment: open sign-up, Stripe subscriptions, on the Vagemo domain.
+- Proactive travel agent (paid).
+- CSV import, PWA, country count.
+- Reverse marketplace: research only.
+
+### Not in v1, on purpose
+
+Budgets, bookings, payments, open sign-up, the agent, the journal, chat,
+custom audiences, mobile app. Each adds a lot of code or risk before anyone
+other than Josh uses the app.
+
+## Operations
+
+What is needed before friends' data goes in:
+
+- **Backups off the server**: nightly `pg_dump`, compressed, copied to
+  object storage (e.g. DigitalOcean Spaces) with 30 days kept; a restore
+  tested once.
+- **Error reporting**: Django error emails to the admin (needs the email
+  provider), or Sentry's free tier.
+- **Uptime check** on `/healthz` (any free monitor).
+- **Updates**: `git pull && docker compose up -d --build`; later a GitHub
+  Action that deploys on merge to `main`.
+- **Background jobs**: cron on the host running management commands
+  (`docker compose exec -T web python manage.py <command>`) for digests and
+  overlap checks. Move to a task queue only when that becomes limiting.
+- **Privacy**: people tracked as contacts never agreed to it, so keep their
+  data minimal and private, and support export and delete for every user.
+
+## Phase notes (from earlier design)
+
+The phase numbers below are kept because sections refer to them; the roadmap
+above sets the order.
+
+- Phase 2: people, following and overlaps (v1, simplified).
+- Phase 3: API and MCP server (v1.1).
+- Phase 4: trips, bookings and budgets.
+- Phase 5: nice to have: iCal feed, CSV import, PWA, country count.
+- Phase 6: SaaS experiment: open sign-up, email, Stripe subscriptions.
+- Phase 7: proactive travel agent (paid).
 
 ## Layered sharing
+
+*v1 uses a simpler version: three levels (Busy, Location, Details) set per
+follower, plus a private flag per stay. The full design below is for later.*
 
 Today a stay is either private or visible to everyone the owner shares with.
 The goal is several layers, so one plan can be shown at different levels of
