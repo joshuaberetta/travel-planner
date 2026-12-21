@@ -1,0 +1,167 @@
+"""Overlap engine: when the viewer and someone they follow are in the same
+place at the same time, or nearly.
+
+Only stays the viewer may see at Location level or above take part, so an
+overlap never reveals more than the follow level allows. The other person
+gets their own results from what *they* may see of the viewer.
+
+Kinds (see Overlap.Kind):
+- overlap: within the viewer's radius (default 50 km), dates overlap.
+- near_dates: within the radius, the stays miss each other by 1-3 days.
+- nearby: further than the radius but within NEARBY_KM, dates overlap.
+"""
+
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+from django.db import transaction
+from django.utils import timezone
+
+from . import access
+from .geo import distance_km
+from .models import DatePrecision, Overlap, Status, Stay, Visibility
+
+NEAR_MISS_DAYS = 3
+NEARBY_KM = 300
+
+
+@dataclass(frozen=True)
+class Found:
+    my_stay: Stay
+    their_stay: Stay
+    kind: str
+    start_date: date
+    end_date: date
+    distance_km: int
+    possible: bool
+    together: bool
+
+    @property
+    def key(self):
+        return (self.my_stay.pk, self.their_stay.pk)
+
+    @property
+    def days(self) -> int:
+        """Days in the overlap window (inclusive), or days apart for near misses."""
+        if self.kind == Overlap.Kind.NEAR_DATES:
+            return (self.end_date - self.start_date).days
+        return (self.end_date - self.start_date).days + 1
+
+
+def _is_rough(stay) -> bool:
+    return stay.status != Status.CONFIRMED or stay.date_precision != DatePrecision.EXACT
+
+
+def _radius(viewer) -> int:
+    profile = getattr(viewer, "profile", None)
+    return profile.overlap_radius_km if profile else 50
+
+
+def compare(mine, theirs, radius_km: int) -> Found | None:
+    """The overlap between two stays, or None."""
+    km = distance_km(mine.place, theirs.place)
+    start = max(mine.start_date, theirs.start_date)
+    end = min(mine.end_date, theirs.end_date)
+    if start <= end:
+        if km <= radius_km:
+            kind = Overlap.Kind.OVERLAP
+        elif km <= NEARBY_KM:
+            kind = Overlap.Kind.NEARBY
+        else:
+            return None
+    else:
+        # No shared day: `end` < `start`, and the gap runs from `end` to `start`.
+        if km > radius_km or (start - end).days > NEAR_MISS_DAYS:
+            return None
+        kind = Overlap.Kind.NEAR_DATES
+        start, end = end, start
+    together = theirs.person_id in {c.pk for c in mine.companions.all()} or (
+        mine.person_id in {c.pk for c in theirs.companions.all()}
+    )
+    return Found(
+        my_stay=mine,
+        their_stay=theirs,
+        kind=kind,
+        start_date=start,
+        end_date=end,
+        distance_km=round(km),
+        possible=_is_rough(mine) or _is_rough(theirs),
+        together=together,
+    )
+
+
+def find_overlaps(viewer, today: date | None = None) -> list[Found]:
+    """Overlaps between the viewer's own stays and the stays they may see
+    (Location level or above) of people they follow, from today on."""
+    if not viewer.is_authenticated:
+        return []
+    today = today or timezone.localdate()
+    since = today - timedelta(days=NEAR_MISS_DAYS)
+    radius = _radius(viewer)
+    followed = [
+        uid for uid, lvl in access.followed_levels(viewer).items() if lvl >= access.Level.LOCATION
+    ]
+    if not followed:
+        return []
+    base = Stay.objects.select_related("place", "person").prefetch_related("companions")
+    mine = list(base.filter(person__user=viewer, end_date__gte=today))
+    theirs = list(
+        base.filter(
+            person__user_id__in=followed,
+            visibility=Visibility.FRIENDS,
+            end_date__gte=since,
+        )
+    )
+    found = []
+    window = timedelta(days=NEAR_MISS_DAYS)
+    for m in mine:
+        for t in theirs:
+            if t.start_date > m.end_date + window or t.end_date < m.start_date - window:
+                continue
+            hit = compare(m, t, radius)
+            if hit is not None:
+                found.append(hit)
+    found.sort(key=lambda f: (f.start_date, f.their_stay.person.name))
+    return found
+
+
+_MATERIAL = ("kind", "start_date", "end_date", "possible")
+
+
+@transaction.atomic
+def sync(viewer, today: date | None = None) -> tuple[list[Overlap], list[Overlap]]:
+    """Store the viewer's current overlaps. Returns (new, changed): rows found
+    for the first time, and rows whose kind, window or certainty changed
+    (their notified_at is cleared so they are announced again). Rows that no
+    longer apply are deleted."""
+    now = timezone.now()
+    found = {f.key: f for f in find_overlaps(viewer, today)}
+    existing = {(o.my_stay_id, o.their_stay_id): o for o in Overlap.objects.filter(viewer=viewer)}
+    Overlap.objects.filter(pk__in=[o.pk for k, o in existing.items() if k not in found]).delete()
+    new, changed = [], []
+    for key, f in found.items():
+        fields = {
+            "kind": f.kind,
+            "start_date": f.start_date,
+            "end_date": f.end_date,
+            "distance_km": f.distance_km,
+            "possible": f.possible,
+            "together": f.together,
+        }
+        row = existing.get(key)
+        if row is None:
+            new.append(
+                Overlap.objects.create(
+                    viewer=viewer, my_stay=f.my_stay, their_stay=f.their_stay, changed=now, **fields
+                )
+            )
+            continue
+        material = any(getattr(row, name) != fields[name] for name in _MATERIAL)
+        for name, value in fields.items():
+            setattr(row, name, value)
+        if material:
+            row.changed = now
+            row.notified_at = None
+            changed.append(row)
+        row.save()
+    return new, changed
