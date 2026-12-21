@@ -5,12 +5,12 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods
 
-from . import access, known, overlaps, present
-from .forms import EventForm, FilterForm, HomeBaseForm, ProfileForm, StayForm
+from . import access, known, present, services
+from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search
 from .models import Category, Event, Stay
 
@@ -87,10 +87,11 @@ def stay_list(request):
 
 @login_required
 def stay_detail(request, pk):
-    stay = get_object_or_404(access.visible_stays(request.user), pk=pk)
-    stay.level = access.level_for(request.user, stay)
-    if stay.level < access.Level.LOCATION:
-        raise Http404  # Busy-level followers only see that the person is away.
+    try:
+        # Busy-level followers only see that the person is away: no page.
+        stay = services.get_stay(request.user, pk)
+    except services.NotFound as exc:
+        raise Http404 from exc
     events = access.visible_events(request.user).filter(stay=stay)
     map_place = present.place_dict(stay.place, coarse=stay.level < access.Level.DETAILS)
     known_matches = []
@@ -116,7 +117,7 @@ def stay_detail(request, pk):
 
 def _form_view(request, form, template, title, success):
     if request.method == "POST" and form.is_valid():
-        obj = form.save()
+        obj = services.save_form(request.user, form, channel="web")
         messages.success(request, f"Saved “{obj}”.")
         return htmx_redirect(request, success(obj))
     context = page_context(request, form=form, title=title, object=form.instance)
@@ -125,11 +126,11 @@ def _form_view(request, form, template, title, success):
     return render(request, template, context)
 
 
-def _get_editable(request, queryset, pk):
-    obj = get_object_or_404(queryset, pk=pk)
-    if not access.can_edit(request.user, obj):
-        raise Http404
-    return obj
+def _get_editable(request, model, pk):
+    try:
+        return services.get_editable(request.user, model, pk)
+    except services.NotFound as exc:
+        raise Http404 from exc
 
 
 @login_required
@@ -142,7 +143,7 @@ def stay_create(request):
     person = request.GET.get("person", "")
     if person.isdigit() and access.editable_people(request.user).filter(pk=person).exists():
         initial["person"] = int(person)
-    form = StayForm(request.POST or None, user=request.user, initial=initial)
+    form = services.stay_form(request.user, request.POST or None, initial=initial)
     return _form_view(
         request,
         form,
@@ -155,8 +156,8 @@ def stay_create(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def stay_edit(request, pk):
-    stay = _get_editable(request, Stay.objects.all(), pk)
-    form = StayForm(request.POST or None, instance=stay, user=request.user)
+    stay = _get_editable(request, Stay, pk)
+    form = services.stay_form(request.user, request.POST or None, instance=stay)
     return _form_view(
         request,
         form,
@@ -169,10 +170,9 @@ def stay_edit(request, pk):
 @login_required
 @require_http_methods(["GET", "POST"])
 def stay_delete(request, pk):
-    stay = _get_editable(request, Stay.objects.all(), pk)
+    stay = _get_editable(request, Stay, pk)
     if request.method == "POST":
-        label = str(stay)
-        stay.delete()
+        label = services.delete(request.user, stay, channel="web")
         if is_htmx(request) and request.headers.get("HX-Target", "").startswith("stay-row-"):
             return HttpResponse("")  # the row removes itself
         messages.success(request, f"Deleted “{label}”.")
@@ -186,7 +186,7 @@ def event_create(request):
     initial = {}
     stay_id = request.GET.get("stay")
     if stay_id:
-        stay = _get_editable(request, Stay.objects.all(), stay_id)
+        stay = _get_editable(request, Stay, stay_id)
         initial.update(
             stay=stay,
             person=stay.person,
@@ -194,7 +194,7 @@ def event_create(request):
             end_date=stay.start_date,
             category=stay.category,
         )
-    form = EventForm(request.POST or None, user=request.user, initial=initial)
+    form = services.event_form(request.user, request.POST or None, initial=initial)
     return _form_view(request, form, "travel/event_edit.html", "Add an event", _event_success)
 
 
@@ -207,8 +207,8 @@ def _event_success(event):
 @login_required
 @require_http_methods(["GET", "POST"])
 def event_edit(request, pk):
-    event = _get_editable(request, Event.objects.all(), pk)
-    form = EventForm(request.POST or None, instance=event, user=request.user)
+    event = _get_editable(request, Event, pk)
+    form = services.event_form(request.user, request.POST or None, instance=event)
     return _form_view(
         request, form, "travel/event_edit.html", f"Edit {event.title}", _event_success
     )
@@ -217,11 +217,10 @@ def event_edit(request, pk):
 @login_required
 @require_http_methods(["GET", "POST"])
 def event_delete(request, pk):
-    event = _get_editable(request, Event.objects.all(), pk)
+    event = _get_editable(request, Event, pk)
     if request.method == "POST":
         url = _event_success(event)
-        label = str(event)
-        event.delete()
+        label = services.delete(request.user, event, channel="web")
         if is_htmx(request) and request.headers.get("HX-Target", "").startswith("event-row-"):
             return HttpResponse("")
         messages.success(request, f"Deleted “{label}”.")
@@ -293,23 +292,9 @@ def place_search(request):
 def data_json(request):
     """Everything the map and timeline draw, already filtered for the viewer."""
     _, stays, events = _filtered(request)
-    user = request.user
-    stays = access.with_levels(user, stays.order_by("person_id", "start_date"))
-    events = access.with_levels(user, events)
-    hl = overlaps.highlighted_stay_ids(user)
-    stay_rows = [d for d in (present.stay_dict(s, s.level, hl) for s in stays) if d]
-    event_rows = [d for d in (present.event_dict(e, e.level) for e in events) if d]
-    people = {s.person for s in stays} | {e.person for e in events if e.level}
-
     return JsonResponse(
         {
-            "me": getattr(user, "person", None) and user.person.pk,
-            "people": [
-                {"id": p.pk, "name": p.name, "colour": p.colour}
-                for p in sorted(people, key=lambda p: (p.user_id != user.id, p.name))
-            ],
-            "stays": stay_rows,
-            "events": event_rows,
+            **services.feed(request.user, stays, events),
             "category_colours": {str(k): v for k, v in CATEGORY_COLOURS.items()},
         }
     )

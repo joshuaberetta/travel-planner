@@ -71,7 +71,7 @@ Mostly setup; little new code.
 
 ## Milestone C: v1.1, Claude connector
 
-- [ ] **C1. Service layer.** `travel/services.py` for create/update/delete
+- [x] **C1. Service layer.** `travel/services.py` for create/update/delete
   and queries, used by the views; no behaviour change.
 - [ ] **C2. MCP auth spike.** Check what Claude custom connectors currently
   require (OAuth flow, dynamic client registration), choose the library, and
