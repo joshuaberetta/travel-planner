@@ -301,6 +301,67 @@ must keep working whatever happens to billing.
 - Secrets (Stripe keys, webhook secret, email API key) only in the server's
   `.env`.
 
+## Idea for later: reverse marketplace (research first)
+
+Added 21 Dec 2026. A concept to research, not a planned phase.
+
+### The idea
+
+Travellers post what they want, and businesses come to them with offers,
+instead of travellers searching and haggling. For example: "2 people, Tbilisi,
+16 Apr – 19 Sep, a one-bedroom flat, €900–1,200 a month". Hotels, flat owners,
+co-working spaces, tour operators or restaurants that match the area and
+dates see the request (or are notified) and send their best offer. The
+traveller compares offers and accepts one, or none.
+
+The point is to move bargaining power to the customer: businesses compete for
+a known, real demand, rather than the traveller comparing lists of listings.
+
+Related terms to search for: *reverse marketplace*, *reverse auction*,
+*demand-led* or *buyer-led marketplace*, *request for quote (RFQ)* travel, and
+*the intention economy* / *VRM (vendor relationship management)*, Doc Searls'
+idea of customers broadcasting intent to vendors. Priceline's old "Name Your
+Own Price" is an earlier take on the hotel side.
+
+### How it could fit the app
+
+- Any stay (tentative or idea) can become a request with one click: place
+  and radius, dates or flexible window, party size, budget range, and what is
+  wanted (accommodation, co-working, car hire, tours, a restaurant for a group).
+- Requests are anonymous and coarse by default: area rather than exact
+  place, no name, and no link to the rest of the plan. Identity is shared only
+  when the traveller replies to an offer. This reuses the sharing levels
+  ("Location" without "Details").
+- Businesses have a separate account type: verified, with categories and a
+  service area; they see matching requests and send structured offers (price,
+  what is included, cancellation terms, expiry).
+- Offers land in the traveller's inbox in the app, by email, and through the
+  MCP server, so Claude can summarise and compare them ("Which of these three
+  Tbilisi offers is best for a 5-month stay?").
+- Nothing is booked automatically; accepting an offer opens a conversation or
+  a link to book with the business.
+
+### Questions to research
+
+- **Both sides at once**: a marketplace needs enough travellers to interest
+  businesses and enough businesses to give travellers offers. Where to start
+  small: one city, one category (e.g. month-long stays for remote workers in
+  Tbilisi or Cape Town)?
+- **Why businesses would join**: lower costs than booking-site commission,
+  filling low season, long stays. What do they pay: per offer, per accepted
+  offer, subscription?
+- **Contracts that may block it**: rate parity clauses with booking sites in
+  some countries, and platform rules for hosts.
+- **Safety and privacy**: posting when and where someone will be is
+  sensitive (empty homes, people travelling alone). Keep requests coarse,
+  opt-in per request, and never public by default.
+- **Spam and quality**: verifying businesses, limiting offers per request,
+  reviews, reporting.
+- **What exists already**: who has tried this for travel, and why they
+  succeeded or stopped.
+- **Legal**: consumer protection, payments, if the app ever takes a fee or
+  handles bookings.
+
 ## Seed data (Josh's draft 2027 plan)
 
 Dates approximate; marked tentative or idea where noted.

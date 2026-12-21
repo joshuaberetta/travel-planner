@@ -41,6 +41,9 @@ Not built yet; designs are in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md):
 - **Phase 6, SaaS experiment**: open sign-up with email verification,
   transactional email, and Stripe subscriptions (test mode first), to try the
   full flow of a small paid app.
+- **Idea to research, reverse marketplace**: travellers post a request (area,
+  dates, budget) and hotels, hosts and other businesses send their best
+  offers, so the customer holds the bargaining power.
 
 ## Name ideas
 
