@@ -111,12 +111,15 @@ def unsubscribe(request, token):
             Profile.objects.filter(user=user).update(reach_out_weeks=0)
         elif kind == "agent":
             Profile.objects.filter(user=user).update(agent_emails=Profile.AgentEmails.OFF)
+        elif kind == "before":
+            Profile.objects.filter(user=user).update(day_before_email=False)
         else:
             Profile.objects.filter(user=user).update(overlap_emails=Profile.OverlapEmails.OFF)
         done = True
     what = {
         "reach_out": _("reach-out reminders"),
         "agent": _("emails about your to-do list"),
+        "before": _("the email the day before a trip"),
     }.get(kind, _("emails about overlaps"))
     return render_page(
         request, "account/Unsubscribe", {"done": done, "what": what}, title=_("Unsubscribe")

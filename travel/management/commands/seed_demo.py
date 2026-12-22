@@ -18,7 +18,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from travel import costs, decide, group, history, now, tips
+from travel import costs, decide, group, history, notes, now, tips
 from travel.models import (
     Booking,
     Category,
@@ -33,7 +33,7 @@ from travel.models import (
     Trip,
     Visibility,
 )
-from travel.models_social import Tip, TipRequest
+from travel.models_social import NoteRecipient, Tip, TipRequest, TravelNote
 
 EX, ABOUT, MONTH = DatePrecision.EXACT, DatePrecision.ABOUT, DatePrecision.MONTH
 W, P, J = Category.WORK, Category.PERSONAL, Category.JOINT
@@ -316,3 +316,15 @@ class Command(BaseCommand):
         now.set_city(tomas, places["tokyo"], 7, "Here till the 30th")
         now.set_city(ines, places["oaxaca"], 7)
         now.set_city(maya, places["lisbon"], 7)
+        NoteRecipient.objects.filter(owner__in=users.values()).delete()
+        TravelNote.objects.filter(owner__in=users.values()).delete()
+        for name, said in (("Mum", True), ("Dad", True), ("Aunt Rosa", False)):
+            person = notes.add(maya, name, f"{name.split()[-1].lower()}@example.com")
+            if said:
+                notes.answer(person, True)
+        TravelNote.objects.create(
+            owner=maya, kind="leaving", text="Maya is setting off for Lisbon", sent_to=2
+        )
+        TravelNote.objects.create(
+            owner=maya, kind="arrived", text="Maya has arrived in Lisbon", sent_to=2
+        )

@@ -170,6 +170,8 @@ Run `crontab -e` on the droplet and add:
 # Weekly: check a few season-bank destinations (needs the research agent on), then the newsletter.
 20 4 * * 1 cd /opt/travel && docker compose exec -T web python manage.py research_seasons --limit 3 >> /var/log/travel-jobs.log 2>&1
 40 9 * * 4 cd /opt/travel && docker compose exec -T web python manage.py send_newsletter >> /var/log/travel-jobs.log 2>&1
+# Travel-day notes ("setting off") and the day-before email. Often, so a note goes close to the departure.
+*/10 * * * * cd /opt/travel && docker compose exec -T web python manage.py send_travel_notes >> /var/log/travel-jobs.log 2>&1
 20 3 * * * cd /opt/travel && docker compose exec -T web python manage.py cleartokens >> /var/log/travel-overlaps.log 2>&1
 ```
 

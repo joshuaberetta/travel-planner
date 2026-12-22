@@ -1,0 +1,8 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed %}Hi {{ to_name }},{% endblocktranslate %}
+
+{{ text }}.
+
+{% blocktranslate trimmed %}{{ name }} sent this themselves, from Vagemo.{% endblocktranslate %}
+
+{% blocktranslate trimmed %}You get this because {{ name }} added you and you said yes. Stop these notes: {{ stop_url }}{% endblocktranslate %}
+{% endautoescape %}

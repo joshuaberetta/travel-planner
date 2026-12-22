@@ -1,0 +1,13 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed %}Hi {{ to_name }},{% endblocktranslate %}
+
+{{ text }}.
+
+{{ journey.kind }}{% if journey.name %}: {{ journey.name }}{% endif %}{% if journey.origin and journey.destination %}
+{% blocktranslate trimmed with origin=journey.origin destination=journey.destination %}From {{ origin }} to {{ destination }}{% endblocktranslate %}{% endif %}
+{% blocktranslate trimmed with time=journey.leaves zone=journey.leaves_zone %}Leaves at {{ time }} ({{ zone }}){% endblocktranslate %}{% if journey.arrives %}
+{% if journey.arrives_day %}{% blocktranslate trimmed with time=journey.arrives zone=journey.arrives_zone day=journey.arrives_day %}Due to arrive at {{ time }} on {{ day }} ({{ zone }}){% endblocktranslate %}{% else %}{% blocktranslate trimmed with time=journey.arrives zone=journey.arrives_zone %}Due to arrive at {{ time }} ({{ zone }}){% endblocktranslate %}{% endif %}{% endif %}
+
+{% blocktranslate trimmed %}These are the times that were booked. Vagemo doesn't follow the journey itself, so it can't tell you about a delay.{% endblocktranslate %}
+
+{% blocktranslate trimmed %}You get this because {{ name }} added you and you said yes. Stop these notes: {{ stop_url }}{% endblocktranslate %}
+{% endautoescape %}

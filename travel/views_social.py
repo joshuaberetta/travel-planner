@@ -9,12 +9,15 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
 
-from . import countries, forms_json, history, notify, now, tips
+from . import countries, forms_json, history, notes, notify, now, tips
 from . import together as together_service
 from .forms import PlacePickerMixin
 from .geocoding import get_or_create_place
+from .models import Profile
 from .models_social import TipRequest
 from .pages import render_page, url
 from .views_history import OFF_MAP, _who, _world
@@ -206,7 +209,81 @@ def _now_locate(request):
     )
 
 
-NOW_ACTIONS = {"off": _now_off, "plans": _now_plans, "city": _now_city, "locate": _now_locate}
+def _note_add(request):
+    person = notes.add(request.user, request.POST.get("name"), request.POST.get("email"))
+    if notify.note_ask(person):
+        messages.success(
+            request,
+            _("Asked %(name)s. They get your notes once they say yes.") % {"name": person.name},
+        )
+    else:
+        messages.warning(
+            request,
+            _("Added %(name)s, but the email asking them couldn't be sent.")
+            % {"name": person.name},
+        )
+
+
+def _note_remove(request):
+    person = notes.remove(request.user, request.POST.get("person"))
+    messages.success(request, _("%(name)s no longer gets your notes.") % {"name": person.name})
+
+
+def _note_arrived(request):
+    note = notes.send_arrived(request.user, request.POST.get("city", ""))
+    messages.success(
+        request,
+        ngettext("Told %(count)s person.", "Told %(count)s people.", note.sent_to)
+        % {"count": note.sent_to},
+    )
+
+
+def _note_switch(field: str, on, off):
+    def action(request):
+        value = request.POST.get("on") == "1"
+        Profile.objects.filter(user=request.user).update(**{field: value})
+        messages.success(request, on if value else off)
+
+    return action
+
+
+NOW_ACTIONS = {
+    "off": _now_off,
+    "plans": _now_plans,
+    "city": _now_city,
+    "locate": _now_locate,
+    "note_add": _note_add,
+    "note_remove": _note_remove,
+    "note_arrived": _note_arrived,
+    "note_auto": _note_switch(
+        "departure_notes",
+        _l("A note goes out when a journey you've booked is due to leave."),
+        _l("No note goes out by itself."),
+    ),
+    "note_before": _note_switch(
+        "day_before_email",
+        _l("You'll get an email the day before a trip."),
+        _l("No email the day before a trip."),
+    ),
+}
+
+
+def _notes(user) -> dict:
+    profile = user.profile
+    return {
+        "people": [
+            {"id": p.pk, "name": p.name, "email": p.email, "status": p.status}
+            for p in notes.people(user)
+        ],
+        "most": notes.MOST,
+        "auto": profile.departure_notes,
+        "before": profile.day_before_email,
+        "city": notes.arrival_city(user),
+        "recent": [
+            {"text": n.text, "at": n.sent_at.isoformat(), "to": n.sent_to, "kind": n.kind}
+            for n in notes.recent(user)
+        ],
+    }
 
 
 @login_required
@@ -220,7 +297,7 @@ def right_now(request):
             raise Http404
         try:
             form = action(request)
-        except now.NowError as exc:
+        except (now.NowError, notes.NoteError) as exc:
             messages.error(request, str(exc))
         if form is None:
             return redirect("travel:history_now")
@@ -232,6 +309,7 @@ def right_now(request):
             "me": {**_who(user), "mode": row.mode, "note": row.note, "spot": now.mine(user)},
             "audience": now.audience(user),
             "friends": now.friends(user),
+            "notes": _notes(user),
             "days": {"default": now.DEFAULT_DAYS, "max": now.MAX_DAYS},
             "city_form": forms_json.describe(form or CityForm()),
             "has_home": bool(user.profile.home_base_id),
@@ -239,4 +317,27 @@ def right_now(request):
         },
         title=_("Where friends are now"),
         status=422 if form is not None else 200,
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def travel_notes_answer(request, token):
+    """From the link in a note or in the question before the first one: say
+    yes, or stop. No sign-in; the signed token is the authorisation, and it
+    can do nothing else."""
+    person = notes.from_token(token)
+    if person is None:
+        raise Http404
+    if request.method == "POST":
+        notes.answer(person, request.POST.get("do") == "yes")
+    return render_page(
+        request,
+        "account/TravelNotes",
+        {
+            "name": notify.display_name(person.owner),
+            "to_name": person.name,
+            "status": person.status,
+            "answered": request.method == "POST",
+        },
+        title=_("Travel-day notes"),
     )

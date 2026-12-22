@@ -281,7 +281,7 @@ class DecisionVersionAdmin(admin.ModelAdmin):
 
 
 # Tips and questions (travel/models_social.py): what people write for others.
-from .models_social import Tip, TipRequest  # noqa: E402
+from .models_social import NoteRecipient, Tip, TipRequest, TravelNote  # noqa: E402
 
 
 @admin.register(Tip)
@@ -297,3 +297,17 @@ class TipRequestAdmin(admin.ModelAdmin):
     list_display = ["created", "asker", "asked", "country", "status"]
     list_filter = ["status"]
     raw_id_fields = ["asker", "asked"]
+
+
+@admin.register(NoteRecipient)
+class NoteRecipientAdmin(admin.ModelAdmin):
+    list_display = ["name", "owner", "status", "created"]
+    list_filter = ["status"]
+    raw_id_fields = ["owner"]
+
+
+@admin.register(TravelNote)
+class TravelNoteAdmin(admin.ModelAdmin):
+    list_display = ["sent_at", "owner", "kind", "text", "sent_to"]
+    list_filter = ["kind"]
+    raw_id_fields = ["owner", "booking", "stay"]

@@ -126,6 +126,7 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 5 * * * *  root cd $APP_DIR && docker compose exec -T web python manage.py check_overlaps >> /var/log/travel-jobs.log 2>&1
 25 * * * * root cd $APP_DIR && docker compose exec -T web python manage.py run_agent >> /var/log/travel-jobs.log 2>&1
 40 7 * * 1 root cd $APP_DIR && docker compose exec -T web python manage.py send_digests >> /var/log/travel-jobs.log 2>&1
+*/10 * * * * root cd $APP_DIR && docker compose exec -T web python manage.py send_travel_notes >> /var/log/travel-jobs.log 2>&1
 15 3 * * * root cd $APP_DIR && deploy/backup.sh >> /var/log/travel-backup.log 2>&1
 20 3 * * * root cd $APP_DIR && docker compose exec -T web python manage.py cleartokens >> /var/log/travel-jobs.log 2>&1
 EOF

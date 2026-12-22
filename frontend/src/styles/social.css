@@ -41,3 +41,16 @@
 .been-list .social-rows { margin: 0 0 0.9rem; }
 .social-who + .social-who::before { content: ", "; }
 :root[dir="rtl"] .social-who + .social-who::before { content: "، "; }
+
+/* Travel-day notes, on the Right now page */
+.note-people { margin-bottom: 0.9rem; }
+.note-people .social-row { padding: 0.45rem 0; border-top: 1px solid var(--line); }
+.note-people .social-row:first-child { border-top: 0; }
+.note-yes { color: var(--ok-ink); font-weight: 600; }
+.note-add input { min-height: 2.3rem; }
+#travel-days h3 { margin: 1.4rem 0 0.5rem; font-size: 1rem; }
+#travel-days .now-set input { min-height: 2.3rem; }
+.note-switches { display: grid; gap: 0.5rem; margin: 1.4rem 0 0.6rem; }
+.note-switch { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.95rem; }
+.note-switch input { margin-top: 0.2rem; }
+.note-sent { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }

@@ -292,6 +292,20 @@ class Profile(models.Model):
         default=AgentEmails.URGENT,
     )
 
+    departure_notes = models.BooleanField(
+        _l("Send a note when I set off"),
+        default=True,
+        help_text=_l(
+            "When a flight, train or bus you've booked is due to leave, the people "
+            "who get your travel-day notes are told, with the booked times."
+        ),
+    )
+    day_before_email = models.BooleanField(
+        _l("Email me the day before a trip"),
+        default=True,
+        help_text=_l("Your bookings for the day, what's still to do and notes on the place."),
+    )
+
     def __str__(self):
         return f"Profile of {self.user}"
 
@@ -1264,4 +1278,10 @@ class ProviderLead(models.Model):
 
 
 from .models_seasons import Destination, SeasonNote  # noqa: E402,F401
-from .models_social import CurrentPlace, Tip, TipRequest  # noqa: E402,F401
+from .models_social import (  # noqa: E402,F401
+    CurrentPlace,
+    NoteRecipient,
+    Tip,
+    TipRequest,
+    TravelNote,
+)

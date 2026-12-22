@@ -402,6 +402,12 @@ function Been() {
           <p>{t("If your friends want you to know, see the city each of them is in today. Show yours from your plans, or set a city for a few days.")}</p>
           <p className="muted small">{t("Off until you switch it on. Only ever a city, never an address, and it stops by itself.")}</p>
       </> },
+    { name: "notes", tab: t("Travel days"), title: t("Tell family you've set off, and that you've arrived"), size: [1640, 1520], phone: [780, 1400], alt: t("The travel days settings: three family members, two of whom get the notes, a button to tell them you've arrived, and the notes sent lately"),
+      body: <>
+          <p>{t("Choose the people who worry. They get a short email when a flight, train or bus you've booked is due to leave, and another when you say you've arrived.")}</p>
+          <p>{t("The day before each trip, you get an email of your own: what's booked, what's still to do and notes on the place.")}</p>
+          <p className="muted small">{t("They don't need an account. Each person is asked once, hears nothing more until they say yes, and can stop it themselves.")}</p>
+      </> },
   ];
   return (
     <section className="tint" id="been">
