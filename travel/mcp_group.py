@@ -69,8 +69,8 @@ def _get(user, arguments: dict, channel: str = "mcp") -> dict:
     }
     data["hint"] = (
         "Ids here go to add_group_stop, save_group_task, save_group_idea, "
-        "join_group_stop and post_group_message. Costs and private budgets are "
-        "never shown here."
+        "join_group_stop and post_group_message. Shared costs are in "
+        "get_group_costs; private budgets are never shown."
     )
     return data
 
