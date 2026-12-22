@@ -41,7 +41,7 @@ function Header() {
         <a className="brand" href="/">✈︎ Vagemo</a>
         <div className="menu" id="menu" popover="auto" ref={menu} onClick={close}>
           <a href="#legwork">What it does</a>
-          <a href="#claude">With Claude</a>
+          <a href="#assistant">With your AI</a>
           <a href="#features">Your plans</a>
           <a href="#explore">Deciding</a>
           <a href="#together">With friends</a>
@@ -143,7 +143,7 @@ function Legwork() {
   const asks = [
     ["Do I need a visa?", "It looks up entry rules for your passports, how long you can stay and when to apply, and links the official source."],
     ["Are my documents in order?", "It checks your passport's expiry date and your Schengen days against every stay you've planned."],
-    ["Where did that booking go?", "Claude can turn a confirmation email into a draft booking, matched to the right trip. You check it and confirm."],
+    ["Where did that booking go?", "Your AI assistant can turn a confirmation email into a draft booking, matched to the right trip. You check it and confirm."],
     ["What have I forgotten?", "It points out trips with nowhere to stay, plans that clash and work expenses you haven't claimed."],
     ["What should I know when I land?", "It gathers notes on money, SIM cards, plugs, getting around and which neighbourhoods suit a longer stay."],
     ["Who do I know there?", "It reminds you to write to friends who live nearby, and tells you when someone you follow will be in town."],
@@ -166,13 +166,14 @@ function Legwork() {
   );
 }
 
-function Claude() {
+function Assistant() {
   return (
-    <section className="night" id="claude">
+    <section className="night" id="assistant">
       <div className="cols">
         <div>
           <h2>Plan a trip by talking about it</h2>
-          <p>Connect Claude, Anthropic's AI assistant, and it works directly in your Vagemo plans. Ask a question, paste in an itinerary or tell it what changed.</p>
+          <p>Connect the AI assistant or agent you already use, and it works directly in your Vagemo plans. Ask a question, paste in an itinerary or tell it what changed.</p>
+          <p>Vagemo has its own connector, built on MCP, the open standard for giving assistants tools. It works with any assistant or agent that supports MCP, whichever company or model is behind it, and nearly everything in the app can be done through it.</p>
           <h3>You stay in charge</h3>
           <ul>
             <li>Bookings it reads from your emails wait as drafts until you confirm them.</li>
@@ -180,7 +181,7 @@ function Claude() {
             <li>Vagemo never books, pays or applies for anything. That step is always yours.</li>
           </ul>
         </div>
-        <div className="chat" role="group" aria-label="Example conversation with Claude">
+        <div className="chat" role="group" aria-label="Example conversation with an AI assistant">
           <p className="me">I'm going to Marrakesh with Tomas, 4 to 18 March. What do I need to sort out?</p>
           <div className="ai">
             <p>I've added it to your timeline, with Tomas. You don't need a visa for a stay this short on your Dutch passport. Two things to sort out:</p>
@@ -348,7 +349,7 @@ function Sharing() {
       </dl>
       <p>Options you're still weighing up are never shown to followers, and they don't set off overlap emails. On a group trip the others see the trip, not the rest of your plans. Your travel history is yours alone until you choose to share it.</p>
       <h3 style={{ marginTop: "2.5rem" }}>What the AI sees</h3>
-      <p>When Vagemo researches your trips, it sends the AI your places and dates, nationalities, passport expiry month, interests and to-do titles. It leaves out your name, notes, bookings, spending and other people's plans. If you connect Claude yourself, you choose whether it can see bookings and money.</p>
+      <p>When Vagemo researches your trips, it sends the AI your places and dates, nationalities, passport expiry month, interests and to-do titles. It leaves out your name, notes, bookings, spending and other people's plans. If you connect your own assistant, you choose whether it can see bookings and money.</p>
       <p>We don't sell your data or train AI on it. You can download or delete everything whenever you like.</p>
     </section>
   );
@@ -397,7 +398,7 @@ function Pricing() {
           <ul>
             <li>Everything in Free</li>
             <li>AI research for your trips, with sources</li>
-            <li>Planning by chat with Claude</li>
+            <li>Planning by chat with your own AI assistant</li>
             <li>Start group trips: shared route, tasks and feed</li>
             <li>Split costs on group trips, with receipts and export</li>
             <li>Trips with bookings, budgets and shared costs</li>
@@ -422,7 +423,7 @@ function Pricing() {
 
 function Roadmap() {
   const cols: [string, string, string[]][] = [
-    ["done", "Working today", ["Planning and trip research through Claude", "Booking emails turned into drafts", "Schengen and passport checks", "Timeline, map, travel lines, overlaps and sharing", "Undecided plans with options and history", "Suggestions for where to go, by season", "Group trips, with shared costs", "Travel history, compared with friends", "Trips, bookings and budgets"]],
+    ["done", "Working today", ["Planning and trip research through your own AI assistant", "Booking emails turned into drafts", "Schengen and passport checks", "Timeline, map, travel lines, overlaps and sharing", "Undecided plans with options and history", "Suggestions for where to go, by season", "Group trips, with shared costs", "Travel history, compared with friends", "Trips, bookings and budgets"]],
     ["next", "Next", ["Research that runs by itself, every week and when your plans change", "Sign-up for everyone", "An assistant in the app and in group trips", "An iPhone app, then Android", "Tailor-made trips with local guides and small operators", "Offers from stays, guides and agencies, only for travellers who ask"]],
     ["idea", "Ideas", ["Flight price watching", "Suggestions for where to stay", "Live travel and disaster alerts", "A concierge that can phone ahead for you"]],
   ];
@@ -545,7 +546,7 @@ export default function Home() {
       <main>
         <Play />
         <Legwork />
-        <Claude />
+        <Assistant />
         <Features />
         <Where />
         <Explore />

@@ -377,8 +377,9 @@ Planned; see BUILD_PLAN "Tailor-made trips". Only the homepage section and
 the placeholder page (`/tailor-made/`) exist.
 
 - [x] **R0. Show the direction**: homepage section, roadmap, app page.
-- [ ] **R1. Decide the money model** (planning fee, traveller pays partners
-  directly) and take legal advice on package-travel rules.
+- [x] **R1. Money model decided**: a planning fee; travellers pay partners
+  directly; no bundles sold by Vagemo. Still to do: have a lawyer confirm
+  this keeps us outside package-travel rules.
 - [ ] **R2. Partner list** for two or three places, checked by hand.
 - [ ] **R3. Brief and AI draft itinerary** from listed partners only.
 - [ ] **R4. Outreach** approved by the traveller, replies entered by us.

@@ -1248,7 +1248,11 @@ replies, keeping the plan consistent.
    Vagemo reads replies at first and enters them.
 5. The traveller confirms; items become stays, bookings and to-dos.
 
-**Money and the law: decide before building step 5**
+**Decided (Josh, 22 Dec 2026): the simple route.** Travellers book and pay
+each partner directly; Vagemo charges a visible planning fee and never
+sells a bundle at one price, so it stays a planner and not a package
+organiser. Have a lawyer confirm that reading before the first fee is
+charged. The options, for the record:
 
 - Simplest and safest: the traveller books and pays each partner
   directly; Vagemo charges a planning fee (a percentage of the confirmed
