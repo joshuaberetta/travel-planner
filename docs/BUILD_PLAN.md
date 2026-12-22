@@ -381,6 +381,15 @@ or two calls:
   reference are kept, never the email text. The app's own agent (paid plan)
   can feed the same drafts later. Bookings and expenses come with budgets.
 - `list_drafts`, `confirm_draft`, `discard_draft`: the review inbox.
+- `list_people` and `add_contact`: who is on the timeline, and adding
+  someone without an account so stays can name them as companions.
+- `get_my_details` and `update_my_details`: display name and the travel
+  details the to-do list needs (nationalities, passport expiry).
+- `check_plan`: likely duplicates (same place, overlapping nights) and
+  clashes (different places, overlapping nights, except a short trip inside
+  a base of three weeks or more). Saving a stay returns the same as
+  `warnings`. Added after an assistant imported a plan on top of one already
+  there and nothing said so. Links in answers are full URLs.
 - `get_budget(trip_or_range)`: totals and open items (needs `budget` scope).
 - `set_sharing(item, audience, level)` and `explain_visibility(item)`.
 
