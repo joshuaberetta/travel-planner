@@ -12,16 +12,16 @@
       <td class="nowrap"><span class="dot" style="background: {{ s.person.colour }}"></span>{{ s.person.name }}
         {% if s.level >= L.DETAILS %}{% for c in s.companions.all %}<br><span class="muted small">+ {{ c.name }}</span>{% endfor %}{% endif %}</td>
       <td>{% if s.level >= L.LOCATION %}{{ s.place.city|default:s.place.name }}{% if s.place.country %} <span class="muted">{{ s.place.country }}</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
-      <td>{% if s.level >= L.DETAILS %}<a href="{% url 'travel:stay_detail' s.pk %}">{{ s.title|default:"—" }}</a>
+      <td>{% if s.level >= L.DETAILS %}<a href="{% url 'travel:stay_detail' s.code %}">{{ s.title|default:"—" }}</a>
         {% for e in s.events.all %}<br><span class="muted small">◆ {{ e.title }} ({{ e|date_range }})</span>{% endfor %}
-        {% elif s.level >= L.LOCATION %}<a href="{% url 'travel:stay_detail' s.pk %}">View</a>
+        {% elif s.level >= L.LOCATION %}<a href="{% url 'travel:stay_detail' s.code %}">View</a>
         {% else %}<span class="muted">Away</span>{% endif %}</td>
       <td>{% if s.level >= L.DETAILS %}<span class="pill cat-{{ s.category }}">{{ s.get_category_display }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
       <td>{% if s.level >= L.LOCATION %}{{ s.get_status_display }}{% endif %}{% if s.level == L.OWNER and s.visibility == "friends" %} <span title="Visible to people who follow you">👥</span>{% endif %}</td>
       <td class="actions nowrap">
         {% if s.level == L.OWNER %}
-        <a href="{% url 'travel:stay_edit' s.pk %}">Edit</a>
-        <button class="link danger" hx-post="{% url 'travel:stay_delete' s.pk %}" hx-target="#stay-row-{{ s.pk }}" hx-swap="outerHTML" hx-confirm="Delete this stay and its events?">Delete</button>
+        <a href="{% url 'travel:stay_edit' s.code %}">Edit</a>
+        <button class="link danger" hx-post="{% url 'travel:stay_delete' s.code %}" hx-target="#stay-row-{{ s.pk }}" hx-swap="outerHTML" hx-confirm="Delete this stay and its events?">Delete</button>
         {% endif %}
       </td>
     </tr>
@@ -46,8 +46,8 @@
       <td>{% if e.link %}<a href="{{ e.link }}" rel="noopener noreferrer" target="_blank">{{ e.title }}</a>{% else %}{{ e.title }}{% endif %}</td>
       <td><span class="pill cat-{{ e.category }}">{{ e.get_category_display }}</span></td>
       <td class="actions nowrap">{% if e|editable_by:user %}
-        <a href="{% url 'travel:event_edit' e.pk %}">Edit</a>
-        <button class="link danger" hx-post="{% url 'travel:event_delete' e.pk %}" hx-target="#event-row-{{ e.pk }}" hx-swap="outerHTML" hx-confirm="Delete this event?">Delete</button>
+        <a href="{% url 'travel:event_edit' e.code %}">Edit</a>
+        <button class="link danger" hx-post="{% url 'travel:event_delete' e.code %}" hx-target="#event-row-{{ e.pk }}" hx-swap="outerHTML" hx-confirm="Delete this event?">Delete</button>
       {% endif %}</td>
     </tr>
   {% endfor %}

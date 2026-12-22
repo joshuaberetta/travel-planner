@@ -68,7 +68,7 @@ class KnownPeopleTests(TestCase):
         self.assertEqual(self.matches(), [])
 
     def test_stay_page_shows_owner_only(self):
-        url = reverse("travel:stay_detail", args=[self.trip.pk])
+        url = reverse("travel:stay_detail", args=[self.trip.code])
         resp = self.client.get(url)
         self.assertContains(resp, "People you know near here")
         self.assertContains(resp, "Wanjiru")
@@ -115,13 +115,13 @@ class KnownPeopleTests(TestCase):
 
     def post_action(self, action):
         return self.client.post(
-            reverse("travel:reach_out_action", args=[self.trip.pk, self.kp.pk]),
+            reverse("travel:reach_out_action", args=[self.trip.code, self.kp.pk]),
             {"action": action, "next": "https://evil.example.com/"},
         )
 
     def test_actions(self):
         resp = self.post_action("skip")
-        self.assertRedirects(resp, reverse("travel:stay_detail", args=[self.trip.pk]))
+        self.assertRedirects(resp, reverse("travel:stay_detail", args=[self.trip.code]))
         self.assertEqual(ReachOut.objects.get().status, "skipped")
         self.assertEqual(known.due(self.josh), [])
         self.post_action("undo")

@@ -44,7 +44,9 @@ class Summary:
 
 
 def get_trip(user, pk) -> Trip:
-    trip = Trip.objects.filter(owner=user, pk=pk).first() if user.is_authenticated else None
+    if not user.is_authenticated:
+        raise services.NotFound("No such trip.")
+    trip = Trip.objects.filter(owner=user, **services.by_ref(pk)).first()
     if trip is None:
         raise services.NotFound("No such trip.")
     return trip

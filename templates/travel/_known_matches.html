@@ -12,11 +12,11 @@
       {% if m.status == "pending" %}
         {% if m.reach.snooze_until %}<span class="muted">snoozed to {{ m.reach.snooze_until|date:"j M" }}</span> · {% else %}<span class="muted">reminder {{ m.remind_on|date:"j M" }}</span> · {% endif %}
         {% for action, label in actions %}
-        <form method="post" action="{% url 'travel:reach_out_action' m.stay.pk m.known.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="action" value="{{ action }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="link small">{{ label }}</button></form>{% if not forloop.last %} · {% endif %}
+        <form method="post" action="{% url 'travel:reach_out_action' m.stay.code m.known.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="action" value="{{ action }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="link small">{{ label }}</button></form>{% if not forloop.last %} · {% endif %}
         {% endfor %}
       {% else %}
         <span class="muted">{{ m.reach.get_status_display }}</span>
-        <form method="post" action="{% url 'travel:reach_out_action' m.stay.pk m.known.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="action" value="undo"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="link small">undo</button></form>
+        <form method="post" action="{% url 'travel:reach_out_action' m.stay.code m.known.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="action" value="undo"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="link small">undo</button></form>
       {% endif %}
       · <a href="{% url 'travel:known_edit' m.known.person.pk %}">notes</a>
     </div>

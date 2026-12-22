@@ -6,8 +6,8 @@
 <div class="page-head">
   <h1>{{ summary.trip.title }}</h1>
   <div class="actions">
-    <a class="button secondary" href="{% url 'travel:trip_edit' summary.trip.pk %}">Edit</a>
-    <a class="button danger" href="{% url 'travel:trip_delete' summary.trip.pk %}">Delete</a>
+    <a class="button secondary" href="{% url 'travel:trip_edit' summary.trip.code %}">Edit</a>
+    <a class="button danger" href="{% url 'travel:trip_delete' summary.trip.code %}">Delete</a>
   </div>
 </div>
 <dl class="facts">
@@ -25,7 +25,7 @@
   {% if leg.gap_before %}<li class="gap muted small">{{ leg.gap_before }} day{{ leg.gap_before|pluralize }} with nothing planned</li>{% endif %}
   {% if leg.overlap_before %}<li class="gap error small">Overlaps the stay before</li>{% endif %}
   <li class="card leg">
-    <div><strong><a href="{% url 'travel:stay_detail' leg.stay.pk %}">{{ leg.stay.label }}</a></strong>
+    <div><strong><a href="{% url 'travel:stay_detail' leg.stay.code %}">{{ leg.stay.label }}</a></strong>
       <span class="muted">{{ leg.stay|date_range }}{% if leg.stay.date_precision != "month" %} · {{ leg.stay.nights }} night{{ leg.stay.nights|pluralize }}{% endif %}</span>
       {% if leg.stay.person.user_id != request.user.pk %}<span class="small"> · {{ leg.stay.person.name }}</span>{% endif %}
     </div>
@@ -38,7 +38,7 @@
 {% if summary.loose_events %}
 <h2>Events on their own</h2>
 <ul class="events">
-  {% for e in summary.loose_events %}<li><span class="pill cat-{{ e.category }}">{{ e.get_category_display }}</span> <a href="{% url 'travel:event_edit' e.pk %}">{{ e.title }}</a> <span class="muted">{{ e|date_range }}{% if e.place %} · {{ e.place.name }}{% endif %}</span></li>{% endfor %}
+  {% for e in summary.loose_events %}<li><span class="pill cat-{{ e.category }}">{{ e.get_category_display }}</span> <a href="{% url 'travel:event_edit' e.code %}">{{ e.title }}</a> <span class="muted">{{ e|date_range }}{% if e.place %} · {{ e.place.name }}{% endif %}</span></li>{% endfor %}
 </ul>
 {% endif %}
 <p class="small"><a href="{% url 'travel:event_create' %}?trip={{ summary.trip.pk }}">+ Event on its own</a> <span class="muted">(e.g. a day trip or a flight with no stay)</span></p>

@@ -20,6 +20,6 @@
   {% include "travel/_group_levels.html" %}
   <div class="form-actions">
     <button type="submit" class="button">Save</button>
-    <a href="{% if object.stay_id %}{% url 'travel:stay_detail' object.stay_id %}{% else %}{% url 'travel:stay_list' %}{% endif %}">Cancel</a>
+    <a href="{% if object.stay_id %}{% url 'travel:stay_detail' object.stay.code %}{% else %}{% url 'travel:stay_list' %}{% endif %}">Cancel</a>
   </div>
 </form>

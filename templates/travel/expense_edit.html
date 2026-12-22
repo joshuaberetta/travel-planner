@@ -26,7 +26,7 @@
   <div class="form-actions">
     <button type="submit" class="button">Save</button>
     <a href="{% url 'travel:money' %}">Cancel</a>
-    {% if expense %}<span class="spacer"></span><a class="danger" href="{% url 'travel:expense_delete' expense.pk %}">Delete</a>{% endif %}
+    {% if expense %}<span class="spacer"></span><a class="danger" href="{% url 'travel:expense_delete' expense.code %}">Delete</a>{% endif %}
   </div>
 </form>
 </div>

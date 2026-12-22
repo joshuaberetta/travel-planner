@@ -153,7 +153,7 @@ class ReadabilityTests(Base):
     def test_urls_are_absolute(self):
         stay = make_stay(self.josh.person, self.cpt)
         item = self.call("get_item", id=stay.pk)
-        self.assertEqual(item["url"], f"{settings.SITE_URL}/stays/{stay.pk}/")
+        self.assertEqual(item["url"], f"{settings.SITE_URL}/stays/{stay.code}/")
         overview = self.call("get_overview")
         self.assertTrue(overview["stays"][0]["url"].startswith(settings.SITE_URL + "/"))
 

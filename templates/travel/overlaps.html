@@ -32,8 +32,8 @@
         <span class="muted small">{% if o.distance_km %}{{ o.distance_km }} km apart{% else %}same place{% endif %}</span>
       </div>
       <div class="small">
-        You: <a href="{% url 'travel:stay_detail' o.my_stay.pk %}">{{ o.my_stay.label }}</a> ({{ o.my_stay|date_range }})
-        · {{ f.person.name }}: <a href="{% url 'travel:stay_detail' o.their_stay.pk %}">{{ o.their_label }}</a> ({{ o.their_stay|date_range }})
+        You: <a href="{% url 'travel:stay_detail' o.my_stay.code %}">{{ o.my_stay.label }}</a> ({{ o.my_stay|date_range }})
+        · {{ f.person.name }}: <a href="{% url 'travel:stay_detail' o.their_stay.code %}">{{ o.their_label }}</a> ({{ o.their_stay|date_range }})
       </div>
     </li>
     {% endfor %}
@@ -50,7 +50,7 @@
 <p class="muted small">From your private notes on where people are based. Only you see this.</p>
 {% for stay, matches in known_trips %}
 <section class="card">
-  <h3><a href="{% url 'travel:stay_detail' stay.pk %}">{{ stay.label }}</a> <span class="muted small">{{ stay|date_range }}</span></h3>
+  <h3><a href="{% url 'travel:stay_detail' stay.code %}">{{ stay.label }}</a> <span class="muted small">{{ stay|date_range }}</span></h3>
   {% include "travel/_known_matches.html" %}
 </section>
 {% endfor %}

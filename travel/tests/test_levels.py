@@ -49,7 +49,7 @@ class LevelTests(TestCase):
         for resp in [
             self.page("travel:stay_list"),
             self.client.get(reverse("travel:data_json")),
-            self.client.get(reverse("travel:stay_detail", args=[self.stay.pk])),
+            self.client.get(reverse("travel:stay_detail", args=[self.stay.code])),
         ]:
             body = resp.content.decode()
             self.assertNotIn("door code", body)
@@ -58,7 +58,7 @@ class LevelTests(TestCase):
 
     def test_no_follow_sees_nothing(self):
         self.assertEqual(self.feed()["stays"], [])
-        self.assertEqual(self.page("travel:stay_detail", self.stay.pk).status_code, 404)
+        self.assertEqual(self.page("travel:stay_detail", self.stay.code).status_code, 404)
 
     def test_busy(self):
         follow(self.josh, self.shan, "busy")
@@ -73,7 +73,7 @@ class LevelTests(TestCase):
         self.assertContains(resp, "Away")
         for secret in ["Secret retreat", "Tbilisi", "Hotel Secret", "anna", "pill cat-work"]:
             self.assertNotContains(resp, secret)
-        self.assertEqual(self.page("travel:stay_detail", self.stay.pk).status_code, 404)
+        self.assertEqual(self.page("travel:stay_detail", self.stay.code).status_code, 404)
         self.assert_never_leaks()
 
     def test_location(self):
@@ -85,7 +85,7 @@ class LevelTests(TestCase):
         self.assertEqual(row["category"], "hidden")
         self.assertEqual(row["status"], "tentative")
         self.assertEqual(self.feed()["events"], [])
-        resp = self.page("travel:stay_detail", self.stay.pk)
+        resp = self.page("travel:stay_detail", self.stay.code)
         self.assertContains(resp, "shantara in Tbilisi, GE")
         for secret in ["Secret retreat", "Hotel Secret", "anna", "Hidden dinner", "41.70123"]:
             self.assertNotContains(resp, secret)
@@ -100,12 +100,12 @@ class LevelTests(TestCase):
         self.assertFalse(row["editable"])
         [event] = self.feed()["events"]
         self.assertEqual(event["title"], "Hidden dinner")
-        resp = self.page("travel:stay_detail", self.stay.pk)
+        resp = self.page("travel:stay_detail", self.stay.code)
         self.assertContains(resp, "Hotel Secret")
         self.assertContains(resp, "anna")
         self.assertContains(resp, "Hidden dinner")
         self.assertNotContains(resp, "Visible to")
-        self.assertEqual(self.page("travel:stay_edit", self.stay.pk).status_code, 404)
+        self.assertEqual(self.page("travel:stay_edit", self.stay.code).status_code, 404)
         self.assert_never_leaks()
 
     def test_filters_do_not_reveal_hidden_fields(self):
@@ -128,7 +128,7 @@ class LevelTests(TestCase):
         rows = self.feed()["stays"]
         self.assertEqual(len(rows), 2)
         self.assertTrue(all(r["editable"] for r in rows))
-        self.assertContains(self.page("travel:stay_detail", self.stay.pk), "door code")
+        self.assertContains(self.page("travel:stay_detail", self.stay.code), "door code")
 
     def test_level_for(self):
         follow(self.josh, self.shan, "location")

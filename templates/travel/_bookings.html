@@ -7,7 +7,7 @@
       <strong>{{ b.label }}</strong>
       {% if b.reference %}<code class="ref">{{ b.reference }}</code>{% endif %}
       <span class="spacer"></span>
-      {% if not readonly %}<a href="{% url 'travel:booking_edit' b.pk %}">Edit</a>{% endif %}
+      {% if not readonly %}<a href="{% url 'travel:booking_edit' b.code %}">Edit</a>{% endif %}
     </div>
     <div class="small">
       {{ b.local_start|date:"D j M Y, H:i T" }}{% if b.ends_at %} → {% if b.local_end|date:"Ymd" == b.local_start|date:"Ymd" %}{{ b.local_end|date:"H:i T" }}{% else %}{{ b.local_end|date:"D j M, H:i T" }}{% endif %}{% endif %}
@@ -16,7 +16,7 @@
       {% if b.cost is not None and not readonly %} · {{ b.cost }} {{ b.currency }} <a class="muted" href="{% url 'travel:expense_create' %}?booking={{ b.pk }}" title="Split it, mark it for reimbursement, or set a budget">track</a>{% endif %}
       {% if b.link %} · <a href="{{ b.link }}" target="_blank" rel="noopener noreferrer">Manage</a>{% endif %}
     </div>
-    {% if show_context and b.stay or show_context and b.trip %}<div class="small muted">{% if b.stay %}For <a href="{% url 'travel:stay_detail' b.stay_id %}">{{ b.stay.label }}</a>{% endif %}{% if b.trip %}{% if b.stay %} · {% endif %}<a href="{% url 'travel:trip_detail' b.trip_id %}">{{ b.trip.title }}</a>{% endif %}</div>{% endif %}
+    {% if show_context and b.stay or show_context and b.trip %}<div class="small muted">{% if b.stay %}For <a href="{% url 'travel:stay_detail' b.stay.code %}">{{ b.stay.label }}</a>{% endif %}{% if b.trip %}{% if b.stay %} · {% endif %}<a href="{% url 'travel:trip_detail' b.trip.code %}">{{ b.trip.title }}</a>{% endif %}</div>{% endif %}
     {% if b.notes %}<div class="small">{{ b.notes|linebreaksbr }}</div>{% endif %}
   </li>
   {% endfor %}

@@ -52,8 +52,8 @@ class ViewTests(TestCase):
             reverse("travel:map"),
             reverse("travel:stay_list"),
             reverse("travel:stay_create"),
-            reverse("travel:stay_detail", args=[stay.pk]),
-            reverse("travel:stay_edit", args=[stay.pk]),
+            reverse("travel:stay_detail", args=[stay.code]),
+            reverse("travel:stay_edit", args=[stay.code]),
             reverse("travel:event_create") + f"?stay={stay.pk}",
             reverse("travel:profile"),
             reverse("healthz"),
@@ -63,7 +63,7 @@ class ViewTests(TestCase):
     def test_create_stay_with_existing_place(self):
         resp = self.client.post(reverse("travel:stay_create"), self.stay_post())
         stay = Stay.objects.get()
-        self.assertRedirects(resp, reverse("travel:stay_detail", args=[stay.pk]))
+        self.assertRedirects(resp, reverse("travel:stay_detail", args=[stay.code]))
         self.assertEqual(stay.place, self.place)
 
     def test_create_stay_with_new_geocoded_place(self):
@@ -101,7 +101,7 @@ class ViewTests(TestCase):
         resp = self.client.post(reverse("travel:stay_create"), self.stay_post(), **HTMX)
         self.assertEqual(resp.status_code, 204)
         self.assertEqual(
-            resp["HX-Redirect"], reverse("travel:stay_detail", args=[Stay.objects.get().pk])
+            resp["HX-Redirect"], reverse("travel:stay_detail", args=[Stay.objects.get().code])
         )
 
     def test_cannot_create_for_someone_else(self):
@@ -114,12 +114,12 @@ class ViewTests(TestCase):
     def test_edit_and_delete_own_stay(self):
         stay = make_stay(self.josh.person, self.place)
         self.client.post(
-            reverse("travel:stay_edit", args=[stay.pk]), self.stay_post(title="Renamed")
+            reverse("travel:stay_edit", args=[stay.code]), self.stay_post(title="Renamed")
         )
         stay.refresh_from_db()
         self.assertEqual(stay.title, "Renamed")
         resp = self.client.post(
-            reverse("travel:stay_delete", args=[stay.pk]),
+            reverse("travel:stay_delete", args=[stay.code]),
             HTTP_HX_TARGET=f"stay-row-{stay.pk}",
             **HTMX,
         )
@@ -130,20 +130,20 @@ class ViewTests(TestCase):
         share(self.shan, self.josh)
         stay = make_stay(self.shan.person, self.place, visibility=Visibility.FRIENDS)
         self.assertEqual(
-            self.client.get(reverse("travel:stay_detail", args=[stay.pk])).status_code, 200
+            self.client.get(reverse("travel:stay_detail", args=[stay.code])).status_code, 200
         )
         self.assertEqual(
-            self.client.get(reverse("travel:stay_edit", args=[stay.pk])).status_code, 404
+            self.client.get(reverse("travel:stay_edit", args=[stay.code])).status_code, 404
         )
         self.assertEqual(
-            self.client.post(reverse("travel:stay_delete", args=[stay.pk])).status_code, 404
+            self.client.post(reverse("travel:stay_delete", args=[stay.code])).status_code, 404
         )
         self.assertTrue(Stay.objects.filter(pk=stay.pk).exists())
 
     def test_private_stay_of_other_user_is_404(self):
         stay = make_stay(self.shan.person, self.place)
         self.assertEqual(
-            self.client.get(reverse("travel:stay_detail", args=[stay.pk])).status_code, 404
+            self.client.get(reverse("travel:stay_detail", args=[stay.code])).status_code, 404
         )
 
     def test_event_crud(self):
@@ -162,11 +162,11 @@ class ViewTests(TestCase):
                 "notes": "",
             },
         )
-        self.assertRedirects(resp, reverse("travel:stay_detail", args=[stay.pk]))
+        self.assertRedirects(resp, reverse("travel:stay_detail", args=[stay.code]))
         event = Event.objects.get()
         self.assertIsNone(event.place)
         self.assertEqual(event.effective_place, self.place)
-        self.client.post(reverse("travel:event_delete", args=[event.pk]))
+        self.client.post(reverse("travel:event_delete", args=[event.code]))
         self.assertFalse(Event.objects.exists())
 
     def test_event_stay_must_match_person(self):

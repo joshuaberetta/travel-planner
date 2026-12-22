@@ -203,7 +203,7 @@ class WriteToolTests(TestCase):
         data.update(title="Forum 2", start_date=data["start_date"], end_date=data["end_date"])
         data["companions"] = []
         self.client.post(
-            f"/stays/{stay.pk}/edit/", {k: v for k, v in data.items() if v is not None}
+            f"/stays/{stay.code}/edit/", {k: v for k, v in data.items() if v is not None}
         )
         change = Change.objects.get()
         self.assertEqual((change.channel, change.action), ("web", "update"))

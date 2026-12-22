@@ -70,7 +70,7 @@ def stay_dict(stay, level: Level, highlighted: set | frozenset = frozenset()) ->
             place=place_dict(stay.place, coarse=True),
             category=HIDDEN_CATEGORY,
             status=stay.status,
-            url=reverse("travel:stay_detail", args=[stay.pk]),
+            url=reverse("travel:stay_detail", args=[stay.code]),
         )
     else:
         data.update(
@@ -78,7 +78,7 @@ def stay_dict(stay, level: Level, highlighted: set | frozenset = frozenset()) ->
             place=place_dict(stay.place),
             category=stay.category,
             status=stay.status,
-            url=reverse("travel:stay_detail", args=[stay.pk]),
+            url=reverse("travel:stay_detail", args=[stay.code]),
         )
     data["editable"] = level == Level.OWNER
     data["overlap"] = level >= Level.LOCATION and stay.pk in highlighted
@@ -97,5 +97,5 @@ def event_dict(event, level: Level) -> dict | None:
         **_dates(event),
         "category": event.category,
         "status": event.stay.status if event.stay_id else "confirmed",
-        "url": reverse("travel:stay_detail", args=[event.stay_id]) if event.stay_id else None,
+        "url": reverse("travel:stay_detail", args=[event.stay.code]) if event.stay_id else None,
     }

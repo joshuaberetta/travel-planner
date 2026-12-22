@@ -4,7 +4,7 @@
     <strong>{{ f.title }}</strong>
     {% if f.due %}<span class="muted small">by {{ f.due|date:"j M Y" }}</span>{% endif %}
   </div>
-  {% if f.stay and show_stay %}<div class="small">For <a href="{% url 'travel:stay_detail' f.stay.pk %}">{{ f.stay.label }}</a>, {{ f.stay.start_date|date:"j M Y" }}</div>{% endif %}
+  {% if f.stay and show_stay %}<div class="small">For <a href="{% url 'travel:stay_detail' f.stay.code %}">{{ f.stay.label }}</a>, {{ f.stay.start_date|date:"j M Y" }}</div>{% endif %}
   {% if f.detail %}<div class="prose small">{{ f.detail|linebreaksbr }}</div>{% endif %}
   <div class="small muted">
     {{ f.get_kind_display }} · {{ f.get_source_display }}, checked {{ f.checked_at|date:"j M Y" }}{% for s in f.sources %} · <a href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ s.title }}</a>{% endfor %}

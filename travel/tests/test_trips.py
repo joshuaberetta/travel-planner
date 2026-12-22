@@ -40,7 +40,7 @@ class TripTests(TestCase):
 
     def pick(self, *stays):
         return self.client.post(
-            reverse("travel:trip_detail", args=[self.trip.pk]),
+            reverse("travel:trip_detail", args=[self.trip.code]),
             {"stays": [s.pk for s in stays]},
         )
 
@@ -55,7 +55,7 @@ class TripTests(TestCase):
         self.assertEqual(s.nights, 7)
         self.assertEqual(s.places, ["London", "Cardiff"])
         self.assertEqual(s.countries, ["GB"])
-        page = self.client.get(reverse("travel:trip_detail", args=[self.trip.pk]))
+        page = self.client.get(reverse("travel:trip_detail", args=[self.trip.code]))
         self.assertContains(page, "London → Cardiff")
         self.assertContains(page, "2 days with nothing planned")
 
@@ -85,16 +85,16 @@ class TripTests(TestCase):
     def test_others_get_404(self):
         self.client.force_login(self.eve)
         for name in ("trip_detail", "trip_edit", "trip_delete"):
-            r = self.client.get(reverse(f"travel:{name}", args=[self.trip.pk]))
+            r = self.client.get(reverse(f"travel:{name}", args=[self.trip.code]))
             self.assertEqual(r.status_code, 404, name)
-        r = self.client.post(reverse("travel:trip_delete", args=[self.trip.pk]))
+        r = self.client.post(reverse("travel:trip_delete", args=[self.trip.code]))
         self.assertEqual(r.status_code, 404)
         self.assertNotContains(self.client.get(reverse("travel:trips")), "Scotland run")
 
     def test_followers_never_see_the_trip(self):
         self.pick(self.forum)
         self.client.force_login(self.eve)
-        page = self.client.get(reverse("travel:stay_detail", args=[self.forum.pk]))
+        page = self.client.get(reverse("travel:stay_detail", args=[self.forum.code]))
         self.assertEqual(page.status_code, 200)
         self.assertNotContains(page, "Scotland run")
         data = self.client.get(reverse("travel:data_json")).content.decode()
@@ -116,7 +116,7 @@ class TripTests(TestCase):
 
     def test_owner_sees_trip_on_stay(self):
         self.pick(self.forum)
-        page = self.client.get(reverse("travel:stay_detail", args=[self.forum.pk]))
+        page = self.client.get(reverse("travel:stay_detail", args=[self.forum.code]))
         self.assertContains(page, "Scotland run")
         detail = services.stay_detail(self.josh, self.forum.pk)
         self.assertEqual(detail["trip"], {"id": self.trip.pk, "title": "Scotland run"})
@@ -125,12 +125,12 @@ class TripTests(TestCase):
         r = self.client.post(reverse("travel:trip_create"), {"title": "Japan", "notes": ""})
         trip = Trip.objects.get(title="Japan")
         self.assertEqual(trip.owner, self.josh)
-        self.assertRedirects(r, reverse("travel:trip_detail", args=[trip.pk]))
-        self.client.post(reverse("travel:trip_edit", args=[trip.pk]), {"title": "Japan 2027"})
+        self.assertRedirects(r, reverse("travel:trip_detail", args=[trip.code]))
+        self.client.post(reverse("travel:trip_edit", args=[trip.code]), {"title": "Japan 2027"})
         trip.refresh_from_db()
         self.assertEqual(trip.title, "Japan 2027")
         self.trip.stays.add(self.forum)
-        self.client.post(reverse("travel:trip_delete", args=[self.trip.pk]))
+        self.client.post(reverse("travel:trip_delete", args=[self.trip.code]))
         self.assertFalse(Trip.objects.filter(pk=self.trip.pk).exists())
         self.forum.refresh_from_db()
         self.assertIsNone(self.forum.trip)
