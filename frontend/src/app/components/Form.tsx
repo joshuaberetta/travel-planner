@@ -2,6 +2,7 @@
    (travel/forms_json.py); values are posted back as an ordinary form. */
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { FieldData, FormData_ } from "../types";
+import { T, t } from "../../i18n";
 
 export type DjangoForm = FormData_ & { place?: { display: string; required: boolean } };
 
@@ -108,7 +109,7 @@ interface Found {
 const PLACE_KEYS = ["id", "name", "city", "country", "lat", "lng", "source", "source_id"] as const;
 
 /** Search for a place and pick one. The choice travels in hidden fields, as the server's form expects. */
-export function PlacePicker({ form, label = "Place" }: { form: DjangoForm; label?: string }) {
+export function PlacePicker({ form, label = t("Place") }: { form: DjangoForm; label?: string }) {
   const id = useId();
   const name = (key: string) => (form.prefix ? `${form.prefix}-place_${key}` : `place_${key}`);
   const [values, setValues] = useState<Record<string, string>>(() =>
@@ -123,7 +124,7 @@ export function PlacePicker({ form, label = "Place" }: { form: DjangoForm; label
     const q = query.trim();
     if (!q) { setResults(null); setState("idle"); return; }
     const stop = new AbortController();
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       setState("searching");
       try {
         const r = await fetch(`/places/search/?q=${encodeURIComponent(q)}`, { signal: stop.signal, credentials: "same-origin" });
@@ -134,7 +135,7 @@ export function PlacePicker({ form, label = "Place" }: { form: DjangoForm; label
         if ((err as Error).name !== "AbortError") setState("failed");
       }
     }, 350);
-    return () => { clearTimeout(t); stop.abort(); };
+    return () => { clearTimeout(timer); stop.abort(); };
   }, [query]);
 
   const pick = (p: Found | null) => {
@@ -154,12 +155,12 @@ export function PlacePicker({ form, label = "Place" }: { form: DjangoForm; label
       {display ? (
         <div className="place-chosen">
           <span>{display}</span>{" "}
-          <button type="button" className="link" onClick={() => pick(null)}>change</button>
+          <button type="button" className="link" onClick={() => pick(null)}>{t("change")}</button>
         </div>
       ) : (
         <>
           <input type="search" id={id} ref={input} autoComplete="off" value={query}
-            placeholder="Search a city, venue or address…"
+            placeholder={t("Search a city, venue or address…")}
             role="combobox" aria-expanded={!!results?.length} aria-controls={`${id}-results`} aria-autocomplete="list"
             onChange={(ev) => setQuery(ev.target.value)}
             onKeyDown={(ev) => {
@@ -167,8 +168,8 @@ export function PlacePicker({ form, label = "Place" }: { form: DjangoForm; label
               if (ev.key === "Enter") { ev.preventDefault(); if (results?.[0]) pick(results[0]); }
             }} />
           <div className="place-results" id={`${id}-results`} aria-live="polite">
-            {state === "searching" && !results && <p className="muted small">Searching…</p>}
-            {state === "failed" && <p className="error small">The search didn't answer. Try again in a moment.</p>}
+            {state === "searching" && !results && <p className="muted small">{t("Searching…")}</p>}
+            {state === "failed" && <p className="error small">{t("The search didn't answer. Try again in a moment.")}</p>}
             {results && results.length > 0 && (
               <ul role="listbox">
                 {results.map((r, i) => (
@@ -176,14 +177,14 @@ export function PlacePicker({ form, label = "Place" }: { form: DjangoForm; label
                     <button type="button" onClick={() => pick(r)}>
                       <strong>{r.name}</strong>
                       {r.detail && <span className="muted">{r.detail}</span>}
-                      {r.place_id && <span className="tag">saved</span>}
+                      {r.place_id && <span className="tag">{t("saved")}</span>}
                     </button>
                   </li>
                 ))}
               </ul>
             )}
             {results && results.length === 0 && state === "idle" && (
-              <p className="muted small">No matches for “{query.trim()}”. Try a city name.</p>
+              <p className="muted small"><T text="No matches for “{trim}”. Try a city name." trim={query.trim()} /></p>
             )}
           </div>
         </>
@@ -200,17 +201,16 @@ export function GroupLevels({ groups, levels, trip }: { groups: GroupLevel[]; le
   if (!groups.length) return null;
   return (
     <fieldset className="group-levels">
-      <legend>Who sees this <span className="muted small">(optional)</span></legend>
+      <legend><T text="Who sees this <span>(optional)</span>" span={<span className="muted small" />} /></legend>
       <p className="muted small">
-        By default each follower sees {trip ? "the trip's stays" : "this"} at the level you gave them{!trip && ", if it's marked for followers"}.
-        Set a level for a group to change that for its members, up or down. <a href="/sharing/">Groups</a>
+        {trip ? t("By default each follower sees the trip's stays at the level you gave them.") : t("By default each follower sees this at the level you gave them, if it's marked for followers.")}{" "}<T text="Set a level for a group to change that for its members, up or down. <a>Groups</a>" a={<a href="/sharing/" />} />
       </p>
       <div className="form-grid">
         {groups.map((g) => (
           <div className="field" key={g.name}>
             <label htmlFor={`id_${g.name}`}>{g.label}</label>
             <select name={g.name} id={`id_${g.name}`} defaultValue={g.value}>
-              <option value="">Their own level</option>
+              <option value="">{t("Their own level")}</option>
               {levels.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </div>

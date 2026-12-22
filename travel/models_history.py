@@ -4,20 +4,21 @@ count too, without being stored here (see travel.history)."""
 
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy as _l
 
 
 class VisitedCountry(models.Model):
     class Status(models.TextChoices):
-        VISITED = "visited", "Visited"
-        LIVED = "lived", "Lived there"
+        VISITED = "visited", _l("Visited")
+        LIVED = "lived", _l("Lived there")
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="visited_countries"
     )
     country = models.CharField(max_length=2, help_text="ISO 3166-1 alpha-2")
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.VISITED)
-    year = models.PositiveSmallIntegerField(null=True, blank=True, help_text="First time there")
-    note = models.CharField(max_length=200, blank=True, help_text="Cities, regions, a memory")
+    year = models.PositiveSmallIntegerField(null=True, blank=True, help_text=_l("First time there"))
+    note = models.CharField(max_length=200, blank=True, help_text=_l("Cities, regions, a memory"))
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -31,7 +31,11 @@ from django.core import signing
 from django.db import IntegrityError, transaction
 from django.shortcuts import redirect
 from django.utils.dateparse import parse_datetime
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
 
+from .language import ENGLISH, current
+from .language import amount as show
 from .models import BillingEvent, Subscription
 
 log = logging.getLogger(__name__)
@@ -40,14 +44,14 @@ FREE, PLUS, MAX = "free", "plus", "max"
 RANK = {FREE: 0, PLUS: 1, MAX: 2}
 LABELS = {FREE: "Free", PLUS: "Plus", MAX: "Max"}
 FEATURES = {
-    "connector": "the connector for AI assistants",
-    "money": "bookings, budgets and spending",
-    "follows": "following more people",
-    "agent": "the research agent",
-    "group_trips": "starting group trips",
-    "group_costs": "shared costs on group trips",
-    "agent_daily": "daily checks and research on demand",
-    "assistant": "the assistant",
+    "connector": _l("the connector for AI assistants"),
+    "money": _l("bookings, budgets and spending"),
+    "follows": _l("following more people"),
+    "agent": _l("the research agent"),
+    "group_trips": _l("starting group trips"),
+    "group_costs": _l("shared costs on group trips"),
+    "agent_daily": _l("daily checks and research on demand"),
+    "assistant": _l("the assistant"),
 }
 # The plan each feature needs; Plus unless listed here.
 NEEDS = {"agent_daily": MAX, "assistant": MAX}
@@ -119,7 +123,11 @@ def requires(feature: str):
         def wrapped(request, *args, **kwargs):
             if not has_feature(request.user, feature):
                 label = LABELS[needed_plan(feature)]
-                messages.info(request, f"{label} includes {FEATURES[feature]}.")
+                messages.info(
+                    request,
+                    _("%(plan)s includes %(feature)s.")
+                    % {"plan": label, "feature": FEATURES[feature]},
+                )
                 return redirect("travel:pricing")
             return view(request, *args, **kwargs)
 
@@ -146,8 +154,10 @@ def user_id_from_ref(ref) -> int | None:
 
 
 def _money(amount) -> str:
-    """6 -> "€6", 4.5 -> "€4.50"."""
+    """6 -> "€6", 4.5 -> "€4.50", or "4,50 €" where that's how it's written."""
     symbol = {"EUR": "€", "USD": "$", "GBP": "£"}.get(settings.PRICE_CURRENCY)
+    if symbol and current() != ENGLISH:
+        return f"{show(amount, 0 if amount == int(amount) else 2)}\u00a0{symbol}"
     number = f"{amount:.2f}".removesuffix(".00")
     return f"{symbol}{number}" if symbol else f"{number} {settings.PRICE_CURRENCY}"
 
@@ -193,7 +203,7 @@ def verify_signature(header: str, body: bytes, secret: str, now: float | None = 
         return False
     parts: dict[str, list[str]] = {}
     for item in header.split(";"):
-        key, _, value = item.partition("=")
+        key, _eq, value = item.partition("=")
         parts.setdefault(key.strip(), []).append(value.strip())
     ts = (parts.get("ts") or [""])[0]
     if not ts.isdigit():
@@ -278,7 +288,7 @@ def portal_url(sub: Subscription) -> str:
     """A one-off link to Paddle's customer portal, where people change plan
     or card, see invoices and cancel."""
     if not settings.PADDLE_API_KEY or not sub.paddle_customer_id:
-        raise PaddleError("Billing isn't set up.")
+        raise PaddleError(_("Billing isn't set up."))
     try:
         resp = requests.post(
             f"{api_base()}/customers/{sub.paddle_customer_id}/portal-sessions",
@@ -290,4 +300,4 @@ def portal_url(sub: Subscription) -> str:
         return resp.json()["data"]["urls"]["general"]["overview"]
     except (requests.RequestException, KeyError, ValueError) as exc:
         log.warning("Paddle portal session failed: %s", exc)
-        raise PaddleError("Couldn't reach Paddle. Try again in a minute.") from exc
+        raise PaddleError(_("Couldn't reach Paddle. Try again in a minute.")) from exc

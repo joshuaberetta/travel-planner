@@ -10,6 +10,8 @@ import secrets
 
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy as _l
+from django.utils.translation import pgettext_lazy
 
 from .models import DatePrecision
 
@@ -25,25 +27,25 @@ class TripMember(models.Model):
     too, as organiser."""
 
     class Role(models.TextChoices):
-        ORGANISER = "organiser", "Organiser"
-        MEMBER = "member", "Member"
-        VIEWER = "viewer", "View only"
+        ORGANISER = "organiser", _l("Organiser")
+        MEMBER = "member", _l("Member")
+        VIEWER = "viewer", _l("View only")
 
     class Status(models.TextChoices):
-        INVITED = "invited", "Invited"
-        JOINED = "joined", "Joined"
-        LEFT = "left", "Left"
+        INVITED = "invited", _l("Invited")
+        JOINED = "joined", _l("Joined")
+        LEFT = "left", pgettext_lazy("member", "Left")
 
     class BudgetLevel(models.TextChoices):
-        UNSET = "", "Not said"
-        BUDGET = "budget", "On a budget"
-        MIDDLE = "middle", "Middle"
-        NO_LIMIT = "no_limit", "No limit"
+        UNSET = "", _l("Not said")
+        BUDGET = "budget", _l("On a budget")
+        MIDDLE = "middle", _l("Middle")
+        NO_LIMIT = "no_limit", _l("No limit")
 
     class BudgetShared(models.TextChoices):
-        NOTHING = "", "Keep it private"
-        LEVEL = "level", "Share the level"
-        AMOUNT = "amount", "Share the amount"
+        NOTHING = "", _l("Keep it private")
+        LEVEL = "level", _l("Share the level")
+        AMOUNT = "amount", _l("Share the amount")
 
     trip = models.ForeignKey("travel.Trip", on_delete=models.CASCADE, related_name="members")
     user = models.ForeignKey(
@@ -52,11 +54,11 @@ class TripMember(models.Model):
         blank=True,
         on_delete=models.CASCADE,
         related_name="trip_memberships",
-        help_text="Empty until someone invited by email link accepts.",
+        help_text=_l("Empty until someone invited by email link accepts."),
     )
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.MEMBER)
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.INVITED)
-    email = models.EmailField(blank=True, help_text="Where an email invitation went.")
+    email = models.EmailField(blank=True, help_text=_l("Where an email invitation went."))
     token = models.CharField(max_length=48, unique=True, default=new_token, editable=False)
     invited_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
@@ -69,11 +71,13 @@ class TripMember(models.Model):
     budget_currency = models.CharField(max_length=3, blank=True)
     budget_level = models.CharField(max_length=8, choices=BudgetLevel.choices, blank=True)
     budget_shared = models.CharField(max_length=6, choices=BudgetShared.choices, blank=True)
-    muted = models.BooleanField(default=False, help_text="No emails about this trip's feed.")
+    muted = models.BooleanField(default=False, help_text=_l("No emails about this trip's feed."))
     assistant_ok = models.BooleanField(
-        default=False, help_text="Agreed to the assistant reading the trip's feed."
+        default=False, help_text=_l("Agreed to the assistant reading the trip's feed.")
     )
-    seen_at = models.DateTimeField(null=True, blank=True, help_text="When they last read the feed.")
+    seen_at = models.DateTimeField(
+        null=True, blank=True, help_text=_l("When they last read the feed.")
+    )
     created = models.DateTimeField(auto_now_add=True)
     joined_at = models.DateTimeField(null=True, blank=True)
 
@@ -158,9 +162,9 @@ class TripIdea(models.Model):
     one with a place into a stop."""
 
     class Status(models.TextChoices):
-        OPEN = "open", "Open"
-        ACCEPTED = "accepted", "Added to the route"
-        DROPPED = "dropped", "Dropped"
+        OPEN = "open", pgettext_lazy("status", "Open")
+        ACCEPTED = "accepted", _l("Added to the route")
+        DROPPED = "dropped", _l("Dropped")
 
     trip = models.ForeignKey("travel.Trip", on_delete=models.CASCADE, related_name="ideas")
     title = models.CharField(max_length=200)
@@ -188,8 +192,8 @@ class TripMessage(models.Model):
     replies still hang together, and loses its text."""
 
     class Kind(models.TextChoices):
-        MESSAGE = "message", "Message"
-        CHANGE = "change", "Change"
+        MESSAGE = "message", _l("Message")
+        CHANGE = "change", pgettext_lazy("message", "Change")
 
     trip = models.ForeignKey("travel.Trip", on_delete=models.CASCADE, related_name="messages")
     author = models.ForeignKey(

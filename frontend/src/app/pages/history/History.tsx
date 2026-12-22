@@ -5,8 +5,9 @@ import { useMemo, useState } from "react";
 import { BeenMap } from "@/components/BeenMap";
 import { FormErrors, PlacePicker, type DjangoForm } from "@/components/Form";
 import { Icon } from "@/components/Icon";
-import { PageHead, plural } from "@/components/bits";
+import { PageHead } from "@/components/bits";
 import { Form, PostButton, notify } from "@/lib/router";
+import { msg, T, t, tn } from "../../../i18n";
 
 export const wide = true;
 
@@ -27,7 +28,7 @@ interface Props {
   friends: Friend[]; quiet: number; city_form: DjangoForm; urls: { people: string };
 }
 
-const WORDS = { visited: "been there", lived: "lived there", fresh: "not saved yet", going: "will be removed" };
+const WORDS = { visited: msg("been there"), lived: msg("lived there"), fresh: msg("not saved yet"), going: msg("will be removed") };
 const flat = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export default function History({ countries, continents, off_map, been, cities, stats, sharing, friends, quiet, city_form, urls }: Props) {
@@ -47,7 +48,9 @@ export default function History({ countries, continents, off_map, been, cities, 
 
   const toggle = (code: string) => {
     if (fixed(code)) {
-      notify(`${names[code]} comes from ${been[code].from_plans ? "a trip in your plans" : "a city you added"}, so it stays.`, "info");
+      notify(been[code].from_plans
+        ? t("{country} comes from a trip in your plans, so it stays.", { country: names[code] })
+        : t("{country} comes from a city you added, so it stays.", { country: names[code] }), "info");
       return;
     }
     setTicked((old) => { const next = new Set(old); if (!next.delete(code)) next.add(code); return next; });
@@ -70,40 +73,39 @@ export default function History({ countries, continents, off_map, been, cities, 
 
   return (
     <div className="been">
-      <PageHead title="Where you've been">
-        <span className="muted small">{sharing ? "Shared with people you let follow you" : "Only you see this"}</span>
+      <PageHead title={t("Where you've been")}>
+        <span className="muted small">{sharing ? t("Shared with people you let follow you") : t("Only you see this")}</span>
       </PageHead>
 
       <div className="been-top">
         <div className="been-numbers card">
-          <p className="been-big"><strong>{stats.countries}</strong><span>{stats.countries === 1 ? "country" : "countries"}</span></p>
-          <p className="been-big"><strong>{stats.percent}%</strong><span>of the world</span></p>
-          <p className="been-big"><strong>{stats.continents}</strong><span>{stats.continents === 1 ? "continent" : "continents"}</span></p>
-          {stats.territories > 0 && <p className="muted small been-also">and {plural(stats.territories, "territory", "territories")}: {stats.places} places in all</p>}
+          <p className="been-big"><strong>{stats.countries}</strong><span>{tn("country", "countries", stats.countries)}</span></p>
+          <p className="been-big"><strong>{stats.percent}%</strong><span>{t("of the world")}</span></p>
+          <p className="been-big"><strong>{stats.continents}</strong><span>{tn("continent", "continents", stats.continents)}</span></p>
+          {stats.territories > 0 && <p className="muted small been-also">{tn("and {n} territory: {places} places in all", "and {n} territories: {places} places in all", stats.territories, { places: stats.places })}</p>}
           <ul className="been-bars">
             {stats.by_continent.filter((r) => r.total).map((r) => (
               <li key={r.key}>
                 <span>{r.name}</span>
-                <span className="been-bar" role="img" aria-label={`${r.been} of ${r.total} countries`}><i style={{ width: `${(100 * r.been) / r.total}%` }} /></span>
+                <span className="been-bar" role="img" aria-label={t("{been} of {total} countries", { been: r.been, total: r.total })}><i style={{ width: `${(100 * r.been) / r.total}%` }} /></span>
                 <span className="muted small">{r.been}/{r.total}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        <BeenMap states={states} names={names} offMap={off_map} words={WORDS} onPick={toggle} label="World map of the countries you've been to">
+        <BeenMap states={states} names={names} offMap={off_map} words={Object.fromEntries(Object.entries(WORDS).map(([k, v]) => [k, t(v)]))} onPick={toggle} label={t("World map of the countries you've been to")}>
           <ul className="legend been-legend">
-            <li><span className="swatch visited" />Been</li>
-            <li><span className="swatch lived" />Lived</li>
-            {dirty > 0 && <li><span className="swatch fresh" />Not saved yet</li>}
+            <li><span className="swatch visited" />{t("Been")}</li>
+            <li><span className="swatch lived" />{t("Lived")}</li>
+            {dirty > 0 && <li><span className="swatch fresh" />{t("Not saved yet")}</li>}
           </ul>
         </BeenMap>
       </div>
 
       {empty && (
         <p className="card been-start">
-          <Icon name="globe" /> Tap countries on the map, tick them in the list, or paste a list you already keep somewhere.
-          Trips from your plans are added here by themselves once they've started.
+          <Icon name="globe" />{" "}{t("Tap countries on the map, tick them in the list, or paste a list you already keep somewhere. Trips from your plans are added here by themselves once they've started.")}
         </p>
       )}
 
@@ -112,19 +114,19 @@ export default function History({ countries, continents, off_map, been, cities, 
           <input type="hidden" name="do" value="set" />
           {[...ticked].map((c) => <input key={c} type="hidden" name="codes" value={c} />)}
           <span>
-            {added.length > 0 && <b>{added.length} to add</b>}{added.length > 0 && dropped.length > 0 && ", "}
-            {dropped.length > 0 && <b>{dropped.length} to remove</b>}
+            {added.length > 0 && <b><T text="{count} to add" count={added.length} /></b>}{added.length > 0 && dropped.length > 0 && ", "}
+            {dropped.length > 0 && <b><T text="{count} to remove" count={dropped.length} /></b>}
           </span>
-          <button type="button" className="link" onClick={() => setTicked(saved)}>Undo</button>
-          <button type="submit" className="button">Save</button>
+          <button type="button" className="link" onClick={() => setTicked(saved)}>{t("Undo")}</button>
+          <button type="submit" className="button">{t("Save")}</button>
         </Form>
       )}
 
       <section className="been-pick">
         <div className="been-pick-head">
-          <h2>Countries and territories</h2>
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a country" aria-label="Find a country" />
-          <label className="check"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} /> Only where I've been</label>
+          <h2>{t("Countries and territories")}</h2>
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Find a country")} aria-label={t("Find a country")} />
+          <label className="check"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} />{" "}{t("Only where I've been")}</label>
         </div>
         {continents.map(([key, label]) => {
           const rows = shown.filter((c) => c.continent === key);
@@ -132,12 +134,12 @@ export default function History({ countries, continents, off_map, been, cities, 
           const all = countries.filter((c) => c.continent === key);
           return (
             <div className="been-continent" key={key}>
-              <h3>{label} <span className="muted small">{all.filter((c) => isBeen(c.code)).length} of {all.length}</span></h3>
+              <h3>{label} <span className="muted small">{all.filter((c) => isBeen(c.code)).length} {t("of {total}", { total: all.length })}</span></h3>
               <div className="been-chips">
                 {rows.map((c) => (
                   <button type="button" key={c.code} aria-pressed={isBeen(c.code)} onClick={() => toggle(c.code)}
                     className={`been-chip ${states[c.code] ?? ""}${c.sovereign ? "" : " territory"}`}
-                    title={fixed(c.code) ? "From your plans or a city you added" : undefined}>
+                    title={fixed(c.code) ? t("From your plans or a city you added") : undefined}>
                     {isBeen(c.code) && <Icon name="tick" />}{c.name}
                   </button>
                 ))}
@@ -145,22 +147,22 @@ export default function History({ countries, continents, off_map, been, cities, 
             </div>
           );
         })}
-        {!shown.length && <p className="empty">Nothing matches “{query}”.</p>}
+        {!shown.length && <p className="empty"><T text="Nothing matches “{query}”." query={query} /></p>}
         <details className="been-paste">
-          <summary>Paste a list instead</summary>
+          <summary>{t("Paste a list instead")}</summary>
           <Form className="form">
             <input type="hidden" name="do" value="import" />
-            <label htmlFor="been-text">One country a line, or separated by commas. Add cities in brackets: “Sweden (Stockholm)”.</label>
+            <label htmlFor="been-text">{t("One country a line, or separated by commas. Add cities in brackets: “Sweden (Stockholm)”.")}</label>
             <textarea id="been-text" name="text" rows={5} />
-            <div className="form-actions"><button type="submit" className="button secondary">Add these</button></div>
+            <div className="form-actions"><button type="submit" className="button secondary">{t("Add these")}</button></div>
           </Form>
         </details>
       </section>
 
       {mine.length > 0 && (
         <section>
-          <h2>More about each one</h2>
-          <p className="muted small">Optional, and only ever for you: where you lived, the first year you went, a note.</p>
+          <h2>{t("More about each one")}</h2>
+          <p className="muted small">{t("Optional, and only ever for you: where you lived, the first year you went, a note.")}</p>
           <ul className="been-list card">
             {mine.map((c) => {
               const b = been[c.code];
@@ -169,18 +171,18 @@ export default function History({ countries, continents, off_map, been, cities, 
                   <details>
                     <summary>
                       <b>{c.name}</b>
-                      {b.status === "lived" && <span className="tag">Lived</span>}
-                      {b.year && <span className="muted small">since {b.year}</span>}
+                      {b.status === "lived" && <span className="tag">{t("Lived")}</span>}
+                      {b.year && <span className="muted small"><T text="since {year}" year={b.year} /></span>}
                       <span className="muted small been-note">{[b.note, ...b.cities.filter((n) => !b.note.includes(n))].filter(Boolean).join(" · ")}</span>
-                      {b.from_plans && <span className="muted small">from your plans</span>}
+                      {b.from_plans && <span className="muted small">{t("from your plans")}</span>}
                     </summary>
                     <Form className="been-detail" keepScroll>
                       <input type="hidden" name="do" value="describe" />
                       <input type="hidden" name="code" value={c.code} />
-                      <label>How<select name="status" defaultValue={b.status}><option value="visited">Visited</option><option value="lived">Lived there</option></select></label>
-                      <label>First year<input name="year" inputMode="numeric" pattern="[0-9]{4}" defaultValue={b.year ?? ""} placeholder="2019" /></label>
-                      <label className="grow">Note<input name="note" maxLength={200} defaultValue={b.note} placeholder="Cities, regions, a memory" /></label>
-                      <button type="submit" className="button secondary small">Save</button>
+                      <label>{t("How")}<select name="status" defaultValue={b.status}><option value="visited">{t("Visited")}</option><option value="lived">{t("Lived there")}</option></select></label>
+                      <label>{t("First year")}<input name="year" inputMode="numeric" pattern="[0-9]{4}" defaultValue={b.year ?? ""} placeholder="2019" /></label>
+                      <label className="grow">{t("Note")}<input name="note" maxLength={200} defaultValue={b.note} placeholder={t("Cities, regions, a memory")} /></label>
+                      <button type="submit" className="button secondary small">{t("Save")}</button>
                     </Form>
                   </details>
                 </li>
@@ -191,40 +193,40 @@ export default function History({ countries, continents, off_map, been, cities, 
       )}
 
       <section className="been-cities">
-        <h2>Cities</h2>
+        <h2>{t("Cities")}</h2>
         {cities.length > 0 ? (
           <ul className="been-chips">
             {cities.map((c) => (
               <li key={`${c.id}-${c.name}-${c.country}`} className="been-chip city">
                 {c.name}<span className="muted small">{names[c.country] ?? c.country}</span>
                 {c.id !== null
-                  ? <PostButton to="" data={{ do: "city_remove", id: c.id }} className="link" aria-label={`Remove ${c.name}`}><Icon name="close" /></PostButton>
-                  : <span className="muted small" title="From your plans">·</span>}
+                  ? <PostButton to="" data={{ do: "city_remove", id: c.id }} className="link" aria-label={t("Remove {name}", { name: c.name })}><Icon name="close" /></PostButton>
+                  : <span className="muted small" title={t("From your plans")}>·</span>}
               </li>
             ))}
           </ul>
-        ) : <p className="muted">None yet. Adding a city ticks its country too.</p>}
+        ) : <p className="muted">{t("None yet. Adding a city ticks its country too.")}</p>}
         <Form className="card form been-city-form" keepScroll>
           <input type="hidden" name="do" value="city_add" />
           <FormErrors form={city_form} />
-          <PlacePicker form={city_form} label="Add a city" />
-          <div className="form-actions"><button type="submit" className="button secondary">Add city</button></div>
+          <PlacePicker form={city_form} label={t("Add a city")} />
+          <div className="form-actions"><button type="submit" className="button secondary">{t("Add city")}</button></div>
         </Form>
       </section>
 
       <section className="been-friends">
-        <h2>You and your friends</h2>
+        <h2>{t("You and your friends")}</h2>
         <div className="card been-share">
           <div>
-            <b>{sharing ? "Your list is shared" : "Your list is private"}</b>
+            <b>{sharing ? t("Your list is shared") : t("Your list is private")}</b>
             <p className="muted small">
               {sharing
-                ? "People you let follow you can see your countries and cities and compare them with theirs. Never your notes or years."
-                : "Share it and the people you let follow you can compare their map with yours. Countries and cities only, never notes or years."}
+                ? t("People you let follow you can see your countries and cities and compare them with theirs. Never your notes or years.")
+                : t("Share it and the people you let follow you can compare their map with yours. Countries and cities only, never notes or years.")}
             </p>
           </div>
           <PostButton to="" data={{ do: "sharing", on: sharing ? 0 : 1 }} className={sharing ? "button secondary" : "button"}>
-            {sharing ? "Make it private" : "Share with followers"}
+            {sharing ? t("Make it private") : t("Share with followers")}
           </PostButton>
         </div>
         {friends.length > 0 ? (
@@ -235,19 +237,19 @@ export default function History({ countries, continents, off_map, been, cities, 
                   <span className="avatar" style={{ background: f.colour }}>{f.name[0]}</span>
                   <span className="been-friend-main">
                     <b>{f.name}</b>
-                    <span className="muted small">{plural(f.count, "place")} · {f.both} in common · {f.new_to_me} new to you</span>
+                    <span className="muted small"><T text="{count} · {both} in common · {new_to_me} new to you" count={tn("{n} place", "{n} places", f.count)} both={f.both} new_to_me={f.new_to_me} /></span>
                   </span>
-                  <span className="been-alike"><strong>{f.alike}%</strong><span className="muted small">alike</span></span>
-                  <span className="been-alike"><strong>{f.together_percent}%</strong><span className="muted small">of the world together</span></span>
+                  <span className="been-alike"><strong>{f.alike}%</strong><span className="muted small">{t("alike")}</span></span>
+                  <span className="been-alike"><strong>{f.together_percent}%</strong><span className="muted small">{t("of the world together")}</span></span>
                 </a>
               </li>
             ))}
           </ul>
         ) : (
           <p className="muted">
-            Nobody to compare with yet. {quiet > 0
-              ? `${plural(quiet, "person")} you follow ${quiet === 1 ? "hasn't" : "haven't"} shared a list.`
-              : <>Follow people on <a href={urls.people}>People</a>, and ask them to share theirs.</>}
+            {t("Nobody to compare with yet.")}{" "}{quiet > 0
+              ? tn("{n} person you follow hasn't shared a list.", "{n} people you follow haven't shared a list.", quiet)
+              : <><T text="Follow people on <a>People</a>, and ask them to share theirs." a={<a href={urls.people} />} /></>}
           </p>
         )}
       </section>

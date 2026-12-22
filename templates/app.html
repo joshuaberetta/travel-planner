@@ -1,5 +1,5 @@
-{% load static frontend %}<!DOCTYPE html>
-<html lang="en">
+{% load static frontend i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as RTL %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if RTL %}rtl{% else %}ltr{% endif %}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -14,7 +14,7 @@
 </head>
 <body{% if page.shared.user %} class="app"{% endif %}>
   <div id="root"></div>
-  <noscript><main class="container"><h1>{{ page.shared.site.name }} needs JavaScript</h1><p>Please turn it on in your browser and reload.</p></main></noscript>
+  <noscript><main class="container"><h1>{% blocktranslate with site=page.shared.site.name %}{{ site }} needs JavaScript{% endblocktranslate %}</h1><p>{% translate "Please turn it on in your browser and reload." %}</p></main></noscript>
   {{ page|json_script:"page" }}
 </body>
 </html>

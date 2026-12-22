@@ -1,12 +1,13 @@
 {% extends "legal/_base.html" %}
-{% block head_title %}Refunds{% endblock %}
+{% load i18n %}
+{% block head_title %}{% translate "Refunds" %}{% endblock %}
 {% block page %}
-<h1>Refund policy</h1>
+<h1>{% blocktranslate trimmed %}Refund policy{% endblocktranslate %}</h1>
 <ul>
-  <li><strong>14 days, no questions asked.</strong> If Plus isn't for you, ask for a full refund within 14 days of your first payment, or of a yearly renewal.</li>
-  <li><strong>Cancelling</strong> stops future payments. Plus stays on until the end of the period you paid for; we don't refund part-used periods after the 14 days, unless the law where you live says otherwise.</li>
-  <li><strong>If something went wrong</strong> on our side (a double charge, or {{ site_name }} being unavailable for a long time), we'll refund what's fair.</li>
-  <li>Payments are handled by Paddle, our reseller, so refunds are paid back through Paddle to the card you used. Ask us{% if contact_email %} at <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% endif %}, or reply to Paddle's receipt email.</li>
+  <li>{% blocktranslate trimmed %}<strong>14 days, no questions asked.</strong> If Plus isn't for you, ask for a full refund within 14 days of your first payment, or of a yearly renewal.{% endblocktranslate %}</li>
+  <li>{% blocktranslate trimmed %}<strong>Cancelling</strong> stops future payments. Plus stays on until the end of the period you paid for; we don't refund part-used periods after the 14 days, unless the law where you live says otherwise.{% endblocktranslate %}</li>
+  <li>{% blocktranslate trimmed %}<strong>If something went wrong</strong> on our side (a double charge, or {{ site_name }} being unavailable for a long time), we'll refund what's fair.{% endblocktranslate %}</li>
+  <li>{% blocktranslate trimmed %}Payments are handled by Paddle, our reseller, so refunds are paid back through Paddle to the card you used.{% endblocktranslate %} {% if contact_email %}{% blocktranslate trimmed %}Ask us at <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>, or reply to Paddle's receipt email.{% endblocktranslate %}{% else %}{% blocktranslate trimmed %}Ask us, or reply to Paddle's receipt email.{% endblocktranslate %}{% endif %}</li>
 </ul>
-<p>Last updated: 21 December 2026.</p>
+<p>{% blocktranslate trimmed %}Last updated: 21 December 2026.{% endblocktranslate %}</p>
 {% endblock %}

@@ -1,4 +1,5 @@
 import { type LinkRef, Out, Prose } from "./bits";
+import { T, t } from "../../i18n";
 
 export interface BookingData {
   id: number; kind: string; kind_label: string; icon: string; label: string; reference: string; when: string;
@@ -16,18 +17,18 @@ export function Bookings({ list }: { list: BookingData[] }) {
             <strong>{b.label}</strong>
             {b.reference && <code className="ref">{b.reference}</code>}
             <span className="spacer" />
-            {b.edit_url && <a href={b.edit_url}>Edit</a>}
+            {b.edit_url && <a href={b.edit_url}>{t("Edit")}</a>}
           </div>
           <div className="small">
             {b.when}
             {b.provider && ` · ${b.provider}`}
             {b.seat && ` · ${b.seat}`}
-            {b.cost && <> · {b.cost} {b.track_url && <a className="muted" href={b.track_url} title="Split it, mark it for reimbursement, or set a budget">track</a>}</>}
-            {b.link && <> · <Out href={b.link}>Manage</Out></>}
+            {b.cost && <> · {b.cost} {b.track_url && <a className="muted" href={b.track_url} title={t("Split it, mark it for reimbursement, or set a budget")}>{t("track")}</a>}</>}
+            {b.link && <> · <Out href={b.link}>{t("Manage")}</Out></>}
           </div>
           {(b.stay || b.trip) && (
             <div className="small muted">
-              {b.stay && <>For <a href={b.stay.url}>{b.stay.label}</a></>}
+              {b.stay && <><T text="For <a>{label}</a>" a={<a href={b.stay.url} />} label={b.stay.label} /></>}
               {b.stay && b.trip && " · "}
               {b.trip && <a href={b.trip.url}>{b.trip.label}</a>}
             </div>

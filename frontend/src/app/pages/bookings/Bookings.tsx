@@ -1,20 +1,20 @@
 import { Bookings as BookingList, type BookingData } from "@/components/Bookings";
 import { PageHead } from "@/components/bits";
+import { T, t } from "../../../i18n";
 
 export default function Bookings({ upcoming, past }: { upcoming: BookingData[]; past: BookingData[] }) {
   return (
     <>
-      <PageHead title="Bookings"><a className="button" href="/bookings/new/">+ Booking</a></PageHead>
+      <PageHead title={t("Bookings")}><a className="button" href="/bookings/new/">{t("+ Booking")}</a></PageHead>
       <p className="muted">
-        Flights, trains, buses, car hire, lodging and tickets, with their references and times where they happen. Only you
-        see bookings.
+        {t("Flights, trains, buses, car hire, lodging and tickets, with their references and times where they happen. Only you see bookings.")}
       </p>
-      <h2>Upcoming</h2>
+      <h2>{t("Upcoming")}</h2>
       {upcoming.length ? <BookingList list={upcoming} />
-        : <p className="empty">Nothing booked ahead. <a href="/bookings/new/">Add a booking</a>.</p>}
+        : <p className="empty"><T text="Nothing booked ahead. <a>Add a booking</a>." a={<a href="/bookings/new/" />} /></p>}
       {past.length > 0 && (
         <details className="past">
-          <summary><h2>Past ({past.length})</h2></summary>
+          <summary><h2><T text="Past ({count})" count={past.length} /></h2></summary>
           <BookingList list={past} />
         </details>
       )}

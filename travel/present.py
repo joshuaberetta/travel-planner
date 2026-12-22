@@ -7,6 +7,7 @@ so every channel shows the same amount.
 from datetime import timedelta
 
 from django.urls import reverse
+from django.utils.translation import gettext as _
 
 from .access import Level
 from .dates import format_dates
@@ -65,7 +66,7 @@ def stay_dict(stay, level: Level, highlighted: set | frozenset) -> dict | None:
         return None
     data = {"id": stay.pk, "person": stay.person_id, "level": level.name.lower(), **_dates(stay)}
     if level == Level.BUSY:
-        data.update(title="Away", place=None, category=HIDDEN_CATEGORY, status=None, url=None)
+        data.update(title=_("Away"), place=None, category=HIDDEN_CATEGORY, status=None, url=None)
     elif level == Level.LOCATION:
         data.update(
             title=place_label(stay.place),

@@ -2,65 +2,66 @@
 tabs across the top of the page."""
 
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _l
 
 # (key, label, icon, url name, tabs, other pages in the section by name prefix)
 SECTIONS = [
-    ("dashboard", "Dashboard", "home", "dashboard", [], ()),
+    ("dashboard", _l("Dashboard"), "home", "dashboard", [], ()),
     (
         "todo",
-        "To do",
+        _l("To do"),
         "check",
         "todo",
-        [("To do", "todo"), ("Travel details", "todo_details")],
+        [(_l("To do"), "todo"), (_l("Travel details"), "todo_details")],
         (),
     ),
     (
         "plans",
-        "Plans",
+        _l("Plans"),
         "timeline",
         "timeline",
         [
-            ("Timeline", "timeline"),
-            ("Lines", "lines"),
-            ("Map", "map"),
-            ("List", "stay_list"),
-            ("Decide", "decisions"),
-            ("Where next", "ideas"),
+            (_l("Timeline"), "timeline"),
+            (_l("Lines"), "lines"),
+            (_l("Map"), "map"),
+            (_l("List"), "stay_list"),
+            (_l("Decide"), "decisions"),
+            (_l("Where next"), "ideas"),
         ],
         ("stay_", "event_", "decision_", "option_"),
     ),
     (
         "trips",
-        "Trips",
+        _l("Trips"),
         "case",
         "trips",
-        [("Trips", "trips"), ("Bookings", "bookings"), ("Tailor-made", "tailor")],
+        [(_l("Trips"), "trips"), (_l("Bookings"), "bookings"), (_l("Tailor-made"), "tailor")],
         ("trip_", "booking_"),
     ),
-    ("overlaps", "Overlaps", "overlap", "overlaps", [], ("reach_out",)),
+    ("overlaps", _l("Overlaps"), "overlap", "overlaps", [], ("reach_out",)),
     (
         "history",
-        "Been there",
+        _l("Been there"),
         "globe",
         "history",
         [
-            ("You", "history"),
-            ("Together", "history_together"),
-            ("Friends", "history_friends"),
-            ("Right now", "history_now"),
+            (_l("You"), "history"),
+            (_l("Together"), "history_together"),
+            (_l("Friends"), "history_friends"),
+            (_l("Right now"), "history_now"),
         ],
         ("history_",),
     ),
-    ("money", "Money", "wallet", "money", [], ("expense_", "settle")),
+    ("money", _l("Money"), "wallet", "money", [], ("expense_", "settle")),
     (
         "people",
-        "People",
+        _l("People"),
         "people",
         "people",
-        [("People", "people"), ("Sharing", "sharing")],
+        [(_l("People"), "people"), (_l("Sharing"), "sharing")],
         ("contact_", "known_", "follow_"),
     ),
-    ("drafts", "Drafts", "inbox", "drafts", [], ("draft_",)),
+    ("drafts", _l("Drafts"), "inbox", "drafts", [], ("draft_",)),
 ]
 MONEY_PAGES = {"money", "bookings"}
 

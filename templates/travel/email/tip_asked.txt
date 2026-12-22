@@ -1,10 +1,10 @@
-{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
 
-{{ name }} saw that you've been to {{ where }} and asks:
+{% blocktranslate trimmed %}{{ name }} saw that you've been to {{ where }} and asks:{% endblocktranslate %}
 
 "{{ message }}"
 
-Answer with a tip or two (somewhere to eat, where to stay, what to skip), or say you have nothing to add: {{ url }}
+{% blocktranslate trimmed %}Answer with a tip or two (somewhere to eat, where to stay, what to skip), or say you have nothing to add: {{ url }}{% endblocktranslate %}
 
-They can ask because you share where you've been with the people you let follow you. You can make that private again on the same page.
+{% blocktranslate trimmed %}They can ask because you share where you've been with the people you let follow you. You can make that private again on the same page.{% endblocktranslate %}
 {% endautoescape %}

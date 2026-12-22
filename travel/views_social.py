@@ -8,6 +8,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from . import countries, forms_json, history, notify, now, tips
@@ -29,7 +30,7 @@ def together(request):
             "names": {c.code: c.name for c in countries.ALL.values()},
             "urls": {"stays": url("stay_list"), "trips": url("trips")},
         },
-        title="Travelled together",
+        title=_("Travelled together"),
     )
 
 
@@ -39,7 +40,9 @@ def together(request):
 def _ask(request):
     asked = get_user_model().objects.filter(username=request.POST.get("username", "")).first()
     if asked is None:
-        raise tips.TipError("You can only ask people about places on a list they share with you.")
+        raise tips.TipError(
+            _("You can only ask people about places on a list they share with you.")
+        )
     req = tips.ask(
         request.user,
         asked,
@@ -48,7 +51,10 @@ def _ask(request):
         request.POST.get("city", ""),
     )
     notify.tip_asked(req)
-    messages.success(request, f"Asked {asked.person.name}. Their answer will show up here.")
+    messages.success(
+        request,
+        _("Asked %(name)s. Their answer will show up here.") % {"name": asked.person.name},
+    )
 
 
 def _tip(request):
@@ -66,9 +72,9 @@ def _tip(request):
     )
     if req is not None:
         notify.tip_answered(tip)
-        messages.success(request, f"Sent to {req.asker.person.name}.")
+        messages.success(request, _("Sent to %(name)s.") % {"name": req.asker.person.name})
     else:
-        messages.success(request, "Tip saved.")
+        messages.success(request, _("Tip saved."))
 
 
 def _decline(request):
@@ -145,12 +151,12 @@ def friends(request):
             ],
             "quiet": history.waiting(user),
             "tips": [tips.tip_dict(t, user) for t in tips.visible(user)],
-            "kinds": [[k, label] for k, label in tips.KINDS.items()],
+            "kinds": [[k, str(label)] for k, label in tips.KINDS.items()],
             "inbox": [_question(r, r.asker) for r in tips.inbox(user)],
             "sent": [_question(r, r.asked) for r in tips.sent(user)[:50]],
             "urls": {"history": url("history"), "people": url("people")},
         },
-        title="Where friends have been",
+        title=_("Where friends have been"),
     )
 
 
@@ -173,12 +179,12 @@ def _days(request) -> int:
 
 def _now_off(request):
     now.turn_off(request.user)
-    messages.success(request, "Nobody sees where you are now.")
+    messages.success(request, _("Nobody sees where you are now."))
 
 
 def _now_plans(request):
     now.from_plans(request.user, request.POST.get("note"))
-    messages.success(request, "Your city now follows your plans.")
+    messages.success(request, _("Your city now follows your plans."))
 
 
 def _now_city(request):
@@ -187,14 +193,17 @@ def _now_city(request):
         return form
     place = get_or_create_place(form.place_data)
     now.set_city(request.user, place, _days(request), request.POST.get("note", ""))
-    messages.success(request, f"Showing {place.city or place.name}.")
+    messages.success(request, _("Showing %(city)s.") % {"city": place.city or place.name})
     return None
 
 
 def _now_locate(request):
     place = now.locate(request.POST.get("lat"), request.POST.get("lng"))
     now.set_city(request.user, place, _days(request), request.POST.get("note", ""))
-    messages.success(request, f"Showing {place.city or place.name}. Only the city is kept.")
+    messages.success(
+        request,
+        _("Showing %(city)s. Only the city is kept.") % {"city": place.city or place.name},
+    )
 
 
 NOW_ACTIONS = {"off": _now_off, "plans": _now_plans, "city": _now_city, "locate": _now_locate}
@@ -228,6 +237,6 @@ def right_now(request):
             "has_home": bool(user.profile.home_base_id),
             "urls": {"people": url("people"), "profile": "/profile/"},
         },
-        title="Where friends are now",
+        title=_("Where friends are now"),
         status=422 if form is not None else 200,
     )

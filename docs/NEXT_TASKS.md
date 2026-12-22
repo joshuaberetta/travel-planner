@@ -443,6 +443,9 @@ part of the business. Decide the privacy wording before Q2.
 - [x] Connector tools for group trips, undecided plans and travel history.
 - [x] Homepage: the map playing through a year, and sections for travel
   lines, group trips and travel history.
+- [x] Languages: English, French, Spanish and Arabic, for the app, its emails
+  and the homepage (see frontend/README.md).
+- [ ] A native speaker's read of each translation, the legal pages first.
 
 ## Milestone M: personal guides (Max)
 

@@ -8,6 +8,7 @@ decided in travel.now and travel.tips only.
 
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy as _l
 
 
 class CurrentPlace(models.Model):
@@ -16,9 +17,9 @@ class CurrentPlace(models.Model):
     never stored (see travel.now.locate)."""
 
     class Mode(models.TextChoices):
-        OFF = "off", "Don't show"
-        PLANS = "plans", "From my plans"
-        MANUAL = "manual", "A city I set"
+        OFF = "off", _l("Don't show")
+        PLANS = "plans", _l("From my plans")
+        MANUAL = "manual", _l("A city I set")
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="current_place"
@@ -27,10 +28,10 @@ class CurrentPlace(models.Model):
     place = models.ForeignKey(
         "travel.Place", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
-    note = models.CharField(max_length=120, blank=True, help_text="e.g. “here till Friday”")
+    note = models.CharField(max_length=120, blank=True, help_text=_l("e.g. “here till Friday”"))
     set_at = models.DateTimeField(null=True, blank=True)
     until = models.DateField(
-        null=True, blank=True, help_text="A city set by hand stops showing after this day."
+        null=True, blank=True, help_text=_l("A city set by hand stops showing after this day.")
     )
 
     def __str__(self):
@@ -42,9 +43,9 @@ class TipRequest(models.Model):
     been to. Only possible while `asker` may see `asked`'s travel history."""
 
     class Status(models.TextChoices):
-        OPEN = "open", "Waiting"
-        ANSWERED = "answered", "Answered"
-        DECLINED = "declined", "Nothing to add"
+        OPEN = "open", _l("Waiting")
+        ANSWERED = "answered", _l("Answered")
+        DECLINED = "declined", _l("Nothing to add")
 
     asker = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tip_requests_sent"
@@ -74,12 +75,12 @@ class Tip(models.Model):
     history, and by whoever asked for it."""
 
     class Kind(models.TextChoices):
-        EAT = "eat", "Eat and drink"
-        STAY = "stay", "Where to stay"
-        DO = "do", "See and do"
-        AREA = "area", "Neighbourhood"
-        PRACTICAL = "practical", "Getting around and practical"
-        AVOID = "avoid", "Skip this"
+        EAT = "eat", _l("Eat and drink")
+        STAY = "stay", _l("Where to stay")
+        DO = "do", _l("See and do")
+        AREA = "area", _l("Neighbourhood")
+        PRACTICAL = "practical", _l("Getting around and practical")
+        AVOID = "avoid", _l("Skip this")
 
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tips"
@@ -87,7 +88,7 @@ class Tip(models.Model):
     country = models.CharField(max_length=2, help_text="ISO 3166-1 alpha-2")
     city = models.CharField(max_length=120, blank=True)
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.DO)
-    title = models.CharField(max_length=120, help_text="The name of the place or thing.")
+    title = models.CharField(max_length=120, help_text=_l("The name of the place or thing."))
     body = models.TextField(max_length=1000, blank=True)
     link = models.URLField(blank=True)
     request = models.ForeignKey(

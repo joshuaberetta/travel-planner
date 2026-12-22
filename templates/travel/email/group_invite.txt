@@ -1,14 +1,11 @@
-{% autoescape off %}Hi,
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed %}Hi,{% endblocktranslate %}
 
-{{ name }} is planning a trip, "{{ trip.title }}", on {{ site }} and invited you{% if view_only %} to follow along (view only){% else %} to plan it together{% endif %}.
+{% if view_only %}{% blocktranslate trimmed with trip=trip.title %}{{ name }} is planning a trip, "{{ trip }}", on {{ site }} and invited you to follow along (view only).{% endblocktranslate %}{% else %}{% blocktranslate trimmed with trip=trip.title %}{{ name }} is planning a trip, "{{ trip }}", on {{ site }} and invited you to plan it together.{% endblocktranslate %}{% endif %}
 
-Open the invitation to see who is going and join. It works once. If you
-don't have an account yet, the link lets you make one, and joining is free:
+{% blocktranslate trimmed %}Open the invitation to see who is going and join. It works once. If you don't have an account yet, the link lets you make one, and joining is free:{% endblocktranslate %}
 {{ url }}
 
-On the trip you'll see its route, tasks, ideas and messages, and bookings people
-choose to share (never what they cost). Nothing in your own account is shared
-by joining.
+{% blocktranslate trimmed %}On the trip you'll see its route, tasks, ideas and messages, and bookings people choose to share (never what they cost). Nothing in your own account is shared by joining.{% endblocktranslate %}
 
-If you weren't expecting this, you can ignore it.
+{% blocktranslate trimmed %}If you weren't expecting this, you can ignore it.{% endblocktranslate %}
 {% endautoescape %}

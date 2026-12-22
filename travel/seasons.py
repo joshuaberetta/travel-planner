@@ -10,13 +10,17 @@ Scoring is plain arithmetic over the notes, shown with its reasons; nothing
 here calls a model. The notes are about places, never about people.
 """
 
-from calendar import month_name
 from datetime import date, timedelta
 
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
+from django.utils.translation import ngettext
 
 from . import countries, decide, findings, history, tips
+from .dates import month
+from .language import listed
 from .models import Place
 from .models_decide import Decision, Option, OptionStop
 from .models_seasons import Destination, SeasonNote
@@ -24,25 +28,25 @@ from .seasons_data import STARTER
 from .services import ServiceError
 
 TAGS = {
-    "city": "Cities",
-    "beach": "Beaches",
-    "islands": "Islands",
-    "hiking": "Hiking",
-    "mountains": "Mountains",
-    "nature": "Nature",
-    "wildlife": "Wildlife",
-    "food": "Food",
-    "wine": "Wine",
-    "culture": "Culture",
-    "history": "History",
-    "surf": "Surf",
-    "diving": "Diving",
-    "winter-sports": "Snow",
-    "road-trip": "Road trips",
-    "no-car": "Easy without a car",
-    "walkable": "Walkable",
-    "remote-work": "Good for working remotely",
-    "nightlife": "Nightlife",
+    "city": _l("Cities"),
+    "beach": _l("Beaches"),
+    "islands": _l("Islands"),
+    "hiking": _l("Hiking"),
+    "mountains": _l("Mountains"),
+    "nature": _l("Nature"),
+    "wildlife": _l("Wildlife"),
+    "food": _l("Food"),
+    "wine": _l("Wine"),
+    "culture": _l("Culture"),
+    "history": _l("History"),
+    "surf": _l("Surf"),
+    "diving": _l("Diving"),
+    "winter-sports": _l("Snow"),
+    "road-trip": _l("Road trips"),
+    "no-car": _l("Easy without a car"),
+    "walkable": _l("Walkable"),
+    "remote-work": _l("Good for working remotely"),
+    "nightlife": _l("Nightlife"),
 }
 # Words in someone's interests or priorities that point at a tag.
 HINTS = {
@@ -56,9 +60,24 @@ HINTS = {
     "co-work": "remote-work", "cowork": "remote-work", "wifi": "remote-work",
     "remote": "remote-work", "work": "remote-work", "city": "city", "nightlife": "nightlife",
     "road trip": "road-trip", "drive": "road-trip",
+    # French, Spanish and Arabic
+    "voiture": "no-car", "coche": "no-car", "سيارة": "no-car", "قطار": "no-car",
+    "à pied": "walkable", "a pie": "walkable", "سيرًا": "walkable", "المشي": "walkable",
+    "randonn": "hiking", "senderis": "hiking", "تنزه": "hiking", "montagne": "mountains",
+    "montaña": "mountains", "جبل": "mountains", "جبال": "mountains", "plage": "beach",
+    "playa": "beach", "شاطئ": "beach", "شواطئ": "beach", "cuisine": "food", "gastronom": "food",
+    "comida": "food", "comer bien": "food", "طعام": "food", "travail": "remote-work",
+    "trabaj": "remote-work", "عمل عن بعد": "remote-work", "العمل عن بُعد": "remote-work",
+    "musée": "culture", "museo": "culture", "ثقافة": "culture", "متاحف": "culture",
 }  # fmt: skip
-CHEAP_WORDS = ("budget", "cheap", "cost", "afford", "price")
-QUIET_WORDS = ("quiet", "crowd", "tourist", "off-season", "low season", "peaceful")
+CHEAP_WORDS = (
+    "budget", "cheap", "cost", "afford", "price", "pas cher", "bon marché", "coût", "barato",
+    "precio", "económic", "رخيص", "تكلفة", "ميزانية",
+)  # fmt: skip
+QUIET_WORDS = (
+    "quiet", "crowd", "tourist", "off-season", "low season", "peaceful",
+    "calme", "touriste", "tranquil", "turista", "هادئ", "هدوء", "سياح",
+)  # fmt: skip
 
 _RATING = {"B": "best", "G": "good", "F": "fair", "A": "avoid"}
 _CROWDS = {"q": "quiet", "m": "moderate", "b": "busy"}
@@ -134,13 +153,13 @@ def wishes(user, decision: Decision | None = None) -> dict:
 def note_dict(n: SeasonNote) -> dict:
     return {
         "month": n.month,
-        "month_name": month_name[n.month],
+        "month_name": month(n.month),
         "rating": n.rating,
         "rating_label": n.get_rating_display(),
         "crowds": n.crowds,
         "prices": n.prices,
-        "weather": n.weather,
-        "highlight": n.highlight,
+        "weather": say(n.weather),
+        "highlight": say(n.highlight),
     }
 
 
@@ -148,14 +167,14 @@ def destination_dict(d: Destination, months=None) -> dict:
     notes = sorted(d.months.all(), key=lambda n: n.month)
     return {
         "id": d.pk,
-        "name": d.name,
+        "name": say(d.name),
         "country": d.country,
         "country_name": countries.name(d.country),
         "kind": d.kind,
         "lat": d.lat,
         "lng": d.lng,
-        "pitch": d.pitch,
-        "climate": d.climate,
+        "pitch": say(d.pitch),
+        "climate": say(d.climate),
         "tags": [{"key": t, "label": TAGS[t]} for t in d.tags if t in TAGS],
         "cost": d.cost,
         "cost_label": d.get_cost_display(),
@@ -182,16 +201,17 @@ def find(ref) -> Destination:
     if d is None:
         d = qs.filter(name__icontains=str(ref).strip()).first() if str(ref).strip() else None
     if d is None:
-        raise ServiceError("No such destination in the season bank.")
+        raise ServiceError(_("No such destination in the season bank."))
     return d
 
 
 # --- Suggesting ----------------------------------------------------------------
 
 
-def _join(words) -> str:
-    words = list(words)
-    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+def say(text: str) -> str:
+    """A note from the season bank in the reader's language. The starter notes
+    are translated; ones researched since stay as they were written."""
+    return _(text) if text else ""
 
 
 def score(d: Destination, days: dict[int, int], tags=(), cheap=False, quiet=False) -> dict | None:
@@ -206,45 +226,65 @@ def score(d: Destination, days: dict[int, int], tags=(), cheap=False, quiet=Fals
     season = sum(POINTS[notes[m].rating] * n for m, n in days.items()) / total
     main = max(days, key=lambda m: days[m])
     note = notes[main]
-    months = _join(month_name[m] for m in days)
-    be = "is" if len(days) == 1 else "are"
+    months = listed(month(m) for m in days)
+    several = len(days)
     reasons = []
     if season >= 2.5:
-        reasons.append(f"{months} {be} the best time of year to go")
+        reasons.append(
+            ngettext(
+                "%(months)s is the best time of year to go",
+                "%(months)s are the best time of year to go",
+                several,
+            )
+            % {"months": months}
+        )
     elif season >= 1.5:
-        reasons.append(f"{months} {be} a good time to go")
+        reasons.append(
+            ngettext("%(months)s is a good time to go", "%(months)s are a good time to go", several)
+            % {"months": months}
+        )
     else:
-        reasons.append(f"{months} {be} fine, with drawbacks")
+        reasons.append(
+            ngettext(
+                "%(months)s is fine, with drawbacks",
+                "%(months)s are fine, with drawbacks",
+                several,
+            )
+            % {"months": months}
+        )
     points = season * 2
     matched = [t for t in tags if t in d.tags]
     if matched:
         points += min(len(matched), 4) * 0.8
-        reasons.append("matches what you like: " + _join(TAGS[t].lower() for t in matched[:4]))
+        reasons.append(
+            _("matches what you like: %(things)s")
+            % {"things": listed(TAGS[t].lower() for t in matched[:4])}
+        )
     crowd = sum(
         {"quiet": 1, "moderate": 0, "busy": -1}[notes[m].crowds] * n for m, n in days.items()
     )
     crowd /= total
     if crowd >= 0.5:
-        reasons.append("quiet then")
+        reasons.append(_("quiet then"))
     elif crowd <= -0.5:
-        reasons.append("busy then: book ahead")
+        reasons.append(_("busy then: book ahead"))
     points += crowd * (1.5 if quiet else 0.3)
     price = sum({"low": 1, "usual": 0, "high": -1}[notes[m].prices] * n for m, n in days.items())
     price /= total
     if price >= 0.5:
-        reasons.append("prices lower than usual")
+        reasons.append(_("prices lower than usual"))
     elif price <= -0.5:
-        reasons.append("prices at their highest")
+        reasons.append(_("prices at their highest"))
     level = {"budget": 1, "middle": 0, "pricey": -1}[d.cost]
     points += (price * 0.7 + level) * (1.2 if cheap else 0.2)
     if cheap and level == 1:
-        reasons.append("easy on the budget")
+        reasons.append(_("easy on the budget"))
     highlights = [notes[m].highlight for m in days if notes[m].highlight]
     return {
         "points": round(points, 2),
         "reasons": reasons,
-        "highlight": highlights[0] if highlights else "",
-        "weather": note.weather,
+        "highlight": say(highlights[0]) if highlights else "",
+        "weather": say(note.weather),
         "rating": note.rating,
     }
 
@@ -257,11 +297,20 @@ def _friends(row: dict, known: dict | None) -> tuple[list[str], int]:
     names, count = known["friends"], known["tips"]
     if names:
         row["points"] = round(row["points"] + 0.4, 2)
-        have = "has" if len(names) == 1 else "have"
-        row["reasons"].append(f"{_join(names[:3])} {have} been: ask for tips")
+        row["reasons"].append(
+            ngettext(
+                "%(names)s has been: ask for tips",
+                "%(names)s have been: ask for tips",
+                len(names),
+            )
+            % {"names": listed(names[:3])}
+        )
     if count:
         row["points"] = round(row["points"] + 0.3, 2)
-        row["reasons"].append(f"{count} {'tip' if count == 1 else 'tips'} from friends")
+        row["reasons"].append(
+            ngettext("%(count)s tip from friends", "%(count)s tips from friends", count)
+            % {"count": count}
+        )
     return names, count
 
 
@@ -293,7 +342,7 @@ def suggest(
     return {
         "start": start.isoformat(),
         "end": end.isoformat(),
-        "months": [month_name[m] for m in days],
+        "months": [month(m) for m in days],
         "wishes": {"tags": tags, "cheap": cheap, "quiet": quiet},
         "places": rows[: max(1, min(limit, 20))],
         "total": len(rows),
@@ -316,26 +365,26 @@ def place_of(d: Destination) -> Place:
 
 def _why(d: Destination, decision: Decision) -> str:
     s = score(d, month_days(decision.start_date, decision.end_date))
-    bits = [d.pitch]
+    bits = [say(d.pitch)]
     if s:
-        bits.append("Suggested because " + "; ".join(s["reasons"]) + ".")
+        bits.append(_("Suggested because %(reasons)s.") % {"reasons": "; ".join(s["reasons"])})
         if s["highlight"]:
             bits.append(s["highlight"])
     if not d.checked_at:
-        bits.append("From starter notes, not yet checked against sources.")
+        bits.append(_("From starter notes, not yet checked against sources."))
     return " ".join(bits)[:2000]
 
 
 def add_option(user, decision: Decision, d: Destination, by="you", channel="web") -> Option:
     """One suggested place as an option to weigh: a route of one stop."""
     if decision.options.count() >= decide.MAX_OPTIONS:
-        raise ServiceError(f"{decide.MAX_OPTIONS} options is the most.")
-    if decision.options.filter(title__iexact=d.name).exists():
-        raise ServiceError(f"{d.name} is already an option here.")
+        raise ServiceError(_("%(max)s options is the most.") % {"max": decide.MAX_OPTIONS})
+    if decision.options.filter(title__in=[d.name, say(d.name)]).exists():
+        raise ServiceError(_("%(name)s is already an option here.") % {"name": say(d.name)})
     with transaction.atomic():
         option = Option.objects.create(
             decision=decision,
-            title=d.name[:120],
+            title=say(d.name)[:120],
             notes=_why(d, decision),
             position=decision.options.count(),
             added_via=channel[:40],
@@ -349,11 +398,15 @@ def start_decision(user, start: date, end: date, picks, by="you", channel="web")
     """A new undecided plan for start..end with the chosen places as options."""
     picks = list(picks)[:MAX_PICKS]
     if not picks:
-        raise ServiceError("Choose at least one place.")
+        raise ServiceError(_("Choose at least one place."))
     if end < start:
-        raise ServiceError("The end is before the start.")
-    months = [month_name[m] for m in month_days(start, end)]
-    title = (months[0] if len(months) == 1 else f"{months[0]} to {months[-1]}") + ": where?"
+        raise ServiceError(_("The end is before the start."))
+    months = [month(m) for m in month_days(start, end)]
+    title = (
+        _("%(month)s: where?") % {"month": months[0]}
+        if len(months) == 1
+        else _("%(first)s to %(last)s: where?") % {"first": months[0], "last": months[-1]}
+    )
     with transaction.atomic():
         decision = Decision.objects.create(owner=user, title=title, start_date=start, end_date=end)
         for p in decide.standing(user):

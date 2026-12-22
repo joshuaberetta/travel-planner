@@ -1,10 +1,10 @@
-{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
 
-{{ name }} answered your question about {{ where }}:
+{% blocktranslate trimmed %}{{ name }} answered your question about {{ where }}:{% endblocktranslate %}
 
 {{ tip.title }}{% if tip.city %} ({{ tip.city }}){% endif %}
 {% if tip.body %}{{ tip.body }}
 {% endif %}{% if tip.link %}{{ tip.link }}
 {% endif %}
-All your answers: {{ url }}
+{% blocktranslate trimmed %}All your answers: {{ url }}{% endblocktranslate %}
 {% endautoescape %}

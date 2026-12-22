@@ -11,9 +11,11 @@ import secrets
 from datetime import UTC, datetime, timedelta
 
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from . import access, present, services
 from .access import Level
+from .language import speaking
 from .models import Booking, Profile, Status
 
 PRODID = "-//Travel planner//Calendar feed//EN"
@@ -29,7 +31,7 @@ def token_for(profile: Profile) -> str:
 
 
 def profile_for_token(token: str) -> Profile | None:
-    user_id, _, key = token.partition("-")
+    user_id, _dash, key = token.partition("-")
     if not user_id.isdigit() or not key:
         return None
     profile = Profile.objects.filter(user_id=int(user_id)).select_related("user").first()
@@ -113,7 +115,11 @@ def _booking_events(b: Booking, host: str, site: str) -> list[str]:
     Lodging becomes a check-in and a check-out; the rest one event each."""
     icon = ICONS.get(b.kind, "•")
     ref = f" ({b.reference})" if b.reference else ""
-    facts = [b.provider, f"Seat or room: {b.seat}" if b.seat else "", f"{site}/bookings/"]
+    facts = [
+        b.provider,
+        (_("Seat or room: %(seat)s") % {"seat": b.seat}) if b.seat else "",
+        f"{site}/bookings/",
+    ]
     description = "\n".join(f for f in facts if f)
     stamp = _stamp(b.updated)
     if b.kind == Booking.Kind.LODGING:
@@ -122,7 +128,7 @@ def _booking_events(b: Booking, host: str, site: str) -> list[str]:
             stamp,
             b.starts_at,
             b.starts_at + timedelta(minutes=30),
-            f"{icon} Check in: {b.label}{ref}",
+            _("%(icon)s Check in: %(label)s%(ref)s") % {"icon": icon, "label": b.label, "ref": ref},
             b.destination,
             description,
         )
@@ -132,7 +138,7 @@ def _booking_events(b: Booking, host: str, site: str) -> list[str]:
                 stamp,
                 b.ends_at,
                 b.ends_at + timedelta(minutes=30),
-                f"{icon} Check out: {b.label}",
+                _("%(icon)s Check out: %(label)s") % {"icon": icon, "label": b.label},
                 b.destination,
                 description,
             )
@@ -153,7 +159,13 @@ def _stamp(dt: datetime) -> str:
     return dt.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
-def feed(user, include_following: bool, host: str, site: str, include_bookings=False) -> str:
+def feed(user, *args, **kwargs) -> str:
+    """The calendar in its owner's language (a calendar app sends none)."""
+    with speaking(user):
+        return _feed(user, *args, **kwargs)
+
+
+def _feed(user, include_following: bool, host: str, site: str, include_bookings=False) -> str:
     since = timezone.localdate() - timedelta(days=PAST_DAYS)
     stays = services.stays_between(user, since)
     if not include_following:
@@ -185,7 +197,10 @@ def feed(user, include_following: bool, host: str, site: str, include_bookings=F
         summary = title if mine else f"{s.person.name}: {title}"
         notes = []
         if s.dates_are_approximate:
-            notes.append(f"Dates are {s.get_date_precision_display().lower()}.")
+            notes.append(
+                _("Dates are %(precision)s.")
+                % {"precision": s.get_date_precision_display().lower()}
+            )
         if details and s.status != Status.CONFIRMED:
             notes.append(s.get_status_display())
         lines += _event(

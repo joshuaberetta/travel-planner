@@ -19,6 +19,8 @@ subscriptions · the Anthropic SDK for the research agent.
 
 - Sign-in (username or email) with optional two-factor login.
 - Profile: display name, colour, home base, home currency, email settings.
+- In English, French, Spanish and Arabic (right to left): the app, its emails
+  and the homepage. See [Languages](frontend/README.md#languages).
 - Stays and events (conference, wedding…), added with forms and place
   search (saved places first, then Photon/OpenStreetMap, cached). Dates can be
   exact, approximate ("~22 Feb") or a month ("June 2027 (TBC)"); stays can be

@@ -3,9 +3,11 @@
 changes materially (overlaps.sync clears notified_at)."""
 
 from django.utils import timezone
+from django.utils.translation import ngettext
 
 from . import access, findings, known, notify, present
-from .dates import format_dates
+from .dates import day_month, format_dates
+from .language import to_reader
 from .models import Finding, Overlap, Profile
 
 
@@ -18,10 +20,15 @@ def describe(user, overlap, levels) -> dict | None:
         return None
     if overlap.kind == Overlap.Kind.NEAR_DATES:
         days = (overlap.end_date - overlap.start_date).days
-        when = (
-            f"{overlap.start_date:%-d %b} and {overlap.end_date:%-d %b} "
-            f"({days} day{'s' if days != 1 else ''} apart)"
-        )
+        when = ngettext(
+            "%(first)s and %(second)s (%(count)s day apart)",
+            "%(first)s and %(second)s (%(count)s days apart)",
+            days,
+        ) % {
+            "first": day_month(overlap.start_date),
+            "second": day_month(overlap.end_date),
+            "count": days,
+        }
     else:
         when = format_dates(overlap.start_date, overlap.end_date)
     return {
@@ -44,6 +51,7 @@ def pending(user):
     )
 
 
+@to_reader
 def send_pending(user, digest: bool) -> int:
     """Email the user's unannounced overlaps. Returns how many were sent;
     marks them announced only if the email went out."""
@@ -68,6 +76,7 @@ def wants(user, setting) -> bool:
     return bool(user.email) and profile is not None and profile.overlap_emails == setting
 
 
+@to_reader
 def send_reach_out_reminders(user) -> int:
     """Email reminders that are due for people the user knows near upcoming
     stays; each (person, stay) once."""
@@ -86,6 +95,7 @@ def send_reach_out_reminders(user) -> int:
 DIGEST_CAP = 10  # non-urgent findings per weekly email; the rest wait a week
 
 
+@to_reader
 def send_findings(user, digest: bool) -> int:
     """Email unannounced to-do findings. Straight away: urgent ones, for
     people who want those. Weekly: everything not yet announced, capped."""

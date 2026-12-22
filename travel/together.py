@@ -106,7 +106,7 @@ def together(user, today=None) -> dict:
                 people[who["key"]]["countries"].add(place.country)
             if who["key"] not in row["people"]:
                 row["people"].append(who["key"])
-    rows = sorted(places.values(), key=lambda r: (countries.name(r["country"]), r["name"]))
+    rows = sorted(places.values(), key=lambda r: (countries.sort_key(r["country"]), r["name"]))
     for row in rows:
         row["times"].sort(key=lambda t: (-t["year"], t["label"]))
     return {

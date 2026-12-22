@@ -5,11 +5,14 @@ levels as everywhere else (travel.access.Level), so a page can't show more
 than the feed or the connector would.
 """
 
-from django.utils import dateformat, timezone
+from django.utils import timezone
+from django.utils.translation import gettext as _
 
-from . import present
+from . import countries, present
 from .access import Level
-from .dates import format_dates
+from .dates import format_dates, write
+from .language import amount as show
+from .language import current
 from .pages import url
 
 BOOKING_ICONS = {
@@ -31,7 +34,7 @@ def dates(obj) -> str:
 
 
 def day(d, fmt="j M Y") -> str:
-    return dateformat.format(d, fmt) if d else ""
+    return write(d, fmt) if d else ""
 
 
 def stay_ref(stay) -> dict:
@@ -116,10 +119,12 @@ def event_row(event, editable: bool, *, full: bool = True, stay=None) -> dict:
 def booking_row(b, *, readonly: bool = False, context: bool = False) -> dict:
     """Times show on the clock where they happen, with the zone's short name."""
     start, end = b.local_start, b.local_end
-    when = dateformat.format(start, "D j M Y, H:i T")
+    when = write(start, "D j M Y, H:i T")
     if end:
         same_day = end.date() == start.date()
-        when += " → " + dateformat.format(end, "H:i T" if same_day else "D j M, H:i T")
+        when += (" ← " if current() == "ar" else " → ") + write(
+            end, "H:i T" if same_day else "D j M, H:i T"
+        )
     row = {
         "id": b.pk,
         "kind": b.kind,
@@ -181,7 +186,9 @@ def finding_row(f, *, show_stay: bool = False) -> dict:
 def brief_row(b) -> dict:
     return {
         "id": b.pk,
-        "title": f"{b.city}, {b.country}" if b.city else f"{b.country} (country)",
+        "title": f"{b.city}, {b.country}"
+        if b.city
+        else _("%(country)s (country)") % {"country": countries.name(b.country)},
         "checked": day(b.checked_at, "M Y"),
         "summary": b.summary,
         "on_the_side": b.on_the_side,
@@ -192,11 +199,15 @@ def brief_row(b) -> dict:
 
 def known_match_row(m, actions) -> dict:
     if m.where == "here":
-        where = f"{m.distance_km} km away" if m.distance_km else "same place"
+        where = (
+            (_("%(distance_km)s km away") % {"distance_km": m.distance_km})
+            if m.distance_km
+            else _("same place")
+        )
     elif m.where == "nearby":
-        where = f"nearby, {m.distance_km} km"
+        where = _("nearby, %(distance_km)s km") % {"distance_km": m.distance_km}
     else:
-        where = "same country"
+        where = _("same country")
     reach = m.reach
     return {
         "id": m.known.pk,
@@ -266,7 +277,7 @@ def today() -> str:
 
 def amount(value) -> str:
     """A sum of money with two decimals and thousands separators."""
-    return "" if value is None else f"{value:,.2f}"
+    return "" if value is None else show(value)
 
 
 def totals_card(totals, home: str) -> dict:

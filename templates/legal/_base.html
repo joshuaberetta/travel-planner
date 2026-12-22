@@ -1,8 +1,11 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
 <article class="prose-page">
-{% if not legal_reviewed %}<p class="draft-note small">Draft, not yet reviewed. Ask us if anything is unclear.</p>{% endif %}
+{% if not legal_reviewed %}<p class="draft-note small">{% translate "Draft, not yet reviewed. Ask us if anything is unclear." %}</p>{% endif %}
+{% if LANGUAGE_CODE != "en-gb" %}<p class="draft-note small">{% translate "This translation is for convenience. If it differs from the English version, the English version applies." %} <a href="?lang=en" hreflang="en" lang="en">English</a></p>{% endif %}
 {% block page %}{% endblock %}
-<p class="muted small">Questions: {% if contact_email %}<a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% else %}see the <a href="{% url 'travel:contact' %}">contact page</a>{% endif %}.</p>
+{% url 'travel:contact' as contact %}
+<p class="muted small">{% if contact_email %}{% blocktranslate trimmed %}Questions: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.{% endblocktranslate %}{% else %}{% blocktranslate trimmed %}Questions: see the <a href="{{ contact }}">contact page</a>.{% endblocktranslate %}{% endif %}</p>
 </article>
 {% endblock %}

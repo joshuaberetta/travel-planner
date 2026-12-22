@@ -1,6 +1,6 @@
-{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
 
-{{ name }} approved your request. You can now see their plans ({{ follow.get_level_display }}).
+{% blocktranslate trimmed with level=follow.get_level_display %}{{ name }} approved your request. You can now see their plans ({{ level }}).{% endblocktranslate %}
 
-See who you follow: {{ people_url }}
+{% blocktranslate trimmed with url=people_url %}See who you follow: {{ url }}{% endblocktranslate %}
 {% endautoescape %}

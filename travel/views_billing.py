@@ -8,11 +8,12 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect
-from django.utils import dateformat
+from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from . import billing
+from .dates import write
 from .models import Subscription
 from .pages import render_page
 
@@ -46,7 +47,7 @@ def pricing(request):
             else None,
             "free_follow_limit": settings.FREE_FOLLOW_LIMIT,
         },
-        title="Plans and prices",
+        title=_("Plans and prices"),
     )
 
 
@@ -69,8 +70,8 @@ def billing_view(request):
                 "status": sub.status,
                 "status_label": sub.get_status_display(),
                 "bought_plan": billing.LABELS[billing.plan_of_price(sub.price_id)],
-                "ends": dateformat.format(sub.cancel_at, "j F Y") if sub.cancel_at else "",
-                "renews": dateformat.format(sub.current_period_end, "j F Y")
+                "ends": write(sub.cancel_at, "j F Y") if sub.cancel_at else "",
+                "renews": write(sub.current_period_end, "j F Y")
                 if sub.current_period_end and sub.status in billing.PAID
                 else "",
                 "source": sub.source,
@@ -78,7 +79,7 @@ def billing_view(request):
             if sub
             else None,
         },
-        title="Your plan",
+        title=_("Your plan"),
     )
 
 

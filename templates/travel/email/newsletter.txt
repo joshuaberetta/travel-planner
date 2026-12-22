@@ -1,22 +1,21 @@
-{% autoescape off %}Where to go in {{ month }}
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed %}Where to go in {{ month }}{% endblocktranslate %}
 
-A few places that are at their best in {{ month }}, chosen for good weather
-without the worst of the crowds or the prices.
+{% blocktranslate trimmed %}A few places that are at their best in {{ month }}, chosen for good weather without the worst of the crowds or the prices.{% endblocktranslate %}
 {% for p in places %}
 
 {{ p.name|upper }}, {{ p.country_name }}
 {{ p.pitch }}
-Why {{ month }}: {{ p.reasons|join:"; " }}.{% if p.highlight %}
+{% with reasons=p.reasons|join:"; " %}{% blocktranslate trimmed %}Why {{ month }}: {{ reasons }}.{% endblocktranslate %}{% endwith %}{% if p.highlight %}
 {{ p.highlight }}{% endif %}{% if p.sources %}
-Read more: {{ p.sources.0.url }}{% else %}
-From our starter notes, not yet checked against sources.{% endif %}
+{% blocktranslate trimmed with url=p.sources.0.url %}Read more: {{ url }}{% endblocktranslate %}{% else %}
+{% blocktranslate trimmed %}From our starter notes, not yet checked against sources.{% endblocktranslate %}{% endif %}
 {% endfor %}
 
-Seasons shift and festivals move: check dates before you book.
+{% blocktranslate trimmed %}Seasons shift and festivals move: check dates before you book.{% endblocktranslate %}
 {% if home %}
-{{ site }} keeps your trips, your friends' and the year ahead on one map:
+{% blocktranslate trimmed %}{{ site }} keeps your trips, your friends' and the year ahead on one map:{% endblocktranslate %}
 {{ home }}
 {% endif %}
-You get this because you joined the {{ site }} waiting list.
-To stop it: {{ unsubscribe_url }}
+{% blocktranslate trimmed %}You get this because you joined the {{ site }} waiting list.{% endblocktranslate %}
+{% blocktranslate trimmed with url=unsubscribe_url %}To stop it: {{ url }}{% endblocktranslate %}
 {% endautoescape %}

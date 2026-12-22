@@ -8,10 +8,12 @@ from django.db.models.functions import ExtractYear
 from django.http import Http404
 from django.shortcuts import redirect
 from django.urls import reverse
-from django.utils import dateformat, timezone
+from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
 from . import billing, forms_json, money, pagedata, services, trips
+from .dates import write
 from .models import Booking, Expense, Stay, Trip
 from .pages import render_page, url
 from .views import confirm_delete
@@ -63,7 +65,7 @@ def money_overview(request):
         home_value = r.actual_home if r.actual_home is not None else r.planned_home
         return {
             "key": f"e{r.expense.pk}" if r.expense else f"b{r.booking.pk}",
-            "date": dateformat.format(r.date, "j M"),
+            "date": write(r.date, "j M"),
             "description": r.description,
             "is_work": r.is_work,
             "claim": r.expense.get_claim_display() if r.claim and r.expense else "",
@@ -89,7 +91,7 @@ def money_overview(request):
         }
 
     by_trip = sorted(
-        ((titles.get(pk, "No trip"), pk, v) for pk, v in totals.by_trip.items()),
+        ((titles.get(pk, _("No trip")), pk, v) for pk, v in totals.by_trip.items()),
         key=lambda t: (t[1] is None, t[0]),
     )
     plain = not trip and not claim
@@ -129,10 +131,7 @@ def money_overview(request):
                 for key, label in Expense.Kind.choices
                 if key in totals.by_category
             ],
-            "months": [
-                pair(dateformat.format(month, "F"), v)
-                for month, v in sorted(totals.by_month.items())
-            ]
+            "months": [pair(write(month, "F"), v) for month, v in sorted(totals.by_month.items())]
             if plain
             else [],
             "by_trip": [
@@ -142,7 +141,7 @@ def money_overview(request):
             if plain
             else [],
         },
-        title="Money",
+        title=_("Money"),
     )
 
 
@@ -167,7 +166,7 @@ def _form_page(request, form, title, expense=None):
         except services.ServiceError:
             pass  # the form shows its errors
         else:
-            messages.success(request, f"Saved “{saved}”.")
+            messages.success(request, _("Saved “%(saved)s”.") % {"saved": saved})
             return redirect(_back(saved))
     return render_page(
         request,
@@ -223,7 +222,7 @@ def _initial(request) -> dict:
 @require_http_methods(["GET", "POST"])
 def expense_create(request):
     form = services.expense_form(request.user, request.POST or None, initial=_initial(request))
-    return _form_page(request, form, "New budget line or expense")
+    return _form_page(request, form, _("New budget line or expense"))
 
 
 @login_required
@@ -232,7 +231,7 @@ def expense_create(request):
 def expense_edit(request, pk):
     expense = _get(request, pk)
     form = services.expense_form(request.user, request.POST or None, instance=expense)
-    return _form_page(request, form, f"Edit {expense}", expense)
+    return _form_page(request, form, _("Edit %(expense)s") % {"expense": expense}, expense)
 
 
 @login_required
@@ -243,7 +242,7 @@ def expense_delete(request, pk):
     if request.method == "POST":
         back = _back(expense)
         label = services.delete(request.user, expense, channel="web")
-        messages.success(request, f"Deleted “{label}”.")
+        messages.success(request, _("Deleted “%(label)s”.") % {"label": label})
         return redirect(back)
     return confirm_delete(request, expense, "expense", url("expense_edit", expense.code))
 
@@ -253,12 +252,12 @@ def expense_delete(request, pk):
 @require_POST
 def settle(request, person_pk):
     """Mark this person settled on every open shared expense (logged)."""
-    owed, _ = money.balances(request.user, request.user.profile.home_currency)
+    owed, _rest = money.balances(request.user, request.user.profile.home_currency)
     balance = next((b for b in owed if b.person.pk == person_pk), None)
     if balance is None:
         raise Http404
     for expense in Expense.objects.filter(owner=request.user, pk__in=balance.expense_ids):
         settled = [p.pk for p in expense.settled_with.all()] + [person_pk]
         services.save_expense(request.user, {"settled_with": settled}, expense, channel="web")
-    messages.success(request, f"Settled up with {balance.person.name}.")
+    messages.success(request, _("Settled up with %(name)s.") % {"name": balance.person.name})
     return redirect("travel:money")

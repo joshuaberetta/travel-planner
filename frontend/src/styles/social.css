@@ -39,3 +39,5 @@
 .now-set .now-inline > label:last-child { flex: 1 1 12rem; }
 .social-rows.card { padding: 0.9rem 1.1rem; }
 .been-list .social-rows { margin: 0 0 0.9rem; }
+.social-who + .social-who::before { content: ", "; }
+:root[dir="rtl"] .social-who + .social-who::before { content: "، "; }

@@ -1,8 +1,9 @@
-import { Back, DeleteButton, plural } from "@/components/bits";
+import { Back, DeleteButton } from "@/components/bits";
 import type { DecisionHead, Option } from "@/components/DecideTypes";
 import { type DjangoForm, Field, Fields, FormErrors, HiddenFields, PlacePicker } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import { Form, PostButton } from "@/lib/router";
+import { t, T, tn } from "../../../i18n";
 
 interface Props { decision: DecisionHead; form: DjangoForm; option: Option | null; stop_form: DjangoForm | null; cancel: string; heading: string }
 
@@ -13,63 +14,63 @@ export default function OptionForm({ decision, form, option, stop_form, cancel, 
     <div className="decide">
       <Back href={cancel}>{decision.title}</Back>
       <h1>{heading}</h1>
-      {option?.based_on && <p className="lede">A variant of <a href={`${decision.url}?option=${option.based_on.id}`}>{option.based_on.title}</a>. Change what differs; the original stays as it is.</p>}
+      {option?.based_on && <p className="lede"><T text="A variant of <a>{title}</a>. Change what differs; the original stays as it is." a={<a href={`${decision.url}?option=${option.based_on.id}`} />} title={option.based_on.title} /></p>}
       <Form className="card form">
         <FormErrors form={form} />
         <HiddenFields form={form} />
         <Fields form={form} names={["title", "cost"]} />
         <Field field={form.fields.notes} />
         <div className="form-actions">
-          <button type="submit" className="button">{option ? "Save" : "Add and choose its stops"}</button>
-          <a href={cancel}>{option ? "Done" : "Cancel"}</a>
+          <button type="submit" className="button">{option ? t("Save") : t("Add and choose its stops")}</button>
+          <a href={cancel}>{option ? t("Done") : t("Cancel")}</a>
         </div>
       </Form>
 
       {option && stop_form && (
         <section className="card" aria-labelledby="stops-h">
-          <h2 id="stops-h">Stops, in order</h2>
-          <p className="muted small">{decision.dates}. {option.stops.length ? `${plural(nights, "night")} so far.` : "Add the places you would stay, in the order you would visit them."} Dates follow from the order and the nights.</p>
+          <h2 id="stops-h">{t("Stops, in order")}</h2>
+          <p className="muted small">{decision.dates}. {option.stops.length ? tn("{n} night so far.", "{n} nights so far.", nights) : t("Add the places you would stay, in the order you would visit them.")}{" "}{t("Dates follow from the order and the nights.")}</p>
           {option.stops.length > 0 && (
             <ol className="stops-edit">
               {option.stops.map((s, i) => (
                 <li key={s.id}>
                   <span className="stops-n" aria-hidden="true">{i + 1}</span>
                   <span className="stops-what"><strong>{s.place.name}</strong>{s.place.country && <small className="muted"> {s.place.country}</small>}
-                    <small className="muted">{s.dates}{s.pinned && " · fixed dates"}</small></span>
+                    <small className="muted">{s.dates}{s.pinned && ` · ${t("fixed dates")}`}</small></span>
                   {!s.pinned && (
                     <Form action={`${base}stops/${s.id}/nights/`} keepScroll className="stops-nights">
-                      <label><span className="sr">Nights in {s.place.name}</span>
+                      <label><span className="sr"><T text="Nights in {name}" name={s.place.name} /></span>
                         <input type="number" name="nights" min={1} max={366} defaultValue={s.given_nights ?? ""} placeholder={String(s.nights)} /></label>
-                      <span className="muted small">nights</span>
-                      <button type="submit" className="button secondary small">Set</button>
+                      <span className="muted small">{tn("night", "nights", s.nights)}</span>
+                      <button type="submit" className="button secondary small">{t("Set")}</button>
                     </Form>
                   )}
                   <span className="stops-move">
-                    <PostButton to={`${base}stops/${s.id}/up/`} className="icon-button" disabled={i === 0} aria-label={`Move ${s.place.name} earlier`} title="Earlier"><Icon name="chevron" className="up" /></PostButton>
-                    <PostButton to={`${base}stops/${s.id}/down/`} className="icon-button" disabled={i === option.stops.length - 1} aria-label={`Move ${s.place.name} later`} title="Later"><Icon name="chevron" className="down" /></PostButton>
-                    <PostButton to={`${base}stops/${s.id}/remove/`} className="icon-button" aria-label={`Remove ${s.place.name}`} title="Remove"><Icon name="close" /></PostButton>
+                    <PostButton to={`${base}stops/${s.id}/up/`} className="icon-button" disabled={i === 0} aria-label={t("Move {name} earlier", { name: s.place.name })} title={t("Earlier")}><Icon name="chevron" className="up" /></PostButton>
+                    <PostButton to={`${base}stops/${s.id}/down/`} className="icon-button" disabled={i === option.stops.length - 1} aria-label={t("Move {name} later", { name: s.place.name })} title={t("Later")}><Icon name="chevron" className="down" /></PostButton>
+                    <PostButton to={`${base}stops/${s.id}/remove/`} className="icon-button" aria-label={t("Remove {name}", { name: s.place.name })} title={t("Remove")}><Icon name="close" /></PostButton>
                   </span>
                 </li>
               ))}
             </ol>
           )}
           <Form action={`${base}stops/add/`} keepScroll className="form stop-add">
-            <h3>Add a stop</h3>
+            <h3>{t("Add a stop")}</h3>
             <FormErrors form={stop_form} />
-            <PlacePicker form={stop_form} label="Place" />
+            <PlacePicker form={stop_form} label={t("Place")} />
             <Fields form={stop_form} names={["nights"]} />
             <details className="past">
-              <summary>These dates are fixed</summary>
+              <summary>{t("These dates are fixed")}</summary>
               <Fields form={stop_form} names={["start_date", "end_date"]} />
               <Field field={stop_form.fields.pinned} />
             </details>
-            <div className="form-actions"><button type="submit" className="button secondary">Add stop</button></div>
+            <div className="form-actions"><button type="submit" className="button secondary">{t("Add stop")}</button></div>
           </Form>
         </section>
       )}
       {option && (
         <p className="decide-danger">
-          <DeleteButton to={`${base}delete/`} ask={`Remove “${option.title}” from this decision? You can get it back from the history.`} label="Remove this option" next={decision.url} />
+          <DeleteButton to={`${base}delete/`} ask={t("Remove “{title}” from this decision? You can get it back from the history.", { title: option.title })} label={t("Remove this option")} next={decision.url} />
         </p>
       )}
     </div>

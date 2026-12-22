@@ -13,6 +13,7 @@ question it answers. Nobody else, and never someone either side has blocked.
 
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from . import countries, history
 from .models import Follow, Profile
@@ -69,7 +70,7 @@ def can_ask(asker, asked) -> bool:
 def _country(code: str) -> str:
     code = (code or "").strip().upper()
     if code not in countries.ALL:
-        raise TipError("That isn't a country or territory we know.")
+        raise TipError(_("That isn't a country or territory we know."))
     return code
 
 
@@ -77,14 +78,17 @@ def ask(asker, asked, country: str, message: str, city: str = "") -> TipRequest:
     country, message = _country(country), " ".join((message or "").split())
     # The same answer for someone who doesn't share and somewhere they haven't been.
     if not can_ask(asker, asked) or country not in history.codes_of(asked):
-        raise TipError("You can only ask people about places on a list they share with you.")
+        raise TipError(_("You can only ask people about places on a list they share with you."))
     if not message:
-        raise TipError("Say what you'd like to know.")
+        raise TipError(_("Say what you'd like to know."))
     waiting = TipRequest.objects.filter(asker=asker, status=TipRequest.Status.OPEN)
     if waiting.filter(asked=asked, country=country).exists():
-        raise TipError(f"You've already asked {asked.person.name} about {countries.name(country)}.")
+        raise TipError(
+            _("You've already asked %(name)s about %(country)s.")
+            % {"name": asked.person.name, "country": countries.name(country)}
+        )
     if waiting.count() >= MAX_OPEN:
-        raise TipError("You have a lot of questions waiting. Give people time to answer first.")
+        raise TipError(_("You have a lot of questions waiting. Give people time to answer first."))
     return TipRequest.objects.create(
         asker=asker, asked=asked, country=country, city=city.strip()[:120], message=message[:500]
     )
@@ -111,7 +115,7 @@ def get_request(user, pk) -> TipRequest:
     """A question put to this person."""
     row = TipRequest.objects.filter(pk=pk, asked=user).select_related("asker__person").first()
     if row is None:
-        raise TipError("No such question.")
+        raise TipError(_("No such question."))
     return row
 
 
@@ -135,18 +139,18 @@ def add_tip(
     answer: the country comes from the question, which is then answered."""
     if request is not None:
         if request.asked_id != author.pk:
-            raise TipError("No such question.")
+            raise TipError(_("No such question."))
         country, city = request.country, city or request.city
     country, title = _country(country), " ".join((title or "").split())
     if not title:
-        raise TipError("Give the tip a name: the place or the thing.")
+        raise TipError(_("Give the tip a name: the place or the thing."))
     if kind not in KINDS:
-        raise TipError("Pick what kind of tip it is.")
+        raise TipError(_("Pick what kind of tip it is."))
     link = (link or "").strip()
     if link and not link.lower().startswith(("http://", "https://")):
-        raise TipError("A link starts with http:// or https://.")
+        raise TipError(_("A link starts with http:// or https://."))
     if Tip.objects.filter(author=author).count() >= MAX_TIPS:
-        raise TipError("That's a lot of tips. Remove one before adding more.")
+        raise TipError(_("That's a lot of tips. Remove one before adding more."))
     tip = Tip.objects.create(
         author=author,
         country=country,
@@ -184,7 +188,7 @@ def tip_dict(tip, viewer) -> dict:
         "country_name": countries.name(tip.country),
         "city": tip.city,
         "kind": tip.kind,
-        "kind_label": KINDS[tip.kind],
+        "kind_label": str(KINDS[tip.kind]),
         "title": tip.title,
         "body": tip.body,
         "link": tip.link,
@@ -254,17 +258,17 @@ def edit_tip(user, pk, **changes) -> Tip:
     """Change one's own tip: any of title, body, kind, city, link."""
     tip = Tip.objects.filter(pk=pk, author=user).first()
     if tip is None:
-        raise TipError("No such tip of yours.")
+        raise TipError(_("No such tip of yours."))
     if "kind" in changes and changes["kind"] not in KINDS:
-        raise TipError("Pick what kind of tip it is.")
+        raise TipError(_("Pick what kind of tip it is."))
     link = (changes.get("link") or "").strip()
     if link and not link.lower().startswith(("http://", "https://")):
-        raise TipError("A link starts with http:// or https://.")
+        raise TipError(_("A link starts with http:// or https://."))
     limits = {"title": 120, "body": 1000, "city": 120, "link": 200, "kind": 10}
     for key, most in limits.items():
         if key in changes:
             setattr(tip, key, (changes[key] or "").strip()[:most])
     if not tip.title:
-        raise TipError("Give the tip a name: the place or the thing.")
+        raise TipError(_("Give the tip a name: the place or the thing."))
     tip.save()
     return tip

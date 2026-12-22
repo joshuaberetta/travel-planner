@@ -12,6 +12,9 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
+from django.utils.translation import pgettext_lazy
 
 from .codes import CodeMixin
 
@@ -28,29 +31,29 @@ PALETTE = [
 
 
 class Category(models.TextChoices):
-    WORK = "work", "Work"
-    PERSONAL = "personal", "Personal"
-    JOINT = "joint", "Joint"
+    WORK = "work", _l("Work")
+    PERSONAL = "personal", _l("Personal")
+    JOINT = "joint", _l("Joint")
 
 
 class Status(models.TextChoices):
-    CONFIRMED = "confirmed", "Confirmed"
-    TENTATIVE = "tentative", "Tentative"
-    IDEA = "idea", "Idea"
+    CONFIRMED = "confirmed", _l("Confirmed")
+    TENTATIVE = "tentative", _l("Tentative")
+    IDEA = "idea", _l("Idea")
 
 
 class DatePrecision(models.TextChoices):
     """How firm the dates are. Approximate dates still need a start and end
     (a best guess), so sorting, the timeline and overlaps keep working."""
 
-    EXACT = "exact", "Exact dates"
-    ABOUT = "about", "Approximate (± a few days)"
-    MONTH = "month", "Month only"
+    EXACT = "exact", _l("Exact dates")
+    ABOUT = "about", _l("Approximate (± a few days)")
+    MONTH = "month", _l("Month only")
 
 
 class Visibility(models.TextChoices):
-    PRIVATE = "private", "Only me"
-    FRIENDS = "friends", "People I let follow me (at the level I chose)"
+    PRIVATE = "private", _l("Only me")
+    FRIENDS = "friends", _l("People I let follow me (at the level I chose)")
 
 
 class Place(models.Model):
@@ -100,7 +103,7 @@ class Person(models.Model):
         blank=True,
         on_delete=models.CASCADE,
         related_name="contacts",
-        help_text="For contacts without an account: the user who tracks them.",
+        help_text=_l("For contacts without an account: the user who tracks them."),
     )
     name = models.CharField(max_length=120)
     colour = models.CharField(max_length=7, default=PALETTE[0])
@@ -135,94 +138,110 @@ class Profile(models.Model):
     )
     home_base = models.ForeignKey(Place, null=True, blank=True, on_delete=models.SET_NULL)
     overlap_radius_km = models.PositiveSmallIntegerField(
-        "Overlap distance (km)",
+        _l("Overlap distance (km)"),
         default=50,
-        help_text="Stays this close count as the same place.",
+        help_text=_l("Stays this close count as the same place."),
     )
     reach_out = models.CharField(
-        "How to reach me",
+        _l("How to reach me"),
         max_length=200,
         blank=True,
-        help_text="Shown to people you let follow you (Location level or above), "
-        "e.g. “WhatsApp +27 …” or a Signal link.",
+        help_text=_l(
+            "Shown to people you let follow you (Location level or above), "
+            "e.g. “WhatsApp +27 …” or a Signal link."
+        ),
     )
     share_email = models.BooleanField(
-        "Show my email to people I let follow me",
+        _l("Show my email to people I let follow me"),
         default=False,
-        help_text="Adds an email button on their overlaps with you.",
+        help_text=_l("Adds an email button on their overlaps with you."),
     )
     overlaps_seen_at = models.DateTimeField(null=True, blank=True)
 
     class HistorySharing(models.TextChoices):
-        PRIVATE = "private", "Only me"
-        FOLLOWERS = "followers", "People I let follow me"
+        PRIVATE = "private", _l("Only me")
+        FOLLOWERS = "followers", _l("People I let follow me")
 
     history_sharing = models.CharField(
-        "Who sees where I've been",
+        _l("Who sees where I've been"),
         max_length=10,
         choices=HistorySharing.choices,
         default=HistorySharing.PRIVATE,
-        help_text="Your list of countries and cities, to compare with theirs. "
-        "Never your notes or the years.",
+        help_text=_l(
+            "Your list of countries and cities, to compare with theirs. "
+            "Never your notes or the years."
+        ),
     )
 
     class OverlapEmails(models.TextChoices):
-        IMMEDIATE = "immediate", "Straight away"
-        WEEKLY = "weekly", "Weekly digest"
-        OFF = "off", "Off"
+        IMMEDIATE = "immediate", _l("Straight away")
+        WEEKLY = "weekly", _l("Weekly digest")
+        OFF = "off", _l("Off")
 
     overlap_emails = models.CharField(
-        "Emails about overlaps",
+        _l("Emails about overlaps"),
         max_length=10,
         choices=OverlapEmails.choices,
         default=OverlapEmails.WEEKLY,
     )
     reach_out_weeks = models.PositiveSmallIntegerField(
-        "Remind me to reach out (weeks before)",
+        _l("Remind me to reach out (weeks before)"),
         default=3,
-        help_text="For people you know near where you're going. 0 turns reminders off.",
+        help_text=_l("For people you know near where you're going. 0 turns reminders off."),
     )
 
     # Private calendar feed (iCal): empty means off. The key is the secret
     # part of the feed's URL; resetting it breaks old links.
     calendar_key = models.CharField(max_length=64, blank=True)
     calendar_include_following = models.BooleanField(
-        "Include people I follow",
+        _l("Include people I follow"),
         default=False,
-        help_text="Their stays as they share them with you. Off by default: "
-        "your calendar provider would store them too.",
+        help_text=_l(
+            "Their stays as they share them with you. Off by default: "
+            "your calendar provider would store them too."
+        ),
     )
     calendar_include_bookings = models.BooleanField(
-        "Include my bookings",
+        _l("Include my bookings"),
         default=False,
-        help_text="Flight and train times, check-in and check-out, with references. "
-        "Off by default: your calendar provider would store them too.",
+        help_text=_l(
+            "Flight and train times, check-in and check-out, with references. "
+            "Off by default: your calendar provider would store them too."
+        ),
+    )
+    language = models.CharField(
+        max_length=10,
+        blank=True,
+        choices=settings.LANGUAGES,
+        help_text=_l("The app and our emails. Empty: whatever the browser asks for."),
     )
     home_currency = models.CharField(
         max_length=3,
         default="EUR",
-        help_text="Budgets and spending are totalled in this currency.",
+        help_text=_l("Budgets and spending are totalled in this currency."),
     )
 
     complimentary = models.BooleanField(
-        "Plus for free",
+        _l("Plus for free"),
         default=False,
-        help_text="Has every paid feature without a subscription (friends, family, testers).",
+        help_text=_l("Has every paid feature without a subscription (friends, family, testers)."),
     )
 
     class RoughLevel(models.TextChoices):
-        SAME = "", "Same as confirmed stays"
-        LOCATION = "location", "At most Location"
-        BUSY = "busy", "At most Busy"
+        SAME = "", _l("Same as confirmed stays")
+        LOCATION = "location", _l("At most Location")
+        BUSY = "busy", _l("At most Busy")
 
     rough_level = models.CharField(
-        "Tentative stays and ideas",
+        _l("Tentative stays and ideas"),
         max_length=10,
         choices=RoughLevel.choices,
         default=RoughLevel.SAME,
         blank=True,
-        help_text="Followers see unconfirmed stays at most at this level, unless "
-        "you set a group's level on the stay or its trip.",
+        help_text=_l(
+            "Followers see unconfirmed stays at most at this level, unless "
+            "you set a group's level on the stay or its trip."
+        ),
     )
 
     # Travel details for the to-do list and research agent (G). Private:
@@ -230,42 +249,44 @@ class Profile(models.Model):
     nationalities = models.CharField(
         max_length=40,
         blank=True,
-        help_text="Passport countries as two-letter codes, e.g. “ZA, GB”.",
+        help_text=_l("Passport countries as two-letter codes, e.g. “ZA, GB”."),
     )
     passport_expiry = models.DateField(
         null=True,
         blank=True,
-        help_text="Of the passport you travel on most. No passport numbers here.",
+        help_text=_l("Of the passport you travel on most. No passport numbers here."),
     )
-    home_airports = models.CharField(max_length=60, blank=True, help_text="e.g. “CPT, LIS”.")
+    home_airports = models.CharField(max_length=60, blank=True, help_text=_l("e.g. “CPT, LIS”."))
     interests = models.CharField(
         max_length=200,
         blank=True,
-        help_text="For “on the side” ideas, e.g. “yoga, climbing, co-working”.",
+        help_text=_l("For “on the side” ideas, e.g. “yoga, climbing, co-working”."),
     )
     travel_style = models.CharField(
         max_length=300,
         blank=True,
-        help_text="e.g. “month-long flats with fast internet, mid budget”.",
+        help_text=_l("e.g. “month-long flats with fast internet, mid budget”."),
     )
     agent_research = models.BooleanField(
-        "Research my upcoming trips",
+        _l("Research my upcoming trips"),
         default=False,
-        help_text="Weekly, and when you change a stay: entry rules, documents, "
-        "advisories and place briefs, with sources.",
+        help_text=_l(
+            "Weekly, and when you change a stay: entry rules, documents, "
+            "advisories and place briefs, with sources."
+        ),
     )
 
     agent_requested = models.BooleanField(
-        default=False, help_text="Asked for a research run; the next run_agent picks it up."
+        default=False, help_text=_l("Asked for a research run; the next run_agent picks it up.")
     )
 
     class AgentEmails(models.TextChoices):
-        URGENT = "urgent", "Urgent ones straight away, the rest weekly"
-        WEEKLY = "weekly", "Weekly digest only"
-        OFF = "off", "Off"
+        URGENT = "urgent", _l("Urgent ones straight away, the rest weekly")
+        WEEKLY = "weekly", _l("Weekly digest only")
+        OFF = "off", _l("Off")
 
     agent_emails = models.CharField(
-        "Emails about your to-do list",
+        _l("Emails about your to-do list"),
         max_length=10,
         choices=AgentEmails.choices,
         default=AgentEmails.URGENT,
@@ -283,21 +304,21 @@ class FollowLevel(models.TextChoices):
     """How much a follower sees of someone's stays (those marked for
     followers). Notes, visibility settings and anything private never show."""
 
-    BUSY = "busy", "Busy: only that I'm away, not where"
-    LOCATION = "location", "Location: city and dates"
-    DETAILS = "details", "Details: also titles, events and who I'm with"
-    FULL = "full", "Full: also notes and bookings (a partner or travel companion)"
+    BUSY = "busy", _l("Busy: only that I'm away, not where")
+    LOCATION = "location", _l("Location: city and dates")
+    DETAILS = "details", _l("Details: also titles, events and who I'm with")
+    FULL = "full", _l("Full: also notes and bookings (a partner or travel companion)")
 
 
 class ShareLevel(models.TextChoices):
     """A level set on one stay, event or trip for a group ("Family sees this
     one as Busy only"). Unlike FollowLevel it can hide an item."""
 
-    HIDDEN = "hidden", "Hidden"
-    BUSY = "busy", "Busy"
-    LOCATION = "location", "Location"
-    DETAILS = "details", "Details"
-    FULL = "full", "Full"
+    HIDDEN = "hidden", _l("Hidden")
+    BUSY = "busy", _l("Busy")
+    LOCATION = "location", _l("Location")
+    DETAILS = "details", _l("Details")
+    FULL = "full", _l("Full")
 
 
 class Follow(models.Model):
@@ -305,8 +326,8 @@ class Follow(models.Model):
     the level. One-way: approving someone does not let you see their plans."""
 
     class Status(models.TextChoices):
-        REQUESTED = "requested", "Requested"
-        APPROVED = "approved", "Approved"
+        REQUESTED = "requested", _l("Requested")
+        APPROVED = "approved", _l("Approved")
 
     follower = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="following"
@@ -367,7 +388,7 @@ class Invite(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="+",
-        help_text="The inviter's contact for this person: their plans go to the new account.",
+        help_text=_l("The inviter's contact for this person: their plans go to the new account."),
     )
 
     class Meta:
@@ -381,17 +402,17 @@ class DatedItem(CodeMixin, models.Model):
     """Fields common to stays and events."""
 
     code = models.CharField(
-        max_length=8, unique=True, editable=False, help_text="Short random id used in links."
+        max_length=8, unique=True, editable=False, help_text=_l("Short random id used in links.")
     )
     title = models.CharField(max_length=200, blank=True)
     start_date = models.DateField()
     end_date = models.DateField()
     date_precision = models.CharField(
-        "Dates are",
+        _l("Dates are"),
         max_length=10,
         choices=DatePrecision.choices,
         default=DatePrecision.EXACT,
-        help_text="For rough plans: give your best guess for the dates.",
+        help_text=_l("For rough plans: give your best guess for the dates."),
     )
     category = models.CharField(max_length=10, choices=Category.choices, default=Category.PERSONAL)
     notes = models.TextField(blank=True)
@@ -407,7 +428,7 @@ class DatedItem(CodeMixin, models.Model):
     def clean(self):
         super().clean()
         if self.start_date and self.end_date and self.end_date < self.start_date:
-            raise ValidationError({"end_date": "End date must be on or after the start date."})
+            raise ValidationError({"end_date": _("End date must be on or after the start date.")})
 
     @property
     def nights(self) -> int:
@@ -424,7 +445,7 @@ class Trip(CodeMixin, models.Model):
     their level, never the trip. Dates come from its stays."""
 
     code = models.CharField(
-        max_length=8, unique=True, editable=False, help_text="Short random id used in links."
+        max_length=8, unique=True, editable=False, help_text=_l("Short random id used in links.")
     )
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="trips"
@@ -433,7 +454,9 @@ class Trip(CodeMixin, models.Model):
     notes = models.TextField(blank=True)
     shared = models.BooleanField(
         default=False,
-        help_text="A group trip: its members (travel.models_group) see its route, tasks and feed.",
+        help_text=_l(
+            "A group trip: its members (travel.models_group) see its route, tasks and feed."
+        ),
     )
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
@@ -480,12 +503,12 @@ class Stay(DatedItem):
         Person,
         blank=True,
         related_name="joint_stays",
-        help_text="Other people on this trip (joint trips).",
+        help_text=_l("Other people on this trip (joint trips)."),
     )
     no_lodging_needed = models.BooleanField(
-        "No lodging to book",
+        _l("No lodging to book"),
         default=False,
-        help_text="Staying with friends, or it's sorted another way: the dashboard won't ask.",
+        help_text=_l("Staying with friends, or it's sorted another way: the dashboard won't ask."),
     )
     trip = models.ForeignKey(
         Trip,
@@ -493,7 +516,7 @@ class Stay(DatedItem):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="stays",
-        help_text="Optional. Group stays into one journey; only you see trips.",
+        help_text=_l("Optional. Group stays into one journey; only you see trips."),
     )
     trip_stop = models.ForeignKey(
         "travel.TripStop",
@@ -501,7 +524,7 @@ class Stay(DatedItem):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="stays",
-        help_text="The stop of a group trip this stay is your part of.",
+        help_text=_l("The stop of a group trip this stay is your part of."),
     )
 
     class Meta:
@@ -538,7 +561,7 @@ class Event(DatedItem):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="events",
-        help_text="For an event on its own; an event in a stay goes with the stay's trip.",
+        help_text=_l("For an event on its own; an event in a stay goes with the stay's trip."),
     )
 
     class Meta:
@@ -554,7 +577,7 @@ class Event(DatedItem):
     def clean(self):
         super().clean()
         if self.stay_id and self.person_id and self.stay.person_id != self.person_id:
-            raise ValidationError({"stay": "The stay must belong to the same person."})
+            raise ValidationError({"stay": _("The stay must belong to the same person.")})
 
 
 class Booking(CodeMixin, models.Model):
@@ -565,43 +588,43 @@ class Booking(CodeMixin, models.Model):
     so "departs 10:05 Lisbon, arrives 12:40 London" shows as booked."""
 
     code = models.CharField(
-        max_length=8, unique=True, editable=False, help_text="Short random id used in links."
+        max_length=8, unique=True, editable=False, help_text=_l("Short random id used in links.")
     )
 
     class Kind(models.TextChoices):
-        FLIGHT = "flight", "Flight"
-        TRAIN = "train", "Train"
-        BUS = "bus", "Bus or coach"
-        CAR = "car", "Car hire"
-        LODGING = "lodging", "Lodging"
-        TICKET = "ticket", "Ticket"
-        OTHER = "other", "Other"
+        FLIGHT = "flight", _l("Flight")
+        TRAIN = "train", _l("Train")
+        BUS = "bus", _l("Bus or coach")
+        CAR = "car", _l("Car hire")
+        LODGING = "lodging", _l("Lodging")
+        TICKET = "ticket", _l("Ticket")
+        OTHER = "other", _l("Other")
 
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="bookings"
     )
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.FLIGHT)
     title = models.CharField(
-        max_length=200, blank=True, help_text="Optional, e.g. the flight number or hotel."
+        max_length=200, blank=True, help_text=_l("Optional, e.g. the flight number or hotel.")
     )
-    provider = models.CharField(max_length=120, blank=True, help_text="Airline, hotel, site…")
+    provider = models.CharField(max_length=120, blank=True, help_text=_l("Airline, hotel, site…"))
     reference = models.CharField(
-        "Confirmation reference", max_length=100, blank=True, db_index=True
+        _l("Confirmation reference"), max_length=100, blank=True, db_index=True
     )
-    origin = models.CharField("From", max_length=200, blank=True)
-    destination = models.CharField("To", max_length=200, blank=True)
-    starts_at = models.DateTimeField("Departs or checks in")
-    start_tz = models.CharField("Time zone", max_length=64)
-    ends_at = models.DateTimeField("Arrives or checks out", null=True, blank=True)
+    origin = models.CharField(pgettext_lazy("place", "From"), max_length=200, blank=True)
+    destination = models.CharField(pgettext_lazy("place", "To"), max_length=200, blank=True)
+    starts_at = models.DateTimeField(_l("Departs or checks in"))
+    start_tz = models.CharField(_l("Time zone"), max_length=64)
+    ends_at = models.DateTimeField(_l("Arrives or checks out"), null=True, blank=True)
     end_tz = models.CharField(
-        "Time zone at the end", max_length=64, blank=True, help_text="If different."
+        _l("Time zone at the end"), max_length=64, blank=True, help_text=_l("If different.")
     )
-    seat = models.CharField("Seat or room", max_length=100, blank=True)
+    seat = models.CharField(_l("Seat or room"), max_length=100, blank=True)
     cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
-    currency = models.CharField(max_length=3, blank=True, help_text="e.g. EUR")
-    link = models.URLField(blank=True, help_text="Manage-booking page or the confirmation.")
+    currency = models.CharField(max_length=3, blank=True, help_text=_l("e.g. EUR"))
+    link = models.URLField(blank=True, help_text=_l("Manage-booking page or the confirmation."))
     source = models.CharField(
-        max_length=200, blank=True, help_text="Where it came from: an email, the site…"
+        max_length=200, blank=True, help_text=_l("Where it came from: an email, the site…")
     )
     trip = models.ForeignKey(
         Trip, null=True, blank=True, on_delete=models.SET_NULL, related_name="bookings"
@@ -614,7 +637,7 @@ class Booking(CodeMixin, models.Model):
     updated = models.DateTimeField(auto_now=True)
     # On a group trip: whether its members see this booking (when, where and
     # the reference; never the cost), and who it is for (nobody named: everyone).
-    shared_with_group = models.BooleanField("Show to the group trip's members", default=False)
+    shared_with_group = models.BooleanField(_l("Show to the group trip's members"), default=False)
     travellers = models.ManyToManyField("travel.TripMember", blank=True, related_name="bookings")
 
     class Meta:
@@ -647,36 +670,40 @@ class Expense(CodeMixin, models.Model):
     given in; totals convert it with that day's rate (travel.money)."""
 
     code = models.CharField(
-        max_length=8, unique=True, editable=False, help_text="Short random id used in links."
+        max_length=8, unique=True, editable=False, help_text=_l("Short random id used in links.")
     )
 
     class Kind(models.TextChoices):
-        TRANSPORT = "transport", "Transport"
-        LODGING = "lodging", "Lodging"
-        FOOD = "food", "Food and drink"
-        FEES = "fees", "Visas and fees"
-        INSURANCE = "insurance", "Insurance"
-        ACTIVITIES = "activities", "Activities"
-        OTHER = "other", "Other"
+        TRANSPORT = "transport", _l("Transport")
+        LODGING = "lodging", _l("Lodging")
+        FOOD = "food", _l("Food and drink")
+        FEES = "fees", _l("Visas and fees")
+        INSURANCE = "insurance", _l("Insurance")
+        ACTIVITIES = "activities", _l("Activities")
+        OTHER = "other", _l("Other")
 
     class Claim(models.TextChoices):
-        NONE = "", "Not reimbursable"
-        REIMBURSABLE = "reimbursable", "Reimbursable, not claimed yet"
-        CLAIMED = "claimed", "Claimed"
-        REIMBURSED = "reimbursed", "Reimbursed"
+        NONE = "", _l("Not reimbursable")
+        REIMBURSABLE = "reimbursable", _l("Reimbursable, not claimed yet")
+        CLAIMED = "claimed", _l("Claimed")
+        REIMBURSED = "reimbursed", _l("Reimbursed")
 
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="expenses"
     )
     description = models.CharField(max_length=200)
     category = models.CharField(max_length=12, choices=Kind.choices, default=Kind.OTHER)
-    date = models.DateField(help_text="When it's paid, or the day it's for.")
-    planned = models.DecimalField("Budget", max_digits=12, decimal_places=2, null=True, blank=True)
-    actual = models.DecimalField("Spent", max_digits=12, decimal_places=2, null=True, blank=True)
+    date = models.DateField(help_text=_l("When it's paid, or the day it's for."))
+    planned = models.DecimalField(
+        _l("Budget"), max_digits=12, decimal_places=2, null=True, blank=True
+    )
+    actual = models.DecimalField(
+        _l("Spent"), max_digits=12, decimal_places=2, null=True, blank=True
+    )
     currency = models.CharField(max_length=3)
-    is_work = models.BooleanField("Work", default=False)
+    is_work = models.BooleanField(_l("Work"), default=False)
     claim = models.CharField(
-        "Reimbursement", max_length=12, choices=Claim.choices, blank=True, default=Claim.NONE
+        _l("Reimbursement"), max_length=12, choices=Claim.choices, blank=True, default=Claim.NONE
     )
     paid_by = models.ForeignKey(
         Person, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
@@ -685,7 +712,7 @@ class Expense(CodeMixin, models.Model):
         Person,
         blank=True,
         related_name="+",
-        help_text="Shared equally with these people; totals count your share.",
+        help_text=_l("Shared equally with these people; totals count your share."),
     )
     trip = models.ForeignKey(
         Trip, null=True, blank=True, on_delete=models.SET_NULL, related_name="expenses"
@@ -700,8 +727,8 @@ class Expense(CodeMixin, models.Model):
         Person,
         blank=True,
         related_name="+",
-        verbose_name="Settled with",
-        help_text="People you've squared up with for this one.",
+        verbose_name=_l("Settled with"),
+        help_text=_l("People you've squared up with for this one."),
     )
     notes = models.TextField(blank=True)
     created = models.DateTimeField(auto_now_add=True)
@@ -749,9 +776,9 @@ class Overlap(models.Model):
     refreshed by travel.overlaps.sync()."""
 
     class Kind(models.TextChoices):
-        OVERLAP = "overlap", "Same place, same time"
-        NEAR_DATES = "near_dates", "Same place, a few days apart"
-        NEARBY = "nearby", "Nearby, same time"
+        OVERLAP = "overlap", _l("Same place, same time")
+        NEAR_DATES = "near_dates", _l("Same place, a few days apart")
+        NEARBY = "nearby", _l("Nearby, same time")
 
     viewer = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="overlaps"
@@ -764,13 +791,13 @@ class Overlap(models.Model):
     end_date = models.DateField()
     distance_km = models.PositiveIntegerField()
     possible = models.BooleanField(
-        default=False, help_text="A stay is tentative, an idea, or has rough dates."
+        default=False, help_text=_l("A stay is tentative, an idea, or has rough dates.")
     )
     together = models.BooleanField(
-        default=False, help_text="One stay lists the other person as a companion."
+        default=False, help_text=_l("One stay lists the other person as a companion.")
     )
     first_seen = models.DateTimeField(auto_now_add=True)
-    changed = models.DateTimeField(help_text="When it was found or last changed materially.")
+    changed = models.DateTimeField(help_text=_l("When it was found or last changed materially."))
     notified_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -794,24 +821,24 @@ class KnownPerson(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="known_people"
     )
     person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="+")
-    how_known = models.CharField("How you know them", max_length=200, blank=True)
+    how_known = models.CharField(_l("How you know them"), max_length=200, blank=True)
     reach_out = models.CharField(
-        "How to reach them",
+        _l("How to reach them"),
         max_length=200,
         blank=True,
-        help_text="Email, phone, WhatsApp, Signal or a link.",
+        help_text=_l("Email, phone, WhatsApp, Signal or a link."),
     )
     tags = models.CharField(
-        max_length=200, blank=True, help_text="Comma-separated, e.g. colleague, host."
+        max_length=200, blank=True, help_text=_l("Comma-separated, e.g. colleague, host.")
     )
     last_met = models.DateField(null=True, blank=True)
     lead_weeks = models.PositiveSmallIntegerField(
-        "Remind me (weeks before)",
+        _l("Remind me (weeks before)"),
         null=True,
         blank=True,
-        help_text="Leave blank to use your default.",
+        help_text=_l("Leave blank to use your default."),
     )
-    muted = models.BooleanField(default=False, help_text="No reminders or suggestions.")
+    muted = models.BooleanField(default=False, help_text=_l("No reminders or suggestions."))
 
     class Meta:
         constraints = [
@@ -831,13 +858,13 @@ class KnownPlace(models.Model):
     country matches any stay in that country."""
 
     class Scope(models.TextChoices):
-        CITY = "city", "This city and around"
-        COUNTRY = "country", "Anywhere in the country"
+        CITY = "city", _l("This city and around")
+        COUNTRY = "country", _l("Anywhere in the country")
 
     known = models.ForeignKey(KnownPerson, on_delete=models.CASCADE, related_name="places")
     place = models.ForeignKey(Place, on_delete=models.PROTECT, related_name="+")
     scope = models.CharField(max_length=10, choices=Scope.choices, default=Scope.CITY)
-    note = models.CharField(max_length=120, blank=True, help_text="e.g. usually there Dec-Feb")
+    note = models.CharField(max_length=120, blank=True, help_text=_l("e.g. usually there Dec-Feb"))
 
     def __str__(self):
         return f"{self.known.person} in {self.place}"
@@ -847,9 +874,9 @@ class ReachOut(models.Model):
     """What the owner did about someone they know near one of their stays."""
 
     class Status(models.TextChoices):
-        PENDING = "pending", "Pending"
-        SKIPPED = "skipped", "Not this trip"
-        MET = "met", "Met"
+        PENDING = "pending", _l("Pending")
+        SKIPPED = "skipped", _l("Not this trip")
+        MET = "met", _l("Met")
 
     known = models.ForeignKey(KnownPerson, on_delete=models.CASCADE, related_name="reach_outs")
     stay = models.ForeignKey(Stay, on_delete=models.CASCADE, related_name="+")
@@ -870,9 +897,9 @@ class Change(models.Model):
     the values before and after, so a change can be undone."""
 
     class Action(models.TextChoices):
-        CREATE = "create", "Added"
-        UPDATE = "update", "Changed"
-        DELETE = "delete", "Deleted"
+        CREATE = "create", _l("Added")
+        UPDATE = "update", _l("Changed")
+        DELETE = "delete", _l("Deleted")
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="changes"
@@ -906,9 +933,9 @@ class Draft(models.Model):
     Nothing from outside goes straight into the plan."""
 
     class Status(models.TextChoices):
-        PENDING = "pending", "Waiting for review"
-        CONFIRMED = "confirmed", "Saved"
-        DISCARDED = "discarded", "Discarded"
+        PENDING = "pending", _l("Waiting for review")
+        CONFIRMED = "confirmed", _l("Saved")
+        DISCARDED = "discarded", _l("Discarded")
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="drafts"
@@ -918,7 +945,7 @@ class Draft(models.Model):
     # Form data, as for services.save_stay / save_event.
     data = models.JSONField(default=dict)
     place_label = models.CharField(max_length=300, blank=True)
-    source = models.CharField(max_length=200, blank=True, help_text="Where it came from")
+    source = models.CharField(max_length=200, blank=True, help_text=_l("Where it came from"))
     external_ref = models.CharField(max_length=200, blank=True)
     # An existing item this probably is: same reference, or same dates and place.
     match_id = models.PositiveBigIntegerField(null=True, blank=True)
@@ -983,16 +1010,16 @@ class Subscription(models.Model):
     (travel.billing). The app reads only this row to decide access."""
 
     class Status(models.TextChoices):
-        ACTIVE = "active", "Active"
-        TRIALING = "trialing", "Trial"
-        PAST_DUE = "past_due", "Payment due"
-        PAUSED = "paused", "Paused"
-        CANCELED = "canceled", "Cancelled"
+        ACTIVE = "active", _l("Active")
+        TRIALING = "trialing", _l("Trial")
+        PAST_DUE = "past_due", _l("Payment due")
+        PAUSED = "paused", _l("Paused")
+        CANCELED = "canceled", _l("Cancelled")
 
     class Source(models.TextChoices):
-        PADDLE = "paddle", "Paddle (web)"
-        APPLE = "apple", "App Store"
-        GOOGLE = "google", "Google Play"
+        PADDLE = "paddle", _l("Paddle (web)")
+        APPLE = "apple", _l("App Store")
+        GOOGLE = "google", _l("Google Play")
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="subscription"
@@ -1001,7 +1028,7 @@ class Subscription(models.Model):
         max_length=8,
         choices=Source.choices,
         default=Source.PADDLE,
-        help_text="Where it was bought, so it is managed in the right place.",
+        help_text=_l("Where it was bought, so it is managed in the right place."),
     )
     paddle_subscription_id = models.CharField(max_length=64, unique=True)
     paddle_customer_id = models.CharField(max_length=64, blank=True)
@@ -1009,10 +1036,10 @@ class Subscription(models.Model):
     price_id = models.CharField(max_length=64, blank=True)
     current_period_end = models.DateTimeField(null=True, blank=True)
     cancel_at = models.DateTimeField(
-        null=True, blank=True, help_text="When a scheduled cancellation takes effect."
+        null=True, blank=True, help_text=_l("When a scheduled cancellation takes effect.")
     )
     event_at = models.DateTimeField(
-        null=True, blank=True, help_text="When the last event applied here happened."
+        null=True, blank=True, help_text=_l("When the last event applied here happened.")
     )
     updated = models.DateTimeField(auto_now=True)
 
@@ -1039,28 +1066,28 @@ class Finding(models.Model):
     place; a material change reopens it and announces it again."""
 
     class Kind(models.TextChoices):
-        ENTRY = "entry", "Entry and visas"
-        STAY_LIMIT = "stay_limit", "Stay limits"
-        DOCUMENT = "document", "Documents"
-        HEALTH = "health", "Health"
-        ADVISORY = "advisory", "Advisories and news"
-        PREP = "prep", "Practical prep"
-        OTHER = "other", "Other"
+        ENTRY = "entry", _l("Entry and visas")
+        STAY_LIMIT = "stay_limit", _l("Stay limits")
+        DOCUMENT = "document", _l("Documents")
+        HEALTH = "health", _l("Health")
+        ADVISORY = "advisory", _l("Advisories and news")
+        PREP = "prep", _l("Practical prep")
+        OTHER = "other", _l("Other")
 
     class Urgency(models.TextChoices):
-        URGENT = "urgent", "Urgent"
-        SOON = "soon", "Do soon"
-        INFO = "info", "Good to know"
+        URGENT = "urgent", _l("Urgent")
+        SOON = "soon", _l("Do soon")
+        INFO = "info", _l("Good to know")
 
     class State(models.TextChoices):
-        OPEN = "open", "To do"
-        DONE = "done", "Done"
-        DISMISSED = "dismissed", "Dismissed"
+        OPEN = "open", _l("To do")
+        DONE = "done", _l("Done")
+        DISMISSED = "dismissed", _l("Dismissed")
 
     class Source(models.TextChoices):
-        RULES = "rules", "Calculated from your plan"
-        AGENT = "agent", "Research agent"
-        CONNECTOR = "connector", "Your assistant"
+        RULES = "rules", _l("Calculated from your plan")
+        AGENT = "agent", _l("Research agent")
+        CONNECTOR = "connector", _l("Your assistant")
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="findings"
@@ -1104,7 +1131,7 @@ class PlaceBrief(models.Model):
     refreshed when stale (settings.AGENT_BRIEF_DAYS)."""
 
     class By(models.TextChoices):
-        AGENT = "agent", "Research agent"
+        AGENT = "agent", _l("Research agent")
         CONNECTOR = "connector", "A traveller's assistant"
 
     country = models.CharField(max_length=2)
@@ -1112,7 +1139,7 @@ class PlaceBrief(models.Model):
     city_key = models.CharField(max_length=120, blank=True, editable=False)
     summary = models.TextField()
     on_the_side = models.TextField(
-        blank=True, help_text="Co-working, studios, classes and activities."
+        blank=True, help_text=_l("Co-working, studios, classes and activities.")
     )
     sources = models.JSONField(default=list)
     checked_at = models.DateTimeField()
@@ -1138,8 +1165,8 @@ class AgentRun(models.Model):
     and pricing can be set from real numbers."""
 
     class Status(models.TextChoices):
-        OK = "ok", "Done"
-        FAILED = "failed", "Failed"
+        OK = "ok", _l("Done")
+        FAILED = "failed", _l("Failed")
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="agent_runs"
@@ -1172,10 +1199,11 @@ class NewsletterSubscriber(models.Model):
     more until they do."""
 
     email = models.EmailField(unique=True)
+    language = models.CharField(max_length=10, blank=True, choices=settings.LANGUAGES)
     created = models.DateTimeField(auto_now_add=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)
     confirmation_sent_at = models.DateTimeField(null=True, blank=True)
-    last_sent_at = models.DateTimeField(null=True, blank=True, help_text="Last newsletter.")
+    last_sent_at = models.DateTimeField(null=True, blank=True, help_text=_l("Last newsletter."))
     unsubscribed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -1212,18 +1240,18 @@ class ProviderLead(models.Model):
     people to write to: there are no provider accounts yet."""
 
     class Kind(models.TextChoices):
-        STAY = "stay", "Somewhere to stay"
-        TOURS = "tours", "Tours, guides or activities"
-        AGENCY = "agency", "Travel agency or trip planner"
-        TRANSPORT = "transport", "Transport or transfers"
-        WORK = "work", "Co-working or studio"
-        OTHER = "other", "Something else"
+        STAY = "stay", _l("Somewhere to stay")
+        TOURS = "tours", _l("Tours, guides or activities")
+        AGENCY = "agency", _l("Travel agency or trip planner")
+        TRANSPORT = "transport", _l("Transport or transfers")
+        WORK = "work", _l("Co-working or studio")
+        OTHER = "other", _l("Something else")
 
     business = models.CharField(max_length=120)
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.OTHER)
     email = models.EmailField()
     website = models.URLField(blank=True)
-    where = models.CharField(max_length=160, blank=True, help_text="Places they serve.")
+    where = models.CharField(max_length=160, blank=True, help_text=_l("Places they serve."))
     note = models.TextField(blank=True)
     created = models.DateTimeField(auto_now_add=True)
     contacted_at = models.DateTimeField(null=True, blank=True)

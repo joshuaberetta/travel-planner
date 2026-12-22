@@ -17,8 +17,10 @@ from decimal import ROUND_DOWN, Decimal, InvalidOperation
 
 from django.core.files.base import ContentFile
 from django.db import transaction
+from django.utils.translation import gettext as _
 
 from . import billing, group, notify
+from .language import amount as show
 from .models_costs import MAX_RECEIPTS, TripCost, TripCostShare, TripReceipt
 from .models_group import TripMember
 
@@ -49,16 +51,16 @@ def can_change(user, cost) -> bool:
     return cost.created_by_id == user.pk or group.can_manage(user, cost.trip)
 
 
-def _need(ok: bool, message="You can't do that on this trip."):
+def _need(ok: bool, message=None):
     if not ok:
-        raise group.Denied(message)
+        raise group.Denied(message or _("You can't do that on this trip."))
 
 
 # --- Reading ------------------------------------------------------------------
 
 
 def name(member) -> str:
-    return notify.display_name(member.user) if member.user_id else "Someone who left"
+    return notify.display_name(member.user) if member.user_id else _("Someone who left")
 
 
 def people(trip) -> list:
@@ -80,7 +82,7 @@ def get_cost(user, trip, pk) -> TripCost:
     try:
         return costs(trip).get(pk=int(pk))
     except (TripCost.DoesNotExist, TypeError, ValueError):
-        raise CostError("No such cost on this trip.") from None
+        raise CostError(_("No such cost on this trip.")) from None
 
 
 def balances(trip, rows=None) -> dict:
@@ -131,9 +133,9 @@ def _decimal(value, what: str) -> Decimal:
     try:
         number = Decimal(str(value).strip().replace(",", "."))
     except (InvalidOperation, AttributeError):
-        raise CostError(f"{what} needs a number.") from None
+        raise CostError(_("%(what)s needs a number.") % {"what": what}) from None
     if not number.is_finite():
-        raise CostError(f"{what} needs a number.")
+        raise CostError(_("%(what)s needs a number.") % {"what": what})
     return number
 
 
@@ -143,31 +145,37 @@ def split(amount: Decimal, mode: str, parts: dict) -> dict:
     an amount otherwise. Returns {member id: amount}, adding up exactly:
     cents left over by rounding go to the largest remainders first."""
     if mode not in Split.values:
-        raise CostError("Split equally, by shares, by percentage or by amount.")
+        raise CostError(_("Split equally, by shares, by percentage or by amount."))
     if not parts:
-        raise CostError("Choose at least one person to split it with.")
+        raise CostError(_("Choose at least one person to split it with."))
     if mode == Split.EQUAL:
         weights = {m: Decimal(1) for m in parts}
     else:
         weights = {
-            m: _decimal(v if v not in (None, "") else 0, "Each part") for m, v in parts.items()
+            m: _decimal(v if v not in (None, "") else 0, _("Each part")) for m, v in parts.items()
         }
         if any(w < 0 for w in weights.values()):
-            raise CostError("A part can't be less than zero.")
+            raise CostError(_("A part can't be less than zero."))
         weights = {m: w for m, w in weights.items() if w > 0}
         if not weights:
-            raise CostError("Give at least one person a part.")
+            raise CostError(_("Give at least one person a part."))
     total = sum(weights.values())
     if mode == Split.AMOUNT:
         if total != amount:
             gap = amount - total
+            text = (
+                _("The amounts add up to %(total)s, which is %(gap)s short of %(amount)s.")
+                if gap > 0
+                else _("The amounts add up to %(total)s, which is %(gap)s over %(amount)s.")
+            )
             raise CostError(
-                f"The amounts add up to {total:,.2f}, which is "
-                f"{abs(gap):,.2f} {'short of' if gap > 0 else 'over'} {amount:,.2f}."
+                text % {"total": show(total), "gap": show(abs(gap)), "amount": show(amount)}
             )
         return {m: w.quantize(CENT) for m, w in weights.items()}
     if mode == Split.PERCENT and abs(total - 100) > CENT:
-        raise CostError(f"The percentages add up to {total.normalize():f}, not 100.")
+        raise CostError(
+            _("The percentages add up to %(total)s, not 100.") % {"total": f"{total.normalize():f}"}
+        )
     exact = {m: amount * w / total for m, w in weights.items()}
     out = {m: v.quantize(CENT, rounding=ROUND_DOWN) for m, v in exact.items()}
     left = int((amount - sum(out.values())) / CENT)
@@ -183,18 +191,18 @@ def split(amount: Decimal, mode: str, parts: dict) -> dict:
 def _currency(value) -> str:
     code = str(value or "").strip().upper()
     if not (len(code) == 3 and code.isalpha() and code.isascii()):
-        raise CostError("Use the three-letter currency code, e.g. EUR.")
+        raise CostError(_("Use the three-letter currency code, e.g. EUR."))
     return code
 
 
 def _amount(value) -> Decimal:
-    amount = _decimal(value, "The amount")
+    amount = _decimal(value, _("The amount"))
     if amount <= 0:
-        raise CostError("The amount must be more than zero.")
+        raise CostError(_("The amount must be more than zero."))
     if amount != amount.quantize(CENT):
-        raise CostError("The amount can have two decimals at most.")
+        raise CostError(_("The amount can have two decimals at most."))
     if amount >= Decimal("10000000000"):
-        raise CostError("That amount is too large.")
+        raise CostError(_("That amount is too large."))
     return amount
 
 
@@ -206,14 +214,16 @@ def _day(value) -> Date:
     try:
         return Date.fromisoformat(str(value))
     except ValueError:
-        raise CostError("Give the date as YYYY-MM-DD.") from None
+        raise CostError(_("Give the date as YYYY-MM-DD.")) from None
 
 
 def _member(trip, value, what: str, allowed: dict):
     try:
         return allowed[int(value)]
     except (KeyError, TypeError, ValueError):
-        raise CostError(f"{what} must be someone travelling on this trip.") from None
+        raise CostError(
+            _("%(what)s must be someone travelling on this trip.") % {"what": what}
+        ) from None
 
 
 @transaction.atomic
@@ -225,10 +235,11 @@ def save_cost(user, trip, data: dict, cost: TripCost | None = None) -> TripCost:
         _need(can_add(user, trip), _why_not(user, trip))
     else:
         _need(
-            can_change(user, cost), "Only the person who added it, or an organiser, can change it."
+            can_change(user, cost),
+            _("Only the person who added it, or an organiser, can change it."),
         )
         if cost.is_payment:
-            raise CostError("A payment can't be changed; delete it and record it again.")
+            raise CostError(_("A payment can't be changed; delete it and record it again."))
     allowed = {m.pk: m for m in people(trip)}
     if cost is not None:
         known = everyone(trip)
@@ -236,15 +247,15 @@ def save_cost(user, trip, data: dict, cost: TripCost | None = None) -> TripCost:
             allowed.setdefault(pk, known[pk])
     description = str(data.get("description") or "").strip()[:200]
     if not description:
-        raise CostError("Say what it was for.")
+        raise CostError(_("Say what it was for."))
     amount = _amount(data.get("amount"))
     category = data.get("category") or TripCost._meta.get_field("category").default
     if category not in dict(TripCost._meta.get_field("category").choices):
-        raise CostError("No such category.")
-    payer = _member(trip, data.get("paid_by"), "Whoever paid", allowed)
+        raise CostError(_("No such category."))
+    payer = _member(trip, data.get("paid_by"), _("Whoever paid"), allowed)
     mode = data.get("split") or Split.EQUAL
     parts = {
-        _member(trip, m, "Everyone it's split with", allowed).pk: v
+        _member(trip, m, _("Everyone it's split with"), allowed).pk: v
         for m, v in (data.get("parts") or {}).items()
     }
     owed = split(amount, mode, parts)
@@ -271,7 +282,7 @@ def save_cost(user, trip, data: dict, cost: TripCost | None = None) -> TripCost:
             cost=cost,
             member_id=m,
             amount=value,
-            weight=None if mode == Split.EQUAL else _decimal(parts[m], "Each part"),
+            weight=None if mode == Split.EQUAL else _decimal(parts[m], _("Each part")),
         )
         for m, value in owed.items()
     )
@@ -282,8 +293,8 @@ def save_cost(user, trip, data: dict, cost: TripCost | None = None) -> TripCost:
 
 def _why_not(user, trip) -> str:
     if group.can_post(user, trip) and not enabled(trip):
-        return "Shared costs are part of Plus, and this trip's organiser isn't on it."
-    return "You can't add costs to this trip."
+        return _("Shared costs are part of Plus, and this trip's organiser isn't on it.")
+    return _("You can't add costs to this trip.")
 
 
 @transaction.atomic
@@ -291,17 +302,18 @@ def record_payment(user, trip, payer_id, receiver_id, amount, currency, day=None
     """One member paid another back. Either of the two, or an organiser, records it."""
     _need(can_add(user, trip), _why_not(user, trip))
     known = everyone(trip)
-    payer = _member(trip, payer_id, "Whoever paid", known)
-    receiver = _member(trip, receiver_id, "Whoever was paid", known)
+    payer = _member(trip, payer_id, _("Whoever paid"), known)
+    receiver = _member(trip, receiver_id, _("Whoever was paid"), known)
     if payer.pk == receiver.pk:
-        raise CostError("A payment goes from one person to another.")
+        raise CostError(_("A payment goes from one person to another."))
     if user.pk not in (payer.user_id, receiver.user_id) and not group.can_manage(user, trip):
-        raise group.Denied("Record payments you made or received yourself.")
+        raise group.Denied(_("Record payments you made or received yourself."))
     amount = _amount(amount)
     cost = TripCost.objects.create(
         trip=trip,
         created_by=user,
-        description=f"{name(payer)} paid {name(receiver)}",
+        description=_("%(payer)s paid %(receiver)s")
+        % {"payer": name(payer), "receiver": name(receiver)},
         amount=amount,
         currency=_currency(currency),
         date=_day(day),
@@ -316,7 +328,9 @@ def record_payment(user, trip, payer_id, receiver_id, amount, currency, day=None
 
 @transaction.atomic
 def delete_cost(user, cost):
-    _need(can_change(user, cost), "Only the person who added it, or an organiser, can delete it.")
+    _need(
+        can_change(user, cost), _("Only the person who added it, or an organiser, can delete it.")
+    )
     what = f"{cost.description}, {cost.amount:,.2f} {cost.currency}"
     for receipt in cost.receipts.all():
         receipt.delete()  # one by one, so each file goes too (see signals)
@@ -334,19 +348,22 @@ def add_receipt(user, cost, upload) -> TripReceipt:
     from PIL import Image, ImageOps, UnidentifiedImageError
 
     _need(
-        can_change(user, cost), "Only the person who added it, or an organiser, can add receipts."
+        can_change(user, cost),
+        _("Only the person who added it, or an organiser, can add receipts."),
     )
     if cost.receipts.count() >= MAX_RECEIPTS:
-        raise CostError(f"A cost can have {MAX_RECEIPTS} receipts at most.")
+        raise CostError(_("A cost can have %(max)s receipts at most.") % {"max": MAX_RECEIPTS})
     if upload.size > MAX_UPLOAD:
-        raise CostError("That picture is over 10 MB. Try a smaller one.")
+        raise CostError(_("That picture is over 10 MB. Try a smaller one."))
     try:
         with Image.open(upload) as opened:
             if opened.format not in ("JPEG", "PNG", "WEBP", "MPO"):
-                raise CostError("Receipts can be JPEG, PNG or WebP pictures.")
+                raise CostError(_("Receipts can be JPEG, PNG or WebP pictures."))
             picture = ImageOps.exif_transpose(opened).convert("RGB")
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
-        raise CostError("That file isn't a picture we can read. Use a JPEG, PNG or WebP.") from None
+        raise CostError(
+            _("That file isn't a picture we can read. Use a JPEG, PNG or WebP.")
+        ) from None
     picture.thumbnail((MAX_SIDE, MAX_SIDE))
     out = io.BytesIO()
     picture.save(out, "JPEG", quality=82, optimize=True)
@@ -358,7 +375,7 @@ def add_receipt(user, cost, upload) -> TripReceipt:
 def delete_receipt(user, receipt):
     _need(
         can_change(user, receipt.cost),
-        "Only the person who added it, or an organiser, can do that.",
+        _("Only the person who added it, or an organiser, can do that."),
     )
     receipt.delete()
 
@@ -380,8 +397,20 @@ def table(user, trip) -> tuple[list, list]:
     known = everyone(trip)
     involved = {c.paid_by_id for c in rows} | {s.member_id for c in rows for s in c.shares.all()}
     columns = [m for pk, m in known.items() if pk in involved]
-    head = ["Date", "Description", "Type", "Category", "Amount", "Currency", "Paid by", "Split"]
-    head += [f"{name(m)}'s part" for m in columns] + ["Receipts", "Notes"]
+    head = [
+        _("Date"),
+        _("Description"),
+        _("Type"),
+        _("Category"),
+        _("Amount"),
+        _("Currency"),
+        _("Paid by"),
+        _("Split"),
+    ]
+    head += [(_("%(name)s's part") % {"name": name(m)}) for m in columns] + [
+        _("Receipts"),
+        _("Notes"),
+    ]
     body = []
     for cost in rows:
         parts = {s.member_id: s.amount for s in cost.shares.all()}
@@ -389,7 +418,7 @@ def table(user, trip) -> tuple[list, list]:
             [
                 cost.date,
                 _safe(cost.description),
-                "Payment" if cost.is_payment else "Cost",
+                _("Payment") if cost.is_payment else _("Cost"),
                 "" if cost.is_payment else cost.get_category_display(),
                 cost.amount,
                 cost.currency,
@@ -409,9 +438,14 @@ def balance_table(trip) -> tuple[list, list]:
     for currency, net in balances(trip).items():
         for member, value in sorted(net.items(), key=lambda x: -x[1]):
             body.append(
-                [_safe(name(known[member])), value, currency, "is owed" if value > 0 else "owes"]
+                [
+                    _safe(name(known[member])),
+                    value,
+                    currency,
+                    _("is owed") if value > 0 else _("owes"),
+                ]
             )
-    return ["Person", "Balance", "Currency", ""], body
+    return [_("Person"), _("Balance"), _("Currency"), ""], body
 
 
 def as_csv(user, trip) -> str:
@@ -431,9 +465,9 @@ def as_xlsx(user, trip) -> bytes:
     head, body = table(user, trip)
     book = Workbook()
     sheet = book.active
-    sheet.title = "Costs"
-    for title, (h, rows) in (("Costs", (head, body)), ("Balances", balance_table(trip))):
-        if title != "Costs":
+    sheet.title = _("Costs")
+    for title, (h, rows) in ((_("Costs"), (head, body)), (_("Balances"), balance_table(trip))):
+        if title != _("Costs"):
             sheet = book.create_sheet(title)
         sheet.append(h)
         for cell in sheet[1]:

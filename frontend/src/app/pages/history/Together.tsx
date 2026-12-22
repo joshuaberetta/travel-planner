@@ -3,7 +3,8 @@
 import { useMemo, useRef, useState } from "react";
 import { type MapHandle, type Pin, WorldMap } from "@/components/WorldMap";
 import { Icon } from "@/components/Icon";
-import { Dot, PageHead, plural } from "@/components/bits";
+import { Dot, PageHead } from "@/components/bits";
+import { list, T, t, tn } from "../../../i18n";
 import "../../../styles/history.css";
 import "../../../styles/social.css";
 
@@ -24,7 +25,7 @@ export default function Together({ places, people, names, urls }: Props) {
   const pins: Pin[] = useMemo(() => shown.map((p) => ({
     key: keyOf(p), lng: p.lng, lat: p.lat, label: p.name, count: p.people.length, className: "who",
     ring: p.people.length === 1 ? byKey[p.people[0]]?.colour : null,
-    title: `${p.name}: with ${p.people.map((k) => byKey[k]?.name).join(", ")}`,
+    title: t("{place}: with {people}", { place: p.name, people: list(p.people.map((k) => byKey[k]?.name ?? "")) }),
   })), [shown, byKey]);
   const place = shown.find((p) => keyOf(p) === picked) ?? null;
   const pick = (p: Place) => { setPicked(keyOf(p)); map.current?.flyTo(p.lng, p.lat); };
@@ -33,12 +34,12 @@ export default function Together({ places, people, names, urls }: Props) {
   if (!places.length) {
     return (
       <div className="been">
-        <PageHead title="Travelled together" />
+        <PageHead title={t("Travelled together")} />
         <p className="card been-start">
           <Icon name="people" />
           <span>
-            Nothing here yet. Places appear once a trip with other people has started: a <a href={urls.trips}>group trip</a> you're on,
-            or one of <a href={urls.stays}>your stays</a> where you said who you were with. To fill in the past, add a past stay and tick who came along.
+            <T text="Nothing here yet. Places appear once a trip with other people has started: a <a>group trip</a> you're on, or one of <b>your stays</b> where you said who you were with. To fill in the past, add a past stay and tick who came along."
+              a={<a href={urls.trips} />} b={<a href={urls.stays} />} />
           </span>
         </p>
       </div>
@@ -47,11 +48,11 @@ export default function Together({ places, people, names, urls }: Props) {
 
   return (
     <div className="been">
-      <PageHead title="Travelled together">
-        <span className="muted small">Only you see this</span>
+      <PageHead title={t("Travelled together")}>
+        <span className="muted small">{t("Only you see this")}</span>
       </PageHead>
       <ul className="social-people">
-        <li><button type="button" className="been-chip" aria-pressed={who === null} onClick={() => choose(null)}>Everyone</button></li>
+        <li><button type="button" className="been-chip" aria-pressed={who === null} onClick={() => choose(null)}>{t("Everyone")}</button></li>
         {people.map((p) => (
           <li key={p.key}>
             <button type="button" className="been-chip" aria-pressed={who === p.key} onClick={() => choose(who === p.key ? null : p.key)}>
@@ -63,32 +64,32 @@ export default function Together({ places, people, names, urls }: Props) {
 
       <div className="social-top">
         <WorldMap ref={map} key={who ?? "all"} className="social-map" pins={pins} countries={shown.map((p) => p.country)} selected={picked}
-          onSelect={setPicked} label="World map of the places you've been with other people" />
+          onSelect={setPicked} label={t("World map of the places you've been with other people")} />
         <div className="card social-side">
           {place ? (
             <>
               <h2>{place.name}</h2>
               <p className="muted small">{names[place.country] ?? place.country}</p>
-              <p>With {place.people.map((k, i) => <span key={k}>{i > 0 && ", "}<Dot colour={byKey[k].colour} />{byKey[k].name}</span>)}</p>
-              <ul>{place.times.map((t) => <li key={`${t.year}${t.label}`}><b>{t.year}</b> · {t.label}</li>)}</ul>
+              <p><T text="With {people}" people={<>{place.people.map((k) => <span key={k} className="social-who"><Dot colour={byKey[k].colour} />{byKey[k].name}</span>)}</>} /></p>
+              <ul>{place.times.map((when) => <li key={`${when.year}${when.label}`}><b>{when.year}</b> · {when.label}</li>)}</ul>
             </>
           ) : who ? (
             <>
-              <h2>You and {byKey[who].name}</h2>
-              <p className="muted">{plural(byKey[who].places, "place")} in {plural(byKey[who].countries, "country", "countries")} together.</p>
-              <p className="muted small">{byKey[who].codes.map((c) => names[c] ?? c).join(", ")}</p>
+              <h2><T text="You and {name}" name={byKey[who].name} /></h2>
+              <p className="muted">{t("{places} in {countries} together.", { places: tn("{n} place", "{n} places", byKey[who].places), countries: tn("{n} country", "{n} countries", byKey[who].countries) })}</p>
+              <p className="muted small">{list(byKey[who].codes.map((c) => names[c] ?? c))}</p>
             </>
           ) : (
             <>
-              <h2>{plural(places.length, "place")} with {plural(people.length, "person", "people")}</h2>
-              <p className="muted">Tap a pin to see who you were with, or a name to see only the places you shared with them.</p>
+              <h2>{t("{places} with {people}", { places: tn("{n} place", "{n} places", places.length), people: tn("{n} person", "{n} people", people.length) })}</h2>
+              <p className="muted">{t("Tap a pin to see who you were with, or a name to see only the places you shared with them.")}</p>
             </>
           )}
         </div>
       </div>
 
       <section>
-        <h2>{who ? `Places with ${byKey[who].name}` : "Every place"}</h2>
+        <h2>{who ? <T text="Places with {name}" name={byKey[who].name} /> : t("Every place")}</h2>
         <ul className="been-chips">
           {shown.map((p) => (
             <li key={keyOf(p)}>
@@ -98,7 +99,7 @@ export default function Together({ places, people, names, urls }: Props) {
             </li>
           ))}
         </ul>
-        <p className="muted small">From group trips you've been on and stays where you said who you were with, once they've started.</p>
+        <p className="muted small">{t("From group trips you've been on and stays where you said who you were with, once they've started.")}</p>
       </section>
     </div>
   );

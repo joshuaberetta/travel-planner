@@ -1,5 +1,6 @@
 /* Undecided plans as the server sends them (travel/pagedata_decide.py). */
 import type { Feed, Place } from "../types";
+import { monthName, msg, number } from "../../i18n";
 
 export type Weight = "must" | "important" | "nice" | "skip";
 export type Rating = "strong" | "fine" | "weak" | "unknown";
@@ -36,17 +37,16 @@ export interface FixedStay { id: number; title: string; place: Place; start: str
 export interface Ranked { option: number; points: number; breaks: string[]; catches: string[]; unknown: string[]; rated: number; verdict: string }
 export interface Version { number: number; summary: string; by: string; when: string; url: string }
 
-export const WEIGHT_WORDS: Record<Weight, string> = { must: "Must have", important: "Important", nice: "Nice to have", skip: "Skip" };
-export const RATING_WORDS: Record<Rating, string> = { strong: "Strong", fine: "Fine", weak: "Weak", unknown: "Not known" };
+export const WEIGHT_WORDS: Record<Weight, string> = { must: msg("Must have"), important: msg("Important"), nice: msg("Nice to have"), skip: msg("Skip") };
+export const RATING_WORDS: Record<Rating, string> = { strong: msg("Strong"), fine: msg("Fine"), weak: msg("Weak"), unknown: msg("Not known") };
 /** A mark for each rating, so it never rests on colour alone. */
 export const RATING_MARKS: Record<Rating, string> = { strong: "●", fine: "◐", weak: "○", unknown: "?" };
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** "4 Aug" from 2027-08-04. */
-export const shortDay = (iso: string) => `${+iso.slice(8, 10)} ${MONTHS[+iso.slice(5, 7) - 1]}`;
+export const shortDay = (iso: string) => `${+iso.slice(8, 10)} ${monthName(+iso.slice(5, 7) - 1)}`;
 export const shortSpan = (start: string, end: string) => {
   const sameMonth = start.slice(0, 7) === end.slice(0, 7);
   return `${sameMonth ? +start.slice(8, 10) : shortDay(start)}–${shortDay(end)}`;
 };
 export const money = (amount: string | null, currency: string) =>
-  amount === null ? "" : `${currency ? `${currency} ` : ""}${Number(amount).toLocaleString("en-GB", { maximumFractionDigits: 0 })}`;
+  amount === null ? "" : `${currency ? `${currency} ` : ""}${number(Number(amount), { maximumFractionDigits: 0 })}`;

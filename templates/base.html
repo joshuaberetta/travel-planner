@@ -1,5 +1,5 @@
-{% load static frontend %}<!DOCTYPE html>
-<html lang="en">
+{% load static frontend i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as RTL %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if RTL %}rtl{% else %}ltr{% endif %}">
 <head>
   {# Pages Django renders itself: sign-in and the other account pages, the connector's consent page. The app's own pages are React (templates/app.html). #}
   <meta charset="utf-8">
@@ -21,13 +21,13 @@
   <header class="topbar">
     <a class="brand" href="/">✈︎ {{ site_name }}</a>
     <nav class="nav-public">
-      <button type="button" class="theme-button" data-theme-toggle aria-label="Switch between dark and light"><svg class="icon when-light"><use href="#i-moon"/></svg><svg class="icon when-dark"><use href="#i-sun"/></svg></button>
+      <button type="button" class="theme-button" data-theme-toggle aria-label="{% translate 'Switch between dark and light' %}"><svg class="icon when-light"><use href="#i-moon"/></svg><svg class="icon when-dark"><use href="#i-sun"/></svg></button>
       {% if user.is_authenticated %}
-        <a href="{% url 'travel:profile' %}">Back to the app</a>
+        <a href="{% url 'travel:profile' %}">{% translate "Back to the app" %}</a>
       {% else %}
-        {% if billing_enabled %}<a href="{% url 'travel:pricing' %}">Pricing</a>{% endif %}
-        <a href="{% url 'account_login' %}">Sign in</a>
-        {% if signup_open %}<a class="button small" href="{% url 'account_signup' %}">Sign up</a>{% endif %}
+        {% if billing_enabled %}<a href="{% url 'travel:pricing' %}">{% translate "Pricing" %}</a>{% endif %}
+        <a href="{% url 'account_login' %}">{% translate "Sign in" %}</a>
+        {% if signup_open %}<a class="button small" href="{% url 'account_signup' %}">{% translate "Sign up" %}</a>{% endif %}
       {% endif %}
     </nav>
   </header>
@@ -41,11 +41,17 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="site-footer">
-    {% if billing_enabled %}<a href="{% url 'travel:pricing' %}">Pricing</a> ·{% endif %}
-    <a href="{% url 'travel:terms' %}">Terms</a> ·
-    <a href="{% url 'travel:privacy' %}">Privacy</a> ·
-    {% if billing_enabled %}<a href="{% url 'travel:refunds' %}">Refunds</a> ·{% endif %}
-    <a href="{% url 'travel:contact' %}">Contact</a>
+    {% if billing_enabled %}<a href="{% url 'travel:pricing' %}">{% translate "Pricing" %}</a> ·{% endif %}
+    <a href="{% url 'travel:terms' %}">{% translate "Terms" %}</a> ·
+    <a href="{% url 'travel:privacy' %}">{% translate "Privacy" %}</a> ·
+    {% if billing_enabled %}<a href="{% url 'travel:refunds' %}">{% translate "Refunds" %}</a> ·{% endif %}
+    <a href="{% url 'travel:contact' %}">{% translate "Contact" %}</a>
+    {% get_available_languages as LANGUAGES %}
+    <form method="post" action="{% url 'travel:language' %}" class="languages" aria-label="{% translate 'Language' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      {% for code, name in LANGUAGES %}<button type="submit" name="language" value="{{ code }}" lang="{{ code }}"{% if code == LANGUAGE_CODE %} aria-current="true"{% endif %}>{{ name }}</button>{% endfor %}
+    </form>
   </footer>
   </div>
   {% block extra_body %}{% endblock %}

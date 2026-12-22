@@ -16,8 +16,10 @@ from django.middleware.csrf import get_token
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.cache import patch_vary_headers
+from django.utils.translation import gettext as _
 
 from . import assets, billing, nav, overlaps, tips
+from .language import current
 from .models import Draft, Finding, Follow
 
 HEADER = "X-Page"
@@ -58,6 +60,7 @@ def shared(request) -> dict:
             "billing": billing.enabled(),
             "agent": settings.AGENT_ENABLED,
         },
+        "language": current(),
         "csrf": get_token(request),
         "messages": [
             {"level": m.level_tag, "text": str(m)} for m in messages.get_messages(request)
@@ -86,16 +89,16 @@ def navigation(request) -> dict:
         user=user, state=Finding.State.OPEN, urgency=Finding.Urgency.URGENT
     ).count()
     badges = {
-        "todo": (urgent, "Urgent"),
-        "overlaps": (overlaps.new_count(user), "New overlaps"),
+        "todo": (urgent, _("Urgent")),
+        "overlaps": (overlaps.new_count(user), _("New overlaps")),
         "people": (
             Follow.objects.filter(followed=user, status=Follow.Status.REQUESTED).count(),
-            "Follow requests",
+            _("Follow requests"),
         ),
-        "history": (tips.inbox(user).count(), "Questions for you"),
+        "history": (tips.inbox(user).count(), _("Questions for you")),
         "drafts": (
             Draft.objects.filter(user=user, status=Draft.Status.PENDING).count(),
-            "Waiting for review",
+            _("Waiting for review"),
         ),
     }
     match = getattr(request, "resolver_match", None)

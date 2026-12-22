@@ -18,7 +18,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from travel import costs, decide, group, history
+from travel import costs, decide, group, history, now, tips
 from travel.models import (
     Booking,
     Category,
@@ -33,6 +33,7 @@ from travel.models import (
     Trip,
     Visibility,
 )
+from travel.models_social import Tip, TipRequest
 
 EX, ABOUT, MONTH = DatePrecision.EXACT, DatePrecision.ABOUT, DatePrecision.MONTH
 W, P, J = Category.WORK, Category.PERSONAL, Category.JOINT
@@ -56,6 +57,16 @@ PLACES = {
     "bali": ("Bali", "Ubud", "ID", -8.5069, 115.2625),
     "valencia": ("Valencia", "Valencia", "ES", 39.4699, -0.3763),
 }
+
+# Trips Maya has already taken with the others (the Together tab).
+TOGETHER = [
+    ("tokyo", 2024, "Japan in spring", ["tomas"]),
+    ("bali", 2024, "Bali after Japan", ["tomas"]),
+    ("capetown", 2023, "Cape Town", ["tomas", "ines"]),
+    ("oaxaca", 2025, "Oaxaca", ["ines"]),
+    ("athens", 2025, "Athens long weekend", ["ines"]),
+    ("porto", 2022, "Porto", ["tomas", "ines"]),
+]
 
 # Where each has been before: Maya and Inès know Europe and North Africa,
 # Tomas the Americas and Asia, so side by side they show both kinds of match.
@@ -261,8 +272,47 @@ class Command(BaseCommand):
             for key in BEEN_CITIES.get(username, []):
                 history.add_city(user, places[key])
             history.set_sharing(user, True)
+        self.social(users, persons, places)
         call_command("check_overlaps", no_email=True, stdout=self.stdout)
         call_command("run_agent", no_research=True, user="maya", force=True, stdout=self.stdout)
         profile.overlaps_seen_at = timezone.now()  # no "new" pills in the screenshots
         profile.save(update_fields=["overlaps_seen_at"])
         self.stdout.write(self.style.SUCCESS("Demo ready: sign in as maya, tomas or ines."))
+
+    def social(self, users, persons, places):
+        """Trips already taken with others, tips and questions between the
+        three, and the city each shows today (the Together, Friends and Right
+        now tabs)."""
+        maya, tomas, ines = users["maya"], users["tomas"], users["ines"]
+        for where, year, title, who in TOGETHER:
+            stay = Stay.objects.create(
+                person=persons["maya"],
+                place=places[where],
+                start_date=date(year, 4, 3),
+                end_date=date(year, 4, 12),
+                title=title,
+                category=J,
+            )
+            stay.companions.set([persons[name] for name in who])
+        Tip.objects.filter(author__in=users.values()).delete()
+        TipRequest.objects.filter(asker__in=users.values()).delete()
+        tips.add_tip(
+            tomas, "VN", "Bún chả Hương Liên", "Go at 11, before the queue.", "eat", "Hanoi"
+        )
+        tips.add_tip(
+            tomas, "PE", "Walk the Salkantay instead", "Five days, far fewer people.", "do", "Cusco"
+        )
+        tips.add_tip(ines, "IT", "Trattoria da Enzo", "Tiny, no bookings: be early.", "eat", "Rome")
+        asked = tips.ask(maya, tomas, "VN", "Vietnam in March: where would you base yourself?")
+        tips.add_tip(
+            tomas,
+            title="Tay Ho, by the lake",
+            body="Quieter than the Old Quarter, with good cafés to work from.",
+            kind="area",
+            city="Hanoi",
+            request=asked,
+        )
+        tips.ask(maya, ines, "IT", "Rome or Florence for a first visit?")
+        now.set_city(tomas, places["tokyo"], 7, "Here till the 30th")
+        now.set_city(ines, places["oaxaca"], 7)
+        now.set_city(maya, places["lisbon"], 7)

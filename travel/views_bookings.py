@@ -8,6 +8,7 @@ from django.http import Http404
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from . import billing, forms_json, group, pagedata, services, trips
@@ -52,7 +53,7 @@ def booking_list(request):
             "upcoming": [pagedata.booking_row(b, context=True) for b in upcoming],
             "past": [pagedata.booking_row(b, context=True) for b in past],
         },
-        title="Bookings",
+        title=_("Bookings"),
     )
 
 
@@ -64,7 +65,7 @@ def _form_page(request, form, title, booking=None):
             pass  # the form shows its errors
         else:
             group.clean_booking_sharing(saved)
-            messages.success(request, f"Saved “{saved}”.")
+            messages.success(request, _("Saved “%(saved)s”.") % {"saved": saved})
             return redirect(_back(saved))
     return render_page(
         request,
@@ -102,7 +103,7 @@ def booking_create(request):
         except (services.NotFound, ValueError):
             pass
     form = services.booking_form(request.user, request.POST or None, initial=initial)
-    return _form_page(request, form, "New booking")
+    return _form_page(request, form, _("New booking"))
 
 
 @login_required
@@ -111,7 +112,7 @@ def booking_create(request):
 def booking_edit(request, pk):
     booking = _get(request, pk)
     form = services.booking_form(request.user, request.POST or None, instance=booking)
-    return _form_page(request, form, f"Edit {booking}", booking)
+    return _form_page(request, form, _("Edit %(booking)s") % {"booking": booking}, booking)
 
 
 @login_required
@@ -122,6 +123,6 @@ def booking_delete(request, pk):
     if request.method == "POST":
         back = _back(booking)
         label = services.delete(request.user, booking, channel="web")
-        messages.success(request, f"Deleted “{label}”.")
+        messages.success(request, _("Deleted “%(label)s”.") % {"label": label})
         return redirect(back)
     return confirm_delete(request, booking, "booking", url("booking_edit", booking.code))

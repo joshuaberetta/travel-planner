@@ -6,6 +6,7 @@
      every option without one, whatever else it scores;
    - the answer is in words, not a number that looks more exact than it is. */
 import type { Priority, Rating, Ranked, Weight } from "./DecideTypes";
+import { msg, t, tn } from "../../i18n";
 
 const WEIGHT_POINTS: Record<Weight, number> = { must: 3, important: 2, nice: 1, skip: 0 };
 const RATING_POINTS: Record<Rating, number> = { strong: 1, fine: 0.5, weak: 0, unknown: 0 };
@@ -19,12 +20,12 @@ export function rank(priorities: Pick<Priority, "id" | "label" | "weight">[], ra
       row.points += WEIGHT_POINTS[p.weight] * RATING_POINTS[rating];
       if (rating === "unknown") {
         row.unknown.push(p.label);
-        if (p.weight === "must") row.catches.push(`${p.label}: not known yet`);
+        if (p.weight === "must") row.catches.push(t("{label}: not known yet", { label: p.label }));
         continue;
       }
       row.rated += 1;
       if (rating === "weak" && p.weight === "must") row.breaks.push(p.label);
-      else if (rating === "weak" && p.weight === "important") row.catches.push(`${p.label}: weak`);
+      else if (rating === "weak" && p.weight === "important") row.catches.push(t("{label}: weak", { label: p.label }));
     }
     return row;
   });
@@ -43,6 +44,13 @@ export function rank(priorities: Pick<Priority, "id" | "label" | "weight">[], ra
   }
   return sorted;
 }
+
+/** A verdict in the reader's language. The code above and below compares the English. */
+export function verdictText(verdict: string): string {
+  const catches = /^(\d+) catches$/.exec(verdict);
+  return catches ? tn("One catch", "{n} catches", +catches[1]) : t(verdict);
+}
+msg("Fits best"); msg("Fits well"); msg("Breaks a must-have"); msg("Not rated yet"); msg("One catch");
 
 /** How a verdict is shown: a tone for the chip, and a mark that says the same without colour. */
 export function verdictLook(verdict: string): { tone: "good" | "ok" | "warn" | "bad" | "none"; mark: string } {

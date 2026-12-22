@@ -15,12 +15,12 @@ import { visit } from "../lib/router";
 import type { Feed, FeedEvent, FeedPerson, FeedStay } from "../types";
 import { Icon } from "./Icon";
 import "../../styles/journey.css";
+import { monthName, t, tn } from "../../i18n";
 
 const LANE = 54;     // a stay's card and the gap under it, in px
 const CARD = 46;
 const MARK = 24;     // the same for an event
 const PAD = 10;
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 export interface Block { person: number; start: string; end: string; label: string; url: string; count: number }
 
@@ -35,8 +35,7 @@ interface Props {
 /* --- What both layouts need --- */
 
 export const nights = (s: { start: string; end: string }) => Math.round((utc(s.end) - utc(s.start)) / DAY);
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-const length = (s: FeedStay) => { const n = nights(s); return n > 0 ? plural(n, "night") : "a day"; };
+const length = (s: FeedStay) => { const n = nights(s); return n > 0 ? tn("{n} night", "{n} nights", n) : t("a day"); };
 /** Dates without the year, where there is little room. */
 const short = (label: string) => label.replace(/,? \d{4}\b/g, "");
 const where = (s: FeedStay | FeedEvent) => s.place ? (s.place.city || s.place.name) : "";
@@ -252,14 +251,14 @@ function Across({ feed, today, blocks = [] }: Props) {
   return (
     <div className="jr">
       <div className="jr-tools">
-        <div className="segmented" role="group" aria-label="Show">
-          <button type="button" onClick={() => ahead(90)}>3 months</button>
-          <button type="button" onClick={() => ahead(365)}>Year</button>
-          <button type="button" onClick={fit}>All</button>
+        <div className="segmented" role="group" aria-label={t("Show")}>
+          <button type="button" onClick={() => ahead(90)}>{t("3 months##button")}</button>
+          <button type="button" onClick={() => ahead(365)}>{t("Year")}</button>
+          <button type="button" onClick={fit}>{t("All")}</button>
         </div>
-        <div className="segmented" role="group" aria-label="Zoom">
-          <button type="button" aria-label="Zoom out" onClick={() => setView((v) => zoomView(v, 1 / 0.6))}><Icon name="minus" /></button>
-          <button type="button" aria-label="Zoom in" onClick={() => setView((v) => zoomView(v, 0.6))}><Icon name="plus" /></button>
+        <div className="segmented" role="group" aria-label={t("Zoom")}>
+          <button type="button" aria-label={t("Zoom out")} onClick={() => setView((v) => zoomView(v, 1 / 0.6))}><Icon name="minus" /></button>
+          <button type="button" aria-label={t("Zoom in")} onClick={() => setView((v) => zoomView(v, 0.6))}><Icon name="plus" /></button>
         </div>
       </div>
       <div className="jr-frame">
@@ -267,12 +266,12 @@ function Across({ feed, today, blocks = [] }: Props) {
           <div className="jr-axis-space" />
           {laid.map((r) => (
             <div key={r.person.id} className="jr-name" style={{ height: r.height }}>
-              <Face person={r.person} /><span>{r.person.is_me ? "You" : r.person.name}</span>
+              <Face person={r.person} /><span>{r.person.is_me ? t("You") : r.person.name}</span>
             </div>
           ))}
         </div>
         <div className="jr-scroll" ref={box} tabIndex={0} role="group"
-          aria-label="Timeline. Arrow keys move it, plus and minus zoom."
+          aria-label={t("Timeline. Arrow keys move it, plus and minus zoom.")}
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onKeyDown={onKey}>
           <div className="jr-back" aria-hidden="true">
             {perDay >= 0.75 && months.map((at, i) => {
@@ -280,8 +279,8 @@ function Across({ feed, today, blocks = [] }: Props) {
               const right = Math.min(width, x(months[i + 1] ?? view.end + 32 * DAY));
               return new Date(at).getUTCMonth() % 2 === 0 && right > left ? <i key={at} className="month" style={{ left, width: right - left }} /> : null;
             })}
-            {ticks.unit !== "month" && ticks.unit !== "quarter" && ticks.minor.map((t) => <i key={t.at} className="tick" style={{ left: x(t.at) }} />)}
-            {now >= view.start && now <= view.end && <i className="today" style={{ left: x(now + DAY / 2) }}><b>Today</b></i>}
+            {ticks.unit !== "month" && ticks.unit !== "quarter" && ticks.minor.map((tick) => <i key={tick.at} className="tick" style={{ left: x(tick.at) }} />)}
+            {now >= view.start && now <= view.end && <i className="today" style={{ left: x(now + DAY / 2) }}><b>{t("Today")}</b></i>}
           </div>
           <div className="jr-axis">
             {ticks.unit === "day" || ticks.unit === "week"
@@ -289,14 +288,14 @@ function Across({ feed, today, blocks = [] }: Props) {
                   const left = Math.max(0, x(at));
                   const next = months[i + 1] ? x(months[i + 1]) : width;
                   const d = new Date(at);
-                  return next - left > 70 ? <span key={at} className="month" style={{ left, maxWidth: next - left }}>{MONTHS[d.getUTCMonth()]} <small>{d.getUTCFullYear()}</small></span> : null;
+                  return next - left > 70 ? <span key={at} className="month" style={{ left, maxWidth: next - left }}>{monthName(d.getUTCMonth(), "long")} <small>{d.getUTCFullYear()}</small></span> : null;
                 })
-              : ticks.major.map((t, i) => {
-                  const left = Math.max(0, x(t.at));
+              : ticks.major.map((tick, i) => {
+                  const left = Math.max(0, x(tick.at));
                   const next = ticks.major[i + 1] ? x(ticks.major[i + 1].at) : width;
-                  return next - left > 40 ? <span key={t.at} className="month" style={{ left, maxWidth: next - left }}>{t.label}</span> : null;
+                  return next - left > 40 ? <span key={tick.at} className="month" style={{ left, maxWidth: next - left }}>{tick.label}</span> : null;
                 })}
-            {ticks.minor.map((t) => <span key={t.at} className="minor" style={{ left: x(t.at) }}>{t.label}</span>)}
+            {ticks.minor.map((tick) => <span key={tick.at} className="minor" style={{ left: x(tick.at) }}>{tick.label}</span>)}
           </div>
           <div className="jr-rows">
             {together.map((m) => {
@@ -313,7 +312,7 @@ function Across({ feed, today, blocks = [] }: Props) {
                   <div className="jr-meet" style={{ ...box, top: upper.top + 4, height: upper.height - 8 }} />
                   <div className="jr-meet" style={{ ...box, top: lower.top + 4, height: lower.height - 8 }} />
                   <i className="jr-link" style={{ left: mid, top: gapTop - 4, height: gapBottom - gapTop + 8 }} />
-                  <span className="jr-together" style={{ left: mid, top: gapTop }}>{right - left > 150 && m.place ? `Together in ${m.place}` : "Together"}</span>
+                  <span className="jr-together" style={{ left: mid, top: gapTop }}>{right - left > 150 && m.place ? t("Together in {place}", { place: m.place }) : t("Together")}</span>
                 </div>
               );
             })}
@@ -322,12 +321,12 @@ function Across({ feed, today, blocks = [] }: Props) {
               const under = PAD + r.lanes * LANE - (LANE - CARD) + 4;
               return (
                 <div key={r.person.id} className="jr-row" style={{ height: r.height }}
-                  role="list" aria-label={`${r.person.name}: ${plural(r.stays.length, "stay")}`}
+                  role="list" aria-label={`${r.person.name}: ${tn("{n} stay", "{n} stays", r.stays.length)}`}
                   onDoubleClick={(ev) => addAt(ev, r.person.id)}>
                   {blocks.filter((b) => b.person === r.person.id).map((b) => (
                     <a key={b.url} href={b.url} className="jr-block" style={{ ...span_(x(utc(b.start)), x(utc(b.end) + DAY), width), top: PAD, height: CARD }}
-                      title={`${b.label}: ${plural(b.count, "option")}, undecided`}>
-                      <span><b>{b.label}</b>{plural(b.count, "option")} · undecided</span>
+                      title={`${b.label}: ${tn("{n} option, undecided", "{n} options, undecided", b.count)}`}>
+                      <span><b>{b.label}</b> {tn("{n} option, undecided", "{n} options, undecided", b.count)}</span>
                     </a>
                   ))}
                   {r.stays.map((s, i) => {
@@ -354,7 +353,7 @@ function Across({ feed, today, blocks = [] }: Props) {
                         {room > 92 && <small>{room > 190 ? `${s.dates_label} · ${length(s)}` : length(s)}</small>}
                       </span>
                     );
-                    const label = `${s.title}, ${s.dates_label}, ${length(s)}${s.overlap ? ", overlaps with a friend" : ""}`;
+                    const label = `${s.title}, ${s.dates_label}, ${length(s)}${s.overlap ? `, ${t("overlaps with a friend")}` : ""}`;
                     const cls = `jr-stay ${classes(s)}${room <= 92 ? " slim" : ""}`;
                     return s.url
                       ? <a key={s.id} role="listitem" href={s.url} className={cls} style={style} aria-label={label} draggable={false} {...tip(s)}>{text}</a>
@@ -400,7 +399,7 @@ function Tip({ x, y, item }: { x: number; y: number; item: FeedStay | FeedEvent 
       {place && place !== item.title && <span>{place}</span>}
       <span>{item.dates_label}{stay ? ` · ${length(stay)}` : ""}</span>
       {stay && stay.category !== "hidden" && <span className="muted">{stay.category}{stay.status && stay.status !== "confirmed" ? ` · ${stay.status}` : ""}</span>}
-      {stay?.overlap && <span className="hot">A friend is here too</span>}
+      {stay?.overlap && <span className="hot">{t("A friend is here too")}</span>}
     </div>
   );
 }
@@ -435,15 +434,15 @@ function Down({ feed, today, blocks = [] }: Props) {
   return (
     <div className="jr jr-down">
       <div className="jr-tools">
-        <div className="segmented" role="group" aria-label="Zoom">
-          <button type="button" aria-label="Zoom out" disabled={scale === 0} onClick={() => setScale((s) => Math.max(0, s - 1))}><Icon name="minus" /></button>
-          <button type="button" aria-label="Zoom in" disabled={scale === SCALES.length - 1} onClick={() => setScale((s) => Math.min(SCALES.length - 1, s + 1))}><Icon name="plus" /></button>
+        <div className="segmented" role="group" aria-label={t("Zoom")}>
+          <button type="button" aria-label={t("Zoom out")} disabled={scale === 0} onClick={() => setScale((s) => Math.max(0, s - 1))}><Icon name="minus" /></button>
+          <button type="button" aria-label={t("Zoom in")} disabled={scale === SCALES.length - 1} onClick={() => setScale((s) => Math.min(SCALES.length - 1, s + 1))}><Icon name="plus" /></button>
         </div>
       </div>
       <div className="jr-cols" style={{ "--people": feed.people.length } as CSSProperties}>
         <div className="jr-heads">
           <span />
-          {feed.people.map((p) => <span key={p.id} className="jr-head"><Face person={p} /><b>{p.is_me ? "You" : p.name}</b></span>)}
+          {feed.people.map((p) => <span key={p.id} className="jr-head"><Face person={p} /><b>{p.is_me ? t("You") : p.name}</b></span>)}
         </div>
         <div className="jr-body" style={{ height: y(end) }}>
           <div className="jr-months" aria-hidden="true">
@@ -451,12 +450,12 @@ function Down({ feed, today, blocks = [] }: Props) {
               const d = new Date(at);
               return (
                 <div key={at} className={`jr-month${d.getUTCMonth() % 2 ? "" : " odd"}`} style={{ top: Math.max(0, y(at)), height: y(months[i + 1] ?? end) - Math.max(0, y(at)) }}>
-                  <span>{MONTHS[d.getUTCMonth()].slice(0, 3)}{(d.getUTCMonth() === 0 || i === 0) && <small>{d.getUTCFullYear()}</small>}</span>
+                  <span>{monthName(d.getUTCMonth())}{(d.getUTCMonth() === 0 || i === 0) && <small>{d.getUTCFullYear()}</small>}</span>
                 </div>
               );
             })}
           </div>
-          {now >= start && now <= end && <div className="jr-now" ref={todayMark} style={{ top: y(now + DAY / 2) }} aria-hidden="true"><b>Today</b></div>}
+          {now >= start && now <= end && <div className="jr-now" ref={todayMark} style={{ top: y(now + DAY / 2) }} aria-hidden="true"><b>{t("Today")}</b></div>}
           {together.flatMap((m) => [m.a, m.b].map((person) => {
             const col = column(person);
             return col < 0 ? null : <div key={`${m.key}-${person}`} className="jr-meet" aria-hidden="true" style={{ top: y(m.start), height: y(m.end) - y(m.start), "--col": col } as CSSProperties} />;
@@ -466,10 +465,10 @@ function Down({ feed, today, blocks = [] }: Props) {
             const side = lanes(stays, (s) => utc(s.start), (s) => utc(s.end_exclusive));
             const events = feed.events.filter((e) => e.person === p.id);
             return (
-              <div key={p.id} className="jr-col" style={{ "--col": index } as CSSProperties} role="list" aria-label={`${p.name}: ${plural(stays.length, "stay")}`}>
+              <div key={p.id} className="jr-col" style={{ "--col": index } as CSSProperties} role="list" aria-label={`${p.name}: ${tn("{n} stay", "{n} stays", stays.length)}`}>
                 {blocks.filter((b) => b.person === p.id).map((b) => (
                   <a key={b.url} href={b.url} className="jr-block" style={{ top: y(utc(b.start)), height: y(utc(b.end) + DAY) - y(utc(b.start)) }}>
-                    <span><b>{b.label}</b> {plural(b.count, "option")}</span>
+                    <span><b>{b.label}</b> {tn("{n} option", "{n} options", b.count)}</span>
                   </a>
                 ))}
                 {stays.map((s, i) => {
@@ -490,7 +489,7 @@ function Down({ feed, today, blocks = [] }: Props) {
                       {height > 62 && <small>{length(s)}</small>}
                     </span>
                   );
-                  const label = `${s.title}, ${s.dates_label}, ${length(s)}${s.overlap ? ", overlaps with a friend" : ""}`;
+                  const label = `${s.title}, ${s.dates_label}, ${length(s)}${s.overlap ? `, ${t("overlaps with a friend")}` : ""}`;
                   const cls = `jr-stay ${classes(s)}${lane ? " inner" : ""}`;
                   return s.url
                     ? <a key={s.id} role="listitem" href={s.url} className={cls} style={style} aria-label={label}>{text}</a>

@@ -10,6 +10,7 @@ import {
   createContext, useContext, useSyncExternalStore,
 } from "react";
 import type { PageData, Shared } from "../types";
+import { t } from "../../i18n";
 
 type Module = { default: ComponentType<never>; wide?: boolean };
 type Loader = () => Promise<Module>;
@@ -102,7 +103,7 @@ export async function visit(href: string, options: VisitOptions = {}, back?: { s
   } catch (err) {
     if ((err as Error).name === "AbortError") return;
     set({ busy: false });
-    notify("Couldn't reach the server. Check your connection and try again.");
+    notify(t("Couldn't reach the server. Check your connection and try again."));
     return;
   }
   if (mine !== request) return;
@@ -111,12 +112,14 @@ export async function visit(href: string, options: VisitOptions = {}, back?: { s
     if (method === "get" || response.redirected) { location.assign(response.url); return; }
     set({ busy: false });
     notify(response.status === 403
-      ? "That didn't go through. Reload the page and try again."
-      : "Something went wrong on our side. It has been logged.");
+      ? t("That didn't go through. Reload the page and try again.")
+      : t("Something went wrong on our side. It has been logged."));
     return;
   }
   const page = (await response.json()) as PageData;
-  if (page.version !== state.page.version && method === "get") { location.assign(response.url); return; }
+  // A new release, or another language (chosen in another tab): start afresh.
+  const stale = page.version !== state.page.version || page.shared.language !== state.page.shared.language;
+  if (stale && method === "get") { location.assign(response.url); return; }
   const found = await resolve(page.component);
   if (mine !== request) return;
   const target = new URL(response.url);

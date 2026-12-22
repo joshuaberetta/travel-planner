@@ -20,6 +20,7 @@ import requests
 from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from . import access, countries
 from .geo import haversine_km
@@ -163,7 +164,7 @@ def from_plans(user, note: str | None = None) -> CurrentPlace:
 
 def set_city(user, place, days: int = DEFAULT_DAYS, note: str = "") -> CurrentPlace:
     if not 1 <= days <= MAX_DAYS:
-        raise NowError(f"Show it for between 1 and {MAX_DAYS} days.")
+        raise NowError(_("Show it for between 1 and %(most)s days.") % {"most": MAX_DAYS})
     row = setting(user)
     row.mode, row.place, row.note = Mode.MANUAL, place, (note or "").strip()[:120]
     row.set_at, row.until = timezone.now(), timezone.localdate() + timedelta(days=days - 1)
@@ -193,9 +194,9 @@ def locate(lat, lng) -> Place:
     try:
         lat, lng = round(float(lat), 1), round(float(lng), 1)
     except (TypeError, ValueError):
-        raise NowError("That position didn't come through.") from None
+        raise NowError(_("That position didn't come through.")) from None
     if not (-90 <= lat <= 90 and -180 <= lng <= 180):
-        raise NowError("That position isn't on the map.")
+        raise NowError(_("That position isn't on the map."))
     nearby = Place.objects.exclude(city="").filter(
         lat__range=(lat - 0.5, lat + 0.5), lng__range=(lng - 0.5, lng + 0.5)
     )
@@ -216,7 +217,7 @@ def locate(lat, lng) -> Place:
         props = {}
     city = props.get("city") or props.get("name") or props.get("county") or ""
     if not city:
-        raise NowError("Couldn't tell which city that is. Search for it instead.")
+        raise NowError(_("Couldn't tell which city that is. Search for it instead."))
     return _city_place(city, (props.get("countrycode") or "").upper(), lat, lng)
 
 

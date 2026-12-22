@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from . import (
@@ -46,7 +47,7 @@ def trip_list(request):
             ],
             "invitations": [pagedata_group.invitation(m) for m in group.invitations(request.user)],
         },
-        title="Trips",
+        title=_("Trips"),
     )
 
 
@@ -80,9 +81,9 @@ def trip_create(request):
     form = TripForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         trip = trips.save_trip(request.user, form)
-        messages.success(request, f"Made “{trip}”. Now pick its stays.")
+        messages.success(request, _("Made “%(trip)s”. Now pick its stays.") % {"trip": trip})
         return redirect("travel:trip_detail", trip.code)
-    return _form_page(request, form, "New trip")
+    return _form_page(request, form, _("New trip"))
 
 
 @login_required
@@ -95,9 +96,9 @@ def trip_edit(request, pk):
             trips.save_trip(request.user, form)
             if sharing.save_levels(request.user, trip, request.POST):
                 signals.resync_for(request.user.person)
-        messages.success(request, f"Saved “{trip}”.")
+        messages.success(request, _("Saved “%(trip)s”.") % {"trip": trip})
         return redirect("travel:trip_detail", trip.code)
-    return _form_page(request, form, f"Edit {trip}", trip)
+    return _form_page(request, form, _("Edit %(trip)s") % {"trip": trip}, trip)
 
 
 @login_required
@@ -111,10 +112,16 @@ def trip_detail(request, pk):
             )
         except services.ServiceError as e:
             problems = "; ".join(m for msgs in e.errors.values() for m in msgs) or str(e)
-            messages.error(request, f"Couldn't update the stays: {problems}")
+            messages.error(
+                request, _("Couldn't update the stays: %(problems)s") % {"problems": problems}
+            )
         else:
             if added or removed:
-                messages.success(request, f"Added {added}, removed {removed}.")
+                messages.success(
+                    request,
+                    _("Added %(added)s, removed %(removed)s.")
+                    % {"added": added, "removed": removed},
+                )
         return redirect("travel:trip_detail", trip.code)
     user = request.user
     summary = trips.trip_summary(user, trip)
@@ -212,7 +219,9 @@ def trip_delete(request, pk):
     trip = _get(request, pk)
     if request.method == "POST":
         title = trips.delete_trip(request.user, trip)
-        messages.success(request, f"Deleted “{title}”. Its stays are still in your plan.")
+        messages.success(
+            request, _("Deleted “%(title)s”. Its stays are still in your plan.") % {"title": title}
+        )
         return redirect("travel:trips")
     return confirm_delete(
         request,
@@ -220,10 +229,12 @@ def trip_delete(request, pk):
         "trip",
         url("trip_detail", trip.code),
         (
-            "This is a group trip: its route, tasks, ideas and feed go for everyone on it. "
-            "Your stays stay in your plan."
+            _(
+                "This is a group trip: its route, tasks, ideas and feed go for everyone on it. "
+                "Your stays stay in your plan."
+            )
             if trip.shared
-            else "Its stays stay in your plan."
+            else _("Its stays stay in your plan.")
         ),
     )
 
@@ -232,4 +243,4 @@ def trip_delete(request, pk):
 def tailor(request):
     """Tailor-made trips with local guides and small businesses: not built
     yet. This page says what is coming (BUILD_PLAN "Tailor-made trips")."""
-    return render_page(request, "trips/Tailor", {}, title="Tailor-made trips")
+    return render_page(request, "trips/Tailor", {}, title=_("Tailor-made trips"))

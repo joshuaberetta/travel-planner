@@ -8,4 +8,4 @@
 .plan-price { margin: 0.2rem 0 1rem; } .plan-price small { color: var(--muted); font: 500 0.95rem var(--sans); }
 .plan-total { display: block; margin-top: 0.2rem; color: var(--muted); font: 400 0.88rem/1.4 var(--sans); } .plan-total em { color: var(--ok-ink); font-style: normal; font-weight: 600; }
 .plan-now { margin: 0; } .plan .soon { color: var(--muted); } .plan .soon .pill { font-size: 0.7rem; background: var(--info-bg); color: var(--info-ink); }
-ol.steps { padding-left: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; }
+ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; }

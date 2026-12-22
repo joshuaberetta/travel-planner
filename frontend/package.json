@@ -9,6 +9,7 @@
     "build:site": "node scripts/build-site.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
+    "i18n": "node scripts/i18n.mjs",
     "test": "vitest run"
   },
   "dependencies": {

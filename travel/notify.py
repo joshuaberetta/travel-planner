@@ -4,12 +4,18 @@ Sending must never break the action that triggered it: failures are logged.
 """
 
 import logging
+from functools import wraps
 
 from django.conf import settings
 from django.core import signing
 from django.core.mail import EmailMessage, send_mail
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils import translation
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
+
+from .language import ENGLISH, comma, known, speaking, to_reader
 
 log = logging.getLogger(__name__)
 
@@ -50,7 +56,8 @@ def invite(invite, token, request):
     )
     try:
         send_mail(
-            settings.EMAIL_SUBJECT_PREFIX + f"{name} invited you to share travel plans",
+            settings.EMAIL_SUBJECT_PREFIX
+            + (_("%(name)s invited you to share travel plans") % {"name": name}),
             body,
             None,
             [invite.email],
@@ -63,13 +70,14 @@ def invite(invite, token, request):
 
 def invite_accepted(invite, user, request):
     name = display_name(user)
-    return _send(
-        invite.inviter,
-        f"{name} joined from your invite",
-        "travel/email/invite_accepted.txt",
-        {"name": name, "username": user.get_username()},
-        request,
-    )
+    with speaking(invite.inviter):
+        return _send(
+            invite.inviter,
+            _("%(name)s joined from your invite") % {"name": name},
+            "travel/email/invite_accepted.txt",
+            {"name": name, "username": user.get_username()},
+            request,
+        )
 
 
 def display_name(user) -> str:
@@ -79,24 +87,26 @@ def display_name(user) -> str:
 
 def follow_requested(follow, request):
     name = display_name(follow.follower)
-    return _send(
-        follow.followed,
-        f"{name} wants to follow your travel plans",
-        "travel/email/follow_requested.txt",
-        {"follow": follow, "name": name},
-        request,
-    )
+    with speaking(follow.followed):
+        return _send(
+            follow.followed,
+            _("%(name)s wants to follow your travel plans") % {"name": name},
+            "travel/email/follow_requested.txt",
+            {"follow": follow, "name": name},
+            request,
+        )
 
 
 def follow_approved(follow, request):
     name = display_name(follow.followed)
-    return _send(
-        follow.follower,
-        f"{name} approved your follow request",
-        "travel/email/follow_approved.txt",
-        {"follow": follow, "name": name},
-        request,
-    )
+    with speaking(follow.follower):
+        return _send(
+            follow.follower,
+            _("%(name)s approved your follow request") % {"name": name},
+            "travel/email/follow_approved.txt",
+            {"follow": follow, "name": name},
+            request,
+        )
 
 
 # --- Overlap emails (sent from cron jobs, so no request) ----------------------
@@ -126,10 +136,36 @@ def user_id_from_unsubscribe_token(token: str) -> int | None:
     return found[0] if found else None
 
 
+def home_url(language: str = "", then: str = "") -> str:
+    """The homepage in a language: /fr/ for French, / for English."""
+    short = language_of(language).split("-")[0]
+    path = "" if short == "en" else f"{short}/"
+    if not path and not then:
+        return settings.HOME_URL
+    return f"{settings.HOME_URL}/{path}{then}"
+
+
+def to_subscriber(send):
+    """For emails to someone on the waiting list, in the language of the
+    homepage they signed up on."""
+
+    @wraps(send)
+    def wrapped(subscriber, *args, **kwargs):
+        with translation.override(language_of(subscriber.language)):
+            return send(subscriber, *args, **kwargs)
+
+    return wrapped
+
+
+def language_of(code: str) -> str:
+    return known(code) or ENGLISH
+
+
 def site_url(path: str) -> str:
     return settings.SITE_URL + path
 
 
+@to_reader
 def overlaps_email(user, items, digest: bool) -> bool:
     """One email listing overlaps. `items` are dicts from
     travel.notifications.describe(); the caller has already trimmed them to
@@ -138,13 +174,24 @@ def overlaps_email(user, items, digest: bool) -> bool:
         return False
     unsubscribe = site_url(reverse("travel:unsubscribe", args=[unsubscribe_token(user)]))
     names = sorted({i["friend"] for i in items})
-    who = names[0] if len(names) == 1 else f"{len(names)} friends"
+    who = (
+        names[0]
+        if len(names) == 1
+        else ngettext("%(count)s friend", "%(count)s friends", len(names)) % {"count": len(names)}
+    )
     if digest:
-        subject = f"This week: {len(items)} new overlap{'s' if len(items) != 1 else ''}"
+        subject = ngettext(
+            "This week: %(count)s new overlap", "This week: %(count)s new overlaps", len(items)
+        ) % {"count": len(items)}
     elif len(items) == 1:
-        subject = f"You'll overlap with {who} in {items[0]['place']}"
+        subject = _("You'll overlap with %(who)s in %(place)s") % {
+            "who": who,
+            "place": items[0]["place"],
+        }
     else:
-        subject = f"{len(items)} new overlaps with {who}"
+        subject = ngettext(
+            "%(count)s new overlap with %(who)s", "%(count)s new overlaps with %(who)s", len(items)
+        ) % {"count": len(items), "who": who}
     body = render_to_string(
         "travel/email/overlaps.txt",
         {
@@ -174,6 +221,7 @@ def overlaps_email(user, items, digest: bool) -> bool:
     return True
 
 
+@to_reader
 def reach_out_email(user, matches) -> bool:
     """Reminder to get in touch with people the user knows near upcoming
     stays. Private: about the user's own notes only."""
@@ -185,9 +233,14 @@ def reach_out_email(user, matches) -> bool:
     names = sorted({m.known.person.name for m in matches})
     places = sorted({m.stay.place.city or m.stay.place.name for m in matches})
     subject = (
-        f"Reach out to {names[0]} before {places[0]}?"
+        _("Reach out to %(name)s before %(place)s?") % {"name": names[0], "place": places[0]}
         if len(names) == 1
-        else f"{len(names)} people you know near your next trips"
+        else ngettext(
+            "%(count)s person you know near your next trips",
+            "%(count)s people you know near your next trips",
+            len(names),
+        )
+        % {"count": len(names)}
     )
     body = render_to_string(
         "travel/email/reach_out.txt",
@@ -217,6 +270,7 @@ def reach_out_email(user, matches) -> bool:
     return True
 
 
+@to_reader
 def findings_email(user, items, digest: bool, more: int = 0) -> bool:
     """The user's own to-do findings: urgent ones as they come, the rest in
     a weekly digest. Private to the user."""
@@ -225,11 +279,19 @@ def findings_email(user, items, digest: bool, more: int = 0) -> bool:
     unsubscribe = site_url(reverse("travel:unsubscribe", args=[unsubscribe_token(user, "agent")]))
     if digest:
         total = len(items) + more
-        subject = f"Before your trips: {total} thing{'s' if total != 1 else ''} to check"
+        subject = ngettext(
+            "Before your trips: %(count)s thing to check",
+            "Before your trips: %(count)s things to check",
+            total,
+        ) % {"count": total}
     elif len(items) == 1:
-        subject = f"Urgent: {items[0].title}"
+        subject = _("Urgent: %(title)s") % {"title": items[0].title}
     else:
-        subject = f"{len(items)} urgent things before your trips"
+        subject = ngettext(
+            "%(count)s urgent thing before your trips",
+            "%(count)s urgent things before your trips",
+            len(items),
+        ) % {"count": len(items)}
     body = render_to_string(
         "travel/email/findings.txt",
         {
@@ -278,6 +340,7 @@ def newsletter_subscriber_pk(token: str) -> int | None:
         return None
 
 
+@to_subscriber
 def newsletter_confirm(subscriber) -> bool:
     """The one email someone gets for leaving their address: confirm, or
     hear nothing more."""
@@ -290,7 +353,7 @@ def newsletter_confirm(subscriber) -> bool:
     )
     try:
         send_mail(
-            settings.EMAIL_SUBJECT_PREFIX + "Confirm you'd like updates",
+            settings.EMAIL_SUBJECT_PREFIX + _("Confirm you'd like updates"),
             body,
             None,
             [subscriber.email],
@@ -315,6 +378,7 @@ def newsletter_unsubscribe_pk(token: str) -> int | None:
         return None
 
 
+@to_subscriber
 def newsletter_issue(subscriber, month: str, places: list[dict]) -> bool:
     """One newsletter: a few places at their best in the month ahead."""
     unsubscribe = settings.SITE_URL + reverse(
@@ -326,14 +390,15 @@ def newsletter_issue(subscriber, month: str, places: list[dict]) -> bool:
             "month": month,
             "places": places,
             "site": settings.SITE_NAME,
-            "home": settings.HOME_URL,
+            "home": home_url(subscriber.language),
             "unsubscribe_url": unsubscribe,
         },
     )
-    names = ", ".join(p["name"] for p in places[:2])
+    names = comma(p["name"] for p in places[:2])
     try:
         EmailMessage(
-            f"{settings.EMAIL_SUBJECT_PREFIX}Where to go in {month}: {names} and more",
+            settings.EMAIL_SUBJECT_PREFIX
+            + _("Where to go in %(month)s: %(names)s and more") % {"month": month, "names": names},
             body,
             None,
             [subscriber.email],
@@ -385,32 +450,36 @@ def _plain(to_user, subject: str, template: str, context: dict) -> bool:
 def tip_asked(req) -> bool:
     from . import countries
 
-    name, where = display_name(req.asker), countries.name(req.country)
-    return _plain(
-        req.asked,
-        f"{name} asks what you'd recommend in {where}",
-        "travel/email/tip_asked.txt",
-        {
-            "name": name,
-            "where": f"{req.city}, {where}" if req.city else where,
-            "message": req.message,
-            "url": site_url(reverse("travel:history_friends")),
-        },
-    )
+    name = display_name(req.asker)
+    with speaking(req.asked):
+        where = countries.name(req.country)
+        return _plain(
+            req.asked,
+            _("%(name)s asks what you'd recommend in %(where)s") % {"name": name, "where": where},
+            "travel/email/tip_asked.txt",
+            {
+                "name": name,
+                "where": comma([req.city, where]) if req.city else where,
+                "message": req.message,
+                "url": site_url(reverse("travel:history_friends")),
+            },
+        )
 
 
 def tip_answered(tip) -> bool:
     from . import countries
 
-    name, where = display_name(tip.author), countries.name(tip.country)
-    return _plain(
-        tip.request.asker,
-        f"{name} answered about {where}",
-        "travel/email/tip_answered.txt",
-        {
-            "name": name,
-            "where": where,
-            "tip": tip,
-            "url": site_url(reverse("travel:history_friends")),
-        },
-    )
+    name = display_name(tip.author)
+    with speaking(tip.request.asker):
+        where = countries.name(tip.country)
+        return _plain(
+            tip.request.asker,
+            _("%(name)s answered about %(where)s") % {"name": name, "where": where},
+            "travel/email/tip_answered.txt",
+            {
+                "name": name,
+                "where": where,
+                "tip": tip,
+                "url": site_url(reverse("travel:history_friends")),
+            },
+        )

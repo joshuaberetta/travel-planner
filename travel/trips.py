@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from . import access, services
 from .models import Booking, Event, Stay, Trip
@@ -45,10 +46,10 @@ class Summary:
 
 def get_trip(user, pk) -> Trip:
     if not user.is_authenticated:
-        raise services.NotFound("No such trip.")
+        raise services.NotFound(_("No such trip."))
     trip = Trip.objects.filter(owner=user, **services.by_ref(pk)).first()
     if trip is None:
-        raise services.NotFound("No such trip.")
+        raise services.NotFound(_("No such trip."))
     return trip
 
 
@@ -140,12 +141,12 @@ def candidates(user, trip: Trip):
 
 def save_trip(user, form) -> Trip:
     if not form.is_valid():
-        raise services.ServiceError("Please fix the highlighted fields.", services._errors(form))
+        raise services.ServiceError(_("Please fix the highlighted fields."), services._errors(form))
     trip = form.save(commit=False)
     if trip.pk is None:
         trip.owner = user
     elif trip.owner_id != user.pk:
-        raise services.NotFound("No such trip.")
+        raise services.NotFound(_("No such trip."))
     trip.save()
     return trip
 
@@ -154,7 +155,7 @@ def set_stays(user, trip: Trip, stay_ids, channel: str = "web") -> tuple[int, in
     """Make exactly these stays the trip's stays. Returns (added, removed).
     Ids the user can't pick are ignored."""
     if trip.owner_id != user.pk:
-        raise services.NotFound("No such trip.")
+        raise services.NotFound(_("No such trip."))
     wanted = {int(i) for i in stay_ids}
     pickable = {s.pk: s for s in candidates(user, trip)}
     added = removed = 0
@@ -172,7 +173,7 @@ def set_stays(user, trip: Trip, stay_ids, channel: str = "web") -> tuple[int, in
 def delete_trip(user, trip: Trip) -> str:
     """Delete the trip; its stays stay, just no longer grouped."""
     if trip.owner_id != user.pk:
-        raise services.NotFound("No such trip.")
+        raise services.NotFound(_("No such trip."))
     title = trip.title
     trip.delete()
     return title

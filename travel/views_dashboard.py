@@ -4,6 +4,7 @@ from datetime import date
 
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from . import agent_rules, billing, dashboard, findings, money, pagedata
 from .models import Status
@@ -65,7 +66,7 @@ def dashboard_view(request):
         # Lodging, claims, budgets and settling up all need bookings and money.
         actions = [a for a in actions if a.kind not in MONEY_ACTIONS]
     props["actions"] = [pagedata.action_row(a, today) for a in actions]
-    return render_page(request, "Dashboard", props, title="Dashboard")
+    return render_page(request, "Dashboard", props, title=_("Dashboard"))
 
 
 MONEY_ACTIONS = {"lodging", "claim", "chase", "settle", "over_budget"}

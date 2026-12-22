@@ -5,6 +5,7 @@ import { FilterBar, filterFeed, useFilters } from "@/components/filters";
 import type { PlansFeed } from "@/components/DecideTypes";
 import { DecideSwitch } from "@/components/DecideSwitch";
 import { LinesView } from "@/components/LinesView";
+import { T, t } from "../../../i18n";
 
 export const wide = true;
 
@@ -22,7 +23,7 @@ export default function LinesPage({ feed }: { feed: PlansFeed }) {
   const undecided = decisions.filter((d) => d.status === "open" && d.options.some((o) => o.status === "open" && o.stops.length));
   return (
     <>
-      <h1 className="sr">Travel lines</h1>
+      <h1 className="sr">{t("Travel lines")}</h1>
       <FilterBar people={feed.people} filters={filters} onChange={setFilters} shown={shown.stays.length} total={feed.stays.length} />
       {undecided.map((d) => (
         <DecideSwitch key={d.code} decision={d} options={d.options.filter((o) => o.status === "open" && o.stops.length)}
@@ -33,8 +34,8 @@ export default function LinesPage({ feed }: { feed: PlansFeed }) {
         empty={
           <p className="empty">
             {feed.stays.length
-              ? "Nothing matches these filters."
-              : <>Nothing planned yet. <a href="/stays/new/">Add your first stay</a>, or <a href="/decide/new/">start with a decision</a>.</>}
+              ? t("Nothing matches these filters.")
+              : <><T text="Nothing planned yet. <a>Add your first stay</a>, or <a2>start with a decision</a2>." a={<a href="/stays/new/" />} a2={<a href="/decide/new/" />} /></>}
           </p>
         } />
     </>

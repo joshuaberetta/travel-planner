@@ -1,33 +1,36 @@
 {% extends "base.html" %}
-{% load travel_tags %}
-{% block head_title %}Connect an app{% endblock %}
+{% load travel_tags i18n %}
+{% block head_title %}{% translate "Connect an app" %}{% endblock %}
 {% block content %}
 <div class="card form narrow">
 {% if not error %}
-  <h1>Let {{ application.name|default:"this app" }} use your travel planner?</h1>
+  <h1>{% if application.name %}{% blocktranslate trimmed with app=application.name %}Let {{ app }} use your travel planner?{% endblocktranslate %}{% else %}{% translate "Let this app use your travel planner?" %}{% endif %}</h1>
   {% consent_scopes form.scope.value as consent %}
-  <p>It will act as you, <strong>{{ request.user.person.name }}</strong>, and can:</p>
+  <p>{% blocktranslate trimmed with name=request.user.person.name %}It will act as you, <strong>{{ name }}</strong>, and can:{% endblocktranslate %}</p>
   <ul>
     {% for scope in consent.descriptions %}<li>{{ scope }}</li>{% endfor %}
   </ul>
-  <p class="muted small">It sees only what you see: the levels people chose for you still apply,
+  {% url 'travel:profile' as profile %}
+  <p class="muted small">{% blocktranslate trimmed with address=form.redirect_uri.value %}
+    It sees only what you see: the levels people chose for you still apply,
     and private notes stay yours. It will send you back to
-    <code>{{ form.redirect_uri.value }}</code>.
-    You can disconnect it at any time from your <a href="{% url 'travel:profile' %}">profile</a>.</p>
+    <code>{{ address }}</code>.
+    You can disconnect it at any time from your <a href="{{ profile }}">profile</a>.
+    {% endblocktranslate %}</p>
   <form id="authorizationForm" method="post" x-data="{ money: false }">
     {% csrf_token %}
     {% for field in form %}{% if field.is_hidden and field.name != "scope" %}{{ field }}{% endif %}{% endfor %}
     <input type="hidden" name="scope" value="{{ consent.base }}" :value="money ? '{{ consent.with_budget }}' : '{{ consent.base }}'">
     <label class="checks"><input type="checkbox" name="with_budget" x-model="money">
-      Also: {{ consent.budget|lower }} <span class="muted small">(off unless you tick it)</span></label>
+      {% blocktranslate trimmed with what=consent.budget|lower %}Also: {{ what }} <span class="muted small">(off unless you tick it)</span>{% endblocktranslate %}</label>
     {{ form.non_field_errors }}
     <div class="form-actions">
-      <button type="submit" class="button" name="allow" value="Authorize">Allow</button>
-      <button type="submit" class="button secondary">Cancel</button>
+      <button type="submit" class="button" name="allow" value="Authorize">{% translate "Allow" %}</button>
+      <button type="submit" class="button secondary">{% translate "Cancel" %}</button>
     </div>
   </form>
 {% else %}
-  <h1>Can't connect</h1>
+  <h1>{% translate "Can't connect" %}</h1>
   <p>{{ error.description|default:error.error }}</p>
 {% endif %}
 </div>

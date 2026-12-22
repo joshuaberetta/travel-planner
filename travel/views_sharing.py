@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
 from django.shortcuts import redirect
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from . import pagedata, sharing, signals
@@ -25,30 +26,34 @@ def _post(request):
         with transaction.atomic():
             if action == "create" and name:
                 Audience.objects.get_or_create(owner=me, name=name)
-                messages.success(request, f"Made the group “{name}”. Now tick who's in it.")
+                messages.success(
+                    request, _("Made the group “%(name)s”. Now tick who's in it.") % {"name": name}
+                )
             elif action == "rename" and group and name:
                 group.name = name
                 group.save(update_fields=["name"])
-                messages.success(request, "Renamed.")
+                messages.success(request, _("Renamed."))
             elif action == "delete" and group:
                 group.delete()
                 messages.success(
-                    request, f"Deleted “{group.name}”. Its levels on stays are gone too."
+                    request,
+                    _("Deleted “%(name)s”. Its levels on stays are gone too.")
+                    % {"name": group.name},
                 )
             elif action == "members" and group:
                 ids = [i for i in request.POST.getlist("members") if i.isdigit()]
                 group.members.set(sharing.followers(me).filter(pk__in=ids))
-                messages.success(request, f"Saved who's in “{group.name}”.")
+                messages.success(request, _("Saved who's in “%(name)s”.") % {"name": group.name})
             elif action == "rough":
                 value = request.POST.get("rough_level", "")
                 if value in Profile.RoughLevel.values:
                     me.profile.rough_level = value
                     me.profile.save(update_fields=["rough_level"])
-                    messages.success(request, "Saved.")
+                    messages.success(request, _("Saved."))
             else:
                 return
     except IntegrityError:
-        messages.error(request, "You already have a group with that name.")
+        messages.error(request, _("You already have a group with that name."))
         return
     signals.resync_for(me.person)
 
@@ -91,5 +96,5 @@ def sharing_view(request):
             "preview": preview,
             "people_url": url("people"),
         },
-        title="Sharing",
+        title=_("Sharing"),
     )

@@ -1,0 +1,6439 @@
+# Made by `python manage.py messages`; edit the msgstr lines.
+msgid ""
+msgstr ""
+"Project-Id-Version: Vagemo VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-01-01 00:00+0000\n"
+"PO-Revision-Date: 2026-01-01 00:00+0000\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: fr\n"
+"Language-Team: fr <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=n > 1;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: travel/views.py
+#, python-format
+msgid "%(action)s %(kind)s “%(label)s”"
+msgstr "%(action)s : %(kind)s « %(label)s »"
+
+#: travel/views_group.py
+#, python-format
+msgid "%(city)s is on the route. Give it dates."
+msgstr "%(city)s est dans l’itinéraire. Indiquez des dates."
+
+#: travel/views_history.py
+#, python-format
+msgid "%(count)s added"
+msgid_plural "%(count)s added"
+msgstr[0] "%(count)s ajouté"
+msgstr[1] "%(count)s ajoutés"
+
+#: travel/dashboard.py
+#, python-format
+msgid "%(count)s claim not paid back after %(days)s days"
+msgid_plural "%(count)s claims not paid back after %(days)s days"
+msgstr[0] "%(count)s note de frais non remboursée après %(days)s jours"
+msgstr[1] "%(count)s notes de frais non remboursées après %(days)s jours"
+
+#: travel/notify.py
+#, python-format
+msgid "%(count)s friend"
+msgid_plural "%(count)s friends"
+msgstr[0] "%(count)s proche"
+msgstr[1] "%(count)s proches"
+
+#: travel/decide.py
+#, python-format
+msgid "%(count)s more day near friends (%(km)s km more than the shortest)."
+msgid_plural "%(count)s more days near friends (%(km)s km more than the shortest)."
+msgstr[0] "%(count)s jour de plus près de vos proches (%(km)s km de plus que le plus court)."
+msgstr[1] "%(count)s jours de plus près de vos proches (%(km)s km de plus que le plus court)."
+
+#: travel/decide.py
+#, python-format
+msgid "%(count)s more day near friends."
+msgid_plural "%(count)s more days near friends."
+msgstr[0] "%(count)s jour de plus près de vos proches."
+msgstr[1] "%(count)s jours de plus près de vos proches."
+
+#: travel/notify.py
+#, python-format
+msgid "%(count)s new overlap with %(who)s"
+msgid_plural "%(count)s new overlaps with %(who)s"
+msgstr[0] "%(count)s nouveau croisement avec %(who)s"
+msgstr[1] "%(count)s nouveaux croisements avec %(who)s"
+
+#: travel/notify.py
+#, python-format
+msgid "%(count)s person you know near your next trips"
+msgid_plural "%(count)s people you know near your next trips"
+msgstr[0] "%(count)s personne que vous connaissez près de vos prochains voyages"
+msgstr[1] "%(count)s personnes que vous connaissez près de vos prochains voyages"
+
+#: travel/views_history.py
+#, python-format
+msgid "%(count)s removed"
+msgid_plural "%(count)s removed"
+msgstr[0] "%(count)s retiré"
+msgstr[1] "%(count)s retirés"
+
+#: travel/seasons.py
+#, python-format
+msgid "%(count)s tip from friends"
+msgid_plural "%(count)s tips from friends"
+msgstr[0] "%(count)s conseil d’amis"
+msgstr[1] "%(count)s conseils d’amis"
+
+#: travel/notify.py
+#, python-format
+msgid "%(count)s urgent thing before your trips"
+msgid_plural "%(count)s urgent things before your trips"
+msgstr[0] "%(count)s point urgent avant vos voyages"
+msgstr[1] "%(count)s points urgents avant vos voyages"
+
+#: travel/dashboard.py
+#, python-format
+msgid "%(count)s work expense to claim"
+msgid_plural "%(count)s work expenses to claim"
+msgstr[0] "%(count)s dépense professionnelle à se faire rembourser"
+msgstr[1] "%(count)s dépenses professionnelles à se faire rembourser"
+
+#: travel/pagedata_people.py
+#, python-format
+msgid "%(country)s (anywhere)"
+msgstr "%(country)s (n’importe où)"
+
+#: travel/pagedata.py
+#, python-format
+msgid "%(country)s (country)"
+msgstr "%(country)s (pays)"
+
+#: travel/pagedata_people.py
+#, python-format
+msgid "%(distance_km)s km apart"
+msgstr "à %(distance_km)s km de distance"
+
+#: travel/pagedata.py
+#, python-format
+msgid "%(distance_km)s km away"
+msgstr "à %(distance_km)s km"
+
+#: travel/notifications.py
+#, python-format
+msgid "%(first)s and %(second)s (%(count)s day apart)"
+msgid_plural "%(first)s and %(second)s (%(count)s days apart)"
+msgstr[0] "%(first)s et %(second)s (à %(count)s jour d’écart)"
+msgstr[1] "%(first)s et %(second)s (à %(count)s jours d’écart)"
+
+#: travel/seasons.py
+#, python-format
+msgid "%(first)s to %(last)s: where?"
+msgstr "%(first)s à %(last)s : où aller ?"
+
+#: travel/calendar.py
+#, python-format
+msgid "%(icon)s Check in: %(label)s%(ref)s"
+msgstr "%(icon)s Arrivée : %(label)s%(ref)s"
+
+#: travel/calendar.py
+#, python-format
+msgid "%(icon)s Check out: %(label)s"
+msgstr "%(icon)s Départ : %(label)s"
+
+#: templates/travel/email/overlaps.txt
+#, python-format
+msgid "%(km)s km from you"
+msgstr "à %(km)s km de vous"
+
+#: travel/decide.py
+#, python-format
+msgid "%(label)s: not known yet"
+msgstr "%(label)s : pas encore connu"
+
+#: travel/decide.py
+#, python-format
+msgid "%(label)s: weak"
+msgstr "%(label)s : faible"
+
+#: travel/decide.py
+#, python-format
+msgid "%(max)s is the most. Remove one first."
+msgstr "%(max)s au maximum. Retirez-en un d’abord."
+
+#: travel/decide.py travel/seasons.py
+#, python-format
+msgid "%(max)s options is the most."
+msgstr "%(max)s options au maximum."
+
+#: travel/decide.py
+#, python-format
+msgid "%(max)s stops is the most."
+msgstr "%(max)s étapes au maximum."
+
+#: travel/dates.py
+#, python-format
+msgid "%(month)s (TBC)"
+msgstr "%(month)s (à confirmer)"
+
+#: travel/seasons.py
+#, python-format
+msgid "%(month)s: where?"
+msgstr "%(month)s : où aller ?"
+
+#: travel/seasons.py
+#, python-format
+msgid "%(months)s is a good time to go"
+msgid_plural "%(months)s are a good time to go"
+msgstr[0] "bonne période pour y aller en %(months)s"
+msgstr[1] "bonne période pour y aller en %(months)s"
+
+#: travel/seasons.py
+#, python-format
+msgid "%(months)s is fine, with drawbacks"
+msgid_plural "%(months)s are fine, with drawbacks"
+msgstr[0] "correct en %(months)s, avec des inconvénients"
+msgstr[1] "correct en %(months)s, avec des inconvénients"
+
+#: travel/seasons.py
+#, python-format
+msgid "%(months)s is the best time of year to go"
+msgid_plural "%(months)s are the best time of year to go"
+msgstr[0] "meilleure période de l’année pour y aller en %(months)s"
+msgstr[1] "meilleure période de l’année pour y aller en %(months)s"
+
+#: templates/travel/email/invite_accepted.txt
+#, python-format
+msgid "%(name)s (@%(username)s) has joined from your invite. Your follow request is waiting for them to approve."
+msgstr "%(name)s (@%(username)s) a créé un compte grâce à votre invitation. Votre demande de suivi attend son approbation."
+
+#: travel/notify.py
+#, python-format
+msgid "%(name)s answered about %(where)s"
+msgstr "%(name)s vous a répondu : %(where)s"
+
+#: templates/travel/email/tip_answered.txt
+#, python-format
+msgid "%(name)s answered your question about %(where)s:"
+msgstr "%(name)s a répondu à votre question (%(where)s) :"
+
+#: travel/notify.py
+#, python-format
+msgid "%(name)s approved your follow request"
+msgstr "%(name)s a approuvé votre demande de suivi"
+
+#: templates/travel/email/follow_approved.txt
+#, python-format
+msgid "%(name)s approved your request. You can now see their plans (%(level)s)."
+msgstr "%(name)s a approuvé votre demande. Vous pouvez maintenant voir ses projets (%(level)s)."
+
+#: travel/notify.py
+#, python-format
+msgid "%(name)s asks what you'd recommend in %(where)s"
+msgstr "%(name)s vous demande vos recommandations : %(where)s"
+
+#: travel/views_people.py
+#, python-format
+msgid "%(name)s can now see your plans (%(level)s)."
+msgstr "%(name)s peut maintenant voir vos projets (%(level)s)."
+
+#: templates/travel/email/invite.txt
+#, python-format
+msgid "%(name)s has noted %(stays)s of your plans (dates and places you told them). It will be waiting in your account, private to you, to keep, change or delete."
+msgid_plural "%(name)s has noted %(stays)s of your plans (dates and places you told them). They'll be waiting in your account, private to you, to keep, change or delete."
+msgstr[0] "%(name)s a noté %(stays)s de vos projets (des dates et des lieux que vous lui aviez indiqués). Vous le trouverez dans votre compte, visible par vous uniquement, à garder, modifier ou supprimer."
+msgstr[1] "%(name)s a noté %(stays)s de vos projets (des dates et des lieux que vous lui aviez indiqués). Vous les trouverez dans votre compte, visibles par vous uniquement, à garder, modifier ou supprimer."
+
+#: templates/travel/email/reach_out.txt
+#, python-format
+msgid "%(name)s in %(place)s"
+msgstr "%(name)s à %(place)s"
+
+#: travel/group.py
+#, python-format
+msgid "%(name)s invited you to plan %(title)s"
+msgstr "%(name)s vous invite à planifier %(title)s"
+
+#: travel/notify.py
+#, python-format
+msgid "%(name)s invited you to share travel plans"
+msgstr "%(name)s vous invite à partager vos projets de voyage"
+
+#: travel/seasons.py
+#, python-format
+msgid "%(name)s is already an option here."
+msgstr "%(name)s est déjà une option ici."
+
+#: templates/travel/email/group_invite.txt
+#, python-format
+msgid "%(name)s is planning a trip, \"%(trip)s\", on %(site)s and invited you to follow along (view only)."
+msgstr "%(name)s prépare un voyage, « %(trip)s », sur %(site)s et vous invite à le suivre (lecture seule)."
+
+#: templates/travel/email/group_invite.txt
+#, python-format
+msgid "%(name)s is planning a trip, \"%(trip)s\", on %(site)s and invited you to plan it together."
+msgstr "%(name)s prépare un voyage, « %(trip)s », sur %(site)s et vous invite à le planifier ensemble."
+
+#: travel/notify.py
+#, python-format
+msgid "%(name)s joined from your invite"
+msgstr "%(name)s a créé un compte grâce à votre invitation"
+
+#: templates/travel/email/group_mention.txt
+#, python-format
+msgid "%(name)s mentioned you in \"%(trip)s\":"
+msgstr "%(name)s a mentionné votre nom dans « %(trip)s » :"
+
+#: travel/group.py
+#, python-format
+msgid "%(name)s mentioned you in %(title)s"
+msgstr "%(name)s a mentionné votre nom dans %(title)s"
+
+#: travel/views_group.py
+#, python-format
+msgid "%(name)s organises “%(trip)s” now."
+msgstr "%(name)s organise maintenant « %(trip)s »."
+
+#: travel/dashboard.py
+#, python-format
+msgid "%(name)s owes you"
+msgstr "%(name)s vous doit"
+
+#: templates/travel/email/tip_asked.txt
+#, python-format
+msgid "%(name)s saw that you've been to %(where)s and asks:"
+msgstr "%(name)s a vu que vous connaissez ce lieu (%(where)s) et vous demande :"
+
+#: templates/travel/email/invite.txt
+#, python-format
+msgid "%(name)s uses a small, private travel planner to share where they'll be and spot when paths cross, and would like to follow your plans."
+msgstr "%(name)s utilise un petit planificateur de voyages privé pour indiquer ses prochains séjours et repérer quand les chemins se croisent, et souhaite suivre vos projets."
+
+#: travel/notify.py
+#, python-format
+msgid "%(name)s wants to follow your travel plans"
+msgstr "%(name)s souhaite suivre vos projets de voyage"
+
+#: travel/views_people.py
+#, python-format
+msgid "%(name)s would like to follow you. Choose what they see below."
+msgstr "%(name)s souhaite vous suivre. Choisissez ci-dessous ce que cette personne voit."
+
+#: templates/travel/email/follow_requested.txt
+#, python-format
+msgid "%(name)s would like to follow your travel plans."
+msgstr "%(name)s souhaite suivre vos projets de voyage."
+
+#: travel/costs.py
+#, python-format
+msgid "%(name)s's part"
+msgstr "Part de %(name)s"
+
+#: templates/travel/email/reach_out.txt
+#, python-format
+msgid "%(name)s, %(km)s km from %(place)s"
+msgstr "%(name)s, à %(km)s km de %(place)s"
+
+#: templates/travel/email/reach_out.txt
+#, python-format
+msgid "%(name)s, somewhere in %(country)s"
+msgstr "%(name)s, quelque part dans ce pays : %(country)s"
+
+#: travel/views_known.py
+#, python-format
+msgid "%(name)s: where they're based"
+msgstr "%(name)s : où vit cette personne"
+
+#: travel/seasons.py
+#, python-format
+msgid "%(names)s has been: ask for tips"
+msgid_plural "%(names)s have been: ask for tips"
+msgstr[0] "%(names)s connaît ce pays : demandez-lui conseil"
+msgstr[1] "%(names)s connaissent ce pays : demandez-leur conseil"
+
+#: travel/language.py
+#, python-format
+msgid "%(others)s and %(last)s"
+msgstr "%(others)s et %(last)s"
+
+#: travel/costs.py
+#, python-format
+msgid "%(payer)s paid %(receiver)s"
+msgstr "%(payer)s a payé %(receiver)s"
+
+#: travel/decide.py
+#, python-format
+msgid "%(place)s was added to “%(title)s” since."
+msgstr "%(place)s : étape ajoutée à « %(title)s » depuis."
+
+#: travel/decide.py
+#, python-format
+msgid "%(place)s was removed from “%(title)s” since."
+msgstr "%(place)s : étape retirée de « %(title)s » depuis."
+
+#: travel/billing.py
+#, python-format
+msgid "%(plan)s includes %(feature)s."
+msgstr "%(plan)s comprend %(feature)s."
+
+#: templates/travel/email/newsletter.txt
+#, python-format
+msgid "%(site)s keeps your trips, your friends' and the year ahead on one map:"
+msgstr "%(site)s réunit vos voyages, ceux de vos proches et l’année à venir sur une seule carte :"
+
+#: templates/app.html
+#, python-format
+msgid "%(site)s needs JavaScript"
+msgstr "%(site)s a besoin de JavaScript"
+
+#: templates/legal/terms.html
+#, python-format
+msgid "%(site_name)s is a travel planner: you keep your plans, choose who sees them, and find out when they cross with friends'. It is run by %(legal_operator)s (\"we\"). By making an account you agree to these terms."
+msgstr "%(site_name)s est un planificateur de voyages : vous y gardez vos projets, choisissez qui les voit et découvrez quand ils croisent ceux de vos proches. Il est exploité par %(legal_operator)s (« nous »). En créant un compte, vous acceptez les présentes conditions."
+
+#: templates/legal/contact.html
+#, python-format
+msgid "%(site_name)s is run by %(legal_operator)s."
+msgstr "%(site_name)s est exploité par %(legal_operator)s."
+
+#: travel/pagedata_people.py
+#, python-format
+msgid "%(start)s → %(end)s (%(time)s apart)"
+msgstr "%(start)s → %(end)s (à %(time)s d’intervalle)"
+
+#: travel/decide.py
+#, python-format
+msgid "%(title)s (variant)"
+msgstr "%(title)s (variante)"
+
+#: travel/dashboard.py
+#, python-format
+msgid "%(title)s is over budget"
+msgstr "%(title)s dépasse son budget"
+
+#: travel/costs.py
+#, python-format
+msgid "%(what)s must be someone travelling on this trip."
+msgstr "%(what)s doit faire partie de ce voyage."
+
+#: travel/costs.py
+#, python-format
+msgid "%(what)s needs a number."
+msgstr "%(what)s doit être un nombre."
+
+#: templates/travel/email/findings.txt
+#, python-format
+msgid "(by %(date)s)"
+msgstr "(échéance : %(date)s)"
+
+#: templates/legal/refunds.html
+msgid "<strong>14 days, no questions asked.</strong> If Plus isn't for you, ask for a full refund within 14 days of your first payment, or of a yearly renewal."
+msgstr "<strong>14 jours, sans justification.</strong> Si Plus ne vous convient pas, demandez un remboursement intégral dans les 14 jours suivant votre premier paiement ou un renouvellement annuel."
+
+#: templates/legal/privacy.html
+msgid "<strong>Account</strong>: username, email address, password (stored hashed), two-factor settings, and the language you use the app in."
+msgstr "<strong>Compte</strong> : nom d’utilisateur, adresse e-mail, mot de passe (conservé sous forme hachée), réglages de connexion à deux facteurs et langue dans laquelle vous utilisez l’appli."
+
+#: templates/legal/refunds.html
+msgid "<strong>Cancelling</strong> stops future payments. Plus stays on until the end of the period you paid for; we don't refund part-used periods after the 14 days, unless the law where you live says otherwise."
+msgstr "<strong>La résiliation</strong> met fin aux paiements futurs. Plus reste actif jusqu’à la fin de la période que vous avez payée ; passé les 14 jours, nous ne remboursons pas les périodes entamées, sauf si la loi de votre lieu de résidence en dispose autrement."
+
+#: templates/legal/privacy.html
+msgid "<strong>Group trips</strong>, if you start or join one: who is on the trip and their role, the route, tasks, ideas and votes, the messages in its feed, bookings you choose to show the group, your own budget for it, and shared costs: what was paid, by whom, how it is split, and any receipt photos (stored without the location or camera details a photo carries)."
+msgstr "<strong>Voyages de groupe</strong>, si vous en créez ou en rejoignez un : qui est sur le voyage et avec quel rôle, l’itinéraire, les tâches, les idées et les votes, les messages de son fil, les réservations que vous choisissez de montrer au groupe, votre propre budget pour ce voyage, et les dépenses communes : ce qui a été payé, par qui, comment c’est partagé, et les éventuelles photos de reçus (conservées sans les informations de lieu ou d’appareil que contient une photo)."
+
+#: templates/legal/refunds.html
+#, python-format
+msgid "<strong>If something went wrong</strong> on our side (a double charge, or %(site_name)s being unavailable for a long time), we'll refund what's fair."
+msgstr "<strong>Si un problème est survenu</strong> de notre côté (un double prélèvement, ou une longue indisponibilité de %(site_name)s), nous rembourserons ce qui est juste."
+
+#: templates/legal/privacy.html
+msgid "<strong>Payments</strong>: handled by Paddle. We only keep your subscription's status and Paddle's ids for it, never card details."
+msgstr "<strong>Paiements</strong> : gérés par Paddle. Nous conservons uniquement le statut de votre abonnement et les identifiants que Paddle lui attribue, jamais les données de carte."
+
+#: templates/legal/privacy.html
+msgid "<strong>Sharing</strong>: who follows whom, at what level, and your groups."
+msgstr "<strong>Partage</strong> : qui suit qui, à quel niveau, et vos groupes."
+
+#: templates/legal/privacy.html
+msgid "<strong>Technical</strong>: logs of requests (address, time, page) kept for up to 14 days for security and fixing errors. No tracking or advertising cookies; one cookie keeps you signed in and another remembers your language."
+msgstr "<strong>Données techniques</strong> : journaux des requêtes (adresse, heure, page) conservés jusqu’à 14 jours pour la sécurité et la correction des erreurs. Aucun cookie de suivi ni de publicité ; un cookie maintient votre connexion et un autre retient votre langue."
+
+#: templates/legal/privacy.html
+msgid "<strong>Travel businesses</strong> that register interest: the business name, what it offers and where, website and email, used only to contact you about joining as a provider."
+msgstr "<strong>Entreprises du voyage</strong> qui signalent leur intérêt : le nom de l’entreprise, ce qu’elle propose et où, son site web et son e-mail, utilisés uniquement pour vous contacter au sujet d’une participation comme prestataire."
+
+#: templates/legal/privacy.html
+msgid "<strong>Travel details</strong>, if you add them: nationalities, passport expiry date (never passport numbers), home airports, interests; and your to-do list before trips."
+msgstr "<strong>Informations de voyage</strong>, si vous les ajoutez : nationalités, date d’expiration du passeport (jamais les numéros de passeport), aéroports de départ habituels, centres d’intérêt ; et votre liste à faire avant les voyages."
+
+#: templates/legal/privacy.html
+msgid "<strong>Travel history</strong>, if you add it: the countries and cities you have been to or lived in, with any year or note. It is private unless you switch sharing on; then people you let follow you see the countries and cities, never your notes or years."
+msgstr "<strong>Historique des voyages</strong>, si vous l’ajoutez : les pays et les villes que vous avez visités ou dans lesquels vous avez vécu, avec une année ou une note le cas échéant. Il est privé, sauf si vous activez le partage ; les personnes que vous laissez vous suivre voient alors les pays et les villes, jamais vos notes ni les années."
+
+#: templates/legal/privacy.html
+msgid "<strong>Undecided plans</strong>, if you add them: the options you are weighing up, what matters to you when choosing, your ratings, and earlier versions of each, so you can go back."
+msgstr "<strong>Projets à décider</strong>, si vous en ajoutez : les options entre lesquelles vous hésitez, ce qui compte pour vous dans votre choix, vos évaluations et les versions précédentes de chacun, pour que vous puissiez y revenir."
+
+#: templates/legal/privacy.html
+msgid "<strong>Waiting list and newsletter</strong>, if you join: your email address and when you joined, used only to tell you when sign-up opens and to send a weekly newsletter about where to go. Every newsletter has a link that stops it. Ask us to remove it at any time."
+msgstr "<strong>Liste d’attente et newsletter</strong>, si vous vous y inscrivez : votre adresse e-mail et la date de votre inscription, utilisées uniquement pour vous prévenir de l’ouverture des inscriptions et pour envoyer une newsletter hebdomadaire sur les endroits où aller. Chaque newsletter contient un lien qui permet de l’arrêter. Vous pouvez nous demander à tout moment de supprimer ces données."
+
+#: templates/legal/privacy.html
+msgid "<strong>Your plans</strong>: stays, events, trips, places, dates, notes, and, if you add them, bookings, budgets and expenses, contacts, and where people you know are based."
+msgstr "<strong>Vos projets</strong> : séjours, événements, voyages, lieux, dates, notes et, si vous les ajoutez, réservations, budgets et dépenses, contacts, et l’endroit où vivent les personnes que vous connaissez."
+
+#: travel/forms_group.py
+msgid "A budget can't be negative."
+msgstr "Un budget ne peut pas être négatif."
+
+#: travel/group.py
+msgid "A budget only if its owner shares it; otherwise just a range for the group"
+msgstr "Un budget seulement si la personne concernée le partage ; sinon, juste une fourchette pour le groupe"
+
+#: travel/models_social.py
+msgid "A city I set"
+msgstr "Une ville que je choisis"
+
+#: travel/models_social.py
+msgid "A city set by hand stops showing after this day."
+msgstr "Une ville choisie à la main cesse d’être affichée après ce jour."
+
+#: travel/seasons_data.py
+msgid "A city under Table Mountain, with vineyards, penguins and one of the great coast roads."
+msgstr "Une ville au pied de la montagne de la Table, avec des vignobles, des manchots et l’une des plus belles routes côtières."
+
+#: travel/costs.py
+#, python-format
+msgid "A cost can have %(max)s receipts at most."
+msgstr "Une dépense peut avoir %(max)s reçus au maximum."
+
+#: travel/seasons_data.py
+msgid "A desert climate: very hot summers, cold winters, and a fine spring and autumn."
+msgstr "Un climat désertique : étés très chauds, hivers froids, et de beaux printemps et automnes."
+
+#: travel/seasons_data.py
+msgid "A drier spell in the green season, and turtles nesting at Tortuguero."
+msgstr "Une accalmie dans la saison verte, et les tortues qui pondent à Tortuguero."
+
+#: travel/models_seasons.py
+msgid "A festival, a season, something to do."
+msgstr "Un festival, une saison, une activité."
+
+#: templates/travel/email/newsletter.txt
+#, python-format
+msgid "A few places that are at their best in %(month)s, chosen for good weather without the worst of the crowds or the prices."
+msgstr "Quelques lieux à leur meilleur en %(month)s, choisis pour leur beau temps, sans le pire de la foule ni des prix."
+
+#: travel/forms_decide.py
+msgid "A fixed stop stays where it is when orders are compared."
+msgstr "Une étape fixe reste à sa place quand les ordres sont comparés."
+
+#: travel/models_seasons.py
+msgid "A good time"
+msgstr "Une bonne période"
+
+#: travel/group.py
+#, python-format
+msgid "A group trip can have %(max)s people at most, invitations included."
+msgstr "Un voyage de groupe peut réunir %(max)s personnes au maximum, invitations comprises."
+
+#: travel/models.py
+msgid "A group trip: its members (travel.models_group) see its route, tasks and feed."
+msgstr "Un voyage de groupe : ses membres (travel.models_group) voient son itinéraire, ses tâches et son fil."
+
+#: travel/forms_decide.py
+msgid "A hard limit. Leave empty for none."
+msgstr "Une limite stricte. Laissez vide s’il n’y en a pas."
+
+#: travel/tips.py
+msgid "A link starts with http:// or https://."
+msgstr "Un lien commence par http:// ou https://."
+
+#: travel/forms_group.py
+msgid "A night in the desert, a cooking class…"
+msgstr "Une nuit dans le désert, un cours de cuisine…"
+
+#: travel/costs.py
+msgid "A part can't be less than zero."
+msgstr "Une part ne peut pas être inférieure à zéro."
+
+#: travel/costs.py
+msgid "A payment can't be changed; delete it and record it again."
+msgstr "Un paiement ne peut pas être modifié ; supprimez-le et enregistrez-le à nouveau."
+
+#: travel/costs.py
+msgid "A payment goes from one person to another."
+msgstr "Un paiement va d’une personne à une autre."
+
+#: travel/models_decide.py
+msgid "A rough total."
+msgstr "Un total approximatif."
+
+#: travel/seasons_data.py
+msgid "A short, bright summer. Mountain roads and trails are clear from June to September."
+msgstr "Un été court et lumineux. Les routes et les sentiers de montagne sont dégagés de juin à septembre."
+
+#: travel/seasons_data.py
+msgid "A small country with a pretty capital, emerald rivers and the Julian Alps an hour apart."
+msgstr "Un petit pays avec une jolie capitale, des rivières émeraude et les Alpes juliennes, à une heure les uns des autres."
+
+#: travel/models.py
+msgid "A stay is tentative, an idea, or has rough dates."
+msgstr "Un séjour est provisoire, à l’état d’idée, ou a des dates approximatives."
+
+#: travel/forms_decide.py
+msgid "A year at most. Split a longer stretch in two."
+msgstr "Un an au maximum. Divisez une période plus longue en deux."
+
+#: travel/models.py
+msgid "Active"
+msgstr "Actif"
+
+#: travel/models.py
+msgid "Activities"
+msgstr "Activités"
+
+#: travel/views_people.py
+msgid "Add a contact"
+msgstr "Ajouter un contact"
+
+#: travel/views.py
+msgid "Add a stay"
+msgstr "Ajouter un séjour"
+
+#: travel/views.py
+msgid "Add an event"
+msgstr "Ajouter un événement"
+
+#: travel/views_decide.py
+msgid "Add an option"
+msgstr "Ajouter une option"
+
+#: config/settings/base.py
+msgid "Add and change your own trips"
+msgstr "Ajouter et modifier vos propres voyages"
+
+#: travel/decide.py
+msgid "Add at least one stop before choosing."
+msgstr "Ajoutez au moins une étape avant de choisir."
+
+#: travel/models.py
+msgid "Added"
+msgstr "Ajout"
+
+#: travel/views_trips.py
+#, python-format
+msgid "Added %(added)s, removed %(removed)s."
+msgstr "Ajoutés : %(added)s, retirés : %(removed)s."
+
+#: travel/views_history.py
+#, python-format
+msgid "Added %(city)s."
+msgstr "Ville ajoutée : %(city)s."
+
+#: travel/views_history.py
+#, python-format
+msgid "Added %(count)s place."
+msgid_plural "Added %(count)s places."
+msgstr[0] "%(count)s lieu ajouté."
+msgstr[1] "%(count)s lieux ajoutés."
+
+#: travel/views_people.py
+#, python-format
+msgid "Added %(name)s. You can now add stays for them."
+msgstr "Contact ajouté : %(name)s. Vous pouvez maintenant lui ajouter des séjours."
+
+#: travel/said.py
+#, python-format
+msgid "Added %(place)s to “%(title)s”"
+msgstr "Ajout de l’étape %(place)s à « %(title)s »"
+
+#: travel/said.py
+#, python-format
+msgid "Added the option “%(title)s”"
+msgstr "Ajout de l’option « %(title)s »"
+
+#: travel/said.py
+#, python-format
+msgid "Added the suggested option “%(title)s”"
+msgstr "Ajout de l’option proposée « %(title)s »"
+
+#: travel/models_group.py
+msgid "Added to the route"
+msgstr "Ajoutée à l’itinéraire"
+
+#: travel/views_seasons.py
+#, python-format
+msgid "Added to weigh: %(count)s."
+msgstr "Lieux ajoutés à la décision : %(count)s."
+
+#: travel/said.py
+#, python-format
+msgid "Added “%(label)s” to what matters"
+msgstr "Ajout de « %(label)s » à ce qui compte"
+
+#: travel/views_group.py
+#, python-format
+msgid "Added “%(label)s” to your own plan. Only you see it for now."
+msgstr "Ajouté à votre propre programme : « %(label)s ». Visible par vous uniquement pour l’instant."
+
+#: travel/views_costs.py
+#, python-format
+msgid "Added “%(title)s”."
+msgstr "Dépense ajoutée : « %(title)s »."
+
+#: travel/views_decide.py
+#, python-format
+msgid "Added “%(title)s”. Now its stops, in order."
+msgstr "Option ajoutée : « %(title)s ». Passez maintenant à ses étapes, dans l’ordre."
+
+#: travel/models.py
+msgid "Adds an email button on their overlaps with you."
+msgstr "Ajoute un bouton e-mail sur ses croisements avec vous."
+
+#: travel/models.py
+msgid "Advisories and news"
+msgstr "Conseils aux voyageurs et actualités"
+
+#: travel/countries.py
+msgid "Afghanistan"
+msgstr "Afghanistan"
+
+#: travel/countries.py
+msgid "Africa"
+msgstr "Afrique"
+
+#: travel/models_group.py
+msgid "Agreed to the assistant reading the trip's feed."
+msgstr "A accepté que l’assistant lise le fil du voyage."
+
+#: travel/models.py
+msgid "Airline, hotel, site…"
+msgstr "Compagnie aérienne, hôtel, site…"
+
+#: travel/countries.py
+msgid "Albania"
+msgstr "Albanie"
+
+#: travel/countries.py
+msgid "Algeria"
+msgstr "Algérie"
+
+#: travel/views.py
+msgid "All stays"
+msgstr "Tous les séjours"
+
+#: templates/travel/email/tip_answered.txt
+#, python-format
+msgid "All your answers: %(url)s"
+msgstr "Toutes vos réponses : %(url)s"
+
+#: templates/oauth2_provider/authorize.html
+msgid "Allow"
+msgstr "Autoriser"
+
+#: travel/decide.py
+msgid "Already decided."
+msgstr "Déjà décidé."
+
+#: travel/services.py
+msgid "Already gone."
+msgstr "Déjà supprimé."
+
+#: templates/account/signup_closed.html
+#, python-format
+msgid "Already have an account? <a href=\"%(login)s\">Sign in</a>."
+msgstr "Vous avez déjà un compte ? <a href=\"%(login)s\">Connectez-vous</a>."
+
+#: templates/account/signup.html
+#, python-format
+msgid "Already have an account? Then please %(link)ssign in%(end_link)s."
+msgstr "Vous avez déjà un compte ? Alors %(link)sconnectez-vous%(end_link)s."
+
+#: travel/services.py
+msgid "Already undone."
+msgstr "Déjà annulé."
+
+#: templates/oauth2_provider/authorize.html
+#, python-format
+msgid "Also: %(what)s <span class=\"muted small\">(off unless you tick it)</span>"
+msgstr "Également : %(what)s <span class=\"muted small\">(désactivé, sauf si vous cochez la case)</span>"
+
+#: templates/travel/email/findings.txt
+msgid "Always confirm visa, entry and health rules with the official source; this is not legal or medical advice."
+msgstr "Confirmez toujours les règles de visa, d’entrée et de santé auprès de la source officielle ; ceci n’est pas un avis juridique ni médical."
+
+#: travel/seasons_data.py
+msgid "Amalfi Coast and Naples"
+msgstr "Côte amalfitaine et Naples"
+
+#: travel/countries.py
+msgid "American Samoa"
+msgstr "Samoa américaines"
+
+#: travel/costs.py
+msgid "Amount"
+msgstr "Montant"
+
+#: templates/travel/email/findings.txt
+#, python-format
+msgid "And %(more)s more on your list."
+msgid_plural "And %(more)s more on your list."
+msgstr[0] "Et %(more)s autre point dans votre liste."
+msgstr[1] "Et %(more)s autres points dans votre liste."
+
+#: travel/forms_decide.py
+msgid "And ends"
+msgstr "Et se termine"
+
+#: travel/seasons_data.py
+msgid "Andalusia"
+msgstr "Andalousie"
+
+#: travel/countries.py
+msgid "Andorra"
+msgstr "Andorre"
+
+#: travel/countries.py
+msgid "Angola"
+msgstr "Angola"
+
+#: travel/countries.py
+msgid "Anguilla"
+msgstr "Anguilla"
+
+#: templates/travel/email/group_mention.txt
+#, python-format
+msgid "Answer in the trip's feed: %(url)s"
+msgstr "Répondre dans le fil du voyage : %(url)s"
+
+#: templates/travel/email/tip_asked.txt
+#, python-format
+msgid "Answer with a tip or two (somewhere to eat, where to stay, what to skip), or say you have nothing to add: %(url)s"
+msgstr "Répondez par un conseil ou deux (où manger, où loger, quoi éviter), ou dites que vous n’avez rien à ajouter : %(url)s"
+
+#: travel/models_social.py
+msgid "Answered"
+msgstr "Répondu"
+
+#: travel/countries.py
+msgid "Antarctica"
+msgstr "Antarctique"
+
+#: travel/countries.py
+msgid "Antigua and Barbuda"
+msgstr "Antigua-et-Barbuda"
+
+#: travel/forms_group.py
+msgid "Anyone"
+msgstr "N’importe qui"
+
+#: travel/group.py
+msgid "Anything else in your account"
+msgstr "Tout autre élément de votre compte"
+
+#: travel/models.py
+msgid "Anywhere in the country"
+msgstr "N’importe où dans le pays"
+
+#: travel/models.py
+msgid "App Store"
+msgstr "App Store"
+
+#: templates/travel/email/follow_requested.txt
+#, python-format
+msgid "Approve or decline: %(url)s"
+msgstr "Approuver ou refuser : %(url)s"
+
+#: travel/models.py
+msgid "Approved"
+msgstr "Approuvée"
+
+#: templates/travel/email/follow_requested.txt
+msgid "Approving does not let you see their plans; you can ask to follow them back."
+msgstr "Approuver cette demande ne vous donne pas accès à ses projets ; vous pouvez demander à suivre cette personne en retour."
+
+#: travel/models.py
+msgid "Approximate (± a few days)"
+msgstr "Approximatives (± quelques jours)"
+
+#: travel/countries.py
+msgid "Argentina"
+msgstr "Argentine"
+
+#: travel/countries.py
+msgid "Armenia"
+msgstr "Arménie"
+
+#: travel/forms.py travel/models.py
+msgid "Arrives or checks out"
+msgstr "Arrivée ou départ de l’hébergement"
+
+#: travel/countries.py
+msgid "Aruba"
+msgstr "Aruba"
+
+#: travel/forms_group.py
+msgid "As"
+msgstr "Rôle"
+
+#: templates/legal/terms.html
+msgid "As far as the law allows, we're not liable for indirect losses, and our total liability is limited to what you paid us in the last 12 months. Nothing here limits rights you have as a consumer that can't be limited."
+msgstr "Dans la mesure permise par la loi, nous ne sommes pas responsables des pertes indirectes, et notre responsabilité totale est limitée à ce que vous nous avez payé au cours des 12 derniers mois. Rien ici ne limite les droits dont vous disposez en tant que consommateur ou consommatrice et qui ne peuvent pas être limités."
+
+#: travel/countries.py
+msgid "Asia"
+msgstr "Asie"
+
+#: templates/legal/refunds.html
+#, python-format
+msgid "Ask us at <a href=\"mailto:%(contact_email)s\">%(contact_email)s</a>, or reply to Paddle's receipt email."
+msgstr "Écrivez-nous à <a href=\"mailto:%(contact_email)s\">%(contact_email)s</a>, ou répondez à l’e-mail de reçu de Paddle."
+
+#: templates/legal/refunds.html
+msgid "Ask us, or reply to Paddle's receipt email."
+msgstr "Demandez-le-nous, ou répondez à l’e-mail de reçu de Paddle."
+
+#: travel/views_social.py
+#, python-format
+msgid "Asked %(name)s. Their answer will show up here."
+msgstr "Question envoyée à %(name)s. Sa réponse apparaîtra ici."
+
+#: travel/models.py
+msgid "Asked for a research run; the next run_agent picks it up."
+msgstr "Recherche demandée ; le prochain run_agent s’en charge."
+
+#: travel/views_agent.py
+msgid "Asked for research. It runs within the hour; findings go on your list."
+msgstr "Recherche demandée. Elle se fera dans l’heure ; les résultats iront dans votre liste."
+
+#: travel/views_people.py
+#, python-format
+msgid "Asked to follow %(name)s."
+msgstr "Demande de suivi envoyée à %(name)s."
+
+#: travel/models.py
+msgid "At most Busy"
+msgstr "Au plus Absence"
+
+#: travel/models.py
+msgid "At most Location"
+msgstr "Au plus Lieu"
+
+#: travel/countries.py
+msgid "Australia"
+msgstr "Australie"
+
+#: travel/countries.py
+msgid "Austria"
+msgstr "Autriche"
+
+#: travel/seasons_data.py
+msgid "Autumn colour in Central Park."
+msgstr "Les couleurs d’automne à Central Park."
+
+#: travel/seasons_data.py
+msgid "Autumn colour, calmer winds and fewer people on the trails."
+msgstr "Les couleurs d’automne, des vents plus calmes et moins de monde sur les sentiers."
+
+#: travel/seasons_data.py
+msgid "Autumn leaves in Kyoto."
+msgstr "Les feuillages d’automne à Kyoto."
+
+#: travel/present.py
+msgid "Away"
+msgstr "Absence"
+
+#: travel/countries.py
+msgid "Azerbaijan"
+msgstr "Azerbaïdjan"
+
+#: templates/base.html
+msgid "Back to the app"
+msgstr "Retour à l’appli"
+
+#: templates/404.html templates/500.html
+msgid "Back to your timeline"
+msgstr "Retour à votre chronologie"
+
+#: travel/countries.py
+msgid "Bahamas"
+msgstr "Bahamas"
+
+#: travel/countries.py
+msgid "Bahrain"
+msgstr "Bahreïn"
+
+#: travel/costs.py
+msgid "Balance"
+msgstr "Solde"
+
+#: travel/costs.py
+msgid "Balances"
+msgstr "Soldes"
+
+#: travel/seasons_data.py
+msgid "Bali"
+msgstr "Bali"
+
+#: travel/seasons_data.py
+msgid "Bangkok's street food, Chiang Mai's temples and islands on two coasts."
+msgstr "La cuisine de rue de Bangkok, les temples de Chiang Mai et des îles sur deux côtes."
+
+#: travel/countries.py
+msgid "Bangladesh"
+msgstr "Bangladesh"
+
+#: travel/countries.py
+msgid "Barbados"
+msgstr "Barbade"
+
+#: travel/seasons.py
+msgid "Beaches"
+msgstr "Plages"
+
+#: travel/nav.py
+msgid "Been there"
+msgstr "Lieux visités"
+
+#: travel/notify.py
+#, python-format
+msgid "Before your trips: %(count)s thing to check"
+msgid_plural "Before your trips: %(count)s things to check"
+msgstr[0] "Avant vos voyages : %(count)s point à vérifier"
+msgstr[1] "Avant vos voyages : %(count)s points à vérifier"
+
+#: travel/countries.py
+msgid "Belarus"
+msgstr "Biélorussie"
+
+#: travel/countries.py
+msgid "Belgium"
+msgstr "Belgique"
+
+#: travel/countries.py
+msgid "Belize"
+msgstr "Belize"
+
+#: travel/countries.py
+msgid "Benin"
+msgstr "Bénin"
+
+#: travel/countries.py
+msgid "Bermuda"
+msgstr "Bermudes"
+
+#: travel/models_seasons.py
+msgid "Better avoided"
+msgstr "À éviter de préférence"
+
+#: travel/countries.py
+msgid "Bhutan"
+msgstr "Bhoutan"
+
+#: travel/billing.py
+msgid "Billing isn't set up."
+msgstr "La facturation n’est pas configurée."
+
+#: travel/views_group.py
+msgid "Blocked. You won't see what they write, and they aren't told."
+msgstr "C’est bloqué. Vous ne verrez plus ce que cette personne écrit, et elle n’en est pas informée."
+
+#: travel/countries.py
+msgid "Bolivia"
+msgstr "Bolivie"
+
+#: travel/countries.py
+msgid "Bonaire"
+msgstr "Pays-Bas caribéens"
+
+#: travel/forms_group.py
+msgid "Book the riad, check visas…"
+msgstr "Réserver le riad, vérifier les visas…"
+
+#: travel/forms_json.py
+msgid "Booking"
+msgstr "Réservation"
+
+#: travel/nav.py travel/views_bookings.py
+msgid "Bookings"
+msgstr "Réservations"
+
+#: travel/group.py
+msgid "Bookings that someone marks as shared: when, where and the reference"
+msgstr "Les réservations que quelqu’un marque comme partagées : quand, où et la référence"
+
+#: travel/group.py
+msgid "Bookings you haven't marked as shared"
+msgstr "Les réservations que vous n’avez pas marquées comme partagées"
+
+#: travel/countries.py
+msgid "Bosnia and Herzegovina"
+msgstr "Bosnie-Herzégovine"
+
+#: travel/countries.py
+msgid "Botswana"
+msgstr "Botswana"
+
+#: travel/countries.py
+msgid "Brazil"
+msgstr "Brésil"
+
+#: travel/countries.py
+msgid "British Virgin Islands"
+msgstr "Îles Vierges britanniques"
+
+#: travel/said.py
+#, python-format
+msgid "Brought “%(title)s” back"
+msgstr "Reprise de « %(title)s »"
+
+#: travel/countries.py
+msgid "Brunei"
+msgstr "Brunei"
+
+#: travel/models.py
+msgid "Budget"
+msgstr "Budget"
+
+#: travel/forms_decide.py
+msgid "Budget, at most"
+msgstr "Budget, au maximum"
+
+#: travel/models.py
+msgid "Budgets and spending are totalled in this currency."
+msgstr "Les budgets et les dépenses sont totalisés dans cette devise."
+
+#: travel/forms.py
+msgid "Budgets and spending are totalled in this, e.g. EUR."
+msgstr "Les budgets et les dépenses sont totalisés dans cette devise, p. ex. EUR."
+
+#: travel/countries.py
+msgid "Bulgaria"
+msgstr "Bulgarie"
+
+#: travel/countries.py
+msgid "Burkina Faso"
+msgstr "Burkina Faso"
+
+#: travel/countries.py
+msgid "Burundi"
+msgstr "Burundi"
+
+#: travel/models.py
+msgid "Bus or coach"
+msgstr "Bus ou car"
+
+#: travel/models.py
+msgid "Busy"
+msgstr "Absence"
+
+#: travel/models_seasons.py
+msgctxt "crowds"
+msgid "Busy"
+msgstr "Forte affluence"
+
+#: travel/models.py
+msgid "Busy: only that I'm away, not where"
+msgstr "Absence : seulement que je ne suis pas là, pas où je suis"
+
+#: templates/travel/email/follow_requested.txt
+msgid "Busy: only that you're away, not where"
+msgstr "Absence : seulement que vous n’êtes pas là, pas où vous êtes"
+
+#: travel/forms_group.py
+msgid "By"
+msgstr "Échéance"
+
+#: travel/agent_rules.py
+#, python-format
+msgid "By %(plan)s, you'd be in the Schengen area %(days)s days in the 180 days up to %(worst)s; the limit is 90 in any 180. It first goes over on %(over)s during %(stay)s (%(place)s). Shorten a stay or leave the area for a while, or check whether a national long-stay visa fits. Counted from the stays in this app only; days you didn't enter here aren't included. Not legal advice: check with the official source."
+msgstr "D’après %(plan)s, vous seriez dans l’espace Schengen %(days)s jours au cours des 180 jours se terminant le %(worst)s ; la limite est de 90 jours par période de 180 jours. Le premier dépassement a lieu le %(over)s pendant %(stay)s (%(place)s). Raccourcissez un séjour ou quittez l’espace un certain temps, ou vérifiez si un visa national de long séjour convient. Calculé à partir des séjours de cette appli uniquement ; les jours que vous n’avez pas saisis ici ne sont pas inclus. Ceci n’est pas un avis juridique : vérifiez auprès de la source officielle."
+
+#: travel/agent_rules.py
+#, python-format
+msgid "By %(plan)s, you'd use %(days)s of your 90 days in the 180 days up to %(date)s. Counted from the stays in this app only. Not legal advice: check with the official source."
+msgstr "D’après %(plan)s, vous utiliseriez %(days)s de vos 90 jours au cours des 180 jours se terminant le %(date)s. Calculé à partir des séjours de cette appli uniquement. Ceci n’est pas un avis juridique : vérifiez auprès de la source officielle."
+
+#: travel/models_costs.py
+msgid "By amount"
+msgstr "Par montant"
+
+#: travel/models_costs.py
+msgid "By percentage"
+msgstr "Par pourcentage"
+
+#: travel/models_costs.py
+msgid "By shares"
+msgstr "Par parts"
+
+#: templates/account/signup.html
+#, python-format
+msgid "By signing up you agree to the <a href=\"%(terms)s\">terms</a> and the <a href=\"%(privacy)s\">privacy policy</a>."
+msgstr "En vous inscrivant, vous acceptez les <a href=\"%(terms)s\">conditions</a> et la <a href=\"%(privacy)s\">politique de confidentialité</a>."
+
+#: travel/countries.py
+msgid "Cabo Verde"
+msgstr "Cap-Vert"
+
+#: travel/models.py
+msgid "Calculated from your plan"
+msgstr "Calculé à partir de votre programme"
+
+#: travel/views.py
+msgid "Calendar feed off. The link no longer works."
+msgstr "Flux d’agenda désactivé. Le lien ne fonctionne plus."
+
+#: travel/views.py
+msgid "Calendar feed on. Copy the link into your calendar app."
+msgstr "Flux d’agenda activé. Copiez le lien dans votre appli d’agenda."
+
+#: travel/seasons_data.py
+msgid "California coast"
+msgstr "Côte californienne"
+
+#: travel/countries.py
+msgid "Cambodia"
+msgstr "Cambodge"
+
+#: travel/countries.py
+msgid "Cameroon"
+msgstr "Cameroun"
+
+#: templates/oauth2_provider/authorize.html
+msgid "Can't connect"
+msgstr "Connexion impossible"
+
+#: travel/countries.py
+msgid "Canada"
+msgstr "Canada"
+
+#: travel/seasons_data.py
+msgid "Canadian Rockies"
+msgstr "Rocheuses canadiennes"
+
+#: templates/oauth2_provider/authorize.html
+msgid "Cancel"
+msgstr "Annuler"
+
+#: travel/models.py
+msgid "Cancelled"
+msgstr "Résilié"
+
+#: travel/views_people.py
+#, python-format
+msgid "Cancelled the invite to %(email)s."
+msgstr "Invitation à %(email)s annulée."
+
+#: travel/seasons_data.py
+msgid "Cape Town and the Western Cape"
+msgstr "Le Cap et le Cap-Occidental"
+
+#: travel/models.py
+msgid "Car hire"
+msgstr "Location de voiture"
+
+#: travel/costs.py travel/forms_json.py
+msgid "Category"
+msgstr "Catégorie"
+
+#: travel/countries.py
+msgid "Cayman Islands"
+msgstr "Îles Caïmans"
+
+#: travel/countries.py
+msgid "Central African Republic"
+msgstr "République centrafricaine"
+
+#: travel/countries.py
+msgid "Chad"
+msgstr "Tchad"
+
+#: travel/models_group.py
+msgctxt "message"
+msgid "Change"
+msgstr "Modification"
+
+#: templates/travel/email/reach_out.txt
+#, python-format
+msgid "Change how early you hear: %(url)s"
+msgstr "Changer le délai de ces rappels : %(url)s"
+
+#: templates/travel/email/overlaps.txt
+#, python-format
+msgid "Change how often you get these: %(url)s"
+msgstr "Changer la fréquence de ces e-mails : %(url)s"
+
+#: travel/seasons_data.py
+msgid "Changeable in every month. May and June are the driest and lightest; midges bite from June to August."
+msgstr "Changeant tous les mois. Mai et juin sont les plus secs et les plus lumineux ; les midges, de minuscules moucherons, piquent de juin à août."
+
+#: travel/models.py
+msgid "Changed"
+msgstr "Modification"
+
+#: travel/said.py
+#, python-format
+msgid "Changed %(place)s in “%(title)s”"
+msgstr "Modification de l’étape %(place)s dans « %(title)s »"
+
+#: travel/said.py
+msgid "Changed the question or its limits"
+msgstr "Modification de la question ou de ses limites"
+
+#: templates/legal/terms.html
+msgid "Changes"
+msgstr "Modifications"
+
+#: travel/seasons_data.py
+msgid "Cherry blossom, moving north through the month."
+msgstr "Les cerisiers en fleurs, qui remontent vers le nord au fil du mois."
+
+#: travel/countries.py
+msgid "Chile"
+msgstr "Chili"
+
+#: travel/countries.py
+msgid "China"
+msgstr "Chine"
+
+#: travel/costs.py
+msgid "Choose at least one person to split it with."
+msgstr "Choisissez au moins une personne avec qui partager."
+
+#: travel/seasons.py
+msgid "Choose at least one place."
+msgstr "Choisissez au moins un lieu."
+
+#: travel/said.py
+#, python-format
+msgid "Chose “%(title)s”"
+msgstr "Choix de « %(title)s »"
+
+#: travel/models_decide.py
+msgid "Chosen"
+msgstr "Choisie"
+
+#: travel/views_decide.py
+#, python-format
+msgid "Chosen: %(title)s. %(count)s tentative stay added."
+msgid_plural "Chosen: %(title)s. %(count)s tentative stays added."
+msgstr[0] "Option choisie : %(title)s. %(count)s séjour provisoire ajouté."
+msgstr[1] "Option choisie : %(title)s. %(count)s séjours provisoires ajoutés."
+
+#: travel/seasons.py
+msgid "Cities"
+msgstr "Villes"
+
+#: travel/models_history.py
+msgid "Cities, regions, a memory"
+msgstr "Villes, régions, un souvenir"
+
+#: travel/models_seasons.py
+msgid "City"
+msgstr "Ville"
+
+#: travel/models.py
+msgid "Claimed"
+msgstr "Remboursement demandé"
+
+#: travel/seasons_data.py
+msgid "Clear, cool days, fewer walkers, and the huts still open."
+msgstr "Des journées claires et fraîches, moins de monde à pied et les refuges encore ouverts."
+
+#: travel/seasons_data.py
+msgid "Cliffside villages, Pompeii and the best pizza there is."
+msgstr "Des villages à flanc de falaise, Pompéi et la meilleure pizza qui soit."
+
+#: travel/agent_rules.py
+#, python-format
+msgid "Close to the Schengen limit: %(days)s of 90 days"
+msgstr "Proche de la limite Schengen : %(days)s jours sur 90"
+
+#: travel/seasons_data.py
+msgid "Cloud forest, volcanoes and two coasts, with sloths and toucans along the way."
+msgstr "Forêt de nuages, volcans et deux côtes, avec paresseux et toucans en chemin."
+
+#: travel/models.py
+msgid "Co-working or studio"
+msgstr "Coworking ou studio"
+
+#: travel/models.py
+msgid "Co-working, studios, classes and activities."
+msgstr "Coworking, studios, cours et activités."
+
+#: travel/seasons_data.py
+msgid "Cold winters, hot sticky summers. May, June, September and October are the comfortable months."
+msgstr "Hivers froids, étés chauds et moites. Mai, juin, septembre et octobre sont les mois agréables."
+
+#: travel/countries.py travel/seasons_data.py
+msgid "Colombia"
+msgstr "Colombie"
+
+#: travel/forms.py
+msgid "Colour"
+msgstr "Couleur"
+
+#: travel/models.py
+msgid "Comma-separated, e.g. colleague, host."
+msgstr "Séparés par des virgules, p. ex. collègue, hôte."
+
+#: travel/countries.py
+msgid "Comoros"
+msgstr "Comores"
+
+#: travel/forms_json.py
+msgid "Companions"
+msgstr "Avec"
+
+#: travel/views_decide.py
+#, python-format
+msgid "Compare: %(title)s"
+msgstr "Comparer : %(title)s"
+
+#: travel/dashboard.py
+#, python-format
+msgid "Confirm or drop %(label)s"
+msgstr "Confirmer ou abandonner %(label)s"
+
+#: travel/notify.py
+msgid "Confirm you'd like updates"
+msgstr "Confirmez que vous souhaitez recevoir des nouvelles"
+
+#: travel/models.py
+msgid "Confirmation reference"
+msgstr "Référence de confirmation"
+
+#: travel/models.py
+msgid "Confirmed"
+msgstr "Confirmé"
+
+#: travel/countries.py
+msgid "Congo"
+msgstr "République du Congo"
+
+#: templates/oauth2_provider/authorize.html
+msgid "Connect an app"
+msgstr "Connecter une appli"
+
+#: templates/base.html templates/legal/contact.html
+msgid "Contact"
+msgstr "Contact"
+
+#: travel/countries.py
+msgid "Cook Islands"
+msgstr "Îles Cook"
+
+#: travel/seasons_data.py
+msgid "Cool all year. Endless light in June and July; the highlands open in July and August. Dark, with a chance of northern lights, from September to March."
+msgstr "Frais toute l’année. Lumière sans fin en juin et juillet ; les hautes terres ouvrent en juillet et août. Sombre, avec une chance d’aurores boréales, de septembre à mars."
+
+#: travel/seasons_data.py
+msgid "Cool and dry from November to February, hot from March to May, rainy from June to October."
+msgstr "Frais et sec de novembre à février, chaud de mars à mai, pluvieux de juin à octobre."
+
+#: travel/views_decide.py
+#, python-format
+msgid "Copied as “%(title)s”. Change it to try a variant."
+msgstr "Copie créée : « %(title)s ». Modifiez-la pour essayer une variante."
+
+#: travel/said.py
+#, python-format
+msgid "Copied “%(title)s” as “%(copy)s”"
+msgstr "Copie de « %(title)s » sous le nom « %(copy)s »"
+
+#: travel/costs.py travel/forms_json.py
+msgid "Cost"
+msgstr "Coût"
+
+#: travel/countries.py travel/seasons_data.py
+msgid "Costa Rica"
+msgstr "Costa Rica"
+
+#: travel/costs.py
+msgid "Costs"
+msgstr "Dépenses"
+
+#: travel/views_costs.py
+#, python-format
+msgid "Costs · %(trip)s"
+msgstr "Dépenses · %(trip)s"
+
+#: travel/services.py
+#, python-format
+msgid "Couldn't find a place called %(query)s."
+msgstr "Aucun lieu trouvé pour %(query)s."
+
+#: travel/billing.py
+msgid "Couldn't reach Paddle. Try again in a minute."
+msgstr "Impossible de joindre Paddle. Réessayez dans une minute."
+
+#: travel/views_drafts.py
+#, python-format
+msgid "Couldn't save it: %(problems)s"
+msgstr "Impossible de l’enregistrer : %(problems)s"
+
+#: travel/views_people.py
+msgid "Couldn't send an invite: invites are off, one is already waiting for that address, or you have too many open."
+msgstr "Impossible d’envoyer une invitation : les invitations sont désactivées, une autre attend déjà pour cette adresse, ou vous en avez trop en cours."
+
+#: travel/now.py
+msgid "Couldn't tell which city that is. Search for it instead."
+msgstr "Impossible de savoir de quelle ville il s’agit. Cherchez-la plutôt."
+
+#: travel/views_trips.py
+#, python-format
+msgid "Couldn't update the stays: %(problems)s"
+msgstr "Impossible de mettre à jour les séjours : %(problems)s"
+
+#: travel/models_seasons.py
+msgid "Country"
+msgstr "Pays"
+
+#: travel/forms.py
+msgid "Counts as work spending in the totals."
+msgstr "Compte comme dépense professionnelle dans les totaux."
+
+#: templates/travel/email/invite.txt
+#, python-format
+msgid "Create your account here (the link works once, for %(days)s days):"
+msgstr "Créez votre compte ici (le lien fonctionne une seule fois, pendant %(days)s jours) :"
+
+#: travel/countries.py
+msgid "Croatia"
+msgstr "Croatie"
+
+#: travel/countries.py
+msgid "Cuba"
+msgstr "Cuba"
+
+#: travel/seasons.py
+msgid "Culture"
+msgstr "Culture"
+
+#: travel/countries.py
+msgid "Curaçao"
+msgstr "Curaçao"
+
+#: travel/costs.py travel/forms_decide.py travel/forms_group.py
+#: travel/forms_json.py
+msgid "Currency"
+msgstr "Devise"
+
+#: travel/seasons_data.py
+msgid "Cusco and Machu Picchu"
+msgstr "Cuzco et le Machu Picchu"
+
+#: travel/countries.py
+msgid "Cyprus"
+msgstr "Chypre"
+
+#: travel/countries.py
+msgid "Czechia"
+msgstr "Tchéquie"
+
+#: travel/seasons_data.py
+msgid "Córdoba opens its flower-filled patios."
+msgstr "Cordoue ouvre ses patios fleuris."
+
+#: travel/countries.py
+msgid "Côte d'Ivoire"
+msgstr "Côte d’Ivoire"
+
+#: travel/countries.py
+msgid "DR Congo"
+msgstr "République démocratique du Congo"
+
+#: travel/nav.py travel/views_dashboard.py
+msgid "Dashboard"
+msgstr "Tableau de bord"
+
+#: travel/costs.py travel/forms_json.py
+msgid "Date"
+msgstr "Date"
+
+#: travel/models.py
+msgid "Dates are"
+msgstr "Précision des dates"
+
+#: travel/calendar.py
+#, python-format
+msgid "Dates are %(precision)s."
+msgstr "Dates : %(precision)s."
+
+#: travel/decide.py
+msgid "Dates."
+msgstr "Dates."
+
+#: travel/seasons_data.py
+msgid "Day of the Dead, at the start of the month."
+msgstr "Le Jour des morts, au début du mois."
+
+#: travel/nav.py travel/views_decide.py
+msgid "Decide"
+msgstr "Décider"
+
+#: travel/models_decide.py
+msgid "Decided"
+msgstr "Décision prise"
+
+#: travel/views_group.py
+#, python-format
+msgid "Declined the invitation to “%(trip)s”."
+msgstr "Invitation à « %(trip)s » refusée."
+
+#: travel/views_account.py
+msgid "Delete account"
+msgstr "Supprimer le compte"
+
+#: travel/views.py
+msgid "Delete this booking?"
+msgstr "Supprimer cette réservation ?"
+
+#: travel/views.py
+msgid "Delete this contact?"
+msgstr "Supprimer ce contact ?"
+
+#: travel/views.py
+msgid "Delete this decision?"
+msgstr "Supprimer cette décision ?"
+
+#: travel/views.py
+msgid "Delete this event?"
+msgstr "Supprimer cet événement ?"
+
+#: travel/views.py
+msgid "Delete this expense?"
+msgstr "Supprimer cette dépense ?"
+
+#: travel/views.py
+msgid "Delete this stay?"
+msgstr "Supprimer ce séjour ?"
+
+#: travel/views.py
+msgid "Delete this trip?"
+msgstr "Supprimer ce voyage ?"
+
+#: templates/legal/privacy.html
+msgid "Delete your account from your profile: your data leaves the live database at once and backups within 30 days."
+msgstr "Supprimer votre compte depuis votre profil : vos données quittent immédiatement la base de données active, et les sauvegardes sous 30 jours."
+
+#: travel/models.py
+msgid "Deleted"
+msgstr "Suppression"
+
+#: travel/views_people.py
+#, python-format
+msgid "Deleted %(name)s."
+msgstr "Contact supprimé : %(name)s."
+
+#: travel/views.py travel/views_bookings.py travel/views_money.py
+#, python-format
+msgid "Deleted “%(label)s”."
+msgstr "Supprimé : « %(label)s »."
+
+#: travel/views_sharing.py
+#, python-format
+msgid "Deleted “%(name)s”. Its levels on stays are gone too."
+msgstr "Groupe « %(name)s » supprimé. Ses niveaux sur les séjours ont aussi disparu."
+
+#: travel/views_decide.py
+#, python-format
+msgid "Deleted “%(title)s” and its options."
+msgstr "Décision supprimée avec ses options : « %(title)s »."
+
+#: travel/views_costs.py
+#, python-format
+msgid "Deleted “%(title)s”."
+msgstr "Dépense supprimée : « %(title)s »."
+
+#: travel/views_trips.py
+#, python-format
+msgid "Deleted “%(title)s”. Its stays are still in your plan."
+msgstr "Voyage supprimé : « %(title)s ». Ses séjours sont toujours dans votre programme."
+
+#: travel/countries.py
+msgid "Denmark"
+msgstr "Danemark"
+
+#: travel/forms.py travel/models.py
+msgid "Departs or checks in"
+msgstr "Départ ou arrivée à l’hébergement"
+
+#: travel/costs.py travel/forms_json.py
+msgid "Description"
+msgstr "Description"
+
+#: travel/models.py
+msgid "Details"
+msgstr "Détails"
+
+#: travel/models.py
+msgid "Details: also titles, events and who I'm with"
+msgstr "Détails : aussi les titres, les événements et avec qui je suis"
+
+#: templates/travel/email/follow_requested.txt
+msgid "Details: also titles, events and who you're with"
+msgstr "Détails : aussi les titres, les événements et avec qui vous êtes"
+
+#: travel/decide.py
+msgid "Direct flights"
+msgstr "Vols directs"
+
+#: travel/models.py
+msgid "Discarded"
+msgstr "Rejeté"
+
+#: travel/views.py
+#, python-format
+msgid "Disconnected %(name)s."
+msgstr "%(name)s n’a plus accès."
+
+#: travel/models.py
+msgid "Dismissed"
+msgstr "Ignoré"
+
+#: travel/forms.py
+msgid "Display name"
+msgstr "Nom affiché"
+
+#: travel/seasons.py
+msgid "Diving"
+msgstr "Plongée"
+
+#: travel/countries.py
+msgid "Djibouti"
+msgstr "Djibouti"
+
+#: travel/views_agent.py
+msgid "Do now"
+msgstr "À faire maintenant"
+
+#: travel/models.py travel/views_agent.py
+msgid "Do soon"
+msgstr "À faire bientôt"
+
+#: travel/models.py
+msgid "Documents"
+msgstr "Documents"
+
+#: travel/seasons_data.py
+msgid "Dolomites"
+msgstr "Dolomites"
+
+#: travel/countries.py
+msgid "Dominica"
+msgstr "Dominique"
+
+#: travel/countries.py
+msgid "Dominican Republic"
+msgstr "République dominicaine"
+
+#: travel/models_social.py
+msgid "Don't show"
+msgstr "Ne pas afficher"
+
+#: templates/legal/terms.html
+#, python-format
+msgid "Don't use %(site_name)s to track people without their knowledge, to harass anyone, or for anything illegal. Contacts you add (people without an account) are yours to look after; only add what they'd be happy with."
+msgstr "N’utilisez pas %(site_name)s pour suivre des personnes à leur insu, pour harceler qui que ce soit, ni à des fins illégales. Les contacts que vous ajoutez (personnes sans compte) sont sous votre responsabilité ; n’ajoutez que ce qui leur conviendrait."
+
+#: travel/models.py
+msgid "Done"
+msgstr "Fait"
+
+#: travel/views_people.py
+msgid "Done."
+msgstr "C’est fait."
+
+#: travel/views_people.py
+msgid "Done. If they have an account, they've been sent your request; if you gave an email address with no account yet, they've been sent an invite."
+msgstr "C’est fait. Si cette personne a un compte, votre demande lui a été envoyée ; si vous avez donné une adresse e-mail sans compte pour l’instant, une invitation y a été envoyée."
+
+#: templates/legal/privacy.html
+msgid "Download everything as a file from your profile, and correct anything by editing it."
+msgstr "Tout télécharger dans un fichier depuis votre profil, et corriger n’importe quel élément en le modifiant."
+
+#: travel/views_drafts.py
+msgid "Draft discarded."
+msgstr "Brouillon rejeté."
+
+#: templates/legal/_base.html
+msgid "Draft, not yet reviewed. Ask us if anything is unclear."
+msgstr "Version provisoire, pas encore relue. Interrogez-nous si quelque chose n’est pas clair."
+
+#: travel/nav.py travel/views_drafts.py
+msgid "Drafts"
+msgstr "Brouillons"
+
+#: travel/models_decide.py travel/models_group.py travel/said.py
+msgid "Dropped"
+msgstr "Sans suite"
+
+#: travel/views_decide.py
+msgid "Dropped. It is kept under Decide if you pick it up again."
+msgstr "Abandonnée. Elle est conservée dans Décider si vous voulez la reprendre."
+
+#: travel/seasons_data.py
+msgid "Dry and bright from May to September, with cold nights. Wet from November to March; the Inca Trail is closed in February."
+msgstr "Sec et lumineux de mai à septembre, avec des nuits froides. Humide de novembre à mars ; le chemin de l’Inca est fermé en février."
+
+#: travel/seasons_data.py
+msgid "Dry and green, before the peak months."
+msgstr "Sec et vert, avant les mois de pointe."
+
+#: travel/seasons_data.py
+msgid "Dry and mild the length of the country."
+msgstr "Sec et doux dans tout le pays."
+
+#: travel/seasons_data.py
+msgid "Dry and sunny from November to April. Afternoon rain from June to September."
+msgstr "Sec et ensoleillé de novembre à avril. Pluie l’après-midi de juin à septembre."
+
+#: travel/seasons_data.py
+msgid "Dry and warm from June to October and in January and February. Heavy rain from March to May."
+msgstr "Sec et chaud de juin à octobre, ainsi qu’en janvier et février. Fortes pluies de mars à mai."
+
+#: travel/seasons_data.py
+msgid "Dry from April to October. Wet, humid and quieter from November to March."
+msgstr "Sec d’avril à octobre. Pluvieux, humide et plus calme de novembre à mars."
+
+#: travel/seasons_data.py
+msgid "Dry from December to April. Green and wetter from May to November, wettest in September and October."
+msgstr "Sec de décembre à avril. Vert et plus humide de mai à novembre, avec le plus de pluie en septembre et octobre."
+
+#: travel/seasons_data.py
+msgid "Dry from late June to October and in January and February. Long rains in April and May."
+msgstr "Sec de fin juin à octobre, ainsi qu’en janvier et février. Longues pluies en avril et mai."
+
+#: travel/seasons_data.py
+msgid "Dry on the south coast, and whales off Mirissa."
+msgstr "Sec sur la côte sud, et des baleines au large de Mirissa."
+
+#: travel/seasons_data.py
+msgid "Dry, breezy and a little cooler."
+msgstr "Sec, venteux et un peu plus frais."
+
+#: travel/seasons_data.py
+msgid "Dry, clear days in the coffee region."
+msgstr "Des journées sèches et claires dans la région du café."
+
+#: travel/seasons_data.py
+msgid "Dry, green and before the peak."
+msgstr "Sec, vert et avant la haute saison."
+
+#: travel/costs.py
+msgid "Each part"
+msgstr "Chaque part"
+
+#: travel/models_seasons.py
+msgid "Easy on the budget"
+msgstr "Doux pour le budget"
+
+#: travel/decide.py
+msgid "Easy remote work"
+msgstr "Télétravail facile"
+
+#: travel/decide.py
+msgid "Easy to walk around"
+msgstr "Facile à parcourir à pied"
+
+#: travel/seasons.py
+msgid "Easy without a car"
+msgstr "Facile sans voiture"
+
+#: travel/models_social.py
+msgid "Eat and drink"
+msgstr "Manger et boire"
+
+#: travel/countries.py
+msgid "Ecuador"
+msgstr "Équateur"
+
+#: travel/views_bookings.py
+#, python-format
+msgid "Edit %(booking)s"
+msgstr "Modifier %(booking)s"
+
+#: travel/views_money.py
+#, python-format
+msgid "Edit %(expense)s"
+msgstr "Modifier %(expense)s"
+
+#: travel/views.py
+#, python-format
+msgid "Edit %(label)s"
+msgstr "Modifier %(label)s"
+
+#: travel/views_people.py
+#, python-format
+msgid "Edit %(name)s"
+msgstr "Modifier %(name)s"
+
+#: travel/views.py
+#, python-format
+msgid "Edit %(title)s"
+msgstr "Modifier %(title)s"
+
+#: travel/views_trips.py
+#, python-format
+msgid "Edit %(trip)s"
+msgstr "Modifier %(trip)s"
+
+#: travel/views_group.py
+#, python-format
+msgid "Edit the stop %(name)s"
+msgstr "Modifier l’étape %(name)s"
+
+#: travel/views_group.py
+msgid "Edit the task"
+msgstr "Modifier la tâche"
+
+#: travel/views_decide.py
+#, python-format
+msgid "Edit “%(title)s”"
+msgstr "Modifier « %(title)s »"
+
+#: travel/said.py
+#, python-format
+msgid "Edited “%(title)s”"
+msgstr "Modification de « %(title)s »"
+
+#: travel/countries.py
+msgid "Egypt"
+msgstr "Égypte"
+
+#: travel/seasons_data.py
+msgid "Egypt and the Nile"
+msgstr "L’Égypte et le Nil"
+
+#: travel/countries.py
+msgid "El Salvador"
+msgstr "Salvador"
+
+#: templates/account/login.html
+msgid "Email me a sign-in code"
+msgstr "M’envoyer un code de connexion par e-mail"
+
+#: travel/models.py
+msgid "Email, phone, WhatsApp, Signal or a link."
+msgstr "E-mail, téléphone, WhatsApp, Signal ou un lien."
+
+#: templates/legal/contact.html
+#, python-format
+msgid "Email: <a href=\"mailto:%(contact_email)s\">%(contact_email)s</a>. We usually reply within two working days."
+msgstr "E-mail : <a href=\"mailto:%(contact_email)s\">%(contact_email)s</a>. Nous répondons en général sous deux jours ouvrés."
+
+#: templates/legal/privacy.html
+msgid "Email: Resend."
+msgstr "E-mail : Resend."
+
+#: travel/forms.py travel/models.py
+msgid "Emails about overlaps"
+msgstr "E-mails sur les croisements"
+
+#: travel/models.py
+msgid "Emails about your to-do list"
+msgstr "E-mails sur votre liste à faire"
+
+#: travel/models_seasons.py
+msgid "Empty for starter notes not yet checked against sources."
+msgstr "Vide pour les notes de départ pas encore vérifiées auprès de sources."
+
+#: travel/models_group.py
+msgid "Empty until someone invited by email link accepts."
+msgstr "Vide jusqu’à ce qu’une personne invitée par lien e-mail accepte."
+
+#: travel/forms_json.py
+msgid "End date"
+msgstr "Date de fin"
+
+#: travel/models.py
+msgid "End date must be on or after the start date."
+msgstr "La date de fin doit être égale ou postérieure à la date de début."
+
+#: templates/legal/terms.html
+msgid "Ending"
+msgstr "Fin du service"
+
+#: travel/views_people.py
+msgid "Enter a username or email address."
+msgstr "Saisissez un nom d’utilisateur ou une adresse e-mail."
+
+#: travel/views_people.py
+msgid "Enter their email address."
+msgstr "Saisissez son adresse e-mail."
+
+#: travel/models.py
+msgid "Entry and visas"
+msgstr "Entrée et visas"
+
+#: travel/models_costs.py
+msgid "Equally"
+msgstr "À parts égales"
+
+#: travel/countries.py
+msgid "Equatorial Guinea"
+msgstr "Guinée équatoriale"
+
+#: travel/countries.py
+msgid "Eritrea"
+msgstr "Érythrée"
+
+#: travel/countries.py
+msgid "Estonia"
+msgstr "Estonie"
+
+#: travel/countries.py
+msgid "Eswatini"
+msgstr "Eswatini"
+
+#: travel/countries.py
+msgid "Ethiopia"
+msgstr "Éthiopie"
+
+#: travel/countries.py
+msgid "Europe"
+msgstr "Europe"
+
+#: travel/costs.py
+msgid "Everyone it's split with"
+msgstr "Chaque personne du partage"
+
+#: travel/models.py
+msgid "Exact dates"
+msgstr "Exactes"
+
+#: travel/models_seasons.py
+msgid "Expensive"
+msgstr "Cher"
+
+#: travel/models.py
+msgid "Failed"
+msgstr "Échec"
+
+#: travel/countries.py
+msgid "Falkland Islands"
+msgstr "Îles Malouines"
+
+#: travel/countries.py
+msgid "Faroe Islands"
+msgstr "Îles Féroé"
+
+#: travel/decide.py
+msgid "Few tourists"
+msgstr "Peu de touristes"
+
+#: travel/countries.py
+msgid "Fiji"
+msgstr "Fidji"
+
+#: templates/legal/privacy.html
+msgid "Find overlaps with people you follow and email you about them, if you want (each kind of email can be turned off)."
+msgstr "Trouver les croisements avec les personnes que vous suivez et vous les signaler par e-mail, si vous le souhaitez (chaque type d’e-mail peut être désactivé)."
+
+#: travel/models_decide.py
+msgid "Fine"
+msgstr "Correct"
+
+#: travel/models_seasons.py
+msgid "Fine, with drawbacks"
+msgstr "Correct, avec des inconvénients"
+
+#: travel/countries.py
+msgid "Finland"
+msgstr "Finlande"
+
+#: travel/models_history.py
+msgid "First time there"
+msgstr "Première fois sur place"
+
+#: travel/forms_decide.py
+msgid "Fixed from"
+msgstr "Fixe à partir de"
+
+#: travel/models_decide.py
+msgid "Fixed points around it, and anything else."
+msgstr "Les points fixes autour, et tout le reste."
+
+#: travel/seasons_data.py
+msgid "Fjords, glaciers and long-distance walks, with a road trip between them."
+msgstr "Fjords, glaciers et grandes randonnées, avec un road trip pour les relier."
+
+#: travel/models.py
+msgid "Flight"
+msgstr "Vol"
+
+#: travel/models.py
+msgid "Flight and train times, check-in and check-out, with references. Off by default: your calendar provider would store them too."
+msgstr "Horaires de vol et de train, arrivée et départ de l’hébergement, avec références. Désactivé par défaut : votre fournisseur d’agenda les conserverait aussi."
+
+#: travel/seasons_data.py
+msgid "Fog lifts from the coast and the vineyards are harvesting."
+msgstr "Le brouillard se lève sur la côte et les vignobles sont en pleines vendanges."
+
+#: travel/pages.py
+msgid "Follow requests"
+msgstr "Demandes de suivi"
+
+#: travel/models.py
+msgid "Followers see unconfirmed stays at most at this level, unless you set a group's level on the stay or its trip."
+msgstr "Les personnes qui vous suivent voient les séjours non confirmés au plus à ce niveau, sauf si vous fixez le niveau d’un groupe sur le séjour ou son voyage."
+
+#: travel/seasons.py
+msgid "Food"
+msgstr "Gastronomie"
+
+#: travel/models.py
+msgid "Food and drink"
+msgstr "Repas et boissons"
+
+#: travel/models.py
+msgid "For an event on its own; an event in a stay goes with the stay's trip."
+msgstr "Pour un événement isolé ; un événement dans un séjour va avec le voyage du séjour."
+
+#: travel/models.py
+msgid "For contacts without an account: the user who tracks them."
+msgstr "Pour les contacts sans compte : la personne qui les suit."
+
+#: travel/forms_decide.py
+msgid "For example “Italy” or “Spain by train”."
+msgstr "Par exemple « Italie » ou « Espagne en train »."
+
+#: travel/forms_decide.py
+msgid "For example “June and July: where?”"
+msgstr "Par exemple « Juin et juillet : où aller ? »"
+
+#: templates/legal/contact.html
+msgid "For payments and invoices you can also reply to Paddle's receipt email."
+msgstr "Pour les paiements et les factures, vous pouvez aussi répondre à l’e-mail de reçu de Paddle."
+
+#: travel/forms.py travel/models.py
+msgid "For people you know near where you're going. 0 turns reminders off."
+msgstr "Pour les personnes que vous connaissez près de là où vous allez. 0 désactive les rappels."
+
+#: travel/models.py
+msgid "For rough plans: give your best guess for the dates."
+msgstr "Pour des projets approximatifs : donnez votre meilleure estimation des dates."
+
+#: travel/models.py
+msgid "For “on the side” ideas, e.g. “yoga, climbing, co-working”."
+msgstr "Pour les idées « À côté », p. ex. « yoga, escalade, coworking »."
+
+#: templates/travel/email/findings.txt
+#, python-format
+msgid "For: %(stay)s, %(date)s"
+msgstr "Pour : %(stay)s, %(date)s"
+
+#: templates/account/login.html
+msgid "Forgot it?"
+msgstr "Mot de passe oublié ?"
+
+#: travel/seasons_data.py
+msgid "Forts, palaces and desert towns in pink, blue and gold."
+msgstr "Forts, palais et villes du désert en rose, bleu et or."
+
+#: travel/countries.py
+msgid "France"
+msgstr "France"
+
+#: templates/legal/terms.html
+msgid "Free is free. Plus is a subscription, monthly or yearly, sold by our reseller Paddle (Paddle.com Market Ltd), who is the merchant of record and handles payment, tax and invoices. Paddle's <a href=\"https://www.paddle.com/legal/checkout-buyer-terms\" rel=\"noopener\">buyer terms</a> apply to the purchase."
+msgstr "Gratuit est gratuit. Plus est un abonnement, mensuel ou annuel, vendu par notre revendeur Paddle (Paddle.com Market Ltd), qui est le marchand officiel (« merchant of record ») et gère le paiement, les taxes et les factures. Les <a href=\"https://www.paddle.com/legal/checkout-buyer-terms\" rel=\"noopener\">conditions applicables aux acheteurs</a> de Paddle s’appliquent à l’achat."
+
+#: travel/countries.py
+msgid "French Guiana"
+msgstr "Guyane française"
+
+#: travel/countries.py
+msgid "French Polynesia"
+msgstr "Polynésie française"
+
+#: travel/nav.py
+msgid "Friends"
+msgstr "Amis"
+
+#: travel/forms.py travel/forms_group.py
+msgid "From"
+msgstr "Du"
+
+#: travel/models.py
+msgctxt "place"
+msgid "From"
+msgstr "De"
+
+#: travel/models_social.py
+msgid "From my plans"
+msgstr "D’après mes projets"
+
+#: templates/travel/email/newsletter.txt
+msgid "From our starter notes, not yet checked against sources."
+msgstr "D’après nos notes de départ, pas encore vérifiées auprès de sources."
+
+#: travel/models_seasons.py
+msgid "From seasons.TAGS."
+msgstr "D’après seasons.TAGS."
+
+#: travel/seasons.py
+msgid "From starter notes, not yet checked against sources."
+msgstr "D’après des notes de départ, pas encore vérifiées auprès de sources."
+
+#: travel/seasons_data.py
+msgid "Fruit trees blossom along the Hardangerfjord and the waterfalls are full."
+msgstr "Les arbres fruitiers fleurissent le long du Hardangerfjord et les cascades sont à leur plus fort."
+
+#: travel/models.py
+msgid "Full"
+msgstr "Complet"
+
+#: travel/models.py
+msgid "Full: also notes and bookings (a partner or travel companion)"
+msgstr "Complet : aussi les notes et les réservations (partenaire ou quelqu’un qui voyage avec vous)"
+
+#: travel/countries.py
+msgid "Gabon"
+msgstr "Gabon"
+
+#: travel/countries.py
+msgid "Gambia"
+msgstr "Gambie"
+
+#: travel/countries.py travel/seasons_data.py
+msgid "Georgia"
+msgstr "Géorgie"
+
+#: travel/countries.py
+msgid "Germany"
+msgstr "Allemagne"
+
+#: travel/models_social.py
+msgid "Getting around and practical"
+msgstr "Déplacements et infos pratiques"
+
+#: travel/decide.py
+msgid "Getting around without a car"
+msgstr "Se déplacer sans voiture"
+
+#: travel/countries.py
+msgid "Ghana"
+msgstr "Ghana"
+
+#: travel/countries.py
+msgid "Gibraltar"
+msgstr "Gibraltar"
+
+#: travel/forms.py
+msgid "Give a budget, what it cost, or both."
+msgstr "Indiquez un budget, le coût réel, ou les deux."
+
+#: travel/forms_group.py
+msgid "Give a first day too."
+msgstr "Indiquez aussi un premier jour."
+
+#: travel/group.py
+msgid "Give an email address."
+msgstr "Indiquez une adresse e-mail."
+
+#: travel/costs.py
+msgid "Give at least one person a part."
+msgstr "Donnez une part à au moins une personne."
+
+#: travel/costs.py
+msgid "Give the date as YYYY-MM-DD."
+msgstr "Indiquez la date au format YYYY-MM-DD."
+
+#: travel/forms_decide.py
+msgid "Give the date it is fixed from."
+msgstr "Indiquez la date à partir de laquelle elle est fixe."
+
+#: travel/tips.py
+msgid "Give the tip a name: the place or the thing."
+msgstr "Donnez un nom au conseil : le lieu ou la chose."
+
+#: travel/views_history.py
+msgid "Give the year as a number, like 2019."
+msgstr "Indiquez l’année en chiffres, comme 2019."
+
+#: travel/decide.py
+msgid "Good food"
+msgstr "Bonne cuisine"
+
+#: travel/seasons.py
+msgid "Good for working remotely"
+msgstr "Adapté au télétravail"
+
+#: travel/seasons_data.py
+msgid "Good surf and thinner crowds."
+msgstr "De bonnes vagues et moins de monde."
+
+#: travel/models.py travel/views_agent.py
+msgid "Good to know"
+msgstr "Bon à savoir"
+
+#: travel/models.py
+msgid "Google Play"
+msgstr "Google Play"
+
+#: travel/seasons_data.py
+msgid "Granite towers, glaciers and wind, at Torres del Paine and Fitz Roy."
+msgstr "Tours de granit, glaciers et vent, à Torres del Paine et au Fitz Roy."
+
+#: travel/countries.py
+msgid "Greece"
+msgstr "Grèce"
+
+#: travel/seasons_data.py
+msgid "Greek islands"
+msgstr "Îles grecques"
+
+#: travel/countries.py
+msgid "Greenland"
+msgstr "Groenland"
+
+#: travel/countries.py
+msgid "Grenada"
+msgstr "Grenade"
+
+#: travel/countries.py
+msgid "Guadeloupe"
+msgstr "Guadeloupe"
+
+#: travel/countries.py
+msgid "Guam"
+msgstr "Guam"
+
+#: travel/countries.py
+msgid "Guatemala"
+msgstr "Guatemala"
+
+#: travel/countries.py
+msgid "Guernsey"
+msgstr "Guernesey"
+
+#: travel/countries.py
+msgid "Guinea"
+msgstr "Guinée"
+
+#: travel/countries.py
+msgid "Guinea-Bissau"
+msgstr "Guinée-Bissau"
+
+#: travel/countries.py
+msgid "Guyana"
+msgstr "Guyana"
+
+#: travel/countries.py
+msgid "Haiti"
+msgstr "Haïti"
+
+#: travel/seasons_data.py
+msgid "Hanoi's old quarter, limestone bays, Hoi An's lanterns and some of the best food in Asia."
+msgstr "Le vieux quartier de Hanoï, des baies calcaires, les lanternes de Hoi An et l’une des meilleures cuisines d’Asie."
+
+#: travel/seasons_data.py
+msgid "Harbour, beaches and coastal walks, with the Blue Mountains behind."
+msgstr "Port, plages et balades côtières, avec les Blue Mountains en arrière-plan."
+
+#: travel/seasons_data.py
+msgid "Harvest in the winelands."
+msgstr "Les vendanges dans la région des vignobles."
+
+#: travel/models.py
+msgid "Has every paid feature without a subscription (friends, family, testers)."
+msgstr "Dispose de toutes les fonctions payantes sans abonnement (proches, famille, tests)."
+
+#: travel/models.py
+msgid "Health"
+msgstr "Santé"
+
+#: travel/seasons_data.py
+msgid "Heather still out, and the red deer rut begins."
+msgstr "La bruyère encore en fleur, et le début du brame du cerf."
+
+#: travel/views_seasons.py
+msgid "Here they are, side by side. Add more, or rate them."
+msgstr "Les voici, côte à côte. Ajoutez-en d’autres, ou évaluez-les."
+
+#: templates/travel/email/findings.txt
+#: templates/travel/email/follow_approved.txt
+#: templates/travel/email/follow_requested.txt
+#: templates/travel/email/group_mention.txt
+#: templates/travel/email/invite_accepted.txt
+#: templates/travel/email/overlaps.txt templates/travel/email/reach_out.txt
+#: templates/travel/email/tip_answered.txt templates/travel/email/tip_asked.txt
+#, python-format
+msgid "Hi %(name)s,"
+msgstr "Bonjour %(name)s,"
+
+#: templates/travel/email/group_invite.txt templates/travel/email/invite.txt
+#: templates/travel/email/newsletter_confirm.txt
+msgid "Hi,"
+msgstr "Bonjour,"
+
+#: travel/models.py
+msgid "Hidden"
+msgstr "Masqué"
+
+#: travel/models_seasons.py
+msgid "Higher than usual"
+msgstr "Plus élevés que d’habitude"
+
+#: travel/seasons_data.py
+msgid "Highway 1 from San Francisco to Los Angeles: redwoods, Big Sur and wine country."
+msgstr "La Highway 1 de San Francisco à Los Angeles : séquoias, Big Sur et région viticole."
+
+#: travel/seasons.py
+msgid "Hiking"
+msgstr "Randonnée"
+
+#: travel/decide.py
+msgid "Hiking nearby"
+msgstr "Randonnée à proximité"
+
+#: travel/seasons_data.py
+msgid "Hills, tiled streets and the Atlantic half an hour away, with good trains along the coast."
+msgstr "Des collines, des rues carrelées et l’Atlantique à une demi-heure, avec de bons trains le long de la côte."
+
+#: travel/seasons.py
+msgid "History"
+msgstr "Historique"
+
+#: travel/views_decide.py
+#, python-format
+msgid "History: %(title)s"
+msgstr "Historique : %(title)s"
+
+#: travel/seasons_data.py
+msgid "Holi, the festival of colours."
+msgstr "Holi, la fête des couleurs."
+
+#: travel/seasons_data.py
+msgid "Holy Week and Seville's April fair: book early."
+msgstr "La Semaine sainte et la Feria d’avril de Séville : réservez tôt."
+
+#: templates/404.html templates/500.html
+msgid "Home"
+msgstr "Accueil"
+
+#: travel/forms_json.py
+msgid "Home airports"
+msgstr "Aéroports habituels"
+
+#: travel/forms.py
+msgid "Home currency"
+msgstr "Devise principale"
+
+#: travel/countries.py
+msgid "Honduras"
+msgstr "Honduras"
+
+#: travel/countries.py
+msgid "Hong Kong"
+msgstr "Hong Kong"
+
+#: templates/legal/privacy.html
+msgid "Hosting: DigitalOcean (servers and backups, in the EU where available)."
+msgstr "Hébergement : DigitalOcean (serveurs et sauvegardes, dans l’UE lorsque c’est possible)."
+
+#: travel/seasons_data.py
+msgid "Hot summers in the lowlands; the mountain trails are open from June to early October."
+msgstr "Étés chauds en plaine ; les sentiers de montagne sont ouverts de juin à début octobre."
+
+#: travel/seasons_data.py
+msgid "Hot, dry summers with a strong wind in July and August. Much is closed from November to March."
+msgstr "Étés chauds et secs, avec un vent fort en juillet et août. Beaucoup d’endroits sont fermés de novembre à mars."
+
+#: travel/seasons_data.py
+msgid "Hot, humid summers and cold, grey winters. Spring and autumn are made for walking."
+msgstr "Étés chauds et humides, hivers froids et gris. Le printemps et l’automne sont faits pour marcher."
+
+#: travel/forms_group.py
+msgid "How firm"
+msgstr "Précision des dates"
+
+#: travel/models_decide.py
+msgid "How long you want to be away, if not the whole stretch."
+msgstr "Combien de temps vous voulez partir, si ce n’est pas toute la période."
+
+#: travel/models_seasons.py
+msgid "How the year goes."
+msgstr "Comment l’année se déroule."
+
+#: travel/forms.py travel/models.py
+msgid "How to reach me"
+msgstr "Comment me joindre"
+
+#: travel/models.py
+msgid "How to reach them"
+msgstr "Comment joindre cette personne"
+
+#: travel/models.py
+msgid "How you know them"
+msgstr "D’où vous connaissez cette personne"
+
+#: travel/countries.py
+msgid "Hungary"
+msgstr "Hongrie"
+
+#: travel/seasons_data.py
+msgid "Huts and lifts open from mid-June to late September. Snow from December to March; quiet and partly shut in between."
+msgstr "Refuges et remontées ouverts de mi-juin à fin septembre. Neige de décembre à mars ; calme et en partie fermé entre les deux."
+
+#: travel/forms_group.py
+msgid "I've read what members will see"
+msgstr "J’ai lu ce que les membres verront"
+
+#: travel/countries.py travel/seasons_data.py
+msgid "Iceland"
+msgstr "Islande"
+
+#: travel/models.py
+msgid "Idea"
+msgstr "Idée"
+
+#: templates/legal/terms.html
+msgid "If a payment fails we'll try again for a while; after that the account goes back to Free. Nothing is deleted: paid features are only hidden."
+msgstr "Si un paiement échoue, nous réessayons pendant un certain temps ; ensuite, le compte repasse à la formule Gratuit. Rien n’est supprimé : les fonctions payantes sont seulement masquées."
+
+#: travel/models.py
+msgid "If different."
+msgstr "Si différent."
+
+#: templates/travel/email/newsletter_confirm.txt
+msgid "If it wasn't you, ignore this email: you won't hear from us again."
+msgstr "Si ce n’était pas vous, ignorez cet e-mail : vous n’aurez plus de nouvelles de notre part."
+
+#: travel/views_people.py
+msgid "If there's an account with that username or email, they've been sent your request."
+msgstr "S’il existe un compte avec ce nom d’utilisateur ou cet e-mail, votre demande lui a été envoyée."
+
+#: templates/legal/terms.html
+msgid "If we change these terms in a way that matters, we'll tell you by email at least 30 days before. Last updated: 21 December 2026."
+msgstr "Si nous modifions ces conditions de façon importante, nous vous en informerons par e-mail au moins 30 jours avant. Dernière mise à jour : 21 décembre 2026."
+
+#: templates/travel/email/follow_requested.txt
+msgid "If you approve, you choose how much they see of the stays you mark for followers:"
+msgstr "Si vous approuvez, vous choisissez ce que cette personne voit des séjours que vous ouvrez à celles qui vous suivent :"
+
+#: templates/legal/privacy.html
+msgid "If you connect an AI assistant or agent, it sees what you allow on the consent page, while connected. You can disconnect it from your profile."
+msgstr "Si vous connectez un assistant ou un agent IA, il voit ce que vous autorisez sur la page de consentement, tant qu’il est connecté. Vous pouvez le déconnecter depuis votre profil."
+
+#: templates/legal/privacy.html
+msgid "If you turn on the research agent (Plus), your nationalities, passport expiry month and upcoming places and dates are sent to Anthropic's Claude API, which searches the web for entry rules, advisories and place notes. Names, notes, bookings and other people's plans are not sent. Place briefs it writes are about places, not people, and are shared with everyone going there."
+msgstr "Si vous activez l’agent de recherche (Plus), vos nationalités, le mois d’expiration de votre passeport ainsi que vos lieux et dates à venir sont envoyés à l’API Claude d’Anthropic, qui cherche sur le web des règles d’entrée, des conseils aux voyageurs et des notes sur les lieux. Les noms, les notes, les réservations et les projets des autres ne sont pas envoyés. Les fiches pratiques qu’il rédige portent sur des lieux, pas sur des personnes, et sont partagées avec toutes les personnes qui s’y rendent."
+
+#: templates/travel/email/group_invite.txt templates/travel/email/invite.txt
+msgid "If you weren't expecting this, you can ignore it."
+msgstr "Si vous n’attendiez pas ce message, vous pouvez l’ignorer."
+
+#: travel/models_decide.py
+msgid "Important"
+msgstr "Important"
+
+#: travel/models.py
+msgid "Include my bookings"
+msgstr "Inclure mes réservations"
+
+#: travel/models.py
+msgid "Include people I follow"
+msgstr "Inclure les personnes que je suis"
+
+#: travel/countries.py
+msgid "India"
+msgstr "Inde"
+
+#: travel/countries.py
+msgid "Indonesia"
+msgstr "Indonésie"
+
+#: travel/models.py
+msgid "Insurance"
+msgstr "Assurance"
+
+#: travel/forms_json.py
+msgid "Interests"
+msgstr "Centres d’intérêt"
+
+#: travel/seasons_data.py
+msgid "Inti Raymi, the festival of the sun, in Cusco."
+msgstr "Inti Raymi, la fête du Soleil, à Cuzco."
+
+#: travel/views_group.py
+msgid "Invitation"
+msgstr "Invitation"
+
+#: travel/views_people.py
+msgid "Invite not valid"
+msgstr "Invitation non valable"
+
+#: travel/group.py
+msgid "Invite someone as a member or as view-only."
+msgstr "Invitez quelqu’un comme membre ou en lecture seule."
+
+#: travel/models_group.py
+msgid "Invited"
+msgstr "Invitation envoyée"
+
+#: travel/views_people.py
+#, python-format
+msgid "Invited %(name)s. When they sign up, the plans you noted for them go to their account and this contact is linked to them."
+msgstr "Invitation envoyée à %(name)s. À l’inscription, les projets que vous aviez notés pour cette personne passent sur son compte et ce contact y est lié."
+
+#: travel/views_group.py
+#, python-format
+msgid "Invited %(who)s. They'll get an email with a link."
+msgstr "Invitation envoyée à %(who)s, par e-mail avec un lien."
+
+#: travel/countries.py
+msgid "Iran"
+msgstr "Iran"
+
+#: travel/countries.py
+msgid "Iraq"
+msgstr "Irak"
+
+#: travel/countries.py
+msgid "Ireland"
+msgstr "Irlande"
+
+#: travel/seasons.py
+msgid "Islands"
+msgstr "Îles"
+
+#: travel/countries.py
+msgid "Isle of Man"
+msgstr "Île de Man"
+
+#: travel/countries.py
+msgid "Israel"
+msgstr "Israël"
+
+#: travel/seasons_data.py
+msgid "Istanbul"
+msgstr "Istanbul"
+
+#: templates/oauth2_provider/authorize.html
+#, python-format
+msgid "It sees only what you see: the levels people chose for you still apply, and private notes stay yours. It will send you back to <code>%(address)s</code>. You can disconnect it at any time from your <a href=\"%(profile)s\">profile</a>."
+msgstr "Elle ne voit que ce que vous voyez : les niveaux que les autres ont choisis pour vous s’appliquent toujours, et les notes privées restent à vous. Elle vous renverra vers <code>%(address)s</code>. Vous pouvez la déconnecter à tout moment depuis votre <a href=\"%(profile)s\">profil</a>."
+
+#: travel/decide.py
+msgid "It was chosen."
+msgstr "Elle a été choisie."
+
+#: templates/oauth2_provider/authorize.html
+#, python-format
+msgid "It will act as you, <strong>%(name)s</strong>, and can:"
+msgstr "Elle agira en votre nom, <strong>%(name)s</strong>, et pourra :"
+
+#: travel/countries.py
+msgid "Italy"
+msgstr "Italie"
+
+#: travel/views_decide.py
+msgid "Its options, ratings and history go with it. Stays already made from it are kept."
+msgstr "Ses options, ses évaluations et son historique disparaissent avec elle. Les séjours qui en sont déjà issus sont conservés."
+
+#: travel/views_trips.py
+msgid "Its stays stay in your plan."
+msgstr "Ses séjours restent dans votre programme."
+
+#: travel/seasons_data.py
+msgid "Jacarandas in flower and the sea warming up."
+msgstr "Les jacarandas en fleur et la mer qui se réchauffe."
+
+#: travel/countries.py
+msgid "Jamaica"
+msgstr "Jamaïque"
+
+#: travel/countries.py travel/seasons_data.py
+msgid "Japan"
+msgstr "Japon"
+
+#: travel/countries.py
+msgid "Jersey"
+msgstr "Jersey"
+
+#: travel/views_group.py
+#, python-format
+msgid "Join %(trip)s"
+msgstr "Rejoindre %(trip)s"
+
+#: travel/models_group.py
+msgid "Joined"
+msgstr "Participe"
+
+#: travel/forms_group.py
+msgid "Joining from"
+msgstr "Présence à partir de"
+
+#: travel/models.py
+msgid "Joint"
+msgstr "Commun"
+
+#: travel/countries.py travel/seasons_data.py
+msgid "Jordan"
+msgstr "Jordanie"
+
+#: travel/countries.py
+msgid "Kazakhstan"
+msgstr "Kazakhstan"
+
+#: travel/models_group.py
+msgid "Keep it private"
+msgstr "Le garder privé"
+
+#: templates/account/login.html
+msgid "Keep me signed in"
+msgstr "Garder ma session ouverte"
+
+#: travel/models_decide.py
+msgid "Keep this stop where it is when comparing orders."
+msgstr "Garder cette étape à sa place quand les ordres sont comparés."
+
+#: templates/legal/terms.html
+msgid "Keep your password safe; we recommend turning on two-factor login."
+msgstr "Gardez votre mot de passe en sécurité ; nous recommandons d’activer la connexion à deux facteurs."
+
+#: travel/countries.py
+msgid "Kenya"
+msgstr "Kenya"
+
+#: travel/seasons_data.py
+msgid "Kenya safari"
+msgstr "Safari au Kenya"
+
+#: travel/views_decide.py
+#, python-format
+msgid "Kept, because you changed it since: %(names)s."
+msgstr "Conservé, car vous l’avez modifié depuis : %(names)s."
+
+#: travel/forms_json.py
+msgid "Kind"
+msgstr "Type"
+
+#: travel/countries.py
+msgid "Kiribati"
+msgstr "Kiribati"
+
+#: travel/countries.py
+msgid "Kosovo"
+msgstr "Kosovo"
+
+#: travel/countries.py
+msgid "Kuwait"
+msgstr "Koweït"
+
+#: travel/countries.py
+msgid "Kyrgyzstan"
+msgstr "Kirghizstan"
+
+#: templates/base.html
+msgid "Language"
+msgstr "Langue"
+
+#: travel/countries.py
+msgid "Laos"
+msgstr "Laos"
+
+#: travel/seasons_data.py
+msgid "Larch trees turn gold in the second half of the month."
+msgstr "Les mélèzes virent à l’or dans la seconde moitié du mois."
+
+#: templates/travel/email/reach_out.txt
+#, python-format
+msgid "Last met: %(month)s"
+msgstr "Dernière rencontre : %(month)s"
+
+#: travel/models.py
+msgid "Last newsletter."
+msgstr "Dernière newsletter."
+
+#: templates/legal/refunds.html
+msgid "Last updated: 21 December 2026."
+msgstr "Dernière mise à jour : 21 décembre 2026."
+
+#: templates/legal/privacy.html
+msgid "Last updated: 22 December 2026."
+msgstr "Dernière mise à jour : 22 décembre 2026."
+
+#: travel/countries.py
+msgid "Latvia"
+msgstr "Lettonie"
+
+#: travel/models.py
+msgid "Leave blank to use your default."
+msgstr "Laissez vide pour utiliser votre valeur par défaut."
+
+#: travel/forms_group.py
+msgid "Leave empty if you're there for all of it."
+msgstr "Laissez vide si vous êtes là du début à la fin."
+
+#: travel/forms_decide.py
+msgid "Leave empty to share out what is left of the time."
+msgstr "Laissez vide pour répartir le temps restant."
+
+#: travel/forms_decide.py
+msgid "Leave empty to use the whole stretch."
+msgstr "Laissez vide pour utiliser toute la période."
+
+#: travel/forms_group.py
+msgid "Leave the dates empty if you don't know yet."
+msgstr "Laissez les dates vides si vous ne savez pas encore."
+
+#: travel/forms_account.py
+msgid "Leave this empty"
+msgstr "Laissez ce champ vide"
+
+#: travel/countries.py
+msgid "Lebanon"
+msgstr "Liban"
+
+#: travel/models_group.py
+msgctxt "member"
+msgid "Left"
+msgstr "A quitté le voyage"
+
+#: templates/legal/privacy.html
+msgid "Legal bases"
+msgstr "Bases légales"
+
+#: travel/seasons_data.py
+msgid "Lemon groves in flower and the paths above the coast at their best."
+msgstr "Les citronniers en fleur et les sentiers au-dessus de la côte à leur meilleur."
+
+#: travel/countries.py
+msgid "Lesotho"
+msgstr "Lesotho"
+
+#: templates/oauth2_provider/authorize.html
+#, python-format
+msgid "Let %(app)s use your travel planner?"
+msgstr "Autoriser %(app)s à utiliser votre planificateur de voyages ?"
+
+#: templates/oauth2_provider/authorize.html
+msgid "Let this app use your travel planner?"
+msgstr "Autoriser cette appli à utiliser votre planificateur de voyages ?"
+
+#: travel/countries.py
+msgid "Liberia"
+msgstr "Liberia"
+
+#: travel/countries.py
+msgid "Libya"
+msgstr "Libye"
+
+#: travel/countries.py
+msgid "Liechtenstein"
+msgstr "Liechtenstein"
+
+#: travel/nav.py travel/views_decide.py
+msgid "Lines"
+msgstr "Lignes"
+
+#: travel/forms_json.py
+msgid "Link"
+msgstr "Associer"
+
+#: travel/views_group.py
+msgid "Link made. Copy it below and send it yourself; it works once."
+msgstr "Lien créé. Copiez-le ci-dessous et envoyez-le vous-même ; il ne fonctionne qu’une fois."
+
+#: travel/seasons_data.py
+msgid "Lisbon and central Portugal"
+msgstr "Lisbonne et le centre du Portugal"
+
+#: travel/nav.py
+msgid "List"
+msgstr "Liste"
+
+#: travel/countries.py
+msgid "Lithuania"
+msgstr "Lituanie"
+
+#: travel/models_history.py
+msgid "Lived there"
+msgstr "Vécu sur place"
+
+#: travel/models.py
+msgid "Location"
+msgstr "Lieu"
+
+#: templates/travel/email/follow_requested.txt travel/models.py
+msgid "Location: city and dates"
+msgstr "Lieu : ville et dates"
+
+#: travel/seasons_data.py
+msgid "Lochs, glens and empty single-track roads, with a whisky at the end of the day."
+msgstr "Lochs, glens et petites routes désertes à une voie, avec un whisky en fin de journée."
+
+#: travel/models.py
+msgid "Lodging"
+msgstr "Hébergement"
+
+#: travel/seasons_data.py
+msgid "Long days, and before the midges arrive."
+msgstr "De longues journées, et avant l’arrivée des moucherons."
+
+#: travel/seasons_data.py
+msgid "Long nights for the northern lights, and ice caves."
+msgstr "De longues nuits pour les aurores boréales, et des grottes de glace."
+
+#: travel/forms_decide.py
+msgid "Longest flight, hours"
+msgstr "Vol le plus long, en heures"
+
+#: travel/decide.py
+msgid "Low cost"
+msgstr "Coût faible"
+
+#: travel/models_seasons.py
+msgid "Lower than usual"
+msgstr "Plus bas que d’habitude"
+
+#: travel/seasons_data.py
+msgid "Loy Krathong lantern festival."
+msgstr "Loy Krathong, la fête des lanternes."
+
+#: travel/countries.py
+msgid "Luxembourg"
+msgstr "Luxembourg"
+
+#: travel/countries.py
+msgid "Macao"
+msgstr "Macao"
+
+#: travel/countries.py
+msgid "Madagascar"
+msgstr "Madagascar"
+
+#: travel/views_sharing.py
+#, python-format
+msgid "Made the group “%(name)s”. Now tick who's in it."
+msgstr "Groupe « %(name)s » créé. Cochez maintenant qui en fait partie."
+
+#: travel/views_trips.py
+#, python-format
+msgid "Made “%(trip)s”. Now pick its stays."
+msgstr "Voyage « %(trip)s » créé. Choisissez maintenant ses séjours."
+
+#: travel/countries.py
+msgid "Malawi"
+msgstr "Malawi"
+
+#: travel/countries.py
+msgid "Malaysia"
+msgstr "Malaisie"
+
+#: travel/countries.py
+msgid "Maldives"
+msgstr "Maldives"
+
+#: travel/countries.py
+msgid "Mali"
+msgstr "Mali"
+
+#: travel/countries.py
+msgid "Malta"
+msgstr "Malte"
+
+#: travel/models.py
+msgid "Manage-booking page or the confirmation."
+msgstr "Page de gestion de la réservation ou confirmation."
+
+#: travel/nav.py travel/views.py
+msgid "Map"
+msgstr "Carte"
+
+#: templates/legal/privacy.html
+msgid "Maps and place search: OpenStreetMap-based services, which receive what you type in a place search, not who you are."
+msgstr "Cartes et recherche de lieux : services fondés sur OpenStreetMap, qui reçoivent ce que vous saisissez dans une recherche de lieu, pas votre identité."
+
+#: travel/seasons_data.py
+msgid "Marrakesh's souks, the Atlas mountains and the Atlantic coast at Essaouira."
+msgstr "Les souks de Marrakech, les montagnes de l’Atlas et la côte atlantique à Essaouira."
+
+#: travel/countries.py
+msgid "Marshall Islands"
+msgstr "Îles Marshall"
+
+#: travel/countries.py
+msgid "Martinique"
+msgstr "Martinique"
+
+#: travel/countries.py
+msgid "Mauritania"
+msgstr "Mauritanie"
+
+#: travel/countries.py
+msgid "Mauritius"
+msgstr "Maurice"
+
+#: travel/countries.py
+msgid "Mayotte"
+msgstr "Mayotte"
+
+#: travel/seasons_data.py
+msgid "Meadows in flower."
+msgstr "Les prairies en fleurs."
+
+#: travel/seasons_data.py
+msgid "Medellín's flower festival."
+msgstr "La fête des fleurs de Medellín."
+
+#: travel/seasons_data.py
+msgid "Medellín's spring weather, the coffee hills and the Caribbean at Cartagena."
+msgstr "Le climat printanier de Medellín, les collines du café et les Caraïbes à Carthagène."
+
+#: travel/seasons_data.py
+msgid "Melons and grapes in every market, and mild evenings."
+msgstr "Melons et raisins sur tous les marchés, et des soirées douces."
+
+#: travel/models_group.py
+msgid "Member"
+msgstr "Membre"
+
+#: travel/forms_group.py
+msgid "Member: can add to the route, tasks, ideas and the feed"
+msgstr "Membre : peut ajouter à l’itinéraire, aux tâches, aux idées et au fil"
+
+#: travel/forms_group.py travel/models_group.py
+msgid "Message"
+msgstr "Message"
+
+#: travel/models.py
+msgid "Met"
+msgstr "Rencontre faite"
+
+#: travel/countries.py
+msgid "Mexico"
+msgstr "Mexique"
+
+#: travel/seasons_data.py
+msgid "Mexico's capital of food, mezcal and craft, in a valley of ruins and villages."
+msgstr "La capitale mexicaine de la cuisine, du mezcal et de l’artisanat, dans une vallée de ruines et de villages."
+
+#: travel/countries.py
+msgid "Micronesia"
+msgstr "Micronésie"
+
+#: travel/models_group.py
+msgid "Middle"
+msgstr "Moyen"
+
+#: travel/models_seasons.py
+msgid "Middling"
+msgstr "Moyen"
+
+#: travel/seasons_data.py
+msgid "Mild all year. The coast is foggy in early summer and clearest in September and October."
+msgstr "Doux toute l’année. La côte est brumeuse au début de l’été et plus dégagée en septembre et octobre."
+
+#: travel/seasons_data.py
+msgid "Mild days for Luxor and Aswan."
+msgstr "Des journées douces pour Louxor et Assouan."
+
+#: travel/seasons_data.py
+msgid "Mild winters, hot summers. The coast road is packed in July and August."
+msgstr "Hivers doux, étés chauds. La route côtière est bondée en juillet et août."
+
+#: travel/seasons_data.py
+msgid "Mild, wet winters and hot, dry summers. Spring and early autumn are warm without the crowds."
+msgstr "Hivers doux et humides, étés chauds et secs. Le printemps et le début de l’automne sont chauds, sans la foule."
+
+#: travel/models_seasons.py
+msgid "Moderate"
+msgstr "Modérée"
+
+#: travel/countries.py
+msgid "Moldova"
+msgstr "Moldavie"
+
+#: travel/countries.py
+msgid "Monaco"
+msgstr "Monaco"
+
+#: travel/nav.py travel/views_money.py
+msgid "Money"
+msgstr "Argent"
+
+#: travel/countries.py
+msgid "Mongolia"
+msgstr "Mongolie"
+
+#: travel/countries.py
+msgid "Montenegro"
+msgstr "Monténégro"
+
+#: travel/models.py
+msgid "Month only"
+msgstr "Mois seulement"
+
+#: travel/countries.py
+msgid "Montserrat"
+msgstr "Montserrat"
+
+#: travel/forms_decide.py
+msgid "More nights than the stretch has."
+msgstr "Plus de nuits que n’en compte la période."
+
+#: travel/countries.py travel/seasons_data.py
+msgid "Morocco"
+msgstr "Maroc"
+
+#: travel/seasons.py
+msgid "Mountains"
+msgstr "Montagnes"
+
+#: travel/said.py
+#, python-format
+msgid "Moved %(place)s after %(other)s in “%(title)s”"
+msgstr "Déplacement de l’étape %(place)s après %(other)s dans « %(title)s »"
+
+#: travel/said.py
+#, python-format
+msgid "Moved %(place)s before %(other)s in “%(title)s”"
+msgstr "Déplacement de l’étape %(place)s avant %(other)s dans « %(title)s »"
+
+#: travel/countries.py
+msgid "Mozambique"
+msgstr "Mozambique"
+
+#: travel/seasons_data.py
+msgid "Museums, neighbourhoods and food from everywhere, all on foot or by subway."
+msgstr "Musées, quartiers et cuisines du monde entier, le tout à pied ou en métro."
+
+#: travel/models_decide.py
+msgid "Must have"
+msgstr "Indispensable"
+
+#: travel/forms_group.py
+msgid "Mute this trip: no emails when someone mentions me"
+msgstr "Couper ce voyage : pas d’e-mail quand quelqu’un me mentionne"
+
+#: travel/countries.py
+msgid "Myanmar"
+msgstr "Myanmar"
+
+#: travel/forms_decide.py
+msgid "Name"
+msgstr "Nom"
+
+#: travel/countries.py
+msgid "Namibia"
+msgstr "Namibie"
+
+#: travel/forms_json.py
+msgid "Nationalities"
+msgstr "Nationalités"
+
+#: travel/seasons.py
+msgid "Nature"
+msgstr "Nature"
+
+#: travel/countries.py
+msgid "Nauru"
+msgstr "Nauru"
+
+#: travel/models.py
+msgid "Nearby, same time"
+msgstr "À proximité, même moment"
+
+#: travel/models_social.py
+msgid "Neighbourhood"
+msgstr "Quartier"
+
+#: travel/countries.py travel/seasons_data.py
+msgid "Nepal"
+msgstr "Népal"
+
+#: travel/countries.py
+msgid "Netherlands"
+msgstr "Pays-Bas"
+
+#: travel/countries.py
+msgid "New Caledonia"
+msgstr "Nouvelle-Calédonie"
+
+#: travel/seasons_data.py
+msgid "New York"
+msgstr "New York"
+
+#: travel/countries.py
+msgid "New Zealand"
+msgstr "Nouvelle-Zélande"
+
+#: travel/seasons_data.py
+msgid "New Zealand, South Island"
+msgstr "Nouvelle-Zélande, île du Sud"
+
+#: travel/views_bookings.py
+msgid "New booking"
+msgstr "Nouvelle réservation"
+
+#: travel/views_money.py
+msgid "New budget line or expense"
+msgstr "Nouvelle ligne de budget ou dépense"
+
+#: travel/views.py
+msgid "New calendar link made; the old one no longer works."
+msgstr "Nouveau lien d’agenda créé ; l’ancien ne fonctionne plus."
+
+#: templates/account/login.html
+#, python-format
+msgid "New here? <a href=\"%(signup)s\">Create an account</a>"
+msgstr "Première visite ? <a href=\"%(signup)s\">Créez un compte</a>"
+
+#: templates/account/login.html
+msgid "New here? Sign-up is by invitation: use the link in your invite email."
+msgstr "Première visite ? L’inscription se fait sur invitation : utilisez le lien de votre e-mail d’invitation."
+
+#: travel/pages.py
+msgid "New overlaps"
+msgstr "Nouveaux croisements"
+
+#: templates/travel/email/overlaps.txt
+msgid "New overlaps with people you follow this week:"
+msgstr "Nouveaux croisements cette semaine avec des personnes que vous suivez :"
+
+#: travel/views_trips.py
+msgid "New trip"
+msgstr "Nouveau voyage"
+
+#: travel/countries.py
+msgid "Nicaragua"
+msgstr "Nicaragua"
+
+#: travel/models_decide.py
+msgid "Nice to have"
+msgstr "Appréciable"
+
+#: travel/countries.py
+msgid "Niger"
+msgstr "Niger"
+
+#: travel/countries.py
+msgid "Nigeria"
+msgstr "Nigeria"
+
+#: travel/seasons.py
+msgid "Nightlife"
+msgstr "Vie nocturne"
+
+#: travel/forms_decide.py
+msgid "Nights away"
+msgstr "Nuits d’absence"
+
+#: travel/countries.py
+msgid "Niue"
+msgstr "Niue"
+
+#: travel/forms.py
+msgid "No booking"
+msgstr "Aucune réservation"
+
+#: travel/models_group.py
+msgid "No emails about this trip's feed."
+msgstr "Pas d’e-mails sur le fil de ce voyage."
+
+#: travel/models_group.py
+msgid "No limit"
+msgstr "Sans limite"
+
+#: travel/dashboard.py
+#, python-format
+msgid "No lodging booked for %(label)s"
+msgstr "Aucun hébergement réservé pour %(label)s"
+
+#: travel/models.py
+msgid "No lodging to book"
+msgstr "Pas d’hébergement à réserver"
+
+#: travel/models.py
+msgid "No reminders or suggestions."
+msgstr "Pas de rappels ni de suggestions."
+
+#: travel/forms.py
+msgid "No stay"
+msgstr "Aucun séjour"
+
+#: travel/decide.py
+msgid "No stops."
+msgstr "Aucune étape."
+
+#: travel/services.py
+#, python-format
+msgid "No such %(thing)s."
+msgstr "Introuvable : %(thing)s."
+
+#: travel/services.py
+msgid "No such booking."
+msgstr "Réservation introuvable."
+
+#: travel/costs.py
+msgid "No such category."
+msgstr "Catégorie introuvable."
+
+#: travel/services.py
+msgid "No such change."
+msgstr "Modification introuvable."
+
+#: travel/costs.py
+msgid "No such cost on this trip."
+msgstr "Dépense introuvable dans ce voyage."
+
+#: travel/decide.py
+msgid "No such decision."
+msgstr "Décision introuvable."
+
+#: travel/seasons.py
+msgid "No such destination in the season bank."
+msgstr "Destination introuvable dans le carnet des saisons."
+
+#: travel/drafts.py
+msgid "No such draft waiting for review."
+msgstr "Aucun brouillon de ce type en attente de relecture."
+
+#: travel/services.py
+msgid "No such event."
+msgstr "Événement introuvable."
+
+#: travel/services.py
+msgid "No such expense."
+msgstr "Dépense introuvable."
+
+#: travel/services.py
+msgid "No such item."
+msgstr "Élément introuvable."
+
+#: travel/decide.py
+msgid "No such option."
+msgstr "Option introuvable."
+
+#: travel/services.py
+msgid "No such person."
+msgstr "Personne introuvable."
+
+#: travel/decide.py
+msgid "No such priority."
+msgstr "Critère introuvable."
+
+#: travel/tips.py
+msgid "No such question."
+msgstr "Cette question n’existe pas."
+
+#: travel/services.py
+msgid "No such stay."
+msgstr "Séjour introuvable."
+
+#: travel/tips.py
+msgid "No such tip of yours."
+msgstr "Ce conseil ne fait pas partie des vôtres."
+
+#: travel/group.py travel/trips.py travel/views_group.py
+msgid "No such trip."
+msgstr "Voyage introuvable."
+
+#: travel/decide.py
+msgid "No such version."
+msgstr "Version introuvable."
+
+#: travel/forms.py travel/views_money.py
+msgid "No trip"
+msgstr "Aucun voyage"
+
+#: travel/views_social.py
+msgid "Nobody sees where you are now."
+msgstr "Plus personne ne voit où vous êtes."
+
+#: travel/forms.py
+msgid "Nobody ticked means everyone on the trip."
+msgstr "Si personne n’est coché, c’est pour tout le monde sur le voyage."
+
+#: travel/forms_group.py
+msgid "Nobody to pick yet: people you follow, or who follow you, show here."
+msgstr "Personne à choisir pour l’instant : les personnes que vous suivez, ou qui vous suivent, apparaissent ici."
+
+#: travel/countries.py
+msgid "Norfolk Island"
+msgstr "Île Norfolk"
+
+#: travel/countries.py
+msgid "North America"
+msgstr "Amérique du Nord"
+
+#: travel/countries.py
+msgid "North Korea"
+msgstr "Corée du Nord"
+
+#: travel/countries.py
+msgid "North Macedonia"
+msgstr "Macédoine du Nord"
+
+#: travel/countries.py
+msgid "Northern Mariana Islands"
+msgstr "Îles Mariannes du Nord"
+
+#: travel/countries.py
+msgid "Norway"
+msgstr "Norvège"
+
+#: travel/seasons_data.py
+msgid "Norwegian fjords"
+msgstr "Fjords norvégiens"
+
+#: travel/decide.py
+msgid "Not decided."
+msgstr "Pas encore décidé."
+
+#: travel/decide.py
+msgid "Not on this decision."
+msgstr "Absent de cette décision."
+
+#: travel/decide.py
+msgid "Not one of its priorities."
+msgstr "Ne fait pas partie de ses critères."
+
+#: travel/views_history.py
+#, python-format
+msgid "Not recognised: %(names)s."
+msgstr "Non reconnu : %(names)s."
+
+#: travel/models.py
+msgid "Not reimbursable"
+msgstr "Non remboursable"
+
+#: travel/models_group.py
+msgid "Not said"
+msgstr "Non précisé"
+
+#: travel/services.py
+msgid "Not the latest change."
+msgstr "Ce n’est pas la dernière modification."
+
+#: travel/decide.py
+msgid "Not this option's stops."
+msgstr "Ces étapes ne sont pas celles de cette option."
+
+#: travel/models.py
+msgid "Not this trip"
+msgstr "Pas ce voyage"
+
+#: travel/costs.py travel/forms_decide.py travel/forms_json.py
+msgid "Notes"
+msgstr "Notes"
+
+#: travel/views_history.py
+msgid "Nothing changed."
+msgstr "Rien n’a changé."
+
+#: travel/views_seasons.py
+msgid "Nothing chosen."
+msgstr "Rien de choisi."
+
+#: travel/models_social.py
+msgid "Nothing to add"
+msgstr "Rien à ajouter"
+
+#: travel/views_agent.py
+msgid "Nothing to research: add an upcoming stay first."
+msgstr "Rien à rechercher : ajoutez d’abord un séjour à venir."
+
+#: travel/decide.py
+msgid "Nothing was chosen."
+msgstr "Rien n’a été choisi."
+
+#: travel/seasons_data.py
+msgid "Oaxaca"
+msgstr "Oaxaca"
+
+#: travel/countries.py
+msgid "Oceania"
+msgstr "Océanie"
+
+#: travel/seasons_data.py
+msgid "October and November have the clearest skies. March and April are warmer and hazier. The monsoon runs from June to September."
+msgstr "Octobre et novembre ont les ciels les plus clairs. Mars et avril sont plus chauds et plus brumeux. La mousson dure de juin à septembre."
+
+#: travel/models.py
+msgid "Of the passport you travel on most. No passport numbers here."
+msgstr "Celui du passeport avec lequel vous voyagez le plus. Pas de numéro de passeport ici."
+
+#: travel/models.py
+msgid "Off"
+msgstr "Désactivé"
+
+#: travel/countries.py
+msgid "Oman"
+msgstr "Oman"
+
+#: travel/models_group.py
+msgid "On a budget"
+msgstr "Petit budget"
+
+#: templates/legal/privacy.html
+msgid "On a group trip, the other members see the route, tasks, ideas, the feed and what you write in it, shared costs with their receipts, and the bookings you mark as shared (never what they cost). Your budget stays private unless you choose to share it. If you leave, your messages stay unless you delete them; you can delete any of your own messages, report someone else's, or block a person so you no longer see what they write."
+msgstr "Dans un voyage de groupe, les autres membres voient l’itinéraire, les tâches, les idées, le fil et ce que vous y écrivez, les dépenses communes avec leurs reçus, et les réservations que vous marquez comme partagées (jamais leur coût). Votre budget reste privé, sauf si vous choisissez de le partager. Si vous partez, vos messages restent, sauf si vous les supprimez ; vous pouvez supprimer n’importe lequel de vos propres messages, signaler celui d’une autre personne, ou bloquer quelqu’un pour ne plus voir ce que cette personne écrit."
+
+#: templates/travel/email/group_invite.txt
+msgid "On the trip you'll see its route, tasks, ideas and messages, and bookings people choose to share (never what they cost). Nothing in your own account is shared by joining."
+msgstr "Sur ce voyage, vous verrez son itinéraire, ses tâches, ses idées et ses messages, ainsi que les réservations que les gens choisissent de partager (jamais leur coût). Rejoindre le voyage ne partage rien de votre propre compte."
+
+#: templates/travel/email/invite.txt
+#, python-format
+msgid "Once you're in, you choose how much %(name)s sees, if anything. Nothing you add is shared unless you say so."
+msgstr "Une fois votre compte créé, vous choisissez ce que %(name)s voit, le cas échéant. Rien de ce que vous ajoutez n’est partagé sans votre accord."
+
+#: templates/legal/terms.html
+msgid "One person per account. You're responsible for what's done with it."
+msgstr "Une personne par compte. Vous êtes responsable de ce qui en est fait."
+
+#: travel/models.py
+msgid "One stay lists the other person as a companion."
+msgstr "Un séjour indique l’autre personne parmi celles qui en font partie."
+
+#: travel/forms_group.py
+msgid "Only each stay's place and dates are copied. Your stays themselves stay yours."
+msgstr "Seuls le lieu et les dates de chaque séjour sont copiés. Vos séjours eux-mêmes restent à vous."
+
+#: travel/models.py
+msgid "Only me"
+msgstr "Moi uniquement"
+
+#: travel/forms.py
+msgid "Only overlaps with friends"
+msgstr "Seulement les croisements avec des proches"
+
+#: travel/group.py
+msgid "Only the organiser can add an idea to the route."
+msgstr "Seule la personne qui organise peut ajouter une idée à l’itinéraire."
+
+#: travel/group.py
+msgid "Only the organiser can change roles."
+msgstr "Seule la personne qui organise peut changer les rôles."
+
+#: travel/group.py
+msgid "Only the organiser can do that."
+msgstr "Seule la personne qui organise peut faire cela."
+
+#: travel/group.py
+msgid "Only the organiser can drop someone else's idea."
+msgstr "Seule la personne qui organise peut abandonner l’idée de quelqu’un d’autre."
+
+#: travel/group.py
+msgid "Only the organiser can end a group trip."
+msgstr "Seule la personne qui organise peut mettre fin à un voyage de groupe."
+
+#: travel/group.py
+msgid "Only the organiser can invite people."
+msgstr "Seule la personne qui organise peut inviter des gens."
+
+#: travel/group.py
+msgid "Only the organiser can remove people."
+msgstr "Seule la personne qui organise peut retirer des gens."
+
+#: travel/group.py
+msgid "Only the organiser can reorder the route."
+msgstr "Seule la personne qui organise peut réordonner l’itinéraire."
+
+#: travel/group.py
+msgid "Only the organiser or whoever added a stop can remove it."
+msgstr "Seules la personne qui organise et celle qui a ajouté l’étape peuvent la retirer."
+
+#: travel/group.py
+msgid "Only the organiser or whoever added a task can delete it."
+msgstr "Seules la personne qui organise et celle qui a ajouté la tâche peuvent la supprimer."
+
+#: travel/costs.py
+msgid "Only the person who added it, or an organiser, can add receipts."
+msgstr "Seules la personne qui l’a ajoutée et celle qui organise peuvent ajouter des reçus."
+
+#: travel/costs.py travel/views_costs.py
+msgid "Only the person who added it, or an organiser, can change it."
+msgstr "Seules la personne qui l’a ajoutée et celle qui organise peuvent la modifier."
+
+#: travel/costs.py
+msgid "Only the person who added it, or an organiser, can delete it."
+msgstr "Seules la personne qui l’a ajoutée et celle qui organise peuvent la supprimer."
+
+#: travel/costs.py
+msgid "Only the person who added it, or an organiser, can do that."
+msgstr "Seules la personne qui l’a ajoutée et celle qui organise peuvent faire cela."
+
+#: travel/group.py
+msgid "Only the trip's owner can share it."
+msgstr "Seule la personne à qui appartient le voyage peut le partager."
+
+#: travel/views_people.py
+msgid "Only you see these."
+msgstr "Visible par vous uniquement."
+
+#: travel/models_decide.py travel/models_group.py
+msgctxt "status"
+msgid "Open"
+msgstr "Ouverte"
+
+#: travel/views_decide.py
+msgid "Open again."
+msgstr "À nouveau ouverte."
+
+#: travel/views_decide.py
+#, python-format
+msgid "Open again. Removed the stay the choice made."
+msgid_plural "Open again. Removed the %(count)s stays the choice made."
+msgstr[0] "À nouveau ouverte. Le séjour créé par ce choix a été supprimé."
+msgstr[1] "À nouveau ouverte. Les %(count)s séjours créés par ce choix ont été supprimés."
+
+#: templates/travel/email/group_invite.txt
+msgid "Open the invitation to see who is going and join. It works once. If you don't have an account yet, the link lets you make one, and joining is free:"
+msgstr "Ouvrez l’invitation pour voir qui y va et rejoindre le voyage. Elle ne fonctionne qu’une fois. Si vous n’avez pas encore de compte, le lien vous permet d’en créer un, et participer est gratuit :"
+
+#: travel/said.py
+#, python-format
+msgid "Opened the question again (was “%(title)s”)"
+msgstr "Réouverture de la question (choix précédent : « %(title)s »)"
+
+#: travel/forms.py
+msgid "Optional, e.g. the conference or reason."
+msgstr "Facultatif, p. ex. la conférence ou le motif."
+
+#: travel/models.py
+msgid "Optional, e.g. the flight number or hotel."
+msgstr "Facultatif, p. ex. le numéro de vol ou l’hôtel."
+
+#: travel/forms.py
+msgid "Optional. An event inside a stay is shown with it and shares its visibility."
+msgstr "Facultatif. Un événement dans un séjour s’affiche avec lui et partage sa visibilité."
+
+#: travel/models.py
+msgid "Optional. Group stays into one journey; only you see trips."
+msgstr "Facultatif. Regroupez des séjours en un seul périple ; les voyages sont visibles par vous uniquement."
+
+#: travel/forms_group.py
+msgid "Or an email address"
+msgstr "Ou une adresse e-mail"
+
+#: travel/forms_group.py
+msgid "Or just a level"
+msgstr "Ou seulement un niveau"
+
+#: travel/views_decide.py
+msgid "Order changed."
+msgstr "Ordre modifié."
+
+#: travel/models_group.py
+msgid "Organiser"
+msgstr "Organisation"
+
+#: travel/models.py travel/pagedata_people.py
+msgid "Other"
+msgstr "Autre"
+
+#: travel/models.py
+msgid "Other people on this trip (joint trips)."
+msgstr "Autres personnes sur ce voyage (voyages communs)."
+
+#: templates/legal/terms.html
+msgid "Others see your plans only at the level you choose. Private is the default."
+msgstr "Les autres ne voient vos projets qu’au niveau que vous choisissez. Ils sont privés par défaut."
+
+#: travel/agent_rules.py
+#, python-format
+msgid "Over the Schengen 90-day limit from %(date)s"
+msgstr "Limite Schengen de 90 jours dépassée à partir du %(date)s"
+
+#: templates/legal/terms.html
+msgid "Overlap alerts, place information and anything an AI assistant produces through the connector can be wrong or out of date. Check before you rely on it."
+msgstr "Les alertes de croisement, les informations sur les lieux et tout ce qu’un assistant IA produit via le connecteur peuvent être erronés ou périmés. Vérifiez avant de vous y fier."
+
+#: travel/forms.py travel/models.py
+msgid "Overlap distance (km)"
+msgstr "Distance de croisement (km)"
+
+#: travel/nav.py travel/views_overlaps.py
+msgid "Overlaps"
+msgstr "Croisements"
+
+#: travel/models.py
+msgid "Paddle (web)"
+msgstr "Paddle (web)"
+
+#: templates/404.html
+msgid "Page not found"
+msgstr "Page introuvable"
+
+#: travel/costs.py travel/forms_json.py
+msgid "Paid by"
+msgstr "Payé par"
+
+#: travel/countries.py
+msgid "Pakistan"
+msgstr "Pakistan"
+
+#: travel/countries.py
+msgid "Palau"
+msgstr "Palaos"
+
+#: travel/seasons_data.py
+msgid "Pale limestone towers above green meadows, with hut-to-hut walking in summer and skiing in winter."
+msgstr "De pâles tours calcaires au-dessus de prairies vertes, avec des randonnées de refuge en refuge l’été et du ski l’hiver."
+
+#: travel/countries.py
+msgid "Palestine"
+msgstr "Palestine"
+
+#: travel/countries.py
+msgid "Panama"
+msgstr "Panama"
+
+#: travel/countries.py
+msgid "Papua New Guinea"
+msgstr "Papouasie-Nouvelle-Guinée"
+
+#: travel/countries.py
+msgid "Paraguay"
+msgstr "Paraguay"
+
+#: travel/models.py
+msgid "Passport countries as two-letter codes, e.g. “ZA, GB”."
+msgstr "Pays des passeports, en codes à deux lettres, p. ex. « ZA, GB »."
+
+#: travel/agent_rules.py
+#, python-format
+msgid "Passport expires before you leave %(place)s"
+msgstr "Le passeport expire avant votre départ de %(place)s"
+
+#: travel/forms_json.py
+msgid "Passport expiry"
+msgstr "Expiration du passeport"
+
+#: travel/agent_rules.py
+#, python-format
+msgid "Passport may be too short for %(place)s"
+msgstr "La validité du passeport pourrait être trop courte pour %(place)s"
+
+#: templates/account/login.html
+msgid "Password"
+msgstr "Mot de passe"
+
+#: travel/views_history.py
+msgid "Paste a list of countries first."
+msgstr "Collez d’abord une liste de pays."
+
+#: travel/seasons_data.py
+msgid "Patagonia"
+msgstr "Patagonie"
+
+#: travel/models.py
+msgid "Paused"
+msgstr "Suspendu"
+
+#: travel/costs.py
+msgid "Payment"
+msgstr "Paiement"
+
+#: travel/models.py
+msgid "Payment due"
+msgstr "Paiement dû"
+
+#: travel/views_costs.py
+msgid "Payment recorded."
+msgstr "Paiement enregistré."
+
+#: templates/legal/refunds.html
+msgid "Payments are handled by Paddle, our reseller, so refunds are paid back through Paddle to the card you used."
+msgstr "Les paiements sont gérés par Paddle, notre revendeur ; les remboursements sont donc versés par Paddle sur la carte que vous avez utilisée."
+
+#: templates/legal/privacy.html
+msgid "Payments: Paddle (merchant of record)."
+msgstr "Paiements : Paddle (marchand officiel, « merchant of record »)."
+
+#: travel/models.py
+msgid "Pending"
+msgstr "En attente"
+
+#: travel/nav.py travel/views_people.py
+msgid "People"
+msgstr "Personnes"
+
+#: travel/models.py
+msgid "People I let follow me"
+msgstr "Personnes que je laisse me suivre"
+
+#: travel/models.py
+msgid "People I let follow me (at the level I chose)"
+msgstr "Personnes que je laisse me suivre (au niveau que j’ai choisi)"
+
+#: travel/views_group.py
+#, python-format
+msgid "People on %(trip)s"
+msgstr "Personnes sur %(trip)s"
+
+#: travel/forms.py
+#, python-format
+msgid "People on “%(trip)s” see when, where and the reference, not the cost."
+msgstr "Les personnes sur « %(trip)s » voient quand, où et la référence, pas le coût."
+
+#: templates/travel/email/reach_out.txt
+msgid "People you know near where you're going (from your private notes):"
+msgstr "Des personnes que vous connaissez près de là où vous allez (d’après vos notes privées) :"
+
+#: travel/views_history.py
+msgid "People you let follow you can now see where you've been."
+msgstr "Les personnes que vous laissez vous suivre peuvent maintenant voir vos lieux visités."
+
+#: travel/models.py
+msgid "People you've squared up with for this one."
+msgstr "Personnes avec qui vous avez réglé les comptes pour cet élément."
+
+#: travel/costs.py travel/forms_json.py
+msgid "Person"
+msgstr "Personne"
+
+#: travel/models.py
+msgid "Personal"
+msgstr "Personnel"
+
+#: travel/countries.py
+msgid "Peru"
+msgstr "Pérou"
+
+#: travel/seasons_data.py
+msgid "Petra, the desert at Wadi Rum and a float in the Dead Sea."
+msgstr "Pétra, le désert du Wadi Rum et un bain flottant dans la mer Morte."
+
+#: travel/countries.py
+msgid "Philippines"
+msgstr "Philippines"
+
+#: travel/forms_group.py
+msgid "Pick a level to share."
+msgstr "Choisissez un niveau à partager."
+
+#: travel/forms_group.py
+msgid "Pick a person"
+msgstr "Choisissez une personne"
+
+#: travel/forms_group.py
+msgid "Pick a person, or give an email address (one of the two)."
+msgstr "Choisissez une personne ou indiquez une adresse e-mail (l’un des deux)."
+
+#: travel/forms.py
+msgid "Pick a place from the search results."
+msgstr "Choisissez un lieu parmi les résultats de recherche."
+
+#: travel/forms.py
+msgid "Pick a time zone from the list, e.g. Europe/Lisbon."
+msgstr "Choisissez un fuseau horaire dans la liste, p. ex. Europe/Lisbon."
+
+#: travel/decide.py
+msgid "Pick one of the weights."
+msgstr "Choisissez l’un des niveaux d’importance."
+
+#: travel/group.py
+msgid "Pick someone who has joined the trip."
+msgstr "Choisissez quelqu’un qui a rejoint le voyage."
+
+#: travel/decide.py
+msgid "Pick strong, fine, weak or unknown."
+msgstr "Choisissez fort, correct, faible ou inconnu."
+
+#: travel/history.py
+msgid "Pick visited or lived there."
+msgstr "Choisissez « Visité » ou « Vécu sur place »."
+
+#: travel/tips.py
+msgid "Pick what kind of tip it is."
+msgstr "Choisissez le type de conseil."
+
+#: travel/said.py
+msgid "Picked up again"
+msgstr "Reprise de la décision"
+
+#: travel/countries.py
+msgid "Pitcairn Islands"
+msgstr "Îles Pitcairn"
+
+#: travel/views_known.py
+msgid "Place added."
+msgstr "Lieu ajouté."
+
+#: travel/services.py
+msgid "Place not found"
+msgstr "Lieu introuvable"
+
+#: travel/views_known.py
+msgid "Place removed."
+msgstr "Lieu retiré."
+
+#: travel/models.py
+msgid "Places they serve."
+msgstr "Lieux desservis."
+
+#: travel/nav.py
+msgid "Plans"
+msgstr "Projets"
+
+#: templates/legal/terms.html
+msgid "Plans and payment"
+msgstr "Formules et paiement"
+
+#: travel/views_billing.py
+msgid "Plans and prices"
+msgstr "Formules et tarifs"
+
+#: travel/seasons_data.py
+msgid "Pleasant winters, a glorious spring, and a July and August too hot to enjoy the cities."
+msgstr "Des hivers agréables, un printemps magnifique, et des mois de juillet et août trop chauds pour profiter des villes."
+
+#: travel/services.py travel/trips.py
+msgid "Please fix the highlighted fields."
+msgstr "Veuillez corriger les champs signalés."
+
+#: templates/app.html
+msgid "Please turn it on in your browser and reload."
+msgstr "Veuillez l’activer dans votre navigateur et recharger la page."
+
+#: travel/models.py
+msgid "Plus for free"
+msgstr "Plus gratuitement"
+
+#: travel/views_group.py
+msgid "Plus includes starting group trips."
+msgstr "Plus comprend la création de voyages de groupe."
+
+#: travel/countries.py
+msgid "Poland"
+msgstr "Pologne"
+
+#: travel/countries.py
+msgid "Portugal"
+msgstr "Portugal"
+
+#: travel/seasons_data.py
+msgid "Powder snow in Hokkaido."
+msgstr "La poudreuse à Hokkaido."
+
+#: travel/models.py
+msgid "Practical prep"
+msgstr "Préparation pratique"
+
+#: templates/base.html
+msgid "Pricing"
+msgstr "Tarifs"
+
+#: templates/base.html templates/legal/privacy.html
+msgid "Privacy"
+msgstr "Confidentialité"
+
+#: templates/legal/privacy.html
+msgid "Privacy policy"
+msgstr "Politique de confidentialité"
+
+#: travel/forms.py
+msgid "Private to you, like the trip itself."
+msgstr "Privé, comme le voyage lui-même."
+
+#: travel/forms_group.py
+msgid "Private unless you choose otherwise. Kept private, it still counts towards the group's range, without your name, once three people have given one."
+msgstr "Privé, sauf si vous en décidez autrement. S’il reste privé, il compte quand même dans la fourchette du groupe, sans votre nom, dès que trois personnes en ont donné un."
+
+#: travel/views.py
+msgid "Profile"
+msgstr "Profil"
+
+#: travel/views.py
+msgid "Profile saved."
+msgstr "Profil enregistré."
+
+#: travel/forms_json.py
+msgid "Provider"
+msgstr "Prestataire"
+
+#: travel/countries.py
+msgid "Puerto Rico"
+msgstr "Porto Rico"
+
+#: travel/countries.py
+msgid "Qatar"
+msgstr "Qatar"
+
+#: travel/pages.py
+msgid "Questions for you"
+msgstr "Questions pour vous"
+
+#: templates/legal/_base.html
+#, python-format
+msgid "Questions: <a href=\"mailto:%(contact_email)s\">%(contact_email)s</a>."
+msgstr "Questions : <a href=\"mailto:%(contact_email)s\">%(contact_email)s</a>."
+
+#: templates/legal/_base.html
+#, python-format
+msgid "Questions: see the <a href=\"%(contact)s\">contact page</a>."
+msgstr "Questions : voir la <a href=\"%(contact)s\">page de contact</a>."
+
+#: travel/models_seasons.py
+msgid "Quiet"
+msgstr "Calme"
+
+#: travel/seasons_data.py
+msgid "Rajasthan"
+msgstr "Rajasthan"
+
+#: travel/said.py
+#, python-format
+msgid "Rated “%(title)s” %(rating)s on “%(label)s”"
+msgstr "Évaluation de « %(title)s » sur « %(label)s » : %(rating)s"
+
+#: travel/notify.py
+#, python-format
+msgid "Reach out to %(name)s before %(place)s?"
+msgstr "Contacter %(name)s avant %(place)s ?"
+
+#: templates/travel/email/reach_out.txt
+#, python-format
+msgid "Reach them: %(how)s"
+msgstr "Contacter : %(how)s"
+
+#: templates/travel/email/newsletter.txt
+#, python-format
+msgid "Read more: %(url)s"
+msgstr "En savoir plus : %(url)s"
+
+#: travel/costs.py
+msgid "Receipts"
+msgstr "Reçus"
+
+#: travel/costs.py
+msgid "Receipts can be JPEG, PNG or WebP pictures."
+msgstr "Les reçus peuvent être des images JPEG, PNG ou WebP."
+
+#: travel/costs.py
+msgid "Record payments you made or received yourself."
+msgstr "Enregistrez les paiements que vous avez vous-même faits ou reçus."
+
+#: templates/legal/refunds.html
+msgid "Refund policy"
+msgstr "Politique de remboursement"
+
+#: templates/base.html templates/legal/refunds.html
+msgid "Refunds"
+msgstr "Remboursements"
+
+#: travel/models_seasons.py
+msgid "Region"
+msgstr "Région"
+
+#: travel/models.py
+msgid "Reimbursable, not claimed yet"
+msgstr "Remboursable, pas encore demandé"
+
+#: travel/models.py
+msgid "Reimbursed"
+msgstr "Remboursé"
+
+#: travel/models.py
+msgid "Reimbursement"
+msgstr "Remboursement"
+
+#: travel/models.py
+msgid "Remind me (weeks before)"
+msgstr "Me rappeler (semaines avant)"
+
+#: travel/forms.py travel/models.py
+msgid "Remind me to reach out (weeks before)"
+msgstr "Me rappeler de prendre contact (semaines avant)"
+
+#: travel/views_group.py
+msgid "Remove this stop for everyone?"
+msgstr "Retirer cette étape pour tout le monde ?"
+
+#: travel/views_group.py
+msgid "Remove this task for everyone?"
+msgstr "Retirer cette tâche pour tout le monde ?"
+
+#: travel/said.py
+#, python-format
+msgid "Removed %(place)s from “%(title)s”"
+msgstr "Retrait de l’étape %(place)s de « %(title)s »"
+
+#: travel/said.py
+#, python-format
+msgid "Removed the option “%(title)s”"
+msgstr "Retrait de l’option « %(title)s »"
+
+#: travel/said.py
+#, python-format
+msgid "Removed “%(label)s” from what matters"
+msgstr "Retrait de « %(label)s » de ce qui compte"
+
+#: travel/views_decide.py
+#, python-format
+msgid "Removed “%(title)s”."
+msgstr "Option retirée : « %(title)s »."
+
+#: travel/views_sharing.py
+msgid "Renamed."
+msgstr "Renommé."
+
+#: travel/said.py
+#, python-format
+msgid "Reordered “%(title)s”: %(places)s"
+msgstr "Nouvel ordre pour « %(title)s » : %(places)s"
+
+#: travel/views_group.py
+msgid "Reported. We'll look at it. You can also block the person."
+msgstr "C’est signalé. Nous allons regarder. Vous pouvez aussi bloquer la personne."
+
+#: travel/models.py
+msgid "Requested"
+msgstr "Demandée"
+
+#: travel/models.py travel/models_seasons.py
+msgid "Research agent"
+msgstr "Agent de recherche"
+
+#: templates/legal/privacy.html
+msgid "Research agent, if you turn it on: Anthropic (Claude API)."
+msgstr "Agent de recherche, si vous l’activez : Anthropic (API Claude)."
+
+#: travel/views_agent.py
+msgid "Research by the agent is part of Plus; your details are saved."
+msgstr "Les recherches de l’agent font partie de Plus ; vos informations sont enregistrées."
+
+#: travel/models.py
+msgid "Research my upcoming trips"
+msgstr "Faire des recherches sur mes prochains voyages"
+
+#: travel/said.py
+#, python-format
+msgid "Restored the version of %(date)s"
+msgstr "Restauration de la version du %(date)s"
+
+#: travel/views_decide.py
+#, python-format
+msgid "Restored the version of %(date)s."
+msgstr "Version du %(date)s restaurée."
+
+#: travel/seasons_data.py
+msgid "Rhododendron forests in flower."
+msgstr "Les forêts de rhododendrons en fleurs."
+
+#: travel/seasons_data.py
+msgid "Rice terraces, temples and surf, with a large community of people working from laptops."
+msgstr "Rizières en terrasses, temples et surf, avec une grande communauté de gens qui travaillent sur leur ordinateur portable."
+
+#: travel/nav.py
+msgid "Right now"
+msgstr "En ce moment"
+
+#: travel/seasons.py
+msgid "Road trips"
+msgstr "Road trips"
+
+#: travel/countries.py
+msgid "Romania"
+msgstr "Roumanie"
+
+#: travel/forms_decide.py
+msgid "Rough cost in all"
+msgstr "Coût approximatif en tout"
+
+#: travel/seasons_data.py
+msgid "Rtveli, the grape harvest, in Kakheti."
+msgstr "Rtveli, les vendanges, en Kakhétie."
+
+#: templates/legal/privacy.html
+msgid "Running the service you signed up for (contract); emails you opted into (consent, withdrawable any time); security logs and keeping the service working (legitimate interest)."
+msgstr "Fournir le service pour lequel vous avez créé un compte (contrat) ; les e-mails que vous avez acceptés (consentement, révocable à tout moment) ; les journaux de sécurité et le maintien du service en état de marche (intérêt légitime)."
+
+#: travel/countries.py
+msgid "Russia"
+msgstr "Russie"
+
+#: travel/countries.py
+msgid "Rwanda"
+msgstr "Rwanda"
+
+#: travel/countries.py
+msgid "Réunion"
+msgstr "La Réunion"
+
+#: travel/countries.py
+msgid "Saint Helena"
+msgstr "Sainte-Hélène"
+
+#: travel/countries.py
+msgid "Saint Kitts and Nevis"
+msgstr "Saint-Christophe-et-Niévès"
+
+#: travel/countries.py
+msgid "Saint Lucia"
+msgstr "Sainte-Lucie"
+
+#: travel/countries.py
+msgid "Saint Vincent and the Grenadines"
+msgstr "Saint-Vincent-et-les Grenadines"
+
+#: travel/countries.py
+msgid "Saint-Barthélemy"
+msgstr "Saint-Barthélemy"
+
+#: travel/countries.py
+msgid "Saint-Martin"
+msgstr "Saint-Martin"
+
+#: travel/countries.py
+msgid "Saint-Pierre and Miquelon"
+msgstr "Saint-Pierre-et-Miquelon"
+
+#: travel/models.py
+msgid "Same as confirmed stays"
+msgstr "Comme les séjours confirmés"
+
+#: travel/models.py
+msgid "Same place, a few days apart"
+msgstr "Même lieu, à quelques jours d’écart"
+
+#: travel/models.py
+msgid "Same place, same time"
+msgstr "Même lieu, même moment"
+
+#: travel/countries.py
+msgid "Samoa"
+msgstr "Samoa"
+
+#: travel/countries.py
+msgid "San Marino"
+msgstr "Saint-Marin"
+
+#: travel/countries.py
+msgid "Saudi Arabia"
+msgstr "Arabie saoudite"
+
+#: travel/models.py
+msgid "Saved"
+msgstr "Enregistré"
+
+#: travel/views_people.py
+#, python-format
+msgid "Saved %(name)s."
+msgstr "Contact enregistré : %(name)s."
+
+#: travel/views_sharing.py
+#, python-format
+msgid "Saved who's in “%(name)s”."
+msgstr "Membres de « %(name)s » enregistrés."
+
+#: travel/views_known.py
+#, python-format
+msgid "Saved your notes on %(name)s."
+msgstr "Vos notes sur %(name)s sont enregistrées."
+
+#: travel/views.py travel/views_drafts.py
+#, python-format
+msgid "Saved “%(obj)s”."
+msgstr "Enregistré : « %(obj)s »."
+
+#: travel/views_bookings.py travel/views_money.py
+#, python-format
+msgid "Saved “%(saved)s”."
+msgstr "Réservation enregistrée : « %(saved)s »."
+
+#: travel/views_costs.py
+#, python-format
+msgid "Saved “%(title)s”."
+msgstr "Enregistré : « %(title)s »."
+
+#: travel/views_trips.py
+#, python-format
+msgid "Saved “%(trip)s”."
+msgstr "Voyage enregistré : « %(trip)s »."
+
+#: travel/views_decide.py travel/views_group.py travel/views_sharing.py
+msgid "Saved."
+msgstr "Enregistré."
+
+#: travel/views_history.py
+#, python-format
+msgid "Saved: %(names)s."
+msgstr "Enregistré : %(names)s."
+
+#: travel/costs.py
+msgid "Say what it was for."
+msgstr "Dites à quoi cela correspond."
+
+#: travel/decide.py
+msgid "Say what matters, in a few words."
+msgstr "Dites ce qui compte, en quelques mots."
+
+#: travel/decide.py
+msgid "Say what matters."
+msgstr "Dites ce qui compte."
+
+#: travel/tips.py
+msgid "Say what you'd like to know."
+msgstr "Dites ce que vous aimeriez savoir."
+
+#: travel/seasons_data.py
+msgid "Scottish Highlands"
+msgstr "Highlands écossais"
+
+#: templates/travel/email/newsletter.txt
+msgid "Seasons shift and festivals move: check dates before you book."
+msgstr "Les saisons varient et les festivals changent de date : vérifiez avant de réserver."
+
+#: travel/models.py
+msgid "Seat or room"
+msgstr "Siège ou chambre"
+
+#: travel/calendar.py
+#, python-format
+msgid "Seat or room: %(seat)s"
+msgstr "Siège ou chambre : %(seat)s"
+
+#: config/settings/base.py
+msgid "See and change your bookings, budgets and spending"
+msgstr "Voir et modifier vos réservations, vos budgets et vos dépenses"
+
+#: travel/models_social.py
+msgid "See and do"
+msgstr "À voir et à faire"
+
+#: templates/travel/email/overlaps.txt
+#, python-format
+msgid "See them all and how to reach out: %(url)s"
+msgstr "Les voir tous, et comment prendre contact : %(url)s"
+
+#: templates/travel/email/follow_approved.txt
+#, python-format
+msgid "See who you follow: %(url)s"
+msgstr "Voir qui vous suivez : %(url)s"
+
+#: config/settings/base.py
+msgid "See your trips and what people you follow share with you"
+msgstr "Voir vos voyages et ce que les personnes que vous suivez partagent avec vous"
+
+#: travel/countries.py
+msgid "Senegal"
+msgstr "Sénégal"
+
+#: travel/views_social.py
+#, python-format
+msgid "Sent to %(name)s."
+msgstr "Envoyé à %(name)s."
+
+#: travel/countries.py
+msgid "Serbia"
+msgstr "Serbie"
+
+#: travel/models_decide.py
+msgid "Set aside"
+msgstr "Écartée"
+
+#: travel/said.py
+#, python-format
+msgid "Set “%(title)s” aside"
+msgstr "Mise à l’écart de « %(title)s »"
+
+#: travel/views_money.py
+#, python-format
+msgid "Settled up with %(name)s."
+msgstr "Comptes réglés avec %(name)s."
+
+#: travel/seasons_data.py
+msgid "Settled weather in the Alps and the grape harvest in the valleys."
+msgstr "Un temps stable dans les Alpes et les vendanges dans les vallées."
+
+#: travel/seasons_data.py
+msgid "Settled weather, autumn colour around Queenstown, and summer crowds gone."
+msgstr "Un temps stable, les couleurs d’automne autour de Queenstown, et la foule de l’été partie."
+
+#: travel/models.py
+msgid "Settled with"
+msgstr "Comptes réglés avec"
+
+#: travel/seasons_data.py
+msgid "Seville, Granada and Córdoba: Moorish palaces, orange trees and late dinners, linked by fast trains."
+msgstr "Séville, Grenade et Cordoue : palais mauresques, orangers et dîners tardifs, reliés par des trains rapides."
+
+#: travel/countries.py
+msgid "Seychelles"
+msgstr "Seychelles"
+
+#: travel/views_group.py
+#, python-format
+msgid "Share %(trip)s"
+msgstr "Partager %(trip)s"
+
+#: travel/models_group.py
+msgid "Share the amount"
+msgstr "Partager le montant"
+
+#: travel/models_group.py
+msgid "Share the level"
+msgstr "Partager le niveau"
+
+#: travel/costs.py
+msgid "Shared costs are part of Plus, and this trip's organiser isn't on it."
+msgstr "Les dépenses communes font partie de Plus, et l’organisation de ce voyage n’a pas cette formule."
+
+#: travel/models.py
+msgid "Shared equally with these people; totals count your share."
+msgstr "Partagé à parts égales avec ces personnes ; les totaux comptent votre part."
+
+#: travel/nav.py travel/views_sharing.py
+msgid "Sharing"
+msgstr "Partage"
+
+#: travel/models.py travel/models_decide.py
+msgid "Short random id used in links."
+msgstr "Identifiant court aléatoire utilisé dans les liens."
+
+#: travel/decide.py
+#, python-format
+msgid "Shortest way round: %(saved)s km less travel than now."
+msgstr "Trajet le plus court : %(saved)s km de moins qu’actuellement."
+
+#: travel/now.py
+#, python-format
+msgid "Show it for between 1 and %(most)s days."
+msgstr "Affichez-la entre 1 et %(most)s jours."
+
+#: travel/forms.py travel/models.py
+msgid "Show my email to people I let follow me"
+msgstr "Montrer mon e-mail aux personnes que je laisse me suivre"
+
+#: travel/forms_group.py
+msgid "Show the group"
+msgstr "Montrer au groupe"
+
+#: travel/models.py
+msgid "Show to the group trip's members"
+msgstr "Montrer aux membres du voyage de groupe"
+
+#: templates/legal/privacy.html
+msgid "Show your plans to you, and to others only at the level you choose. Private notes, contacts and \"people I know\" never leave your account."
+msgstr "Vous montrer vos projets, et ne les montrer aux autres qu’au niveau que vous choisissez. Les notes privées, les contacts et les « personnes que je connais » ne quittent jamais votre compte."
+
+#: travel/views_social.py
+#, python-format
+msgid "Showing %(city)s."
+msgstr "Ville affichée : %(city)s."
+
+#: travel/views_social.py
+#, python-format
+msgid "Showing %(city)s. Only the city is kept."
+msgstr "Ville affichée : %(city)s. Seule la ville est conservée."
+
+#: travel/models.py
+msgid "Shown to people you let follow you (Location level or above), e.g. “WhatsApp +27 …” or a Signal link."
+msgstr "Montré aux personnes que vous laissez vous suivre (niveau Lieu ou au-dessus), p. ex. « WhatsApp +27 … » ou un lien Signal."
+
+#: travel/forms.py
+msgid "Shown to people you let follow you, e.g. “WhatsApp +27 …”."
+msgstr "Montré aux personnes que vous laissez vous suivre, p. ex. « WhatsApp +27 … »."
+
+#: travel/countries.py
+msgid "Sierra Leone"
+msgstr "Sierra Leone"
+
+#: templates/account/signup.html
+msgid "Sign Up"
+msgstr "S’inscrire"
+
+#: templates/account/login.html templates/base.html
+msgid "Sign in"
+msgstr "Se connecter"
+
+#: templates/account/login.html
+msgid "Sign in to see your plans."
+msgstr "Connectez-vous pour voir vos projets."
+
+#: templates/account/login.html
+msgid "Sign in with a passkey"
+msgstr "Se connecter avec une clé d’accès"
+
+#: templates/base.html
+msgid "Sign up"
+msgstr "S’inscrire"
+
+#: templates/account/signup.html
+msgid "Sign up using a passkey"
+msgstr "S’inscrire avec une clé d’accès"
+
+#: templates/account/signup_closed.html
+msgid "Sign-up is by invitation"
+msgstr "L’inscription se fait sur invitation"
+
+#: templates/account/signup.html
+msgid "Signup"
+msgstr "Inscription"
+
+#: travel/countries.py
+msgid "Singapore"
+msgstr "Singapour"
+
+#: travel/countries.py
+msgid "Sint Maarten"
+msgstr "Sint Maarten"
+
+#: travel/models_decide.py
+msgid "Skip"
+msgstr "Sans importance"
+
+#: travel/models_social.py
+msgid "Skip this"
+msgstr "À éviter"
+
+#: travel/countries.py
+msgid "Slovakia"
+msgstr "Slovaquie"
+
+#: travel/countries.py travel/seasons_data.py
+msgid "Slovenia"
+msgstr "Slovénie"
+
+#: templates/travel/email/reach_out.txt
+#, python-format
+msgid "Snooze, skip this trip or mark as met: %(url)s"
+msgstr "Reporter, ignorer pour ce voyage ou marquer la rencontre comme faite : %(url)s"
+
+#: travel/seasons.py
+msgid "Snow"
+msgstr "Neige"
+
+#: travel/countries.py
+msgid "Solomon Islands"
+msgstr "Îles Salomon"
+
+#: travel/countries.py
+msgid "Somalia"
+msgstr "Somalie"
+
+#: travel/views_decide.py
+msgid "Some overlap with stays you already had: see the list of stays."
+msgstr "Certains chevauchent des séjours que vous aviez déjà : voir la liste des séjours."
+
+#: travel/group.py
+msgid "Someone has to be going. Remove the stop instead."
+msgstr "Il faut que quelqu’un y aille. Retirez plutôt l’étape."
+
+#: travel/costs.py travel/pagedata_group.py
+msgid "Someone who left"
+msgstr "Une personne qui est partie"
+
+#: travel/forms_group.py
+msgid "Someone you know"
+msgstr "Quelqu’un que vous connaissez"
+
+#: templates/travel/email/newsletter_confirm.txt
+#, python-format
+msgid "Someone, hopefully you, left this address on the %(site)s homepage to hear when sign-up opens, plus a short weekly note on where to go next."
+msgstr "Quelqu’un, vous espérons-le, a laissé cette adresse sur la page d’accueil de %(site)s pour savoir quand les inscriptions ouvriront et recevoir chaque semaine un court message sur les endroits où aller ensuite."
+
+#: travel/models.py
+msgid "Something else"
+msgstr "Autre chose"
+
+#: travel/views_decide.py
+msgid "Something to decide"
+msgstr "Quelque chose à décider"
+
+#: templates/500.html
+msgid "Something went wrong"
+msgstr "Un problème est survenu"
+
+#: travel/forms_account.py
+msgid "Something went wrong. Please try again."
+msgstr "Un problème est survenu. Veuillez réessayer."
+
+#: travel/models.py
+msgid "Somewhere to stay"
+msgstr "Un hébergement"
+
+#: travel/seasons_data.py
+msgid "Songkran, the water festival, in the hottest month."
+msgstr "Songkran, la fête de l’eau, pendant le mois le plus chaud."
+
+#: travel/forms_json.py
+msgid "Source"
+msgstr "Source"
+
+#: templates/travel/email/findings.txt
+#, python-format
+msgid "Source: %(url)s"
+msgstr "Source : %(url)s"
+
+#: travel/countries.py
+msgid "South Africa"
+msgstr "Afrique du Sud"
+
+#: travel/countries.py
+msgid "South America"
+msgstr "Amérique du Sud"
+
+#: travel/countries.py
+msgid "South Korea"
+msgstr "Corée du Sud"
+
+#: travel/countries.py
+msgid "South Sudan"
+msgstr "Soudan du Sud"
+
+#: travel/countries.py
+msgid "Spain"
+msgstr "Espagne"
+
+#: travel/models.py
+msgid "Spent"
+msgstr "Dépensé"
+
+#: travel/seasons_data.py
+msgid "Spice-island beaches and the old lanes of Stone Town."
+msgstr "Les plages de l’île aux épices et les vieilles ruelles de Stone Town."
+
+#: travel/costs.py
+msgid "Split"
+msgstr "Partage"
+
+#: travel/costs.py
+msgid "Split equally, by shares, by percentage or by amount."
+msgstr "Partagez à parts égales, par parts, par pourcentage ou par montant."
+
+#: travel/forms_json.py
+msgid "Split with"
+msgstr "Partagé avec"
+
+#: travel/seasons_data.py
+msgid "Spring and autumn are mild and clear. June is rainy, July and August hot and humid, with typhoons into September."
+msgstr "Le printemps et l’automne sont doux et clairs. Juin est pluvieux, juillet et août chauds et humides, avec des typhons jusqu’en septembre."
+
+#: travel/seasons_data.py
+msgid "Spring and autumn are warm and clear. Summer is very hot; winter can be cold and wet."
+msgstr "Le printemps et l’automne sont chauds et clairs. L’été est très chaud ; l’hiver peut être froid et humide."
+
+#: travel/seasons_data.py
+msgid "Spring and autumn are warm and clear. The cities and the desert are fiercely hot in July and August."
+msgstr "Le printemps et l’automne sont chauds et clairs. Les villes et le désert sont brûlants en juillet et août."
+
+#: travel/countries.py travel/seasons_data.py
+msgid "Sri Lanka"
+msgstr "Sri Lanka"
+
+#: travel/forms_json.py
+msgid "Start date"
+msgstr "Date de début"
+
+#: travel/forms_group.py
+msgid "Start the route from my stays in this trip"
+msgstr "Démarrer l’itinéraire à partir de mes séjours de ce voyage"
+
+#: travel/said.py
+msgid "Started"
+msgstr "Création"
+
+#: travel/said.py
+msgid "Started from suggestions"
+msgstr "Création à partir de suggestions"
+
+#: travel/views_decide.py
+msgid "Started. Now add the options you are weighing."
+msgstr "C’est commencé. Ajoutez maintenant les options entre lesquelles vous hésitez."
+
+#: travel/models_seasons.py
+msgid "Starter notes"
+msgstr "Notes de départ"
+
+#: travel/group.py
+msgid "Starting a group trip is part of Plus."
+msgstr "Créer un voyage de groupe fait partie de Plus."
+
+#: travel/forms_json.py
+msgid "Status"
+msgstr "Statut"
+
+#: travel/forms_json.py
+msgid "Stay"
+msgstr "Séjour"
+
+#: travel/models.py
+msgid "Stay limits"
+msgstr "Durées de séjour autorisées"
+
+#: travel/models.py
+msgid "Staying with friends, or it's sorted another way: the dashboard won't ask."
+msgstr "Chez des proches, ou réglé autrement : le tableau de bord ne posera pas la question."
+
+#: travel/models.py
+msgid "Stays this close count as the same place."
+msgstr "Les séjours à cette distance comptent comme le même endroit."
+
+#: travel/forms.py
+msgid "Stays this close to a friend's count as the same place."
+msgstr "Les séjours à cette distance de ceux d’une personne que vous suivez comptent comme le même endroit."
+
+#: travel/seasons_data.py
+msgid "Steep-sided fjords, mountain railways and ferries that are the scenery."
+msgstr "Des fjords aux parois abruptes, des trains de montagne et des ferries qui sont le spectacle à eux seuls."
+
+#: travel/decide.py
+msgid "Step-free access"
+msgstr "Accès sans marches"
+
+#: templates/travel/email/findings.txt templates/travel/email/overlaps.txt
+#, python-format
+msgid "Stop these emails: %(url)s"
+msgstr "Ne plus recevoir ces e-mails : %(url)s"
+
+#: templates/travel/email/reach_out.txt
+#, python-format
+msgid "Stop these reminders: %(url)s"
+msgstr "Ne plus recevoir ces rappels : %(url)s"
+
+#: travel/models.py
+msgid "Straight away"
+msgstr "Tout de suite"
+
+#: travel/models_decide.py
+msgid "Strong"
+msgstr "Fort"
+
+#: templates/legal/terms.html
+#, python-format
+msgid "Subscriptions renew until you cancel. You can cancel any time from <em>Your plan</em>; Plus stays on until the end of the period you paid for. Refunds: see the <a href=\"%(refunds_url)s\">refund policy</a>."
+msgstr "Les abonnements se renouvellent jusqu’à ce que vous les résiliiez. Vous pouvez résilier à tout moment depuis <em>Votre formule</em> ; Plus reste actif jusqu’à la fin de la période que vous avez payée. Remboursements : voir la <a href=\"%(refunds_url)s\">politique de remboursement</a>."
+
+#: travel/countries.py
+msgid "Sudan"
+msgstr "Soudan"
+
+#: travel/seasons.py
+#, python-format
+msgid "Suggested because %(reasons)s."
+msgstr "Pourquoi ce lieu : %(reasons)s."
+
+#: travel/seasons_data.py
+msgid "Summer is December to February. The Great Walks season runs from late October to April."
+msgstr "L’été va de décembre à février. La saison des Great Walks dure de fin octobre à avril."
+
+#: travel/seasons_data.py
+msgid "Summer runs from November to March, dry and warm. Winter, June to August, is cool and wet."
+msgstr "L’été va de novembre à mars, sec et chaud. L’hiver, de juin à août, est frais et humide."
+
+#: travel/seasons_data.py
+msgid "Sunny and mild from November to February. Very hot from April to June, then the monsoon."
+msgstr "Ensoleillé et doux de novembre à février. Très chaud d’avril à juin, puis la mousson."
+
+#: travel/seasons.py
+msgid "Surf"
+msgstr "Surf"
+
+#: travel/seasons_data.py
+msgid "Surf season at Arugam Bay on the east coast."
+msgstr "La saison de surf à Arugam Bay, sur la côte est."
+
+#: travel/countries.py
+msgid "Suriname"
+msgstr "Suriname"
+
+#: travel/countries.py
+msgid "Svalbard"
+msgstr "Svalbard et Jan Mayen"
+
+#: travel/countries.py
+msgid "Sweden"
+msgstr "Suède"
+
+#: templates/base.html
+msgid "Switch between dark and light"
+msgstr "Basculer entre sombre et clair"
+
+#: travel/countries.py
+msgid "Switzerland"
+msgstr "Suisse"
+
+#: travel/seasons_data.py
+msgid "Sydney and the east coast"
+msgstr "Sydney et la côte est"
+
+#: travel/countries.py
+msgid "Syria"
+msgstr "Syrie"
+
+#: travel/countries.py
+msgid "São Tomé and Príncipe"
+msgstr "Sao Tomé-et-Principe"
+
+#: travel/nav.py
+msgid "Tailor-made"
+msgstr "Sur mesure"
+
+#: travel/views_trips.py
+msgid "Tailor-made trips"
+msgstr "Voyages sur mesure"
+
+#: travel/countries.py
+msgid "Taiwan"
+msgstr "Taïwan"
+
+#: travel/countries.py
+msgid "Tajikistan"
+msgstr "Tadjikistan"
+
+#: travel/countries.py
+msgid "Tanzania"
+msgstr "Tanzanie"
+
+#: travel/group.py
+msgid "Tasks, ideas and votes, and the feed"
+msgstr "Les tâches, les idées et les votes, et le fil"
+
+#: travel/seasons_data.py
+msgid "Tbilisi's balconies and sulphur baths, the high Caucasus, and the oldest wine tradition there is."
+msgstr "Les balcons et les bains sulfureux de Tbilissi, le Haut-Caucase et la plus ancienne tradition viticole qui soit."
+
+#: travel/seasons_data.py
+msgid "Tea-country trains, leopards, ancient cities and a beach for every month."
+msgstr "Les trains de la région du thé, des léopards, des cités anciennes et une plage pour chaque mois."
+
+#: travel/seasons_data.py
+msgid "Temples and tombs along the Nile, and the Red Sea's reefs for afterwards."
+msgstr "Temples et tombeaux le long du Nil, et les récifs de la mer Rouge pour la suite."
+
+#: travel/models.py
+msgid "Tentative"
+msgstr "Provisoire"
+
+#: travel/models.py
+msgid "Tentative stays and ideas"
+msgstr "Séjours provisoires et idées"
+
+#: templates/base.html templates/legal/terms.html
+msgid "Terms"
+msgstr "Conditions"
+
+#: templates/legal/terms.html
+msgid "Terms of service"
+msgstr "Conditions d’utilisation"
+
+#: travel/countries.py travel/seasons_data.py
+msgid "Thailand"
+msgstr "Thaïlande"
+
+#: travel/costs.py
+msgid "That amount is too large."
+msgstr "Ce montant est trop élevé."
+
+#: travel/group.py
+msgid "That booking is in another trip of yours. Take it out of that one first."
+msgstr "Cette réservation est dans un autre de vos voyages. Retirez-la d’abord de celui-là."
+
+#: travel/services.py
+msgid "That change was already undone."
+msgstr "Cette modification a déjà été annulée."
+
+#: travel/costs.py
+msgid "That file isn't a picture we can read. Use a JPEG, PNG or WebP."
+msgstr "Ce fichier n’est pas une image que nous pouvons lire. Utilisez un JPEG, un PNG ou un WebP."
+
+#: travel/group.py
+msgid "That idea has no place. Add the stop by hand."
+msgstr "Cette idée n’a pas de lieu. Ajoutez l’étape à la main."
+
+#: travel/group.py
+msgid "That idea is already decided."
+msgstr "Cette idée est déjà tranchée."
+
+#: travel/group.py
+msgid "That idea is already on the route."
+msgstr "Cette idée est déjà dans l’itinéraire."
+
+#: travel/group.py
+msgid "That invitation is no longer open."
+msgstr "Cette invitation n’est plus valable."
+
+#: travel/history.py travel/tips.py
+msgid "That isn't a country or territory we know."
+msgstr "Nous ne connaissons pas de pays ou de territoire de ce nom."
+
+#: travel/group.py
+msgid "That isn't your booking."
+msgstr "Ce n’est pas votre réservation."
+
+#: travel/group.py
+msgid "That isn't your stay."
+msgstr "Ce n’est pas votre séjour."
+
+#: travel/views_account.py
+msgid "That isn't your username."
+msgstr "Ce n’est pas votre nom d’utilisateur."
+
+#: travel/services.py
+msgid "That item no longer exists."
+msgstr "Cet élément n’existe plus."
+
+#: travel/group.py
+msgid "That message isn't in this trip."
+msgstr "Ce message ne fait pas partie de ce voyage."
+
+#: travel/costs.py
+msgid "That picture is over 10 MB. Try a smaller one."
+msgstr "Cette image dépasse 10 Mo. Essayez-en une plus petite."
+
+#: travel/now.py
+msgid "That position didn't come through."
+msgstr "Cette position n’est pas arrivée."
+
+#: travel/now.py
+msgid "That position isn't on the map."
+msgstr "Cette position n’est pas sur la carte."
+
+#: travel/history.py
+msgid "That year doesn't look right."
+msgstr "Cette année ne semble pas correcte."
+
+#: travel/history.py
+msgid "That's a lot of cities. Remove one before adding more."
+msgstr "Cela fait beaucoup de villes. Retirez-en une avant d’en ajouter."
+
+#: travel/tips.py
+msgid "That's a lot of tips. Remove one before adding more."
+msgstr "Cela fait beaucoup de conseils. Retirez-en un avant d’en ajouter."
+
+#: travel/forms.py
+msgid "That's before it starts (check the time zones)."
+msgstr "C’est avant le début (vérifiez les fuseaux horaires)."
+
+#: travel/forms_group.py
+msgid "That's before the day you join."
+msgstr "C’est avant le jour de votre arrivée."
+
+#: travel/group.py
+msgid "That's too long: 4,000 characters at most."
+msgstr "C’est trop long : 4 000 caractères au maximum."
+
+#: travel/views_people.py
+msgid "That's you."
+msgstr "C’est vous."
+
+#: travel/group.py
+msgid "That's your own message. You can delete it instead."
+msgstr "C’est votre propre message. Vous pouvez plutôt le supprimer."
+
+#: travel/seasons_data.py
+msgid "The Atlas valleys are green and in blossom."
+msgstr "Les vallées de l’Atlas sont vertes et en fleurs."
+
+#: travel/views_people.py
+#, python-format
+msgid "The Free plan follows up to %(max)s people. Plus has no limit: see Pricing."
+msgstr "La formule Gratuit permet de suivre jusqu’à %(max)s personnes. Plus n’a pas de limite : voir Tarifs."
+
+#: travel/seasons_data.py
+msgid "The Guelaguetza festival of dance."
+msgstr "La Guelaguetza, le festival de danse."
+
+#: travel/seasons_data.py
+msgid "The Inca heartland: the Sacred Valley, the trail and the citadel."
+msgstr "Le cœur du pays inca : la Vallée sacrée, le chemin et la citadelle."
+
+#: travel/seasons_data.py
+msgid "The Maasai Mara and its neighbours: big cats, elephants and the great migration."
+msgstr "Le Masai Mara et ses voisins : grands félins, éléphants et la grande migration."
+
+#: travel/seasons_data.py
+msgid "The Pushkar camel fair."
+msgstr "La foire aux chameaux de Pushkar."
+
+#: travel/seasons_data.py
+msgid "The Santo António street parties fill Lisbon in mid-June."
+msgstr "Les fêtes de rue de Santo António remplissent Lisbonne à la mi-juin."
+
+#: travel/seasons_data.py
+msgid "The Silk Road cities of Samarkand, Bukhara and Khiva, now joined by fast trains."
+msgstr "Les villes de la route de la soie, Samarcande, Boukhara et Khiva, désormais reliées par des trains rapides."
+
+#: travel/costs.py
+msgid "The amount"
+msgstr "Le montant"
+
+#: travel/costs.py
+msgid "The amount can have two decimals at most."
+msgstr "Le montant peut avoir deux décimales au maximum."
+
+#: travel/costs.py
+msgid "The amount must be more than zero."
+msgstr "Le montant doit être supérieur à zéro."
+
+#: travel/costs.py
+#, python-format
+msgid "The amounts add up to %(total)s, which is %(gap)s over %(amount)s."
+msgstr "Le total des montants est de %(total)s, soit %(gap)s de plus que %(amount)s."
+
+#: travel/costs.py
+#, python-format
+msgid "The amounts add up to %(total)s, which is %(gap)s short of %(amount)s."
+msgstr "Le total des montants est de %(total)s, soit %(gap)s de moins que %(amount)s."
+
+#: travel/models.py
+msgid "The app and our emails. Empty: whatever the browser asks for."
+msgstr "L’appli et nos e-mails. Vide : la langue demandée par le navigateur."
+
+#: travel/models_seasons.py
+msgid "The best time"
+msgstr "La meilleure période"
+
+#: travel/seasons_data.py
+msgid "The city lit up for the holidays, and at its busiest."
+msgstr "La ville illuminée pour les fêtes, et au plus fort de l’affluence."
+
+#: travel/seasons_data.py
+msgid "The clearest mountain views of the year."
+msgstr "Les vues les plus claires de l’année sur les montagnes."
+
+#: travel/decide.py
+msgid "The dates of the stretch have changed."
+msgstr "Les dates de la période ont changé."
+
+#: travel/decide.py travel/forms_decide.py travel/seasons.py
+msgid "The end is before the start."
+msgstr "La fin est avant le début."
+
+#: travel/forms_decide.py
+msgid "The end must be after the start."
+msgstr "La fin doit être après le début."
+
+#: travel/models.py
+msgid "The inviter's contact for this person: their plans go to the new account."
+msgstr "Le contact de la personne qui invite pour celle-ci : ses projets passent sur le nouveau compte."
+
+#: travel/services.py
+msgid "The item changed again since; undo the later change first."
+msgstr "L’élément a encore changé depuis ; annulez d’abord la modification la plus récente."
+
+#: travel/seasons_data.py
+msgid "The lakes thaw in June and trails are clear from July to mid-September. Ski season is December to March."
+msgstr "Les lacs dégèlent en juin et les sentiers sont dégagés de juillet à mi-septembre. La saison de ski va de décembre à mars."
+
+#: travel/forms_group.py
+msgid "The last day is before the first."
+msgstr "Le dernier jour est avant le premier."
+
+#: travel/seasons_data.py
+msgid "The midnight sun, and puffins on the cliffs."
+msgstr "Le soleil de minuit, et les macareux sur les falaises."
+
+#: travel/models_social.py
+msgid "The name of the place or thing."
+msgstr "Le nom du lieu ou de la chose."
+
+#: travel/seasons_data.py
+msgid "The north, centre and south have different seasons. March and April suit all three; the centre floods from September to November."
+msgstr "Le nord, le centre et le sud ont des saisons différentes. Mars et avril conviennent aux trois ; le centre connaît des inondations de septembre à novembre."
+
+#: travel/forms_decide.py travel/models_decide.py
+msgid "The open stretch starts"
+msgstr "La période libre commence"
+
+#: travel/decide.py
+msgid "The order as it is."
+msgstr "L’ordre actuel."
+
+#: travel/decide.py
+msgid "The order as it is: already the shortest."
+msgstr "L’ordre actuel : déjà le plus court."
+
+#: travel/decide.py
+#, python-format
+msgid "The order of “%(title)s” was %(places)s."
+msgstr "L’ordre de « %(title)s » était %(places)s."
+
+#: travel/seasons_data.py
+msgid "The passes to Tusheti and Svaneti are open."
+msgstr "Les cols vers la Touchétie et la Svanétie sont ouverts."
+
+#: travel/costs.py
+#, python-format
+msgid "The percentages add up to %(total)s, not 100."
+msgstr "Le total des pourcentages est de %(total)s, et non de 100."
+
+#: travel/forms_decide.py
+msgid "The question"
+msgstr "La question"
+
+#: travel/decide.py
+#, python-format
+msgid "The question was “%(title)s”."
+msgstr "La question était « %(title)s »."
+
+#: travel/models_decide.py
+msgid "The question, e.g. “June and July: where?”"
+msgstr "La question, p. ex. « Juin et juillet : où aller ? »"
+
+#: travel/decide.py
+#, python-format
+msgid "The ratings of “%(title)s” have changed."
+msgstr "Les évaluations de « %(title)s » ont changé."
+
+#: travel/group.py
+msgid "The route: the stops you add here, with their dates and notes"
+msgstr "L’itinéraire : les étapes que vous ajoutez ici, avec leurs dates et leurs notes"
+
+#: travel/seasons_data.py
+msgid "The sea is at its warmest and the crowds have gone."
+msgstr "La mer est à son plus chaud et la foule est partie."
+
+#: travel/seasons_data.py
+msgid "The season runs from November to March. Much is closed in the southern winter."
+msgstr "La saison va de novembre à mars. Beaucoup d’endroits sont fermés pendant l’hiver austral."
+
+#: templates/500.html
+msgid "The server hit an error showing this page. It has been logged; please try again in a moment."
+msgstr "Le serveur a rencontré une erreur en affichant cette page. Elle a été consignée ; veuillez réessayer dans un instant."
+
+#: templates/legal/terms.html
+msgid "The service"
+msgstr "Le service"
+
+#: travel/models.py
+msgid "The stay must belong to the same person."
+msgstr "Le séjour doit appartenir à la même personne."
+
+#: travel/models.py
+msgid "The stop of a group trip this stay is your part of."
+msgstr "L’étape d’un voyage de groupe dont ce séjour est votre part."
+
+#: travel/decide.py
+msgid "The stops have changed."
+msgstr "Les étapes ont changé."
+
+#: travel/group.py
+msgid "The trip's title"
+msgstr "Le titre du voyage"
+
+#: travel/seasons_data.py
+msgid "The wildebeest migration crosses the Mara river."
+msgstr "La migration des gnous traverse la rivière Mara."
+
+#: travel/models.py
+msgid "Their stays as they share them with you. Off by default: your calendar provider would store them too."
+msgstr "Leurs séjours, tels que ces personnes les partagent avec vous. Désactivé par défaut : votre fournisseur d’agenda les conserverait aussi."
+
+#: travel/forms_group.py
+msgid "There's no amount to share yet."
+msgstr "Il n’y a pas encore de montant à partager."
+
+#: travel/forms_decide.py
+msgid "These dates are fixed"
+msgstr "Ces dates sont fixes"
+
+#: travel/group.py
+msgid "They aren't on this trip."
+msgstr "Cette personne n’est pas sur ce voyage."
+
+#: templates/travel/email/tip_asked.txt
+msgid "They can ask because you share where you've been with the people you let follow you. You can make that private again on the same page."
+msgstr "Cette personne peut vous poser la question parce que vous partagez vos lieux visités avec les personnes que vous laissez vous suivre. Vous pouvez les rendre à nouveau privés sur la même page."
+
+#: travel/forms_group.py
+msgid "They get a link. It works once, for whoever opens it signed in."
+msgstr "La personne reçoit un lien. Il fonctionne une seule fois, pour quiconque l’ouvre depuis son compte."
+
+#: travel/group.py
+msgid "They have already joined."
+msgstr "Cette personne a déjà rejoint le voyage."
+
+#: templates/travel/email/findings.txt
+msgid "Things to check or do before your trips:"
+msgstr "À vérifier ou à faire avant vos voyages :"
+
+#: travel/views_people.py
+#, python-format
+msgid "This also deletes their %(stays)s stay(s) and %(events)s event(s)."
+msgstr "Cela supprime aussi ses %(stays)s séjour(s) et %(events)s événement(s)."
+
+#: travel/models.py
+msgid "This city and around"
+msgstr "Cette ville et ses environs"
+
+#: travel/views_group.py
+msgid "This is a group trip now. Invite the others."
+msgstr "C’est maintenant un voyage de groupe. Invitez les autres."
+
+#: travel/views_trips.py
+msgid "This is a group trip: its route, tasks, ideas and feed go for everyone on it. Your stays stay in your plan."
+msgstr "C’est un voyage de groupe : son itinéraire, ses tâches, ses idées et son fil disparaissent pour toutes les personnes qui en font partie. Vos séjours restent dans votre programme."
+
+#: templates/travel/email/findings.txt
+msgid "This needs doing soon:"
+msgstr "À faire bientôt :"
+
+#: templates/404.html
+msgid "This page doesn't exist, or it isn't shared with you."
+msgstr "Cette page n’existe pas, ou n’est pas partagée avec vous."
+
+#: travel/group.py
+msgid "This stop has no dates yet. Give it dates first."
+msgstr "Cette étape n’a pas encore de dates. Donnez-lui d’abord des dates."
+
+#: templates/legal/_base.html
+msgid "This translation is for convenience. If it differs from the English version, the English version applies."
+msgstr "Cette traduction est fournie pour votre commodité. Si elle diffère de la version anglaise, c’est la version anglaise qui s’applique."
+
+#: travel/notify.py
+#, python-format
+msgid "This week: %(count)s new overlap"
+msgid_plural "This week: %(count)s new overlaps"
+msgstr[0] "Cette semaine : %(count)s nouveau croisement"
+msgstr[1] "Cette semaine : %(count)s nouveaux croisements"
+
+#: travel/forms_group.py
+msgid "Tick this to share the trip."
+msgstr "Cochez cette case pour partager le voyage."
+
+#: travel/models.py
+msgid "Ticket"
+msgstr "Billet"
+
+#: travel/models.py
+msgid "Time zone"
+msgstr "Fuseau horaire"
+
+#: travel/models.py
+msgid "Time zone at the end"
+msgstr "Fuseau horaire à la fin"
+
+#: travel/nav.py travel/views.py
+msgid "Timeline"
+msgstr "Chronologie"
+
+#: travel/countries.py
+msgid "Timor-Leste"
+msgstr "Timor oriental"
+
+#: travel/views_social.py
+msgid "Tip saved."
+msgstr "Conseil enregistré."
+
+#: travel/forms_json.py
+msgid "Title"
+msgstr "Titre"
+
+#: travel/forms.py travel/forms_decide.py travel/forms_group.py
+msgid "To"
+msgstr "Au"
+
+#: travel/models.py
+msgctxt "place"
+msgid "To"
+msgstr "À"
+
+#: travel/group.py
+msgid "To change the organiser, hand the trip over."
+msgstr "Pour changer l’organisation, confiez le voyage à quelqu’un d’autre."
+
+#: templates/travel/email/newsletter_confirm.txt
+#, python-format
+msgid "To confirm, open this link (it works for %(days)s days):"
+msgstr "Pour confirmer, ouvrez ce lien (il fonctionne pendant %(days)s jours) :"
+
+#: travel/models.py travel/nav.py travel/views_agent.py
+msgid "To do"
+msgstr "À faire"
+
+#: templates/travel/email/invite_accepted.txt
+msgid "To let them see your plans, follow back or approve them when they ask:"
+msgstr "Pour lui permettre de voir vos projets, suivez cette personne en retour ou approuvez sa demande quand elle arrivera :"
+
+#: templates/travel/email/newsletter.txt
+#, python-format
+msgid "To stop it: %(url)s"
+msgstr "Pour ne plus la recevoir : %(url)s"
+
+#: templates/travel/email/group_mention.txt
+msgid "To stop these emails for this trip, mute it under \"Your part\" on the trip's page."
+msgstr "Pour ne plus recevoir ces e-mails pour ce voyage, coupez-les sous « Votre part » sur la page du voyage."
+
+#: travel/nav.py
+msgid "Together"
+msgstr "Ensemble"
+
+#: travel/countries.py
+msgid "Togo"
+msgstr "Togo"
+
+#: travel/countries.py
+msgid "Tokelau"
+msgstr "Tokelau"
+
+#: travel/seasons_data.py
+msgid "Tokyo's neighbourhoods, Kyoto's temples and the trains that make the whole country easy."
+msgstr "Les quartiers de Tokyo, les temples de Kyoto et les trains qui rendent tout le pays facile."
+
+#: travel/countries.py
+msgid "Tonga"
+msgstr "Tonga"
+
+#: travel/decide.py
+msgid "Too many options."
+msgstr "Trop d’options."
+
+#: travel/decide.py
+msgid "Too many stops."
+msgstr "Trop d’étapes."
+
+#: travel/decide.py
+msgid "Too many."
+msgstr "Trop nombreux."
+
+#: travel/models.py
+msgid "Tours, guides or activities"
+msgstr "Circuits, guides ou activités"
+
+#: travel/models.py
+msgid "Train"
+msgstr "Train"
+
+#: travel/models.py
+msgid "Transport"
+msgstr "Transport"
+
+#: travel/models.py
+msgid "Transport or transfers"
+msgstr "Transport ou transferts"
+
+#: travel/models.py
+msgid "Travel agency or trip planner"
+msgstr "Agence de voyage ou organisation de voyages"
+
+#: travel/nav.py travel/views_agent.py
+msgid "Travel details"
+msgstr "Informations de voyage"
+
+#: travel/views_agent.py
+msgid "Travel details saved."
+msgstr "Informations de voyage enregistrées."
+
+#: travel/forms_json.py
+msgid "Travel style"
+msgstr "Style de voyage"
+
+#: travel/views_social.py
+msgid "Travelled together"
+msgstr "Voyages à plusieurs"
+
+#: travel/forms_json.py
+msgid "Travellers"
+msgstr "Voyageurs et voyageuses"
+
+#: travel/models.py
+msgid "Trial"
+msgstr "Essai"
+
+#: travel/countries.py
+msgid "Trinidad and Tobago"
+msgstr "Trinité-et-Tobago"
+
+#: travel/forms_json.py
+msgid "Trip"
+msgstr "Voyage"
+
+#: travel/nav.py travel/views_trips.py
+msgid "Trips"
+msgstr "Voyages"
+
+#: travel/seasons_data.py
+msgid "Tulips fill the parks."
+msgstr "Les tulipes remplissent les parcs."
+
+#: travel/countries.py
+msgid "Tunisia"
+msgstr "Tunisie"
+
+#: travel/countries.py
+msgid "Turkmenistan"
+msgstr "Turkménistan"
+
+#: travel/countries.py
+msgid "Turks and Caicos Islands"
+msgstr "Îles Turques-et-Caïques"
+
+#: travel/seasons_data.py
+msgid "Turquoise lakes and icefields between Banff and Jasper."
+msgstr "Des lacs turquoise et des champs de glace entre Banff et Jasper."
+
+#: travel/countries.py
+msgid "Tuvalu"
+msgstr "Tuvalu"
+
+#: travel/seasons_data.py
+msgid "Two continents, a thousand years of mosques and palaces, and ferries across the Bosphorus."
+msgstr "Deux continents, mille ans de mosquées et de palais, et des ferries sur le Bosphore."
+
+#: travel/seasons_data.py
+msgid "Two monsoons: the south and west coasts are best from December to March, the east from May to September."
+msgstr "Deux moussons : les côtes sud et ouest sont à leur meilleur de décembre à mars, la côte est de mai à septembre."
+
+#: travel/costs.py
+msgid "Type"
+msgstr "Type"
+
+#: travel/views_account.py
+msgid "Type your username to confirm"
+msgstr "Saisissez votre nom d’utilisateur pour confirmer"
+
+#: travel/countries.py
+msgid "Türkiye"
+msgstr "Turquie"
+
+#: travel/countries.py
+msgid "US Virgin Islands"
+msgstr "Îles Vierges des États-Unis"
+
+#: travel/countries.py
+msgid "Uganda"
+msgstr "Ouganda"
+
+#: travel/countries.py
+msgid "Ukraine"
+msgstr "Ukraine"
+
+#: travel/models_decide.py
+msgid "Undecided"
+msgstr "À décider"
+
+#: templates/legal/privacy.html
+msgid "Undecided plans are private to you. They are not shown to followers and never set off overlap emails. A priority about step-free access may say something about your health: it is kept like the rest and sent nowhere."
+msgstr "Les projets à décider sont visibles par vous uniquement. Ils ne sont pas montrés aux personnes qui vous suivent et ne déclenchent jamais d’e-mails de croisement. Un critère portant sur l’accès sans marches peut révéler quelque chose sur votre santé : il est conservé comme le reste et n’est envoyé nulle part."
+
+#: travel/decide.py
+msgid "Undo the choice first, then bring this one back."
+msgstr "Annulez d’abord le choix, puis reprenez celle-ci."
+
+#: travel/decide.py
+msgid "Undo the choice first."
+msgstr "Annulez d’abord le choix."
+
+#: travel/countries.py
+msgid "United Arab Emirates"
+msgstr "Émirats arabes unis"
+
+#: travel/countries.py
+msgid "United Kingdom"
+msgstr "Royaume-Uni"
+
+#: travel/countries.py
+msgid "United States"
+msgstr "États-Unis"
+
+#: travel/models_decide.py
+msgid "Unknown"
+msgstr "Inconnu"
+
+#: travel/decide.py
+msgid "Unknown rating."
+msgstr "Évaluation inconnue."
+
+#: travel/decide.py
+msgid "Unknown weight."
+msgstr "Niveau d’importance inconnu."
+
+#: travel/views.py
+msgid "Unnamed app"
+msgstr "Appli sans nom"
+
+#: travel/views_newsletter.py travel/views_overlaps.py
+msgid "Unsubscribe"
+msgstr "Se désabonner"
+
+#: travel/forms_group.py
+msgid "Until"
+msgstr "Jusqu’à"
+
+#: travel/pagedata_people.py
+msgid "Untitled"
+msgstr "Sans titre"
+
+#: travel/views_people.py
+msgid "Updated."
+msgstr "Mis à jour."
+
+#: travel/models.py travel/pages.py
+msgid "Urgent"
+msgstr "Urgent"
+
+#: travel/models.py
+msgid "Urgent ones straight away, the rest weekly"
+msgstr "Les urgences tout de suite, le reste chaque semaine"
+
+#: travel/notify.py
+#, python-format
+msgid "Urgent: %(title)s"
+msgstr "Urgent : %(title)s"
+
+#: travel/countries.py
+msgid "Uruguay"
+msgstr "Uruguay"
+
+#: travel/forms.py travel/views_people.py
+msgid "Use a colour like #2563eb."
+msgstr "Utilisez une couleur comme #2563eb."
+
+#: travel/forms.py
+msgid "Use a positive amount (refunds: lower the amount)."
+msgstr "Utilisez un montant positif (remboursements : réduisez le montant)."
+
+#: travel/forms.py travel/forms_group.py
+msgid "Use the three-letter code, e.g. EUR."
+msgstr "Utilisez le code à trois lettres, p. ex. EUR."
+
+#: travel/costs.py
+msgid "Use the three-letter currency code, e.g. EUR."
+msgstr "Utilisez le code de devise à trois lettres, p. ex. EUR."
+
+#: travel/forms.py
+msgid "Use three-letter airport codes, e.g. CPT, LIS."
+msgstr "Utilisez les codes d’aéroport à trois lettres, p. ex. CPT, LIS."
+
+#: travel/forms.py
+msgid "Use two-letter country codes, e.g. ZA, GB."
+msgstr "Utilisez les codes pays à deux lettres, p. ex. ZA, GB."
+
+#: travel/forms.py
+msgid "Used only when the event is not part of a stay."
+msgstr "Utilisé seulement quand l’événement ne fait pas partie d’un séjour."
+
+#: templates/account/login.html travel/views_people.py
+msgid "Username or email"
+msgstr "Nom d’utilisateur ou e-mail"
+
+#: travel/models_seasons.py
+msgid "Usual"
+msgstr "Habituels"
+
+#: travel/countries.py travel/seasons_data.py
+msgid "Uzbekistan"
+msgstr "Ouzbékistan"
+
+#: travel/countries.py
+msgid "Vanuatu"
+msgstr "Vanuatu"
+
+#: travel/countries.py
+msgid "Vatican City"
+msgstr "Vatican"
+
+#: travel/countries.py
+msgid "Venezuela"
+msgstr "Venezuela"
+
+#: travel/views_decide.py
+#, python-format
+msgid "Version %(number)s: %(title)s"
+msgstr "Version %(number)s : %(title)s"
+
+#: travel/countries.py travel/seasons_data.py
+msgid "Vietnam"
+msgstr "Viêt Nam"
+
+#: travel/models_group.py
+msgid "View only"
+msgstr "Lecture seule"
+
+#: travel/forms_group.py
+msgid "View only: can read everything members see"
+msgstr "Lecture seule : peut lire tout ce que voient les membres"
+
+#: travel/group.py
+msgid "View-only members can't change the route."
+msgstr "Les membres en lecture seule ne peuvent pas modifier l’itinéraire."
+
+#: travel/group.py
+msgid "View-only members can't share bookings."
+msgstr "Les membres en lecture seule ne peuvent pas partager de réservations."
+
+#: travel/group.py
+msgid "View-only members can't suggest ideas."
+msgstr "Les membres en lecture seule ne peuvent pas proposer d’idées."
+
+#: travel/group.py
+msgid "View-only members can't tick tasks."
+msgstr "Les membres en lecture seule ne peuvent pas cocher de tâches."
+
+#: travel/group.py
+msgid "View-only members can't vote."
+msgstr "Les membres en lecture seule ne peuvent pas voter."
+
+#: travel/group.py
+msgid "View-only members can't write in the feed."
+msgstr "Les membres en lecture seule ne peuvent pas écrire dans le fil."
+
+#: travel/group.py
+msgid "View-only members don't join stops."
+msgstr "Les membres en lecture seule ne rejoignent pas les étapes."
+
+#: travel/models.py
+msgid "Visas and fees"
+msgstr "Visas et frais"
+
+#: travel/forms_json.py
+msgid "Visibility"
+msgstr "Visibilité"
+
+#: travel/models_history.py
+msgid "Visited"
+msgstr "Visité"
+
+#: travel/group.py
+msgid "Voting on that idea is closed."
+msgstr "Le vote sur cette idée est clos."
+
+#: travel/models_social.py
+msgid "Waiting"
+msgstr "En attente"
+
+#: travel/models.py travel/pages.py
+msgid "Waiting for review"
+msgstr "En attente de relecture"
+
+#: travel/seasons.py
+msgid "Walkable"
+msgstr "Agréable à pied"
+
+#: travel/seasons_data.py
+msgid "Walking among the highest mountains on earth, from teahouse to teahouse."
+msgstr "Marcher parmi les plus hautes montagnes du monde, de maison de thé en maison de thé."
+
+#: travel/countries.py
+msgid "Wallis and Futuna"
+msgstr "Wallis-et-Futuna"
+
+#: travel/seasons_data.py
+msgid "Warm all year, by altitude. Drier from December to March and in July and August."
+msgstr "Chaud toute l’année, selon l’altitude. Plus sec de décembre à mars, ainsi qu’en juillet et août."
+
+#: travel/seasons_data.py
+msgid "Warm days for the desert, cool nights."
+msgstr "Des journées chaudes pour le désert, des nuits fraîches."
+
+#: travel/seasons_data.py
+msgid "Warm enough to swim, before the peak."
+msgstr "Assez chaud pour se baigner, avant la haute saison."
+
+#: travel/seasons_data.py
+msgid "Warm sea, and big-wave season starts at Nazaré."
+msgstr "Une mer chaude, et la saison des grosses vagues qui commence à Nazaré."
+
+#: travel/seasons_data.py
+msgid "Warm summers, cold winters. The high trails are clear from late June to September."
+msgstr "Étés chauds, hivers froids. Les sentiers d’altitude sont dégagés de fin juin à septembre."
+
+#: travel/decide.py
+msgid "Warm weather"
+msgstr "Temps chaud"
+
+#: travel/seasons_data.py
+msgid "Warm, dry winters. From May to September the south is too hot to be out at midday."
+msgstr "Hivers chauds et secs. De mai à septembre, il fait trop chaud dans le sud pour être dehors à midi."
+
+#: travel/seasons_data.py
+msgid "Warm, humid summers from December to February and mild winters. Spring and autumn are the pleasant seasons."
+msgstr "Étés chauds et humides de décembre à février, hivers doux. Le printemps et l’automne sont les saisons agréables."
+
+#: travel/seasons_data.py
+msgid "Waterfalls, glaciers and hot pools, best seen by driving the ring road."
+msgstr "Cascades, glaciers et sources chaudes, à découvrir de préférence en parcourant la route circulaire."
+
+#: templates/legal/privacy.html
+msgid "We don't sell data, build advertising profiles, or share personal data with partners. We don't use your data to train AI models, ours or anyone's."
+msgstr "Nous ne vendons pas de données, n’établissons pas de profils publicitaires et ne partageons pas de données personnelles avec des partenaires. Nous n’utilisons pas vos données pour entraîner des modèles d’IA, ni les nôtres ni ceux de qui que ce soit."
+
+#: templates/legal/terms.html
+msgid "We may change prices with at least 30 days' notice by email; the new price applies from your next renewal."
+msgstr "Nous pouvons modifier les prix avec un préavis d’au moins 30 jours par e-mail ; le nouveau prix s’applique à partir de votre prochain renouvellement."
+
+#: templates/legal/terms.html
+#, python-format
+msgid "We may suspend or close an account that breaks these terms, after a warning where reasonable. If we ever shut %(site_name)s down, we'll give at least 30 days' notice so you can export your data, and refund unused paid time."
+msgstr "Nous pouvons suspendre ou fermer un compte qui enfreint ces conditions, après un avertissement lorsque cela est raisonnable. Si nous devions un jour arrêter %(site_name)s, nous donnerions un préavis d’au moins 30 jours pour que vous puissiez exporter vos données, et nous rembourserions le temps payé non utilisé."
+
+#: templates/legal/privacy.html
+#, python-format
+msgid "We use your data to run %(site_name)s for you, never to sell it or to train AI on it, and we collect as little as works. %(site_name)s is run by %(legal_operator)s, the controller of your data."
+msgstr "Nous utilisons vos données pour faire fonctionner %(site_name)s pour vous, jamais pour les vendre ni pour entraîner une IA avec, et nous en collectons aussi peu que le fonctionnement le permet. %(site_name)s est exploité par %(legal_operator)s, responsable du traitement de vos données."
+
+#: templates/legal/terms.html
+#, python-format
+msgid "We work to keep %(site_name)s running and your data backed up, but it's provided as is, without guarantees. Keep important booking details with the airline, hotel or other provider too."
+msgstr "Nous nous efforçons de maintenir %(site_name)s en fonctionnement et vos données sauvegardées, mais le service est fourni en l’état, sans garantie. Conservez aussi les informations de réservation importantes auprès de la compagnie aérienne, de l’hôtel ou de tout autre prestataire."
+
+#: travel/views_overlaps.py
+#, python-format
+msgid "We're both near %(place)s, %(dates)s"
+msgstr "Nous serons près de %(place)s en même temps, %(dates)s"
+
+#: travel/models_decide.py
+msgid "Weak"
+msgstr "Faible"
+
+#: travel/models.py
+msgid "Weekly digest"
+msgstr "Récapitulatif hebdomadaire"
+
+#: travel/models.py
+msgid "Weekly digest only"
+msgstr "Récapitulatif hebdomadaire seulement"
+
+#: travel/models.py
+msgid "Weekly, and when you change a stay: entry rules, documents, advisories and place briefs, with sources."
+msgstr "Chaque semaine, et quand vous modifiez un séjour : règles d’entrée, documents, conseils aux voyageurs et fiches pratiques, avec les sources."
+
+#: travel/views_decide.py
+msgid "Weights saved."
+msgstr "Importance enregistrée."
+
+#: travel/views_account.py
+msgid "Welcome"
+msgstr "Bienvenue"
+
+#: templates/account/login.html
+msgid "Welcome back"
+msgstr "Bon retour"
+
+#: travel/countries.py
+msgid "Western Sahara"
+msgstr "Sahara occidental"
+
+#: travel/seasons_data.py
+msgid "Whales close to shore at Hermanus, and wildflowers up the west coast."
+msgstr "Les baleines près du rivage à Hermanus, et les fleurs sauvages sur la côte ouest."
+
+#: travel/group.py
+msgid "What anything cost, your expenses and your budget lines"
+msgstr "Le coût de quoi que ce soit, vos dépenses et vos lignes de budget"
+
+#: travel/forms.py
+msgid "What it cost. Leave empty while it's only a budget."
+msgstr "Ce que cela a coûté. Laissez vide tant que ce n’est qu’un budget."
+
+#: travel/decide.py
+msgid "What matters, or how much, has changed."
+msgstr "Ce qui compte, ou son importance, a changé."
+
+#: travel/forms_group.py
+msgid "What needs doing"
+msgstr "Ce qu’il faut faire"
+
+#: templates/legal/privacy.html
+msgid "What we do with it"
+msgstr "Ce que nous en faisons"
+
+#: templates/legal/privacy.html
+msgid "What we keep"
+msgstr "Ce que nous conservons"
+
+#: travel/forms.py
+msgid "What you expect to spend. Leave empty if you only track spending."
+msgstr "Ce que vous pensez dépenser. Laissez vide si vous suivez seulement les dépenses."
+
+#: travel/models_decide.py
+msgid "What you mean by it, in your own words."
+msgstr "Ce que vous entendez par là, avec vos propres mots."
+
+#: travel/models.py
+msgid "When a scheduled cancellation takes effect."
+msgstr "Quand une résiliation programmée prend effet."
+
+#: travel/models.py
+msgid "When it was found or last changed materially."
+msgstr "Date à laquelle cela a été trouvé ou modifié de façon notable pour la dernière fois."
+
+#: travel/models.py
+msgid "When it's paid, or the day it's for."
+msgstr "La date du paiement, ou le jour concerné."
+
+#: travel/forms.py
+msgid "When someone you follow plans to be near you."
+msgstr "Quand une personne que vous suivez prévoit d’être près de vous."
+
+#: travel/models.py
+msgid "When the last event applied here happened."
+msgstr "Date du dernier événement appliqué ici."
+
+#: travel/models_group.py
+msgid "When they last read the feed."
+msgstr "Date de dernière lecture du fil."
+
+#: travel/models_group.py
+msgid "Where an email invitation went."
+msgstr "Où une invitation par e-mail a été envoyée."
+
+#: travel/views_social.py
+msgid "Where friends are now"
+msgstr "Où sont vos amis en ce moment"
+
+#: travel/views_social.py
+msgid "Where friends have been"
+msgstr "Où vos amis sont allés"
+
+#: travel/models.py
+msgid "Where it came from"
+msgstr "D’où cela vient"
+
+#: travel/models.py
+msgid "Where it came from: an email, the site…"
+msgstr "D’où cela vient : un e-mail, le site…"
+
+#: travel/models.py
+msgid "Where it was bought, so it is managed in the right place."
+msgstr "Où il a été acheté, pour qu’il soit géré au bon endroit."
+
+#: travel/nav.py travel/views_seasons.py
+msgid "Where next"
+msgstr "Où aller ensuite"
+
+#: templates/travel/email/newsletter.txt
+#, python-format
+msgid "Where to go in %(month)s"
+msgstr "Où aller en %(month)s"
+
+#: travel/notify.py
+#, python-format
+msgid "Where to go in %(month)s: %(names)s and more"
+msgstr "Où aller en %(month)s : %(names)s et d’autres lieux"
+
+#: travel/models_social.py
+msgid "Where to stay"
+msgstr "Où loger"
+
+#: travel/views_history.py
+msgid "Where you've been"
+msgstr "Vos lieux visités"
+
+#: travel/views_history.py
+msgid "Where you've been is private again."
+msgstr "Vos lieux visités sont à nouveau privés."
+
+#: travel/forms_group.py
+msgid "Which currency is that in?"
+msgstr "Dans quelle devise ?"
+
+#: travel/forms.py
+msgid "Which currency?"
+msgstr "Quelle devise ?"
+
+#: travel/seasons_data.py
+msgid "White villages, clear water and ferries between them: the Cyclades and their neighbours."
+msgstr "Des villages blancs, une eau claire et des ferries pour les relier : les Cyclades et leurs voisines."
+
+#: travel/forms_group.py
+msgid "Who"
+msgstr "Qui"
+
+#: travel/group.py
+msgid "Who is on the trip, and which stops each person joins"
+msgstr "Qui est sur le voyage, et quelles étapes chaque personne rejoint"
+
+#: travel/forms.py
+msgid "Who it is for"
+msgstr "Pour qui"
+
+#: templates/legal/privacy.html
+msgid "Who processes it for us"
+msgstr "Qui les traite pour nous"
+
+#: travel/models.py
+msgid "Who sees where I've been"
+msgstr "Qui voit mes lieux visités"
+
+#: travel/pagedata_group.py
+msgid "Whoever opens the link"
+msgstr "Quiconque ouvre le lien"
+
+#: travel/costs.py
+msgid "Whoever paid"
+msgstr "La personne qui a payé"
+
+#: travel/costs.py
+msgid "Whoever was paid"
+msgstr "La personne qui a été payée"
+
+#: templates/travel/email/newsletter.txt
+#, python-format
+msgid "Why %(month)s: %(reasons)s."
+msgstr "Pourquoi en %(month)s : %(reasons)s."
+
+#: travel/models_seasons.py
+msgid "Why go, in a sentence or two."
+msgstr "Pourquoi y aller, en une phrase ou deux."
+
+#: travel/models_decide.py
+msgid "Why it was chosen or set aside."
+msgstr "Pourquoi elle a été choisie ou écartée."
+
+#: travel/seasons_data.py
+msgid "Wildflowers in the north, and comfortable days at Petra."
+msgstr "Des fleurs sauvages dans le nord, et des journées agréables à Pétra."
+
+#: travel/seasons.py
+msgid "Wildlife"
+msgstr "Faune sauvage"
+
+#: travel/seasons.py
+msgid "Wine"
+msgstr "Vin"
+
+#: travel/models.py
+msgid "Work"
+msgstr "Travail"
+
+#: travel/group.py
+msgid "Write something first."
+msgstr "Écrivez d’abord quelque chose."
+
+#: travel/forms_group.py
+msgid "Write to the group…"
+msgstr "Écrire au groupe…"
+
+#: travel/countries.py
+msgid "Yemen"
+msgstr "Yémen"
+
+#: travel/nav.py
+msgid "You"
+msgstr "Vous"
+
+#: travel/views_sharing.py
+msgid "You already have a group with that name."
+msgstr "Vous avez déjà un groupe de ce nom."
+
+#: travel/group.py
+msgid "You already have a stay for this stop."
+msgstr "Vous avez déjà un séjour pour cette étape."
+
+#: travel/forms.py
+#, python-format
+msgid "You already saved this booking: “%(same)s”, same reference and time."
+msgstr "Vous avez déjà enregistré cette réservation : « %(same)s », même référence et même horaire."
+
+#: travel/views_history.py
+#, python-format
+msgid "You and %(name)s"
+msgstr "Vous et %(name)s"
+
+#: templates/travel/email/overlaps.txt
+msgid "You and people you follow will cross paths:"
+msgstr "Vous allez croiser des personnes que vous suivez :"
+
+#: templates/legal/privacy.html
+msgid "You can also ask us for a copy, a correction or deletion, or object, by email; and you can complain to your data protection authority."
+msgstr "Vous pouvez aussi nous demander par e-mail une copie, une rectification ou une suppression, ou vous opposer au traitement ; et vous pouvez adresser une réclamation à votre autorité de protection des données."
+
+#: templates/legal/terms.html
+msgid "You can export your data and delete your account any time from your profile."
+msgstr "Vous pouvez exporter vos données et supprimer votre compte à tout moment depuis votre profil."
+
+#: templates/account/signup_closed.html
+msgid "You can join through an invite link from someone who already uses it. Invite links work once and expire after two weeks."
+msgstr "Vous pouvez vous inscrire grâce au lien d’invitation d’une personne qui l’utilise déjà. Les liens d’invitation ne fonctionnent qu’une fois et expirent au bout de deux semaines."
+
+#: travel/tips.py travel/views_social.py
+msgid "You can only ask people about places on a list they share with you."
+msgstr "Vous ne pouvez interroger quelqu’un que sur les lieux d’une liste partagée avec vous."
+
+#: travel/costs.py
+msgid "You can't add costs to this trip."
+msgstr "Vous ne pouvez pas ajouter de dépenses à ce voyage."
+
+#: travel/group.py
+msgid "You can't block yourself."
+msgstr "Vous ne pouvez pas vous bloquer vous-même."
+
+#: travel/costs.py travel/group.py
+msgid "You can't do that on this trip."
+msgstr "Vous ne pouvez pas faire cela sur ce voyage."
+
+#: travel/group.py
+msgid "You can't invite that person."
+msgstr "Vous ne pouvez pas inviter cette personne."
+
+#: travel/group.py
+msgid "You can't remove the organiser."
+msgstr "Vous ne pouvez pas retirer la personne qui organise."
+
+#: templates/travel/email/newsletter.txt
+#, python-format
+msgid "You get this because you joined the %(site)s waiting list."
+msgstr "Vous recevez ceci parce que vous avez rejoint la liste d’attente de %(site)s."
+
+#: travel/tips.py
+msgid "You have a lot of questions waiting. Give people time to answer first."
+msgstr "Vous avez beaucoup de questions en attente. Laissez d’abord le temps de répondre."
+
+#: travel/views_group.py
+#, python-format
+msgid "You left “%(trip)s”."
+msgstr "Vous avez quitté « %(trip)s »."
+
+#: templates/legal/terms.html
+msgid "You need to be at least 16, and to give a working email address."
+msgstr "Vous devez avoir au moins 16 ans et fournir une adresse e-mail valide."
+
+#: travel/group.py
+msgid "You organise this trip. Hand it over to someone first, or end the group trip."
+msgstr "Vous organisez ce voyage. Confiez-le d’abord à quelqu’un, ou mettez fin au voyage de groupe."
+
+#: travel/dashboard.py
+#, python-format
+msgid "You owe %(name)s"
+msgstr "Vous devez à %(name)s"
+
+#: travel/notify.py
+#, python-format
+msgid "You'll overlap with %(who)s in %(place)s"
+msgstr "Vous croiserez %(who)s à %(place)s"
+
+#: travel/views_group.py
+#, python-format
+msgid "You're on “%(trip)s”."
+msgstr "Vous faites partie de « %(trip)s »."
+
+#: travel/tips.py
+#, python-format
+msgid "You've already asked %(name)s about %(country)s."
+msgstr "Vous avez déjà interrogé %(name)s sur ce pays (%(country)s)."
+
+#: templates/travel/email/overlaps.txt
+#, python-format
+msgid "You: %(stay)s"
+msgstr "Vous : %(stay)s"
+
+#: templates/legal/terms.html
+msgid "Your account"
+msgstr "Votre compte"
+
+#: travel/views_account.py
+msgid "Your account and everything in it is deleted."
+msgstr "Votre compte et tout ce qu’il contient sont supprimés."
+
+#: travel/models.py
+msgid "Your assistant"
+msgstr "Votre assistant"
+
+#: travel/forms_group.py
+msgid "Your budget for this trip"
+msgstr "Votre budget pour ce voyage"
+
+#: travel/views_decide.py
+msgid "Your choice and the stays made from it were left as they are."
+msgstr "Votre choix et les séjours qui en sont issus sont restés tels quels."
+
+#: travel/views_social.py
+msgid "Your city now follows your plans."
+msgstr "Votre ville suit désormais vos projets."
+
+#: templates/legal/terms.html
+msgid "Your content"
+msgstr "Votre contenu"
+
+#: travel/forms_group.py
+msgid "Your idea"
+msgstr "Votre idée"
+
+#: travel/models.py
+msgid "Your list of countries and cities, to compare with theirs. Never your notes or the years."
+msgstr "Votre liste de pays et de villes, à comparer à la leur. Jamais vos notes ni les années."
+
+#: templates/travel/email/findings.txt
+#, python-format
+msgid "Your list: %(url)s"
+msgstr "Votre liste : %(url)s"
+
+#: travel/group.py
+msgid "Your notes on this trip"
+msgstr "Vos notes sur ce voyage"
+
+#: travel/forms_decide.py
+msgid "Your own estimate, in the decision's currency."
+msgstr "Votre propre estimation, dans la devise de la décision."
+
+#: travel/group.py
+msgid "Your own stays and events (unless a follower could see them anyway)"
+msgstr "Vos propres séjours et événements (sauf si une personne qui vous suit pouvait déjà les voir)"
+
+#: travel/views_group.py
+#, python-format
+msgid "Your part of %(trip)s"
+msgstr "Votre part de %(trip)s"
+
+#: travel/agent_rules.py
+#, python-format
+msgid "Your passport expires on %(expiry)s. %(stay)s (%(dates)s) ends on %(end)s, and many countries want a passport valid %(months)s months beyond your stay (to %(needed)s), and some airlines check it at boarding. Renewing can take weeks: check the destination's rule and your passport office's current times."
+msgstr "Votre passeport expire le %(expiry)s. %(stay)s (%(dates)s) se termine le %(end)s, et beaucoup de pays exigent un passeport valable %(months)s mois après la fin du séjour (jusqu’au %(needed)s), et certaines compagnies aériennes le vérifient à l’embarquement. Le renouvellement peut prendre des semaines : vérifiez la règle de la destination et les délais actuels de votre service des passeports."
+
+#: travel/views_billing.py
+msgid "Your plan"
+msgstr "Votre formule"
+
+#: templates/legal/terms.html
+#, python-format
+msgid "Your plans, notes and other content stay yours. You give us permission to store and process them only to run the service for you, as the <a href=\"%(privacy_url)s\">privacy policy</a> describes."
+msgstr "Vos projets, vos notes et vos autres contenus restent à vous. Vous nous autorisez à les conserver et à les traiter uniquement pour vous fournir le service, comme le décrit la <a href=\"%(privacy_url)s\">politique de confidentialité</a>."
+
+#: templates/legal/privacy.html
+msgid "Your rights and controls"
+msgstr "Vos droits et vos moyens de contrôle"
+
+#: templates/travel/email/reach_out.txt
+#, python-format
+msgid "Your trip: %(stay)s, %(date)s"
+msgstr "Votre voyage : %(stay)s, %(date)s"
+
+#: travel/countries.py
+msgid "Zambia"
+msgstr "Zambie"
+
+#: travel/seasons_data.py
+msgid "Zanzibar"
+msgstr "Zanzibar"
+
+#: travel/countries.py
+msgid "Zimbabwe"
+msgstr "Zimbabwe"
+
+#: travel/said.py
+#, python-format
+msgid "added a cost: %(what)s"
+msgstr "a ajouté une dépense : %(what)s"
+
+#: travel/said.py
+#, python-format
+msgid "added a stop: %(where)s"
+msgstr "a ajouté une étape : %(where)s"
+
+#: travel/said.py
+#, python-format
+msgid "added a task for %(name)s: %(task)s"
+msgstr "a ajouté une tâche pour %(name)s : %(task)s"
+
+#: travel/said.py
+#, python-format
+msgid "added a task: %(task)s"
+msgstr "a ajouté une tâche : %(task)s"
+
+#: travel/said.py
+#, python-format
+msgid "added “%(idea)s” to the route"
+msgstr "a ajouté « %(idea)s » à l’itinéraire"
+
+#: travel/models_decide.py
+msgid "and ends"
+msgstr "et se termine"
+
+#: travel/views.py
+msgid "booking"
+msgstr "réservation"
+
+#: travel/billing.py
+msgid "bookings, budgets and spending"
+msgstr "les réservations, les budgets et les dépenses"
+
+#: travel/seasons.py
+msgid "busy then: book ahead"
+msgstr "affluence à ce moment-là : réservez à l’avance"
+
+#: travel/said.py
+#, python-format
+msgid "changed a cost: %(what)s"
+msgstr "a modifié une dépense : %(what)s"
+
+#: travel/said.py
+#, python-format
+msgid "changed the stop %(where)s"
+msgstr "a modifié l’étape %(where)s"
+
+#: travel/billing.py
+msgid "daily checks and research on demand"
+msgstr "les vérifications quotidiennes et les recherches à la demande"
+
+#: travel/said.py
+#, python-format
+msgid "deleted a cost: %(what)s"
+msgstr "a supprimé une dépense : %(what)s"
+
+#: travel/said.py
+#, python-format
+msgid "deleted a payment: %(what)s"
+msgstr "a supprimé un paiement : %(what)s"
+
+#: travel/models.py
+msgid "e.g. EUR"
+msgstr "p. ex. EUR"
+
+#: travel/views_people.py
+msgid "e.g. shantara or name@example.com"
+msgstr "p. ex. shantara ou nom@example.com"
+
+#: travel/models.py
+msgid "e.g. usually there Dec-Feb"
+msgstr "p. ex. y est en général de décembre à février"
+
+#: travel/models.py
+msgid "e.g. “CPT, LIS”."
+msgstr "p. ex. « CPT, LIS »."
+
+#: travel/models_social.py
+msgid "e.g. “here till Friday”"
+msgstr "p. ex. « ici jusqu’à vendredi »"
+
+#: travel/models.py
+msgid "e.g. “month-long flats with fast internet, mid budget”."
+msgstr "p. ex. « appartements au mois avec internet rapide, budget moyen »."
+
+#: travel/seasons.py
+msgid "easy on the budget"
+msgstr "doux pour le budget"
+
+#: travel/views_overlaps.py
+msgid "emails about overlaps"
+msgstr "les e-mails sur les croisements"
+
+#: travel/views_overlaps.py
+msgid "emails about your to-do list"
+msgstr "les e-mails sur votre liste à faire"
+
+#: travel/views.py
+msgid "event"
+msgstr "événement"
+
+#: travel/views.py
+msgid "expense"
+msgstr "dépense"
+
+#: travel/said.py
+#, python-format
+msgid "finished: %(task)s"
+msgstr "a terminé : %(task)s"
+
+#: travel/billing.py
+msgid "following more people"
+msgstr "le suivi d’un plus grand nombre de personnes"
+
+#: travel/pagedata_group.py
+#, python-format
+msgid "from %(date)s"
+msgstr "à partir du %(date)s"
+
+#: travel/said.py
+#, python-format
+msgid "handed the trip over to %(name)s"
+msgstr "a confié le voyage à %(name)s"
+
+#: travel/costs.py
+msgid "is owed"
+msgstr "doit recevoir"
+
+#: travel/said.py
+msgid "joined the trip"
+msgstr "a rejoint le voyage"
+
+#: travel/said.py
+msgid "left the trip"
+msgstr "a quitté le voyage"
+
+#: travel/seasons.py
+#, python-format
+msgid "matches what you like: %(things)s"
+msgstr "correspond à ce que vous aimez : %(things)s"
+
+#: travel/known.py
+msgid "met them"
+msgstr "rencontre faite"
+
+#: travel/pagedata.py
+#, python-format
+msgid "nearby, %(distance_km)s km"
+msgstr "à proximité, %(distance_km)s km"
+
+#: travel/known.py
+msgid "not this trip"
+msgstr "pas ce voyage"
+
+#: travel/views.py
+msgid "on the web"
+msgstr "sur le web"
+
+#: travel/costs.py
+msgid "owes"
+msgstr "doit"
+
+#: templates/travel/email/overlaps.txt
+msgid "possible: plans not final"
+msgstr "possible : projets pas encore définitifs"
+
+#: travel/seasons.py
+msgid "prices at their highest"
+msgstr "prix au plus haut"
+
+#: travel/seasons.py
+msgid "prices lower than usual"
+msgstr "prix plus bas que d’habitude"
+
+#: travel/seasons.py
+msgid "quiet then"
+msgstr "calme à ce moment-là"
+
+#: travel/views_overlaps.py
+msgid "reach-out reminders"
+msgstr "les rappels de prise de contact"
+
+#: travel/said.py
+#, python-format
+msgid "recorded a payment: %(what)s"
+msgstr "a enregistré un paiement : %(what)s"
+
+#: travel/said.py
+#, python-format
+msgid "removed %(name)s from the trip"
+msgstr "a retiré %(name)s du voyage"
+
+#: travel/said.py
+#, python-format
+msgid "removed the stop %(where)s"
+msgstr "a retiré l’étape %(where)s"
+
+#: travel/pagedata.py
+msgid "same country"
+msgstr "même pays"
+
+#: travel/pagedata_people.py
+msgid "same dates and place"
+msgstr "mêmes dates et même lieu"
+
+#: travel/pagedata.py travel/pagedata_people.py
+msgid "same place"
+msgstr "même endroit"
+
+#: travel/pagedata_people.py
+msgid "same reference"
+msgstr "même référence"
+
+#: travel/said.py
+#, python-format
+msgid "shared a booking: %(booking)s"
+msgstr "a partagé une réservation : %(booking)s"
+
+#: travel/billing.py
+msgid "shared costs on group trips"
+msgstr "les dépenses communes des voyages de groupe"
+
+#: travel/known.py
+msgid "snooze a week"
+msgstr "reporter d’une semaine"
+
+#: travel/said.py
+msgid "started the group trip"
+msgstr "a créé le voyage de groupe"
+
+#: travel/billing.py
+msgid "starting group trips"
+msgstr "la création de voyages de groupe"
+
+#: travel/views.py
+msgid "stay"
+msgstr "séjour"
+
+#: travel/said.py
+#, python-format
+msgid "suggested: %(idea)s"
+msgstr "a proposé : %(idea)s"
+
+#: travel/billing.py
+msgid "the assistant"
+msgstr "l’assistant"
+
+#: travel/billing.py
+msgid "the connector for AI assistants"
+msgstr "le connecteur pour assistants IA"
+
+#: travel/views_newsletter.py
+msgid "the newsletter"
+msgstr "la newsletter"
+
+#: travel/context_processors.py
+msgid "the operator named on the contact page"
+msgstr "l’exploitant indiqué sur la page de contact"
+
+#: travel/billing.py
+msgid "the research agent"
+msgstr "l’agent de recherche"
+
+#: travel/views.py
+msgid "trip"
+msgstr "voyage"
+
+#: travel/pagedata_group.py
+#, python-format
+msgid "until %(date)s"
+msgstr "jusqu’au %(date)s"
+
+#: travel/views.py
+#, python-format
+msgid "via %(app)s"
+msgstr "via %(app)s"
+
+#: travel/models_decide.py
+msgid "you, or the assistant that researched it."
+msgstr "vous, ou l’assistant qui a fait la recherche."
+
+#: travel/models_decide.py
+msgid "you, or the assistant's name."
+msgstr "vous, ou le nom de l’assistant."
+
+#: travel/agent_rules.py
+msgid "your plan"
+msgstr "votre programme"
+
+#: travel/agent_rules.py
+msgid "your plan (including tentative stays and ideas)"
+msgstr "votre programme (séjours provisoires et idées compris)"
+
+#: travel/countries.py
+msgid "Åland"
+msgstr "Îles Åland"
+
+#: travel/said.py
+#, python-format
+msgid "“%(label)s” is now: %(weight)s"
+msgstr "« %(label)s » est désormais : %(weight)s"
+
+#: travel/decide.py
+#, python-format
+msgid "“%(title)s” is now called “%(new)s”."
+msgstr "« %(title)s » s’appelle maintenant « %(new)s »."
+
+#: travel/decide.py
+#, python-format
+msgid "“%(title)s” was %(was)s, now %(now)s."
+msgstr "« %(title)s » : %(was)s avant, %(now)s maintenant."
+
+#: travel/decide.py
+#, python-format
+msgid "“%(title)s” was added since."
+msgstr "« %(title)s » a été ajoutée depuis."
+
+#: travel/decide.py
+#, python-format
+msgid "“%(title)s” was removed since."
+msgstr "« %(title)s » a été retirée depuis."
+
+#: travel/views_group.py
+#, python-format
+msgid "“%(trip)s” is private again. Nobody else can open it."
+msgstr "« %(trip)s » est à nouveau privé. Personne d’autre ne peut l’ouvrir."
+
