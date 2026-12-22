@@ -243,7 +243,8 @@ See BUILD_PLAN "Group trips". Useful without any AI.
   through the existing splits.
 - [ ] **H5. Feed.** Messages and changes in one stream; replies, mentions,
   mute, delete, report and block; email for mentions.
-- [ ] **H6. Ideas and votes.** Suggest, vote, turn into a stop.
+- [ ] **H6. Ideas and votes.** Suggest, vote, turn into a stop. Same model as
+  options in milestone L; whichever is built first sets it.
 - [ ] **H7. Connector and data.** Group trips in the connector at the user's
   own role; export, account deletion and privacy policy updated.
 
@@ -281,3 +282,26 @@ See BUILD_PLAN "Plans and prices" and "Group trips".
 
 - [ ] **K1.** The same shell for Android, Google Play purchases, store
   listing and testing period.
+
+## Milestone L: undecided plans and options
+
+See BUILD_PLAN "Undecided plans: weighing options". Not placed in the order
+above yet: L1 can be done any time, and L2 to L4 don't need H to K.
+
+- [ ] **L1. Prototype.** Travel lines (metro style), compare view and the
+  collapsed timeline block, on made-up plans; phone and desktop. Josh picks
+  what to build.
+- [ ] **L2. Priorities.** What matters, from must have to skip, and hard
+  limits, on Travel details; sent to the AI only as the privacy page says.
+- [ ] **L3. Decisions and options.** Add, edit, choose, bring back; private;
+  left out of overlaps, clashes, stay limits, feeds and followers' views.
+- [ ] **L4. Seeing them.** One block on the timeline, one option at a time on
+  the map, a switcher that recounts budget, stay limits and overlaps, and a
+  compare page.
+- [ ] **L5. Research and top three.** Local checks, then ratings with sources
+  by place, season and priority, shared and reused; ranking without AI.
+- [ ] **L6. Order of stops.** Compare orders without AI; pin dates or stops.
+- [ ] **L7. Travel lines** as a view, if the prototype works; then play the
+  year on the map.
+- [ ] **L8. Connector.** Decisions, options and ratings for the traveller's
+  own Claude.

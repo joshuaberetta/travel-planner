@@ -123,6 +123,9 @@ The feature that sets the app apart. Kept deliberately small.
   3. The assistant in the app and in the trip chat, sold as the Max plan.
      See "Group trips" and "Plans and prices".
   4. Android app, from the same code as the iPhone app.
+- Weighing options for undecided travel: several possible routes for the same
+  weeks, researched and ranked by the traveller's own priorities, and new
+  ways to see them. See "Undecided plans: weighing options".
 - Light journal and links to other apps (hub positioning).
 - ~~SaaS experiment: open sign-up, Paddle subscriptions, on the Vagemo
   domain.~~ Built (milestone F); going live waits on the domain, Paddle
@@ -929,6 +932,143 @@ called a *group trip* and its people *members*.)
 
 - How many members at most? Suggested: 12.
 - Do people without an account get a view-only link? Suggested: later.
+
+## Undecided plans: weighing options
+
+Added 22 Dec 2026. To build later. Josh's example: June and July are open.
+Italy, Spain, somewhere in Latin America, maybe Asia. Which three suit best,
+given what matters to me, and in what order would the places go?
+
+Today a stay can be tentative or an idea, but each stands alone. The app
+can't tell that Italy and Spain are *alternatives*, so it draws both, and
+nothing compares them.
+
+### The idea
+
+- A **decision** is an open stretch of time with a question: "June and July:
+  where?" It has a window, how long to be away, fixed points around it
+  (Athens until 5 June, back by 1 August) and limits.
+- It holds **options**. Each option is a route: one place, or several in
+  order ("Bologna, then the Dolomites, then Ljubljana"). Added by hand, by
+  Claude, or suggested by the agent from something as loose as "maybe Asia".
+- **Choosing** one turns its places into normal stays. The others are kept,
+  folded away, with the reason, and can be brought back.
+- Until then, options are private. Followers see at most "undecided" for
+  those dates, and options never raise clash warnings, use up Schengen days
+  in the real plan, or send overlap emails.
+
+### Priorities
+
+- On Travel details, next to interests: a short list of what matters, each
+  **must have**, **important**, **nice to have** or **skip**. Suggested ones
+  to pick from, plus your own words. Josh's: getting around without a car,
+  hiking nearby, easy remote work, and accessibility in the city.
+- "Accessibility" can mean easy to walk and get around, or step-free and
+  suitable for a disability. Ask which, never guess. (The second may be
+  health information: keep it private and say so before it goes to the AI.)
+- Each decision starts from these and can change them: remote work matters
+  in June, not on a holiday in August.
+- Hard limits are separate: budget a month, longest flight, hours of overlap
+  with a work time zone, temperature range, no visa in advance.
+
+### How the research works
+
+1. **Long list**: about 10 to 15 places that fit the window and limits.
+2. **Free checks first, no AI**: Schengen days left, passport, season,
+   distance, time difference, gaps between fixed points, friends nearby.
+   Anything that breaks a limit drops out, with the reason shown.
+3. **Research the rest by priority**: for each place and priority, a short
+   finding, a rating (strong, fine, weak, unknown), sources and the date
+   checked.
+4. **Top three**, each with why it fits, the main catch, a rough cost, and
+   what would have to change for another to win.
+
+Rules: no made-up precision ("87 out of 100"); "unknown" is a valid answer
+and never counts as good; a must-have rated weak can't be hidden by good
+scores elsewhere; the traveller can correct a rating, and that sticks.
+
+**Tokens** are not a concern yet, but the shape keeps them low anyway:
+ratings are about a place and a season, not a person, so they are shared and
+reused like place briefs. The ranking is plain arithmetic, so changing a
+priority reorders the list at once without asking the AI again.
+
+### Order of stops
+
+"X, then Y or Z; or Z first." The app can work this out without AI: try the
+orders of up to about six stops and compare travel distance, weather on
+the dates, stay limits, and who is there when. Show the best two or three
+that really differ, each with a reason: "Lisbon first: cooler, and you
+overlap with Tomas." Stops can be pinned to a date or to an order.
+
+### Seeing it without the clutter
+
+The rule everywhere: **one block until you open it, one option at a time once
+you do.**
+
+- **Timeline**: a single soft block, "June–July: 3 options". Opening it shows
+  each option as a thin lane under the person's row, inside that window only.
+- **Map**: only the option in focus is drawn, dotted. The others are faint
+  outlines until picked. Never all routes at once.
+- **Switcher**: a small bar, "Italy · Spain · Colombia", that changes the
+  timeline, map, budget, overlaps and Schengen count together. This is the
+  "parallel universe" view: see the whole year as if you had chosen it.
+- **Compare**: the three side by side, each with a small map at the same
+  scale and one row per priority in words and a mark, not colour alone.
+
+### Beyond a line and a map
+
+Ideas, best first. All need a text version for screen readers and must work
+on a phone.
+
+1. **Travel lines, like a metro map (recommended to try first).** Time runs
+   across and each person is a coloured line. Stations are places. An
+   undecided stretch splits into branches that rejoin at the next fixed
+   point. Where two friends are in the same place their lines meet at an
+   interchange. It joins the three things people ask: where am I going, what
+   could I do instead, and who will I meet. On a phone it runs downwards.
+   It would also suit group trips, where some people join partway.
+2. **Play the year.** A slider or play button on the map: lines travel, places
+   light up, friends pass or meet. With an option chosen, it plays that
+   version.
+3. **Build a route by hand.** Place cards that snap together; distance,
+   weather, cost and stay limits update as they move.
+4. **Friends as a network.** Dots for people, lines for shared places and
+   times. Good to look at, but such diagrams tangle beyond a few people and
+   lose the dates, so an extra at most, not a main view.
+
+The timeline and map stay the main views. A new one replaces nothing until
+people use it by choice.
+
+**First step: a throwaway prototype** of the travel lines, the compare view
+and the timeline block, on made-up plans like the demo's, before any of this
+is built. Test: can someone say within ten seconds what is decided, what
+isn't, and who they will meet?
+
+### How it could be built
+
+- `Decision` (owner, title, window, fixed points, limits, status),
+  `Option` (decision, title, status, reason), `OptionStop` (place, order,
+  nights or dates, pinned), `Priority` (person, label, weight; copied to a
+  decision and changed there) and `PlaceRating` (place, season, priority,
+  rating, note, sources, checked; shared).
+- Own table for option stops, not more stays marked "idea": everything that
+  reads stays then ignores them by default, which is safer.
+- Things that count over a plan (Schengen, budget, overlaps) take an optional
+  "as if this option were chosen", through the same service code.
+- Ratings of a custom priority in someone's own words are not shared.
+- Connector tools to list decisions, add options, save ratings and choose, so
+  the traveller's own Claude can do the research too.
+- In a group trip, options are what members vote on (H6): one model for both.
+- Plans: making and comparing options by hand in Free (two or three open
+  decisions), agent research on them in Plus within its budget, and "suggest
+  places" and repeat research in Max.
+
+### Questions
+
+- Should followers be able to see options if invited, for "come with me to
+  one of these"? Suggested: yes, per decision, off by default.
+- Can one decision depend on another ("if Colombia in June, then not Mexico
+  in October")? Suggested: not at first; note it in words.
 
 ## Mobile apps (iPhone first, then Android)
 
