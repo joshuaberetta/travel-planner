@@ -6,7 +6,7 @@
 //   node scripts/homepage-screenshots.js http://localhost:8013 /tmp/shots
 //   python3 scripts/to-webp.py /tmp/shots site/img
 //
-// Needs Playwright with Chromium, and network access to the map tiles.
+// Needs Playwright with Chromium.
 const { chromium } = require("playwright");
 
 const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
@@ -37,8 +37,7 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await open("/");
   await page.screenshot({ path: `${out}/timeline.png`, clip: { x: 0, y: 0, width: 1200, height: 568 } });
   await open("/map/");
-  await page.waitForTimeout(2500);
-  await page.screenshot({ path: `${out}/map.png`, clip: { x: 0, y: 0, width: 1200, height: 662 } });
+  await page.screenshot({ path: `${out}/map.png`, clip: { x: 0, y: 0, width: 1200, height: 800 } });
 
   // Single elements, at a narrower width; then everything again as a phone shows it (*-phone).
   const hideBars = () => page.addStyleTag({ content: ".tabbar, .phonebar { display: none !important; }" });
@@ -48,7 +47,6 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await open("/");
   await page.screenshot({ path: `${out}/timeline-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
   await open("/map/");
-  await page.waitForTimeout(2500);
   await page.screenshot({ path: `${out}/map-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
   await browser.close();
 
@@ -59,6 +57,7 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await page.locator("section.overlap-friend").first().screenshot({ path: `${out}/overlaps${suffix}.png` });
   await open("/todo/");
   await hideBars();
+  await page.locator("li.finding summary").first().click(); // the reasoning, opened
   await page.locator("li.finding").first().screenshot({ path: `${out}/todo${suffix}.png` });
   await open("/trips/");
   await page.locator("a.trip-card").first().click();

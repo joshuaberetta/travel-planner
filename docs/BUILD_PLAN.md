@@ -20,8 +20,8 @@ Low load: a handful of users.
 
 - Django 5, Python 3.12. SQLite for dev, Postgres in production.
 - Server-rendered templates + HTMX + Alpine.js. No SPA.
-- Map: MapLibre GL JS with a free, keyless vector style (OpenFreeMap). Pins
-  per stay, lines between consecutive stays, colour by category, one colour
+- Map: country outlines in the Equal Earth projection, drawn with d3-geo (no
+  tiles). Pins per place, arcs between consecutive stays, colour by category, one colour
   per person.
 - Timeline: vis-timeline, one row (group) per person, items coloured by
   category, tentative items hatched or faded.

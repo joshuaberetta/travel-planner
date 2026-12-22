@@ -16,6 +16,11 @@ ACTIONS = {
     "dismiss": Finding.State.DISMISSED,
     "reopen": Finding.State.OPEN,
 }
+GROUPS = [
+    (Finding.Urgency.URGENT, "Do now"),
+    (Finding.Urgency.SOON, "Do soon"),
+    (Finding.Urgency.INFO, "Good to know"),
+]
 
 
 def _briefs(stays) -> list:
@@ -29,28 +34,41 @@ def _briefs(stays) -> list:
 
 
 @login_required
-def todo(request, form=None):
+def todo(request):
     user = request.user
     agent_rules.sync(user)  # cheap, so the list is never stale
     stays = agent.upcoming(user)
-    profile = user.profile
-    runs = AgentRun.objects.filter(user=user)[:5]
-    blocked = agent.blocked(user)
+    rows = list(findings.open_for(user))
+    groups = [
+        {"label": label, "items": [f for f in rows if f.urgency == urgency]}
+        for urgency, label in GROUPS
+    ]
     return render(
         request,
         "travel/todo.html",
         {
-            "open": list(findings.open_for(user)),
+            "open": rows,
+            "groups": [g for g in groups if g["items"]],
             "closed": Finding.objects.filter(user=user)
             .exclude(state=Finding.State.OPEN)
             .select_related("stay")
             .order_by("-updated")[:10],
-            "form": form or TravelDetailsForm(instance=profile),
             "stays": stays,
-            "abroad": [s for s in stays if s.place.country not in profile.nationality_codes],
             "briefs": _briefs(stays),
-            "runs": runs,
-            "blocked": blocked,
+            "agent_on": agent.configured(),
+        },
+    )
+
+
+def _details_page(request, form):
+    user = request.user
+    return render(
+        request,
+        "travel/todo_details.html",
+        {
+            "form": form,
+            "runs": AgentRun.objects.filter(user=user)[:5],
+            "blocked": agent.blocked(user),
             "agent_on": agent.configured(),
             "has_agent": billing.has_feature(user, "agent"),
             "spent": agent.spent_this_month(user),
@@ -60,17 +78,18 @@ def todo(request, form=None):
 
 
 @login_required
-@require_POST
 def details(request):
+    if request.method != "POST":
+        return _details_page(request, TravelDetailsForm(instance=request.user.profile))
     form = TravelDetailsForm(request.POST, instance=request.user.profile)
     if not form.is_valid():
-        return todo(request, form=form)
+        return _details_page(request, form)
     if form.cleaned_data["agent_research"] and not billing.has_feature(request.user, "agent"):
         form.instance.agent_research = False
         messages.info(request, "Research by the agent is part of Plus; your details are saved.")
     form.save()
     messages.success(request, "Travel details saved.")
-    return redirect("travel:todo")
+    return redirect("travel:todo_details")
 
 
 @login_required
@@ -84,9 +103,9 @@ def research_now(request):
     else:
         Profile.objects.filter(user=request.user).update(agent_requested=True)
         messages.success(
-            request, "Asked for research. It runs within the hour; findings appear here."
+            request, "Asked for research. It runs within the hour; findings go on your list."
         )
-    return redirect("travel:todo")
+    return redirect("travel:todo_details")
 
 
 @login_required

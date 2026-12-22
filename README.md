@@ -7,8 +7,8 @@ but off until configured. See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for the
 plan and [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md) for what is done, milestone
 by milestone.
 
-Django 5 · server-rendered templates + HTMX + Alpine.js · MapLibre GL (OpenFreeMap
-tiles) · vis-timeline · django-allauth (with two-factor login) · Postgres in
+Django 5 · server-rendered templates + HTMX + Alpine.js · a drawn Equal Earth
+map (d3-geo) · vis-timeline · django-allauth (with two-factor login) · Postgres in
 production, SQLite locally · Docker Compose with Caddy for HTTPS · django-anymail
 (Resend) for email · django-oauth-toolkit for the Claude connector · Paddle for
 subscriptions · the Anthropic SDK for the research agent.
@@ -302,8 +302,7 @@ step 10.
 
 - No secrets in the repository: `.env` is git-ignored.
 - Frontend libraries are vendored in `static/vendor/` (see its README), so the
-  only third-party requests from pages are map tiles (OpenFreeMap) and, from
-  the server, place search (Photon) and daily exchange rates for budget totals
+  pages make no third-party requests; from the server there are place search (Photon) and daily exchange rates for budget totals
   (Frankfurter, ECB reference rates; only a date is sent, and each day is
   fetched once and kept). Set `GEOCODER_USER_AGENT` to include a contact, as
   Photon's fair-use terms ask. `FX_RATES_URL` points elsewhere if you

@@ -33,7 +33,6 @@
       id: p.id,
       order: i,
       content: `<span class="dot" style="background:${esc(p.colour)}"></span>${esc(p.name)}`,
-      style: `border-left: 4px solid ${p.colour}`,
     })));
     const stayItems = data.stays.map((s) => {
       urls[`s${s.id}`] = s.url;

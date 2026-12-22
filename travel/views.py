@@ -27,15 +27,9 @@ from . import (
 )
 from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search
-from .models import Category, Event, ShareLevel, Stay
+from .models import Event, ShareLevel, Stay
 
 client_log = logging.getLogger("travel.browser")
-
-CATEGORY_COLOURS = {
-    Category.WORK: "#0f766e",
-    Category.PERSONAL: "#d97706",
-    Category.JOINT: "#7c3aed",
-}
 
 
 def is_htmx(request) -> bool:
@@ -57,14 +51,6 @@ def _filtered(request):
         access.visible_stays(request.user), access.visible_events(request.user)
     )
     return form, stays, events
-
-
-def page_context(request, **extra):
-    return {
-        "category_colours": {str(k): v for k, v in CATEGORY_COLOURS.items()},
-        "map_style_url": settings.MAP_STYLE_URL,
-        **extra,
-    }
 
 
 # --- Pages -----------------------------------------------------------------
@@ -110,21 +96,20 @@ def client_error(request):
 @login_required
 def timeline(request):
     form, _, _ = _filtered(request)
-    return render(request, "travel/timeline.html", page_context(request, filter_form=form))
+    return render(request, "travel/timeline.html", {"filter_form": form})
 
 
 @login_required
 def map_view(request):
     form, _, _ = _filtered(request)
-    return render(request, "travel/map.html", page_context(request, filter_form=form))
+    return render(request, "travel/map.html", {"filter_form": form})
 
 
 @login_required
 def stay_list(request):
     form, stays, events = _filtered(request)
     stays = access.with_levels(request.user, stays.prefetch_related("companions", "events"))
-    context = page_context(
-        request,
+    context = dict(
         filter_form=form,
         stays=stays,
         loose_events=events.filter(stay__isnull=True),
@@ -156,8 +141,7 @@ def stay_detail(request, pk):
     return render(
         request,
         "travel/stay_detail.html",
-        page_context(
-            request,
+        dict(
             stay=stay,
             events=events,
             editable=stay.level == access.Level.OWNER,
@@ -182,8 +166,7 @@ def _form_view(request, form, template, title, success):
                 signals.resync_for(obj.person)
         messages.success(request, f"Saved “{obj}”.")
         return htmx_redirect(request, success(obj))
-    context = page_context(
-        request,
+    context = dict(
         form=form,
         title=title,
         object=form.instance,
@@ -392,12 +375,7 @@ def place_search(request):
 def data_json(request):
     """Everything the map and timeline draw, already filtered for the viewer."""
     _, stays, events = _filtered(request)
-    return JsonResponse(
-        {
-            **services.feed(request.user, stays, events),
-            "category_colours": {str(k): v for k, v in CATEGORY_COLOURS.items()},
-        }
-    )
+    return JsonResponse(services.feed(request.user, stays, events))
 
 
 # --- Calendar feed ----------------------------------------------------------

@@ -1,55 +1,32 @@
 {% extends "account/base_entrance.html" %}
-{% load i18n %}
 {% load allauth account %}
-{% block head_title %}
-    {% trans "Sign In" %}
-{% endblock head_title %}
+{% block head_title %}Sign in{% endblock %}
 {% block content %}
-    {% element h1 %}
-        {% trans "Sign In" %}
-    {% endelement %}
-    {% if not SOCIALACCOUNT_ONLY %}
-        {% element p %}
-            {% if signup_open %}New here? <a href="{% url 'account_signup' %}">Sign up</a>.{% else %}Joining? Sign-up is by invitation: use the link in your invite email.{% endif %}
-        {% endelement %}
-        {% url 'account_login' as login_url %}
-        {% element form form=form method="post" action=login_url tags="entrance,login" %}
-            {% slot body %}
-                {% csrf_token %}
-                {% element fields form=form unlabeled=True %}
-                {% endelement %}
-                {{ redirect_field }}
-            {% endslot %}
-            {% slot actions %}
-                {% element button type="submit" tags="prominent,login" %}
-                    {% trans "Sign In" %}
-                {% endelement %}
-            {% endslot %}
-        {% endelement %}
-    {% endif %}
-    {% if LOGIN_BY_CODE_ENABLED or PASSKEY_LOGIN_ENABLED %}
-        {% element hr %}
-        {% endelement %}
-        {% element button_group vertical=True %}
-            {% if PASSKEY_LOGIN_ENABLED %}
-                {% element button type="submit" form="mfa_login" id="passkey_login" tags="prominent,login,outline,primary" %}
-                    {% trans "Sign in with a passkey" %}
-                {% endelement %}
-            {% endif %}
-            {% if LOGIN_BY_CODE_ENABLED %}
-                {% element button href=request_login_code_url tags="prominent,login,outline,primary" %}
-                    {% trans "Send me a sign-in code" %}
-                {% endelement %}
-            {% endif %}
-        {% endelement %}
-    {% endif %}
-    {% if SOCIALACCOUNT_ENABLED %}
-        {% include "socialaccount/snippets/login.html" with page_layout="entrance" %}
-    {% endif %}
-{% endblock content %}
+<h1>Welcome back</h1>
+<p>Sign in to see your plans.</p>
+{% if not SOCIALACCOUNT_ONLY %}
+<form method="post" action="{% url 'account_login' %}">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="field">
+    <label for="{{ form.login.id_for_label }}">Username or email</label>
+    {{ form.login }}{{ form.login.errors }}
+  </div>
+  <div class="field">
+    <div class="row"><label for="{{ form.password.id_for_label }}">Password</label><a href="{% url 'account_reset_password' %}">Forgot it?</a></div>
+    {{ form.password }}{{ form.password.errors }}
+  </div>
+  {% if form.remember %}<label class="stay">{{ form.remember }} Keep me signed in</label>{% endif %}
+  {{ redirect_field }}
+  <button type="submit">Sign in</button>
+</form>
+{% endif %}
+{% if PASSKEY_LOGIN_ENABLED %}<p><button type="submit" form="mfa_login" id="passkey_login" class="button secondary">Sign in with a passkey</button></p>{% endif %}
+{% if LOGIN_BY_CODE_ENABLED %}<p><a href="{{ request_login_code_url }}">Email me a sign-in code</a></p>{% endif %}
+{% if SOCIALACCOUNT_ENABLED %}{% include "socialaccount/snippets/login.html" with page_layout="entrance" %}{% endif %}
+<p class="foot">{% if signup_open %}New here? <a href="{% url 'account_signup' %}">Create an account</a>{% else %}New here? Sign-up is by invitation: use the link in your invite email.{% endif %}</p>
+{% endblock %}
 {% block extra_body %}
-    {{ block.super }}
-    {% if PASSKEY_LOGIN_ENABLED %}
-        {% include "mfa/webauthn/snippets/login_script.html" with button_id="passkey_login" %}
-    {% endif %}
+{{ block.super }}
+{% if PASSKEY_LOGIN_ENABLED %}{% include "mfa/webauthn/snippets/login_script.html" with button_id="passkey_login" %}{% endif %}
 {% endblock %}

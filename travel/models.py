@@ -11,18 +11,19 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 from .codes import CodeMixin
 
 PALETTE = [
-    "#2563eb",  # blue
-    "#db2777",  # pink
-    "#16a34a",  # green
-    "#9333ea",  # purple
-    "#ea580c",  # orange
-    "#0891b2",  # cyan
-    "#ca8a04",  # amber
-    "#475569",  # slate
+    "#6ea6f0",  # blue
+    "#ee8db4",  # pink
+    "#6fcf9f",  # green
+    "#b295f0",  # purple
+    "#f2a0a0",  # coral
+    "#62c6dc",  # cyan
+    "#dccb6a",  # yellow
+    "#93a4bf",  # slate
 ]
 
 
@@ -1051,6 +1052,10 @@ class Finding(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def overdue(self) -> bool:
+        return self.due is not None and self.due < timezone.localdate()
 
 
 class PlaceBrief(models.Model):

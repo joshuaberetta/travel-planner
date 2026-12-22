@@ -1,8 +1,15 @@
+/* The small map on a stay's page: one pin, no controls. */
 (function () {
   "use strict";
   const el = document.getElementById("mini-map");
-  if (!el || !window.maplibregl) return;
-  const center = [parseFloat(el.dataset.lng), parseFloat(el.dataset.lat)];
-  const map = new maplibregl.Map({ container: el, style: el.dataset.style, center, zoom: parseFloat(el.dataset.zoom || "5"), attributionControl: { compact: true } });
-  new maplibregl.Marker({ color: el.dataset.colour }).setLngLat(center).addTo(map);
+  if (!el || !window.WorldMap) return;
+  const { lat, lng, zoom, colour, country, place, category } = el.dataset;
+  const map = new WorldMap(el, { interactive: false });
+  map.load().then(() => {
+    map.show({
+      pins: [{ lng: +lng, lat: +lat, label: place, ring: colour, className: category ? `cat-${category}` : "" }],
+      countries: [country],
+    });
+    map.centre(+lng, +lat, +zoom);
+  }).catch((err) => { console.error(err); el.hidden = true; });
 })();

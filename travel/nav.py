@@ -6,7 +6,14 @@ from django.urls import reverse
 # (key, label, icon, url name, tabs, other pages in the section by name prefix)
 SECTIONS = [
     ("dashboard", "Dashboard", "home", "dashboard", [], ()),
-    ("todo", "To do", "check", "todo", [], ()),
+    (
+        "todo",
+        "To do",
+        "check",
+        "todo",
+        [("To do", "todo"), ("Travel details", "todo_details")],
+        (),
+    ),
     (
         "plans",
         "Plans",

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load travel_tags %}
+{% load static travel_tags %}
 {% block head_title %}{% if stay.level >= L.DETAILS %}{{ stay.label }}{% else %}{{ place_label }}{% endif %}{% endblock %}
 {% block content %}
 <p><a href="{% url 'travel:stay_list' %}">← All stays</a></p>
@@ -24,7 +24,7 @@
     {% if editable %}<dt>Visible to</dt><dd>{{ stay.get_visibility_display }}{% if stay.overrides.exists %} <span class="muted small">(with group levels: <a href="{% url 'travel:stay_edit' stay.code %}">see the form</a>)</span>{% endif %}</dd>{% endif %}
     {% if stay.level >= L.FULL and stay.notes %}<dt>Notes</dt><dd class="prose">{{ stay.notes|linebreaksbr }}</dd>{% endif %}
   </dl>
-  <div id="mini-map" class="mini-map" data-lat="{{ map_lat }}" data-lng="{{ map_lng }}" data-zoom="{% if stay.level >= L.DETAILS %}5{% else %}4{% endif %}" data-colour="{{ stay.person.colour }}" data-style="{{ map_style_url }}"></div>
+  <div id="mini-map" class="map mini-map" data-world="{% static 'vendor/world-50m.json' %}" data-lat="{{ map_lat }}" data-lng="{{ map_lng }}" data-zoom="{% if stay.level >= L.DETAILS %}5{% else %}3.5{% endif %}" data-colour="{{ stay.person.colour }}" data-country="{{ stay.place.country }}" data-place="{% if stay.level >= L.DETAILS %}{{ stay.place.name }}{% else %}{{ place_label }}{% endif %}"{% if stay.level >= L.DETAILS %} data-category="{{ stay.category }}"{% endif %} data-label="Map: {{ place_label }}"></div>
 </div>
 
 {% if stay_findings %}
@@ -78,8 +78,7 @@
 {% endif %}
 {% endblock %}
 {% block extra_body %}
-{% load static %}
-<link rel="stylesheet" href="{% static 'vendor/maplibre-gl-5.24.2.css' %}">
-<script src="{% static 'vendor/maplibre-gl-5.24.2.js' %}"></script>
+<script src="{% static 'vendor/d3-map-3.min.js' %}"></script>
+<script src="{% static 'js/worldmap.js' %}"></script>
 <script src="{% static 'js/minimap.js' %}"></script>
 {% endblock %}

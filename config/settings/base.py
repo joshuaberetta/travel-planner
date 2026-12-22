@@ -263,9 +263,6 @@ GEOCODER_TIMEOUT = float(os.environ.get("GEOCODER_TIMEOUT", "6"))
 FX_RATES_URL = os.environ.get("FX_RATES_URL", "https://api.frankfurter.dev/v1")
 FX_TIMEOUT = float(os.environ.get("FX_TIMEOUT", "6"))
 
-# --- Map ---
-MAP_STYLE_URL = os.environ.get("MAP_STYLE_URL", "https://tiles.openfreemap.org/styles/liberty")
-
 # One line per record on stdout (docker compose logs web). App events are
 # logged by "travel.*" loggers as "what happened key=value ...", with ids,
 # never names, emails or places.
