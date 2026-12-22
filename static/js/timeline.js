@@ -67,7 +67,7 @@
       const today = new Date();
       const starts = data.stays.map((s) => new Date(s.start));
       const first = new Date(Math.max(today - 1000 * 60 * 60 * 24 * 14, Math.min(...starts)));
-      const end = new Date(first.getTime() + 1000 * 60 * 60 * 24 * 120);
+      const end = new Date(first.getTime() + 1000 * 60 * 60 * 24 * (innerWidth <= 760 ? 60 : 120));
       timeline.setWindow(first, end, { animation: false });
     }
   }

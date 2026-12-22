@@ -21,7 +21,7 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await home.evaluate(() => document.fonts.ready);
   await home.screenshot({ path: `${out}/share.png` });
 
-  const page = await browser.newPage({ viewport: { width: 1120, height: 900 }, deviceScaleFactor: 2 });
+  const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2 });
   const open = async (path) => {
     await page.goto(base + path);
     await page.waitForLoadState("networkidle");
@@ -35,26 +35,41 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
 
   // Whole-page views, clipped to the top.
   await open("/");
-  await page.screenshot({ path: `${out}/timeline.png`, clip: { x: 0, y: 0, width: 1120, height: 530 } });
+  await page.screenshot({ path: `${out}/timeline.png`, clip: { x: 0, y: 0, width: 1200, height: 568 } });
   await open("/map/");
   await page.waitForTimeout(2500);
-  await page.screenshot({ path: `${out}/map.png`, clip: { x: 0, y: 0, width: 1120, height: 618 } });
+  await page.screenshot({ path: `${out}/map.png`, clip: { x: 0, y: 0, width: 1200, height: 662 } });
 
-  // Single elements, at a narrower width.
-  await page.setViewportSize({ width: 720, height: 900 });
+  // Single elements, at a narrower width; then everything again as a phone shows it (*-phone).
+  const hideBars = () => page.addStyleTag({ content: ".tabbar, .phonebar { display: none !important; }" });
+  await parts(720, "");
+  await parts(390, "-phone");
+  await page.setViewportSize({ width: 390, height: 700 });
+  await open("/");
+  await page.screenshot({ path: `${out}/timeline-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
+  await open("/map/");
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `${out}/map-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
+  await browser.close();
+
+  async function parts(width, suffix) {
+  await page.setViewportSize({ width, height: 900 });
   await open("/overlaps/");
-  await page.locator("section.overlap-friend").first().screenshot({ path: `${out}/overlaps.png` });
+  await hideBars();
+  await page.locator("section.overlap-friend").first().screenshot({ path: `${out}/overlaps${suffix}.png` });
   await open("/todo/");
-  await page.locator("li.finding").first().screenshot({ path: `${out}/todo.png` });
+  await hideBars();
+  await page.locator("li.finding").first().screenshot({ path: `${out}/todo${suffix}.png` });
   await open("/trips/");
   await page.locator("a.trip-card").first().click();
   await page.waitForLoadState("networkidle");
+  await hideBars();
   const top = await page.locator("h2", { hasText: "Bookings" }).boundingBox();
   const end = await page.locator(".money-cards").first().boundingBox();
   await page.screenshot({
-    path: `${out}/trip.png`,
-    clip: { x: 0, y: top.y - 24, width: 720, height: end.y + end.height - top.y + 48 },
+    path: `${out}/trip${suffix}.png`,
+    clip: { x: 0, y: top.y - 24, width, height: end.y + end.height - top.y + 48 },
     fullPage: true,
   });
-  await browser.close();
+  }
 })();

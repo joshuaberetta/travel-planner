@@ -3,21 +3,21 @@
 {% for year in years %}
 <h2>{{ year.grouper }}</h2>
 <div class="table-wrap">
-<table class="stays">
+<table class="stays stay-cards">
   <thead><tr><th>Dates</th><th>Who</th><th>Where</th><th>What</th><th>Category</th><th>Status</th><th></th></tr></thead>
   <tbody>
   {% for s in year.list %}
     <tr id="stay-row-{{ s.pk }}" class="{% if s.level >= L.LOCATION %}status-{{ s.status }}{% endif %}">
-      <td class="nowrap">{{ s|date_range }}{% if s.date_precision != "month" %}<br><span class="muted small">{% if s.date_precision == "about" %}~{% endif %}{{ s.nights }} night{{ s.nights|pluralize }}</span>{% endif %}</td>
-      <td class="nowrap"><span class="dot" style="background: {{ s.person.colour }}"></span>{{ s.person.name }}
+      <td class="nowrap dates">{{ s|date_range }}{% if s.date_precision != "month" %}<br><span class="muted small">{% if s.date_precision == "about" %}~{% endif %}{{ s.nights }} night{{ s.nights|pluralize }}</span>{% endif %}</td>
+      <td class="nowrap who"><span class="dot" style="background: {{ s.person.colour }}"></span>{{ s.person.name }}
         {% if s.level >= L.DETAILS %}{% for c in s.companions.all %}<br><span class="muted small">+ {{ c.name }}</span>{% endfor %}{% endif %}</td>
-      <td>{% if s.level >= L.LOCATION %}{{ s.place.city|default:s.place.name }}{% if s.place.country %} <span class="muted">{{ s.place.country }}</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
-      <td>{% if s.level >= L.DETAILS %}<a href="{% url 'travel:stay_detail' s.code %}">{{ s.title|default:"—" }}</a>
+      <td class="where">{% if s.level >= L.LOCATION %}{{ s.place.city|default:s.place.name }}{% if s.place.country %} <span class="muted">{{ s.place.country }}</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="what">{% if s.level >= L.DETAILS %}<a href="{% url 'travel:stay_detail' s.code %}">{{ s.title|default:"—" }}</a>
         {% for e in s.events.all %}<br><span class="muted small">◆ {{ e.title }} ({{ e|date_range }})</span>{% endfor %}
         {% elif s.level >= L.LOCATION %}<a href="{% url 'travel:stay_detail' s.code %}">View</a>
         {% else %}<span class="muted">Away</span>{% endif %}</td>
-      <td>{% if s.level >= L.DETAILS %}<span class="pill cat-{{ s.category }}">{{ s.get_category_display }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
-      <td>{% if s.level >= L.LOCATION %}{{ s.get_status_display }}{% endif %}{% if s.level == L.OWNER and s.visibility == "friends" %} <span title="Visible to people who follow you">👥</span>{% endif %}</td>
+      <td class="cat">{% if s.level >= L.DETAILS %}<span class="pill cat-{{ s.category }}">{{ s.get_category_display }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="status">{% if s.level >= L.LOCATION %}{{ s.get_status_display }}{% endif %}{% if s.level == L.OWNER and s.visibility == "friends" %} <span title="Visible to people who follow you">👥</span>{% endif %}</td>
       <td class="actions nowrap">
         {% if s.level == L.OWNER %}
         <a href="{% url 'travel:stay_edit' s.code %}">Edit</a>

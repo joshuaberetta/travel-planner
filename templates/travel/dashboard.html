@@ -1,8 +1,26 @@
 {% extends "base.html" %}
+{% load travel_tags %}
 {% block head_title %}Dashboard{% endblock %}
 {% block content %}
 <div class="page-head"><h1>Dashboard</h1></div>
-<p class="muted small">Only you see this page.</p>
+
+{% if next_stay %}
+<section class="card next-up">
+  <div>
+    <p>{% if next_in > 0 %}Next up{% else %}You're here now{% endif %}</p>
+    <h2><a href="{% url 'travel:stay_detail' next_stay.code %}">{{ next_stay.label }}</a></h2>
+    <p>{{ next_stay.place.city|default:next_stay.place.name }}{% if next_stay.place.country %}, {{ next_stay.place.country }}{% endif %} · {{ next_stay|date_range }}</p>
+  </div>
+  {% if next_in > 0 %}<p class="days"><strong>{{ next_in }}</strong> day{{ next_in|pluralize }} to go</p>{% endif %}
+</section>
+{% endif %}
+
+{% if todo %}
+<div class="head-row"><h2>Before you go</h2><a class="small" href="{% url 'travel:todo' %}">All to-dos{% if todo_count > todo|length %} ({{ todo_count }}){% endif %}</a></div>
+<ul class="findings plain">
+  {% for f in todo %}{% include "travel/_finding.html" with show_stay=True %}{% endfor %}
+</ul>
+{% endif %}
 
 <h2>Next actions</h2>
 {% if actions %}
@@ -46,4 +64,5 @@
 {% else %}
 <p class="muted small">Bookings, budgets and spending come with Plus. <a href="{% url 'travel:pricing' %}">See plans</a></p>
 {% endif %}
+<p class="muted small">Only you see this page.</p>
 {% endblock %}

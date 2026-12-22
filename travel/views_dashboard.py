@@ -6,7 +6,8 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.utils import timezone
 
-from . import billing, dashboard, money
+from . import agent_rules, billing, dashboard, findings, money
+from .models import Status
 
 
 @login_required
@@ -15,6 +16,14 @@ def dashboard_view(request):
     home = user.profile.home_currency
     year = timezone.localdate().year
     context = {"home": home, "year": year, "has_money": billing.has_feature(user, "money")}
+    today = timezone.localdate()
+    agent_rules.sync(user)  # cheap, so the to-dos are never stale
+    todo = list(findings.open_for(user))
+    context.update(todo=todo[:3], todo_count=len(todo))
+    # Joint stays count too; ideas don't.
+    stay = agent_rules.my_stays(user, today).exclude(status=Status.IDEA).first()
+    if stay:
+        context.update(next_stay=stay, next_in=(stay.start_date - today).days)
     actions = dashboard.actions(user)
     if context["has_money"]:
         context.update(

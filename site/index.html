@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vagemo: the AI travel planner that does the legwork</title>
   <meta name="description" content="Say where you're going. Vagemo looks up entry rules, checks your documents, sorts your bookings and tells you what to do before you go.">
   <meta property="og:title" content="Vagemo: the AI travel planner that does the legwork">
@@ -18,14 +18,20 @@
 <header class="top">
   <nav class="bar" aria-label="Main">
     <a class="brand" href="/">✈︎ Vagemo</a>
-    <a class="wide" href="#legwork">What it does</a>
-    <a class="wide" href="#claude">With Claude</a>
-    <a class="wide" href="#pricing">Pricing</a>
-    <a class="wide" href="#roadmap">Roadmap</a>
+    <div class="menu" id="menu" popover>
+      <a href="#legwork">What it does</a>
+      <a href="#claude">With Claude</a>
+      <a href="#features">Your plans</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#roadmap">Roadmap</a>
+      <a class="button join-link" href="#join">Join the waiting list</a>
+    </div>
     <a class="button signin" href="https://app.vagemo.com/">Sign in</a>
+    <button class="burger" type="button" popovertarget="menu" aria-label="Menu"><i></i></button>
   </nav>
 </header>
-<script>addEventListener("scroll", () => document.querySelector(".top").classList.toggle("scrolled", scrollY > 8), {passive: true});</script>
+<script>addEventListener("scroll", () => document.querySelector(".top").classList.toggle("scrolled", scrollY > 8), {passive: true});
+document.getElementById("menu").addEventListener("click", (e) => { if (e.target.closest("a") && e.currentTarget.matches(":popover-open")) e.currentTarget.hidePopover(); });</script>
 
 <div class="hero-band">
   <div class="hero">
@@ -37,7 +43,7 @@
   <div class="desk">
     <p class="ask"><b>You add</b> four trips</p>
     <p class="ask got"><b>Vagemo comes back with</b> what each one needs</p>
-    <ul class="trips">
+    <ul class="trips" tabindex="0" aria-label="Example trips and what each one needs">
       <li>
         <div class="stay personal"><b>Lisbon</b> 8 Jan to 12 Feb</div>
         <div class="found"><span class="tag ok">Ready to confirm</span><h2>Your flight, ready to add</h2><p>Taken from the booking email, with times and reference.</p></div>
@@ -78,7 +84,7 @@
       <h3>It tells you before it's a problem</h3>
       <p>Everything lands on one to-do list, most urgent first, with a date to act by. Urgent items are emailed straight away and the rest come in a weekly round-up. Always confirm entry rules with the official source.</p>
     </div>
-    <div><img src="img/todo.webp" width="1376" height="444" loading="lazy" alt="A to-do item warning that a passport may expire too soon for a stay in Marrakesh"></div>
+    <div><picture><source media="(max-width: 760px)" srcset="img/todo-phone.webp" width="716" height="776"><img src="img/todo.webp" width="1376" height="450" loading="lazy" alt="A to-do item warning that a passport may expire too soon for a stay in Marrakesh"></picture></div>
   </div>
 </section>
 
@@ -114,7 +120,7 @@
   <span class="eyebrow">Your plans</span>
   <h2>Every trip on one timeline</h2>
   <p>This is what the AI works from, and it's a good planner in its own right. Dates can be exact, approximate or just a month, and a plan can be confirmed, tentative or only an idea.</p>
-  <div class="shot lead-shot" tabindex="0" role="group" aria-label="Screenshot of the timeline"><img src="img/timeline.webp" width="2240" height="1060" loading="lazy" alt="The timeline in Vagemo, with stays for three people from January to April and overlaps outlined in yellow"></div>
+  <div class="shot lead-shot" tabindex="0" role="group" aria-label="Screenshot of the timeline"><picture><source media="(max-width: 760px)" srcset="img/timeline-phone.webp" width="780" height="1400"><img src="img/timeline.webp" width="2400" height="1136" loading="lazy" alt="The timeline in Vagemo, with stays for three people from January to April and overlaps outlined in yellow"></picture></div>
   <p class="muted small" style="margin-top:.75rem">Screenshots show made-up people and plans.</p>
 
   <div class="pair">
@@ -122,7 +128,7 @@
       <h3>Overlaps, found for you</h3>
       <p>When you and someone you follow will be in the same place, or near enough, Vagemo lists the dates and can email you. You choose how near counts, and whether to hear straight away or weekly.</p>
     </div>
-    <div><img src="img/overlaps.webp" width="1376" height="664" loading="lazy" alt="Two overlaps with Tomas: in January and February in Lisbon, and in June in Athens"></div>
+    <div><picture><source media="(max-width: 760px)" srcset="img/overlaps-phone.webp" width="716" height="744"><img src="img/overlaps.webp" width="1376" height="662" loading="lazy" alt="Two overlaps with Tomas: in January and February in Lisbon, and in June in Athens"></picture></div>
   </div>
 
   <div class="pair flip">
@@ -130,7 +136,7 @@
       <h3>The whole year on a map</h3>
       <p>See where everyone is headed. Lines join each person's stays in date order, and dashed ones lead to plans that aren't firm yet.</p>
     </div>
-    <div class="shot"><img src="img/map.webp" width="2240" height="1236" loading="lazy" alt="A world map with pins and lines for three people's stays"></div>
+    <div class="shot"><picture><source media="(max-width: 760px)" srcset="img/map-phone.webp" width="780" height="1400"><img src="img/map.webp" width="2400" height="1324" loading="lazy" alt="A world map with pins and lines for three people's stays"></picture></div>
   </div>
 
   <div class="pair">
@@ -138,7 +144,7 @@
       <h3>Bookings and budgets with the trip</h3>
       <p>Group stays into a trip and keep its flights, trains, lodging and spending together, in any currency. Share a cost and see who owes whom.</p>
     </div>
-    <div class="shot"><img src="img/trip.webp" width="1440" height="1194" loading="lazy" alt="A trip's flight, flat and train bookings, with its budget and spending"></div>
+    <div class="shot"><picture><source media="(max-width: 760px)" srcset="img/trip-phone.webp" width="780" height="1722"><img src="img/trip.webp" width="1440" height="1218" loading="lazy" alt="A trip's flight, flat and train bookings, with its budget and spending"></picture></div>
   </div>
 
   <p class="feed">Vagemo also feeds your calendar: subscribe from Google Calendar, Apple Calendar or Outlook with a private link.</p>
