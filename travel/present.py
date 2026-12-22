@@ -58,7 +58,9 @@ def _dates(obj) -> dict:
     }
 
 
-def stay_dict(stay, level: Level, highlighted: set | frozenset = frozenset()) -> dict | None:
+def stay_dict(stay, level: Level, highlighted: set | frozenset) -> dict | None:
+    """`highlighted` is the viewer's overlaps.highlighted_stay_ids(). It has no
+    default, so a caller can't forget it and report no overlap."""
     if level <= Level.NONE:
         return None
     data = {"id": stay.pk, "person": stay.person_id, "level": level.name.lower(), **_dates(stay)}
