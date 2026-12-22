@@ -18,6 +18,11 @@ log = logging.getLogger(__name__)
 
 MIN_QUERY_LENGTH = 2
 
+# When the result is itself a settlement, its own name is the city. Photon's
+# "city" for a city is often a district or municipality inside it (Addis
+# Ababa -> "Arada", Cape Town -> "City of Cape Town").
+SETTLEMENTS = {"city", "town", "village", "hamlet", "municipality", "locality"}
+
 
 @dataclass
 class PlaceResult:
@@ -44,7 +49,10 @@ def _from_photon_feature(feature: dict) -> PlaceResult | None:
     coords = feature.get("geometry", {}).get("coordinates") or []
     if len(coords) != 2 or not props.get("name"):
         return None
-    city = props.get("city") or props.get("county") or ""
+    if props.get("osm_key") == "place" and props.get("osm_value") in SETTLEMENTS:
+        city = props["name"]
+    else:
+        city = props.get("city") or props.get("county") or ""
     country = (props.get("countrycode") or "").upper()[:2]
     detail = ", ".join(
         bit

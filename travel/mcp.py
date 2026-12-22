@@ -10,10 +10,11 @@ import json
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
 from django.utils import timezone
 
-from . import access, drafts, present, services
+from . import access, drafts, plan_checks, present, services
 from .models import Category, Change, DatePrecision, Event, Person, Status, Stay, Visibility
 
 # Newest first. 2026-07-28 drops the initialize handshake; a client that
@@ -27,7 +28,11 @@ INSTRUCTIONS = (
     "Never guess what is hidden. Trips, bookings and money are the user's "
     "own and private; bookings and money need the budget scope. "
     "list_todo has what to do before upcoming trips; place_brief has shared "
-    "notes on places. Never book, apply or pay for anything."
+    "notes on places. Before adding stays, look at what is already there "
+    "(get_overview or search) and update rather than add a second copy; a "
+    "saved stay comes back with warnings if it duplicates or clashes with "
+    "another, and check_plan lists all of them. Links (url) open the item "
+    "in the web app. Never book, apply or pay for anything."
 )
 BUDGET = "budget"
 
@@ -313,7 +318,7 @@ def _result(user, obj, dry_run: bool, matched: bool = False) -> dict:
     change = obj.change
     detail = services.stay_detail if kind == "stay" else services.event_detail
     created = change is not None and change.action == Change.Action.CREATE
-    return {
+    result = {
         "dry_run": dry_run,
         "action": change.action if change else "unchanged",
         "matched_external_ref": matched,
@@ -323,6 +328,9 @@ def _result(user, obj, dry_run: bool, matched: bool = False) -> dict:
         "changes": services.diff(change.before, change.after) if change else {},
         "change_id": None if dry_run or change is None else change.pk,
     }
+    if kind == "stay":
+        result["warnings"] = plan_checks.issues_for_stay(obj)
+    return result
 
 
 def _run_write(arguments: dict, fn) -> dict:
@@ -740,7 +748,9 @@ TOOLS = {
                 "Lisbon'). New stays are private unless visibility is 'friends'. "
                 "With external_ref (a booking reference or email id), calling again "
                 "updates the same stay instead of adding another. Use dry_run to "
-                "preview, and ask before saving if the user hasn't confirmed."
+                "preview, and ask before saving if the user hasn't confirmed. "
+                "The answer's warnings list a stay this may duplicate or clash "
+                "with: tell the user and fix it."
             ),
             input_schema=_schema(
                 {
@@ -988,11 +998,25 @@ def _tools_call(user, scopes, params, channel) -> dict:
         text = json.dumps({"error": str(e), "fields": errors}, ensure_ascii=False)
         return {"content": [{"type": "text", "text": text}], "isError": True}
     # Round-trip through JSON so dates and other values come out as plain JSON.
-    structured = json.loads(json.dumps(data, cls=DjangoJSONEncoder))
+    structured = absolute_urls(json.loads(json.dumps(data, cls=DjangoJSONEncoder)))
     return {
         "content": [{"type": "text", "text": json.dumps(structured, ensure_ascii=False)}],
         "structuredContent": structured,
     }
+
+
+def absolute_urls(data):
+    """Make every "url" a full link, so the assistant can hand it to the user."""
+    if isinstance(data, dict):
+        return {
+            k: settings.SITE_URL + v
+            if k == "url" and isinstance(v, str) and v.startswith("/")
+            else absolute_urls(v)
+            for k, v in data.items()
+        }
+    if isinstance(data, list):
+        return [absolute_urls(v) for v in data]
+    return data
 
 
 METHODS = {
@@ -1048,3 +1072,8 @@ _draft_item["booking_kind"] = mcp_money.BOOKING_PROPS["kind"]
 from . import mcp_agent  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_agent.TOOLS})
+
+# People, your own details, plan checks.
+from . import mcp_people  # noqa: E402
+
+TOOLS.update({t.name: t for t in mcp_people.TOOLS})

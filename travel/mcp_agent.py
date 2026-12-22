@@ -60,7 +60,8 @@ def _list_todo(user, arguments: dict, channel: str = "mcp") -> dict:
         "upcoming_stays": [
             {
                 "id": s.pk,
-                "place": s.place.city or s.place.name,
+                "title": s.label,
+                "place": s.place.name,
                 "country": s.place.country,
                 "start": s.start_date,
                 "end": s.end_date,

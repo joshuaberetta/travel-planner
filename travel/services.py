@@ -515,7 +515,7 @@ def stay_detail(user, pk) -> dict:
     data = present.stay_dict(stay, stay.level)
     data["person"] = _person(stay.person)
     if stay.level >= access.Level.DETAILS:
-        data["companions"] = [c.name for c in stay.companions.all()]
+        data["companions"] = [_person(c) for c in stay.companions.all()]
         events = access.with_levels(user, access.visible_events(user).filter(stay=stay))
         data["events"] = [event_dict_for(user, e) for e in events if e.level]
     if stay.level >= access.Level.FULL:
