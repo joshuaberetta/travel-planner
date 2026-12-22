@@ -18,6 +18,7 @@ from .models import (
     Place,
     PlaceBrief,
     Profile,
+    ProviderLead,
     ReachOut,
     ShareOverride,
     Stay,
@@ -182,6 +183,13 @@ class NewsletterSubscriberAdmin(admin.ModelAdmin):
     list_display = ["email", "created", "confirmed_at", "confirmation_sent_at"]
     list_filter = [("confirmed_at", admin.EmptyFieldListFilter)]
     search_fields = ["email"]
+
+
+@admin.register(ProviderLead)
+class ProviderLeadAdmin(admin.ModelAdmin):
+    list_display = ["business", "kind", "email", "where", "created", "contacted_at"]
+    list_filter = ["kind", ("contacted_at", admin.EmptyFieldListFilter)]
+    search_fields = ["business", "email", "where"]
 
 
 # Group trips (travel/models_group.py). Reports are what an operator acts on.

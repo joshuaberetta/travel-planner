@@ -1222,6 +1222,62 @@ Questions: is the income worth the cost to trust for a product whose pitch
 is privacy? Would a simpler affiliate link on bookings the traveller already
 asked for earn more, with less risk? Suggested: try affiliate links first.
 
+## Offers from travel businesses: a reverse marketplace (planned)
+
+Added 22 Dec 2026 at Josh's request; an important part of how Vagemo earns.
+Built so far: only the "Register as a provider" form on the homepage, which
+stores a `ProviderLead` for us to write to (admin → Provider leads). No
+provider accounts, no offers, no payments.
+
+The idea: the usual marketplace has travellers search for businesses. Here
+the traveller's plan is the request, and businesses answer it. Stays, guides,
+tour operators, agencies and co-working spaces pay a business rate to send
+offers to people who are going somewhere, or still choosing between places.
+
+This is the opt-in version of "Sponsored suggestions" above and replaces it.
+It needs the same public change to the privacy promise first, from "no
+advertising" to "offers only if you ask for them, and never your identity".
+
+**Rules that keep the trust**
+
+- **Off until the traveller turns it on**, per trip or per decision:
+  "Open to offers". They choose what kind (stays, things to do, a whole
+  itinerary) and can stop at any time.
+- **A request, not a profile.** Providers see: place or region, month or
+  rough dates, nights, group size, budget band if given, and the priorities
+  the traveller chose to show ("no car, hiking, quiet"). Never a name,
+  email, photo, exact dates of absence from home, other trips, companions,
+  nationality, health or accessibility needs unless the traveller types
+  them into the request.
+- **Undecided plans are the best signal.** "Italy or Slovenia in
+  September" lets providers in both places make their case. Offers attach
+  to the option they are for and show in Compare, marked "Offer".
+- **Vagemo carries the messages.** Contact details are shared only when the
+  traveller replies and chooses to. Providers cannot export or message
+  outside a request.
+- **Limits**: a cap on offers per request, one per provider, no follow-ups
+  unless the traveller answers. Report and block, as in group trips.
+- **Providers are checked** before they can send anything: a real business,
+  a real site, a person to answer for it.
+- Offers never change the ranking arithmetic, research findings or the
+  season bank. Under-18s are never included.
+
+**Money.** A monthly business subscription by size of area and number of
+offers, not per click, so nobody is paid to chase travellers. "Contact us"
+until the first partners set the price. Travellers never pay to receive
+offers. Later, possibly a commission on bookings made through an offer.
+
+**Build order** (see NEXT_TASKS milestone Q): provider accounts and review;
+"open to offers" on a trip or decision with a preview of exactly what is
+shared; the request feed for providers, by area; offers and replies; the
+subscription through Paddle; reporting.
+
+**Open questions for Josh**: wording of the new privacy promise; whether
+Plus and Max travellers see offers at all by default (suggested: same
+switch, off); which providers to invite first (suggested: places where the
+demo data and early users already travel); legal review for EU consumer and
+platform rules (DSA, P2B regulation) before charging anyone.
+
 ## Mobile apps (iPhone first, then Android)
 
 Added 22 Dec 2026. High priority for launch, to build later. iPhone first

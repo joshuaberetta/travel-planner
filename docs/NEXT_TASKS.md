@@ -371,6 +371,24 @@ Built in December 2026 at Josh's request. See BUILD_PLAN "Season bank".
   suggestions on the timeline itself when a gap appears; region-level
   seasons for big countries.
 
+## Milestone Q: offers from travel businesses (reverse marketplace)
+
+Planned; see BUILD_PLAN "Offers from travel businesses". Josh: an important
+part of the business. Decide the privacy wording before Q2.
+
+- [x] **Q1. Register interest.** Form on the homepage → `ProviderLead` in
+  the admin, with an alert email to the owner. Nothing else exists yet.
+- [ ] **Q2. Privacy promise and consent wording**, published, with legal
+  advice on EU platform rules.
+- [ ] **Q3. Provider accounts**, reviewed by hand before they can act.
+- [ ] **Q4. "Open to offers"** on a trip or a decision, with a preview of
+  exactly what a provider will see.
+- [ ] **Q5. Requests for providers**, by area and month, without identities.
+- [ ] **Q6. Offers and replies**, shown on the option they are for; caps,
+  report and block.
+- [ ] **Q7. Business subscription** through Paddle; "contact us" until then.
+- [ ] **Q8. Connector**: tools to switch offers on, read them and reply.
+
 ## Also built in December 2026
 
 - [x] Front end rebuilt in React, TypeScript and Vite (`frontend/`), the

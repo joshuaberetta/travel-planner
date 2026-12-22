@@ -423,7 +423,7 @@ function Pricing() {
 function Roadmap() {
   const cols: [string, string, string[]][] = [
     ["done", "Working today", ["Planning and trip research through Claude", "Booking emails turned into drafts", "Schengen and passport checks", "Timeline, map, travel lines, overlaps and sharing", "Undecided plans with options and history", "Suggestions for where to go, by season", "Group trips, with shared costs", "Travel history, compared with friends", "Trips, bookings and budgets"]],
-    ["next", "Next", ["Research that runs by itself, every week and when your plans change", "Sign-up for everyone", "An assistant in the app and in group trips", "An iPhone app, then Android"]],
+    ["next", "Next", ["Research that runs by itself, every week and when your plans change", "Sign-up for everyone", "An assistant in the app and in group trips", "An iPhone app, then Android", "Offers from stays, guides and agencies, only for travellers who ask"]],
     ["idea", "Ideas", ["Flight price watching", "Suggestions for where to stay", "Live travel and disaster alerts", "A concierge that can phone ahead for you"]],
   ];
   return (
@@ -434,6 +434,54 @@ function Roadmap() {
         {cols.map(([kind, title, items]) => (
           <div key={kind}><h3 className={kind}>{title}</h3><ul>{items.map((i) => <li key={i}>{i}</li>)}</ul></div>
         ))}
+      </div>
+    </section>
+  );
+}
+
+function Providers() {
+  return (
+    <section id="providers">
+      <div className="cols provider">
+        <div>
+          <p className="kicker">For travel businesses · coming</p>
+          <h2>Meet travellers while they're still deciding</h2>
+          <p>Most travel marketing reaches people after they've booked. Vagemo knows, with their permission, when someone is weighing two weeks in the Dolomites against Slovenia in September. We're building a way for stays, guides, tour operators and agencies to answer that with an offer.</p>
+          <ul className="ticks">
+            <li><b>The traveller asks first.</b> People choose, trip by trip, to hear from businesses. Nobody else is ever shown to you.</li>
+            <li><b>You see the request, not the person</b>: a place, rough dates, the size of the group and what they care about. No names, no emails, until they reply.</li>
+            <li><b>You answer with something real</b>: a room for those dates, a guided day, a whole itinerary. It appears beside their options, marked as an offer.</li>
+            <li><b>A business subscription</b>, not a fee per click. Pricing is being worked out with the first partners: get in touch.</li>
+          </ul>
+          <p className="muted small">This isn't open yet. Leave your details and we'll write when the first partners are invited. Travellers' plans are never sold or handed over; that doesn't change.</p>
+        </div>
+        <div>
+          <h3>Register as a provider</h3>
+          <p className="note" id="provider-thanks" role="status">Thank you. We'll be in touch before providers can join.</p>
+          <p className="note bad" id="provider-try-again" role="alert">That didn't work. Check the business name and email, and try again in a while.</p>
+          <form method="post" action={`${APP}/providers/interest/`} className="provider-form">
+            <label htmlFor="p-business">Business name</label>
+            <input id="p-business" name="business" required maxLength={120} autoComplete="organization" />
+            <label htmlFor="p-kind">What you offer</label>
+            <select id="p-kind" name="kind" defaultValue="stay">
+              <option value="stay">Somewhere to stay</option>
+              <option value="tours">Tours, guides or activities</option>
+              <option value="agency">Travel agency or trip planner</option>
+              <option value="transport">Transport or transfers</option>
+              <option value="work">Co-working or studio</option>
+              <option value="other">Something else</option>
+            </select>
+            <label htmlFor="p-where">Where</label>
+            <input id="p-where" name="where" maxLength={160} placeholder="e.g. Lisbon and the Alentejo" />
+            <label htmlFor="p-email">Work email</label>
+            <input id="p-email" name="email" type="email" required maxLength={254} autoComplete="email" />
+            <label htmlFor="p-site">Website <span className="muted">(optional)</span></label>
+            <input id="p-site" name="site" type="url" maxLength={200} placeholder="https://" />
+            <div className="trap" aria-hidden="true"><label>Leave this empty <input name="website2" tabIndex={-1} autoComplete="off" /></label></div>
+            <button className="button">Register interest</button>
+          </form>
+          <p className="small" style={{ marginTop: ".9rem" }}>Used only to contact you about this. See the <a href={`${APP}/privacy/`}>privacy policy</a>.</p>
+        </div>
       </div>
     </section>
   );
@@ -461,6 +509,7 @@ function Join() {
           <h2>Have an invite?</h2>
           <p>Vagemo is invite-only for now. If someone who uses it has invited you, open the link in their email to create your account.</p>
           <p>Already have an account? <a href={`${APP}/`}>Sign in</a>.</p>
+          <p>Run a travel business? <a href="#providers">Register as a provider</a>.</p>
         </div>
       </div>
     </section>
@@ -485,6 +534,7 @@ export default function Home() {
         <Sharing />
         <Pricing />
         <Roadmap />
+        <Providers />
         <Join />
       </main>
       <footer>

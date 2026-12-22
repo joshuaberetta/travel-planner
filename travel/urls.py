@@ -80,6 +80,7 @@ urlpatterns = [
         views_newsletter.confirm,
         name="newsletter_confirm",
     ),
+    path("providers/interest/", views_newsletter.provider_interest, name="provider_interest"),
     path(
         "newsletter/unsubscribe/<str:token>/",
         views_newsletter.unsubscribe,

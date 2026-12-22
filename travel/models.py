@@ -1204,4 +1204,35 @@ from .models_group import (  # noqa: E402, F401
     TripTask,
 )
 from .models_history import VisitedCity, VisitedCountry  # noqa: E402, F401
+
+
+class ProviderLead(models.Model):
+    """A travel business that asked, on the homepage, to hear when providers
+    can join (see BUILD_PLAN "Offers from travel businesses"). Only a list of
+    people to write to: there are no provider accounts yet."""
+
+    class Kind(models.TextChoices):
+        STAY = "stay", "Somewhere to stay"
+        TOURS = "tours", "Tours, guides or activities"
+        AGENCY = "agency", "Travel agency or trip planner"
+        TRANSPORT = "transport", "Transport or transfers"
+        WORK = "work", "Co-working or studio"
+        OTHER = "other", "Something else"
+
+    business = models.CharField(max_length=120)
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.OTHER)
+    email = models.EmailField()
+    website = models.URLField(blank=True)
+    where = models.CharField(max_length=160, blank=True, help_text="Places they serve.")
+    note = models.TextField(blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    contacted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.business} ({self.get_kind_display()})"
+
+
 from .models_seasons import Destination, SeasonNote  # noqa: E402,F401

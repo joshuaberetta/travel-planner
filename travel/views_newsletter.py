@@ -14,7 +14,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from . import notify
-from .models import NewsletterSubscriber
+from .models import NewsletterSubscriber, ProviderLead
 from .pages import render_page
 
 log = logging.getLogger(__name__)
@@ -22,10 +22,10 @@ log = logging.getLogger(__name__)
 HOURLY_LIMIT = 10  # per address, per server process
 
 
-def _too_many(request) -> bool:
+def _too_many(request, what: str = "newsletter") -> bool:
     # Caddy sets the last entry; anything before it could be made up.
     forwarded = request.headers.get("X-Forwarded-For", "").split(",")[-1].strip()
-    key = f"newsletter-{forwarded or request.META.get('REMOTE_ADDR', '')}"
+    key = f"{what}-{forwarded or request.META.get('REMOTE_ADDR', '')}"
     cache.add(key, 0, 3600)
     try:
         return cache.incr(key) > HOURLY_LIMIT
@@ -122,3 +122,42 @@ def unsubscribe(request, token):
         {"done": done, "what": "the newsletter"},
         title="Unsubscribe",
     )
+
+
+# No CSRF token, for the same reason as subscribe.
+@csrf_exempt
+@require_POST
+def provider_interest(request):
+    """A travel business asks to hear when providers can join. Stored for an
+    operator to answer; nothing is sent to the address given."""
+    if not settings.HOME_URL:
+        raise Http404
+    thanks = HttpResponseRedirect(f"{settings.HOME_URL}/#provider-thanks")
+    failed = HttpResponseRedirect(f"{settings.HOME_URL}/#provider-try-again")
+    if request.POST.get("website2"):  # honeypot
+        return thanks
+    post = request.POST
+    email = post.get("email", "").strip().lower()
+    business = " ".join(post.get("business", "").split())[:120]
+    try:
+        validate_email(email)
+    except ValidationError:
+        return failed
+    if not business or len(email) > 254 or _too_many(request, "provider"):
+        return failed
+    kind = post.get("kind", "")
+    site = post.get("site", "").strip()[:200]
+    lead = ProviderLead.objects.create(
+        business=business,
+        kind=kind if kind in ProviderLead.Kind.values else ProviderLead.Kind.OTHER,
+        email=email,
+        website=site if site.startswith(("http://", "https://")) else "",
+        where=" ".join(post.get("where", "").split())[:160],
+        note=post.get("note", "").strip()[:2000],
+    )
+    log.info("provider interest id=%s", lead.pk)
+    notify.signup_alert(
+        f"Provider interest: {business}",
+        [f"{business} ({lead.get_kind_display()}), {email}", lead.where, lead.note],
+    )
+    return thanks

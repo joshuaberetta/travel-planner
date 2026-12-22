@@ -348,3 +348,41 @@ class ConnectorTests(TestCase):
         self.assertEqual(saved["saved"]["researched_by"], "A traveller's assistant")
         again = self.call("save_season_notes", **data, sources=SRC)
         self.assertIn("error", again)
+
+
+@override_settings(HOME_URL="https://example.test", SIGNUP_ALERTS_TO=["owner@example.com"])
+class ProviderInterestTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.url = reverse("travel:provider_interest")
+        self.data = {
+            "business": "Casa  Azul", "kind": "stay", "email": "Hello@CasaAzul.example",
+            "where": "Lisbon", "site": "https://casaazul.example",
+        }  # fmt: skip
+
+    def test_stored_and_the_owner_is_told(self):
+        from travel.models import ProviderLead
+
+        reply = self.client.post(self.url, self.data)
+        self.assertEqual(reply["Location"], "https://example.test/#provider-thanks")
+        lead = ProviderLead.objects.get()
+        self.assertEqual(
+            (lead.business, lead.email, lead.kind), ("Casa Azul", "hello@casaazul.example", "stay")
+        )
+        self.assertEqual(mail.outbox[0].to, ["owner@example.com"])
+        self.assertIn("Casa Azul", mail.outbox[0].subject)
+
+    def test_bad_input_bots_and_floods(self):
+        from travel.models import ProviderLead
+
+        for bad in ({"email": "nope"}, {"business": " "}):
+            reply = self.client.post(self.url, {**self.data, **bad})
+            self.assertTrue(reply["Location"].endswith("#provider-try-again"))
+        self.client.post(self.url, {**self.data, "website2": "spam"})
+        self.client.post(self.url, {**self.data, "kind": "zzz", "site": "javascript:alert(1)"})
+        lead = ProviderLead.objects.get()
+        self.assertEqual((lead.kind, lead.website), ("other", ""))
+        for _ in range(12):
+            self.client.post(self.url, self.data)
+        self.assertLess(ProviderLead.objects.count(), 12)
+        self.assertEqual(self.client.get(self.url).status_code, 405)
