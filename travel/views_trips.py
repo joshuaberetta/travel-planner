@@ -226,3 +226,10 @@ def trip_delete(request, pk):
             else "Its stays stay in your plan."
         ),
     )
+
+
+@login_required
+def tailor(request):
+    """Tailor-made trips with local guides and small businesses: not built
+    yet. This page says what is coming (BUILD_PLAN "Tailor-made trips")."""
+    return render_page(request, "trips/Tailor", {}, title="Tailor-made trips")

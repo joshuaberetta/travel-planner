@@ -42,7 +42,7 @@ class NavTests(SimpleTestCase):
     def test_without_money(self):
         built = nav.build("trips", False, {})
         self.assertNotIn("money", built["by_key"])
-        self.assertEqual(built["tabs"], [])
+        self.assertEqual([t["label"] for t in built["tabs"]], ["Trips", "Tailor-made"])
 
     def test_drafts_show_only_when_waiting(self):
         self.assertNotIn("drafts", nav.build("map", True, {})["by_key"])

@@ -423,7 +423,7 @@ function Pricing() {
 function Roadmap() {
   const cols: [string, string, string[]][] = [
     ["done", "Working today", ["Planning and trip research through Claude", "Booking emails turned into drafts", "Schengen and passport checks", "Timeline, map, travel lines, overlaps and sharing", "Undecided plans with options and history", "Suggestions for where to go, by season", "Group trips, with shared costs", "Travel history, compared with friends", "Trips, bookings and budgets"]],
-    ["next", "Next", ["Research that runs by itself, every week and when your plans change", "Sign-up for everyone", "An assistant in the app and in group trips", "An iPhone app, then Android", "Offers from stays, guides and agencies, only for travellers who ask"]],
+    ["next", "Next", ["Research that runs by itself, every week and when your plans change", "Sign-up for everyone", "An assistant in the app and in group trips", "An iPhone app, then Android", "Tailor-made trips with local guides and small operators", "Offers from stays, guides and agencies, only for travellers who ask"]],
     ["idea", "Ideas", ["Flight price watching", "Suggestions for where to stay", "Live travel and disaster alerts", "A concierge that can phone ahead for you"]],
   ];
   return (
@@ -435,6 +435,26 @@ function Roadmap() {
           <div key={kind}><h3 className={kind}>{title}</h3><ul>{items.map((i) => <li key={i}>{i}</li>)}</ul></div>
         ))}
       </div>
+    </section>
+  );
+}
+
+function Tailor() {
+  const steps: [string, string][] = [
+    ["Say what you want", "Where, when, who's coming, what matters and what to avoid."],
+    ["Vagemo drafts the trip", "Day by day, around local guides, family-run stays and small operators, in the right season."],
+    ["We ask them for you", "You approve each message; Vagemo writes to them and brings back dates and prices."],
+    ["You choose and book", "It all lands in your trip, with the bookings and the to-do list."],
+  ];
+  return (
+    <section className="tint" id="tailor">
+      <p className="kicker">Tailor-made trips · coming</p>
+      <h2>A whole trip, built from the people who live there</h2>
+      <p>The easy way to book a big trip is a package from a big tour company. The better trip is usually a local guide, a family guesthouse and a small operator who knows the valley, but finding and writing to each of them takes weeks. Vagemo will do that part.</p>
+      <ol className="steps">
+        {steps.map(([title, text], i) => <li key={title}><span>{i + 1}</span><h3>{title}</h3><p>{text}</p></li>)}
+      </ol>
+      <p className="muted small">On the roadmap, starting small with a few places and partners we know. A small planning fee, shown before you confirm; more of what you pay stays where you travel. Are you a guide or a small operator? <a href="#providers">Register as a provider</a>.</p>
     </section>
   );
 }
@@ -533,6 +553,7 @@ export default function Home() {
         <Been />
         <Sharing />
         <Pricing />
+        <Tailor />
         <Roadmap />
         <Providers />
         <Join />

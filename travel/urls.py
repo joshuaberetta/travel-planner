@@ -36,6 +36,7 @@ urlpatterns = [
     path("stays/<code:pk>/delete/", views.stay_delete, name="stay_delete"),
     path("dashboard/", views_dashboard.dashboard_view, name="dashboard"),
     path("trips/", views_trips.trip_list, name="trips"),
+    path("tailor-made/", views_trips.tailor, name="tailor"),
     path("trips/new/", views_trips.trip_create, name="trip_create"),
     path("trips/<code:pk>/", views_trips.trip_detail, name="trip_detail"),
     path("trips/<code:pk>/edit/", views_trips.trip_edit, name="trip_edit"),
