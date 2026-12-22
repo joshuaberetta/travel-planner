@@ -1,0 +1,10 @@
+{% autoescape off %}Hi,
+
+Someone, hopefully you, left this address on the {{ site }} homepage to hear
+when sign-up opens, plus an occasional newsletter.
+
+To confirm, open this link (it works for {{ days }} days):
+{{ url }}
+
+If it wasn't you, ignore this email: you won't hear from us again.
+{% endautoescape %}

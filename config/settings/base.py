@@ -190,6 +190,9 @@ ADMINS = [
     (addr.split("<")[0].strip() or addr, addr.split("<")[-1].rstrip(">").strip())
     for addr in env_list("DJANGO_ADMINS")
 ]
+# Who hears about new waiting-list entries and new accounts: "a@b.c, d@e.f".
+# Defaults to the DJANGO_ADMINS addresses.
+SIGNUP_ALERTS_TO = env_list("SIGNUP_ALERTS_TO") or [addr for _, addr in ADMINS]
 
 # --- Claude connector: MCP server with OAuth (django-oauth-toolkit) ---
 # Off unless MCP_ENABLED is set. When off, /mcp and client registration 404,

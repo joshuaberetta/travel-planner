@@ -41,6 +41,15 @@ class InviteTests(TestCase):
         }
         return self.client.post(reverse("account_signup"), data)
 
+    @override_settings(SIGNUP_ALERTS_TO=["owner@example.com"])
+    def test_owner_hears_about_new_accounts(self):
+        link = self.invite()
+        mail.outbox.clear()
+        self.sign_up(link)
+        alert = next(m for m in mail.outbox if m.to == ["owner@example.com"])
+        self.assertIn("New account: liam", alert.subject)
+        self.assertIn("invited by josh", alert.body)
+
     def test_unknown_email_gets_an_invite(self):
         self.invite()
         invite = Invite.objects.get()

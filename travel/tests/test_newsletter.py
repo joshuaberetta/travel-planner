@@ -1,4 +1,9 @@
+import re
+from io import StringIO
+
+from django.core import mail
 from django.core.cache import cache
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 
 from travel.models import NewsletterSubscriber
@@ -37,3 +42,53 @@ class NewsletterTests(TestCase):
         self.assertEqual(self.client.get("/newsletter/").status_code, 405)
         with override_settings(HOME_URL=""):
             self.assertEqual(self.post("a@example.com").status_code, 404)
+
+
+@override_settings(
+    HOME_URL=HOME, SIGNUP_ALERTS_TO=["owner@example.com"], SITE_URL="https://app.example"
+)
+class ConfirmAndAlertTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def join(self, email="ana@example.com"):
+        return self.client.post("/newsletter/", {"email": email})
+
+    def link(self, to="ana@example.com"):
+        msg = next(m for m in mail.outbox if m.to == [to])
+        return re.search(r"https://app\.example(/newsletter/confirm/\S+/)", msg.body).group(1)
+
+    def test_join_sends_confirmation_and_alert_once(self):
+        self.join()
+        subjects = {m.to[0]: m.subject for m in mail.outbox}
+        self.assertIn("Confirm", subjects["ana@example.com"])
+        self.assertIn("Waiting list: ana@example.com", subjects["owner@example.com"])
+        mail.outbox.clear()
+        self.join()  # again within a day: no second email of either kind
+        self.assertEqual(mail.outbox, [])
+
+    def test_confirm_link(self):
+        self.join()
+        r = self.client.get(self.link())
+        self.assertRedirects(r, f"{HOME}/#confirmed", fetch_redirect_response=False)
+        self.assertIsNotNone(NewsletterSubscriber.objects.get().confirmed_at)
+        mail.outbox.clear()
+        cache.clear()
+        self.join()  # confirmed: never asked again
+        self.assertEqual(mail.outbox, [])
+
+    def test_bad_link(self):
+        r = self.client.get("/newsletter/confirm/nonsense/")
+        self.assertRedirects(r, f"{HOME}/#link-expired", fetch_redirect_response=False)
+
+    def test_command_asks_earlier_entries_once(self):
+        NewsletterSubscriber.objects.create(email="old@example.com")
+        call_command("send_newsletter_confirmations", stdout=StringIO())
+        self.assertEqual([m.to for m in mail.outbox], [["old@example.com"]])
+        call_command("send_newsletter_confirmations", stdout=StringIO())
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_no_alert_without_an_address(self):
+        with override_settings(SIGNUP_ALERTS_TO=[]):
+            self.join()
+        self.assertEqual([m.to for m in mail.outbox], [["ana@example.com"]])
