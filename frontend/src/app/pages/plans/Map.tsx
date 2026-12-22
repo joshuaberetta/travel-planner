@@ -17,6 +17,7 @@ import { type Arc, type MapHandle, type Mover, type Pin, WorldMap } from "@/comp
 import { DAY, utc } from "@/lib/time";
 import { arcPoint } from "@/lib/world";
 import type { FeedStay } from "@/types";
+import { categoryWord, monthName, statusWord, t, T, tn } from "../../../i18n";
 
 export const wide = true;
 
@@ -25,8 +26,7 @@ const placeKey = (s: Placed) => `${s.place.lat},${s.place.lng}`;
 const only = <T,>(list: T[]) => (new Set(list).size === 1 ? list[0] : null);
 const phone = () => matchMedia("(max-width: 760px)").matches;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const sayDay = (ms: number) => { const d = new Date(ms); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const sayDay = (ms: number) => { const d = new Date(ms); return `${d.getUTCDate()} ${monthName(d.getUTCMonth())} ${d.getUTCFullYear()}`; };
 const TRAVEL = 3 * DAY;   // how long a marker takes over a journey, when there is that long between stays
 
 export default function MapPage({ feed }: { feed: PlansFeed }) {
@@ -94,7 +94,7 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
       const who = only(here.map((s) => s.person));
       return {
         key, lng: here[0].place.lng, lat: here[0].place.lat, label: here[0].place.name, count: here.length,
-        title: `${here[0].place.name}: ${here.length} stay${here.length === 1 ? "" : "s"}`,
+        title: `${here[0].place.name}: ${tn("{n} stay", "{n} stays", here.length)}`,
         className: `status-${status} ${category ? `cat-${category}` : "cat-mixed"}${here.some((s) => nowStays.has(s.id)) ? " now" : ""}`,
         ring: who === null ? null : people.get(who)?.colour,
         halo: here.some((s) => s.overlap),
@@ -136,11 +136,11 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
     if (!deciding || !option) return;
     const keys = [...option.stops.map((s) => `${s.place.lat},${s.place.lng}`),
       ...(phone() ? [] : [deciding.before, deciding.after].map((id) => stays.find((s) => s.id === id)).filter((s): s is Placed => !!s).map(placeKey))];
-    const t = setTimeout(() => map.current?.fit(true, keys), 120);
+    const timer = setTimeout(() => map.current?.fit(true, keys), 120);
     const url = new URL(location.href);
     url.searchParams.set("option", String(option.id));
     history.replaceState(history.state, "", url);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [deciding, option]);  // eslint-disable-line react-hooks/exhaustive-deps -- only when the option changes
 
   const select = useCallback((id: number | null, from: "map" | "list" | "strip" | "play" = "list") => {
@@ -179,8 +179,8 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
       return next;
     });
     if (calm()) {
-      const t = setInterval(() => step(7 * DAY), 900);
-      return () => clearInterval(t);
+      const item = setInterval(() => step(7 * DAY), 900);
+      return () => clearInterval(item);
     }
     let frame = 0, last = performance.now();
     const tick = (now: number) => {
@@ -208,7 +208,7 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
   useEffect(() => {
     const el = list.current;
     if (!el) return;
-    let t = 0;
+    let item = 0;
     const settle = () => {
       if (!phone()) return;
       const mid = el.scrollLeft + el.clientWidth / 2;
@@ -220,9 +220,9 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
       const id = Number(best?.dataset.stay);
       if (best && id !== selectedNow.current) select(id, "strip");
     };
-    const onScroll = () => { clearTimeout(t); t = window.setTimeout(settle, 140); };
+    const onScroll = () => { clearTimeout(item); item = window.setTimeout(settle, 140); };
     el.addEventListener("scroll", onScroll, { passive: true });
-    return () => { clearTimeout(t); el.removeEventListener("scroll", onScroll); };
+    return () => { clearTimeout(item); el.removeEventListener("scroll", onScroll); };
   }, [select]);
   const selectedNow = useRef(selected);
   selectedNow.current = selected;
@@ -250,57 +250,57 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
   const years = new Set<number>();
   return (
     <>
-      <h1 className="sr">Map</h1>
+      <h1 className="sr">{t("Map")}</h1>
       <FilterBar people={feed.people} filters={filters} onChange={setFilters} shown={shown.stays.length} total={feed.stays.length} />
       <div className={`mapview${listOpen && stays.length ? " with-list" : ""}${day !== null ? " scrubbing" : ""}${deciding && option ? " deciding" : ""}`}>
         <WorldMap ref={map} pins={pins} arcs={arcs} movers={movers} countries={[...stays.map((s) => s.place.country), ...(option?.stops.map((s) => s.place.country) ?? [])]} inset={inset ?? undefined} hold={inset === null}
-          selected={current ? placeKey(current) : null} onSelect={selectPin} label="Map of stays">
+          selected={current ? placeKey(current) : null} onSelect={selectPin} label={t("Map of stays")}>
           <div className="map-controls">
-            <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => map.current?.zoomBy(1.8)}><Icon name="plus" /></button>
-            <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => map.current?.zoomBy(1 / 1.8)}><Icon name="minus" /></button>
-            <button type="button" aria-label="Show all stays" title="Show all stays" onClick={() => { select(null); map.current?.fit(true); }}><Icon name="fit" /></button>
+            <button type="button" aria-label={t("Zoom in")} title={t("Zoom in")} onClick={() => map.current?.zoomBy(1.8)}><Icon name="plus" /></button>
+            <button type="button" aria-label={t("Zoom out")} title={t("Zoom out")} onClick={() => map.current?.zoomBy(1 / 1.8)}><Icon name="minus" /></button>
+            <button type="button" aria-label={t("Show all stays")} title={t("Show all stays")} onClick={() => { select(null); map.current?.fit(true); }}><Icon name="fit" /></button>
           </div>
           {deciding && option && (
             <DecideSwitch decision={deciding} options={choices} value={option.id} onChange={setOptionId} glass>
               <p className="dswitch-foot">
                 <span>{option.stops.map((s) => `${s.place.city || s.place.name} ${s.dates.replace(/ \d{4}$/, "")}`).join(" · ")}</span>
-                <a href={`${deciding.url}?option=${option.id}`}>Open it</a>
+                <a href={`${deciding.url}?option=${option.id}`}>{t("Open it")}</a>
               </p>
             </DecideSwitch>
           )}
           {day !== null && span && (
-            <div className="map-scrub map-glass" role="group" aria-label="Play the dates">
-              <button type="button" className="map-scrub-play" aria-label={playing ? "Pause" : "Play"} onClick={() => (playing ? setPlaying(false) : play())}>
+            <div className="map-scrub map-glass" role="group" aria-label={t("Play the dates")}>
+              <button type="button" className="map-scrub-play" aria-label={playing ? t("Pause") : t("Play")} onClick={() => (playing ? setPlaying(false) : play())}>
                 <Icon name={playing ? "pause" : "play"} />
               </button>
-              <label className="sr" htmlFor="map-day">Date</label>
+              <label className="sr" htmlFor="map-day">{t("Date")}</label>
               <input id="map-day" type="range" min={span.from} max={span.to} step={DAY} value={day}
                 aria-valuetext={sayDay(day)} onChange={(ev) => { setPlaying(false); setDay(Number(ev.target.value)); }} />
               <output htmlFor="map-day">{sayDay(day)}</output>
-              <button type="button" className="map-scrub-close" aria-label="Stop playing the dates" title="Close" onClick={() => { setPlaying(false); setDay(null); }}><Icon name="close" /></button>
+              <button type="button" className="map-scrub-close" aria-label={t("Stop playing the dates")} title={t("Close")} onClick={() => { setPlaying(false); setDay(null); }}><Icon name="close" /></button>
             </div>
           )}
           {stays.length > 1 && (
             <div className="map-tools">
               {day === null && (
-                <button type="button" className="map-tool" onClick={play}><Icon name="play" />Play the year</button>
+                <button type="button" className="map-tool" onClick={play}><Icon name="play" />{t("Play the year")}</button>
               )}
               <button type="button" className="map-tool list-toggle" aria-pressed={listOpen} onClick={() => setListOpen(!listOpen)}>
-                <Icon name="list" />{listOpen ? "Hide list" : "List"}
+                <Icon name="list" />{listOpen ? t("Hide list") : t("List")}
               </button>
             </div>
           )}
           {stays.length === 0 && (
             <div className="map-note">
-              <p><strong>{feed.stays.length ? "No stays match these filters." : "Nothing on the map yet."}</strong></p>
+              <p><strong>{feed.stays.length ? t("No stays match these filters.") : t("Nothing on the map yet.")}</strong></p>
               {feed.stays.length
-                ? <button type="button" className="button secondary small" onClick={() => setFilters({ person: [], category: [], status: [], start: "", end: "", overlapping: false })}>Clear filters</button>
-                : <a className="button small" href="/stays/new/">Add your first stay</a>}
+                ? <button type="button" className="button secondary small" onClick={() => setFilters({ person: [], category: [], status: [], start: "", end: "", overlapping: false })}>{t("Clear filters")}</button>
+                : <a className="button small" href="/stays/new/">{t("Add your first stay")}</a>}
             </div>
           )}
         </WorldMap>
         {stays.length > 0 && (
-          <aside ref={panel} className="map-list" aria-label="Stays in date order" hidden={!listOpen}>
+          <aside ref={panel} className="map-list" aria-label={t("Stays in date order")} hidden={!listOpen}>
             <ol ref={list}>
               {stays.map((s, i) => {
                 const year = +s.start.slice(0, 4);
@@ -320,12 +320,12 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
                         <span>{s.dates_label}</span>
                         <span className="muted">
                           {feed.people.length > 1 && <>{who?.name} · </>}
-                          {s.category !== "hidden" && s.category}{s.status && s.status !== "confirmed" ? ` · ${s.status}` : ""}
-                          {s.overlap && <em className="hot"> · overlap</em>}
+                          {s.category !== "hidden" && categoryWord(s.category)}{s.status && s.status !== "confirmed" ? ` · ${statusWord(s.status)}` : ""}
+                          {s.overlap && <em className="hot"> · {t("overlap")}</em>}
                         </span>
                       </span>
                     </button>
-                    {on && s.url && <a className="stop-open" href={s.url}>Open<span className="sr"> {s.title}</span> <Icon name="chevron" /></a>}
+                    {on && s.url && <a className="stop-open" href={s.url}><T text="Open<span> {title}</span>" span={<span className="sr" />} title={s.title} />{" "}<Icon name="chevron" /></a>}
                   </li>
                 );
               })}

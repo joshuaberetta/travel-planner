@@ -10,9 +10,9 @@
 
 /* Across */
 .jr-frame { display: grid; grid-template-columns: max-content minmax(0, 1fr); background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); overflow: hidden; }
-.jr-names { max-width: 9.5rem; padding-left: 0.35rem; }
+.jr-names { max-width: 9.5rem; padding-inline-start: 0.35rem; }
 .jr-axis-space, .jr-axis { height: 3.6rem; }
-.jr-name { display: flex; align-items: flex-start; gap: 0.6rem; padding: 17px 0.9rem 0 0.75rem; color: var(--ink); font-size: 0.95rem; font-weight: 600; }
+.jr-name { display: flex; align-items: flex-start; gap: 0.6rem; padding-block: 17px 0; padding-inline: 0.75rem 0.9rem; color: var(--ink); font-size: 0.95rem; font-weight: 600; }
 .jr-name span:last-child { padding-top: 0.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jr-scroll { position: relative; overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; outline: none; }
 .jr-scroll:active { cursor: grabbing; }
@@ -20,15 +20,15 @@
 .jr-back { position: absolute; inset: 0; pointer-events: none; }
 .jr-back i { position: absolute; top: 0; bottom: 0; }
 .jr-back .month { background: linear-gradient(180deg, color-mix(in srgb, var(--accent-tint) 55%, transparent), color-mix(in srgb, var(--accent-tint) 22%, transparent)); }
-.jr-back .tick { top: 3.6rem; width: 0; border-left: 1px dotted var(--field); opacity: 0.55; }
-.jr-back .today { z-index: 3; width: 2px; margin-left: -1px; background: var(--glow); border-radius: 2px; }
+.jr-back .tick { top: 3.6rem; width: 0; border-inline-start: 1px dotted var(--field); opacity: 0.55; }
+.jr-back .today { z-index: 3; width: 2px; margin-inline-start: -1px; background: var(--glow); border-radius: 2px; }
 .jr-back .today b { position: absolute; top: 0.45rem; left: 50%; transform: translateX(-50%); padding: 0.1rem 0.5rem; border-radius: 7px; background: var(--glow); color: #fff; font-size: 0.7rem; font-weight: 700; font-style: normal; white-space: nowrap; }
 :root[data-theme="dark"] .jr-back .today b { color: #2b0f1a; }
 .jr-axis { position: relative; }
 .jr-axis span { position: absolute; white-space: nowrap; }
-.jr-axis .month { top: 0.7rem; padding-left: 0.8rem; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font: 600 1.12rem/1.3 var(--serif); }
-.jr-axis .month small { color: var(--muted); font: 500 0.78rem var(--sans); margin-left: 0.15rem; }
-.jr-axis .minor { top: 2.35rem; padding-left: 0.35rem; color: var(--muted); font-size: 0.72rem; }
+.jr-axis .month { top: 0.7rem; padding-inline-start: 0.8rem; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font: 600 1.12rem/1.3 var(--serif); }
+.jr-axis .month small { color: var(--muted); font: 500 0.78rem var(--sans); margin-inline-start: 0.15rem; }
+.jr-axis .minor { top: 2.35rem; padding-inline-start: 0.35rem; color: var(--muted); font-size: 0.72rem; }
 .jr-rows { position: relative; padding-bottom: 0.5rem; }
 .jr-row { position: relative; }
 .jr-row + .jr-row::before { content: ""; position: absolute; inset: 0 0 auto; border-top: 1px dashed var(--line); }
@@ -51,7 +51,7 @@ a.jr-stay:hover { color: var(--on-cat); transform: translateY(-2px); box-shadow:
 .jr-leg { position: absolute; z-index: 1; height: 0; border-top: 2px dotted var(--field); display: grid; place-items: center; color: var(--muted); }
 .jr-leg svg { margin-top: -2px; padding: 0 3px; box-sizing: content-box; background: var(--card); transform: rotate(45deg); opacity: 0.8; }
 .jr-meet { position: absolute; z-index: 0; border-radius: 16px; background: color-mix(in srgb, var(--glow) 14%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--glow) 40%, transparent); pointer-events: none; }
-.jr-link { position: absolute; z-index: 0; width: 0; border-left: 2px dotted var(--glow); pointer-events: none; }
+.jr-link { position: absolute; z-index: 0; width: 0; border-inline-start: 2px dotted var(--glow); pointer-events: none; }
 .jr-together { position: absolute; z-index: 4; transform: translate(-50%, -50%); padding: 0.1rem 0.55rem; border-radius: 7px; background: var(--urgent-bg); color: var(--urgent-ink); box-shadow: 0 0 0 2px var(--card); font-size: 0.7rem; font-weight: 650; white-space: nowrap; pointer-events: none; }
 .jr-mark { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 0.35rem; height: 20px; color: var(--cat-ink); font-size: 0.78rem; font-weight: 550; text-decoration: none; white-space: nowrap; }
 .jr-mark i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--cat); box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--cat-edge); }
@@ -65,28 +65,28 @@ a.jr-block:hover { background-color: color-mix(in srgb, var(--accent) 8%, transp
 /* Down (phones) */
 .jr-down .jr-tools { margin-bottom: 0.5rem; }
 .jr-cols { --gutter: 2.6rem; background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); }
-.jr-heads { position: sticky; top: 3rem; z-index: 6; display: grid; grid-template-columns: var(--gutter) repeat(var(--people), minmax(0, 1fr)); gap: 4px; padding: 0.6rem 0.5rem 0.5rem 0; border-bottom: 1px solid var(--line); border-radius: 20px 20px 0 0; background: var(--card); }
+.jr-heads { position: sticky; top: 3rem; z-index: 6; display: grid; grid-template-columns: var(--gutter) repeat(var(--people), minmax(0, 1fr)); gap: 4px; padding-block: 0.6rem 0.5rem; padding-inline: 0 0.5rem; border-bottom: 1px solid var(--line); border-radius: 20px 20px 0 0; background: var(--card); }
 .jr-head { display: flex; align-items: center; gap: 0.4rem; min-width: 0; color: var(--ink); font-size: 0.85rem; }
 .jr-head .jr-face { width: 1.6rem; height: 1.6rem; font-size: 0.75rem; }
 .jr-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.jr-body { position: relative; margin-right: 0.5rem; overflow: clip; border-radius: 0 0 20px 20px; }
-.jr-month { position: absolute; left: 0; right: -0.5rem; border-top: 1px solid var(--line); }
+.jr-body { position: relative; margin-inline-end: 0.5rem; overflow: clip; border-radius: 0 0 20px 20px; }
+.jr-month { position: absolute; inset-inline-start: 0; inset-inline-end: -0.5rem; border-top: 1px solid var(--line); }
 .jr-month.odd { background: color-mix(in srgb, var(--accent-tint) 38%, transparent); }
-.jr-month span { position: sticky; top: 6.2rem; display: grid; width: var(--gutter); padding: 0.3rem 0 0.3rem 0.6rem; color: var(--ink); font: 600 0.95rem/1.15 var(--serif); }
+.jr-month span { position: sticky; top: 6.2rem; display: grid; width: var(--gutter); padding-block: 0.3rem; padding-inline: 0.6rem 0; color: var(--ink); font: 600 0.95rem/1.15 var(--serif); }
 .jr-month small { color: var(--muted); font: 500 0.66rem var(--sans); }
-.jr-now { position: absolute; left: var(--gutter); right: 0; z-index: 4; height: 2px; margin-top: -1px; background: var(--glow); border-radius: 2px; pointer-events: none; }
-.jr-now b { position: absolute; right: 0; top: 50%; transform: translateY(-50%); padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--glow); color: #fff; font-size: 0.66rem; }
-.jr-col { position: absolute; top: 0; bottom: 0; --w: calc((100% - var(--gutter)) / var(--people)); left: calc(var(--gutter) + var(--col) * var(--w) + 2px); width: calc(var(--w) - 4px); }
+.jr-now { position: absolute; inset-inline-start: var(--gutter); inset-inline-end: 0; z-index: 4; height: 2px; margin-top: -1px; background: var(--glow); border-radius: 2px; pointer-events: none; }
+.jr-now b { position: absolute; inset-inline-end: 0; top: 50%; transform: translateY(-50%); padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--glow); color: #fff; font-size: 0.66rem; }
+.jr-col { position: absolute; top: 0; bottom: 0; --w: calc((100% - var(--gutter)) / var(--people)); inset-inline-start: calc(var(--gutter) + var(--col) * var(--w) + 2px); width: calc(var(--w) - 4px); }
 .jr-down .jr-stay { align-items: flex-start; height: auto; overflow: clip; border-radius: 12px; white-space: normal; }
 .jr-down .jr-text { position: sticky; top: 6.1rem; padding: 0.3rem 0.5rem; }
 .jr-down .jr-text b { font-size: 0.82rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
 .jr-down .jr-text small { white-space: normal; font-size: 0.7rem; }
 .jr-down .jr-stay.precision-about, .jr-down .jr-stay.precision-month { -webkit-mask: linear-gradient(180deg, transparent, #000 0.8rem, #000 calc(100% - 0.8rem), transparent); mask: linear-gradient(180deg, transparent, #000 0.8rem, #000 calc(100% - 0.8rem), transparent); }
 .jr-down .jr-stay.precision-about .jr-text, .jr-down .jr-stay.precision-month .jr-text { padding: 0.7rem 0.5rem; }
-.jr-down .jr-leg { left: 50%; width: 0; height: auto; border-top: 0; border-left: 2px dotted var(--field); }
-.jr-down .jr-meet { --w: calc((100% - var(--gutter)) / var(--people)); left: calc(var(--gutter) + var(--col) * var(--w)); width: var(--w); border-radius: 14px; }
+.jr-down .jr-leg { inset-inline-start: 50%; width: 0; height: auto; border-top: 0; border-inline-start: 2px dotted var(--field); }
+.jr-down .jr-meet { --w: calc((100% - var(--gutter)) / var(--people)); inset-inline-start: calc(var(--gutter) + var(--col) * var(--w)); width: var(--w); border-radius: 14px; }
 .jr-down .jr-stay.inner { box-shadow: 0 0 0 2px var(--card), 0 6px 14px -8px rgba(38, 70, 130, .45); }
-.jr-down .jr-mark { left: auto; right: 2px; max-width: 80%; z-index: 3; height: auto; padding: 1px 5px 1px 3px; border-radius: 6px; background: color-mix(in srgb, var(--card) 88%, transparent); font-size: 0.7rem; white-space: normal; line-height: 1.2; }
-.jr-down .jr-block { left: 0; right: 0; white-space: normal; }
+.jr-down .jr-mark { inset-inline-start: auto; inset-inline-end: 2px; max-width: 80%; z-index: 3; height: auto; padding-block: 1px; padding-inline: 3px 5px; border-radius: 6px; background: color-mix(in srgb, var(--card) 88%, transparent); font-size: 0.7rem; white-space: normal; line-height: 1.2; }
+.jr-down .jr-block { inset-inline-start: 0; inset-inline-end: 0; white-space: normal; }
 .jr-down .jr-block span { position: sticky; top: 6.4rem; padding: 0.35rem 0.5rem; font-size: 0.74rem; } .jr-down .jr-block b { display: block; }
 @media (prefers-reduced-motion: reduce) { .jr-stay { transition: none; } a.jr-stay:hover { transform: none; } }

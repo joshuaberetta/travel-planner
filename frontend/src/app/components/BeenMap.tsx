@@ -7,6 +7,7 @@ import { zoom as d3zoom, zoomIdentity, type D3ZoomEvent } from "d3-zoom";
 import { HEIGHT, WIDTH, loadWorld, project, type World } from "@/lib/world";
 import { report } from "@/lib/errors";
 import "../../styles/history.css";
+import { t } from "../../i18n";
 
 interface Props {
   /** What each country is: a class name such as "visited", "lived", "both". Others are plain land. */
@@ -127,11 +128,11 @@ export function BeenMap({ states, names, offMap = {}, words = {}, onPick, label,
           )}
         </g>
       </svg>
-      {failed && <p className="been-map-note">The map didn't load. The lists below still work.</p>}
+      {failed && <p className="been-map-note">{t("The map didn't load. The lists below still work.")}</p>}
       <p className="been-map-said" aria-live="polite">{said}</p>
       <div className="been-map-zoom">
-        <button type="button" onClick={() => zoomBy(1.6)} aria-label="Zoom in">+</button>
-        <button type="button" onClick={() => zoomBy(1 / 1.6)} aria-label="Zoom out">−</button>
+        <button type="button" onClick={() => zoomBy(1.6)} aria-label={t("Zoom in")}>+</button>
+        <button type="button" onClick={() => zoomBy(1 / 1.6)} aria-label={t("Zoom out")}>−</button>
       </div>
       {children}
     </div>

@@ -1,10 +1,10 @@
-{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
 
-{{ name }} mentioned you in "{{ trip.title }}":
+{% blocktranslate trimmed with trip=trip.title %}{{ name }} mentioned you in "{{ trip }}":{% endblocktranslate %}
 
 {{ body }}
 
-Answer in the trip's feed: {{ url }}
+{% blocktranslate trimmed %}Answer in the trip's feed: {{ url }}{% endblocktranslate %}
 
-To stop these emails for this trip, mute it under "Your part" on the trip's page.
+{% blocktranslate trimmed %}To stop these emails for this trip, mute it under "Your part" on the trip's page.{% endblocktranslate %}
 {% endautoescape %}

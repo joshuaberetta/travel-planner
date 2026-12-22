@@ -7,22 +7,24 @@ where to go in a gap (travel/seasons.py) and in the newsletter.
 """
 
 from django.db import models
+from django.utils.translation import gettext_lazy as _l
+from django.utils.translation import pgettext_lazy
 
 
 class Destination(models.Model):
     class Kind(models.TextChoices):
-        CITY = "city", "City"
-        REGION = "region", "Region"
-        COUNTRY = "country", "Country"
+        CITY = "city", _l("City")
+        REGION = "region", _l("Region")
+        COUNTRY = "country", _l("Country")
 
     class Cost(models.TextChoices):
-        BUDGET = "budget", "Easy on the budget"
-        MIDDLE = "middle", "Middling"
-        PRICEY = "pricey", "Expensive"
+        BUDGET = "budget", _l("Easy on the budget")
+        MIDDLE = "middle", _l("Middling")
+        PRICEY = "pricey", _l("Expensive")
 
     class By(models.TextChoices):
-        STARTER = "starter", "Starter notes"
-        AGENT = "agent", "Research agent"
+        STARTER = "starter", _l("Starter notes")
+        AGENT = "agent", _l("Research agent")
         CONNECTOR = "connector", "A traveller's assistant"
 
     name = models.CharField(max_length=120, unique=True)
@@ -30,14 +32,16 @@ class Destination(models.Model):
     kind = models.CharField(max_length=8, choices=Kind.choices, default=Kind.REGION)
     lat = models.FloatField()
     lng = models.FloatField()
-    pitch = models.CharField(max_length=400, help_text="Why go, in a sentence or two.")
-    climate = models.CharField(max_length=400, blank=True, help_text="How the year goes.")
-    tags = models.JSONField(default=list, help_text="From seasons.TAGS.")
+    pitch = models.CharField(max_length=400, help_text=_l("Why go, in a sentence or two."))
+    climate = models.CharField(max_length=400, blank=True, help_text=_l("How the year goes."))
+    tags = models.JSONField(default=list, help_text=_l("From seasons.TAGS."))
     cost = models.CharField(max_length=6, choices=Cost.choices, default=Cost.MIDDLE)
     sources = models.JSONField(default=list, blank=True)
     researched_by = models.CharField(max_length=10, choices=By.choices, default=By.STARTER)
     checked_at = models.DateTimeField(
-        null=True, blank=True, help_text="Empty for starter notes not yet checked against sources."
+        null=True,
+        blank=True,
+        help_text=_l("Empty for starter notes not yet checked against sources."),
     )
     place = models.ForeignKey(
         "travel.Place", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
@@ -55,20 +59,20 @@ class SeasonNote(models.Model):
     """One month at a destination."""
 
     class Rating(models.TextChoices):
-        BEST = "best", "The best time"
-        GOOD = "good", "A good time"
-        FAIR = "fair", "Fine, with drawbacks"
-        AVOID = "avoid", "Better avoided"
+        BEST = "best", _l("The best time")
+        GOOD = "good", _l("A good time")
+        FAIR = "fair", _l("Fine, with drawbacks")
+        AVOID = "avoid", _l("Better avoided")
 
     class Crowds(models.TextChoices):
-        QUIET = "quiet", "Quiet"
-        MODERATE = "moderate", "Moderate"
-        BUSY = "busy", "Busy"
+        QUIET = "quiet", _l("Quiet")
+        MODERATE = "moderate", _l("Moderate")
+        BUSY = "busy", pgettext_lazy("crowds", "Busy")
 
     class Prices(models.TextChoices):
-        LOW = "low", "Lower than usual"
-        USUAL = "usual", "Usual"
-        HIGH = "high", "Higher than usual"
+        LOW = "low", _l("Lower than usual")
+        USUAL = "usual", _l("Usual")
+        HIGH = "high", _l("Higher than usual")
 
     destination = models.ForeignKey(Destination, on_delete=models.CASCADE, related_name="months")
     month = models.PositiveSmallIntegerField()
@@ -77,7 +81,7 @@ class SeasonNote(models.Model):
     prices = models.CharField(max_length=5, choices=Prices.choices, default=Prices.USUAL)
     weather = models.CharField(max_length=200, blank=True)
     highlight = models.CharField(
-        max_length=300, blank=True, help_text="A festival, a season, something to do."
+        max_length=300, blank=True, help_text=_l("A festival, a season, something to do.")
     )
 
     class Meta:

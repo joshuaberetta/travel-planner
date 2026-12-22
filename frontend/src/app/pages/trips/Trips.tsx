@@ -1,26 +1,26 @@
 import { GroupTripCards, type GroupTripCard, type Invitation } from "@/components/GroupCards";
 import { PageHead } from "@/components/bits";
 import { TripCard, type TripCardData } from "@/components/Money";
+import { T, t } from "../../../i18n";
 
 interface Props { upcoming: TripCardData[]; past: TripCardData[]; group_trips?: GroupTripCard[]; invitations?: Invitation[] }
 
 export default function Trips({ upcoming, past, group_trips = [], invitations = [] }: Props) {
   return (
     <>
-      <PageHead title="Trips"><a className="button" href="/trips/new/">+ Trip</a></PageHead>
+      <PageHead title={t("Trips")}><a className="button" href="/trips/new/">{t("+ Trip")}</a></PageHead>
       <GroupTripCards trips={group_trips} invitations={invitations} />
       <p className="muted">
-        Group stays into one journey, like “UK in July”: the forum, then Wales. Only you see a trip, unless you make it a
-        group trip; people who follow you see the stays as before.
+        {t("Group stays into one journey, like “UK in July”: the forum, then Wales. Only you see a trip, unless you make it a group trip; people who follow you see the stays as before.")}
       </p>
-      <h2>Upcoming</h2>
+      <h2>{t("Upcoming")}</h2>
       {upcoming.length
-        ? <div className="trip-grid">{upcoming.map((t) => <TripCard key={t.id} trip={t} />)}</div>
-        : <p className="empty">No upcoming trips. <a href="/trips/new/">Start one</a>.</p>}
+        ? <div className="trip-grid">{upcoming.map((trip_) => <TripCard key={trip_.id} trip={trip_} />)}</div>
+        : <p className="empty"><T text="No upcoming trips. <a>Start one</a>." a={<a href="/trips/new/" />} /></p>}
       {past.length > 0 && (
         <>
-          <h2>Past</h2>
-          <div className="trip-grid">{past.map((t) => <TripCard key={t.id} trip={t} />)}</div>
+          <h2>{t("Past")}</h2>
+          <div className="trip-grid">{past.map((trip_) => <TripCard key={trip_.id} trip={trip_} />)}</div>
         </>
       )}
     </>

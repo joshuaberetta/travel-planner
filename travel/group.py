@@ -19,6 +19,7 @@ shows when, where and the reference, never the cost.
 import logging
 import re
 import statistics
+from contextlib import nullcontext
 from datetime import timedelta
 
 from django.conf import settings
@@ -28,8 +29,11 @@ from django.db.models import Count, Q
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
 
 from . import billing, notify, services
+from .language import amount, speaking
 from .models import Booking, Event, Expense, Follow, Place, Stay, Trip
 from .models_group import (
     MAX_MEMBERS,
@@ -51,19 +55,19 @@ TRANSPORT = (Booking.Kind.FLIGHT, Booking.Kind.TRAIN, Booking.Kind.BUS, Booking.
 
 # What the "before you share" screen lists. The page shows exactly these.
 MEMBERS_SEE = [
-    "The trip's title",
-    "The route: the stops you add here, with their dates and notes",
-    "Tasks, ideas and votes, and the feed",
-    "Who is on the trip, and which stops each person joins",
-    "Bookings that someone marks as shared: when, where and the reference",
-    "A budget only if its owner shares it; otherwise just a range for the group",
+    _l("The trip's title"),
+    _l("The route: the stops you add here, with their dates and notes"),
+    _l("Tasks, ideas and votes, and the feed"),
+    _l("Who is on the trip, and which stops each person joins"),
+    _l("Bookings that someone marks as shared: when, where and the reference"),
+    _l("A budget only if its owner shares it; otherwise just a range for the group"),
 ]
 MEMBERS_NEVER_SEE = [
-    "Your notes on this trip",
-    "Your own stays and events (unless a follower could see them anyway)",
-    "What anything cost, your expenses and your budget lines",
-    "Bookings you haven't marked as shared",
-    "Anything else in your account",
+    _l("Your notes on this trip"),
+    _l("Your own stays and events (unless a follower could see them anyway)"),
+    _l("What anything cost, your expenses and your budget lines"),
+    _l("Bookings you haven't marked as shared"),
+    _l("Anything else in your account"),
 ]
 
 
@@ -155,9 +159,9 @@ def can_start(user, trip) -> bool:
     )
 
 
-def _need(ok: bool, message="You can't do that on this trip."):
+def _need(ok: bool, message=None):
     if not ok:
-        raise Denied(message)
+        raise Denied(message or _("You can't do that on this trip."))
 
 
 # --- Reading -----------------------------------------------------------------
@@ -167,7 +171,7 @@ def get_trip(user, code) -> Trip:
     """A group trip the user is on, or services.NotFound."""
     trip = Trip.objects.filter(shared=True, **services.by_ref(code)).first()
     if trip is None or not can_view(user, trip):
-        raise services.NotFound("No such trip.")
+        raise services.NotFound(_("No such trip."))
     return trip
 
 
@@ -303,7 +307,7 @@ def budget_summary(trip) -> dict:
     out = {"shared": [], "range": None, "levels": None, "given": 0, "of": len(people)}
     for m in people:
         if m.budget_shared == TripMember.BudgetShared.AMOUNT and m.budget_amount is not None:
-            out["shared"].append((m, f"{m.budget_amount:,.0f} {m.budget_currency}".strip()))
+            out["shared"].append((m, f"{amount(m.budget_amount, 0)} {m.budget_currency}".strip()))
         elif m.budget_shared and m.budget_level:
             out["shared"].append((m, m.get_budget_level_display()))
     with_amount = [m for m in people if m.budget_amount is not None and m.budget_currency]
@@ -388,15 +392,15 @@ def handles(trip) -> dict:
 
 
 def post(user, trip, body: str, parent: TripMessage | None = None) -> TripMessage:
-    _need(can_post(user, trip), "View-only members can't write in the feed.")
+    _need(can_post(user, trip), _("View-only members can't write in the feed."))
     body = (body or "").strip()
     if not body:
-        raise GroupError("Write something first.")
+        raise GroupError(_("Write something first."))
     if len(body) > 4000:
-        raise GroupError("That's too long: 4,000 characters at most.")
+        raise GroupError(_("That's too long: 4,000 characters at most."))
     if parent is not None:
         if parent.trip_id != trip.pk or parent.kind != TripMessage.Kind.MESSAGE:
-            raise GroupError("That message isn't in this trip.")
+            raise GroupError(_("That message isn't in this trip."))
         parent = parent.parent or parent  # replies are one level deep
     message = TripMessage.objects.create(trip=trip, author=user, body=body, parent=parent)
     known = handles(trip)
@@ -428,7 +432,7 @@ def report(user, message, reason: str = ""):
     """Any joined member, viewers too, can report a message to the site."""
     _need(can_view(user, message.trip))
     if message.author_id == user.pk:
-        raise GroupError("That's your own message. You can delete it instead.")
+        raise GroupError(_("That's your own message. You can delete it instead."))
     MessageReport.objects.get_or_create(
         message=message, reporter=user, defaults={"reason": (reason or "")[:300]}
     )
@@ -439,7 +443,7 @@ def block(user, other):
     """`user` stops seeing what `other` writes, on every trip, and `other`
     can no longer invite them. `other` isn't told."""
     if other.pk == user.pk:
-        raise GroupError("You can't block yourself.")
+        raise GroupError(_("You can't block yourself."))
     Block.objects.get_or_create(blocker=user, blocked=other)
 
 
@@ -482,18 +486,19 @@ def _mention_email(member, message) -> bool:
     if Block.objects.filter(blocker=member.user, blocked=message.author).exists():
         return False
     name = notify.display_name(message.author)
-    return _email(
-        member.user.email,
-        f"{name} mentioned you in {message.trip.title}",
-        "travel/email/group_mention.txt",
-        {
-            "to": member.user,
-            "name": name,
-            "trip": message.trip,
-            "body": message.body,
-            "url": trip_url(message.trip, "feed"),
-        },
-    )
+    with speaking(member.user):
+        return _email(
+            member.user.email,
+            _("%(name)s mentioned you in %(title)s") % {"name": name, "title": message.trip.title},
+            "travel/email/group_mention.txt",
+            {
+                "to": member.user,
+                "name": name,
+                "trip": message.trip,
+                "body": message.body,
+                "url": trip_url(message.trip, "feed"),
+            },
+        )
 
 
 # --- Starting, inviting, joining, leaving -------------------------------------
@@ -505,15 +510,15 @@ def start(user, trip, copy_stays: bool = True) -> Trip:
     the owner's own stays in the trip become the first stops (place and
     dates only) and stay linked to them."""
     if trip.owner_id != user.pk:
-        raise Denied("Only the trip's owner can share it.")
+        raise Denied(_("Only the trip's owner can share it."))
     if trip.shared:
         return trip
     if not billing.has_feature(user, "group_trips"):
-        raise Denied("Starting a group trip is part of Plus.")
+        raise Denied(_("Starting a group trip is part of Plus."))
     trip.shared = True
     trip.save(update_fields=["shared", "updated"])
     _forget(trip)
-    me, _ = TripMember.objects.update_or_create(
+    me, _new = TripMember.objects.update_or_create(
         trip=trip,
         user=user,
         defaults={
@@ -545,9 +550,9 @@ def start(user, trip, copy_stays: bool = True) -> Trip:
 def stop_sharing(user, trip):
     """Make the trip private again. Members lose access at once; what was
     written stays stored, and comes back if the trip is shared again."""
-    _need(can_manage(user, trip), "Only the organiser can end a group trip.")
+    _need(can_manage(user, trip), _("Only the organiser can end a group trip."))
     if trip.owner_id != user.pk:
-        raise Denied("Only the organiser can end a group trip.")
+        raise Denied(_("Only the organiser can end a group trip."))
     _release_bookings(Booking.objects.filter(trip=trip).exclude(owner=user))
     Stay.objects.filter(trip_stop__trip=trip).exclude(person__user=user).update(trip_stop=None)
     trip.shared = False
@@ -565,7 +570,8 @@ def _room(trip):
     used = TripMember.objects.filter(trip=trip).exclude(status=Status.LEFT).count()
     if used >= MAX_MEMBERS:
         raise GroupError(
-            f"A group trip can have {MAX_MEMBERS} people at most, invitations included."
+            _("A group trip can have %(max)s people at most, invitations included.")
+            % {"max": MAX_MEMBERS}
         )
 
 
@@ -592,20 +598,20 @@ def invitable(user, trip):
 
 def _check_role(value: str) -> str:
     if value not in (Role.MEMBER, Role.VIEWER):
-        raise GroupError("Invite someone as a member or as view-only.")
+        raise GroupError(_("Invite someone as a member or as view-only."))
     return value
 
 
 @transaction.atomic
 def invite_user(user, trip, target, as_role: str = Role.MEMBER) -> TripMember:
-    _need(can_manage(user, trip), "Only the organiser can invite people.")
+    _need(can_manage(user, trip), _("Only the organiser can invite people."))
     _check_role(as_role)
     if not invitable(user, trip).filter(pk=target.pk).exists():
         # The same answer whether they're a stranger, already here or have
         # blocked the organiser.
-        raise GroupError("You can't invite that person.")
+        raise GroupError(_("You can't invite that person."))
     _room(trip)
-    member, _ = TripMember.objects.update_or_create(
+    member, _new = TripMember.objects.update_or_create(
         trip=trip,
         user=target,
         defaults={
@@ -622,11 +628,11 @@ def invite_user(user, trip, target, as_role: str = Role.MEMBER) -> TripMember:
 
 @transaction.atomic
 def invite_email(user, trip, email: str, as_role: str = Role.MEMBER) -> TripMember:
-    _need(can_manage(user, trip), "Only the organiser can invite people.")
+    _need(can_manage(user, trip), _("Only the organiser can invite people."))
     _check_role(as_role)
     email = (email or "").strip().lower()
     if not email:
-        raise GroupError("Give an email address.")
+        raise GroupError(_("Give an email address."))
     _room(trip)
     member = TripMember.objects.filter(
         trip=trip, user__isnull=True, email__iexact=email, status=Status.INVITED
@@ -644,7 +650,7 @@ def invite_link(user, trip, as_role: str = Role.MEMBER) -> TripMember:
     """An invitation with no address: a link the organiser passes on
     themselves, in a chat or a message. It works once, like the emailed
     ones, and whoever opens it can make an account to join."""
-    _need(can_manage(user, trip), "Only the organiser can invite people.")
+    _need(can_manage(user, trip), _("Only the organiser can invite people."))
     _check_role(as_role)
     _room(trip)
     return TripMember.objects.create(
@@ -680,18 +686,21 @@ def join_url(member) -> str:
 
 def _invite_email(member, to: str) -> bool:
     name = notify.display_name(member.invited_by)
-    return _email(
-        to,
-        f"{name} invited you to plan {member.trip.title}",
-        "travel/email/group_invite.txt",
-        {
-            "name": name,
-            "trip": member.trip,
-            "role": member.get_role_display(),
-            "view_only": member.role == Role.VIEWER,
-            "url": join_url(member),
-        },
-    )
+    # By email alone, their language isn't known: the inviter's is the best guess.
+    with speaking(member.user) if member.user_id else nullcontext():
+        return _email(
+            to,
+            _("%(name)s invited you to plan %(title)s")
+            % {"name": name, "title": member.trip.title},
+            "travel/email/group_invite.txt",
+            {
+                "name": name,
+                "trip": member.trip,
+                "role": member.get_role_display(),
+                "view_only": member.role == Role.VIEWER,
+                "url": join_url(member),
+            },
+        )
 
 
 def find_invitation(user, token: str) -> TripMember | None:
@@ -716,7 +725,7 @@ def find_invitation(user, token: str) -> TripMember | None:
 @transaction.atomic
 def accept(user, member) -> TripMember:
     if find_invitation(user, member.token) is None:
-        raise Denied("That invitation is no longer open.")
+        raise Denied(_("That invitation is no longer open."))
     trip = member.trip
     mine = TripMember.objects.filter(trip=trip, user=user).exclude(pk=member.pk).first()
     if mine is not None:
@@ -741,14 +750,14 @@ def accept(user, member) -> TripMember:
 
 def decline(user, member):
     if find_invitation(user, member.token) is None:
-        raise Denied("That invitation is no longer open.")
+        raise Denied(_("That invitation is no longer open."))
     member.delete()
 
 
 def cancel_invitation(user, member):
     _need(can_manage(user, member.trip))
     if member.status != Status.INVITED:
-        raise GroupError("They have already joined.")
+        raise GroupError(_("They have already joined."))
     member.delete()
 
 
@@ -777,7 +786,7 @@ def leave(user, trip):
     _need(member is not None)
     if member.role == Role.ORGANISER and trip.owner_id == user.pk:
         raise GroupError(
-            "You organise this trip. Hand it over to someone first, or end the group trip."
+            _("You organise this trip. Hand it over to someone first, or end the group trip.")
         )
     _take_out(member)
     note(trip, user, "left the trip")
@@ -785,23 +794,23 @@ def leave(user, trip):
 
 @transaction.atomic
 def remove(user, trip, member):
-    _need(can_manage(user, trip), "Only the organiser can remove people.")
+    _need(can_manage(user, trip), _("Only the organiser can remove people."))
     if member.trip_id != trip.pk or member.status != Status.JOINED:
-        raise GroupError("They aren't on this trip.")
+        raise GroupError(_("They aren't on this trip."))
     if member.user_id == user.pk or member.user_id == trip.owner_id:
-        raise GroupError("You can't remove the organiser.")
+        raise GroupError(_("You can't remove the organiser."))
     _take_out(member)
     note(trip, user, f"removed {notify.display_name(member.user)} from the trip")
 
 
 @transaction.atomic
 def set_role(user, trip, member, new_role: str):
-    _need(can_manage(user, trip), "Only the organiser can change roles.")
+    _need(can_manage(user, trip), _("Only the organiser can change roles."))
     _check_role(new_role)
     if member.trip_id != trip.pk or member.status == Status.LEFT:
-        raise GroupError("They aren't on this trip.")
+        raise GroupError(_("They aren't on this trip."))
     if member.user_id == trip.owner_id:
-        raise GroupError("To change the organiser, hand the trip over.")
+        raise GroupError(_("To change the organiser, hand the trip over."))
     member.role = new_role
     member.save(update_fields=["role"])
     _forget(trip)
@@ -813,9 +822,9 @@ def hand_over(user, trip, member):
     owner. The old owner stays on as a member, and their private things
     (their stays, events, expenses and unshared bookings) leave the trip but
     stay in their own plan."""
-    _need(can_manage(user, trip) and trip.owner_id == user.pk, "Only the organiser can do that.")
+    _need(can_manage(user, trip) and trip.owner_id == user.pk, _("Only the organiser can do that."))
     if member.trip_id != trip.pk or member.status != Status.JOINED or member.user_id == user.pk:
-        raise GroupError("Pick someone who has joined the trip.")
+        raise GroupError(_("Pick someone who has joined the trip."))
     Stay.objects.filter(trip=trip, person__user=user).update(trip=None)
     Stay.objects.filter(trip=trip, person__owner=user).update(trip=None)
     Event.objects.filter(trip=trip).filter(Q(person__user=user) | Q(person__owner=user)).update(
@@ -844,7 +853,7 @@ def _next_position(trip) -> int:
 
 @transaction.atomic
 def add_stop(user, trip, place, start=None, end=None, precision="exact", notes="") -> TripStop:
-    _need(can_edit_route(user, trip), "View-only members can't change the route.")
+    _need(can_edit_route(user, trip), _("View-only members can't change the route."))
     stop = TripStop.objects.create(
         trip=trip,
         place=place,
@@ -876,7 +885,9 @@ def save_stop(user, form) -> TripStop:
 
 @transaction.atomic
 def delete_stop(user, stop):
-    _need(can_change_stop(user, stop), "Only the organiser or whoever added a stop can remove it.")
+    _need(
+        can_change_stop(user, stop), _("Only the organiser or whoever added a stop can remove it.")
+    )
     where = stop.place.city or stop.place.name
     Stay.objects.filter(trip_stop=stop).update(trip_stop=None)
     trip = stop.trip
@@ -888,7 +899,7 @@ def delete_stop(user, stop):
 def move_stop(user, stop, direction: str):
     """Move a stop one place "up" or "down" the route. Organiser only: it
     changes everyone's order."""
-    _need(can_manage(user, stop.trip), "Only the organiser can reorder the route.")
+    _need(can_manage(user, stop.trip), _("Only the organiser can reorder the route."))
     stops = list(stop.trip.stops.all())
     i = next(n for n, s in enumerate(stops) if s.pk == stop.pk)
     j = i - 1 if direction == "up" else i + 1
@@ -911,7 +922,7 @@ def going(stop, people=None) -> list:
 def set_going(user, stop, is_going: bool):
     """Join a stop or sit it out. Only ever changes the person's own name."""
     trip = stop.trip
-    _need(can_post(user, trip), "View-only members don't join stops.")
+    _need(can_post(user, trip), _("View-only members don't join stops."))
     me = membership(user, trip)
     everyone = list(participants(trip))
     current = {m.pk for m in going(stop, everyone)}
@@ -920,7 +931,7 @@ def set_going(user, stop, is_going: bool):
     else:
         current.discard(me.pk)
         if not current:
-            raise GroupError("Someone has to be going. Remove the stop instead.")
+            raise GroupError(_("Someone has to be going. Remove the stop instead."))
     if current == {m.pk for m in everyone}:
         stop.people.clear()  # nobody named means everyone
     else:
@@ -946,7 +957,7 @@ def link_stay(user, stop, stay):
     if stay is None:
         return
     if stay.person.user_id != user.pk:
-        raise Denied("That isn't your stay.")
+        raise Denied(_("That isn't your stay."))
     Stay.objects.filter(pk=stay.pk).update(trip_stop=stop)
 
 
@@ -957,9 +968,9 @@ def stay_from_stop(user, stop) -> Stay:
     they change it, and edited like any other stay."""
     _need(can_post(user, stop.trip))
     if not stop.start_date:
-        raise GroupError("This stop has no dates yet. Give it dates first.")
+        raise GroupError(_("This stop has no dates yet. Give it dates first."))
     if Stay.objects.filter(trip_stop=stop, person__user=user).exists():
-        raise GroupError("You already have a stay for this stop.")
+        raise GroupError(_("You already have a stay for this stop."))
     data = services.with_model_defaults(
         Stay,
         {
@@ -994,7 +1005,7 @@ def save_task(user, form) -> TripTask:
 
 def toggle_task(user, task, done: bool):
     """Any organiser or member can tick a task off, or undo that."""
-    _need(can_post(user, task.trip), "View-only members can't tick tasks.")
+    _need(can_post(user, task.trip), _("View-only members can't tick tasks."))
     if done == bool(task.done_at):
         return
     task.done_at = timezone.now() if done else None
@@ -1005,7 +1016,9 @@ def toggle_task(user, task, done: bool):
 
 
 def delete_task(user, task):
-    _need(can_change_task(user, task), "Only the organiser or whoever added a task can delete it.")
+    _need(
+        can_change_task(user, task), _("Only the organiser or whoever added a task can delete it.")
+    )
     task.delete()
 
 
@@ -1014,7 +1027,7 @@ def delete_task(user, task):
 
 def save_idea(user, form) -> TripIdea:
     idea = form.instance
-    _need(can_post(user, idea.trip), "View-only members can't suggest ideas.")
+    _need(can_post(user, idea.trip), _("View-only members can't suggest ideas."))
     idea.added_by = user
     with transaction.atomic():
         idea = form.save()
@@ -1024,20 +1037,20 @@ def save_idea(user, form) -> TripIdea:
 
 
 def vote(user, idea, on: bool):
-    _need(can_post(user, idea.trip), "View-only members can't vote.")
+    _need(can_post(user, idea.trip), _("View-only members can't vote."))
     if idea.status != TripIdea.Status.OPEN:
-        raise GroupError("Voting on that idea is closed.")
+        raise GroupError(_("Voting on that idea is closed."))
     (idea.voters.add if on else idea.voters.remove)(user)
 
 
 @transaction.atomic
 def accept_idea(user, idea) -> TripStop:
     """The organiser turns an idea with a place into a stop."""
-    _need(can_manage(user, idea.trip), "Only the organiser can add an idea to the route.")
+    _need(can_manage(user, idea.trip), _("Only the organiser can add an idea to the route."))
     if idea.status != TripIdea.Status.OPEN:
-        raise GroupError("That idea is already decided.")
+        raise GroupError(_("That idea is already decided."))
     if idea.place_id is None:
-        raise GroupError("That idea has no place. Add the stop by hand.")
+        raise GroupError(_("That idea has no place. Add the stop by hand."))
     stop = TripStop.objects.create(
         trip=idea.trip,
         place=idea.place,
@@ -1053,9 +1066,9 @@ def accept_idea(user, idea) -> TripStop:
 
 def drop_idea(user, idea):
     """The organiser drops any idea; a member can withdraw their own."""
-    _need(can_change_idea(user, idea), "Only the organiser can drop someone else's idea.")
+    _need(can_change_idea(user, idea), _("Only the organiser can drop someone else's idea."))
     if idea.status == TripIdea.Status.ACCEPTED:
-        raise GroupError("That idea is already on the route.")
+        raise GroupError(_("That idea is already on the route."))
     idea.status = TripIdea.Status.DROPPED
     idea.save(update_fields=["status"])
 
@@ -1097,11 +1110,13 @@ def share_booking(user, trip, booking, member_ids=()):
     """Show one of the user's own bookings to the group, and say who it is
     for (nobody named: everyone). Members see when, where and the reference;
     the cost stays with its owner."""
-    _need(can_post(user, trip), "View-only members can't share bookings.")
+    _need(can_post(user, trip), _("View-only members can't share bookings."))
     if booking.owner_id != user.pk:
-        raise Denied("That isn't your booking.")
+        raise Denied(_("That isn't your booking."))
     if booking.trip_id not in (None, trip.pk):
-        raise GroupError("That booking is in another trip of yours. Take it out of that one first.")
+        raise GroupError(
+            _("That booking is in another trip of yours. Take it out of that one first.")
+        )
     who = list(participants(trip).filter(pk__in=[int(i) for i in member_ids]))
     Booking.objects.filter(pk=booking.pk).update(trip=trip, shared_with_group=True)
     booking.travellers.set(who)
@@ -1112,7 +1127,7 @@ def share_booking(user, trip, booking, member_ids=()):
 def unshare_booking(user, trip, booking):
     """Its owner hides a booking from the group again. It stays theirs."""
     if booking.owner_id != user.pk or booking.trip_id != trip.pk:
-        raise Denied("That isn't your booking.")
+        raise Denied(_("That isn't your booking."))
     _need(can_view(user, trip))
     booking.travellers.clear()
     keep = trip if trip.owner_id == user.pk else None

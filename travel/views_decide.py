@@ -7,11 +7,15 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods, require_POST
 
 from . import decide, forms_json, pagedata, services
 from . import pagedata_decide as data
+from .dates import short_date
 from .forms_decide import DecisionForm, OptionForm, StopForm
+from .language import comma
 from .models_decide import Decision, Option, OptionStop, Weight
 from .pages import render_page, url
 from .views import _next, confirm_delete, plans_feed
@@ -51,7 +55,7 @@ def _back(request, decision, option=None):
 
 @login_required
 def lines(request):
-    return render_page(request, "plans/Lines", {"feed": plans_feed(request)}, title="Lines")
+    return render_page(request, "plans/Lines", {"feed": plans_feed(request)}, title=_("Lines"))
 
 
 # --- Decisions -----------------------------------------------------------------
@@ -70,7 +74,7 @@ def decisions(request):
             "dropped": by["dropped"],
             "priorities": [data.priority_row(p) for p in decide.standing(request.user)],
         },
-        title="Decide",
+        title=_("Decide"),
     )
 
 
@@ -91,9 +95,9 @@ def decision_create(request):
     form = DecisionForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         decision = decide.create_decision(request.user, form)
-        messages.success(request, "Started. Now add the options you are weighing.")
+        messages.success(request, _("Started. Now add the options you are weighing."))
         return redirect("travel:option_create", decision.code)
-    return _decision_form(request, form, "Something to decide", url("decisions"))
+    return _decision_form(request, form, _("Something to decide"), url("decisions"))
 
 
 @_mine
@@ -102,10 +106,13 @@ def decision_edit(request, decision):
     form = DecisionForm(request.POST or None, instance=decision)
     if request.method == "POST" and form.is_valid():
         decide.update_decision(request.user, form)
-        messages.success(request, "Saved.")
+        messages.success(request, _("Saved."))
         return redirect("travel:decision_detail", decision.code)
     return _decision_form(
-        request, form, f"Edit “{decision.title}”", url("decision_detail", decision.code)
+        request,
+        form,
+        _("Edit “%(title)s”") % {"title": decision.title},
+        url("decision_detail", decision.code),
     )
 
 
@@ -115,9 +122,9 @@ def decision_delete(request, decision):
     if request.method == "POST":
         title = decision.title
         decision.delete()
-        messages.success(request, f"Deleted “{title}” and its options.")
+        messages.success(request, _("Deleted “%(title)s” and its options.") % {"title": title})
         return redirect("travel:decisions")
-    warning = "Its options, ratings and history go with it. Stays already made from it are kept."
+    warning = _("Its options, ratings and history go with it. Stays already made from it are kept.")
     return confirm_delete(
         request, decision, "decision", url("decision_detail", decision.code), warning
     )
@@ -178,7 +185,9 @@ def decision_detail(request, decision):
 def decision_compare(request, decision):
     props = _decision_props(request, decision)
     props["options"] = [o for o in props["options"] if o["status"] != Option.Status.ASIDE]
-    return render_page(request, "decide/Compare", props, title=f"Compare: {decision.title}")
+    return render_page(
+        request, "decide/Compare", props, title=_("Compare: %(title)s") % {"title": decision.title}
+    )
 
 
 @_mine
@@ -188,24 +197,31 @@ def decision_action(request, decision, action):
     try:
         if action == "drop":
             decide.drop(user, decision)
-            messages.success(request, "Dropped. It is kept under Decide if you pick it up again.")
+            messages.success(
+                request, _("Dropped. It is kept under Decide if you pick it up again.")
+            )
         elif action == "pick-up":
             decide.pick_up(user, decision)
         elif action == "reopen":
             result = decide.undo_choice(user, decision)
             n = result["removed"]
-            made = "the stay" if n == 1 else f"the {n} stays"
-            text = f"Open again. Removed {made} the choice made." if n else "Open again."
+            text = _("Open again.")
+            if n:
+                text = ngettext(
+                    "Open again. Removed the stay the choice made.",
+                    "Open again. Removed the %(count)s stays the choice made.",
+                    n,
+                ) % {"count": n}
             if result["kept"]:
-                names = ", ".join(s.label for s in result["kept"])
-                text += f" Kept, because you changed it since: {names}."
+                names = comma(s.label for s in result["kept"])
+                text += " " + _("Kept, because you changed it since: %(names)s.") % {"names": names}
             messages.success(request, text)
         elif action == "weights":
             for p in decide.priorities_of(decision):
                 weight = request.POST.get(f"w_{p.pk}")
                 if weight in Weight.values and weight != p.weight:
                     decide.set_priority(user, p, weight=weight)
-            messages.success(request, "Weights saved.")
+            messages.success(request, _("Weights saved."))
         else:
             raise Http404
     except services.ServiceError as exc:
@@ -235,7 +251,7 @@ def _option_page(request, decision, option, form, stop_form=None, status=200):
         props["option"] = data.option_row(decision, option, with_ratings=False)
         props["stop_form"] = forms_json.describe(stop_form or StopForm(prefix="stop"))
         props["cancel"] += f"?option={option.pk}"
-    heading = f"Edit “{option.title}”" if option else "Add an option"
+    heading = (_("Edit “%(title)s”") % {"title": option.title}) if option else _("Add an option")
     return render_page(
         request, "decide/OptionForm", {**props, "heading": heading}, title=heading, status=status
     )
@@ -251,7 +267,9 @@ def option_create(request, decision):
         except services.ServiceError as exc:
             _said(request, exc)
             return redirect("travel:decision_detail", decision.code)
-        messages.success(request, f"Added “{option.title}”. Now its stops, in order.")
+        messages.success(
+            request, _("Added “%(title)s”. Now its stops, in order.") % {"title": option.title}
+        )
         return redirect("travel:option_edit", decision.code, option.pk)
     return _option_page(request, decision, None, form, status=422 if form.is_bound else 200)
 
@@ -263,7 +281,7 @@ def option_edit(request, decision, pk):
     form = OptionForm(request.POST or None, instance=option)
     if request.method == "POST" and form.is_valid():
         decide.save_option(request.user, decision, form)
-        messages.success(request, "Saved.")
+        messages.success(request, _("Saved."))
         return redirect(url("decision_detail", decision.code) + f"?option={option.pk}")
     return _option_page(request, decision, option, form, status=422 if form.is_bound else 200)
 
@@ -276,14 +294,21 @@ def option_action(request, decision, pk, action):
     try:
         if action == "copy":
             target = decide.copy_option(user, option, request.POST.get("title", "").strip())
-            messages.success(request, f"Copied as “{target.title}”. Change it to try a variant.")
+            messages.success(
+                request,
+                _("Copied as “%(title)s”. Change it to try a variant.") % {"title": target.title},
+            )
             return redirect("travel:option_edit", decision.code, target.pk)
         if action == "choose":
             result = decide.choose(user, option, request.POST.get("reason", ""))
             n = len(result["stays"])
-            text = f"Chosen: {option.title}. {n} tentative stay{'s' if n != 1 else ''} added."
+            text = ngettext(
+                "Chosen: %(title)s. %(count)s tentative stay added.",
+                "Chosen: %(title)s. %(count)s tentative stays added.",
+                n,
+            ) % {"title": option.title, "count": n}
             if result["warnings"]:
-                text += " Some overlap with stays you already had: see the list of stays."
+                text += " " + _("Some overlap with stays you already had: see the list of stays.")
             messages.success(request, text)
         elif action == "aside":
             decide.set_aside(user, option, request.POST.get("reason", ""))
@@ -293,10 +318,10 @@ def option_action(request, decision, pk, action):
         elif action == "delete":
             decide.delete_option(user, option)
             target = None
-            messages.success(request, f"Removed “{option.title}”.")
+            messages.success(request, _("Removed “%(title)s”.") % {"title": option.title})
         elif action == "order":
             decide.apply_order(user, option, request.POST.get("ids", "").split(","))
-            messages.success(request, "Order changed.")
+            messages.success(request, _("Order changed."))
         else:
             raise Http404
     except services.ServiceError as exc:
@@ -442,7 +467,7 @@ def decision_history(request, decision):
             "decision": data.decision_head(decision),
             "history": [data.version_row(v) for v in decision.versions.all()],
         },
-        title=f"History: {decision.title}",
+        title=_("History: %(title)s") % {"title": decision.title},
     )
 
 
@@ -462,7 +487,8 @@ def decision_version(request, decision, number):
             "weights": data.WEIGHTS,
             "ratings": data.RATINGS,
         },
-        title=f"Version {version.number}: {decision.title}",
+        title=_("Version %(number)s: %(title)s")
+        % {"number": version.number, "title": decision.title},
     )
 
 
@@ -471,8 +497,8 @@ def decision_version(request, decision, number):
 def version_restore(request, decision, number):
     version = _version(request, decision, number)
     result = decide.restore(request.user, decision, version)
-    text = f"Restored the version of {version.created:%-d %b %Y}."
+    text = _("Restored the version of %(date)s.") % {"date": short_date(version.created)}
     if result["kept_choice"]:
-        text += " Your choice and the stays made from it were left as they are."
+        text += " " + _("Your choice and the stays made from it were left as they are.")
     messages.success(request, text)
     return redirect("travel:decision_detail", decision.code)

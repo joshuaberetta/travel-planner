@@ -14,6 +14,7 @@ import type { Feed } from "../types";
 import type { FeedDecision } from "./DecideTypes";
 import { Icon } from "./Icon";
 import { type Branch, type Run, describe, layoutLines, span_ } from "./LinesLayout";
+import { list, statusWord, t, tn } from "../../i18n";
 
 interface Props {
   feed: Feed;
@@ -71,7 +72,7 @@ export function LinesView({ feed, decisions, me, today, focus, onFocus, empty }:
   const L = (lane: number) => (down ? AXIS + 18 + lane * laneGap : TOP + FIRST + lane * LANE);
   const height = down ? HEAD + length + 30 : TOP + FIRST + (layout.lanes - 1) * LANE + 44;
   /** A point: `t` along time, on `lane`, pushed `off` px sideways. */
-  const P = (t: number, lane: number, off = 0): [number, number] => (down ? [L(lane) + off, HEAD + t] : [t, L(lane) + off]);
+  const P = (pos: number, lane: number, off = 0): [number, number] => (down ? [L(lane) + off, HEAD + pos] : [pos, L(lane) + off]);
   const xy = (p: [number, number]) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
   const straight = (a: [number, number], b: [number, number]) => `M${xy(a)}L${xy(b)}`;
   const bend = (a: [number, number], b: [number, number]) => {
@@ -194,16 +195,16 @@ export function LinesView({ feed, decisions, me, today, focus, onFocus, empty }:
     return true;
   };
   const labels: ReactNode[] = [];
-  const say = (key: string, text: string, t: number, lane: number, side: "over" | "under", className = "", force = false, sideOff = 0) => {
+  const say = (key: string, text: string, pos: number, lane: number, side: "over" | "under", className = "", force = false, sideOff = 0) => {
     const size = down ? 15 : text.length * CHAR;
-    if (!room(`${lane}${down ? "" : side}`, t, size, force)) return false;
-    const [x, y] = down ? [L(lane) + 11 + sideOff, HEAD + t + 4] : [t, L(lane) + (side === "over" ? -13 : 22)];
+    if (!room(`${lane}${down ? "" : side}`, pos, size, force)) return false;
+    const [x, y] = down ? [L(lane) + 11 + sideOff, HEAD + pos + 4] : [pos, L(lane) + (side === "over" ? -13 : 22)];
     labels.push(<text key={key} x={x} y={y} className={`ln-name ${className}`}>{text}</text>);
     return true;
   };
 
   const meMeets = (people: number[]) => (me !== null && people.includes(me)
-    ? `with ${people.filter((p) => p !== me).map((p) => name.get(p)).join(" and ")}`
+    ? t("with {people}", { people: list(people.filter((p) => p !== me).map((p) => name.get(p)!)) })
     : people.map((p) => name.get(p)).join(" + "));
 
   const total = feed.stays.length + layout.branches.length;
@@ -218,8 +219,8 @@ export function LinesView({ feed, decisions, me, today, focus, onFocus, empty }:
     const s = r.stay, o = off(r);
     const from = P(e.a, r.lane, o), to = P(e.b, r.lane, o);
     const status = s.status ?? "confirmed";
-    const label = `${name.get(r.person)}: ${r.name}, ${s.dates_label}${status !== "confirmed" ? `, ${status}` : ""}${s.overlap ? ", overlaps with a friend" : ""}`;
-    const lines = [s.title !== r.name ? s.title : "", s.dates_label, `${name.get(r.person)}${status !== "confirmed" ? ` · ${status}` : ""}`].filter(Boolean);
+    const label = `${name.get(r.person)}: ${r.name}, ${s.dates_label}${status !== "confirmed" ? `, ${statusWord(status)}` : ""}${s.overlap ? `, ${t("overlaps with a friend")}` : ""}`;
+    const lines = [s.title !== r.name ? s.title : "", s.dates_label, `${name.get(r.person)}${status !== "confirmed" ? ` · ${statusWord(status)}` : ""}`].filter(Boolean);
     if ((r.first || e.a < 0) && !r.beside) {
       const at = down ? e.a + 8 : Math.max(e.a - 4, 6);
       // One name where people share a place, not one each.
@@ -234,26 +235,26 @@ export function LinesView({ feed, decisions, me, today, focus, onFocus, empty }:
       </>
     );
     return s.url
-      ? <a key={r.key} href={s.url} className="ln-stay" aria-label={label} {...hover(r.name, lines, s.overlap ? "Overlaps with a friend" : undefined)}>{body}</a>
+      ? <a key={r.key} href={s.url} className="ln-stay" aria-label={label} {...hover(r.name, lines, s.overlap ? t("Overlaps with a friend") : undefined)}>{body}</a>
       : <g key={r.key} className="ln-stay" tabIndex={0} role="img" aria-label={label} {...hover(r.name, lines)}>{body}</g>;
   });
 
   return (
     <div className={`ln${down ? " down" : ""}`}>
       <div className="ln-tools">
-        <div className="segmented" role="group" aria-label="Show">
-          <button type="button" onClick={() => ahead(90)}>3 months</button>
-          <button type="button" onClick={() => ahead(365)}>Year</button>
-          <button type="button" onClick={fit}>All</button>
+        <div className="segmented" role="group" aria-label={t("Show")}>
+          <button type="button" onClick={() => ahead(90)}>{t("3 months##button")}</button>
+          <button type="button" onClick={() => ahead(365)}>{t("Year")}</button>
+          <button type="button" onClick={fit}>{t("All")}</button>
         </div>
-        <div className="segmented" role="group" aria-label="Zoom">
-          <button type="button" aria-label="Zoom out" onClick={() => zoom(1 / 0.6)}><Icon name="minus" /></button>
-          <button type="button" aria-label="Zoom in" onClick={() => zoom(0.6)}><Icon name="plus" /></button>
+        <div className="segmented" role="group" aria-label={t("Zoom")}>
+          <button type="button" aria-label={t("Zoom out")} onClick={() => zoom(1 / 0.6)}><Icon name="minus" /></button>
+          <button type="button" aria-label={t("Zoom in")} onClick={() => zoom(0.6)}><Icon name="plus" /></button>
         </div>
       </div>
       {total === 0 && empty}
       <div className="ln-frame" ref={box} tabIndex={0} role="group" style={{ display: total === 0 && empty ? "none" : undefined }}
-        aria-label={down ? "Travel lines, earliest at the top." : "Travel lines. Arrow keys move through time, plus and minus zoom."}
+        aria-label={down ? t("Travel lines, earliest at the top.") : t("Travel lines. Arrow keys move through time, plus and minus zoom.")}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onKeyDown={onKey}>
         {width > 0 && (
           <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="presentation">
@@ -268,31 +269,31 @@ export function LinesView({ feed, decisions, me, today, focus, onFocus, empty }:
             {/* The months */}
             <g className="ln-axis" aria-hidden="true">
               {down ? <rect className="ln-axis-back" x={0} y={0} width={AXIS} height={height} /> : <rect className="ln-axis-back" x={0} y={0} width={width} height={TOP} />}
-              {ticks.minor.map((t) => {
-                const at = T(t.at);
+              {ticks.minor.map((tick) => {
+                const at = T(tick.at);
                 if (at < 0 || at > length) return null;
                 // Down the page a month's name sits just above its first day: no day number under it.
                 const crowded = down && ticks.major.some((m) => { const gap = T(m.at) - at; return gap > -4 && gap < 30; });
                 return down
-                  ? <g key={t.at}><line x1={AXIS} x2={width} y1={HEAD + at} y2={HEAD + at} />{!crowded && <text x={AXIS - 8} y={HEAD + at + 13} textAnchor="end">{t.label}</text>}</g>
-                  : <g key={t.at}><line x1={at} x2={at} y1={TOP - 22} y2={height} /><text x={at + 6} y={TOP - 8}>{t.label}</text></g>;
+                  ? <g key={tick.at}><line x1={AXIS} x2={width} y1={HEAD + at} y2={HEAD + at} />{!crowded && <text x={AXIS - 8} y={HEAD + at + 13} textAnchor="end">{tick.label}</text>}</g>
+                  : <g key={tick.at}><line x1={at} x2={at} y1={TOP - 22} y2={height} /><text x={at + 6} y={TOP - 8}>{tick.label}</text></g>;
               })}
-              {ticks.major.map((t, i) => {
-                const at = Math.max(0, T(t.at));
+              {ticks.major.map((tick, i) => {
+                const at = Math.max(0, T(tick.at));
                 const next = ticks.major[i + 1] ? T(ticks.major[i + 1].at) : length;
                 if (next - at < 44 || at > length) return null;
                 return down
-                  ? <g key={`M${t.at}`}>
-                      {(i === 0 || t.label.startsWith("Jan")) && <text x={AXIS - 8} y={HEAD + Math.max(at, 0) - 20} textAnchor="end">{t.label.slice(-4)}</text>}
-                      <text className="major" x={AXIS - 8} y={HEAD + Math.max(at, 0) - 6} textAnchor="end">{t.label.replace(/ \d{4}$/, "")}</text>
+                  ? <g key={`M${tick.at}`}>
+                      {(i === 0 || new Date(tick.at).getUTCMonth() === 0) && <text x={AXIS - 8} y={HEAD + Math.max(at, 0) - 20} textAnchor="end">{tick.label.slice(-4)}</text>}
+                      <text className="major" x={AXIS - 8} y={HEAD + Math.max(at, 0) - 6} textAnchor="end">{tick.label.replace(/ \d{4}$/, "")}</text>
                     </g>
-                  : <text key={`M${t.at}`} className="major" x={at + 6} y={18}>{t.label}</text>;
+                  : <text key={`M${tick.at}`} className="major" x={at + 6} y={18}>{tick.label}</text>;
               })}
             </g>
             {now >= range.start && now <= range.end && (down ? (
-              <g className="ln-today"><line x1={AXIS - 6} x2={width} y1={HEAD + T(now)} y2={HEAD + T(now)} /><text x={width - 6} y={HEAD + T(now) - 5} textAnchor="end">Today</text></g>
+              <g className="ln-today"><line x1={AXIS - 6} x2={width} y1={HEAD + T(now)} y2={HEAD + T(now)} /><text x={width - 6} y={HEAD + T(now) - 5} textAnchor="end">{t("Today")}</text></g>
             ) : (
-              <g className="ln-today"><line x1={T(now)} x2={T(now)} y1={TOP - 4} y2={height} /><text x={T(now) + 5} y={height - 8}>Today</text></g>
+              <g className="ln-today"><line x1={T(now)} x2={T(now)} y1={TOP - 4} y2={height} /><text x={T(now) + 5} y={height - 8}>{t("Today")}</text></g>
             ))}
 
             {/* Where people are together: a glow under the lines */}
@@ -316,13 +317,13 @@ export function LinesView({ feed, decisions, me, today, focus, onFocus, empty }:
 
             {/* Options set aside: a stub off the line */}
             {layout.stubs.map((s) => {
-              const t = T(s.at) + 6 + s.nth * 9;
-              if (!shown(t, t + 30)) return null;
-              const a = P(t, s.lane), b = P(t + 16, s.lane, 15);
-              const title = `${s.option.title}: set aside`;
+              const pos = T(s.at) + 6 + s.nth * 9;
+              if (!shown(pos, pos + 30)) return null;
+              const a = P(pos, s.lane), b = P(pos + 16, s.lane, 15);
+              const title = t("{title}: set aside", { title: s.option.title });
               return (
                 <a key={s.key} href={`${s.decision.url}?option=${s.option.id}`} className="ln-stub" aria-label={`${title}. ${s.decision.title}`}
-                  {...hover(title, [s.decision.title, s.option.reason || "Can be brought back"])}>
+                  {...hover(title, [s.decision.title, s.option.reason || t("Can be brought back")])}>
                   <path className="ln-hit" d={bend(a, b)} />
                   <path d={bend(a, b)} style={{ stroke: colour.get(s.decision.person) }} />
                   <circle cx={b[0]} cy={b[1]} r={3} style={{ stroke: colour.get(s.decision.person) }} />
@@ -345,8 +346,8 @@ export function LinesView({ feed, decisions, me, today, focus, onFocus, empty }:
                 b.exit && bend(P(z, b.lane), P(exitAt!, b.exit.lane)),
               ].filter(Boolean).join("");
               const route = b.stops.map((s) => `${s.name} ${span_(s.from, s.to)}`);
-              const label = `${b.option.title}: option for ${b.decision.title}. ${route.join(", ")}.${on ? " In focus." : ""}`;
-              const head = b.option.based_on ? `a variant of ${b.option.based_on.title}` : "";
+              const label = `${t("{title}: option for {decision}.", { title: b.option.title, decision: b.decision.title })} ${route.join(", ")}.${on ? ` ${t("In focus.")}` : ""}`;
+              const head = b.option.based_on ? t("a variant of {title}", { title: b.option.based_on.title }) : "";
               // Down the page the names step down, lane by lane, so they don't run into each other.
               const nth = layout.branches.filter((x) => x.decision === b.decision).indexOf(b);
               say(`b${b.key}`, b.option.title, down ? a + 12 + nth * 17 : a + 2, b.lane, "over", on ? "ln-option on" : "ln-option", on);
@@ -354,14 +355,14 @@ export function LinesView({ feed, decisions, me, today, focus, onFocus, empty }:
               return (
                 <g key={b.key} className={`ln-branch${on ? " on" : ""}`} role="button" tabIndex={0} aria-pressed={on} aria-label={label}
                   onClick={act} onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); act(); } }}
-                  {...hover(b.option.title, [head, ...route, on ? "Click again to open it" : "Click to bring it into focus"].filter(Boolean))}>
+                  {...hover(b.option.title, [head, ...route, on ? t("Click again to open it") : t("Click to bring it into focus")].filter(Boolean))}>
                   <path className="ln-hit" d={d} />
                   <path className="ln-tube" d={d} style={{ stroke: c }} />
                   {on && <path className="ln-core" d={d} />}
                   {b.stops.map((s, i) => {
-                    const t = i === 0 ? a : Math.min(z, Math.max(a, T(s.from)));
-                    const p = P(t, b.lane);
-                    if (on && !say(`s${b.key}${i}`, s.name, down ? t + (i === 0 ? 30 + nth * 17 : 8) : t - 4, b.lane, "under", "ln-stop") && !down) say(`s${b.key}${i}`, s.name, t - 4, b.lane, "over", "ln-stop");
+                    const pos = i === 0 ? a : Math.min(z, Math.max(a, T(s.from)));
+                    const p = P(pos, b.lane);
+                    if (on && !say(`s${b.key}${i}`, s.name, down ? pos + (i === 0 ? 30 + nth * 17 : 8) : pos - 4, b.lane, "under", "ln-stop") && !down) say(`s${b.key}${i}`, s.name, pos - 4, b.lane, "over", "ln-stop");
                     return <circle key={i} className="ln-station open" cx={p[0]} cy={p[1]} r={on ? 5 : 3.5} style={{ stroke: c }} />;
                   })}
                 </g>
@@ -372,15 +373,15 @@ export function LinesView({ feed, decisions, me, today, focus, onFocus, empty }:
             {layout.meets.map((m) => {
               const a = T(m.from), z = T(m.to);
               if (!shown(a, z)) return null;
-              const t = Math.min(Math.max(a, 0) + 16, (Math.max(a, 0) + z) / 2);
-              const [x, y] = P(t, m.lane);
+              const pos = Math.min(Math.max(a, 0) + 16, (Math.max(a, 0) + z) / 2);
+              const [x, y] = P(pos, m.lane);
               const reach = ((m.people.length - 1) * SLOT) / 2 + 6.5;
               const who = meMeets(m.people);
-              say(`m${m.key}`, who, down ? t + 24 : t - 6, m.lane, "under", "ln-with", false, 4);
+              say(`m${m.key}`, who, down ? pos + 24 : pos - 6, m.lane, "under", "ln-with", false, 4);
               return (
                 <g key={m.key} className="ln-meet" tabIndex={0} role="img"
-                  aria-label={`${m.people.map((p) => name.get(p)).join(" and ")} in ${m.name}, ${span_(m.from, m.to)}`}
-                  {...hover(`Together in ${m.name}`, [m.people.map((p) => name.get(p)).join(" and "), span_(m.from, m.to)])}>
+                  aria-label={t("{people} in {place}, {dates}", { people: list(m.people.map((p) => name.get(p)!)), place: m.name, dates: span_(m.from, m.to) })}
+                  {...hover(t("Together in {place}", { place: m.name }), [list(m.people.map((p) => name.get(p)!)), span_(m.from, m.to)])}>
                   {down ? <rect x={x - reach} y={y - 6.5} width={reach * 2} height={13} rx={6.5} />
                     : <rect x={x - 6.5} y={y - reach} width={13} height={reach * 2} rx={6.5} />}
                 </g>
@@ -391,14 +392,14 @@ export function LinesView({ feed, decisions, me, today, focus, onFocus, empty }:
             {layout.maybes.map((m) => {
               const e = ends.get(m.run)!;
               if (!shown(e.a, e.b)) return null;
-              const t = Math.max(e.a, T(m.from)) + 9;
-              const [x, y] = P(t, m.branch.lane, BESIDE / 2);
+              const pos = Math.max(e.a, T(m.from)) + 9;
+              const [x, y] = P(pos, m.branch.lane, BESIDE / 2);
               const who = name.get(m.run.person)!;
-              say(`y${m.key}`, `${who} is here`, down ? t + 22 : t + 12, m.branch.lane, "under", "ln-with", false, BESIDE);
+              say(`y${m.key}`, t("{who} is here", { who }), down ? pos + 22 : pos + 12, m.branch.lane, "under", "ln-with", false, BESIDE);
               return (
                 <g key={m.key} className="ln-meet maybe" tabIndex={0} role="img"
-                  aria-label={`If you choose ${m.branch.option.title}: ${who} is in ${m.name}, ${span_(m.from, m.to)}`}
-                  {...hover(`${who} is in ${m.name}`, [span_(m.from, m.to), `If you choose ${m.branch.option.title}`])}>
+                  aria-label={t("If you choose {title}: {who} is in {name}, {from}", { title: m.branch.option.title, who, name: m.name, from: span_(m.from, m.to) })}
+                  {...hover(t("{who} is in {place}", { who, place: m.name }), [span_(m.from, m.to), t("If you choose {title}", { title: m.branch.option.title })])}>
                   {down ? <rect x={x - 12} y={y - 6.5} width={24} height={13} rx={6.5} /> : <rect x={x - 6.5} y={y - 12} width={13} height={24} rx={6.5} />}
                 </g>
               );
@@ -408,7 +409,7 @@ export function LinesView({ feed, decisions, me, today, focus, onFocus, empty }:
             {layout.bands.map((b) => {
               const a = T(b.from), z = T(b.to);
               if (!shown(a, z)) return null;
-              const text = `Undecided · ${b.open} option${b.open === 1 ? "" : "s"}`;
+              const text = tn("Undecided · {n} option", "Undecided · {n} options", b.open);
               return down
                 ? <a key={b.decision.code} href={b.decision.url} className="ln-band-name"><text x={width - 8} y={HEAD + a - 7} textAnchor="end">{text}</text></a>
                 : <a key={b.decision.code} href={b.decision.url} className="ln-band-name"><text x={Math.max(a, 0) + 8} y={TOP + 17}>{z - Math.max(a, 0) > 190 ? `${text} · ${b.decision.title}` : text}</text></a>;
@@ -418,12 +419,12 @@ export function LinesView({ feed, decisions, me, today, focus, onFocus, empty }:
         )}
       </div>
       {down && !past && all.start < range.start && total > 0 && (
-        <p className="ln-earlier"><button type="button" className="link" onClick={() => setPast(true)}>Show earlier stays</button></p>
+        <p className="ln-earlier"><button type="button" className="link" onClick={() => setPast(true)}>{t("Show earlier stays")}</button></p>
       )}
       {total > 0 && <Legend branches={layout.branches.length > 0} meets={layout.meets.length > 0} stubs={layout.stubs.length > 0} />}
       {total > 0 && (
         <details className="ln-text">
-          <summary>Read it as a list</summary>
+          <summary>{t("Read it as a list")}</summary>
           {describe(feed, layout).map((p) => (
             <section key={p.person}>
               <h3>{p.person}</h3>
@@ -452,14 +453,14 @@ function initial(all: View, now: number): View {
 
 function Legend({ branches, meets, stubs }: { branches: boolean; meets: boolean; stubs: boolean }) {
   return (
-    <ul className="ln-legend" aria-label="How to read it">
-      <li><svg width="44" height="16" aria-hidden="true"><path className="ln-run" d="M8,8H38" /><circle className="ln-station" cx="8" cy="8" r="5" /></svg>A stay</li>
-      <li><svg width="44" height="16" aria-hidden="true"><path className="ln-run status-tentative" d="M4,8H40" /></svg>Tentative</li>
-      <li><svg width="44" height="16" aria-hidden="true"><path className="ln-link" d="M2,13C22,13 22,3 42,3" /></svg>Travelling</li>
-      {meets && <li><svg width="44" height="20" aria-hidden="true"><path className="ln-run" d="M2,6.500H42" /><path className="ln-run alt" d="M2,13.500H42" /><g className="ln-meet"><rect x="15.500" y="0.500" width="13" height="19" rx="6.500" /></g></svg>Same place, same time</li>}
-      {branches && <li><svg width="44" height="16" aria-hidden="true"><path className="ln-tube" d="M3,8H41" /><path className="ln-core" d="M3,8H41" /></svg>An option, in focus</li>}
-      {branches && <li><svg width="44" height="16" aria-hidden="true"><g className="ln-branch"><path className="ln-tube" d="M3,8H41" /></g></svg>Other options</li>}
-      {stubs && <li><svg width="44" height="16" aria-hidden="true"><g className="ln-stub"><path d="M4,3C16,3 16,12 28,12" /><circle cx="28" cy="12" r="3" /></g></svg>Set aside</li>}
+    <ul className="ln-legend" aria-label={t("How to read it")}>
+      <li><svg width="44" height="16" aria-hidden="true"><path className="ln-run" d="M8,8H38" /><circle className="ln-station" cx="8" cy="8" r="5" /></svg>{t("A stay")}</li>
+      <li><svg width="44" height="16" aria-hidden="true"><path className="ln-run status-tentative" d="M4,8H40" /></svg>{t("Tentative")}</li>
+      <li><svg width="44" height="16" aria-hidden="true"><path className="ln-link" d="M2,13C22,13 22,3 42,3" /></svg>{t("Travelling")}</li>
+      {meets && <li><svg width="44" height="20" aria-hidden="true"><path className="ln-run" d="M2,6.500H42" /><path className="ln-run alt" d="M2,13.500H42" /><g className="ln-meet"><rect x="15.500" y="0.500" width="13" height="19" rx="6.500" /></g></svg>{t("Same place, same time")}</li>}
+      {branches && <li><svg width="44" height="16" aria-hidden="true"><path className="ln-tube" d="M3,8H41" /><path className="ln-core" d="M3,8H41" /></svg>{t("An option, in focus")}</li>}
+      {branches && <li><svg width="44" height="16" aria-hidden="true"><g className="ln-branch"><path className="ln-tube" d="M3,8H41" /></g></svg>{t("Other options")}</li>}
+      {stubs && <li><svg width="44" height="16" aria-hidden="true"><g className="ln-stub"><path d="M4,3C16,3 16,12 28,12" /><circle cx="28" cy="12" r="3" /></g></svg>{t("Set aside")}</li>}
     </ul>
   );
 }

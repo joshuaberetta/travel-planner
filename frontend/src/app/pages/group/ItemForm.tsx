@@ -2,6 +2,7 @@
 import { Field, Fields, FormErrors, PlacePicker, type DjangoForm } from "@/components/Form";
 import { Form, PostButton } from "@/lib/router";
 import "../../../styles/group.css";
+import { t } from "../../../i18n";
 
 interface Props {
   heading: string; kind: "stop" | "task"; form: DjangoForm; cancel: string;
@@ -16,7 +17,7 @@ export default function ItemForm({ heading, kind, form, cancel, delete: del }: P
         <FormErrors form={form} />
         {kind === "stop" ? (
           <>
-            <PlacePicker form={form} label="Where" />
+            <PlacePicker form={form} label={t("Where")} />
             <Fields form={form} names={["start_date", "end_date", "date_precision"]} />
             <Field field={form.fields.notes} />
           </>
@@ -28,10 +29,10 @@ export default function ItemForm({ heading, kind, form, cancel, delete: del }: P
           </>
         )}
         <div className="form-actions">
-          <button type="submit" className="button">Save</button>
-          <a href={cancel}>Cancel</a>
+          <button type="submit" className="button">{t("Save")}</button>
+          <a href={cancel}>{t("Cancel")}</a>
           <span className="spacer" />
-          <PostButton to={del.to} data={{ do: del.do, id: del.id }} confirm={del.ask} keepScroll={false} className="link danger">Delete</PostButton>
+          <PostButton to={del.to} data={{ do: del.do, id: del.id }} confirm={del.ask} keepScroll={false} className="link danger">{t("Delete")}</PostButton>
         </div>
       </Form>
     </div>

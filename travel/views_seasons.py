@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from . import decide, seasons, services
@@ -55,11 +56,14 @@ def ideas(request):
                 for d in picks:
                     seasons.add_option(user, decision, d)
                 messages.success(
-                    request, f"Added {len(picks)} to weigh." if picks else "Nothing chosen."
+                    request,
+                    (_("Added to weigh: %(count)s.") % {"count": len(picks)})
+                    if picks
+                    else _("Nothing chosen."),
                 )
             else:
                 decision = seasons.start_decision(user, start, end, picks)
-                messages.success(request, "Here they are, side by side. Add more, or rate them.")
+                messages.success(request, _("Here they are, side by side. Add more, or rate them."))
             return redirect(url("decision_detail", decision.code))
         except services.ServiceError as exc:
             messages.error(request, str(exc))
@@ -93,5 +97,5 @@ def ideas(request):
             "max_picks": seasons.MAX_PICKS,
             "urls": {"self": url("ideas"), "details": url("todo_details")},
         },
-        title="Where next",
+        title=_("Where next"),
     )

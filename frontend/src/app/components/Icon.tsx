@@ -35,9 +35,12 @@ const PATHS: Record<string, React.ReactNode> = {
   pause: <path d="M8 5v14M16 5v14" />,
 };
 
+/** Drawings that point along the line of text: mirrored where it runs right to left. */
+const TURNS = new Set(["chevron", "out", "panel", "list", "chat"]);
+
 export function Icon({ name, className = "" }: { name: string; className?: string }) {
   return (
-    <svg className={`icon ${className}`.trim()} viewBox="0 0 24 24" aria-hidden="true">
+    <svg className={`icon${TURNS.has(name) ? " turns" : ""} ${className}`.trim()} viewBox="0 0 24 24" aria-hidden="true">
       {PATHS[name] ?? PATHS.chevron}
     </svg>
   );

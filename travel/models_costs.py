@@ -9,6 +9,7 @@ import secrets
 
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy as _l
 
 from .models import Expense
 
@@ -26,10 +27,10 @@ class TripCost(models.Model):
     to settle up (`is_payment`: from `paid_by` to the one member with a share)."""
 
     class Split(models.TextChoices):
-        EQUAL = "equal", "Equally"
-        SHARES = "shares", "By shares"
-        PERCENT = "percent", "By percentage"
-        AMOUNT = "amount", "By amount"
+        EQUAL = "equal", _l("Equally")
+        SHARES = "shares", _l("By shares")
+        PERCENT = "percent", _l("By percentage")
+        AMOUNT = "amount", _l("By amount")
 
     trip = models.ForeignKey("travel.Trip", on_delete=models.CASCADE, related_name="costs")
     description = models.CharField(max_length=200)

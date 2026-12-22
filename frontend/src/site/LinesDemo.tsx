@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { monthName, msg, t, route } from "../i18n";
 
 /** A small, made-up example of the travel lines: your line splits into one
  * branch per option and joins again at the next fixed stay. A friend's line
@@ -12,19 +13,19 @@ type Option = { key: string; name: string; y: number; stops: Stop[]; nights: str
 
 const OPTIONS: Option[] = [
   {
-    key: "italy", name: "Italy", y: 52,
-    stops: [{ x: 300, name: "Bologna", when: "3 weeks" }, { x: 420, name: "Dolomites", when: "4 weeks" }],
-    nights: "52 nights, 2 places", meets: "Nobody you follow", catch: "Uses 52 of your 61 Schengen days",
+    key: "italy", name: msg("Italy"), y: 52,
+    stops: [{ x: 300, name: msg("Bologna"), when: msg("3 weeks") }, { x: 420, name: msg("Dolomites"), when: msg("4 weeks") }],
+    nights: msg("52 nights, 2 places"), meets: msg("Nobody you follow"), catch: msg("Uses 52 of your 61 Schengen days"),
   },
   {
-    key: "spain", name: "Spain", y: 128,
-    stops: [{ x: 300, name: "Valencia", when: "4 weeks" }, { x: 420, name: "Picos de Europa", when: "3 weeks" }],
-    nights: "51 nights, 2 places", meets: "Tomas, in Valencia", catch: "Hot in July: mountains second",
+    key: "spain", name: msg("Spain"), y: 128,
+    stops: [{ x: 300, name: msg("Valencia"), when: msg("4 weeks") }, { x: 420, name: msg("Picos de Europa"), when: msg("3 weeks") }],
+    nights: msg("51 nights, 2 places"), meets: msg("Tomas, in Valencia"), catch: msg("Hot in July: mountains second"),
   },
   {
-    key: "colombia", name: "Colombia", y: 204,
-    stops: [{ x: 360, name: "Medellín", when: "7 weeks" }],
-    nights: "50 nights, 1 place", meets: "Nobody you follow", catch: "No Schengen days used; a long flight",
+    key: "colombia", name: msg("Colombia"), y: 204,
+    stops: [{ x: 360, name: msg("Medellín"), when: msg("7 weeks") }],
+    nights: msg("50 nights, 1 place"), meets: msg("Nobody you follow"), catch: msg("No Schengen days used; a long flight"),
   },
 ];
 
@@ -56,32 +57,32 @@ export default function LinesDemo() {
 
   return (
     <div className="lines">
-      <div className="lines-pick" role="group" aria-label="Option to look at">
-        <span>June and July:</span>
+      <div className="lines-pick" role="group" aria-label={t("Option to look at")}>
+        <span>{t("June and July:")}</span>
         {OPTIONS.map((o) => (
-          <button key={o.key} type="button" aria-pressed={o.key === picked} onClick={() => setPicked(o.key)}>{o.name}</button>
+          <button key={o.key} type="button" aria-pressed={o.key === picked} onClick={() => setPicked(o.key)}>{t(o.name)}</button>
         ))}
       </div>
-      <div className="scroll" ref={scroll} tabIndex={0} role="group" aria-label="Travel lines example">
-        <svg viewBox="0 0 720 262" role="img" aria-label={`Travel lines, with ${option.name} in focus: Athens, then ${option.stops.map((s) => s.name).join(", then ")}, then Tbilisi. ${option.meets === "Nobody you follow" ? "" : `Meets ${option.meets}.`}`}>
+      <div className="scroll" ref={scroll} tabIndex={0} role="group" aria-label={t("Travel lines example")}>
+        <svg viewBox="0 0 720 262" role="img" aria-label={`${t("Travel lines, with {option} in focus: {route}.", { option: t(option.name), route: route(["Athens", ...option.stops.map((s) => s.name), "Tbilisi"].map((name) => t(name))) })} ${t("You'd meet")}: ${t(option.meets)}`}>
           {/* Months */}
-          {[["May", 60], ["June", 196], ["July", 360], ["August", 524]].map(([m, x]) => (
+          {[[4, 60], [5, 196], [6, 360], [7, 524]].map(([m, x]) => (
             <g key={m}>
               <line x1={x} y1={18} x2={x} y2={250} stroke="#dfe8f5" strokeWidth={1} />
-              <text x={Number(x) + 6} y={14} className="when">{m}</text>
+              <text x={x + 6} y={14} className="when">{monthName(m, "long")}</text>
             </g>
           ))}
 
           {/* Tomas */}
           <path className="track draw" pathLength={1} d={tomas} stroke={TOMAS} strokeWidth={5} style={{ strokeWidth: 5 }} />
-          <text x={22} y={240} className="strong">Tomas</text>
+          <text x={22} y={240} className="strong">{t("Tomas")}</text>
           <circle className="stop" cx={150} cy={236} r={5.5} />
-          <text x={150} y={256} textAnchor="middle" className="when">Lisbon</text>
+          <text x={150} y={256} textAnchor="middle" className="when">{t("Lisbon")}</text>
 
           {/* You: the trunk before and after */}
           <path className="track draw" pathLength={1} d={`M84 ${MID} H${SPLIT}`} stroke={YOU} />
           <path className="track draw" pathLength={1} d={`M${JOIN} ${MID} H700`} stroke={YOU} />
-          <text x={22} y={MID + 4} className="strong">You</text>
+          <text x={22} y={MID + 4} className="strong">{t("You")}</text>
 
           {/* The options */}
           {OPTIONS.map((o) => (
@@ -94,8 +95,8 @@ export default function LinesDemo() {
                   {meeting && s.name === "Valencia"
                     ? <rect className="meet" x={s.x - 9} y={o.y - 9} width={18} height={25} rx={9} />
                     : <circle className="stop" cx={s.x} cy={o.y} r={6} />}
-                  <text x={s.x} y={o.y - 15} textAnchor="middle" className={o.key === picked ? "strong" : undefined}>{s.name}</text>
-                  {o.key === picked && <text x={s.x} y={o.y + (meeting && s.name === "Valencia" ? 34 : 24)} textAnchor="middle" className="when">{s.when}</text>}
+                  <text x={s.x} y={o.y - 15} textAnchor="middle" className={o.key === picked ? "strong" : undefined}>{t(s.name)}</text>
+                  {o.key === picked && <text x={s.x} y={o.y + (meeting && s.name === "Valencia" ? 34 : 24)} textAnchor="middle" className="when">{t(s.when)}</text>}
                 </g>
               ))}
             </g>
@@ -103,19 +104,19 @@ export default function LinesDemo() {
 
           {/* Fixed points */}
           <circle className="stop" cx={120} cy={MID} r={6} />
-          <text x={120} y={MID - 15} textAnchor="middle" className="strong">Athens</text>
-          <text x={120} y={MID + 24} textAnchor="middle" className="when">until 5 June</text>
+          <text x={120} y={MID - 15} textAnchor="middle" className="strong">{t("Athens")}</text>
+          <text x={120} y={MID + 24} textAnchor="middle" className="when">{t("until 5 June")}</text>
           <circle className="stop" cx={620} cy={MID} r={6} />
-          <text x={620} y={MID - 15} textAnchor="middle" className="strong">Tbilisi</text>
-          <text x={620} y={MID + 24} textAnchor="middle" className="when">from 1 August</text>
+          <text x={620} y={MID - 15} textAnchor="middle" className="strong">{t("Tbilisi")}</text>
+          <text x={620} y={MID + 24} textAnchor="middle" className="when">{t("from 1 August")}</text>
         </svg>
       </div>
       <dl className="lines-sum" aria-live="polite">
-        <div><dt>{option.name}</dt><dd>{option.nights}</dd></div>
-        <div><dt>You'd meet</dt><dd>{option.meets}</dd></div>
-        <div><dt>Worth knowing</dt><dd>{option.catch}</dd></div>
+        <div><dt>{t(option.name)}</dt><dd>{t(option.nights)}</dd></div>
+        <div><dt>{t("You'd meet")}</dt><dd>{t(option.meets)}</dd></div>
+        <div><dt>{t("Worth knowing")}</dt><dd>{t(option.catch)}</dd></div>
       </dl>
-      <p className="muted small" style={{ margin: ".9rem 0 0" }}>An example, with made-up people and plans.</p>
+      <p className="muted small" style={{ margin: ".9rem 0 0" }}>{t("An example, with made-up people and plans.")}</p>
     </div>
   );
 }

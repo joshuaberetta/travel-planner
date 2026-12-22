@@ -1,8 +1,8 @@
 {% extends "account/base_entrance.html" %}
-{% load allauth %}
-{% block head_title %}Sign-up is by invitation{% endblock head_title %}
+{% load allauth i18n %}
+{% block head_title %}{% translate "Sign-up is by invitation" %}{% endblock head_title %}
 {% block content %}
-    {% element h1 %}Sign-up is by invitation{% endelement %}
-    {% element p %}You can join through an invite link from someone who already uses it. Invite links work once and expire after two weeks.{% endelement %}
-    {% element p %}Already have an account? <a href="{% url 'account_login' %}">Sign in</a>.{% endelement %}
+    {% element h1 %}{% translate "Sign-up is by invitation" %}{% endelement %}
+    {% element p %}{% translate "You can join through an invite link from someone who already uses it. Invite links work once and expire after two weeks." %}{% endelement %}
+    {% element p %}{% url 'account_login' as login %}{% blocktranslate trimmed %}Already have an account? <a href="{{ login }}">Sign in</a>.{% endblocktranslate %}{% endelement %}
 {% endblock content %}

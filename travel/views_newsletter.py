@@ -10,10 +10,12 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.http import Http404, HttpResponseRedirect
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from . import notify
+from .language import ENGLISH, current, known
 from .models import NewsletterSubscriber, ProviderLead
 from .pages import render_page
 
@@ -33,14 +35,24 @@ def _too_many(request, what: str = "newsletter") -> bool:
         return False
 
 
+def _language(request) -> str:
+    """The language of the homepage the form was on."""
+    return known(request.POST.get("language")) or ENGLISH
+
+
+def _home(then: str, language: str) -> HttpResponseRedirect:
+    return HttpResponseRedirect(notify.home_url(language, then))
+
+
 # No CSRF token: the form is on a static page, and nobody's login is used.
 @csrf_exempt
 @require_POST
 def subscribe(request):
     if not settings.HOME_URL:
         raise Http404
-    joined = HttpResponseRedirect(f"{settings.HOME_URL}/#joined")
-    failed = HttpResponseRedirect(f"{settings.HOME_URL}/#try-again")
+    language = _language(request)
+    joined = _home("#joined", language)
+    failed = _home("#try-again", language)
     if request.POST.get("website"):  # honeypot: let bots think it worked
         return joined
     email = request.POST.get("email", "").strip().lower()
@@ -51,7 +63,9 @@ def subscribe(request):
     if len(email) > 254 or _too_many(request):
         return failed
     # The same answer for a known address, so the form can't be used to look people up.
-    subscriber, created = NewsletterSubscriber.objects.get_or_create(email=email)
+    subscriber, created = NewsletterSubscriber.objects.get_or_create(
+        email=email, defaults={"language": language}
+    )
     log.info("waiting list join id=%s new=%s", subscriber.pk, created)
     if created:
         total = NewsletterSubscriber.objects.count()
@@ -93,12 +107,12 @@ def confirm(request, token):
     subscriber = NewsletterSubscriber.objects.filter(pk=pk).first() if pk else None
     if subscriber is None:
         log.info("waiting list confirm link invalid or expired")
-        return HttpResponseRedirect(f"{settings.HOME_URL}/#link-expired")
+        return _home("#link-expired", current())
     log.info("waiting list confirmed id=%s", subscriber.pk)
     if not subscriber.confirmed_at:
         subscriber.confirmed_at = timezone.now()
         subscriber.save(update_fields=["confirmed_at"])
-    return HttpResponseRedirect(f"{settings.HOME_URL}/#confirmed")
+    return _home("#confirmed", subscriber.language)
 
 
 @csrf_exempt  # one-click unsubscribe (RFC 8058) posts from the mail client
@@ -119,8 +133,8 @@ def unsubscribe(request, token):
     return render_page(
         request,
         "account/Unsubscribe",
-        {"done": done, "what": "the newsletter"},
-        title="Unsubscribe",
+        {"done": done, "what": _("the newsletter")},
+        title=_("Unsubscribe"),
     )
 
 
@@ -132,8 +146,9 @@ def provider_interest(request):
     operator to answer; nothing is sent to the address given."""
     if not settings.HOME_URL:
         raise Http404
-    thanks = HttpResponseRedirect(f"{settings.HOME_URL}/#provider-thanks")
-    failed = HttpResponseRedirect(f"{settings.HOME_URL}/#provider-try-again")
+    language = _language(request)
+    thanks = _home("#provider-thanks", language)
+    failed = _home("#provider-try-again", language)
     if request.POST.get("website2"):  # honeypot
         return thanks
     post = request.POST
@@ -158,6 +173,6 @@ def provider_interest(request):
     log.info("provider interest id=%s", lead.pk)
     notify.signup_alert(
         f"Provider interest: {business}",
-        [f"{business} ({lead.get_kind_display()}), {email}", lead.where, lead.note],
+        [f"{business} ({ProviderLead.Kind(lead.kind).label}), {email}", lead.where, lead.note],
     )
     return thanks

@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { BeenMap } from "@/components/BeenMap";
 import { Back } from "@/components/bits";
 import type { Country, Stats } from "./History";
+import { list, T, t, tn } from "../../../i18n";
 
 export const wide = true;
 
@@ -22,43 +23,43 @@ export default function Compare({ countries, continents, off_map, them, mine, th
     ...Object.fromEntries(compare.only_theirs.map((c) => [c, "theirs"])),
     ...Object.fromEntries(compare.both.map((c) => [c, "both"])),
   }), [compare]);
-  const words = { mine: "only you", theirs: `only ${them.name}`, both: "both of you" };
-  const t = compare.together;
-  const missing = t.by_continent.filter((r) => r.total && !r.places).map((r) => r.name);
+  const words = { mine: t("only you"), theirs: t("only {name}", { name: them.name }), both: t("both of you") };
+  const together = compare.together;
+  const missing = together.by_continent.filter((r) => r.total && !r.places).map((r) => r.name);
 
-  const verdict = compare.alike >= 50 ? "You've seen much of the same world."
-    : compare.alike >= 20 ? "Some shared ground, and plenty to tell each other."
-    : compare.both.length ? "You've mostly been to different places."
-    : "No country in common: between you, two different halves of the map.";
+  const verdict = compare.alike >= 50 ? t("You've seen much of the same world.")
+    : compare.alike >= 20 ? t("Some shared ground, and plenty to tell each other.")
+    : compare.both.length ? t("You've mostly been to different places.")
+    : t("No country in common: between you, two different halves of the map.");
 
   const groups: [string, string, string[], string][] = [
-    ["both", "Both of you", compare.both, "Nowhere yet."],
-    ["mine", "Only you", compare.only_mine, `Nowhere ${them.name} hasn't been.`],
-    ["theirs", `Only ${them.name}`, compare.only_theirs, "Nowhere you haven't been."],
+    ["both", t("Both of you"), compare.both, t("Nowhere yet.")],
+    ["mine", t("Only you"), compare.only_mine, t("Nowhere {name} hasn't been.", { name: them.name })],
+    ["theirs", t("Only {name}", { name: them.name }), compare.only_theirs, t("Nowhere you haven't been.")],
   ];
 
   return (
     <div className="been">
-      <Back href={back}>Where you've been</Back>
-      <h1>You and {them.name}</h1>
+      <Back href={back}>{t("Where you've been")}</Back>
+      <h1><T text="You and {name}" name={them.name} /></h1>
       <p className="lede">{verdict}</p>
 
       <div className="been-compare-numbers">
-        <p className="card been-big"><strong>{compare.alike}%</strong><span>alike</span><em className="muted small">of everywhere either of you has been, the share you've both seen</em></p>
-        <p className="card been-big"><strong>{t.countries}</strong><span>countries together</span><em className="muted small">{t.percent}% of the world, on {t.continents} {t.continents === 1 ? "continent" : "continents"}</em></p>
-        <p className="card been-big"><strong>{mine.countries} · {theirs.countries}</strong><span>you · {them.name}</span><em className="muted small">{compare.both.length} in common</em></p>
+        <p className="card been-big"><strong>{compare.alike}%</strong><span>{t("alike")}</span><em className="muted small">{t("of everywhere either of you has been, the share you've both seen")}</em></p>
+        <p className="card been-big"><strong>{together.countries}</strong><span>{t("countries together")}</span><em className="muted small">{tn("{percent}% of the world, on {n} continent", "{percent}% of the world, on {n} continents", together.continents, { percent: together.percent })}</em></p>
+        <p className="card been-big"><strong>{mine.countries} · {theirs.countries}</strong><span><T text="you · {name}" name={them.name} /></span><em className="muted small"><T text="{count} in common" count={compare.both.length} /></em></p>
       </div>
 
-      <BeenMap states={states} names={names} offMap={off_map} words={words} label={`World map comparing where you and ${them.name} have been`}>
+      <BeenMap states={states} names={names} offMap={off_map} words={words} label={t("World map comparing where you and {name} have been", { name: them.name })}>
         <ul className="legend been-legend">
-          <li><span className="swatch both" />Both</li>
-          <li><span className="swatch mine" />Only you</li>
-          <li><span className="swatch theirs" />Only {them.name}</li>
+          <li><span className="swatch both" />{t("Both")}</li>
+          <li><span className="swatch mine" />{t("Only you")}</li>
+          <li><span className="swatch theirs" /><T text="Only {name}" name={them.name} /></li>
         </ul>
       </BeenMap>
 
       {missing.length > 0 && (
-        <p className="muted">Neither of you has been to {missing.length === 1 ? missing[0] : `${missing.slice(0, -1).join(", ")} or ${missing[missing.length - 1]}`} yet.</p>
+        <p className="muted">{t("Neither of you has been to {places} yet.", { places: list(missing, "disjunction") })}</p>
       )}
 
       <div className="been-compare-lists">

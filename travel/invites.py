@@ -81,5 +81,5 @@ def accept(invite: Invite, user) -> Follow | None:
     if contact is not None and contact.owner_id == invite.inviter_id:
         copied = contacts.hand_over(contact, user)
         log.info("contact handed over invite=%s user=%s stays=%s", invite.pk, user.pk, copied)
-    follow, _ = Follow.objects.get_or_create(follower=invite.inviter, followed=user)
+    follow, _new = Follow.objects.get_or_create(follower=invite.inviter, followed=user)
     return follow

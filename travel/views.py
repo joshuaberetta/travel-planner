@@ -12,6 +12,8 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.timesince import timesince
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import (
@@ -101,12 +103,14 @@ def plans_feed(request) -> dict:
 
 @login_required
 def timeline(request):
-    return render_page(request, "plans/Timeline", {"feed": plans_feed(request)}, title="Timeline")
+    return render_page(
+        request, "plans/Timeline", {"feed": plans_feed(request)}, title=_("Timeline")
+    )
 
 
 @login_required
 def map_view(request):
-    return render_page(request, "plans/Map", {"feed": plans_feed(request)}, title="Map")
+    return render_page(request, "plans/Map", {"feed": plans_feed(request)}, title=_("Map"))
 
 
 @login_required
@@ -139,7 +143,7 @@ def stay_list(request):
             "people": plans_people(user),
             "today": pagedata.today(),
         },
-        title="All stays",
+        title=_("All stays"),
     )
 
 
@@ -201,7 +205,7 @@ def _form_view(request, form, kind, title, success, cancel):
             obj = services.save_form(request.user, form, channel="web")
             if sharing.save_levels(request.user, obj, request.POST):
                 signals.resync_for(obj.person)
-        messages.success(request, f"Saved “{obj}”.")
+        messages.success(request, _("Saved “%(obj)s”.") % {"obj": obj})
         return redirect(success(obj))
     groups = [
         {"name": row["name"], "label": row["group"].name, "value": row["value"] or ""}
@@ -245,7 +249,7 @@ def stay_create(request):
         request,
         form,
         "stay",
-        "Add a stay",
+        _("Add a stay"),
         lambda s: url("stay_detail", s.code),
         url("stay_list"),
     )
@@ -260,7 +264,7 @@ def stay_edit(request, pk):
         request,
         form,
         "stay",
-        f"Edit {stay.label}",
+        _("Edit %(label)s") % {"label": stay.label},
         lambda s: url("stay_detail", s.code),
         url("stay_detail", stay.code),
     )
@@ -272,7 +276,7 @@ def stay_delete(request, pk):
     stay = _get_editable(request, Stay, pk)
     if request.method == "POST":
         label = services.delete(request.user, stay, channel="web")
-        messages.success(request, f"Deleted “{label}”.")
+        messages.success(request, _("Deleted “%(label)s”.") % {"label": label})
         return redirect(_next(request, url("stay_list")))
     return confirm_delete(request, stay, "stay", url("stay_detail", stay.code))
 
@@ -298,7 +302,12 @@ def event_create(request):
             initial["trip"] = trip
     form = services.event_form(request.user, request.POST or None, initial=initial)
     return _form_view(
-        request, form, "event", "Add an event", _event_success, _event_cancel(initial.get("stay"))
+        request,
+        form,
+        "event",
+        _("Add an event"),
+        _event_success,
+        _event_cancel(initial.get("stay")),
     )
 
 
@@ -315,12 +324,42 @@ def _next(request, default: str) -> str:
     return default
 
 
+DELETE = {
+    "stay": _l("Delete this stay?"),
+    "event": _l("Delete this event?"),
+    "booking": _l("Delete this booking?"),
+    "decision": _l("Delete this decision?"),
+    "expense": _l("Delete this expense?"),
+    "contact": _l("Delete this contact?"),
+    "trip": _l("Delete this trip?"),
+}
+
+
+KINDS = {
+    "stay": _l("stay"),
+    "event": _l("event"),
+    "booking": _l("booking"),
+    "expense": _l("expense"),
+    "trip": _l("trip"),
+}
+
+
+def change_text(change) -> str:
+    """One line of the log of recent changes: Added stay “Lisbon”."""
+    return _("%(action)s %(kind)s “%(label)s”") % {
+        "action": change.get_action_display(),
+        "kind": KINDS.get(change.kind, change.kind),
+        "label": change.label,
+    }
+
+
 def confirm_delete(request, obj, kind: str, cancel: str, warning: str = ""):
+    heading = DELETE[kind]
     return render_page(
         request,
         "Confirm",
-        {"kind": kind, "label": str(obj), "warning": warning, "cancel": cancel},
-        title=f"Delete {kind}?",
+        {"heading": heading, "kind": kind, "label": str(obj), "warning": warning, "cancel": cancel},
+        title=heading,
     )
 
 
@@ -339,7 +378,7 @@ def event_edit(request, pk):
         request,
         form,
         "event",
-        f"Edit {event.title}",
+        _("Edit %(title)s") % {"title": event.title},
         _event_success,
         _event_cancel(event.stay if event.stay_id else None),
     )
@@ -352,7 +391,7 @@ def event_delete(request, pk):
     if request.method == "POST":
         after = _event_success(event)
         label = services.delete(request.user, event, channel="web")
-        messages.success(request, f"Deleted “{label}”.")
+        messages.success(request, _("Deleted “%(label)s”.") % {"label": label})
         return redirect(_next(request, after))
     return confirm_delete(
         request, event, "event", _event_cancel(event.stay if event.stay_id else None)
@@ -392,7 +431,7 @@ def profile(request):
         place_data = home.clean_place(home.cleaned_data)
         prof.home_base = get_or_create_place(place_data) if place_data else None
         prof.save()
-        messages.success(request, "Profile saved.")
+        messages.success(request, _("Profile saved."))
         return redirect("travel:profile")
     has_mfa = Authenticator.objects.filter(user=request.user).exists()
     return render_page(
@@ -404,7 +443,7 @@ def profile(request):
             "has_mfa": has_mfa,
             "apps": [
                 {
-                    "name": app.name or "Unnamed app",
+                    "name": app.name or _("Unnamed app"),
                     "disconnect_url": url("app_disconnect", app.pk),
                 }
                 for app in mcp_auth.connected_apps(request.user)
@@ -412,9 +451,11 @@ def profile(request):
             "changes": [
                 {
                     "id": c.pk,
-                    "text": f"{c.get_action_display()} {c.kind} “{c.label}”",
+                    "text": change_text(c),
                     "undone": bool(c.undone_at),
-                    "how": "on the web" if c.channel == "web" else f"via {c.channel[4:]}",
+                    "how": _("on the web")
+                    if c.channel == "web"
+                    else _("via %(app)s") % {"app": c.channel[4:]},
                     "ago": timesince(c.created),
                 }
                 for c in services.recent_changes(request.user, 10)
@@ -434,7 +475,7 @@ def profile(request):
             "mcp_url": mcp_auth.resource_url(request) if settings.MCP_ENABLED else "",
             "plan": billing.LABELS[billing.plan(request.user)],
         },
-        title="Profile",
+        title=_("Profile"),
         status=422 if form.is_bound else 200,
     )
 
@@ -444,7 +485,7 @@ def profile(request):
 def app_disconnect(request, pk):
     app = get_object_or_404(mcp_auth.connected_apps(request.user), pk=pk)
     mcp_auth.disconnect(request.user, app)
-    messages.success(request, f"Disconnected {app.name or 'the app'}.")
+    messages.success(request, _("Disconnected %(name)s.") % {"name": app.name or "the app"})
     return redirect("travel:profile")
 
 
@@ -463,7 +504,7 @@ def place_search(request):
 @require_GET
 def data_json(request):
     """Everything the map and timeline draw, already filtered for the viewer."""
-    _, stays, events = _filtered(request)
+    _form, stays, events = _filtered(request)
     return JsonResponse(services.feed(request.user, stays, events))
 
 
@@ -499,13 +540,13 @@ def calendar_settings(request):
         prof.calendar_key = calendar.new_key()
         messages.success(
             request,
-            "New calendar link made; the old one no longer works."
+            _("New calendar link made; the old one no longer works.")
             if action == "reset"
-            else "Calendar feed on. Copy the link into your calendar app.",
+            else _("Calendar feed on. Copy the link into your calendar app."),
         )
     elif action == "off":
         prof.calendar_key = ""
-        messages.success(request, "Calendar feed off. The link no longer works.")
+        messages.success(request, _("Calendar feed off. The link no longer works."))
     elif action == "following":
         prof.calendar_include_following = request.POST.get("include") == "1"
     elif action == "bookings":

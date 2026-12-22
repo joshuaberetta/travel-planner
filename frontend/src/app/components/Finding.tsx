@@ -1,6 +1,7 @@
 import { PostButton } from "../lib/router";
 import { type LinkRef, Prose, Sources, type Source, here } from "./bits";
 import { Icon } from "./Icon";
+import { msg, t, T } from "../../i18n";
 
 export interface FindingData {
   id: number; title: string; detail: string; urgency: "urgent" | "soon" | "info"; state: string;
@@ -11,41 +12,41 @@ export interface FindingData {
   urls: { done: string; dismiss: string; reopen: string };
 }
 
-const WHEN = { urgent: "Now", soon: "Soon", info: "Note" };
+const WHEN = { urgent: msg("Now"), soon: msg("Soon"), info: msg("Note") };
 
 /** Something to do before a trip, with why and where it came from. */
 export function Finding({ f }: { f: FindingData }) {
   const next = { next: here() };
   return (
     <li className={`finding urgency-${f.urgency}`}>
-      <span className="when">{f.due ? <><b>{f.due_day}</b>{f.due_month}</> : WHEN[f.urgency]}</span>
+      <span className="when">{f.due ? <><b>{f.due_day}</b>{f.due_month}</> : t(WHEN[f.urgency])}</span>
       <div>
         <h3>{f.title}</h3>
         <div className="meta">
-          {f.due && (f.overdue ? <span className="hot">Was due {f.due_label}</span> : <>By {f.due_label}</>)}
+          {f.due && (f.overdue ? <span className="hot"><T text="Was due {due_label}" due_label={f.due_label} /></span> : <><T text="By {due_label}" due_label={f.due_label} /></>)}
           {f.due && f.stay && " · "}
-          {f.stay ? <>For <a href={f.stay.url}>{f.stay.label}</a>, {f.stay.start}</> : !f.due && f.kind}
+          {f.stay ? <><T text="For <a>{label}</a>, {start}" a={<a href={f.stay.url} />} label={f.stay.label} start={f.stay.start} /></> : !f.due && f.kind}
         </div>
         <details>
-          <summary>{f.sources.length ? "Why, and sources" : "Why"}</summary>
+          <summary>{f.sources.length ? t("Why, and sources") : t("Why")}</summary>
           <Prose text={f.detail} />
           <div className="small muted">
-            {f.kind} · {f.source}, checked {f.checked}{f.sources.length > 0 && " · "}<Sources list={f.sources} />
+            <T text="{kind} · {source}, checked {checked}" kind={f.kind} source={f.source} checked={f.checked} />{f.sources.length > 0 && " · "}<Sources list={f.sources} />
           </div>
         </details>
       </div>
       <div className="finding-actions">
         {f.state === "open" ? (
           <>
-            <PostButton to={f.urls.done} data={next} className="tick link" title="Done" aria-label={`Done: ${f.title}`}>
-              <Icon name="tick" /><span>Done</span>
+            <PostButton to={f.urls.done} data={next} className="tick link" title={t("Done")} aria-label={t("Done: {title}", { title: f.title })}>
+              <Icon name="tick" /><span>{t("Done")}</span>
             </PostButton>
-            <PostButton to={f.urls.dismiss} data={next} className="tick drop link" title="Not relevant" aria-label={`Not relevant: ${f.title}`}>
+            <PostButton to={f.urls.dismiss} data={next} className="tick drop link" title={t("Not relevant")} aria-label={t("Not relevant: {title}", { title: f.title })}>
               <Icon name="close" />
             </PostButton>
           </>
         ) : (
-          <PostButton to={f.urls.reopen} data={next} className="link">Put back</PostButton>
+          <PostButton to={f.urls.reopen} data={next} className="link">{t("Put back")}</PostButton>
         )}
       </div>
     </li>

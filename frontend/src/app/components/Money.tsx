@@ -1,5 +1,5 @@
 /* Money pieces shared by the dashboard, trips and the money page. */
-import { plural } from "./bits";
+import { t, tn, route } from "../../i18n";
 
 export interface TotalsData {
   home: string; planned: string; actual: string; has_budget: boolean; over_budget: boolean;
@@ -7,23 +7,23 @@ export interface TotalsData {
 }
 
 /** Budget, spent, what's left and what work owes, as a row of cards. */
-export function MoneySummary({ totals: t }: { totals: TotalsData }) {
-  const over = t.over_budget ? " over" : "";
+export function MoneySummary({ totals: sums }: { totals: TotalsData }) {
+  const over = sums.over_budget ? " over" : "";
   return (
     <>
       <div className="money-cards">
-        <div className="card stat"><span className="muted small">Budget</span><strong>{t.planned} {t.home}</strong></div>
-        <div className={`card stat${over}`}><span className="muted small">Spent</span><strong>{t.actual} {t.home}</strong></div>
-        {t.has_budget && (
+        <div className="card stat"><span className="muted small">{t("Budget")}</span><strong>{sums.planned} {sums.home}</strong></div>
+        <div className={`card stat${over}`}><span className="muted small">{t("Spent")}</span><strong>{sums.actual} {sums.home}</strong></div>
+        {sums.has_budget && (
           <div className={`card stat${over}`}>
-            <span className="muted small">{t.over_budget ? "Over budget" : "Left"}</span>
-            <strong>{t.over_budget ? t.over : t.remaining} {t.home}</strong>
+            <span className="muted small">{sums.over_budget ? t("Over budget") : t("Left")}</span>
+            <strong>{sums.over_budget ? sums.over : sums.remaining} {sums.home}</strong>
           </div>
         )}
-        {t.owed && <div className="card stat"><span className="muted small">Work, to be paid back</span><strong>{t.owed} {t.home}</strong></div>}
+        {sums.owed && <div className="card stat"><span className="muted small">{t("Work, to be paid back")}</span><strong>{sums.owed} {sums.home}</strong></div>}
       </div>
-      {t.not_converted > 0 && (
-        <p className="small error">{plural(t.not_converted, "item")} left out: no exchange rate available right now.</p>
+      {sums.not_converted > 0 && (
+        <p className="small error">{tn("{n} item left out: no exchange rate available right now.", "{n} items left out: no exchange rate available right now.", sums.not_converted)}</p>
       )}
     </>
   );
@@ -38,9 +38,9 @@ export function TripCard({ trip: s }: { trip: TripCardData }) {
     <a className="card trip-card" href={s.url}>
       <strong>{s.title}</strong>
       <div className="muted small">
-        {s.dates ? <>{s.dates} · {plural(s.stays, "stay")} · {s.approximate && "about "}{plural(s.nights, "night")}</> : "No stays yet"}
+        {s.dates ? <>{s.dates} · {tn("{n} stay", "{n} stays", s.stays)} · {s.approximate ? tn("about {n} night", "about {n} nights", s.nights) : tn("{n} night", "{n} nights", s.nights)}</> : t("No stays yet")}
       </div>
-      {s.places.length > 0 && <div className="small">{s.places.join(" → ")}</div>}
+      {s.places.length > 0 && <div className="small">{route(s.places)}</div>}
     </a>
   );
 }
@@ -49,9 +49,9 @@ export function TripCard({ trip: s }: { trip: TripCardData }) {
 export function FormActions({ cancel, deleteUrl }: { cancel: string; deleteUrl?: string | null }) {
   return (
     <div className="form-actions">
-      <button type="submit" className="button">Save</button>
-      <a href={cancel}>Cancel</a>
-      {deleteUrl && <><span className="spacer" /><a className="danger" href={deleteUrl}>Delete</a></>}
+      <button type="submit" className="button">{t("Save")}</button>
+      <a href={cancel}>{t("Cancel")}</a>
+      {deleteUrl && <><span className="spacer" /><a className="danger" href={deleteUrl}>{t("Delete")}</a></>}
     </div>
   );
 }

@@ -10,6 +10,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from . import access, forms_json, known, pagedata
@@ -47,7 +48,7 @@ def _person(request, person_pk):
 @login_required
 def known_edit(request, person_pk):
     person = _person(request, person_pk)
-    record, _ = KnownPerson.objects.get_or_create(owner=request.user, person=person)
+    record, _new = KnownPerson.objects.get_or_create(owner=request.user, person=person)
     form = KnownPersonForm(request.POST or None, instance=record, prefix="k")
     place_form = KnownPlaceForm(request.POST or None, prefix="kp")
     if request.method == "POST":
@@ -59,11 +60,11 @@ def known_edit(request, person_pk):
                     scope=place_form.cleaned_data["scope"],
                     note=place_form.cleaned_data["note"],
                 )
-                messages.success(request, "Place added.")
+                messages.success(request, _("Place added."))
                 return redirect("travel:known_edit", person_pk=person.pk)
         elif form.is_valid():
             form.save()
-            messages.success(request, f"Saved your notes on {person.name}.")
+            messages.success(request, _("Saved your notes on %(name)s.") % {"name": person.name})
             return redirect("travel:known_edit", person_pk=person.pk)
     adding = "add_place" in request.POST
     if request.method == "POST":
@@ -90,7 +91,7 @@ def known_edit(request, person_pk):
             ],
             "back": url("people"),
         },
-        title=f"{person.name}: where they're based",
+        title=_("%(name)s: where they're based") % {"name": person.name},
         status=422 if request.method == "POST" else 200,
     )
 
@@ -101,7 +102,7 @@ def known_place_delete(request, pk):
     kp = get_object_or_404(KnownPlace, pk=pk, known__owner=request.user)
     person_pk = kp.known.person_id
     kp.delete()
-    messages.success(request, "Place removed.")
+    messages.success(request, _("Place removed."))
     return redirect("travel:known_edit", person_pk=person_pk)
 
 

@@ -19,11 +19,16 @@ from itertools import permutations
 
 from django.db import transaction
 from django.db.models import Q
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
+from django.utils.translation import ngettext
 
 from . import access, agent_rules, known, plan_checks, services
 from .dates import format_dates
 from .geo import distance_km
+from .language import ENGLISH
+from .language import amount as show
 from .models import Category, KnownPlace, Place, Status, Stay, Visibility
 from .models_decide import (
     Decision,
@@ -40,16 +45,16 @@ from .services import NotFound, ServiceError
 
 # "Accessibility" means two different things, so it is two suggestions.
 SUGGESTED = [
-    "Getting around without a car",
-    "Hiking nearby",
-    "Easy remote work",
-    "Easy to walk around",
-    "Step-free access",
-    "Good food",
-    "Warm weather",
-    "Low cost",
-    "Few tourists",
-    "Direct flights",
+    _l("Getting around without a car"),
+    _l("Hiking nearby"),
+    _l("Easy remote work"),
+    _l("Easy to walk around"),
+    _l("Step-free access"),
+    _l("Good food"),
+    _l("Warm weather"),
+    _l("Low cost"),
+    _l("Few tourists"),
+    _l("Direct flights"),
 ]
 MAX_PRIORITIES = 20
 MAX_OPTIONS = 12
@@ -75,14 +80,14 @@ def get_decision(user, ref) -> Decision:
     not there."""
     found = decisions(user).filter(**services.by_ref(ref)).first()
     if found is None:
-        raise NotFound("No such decision.")
+        raise NotFound(_("No such decision."))
     return found
 
 
 def get_option(user, decision: Decision, pk) -> Option:
     found = decision.options.filter(pk=_int(pk)).first() if decision.owner_id == user.pk else None
     if found is None:
-        raise NotFound("No such option.")
+        raise NotFound(_("No such option."))
     return found
 
 
@@ -102,6 +107,12 @@ def options_of(decision: Decision) -> list[Option]:
 # --- Priorities ----------------------------------------------------------------
 
 
+def english(display) -> str:
+    """A choice's label for the history, which is kept in English (said.py)."""
+    with translation.override(ENGLISH):
+        return display().lower()
+
+
 def standing(user):
     """What matters to the user in general: the list a new decision starts from."""
     return Priority.objects.filter(user=user, decision=None)
@@ -116,18 +127,21 @@ def add_priority(
 ):
     label = " ".join((label or "").split())[:80]
     if not label:
-        raise ServiceError("Say what matters.", {"label": ["Say what matters, in a few words."]})
+        raise ServiceError(
+            _("Say what matters."), {"label": [_("Say what matters, in a few words.")]}
+        )
     if weight not in Weight.values:
-        raise ServiceError("Unknown weight.", {"weight": ["Pick one of the weights."]})
+        raise ServiceError(_("Unknown weight."), {"weight": [_("Pick one of the weights.")]})
     if decision is not None and decision.owner_id != user.pk:
-        raise NotFound("No such decision.")
+        raise NotFound(_("No such decision."))
     same = Priority.objects.filter(user=user, decision=decision, label__iexact=label).first()
     if same is not None:
         return same
     mine = Priority.objects.filter(user=user, decision=decision)
     if mine.count() >= MAX_PRIORITIES:
         raise ServiceError(
-            "Too many.", {"label": [f"{MAX_PRIORITIES} is the most. Remove one first."]}
+            _("Too many."),
+            {"label": [_("%(max)s is the most. Remove one first.") % {"max": MAX_PRIORITIES}]},
         )
     priority = Priority.objects.create(
         user=user,
@@ -145,16 +159,16 @@ def add_priority(
 def get_priority(user, pk) -> Priority:
     found = Priority.objects.filter(user=user, pk=_int(pk)).select_related("decision").first()
     if found is None:
-        raise NotFound("No such priority.")
+        raise NotFound(_("No such priority."))
     return found
 
 
 def set_priority(user, priority: Priority, weight=None, note=None, by="you") -> Priority:
     if priority.user_id != user.pk:
-        raise NotFound("No such priority.")
+        raise NotFound(_("No such priority."))
     if weight is not None:
         if weight not in Weight.values:
-            raise ServiceError("Unknown weight.", {"weight": ["Pick one of the weights."]})
+            raise ServiceError(_("Unknown weight."), {"weight": [_("Pick one of the weights.")]})
         priority.weight = weight
     if note is not None:
         priority.note = note.strip()[:200]
@@ -162,7 +176,7 @@ def set_priority(user, priority: Priority, weight=None, note=None, by="you") -> 
     if priority.decision_id:
         record(
             priority.decision,
-            f"“{priority.label}” is now: {priority.get_weight_display().lower()}",
+            f"“{priority.label}” is now: {english(priority.get_weight_display)}",
             by,
         )
     return priority
@@ -170,7 +184,7 @@ def set_priority(user, priority: Priority, weight=None, note=None, by="you") -> 
 
 def remove_priority(user, priority: Priority, by="you") -> None:
     if priority.user_id != user.pk:
-        raise NotFound("No such priority.")
+        raise NotFound(_("No such priority."))
     decision, label = priority.decision, priority.label
     priority.delete()
     if decision is not None:
@@ -209,7 +223,7 @@ def update_decision(user, form, by="you") -> Decision:
 def drop(user, decision: Decision, by="you") -> None:
     """Stop weighing it. Nothing is deleted; it can be picked up again."""
     if decision.status == Decision.Status.DECIDED:
-        raise ServiceError("Already decided.", {"__all__": ["Undo the choice first."]})
+        raise ServiceError(_("Already decided."), {"__all__": [_("Undo the choice first.")]})
     decision.status = Decision.Status.DROPPED
     decision.save(update_fields=["status", "updated"])
     record(decision, "Dropped", by)
@@ -229,7 +243,8 @@ def save_option(user, decision: Decision, form, by="you", channel="web") -> Opti
     new = form.instance.pk is None
     if new and decision.options.count() >= MAX_OPTIONS:
         raise ServiceError(
-            "Too many options.", {"__all__": [f"{MAX_OPTIONS} options is the most."]}
+            _("Too many options."),
+            {"__all__": [_("%(max)s options is the most.") % {"max": MAX_OPTIONS}]},
         )
     option = form.save(commit=False)
     option.decision = decision
@@ -249,12 +264,13 @@ def copy_option(user, option: Option, title: str = "", by="you") -> Option:
     decision = option.decision
     if decision.options.count() >= MAX_OPTIONS:
         raise ServiceError(
-            "Too many options.", {"__all__": [f"{MAX_OPTIONS} options is the most."]}
+            _("Too many options."),
+            {"__all__": [_("%(max)s options is the most.") % {"max": MAX_OPTIONS}]},
         )
     with transaction.atomic():
         clone = Option.objects.create(
             decision=decision,
-            title=(title or f"{option.title} (variant)")[:200],
+            title=(title or _("%(title)s (variant)") % {"title": option.title})[:200],
             notes=option.notes,
             cost=option.cost,
             position=decision.options.count(),
@@ -285,7 +301,7 @@ def copy_option(user, option: Option, title: str = "", by="you") -> Option:
 
 def delete_option(user, option: Option, by="you") -> None:
     if option.status == Option.Status.CHOSEN:
-        raise ServiceError("It was chosen.", {"__all__": ["Undo the choice first."]})
+        raise ServiceError(_("It was chosen."), {"__all__": [_("Undo the choice first.")]})
     decision, title = option.decision, option.title
     option.delete()
     record(decision, f"Removed the option “{title}”", by)
@@ -295,9 +311,12 @@ def add_stop(
     user, option: Option, place: Place, nights=None, start=None, end=None, pinned=False, by="you"
 ) -> OptionStop:
     if option.stops.count() >= MAX_STOPS:
-        raise ServiceError("Too many stops.", {"__all__": [f"{MAX_STOPS} stops is the most."]})
+        raise ServiceError(
+            _("Too many stops."),
+            {"__all__": [_("%(max)s stops is the most.") % {"max": MAX_STOPS}]},
+        )
     if start and end and end < start:
-        raise ServiceError("Dates.", {"end_date": ["The end is before the start."]})
+        raise ServiceError(_("Dates."), {"end_date": [_("The end is before the start.")]})
     stop = OptionStop.objects.create(
         option=option,
         place=place,
@@ -313,7 +332,7 @@ def add_stop(
 
 def update_stop(user, stop: OptionStop, nights, start, end, pinned, by="you") -> OptionStop:
     if start and end and end < start:
-        raise ServiceError("Dates.", {"end_date": ["The end is before the start."]})
+        raise ServiceError(_("Dates."), {"end_date": [_("The end is before the start.")]})
     stop.nights, stop.start_date, stop.end_date = nights, start, end
     stop.pinned = bool(pinned and start)
     stop.save()
@@ -358,7 +377,7 @@ def _renumber(option: Option) -> None:
 
 def set_aside(user, option: Option, reason: str = "", by="you") -> None:
     if option.status == Option.Status.CHOSEN:
-        raise ServiceError("It was chosen.", {"__all__": ["Undo the choice first."]})
+        raise ServiceError(_("It was chosen."), {"__all__": [_("Undo the choice first.")]})
     option.status = Option.Status.ASIDE
     option.reason = (reason or "").strip()[:300]
     option.save(update_fields=["status", "reason"])
@@ -372,7 +391,8 @@ def bring_back(user, option: Option, by="you") -> None:
         return
     if option.decision.status == Decision.Status.DECIDED:
         raise ServiceError(
-            "Already decided.", {"__all__": ["Undo the choice first, then bring this one back."]}
+            _("Already decided."),
+            {"__all__": [_("Undo the choice first, then bring this one back.")]},
         )
     option.status = Option.Status.OPEN
     option.reason = ""
@@ -386,9 +406,13 @@ def save_rating(
     """Rate an option on one priority. Returns (rating, saved): a rating the
     traveller set themselves is never overwritten by anyone else."""
     if rating not in Rating.values:
-        raise ServiceError("Unknown rating.", {"rating": ["Pick strong, fine, weak or unknown."]})
+        raise ServiceError(
+            _("Unknown rating."), {"rating": [_("Pick strong, fine, weak or unknown.")]}
+        )
     if priority.decision_id != option.decision_id:
-        raise ServiceError("Not on this decision.", {"priority": ["Not one of its priorities."]})
+        raise ServiceError(
+            _("Not on this decision."), {"priority": [_("Not one of its priorities.")]}
+        )
     current = OptionRating.objects.filter(option=option, priority=priority).first()
     if current is not None and current.by == "you" and by != "you":
         return current, False
@@ -404,7 +428,7 @@ def save_rating(
         for k, v in values.items():
             setattr(current, k, v)
         current.save()
-    word = current.get_rating_display().lower()
+    word = english(current.get_rating_display)
     record(option.decision, f"Rated “{option.title}” {word} on “{priority.label}”", by)
     return current, True
 
@@ -723,13 +747,13 @@ def rank(priorities, ratings: dict[int, dict[int, str]]) -> list[dict]:
             if rating == Rating.UNKNOWN:
                 unknown.append(label)
                 if weight == Weight.MUST:
-                    catches.append(f"{label}: not known yet")
+                    catches.append(_("%(label)s: not known yet") % {"label": label})
                 continue
             known_count += 1
             if rating == Rating.WEAK and weight == Weight.MUST:
                 breaks.append(label)
             elif rating == Rating.WEAK and weight == Weight.IMPORTANT:
-                catches.append(f"{label}: weak")
+                catches.append(_("%(label)s: weak") % {"label": label})
         rows.append(
             {
                 "option": option_id,
@@ -784,7 +808,7 @@ def orders(user, decision: Decision, option: Option, ctx: _Context | None = None
             order[slot] = stops[source]
         legs = schedule(decision, order)
         km = _route_km(ctx, [leg.place for leg in legs])
-        _, days = _meetings(ctx, _as_stays(user, legs))
+        _places, days = _meetings(ctx, _as_stays(user, legs))
         scored.append({"ids": [s.pk for s in order], "names": [s.place.name for s in order],
                        "km": km, "friend_days": days})  # fmt: skip
     current = scored[0]  # permutations() starts with the order as it is
@@ -798,16 +822,28 @@ def orders(user, decision: Decision, option: Option, ctx: _Context | None = None
 
     saved = current["km"] - shortest["km"]
     if saved > max(50, current["km"] * 0.03):
-        add(shortest, f"Shortest way round: {saved:,} km less travel than now.")
+        add(
+            shortest,
+            _("Shortest way round: %(saved)s km less travel than now.") % {"saved": show(saved, 0)},
+        )
     gained = friendliest["friend_days"] - current["friend_days"]
     if gained > 0:
         extra = friendliest["km"] - shortest["km"]
-        tail = f" ({extra:,} km more than the shortest)" if extra > 50 else ""
-        add(friendliest, f"{gained} more day{'s' if gained != 1 else ''} near friends{tail}.")
+        if extra > 50:
+            text = ngettext(
+                "%(count)s more day near friends (%(km)s km more than the shortest).",
+                "%(count)s more days near friends (%(km)s km more than the shortest).",
+                gained,
+            )
+        else:
+            text = ngettext(
+                "%(count)s more day near friends.", "%(count)s more days near friends.", gained
+            )
+        add(friendliest, text % {"count": gained, "km": show(extra, 0)})
     if out:
-        why = "The order as it is."
+        why = _("The order as it is.")
         if current["ids"] == shortest["ids"]:
-            why = "The order as it is: already the shortest."
+            why = _("The order as it is: already the shortest.")
         add(current, why)
     return out[:3]
 
@@ -816,7 +852,9 @@ def apply_order(user, option: Option, ids, by="you") -> None:
     stops = {s.pk: s for s in option.stops.all()}
     ids = [_int(i) for i in ids]
     if sorted(ids) != sorted(stops):
-        raise ServiceError("Not this option's stops.", {"__all__": ["The stops have changed."]})
+        raise ServiceError(
+            _("Not this option's stops."), {"__all__": [_("The stops have changed.")]}
+        )
     for n, pk in enumerate(ids):
         if stops[pk].position != n:
             stops[pk].position = n
@@ -835,12 +873,14 @@ def choose(user, option: Option, reason: str = "", channel: str = "web", by="you
     stays and any clashes with what was already planned."""
     decision = option.decision
     if decision.owner_id != user.pk:
-        raise NotFound("No such decision.")
+        raise NotFound(_("No such decision."))
     if decision.status == Decision.Status.DECIDED:
-        raise ServiceError("Already decided.", {"__all__": ["Undo the choice first."]})
+        raise ServiceError(_("Already decided."), {"__all__": [_("Undo the choice first.")]})
     legs = schedule(decision, option.stops.all())
     if not legs:
-        raise ServiceError("No stops.", {"__all__": ["Add at least one stop before choosing."]})
+        raise ServiceError(
+            _("No stops."), {"__all__": [_("Add at least one stop before choosing.")]}
+        )
     made, warnings = [], []
     with transaction.atomic():
         for leg in legs:
@@ -901,10 +941,10 @@ def undo_choice(user, decision: Decision, channel: str = "web", by="you") -> dic
     they are as they were made; one the user has changed since (dates, a
     booking's worth of detail) is theirs now and is left, and named."""
     if decision.owner_id != user.pk:
-        raise NotFound("No such decision.")
+        raise NotFound(_("No such decision."))
     chosen = decision.options.filter(status=Option.Status.CHOSEN).first()
     if decision.status != Decision.Status.DECIDED or chosen is None:
-        raise ServiceError("Not decided.", {"__all__": ["Nothing was chosen."]})
+        raise ServiceError(_("Not decided."), {"__all__": [_("Nothing was chosen.")]})
     untouched, changed = made_stays(chosen)
     with transaction.atomic():
         for stay in untouched:
@@ -1021,7 +1061,7 @@ def get_version(user, decision: Decision, number) -> DecisionVersion:
         else None
     )
     if found is None:
-        raise NotFound("No such version.")
+        raise NotFound(_("No such version."))
     return found
 
 
@@ -1030,44 +1070,58 @@ def changes_since(then: dict, now: dict) -> list[str]:
     added, removed and moved."""
     out = []
     if then.get("title") != now.get("title"):
-        out.append(f"The question was “{then.get('title')}”.")
+        out.append(_("The question was “%(title)s”.") % {"title": then.get("title")})
     if (then.get("start_date"), then.get("end_date")) != (
         now.get("start_date"),
         now.get("end_date"),
     ):
-        out.append("The dates of the stretch have changed.")
+        out.append(_("The dates of the stretch have changed."))
     old = {o["id"]: o for o in then.get("options", [])}
     new = {o["id"]: o for o in now.get("options", [])}
     for pk, o in new.items():
         if pk not in old:
-            out.append(f"“{o['title']}” was added since.")
+            out.append(_("“%(title)s” was added since.") % {"title": o["title"]})
     for pk, o in old.items():
         if pk not in new:
-            out.append(f"“{o['title']}” was removed since.")
+            out.append(_("“%(title)s” was removed since.") % {"title": o["title"]})
             continue
         n = new[pk]
         if o["title"] != n["title"]:
-            out.append(f"“{o['title']}” is now called “{n['title']}”.")
+            out.append(
+                _("“%(title)s” is now called “%(new)s”.") % {"title": o["title"], "new": n["title"]}
+            )
         if o["status"] != n["status"]:
             words = dict(Option.Status.choices)
             was, now_ = words[o["status"]].lower(), words[n["status"]].lower()
-            out.append(f"“{n['title']}” was {was}, now {now_}.")
+            out.append(
+                _("“%(title)s” was %(was)s, now %(now)s.")
+                % {"title": n["title"], "was": was, "now": now_}
+            )
         was = [s["place"] for s in o["stops"]]
         is_ = [s["place"] for s in n["stops"]]
         for place in [p for p in is_ if p not in was]:
-            out.append(f"{place} was added to “{n['title']}” since.")
+            out.append(
+                _("%(place)s was added to “%(title)s” since.")
+                % {"place": place, "title": n["title"]}
+            )
         for place in [p for p in was if p not in is_]:
-            out.append(f"{place} was removed from “{n['title']}” since.")
+            out.append(
+                _("%(place)s was removed from “%(title)s” since.")
+                % {"place": place, "title": n["title"]}
+            )
         if sorted(was) == sorted(is_) and was != is_:
-            out.append(f"The order of “{n['title']}” was {' → '.join(was)}.")
+            out.append(
+                _("The order of “%(title)s” was %(places)s.")
+                % {"title": n["title"], "places": " → ".join(was)}
+            )
         if {(r["priority"], r["rating"]) for r in o["ratings"]} != {
             (r["priority"], r["rating"]) for r in n["ratings"]
         }:
-            out.append(f"The ratings of “{n['title']}” have changed.")
+            out.append(_("The ratings of “%(title)s” have changed.") % {"title": n["title"]})
     then_p = {(p["label"], p["weight"]) for p in then.get("priorities", [])}
     now_p = {(p["label"], p["weight"]) for p in now.get("priorities", [])}
     if then_p != now_p:
-        out.append("What matters, or how much, has changed.")
+        out.append(_("What matters, or how much, has changed."))
     return out
 
 
@@ -1077,7 +1131,7 @@ def restore(user, decision: Decision, version: DecisionVersion, by="you") -> dic
     replaced is not lost either. Real stays are never touched: if an option
     has been chosen and its stays exist, the choice stands as it is."""
     if decision.owner_id != user.pk or version.decision_id != decision.pk:
-        raise NotFound("No such version.")
+        raise NotFound(_("No such version."))
     snap = version.snapshot
     chosen = decision.options.filter(status=Option.Status.CHOSEN).first()
     keep_choice = chosen is not None and any(made_stays(chosen))

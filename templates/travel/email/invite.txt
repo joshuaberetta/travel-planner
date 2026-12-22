@@ -1,17 +1,13 @@
-{% autoescape off %}Hi,
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed %}Hi,{% endblocktranslate %}
 
-{{ name }} uses a small, private travel planner to share where they'll be and
-spot when paths cross, and would like to follow your plans.
+{% blocktranslate trimmed %}{{ name }} uses a small, private travel planner to share where they'll be and spot when paths cross, and would like to follow your plans.{% endblocktranslate %}
 
-Create your account here (the link works once, for {{ days }} days):
+{% blocktranslate trimmed %}Create your account here (the link works once, for {{ days }} days):{% endblocktranslate %}
 {{ url }}
 
-{% if stays %}{{ name }} has noted {{ stays }} of your plans (dates and places you
-told them). They'll be waiting in your account, private to you, to keep, change
-or delete.
+{% if stays %}{% blocktranslate trimmed count stays=stays %}{{ name }} has noted {{ stays }} of your plans (dates and places you told them). It will be waiting in your account, private to you, to keep, change or delete.{% plural %}{{ name }} has noted {{ stays }} of your plans (dates and places you told them). They'll be waiting in your account, private to you, to keep, change or delete.{% endblocktranslate %}
 
-{% endif %}Once you're in, you choose how much {{ name }} sees, if anything. Nothing you
-add is shared unless you say so.
+{% endif %}{% blocktranslate trimmed %}Once you're in, you choose how much {{ name }} sees, if anything. Nothing you add is shared unless you say so.{% endblocktranslate %}
 
-If you weren't expecting this, you can ignore it.
+{% blocktranslate trimmed %}If you weren't expecting this, you can ignore it.{% endblocktranslate %}
 {% endautoescape %}

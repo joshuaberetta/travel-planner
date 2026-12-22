@@ -26,7 +26,7 @@
                 {{ redirect_field }}
             {% endslot %}
             {% slot actions %}
-                <p class="muted small">By signing up you agree to the <a href="{% url 'travel:terms' %}">terms</a> and the <a href="{% url 'travel:privacy' %}">privacy policy</a>.</p>
+                <p class="muted small">{% url 'travel:terms' as terms %}{% url 'travel:privacy' as privacy %}{% blocktranslate trimmed %}By signing up you agree to the <a href="{{ terms }}">terms</a> and the <a href="{{ privacy }}">privacy policy</a>.{% endblocktranslate %}</p>
                 {% element button tags="prominent,signup" type="submit" %}
                     {% trans "Sign Up" %}
                 {% endelement %}

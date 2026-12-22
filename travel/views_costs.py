@@ -9,9 +9,11 @@ from django.core.exceptions import PermissionDenied
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import redirect
 from django.utils.text import slugify
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods
 
 from . import costs, group, pagedata
+from .language import amount
 from .models import Expense
 from .models_costs import MAX_RECEIPTS, TripCost, TripReceipt
 from .pages import render_page, url
@@ -21,7 +23,7 @@ SPLITS = [[value, label] for value, label in TripCost.Split.choices]
 
 
 def _money(value) -> str:
-    return f"{value:,.2f}"
+    return amount(value)
 
 
 def _cost_row(cost, known, user) -> dict:
@@ -216,7 +218,10 @@ def group_costs(request, code):
     here = url("group_costs", trip.code)
     if request.method == "GET":
         return render_page(
-            request, "group/Costs", _page_props(request, trip), title=f"Costs · {trip.title}"
+            request,
+            "group/Costs",
+            _page_props(request, trip),
+            title=_("Costs · %(trip)s") % {"trip": trip.title},
         )
     do = request.POST.get("do", "")
     try:
@@ -229,15 +234,19 @@ def group_costs(request, code):
                     request, trip, _form(trip, request.user, posted=posted), [str(exc)]
                 )
                 return render_page(
-                    request, "group/Costs", props, title=f"Costs · {trip.title}", status=422
+                    request,
+                    "group/Costs",
+                    props,
+                    title=_("Costs · %(trip)s") % {"trip": trip.title},
+                    status=422,
                 )
             for problem in _receipts(request, cost):
                 messages.error(request, problem)
-            messages.success(request, f"Added “{cost.description}”.")
+            messages.success(request, _("Added “%(title)s”.") % {"title": cost.description})
         elif do == "delete":
             cost = _cost(trip, request.POST.get("id"))
             costs.delete_cost(request.user, cost)
-            messages.success(request, f"Deleted “{cost.description}”.")
+            messages.success(request, _("Deleted “%(title)s”.") % {"title": cost.description})
         elif do == "payment":
             post = request.POST
             costs.record_payment(
@@ -248,7 +257,7 @@ def group_costs(request, code):
                 post.get("amount"),
                 post.get("currency"),
             )
-            messages.success(request, "Payment recorded.")
+            messages.success(request, _("Payment recorded."))
         else:
             raise Http404
     except group.Denied as exc:
@@ -265,7 +274,7 @@ def group_cost_edit(request, code, pk):
     cost = _cost(trip, pk)
     user = request.user
     if cost.is_payment or not costs.can_change(user, cost):
-        raise PermissionDenied("Only the person who added it, or an organiser, can change it.")
+        raise PermissionDenied(_("Only the person who added it, or an organiser, can change it."))
     back = url("group_costs", trip.code)
     here = url("group_cost_edit", trip.code, cost.pk)
     form, errors, status = None, [], 200
@@ -288,7 +297,7 @@ def group_cost_edit(request, code, pk):
                 problems = _receipts(request, cost)
                 for problem in problems:
                     messages.error(request, problem)
-                messages.success(request, f"Saved “{cost.description}”.")
+                messages.success(request, _("Saved “%(title)s”.") % {"title": cost.description})
                 return redirect(here if problems else back)
         except group.Denied as exc:
             raise PermissionDenied(str(exc)) from exc

@@ -18,9 +18,12 @@ from zoneinfo import ZoneInfo
 
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from . import money, trips
 from .geo import haversine_km
+from .language import amount as show
 from .models import Booking, DatePrecision, Expense, Status, Stay
 
 LODGING_DAYS = 180  # look this far ahead for stays without lodging
@@ -79,7 +82,7 @@ def actions(user) -> list[Action]:
             out.append(
                 Action(
                     "lodging",
-                    f"No lodging booked for {stay.label}",
+                    _("No lodging booked for %(label)s") % {"label": stay.label},
                     reverse("travel:booking_create") + f"?stay={stay.pk}",
                     stay.start_date,
                 )
@@ -90,7 +93,7 @@ def actions(user) -> list[Action]:
         out.append(
             Action(
                 "confirm",
-                f"Confirm or drop {stay.label}",
+                _("Confirm or drop %(label)s") % {"label": stay.label},
                 reverse("travel:stay_edit", args=[stay.code]),
                 stay.start_date,
             )
@@ -103,9 +106,14 @@ def actions(user) -> list[Action]:
         out.append(
             Action(
                 "claim",
-                f"{len(to_claim)} work expense{'s' if len(to_claim) != 1 else ''} to claim",
+                ngettext(
+                    "%(count)s work expense to claim",
+                    "%(count)s work expenses to claim",
+                    len(to_claim),
+                )
+                % {"count": len(to_claim)},
                 reverse("travel:money") + "?claim=reimbursable",
-                amount=f"{t.actual:,.2f} {home}",
+                amount=f"{show(t.actual)} {home}",
             )
         )
     stale = claims.filter(
@@ -116,19 +124,25 @@ def actions(user) -> list[Action]:
         out.append(
             Action(
                 "chase",
-                f"{len(stale)} claim{'s' if len(stale) != 1 else ''} not paid back "
-                f"after {CHASE_DAYS} days",
+                ngettext(
+                    "%(count)s claim not paid back after %(days)s days",
+                    "%(count)s claims not paid back after %(days)s days",
+                    len(stale),
+                )
+                % {"count": len(stale), "days": CHASE_DAYS},
                 reverse("travel:money") + "?claim=claimed",
-                amount=f"{t.actual:,.2f} {home}",
+                amount=f"{show(t.actual)} {home}",
             )
         )
     for b in money.balances(user, home)[0]:
         out.append(
             Action(
                 "settle",
-                f"{b.person.name} owes you" if b.owes_you else f"You owe {b.person.name}",
+                (_("%(name)s owes you") % {"name": b.person.name})
+                if b.owes_you
+                else (_("You owe %(name)s") % {"name": b.person.name}),
                 reverse("travel:money"),
-                amount=f"{b.size:,.2f} {home}",
+                amount=f"{show(b.size)} {home}",
             )
         )
     for s in trip_budgets(user):
@@ -136,10 +150,10 @@ def actions(user) -> list[Action]:
             out.append(
                 Action(
                     "over_budget",
-                    f"{s['summary'].trip.title} is over budget",
+                    _("%(title)s is over budget") % {"title": s["summary"].trip.title},
                     reverse("travel:money") + f"?trip={s['summary'].trip.pk}",
                     s["summary"].start,
-                    amount=f"{s['totals'].over:,.2f} {home}",
+                    amount=f"{show(s['totals'].over)} {home}",
                 )
             )
     return sorted(out, key=lambda a: (a.when is None, a.when or date.max))
@@ -147,7 +161,7 @@ def actions(user) -> list[Action]:
 
 def trip_budgets(user) -> list[dict]:
     """Trips that haven't ended, with their budget and spending."""
-    upcoming, _ = trips.list_trips(user)
+    upcoming, _past = trips.list_trips(user)
     home = user.profile.home_currency
     out = []
     for summary in upcoming:

@@ -1,10 +1,11 @@
 import { Fragment } from "react";
 import { Bookings, type BookingData } from "@/components/Bookings";
-import { Back, PageHead, Prose, plural } from "@/components/bits";
+import { Back, PageHead, Prose } from "@/components/bits";
 import { Icon } from "@/components/Icon";
 import "../../../styles/group.css";
 import { MoneySummary, type TotalsData } from "@/components/Money";
 import { Form } from "@/lib/router";
+import { t, T, tn, route } from "../../../i18n";
 
 interface EventData { id: number; title: string; dates: string; category: string; category_label: string; url?: string; place?: string }
 interface Leg {
@@ -25,52 +26,54 @@ interface Props {
 export default function Trip({ trip, urls, legs, loose_events, candidates, bookings, totals, group }: Props) {
   return (
     <>
-      <Back href="/trips/">All trips</Back>
+      <Back href="/trips/">{t("All trips")}</Back>
       <PageHead title={trip.title}>
-        <a className="button secondary" href={urls.edit}>Edit</a>
-        <a className="button danger" href={urls.delete}>Delete</a>
+        <a className="button secondary" href={urls.edit}>{t("Edit")}</a>
+        <a className="button danger" href={urls.delete}>{t("Delete")}</a>
       </PageHead>
 
       <dl className="facts">
-        <dt>When</dt><dd>{trip.dates || <span className="muted">No stays yet</span>}</dd>
+        <dt>{t("When")}</dt><dd>{trip.dates || <span className="muted">{t("No stays yet")}</span>}</dd>
         {legs.length > 0 && (
           <>
-            <dt>Stays</dt><dd>{trip.stays} · {trip.approximate && "about "}{plural(trip.nights, "night")}</dd>
-            <dt>Route</dt>
-            <dd>{trip.places.join(" → ")}{trip.countries.length > 0 && <span className="muted"> ({trip.countries.join(", ")})</span>}</dd>
+            <dt>{t("Stays")}</dt><dd>{trip.stays} · {trip.approximate ? tn("about {n} night", "about {n} nights", trip.nights) : tn("{n} night", "{n} nights", trip.nights)}</dd>
+            <dt>{t("Route")}</dt>
+            <dd>{route(trip.places)}{trip.countries.length > 0 && <span className="muted"> ({trip.countries.join(", ")})</span>}</dd>
           </>
         )}
-        {trip.notes && <><dt>Notes</dt><dd><Prose text={trip.notes} links /></dd></>}
-        <dt>Visible to</dt><dd>{group?.shared ? "Only you. The group sees the group trip, not this page." : "Only you"}</dd>
+        {trip.notes && <><dt>{t("Notes")}</dt><dd><Prose text={trip.notes} links /></dd></>}
+        <dt>{t("Visible to")}</dt><dd>{group?.shared ? t("Only you. The group sees the group trip, not this page.") : t("Only you")}</dd>
       </dl>
 
       {group && (
         <div className="card group-card">
           <Icon name="people" />
           <div>
-            <strong>{group.shared ? "This is a group trip" : "Plan it with others"}</strong>
+            <strong>{group.shared ? t("This is a group trip") : t("Plan it with others")}</strong>
             <div className="muted small">
               {group.shared
-                ? `${plural(group.members, "person", "people")} on it. The shared route, tasks, ideas and feed are on the group page.`
-                : `A shared route, tasks, ideas and a feed for the people you invite. You choose what they see${group.plus ? "" : "; starting one is part of Plus"}.`}
+                ? tn("{n} person on it. The shared route, tasks, ideas and feed are on the group page.", "{n} people on it. The shared route, tasks, ideas and feed are on the group page.", group.members)
+                : group.plus
+                  ? t("A shared route, tasks, ideas and a feed for the people you invite. You choose what they see.")
+                  : t("A shared route, tasks, ideas and a feed for the people you invite. You choose what they see; starting one is part of Plus.")}
             </div>
           </div>
-          <a className={group.shared ? "button" : "button secondary"} href={group.url}>{group.shared ? "Open" : "Start a group trip"}</a>
+          <a className={group.shared ? "button" : "button secondary"} href={group.url}>{group.shared ? t("Open") : t("Start a group trip")}</a>
         </div>
       )}
 
       {legs.length > 0 && (
         <>
-          <h2>Itinerary</h2>
+          <h2>{t("Itinerary")}</h2>
           <ol className="legs">
             {legs.map((leg) => (
               <Fragment key={leg.id}>
-                {leg.gap_before > 0 && <li className="gap muted small">{plural(leg.gap_before, "day")} with nothing planned</li>}
-                {leg.overlap_before && <li className="gap error small">Overlaps the stay before</li>}
+                {leg.gap_before > 0 && <li className="gap muted small">{tn("{n} day with nothing planned", "{n} days with nothing planned", leg.gap_before)}</li>}
+                {leg.overlap_before && <li className="gap error small">{t("Overlaps the stay before")}</li>}
                 <li className="card leg">
                   <div>
                     <strong><a href={leg.url}>{leg.label}</a></strong>{" "}
-                    <span className="muted">{leg.dates}{leg.nights !== null && ` · ${plural(leg.nights, "night")}`}</span>
+                    <span className="muted">{leg.dates}{leg.nights !== null && ` · ${tn("{n} night", "{n} nights", leg.nights)}`}</span>
                     {leg.person && <span className="small"> · {leg.person}</span>}
                   </div>
                   {leg.events.length > 0 && (
@@ -89,7 +92,7 @@ export default function Trip({ trip, urls, legs, loose_events, candidates, booki
 
       {loose_events.length > 0 && (
         <>
-          <h2>Events on their own</h2>
+          <h2>{t("Events on their own")}</h2>
           <ul className="events">
             {loose_events.map((e) => (
               <li key={e.id}>
@@ -100,24 +103,24 @@ export default function Trip({ trip, urls, legs, loose_events, candidates, booki
           </ul>
         </>
       )}
-      <p className="small"><a href={urls.add_event}>+ Event on its own</a> <span className="muted">(e.g. a day trip or a flight with no stay)</span></p>
+      <p className="small"><a href={urls.add_event}>{t("+ Event on its own")}</a> <span className="muted">{t("(e.g. a day trip or a flight with no stay)")}</span></p>
 
       {bookings && totals && (
         <>
-          <PageHead level={2} title="Bookings"><a className="button secondary small" href={urls.add_booking}>+ Booking</a></PageHead>
-          {bookings.length ? <Bookings list={bookings} /> : <p className="muted">No bookings yet.</p>}
-          <PageHead level={2} title="Budget">
-            <a href={urls.money}>Details</a>
-            <a className="button secondary small" href={urls.add_expense}>+ Budget or expense</a>
+          <PageHead level={2} title={t("Bookings")}><a className="button secondary small" href={urls.add_booking}>{t("+ Booking")}</a></PageHead>
+          {bookings.length ? <Bookings list={bookings} /> : <p className="muted">{t("No bookings yet.")}</p>}
+          <PageHead level={2} title={t("Budget")}>
+            <a href={urls.money}>{t("Details")}</a>
+            <a className="button secondary small" href={urls.add_expense}>{t("+ Budget or expense")}</a>
           </PageHead>
           <MoneySummary totals={totals} />
         </>
       )}
 
-      <h2>Choose stays</h2>
+      <h2>{t("Choose stays")}</h2>
       {candidates.length ? (
         <Form className="card" keepScroll>
-          <p className="muted small">Your stays that aren't in another trip, newest first.</p>
+          <p className="muted small">{t("Your stays that aren't in another trip, newest first.")}</p>
           <div className="pick-list">
             {candidates.map((s) => (
               <label key={s.id}>
@@ -126,10 +129,10 @@ export default function Trip({ trip, urls, legs, loose_events, candidates, booki
               </label>
             ))}
           </div>
-          <div className="form-actions"><button type="submit" className="button">Save stays</button></div>
+          <div className="form-actions"><button type="submit" className="button">{t("Save stays")}</button></div>
         </Form>
       ) : (
-        <p className="empty">No stays to add yet. <a href="/stays/new/">Add a stay</a> first.</p>
+        <p className="empty"><T text="No stays to add yet. <a>Add a stay</a> first." a={<a href="/stays/new/" />} /></p>
       )}
     </>
   );

@@ -9,6 +9,8 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_http_methods, require_POST
 
 from . import account_data, billing, forms_json
@@ -18,7 +20,7 @@ from .pages import render_page
 
 @login_required
 def welcome(request):
-    return render_page(request, "account/Welcome", title="Welcome")
+    return render_page(request, "account/Welcome", title=_("Welcome"))
 
 
 @login_required
@@ -34,7 +36,7 @@ def export(request):
 
 
 class DeleteForm(forms.Form):
-    username = forms.CharField(label="Type your username to confirm")
+    username = forms.CharField(label=_l("Type your username to confirm"))
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
@@ -43,7 +45,7 @@ class DeleteForm(forms.Form):
     def clean_username(self):
         value = self.cleaned_data["username"].strip()
         if value != self.user.username:
-            raise forms.ValidationError("That isn't your username.")
+            raise forms.ValidationError(_("That isn't your username."))
         return value
 
 
@@ -56,7 +58,7 @@ def delete_account(request):
     if request.method == "POST" and form.is_valid() and sub is None:
         account_data.delete_account(user)
         logout(request)
-        messages.success(request, "Your account and everything in it is deleted.")
+        messages.success(request, _("Your account and everything in it is deleted."))
         return redirect("account_login")
     return render_page(
         request,
@@ -65,6 +67,6 @@ def delete_account(request):
             "form": forms_json.describe(form),
             "subscription": sub.get_status_display().lower() if sub else "",
         },
-        title="Delete account",
+        title=_("Delete account"),
         status=422 if form.is_bound else 200,
     )

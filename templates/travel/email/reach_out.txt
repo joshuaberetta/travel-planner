@@ -1,14 +1,14 @@
-{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+{% load i18n travel_tags %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
 
-People you know near where you're going (from your private notes):
+{% blocktranslate trimmed %}People you know near where you're going (from your private notes):{% endblocktranslate %}
 {% for m in matches %}
-- {{ m.known.person.name }}{% if m.where == "here" %} in {{ m.place.place.city|default:m.place.place.name }}{% elif m.where == "nearby" %}, {{ m.distance_km }} km from {{ m.stay.place.city|default:m.stay.place.name }}{% else %}, somewhere in {{ m.place.place.country }}{% endif %}{% if m.place.note %} ({{ m.place.note }}){% endif %}
-  Your trip: {{ m.stay.label }}, {{ m.stay.start_date|date:"j M Y" }}{% if m.stay.status != "confirmed" %} ({{ m.stay.get_status_display|lower }}){% endif %}{% if m.known.reach_out %}
-  Reach them: {{ m.known.reach_out }}{% endif %}{% if m.known.last_met %}
-  Last met: {{ m.known.last_met|date:"M Y" }}{% endif %}
+- {% if m.where == "here" %}{% blocktranslate trimmed with name=m.known.person.name place=m.place.place.city|default:m.place.place.name %}{{ name }} in {{ place }}{% endblocktranslate %}{% elif m.where == "nearby" %}{% blocktranslate trimmed with name=m.known.person.name km=m.distance_km place=m.stay.place.city|default:m.stay.place.name %}{{ name }}, {{ km }} km from {{ place }}{% endblocktranslate %}{% else %}{% blocktranslate trimmed with name=m.known.person.name country=m.place.place.country|country_name %}{{ name }}, somewhere in {{ country }}{% endblocktranslate %}{% endif %}{% if m.place.note %} ({{ m.place.note }}){% endif %}
+  {% blocktranslate trimmed with stay=m.stay.label date=m.stay.start_date|short_date %}Your trip: {{ stay }}, {{ date }}{% endblocktranslate %}{% if m.stay.status != "confirmed" %} ({{ m.stay.get_status_display|lower }}){% endif %}{% if m.known.reach_out %}
+  {% blocktranslate trimmed with how=m.known.reach_out %}Reach them: {{ how }}{% endblocktranslate %}{% endif %}{% if m.known.last_met %}
+  {% blocktranslate trimmed with month=m.known.last_met|month_year %}Last met: {{ month }}{% endblocktranslate %}{% endif %}
 {% endfor %}
-Snooze, skip this trip or mark as met: {{ overlaps_url }}
+{% blocktranslate trimmed with url=overlaps_url %}Snooze, skip this trip or mark as met: {{ url }}{% endblocktranslate %}
 
-Change how early you hear: {{ profile_url }}
-Stop these reminders: {{ unsubscribe_url }}
+{% blocktranslate trimmed with url=profile_url %}Change how early you hear: {{ url }}{% endblocktranslate %}
+{% blocktranslate trimmed with url=unsubscribe_url %}Stop these reminders: {{ url }}{% endblocktranslate %}
 {% endautoescape %}

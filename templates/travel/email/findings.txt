@@ -1,16 +1,16 @@
-{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+{% load i18n travel_tags %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
 
-{% if digest %}Things to check or do before your trips:{% else %}This needs doing soon:{% endif %}
+{% if digest %}{% blocktranslate trimmed %}Things to check or do before your trips:{% endblocktranslate %}{% else %}{% blocktranslate trimmed %}This needs doing soon:{% endblocktranslate %}{% endif %}
 {% for f in items %}
-- {{ f.title }}{% if f.due %} (by {{ f.due|date:"j M Y" }}){% endif %}{% if f.stay %}
-  For: {{ f.stay.label }}, {{ f.stay.start_date|date:"j M Y" }}{% endif %}
+- {{ f.title }}{% if f.due %} {% blocktranslate trimmed with date=f.due|short_date %}(by {{ date }}){% endblocktranslate %}{% endif %}{% if f.stay %}
+  {% blocktranslate trimmed with stay=f.stay.label date=f.stay.start_date|short_date %}For: {{ stay }}, {{ date }}{% endblocktranslate %}{% endif %}
   {{ f.detail|truncatewords:60 }}{% for s in f.sources|slice:":2" %}
-  Source: {{ s.url }}{% endfor %}
+  {% blocktranslate trimmed with url=s.url %}Source: {{ url }}{% endblocktranslate %}{% endfor %}
 {% endfor %}{% if more %}
-And {{ more }} more on your list.
+{% blocktranslate trimmed count more=more %}And {{ more }} more on your list.{% plural %}And {{ more }} more on your list.{% endblocktranslate %}
 {% endif %}
-Always confirm visa, entry and health rules with the official source; this is not legal or medical advice.
+{% blocktranslate trimmed %}Always confirm visa, entry and health rules with the official source; this is not legal or medical advice.{% endblocktranslate %}
 
-Your list: {{ todo_url }}
-Stop these emails: {{ unsubscribe_url }}
+{% blocktranslate trimmed with url=todo_url %}Your list: {{ url }}{% endblocktranslate %}
+{% blocktranslate trimmed with url=unsubscribe_url %}Stop these emails: {{ url }}{% endblocktranslate %}
 {% endautoescape %}

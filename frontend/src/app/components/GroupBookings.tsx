@@ -2,6 +2,7 @@
    needs a way there or a bed, and budgets. Costs never come here. */
 import { type Me, type Member, Section } from "./GroupBits";
 import { Form, PostButton } from "../lib/router";
+import { list, t, T } from "../../i18n";
 
 export interface SharedBooking {
   id: number; kind: string; icon: string; title: string; provider: string; reference: string; when: string; seat: string;
@@ -17,7 +18,6 @@ export interface Budgets {
   levels: Record<string, number> | null; given: number; of: number; mine: string;
 }
 
-const list = (names: string[]) => names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 export function GroupBookings({ data, budgets, members, me, to, meUrl }: {
   data: BookingsData; budgets: Budgets; members: Member[]; me: Me; to: string; meUrl: string;
@@ -26,19 +26,19 @@ export function GroupBookings({ data, budgets, members, me, to, meUrl }: {
   const sorted = data.no_transport.length === 0 && data.no_bed.length === 0;
   return (
     <>
-      <Section title="Bookings" count={data.shared.length || undefined}>
+      <Section title={t("Bookings")} count={data.shared.length || undefined}>
         {data.shared.length > 0 && (
           <div className={`card g-missing${sorted ? " ok" : ""}`}>
-            {sorted ? <p>Everyone has a way there and a bed, going by what's shared here.</p> : (
+            {sorted ? <p>{t("Everyone has a way there and a bed, going by what's shared here.")}</p> : (
               <>
-                {data.no_transport.length > 0 && <p><b>No flight or train shared yet:</b> {list(data.no_transport)}</p>}
-                {data.no_bed.length > 0 && <p><b>No bed shared yet:</b> {list(data.no_bed)}</p>}
+                {data.no_transport.length > 0 && <p><b>{t("No flight or train shared yet:")}</b> {list(data.no_transport)}</p>}
+                {data.no_bed.length > 0 && <p><b>{t("No bed shared yet:")}</b> {list(data.no_bed)}</p>}
               </>
             )}
           </div>
         )}
         {data.shared.length === 0 && (
-          <p className="empty">Nothing shared yet. When someone shares a booking, everyone sees when, where and the reference, never what it cost.</p>
+          <p className="empty">{t("Nothing shared yet. When someone shares a booking, everyone sees when, where and the reference, never what it cost.")}</p>
         )}
         <ul className="g-bookings">
           {data.shared.map((b) => (
@@ -48,10 +48,10 @@ export function GroupBookings({ data, budgets, members, me, to, meUrl }: {
                 <div className="g-booking-head"><strong>{b.title}</strong>{b.reference && <code className="ref">{b.reference}</code>}</div>
                 <div className="small">{b.when}{b.provider && ` · ${b.provider}`}{b.seat && ` · ${b.seat}`}</div>
                 <div className="small muted">
-                  {b.mine ? "Booked by you" : `Booked by ${b.by}`} · for {b.for.length ? list(b.for) : "everyone"}
+                  {b.mine ? t("Booked by you") : t("Booked by {by}", { by: b.by })} · {b.for.length ? t("for {people}", { people: list(b.for) }) : t("for everyone")}
                   {b.mine && (
-                    <> · {b.edit_url && <><a href={b.edit_url}>Edit</a> · </>}
-                      <PostButton to={to} data={{ do: "booking_unshare", id: b.id }} className="link muted">Stop sharing</PostButton></>
+                    <> · {b.edit_url && <><a href={b.edit_url}>{t("Edit")}</a> · </>}
+                      <PostButton to={to} data={{ do: "booking_unshare", id: b.id }} className="link muted">{t("Stop sharing")}</PostButton></>
                   )}
                 </div>
               </div>
@@ -60,48 +60,47 @@ export function GroupBookings({ data, budgets, members, me, to, meUrl }: {
         </ul>
         {me.can_post && (
           <details className="g-fold card">
-            <summary><span className="g-plus" aria-hidden="true">+</span>Share one of your bookings</summary>
+            <summary><T text="<span>+</span>Share one of your bookings" span={<span className="g-plus" aria-hidden="true" />} /></summary>
             {data.mine.length > 0 ? (
               <Form action={to} keepScroll className="form">
                 <input type="hidden" name="do" value="booking_share" />
                 <div className="field">
-                  <label htmlFor="g-share-booking">Which booking</label>
+                  <label htmlFor="g-share-booking">{t("Which booking")}</label>
                   <select id="g-share-booking" name="id" required defaultValue="">
-                    <option value="" disabled>Pick one…</option>
+                    <option value="" disabled>{t("Pick one…")}</option>
                     {data.mine.map((b) => <option key={b.id} value={b.id}>{b.label} · {b.when}</option>)}
                   </select>
                 </div>
                 <fieldset className="field checks">
-                  <legend>Who it is for</legend>
+                  <legend>{t("Who it is for")}</legend>
                   <div>
                     {travellers.map((m) => (
-                      <label key={m.id} className="check"><input type="checkbox" name="for" value={m.id} defaultChecked={m.you} /> {m.you ? "Me" : m.name}</label>
+                      <label key={m.id} className="check"><input type="checkbox" name="for" value={m.id} defaultChecked={m.you} /> {m.you ? t("Me") : m.name}</label>
                     ))}
                   </div>
-                  <small className="muted">Nobody ticked means everyone. The group sees when, where and the reference. The cost, your notes and the manage link stay with you.</small>
+                  <small className="muted">{t("Nobody ticked means everyone. The group sees when, where and the reference. The cost, your notes and the manage link stay with you.")}</small>
                 </fieldset>
-                <div className="form-actions"><button type="submit" className="button">Share with the group</button></div>
+                <div className="form-actions"><button type="submit" className="button">{t("Share with the group")}</button></div>
               </Form>
             ) : (
-              <p className="muted small">You have no upcoming bookings that aren't in another trip.{" "}
-                {data.add_url ? <a href={data.add_url}>Add a booking</a> : <>Bookings are part of <a href="/pricing/">Plus</a>.</>}</p>
+              <p className="muted small">{t("You have no upcoming bookings that aren't in another trip.")}{" "}
+                {data.add_url ? <a href={data.add_url}>{t("Add a booking")}</a> : <><T text="Bookings are part of <a>Plus</a>." a={<a href="/pricing/" />} /></>}</p>
             )}
           </details>
         )}
       </Section>
 
-      <Section title="Budgets" aside={<a className="button secondary small" href={meUrl}>{budgets.mine ? "Change mine" : "Set mine"}</a>}>
+      <Section title={t("Budgets")} aside={<a className="button secondary small" href={meUrl}>{budgets.mine ? t("Change mine") : t("Set mine")}</a>}>
         <div className="card g-budget">
           {budgets.range ? (
             <p className="g-range">
-              <span>Comfortable for everyone</span>
-              <b>up to {budgets.range.low} {budgets.range.currency}</b>
-              {budgets.range.typical !== budgets.range.low && <span className="muted">Most could go to {budgets.range.typical} {budgets.range.currency}.</span>}
+              <span>{t("Comfortable for everyone")}</span>
+              <b><T text="up to {low} {currency}" low={budgets.range.low} currency={budgets.range.currency} /></b>
+              {budgets.range.typical !== budgets.range.low && <span className="muted"><T text="Most could go to {typical} {currency}." typical={budgets.range.typical} currency={budgets.range.currency} /></span>}
             </p>
           ) : (
             <p className="muted">
-              {budgets.given === 0 ? "Nobody has set a budget yet." : `${budgets.given} of ${budgets.of} have set a budget.`}{" "}
-              A range for the group shows once three people have given an amount, so nobody's can be worked out.
+              {budgets.given === 0 ? t("Nobody has set a budget yet.") : t("{given} of {of} have set a budget.", { given: budgets.given, of: budgets.of })}{" "}{t("A range for the group shows once three people have given an amount, so nobody's can be worked out.")}
             </p>
           )}
           {budgets.levels && (
@@ -113,12 +112,13 @@ export function GroupBookings({ data, budgets, members, me, to, meUrl }: {
             </ul>
           )}
           <p className="small muted">
-            Yours: {budgets.mine || "not set"}. Each budget is private unless its owner shows it; the range never says whose is lowest.
+            {t("Yours: {budget}.", { budget: budgets.mine || t("not set") })}{" "}{t("Each budget is private unless its owner shows it; the range never says whose is lowest.")}
           </p>
         </div>
         <p className="muted small">
-          Shared costs aren't tracked on this page yet. Split what you paid and settle up under{" "}
-          {data.money_url ? <a href={data.money_url}>Money</a> : <a href="/pricing/">Money (Plus)</a>}, as for any other trip.
+          {data.money_url
+            ? <T text="Shared costs aren't tracked on this page yet. Split what you paid and settle up under <a>Money</a>, as for any other trip." a={<a href={data.money_url} />} />
+            : <T text="Shared costs aren't tracked on this page yet. Split what you paid and settle up under <a>Money (Plus)</a>, as for any other trip." a={<a href="/pricing/" />} />}
         </p>
       </Section>
     </>

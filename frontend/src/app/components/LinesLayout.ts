@@ -14,6 +14,7 @@
 import { DAY, utc } from "../lib/time";
 import type { Feed, FeedStay } from "../types";
 import type { FeedDecision, Option } from "./DecideTypes";
+import { list, monthName, msg, statusWord, t, tn } from "../../i18n";
 
 /** A person resting at a place: part of a stay (all of it, unless a shorter trip interrupts). */
 export interface Run {
@@ -49,7 +50,7 @@ export interface Layout {
 }
 
 const PAD = 4 * DAY;  // room kept between different places on one lane
-const AWAY = "Away";
+const AWAY = msg("Away");
 
 export const placeKey = (s: FeedStay) =>
   s.place ? `${s.place.country}|${(s.place.city || s.place.name).toLowerCase()}` : `away|${s.person}`;
@@ -248,8 +249,7 @@ function byPersonSorted(map: Map<number, Run[]>): Run[][] {
   return [...map.values()].map((list) => [...list].sort((a, b) => a.from - b.from));
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const day = (ms: number) => { const d = new Date(ms); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+const day = (ms: number) => { const d = new Date(ms); return `${d.getUTCDate()} ${monthName(d.getUTCMonth())}`; };
 export const span_ = (from: number, to: number) => {
   const a = new Date(from), b = new Date(to);
   return a.getUTCMonth() === b.getUTCMonth() && a.getUTCFullYear() === b.getUTCFullYear()
@@ -262,18 +262,18 @@ export function describe(feed: Feed, layout: Layout): { person: string; lines: s
   return feed.people.map((p) => {
     const items: { at: number; text: string }[] = [];
     for (const s of feed.stays.filter((x) => x.person === p.id)) {
-      const where = s.place ? s.place.city || s.place.name : AWAY;
-      const status = s.status && s.status !== "confirmed" ? ` (${s.status})` : "";
+      const where = s.place ? s.place.city || s.place.name : t(AWAY);
+      const status = s.status && s.status !== "confirmed" ? ` (${statusWord(s.status)})` : "";
       const met = layout.meets.filter((m) => s.place && m.place === placeKey(s) && m.people.includes(p.id) && m.from < utc(s.end) + DAY && m.to > utc(s.start))
-        .map((m) => `meets ${m.people.filter((x) => x !== p.id).map((x) => name.get(x)).join(" and ")} in ${m.name} ${span_(m.from, m.to)}`);
+        .map((m) => t("meets {people} in {place} {dates}", { people: list(m.people.filter((x) => x !== p.id).map((x) => name.get(x)!)), place: m.name, dates: span_(m.from, m.to) }));
       items.push({ at: utc(s.start), text: [`${where}, ${s.dates_label}${status}`, ...met].join("; ") });
     }
     for (const b of layout.bands.filter((x) => x.decision.person === p.id)) {
       const titles = layout.branches.filter((x) => x.decision === b.decision).map((x) => {
-        const there = layout.maybes.filter((m) => m.branch === x).map((m) => `${name.get(m.run.person)} would be in ${m.name} ${span_(m.from, m.to)}`);
+        const there = layout.maybes.filter((m) => m.branch === x).map((m) => t("{who} would be in {place} {dates}", { who: name.get(m.run.person), place: m.name, dates: span_(m.from, m.to) }));
         return there.length ? `${x.option.title}: ${there.join(", ")}` : x.option.title;
       });
-      items.push({ at: b.from, text: `Undecided, ${b.decision.dates}: ${titles.length} option${titles.length === 1 ? "" : "s"} (${titles.join("; ")})` });
+      items.push({ at: b.from, text: tn("Undecided, {dates}: {n} option ({titles})", "Undecided, {dates}: {n} options ({titles})", titles.length, { dates: b.decision.dates, titles: titles.join("; ") }) });
     }
     return { person: p.name, lines: items.sort((a, b) => a.at - b.at).map((i) => i.text) };
   });

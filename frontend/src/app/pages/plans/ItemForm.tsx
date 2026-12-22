@@ -1,5 +1,6 @@
 import { Field, Fields, FormErrors, GroupLevels, type DjangoForm, type GroupLevel, HiddenFields, PlacePicker } from "@/components/Form";
 import { Form } from "@/lib/router";
+import { t } from "../../../i18n";
 
 interface Props {
   kind: "stay" | "event";
@@ -35,7 +36,7 @@ export default function ItemForm({ kind, heading, form, groups, group_levels, ca
             <Fields form={form} names={["title", "person"]} />
             <Field field={f.stay} />
             <Fields form={form} names={["start_date", "end_date", "date_precision", "category", "visibility"]} />
-            <PlacePicker form={form} label="Place (if different from the stay)" />
+            <PlacePicker form={form} label={t("Place (if different from the stay)")} />
             <Field field={f.link} />
             {hasChoices(form, "trip", 2) && <Field field={f.trip} />}
           </>
@@ -43,8 +44,8 @@ export default function ItemForm({ kind, heading, form, groups, group_levels, ca
         <Field field={f.notes} />
         <GroupLevels groups={groups} levels={group_levels} />
         <div className="form-actions">
-          <button type="submit" className="button">Save</button>
-          <a href={cancel}>Cancel</a>
+          <button type="submit" className="button">{t("Save")}</button>
+          <a href={cancel}>{t("Cancel")}</a>
         </div>
       </Form>
     </>

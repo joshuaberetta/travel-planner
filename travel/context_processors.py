@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.utils.translation import gettext as _
 
 from . import billing
 
@@ -9,7 +10,7 @@ def site(request):
     return {
         "site_name": settings.SITE_NAME,
         "contact_email": settings.CONTACT_EMAIL,
-        "legal_operator": settings.LEGAL_OPERATOR or "the operator named on the contact page",
+        "legal_operator": settings.LEGAL_OPERATOR or _("the operator named on the contact page"),
         "legal_reviewed": settings.LEGAL_REVIEWED,
         "signup_open": settings.SIGNUP_MODE == "open",
         "billing_enabled": billing.enabled(),

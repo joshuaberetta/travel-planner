@@ -1,8 +1,8 @@
 import { Finding, Findings, type FindingData } from "@/components/Finding";
 import { GroupTodo, type GroupTask } from "@/components/GroupCards";
 import { Briefs, type Brief } from "@/components/Known";
-import { plural } from "@/components/bits";
 import { useShared } from "@/lib/router";
+import { t, T, tn } from "../../../i18n";
 
 interface Props {
   open_count: number;
@@ -19,8 +19,8 @@ export default function Todo({ open_count, groups, closed, has_stays, needs_nati
   const { site } = useShared();
   return (
     <>
-      <h1>To do before your trips</h1>
-      {groups.length > 0 && <p className="lede">{plural(open_count, "thing")} to look at, most pressing first.</p>}
+      <h1>{t("To do before your trips")}</h1>
+      {groups.length > 0 && <p className="lede">{tn("{n} thing to look at, most pressing first.", "{n} things to look at, most pressing first.", open_count)}</p>}
       {groups.map((g) => (
         <section key={g.label}>
           <h2 className="todo-group">{g.label} <small>{g.items.length}</small></h2>
@@ -30,22 +30,20 @@ export default function Todo({ open_count, groups, closed, has_stays, needs_nati
       <GroupTodo tasks={group_tasks} />
       {groups.length === 0 && group_tasks.length === 0 && (
         <p className="empty">
-          {has_stays ? "Nothing to do. Your upcoming trips look ready."
-            : <>Nothing on your list. <a href="/stays/new/">Add an upcoming stay</a> to get started.</>}
+          {has_stays ? t("Nothing to do. Your upcoming trips look ready.")
+            : <><T text="Nothing on your list. <a>Add an upcoming stay</a> to get started." a={<a href="/stays/new/" />} /></>}
         </p>
       )}
       {needs_nationality && (
-        <p className="card">Add your nationality in <a href="/todo/details/">travel details</a> and {site.name} can check entry rules too.</p>
+        <p className="card"><T text="Add your nationality in <a>travel details</a> and {name} can check entry rules too." a={<a href="/todo/details/" />} name={site.name} /></p>
       )}
       <p className="muted small">
-        Worked out from your plan{agent_on && " and looked up by the research agent"}. Nothing is booked or paid for you.
-        Always confirm visa, entry and health rules with the official source; this is not legal or medical advice.{" "}
-        <a href="/todo/details/">Travel details</a>
+        {agent_on ? t("Worked out from your plan and looked up by the research agent.") : t("Worked out from your plan.")}{" "}<T text="Nothing is booked or paid for you. Always confirm visa, entry and health rules with the official source; this is not legal or medical advice. <a>Travel details</a>" a={<a href="/todo/details/" />} />
       </p>
-      {briefs.length > 0 && <><h2>Place briefs</h2><Briefs list={briefs} /></>}
+      {briefs.length > 0 && <><h2>{t("Place briefs")}</h2><Briefs list={briefs} /></>}
       {closed.length > 0 && (
         <details className="past">
-          <summary><h2>Done and dismissed</h2></summary>
+          <summary><h2>{t("Done and dismissed")}</h2></summary>
           <Findings list={closed} />
         </details>
       )}

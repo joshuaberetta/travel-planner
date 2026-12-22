@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Feed, FeedPerson } from "../types";
 import { Icon } from "./Icon";
+import { locale, msg, t, tn } from "../../i18n";
 
 export interface Filters {
   person: number[];
@@ -17,8 +18,8 @@ export interface Filters {
   overlapping: boolean;
 }
 
-const CATEGORIES: [string, string][] = [["work", "Work"], ["personal", "Personal"], ["joint", "Joint"]];
-const STATUSES: [string, string][] = [["confirmed", "Confirmed"], ["tentative", "Tentative"], ["idea", "Idea"]];
+const CATEGORIES: [string, string][] = [["work", msg("Work")], ["personal", msg("Personal")], ["joint", msg("Joint")]];
+const STATUSES: [string, string][] = [["confirmed", msg("Confirmed")], ["tentative", msg("Tentative")], ["idea", msg("Idea")]];
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export function readFilters(search: string): Filters {
@@ -99,7 +100,7 @@ function Chip({ on, onClick, children, label }: { on: boolean; onClick: () => vo
 }
 
 const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const short = (iso: string) => new Date(`${iso}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" });
+const short = (iso: string) => new Date(`${iso}T00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "2-digit" });
 
 export function FilterBar({ people, filters, onChange, shown, total }: {
   people: FeedPerson[]; filters: Filters; onChange: (f: Filters) => void;
@@ -110,13 +111,13 @@ export function FilterBar({ people, filters, onChange, shown, total }: {
   const active = countFilters(filters);
   const set = (part: Partial<Filters>) => onChange({ ...filters, ...part });
   const dated = !!(filters.start || filters.end);
-  const dateLabel = !dated ? "Dates"
+  const dateLabel = !dated ? t("Dates")
     : filters.start && filters.end ? `${short(filters.start)} – ${short(filters.end)}`
-    : filters.start ? `From ${short(filters.start)}` : `Until ${short(filters.end)}`;
+    : filters.start ? t("From {date}", { date: short(filters.start) }) : t("Until {date}", { date: short(filters.end) });
   const now = useMemo(() => new Date(), []);
   const presets: [string, string, string][] = [
-    ["From today", day(now), ""],
-    ["Next 3 months", day(now), day(new Date(now.getFullYear(), now.getMonth() + 3, now.getDate()))],
+    [t("From today"), day(now), ""],
+    [t("Next 3 months"), day(now), day(new Date(now.getFullYear(), now.getMonth() + 3, now.getDate()))],
     [`${now.getFullYear()}`, `${now.getFullYear()}-01-01`, `${now.getFullYear()}-12-31`],
     [`${now.getFullYear() + 1}`, `${now.getFullYear() + 1}-01-01`, `${now.getFullYear() + 1}-12-31`],
   ];
@@ -128,8 +129,8 @@ export function FilterBar({ people, filters, onChange, shown, total }: {
   }, [dates]);
 
   return (
-    <section className="filterbar" aria-label="Filters">
-      <div className="chips" role="group" aria-label="Show only">
+    <section className="filterbar" aria-label={t("Filters")}>
+      <div className="chips" role="group" aria-label={t("Show only")}>
         {people.length > 1 && (
           <>
             {people.map((p) => (
@@ -142,18 +143,18 @@ export function FilterBar({ people, filters, onChange, shown, total }: {
         )}
         {CATEGORIES.map(([value, label]) => (
           <Chip key={value} on={filters.category.includes(value)} onClick={() => set({ category: toggle(filters.category, value) })}>
-            <span className={`swatch cat-${value}`} />{label}
+            <span className={`swatch cat-${value}`} />{t(label)}
           </Chip>
         ))}
         <span className="chip-gap" />
         {STATUSES.map(([value, label]) => (
           <Chip key={value} on={filters.status.includes(value)} onClick={() => set({ status: toggle(filters.status, value) })}>
-            <span className={`swatch status-${value}`} />{label}
+            <span className={`swatch status-${value}`} />{t(label)}
           </Chip>
         ))}
         <span className="chip-gap" />
         <Chip on={filters.overlapping} onClick={() => set({ overlapping: !filters.overlapping })}>
-          <span className="swatch has-overlap" />Overlaps
+          <span className="swatch has-overlap" />{t("Overlaps")}
         </Chip>
         <button type="button" className={`chip${dated ? " on" : ""}`} aria-expanded={dates} aria-controls="filter-dates"
           onClick={() => setDates(!dates)}>
@@ -161,24 +162,24 @@ export function FilterBar({ people, filters, onChange, shown, total }: {
         </button>
         {active > 0 && (
           <button type="button" className="chip clear" onClick={() => { onChange(readFilters("")); setDates(false); }}>
-            <Icon name="close" />Clear
+            <Icon name="close" />{t("Clear")}
           </button>
         )}
       </div>
       {dates && (
         <div className="filter-dates" id="filter-dates">
-          <label>From <input type="date" value={filters.start} max={filters.end || undefined} onChange={(ev) => set({ start: ev.target.value })} /></label>
-          <label>To <input type="date" value={filters.end} min={filters.start || undefined} onChange={(ev) => set({ end: ev.target.value })} /></label>
+          <label>{t("From")}{" "}<input type="date" value={filters.start} max={filters.end || undefined} onChange={(ev) => set({ start: ev.target.value })} /></label>
+          <label>{t("To")}{" "}<input type="date" value={filters.end} min={filters.start || undefined} onChange={(ev) => set({ end: ev.target.value })} /></label>
           <span className="presets">
             {presets.map(([label, start, end]) => (
               <button key={label} type="button" className="link" onClick={() => set({ start, end })}>{label}</button>
             ))}
-            {dated && <button type="button" className="link" onClick={() => set({ start: "", end: "" })}>Any time</button>}
+            {dated && <button type="button" className="link" onClick={() => set({ start: "", end: "" })}>{t("Any time")}</button>}
           </span>
         </div>
       )}
       <p className={active ? "filter-count" : "sr"} role="status">
-        {active ? `Showing ${shown} of ${total} stay${total === 1 ? "" : "s"}` : ""}
+        {active ? tn("Showing {shown} of {n} stay", "Showing {shown} of {n} stays", total, { shown }) : ""}
       </p>
     </section>
   );

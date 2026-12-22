@@ -11,6 +11,7 @@ import { Layout } from "./layout/Layout";
 import { report, watchErrors } from "./lib/errors";
 import { SharedProvider, start, useRouter } from "./lib/router";
 import type { PageData } from "./types";
+import { loadLanguage, t } from "../i18n";
 
 class Boundary extends Component<{ children: ReactNode; at: string }, { failed: boolean }> {
   state = { failed: false };
@@ -23,9 +24,9 @@ class Boundary extends Component<{ children: ReactNode; at: string }, { failed: 
     if (!this.state.failed) return this.props.children;
     return (
       <>
-        <h1>Something went wrong</h1>
-        <p>This page couldn't be shown. It has been logged, and nothing you saved is lost.</p>
-        <p><a className="button" href={location.href} data-native>Reload</a></p>
+        <h1>{t("Something went wrong")}</h1>
+        <p>{t("This page couldn't be shown. It has been logged, and nothing you saved is lost.")}</p>
+        <p><a className="button" href={location.href} data-native>{t("Reload")}</a></p>
       </>
     );
   }
@@ -46,6 +47,8 @@ function App() {
 
 const page = JSON.parse(document.getElementById("page")!.textContent!) as PageData;
 watchErrors(page.shared.csrf, !!page.shared.user);
-void start(page).then(() => {
+const catalogues = import.meta.glob("../i18n/locales/*.json", { import: "default" });
+// The words first: pages may use them as soon as they load.
+void loadLanguage(page.shared.language, catalogues).then(() => start(page)).then(() => {
   createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
 });

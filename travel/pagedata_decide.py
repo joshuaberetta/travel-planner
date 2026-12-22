@@ -1,9 +1,9 @@
 """Undecided plans as data for the React pages and the Plans views."""
 
-from django.utils import dateformat, timezone
+from django.utils import timezone
 
-from . import decide
-from .dates import format_dates
+from . import decide, said
+from .dates import format_dates, write
 from .models_decide import Decision, Option, Rating, Weight
 from .pages import url
 from .present import place_dict
@@ -80,7 +80,7 @@ def option_row(decision, option, with_ratings=True) -> dict:
                 "note": r.note,
                 "by": r.by,
                 "sources": r.sources,
-                "checked": dateformat.format(timezone.localtime(r.checked_at), "j M Y"),
+                "checked": write(timezone.localtime(r.checked_at), "j M Y"),
             }
             for r in option.ratings.all()
         }
@@ -123,9 +123,9 @@ def decision_card(decision) -> dict:
 def version_row(v) -> dict:
     return {
         "number": v.number,
-        "summary": v.summary,
+        "summary": said.show(v.summary),
         "by": v.by,
-        "when": dateformat.format(timezone.localtime(v.updated), "j M Y, H:i"),
+        "when": write(timezone.localtime(v.updated), "j M Y, H:i"),
         "url": url("decision_version", v.decision.code, v.number),
     }
 

@@ -12,6 +12,8 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_POST
 
 from . import access, billing, forms_json, invites, known, notify
@@ -23,8 +25,8 @@ from .pages import render_page, url
 class FollowRequestForm(forms.Form):
     who = forms.CharField(
         max_length=254,
-        label="Username or email",
-        widget=forms.TextInput(attrs={"placeholder": "e.g. shantara or name@example.com"}),
+        label=_l("Username or email"),
+        widget=forms.TextInput(attrs={"placeholder": _l("e.g. shantara or name@example.com")}),
     )
 
 
@@ -45,10 +47,9 @@ def find_user(who: str):
 
 
 def _follow_limit_text():
-    return (
-        f"The Free plan follows up to {settings.FREE_FOLLOW_LIMIT} people. "
-        "Plus has no limit: see Pricing."
-    )
+    return _("The Free plan follows up to %(max)s people. Plus has no limit: see Pricing.") % {
+        "max": settings.FREE_FOLLOW_LIMIT
+    }
 
 
 @login_required
@@ -102,7 +103,7 @@ def people(request):
                 "profile": url("profile"),
             },
         },
-        title="People",
+        title=_("People"),
     )
 
 
@@ -116,7 +117,7 @@ def follow_request(request):
     if form.is_valid():
         target = find_user(form.cleaned_data["who"])
         if target == request.user:
-            messages.error(request, "That's you.")
+            messages.error(request, _("That's you."))
             return redirect("travel:people")
         who = form.cleaned_data["who"]
         if target is not None:
@@ -130,17 +131,17 @@ def follow_request(request):
         # Same answer whether or not the account exists, so this can't be used
         # to find out who is on here.
         if invites.invites_enabled():
-            text = (
+            text = _(
                 "Done. If they have an account, they've been sent your request; if you "
                 "gave an email address with no account yet, they've been sent an invite."
             )
         else:
-            text = (
+            text = _(
                 "If there's an account with that username or email, they've been sent your request."
             )
         messages.success(request, text)
     else:
-        messages.error(request, "Enter a username or email address.")
+        messages.error(request, _("Enter a username or email address."))
     return redirect("travel:people")
 
 
@@ -155,7 +156,9 @@ def follow_back(request, user_id):
     follow, created = Follow.objects.get_or_create(follower=request.user, followed_id=user_id)
     if created:
         notify.follow_requested(follow, request)
-        messages.success(request, f"Asked to follow {notify.display_name(follow.followed)}.")
+        messages.success(
+            request, _("Asked to follow %(name)s.") % {"name": notify.display_name(follow.followed)}
+        )
     return redirect("travel:people")
 
 
@@ -172,8 +175,11 @@ def follow_approve(request, pk):
         notify.follow_approved(follow, request)
         messages.success(
             request,
-            f"{notify.display_name(follow.follower)} can now see your plans "
-            f"({follow.get_level_display().split(':')[0]}).",
+            _("%(name)s can now see your plans (%(level)s).")
+            % {
+                "name": notify.display_name(follow.follower),
+                "level": follow.get_level_display().split(":")[0].strip(),
+            },
         )
     return redirect("travel:people")
 
@@ -186,7 +192,7 @@ def follow_set_level(request, pk):
     if form.is_valid():
         follow.level = form.cleaned_data["level"]
         follow.save(update_fields=["level"])
-        messages.success(request, "Updated.")
+        messages.success(request, _("Updated."))
     return redirect("travel:people")
 
 
@@ -197,7 +203,7 @@ def follow_remove(request, pk):
     request, or unfollow. No email is sent."""
     follow = get_object_or_404(Follow, Q(follower=request.user) | Q(followed=request.user), pk=pk)
     follow.delete()
-    messages.success(request, "Done.")
+    messages.success(request, _("Done."))
     return redirect("travel:people")
 
 
@@ -209,7 +215,7 @@ def follow_remove(request, pk):
 def invite_cancel(request, pk):
     invite = get_object_or_404(Invite, pk=pk, inviter=request.user, accepted_at__isnull=True)
     invite.delete()
-    messages.success(request, f"Cancelled the invite to {invite.email}.")
+    messages.success(request, _("Cancelled the invite to %(email)s.") % {"email": invite.email})
     return redirect("travel:people")
 
 
@@ -219,15 +225,15 @@ def invite_accept(request, token):
     account."""
     invite = invites.find(token)
     if invite is None:
-        return render_page(request, "people/InviteInvalid", title="Invite not valid", status=404)
+        return render_page(request, "people/InviteInvalid", title=_("Invite not valid"), status=404)
     if request.user.is_authenticated:
         follow = invites.accept(invite, request.user)
         if follow is not None:
             notify.invite_accepted(invite, request.user, request)
             messages.info(
                 request,
-                f"{notify.display_name(invite.inviter)} would like to follow you. "
-                "Choose what they see below.",
+                _("%(name)s would like to follow you. Choose what they see below.")
+                % {"name": notify.display_name(invite.inviter)},
             )
         return redirect("travel:people")
     request.session[invites.SESSION_KEY] = invite.pk
@@ -247,12 +253,12 @@ class ContactForm(forms.ModelForm):
             "colour": forms.TextInput(attrs={"type": "color"}),
             "notes": forms.Textarea(attrs={"rows": 3}),
         }
-        help_texts = {"notes": "Only you see these."}
+        help_texts = {"notes": _l("Only you see these.")}
 
     def clean_colour(self):
         value = self.cleaned_data["colour"]
         if len(value) != 7 or not value.startswith("#"):
-            raise forms.ValidationError("Use a colour like #2563eb.")
+            raise forms.ValidationError(_("Use a colour like #2563eb."))
         return value
 
 
@@ -273,13 +279,15 @@ def contact_create(request):
         contact = form.save(commit=False)
         contact.owner = request.user
         contact.save()
-        messages.success(request, f"Added {contact.name}. You can now add stays for them.")
+        messages.success(
+            request, _("Added %(name)s. You can now add stays for them.") % {"name": contact.name}
+        )
         return redirect("travel:people")
     return _contact_page(request, form, None)
 
 
 def _contact_page(request, form, contact):
-    title = f"Edit {contact.name}" if contact else "Add a contact"
+    title = (_("Edit %(name)s") % {"name": contact.name}) if contact else _("Add a contact")
     invite = None
     if contact and invites.invites_enabled():
         invite = {
@@ -307,7 +315,7 @@ def contact_edit(request, pk):
     form = ContactForm(request.POST or None, instance=contact)
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, f"Saved {contact.name}.")
+        messages.success(request, _("Saved %(name)s.") % {"name": contact.name})
         return redirect("travel:people")
     return _contact_page(request, form, contact)
 
@@ -318,21 +326,26 @@ def contact_invite(request, pk):
     contact = _my_contact(request, pk)
     email = request.POST.get("email", "").strip()
     if "@" not in email:
-        messages.error(request, "Enter their email address.")
+        messages.error(request, _("Enter their email address."))
         return redirect("travel:contact_edit", pk=contact.pk)
     invite, token = invites.create(request.user, email, contact=contact)
     if invite is None:
         messages.error(
             request,
-            "Couldn't send an invite: invites are off, one is already waiting for that "
-            "address, or you have too many open.",
+            _(
+                "Couldn't send an invite: invites are off, one is already waiting for that "
+                "address, or you have too many open."
+            ),
         )
         return redirect("travel:contact_edit", pk=contact.pk)
     notify.invite(invite, token, request)
     messages.success(
         request,
-        f"Invited {contact.name}. When they sign up, the plans you noted for them go to "
-        "their account and this contact is linked to them.",
+        _(
+            "Invited %(name)s. When they sign up, the plans you noted for them go to their "
+            "account and this contact is linked to them."
+        )
+        % {"name": contact.name},
     )
     return redirect("travel:people")
 
@@ -343,12 +356,15 @@ def contact_delete(request, pk):
     if request.method == "POST":
         name = contact.name
         contact.delete()
-        messages.success(request, f"Deleted {name}.")
+        messages.success(request, _("Deleted %(name)s.") % {"name": name})
         return redirect("travel:people")
     stays, events = contact.stays.count(), contact.events.count()
     warning = ""
     if stays or events:
-        warning = f"This also deletes their {stays} stay(s) and {events} event(s)."
+        warning = _("This also deletes their %(stays)s stay(s) and %(events)s event(s).") % {
+            "stays": stays,
+            "events": events,
+        }
     from .views import confirm_delete  # here, so the two modules never import each other at load
 
     return confirm_delete(request, contact, "contact", url("people"), warning)

@@ -62,11 +62,15 @@ def save(
     stay=None,
     due=None,
     sources=(),
+    english=None,
 ) -> tuple[Finding, bool]:
     """Create or update one finding. Returns (finding, changed), where
-    changed means new or materially different."""
+    changed means new or materially different. `english`, the (title, detail)
+    of a finding shown in another language, is what is compared, so changing
+    language is not news."""
     title, detail = title.strip()[:200], detail.strip()[:4000]
-    print_ = fingerprint(title, detail, urgency, due)
+    same = [text.strip() for text in english or (title, detail)]
+    print_ = fingerprint(same[0][:200], same[1][:4000], urgency, due)
     now = timezone.now()
     fields = {
         "source": source,
@@ -102,7 +106,7 @@ def retire(user, source, keep_keys) -> int:
     gone = Finding.objects.filter(user=user, source=source, state=Finding.State.OPEN).exclude(
         key__in=list(keep_keys)
     )
-    count, _ = gone.delete()
+    count, _each = gone.delete()
     return count
 
 

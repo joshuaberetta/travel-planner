@@ -1,8 +1,7 @@
-{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
 
-{{ name }} (@{{ username }}) has joined from your invite. Your follow request is
-waiting for them to approve.
+{% blocktranslate trimmed %}{{ name }} (@{{ username }}) has joined from your invite. Your follow request is waiting for them to approve.{% endblocktranslate %}
 
-To let them see your plans, follow back or approve them when they ask:
+{% blocktranslate trimmed %}To let them see your plans, follow back or approve them when they ask:{% endblocktranslate %}
 {{ people_url }}
 {% endautoescape %}

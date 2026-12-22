@@ -2,6 +2,8 @@
 several sit on one page."""
 
 from django import forms
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
 
 from . import group
 from .forms import DATE_WIDGET, DatePrecisionMixin, PlacePickerMixin
@@ -14,12 +16,14 @@ class StartForm(forms.Form):
     copy_stays = forms.BooleanField(
         required=False,
         initial=True,
-        label="Start the route from my stays in this trip",
-        help_text="Only each stay's place and dates are copied. Your stays themselves stay yours.",
+        label=_l("Start the route from my stays in this trip"),
+        help_text=_l(
+            "Only each stay's place and dates are copied. Your stays themselves stay yours."
+        ),
     )
     understood = forms.BooleanField(
-        label="I've read what members will see",
-        error_messages={"required": "Tick this to share the trip."},
+        label=_l("I've read what members will see"),
+        error_messages={"required": _l("Tick this to share the trip.")},
     )
 
 
@@ -28,9 +32,9 @@ class _Dates(forms.ModelForm):
         cleaned = super().clean()
         start, end = cleaned.get("start_date"), cleaned.get("end_date")
         if end and not start:
-            self.add_error("start_date", "Give a first day too.")
+            self.add_error("start_date", _("Give a first day too."))
         elif start and end and end < start:
-            self.add_error("end_date", "The last day is before the first.")
+            self.add_error("end_date", _("The last day is before the first."))
         elif start and not end:
             cleaned["end_date"] = start
         return cleaned
@@ -47,14 +51,14 @@ class StopForm(DatePrecisionMixin, PlacePickerMixin, _Dates):
             "end_date": DATE_WIDGET,
             "notes": forms.Textarea(attrs={"rows": 2}),
         }
-        labels = {"start_date": "From", "end_date": "To", "date_precision": "How firm"}
+        labels = {"start_date": _l("From"), "end_date": _l("To"), "date_precision": _l("How firm")}
 
     def __init__(self, *args, trip, **kwargs):
         super().__init__(*args, **kwargs)
         self.instance.trip = trip
         self.fields["date_precision"].required = False
         self.fields["date_precision"].initial = DatePrecision.EXACT
-        self.fields["start_date"].help_text = "Leave the dates empty if you don't know yet."
+        self.fields["start_date"].help_text = _("Leave the dates empty if you don't know yet.")
         self.initial_from_place(self.instance.place if self.instance.place_id else None)
 
     def clean(self):
@@ -75,7 +79,7 @@ class TaskForm(forms.ModelForm):
         model = TripTask
         fields = ["title", "assignee", "due", "notes"]
         widgets = {"due": DATE_WIDGET, "notes": forms.Textarea(attrs={"rows": 2})}
-        labels = {"title": "What needs doing", "assignee": "Who", "due": "By"}
+        labels = {"title": _l("What needs doing"), "assignee": _l("Who"), "due": _l("By")}
 
     def __init__(self, *args, trip, **kwargs):
         super().__init__(*args, **kwargs)
@@ -83,9 +87,9 @@ class TaskForm(forms.ModelForm):
         people = group.participants(trip)
         field = self.fields["assignee"]
         field.queryset = field.queryset.filter(pk__in=people.values_list("user_id", flat=True))
-        field.empty_label = "Anyone"
+        field.empty_label = _("Anyone")
         field.label_from_instance = lambda u: u.person.name
-        self.fields["title"].widget.attrs["placeholder"] = "Book the riad, check visas…"
+        self.fields["title"].widget.attrs["placeholder"] = _("Book the riad, check visas…")
 
 
 class IdeaForm(PlacePickerMixin, forms.ModelForm):
@@ -96,12 +100,14 @@ class IdeaForm(PlacePickerMixin, forms.ModelForm):
         model = TripIdea
         fields = ["title", "notes"]
         widgets = {"notes": forms.Textarea(attrs={"rows": 2})}
-        labels = {"title": "Your idea"}
+        labels = {"title": _l("Your idea")}
 
     def __init__(self, *args, trip, **kwargs):
         super().__init__(*args, **kwargs)
         self.instance.trip = trip
-        self.fields["title"].widget.attrs["placeholder"] = "A night in the desert, a cooking class…"
+        self.fields["title"].widget.attrs["placeholder"] = _(
+            "A night in the desert, a cooking class…"
+        )
 
     def clean(self):
         cleaned = super().clean()
@@ -118,25 +124,25 @@ class MessageForm(forms.Form):
     prefix = "msg"
     body = forms.CharField(
         max_length=4000,
-        label="Message",
-        widget=forms.Textarea(attrs={"rows": 2, "placeholder": "Write to the group…"}),
+        label=_l("Message"),
+        widget=forms.Textarea(attrs={"rows": 2, "placeholder": _l("Write to the group…")}),
     )
     parent = forms.IntegerField(required=False, widget=forms.HiddenInput)
 
 
 class InviteForm(forms.Form):
     prefix = "invite"
-    who = forms.ChoiceField(required=False, label="Someone you know")
+    who = forms.ChoiceField(required=False, label=_l("Someone you know"))
     email = forms.EmailField(
         required=False,
-        label="Or an email address",
-        help_text="They get a link. It works once, for whoever opens it signed in.",
+        label=_l("Or an email address"),
+        help_text=_l("They get a link. It works once, for whoever opens it signed in."),
     )
     role = forms.ChoiceField(
-        label="As",
+        label=_l("As"),
         choices=[
-            (TripMember.Role.MEMBER, "Member: can add to the route, tasks, ideas and the feed"),
-            (TripMember.Role.VIEWER, "View only: can read everything members see"),
+            (TripMember.Role.MEMBER, _l("Member: can add to the route, tasks, ideas and the feed")),
+            (TripMember.Role.VIEWER, _l("View only: can read everything members see")),
         ],
         initial=TripMember.Role.MEMBER,
     )
@@ -144,18 +150,20 @@ class InviteForm(forms.Form):
     def __init__(self, *args, user, trip, **kwargs):
         super().__init__(*args, **kwargs)
         self.people = {str(u.pk): u for u in group.invitable(user, trip)}
-        self.fields["who"].choices = [("", "Pick a person")] + [
+        self.fields["who"].choices = [("", _("Pick a person"))] + [
             (pk, f"{u.person.name} (@{u.get_username()})") for pk, u in self.people.items()
         ]
         if not self.people:
-            self.fields[
-                "who"
-            ].help_text = "Nobody to pick yet: people you follow, or who follow you, show here."
+            self.fields["who"].help_text = _(
+                "Nobody to pick yet: people you follow, or who follow you, show here."
+            )
 
     def clean(self):
         cleaned = super().clean()
         if bool(cleaned.get("who")) == bool(cleaned.get("email")) and not self.errors:
-            raise forms.ValidationError("Pick a person, or give an email address (one of the two).")
+            raise forms.ValidationError(
+                _("Pick a person, or give an email address (one of the two).")
+            )
         return cleaned
 
     @property
@@ -182,19 +190,19 @@ class MeForm(forms.ModelForm):
         ]
         widgets = {"join_start": DATE_WIDGET, "join_end": DATE_WIDGET}
         labels = {
-            "join_start": "Joining from",
-            "join_end": "Until",
-            "budget_amount": "Your budget for this trip",
-            "budget_currency": "Currency",
-            "budget_level": "Or just a level",
-            "budget_shared": "Show the group",
-            "muted": "Mute this trip: no emails when someone mentions me",
+            "join_start": _l("Joining from"),
+            "join_end": _l("Until"),
+            "budget_amount": _l("Your budget for this trip"),
+            "budget_currency": _l("Currency"),
+            "budget_level": _l("Or just a level"),
+            "budget_shared": _l("Show the group"),
+            "muted": _l("Mute this trip: no emails when someone mentions me"),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["join_start"].help_text = "Leave empty if you're there for all of it."
-        self.fields["budget_shared"].help_text = (
+        self.fields["join_start"].help_text = _("Leave empty if you're there for all of it.")
+        self.fields["budget_shared"].help_text = _(
             "Private unless you choose otherwise. Kept private, it still counts towards the "
             "group's range, without your name, once three people have given one."
         )
@@ -205,28 +213,28 @@ class MeForm(forms.ModelForm):
         cleaned = super().clean()
         start, end = cleaned.get("join_start"), cleaned.get("join_end")
         if start and end and end < start:
-            self.add_error("join_end", "That's before the day you join.")
+            self.add_error("join_end", _("That's before the day you join."))
         return cleaned
 
     def clean_budget_currency(self):
         value = (self.cleaned_data.get("budget_currency") or "").strip().upper()
         if value and not (len(value) == 3 and value.isalpha()):
-            raise forms.ValidationError("Use the three-letter code, e.g. EUR.")
+            raise forms.ValidationError(_("Use the three-letter code, e.g. EUR."))
         return value
 
     def clean_budget_amount(self):
         value = self.cleaned_data.get("budget_amount")
         if value is not None and value < 0:
-            raise forms.ValidationError("A budget can't be negative.")
+            raise forms.ValidationError(_("A budget can't be negative."))
         return value
 
     def _post_clean(self):
         super()._post_clean()
         data = self.cleaned_data
         if data.get("budget_amount") is not None and not data.get("budget_currency"):
-            self.add_error("budget_currency", "Which currency is that in?")
+            self.add_error("budget_currency", _("Which currency is that in?"))
         shared = data.get("budget_shared")
         if shared == TripMember.BudgetShared.AMOUNT and data.get("budget_amount") is None:
-            self.add_error("budget_shared", "There's no amount to share yet.")
+            self.add_error("budget_shared", _("There's no amount to share yet."))
         if shared == TripMember.BudgetShared.LEVEL and not data.get("budget_level"):
-            self.add_error("budget_shared", "Pick a level to share.")
+            self.add_error("budget_shared", _("Pick a level to share."))

@@ -4,8 +4,11 @@ from zoneinfo import ZoneInfo, available_timezones
 from django import forms
 from django.conf import settings
 from django.db.models import Q
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
 
 from . import access, overlaps
+from .dates import day_month, short_date
 from .geocoding import get_or_create_place
 from .models import (
     Booking,
@@ -62,7 +65,7 @@ class PlacePickerMixin(forms.Form):
         )
         if not has_place:
             if self.place_required:
-                self.add_error(None, "Pick a place from the search results.")
+                self.add_error(None, _("Pick a place from the search results."))
             return None
         return {
             "place_id": cleaned.get("place_id"),
@@ -125,8 +128,8 @@ class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
         self.fields["person"].empty_label = None
         self.fields["companions"].queryset = access.visible_people(user)
         self.fields["trip"].queryset = Trip.objects.filter(owner=user)
-        self.fields["trip"].empty_label = "No trip"
-        self.fields["title"].help_text = "Optional, e.g. the conference or reason."
+        self.fields["trip"].empty_label = _("No trip")
+        self.fields["title"].help_text = _("Optional, e.g. the conference or reason.")
         if not self.instance.pk and not self.initial.get("person"):
             self.initial["person"] = getattr(user, "person", None)
         self.initial_from_place(self.instance.place if self.instance.place_id else None)
@@ -170,8 +173,10 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
             "notes": forms.Textarea(attrs={"rows": 3}),
         }
         help_texts = {
-            "stay": "Optional. An event inside a stay is shown with it and shares its visibility.",
-            "visibility": "Used only when the event is not part of a stay.",
+            "stay": _l(
+                "Optional. An event inside a stay is shown with it and shares its visibility."
+            ),
+            "visibility": _l("Used only when the event is not part of a stay."),
         }
 
     def __init__(self, *args, user, **kwargs):
@@ -185,10 +190,10 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
             "place", "person"
         )
         self.fields["stay"].label_from_instance = lambda s: (
-            f"{s.person} · {s.label} ({s.start_date:%d %b} – {s.end_date:%d %b %Y})"
+            f"{s.person} · {s.label} ({day_month(s.start_date)} – {short_date(s.end_date)})"
         )
         self.fields["trip"].queryset = Trip.objects.filter(owner=user)
-        self.fields["trip"].empty_label = "No trip"
+        self.fields["trip"].empty_label = _("No trip")
         if not self.instance.pk and not self.initial.get("person"):
             self.initial["person"] = getattr(user, "person", None)
         self.initial_from_place(self.instance.place)
@@ -208,52 +213,52 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
 
 
 class ProfileForm(forms.Form):
-    name = forms.CharField(max_length=120, label="Display name")
+    name = forms.CharField(max_length=120, label=_l("Display name"))
     colour = forms.CharField(
-        max_length=7, widget=forms.TextInput(attrs={"type": "color"}), label="Colour"
+        max_length=7, widget=forms.TextInput(attrs={"type": "color"}), label=_l("Colour")
     )
     overlap_radius_km = forms.IntegerField(
         min_value=1,
         max_value=500,
-        label="Overlap distance (km)",
-        help_text="Stays this close to a friend's count as the same place.",
+        label=_l("Overlap distance (km)"),
+        help_text=_l("Stays this close to a friend's count as the same place."),
     )
     reach_out = forms.CharField(
         max_length=200,
         required=False,
-        label="How to reach me",
-        help_text="Shown to people you let follow you, e.g. “WhatsApp +27 …”.",
+        label=_l("How to reach me"),
+        help_text=_l("Shown to people you let follow you, e.g. “WhatsApp +27 …”."),
     )
     overlap_emails = forms.ChoiceField(
         choices=Profile.OverlapEmails.choices,
-        label="Emails about overlaps",
-        help_text="When someone you follow plans to be near you.",
+        label=_l("Emails about overlaps"),
+        help_text=_l("When someone you follow plans to be near you."),
     )
     reach_out_weeks = forms.IntegerField(
         min_value=0,
         max_value=26,
-        label="Remind me to reach out (weeks before)",
-        help_text="For people you know near where you're going. 0 turns reminders off.",
+        label=_l("Remind me to reach out (weeks before)"),
+        help_text=_l("For people you know near where you're going. 0 turns reminders off."),
     )
     share_email = forms.BooleanField(
-        required=False, label="Show my email to people I let follow me"
+        required=False, label=_l("Show my email to people I let follow me")
     )
     home_currency = forms.CharField(
         max_length=3,
-        label="Home currency",
-        help_text="Budgets and spending are totalled in this, e.g. EUR.",
+        label=_l("Home currency"),
+        help_text=_l("Budgets and spending are totalled in this, e.g. EUR."),
     )
 
     def clean_home_currency(self):
         value = self.cleaned_data["home_currency"].strip().upper()
         if not (len(value) == 3 and value.isalpha()):
-            raise forms.ValidationError("Use the three-letter code, e.g. EUR.")
+            raise forms.ValidationError(_("Use the three-letter code, e.g. EUR."))
         return value
 
     def clean_colour(self):
         value = self.cleaned_data["colour"]
         if len(value) != 7 or not value.startswith("#"):
-            raise forms.ValidationError("Use a colour like #2563eb.")
+            raise forms.ValidationError(_("Use a colour like #2563eb."))
         return value
 
 
@@ -271,10 +276,10 @@ class FilterForm(forms.Form):
     status = forms.MultipleChoiceField(
         choices=Status.choices, required=False, widget=forms.CheckboxSelectMultiple
     )
-    start = forms.DateField(required=False, widget=DATE_WIDGET, label="From")
-    end = forms.DateField(required=False, widget=DATE_WIDGET, label="To")
+    start = forms.DateField(required=False, widget=DATE_WIDGET, label=_l("From"))
+    end = forms.DateField(required=False, widget=DATE_WIDGET, label=_l("To"))
 
-    overlapping = forms.BooleanField(required=False, label="Only overlaps with friends")
+    overlapping = forms.BooleanField(required=False, label=_l("Only overlaps with friends"))
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
@@ -331,7 +336,7 @@ class TripForm(forms.ModelForm):
         model = Trip
         fields = ["title", "notes"]
         widgets = {"notes": forms.Textarea(attrs={"rows": 4})}
-        help_texts = {"notes": "Private to you, like the trip itself."}
+        help_texts = {"notes": _l("Private to you, like the trip itself.")}
 
 
 TIME_ZONES = sorted(available_timezones())
@@ -361,13 +366,13 @@ class LocalDateTimeField(forms.DateTimeField):
 def _zone(name: str):
     name = (name or "").strip()
     if name not in TIME_ZONES:
-        raise forms.ValidationError("Pick a time zone from the list, e.g. Europe/Lisbon.")
+        raise forms.ValidationError(_("Pick a time zone from the list, e.g. Europe/Lisbon."))
     return name
 
 
 class BookingForm(forms.ModelForm):
-    starts_at = LocalDateTimeField(label="Departs or checks in")
-    ends_at = LocalDateTimeField(label="Arrives or checks out", required=False)
+    starts_at = LocalDateTimeField(label=_l("Departs or checks in"))
+    ends_at = LocalDateTimeField(label=_l("Arrives or checks out"), required=False)
 
     class Meta:
         model = Booking
@@ -413,7 +418,7 @@ class BookingForm(forms.ModelForm):
                 members__role__in=["organiser", "member"],
             )
         ).distinct()
-        self.fields["trip"].empty_label = "No trip"
+        self.fields["trip"].empty_label = _("No trip")
         # Sharing with a group trip: only offered once the booking is on one.
         trip = self.instance.trip if self.instance.trip_id else None
         if trip is not None and trip.shared:
@@ -421,13 +426,13 @@ class BookingForm(forms.ModelForm):
             who.queryset = trip.members.filter(
                 status="joined", role__in=["organiser", "member"]
             ).select_related("user__person")
-            who.label = "Who it is for"
-            who.help_text = "Nobody ticked means everyone on the trip."
+            who.label = _("Who it is for")
+            who.help_text = _("Nobody ticked means everyone on the trip.")
             who.label_from_instance = lambda m: m.user.person.name
             shared = self.fields["shared_with_group"]
-            shared.help_text = (
-                f"People on “{trip}” see when, where and the reference, not the cost."
-            )
+            shared.help_text = _(
+                "People on “%(trip)s” see when, where and the reference, not the cost."
+            ) % {"trip": trip}
         else:
             del self.fields["shared_with_group"], self.fields["travellers"]
         self.fields["stay"].queryset = (
@@ -435,9 +440,9 @@ class BookingForm(forms.ModelForm):
             .select_related("place")
             .order_by("-start_date")
         )
-        self.fields["stay"].empty_label = "No stay"
+        self.fields["stay"].empty_label = _("No stay")
         self.fields["stay"].label_from_instance = lambda s: (
-            f"{s.label} ({s.start_date.day} {s.start_date:%b %Y})"
+            f"{s.label} ({short_date(s.start_date)})"
         )
         b = self.instance
         if b.pk:
@@ -461,7 +466,7 @@ class BookingForm(forms.ModelForm):
     def clean_currency(self):
         value = (self.cleaned_data.get("currency") or "").strip().upper()
         if value and not (len(value) == 3 and value.isalpha()):
-            raise forms.ValidationError("Use the three-letter code, e.g. EUR.")
+            raise forms.ValidationError(_("Use the three-letter code, e.g. EUR."))
         return value
 
     def clean(self):
@@ -474,9 +479,9 @@ class BookingForm(forms.ModelForm):
         if end_tz and end and end.tzinfo is None:
             end = cleaned["ends_at"] = end.replace(tzinfo=ZoneInfo(end_tz))
         if start and end and start.tzinfo and end.tzinfo and end < start:
-            self.add_error("ends_at", "That's before it starts (check the time zones).")
+            self.add_error("ends_at", _("That's before it starts (check the time zones)."))
         if cleaned.get("cost") is not None and not cleaned.get("currency"):
-            self.add_error("currency", "Which currency?")
+            self.add_error("currency", _("Which currency?"))
         ref = (cleaned.get("reference") or "").strip()
         if ref and start and start.tzinfo:
             same = Booking.objects.filter(owner=self.user, reference__iexact=ref, starts_at=start)
@@ -484,7 +489,8 @@ class BookingForm(forms.ModelForm):
                 same = same.exclude(pk=self.instance.pk)
             if same.exists():
                 raise forms.ValidationError(
-                    f"You already saved this booking: “{same.first()}”, same reference and time."
+                    _("You already saved this booking: “%(same)s”, same reference and time.")
+                    % {"same": same.first()}
                 )
         return cleaned
 
@@ -516,9 +522,9 @@ class ExpenseForm(forms.ModelForm):
             "settled_with": forms.CheckboxSelectMultiple,
         }
         help_texts = {
-            "planned": "What you expect to spend. Leave empty if you only track spending.",
-            "actual": "What it cost. Leave empty while it's only a budget.",
-            "is_work": "Counts as work spending in the totals.",
+            "planned": _l("What you expect to spend. Leave empty if you only track spending."),
+            "actual": _l("What it cost. Leave empty while it's only a budget."),
+            "is_work": _l("Counts as work spending in the totals."),
         }
 
     def __init__(self, *args, user, **kwargs):
@@ -530,18 +536,18 @@ class ExpenseForm(forms.ModelForm):
         self.fields["split_with"].queryset = people.exclude(user=user)
         self.fields["settled_with"].queryset = people.exclude(user=user)
         self.fields["trip"].queryset = Trip.objects.filter(owner=user)
-        self.fields["trip"].empty_label = "No trip"
+        self.fields["trip"].empty_label = _("No trip")
         self.fields["stay"].queryset = (
             Stay.objects.filter(person__in=access.editable_people(user))
             .select_related("place")
             .order_by("-start_date")
         )
-        self.fields["stay"].empty_label = "No stay"
+        self.fields["stay"].empty_label = _("No stay")
         self.fields["stay"].label_from_instance = lambda s: (
-            f"{s.label} ({s.start_date.day} {s.start_date:%b %Y})"
+            f"{s.label} ({short_date(s.start_date)})"
         )
         self.fields["booking"].queryset = Booking.objects.filter(owner=user).order_by("-starts_at")
-        self.fields["booking"].empty_label = "No booking"
+        self.fields["booking"].empty_label = _("No booking")
         if not self.instance.pk:
             profile = getattr(user, "profile", None)
             self.initial.setdefault("currency", profile.home_currency if profile else "EUR")
@@ -550,16 +556,16 @@ class ExpenseForm(forms.ModelForm):
     def clean_currency(self):
         value = (self.cleaned_data.get("currency") or "").strip().upper()
         if not (len(value) == 3 and value.isalpha()):
-            raise forms.ValidationError("Use the three-letter code, e.g. EUR.")
+            raise forms.ValidationError(_("Use the three-letter code, e.g. EUR."))
         return value
 
     def clean(self):
         cleaned = super().clean()
         if cleaned.get("planned") is None and cleaned.get("actual") is None:
-            raise forms.ValidationError("Give a budget, what it cost, or both.")
+            raise forms.ValidationError(_("Give a budget, what it cost, or both."))
         for name in ("planned", "actual"):
             if cleaned.get(name) is not None and cleaned[name] < 0:
-                self.add_error(name, "Use a positive amount (refunds: lower the amount).")
+                self.add_error(name, _("Use a positive amount (refunds: lower the amount)."))
         return cleaned
 
 
@@ -583,11 +589,11 @@ class TravelDetailsForm(forms.ModelForm):
         raw = self.cleaned_data["nationalities"].replace(",", " ").upper().split()
         bad = [c for c in raw if len(c) != 2 or not c.isalpha()]
         if bad:
-            raise forms.ValidationError("Use two-letter country codes, e.g. ZA, GB.")
+            raise forms.ValidationError(_("Use two-letter country codes, e.g. ZA, GB."))
         return ", ".join(dict.fromkeys(raw))
 
     def clean_home_airports(self):
         raw = self.cleaned_data["home_airports"].replace(",", " ").upper().split()
         if any(len(c) != 3 or not c.isalpha() for c in raw):
-            raise forms.ValidationError("Use three-letter airport codes, e.g. CPT, LIS.")
+            raise forms.ValidationError(_("Use three-letter airport codes, e.g. CPT, LIS."))
         return ", ".join(dict.fromkeys(raw))

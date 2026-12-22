@@ -7,12 +7,15 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
 
 from . import countries, forms_json
 from . import history as service
 from .forms import PlacePickerMixin
 from .geocoding import get_or_create_place
+from .language import comma
 from .pages import render_page, url
 
 # Places too small for the map's outlines, or drawn as part of another
@@ -43,8 +46,13 @@ class CityForm(PlacePickerMixin, forms.Form):
 def _world() -> dict:
     return {
         "countries": [
-            {"code": c.code, "name": c.name, "continent": c.continent, "sovereign": c.sovereign}
-            for c in sorted(countries.ALL.values(), key=lambda c: c.name)
+            {
+                "code": c.code,
+                "name": countries.name(c.code),
+                "continent": c.continent,
+                "sovereign": c.sovereign,
+            }
+            for c in sorted(countries.ALL.values(), key=lambda c: countries.sort_key(c.code))
         ],
         "continents": [[k, v] for k, v in countries.CONTINENTS.items()],
         "off_map": OFF_MAP,
@@ -55,20 +63,25 @@ def _who(user) -> dict:
     return {"name": user.person.name, "username": user.username, "colour": user.person.colour}
 
 
-def _plural(n: int, one: str, many: str) -> str:
-    return f"{n} {one if n == 1 else many}"
-
-
 def _set(request):
     added, removed = service.set_countries(request.user, request.POST.getlist("codes"))
-    said = [text for n, text in ((added, f"{added} added"), (removed, f"{removed} removed")) if n]
-    messages.success(request, f"Saved: {', '.join(said)}." if said else "Nothing changed.")
+    said = []
+    if added:
+        said.append(ngettext("%(count)s added", "%(count)s added", added) % {"count": added})
+    if removed:
+        said.append(
+            ngettext("%(count)s removed", "%(count)s removed", removed) % {"count": removed}
+        )
+    messages.success(
+        request,
+        (_("Saved: %(names)s.") % {"names": comma(said)}) if said else _("Nothing changed."),
+    )
 
 
 def _describe(request):
     year = request.POST.get("year", "").strip()
     if year and not year.isdigit():
-        raise service.HistoryError("Give the year as a number, like 2019.")
+        raise service.HistoryError(_("Give the year as a number, like 2019."))
     service.describe(
         request.user,
         request.POST.get("code", ""),
@@ -85,11 +98,15 @@ def _remove(request):
 def _import(request):
     found, unknown = service.import_text(request.user, request.POST.get("text", ""))
     if found:
-        messages.success(request, f"Added {_plural(len(set(found)), 'place', 'places')}.")
+        messages.success(
+            request,
+            ngettext("Added %(count)s place.", "Added %(count)s places.", len(set(found)))
+            % {"count": len(set(found))},
+        )
     if unknown:
-        messages.warning(request, "Not recognised: " + ", ".join(unknown) + ".")
+        messages.warning(request, _("Not recognised: %(names)s.") % {"names": comma(unknown)})
     if not found and not unknown:
-        messages.info(request, "Paste a list of countries first.")
+        messages.info(request, _("Paste a list of countries first."))
 
 
 def _city_add(request):
@@ -98,7 +115,7 @@ def _city_add(request):
         return form
     place = get_or_create_place(form.place_data)
     service.add_city(request.user, place)
-    messages.success(request, f"Added {place.city or place.name}.")
+    messages.success(request, _("Added %(city)s.") % {"city": place.city or place.name})
     return None
 
 
@@ -113,9 +130,9 @@ def _sharing(request):
     service.set_sharing(request.user, on)
     messages.success(
         request,
-        "People you let follow you can now see where you've been."
+        _("People you let follow you can now see where you've been.")
         if on
-        else "Where you've been is private again.",
+        else _("Where you've been is private again."),
     )
 
 
@@ -178,7 +195,7 @@ def history(request):
         request,
         "history/History",
         props,
-        title="Where you've been",
+        title=_("Where you've been"),
         status=422 if city_form is not None else 200,
     )
 
@@ -201,5 +218,5 @@ def history_compare(request, username):
             "theirs": service.stats(theirs),
             "back": url("history"),
         },
-        title=f"You and {other.person.name}",
+        title=_("You and %(name)s") % {"name": other.person.name},
     )

@@ -4,7 +4,7 @@
 .messages { position: fixed; top: 0.9rem; left: 50%; z-index: 60; display: grid; gap: 0.4rem; width: min(34rem, calc(100% - 2rem)); margin: 0; padding: 0; transform: translateX(-50%); }
 .message { display: flex; align-items: flex-start; gap: 0.75rem; margin: 0; box-shadow: var(--shadow-hover); animation: message-in .2s ease-out; }
 .message > span { flex: 1; }
-.message-close { flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; margin: -0.15rem -0.35rem 0 0; padding: 0; border: 0; border-radius: var(--radius-s); background: none; color: inherit; cursor: pointer; opacity: 0.7; }
+.message-close { flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; margin-block: -0.15rem 0; margin-inline: 0 -0.35rem; padding: 0; border: 0; border-radius: var(--radius-s); background: none; color: inherit; cursor: pointer; opacity: 0.7; }
 .message-close:hover { opacity: 1; background: color-mix(in srgb, currentColor 12%, transparent); } .message-close .icon { width: 1rem; height: 1rem; }
 @keyframes message-in { from { opacity: 0; transform: translateY(-0.5rem); } }
 .container.wide { max-width: 1500px; padding: 1rem 1.25rem 2rem; }

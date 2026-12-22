@@ -1,19 +1,24 @@
 from django import template
+from django.utils.translation import gettext as _
 
-from travel import access
-from travel.dates import format_dates
+from travel import access, countries, dates
 
 register = template.Library()
 
 
 @register.filter
 def date_range(obj) -> str:
-    return format_dates(obj.start_date, obj.end_date, getattr(obj, "date_precision", "exact"))
+    return dates.format_dates(obj.start_date, obj.end_date, getattr(obj, "date_precision", "exact"))
 
 
 @register.filter
 def editable_by(obj, user) -> bool:
     return access.can_edit(user, obj)
+
+
+register.filter("short_date", dates.short_date)
+register.filter("month_year", dates.month_year)
+register.filter("country_name", countries.name)
 
 
 BOOKING_ICONS = {
@@ -42,6 +47,6 @@ def consent_scopes(requested: str) -> dict:
     return {
         "base": " ".join(base),
         "with_budget": " ".join([*base, "budget"]),
-        "descriptions": [names[s] for s in base],
-        "budget": names["budget"],
+        "descriptions": [_(names[s]) for s in base],
+        "budget": _(names["budget"]),
     }

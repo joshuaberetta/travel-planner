@@ -1,13 +1,14 @@
 /* One undecided stretch: its options side by side, the one in focus in
    detail, and everything recounted as if that one were chosen. */
 import { useEffect, useState } from "react";
-import { Back, Prose, Sources, type PersonRef, plural } from "@/components/bits";
-import { verdictLook } from "@/components/CompareRank";
+import { Back, Prose, Sources, type PersonRef } from "@/components/bits";
+import { verdictLook, verdictText } from "@/components/CompareRank";
 import { Facts, OptionMap, Priorities, RateMark } from "@/components/DecideBits";
 import { DecideSwitch } from "@/components/DecideSwitch";
 import { type DecisionHead, type FixedStay, type Option, type Priority, type Ranked, type Version, WEIGHT_WORDS, money } from "@/components/DecideTypes";
 import { Icon } from "@/components/Icon";
 import { Form, PostButton } from "@/lib/router";
+import { t, T, tn, route } from "../../../i18n";
 
 interface Props {
   decision: DecisionHead; priorities: Priority[]; suggested: string[]; options: Option[]; ranking: Ranked[];
@@ -35,53 +36,53 @@ export default function DecisionPage(props: Props) {
 
   return (
     <div className="decide">
-      <Back href="/decide/">Decide</Back>
+      <Back href="/decide/">{t("Decide")}</Back>
       <header className="decide-head">
         <div>
-          <p className="dswitch-kicker">{decision.status_label} · {decision.dates}{decision.nights ? ` · ${plural(decision.nights, "night")}` : ""}</p>
+          <p className="dswitch-kicker">{decision.status_label} · {decision.dates}{decision.nights ? ` · ${tn("{n} night", "{n} nights", decision.nights)}` : ""}</p>
           <h1>{decision.title}</h1>
         </div>
         <div className="actions">
-          {live.length > 1 && <a className="button" href={`${decision.url}compare/`}><Icon name="split" /> Compare</a>}
-          <a className="button secondary" href={`/lines/${focus ? `?option=${focus.id}` : ""}`}><Icon name="lines" /> On the lines</a>
-          {focus && focus.stops.length > 0 && open && <a className="button secondary" href={`/map/?decide=${decision.code}&option=${focus.id}`}><Icon name="globe" /> On the map</a>}
-          <a className="button secondary" href={`${decision.url}edit/`}><Icon name="edit" /> Edit</a>
+          {live.length > 1 && <a className="button" href={`${decision.url}compare/`}><Icon name="split" />{" "}{t("Compare")}</a>}
+          <a className="button secondary" href={`/lines/${focus ? `?option=${focus.id}` : ""}`}><Icon name="lines" />{" "}{t("On the lines")}</a>
+          {focus && focus.stops.length > 0 && open && <a className="button secondary" href={`/map/?decide=${decision.code}&option=${focus.id}`}><Icon name="globe" />{" "}{t("On the map")}</a>}
+          <a className="button secondary" href={`${decision.url}edit/`}><Icon name="edit" />{" "}{t("Edit")}</a>
         </div>
       </header>
       {(decision.notes || decision.budget || decision.max_flight_hours) && (
         <p className="decide-limits">
-          {decision.budget && <span className="tag">Budget {money(decision.budget, decision.currency)}</span>}
-          {decision.max_flight_hours && <span className="tag">Flights up to {decision.max_flight_hours} h</span>}
-          {before && <span className="tag">After {before.place.name}</span>}
-          {after && <span className="tag">Before {after.place.name}</span>}
+          {decision.budget && <span className="tag"><T text="Budget {budget}" budget={money(decision.budget, decision.currency)} /></span>}
+          {decision.max_flight_hours && <span className="tag"><T text="Flights up to {max_flight_hours} h" max_flight_hours={decision.max_flight_hours} /></span>}
+          {before && <span className="tag"><T text="After {name}" name={before.place.name} /></span>}
+          {after && <span className="tag"><T text="Before {name}" name={after.place.name} /></span>}
           {decision.notes && <span className="muted">{decision.notes}</span>}
         </p>
       )}
 
       {decision.status === "decided" && chosen && (
         <section className="card decided">
-          <h2><span aria-hidden="true">✓</span> You chose {chosen.title}</h2>
+          <h2><T text="<span>✓</span> You chose {title}" span={<span aria-hidden="true" />} title={chosen.title} /></h2>
           {chosen.reason && <p>{chosen.reason}</p>}
           {stays.length > 0 ? (
             <>
-              <p className="muted">It became {plural(stays.length, "stay")}: tentative and private until you change them.</p>
+              <p className="muted">{tn("It became {n} stay: tentative and private until you change it.", "It became {n} stays: tentative and private until you change them.", stays.length)}</p>
               <ul className="plain">{stays.map((s) => <li key={s.id}><a href={s.url}>{s.place.name}</a><span className="muted">{s.dates}</span></li>)}</ul>
             </>
-          ) : <p className="muted">Its stays have since been removed.</p>}
+          ) : <p className="muted">{t("Its stays have since been removed.")}</p>}
           <PostButton to={`${decision.url}do/reopen/`} className="button secondary small"
-            confirm="Open this again? Stays it made that you haven't changed are removed; any you have changed are kept.">Change my mind</PostButton>
+            confirm={t("Open this again? Stays it made that you haven't changed are removed; any you have changed are kept.")}>{t("Change my mind")}</PostButton>
         </section>
       )}
       {decision.status === "dropped" && (
-        <section className="card"><p>Dropped. Nothing was chosen.</p><PostButton to={`${decision.url}do/pick-up/`} className="button secondary small">Pick up again</PostButton></section>
+        <section className="card"><p>{t("Dropped. Nothing was chosen.")}</p><PostButton to={`${decision.url}do/pick-up/`} className="button secondary small">{t("Pick up again")}</PostButton></section>
       )}
 
       {live.length === 0 && aside.length === 0 ? (
         <section className="card empty">
-          <p><strong>No options yet.</strong> Add the places you are weighing: “Italy”, “Spain by train”, “Stay put”.</p>
+          <p><T text="<strong>No options yet.</strong> Add the places you are weighing: “Italy”, “Spain by train”, “Stay put”." strong={<strong />} /></p>
           <p className="row-actions">
-            <a className="button" href={`${decision.url}options/new/`}><Icon name="plus" /> Add an option</a>
-            <a className="button secondary" href={`/ideas/?decision=${decision.code}`}><Icon name="star" /> Suggest places for these dates</a>
+            <a className="button" href={`${decision.url}options/new/`}><Icon name="plus" />{" "}{t("Add an option")}</a>
+            <a className="button secondary" href={`/ideas/?decision=${decision.code}`}><Icon name="star" />{" "}{t("Suggest places for these dates")}</a>
           </p>
         </section>
       ) : (
@@ -89,9 +90,9 @@ export default function DecisionPage(props: Props) {
           {open && live.length > 0 && (
             <DecideSwitch decision={decision} options={live} value={focus?.id ?? 0} onChange={setFocus} ranking={ranking} bare>
               <p className="dswitch-foot">
-                <a className="button secondary small" href={`${decision.url}options/new/`}><Icon name="plus" /> Add an option</a>
-                <a className="button secondary small" href={`/ideas/?decision=${decision.code}`}><Icon name="star" /> Suggest places</a>
-                <span className="muted">Switch between them: everything below is counted as if that one were chosen.</span>
+                <a className="button secondary small" href={`${decision.url}options/new/`}><Icon name="plus" />{" "}{t("Add an option")}</a>
+                <a className="button secondary small" href={`/ideas/?decision=${decision.code}`}><Icon name="star" />{" "}{t("Suggest places")}</a>
+                <span className="muted">{t("Switch between them: everything below is counted as if that one were chosen.")}</span>
               </p>
             </DecideSwitch>
           )}
@@ -101,40 +102,40 @@ export default function DecisionPage(props: Props) {
 
       {aside.length > 0 && (
         <section className="card" aria-labelledby="aside-h">
-          <h2 id="aside-h">Set aside</h2>
+          <h2 id="aside-h">{t("Set aside")}</h2>
           <ul className="plain aside-list">
             {aside.map((o) => (
               <li key={o.id}>
                 <span><button type="button" className="link" onClick={() => setFocus(o.id)}>{o.title}</button>
-                  <span className="muted"> {o.stops.map((s) => s.place.name).join(" → ")}{o.reason && ` · ${o.reason}`}</span></span>
-                {open && <PostButton to={`${decision.url}options/${o.id}/back/`} className="button secondary small">Bring back</PostButton>}
+                  <span className="muted"> {route(o.stops.map((s) => s.place.name))}{o.reason && ` · ${o.reason}`}</span></span>
+                {open && <PostButton to={`${decision.url}options/${o.id}/back/`} className="button secondary small">{t("Bring back")}</PostButton>}
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      <Priorities priorities={priorities} suggested={props.suggested} weights={props.weights} decision={decision.code} heading="What matters for this one">
-        <p className="muted small">This decision's own copy of <a href="/todo/details/#matters">your list</a>: change it here without changing the list.</p>
+      <Priorities priorities={priorities} suggested={props.suggested} weights={props.weights} decision={decision.code} heading={t("What matters for this one")}>
+        <p className="muted small"><T text="This decision's own copy of <a>your list</a>: change it here without changing the list." a={<a href="/todo/details/#matters" />} /></p>
       </Priorities>
 
       <section className="card" aria-labelledby="history-h">
-        <h2 id="history-h">History</h2>
-        <p className="muted small">Every change is kept, so you can look back or go back.</p>
+        <h2 id="history-h">{t("History")}</h2>
+        <p className="muted small">{t("Every change is kept, so you can look back or go back.")}</p>
         <ol className="history">
           {history.map((v, i) => (
             <li key={v.number}>
               <span className="history-what">{v.summary}</span>
-              <span className="muted small">{v.when}{v.by !== "you" && ` · by ${v.by}`}</span>
-              {i === 0 ? <span className="tag">Now</span> : <a href={v.url}>See this version</a>}
+              <span className="muted small">{v.when}{v.by !== "you" && ` · ${t("by {by}", { by: v.by })}`}</span>
+              {i === 0 ? <span className="tag">{t("Now")}</span> : <a href={v.url}>{t("See this version")}</a>}
             </li>
           ))}
         </ol>
-        {versions > history.length && <p><a href={`${decision.url}history/`}>All {versions} versions</a></p>}
+        {versions > history.length && <p><a href={`${decision.url}history/`}><T text="All {versions} versions" versions={versions} /></a></p>}
       </section>
       <p className="decide-danger">
-        {open && <PostButton to={`${decision.url}do/drop/`} className="link" confirm="Drop this decision without choosing? It is kept, and you can pick it up again.">Drop without choosing</PostButton>}
-        <a className="link danger" href={`${decision.url}delete/`}>Delete</a>
+        {open && <PostButton to={`${decision.url}do/drop/`} className="link" confirm={t("Drop this decision without choosing? It is kept, and you can pick it up again.")}>{t("Drop without choosing")}</PostButton>}
+        <a className="link danger" href={`${decision.url}delete/`}>{t("Delete")}</a>
       </p>
     </div>
   );
@@ -151,19 +152,19 @@ function Focus({ option, verdict, decision, priorities, before, after, ratings, 
   const look = verdict ? verdictLook(verdict.verdict) : null;
   const counted = priorities.filter((p) => p.weight !== "skip");
   return (
-    <section className="focus" aria-label={`${option.title}, in detail`}>
+    <section className="focus" aria-label={t("{title}, in detail", { title: option.title })}>
       <div className="card focus-main">
         <header className="focus-head">
           <div>
             <h2>{option.title}</h2>
-            {option.based_on && <p className="muted small">A variant of {option.based_on.title}</p>}
-            {option.status === "aside" && <p className="muted small">Set aside{option.reason && `: ${option.reason}`}</p>}
+            {option.based_on && <p className="muted small"><T text="A variant of {title}" title={option.based_on.title} /></p>}
+            {option.status === "aside" && <p className="muted small">{t("Set aside")}{option.reason && `: ${option.reason}`}</p>}
           </div>
-          {look && verdict && <span className={`verdict big ${look.tone}`}><span aria-hidden="true">{look.mark}</span> {verdict.verdict}</span>}
+          {look && verdict && <span className={`verdict big ${look.tone}`}><span aria-hidden="true">{look.mark}</span> {verdictText(verdict.verdict)}</span>}
         </header>
         {verdict && (verdict.breaks.length > 0 || verdict.catches.length > 0) && (
           <ul className="focus-catches">
-            {verdict.breaks.map((b) => <li key={b} className="bad"><span aria-hidden="true">✕</span> Must-have rated weak: <strong>{b}</strong></li>)}
+            {verdict.breaks.map((b) => <li key={b} className="bad"><T text="<span>✕</span> Must-have rated weak: <strong>{b}</strong>" span={<span aria-hidden="true" />} strong={<strong />} b={b} /></li>)}
             {verdict.catches.map((c) => <li key={c}><span aria-hidden="true">!</span> {c}</li>)}
           </ul>
         )}
@@ -171,22 +172,22 @@ function Focus({ option, verdict, decision, priorities, before, after, ratings, 
         <div className="focus-route">
           <OptionMap option={option} before={before} after={after} colour={colour} />
           <ol className="route-list">
-            {before && <li className="fixed"><span className="route-dot" style={{ borderColor: colour, background: colour }} /><span><a href={before.url}>{before.place.name}</a><small className="muted">until {before.dates.replace(/^.*– /, "")}</small></span></li>}
+            {before && <li className="fixed"><span className="route-dot" style={{ borderColor: colour, background: colour }} /><span><a href={before.url}>{before.place.name}</a><small className="muted"><T text="until {date}" date={before.dates.replace(/^.*– /, "")} /></small></span></li>}
             {option.stops.map((s) => (
               <li key={s.id}><span className="route-dot" style={{ borderColor: colour }} />
-                <span><strong>{s.place.name}</strong><small className="muted">{s.dates} · {plural(s.nights, "night")}{s.pinned && " · fixed"}</small></span></li>
+                <span><strong>{s.place.name}</strong><small className="muted">{s.dates} · {tn("{n} night", "{n} nights", s.nights)}{s.pinned && ` · ${t("fixed")}`}</small></span></li>
             ))}
-            {after && <li className="fixed"><span className="route-dot" style={{ borderColor: colour, background: colour }} /><span><a href={after.url}>{after.place.name}</a><small className="muted">from {after.dates.replace(/ – .*$/, "")}</small></span></li>}
+            {after && <li className="fixed"><span className="route-dot" style={{ borderColor: colour, background: colour }} /><span><a href={after.url}>{after.place.name}</a><small className="muted"><T text="from {date}" date={after.dates.replace(/ – .*$/, "")} /></small></span></li>}
           </ol>
         </div>
         {option.orders && option.orders.filter((o) => !o.current).length > 0 && open && (
           <div className="orders">
-            <h3>A better order?</h3>
+            <h3>{t("A better order?")}</h3>
             <ul className="plain">
               {option.orders.filter((o) => !o.current).map((o) => (
                 <li key={o.ids.join()}>
-                  <span><strong>{o.names.join(" → ")}</strong><small className="muted"> {o.reason}</small></span>
-                  <PostButton to={`${base}order/`} data={{ ids: o.ids.join(",") }} className="button secondary small">Use this order</PostButton>
+                  <span><strong>{route(o.names)}</strong><small className="muted"> {o.reason}</small></span>
+                  <PostButton to={`${base}order/`} data={{ ids: o.ids.join(",") }} className="button secondary small">{t("Use this order")}</PostButton>
                 </li>
               ))}
             </ul>
@@ -196,43 +197,43 @@ function Focus({ option, verdict, decision, priorities, before, after, ratings, 
           <div className="focus-actions">
             {choosing ? (
               <Form action={`${base}choose/`} className="choose form">
-                <p><strong>Choose {option.title}?</strong> Its {plural(option.stops.length, "stop")} become tentative stays, private until you share them. The other options are set aside, not deleted, and you can change your mind.</p>
-                <label className="field"><span>Why this one <small className="muted">(optional)</small></span><input type="text" name="reason" maxLength={300} /></label>
-                <div className="form-actions"><button type="submit" className="button">Choose {option.title}</button><button type="button" className="link" onClick={() => setChoosing(false)}>Not yet</button></div>
+                <p><T one="<strong>Choose {title}?</strong> Its {n} stop becomes a tentative stay, private until you share it. The other options are set aside, not deleted, and you can change your mind." n={option.stops.length} text="<strong>Choose {title}?</strong> Its {n} stops become tentative stays, private until you share them. The other options are set aside, not deleted, and you can change your mind." strong={<strong />} title={option.title} /></p>
+                <label className="field"><span><T text="Why this one <small>(optional)</small>" small={<small className="muted" />} /></span><input type="text" name="reason" maxLength={300} /></label>
+                <div className="form-actions"><button type="submit" className="button"><T text="Choose {title}" title={option.title} /></button><button type="button" className="link" onClick={() => setChoosing(false)}>{t("Not yet")}</button></div>
               </Form>
             ) : (
               <>
-                <button type="button" className="button" disabled={!option.stops.length} onClick={() => setChoosing(true)}><Icon name="tick" /> Choose this</button>
-                <a className="button secondary" href={option.edit}><Icon name="edit" /> Edit stops</a>
-                <PostButton to={`${base}copy/`} className="button secondary" keepScroll={false}>Copy this option</PostButton>
-                <PostButton to={`${base}aside/`} className="button secondary">Set aside</PostButton>
+                <button type="button" className="button" disabled={!option.stops.length} onClick={() => setChoosing(true)}><Icon name="tick" />{" "}{t("Choose this")}</button>
+                <a className="button secondary" href={option.edit}><Icon name="edit" />{" "}{t("Edit stops")}</a>
+                <PostButton to={`${base}copy/`} className="button secondary" keepScroll={false}>{t("Copy this option")}</PostButton>
+                <PostButton to={`${base}aside/`} className="button secondary">{t("Set aside##button")}</PostButton>
               </>
             )}
           </div>
         )}
         {decision.status === "open" && option.status === "aside" && (
-          <div className="focus-actions"><PostButton to={`${base}back/`} className="button secondary">Bring back</PostButton></div>
+          <div className="focus-actions"><PostButton to={`${base}back/`} className="button secondary">{t("Bring back")}</PostButton></div>
         )}
       </div>
 
       {option.checks && (
           <section className="card focus-if" aria-labelledby="if-h">
-            <h3 id="if-h">If you choose this</h3>
+            <h3 id="if-h">{t("If you choose this")}</h3>
             <Facts checks={option.checks} decision={decision} hasNationality={has_nationality} />
           </section>
       )}
         <section className="card focus-fit" aria-labelledby="fit-h">
-          <h3 id="fit-h">How it fits what matters</h3>
-          {counted.length === 0 ? <p className="muted">Add what matters to you below, then rate each option against it.</p> : (
+          <h3 id="fit-h">{t("How it fits what matters")}</h3>
+          {counted.length === 0 ? <p className="muted">{t("Add what matters to you below, then rate each option against it.")}</p> : (
             <ul className="fit">
               {counted.map((p) => {
                 const r = option.ratings?.[String(p.id)];
                 return (
                   <li key={p.id}>
                     <div className="fit-row">
-                      <span className="fit-label"><strong>{p.label}</strong><small className="muted">{WEIGHT_WORDS[p.weight]}</small></span>
+                      <span className="fit-label"><strong>{p.label}</strong><small className="muted">{t(WEIGHT_WORDS[p.weight])}</small></span>
                       <RateMark rating={r?.rating ?? "unknown"} by={r?.by} />
-                      {decision.status === "open" && <button type="button" className="link small" aria-expanded={rating === p.id} onClick={() => setRating(rating === p.id ? null : p.id)}>{r ? "Change" : "Rate"}<span className="sr"> {p.label}</span></button>}
+                      {decision.status === "open" && <button type="button" className="link small" aria-expanded={rating === p.id} onClick={() => setRating(rating === p.id ? null : p.id)}>{r ? t("Change") : t("Rate")}<span className="sr"> {p.label}</span></button>}
                     </div>
                     {r?.note && rating !== p.id && <p className="fit-note">{r.note}</p>}
                     {r && r.sources.length > 0 && rating !== p.id && <Sources list={r.sources} />}
@@ -244,8 +245,8 @@ function Focus({ option, verdict, decision, priorities, before, after, ratings, 
                             <label key={v}><input type="radio" name="rating" value={v} defaultChecked={(r?.rating ?? "unknown") === v} /><span>{text}</span></label>
                           ))}
                         </div>
-                        <label className="field"><span className="sr">Why</span><input type="text" name="note" maxLength={500} defaultValue={r?.note ?? ""} placeholder="Why (optional)" /></label>
-                        <div className="form-actions"><button type="submit" className="button small">Save</button></div>
+                        <label className="field"><span className="sr">{t("Why")}</span><input type="text" name="note" maxLength={500} defaultValue={r?.note ?? ""} placeholder={t("Why (optional)")} /></label>
+                        <div className="form-actions"><button type="submit" className="button small">{t("Save")}</button></div>
                       </Form>
                     )}
                   </li>
@@ -253,7 +254,7 @@ function Focus({ option, verdict, decision, priorities, before, after, ratings, 
               })}
             </ul>
           )}
-          <p className="muted small">Your own judgement, or ask your AI assistant to research and rate them through the connector. A rating you set is never overwritten.</p>
+          <p className="muted small">{t("Your own judgement, or ask your AI assistant to research and rate them through the connector. A rating you set is never overwritten.")}</p>
         </section>
     </section>
   );

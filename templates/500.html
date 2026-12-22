@@ -1,18 +1,18 @@
-{% load static frontend %}<!DOCTYPE html>
-<html lang="en">
+{% load static frontend i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as RTL %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if RTL %}rtl{% else %}ltr{% endif %}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Something went wrong</title>
+  <title>{% translate "Something went wrong" %}</title>
   {% app_styles %}
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="/">✈︎ Home</a></header>
+  <header class="topbar"><a class="brand" href="/">✈︎ {% translate "Home" %}</a></header>
   <main class="container">
-    <h1>Something went wrong</h1>
-    <p>The server hit an error showing this page. It has been logged; please try again in a moment.</p>
-    <p><a class="button" href="/">Back to your timeline</a></p>
+    <h1>{% translate "Something went wrong" %}</h1>
+    <p>{% translate "The server hit an error showing this page. It has been logged; please try again in a moment." %}</p>
+    <p><a class="button" href="/">{% translate "Back to your timeline" %}</a></p>
   </main>
 </body>
 </html>
