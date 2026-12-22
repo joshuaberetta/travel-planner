@@ -355,6 +355,7 @@ def page(request, trip, bound=None) -> dict:
             "self": here,
             "people": url("group_people", trip.code),
             "me": url("group_me", trip.code),
+            "costs": url("group_costs", trip.code),
         },
         "tab": bound_tab(request, bound),
     }

@@ -91,6 +91,14 @@ function Hero() {
         </ul>
         <p className="muted small eg">An example, with made-up people and plans.</p>
       </div>
+      <aside className="word" aria-label="About the name">
+        <p>
+          <dfn lang="eo">vagemo</dfn>
+          <span className="say">vah-GEH-mo <span lang="eo-fonipa">/vaˈɡemo/</span></span>
+          <span className="kind">noun, Esperanto</span>
+        </p>
+        <p>The urge to wander: wanderlust. From <i lang="eo">vagi</i>, to roam, and <i lang="eo">-em-</i>, an inclination towards.</p>
+      </aside>
     </div>
   );
 }
@@ -260,12 +268,26 @@ function Together() {
             <li><b>Tasks</b> with a name and a date, which show up on that person's own to-do list.</li>
             <li><b>Ideas and votes</b>, so the group can settle where to go next.</li>
             <li><b>Bookings</b> shared with the group, and who still has no flight or bed.</li>
+            <li><b>Shared costs</b>, split fairly, with who owes whom.</li>
             <li><b>Budgets</b> that stay private unless you share yours.</li>
             <li><b>One feed</b> for messages and changes, instead of a chat nobody can find things in.</li>
           </ul>
           <p className="muted small">Starting a group trip is part of Plus. Joining one is free: invite friends by email or send them a link, and they can make an account from the invitation.</p>
         </div>
         <div className="shot"><Shot name="group" size={[1640, 1520]} phone={[780, 1400]} alt="A group trip to Morocco: three members, the route on a map with its stops in order, and tabs for tasks, ideas, bookings and the feed" /></div>
+      </div>
+      <div className="pair">
+        <div>
+          <h3>Split the costs, without the spreadsheet</h3>
+          <p>Add what each person paid, in any currency, and how to share it: equally, by shares, by percentage or by exact amounts. Vagemo keeps the running balance and works out the fewest payments to settle up.</p>
+          <ul className="ticks">
+            <li><b>Receipts</b>: up to three photos on each cost.</li>
+            <li><b>Settle up</b>: mark a payment as made and the balance follows.</li>
+            <li><b>Export</b> to CSV or Excel when the trip is over.</li>
+          </ul>
+          <p className="muted small">Part of Plus for the organiser; everyone on the trip can then add costs. Your own budget stays private.</p>
+        </div>
+        <div className="shot"><Shot name="costs" size={[1640, 1520]} phone={[780, 1400]} alt="A group trip's shared costs: what was spent, who owes whom in euros and dirhams, the payments to settle up, and the list of costs with each person's part" /></div>
       </div>
     </section>
   );
@@ -355,6 +377,7 @@ function Pricing() {
             <li>AI research for your trips, with sources</li>
             <li>Planning by chat with Claude</li>
             <li>Start group trips: shared route, tasks and feed</li>
+            <li>Split costs on group trips, with receipts and export</li>
             <li>Trips with bookings, budgets and shared costs</li>
             <li>Follow as many people as you like</li>
           </ul>
@@ -377,7 +400,7 @@ function Pricing() {
 
 function Roadmap() {
   const cols: [string, string, string[]][] = [
-    ["done", "Working today", ["Planning and trip research through Claude", "Booking emails turned into drafts", "Schengen and passport checks", "Timeline, map, travel lines, overlaps and sharing", "Undecided plans with options and history", "Group trips", "Travel history, compared with friends", "Trips, bookings and budgets"]],
+    ["done", "Working today", ["Planning and trip research through Claude", "Booking emails turned into drafts", "Schengen and passport checks", "Timeline, map, travel lines, overlaps and sharing", "Undecided plans with options and history", "Group trips, with shared costs", "Travel history, compared with friends", "Trips, bookings and budgets"]],
     ["next", "Next", ["Research that runs by itself, every week and when your plans change", "Sign-up for everyone", "An assistant in the app and in group trips", "An iPhone app, then Android"]],
     ["idea", "Ideas", ["Flight price watching", "Suggestions for where to stay", "Live travel and disaster alerts", "A concierge that can phone ahead for you"]],
   ];

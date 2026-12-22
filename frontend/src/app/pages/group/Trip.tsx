@@ -27,7 +27,7 @@ interface Props {
   budgets: Budgets;
   feed: { messages: Message[]; unread: number };
   forms: { stop: DjangoForm; task: DjangoForm; idea: DjangoForm; msg: DjangoForm } | null;
-  urls: { self: string; people: string; me: string };
+  urls: { self: string; people: string; me: string; costs: string };
   tab: Tab;
 }
 
@@ -98,6 +98,7 @@ export default function GroupTrip(props: Props) {
             {!!counts[t.key] && <b className="g-count" aria-label={t.key === "feed" ? `${counts[t.key]} unread` : `${counts[t.key]} for you`}>{counts[t.key]}</b>}
           </button>
         ))}
+        <a href={urls.costs} className="g-tab-link"><Icon name="wallet" /><span>Costs</span></a>
       </nav>
 
       {tab === "route" && <GroupRoute stops={props.stops} members={members} me={me} to={urls.self} form={props.forms?.stop ?? null} myStays={props.my_stays} />}

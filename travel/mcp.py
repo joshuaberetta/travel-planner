@@ -36,7 +36,9 @@ INSTRUCTIONS = (
     "name, so confirm wording and invitations first. Decisions "
     "(list_decisions) are stretches the user hasn't decided, with options to "
     "weigh; they are private. get_travel_history has where the user has "
-    "been. Before adding stays, look at what is already there "
+    "been. get_group_costs has a group trip's shared costs and who owes "
+    "whom (budget scope); never record a payment that hasn't been made. "
+    "Before adding stays, look at what is already there "
     "(get_overview or search) and update rather than add a second copy; a "
     "saved stay comes back with warnings if it duplicates or clashes with "
     "another, and check_plan lists all of them. Links (url) open the item "
@@ -1120,3 +1122,7 @@ TOOLS.update({t.name: t for t in mcp_group.TOOLS})
 from . import mcp_history  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_history.TOOLS})
+
+from . import mcp_costs  # noqa: E402
+
+TOOLS.update({t.name: t for t in mcp_costs.TOOLS})

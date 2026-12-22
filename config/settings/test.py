@@ -17,3 +17,7 @@ FX_RATES_URL = "http://rates.invalid"
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 MCP_ENABLED = True
 OAUTH2_PROVIDER = {**OAUTH2_PROVIDER, "DCR_ENABLED": True}  # noqa: F405
+
+import tempfile  # noqa: E402
+
+MEDIA_ROOT = tempfile.mkdtemp(prefix="travel-test-media-")

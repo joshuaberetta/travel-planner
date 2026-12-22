@@ -1074,6 +1074,30 @@ isn't, and who they will meet?
 - Can one decision depend on another ("if Colombia in June, then not Mexico
   in October")? Suggested: not at first; note it in words.
 
+## Shared costs on group trips (built Dec 2026)
+
+The few things a group needs from an app like Splitwise, inside the trip.
+Code: `travel/costs.py`, `models_costs.py`, `views_costs.py`, `mcp_costs.py`;
+page `/trips/<code>/group/costs/`.
+
+- A cost belongs to the trip, not to a person, and every joined member sees
+  it. This is separate from `Expense`, which stays one person's private
+  budget and spending.
+- Members and organisers add costs; whoever added one, or an organiser,
+  changes or deletes it. View-only members read.
+- Splits: equally, by shares, by percentage, by amount. Rounding cents go to
+  the largest remainders, so parts always add up to the cost.
+- Balances are per currency and never converted, so nothing depends on an
+  exchange rate. Settling up is a recorded payment from one member to
+  another; Vagemo moves no money.
+- Receipts are decoded and saved again as JPEG, at most 2000 pixels a side:
+  that drops location and camera details and anything that isn't a picture.
+  They are served by a view that checks membership, never as public files.
+- On when the trip's organiser has Plus. If they stop paying, what is there
+  stays readable and exportable but nothing can be added.
+- When a member deletes their account, the costs they paid and their parts
+  go with them, which changes the others' balances. Worth revisiting.
+
 ## Travel history (built Dec 2026)
 
 Where someone has already been, next to where they are going. Code:

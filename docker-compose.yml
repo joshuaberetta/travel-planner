@@ -27,6 +27,10 @@ services:
       SITE_URL: https://${DOMAIN}
       # The commit being run, so errors in Sentry say which deploy they came from.
       APP_RELEASE: ${APP_RELEASE:-}
+      MEDIA_ROOT: /app/media
+    volumes:
+      # Receipts people upload. Back this up with the database.
+      - media:/app/media
     depends_on:
       db:
         condition: service_healthy
@@ -51,5 +55,6 @@ services:
 
 volumes:
   pgdata:
+  media:
   caddy_data:
   caddy_config:

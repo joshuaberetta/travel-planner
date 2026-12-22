@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="{% static 'img/icon.svg' %}" type="image/svg+xml">
+  <link rel="alternate icon" href="{% static 'img/favicon.ico' %}" sizes="48x48">
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
   <script src="{% static 'js/theme.js' %}"></script>
   <title>{% if title %}{{ title }} · {% endif %}{{ page.shared.site.name }}</title>
   {% app_styles %}

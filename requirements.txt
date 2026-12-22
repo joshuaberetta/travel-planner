@@ -14,3 +14,7 @@ django-anymail>=13,<14
 anthropic>=2.23,<3
 # Error reporting, off unless SENTRY_DSN is set; see config/sentry.py.
 sentry-sdk[django]>=3.1,<4
+# Receipts on group trips are re-encoded before they are kept; see travel/costs.py.
+Pillow>=11,<14
+# Excel export of a group trip's costs.
+openpyxl>=3.1,<4

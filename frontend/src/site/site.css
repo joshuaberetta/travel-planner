@@ -275,3 +275,14 @@ footer span { margin-right: auto; font-family: var(--serif); } footer a { color:
   /* On a phone the recording is cropped at the sides, so the map stays large enough to follow. */
   .play-shot video { aspect-ratio: 4 / 3; object-fit: cover; }
 }
+
+/* The name, set like a dictionary entry, under the hero. */
+.word { max-width: 44rem; margin: 2.25rem auto 0; padding: 0 var(--gutter); text-align: center; color: var(--muted); }
+.word p { margin: 0; }
+.word p + p { margin-top: 0.3rem; font-size: 0.98rem; }
+.word dfn { font: italic 600 1.5rem/1.2 var(--serif); color: var(--ink); margin-right: 0.7rem; }
+.word .say { margin-right: 0.7rem; color: var(--text); white-space: nowrap; }
+.word .say span { color: var(--muted); }
+.word .kind { font-size: 0.85rem; letter-spacing: 0.02em; white-space: nowrap; }
+.word i { font-family: var(--serif); color: var(--text); }
+@media (max-width: 760px) { .word { text-align: left; } .word dfn { display: block; } }

@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from . import views_group
+from . import views_costs, views_group
 
 urlpatterns = [
     path("trips/join/<str:token>/", views_group.join, name="group_join"),
@@ -12,4 +12,20 @@ urlpatterns = [
     path("trips/<str:code>/group/me/", views_group.me, name="group_me"),
     path("trips/<str:code>/group/stops/<int:pk>/", views_group.stop_edit, name="group_stop_edit"),
     path("trips/<str:code>/group/tasks/<int:pk>/", views_group.task_edit, name="group_task_edit"),
+    path("trips/<str:code>/group/costs/", views_costs.group_costs, name="group_costs"),
+    path(
+        "trips/<str:code>/group/costs/export.<str:kind>",
+        views_costs.group_costs_export,
+        name="group_costs_export",
+    ),
+    path(
+        "trips/<str:code>/group/costs/<int:pk>/",
+        views_costs.group_cost_edit,
+        name="group_cost_edit",
+    ),
+    path(
+        "trips/<str:code>/group/receipts/<int:pk>/",
+        views_costs.group_receipt,
+        name="group_receipt",
+    ),
 ]

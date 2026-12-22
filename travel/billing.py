@@ -45,6 +45,7 @@ FEATURES = {
     "follows": "following more people",
     "agent": "the research agent",
     "group_trips": "starting group trips",
+    "group_costs": "shared costs on group trips",
     "agent_daily": "daily checks and research on demand",
     "assistant": "the assistant",
 }

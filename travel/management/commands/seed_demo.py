@@ -18,7 +18,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from travel import decide, group, history
+from travel import costs, decide, group, history
 from travel.models import (
     Booking,
     Category,
@@ -251,7 +251,7 @@ class Command(BaseCommand):
         profile.home_currency = "EUR"
         profile.save()
 
-        group.seed_demo()  # "Morocco in March", planned by the three of them
+        costs.seed_demo(group.seed_demo())  # "Morocco in March", with a few shared costs
         decide.seed_demo(maya, 2027)  # "August and September: where?"
         for username, codes in BEEN.items():
             user = users[username]

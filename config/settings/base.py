@@ -113,6 +113,13 @@ if FRONTEND_DIST.is_dir():
     STATICFILES_DIRS.append(("app", FRONTEND_DIST))
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# Uploaded files (receipts on group trips). Never served directly: the view
+# that sends one checks the reader is on the trip. Keep this folder on a
+# volume and in the backups.
+MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT") or BASE_DIR / "media")
+DATA_UPLOAD_MAX_MEMORY_SIZE = 32 * 1024 * 1024  # three receipts of 10 MB each
+
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # The app's name in page titles, the nav and email subjects: "Travel" for a

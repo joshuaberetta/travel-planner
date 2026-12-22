@@ -20,9 +20,9 @@
 .g-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0.6rem 0 0; }
 
 /* Tabs: five equal parts, stuck to the top while the page scrolls */
-.g-tabs { position: sticky; top: 0.5rem; z-index: 15; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.15rem; margin: 1rem 0 1.25rem; padding: 0.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--card) 86%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(12px); backdrop-filter: saturate(1.6) blur(12px); box-shadow: var(--shadow); }
-.g-tabs button { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.5rem; padding: 0 0.4rem; border: 0; border-radius: var(--radius-m); background: none; color: var(--muted); font: 500 0.92rem var(--sans); cursor: pointer; }
-.g-tabs button:hover { color: var(--ink); background: var(--sunken); }
+.g-tabs { position: sticky; top: 0.5rem; z-index: 15; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.15rem; margin: 1rem 0 1.25rem; padding: 0.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--card) 86%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(12px); backdrop-filter: saturate(1.6) blur(12px); box-shadow: var(--shadow); }
+.g-tabs button, .g-tabs .g-tab-link { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.5rem; padding: 0 0.4rem; border: 0; border-radius: var(--radius-m); background: none; color: var(--muted); font: 500 0.92rem var(--sans); cursor: pointer; }
+.g-tabs button:hover, .g-tabs .g-tab-link:hover { color: var(--ink); background: var(--sunken); }
 .g-tabs button[aria-current] { background: var(--accent-tint); color: var(--ink); font-weight: 600; }
 .g-tabs button[aria-current] .icon { color: var(--accent); }
 .g-tabs .icon { width: 1.1rem; height: 1.1rem; }
@@ -179,7 +179,7 @@
   .g-head { align-items: flex-start; }
   .g-people { order: 3; }
   .g-tabs { top: 0.4rem; margin-inline: -0.25rem; }
-  .g-tabs button { flex-direction: column; gap: 0.1rem; min-height: 3rem; font-size: 0.72rem; }
+  .g-tabs button, .g-tabs .g-tab-link { flex-direction: column; gap: 0.1rem; min-height: 3rem; padding: 0 0.1rem; font-size: 0.68rem; }
   .g-tabs .g-count { position: absolute; top: 0.15rem; right: 0.15rem; margin: 0; }
   .g-stop { gap: 0.7rem; padding: 0.8rem 0.5rem 0.8rem 0.8rem; }
   .g-stop-head { display: block; }
@@ -192,6 +192,71 @@
   .group-card, .g-invitation { flex-wrap: wrap; }
   .group-card .button { width: 100%; text-align: center; }
   .g-replies { margin-left: 1.2rem; }
+}
+.g-tabs .g-tab-link { text-decoration: none; }
+
+/* Shared costs */
+.costs h1 { margin: 0; }
+.cost-export { display: flex; gap: 0.4rem; }
+.cost-export a { padding: 0.3rem 0.7rem; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--card); color: var(--ink); text-decoration: none; font-weight: 500; }
+.cost-export a:hover { background: var(--sunken); }
+.cost-spent { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1.1rem; margin: 1rem 0 1.5rem; }
+.cost-spent b { font: 500 1.6rem var(--serif); color: var(--ink); font-variant-numeric: tabular-nums; }
+.cost-spent small, .cost-amount small { font: 500 0.75rem var(--sans); color: var(--muted); letter-spacing: 0.03em; }
+.cost-balance { margin-bottom: 0.75rem; }
+.cost-balance h3 { margin: 0 0 0.5rem; font: 600 0.8rem var(--sans); letter-spacing: 0.06em; color: var(--muted); }
+.cost-balance h4 { margin: 1rem 0 0.4rem; font: 600 0.8rem var(--sans); color: var(--muted); }
+.cost-nets, .cost-settle, .cost-list, .cost-people, .cost-parts, .cost-receipt-list { list-style: none; margin: 0; padding: 0; }
+.cost-nets li, .cost-settle li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 1rem; padding: 0.4rem 0; }
+.cost-nets li + li, .cost-settle li + li { border-top: 1px solid var(--line); }
+.cost-nets b { font-variant-numeric: tabular-nums; }
+.cost-nets .owed b { color: var(--ok-ink, var(--ink)); }
+.cost-nets .owes b { color: var(--danger); }
+.cost-square { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); }
+.cost-square .icon { width: 1.1rem; height: 1.1rem; }
+.cost-list { display: grid; gap: 0.6rem; }
+.cost { display: flex; gap: 0.75rem; padding: 0.9rem 1.1rem; }
+.cost.payment { background: var(--sunken); box-shadow: none; }
+.cost-main { flex: 1; min-width: 0; }
+.cost-title { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.cost-title b { overflow-wrap: anywhere; }
+.cost-amount { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cost-parts { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; margin-top: 0.5rem; }
+.cost-parts li { padding: 0.1rem 0.5rem; border-radius: var(--radius-s); background: var(--sunken); color: var(--muted); }
+.cost-parts li.you { background: var(--accent-tint); color: var(--ink); }
+.cost-parts b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.cost-notes { margin: 0.5rem 0 0; white-space: pre-line; }
+.cost-receipts { display: flex; gap: 0.4rem; margin-top: 0.6rem; }
+.cost-receipts img { display: block; width: 3.25rem; height: 3.25rem; object-fit: cover; border: 1px solid var(--line); border-radius: var(--radius-s); }
+.cost-actions { display: flex; flex-direction: column; gap: 0.1rem; }
+.costs .icon-button, .costs button.icon-button[type] { display: inline-grid; box-shadow: none; place-items: center; width: 2.1rem; height: 2.1rem; padding: 0; border: 1px solid transparent; border-radius: var(--radius-s); background: none; color: var(--muted); cursor: pointer; }
+.costs .icon-button:hover, .costs button.icon-button[type]:hover { background: var(--sunken); color: var(--ink); }
+.costs .icon-button .icon { width: 1.05rem; height: 1.05rem; }
+.cost-form input, .cost-form select, .cost-form textarea { max-width: none; width: 100%; }
+.cost-form input[type="checkbox"] { width: auto; }
+.cost-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0 0.9rem; }
+.cost-split { margin: 0.5rem 0 1rem; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-m); }
+.cost-split legend { padding: 0 0.4rem; font-weight: 600; }
+.cost-split .seg { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.6rem; }
+.cost-split .seg button { padding: 0.35rem 0.75rem; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--card); color: var(--muted); font: 500 0.88rem var(--sans); cursor: pointer; }
+.cost-split .seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--ink); font-weight: 600; }
+.cost-people li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(5.5rem, auto); align-items: center; gap: 0.6rem; min-height: 2.6rem; }
+.cost-people li + li { border-top: 1px solid var(--line); }
+.cost-people li.out .cost-who span { color: var(--muted); }
+.cost-who { display: flex; align-items: center; gap: 0.55rem; margin: 0; font-weight: 500; cursor: pointer; }
+.cost-part { display: flex; align-items: center; gap: 0.35rem; }
+.cost-form .cost-people .cost-part input[name] { width: 5.5rem; min-width: 0; flex: none; text-align: right; }
+.cost-pays { text-align: right; font-variant-numeric: tabular-nums; }
+.cost-hint { margin: 0.6rem 0 0; }
+.cost-receipt-list { display: flex; flex-wrap: wrap; gap: 0.9rem; }
+.cost-receipt-list li { display: grid; gap: 0.4rem; justify-items: start; }
+.cost-receipt-list img { display: block; width: 9rem; height: 9rem; object-fit: cover; border: 1px solid var(--line); border-radius: var(--radius-m); }
+@media (max-width: 640px) {
+  .cost { padding: 0.8rem 0.6rem 0.8rem 0.9rem; }
+  .cost-people li { grid-template-columns: minmax(0, 1fr) auto; }
+  .cost-pays { grid-column: 1 / -1; margin: -0.4rem 0 0.4rem; text-align: left; padding-left: 1.7rem; }
+  .cost-pays:empty { display: none; }
+  .cost-form input, .cost-form select, .cost-form textarea { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .g-plus { transition: none; } }
 @media print { .g-tabs, .g-composer, .g-fold, .g-menu { display: none; } }

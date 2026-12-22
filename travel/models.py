@@ -1184,6 +1184,7 @@ class NewsletterSubscriber(models.Model):
 
 
 # More models, in their own files. Imported last: they refer to the ones above.
+from .models_costs import TripCost, TripCostShare, TripReceipt  # noqa: E402, F401
 from .models_decide import (  # noqa: E402, F401
     Decision,
     Option,

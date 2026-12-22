@@ -325,6 +325,27 @@ Built in December 2026 at Josh's request.
   most of the world with you"), regions within large countries, a shareable
   picture of your map.
 
+## Milestone O: shared costs on group trips
+
+Built in December 2026 at Josh's request. See BUILD_PLAN "Shared costs".
+
+- [x] **O1. Costs and splits.** Description, amount, currency, date, who
+  paid; split equally, by shares, by percentage or by amount, always adding
+  up to the cent.
+- [x] **O2. Balances and settling up.** Per currency, never converted; the
+  fewest payments to square it; "Mark as paid" records a payment.
+- [x] **O3. Receipts.** Up to three photos a cost, re-encoded as JPEG (no
+  location data), served only to the trip's members. Stored in `MEDIA_ROOT`
+  (a volume in docker compose; in the nightly backup, **not yet run on the
+  server**).
+- [x] **O4. Export** to CSV and Excel.
+- [x] **O5. Plan and connector.** On when the organiser has Plus
+  (`group_costs`); tools `get_group_costs`, `save_group_cost`,
+  `delete_group_cost`, `record_group_payment` (budget scope). Receipts are
+  added in the app only.
+- [ ] **O6. Later.** One settling currency with that day's rates, a reminder
+  to people who owe, costs from a shared booking, receipts read by AI.
+
 ## Also built in December 2026
 
 - [x] Front end rebuilt in React, TypeScript and Vite (`frontend/`), the

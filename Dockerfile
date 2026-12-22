@@ -24,7 +24,7 @@ COPY --from=frontend /build/frontend/dist/app frontend/dist/app
 # collectstatic needs a key only to start Django; the real one comes from env.
 RUN DJANGO_SECRET_KEY=build-only python manage.py collectstatic --noinput
 
-RUN useradd --system --uid 1000 app && chown -R app /app
+RUN useradd --system --uid 1000 app && mkdir -p /app/media && chown -R app /app
 USER app
 
 EXPOSE 8000

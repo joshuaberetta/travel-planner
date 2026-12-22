@@ -5,6 +5,7 @@
 //   SITE_NAME=Vagemo DATABASE_URL=sqlite:////tmp/demo.sqlite3 python manage.py runserver 8013
 //   node scripts/homepage-screenshots.js http://localhost:8013 /tmp/shots
 //   python3 scripts/to-webp.py /tmp/shots site/img
+//   cp /tmp/shots/preview.jpg site/img/
 //
 // Needs Playwright with Chromium.
 const { chromium } = require("playwright");
@@ -14,12 +15,12 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
 (async () => {
   const browser = await chromium.launch();
 
-  // The link preview: the top of the homepage itself, without its menu.
-  const home = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
-  await home.goto("file://" + require("path").resolve(__dirname, "../site/index.html"));
-  await home.addStyleTag({ content: ".top, .hero .go { display: none; } .hero { padding-top: 2.25rem; }" });
-  await home.evaluate(() => document.fonts.ready);
-  await home.screenshot({ path: `${out}/share.png` });
+  // The link preview (site/img/preview.jpg): its own card, scripts/share-card.html.
+  const card = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
+  await card.goto("file://" + require("path").resolve(__dirname, "share-card.html"));
+  await card.evaluate(() => document.fonts.ready);
+  await card.screenshot({ path: `${out}/preview.jpg`, type: "jpeg", quality: 86 });
+  await card.close();
 
   const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2 });
   const open = async (path) => {
@@ -46,7 +47,7 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await page.screenshot({ path: `${out}/been.png`, clip: { x: 0, y: 0, width: 1200, height: 620 } });
   // These two sit beside text, so they are taken narrower to stay readable at half the width.
   await page.setViewportSize({ width: 820, height: 900 });
-  for (const [name, path] of [["group", group], ["compare", "/been/with/tomas/"]]) {
+  for (const [name, path] of [["group", group], ["costs", group + "costs/"], ["compare", "/been/with/tomas/"]]) {
     await open(path);
     await page.screenshot({ path: `${out}/${name}.png`, clip: { x: 0, y: 0, width: 820, height: 760 } });
   }
@@ -60,7 +61,7 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await page.screenshot({ path: `${out}/timeline-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
   await open("/map/");
   await page.screenshot({ path: `${out}/map-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
-  for (const [name, path] of [["lines", "/lines/"], ["group", group], ["been", "/been/"], ["compare", "/been/with/tomas/"]]) {
+  for (const [name, path] of [["lines", "/lines/"], ["group", group], ["costs", group + "costs/"], ["been", "/been/"], ["compare", "/been/with/tomas/"]]) {
     await open(path);
     await page.screenshot({ path: `${out}/${name}-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
   }

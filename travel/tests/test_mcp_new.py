@@ -1,7 +1,6 @@
 """The connector for group trips, undecided plans and travel history: what an
 assistant can change, and that it is held to the same rules as the web app."""
 
-
 from django.core import mail
 from django.test import TestCase
 

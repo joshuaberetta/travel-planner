@@ -178,6 +178,9 @@ What each job does:
 - `send_digests` (Mondays) sends the weekly overlap digest and the to-do
   list's weekly email.
 - `cleartokens` removes expired connector tokens.
+- Receipt photos from group trips live in the `media` volume, outside the
+  database. `backup.sh` adds them to each backup as `travel-media-*.tar.gz`
+  (written but not yet run on a server: check the first night's log).
 - `backup.sh` keeps 7 days of backups on the droplet. To copy them off the
   droplet as well, set the `BACKUP_S3_*` values; the README explains them.
 
