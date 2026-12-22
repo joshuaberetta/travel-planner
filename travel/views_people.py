@@ -10,12 +10,14 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import access, billing, invites, known, notify
+from . import access, billing, forms_json, invites, known, notify
+from . import pagedata_people as data
 from .models import PALETTE, Follow, FollowLevel, Invite, KnownPlace, Person
+from .pages import render_page, url
 
 
 class FollowRequestForm(forms.Form):
@@ -56,26 +58,51 @@ def people(request):
     followers = follows.filter(followed=me, status=Follow.Status.APPROVED)
     following = follows.filter(follower=me, status=Follow.Status.APPROVED)
     i_follow_ids = set(follows.filter(follower=me).values_list("followed_id", flat=True))
-    return render(
+    requests = follows.filter(followed=me, status=Follow.Status.REQUESTED)
+    pending = follows.filter(follower=me, status=Follow.Status.REQUESTED)
+    known_places = (
+        KnownPlace.objects.filter(known__in=known.known_people(me))
+        .select_related("known__person", "place")
+        .order_by("place__country", "known__person__name")
+    )
+    contacts = (
+        Person.objects.filter(owner=me)
+        .annotate(stay_count=Count("stays", distinct=True))
+        .order_by("name")
+    )
+    return render_page(
         request,
-        "travel/people.html",
+        "people/People",
         {
-            "requests": follows.filter(followed=me, status=Follow.Status.REQUESTED),
-            "followers": followers,
-            "following": following,
-            "pending": follows.filter(follower=me, status=Follow.Status.REQUESTED),
-            "i_follow_ids": i_follow_ids,
-            "request_form": FollowRequestForm(),
-            "levels": FollowLevel.choices,
-            "known_places": KnownPlace.objects.filter(known__in=known.known_people(me))
-            .select_related("known__person", "place")
-            .order_by("place__country", "known__person__name"),
-            "invites": invites.pending(Invite.objects.filter(inviter=me)),
+            "requests": [data.follow_row(f, f.follower, i_follow_ids) for f in requests],
+            "followers": [data.follow_row(f, f.follower, i_follow_ids) for f in followers],
+            # Whoever you follow is in i_follow_ids, so no "follow back" here.
+            "following": [data.follow_row(f, f.followed, i_follow_ids) for f in following],
+            "pending": [
+                {"id": f.pk, "name": f.followed.person.name, "url": url("follow_remove", f.pk)}
+                for f in pending
+            ],
+            "invites": [
+                {
+                    "id": i.pk,
+                    "email": i.email,
+                    "sent": data.day(i.created, "j M"),
+                    "url": url("invite_cancel", i.pk),
+                }
+                for i in invites.pending(Invite.objects.filter(inviter=me))
+            ],
             "invites_enabled": invites.invites_enabled(),
-            "contacts": Person.objects.filter(owner=me)
-            .annotate(stay_count=Count("stays", distinct=True))
-            .order_by("name"),
+            "levels": [list(c) for c in FollowLevel.choices],
+            "contacts": [data.contact_row(c) for c in contacts],
+            "known": data.known_by_country(known_places),
+            "urls": {
+                "follow": url("follow_request"),
+                "add_contact": url("contact_create"),
+                "sharing": url("sharing"),
+                "profile": url("profile"),
+            },
         },
+        title="People",
     )
 
 
@@ -192,7 +219,7 @@ def invite_accept(request, token):
     account."""
     invite = invites.find(token)
     if invite is None:
-        return render(request, "travel/invite_invalid.html", status=404)
+        return render_page(request, "people/InviteInvalid", title="Invite not valid", status=404)
     if request.user.is_authenticated:
         follow = invites.accept(invite, request.user)
         if follow is not None:
@@ -248,7 +275,30 @@ def contact_create(request):
         contact.save()
         messages.success(request, f"Added {contact.name}. You can now add stays for them.")
         return redirect("travel:people")
-    return render(request, "travel/contact_edit.html", {"form": form})
+    return _contact_page(request, form, None)
+
+
+def _contact_page(request, form, contact):
+    title = f"Edit {contact.name}" if contact else "Add a contact"
+    invite = None
+    if contact and invites.invites_enabled():
+        invite = {
+            "url": url("contact_invite", contact.pk),
+            "name": contact.name,
+            "stays": contact.stays.count(),
+        }
+    return render_page(
+        request,
+        "people/Contact",
+        {
+            "heading": title,
+            "form": forms_json.describe(form),
+            "invite": invite,
+            "cancel": url("people"),
+        },
+        title=title,
+        status=422 if form.is_bound else 200,
+    )
 
 
 @login_required
@@ -259,13 +309,7 @@ def contact_edit(request, pk):
         form.save()
         messages.success(request, f"Saved {contact.name}.")
         return redirect("travel:people")
-    context = {
-        "form": form,
-        "contact": contact,
-        "can_invite": invites.invites_enabled(),
-        "stay_count": contact.stays.count(),
-    }
-    return render(request, "travel/contact_edit.html", context)
+    return _contact_page(request, form, contact)
 
 
 @login_required
@@ -305,8 +349,6 @@ def contact_delete(request, pk):
     warning = ""
     if stays or events:
         warning = f"This also deletes their {stays} stay(s) and {events} event(s)."
-    return render(
-        request,
-        "travel/confirm_delete.html",
-        {"object": contact, "kind": "contact", "warning": warning},
-    )
+    from .views import confirm_delete  # here, so the two modules never import each other at load
+
+    return confirm_delete(request, contact, "contact", url("people"), warning)

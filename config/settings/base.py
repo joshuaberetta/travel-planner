@@ -71,7 +71,6 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "travel.context_processors.site",
-                "travel.context_processors.navigation",
             ],
         },
     },
@@ -105,8 +104,21 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+# The React app, built by Vite (frontend/): see travel/assets.py. In development,
+# set VITE_DEV_SERVER=http://localhost:5173 and run `npm run dev` in frontend/.
+FRONTEND_DIST = BASE_DIR / "frontend" / "dist" / "app"
+VITE_DEV_SERVER = os.environ.get("VITE_DEV_SERVER", "").rstrip("/")
 STATICFILES_DIRS = [BASE_DIR / "static"]
+if FRONTEND_DIST.is_dir():
+    STATICFILES_DIRS.append(("app", FRONTEND_DIST))
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Uploaded files (receipts on group trips). Never served directly: the view
+# that sends one checks the reader is on the trip. Keep this folder on a
+# volume and in the backups.
+MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT") or BASE_DIR / "media")
+DATA_UPLOAD_MAX_MEMORY_SIZE = 32 * 1024 * 1024  # three receipts of 10 MB each
+
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -289,12 +301,32 @@ if PADDLE_ENV not in {"sandbox", "live"}:
 PADDLE_CLIENT_TOKEN = os.environ.get("PADDLE_CLIENT_TOKEN", "")  # public, for Paddle.js
 PADDLE_API_KEY = os.environ.get("PADDLE_API_KEY", "")
 PADDLE_WEBHOOK_SECRET = os.environ.get("PADDLE_WEBHOOK_SECRET", "")
-PADDLE_PRICE_MONTHLY = os.environ.get("PADDLE_PRICE_MONTHLY", "")
-PADDLE_PRICE_YEARLY = os.environ.get("PADDLE_PRICE_YEARLY", "")
-# Shown on the pricing page; Paddle's checkout shows the real price with tax.
-PLUS_PRICE_MONTHLY = os.environ.get("PLUS_PRICE_MONTHLY", "")
-PLUS_PRICE_YEARLY = os.environ.get("PLUS_PRICE_YEARLY", "")
-# How many people a Free account can follow.
+# Paddle price ids for each plan and period. A price that isn't set isn't on
+# sale. PADDLE_PRICE_MONTHLY and _YEARLY are the old names for Plus.
+PADDLE_PRICES = {
+    "plus": {
+        "monthly": os.environ.get("PADDLE_PRICE_PLUS_MONTHLY", "")
+        or os.environ.get("PADDLE_PRICE_MONTHLY", ""),
+        "yearly": os.environ.get("PADDLE_PRICE_PLUS_YEARLY", "")
+        or os.environ.get("PADDLE_PRICE_YEARLY", ""),
+    },
+    "max": {
+        "monthly": os.environ.get("PADDLE_PRICE_MAX_MONTHLY", ""),
+        "yearly": os.environ.get("PADDLE_PRICE_MAX_YEARLY", ""),
+    },
+}
+# What the pricing page says each plan costs. Keep in step with Paddle.
+PRICE_CURRENCY = os.environ.get("PRICE_CURRENCY", "EUR").strip().upper()
+PLAN_PRICES = {
+    "plus": {
+        "monthly": float(os.environ.get("PRICE_PLUS_MONTHLY", "6")),
+        "yearly": float(os.environ.get("PRICE_PLUS_YEARLY", "48")),
+    },
+    "max": {
+        "monthly": float(os.environ.get("PRICE_MAX_MONTHLY", "15")),
+        "yearly": float(os.environ.get("PRICE_MAX_YEARLY", "120")),
+    },
+}
 FREE_FOLLOW_LIMIT = int(os.environ.get("FREE_FOLLOW_LIMIT", "5"))
 
 # Research agent (milestone G; travel/agent.py). Off unless AGENT_ENABLED=1
@@ -305,6 +337,8 @@ AGENT_ENABLED = env_bool("AGENT_ENABLED")
 AGENT_MODEL = os.environ.get("AGENT_MODEL", "claude-opus-5-5")
 AGENT_EFFORT = os.environ.get("AGENT_EFFORT", "high")  # low, medium, high, xhigh
 AGENT_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_MONTHLY_BUDGET_USD", "2.00"))
+# On the Max plan: checked daily, with more to spend.
+AGENT_MAX_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_MAX_MONTHLY_BUDGET_USD", "5.00"))
 AGENT_MAX_SEARCHES = int(os.environ.get("AGENT_MAX_SEARCHES", "12"))
 AGENT_BRIEFS_PER_RUN = int(os.environ.get("AGENT_BRIEFS_PER_RUN", "2"))
 AGENT_BRIEF_DAYS = int(os.environ.get("AGENT_BRIEF_DAYS", "90"))  # refresh after

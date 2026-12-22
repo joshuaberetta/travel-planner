@@ -1,0 +1,11 @@
+/* Profile, plans and billing. */
+.copy-row { display: flex; gap: 0.5rem; align-items: center; } .copy-row .copy-field { flex: 1; min-width: 0; min-height: 2.3rem; padding: 0.3rem 0.6rem; border: 1px solid var(--field); border-radius: var(--radius-m); background: var(--sunken); color: var(--ink); }
+.facts.flat { margin-bottom: 1rem; padding: 0; border: 0; box-shadow: none; }
+.pricing-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 2rem; margin-bottom: 1.25rem; }
+.pricing-head h1 { margin-bottom: 0.25rem; } .pricing-head p { margin: 0; }
+.plans { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: stretch; }
+.plan { display: flex; flex-direction: column; } .plan ul { flex: 1; margin: 0 0 1.1rem; } .plan li { margin-bottom: 0.35rem; } .plan > :last-child { margin-bottom: 0; }
+.plan-price { margin: 0.2rem 0 1rem; } .plan-price small { color: var(--muted); font: 500 0.95rem var(--sans); }
+.plan-total { display: block; margin-top: 0.2rem; color: var(--muted); font: 400 0.88rem/1.4 var(--sans); } .plan-total em { color: var(--ok-ink); font-style: normal; font-weight: 600; }
+.plan-now { margin: 0; } .plan .soon { color: var(--muted); } .plan .soon .pill { font-size: 0.7rem; background: var(--info-bg); color: var(--info-ink); }
+ol.steps { padding-left: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; }

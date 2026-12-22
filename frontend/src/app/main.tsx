@@ -1,0 +1,51 @@
+import { Component, type ReactNode, StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "../styles/app.css";
+import "../styles/plans.css";
+import "../styles/shell.css";
+import "../styles/trips.css";
+import "../styles/people.css";
+import "../styles/account.css";
+import "../styles/explore.css";
+import { Layout } from "./layout/Layout";
+import { report, watchErrors } from "./lib/errors";
+import { SharedProvider, start, useRouter } from "./lib/router";
+import type { PageData } from "./types";
+
+class Boundary extends Component<{ children: ReactNode; at: string }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error: Error) { report(error.message, "react", 0, 0, error.stack); }
+  componentDidUpdate(before: { at: string }) {
+    if (before.at !== this.props.at && this.state.failed) this.setState({ failed: false });
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <>
+        <h1>Something went wrong</h1>
+        <p>This page couldn't be shown. It has been logged, and nothing you saved is lost.</p>
+        <p><a className="button" href={location.href} data-native>Reload</a></p>
+      </>
+    );
+  }
+}
+
+function App() {
+  const { page, Component: Page, key, wide } = useRouter();
+  return (
+    <SharedProvider value={page.shared}>
+      <Layout wide={wide}>
+        <Boundary at={page.url}>
+          <Page key={key} {...page.props} />
+        </Boundary>
+      </Layout>
+    </SharedProvider>
+  );
+}
+
+const page = JSON.parse(document.getElementById("page")!.textContent!) as PageData;
+watchErrors(page.shared.csrf, !!page.shared.user);
+void start(page).then(() => {
+  createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+});

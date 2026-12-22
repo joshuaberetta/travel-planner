@@ -18,6 +18,7 @@ from .models import (
     Place,
     PlaceBrief,
     Profile,
+    ProviderLead,
     ReachOut,
     ShareOverride,
     Stay,
@@ -182,3 +183,98 @@ class NewsletterSubscriberAdmin(admin.ModelAdmin):
     list_display = ["email", "created", "confirmed_at", "confirmation_sent_at"]
     list_filter = [("confirmed_at", admin.EmptyFieldListFilter)]
     search_fields = ["email"]
+
+
+@admin.register(ProviderLead)
+class ProviderLeadAdmin(admin.ModelAdmin):
+    list_display = ["business", "kind", "email", "where", "created", "contacted_at"]
+    list_filter = ["kind", ("contacted_at", admin.EmptyFieldListFilter)]
+    search_fields = ["business", "email", "where"]
+
+
+# Group trips (travel/models_group.py). Reports are what an operator acts on.
+from .models_group import (  # noqa: E402
+    Block,
+    MessageReport,
+    TripIdea,
+    TripMember,
+    TripMessage,
+    TripStop,
+    TripTask,
+)
+
+
+@admin.register(MessageReport)
+class MessageReportAdmin(admin.ModelAdmin):
+    list_display = [
+        "created",
+        "reporter",
+        "message_text",
+        "message_author",
+        "reason",
+        "resolved_at",
+    ]
+    list_filter = [("resolved_at", admin.EmptyFieldListFilter)]
+    raw_id_fields = ["message", "reporter"]
+
+    @admin.display(description="Message")
+    def message_text(self, obj):
+        return obj.message.body[:120] or "(deleted)"
+
+    @admin.display(description="Written by")
+    def message_author(self, obj):
+        return obj.message.author
+
+
+@admin.register(TripMessage)
+class TripMessageAdmin(admin.ModelAdmin):
+    list_display = ["created", "trip", "author", "kind", "body", "deleted_at"]
+    list_filter = ["kind"]
+    raw_id_fields = ["trip", "author", "parent", "deleted_by", "mentions"]
+
+
+@admin.register(TripMember)
+class TripMemberAdmin(admin.ModelAdmin):
+    list_display = ["trip", "user", "email", "role", "status", "joined_at"]
+    list_filter = ["role", "status"]
+    raw_id_fields = ["trip", "user", "invited_by"]
+    exclude = ["budget_amount", "budget_currency", "budget_level", "budget_shared"]
+
+
+admin.site.register([TripStop, TripTask, TripIdea, Block])
+
+
+# Undecided plans (travel/models_decide.py).
+from .models_decide import Decision, DecisionVersion, Option, OptionStop, Priority  # noqa: E402
+
+
+class OptionStopInline(admin.TabularInline):
+    model = OptionStop
+    extra = 0
+    raw_id_fields = ["place"]
+
+
+@admin.register(Decision)
+class DecisionAdmin(admin.ModelAdmin):
+    list_display = ["title", "owner", "start_date", "end_date", "status"]
+    list_filter = ["status"]
+    raw_id_fields = ["owner"]
+
+
+@admin.register(Option)
+class OptionAdmin(admin.ModelAdmin):
+    list_display = ["title", "decision", "status", "added_via"]
+    raw_id_fields = ["decision", "based_on"]
+    inlines = [OptionStopInline]
+
+
+@admin.register(Priority)
+class PriorityAdmin(admin.ModelAdmin):
+    list_display = ["label", "weight", "user", "decision"]
+    raw_id_fields = ["user", "decision"]
+
+
+@admin.register(DecisionVersion)
+class DecisionVersionAdmin(admin.ModelAdmin):
+    list_display = ["decision", "number", "by", "summary", "created"]
+    raw_id_fields = ["decision"]

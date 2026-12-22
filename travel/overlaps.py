@@ -76,8 +76,11 @@ def compare(mine, theirs, radius_km: int) -> Found | None:
             return None
         kind = Overlap.Kind.NEAR_DATES
         start, end = end, start
-    together = theirs.person_id in {c.pk for c in mine.companions.all()} or (
-        mine.person_id in {c.pk for c in theirs.companions.all()}
+    together = (
+        theirs.person_id in {c.pk for c in mine.companions.all()}
+        or mine.person_id in {c.pk for c in theirs.companions.all()}
+        # Both are their owner's part of the same stop of a group trip.
+        or (mine.trip_stop_id is not None and mine.trip_stop_id == theirs.trip_stop_id)
     )
     return Found(
         my_stay=mine,

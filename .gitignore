@@ -3,5 +3,8 @@ __pycache__/
 *.pyc
 db.sqlite3
 staticfiles/
+media/
 .env
 .ruff_cache/
+node_modules/
+frontend/dist/

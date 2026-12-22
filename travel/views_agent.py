@@ -3,13 +3,24 @@
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
+from django.utils import dateformat, timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from . import agent, agent_rules, billing, findings
+from . import (
+    agent,
+    agent_rules,
+    billing,
+    findings,
+    forms_json,
+    pagedata,
+    pagedata_decide,
+    pagedata_group,
+)
 from .forms import TravelDetailsForm
 from .models import AgentRun, Finding, Profile
+from .pages import render_page
 
 ACTIONS = {
     "done": Finding.State.DONE,
@@ -40,40 +51,68 @@ def todo(request):
     stays = agent.upcoming(user)
     rows = list(findings.open_for(user))
     groups = [
-        {"label": label, "items": [f for f in rows if f.urgency == urgency]}
+        {
+            "label": label,
+            "items": [
+                pagedata.finding_row(f, show_stay=True) for f in rows if f.urgency == urgency
+            ],
+        }
         for urgency, label in GROUPS
     ]
-    return render(
-        request,
-        "travel/todo.html",
-        {
-            "open": rows,
-            "groups": [g for g in groups if g["items"]],
-            "closed": Finding.objects.filter(user=user)
-            .exclude(state=Finding.State.OPEN)
-            .select_related("stay")
-            .order_by("-updated")[:10],
-            "stays": stays,
-            "briefs": _briefs(stays),
-            "agent_on": agent.configured(),
-        },
+    closed = (
+        Finding.objects.filter(user=user)
+        .exclude(state=Finding.State.OPEN)
+        .select_related("stay")
+        .order_by("-updated")[:10]
     )
+    return render_page(
+        request,
+        "todo/Todo",
+        {
+            "open_count": len(rows),
+            "groups": [g for g in groups if g["items"]],
+            "closed": [pagedata.finding_row(f, show_stay=True) for f in closed],
+            "has_stays": bool(stays),
+            "needs_nationality": bool(stays) and not user.profile.nationalities,
+            "briefs": [pagedata.brief_row(b) for b in _briefs(stays)],
+            "agent_on": agent.configured(),
+            "group_tasks": pagedata_group.todo_rows(user),
+        },
+        title="To do",
+    )
+
+
+def _run_row(r) -> dict:
+    return {
+        "id": r.pk,
+        "started": dateformat.format(timezone.localtime(r.started), "j M Y H:i"),
+        "status": r.get_status_display(),
+        "ok": r.status == "ok",
+        "findings": r.findings,
+        "briefs": r.briefs,
+        "cost": f"{r.cost_usd:.2f}",
+        "error": r.error[:120],
+    }
 
 
 def _details_page(request, form):
     user = request.user
-    return render(
+    return render_page(
         request,
-        "travel/todo_details.html",
+        "todo/Details",
         {
-            "form": form,
-            "runs": AgentRun.objects.filter(user=user)[:5],
-            "blocked": agent.blocked(user),
+            "form": forms_json.describe(form),
+            "runs": [_run_row(r) for r in AgentRun.objects.filter(user=user)[:5]],
+            "blocked": agent.blocked(user) or "",
             "agent_on": agent.configured(),
             "has_agent": billing.has_feature(user, "agent"),
-            "spent": agent.spent_this_month(user),
-            "budget": settings.AGENT_MONTHLY_BUDGET_USD,
+            "research_on": user.profile.agent_research,
+            "spent": f"{agent.spent_this_month(user):.2f}",
+            "budget": f"{settings.AGENT_MONTHLY_BUDGET_USD:.2f}",
+            "matters": pagedata_decide.standing_card(user),
         },
+        title="Travel details",
+        status=422 if form.is_bound else 200,
     )
 
 

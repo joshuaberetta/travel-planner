@@ -301,6 +301,53 @@ def newsletter_confirm(subscriber) -> bool:
     return True
 
 
+NEWSLETTER_OUT_SALT = "newsletter-unsubscribe"
+
+
+def newsletter_unsubscribe_token(subscriber) -> str:
+    return signing.dumps(subscriber.pk, salt=NEWSLETTER_OUT_SALT)
+
+
+def newsletter_unsubscribe_pk(token: str) -> int | None:
+    try:
+        return signing.loads(token, salt=NEWSLETTER_OUT_SALT)
+    except signing.BadSignature:
+        return None
+
+
+def newsletter_issue(subscriber, month: str, places: list[dict]) -> bool:
+    """One newsletter: a few places at their best in the month ahead."""
+    unsubscribe = settings.SITE_URL + reverse(
+        "travel:newsletter_unsubscribe", args=[newsletter_unsubscribe_token(subscriber)]
+    )
+    body = render_to_string(
+        "travel/email/newsletter.txt",
+        {
+            "month": month,
+            "places": places,
+            "site": settings.SITE_NAME,
+            "home": settings.HOME_URL,
+            "unsubscribe_url": unsubscribe,
+        },
+    )
+    names = ", ".join(p["name"] for p in places[:2])
+    try:
+        EmailMessage(
+            f"{settings.EMAIL_SUBJECT_PREFIX}Where to go in {month}: {names} and more",
+            body,
+            None,
+            [subscriber.email],
+            headers={
+                "List-Unsubscribe": f"<{unsubscribe}>",
+                "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+            },
+        ).send()
+    except Exception:  # noqa: BLE001
+        log.exception("Could not send the newsletter to %s", subscriber.pk)
+        return False
+    return True
+
+
 def signup_alert(subject: str, lines: list[str]) -> bool:
     """Tell the site owner (SIGNUP_ALERTS_TO) about a new waiting-list entry
     or account."""

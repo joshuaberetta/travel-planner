@@ -3,6 +3,7 @@
 from importlib import import_module
 
 from django.apps import apps
+from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.test import TestCase
 from django.urls import reverse
@@ -25,10 +26,11 @@ class LookTests(TestCase):
     def test_map_needs_nothing_from_elsewhere(self):
         self.client.force_login(make_user("josh"))
         resp = self.client.get(reverse("travel:map"))
-        self.assertContains(resp, "vendor/world-50m.json")
         self.assertNotContains(resp, 'src="http')
-        for path in ("vendor/world-50m.json", "vendor/d3-map-3.min.js", "js/worldmap.js"):
-            self.assertIsNotNone(finders.find(path), path)
+        self.assertNotContains(resp, 'href="http')
+        # The world's outlines ship with the app; no map tiles from anywhere.
+        self.assertTrue((settings.BASE_DIR / "frontend/src/assets/world-50m.json").is_file())
+        self.assertIsNotNone(finders.find("js/theme.js"))
 
     def test_only_old_default_colours_change(self):
         josh, eve = make_user("josh").person, make_user("eve").person

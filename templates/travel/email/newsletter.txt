@@ -1,0 +1,22 @@
+{% autoescape off %}Where to go in {{ month }}
+
+A few places that are at their best in {{ month }}, chosen for good weather
+without the worst of the crowds or the prices.
+{% for p in places %}
+
+{{ p.name|upper }}, {{ p.country_name }}
+{{ p.pitch }}
+Why {{ month }}: {{ p.reasons|join:"; " }}.{% if p.highlight %}
+{{ p.highlight }}{% endif %}{% if p.sources %}
+Read more: {{ p.sources.0.url }}{% else %}
+From our starter notes, not yet checked against sources.{% endif %}
+{% endfor %}
+
+Seasons shift and festivals move: check dates before you book.
+{% if home %}
+{{ site }} keeps your trips, your friends' and the year ahead on one map:
+{{ home }}
+{% endif %}
+You get this because you joined the {{ site }} waiting list.
+To stop it: {{ unsubscribe_url }}
+{% endautoescape %}

@@ -12,6 +12,7 @@ from django.utils import timezone
 from travel import money, services
 from travel.models import Booking, Change, ExchangeRate, Expense, Trip
 
+from . import pages
 from .factories import make_contact, make_place, make_stay, make_user, share
 
 RATES = {"USD": Decimal("1.10"), "GBP": Decimal("0.85")}
@@ -96,7 +97,11 @@ class MoneyTests(TestCase):
         self.assertEqual(t.actual, Decimal("300.00"))
         self.assertEqual(t.by_category["lodging"], [Decimal("352.94"), Decimal("300.00")])
         page = self.client.get(reverse("travel:trip_detail", args=[self.trip.code]))
-        self.assertContains(page, "300.00 EUR")
+        self.assertEqual(page.status_code, 200)
+        totals = pages.props(self.client, reverse("travel:trip_detail", args=[self.trip.code]))[
+            "totals"
+        ]
+        self.assertEqual((totals["actual"], totals["home"]), ("300.00", "EUR"))
 
     def test_split_counts_your_share(self):
         liam = make_contact(self.josh)
@@ -138,24 +143,26 @@ class MoneyTests(TestCase):
         t = money.total(money.rows_for(self.josh, trip=self.trip), "EUR")
         self.assertEqual(t.actual, Decimal(150))
         self.assertEqual(t.work, Decimal(150))  # its stay is a work stay
-        r = self.client.get(reverse("travel:expense_create") + f"?booking={b.pk}")
-        self.assertEqual(r.context["form"].initial["actual"], Decimal("150"))
+        form = pages.props(self.client, reverse("travel:expense_create") + f"?booking={b.pk}")[
+            "form"
+        ]
+        self.assertEqual(Decimal(form["fields"]["actual"]["value"]), Decimal("150"))
         self.add(booking=b.pk, currency="EUR", actual="150", planned="", split_with=[])
         t = money.total(money.rows_for(self.josh, trip=self.trip), "EUR")
         self.assertEqual(t.actual, Decimal(150))  # counted once
 
     def test_needs_an_amount_and_valid_currency(self):
         r = self.add(planned="", actual="", currency="E1")
-        self.assertContains(r, "Give a budget")
-        self.assertContains(r, "three-letter")
+        self.assertContains(r, "Give a budget", status_code=422)
+        self.assertContains(r, "three-letter", status_code=422)
         self.assertFalse(Expense.objects.exists())
 
     def test_overview_by_year(self):
         self.add(currency="EUR")
         self.add(currency="EUR", date="2025-03-01", description="Old")
-        r = self.client.get(reverse("travel:money") + "?year=2026")
-        self.assertEqual([row.description for row in r.context["rows"]], ["Hotel"])
-        self.assertEqual(r.context["years"][:2], [2025, 2026])
+        props = pages.props(self.client, reverse("travel:money") + "?year=2026")
+        self.assertEqual([row["description"] for row in props["rows"]], ["Hotel"])
+        self.assertEqual(props["years"][:2], [2025, 2026])
 
     def test_others_never_see_money(self):
         self.add()
@@ -169,7 +176,7 @@ class MoneyTests(TestCase):
             self.client.get(reverse("travel:money") + f"?trip={self.trip.pk}").status_code, 404
         )
         self.assertEqual(
-            self.client.get(reverse("travel:money") + "?year=2026").context["rows"], []
+            pages.props(self.client, reverse("travel:money") + "?year=2026")["rows"], []
         )
         page = self.client.get(reverse("travel:stay_detail", args=[self.stay.code]))
         self.assertNotContains(page, "255")
@@ -187,5 +194,5 @@ class MoneyTests(TestCase):
     def test_home_currency_on_profile(self):
         self.josh.profile.home_currency = "USD"
         self.josh.profile.save()
-        r = self.client.get(reverse("travel:expense_create"))
-        self.assertEqual(r.context["form"].initial["currency"], "USD")
+        form = pages.props(self.client, reverse("travel:expense_create"))["form"]
+        self.assertEqual(form["fields"]["currency"]["value"], "USD")

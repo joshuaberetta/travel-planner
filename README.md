@@ -7,8 +7,8 @@ but off until configured. See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for the
 plan and [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md) for what is done, milestone
 by milestone.
 
-Django 5 · server-rendered templates + HTMX + Alpine.js · a drawn Equal Earth
-map (d3-geo) · vis-timeline · django-allauth (with two-factor login) · Postgres in
+Django 5 · a React, TypeScript and Vite front end (`frontend/`) · a drawn Equal
+Earth map (d3-geo) · django-allauth (with two-factor login) · Postgres in
 production, SQLite locally · Docker Compose with Caddy for HTTPS · django-anymail
 (Resend) for email · django-oauth-toolkit for the Claude connector · Paddle for
 subscriptions · the Anthropic SDK for the research agent.
@@ -19,13 +19,16 @@ subscriptions · the Anthropic SDK for the research agent.
 
 - Sign-in (username or email) with optional two-factor login.
 - Profile: display name, colour, home base, home currency, email settings.
-- Stays and events (conference, wedding…), added with HTMX forms and place
+- Stays and events (conference, wedding…), added with forms and place
   search (saved places first, then Photon/OpenStreetMap, cached). Dates can be
   exact, approximate ("~22 Feb") or a month ("June 2027 (TBC)"); stays can be
   confirmed, tentative or an idea.
-- Timeline (one row per person; tentative hatched, ideas dashed), map (pins
-  and routes per person) and a list by year, with filters kept in the URL.
+- Timeline (one row per person; tentative hatched, ideas dashed), travel
+  lines, map (pins and routes per person, and play through the year) and a
+  list by year, with filters kept in the URL.
 - Contacts: people without an account whose stays you add yourself.
+- Travel history: countries and cities you've been to on a map, with a
+  comparison against friends who share theirs.
 - Change history of web and connector edits on the profile; Claude can undo
   the latest through the connector.
 - Private calendar feed (iCal) to subscribe to from Google, Apple or Outlook;
@@ -151,23 +154,28 @@ Suggested order to check: vagemo, kunvoje, survoje, mondvaganto, each on .com,
 
 ## Run locally
 
-Needs Python 3.12+.
+Needs Python 3.12+ and Node 22+.
 
 ```sh
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
 python manage.py migrate
 python manage.py seed            # prints passwords for users josh and shantara
+(cd frontend && npm ci && npm run build)   # the pages; once, and after front-end changes
 python manage.py runserver
 ```
 
-Open http://localhost:8000. `/admin/` works for josh (a superuser in the seed).
+Open http://localhost:8000. While working on the front end, run
+`npm run dev` in `frontend/` and start Django with
+`VITE_DEV_SERVER=http://localhost:5173` for instant reloads. How the two
+halves fit together is in `frontend/README.md`. `/admin/` works for josh (a superuser in the seed).
 
 Tests and lint:
 
 ```sh
 python manage.py test            # uses config.settings.test automatically
 ruff check . && ruff format --check .
+cd frontend && npm run typecheck && npm run lint && npm test
 ```
 
 Settings live in `config/settings/` (`base`, `dev`, `test`, `prod`); everything
@@ -309,3 +317,9 @@ step 10.
   self-host Frankfurter.
 - Password reset needs SMTP settings in `.env`; without them emails go to the
   `web` log.
+
+## Licence
+
+Vagemo is proprietary: all rights reserved, not open source. See
+[LICENSE](LICENSE). The fonts and the libraries it uses keep their own
+licences.

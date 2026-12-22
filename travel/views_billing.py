@@ -7,35 +7,46 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
+from django.utils import dateformat
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from . import billing
 from .models import Subscription
+from .pages import render_page
 
 log = logging.getLogger(__name__)
 
 
 def pricing(request):
-    """Public. With billing on and a signed-in Free user, the buttons open
-    Paddle's checkout."""
+    """Public. With billing on and a signed-in person on a lower plan, the
+    buttons open Paddle's checkout. People who already pay change plan in
+    Paddle's portal, so nobody ends up with two subscriptions."""
     user = request.user
-    return render(
+    signed_in = user.is_authenticated
+    sub = Subscription.objects.filter(user=user).first() if signed_in else None
+    paying = sub is not None and sub.status in billing.PAID
+    can_buy = billing.enabled() and signed_in and not paying and bool(settings.PADDLE_CLIENT_TOKEN)
+    return render_page(
         request,
-        "travel/pricing.html",
+        "account/Pricing",
         {
             "prices": billing.prices(),
-            "is_plus": billing.is_plus(user),
-            "checkout": billing.enabled()
-            and user.is_authenticated
-            and not billing.is_plus(user)
-            and bool(settings.PADDLE_CLIENT_TOKEN),
-            "paddle_token": settings.PADDLE_CLIENT_TOKEN,
-            "paddle_sandbox": settings.PADDLE_ENV == "sandbox",
-            "checkout_ref": billing.checkout_ref(user) if user.is_authenticated else "",
+            "plan": billing.plan(user),
+            "paying": paying,
+            "on_sale": {name: billing.on_sale(name) for name in (billing.PLUS, billing.MAX)},
+            "checkout": {
+                "token": settings.PADDLE_CLIENT_TOKEN,
+                "sandbox": settings.PADDLE_ENV == "sandbox",
+                "ref": billing.checkout_ref(user),
+                "email": user.email,
+            }
+            if can_buy
+            else None,
             "free_follow_limit": settings.FREE_FOLLOW_LIMIT,
         },
+        title="Plans and prices",
     )
 
 
@@ -43,16 +54,31 @@ def pricing(request):
 def billing_view(request):
     if not billing.enabled():
         raise Http404
-    sub = Subscription.objects.filter(user=request.user).first()
-    return render(
+    user = request.user
+    sub = Subscription.objects.filter(user=user).first()
+    plan = billing.plan(user)
+    return render_page(
         request,
-        "travel/billing.html",
+        "account/Billing",
         {
-            "sub": sub,
-            "is_plus": billing.is_plus(request.user),
-            "complimentary": request.user.profile.complimentary or request.user.is_staff,
+            "plan": billing.LABELS[plan],
+            "paid": plan != billing.FREE,
+            "complimentary": user.profile.complimentary or user.is_staff,
             "just_paid": request.GET.get("paid") == "1",
+            "subscription": {
+                "status": sub.status,
+                "status_label": sub.get_status_display(),
+                "bought_plan": billing.LABELS[billing.plan_of_price(sub.price_id)],
+                "ends": dateformat.format(sub.cancel_at, "j F Y") if sub.cancel_at else "",
+                "renews": dateformat.format(sub.current_period_end, "j F Y")
+                if sub.current_period_end and sub.status in billing.PAID
+                else "",
+                "source": sub.source,
+            }
+            if sub
+            else None,
         },
+        title="Your plan",
     )
 
 

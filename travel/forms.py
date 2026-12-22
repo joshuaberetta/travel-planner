@@ -25,7 +25,7 @@ DATE_WIDGET = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
 class PlacePickerMixin(forms.Form):
     """Hidden fields filled by the place search widget (see
-    templates/travel/_place_picker.html). The place is optional only when
+    components/Form.tsx PlacePicker). The place is optional only when
     `place_required` is False."""
 
     place_required = True
@@ -390,9 +390,12 @@ class BookingForm(forms.ModelForm):
             "trip",
             "stay",
             "notes",
+            "shared_with_group",
+            "travellers",
         ]
         widgets = {
             "notes": forms.Textarea(attrs={"rows": 3}),
+            "travellers": forms.CheckboxSelectMultiple,
             "start_tz": forms.TextInput(attrs={"list": "time-zones", "autocomplete": "off"}),
             "end_tz": forms.TextInput(attrs={"list": "time-zones", "autocomplete": "off"}),
         }
@@ -400,8 +403,33 @@ class BookingForm(forms.ModelForm):
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
-        self.fields["trip"].queryset = Trip.objects.filter(owner=user)
+        # Your own trips, and group trips you take part in (travel/group.py).
+        self.fields["trip"].queryset = Trip.objects.filter(
+            Q(owner=user)
+            | Q(
+                shared=True,
+                members__user=user,
+                members__status="joined",
+                members__role__in=["organiser", "member"],
+            )
+        ).distinct()
         self.fields["trip"].empty_label = "No trip"
+        # Sharing with a group trip: only offered once the booking is on one.
+        trip = self.instance.trip if self.instance.trip_id else None
+        if trip is not None and trip.shared:
+            who = self.fields["travellers"]
+            who.queryset = trip.members.filter(
+                status="joined", role__in=["organiser", "member"]
+            ).select_related("user__person")
+            who.label = "Who it is for"
+            who.help_text = "Nobody ticked means everyone on the trip."
+            who.label_from_instance = lambda m: m.user.person.name
+            shared = self.fields["shared_with_group"]
+            shared.help_text = (
+                f"People on “{trip}” see when, where and the reference, not the cost."
+            )
+        else:
+            del self.fields["shared_with_group"], self.fields["travellers"]
         self.fields["stay"].queryset = (
             Stay.objects.filter(person__in=access.editable_people(user))
             .select_related("place")

@@ -12,6 +12,7 @@ from travel import invites
 from travel.models import Event, Expense, KnownPerson, Person, Stay
 
 from .factories import make_contact, make_place, make_stay, make_user
+from .pages import props
 
 User = get_user_model()
 
@@ -87,6 +88,6 @@ class ContactInviteTests(TestCase):
         self.assertEqual(resp.status_code, 404)
 
     def test_contact_page_offers_the_invite(self):
-        page = self.client.get(reverse("travel:contact_edit", args=[self.liam.pk]))
-        self.assertContains(page, "Invite Liam")
-        self.assertContains(page, "1 stay you noted")
+        invite = props(self.client, reverse("travel:contact_edit", args=[self.liam.pk]))["invite"]
+        self.assertEqual((invite["name"], invite["stays"]), ("Liam", 1))
+        self.assertEqual(invite["url"], reverse("travel:contact_invite", args=[self.liam.pk]))

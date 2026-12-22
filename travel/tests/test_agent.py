@@ -16,6 +16,7 @@ from django.utils import timezone
 from travel import agent, agent_rules, findings, mcp, notify
 from travel.models import AgentRun, Finding, PlaceBrief, Profile, Stay
 
+from . import pages
 from .factories import make_place, make_stay, make_user
 
 ON = {"AGENT_ENABLED": True, "AGENT_MONTHLY_BUDGET_USD": 2.0}
@@ -274,6 +275,21 @@ class ResearchTests(Base):
         Stay.objects.filter(pk=self.stay_.pk).update(updated=run.started + timedelta(seconds=1))
         self.assertTrue(agent.due(self.josh))
 
+    def test_max_is_checked_daily_with_a_larger_budget(self):
+        run = AgentRun.objects.create(user=self.josh, status=AgentRun.Status.OK)
+        AgentRun.objects.filter(pk=run.pk).update(started=timezone.now() - timedelta(days=2))
+        Stay.objects.update(updated=timezone.now() - timedelta(days=3))
+        self.assertFalse(agent.due(self.josh))  # weekly on Plus, and whenever billing is off
+        self.josh.profile.complimentary = True  # complimentary accounts are on Max
+        self.josh.profile.save()
+        with self.settings(
+            BILLING_ENABLED=True, AGENT_MONTHLY_BUDGET_USD=2, AGENT_MAX_MONTHLY_BUDGET_USD=5
+        ):
+            self.assertTrue(agent.on_max(self.josh))
+            self.assertTrue(agent.due(self.josh))
+            self.assertEqual(agent.budget_left(self.josh), Decimal("5"))
+        self.assertFalse(agent.on_max(self.josh))
+
     def test_command_researches_and_emails_urgent_once(self):
         client = fake_client(record([item(urgency="urgent", title="Apply now")]))
         with mock.patch.object(agent, "_client", return_value=client):
@@ -330,7 +346,9 @@ class PageTests(Base):
         resp = self.client.get(reverse("travel:todo"))
         self.assertContains(resp, "Get insurance")
         self.assertContains(resp, "Georgia MFA")
-        self.assertContains(resp, 'title="Urgent">1<')  # nav badge
+        nav = pages.page(self.client, reverse("travel:todo"))["shared"]["nav"]
+        todo = next(i for i in nav["items"] if i["key"] == "todo")
+        self.assertEqual((todo["count"], todo["count_title"]), (1, "Urgent"))  # nav badge
         resp = self.client.post(
             reverse("travel:finding_action", args=[f.pk, "done"]), {"next": "https://evil.com/"}
         )
@@ -347,20 +365,22 @@ class PageTests(Base):
         late = today - timedelta(days=2)
         findings.save(self.josh, "a", source="agent", title="Pack", urgency="info")
         findings.save(self.josh, "b", source="agent", title="Renew", urgency="urgent", due=late)
-        resp = self.client.get(reverse("travel:todo"))
-        labels = [g["label"] for g in resp.context["groups"]]
+        groups = pages.props(self.client, reverse("travel:todo"))["groups"]
+        labels = [g["label"] for g in groups]
         self.assertEqual((labels[0], labels[-1]), ("Do now", "Good to know"))
-        self.assertContains(resp, "Was due")
+        self.assertTrue(groups[0]["items"][0]["overdue"])
 
     def test_details_page(self):
         resp = self.client.get(reverse("travel:todo_details"))
         self.assertContains(resp, "Passport")
-        self.assertContains(resp, 'aria-current="page">Travel details')
+        page = pages.page(self.client, reverse("travel:todo_details"))
+        self.assertEqual(page["component"], "todo/Details")
+        self.assertEqual(page["shared"]["nav"]["page"], "todo_details")
 
     def test_details_form(self):
         url = reverse("travel:todo_details")
         resp = self.client.post(url, {"nationalities": "zaf", "agent_emails": "urgent"})
-        self.assertContains(resp, "two-letter country codes")
+        self.assertContains(resp, "two-letter country codes", status_code=422)
         self.client.post(
             url,
             {
@@ -389,14 +409,16 @@ class PageTests(Base):
         Profile.objects.filter(user=self.josh).update(agent_research=True)
         self.client.post(url)
         self.assertTrue(Profile.objects.get(user=self.josh).agent_requested)
-        resp = self.client.get(reverse("travel:todo_details"))
-        self.assertContains(resp, "Used this month: $0.00 of $2.00")
+        props = pages.props(self.client, reverse("travel:todo_details"))
+        self.assertEqual((props["spent"], props["budget"]), ("0.00", "2.00"))
+        self.assertEqual(props["blocked"], "")
 
     def test_stay_page_shows_findings_and_briefs(self):
         findings.save(self.josh, "k", source="rules", title="Check entry", stay=self.stay_)
         agent.save_brief("GE", "", "Lari (GEL). Bolt works in Tbilisi. " * 3, "", SOURCE, "agent")
         resp = self.client.get(reverse("travel:stay_detail", args=[self.stay_.code]))
-        self.assertContains(resp, "Before you go")
+        props = pages.props(self.client, reverse("travel:stay_detail", args=[self.stay_.code]))
+        self.assertEqual([f["title"] for f in props["findings"]], ["Check entry"])
         self.assertContains(resp, "Check entry")
         self.assertContains(resp, "Bolt works")
         eve = make_user("eve")

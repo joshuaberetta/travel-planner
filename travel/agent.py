@@ -183,7 +183,10 @@ def spent_this_month(user) -> Decimal:
 
 
 def budget_left(user) -> Decimal:
-    return Decimal(str(settings.AGENT_MONTHLY_BUDGET_USD)) - spent_this_month(user)
+    budget = (
+        settings.AGENT_MAX_MONTHLY_BUDGET_USD if on_max(user) else settings.AGENT_MONTHLY_BUDGET_USD
+    )
+    return Decimal(str(budget)) - spent_this_month(user)
 
 
 def upcoming(user, today: date | None = None) -> list:
@@ -206,6 +209,12 @@ def blocked(user) -> str:
     return ""
 
 
+def on_max(user) -> bool:
+    """Max buys daily checks and a larger budget. Only while plans are sold:
+    with billing off nobody's costs change."""
+    return billing.enabled() and billing.plan(user) == billing.MAX
+
+
 def due(user, now=None) -> bool:
     """A run is due when asked for, when none ran for AGENT_RUN_DAYS, or
     when a stay changed since the last one."""
@@ -219,7 +228,7 @@ def due(user, now=None) -> bool:
         # After a failure, wait a day before trying again.
         failed = AgentRun.objects.filter(user=user).first()
         return failed is None or now - failed.started >= timedelta(days=1)
-    if now - last.started >= timedelta(days=settings.AGENT_RUN_DAYS):
+    if now - last.started >= timedelta(days=1 if on_max(user) else settings.AGENT_RUN_DAYS):
         return True
     return my_stays(user, timezone.localdate()).filter(updated__gt=last.started).exists()
 
@@ -318,9 +327,12 @@ def _add_usage(run: AgentRun, usage) -> None:
         run.web_searches += getattr(tools, "web_search_requests", 0) or 0
 
 
-def call(prompt: str, run: AgentRun) -> dict:
-    """Ask Claude; returns record_findings' input. Fills in the run's usage
-    as it goes, so a failure still logs what it cost."""
+def call(prompt: str, run, system: str | None = None, tool: dict | None = None) -> dict:
+    """Ask Claude; returns the input of the recording tool (record_findings
+    unless another is given). Fills in the run's usage as it goes, so a
+    failure still logs what it cost."""
+    system = system or SYSTEM
+    tool = tool or RECORD_TOOL
     client = _client()
     messages = [{"role": "user", "content": prompt}]
     response = None
@@ -328,14 +340,14 @@ def call(prompt: str, run: AgentRun) -> dict:
         response = client.beta.messages.create(
             model=settings.AGENT_MODEL,
             max_tokens=16000,
-            system=[{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}],
+            system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
             tools=[
                 {
                     "type": "web_search_20260318",
                     "name": "web_search",
                     "max_uses": settings.AGENT_MAX_SEARCHES,
                 },
-                RECORD_TOOL,
+                tool,
             ],
             output_config={"effort": settings.AGENT_EFFORT},
             # On a safety decline, the API retries on a fallback model.
@@ -352,7 +364,7 @@ def call(prompt: str, run: AgentRun) -> dict:
     if response.stop_reason == "refusal":
         raise AgentError("The model declined this request.")
     for block in response.content:
-        if block.type == "tool_use" and block.name == "record_findings":
+        if block.type == "tool_use" and block.name == tool["name"]:
             if not isinstance(block.input, dict):
                 break
             return block.input

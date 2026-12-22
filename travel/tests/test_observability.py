@@ -5,9 +5,9 @@ import json
 from io import StringIO
 from unittest import mock
 
+from django.conf import settings
 from django.core.management import call_command
-from django.test import TestCase, override_settings
-from django.urls import reverse
+from django.test import TestCase
 
 from config import sentry
 from travel import mcp, services
@@ -120,7 +120,7 @@ class BrowserErrorTests(TestCase):
         self.client.force_login(make_user("josh"))
         self.assertEqual(self.post(["x"]).status_code, 400)
 
-    @override_settings(DEBUG=False)
-    def test_pages_load_the_reporter(self):
-        self.client.force_login(make_user("josh"))
-        self.assertContains(self.client.get(reverse("travel:timeline")), "js/errors.js")
+    def test_the_app_reports_its_errors(self):
+        # The reporter is part of the app's bundle now (frontend/src/app/lib/errors.ts).
+        source = (settings.BASE_DIR / "frontend/src/app/main.tsx").read_text()
+        self.assertIn("watchErrors(", source)

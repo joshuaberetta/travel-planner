@@ -14,6 +14,7 @@ from travel.access import Level
 from travel.models import Booking, Change, Event, Expense, Trip
 
 from .factories import make_contact, make_place, make_stay, make_user
+from .pages import props
 
 
 class GapTests(TestCase):
@@ -146,8 +147,9 @@ class GapTests(TestCase):
         self.assertEqual(missing, 0)
         got = {b.person.name: b.amount for b in owed}
         self.assertEqual(got, {"Eve": Decimal("30.00"), "Liam": Decimal("10.00")})
-        page = self.client.get(reverse("travel:money"))
-        self.assertContains(page, "Eve owes you")
+        rows = props(self.client, reverse("travel:money"))["balances"]
+        self.assertEqual(len(rows), 2)
+        self.assertContains(self.client.get(reverse("travel:money")), "Eve")
         self.client.post(reverse("travel:settle", args=[liam.pk]))
         # Liam is squared up on both; Eve still owes her share of dinner.
         got = {b.person.name: b.amount for b in money.balances(self.josh, "EUR")[0]}

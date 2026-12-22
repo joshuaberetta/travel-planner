@@ -19,12 +19,16 @@ Low load: a handful of users.
 ## Stack
 
 - Django 5, Python 3.12. SQLite for dev, Postgres in production.
-- Server-rendered templates + HTMX + Alpine.js. No SPA.
+- Front end: React, TypeScript and Vite (`frontend/`), since Dec 2026. Django
+  still owns the URLs, forms and permissions: each view hands a page name and
+  its data to the app (see `frontend/README.md`). Sign-in, consent, legal and
+  error pages stay as Django templates.
 - Map: country outlines in the Equal Earth projection, drawn with d3-geo (no
   tiles). Pins per place, arcs between consecutive stays, colour by category, one colour
   per person.
-- Timeline: vis-timeline, one row (group) per person, items coloured by
-  category, tentative items hatched or faded.
+- Timeline: our own (`frontend/src/app/components/Journey.tsx`), one row per
+  person, stays as cards with the travel between them, tentative items
+  hatched; travel lines (`Lines.tsx`) show the same year metro style.
 - Auth: django-allauth, invite-only (no open sign-up).
 - Geocoding: Photon or Nominatim with a proper User-Agent and caching; store
   lat/lng on Place.
@@ -115,6 +119,17 @@ The feature that sets the app apart. Kept deliberately small.
 - ~~Full layered sharing: custom audiences, five levels, per-item
   overrides.~~ Built (milestone E).
 - ~~Trips, bookings and budgets (private view).~~ Built (milestone D).
+- **High priority, before a wider launch** (added 22 Dec 2026, in this
+  order; tasks in NEXT_TASKS, milestones H to K):
+  1. Group trips: a shared trip with members, tasks, bookings, budgets and a
+     feed. See "Group trips".
+  2. iPhone app. See "Mobile apps".
+  3. The assistant in the app and in the trip chat, sold as the Max plan.
+     See "Group trips" and "Plans and prices".
+  4. Android app, from the same code as the iPhone app.
+- Weighing options for undecided travel: several possible routes for the same
+  weeks, researched and ranked by the traveller's own priorities, and new
+  ways to see them. See "Undecided plans: weighing options".
 - Light journal and links to other apps (hub positioning).
 - ~~SaaS experiment: open sign-up, Paddle subscriptions, on the Vagemo
   domain.~~ Built (milestone F); going live waits on the domain, Paddle
@@ -123,7 +138,7 @@ The feature that sets the app apart. Kept deliberately small.
   recommendations (see below).~~ First version in G; flights, feeds and
   suggestions still to do.
 - Weekly newsletter (free plan), automated; see "Weekly newsletter".
-- CSV import, PWA, country count.
+- CSV import, country count.
 - Reverse marketplace: research only.
 - Concierge (idea, top tier): the agent phones places to check prices and
   availability, and later books with your approval; see "Concierge: calls
@@ -249,8 +264,9 @@ spotting it on Instagram once they are already in the same city.
   friends who overlap with me".
 - **Reach out**: a button on each overlap that opens a short message to the
   friend, by email through the app, or links to how they prefer to be
-  contacted (WhatsApp, Signal, Instagram handle on their profile). No full
-  chat system: other apps do that well.
+  contacted (WhatsApp, Signal, Instagram handle on their profile). No
+  general chat system: other apps do that well. The one exception is the
+  feed inside a group trip (see "Group trips").
 - **Mute** a person, a trip, or overlaps shorter than N days.
 
 ## People I know, by place (private)
@@ -541,8 +557,8 @@ must keep working whatever happens to billing.
     id) keep a local `Subscription` row in step: status, plan, current period
     end, scheduled cancellation. The app reads only this row to decide
     access.
-- Plans (placeholder, to decide). Few and grouped, not a menu of dozens of
-  add-ons:
+- Plans: first thinking, now replaced by "Plans and prices" below (*Agent*
+  became *Max*). Few and grouped, not a menu of dozens of add-ons:
   - *Free*: own stays and events, map, timeline, following and overlaps
     with a few friends, and the basic cached place brief (cheap to serve,
     shows what the app can do).
@@ -569,6 +585,51 @@ must keep working whatever happens to billing.
   cancellation and renewal. Paddle reviews the website and product before
   live payments are switched on, so the terms, privacy and refund pages need
   to exist first.
+
+### Plans and prices (proposal, 22 Dec 2026, for Josh to decide)
+
+Three plans, each paid one monthly or yearly:
+
+| | Free | Plus | Max |
+|---|---|---|---|
+| Monthly | €0 | €6 | €15 |
+| Yearly | €0 | €48 (€4 a month) | €120 (€10 a month) |
+| Yearly saving | | 33% | 33% |
+| Own plans, map, timeline, overlaps | yes | yes | yes |
+| Follow people | 5 | no limit | no limit |
+| Join a group trip | yes | yes | yes |
+| Start a group trip | | yes | yes |
+| Bookings, budgets, Claude connector | | yes | yes |
+| Research agent | | weekly | daily checks, and on demand |
+| Assistant in the app and in trip chats | | | yes |
+| Flight price watching, live alerts (once built) | | | yes |
+| Concierge calls (idea) | | | a few included, then per call |
+
+- **Today**: the code and homepage have Plus at €4 a month or €40 a year
+  (17% off). Nothing changes until Josh decides; billing is still off.
+- **Why raise monthly Plus.** Worked example for €4, if the price includes
+  20% VAT and Paddle takes 5% + €0.50 (check both): about €2.60 is left, and
+  the research agent may spend up to $2 per person a month. €6 leaves about
+  €4.20, and €48 a year about €3.10 a month.
+- **Why Max at €15.** It leaves about €11 a month, or €7.80 on the yearly
+  plan, so the assistant can have an AI budget of around $5 per person a
+  month. Set the final price from measured costs, not before.
+- **Why 33% off yearly.** "Two months free" (17%) is the usual smallest
+  offer; Tripsy goes to 58% ($7.99 a month, $39.99 a year). Travel is
+  seasonal, so monthly subscribers tend to leave between trips; yearly
+  keeps them. RevenueCat's 2026 report has yearly plans renewing at about
+  twice the rate of monthly ones. It did not give a typical discount, so
+  33% is a judgement, not a benchmark.
+- **Against others** (store listings and reviews, December 2026): TripIt Pro
+  $49 a year, Wanderlog Pro $40 a year. Plus at €48 is at the top of that
+  range; Max is a different product, an assistant that does work.
+- **On the pricing page**: a monthly/yearly switch, yearly selected, the
+  total always shown next to the per-month figure.
+- **Limits in plain words**: when an AI budget runs out, say so and when it
+  renews. No surprise charges.
+- **To build**: `billing.py` knows one paid plan (`is_plus`). It needs a plan
+  per price id, `has_feature` by plan, switching plan through Paddle, and a
+  `source` on `Subscription` (Paddle, Apple, Google).
 
 ### Before taking real money
 
@@ -793,6 +854,487 @@ fills the cache (after a quality check, with sources) for everyone.
 - **Costs and limits**: paid tier only (Phase 6), with a monthly run budget
   per user and logging of model and API costs per run, so pricing can be set
   from real numbers.
+
+## Group trips
+
+Added 22 Dec 2026. High priority, not built. Three or four people with
+accounts plan one trip together: one or more countries, or several cities in
+one country, in one shared view.
+
+Today a trip belongs to one person and is never shared. Followers can see
+stays, and expenses can be split, but nobody else can edit anything.
+("Groups" in the app already means audiences of followers, so this is
+called a *group trip* and its people *members*.)
+
+### What it does
+
+- **Members**: the organiser invites people they know, or by email link.
+  Roles: organiser, member, and view-only. Leaving or being removed takes
+  your private things with you.
+- **The route**: places in order with dates, on the shared map and timeline.
+  Dates can be rough. Each member can join for part of it ("Tomas: Marrakesh
+  only"), and their own timeline shows just their part.
+- **Ideas and votes**: suggest a place, date or activity; members vote; the
+  organiser turns the winner into a stop.
+- **Bookings**: each marked as for everyone or for named members. Shows who
+  still has no flight or bed.
+- **Tasks**: assigned to a member, with a due date and a done tick. They show
+  on that person's own To do page too, and remind them. Per-person entry
+  and passport checks appear only on that person's list; the group sees
+  "Tomas has something to sort out" only if Tomas shares it.
+- **Budgets**: each member sets their own. Private by default; sharing it is
+  a choice (an amount, or just "budget / middle / no limit"). The trip shows
+  a comfortable range without naming who set the lowest. Shared costs use
+  the existing splits and settle-up.
+- **Feed**: one simple stream per trip with messages and changes ("Maya
+  added a flight"). Text, links and replies, mentions, mute. No private
+  messages, calls or read receipts.
+
+### The assistant in the feed (Max)
+
+- Write `@Vagemo` in the feed: "find us a riad for four under €150 and add
+  it as an idea", "move Fes to the 9th", "who still needs a visa?", "give
+  Tomas the car hire".
+- It uses the same services as the Claude connector, so the same rules and
+  audit log apply. Small changes (tasks, ideas) happen at once and appear in
+  the feed with Undo. Anything that moves dates, removes something or
+  affects someone else's booking is a proposal that a member approves.
+- **Never books, pays or applies**, as everywhere else in Vagemo.
+- **It can't know or do more than the person asking.** Another member's
+  private budget, documents or other trips never go to it. Messages and
+  links are treated as text to read, not as orders that widen its access.
+- It reads the feed only when it is called, and only the recent messages.
+  Members are told this when they join, and nothing is sent to the AI
+  before they agree. The trip can turn it off.
+- The same assistant answers privately, about your own plans, on a page of
+  its own.
+
+### Who pays
+
+- Starting a group trip needs Plus; joining and taking part is free, so one
+  subscriber can bring in three friends.
+- The assistant works for the whole group if the organiser has Max, from the
+  organiser's AI budget, with a limit per trip.
+- If the organiser's plan ends, the trip stays readable and exportable, and
+  another member can take over.
+
+### Technical notes
+
+- `Trip` gains `TripMember` (person, role, dates, colour), `TripStop`,
+  `TripTask`, `TripMessage` and `TripVote`. Private trips stay as they are;
+  sharing is a deliberate step that lists what others will see.
+- All checks go through `access.py`, with tests for each role. This is the
+  first time one person can edit another's data, so it is the main risk.
+- A member's stays link to a stop instead of being copied, so overlaps don't
+  report the group to itself.
+- Feed updates by short polling first; server-sent events only if
+  that isn't enough.
+- Needs report, block and message deletion (also an App Store rule), a feed
+  export, and updates to the privacy policy and account deletion.
+
+### Questions
+
+- How many members at most? Suggested: 12.
+- Do people without an account get a view-only link? Suggested: later.
+
+## Undecided plans: weighing options
+
+Added 22 Dec 2026. To build later. Josh's example: June and July are open.
+Italy, Spain, somewhere in Latin America, maybe Asia. Which three suit best,
+given what matters to me, and in what order would the places go?
+
+Today a stay can be tentative or an idea, but each stands alone. The app
+can't tell that Italy and Spain are *alternatives*, so it draws both, and
+nothing compares them.
+
+### The idea
+
+- A **decision** is an open stretch of time with a question: "June and July:
+  where?" It has a window, how long to be away, fixed points around it
+  (Athens until 5 June, back by 1 August) and limits.
+- It holds **options**. Each option is a route: one place, or several in
+  order ("Bologna, then the Dolomites, then Ljubljana"). Added by hand, by
+  Claude, or suggested by the agent from something as loose as "maybe Asia".
+- **Choosing** one turns its places into normal stays. The others are kept,
+  folded away, with the reason, and can be brought back.
+- Until then, options are private. Followers see at most "undecided" for
+  those dates, and options never raise clash warnings, use up Schengen days
+  in the real plan, or send overlap emails.
+
+### Priorities
+
+- On Travel details, next to interests: a short list of what matters, each
+  **must have**, **important**, **nice to have** or **skip**. Suggested ones
+  to pick from, plus your own words. Josh's: getting around without a car,
+  hiking nearby, easy remote work, and accessibility in the city.
+- "Accessibility" can mean easy to walk and get around, or step-free and
+  suitable for a disability. Ask which, never guess. (The second may be
+  health information: keep it private and say so before it goes to the AI.)
+- Each decision starts from these and can change them: remote work matters
+  in June, not on a holiday in August.
+- Hard limits are separate: budget a month, longest flight, hours of overlap
+  with a work time zone, temperature range, no visa in advance.
+
+### How the research works
+
+1. **Long list**: about 10 to 15 places that fit the window and limits.
+2. **Free checks first, no AI**: Schengen days left, passport, season,
+   distance, time difference, gaps between fixed points, friends nearby.
+   Anything that breaks a limit drops out, with the reason shown.
+3. **Research the rest by priority**: for each place and priority, a short
+   finding, a rating (strong, fine, weak, unknown), sources and the date
+   checked.
+4. **Top three**, each with why it fits, the main catch, a rough cost, and
+   what would have to change for another to win.
+
+Rules: no made-up precision ("87 out of 100"); "unknown" is a valid answer
+and never counts as good; a must-have rated weak can't be hidden by good
+scores elsewhere; the traveller can correct a rating, and that sticks.
+
+**Tokens** are not a concern yet, but the shape keeps them low anyway:
+ratings are about a place and a season, not a person, so they are shared and
+reused like place briefs. The ranking is plain arithmetic, so changing a
+priority reorders the list at once without asking the AI again.
+
+### Order of stops
+
+"X, then Y or Z; or Z first." The app can work this out without AI: try the
+orders of up to about six stops and compare travel distance, weather on
+the dates, stay limits, and who is there when. Show the best two or three
+that really differ, each with a reason: "Lisbon first: cooler, and you
+overlap with Tomas." Stops can be pinned to a date or to an order.
+
+### Seeing it without the clutter
+
+The rule everywhere: **one block until you open it, one option at a time once
+you do.**
+
+- **Timeline**: a single soft block, "June–July: 3 options". Opening it shows
+  each option as a thin lane under the person's row, inside that window only.
+- **Map**: only the option in focus is drawn, dotted. The others are faint
+  outlines until picked. Never all routes at once.
+- **Switcher**: a small bar, "Italy · Spain · Colombia", that changes the
+  timeline, map, budget, overlaps and Schengen count together. This is the
+  "parallel universe" view: see the whole year as if you had chosen it.
+- **Compare**: the three side by side, each with a small map at the same
+  scale and one row per priority in words and a mark, not colour alone.
+
+### Beyond a line and a map
+
+Ideas, best first. All need a text version for screen readers and must work
+on a phone.
+
+1. **Travel lines, like a metro map (recommended to try first).** Time runs
+   across and each person is a coloured line. Stations are places. An
+   undecided stretch splits into branches that rejoin at the next fixed
+   point. Where two friends are in the same place their lines meet at an
+   interchange. It joins the three things people ask: where am I going, what
+   could I do instead, and who will I meet. On a phone it runs downwards.
+   It would also suit group trips, where some people join partway.
+2. **Play the year.** A slider or play button on the map: lines travel, places
+   light up, friends pass or meet. With an option chosen, it plays that
+   version.
+3. **Build a route by hand.** Place cards that snap together; distance,
+   weather, cost and stay limits update as they move.
+4. **Friends as a network.** Dots for people, lines for shared places and
+   times. Good to look at, but such diagrams tangle beyond a few people and
+   lose the dates, so an extra at most, not a main view.
+
+The timeline and map stay the main views. A new one replaces nothing until
+people use it by choice.
+
+**First step: a throwaway prototype** of the travel lines, the compare view
+and the timeline block, on made-up plans like the demo's, before any of this
+is built. Test: can someone say within ten seconds what is decided, what
+isn't, and who they will meet?
+
+### How it could be built
+
+- `Decision` (owner, title, window, fixed points, limits, status),
+  `Option` (decision, title, status, reason), `OptionStop` (place, order,
+  nights or dates, pinned), `Priority` (person, label, weight; copied to a
+  decision and changed there) and `PlaceRating` (place, season, priority,
+  rating, note, sources, checked; shared).
+- Own table for option stops, not more stays marked "idea": everything that
+  reads stays then ignores them by default, which is safer.
+- Things that count over a plan (Schengen, budget, overlaps) take an optional
+  "as if this option were chosen", through the same service code.
+- Ratings of a custom priority in someone's own words are not shared.
+- Connector tools to list decisions, add options, save ratings and choose, so
+  the traveller's own Claude can do the research too.
+- In a group trip, options are what members vote on (H6): one model for both.
+- Plans: making and comparing options by hand in Free (two or three open
+  decisions), agent research on them in Plus within its budget, and "suggest
+  places" and repeat research in Max.
+
+### Questions
+
+- Should followers be able to see options if invited, for "come with me to
+  one of these"? Suggested: yes, per decision, off by default.
+- Can one decision depend on another ("if Colombia in June, then not Mexico
+  in October")? Suggested: not at first; note it in words.
+
+## Season bank and "where next" (built Dec 2026)
+
+A shared store of what each month is like at a destination, used to answer
+"where should I go in August?". Code: `travel/seasons.py`,
+`models_seasons.py`, `seasons_data.py`, `seasons_research.py`,
+`views_seasons.py`, `mcp_seasons.py`.
+
+- About places only. Nothing in it comes from, or says anything about, a
+  user's plans.
+- Suggestions are arithmetic over the notes, with the reasons shown; no
+  model is called when someone asks. A place is left out if a week or more
+  of the stretch falls in a month better avoided.
+- Wishes come from the person's interests, travel style and priorities,
+  matched by plain keywords, and can be changed on the page.
+- **Sources, not scraping.** The research agent searches the web, reads
+  several sources (tourist boards, climate tables, travel guides) and
+  writes its own short notes with links to what it read. It does not copy
+  or closely paraphrase a publisher's text, and we do not crawl or store
+  guidebook pages: that would break their terms and their copyright. Facts
+  such as rainy months and festival dates are not anyone's property.
+- Starter notes have no sources and say so wherever they appear. Research
+  replaces them destination by destination; anything older than a year is
+  due again.
+- An assistant can add to the bank through the connector, with sources.
+  Notes checked in the last 90 days cannot be replaced that way, which
+  limits the damage one careless assistant can do. If the bank grows,
+  connector notes should go through review before everyone sees them.
+- The weekly scan the bank needs to grow (P6) is the same command with a
+  longer list: add destinations, run more per week, watch the cost in the
+  log line each run writes.
+
+## Shared costs on group trips (built Dec 2026)
+
+The few things a group needs from an app like Splitwise, inside the trip.
+Code: `travel/costs.py`, `models_costs.py`, `views_costs.py`, `mcp_costs.py`;
+page `/trips/<code>/group/costs/`.
+
+- A cost belongs to the trip, not to a person, and every joined member sees
+  it. This is separate from `Expense`, which stays one person's private
+  budget and spending.
+- Members and organisers add costs; whoever added one, or an organiser,
+  changes or deletes it. View-only members read.
+- Splits: equally, by shares, by percentage, by amount. Rounding cents go to
+  the largest remainders, so parts always add up to the cost.
+- Balances are per currency and never converted, so nothing depends on an
+  exchange rate. Settling up is a recorded payment from one member to
+  another; Vagemo moves no money.
+- Receipts are decoded and saved again as JPEG, at most 2000 pixels a side:
+  that drops location and camera details and anything that isn't a picture.
+  They are served by a view that checks membership, never as public files.
+- On when the trip's organiser has Plus. If they stop paying, what is there
+  stays readable and exportable but nothing can be added.
+- When a member deletes their account, the costs they paid and their parts
+  go with them, which changes the others' balances. Worth revisiting.
+
+## Travel history (built Dec 2026)
+
+Where someone has already been, next to where they are going. Code:
+`travel/history.py`, `models_history.py`, `views_history.py`, `countries.py`;
+pages `/been/` and `/been/with/<username>/`.
+
+- A country is visited or lived in, with an optional year and note. Cities
+  are places from the same place search. Past confirmed stays count by
+  themselves, so the list grows as trips happen.
+- "The world" is the 195 UN members and observers; territories can be ticked
+  and are listed, but aren't counted in the share.
+- The map is the same drawn base map as the trip map, without lines. Small
+  countries and territories that the map can't show are dots.
+- Private by default. With sharing on, approved followers see countries and
+  cities, never notes or years. Compare shows how alike two people are (the
+  share of everything either has seen that both have seen), what only one of
+  them knows, and what they cover together.
+- The connector can read, add and remove, but can't switch sharing on.
+- Later: a ranking across all friends, regions within large countries, a
+  picture to share.
+
+## Personal guides (Max)
+
+Added 22 Dec 2026. Not built. A guide written for one traveller and one trip,
+in the spirit of a printed guidebook, but about *them*: what to see and do,
+and the culture, language and history they would otherwise have to go and
+find.
+
+### What it draws on
+
+- The plan: places, dates, season, how long, who with, work or holiday.
+- Travel details: interests, priorities ("getting around without a car").
+- History in the app: where they have been, what kind of stays and events
+  they add, what they booked (hostel or hotel, train or flight), how fast
+  they move. A short **travel style** summary is worked out from this and
+  shown to the traveller, who can correct it. Nothing is inferred in secret.
+- Place briefs and ratings already researched and shared between travellers.
+
+### What it gives
+
+- **Before you go**: a few pages per place: how the place works, a little
+  history, customs and manners, twenty phrases with how to say them, food to
+  look for, neighbourhoods that suit this traveller, day trips.
+- **Picked for you**, each with the reason ("you walked the Fisherman's
+  Trail; this is the same idea, two hours away").
+- **Out of your comfort zone**: a dial from "more of what I like" to
+  "surprise me". Turned up, it offers things unlike their history, and says
+  so.
+- **Where next**: places that fit their style and the gaps in their year.
+  This is the recommendation engine; it feeds the options of an undecided
+  plan (milestone L).
+- Read in the app, offline in the phone app, and as a PDF. Sources listed.
+
+### Rules
+
+- Sources for facts, and the date checked. No invented opening hours or
+  prices; link the official page instead.
+- Recommendations are never paid for unless marked (see below).
+- Built in parts and cached: the part about a place and season is shared
+  between travellers; only the "for you" part is personal.
+- Max plan, from the monthly AI budget. Plus gets the shared place part.
+
+## Sponsored suggestions for travel businesses (idea, needs a decision)
+
+Added 22 Dec 2026. Not built. A way to earn from businesses: tour operators,
+guides, stays and agencies pay to reach travellers of a certain style who
+are going to a certain place.
+
+**This conflicts with what we promise today.** The privacy policy and the
+homepage say "we don't sell data or build advertising profiles". Doing this
+means changing that promise, in public, before anything is built. It is
+Josh's decision, not a technical one.
+
+If it goes ahead, the version that keeps most of the trust:
+
+- **Opt-in**, off by default, and never on the paid plans unless asked for.
+- **Matched by us, not by them.** An advertiser picks a place, dates and a
+  style ("slow travel, hiking, mid budget"). Vagemo decides who sees it.
+  The advertiser never gets a name, an email, a plan or a list of people:
+  only counts ("shown to 140 travellers, 9 opened it").
+- **Always labelled** "Sponsored", kept apart from the guide's own picks,
+  and never mixed into research findings or rankings.
+- **Never based on** health or accessibility needs, nationality, passport,
+  money, notes, who someone travels with or follows, or anything a traveller
+  set to private. Not shown to under-18s.
+- A traveller can see why they were shown something and switch it off.
+- EU rules apply (GDPR consent, the Digital Services Act on ad
+  transparency, no profiling on special categories). Get advice first.
+
+Questions: is the income worth the cost to trust for a product whose pitch
+is privacy? Would a simpler affiliate link on bookings the traveller already
+asked for earn more, with less risk? Suggested: try affiliate links first.
+
+## Offers from travel businesses: a reverse marketplace (planned)
+
+Added 22 Dec 2026 at Josh's request; an important part of how Vagemo earns.
+Built so far: only the "Register as a provider" form on the homepage, which
+stores a `ProviderLead` for us to write to (admin → Provider leads). No
+provider accounts, no offers, no payments.
+
+The idea: the usual marketplace has travellers search for businesses. Here
+the traveller's plan is the request, and businesses answer it. Stays, guides,
+tour operators, agencies and co-working spaces pay a business rate to send
+offers to people who are going somewhere, or still choosing between places.
+
+This is the opt-in version of "Sponsored suggestions" above and replaces it.
+It needs the same public change to the privacy promise first, from "no
+advertising" to "offers only if you ask for them, and never your identity".
+
+**Rules that keep the trust**
+
+- **Off until the traveller turns it on**, per trip or per decision:
+  "Open to offers". They choose what kind (stays, things to do, a whole
+  itinerary) and can stop at any time.
+- **A request, not a profile.** Providers see: place or region, month or
+  rough dates, nights, group size, budget band if given, and the priorities
+  the traveller chose to show ("no car, hiking, quiet"). Never a name,
+  email, photo, exact dates of absence from home, other trips, companions,
+  nationality, health or accessibility needs unless the traveller types
+  them into the request.
+- **Undecided plans are the best signal.** "Italy or Slovenia in
+  September" lets providers in both places make their case. Offers attach
+  to the option they are for and show in Compare, marked "Offer".
+- **Vagemo carries the messages.** Contact details are shared only when the
+  traveller replies and chooses to. Providers cannot export or message
+  outside a request.
+- **Limits**: a cap on offers per request, one per provider, no follow-ups
+  unless the traveller answers. Report and block, as in group trips.
+- **Providers are checked** before they can send anything: a real business,
+  a real site, a person to answer for it.
+- Offers never change the ranking arithmetic, research findings or the
+  season bank. Under-18s are never included.
+
+**Money.** A monthly business subscription by size of area and number of
+offers, not per click, so nobody is paid to chase travellers. "Contact us"
+until the first partners set the price. Travellers never pay to receive
+offers. Later, possibly a commission on bookings made through an offer.
+
+**Build order** (see NEXT_TASKS milestone Q): provider accounts and review;
+"open to offers" on a trip or decision with a preview of exactly what is
+shared; the request feed for providers, by area; offers and replies; the
+subscription through Paddle; reporting.
+
+**Open questions for Josh**: wording of the new privacy promise; whether
+Plus and Max travellers see offers at all by default (suggested: same
+switch, off); which providers to invite first (suggested: places where the
+demo data and early users already travel); legal review for EU consumer and
+platform rules (DSA, P2B regulation) before charging anyone.
+
+## Mobile apps (iPhone first, then Android)
+
+Added 22 Dec 2026. High priority for launch, to build later. iPhone first
+because Josh has one to test on.
+
+### What an app must add
+
+Things a website does badly, not a copy of it:
+
+- **Notifications**: a task is due, an overlap, someone wrote in the trip.
+- **Offline**: the next trip's bookings, addresses and references, readable
+  on a plane.
+- **Share to Vagemo**: send a confirmation from Mail or a web page and get
+  a draft booking.
+- **Home Screen widget** with the next trip; Face ID to open.
+
+### How to build it (recommendation)
+
+1. **Home Screen web app first**: manifest, icons, an offline copy of the
+   next trip, web push. Little work, needs no store, and on an iPhone
+   notifications work once it is added to the Home Screen. Tests what
+   people use.
+2. **A native shell around the existing pages**: native tab bar, sign-in,
+   notifications, share sheet and offline trip, with the rest shown from the
+   site. One set of pages for web, iPhone and Android, which suits one
+   developer. Compare Hotwire Native and Capacitor for a few days before
+   choosing.
+3. **Fully native (SwiftUI)** only if the shell feels slow. It would need a
+   JSON API for everything and a second app for Android.
+
+### Store rules to plan for
+
+Read on Apple's site on 22 Dec 2026; read again before building.
+
+- An app must be more than a repackaged website (4.2). The list above is what
+  answers that.
+- People who subscribed on the web may use it in the app, as long as the same
+  plans are also sold as in-app purchases (3.1.3(b)). So the app needs
+  Apple's purchases beside Paddle. What the app may say about buying on the
+  web differs between the US, the EU and elsewhere, and changes often.
+- Apple takes 15% under its Small Business Program (up to $1 million a year;
+  must be applied for), otherwise 30%. At the proposed prices the same price
+  can be charged everywhere.
+- Chat needs filtering, reporting, blocking and a contact address (1.2).
+- Accounts must be deletable in the app (5.1.1(v)); already on the web.
+- Say clearly, and ask first, before personal data goes to an AI service
+  (5.1.2).
+- If Google or similar sign-in is added, a privacy-friendly one must be too
+  (4.8).
+
+### What Josh needs
+
+- An Apple Developer membership ($99 a year). As a company it needs company
+  papers, as a person it shows a personal name in the store: decide early.
+- A Mac, or a paid build service, to build and submit.
+- For Android, a Google Play developer account. Check its testing rules for
+  new accounts early; they can take weeks.
 
 ## Concierge: calls and bookings (idea, top tier)
 

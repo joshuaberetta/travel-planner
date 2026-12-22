@@ -10,6 +10,7 @@ from django.utils import timezone
 from travel import mcp, services, trips
 from travel.models import Change, Trip
 
+from . import pages
 from .factories import make_contact, make_place, make_stay, make_user, share
 
 
@@ -56,8 +57,10 @@ class TripTests(TestCase):
         self.assertEqual(s.places, ["London", "Cardiff"])
         self.assertEqual(s.countries, ["GB"])
         page = self.client.get(reverse("travel:trip_detail", args=[self.trip.code]))
-        self.assertContains(page, "London → Cardiff")
-        self.assertContains(page, "2 days with nothing planned")
+        self.assertEqual(page.status_code, 200)
+        props = pages.props(self.client, reverse("travel:trip_detail", args=[self.trip.code]))
+        self.assertEqual(props["trip"]["places"], ["London", "Cardiff"])
+        self.assertEqual([leg["gap_before"] for leg in props["legs"]], [0, 2])
 
     def test_unpick_removes(self):
         self.pick(self.forum, self.wales)
@@ -143,8 +146,10 @@ class TripTests(TestCase):
         upcoming, past = trips.list_trips(self.josh)
         self.assertEqual([s.trip.title for s in upcoming], ["Scotland run", "Empty"])
         self.assertEqual([s.trip.title for s in past], ["Old"])
-        page = self.client.get(reverse("travel:trips"))
-        self.assertContains(page, "No stays yet")
+        props = pages.props(self.client, reverse("travel:trips"))
+        self.assertEqual([t["title"] for t in props["upcoming"]], ["Scotland run", "Empty"])
+        self.assertEqual(props["upcoming"][1]["dates"], "")  # shown as "No stays yet"
+        self.assertEqual([t["title"] for t in props["past"]], ["Old"])
 
     def test_stay_form_offers_only_own_trips(self):
         Trip.objects.create(owner=self.eve, title="Eve's trip")

@@ -5,7 +5,7 @@ from django.core import serializers
 from django.db import transaction
 from django.utils import timezone
 
-from . import access
+from . import access, costs, decide, group, history
 from .models import (
     AgentRun,
     Audience,
@@ -85,11 +85,22 @@ def export(user) -> dict:
         "subscription": _rows(Subscription.objects.filter(user=user)),
         "to_do": _rows(Finding.objects.filter(user=user)),
         "research_runs": _rows(AgentRun.objects.filter(user=user)),
+        "group_trips": group.export_for(user),
+        "undecided_plans": decide.export_for(user),
+        "travel_history": history.export_for(user),
+        "group_costs": costs.export_for(user),
     }
 
 
 @transaction.atomic
 def delete_account(user) -> None:
     """Delete the user and everything of theirs: plans, contacts, trips,
-    money, follows, tokens. Shared places stay (they hold no personal data)."""
+    money, follows, tokens. Shared places stay (they hold no personal data).
+
+    A group trip they organise is not taken from the others: it passes to
+    the member who joined first, and is only deleted if nobody else is on it."""
+    for trip in Trip.objects.filter(owner=user, shared=True):
+        heir = group.joined(trip).exclude(user=user).first()
+        if heir is not None:
+            group.hand_over(user, trip, heir)
     user.delete()

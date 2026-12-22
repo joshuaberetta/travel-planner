@@ -19,8 +19,15 @@ SECTIONS = [
         "Plans",
         "timeline",
         "timeline",
-        [("Timeline", "timeline"), ("Map", "map"), ("List", "stay_list")],
-        ("stay_", "event_"),
+        [
+            ("Timeline", "timeline"),
+            ("Lines", "lines"),
+            ("Map", "map"),
+            ("List", "stay_list"),
+            ("Decide", "decisions"),
+            ("Where next", "ideas"),
+        ],
+        ("stay_", "event_", "decision_", "option_"),
     ),
     (
         "trips",
@@ -31,6 +38,7 @@ SECTIONS = [
         ("trip_", "booking_"),
     ),
     ("overlaps", "Overlaps", "overlap", "overlaps", [], ("reach_out",)),
+    ("history", "Been there", "globe", "history", [], ("history_",)),
     ("money", "Money", "wallet", "money", [], ("expense_", "settle")),
     (
         "people",

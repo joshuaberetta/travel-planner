@@ -5,6 +5,7 @@ from django.urls import reverse
 from travel.models import Follow
 
 from .factories import follow, make_user
+from .pages import page, props
 
 
 class FollowFlowTests(TestCase):
@@ -25,12 +26,15 @@ class FollowFlowTests(TestCase):
         self.assertEqual(mail.outbox[0].to, ["shan@example.com"])
         self.assertIn("josh wants to follow", mail.outbox[0].subject)
         self.client.force_login(self.shan)
-        self.assertContains(self.client.get(reverse("travel:people")), 'class="badge"')
+        data = page(self.client, reverse("travel:people"))
+        people = next(i for i in data["shared"]["nav"]["items"] if i["key"] == "people")
+        self.assertEqual(people["count"], 1)
+        self.assertEqual([r["person"]["name"] for r in data["props"]["requests"]], ["josh"])
 
     def test_unknown_user_gets_the_same_answer(self):
         known = self.client.post(reverse("travel:follow_request"), {"who": "shantara"}, follow=True)
         unknown = self.client.post(reverse("travel:follow_request"), {"who": "nobody"}, follow=True)
-        msg = "If they have an account, they&#x27;ve been sent your request"
+        msg = "If they have an account, they've been sent your request"
         self.assertContains(known, msg)
         self.assertContains(unknown, msg)
         self.assertEqual(Follow.objects.count(), 1)
@@ -77,7 +81,9 @@ class FollowFlowTests(TestCase):
     def test_people_page_lists_both_directions(self):
         follow(self.josh, self.shan, "location")
         follow(self.shan, self.josh, "details")
-        resp = self.client.get(reverse("travel:people"))
-        self.assertContains(resp, "You follow")
-        self.assertContains(resp, "Following you")
-        self.assertNotContains(resp, "Follow back")  # already following
+        data = props(self.client, reverse("travel:people"))
+        self.assertEqual([f["person"]["name"] for f in data["following"]], ["shantara"])
+        self.assertEqual(data["following"][0]["level_name"], "Location")
+        [follower] = data["followers"]
+        self.assertEqual((follower["person"]["name"], follower["level"]), ("shantara", "details"))
+        self.assertIsNone(follower["follow_back_url"])  # already following

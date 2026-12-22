@@ -52,7 +52,8 @@ git clone https://github.com/joshuaberetta/travel-planner.git /opt/travel
 cd /opt/travel
 ```
 
-If the repository is private, the droplet needs a read-only deploy key:
+The repository is private (the code is proprietary, see LICENSE), so the
+droplet needs a read-only deploy key:
 
 1. On the droplet, run `ssh-keygen -t ed25519 -f ~/.ssh/travel_deploy -N ""`.
 2. On GitHub, add `~/.ssh/travel_deploy.pub` under repo → Settings → Deploy
@@ -166,6 +167,9 @@ Run `crontab -e` on the droplet and add:
 25 * * * * cd /opt/travel && docker compose exec -T web python manage.py run_agent >> /var/log/travel-agent.log 2>&1
 40 7 * * 1 cd /opt/travel && docker compose exec -T web python manage.py send_digests >> /var/log/travel-overlaps.log 2>&1
 15 3 * * * cd /opt/travel && deploy/backup.sh >> /var/log/travel-backup.log 2>&1
+# Weekly: check a few season-bank destinations (needs the research agent on), then the newsletter.
+20 4 * * 1 cd /opt/travel && docker compose exec -T web python manage.py research_seasons --limit 3 >> /var/log/travel-jobs.log 2>&1
+40 9 * * 4 cd /opt/travel && docker compose exec -T web python manage.py send_newsletter >> /var/log/travel-jobs.log 2>&1
 20 3 * * * cd /opt/travel && docker compose exec -T web python manage.py cleartokens >> /var/log/travel-overlaps.log 2>&1
 ```
 
@@ -178,6 +182,9 @@ What each job does:
 - `send_digests` (Mondays) sends the weekly overlap digest and the to-do
   list's weekly email.
 - `cleartokens` removes expired connector tokens.
+- Receipt photos from group trips live in the `media` volume, outside the
+  database. `backup.sh` adds them to each backup as `travel-media-*.tar.gz`
+  (written but not yet run on a server: check the first night's log).
 - `backup.sh` keeps 7 days of backups on the droplet. To copy them off the
   droplet as well, set the `BACKUP_S3_*` values; the README explains them.
 
@@ -202,8 +209,8 @@ and count as confirmed.
    anything that isn't true for you. They live in `templates/legal/`. Once
    you're happy with them, set `LEGAL_REVIEWED=true` to remove the draft note.
 2. **Paddle sandbox.** At sandbox-vendors.paddle.com:
-   - **Catalog → Products:** add "Plus" with a monthly and a yearly price. Note
-     both price ids (`pri_…`).
+   - **Catalog → Products:** add "Plus" and "Max", each with a monthly and a
+     yearly price. Note the four price ids (`pri_…`).
    - **Developer tools → Authentication:** make a client-side token and an API
      key.
    - **Developer tools → Notifications:** add a destination
@@ -219,11 +226,17 @@ and count as confirmed.
    PADDLE_CLIENT_TOKEN=test_...
    PADDLE_API_KEY=...
    PADDLE_WEBHOOK_SECRET=...
-   PADDLE_PRICE_MONTHLY=pri_...
-   PADDLE_PRICE_YEARLY=pri_...
-   PLUS_PRICE_MONTHLY=4 EUR a month
-   PLUS_PRICE_YEARLY=40 EUR a year
+   PADDLE_PRICE_PLUS_MONTHLY=pri_...
+   PADDLE_PRICE_PLUS_YEARLY=pri_...
+   PADDLE_PRICE_MAX_MONTHLY=pri_...
+   PADDLE_PRICE_MAX_YEARLY=pri_...
    ```
+
+   The pricing page shows €6 a month or €48 a year for Plus and €15 or
+   €120 for Max; change `PRICE_PLUS_MONTHLY` and the like (see
+   `.env.example`) if the Paddle prices differ. A plan without price ids
+   shows as "not on sale yet". The old `PADDLE_PRICE_MONTHLY` and
+   `PADDLE_PRICE_YEARLY` still work as the Plus prices.
 
    Run `docker compose up -d`.
 4. **Test end to end** with a new account (not yours: yours is

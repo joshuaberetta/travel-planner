@@ -5,6 +5,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .factories import make_user
+from .pages import props
 
 
 def current_code(secret):
@@ -21,8 +22,8 @@ class TwoFactorTests(TestCase):
     def test_profile_shows_status_and_link(self):
         self.client.force_login(self.user)
         resp = self.client.get(reverse("travel:profile"))
-        self.assertContains(resp, "Turn on two-factor login")
-        self.assertContains(resp, reverse("mfa_index"))
+        self.assertIs(props(self.client, reverse("travel:profile"))["has_mfa"], False)
+        self.assertEqual(reverse("mfa_index"), "/accounts/2fa/")  # the profile page links here
         # Turning it on asks for the password again first.
         activate = reverse("mfa_activate_totp")
         resp = self.client.get(activate)

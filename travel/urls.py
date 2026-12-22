@@ -2,6 +2,9 @@ from django.urls import path, register_converter
 from django.views.generic import TemplateView
 
 from . import (
+    urls_decide,
+    urls_group,
+    urls_history,
     views,
     views_account,
     views_agent,
@@ -77,6 +80,12 @@ urlpatterns = [
         views_newsletter.confirm,
         name="newsletter_confirm",
     ),
+    path("providers/interest/", views_newsletter.provider_interest, name="provider_interest"),
+    path(
+        "newsletter/unsubscribe/<str:token>/",
+        views_newsletter.unsubscribe,
+        name="newsletter_unsubscribe",
+    ),
     path("terms/", TemplateView.as_view(template_name="legal/terms.html"), name="terms"),
     path("privacy/", TemplateView.as_view(template_name="legal/privacy.html"), name="privacy"),
     path("refunds/", TemplateView.as_view(template_name="legal/refunds.html"), name="refunds"),
@@ -110,3 +119,5 @@ urlpatterns = [
     path("people/follows/<int:pk>/remove/", views_people.follow_remove, name="follow_remove"),
     path("data.json", views.data_json, name="data_json"),
 ]
+
+urlpatterns += urls_decide.urlpatterns + urls_group.urlpatterns + urls_history.urlpatterns

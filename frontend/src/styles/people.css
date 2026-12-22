@@ -1,0 +1,11 @@
+/* People, Sharing, Overlaps and Drafts. */
+ul.people .inline-form select { width: auto; max-width: 100%; }
+ul.people li > span:first-child { display: inline-flex; align-items: center; gap: 0.15rem 0.35rem; flex-wrap: wrap; }
+.card > .inline-form input[type=text] { width: 20rem; max-width: 100%; }
+.group .inline-form input[type=text] { width: 14rem; }
+.add-place { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.draft .form-actions { flex-wrap: wrap; gap: 0.5rem; }
+@media (max-width: 760px) {
+  ul.people .inline-form, ul.people .inline-form select { width: 100%; }
+  .card > .inline-form input[type=text], .group .inline-form input[type=text] { flex: 1 1 12rem; width: auto; }
+}

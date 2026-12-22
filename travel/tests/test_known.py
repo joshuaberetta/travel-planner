@@ -11,6 +11,7 @@ from travel import known, notify
 from travel.models import KnownPerson, KnownPlace, ReachOut, Visibility
 
 from .factories import follow, make_contact, make_place, make_stay, make_user
+from .pages import props
 
 
 def run(*args):
@@ -69,10 +70,9 @@ class KnownPeopleTests(TestCase):
 
     def test_stay_page_shows_owner_only(self):
         url = reverse("travel:stay_detail", args=[self.trip.code])
-        resp = self.client.get(url)
-        self.assertContains(resp, "People you know near here")
-        self.assertContains(resp, "Wanjiru")
-        self.assertContains(resp, 'href="mailto:wanjiru@example.org"')
+        [match] = props(self.client, url)["known"]
+        self.assertEqual(match["person"]["name"], "Wanjiru")
+        self.assertIn("wanjiru@example.org", match["reach_out"])
         # A follower at Details level sees the stay, never the known people.
         anna = make_user("anna")
         self.trip.visibility = Visibility.FRIENDS
@@ -82,12 +82,12 @@ class KnownPeopleTests(TestCase):
         resp = self.client.get(url)
         self.assertEqual(resp.status_code, 200)
         self.assertNotContains(resp, "Wanjiru")
-        self.assertNotContains(resp, "People you know")
+        self.assertIsNone(props(self.client, url)["known"])
 
     def test_overlaps_page_lists_known_people(self):
-        resp = self.client.get(reverse("travel:overlaps"))
-        self.assertContains(resp, "People you know where you're going")
-        self.assertContains(resp, "Wanjiru")
+        [trip] = props(self.client, reverse("travel:overlaps"))["known_trips"]
+        self.assertEqual(trip["stay"]["url"], reverse("travel:stay_detail", args=[self.trip.code]))
+        self.assertEqual([m["person"]["name"] for m in trip["matches"]], ["Wanjiru"])
 
     def test_reminder_due_once(self):
         # 3 weeks default, trip in 10 days: due now.
@@ -170,9 +170,9 @@ class KnownPeopleTests(TestCase):
             self.assertEqual(resp.status_code, 404)
 
     def test_people_page_groups_by_country(self):
-        resp = self.client.get(reverse("travel:people"))
-        self.assertContains(resp, "People I know, by place")
-        self.assertContains(resp, "<strong>KE</strong>")
+        [group] = props(self.client, reverse("travel:people"))["known"]
+        self.assertEqual(group["country"], "KE")
+        self.assertEqual([p["name"] for p in group["people"]], ["Wanjiru"])
 
     def test_others_never_see_your_known_people(self):
         eve = make_user("eve")

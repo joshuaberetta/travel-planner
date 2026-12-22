@@ -4,12 +4,14 @@ preview of what one follower sees."""
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from . import access, sharing, signals
-from .models import Audience, FollowLevel, Profile, ShareLevel
+from . import pagedata, sharing, signals
+from . import pagedata_people as data
+from .models import Audience, Profile
+from .pages import render_page, url
 
 
 def _post(request):
@@ -59,25 +61,35 @@ def sharing_view(request):
         _post(request)
         return redirect("travel:sharing")
     followers = list(sharing.followers(me))
+    today = timezone.localdate()
     preview_for = None
     as_id = request.GET.get("as", "")
     if as_id.isdigit():
         preview_for = next((f for f in followers if f.pk == int(as_id)), None)
     groups = Audience.objects.filter(owner=me).prefetch_related("members")
-    return render(
+    preview = None
+    if preview_for:
+        preview = {
+            "id": preview_for.pk,
+            "name": preview_for.follower.person.name,
+            "rows": [data.preview_row(r) for r in sharing.preview(me, preview_for, today)],
+        }
+    return render_page(
         request,
-        "travel/sharing.html",
+        "people/Sharing",
         {
-            "groups": [(g, {m.pk for m in g.members.all()}) for g in groups],
-            "followers": followers,
-            "rough_levels": Profile.RoughLevel.choices,
+            "groups": [
+                {"id": g.pk, "name": g.name, "members": [m.pk for m in g.members.all()]}
+                for g in groups
+            ],
+            "followers": [
+                {"id": f.pk, "person": pagedata.person(f.follower.person), "level": f.level_name}
+                for f in followers
+            ],
+            "rough_levels": [list(c) for c in Profile.RoughLevel.choices],
             "rough_level": me.profile.rough_level,
-            "preview_for": preview_for,
-            "preview": sharing.preview(me, preview_for, timezone.localdate())
-            if preview_for
-            else None,
-            "L": access.Level,
-            "follow_levels": FollowLevel.choices,
-            "share_levels": ShareLevel.choices,
+            "preview": preview,
+            "people_url": url("people"),
         },
+        title="Sharing",
     )

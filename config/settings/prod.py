@@ -35,3 +35,14 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
+
+
+def _never_changes(path, url):
+    """Files that can be cached for good: Vite's (named by content) and the
+    copies Django's manifest storage names by hash."""
+    import re
+
+    return "/app/assets/" in url or bool(re.search(r"\.[0-9a-f]{12}\.", url))
+
+
+WHITENOISE_IMMUTABLE_FILE_TEST = _never_changes

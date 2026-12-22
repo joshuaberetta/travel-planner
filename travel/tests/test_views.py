@@ -6,8 +6,7 @@ from django.urls import reverse
 from travel.models import Event, Place, Stay, Visibility
 
 from .factories import make_contact, make_place, make_stay, make_user, share
-
-HTMX = {"HTTP_HX_REQUEST": "true"}
+from .pages import page, post_page, props, text
 
 
 class ViewTests(TestCase):
@@ -84,31 +83,47 @@ class ViewTests(TestCase):
         self.client.post(reverse("travel:stay_create"), data)
         self.assertEqual(Place.objects.filter(name="Tbilisi").count(), 1)
 
-    def test_htmx_validation_returns_form_partial(self):
-        resp = self.client.post(
+    def test_invalid_form_comes_back_as_page_data(self):
+        resp = post_page(
+            self.client,
             reverse("travel:stay_create"),
             self.stay_post(place_id="", end_date="2027-01-01"),
-            **HTMX,
         )
-        self.assertEqual(resp.status_code, 200)
-        self.assertTemplateUsed(resp, "travel/stay_edit_form.html")
-        self.assertTemplateNotUsed(resp, "base.html")
-        self.assertContains(resp, "Pick a place")
-        self.assertContains(resp, "End date must be on or after")
+        self.assertEqual(resp.status_code, 422)
+        data = resp.json()
+        self.assertEqual(data["component"], "plans/ItemForm")
+        form = data["props"]["form"]
+        self.assertIn("Pick a place", " ".join(form["errors"]))
+        self.assertIn("End date must be on or after", text(form))
+        # What was typed comes back, so nothing has to be entered twice.
+        self.assertEqual(form["fields"]["end_date"]["value"], "2027-01-01")
         self.assertFalse(Stay.objects.exists())
 
-    def test_htmx_success_redirects_via_header(self):
-        resp = self.client.post(reverse("travel:stay_create"), self.stay_post(), **HTMX)
-        self.assertEqual(resp.status_code, 204)
-        self.assertEqual(
-            resp["HX-Redirect"], reverse("travel:stay_detail", args=[Stay.objects.get().code])
+    def test_saved_form_redirects_the_router(self):
+        resp = post_page(self.client, reverse("travel:stay_create"), self.stay_post())
+        self.assertRedirects(
+            resp,
+            reverse("travel:stay_detail", args=[Stay.objects.get().code]),
+            fetch_redirect_response=False,
         )
+
+    def test_page_data_only_for_the_router(self):
+        url = reverse("travel:stay_list")
+        html = self.client.get(url)
+        self.assertEqual(html["Content-Type"].split(";")[0], "text/html")
+        self.assertIn("X-Page", html["Vary"])
+        data = page(self.client, url)
+        self.assertEqual(data["component"], "plans/List")
+        self.assertEqual(data["shared"]["user"]["name"], self.josh.person.name)
+        # Signed out, the router is sent to the sign-in page like anyone else.
+        self.client.logout()
+        self.assertEqual(self.client.get(url, HTTP_X_PAGE="1").status_code, 302)
 
     def test_cannot_create_for_someone_else(self):
         resp = self.client.post(
             reverse("travel:stay_create"), self.stay_post(person=self.shan.person.pk)
         )
-        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.status_code, 422)
         self.assertFalse(Stay.objects.exists())
 
     def test_edit_and_delete_own_stay(self):
@@ -118,13 +133,17 @@ class ViewTests(TestCase):
         )
         stay.refresh_from_db()
         self.assertEqual(stay.title, "Renamed")
-        resp = self.client.post(
-            reverse("travel:stay_delete", args=[stay.code]),
-            HTTP_HX_TARGET=f"stay-row-{stay.pk}",
-            **HTMX,
-        )
-        self.assertEqual(resp.content, b"")
+        url = reverse("travel:stay_delete", args=[stay.code])
+        self.assertEqual(page(self.client, url)["component"], "Confirm")
+        # Deleted from the list, the list comes back; never somewhere off the site.
+        resp = self.client.post(url, {"next": "/stays/?category=work"})
+        self.assertRedirects(resp, "/stays/?category=work", fetch_redirect_response=False)
         self.assertFalse(Stay.objects.exists())
+        stay = make_stay(self.josh.person, self.place)
+        resp = self.client.post(
+            reverse("travel:stay_delete", args=[stay.code]), {"next": "https://evil.example/"}
+        )
+        self.assertRedirects(resp, reverse("travel:stay_list"), fetch_redirect_response=False)
 
     def test_cannot_touch_friends_stay(self):
         share(self.shan, self.josh)
@@ -184,7 +203,7 @@ class ViewTests(TestCase):
                 "visibility": "private",
             },
         )
-        self.assertContains(resp, "same person")
+        self.assertContains(resp, "same person", status_code=422)
         self.assertFalse(Event.objects.exists())
 
     def test_list_filters(self):
@@ -197,13 +216,13 @@ class ViewTests(TestCase):
             start=date(2027, 7, 1),
             end=date(2027, 7, 5),
         )
-        resp = self.client.get(reverse("travel:stay_list"), {"category": "work"})
-        self.assertContains(resp, "Work one")
-        self.assertNotContains(resp, "Fun one")
-        resp = self.client.get(reverse("travel:stay_list"), {"start": "2027-06-01"}, **HTMX)
-        self.assertTemplateUsed(resp, "travel/_stay_table.html")
-        self.assertContains(resp, "Fun one")
-        self.assertNotContains(resp, "Work one")
+        # The list is filtered in the browser (frontend/src/app/components/filters.tsx,
+        # tested there): the page is sent every stay, with what the filters match on.
+        rows = props(self.client, reverse("travel:stay_list") + "?category=work")["stays"]
+        self.assertEqual(
+            [(r["title"], r["category"], r["start"]) for r in rows],
+            [("Work one", "work", "2027-01-15"), ("Fun one", "personal", "2027-07-01")],
+        )
 
     def test_data_json(self):
         share(self.shan, self.josh)

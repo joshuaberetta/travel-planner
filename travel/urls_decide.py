@@ -1,0 +1,32 @@
+"""URLs for travel/views_decide.py, added to travel/urls.py."""
+
+from django.urls import path
+
+from . import views_decide as v
+from . import views_seasons
+
+D = "decide/<slug:code>/"
+OPT = D + "options/<int:pk>/"
+
+urlpatterns = [
+    path("lines/", v.lines, name="lines"),
+    path("ideas/", views_seasons.ideas, name="ideas"),
+    path("decide/", v.decisions, name="decisions"),
+    path("decide/new/", v.decision_create, name="decision_create"),
+    path(D, v.decision_detail, name="decision_detail"),
+    path(D + "edit/", v.decision_edit, name="decision_edit"),
+    path(D + "delete/", v.decision_delete, name="decision_delete"),
+    path(D + "compare/", v.decision_compare, name="decision_compare"),
+    path(D + "history/", v.decision_history, name="decision_history"),
+    path(D + "history/<int:number>/", v.decision_version, name="decision_version"),
+    path(D + "history/<int:number>/restore/", v.version_restore, name="decision_restore"),
+    path(D + "do/<slug:action>/", v.decision_action, name="decision_action"),
+    path(D + "options/new/", v.option_create, name="option_create"),
+    path(OPT + "edit/", v.option_edit, name="option_edit"),
+    path(OPT + "rate/", v.rating_save, name="option_rate"),
+    path(OPT + "stops/add/", v.stop_add, name="option_stop_add"),
+    path(OPT + "stops/<int:stop>/<slug:action>/", v.stop_action, name="option_stop_action"),
+    path(OPT + "<slug:action>/", v.option_action, name="option_action"),
+    path("priorities/add/", v.priority_add, name="priority_add"),
+    path("priorities/<int:pk>/<slug:action>/", v.priority_action, name="priority_action"),
+]

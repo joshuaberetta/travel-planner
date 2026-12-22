@@ -4,11 +4,12 @@ from allauth.account.signals import user_signed_up
 from django.conf import settings
 from django.contrib.auth.signals import user_logged_in, user_login_failed
 from django.db import transaction
-from django.db.models.signals import post_save
+from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
 from . import invites, notify, overlaps
 from .models import PALETTE, Follow, Person, Profile, Stay
+from .models_costs import TripReceipt
 
 log = logging.getLogger(__name__)
 
@@ -88,3 +89,11 @@ def resync_for(person) -> None:
 def stay_saved(sender, instance, raw=False, **kwargs):
     if not raw:
         resync_for(instance.person)
+
+
+@receiver(post_delete, sender=TripReceipt)
+def delete_receipt_file(sender, instance, **kwargs):
+    """A receipt's picture goes with its row, however the row went (the cost,
+    the trip or the account being deleted)."""
+    if instance.image:
+        instance.image.delete(save=False)

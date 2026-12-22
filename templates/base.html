@@ -1,73 +1,42 @@
-{% load static %}<!DOCTYPE html>
+{% load static frontend %}<!DOCTYPE html>
 <html lang="en">
 <head>
+  {# Pages Django renders itself: sign-in and the other account pages, the connector's consent page. The app's own pages are React (templates/app.html). #}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="{% static 'img/icon.svg' %}" type="image/svg+xml">
+  <link rel="alternate icon" href="{% static 'img/favicon.ico' %}" sizes="48x48">
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
   <script src="{% static 'js/theme.js' %}"></script>
-  {% if user.is_authenticated %}<meta name="csrf-token" content="{{ csrf_token }}">
-  <script src="{% static 'js/errors.js' %}"></script>
-  <script>/* Before the first paint, so the sidebar doesn't jump. */
-  { let s = null; try { s = localStorage.getItem("sidebar"); } catch {} if (s ? s === "small" : innerWidth < 1100) document.documentElement.classList.add("side-small"); }</script>{% endif %}
   <title>{% block head_title %}{{ site_name }}{% endblock %} · {{ site_name }}</title>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
-  <script src="{% static 'vendor/htmx-2.0.11.min.js' %}" defer></script>
-  <script src="{% static 'vendor/alpinejs-3.17.6.min.js' %}" defer></script>
+  {% app_styles %}
   {% block extra_head %}{% endblock %}
 </head>
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% if user.is_authenticated %} class="app"{% endif %}>
-  {% include "_icons.html" %}
-  {% if user.is_authenticated %}
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="phonebar"><a class="brand" href="{% url 'travel:timeline' %}">✈︎ {{ site_name }}</a>
-    <a href="{% url 'travel:profile' %}" class="avatar" style="--c: {{ user.person.colour }}" aria-label="Your profile">{{ user.person.name|slice:":1"|upper }}</a></header>
-
-  <aside class="sidebar" id="sidebar" aria-label="Menu" tabindex="-1">
-    <div class="side-head">
-      <a class="brand" href="{% url 'travel:timeline' %}" aria-label="{{ site_name }}"><span aria-hidden="true">✈︎</span> <span class="word">{{ site_name }}</span></a>
-      <button type="button" class="side-toggle" data-side-toggle aria-controls="sidebar" aria-expanded="true" aria-label="Collapse menu"><svg class="icon"><use href="#i-panel"/></svg></button>
-      <button type="button" class="sheet-close" data-sheet-close aria-label="Close menu"><svg class="icon"><use href="#i-close"/></svg></button>
-    </div>
-    <a class="button add" href="{% url 'travel:stay_create' %}" data-tip="Add a stay"><svg class="icon"><use href="#i-plus"/></svg><span class="label">Add a stay</span></a>
-    <nav class="side-nav" aria-label="Main">
-      {% for i in nav.items %}
-      <a href="{{ i.url }}" data-tip="{{ i.label }}"{% if i.active %} aria-current="{% if i.exact %}page{% else %}true{% endif %}"{% endif %}><svg class="icon"><use href="#i-{{ i.icon }}"/></svg><span class="label">{{ i.label }}{% if i.count %} <span class="badge" title="{{ i.count_title }}">{{ i.count }}</span>{% endif %}</span></a>
-      {% endfor %}
-    </nav>
-    <div class="side-foot">
-      <a href="{% url 'travel:profile' %}" data-tip="Profile and settings"{% if nav_page == "profile" %} aria-current="page"{% endif %}><span class="avatar" style="--c: {{ user.person.colour }}" aria-hidden="true">{{ user.person.name|slice:":1"|upper }}</span><span class="label">{{ user.person.name }}<small>Profile and settings</small></span></a>
-      <button type="button" data-theme-toggle data-tip="Dark or light"><svg class="icon when-light"><use href="#i-moon"/></svg><svg class="icon when-dark"><use href="#i-sun"/></svg><span class="label"><span class="when-light">Dark mode</span><span class="when-dark">Light mode</span></span></button>
-      {% if user.is_staff %}<a href="{% url 'admin:index' %}" data-tip="Admin"><svg class="icon"><use href="#i-shield"/></svg><span class="label">Admin</span></a>{% endif %}
-      <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button type="submit" data-tip="Sign out"><svg class="icon"><use href="#i-out"/></svg><span class="label">Sign out</span></button></form>
-    </div>
-  </aside>
-  <div class="scrim" data-sheet-close></div>
-  {% else %}
+<body>
+  <svg hidden aria-hidden="true">
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.500z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.500M12 19.500V21M3 12h1.500M19.5 12H21M5.6 5.600l1.1 1.100M17.3 17.300l1.1 1.100M5.600 18.400l1.100-1.100M17.300 6.700l1.100-1.100"/></symbol>
+  </svg>
   <header class="topbar">
     <a class="brand" href="/">✈︎ {{ site_name }}</a>
     <nav class="nav-public">
       <button type="button" class="theme-button" data-theme-toggle aria-label="Switch between dark and light"><svg class="icon when-light"><use href="#i-moon"/></svg><svg class="icon when-dark"><use href="#i-sun"/></svg></button>
-      {% if billing_enabled %}<a href="{% url 'travel:pricing' %}">Pricing</a>{% endif %}
-      <a href="{% url 'account_login' %}">Sign in</a>
-      {% if signup_open %}<a class="button small" href="{% url 'account_signup' %}">Sign up</a>{% endif %}
+      {% if user.is_authenticated %}
+        <a href="{% url 'travel:profile' %}">Back to the app</a>
+      {% else %}
+        {% if billing_enabled %}<a href="{% url 'travel:pricing' %}">Pricing</a>{% endif %}
+        <a href="{% url 'account_login' %}">Sign in</a>
+        {% if signup_open %}<a class="button small" href="{% url 'account_signup' %}">Sign up</a>{% endif %}
+      {% endif %}
     </nav>
   </header>
-  {% endif %}
-
-  <div class="page" id="main" tabindex="-1">
-  {% if nav.tabs %}
-  <nav class="tabs" aria-label="Views">
-    {% for t in nav.tabs %}<a href="{{ t.url }}"{% if t.current %} aria-current="page"{% endif %}>{{ t.label }}</a>{% endfor %}
-  </nav>
-  {% endif %}
+  <div class="page" id="main">
   {% if messages %}
   <div class="messages">
-    {% for message in messages %}
-      <div class="message {{ message.tags }}" role="status" x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 5000)">{{ message }}</div>
-    {% endfor %}
+    {% for message in messages %}<div class="message {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
   </div>
   {% endif %}
-
   <main class="{% block main_class %}container{% endblock %}">
     {% block content %}{% endblock %}
   </main>
@@ -79,17 +48,6 @@
     <a href="{% url 'travel:contact' %}">Contact</a>
   </footer>
   </div>
-
-  {% if user.is_authenticated %}
-  <nav class="tabbar" aria-label="Quick menu">
-    {% with i=nav.by_key.dashboard %}<a href="{{ i.url }}"{% if i.active %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-home"/></svg>Home</a>{% endwith %}
-    {% with i=nav.by_key.plans %}<a href="{{ i.url }}"{% if i.active %} aria-current="{% if i.exact %}page{% else %}true{% endif %}"{% endif %}><svg class="icon"><use href="#i-timeline"/></svg>Plans</a>{% endwith %}
-    <a class="tab-add" href="{% url 'travel:stay_create' %}" aria-label="Add a stay"><svg class="icon"><use href="#i-plus"/></svg></a>
-    {% with i=nav.by_key.todo %}<a href="{{ i.url }}"{% if i.active %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-check"/></svg>To do{% if i.count %}<span class="notice"><span class="sr">{{ i.count }} urgent</span></span>{% endif %}</a>{% endwith %}
-    <button type="button" data-sheet-open aria-controls="sidebar" aria-expanded="false"><svg class="icon"><use href="#i-menu"/></svg>More{% if nav.by_key.overlaps.count or nav.by_key.people.count or nav.by_key.drafts.count %}<span class="notice"><span class="sr">something new</span></span>{% endif %}</button>
-  </nav>
-  <script src="{% static 'js/nav.js' %}"></script>
-  {% endif %}
   {% block extra_body %}{% endblock %}
 </body>
 </html>

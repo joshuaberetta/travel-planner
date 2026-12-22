@@ -9,6 +9,7 @@ from travel import access
 from travel.models import Event, Visibility
 
 from .factories import follow, make_place, make_stay, make_user
+from .pages import props
 
 
 class LevelTests(TestCase):
@@ -70,8 +71,14 @@ class LevelTests(TestCase):
         self.assertIsNone(row["url"])
         self.assertEqual(self.feed()["events"], [])
         resp = self.page("travel:stay_list")
-        self.assertContains(resp, "Away")
-        for secret in ["Secret retreat", "Tbilisi", "Hotel Secret", "anna", "pill cat-work"]:
+        (row,) = props(self.client, reverse("travel:stay_list"))["stays"]
+        # The list shows such a row as "Away": nothing else is sent.
+        self.assertEqual(
+            (row["level"], row["where"], row["title"], row["category"], row["status"], row["url"]),
+            ("busy", None, "", "hidden", None, None),
+        )
+        self.assertEqual((row["companions"], row["events"]), ([], []))
+        for secret in ["Secret retreat", "Tbilisi", "Hotel Secret", "anna", "work"]:
             self.assertNotContains(resp, secret)
         self.assertEqual(self.page("travel:stay_detail", self.stay.code).status_code, 404)
         self.assert_never_leaks()
@@ -159,5 +166,8 @@ class OwnListTests(TestCase):
         self.client.force_login(user)
         resp = self.client.get(reverse("travel:stay_list"))
         self.assertContains(resp, "My trip")
-        self.assertContains(resp, "pill cat-work")
-        self.assertNotContains(resp, ">Away<")
+        (row,) = props(self.client, reverse("travel:stay_list"))["stays"]
+        self.assertEqual(
+            (row["level"], row["category"], row["title"]), ("owner", "work", "My trip")
+        )
+        self.assertTrue(row["edit_url"])

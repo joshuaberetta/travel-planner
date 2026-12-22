@@ -9,7 +9,9 @@ from django.utils import timezone
 from travel import mcp
 from travel.models import Change, Draft, Event, Stay
 
+from . import pages
 from .factories import make_place, make_stay, make_user
+from .pages import props
 
 
 class DraftTests(TestCase):
@@ -176,13 +178,14 @@ class DraftTests(TestCase):
         page = self.client.get("/drafts/")
         self.assertContains(page, "Hotel Lx")
         self.assertContains(page, "Flight TP123")
-        self.assertContains(self.client.get("/profile/"), 'Drafts <span class="badge"')
+        items = pages.page(self.client, "/drafts/")["shared"]["nav"]["items"]
+        self.assertEqual(next(i["count"] for i in items if i["key"] == "drafts"), 2)
         self.client.post(f"/drafts/{stay_draft['id']}/confirm/")
         self.assertEqual(Stay.objects.get().title, "Hotel Lx")
         self.assertEqual(Change.objects.get().channel, "web")
         self.client.post(f"/drafts/{flight['id']}/discard/")
         self.assertFalse(Event.objects.exists())
-        self.assertContains(self.client.get("/drafts/"), "No drafts waiting")
+        self.assertEqual(props(self.client, "/drafts/")["drafts"], [])
         other = make_user("eve")
         self.client.force_login(other)
         self.assertEqual(self.client.post(f"/drafts/{stay_draft['id']}/confirm/").status_code, 404)

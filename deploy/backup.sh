@@ -30,15 +30,27 @@ docker compose exec -T db pg_dump -U "${POSTGRES_USER:-travel}" --no-owner "${PO
 mv "$FILE.partial" "$FILE"
 echo "$(date -u) wrote $FILE ($(du -h "$FILE" | cut -f1))"
 
+# Uploaded receipts (the "media" volume), if there are any yet.
+MEDIA="$BACKUP_DIR/travel-media-$STAMP.tar.gz"
+if docker compose exec -T web tar -czf - -C /app media > "$MEDIA.partial" 2>/dev/null; then
+  mv "$MEDIA.partial" "$MEDIA"
+  echo "$(date -u) wrote $MEDIA ($(du -h "$MEDIA" | cut -f1))"
+else
+  rm -f "$MEDIA.partial"; MEDIA=""
+  echo "$(date -u) no uploaded files backed up" >&2
+fi
+
+for COPY in "$FILE" $MEDIA; do
 if [ -n "${BACKUP_S3_BUCKET:-}" ]; then
   docker run --rm \
     -e AWS_ACCESS_KEY_ID="$BACKUP_S3_KEY" \
     -e AWS_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET" \
     -e AWS_DEFAULT_REGION="${BACKUP_S3_REGION:-us-east-1}" \
     -v "$BACKUP_DIR:/backups:ro" \
-    amazon/aws-cli s3 cp "/backups/$(basename "$FILE")" "s3://$BACKUP_S3_BUCKET/" \
+    amazon/aws-cli s3 cp "/backups/$(basename "$COPY")" "s3://$BACKUP_S3_BUCKET/" \
     --endpoint-url "$BACKUP_S3_ENDPOINT" --only-show-errors
-  echo "$(date -u) uploaded to s3://$BACKUP_S3_BUCKET/"
+  echo "$(date -u) uploaded $(basename "$COPY") to s3://$BACKUP_S3_BUCKET/"
 fi
+done
 
-find "$BACKUP_DIR" -name 'travel-*.sql.gz' -mtime +"$KEEP_LOCAL_DAYS" -delete
+find "$BACKUP_DIR" \( -name 'travel-*.sql.gz' -o -name 'travel-media-*.tar.gz' \) -mtime +"$KEEP_LOCAL_DAYS" -delete

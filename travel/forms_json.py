@@ -1,0 +1,98 @@
+"""Describe a Django form for the browser, so React can draw it
+(frontend/src/app/components/Form.tsx) while validation stays here."""
+
+from django import forms
+
+TYPES = [
+    (forms.HiddenInput, "hidden"),
+    (forms.CheckboxSelectMultiple, "checkboxes"),
+    (forms.RadioSelect, "radio"),
+    (forms.SelectMultiple, "multiselect"),
+    (forms.Select, "select"),
+    (forms.CheckboxInput, "checkbox"),
+    (forms.Textarea, "textarea"),
+    (forms.DateTimeInput, "datetime"),
+    (forms.DateInput, "date"),
+    (forms.NumberInput, "number"),
+    (forms.EmailInput, "email"),
+    (forms.URLInput, "url"),
+    (forms.PasswordInput, "password"),
+]
+INPUT_TYPES = {"color": "colour", "date": "date", "datetime-local": "datetime", "search": "text"}
+
+
+def _type(widget) -> str:
+    declared = widget.attrs.get("type") or getattr(widget, "input_type", "")
+    if declared in INPUT_TYPES and not isinstance(widget, forms.HiddenInput):
+        return INPUT_TYPES[declared]
+    for cls, name in TYPES:
+        if isinstance(widget, cls):
+            return name
+    return "text"
+
+
+def _choices(field) -> list:
+    out = []
+    for value, label in field.choices:
+        if isinstance(label, (list, tuple)):  # a named group: flatten it
+            out.extend([str(v), f"{value}: {text}"] for v, text in label)
+        else:
+            out.append(["" if value is None else str(value), str(label)])
+    return out
+
+
+def _value(bound, kind):
+    widget = bound.field.widget
+    raw = bound.value()
+    if kind == "checkbox":
+        return bool(widget.check_test(raw))
+    value = widget.format_value(raw)
+    if kind in ("checkboxes", "multiselect"):
+        return [str(v) for v in (value or [])]
+    if isinstance(value, list):  # a select's value comes as a list
+        return str(value[0]) if value else ""
+    return "" if value is None else str(value)
+
+
+def field(bound) -> dict:
+    kind = _type(bound.field.widget)
+    attrs = {
+        k: v
+        for k, v in bound.field.widget.attrs.items()
+        if k in {"rows", "min", "max", "step", "maxlength", "placeholder", "autocomplete", "list"}
+    }
+    for name in ("max_length", "min_value", "max_value"):
+        limit = getattr(bound.field, name, None)
+        if limit is not None:
+            attrs.setdefault(
+                {"max_length": "maxlength", "min_value": "min", "max_value": "max"}[name], limit
+            )
+    data = {
+        "name": bound.name,
+        "html_name": bound.html_name,
+        "label": str(bound.label),
+        "help": str(bound.help_text or ""),
+        "type": kind,
+        "required": bound.field.required,
+        "value": _value(bound, kind),
+        "errors": [str(e) for e in bound.errors],
+        "attrs": attrs,
+    }
+    if hasattr(bound.field, "choices"):
+        data["choices"] = _choices(bound.field)
+    return data
+
+
+def describe(form) -> dict:
+    """{fields: {name: {...}}, order, errors, prefix}, plus `place` for forms
+    with the place picker (travel.forms.PlacePickerMixin)."""
+    fields = {bound.name: field(bound) for bound in form}
+    data = {
+        "fields": fields,
+        "order": list(fields),
+        "errors": [str(e) for e in form.non_field_errors()],
+        "prefix": form.prefix or "",
+    }
+    if hasattr(form, "place_display"):
+        data["place"] = {"display": form.place_display, "required": form.place_required}
+    return data

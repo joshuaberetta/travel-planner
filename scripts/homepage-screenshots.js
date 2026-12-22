@@ -5,6 +5,7 @@
 //   SITE_NAME=Vagemo DATABASE_URL=sqlite:////tmp/demo.sqlite3 python manage.py runserver 8013
 //   node scripts/homepage-screenshots.js http://localhost:8013 /tmp/shots
 //   python3 scripts/to-webp.py /tmp/shots site/img
+//   cp /tmp/shots/preview.jpg site/img/
 //
 // Needs Playwright with Chromium.
 const { chromium } = require("playwright");
@@ -14,12 +15,12 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
 (async () => {
   const browser = await chromium.launch();
 
-  // The link preview: the top of the homepage itself, without its menu.
-  const home = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
-  await home.goto("file://" + require("path").resolve(__dirname, "../site/index.html"));
-  await home.addStyleTag({ content: ".top, .hero .go { display: none; } .hero { padding-top: 2.25rem; }" });
-  await home.evaluate(() => document.fonts.ready);
-  await home.screenshot({ path: `${out}/share.png` });
+  // The link preview (site/img/preview.jpg): its own card, scripts/share-card.html.
+  const card = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
+  await card.goto("file://" + require("path").resolve(__dirname, "share-card.html"));
+  await card.evaluate(() => document.fonts.ready);
+  await card.screenshot({ path: `${out}/preview.jpg`, type: "jpeg", quality: 86 });
+  await card.close();
 
   const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2 });
   const open = async (path) => {
@@ -30,7 +31,7 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await open("/accounts/login/");
   await page.fill("input[name=login]", "maya");
   await page.fill("input[name=password]", "demo-pass-123");
-  await page.click("button[type=submit]");
+  await page.click("main button[type=submit]");
   await page.waitForLoadState();
 
   // Whole-page views, clipped to the top.
@@ -38,6 +39,20 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await page.screenshot({ path: `${out}/timeline.png`, clip: { x: 0, y: 0, width: 1200, height: 568 } });
   await open("/map/");
   await page.screenshot({ path: `${out}/map.png`, clip: { x: 0, y: 0, width: 1200, height: 800 } });
+
+  await open("/lines/");
+  await page.screenshot({ path: `${out}/lines.png`, clip: { x: 0, y: 0, width: 1200, height: 750 } });
+  const group = await groupTrip();
+  await open("/been/");
+  await page.screenshot({ path: `${out}/been.png`, clip: { x: 0, y: 0, width: 1200, height: 620 } });
+  // These two sit beside text, so they are taken narrower to stay readable at half the width.
+  await page.setViewportSize({ width: 820, height: 900 });
+  for (const [name, path] of [["group", group], ["costs", group + "costs/"], ["ideas", "/ideas/"], ["compare", "/been/with/tomas/"]]) {
+    await open(path);
+    // Where next: start at the open stretches, so the suggestions are in the picture.
+    if (name === "ideas") await page.evaluate(() => { document.querySelector(".idea-go").style.display = "none"; document.querySelector(".idea-gaps").scrollIntoView(); window.scrollBy(0, -16); });
+    await page.screenshot({ path: `${out}/${name}.png`, clip: { x: 0, y: 0, width: 820, height: 760 } });
+  }
 
   // Single elements, at a narrower width; then everything again as a phone shows it (*-phone).
   const hideBars = () => page.addStyleTag({ content: ".tabbar, .phonebar { display: none !important; }" });
@@ -48,7 +63,19 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await page.screenshot({ path: `${out}/timeline-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
   await open("/map/");
   await page.screenshot({ path: `${out}/map-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
+  for (const [name, path] of [["lines", "/lines/"], ["group", group], ["costs", group + "costs/"], ["ideas", "/ideas/"], ["been", "/been/"], ["compare", "/been/with/tomas/"]]) {
+    await open(path);
+    // Where next: start at the open stretches, so the suggestions are in the picture.
+    if (name === "ideas") await page.evaluate(() => { document.querySelector(".idea-go").style.display = "none"; document.querySelector(".idea-gaps").scrollIntoView(); window.scrollBy(0, -16); });
+    await page.screenshot({ path: `${out}/${name}-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
+  }
   await browser.close();
+
+  // The demo's group trip, from the trips page.
+  async function groupTrip() {
+    await open("/trips/");
+    return await page.locator('a[href*="/group/"]').first().getAttribute("href");
+  }
 
   async function parts(width, suffix) {
   await page.setViewportSize({ width, height: 900 });
@@ -60,7 +87,7 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await page.locator("li.finding summary").first().click(); // the reasoning, opened
   await page.locator("li.finding").first().screenshot({ path: `${out}/todo${suffix}.png` });
   await open("/trips/");
-  await page.locator("a.trip-card").first().click();
+  await page.locator("a.trip-card", { hasText: "Portugal in spring" }).first().click();
   await page.waitForLoadState("networkidle");
   await hideBars();
   const top = await page.locator("h2", { hasText: "Bookings" }).boundingBox();

@@ -1,7 +1,0 @@
-<div class="money-cards">
-  <div class="card stat"><span class="muted small">Budget</span><strong>{{ totals.planned|floatformat:"2g" }} {{ home }}</strong></div>
-  <div class="card stat{% if totals.over_budget %} over{% endif %}"><span class="muted small">Spent</span><strong>{{ totals.actual|floatformat:"2g" }} {{ home }}</strong></div>
-  {% if totals.planned %}<div class="card stat{% if totals.over_budget %} over{% endif %}"><span class="muted small">{% if totals.over_budget %}Over budget{% else %}Left{% endif %}</span><strong>{% if totals.over_budget %}{{ totals.over|floatformat:"2g" }}{% else %}{{ totals.remaining|floatformat:"2g" }}{% endif %} {{ home }}</strong></div>{% endif %}
-  {% if totals.owed %}<div class="card stat"><span class="muted small">Work, to be paid back</span><strong>{{ totals.owed|floatformat:"2g" }} {{ home }}</strong></div>{% endif %}
-</div>
-{% if totals.not_converted %}<p class="small error">{{ totals.not_converted }} item{{ totals.not_converted|pluralize }} left out: no exchange rate available right now.</p>{% endif %}

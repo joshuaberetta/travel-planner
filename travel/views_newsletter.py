@@ -14,17 +14,18 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from . import notify
-from .models import NewsletterSubscriber
+from .models import NewsletterSubscriber, ProviderLead
+from .pages import render_page
 
 log = logging.getLogger(__name__)
 
 HOURLY_LIMIT = 10  # per address, per server process
 
 
-def _too_many(request) -> bool:
+def _too_many(request, what: str = "newsletter") -> bool:
     # Caddy sets the last entry; anything before it could be made up.
     forwarded = request.headers.get("X-Forwarded-For", "").split(",")[-1].strip()
-    key = f"newsletter-{forwarded or request.META.get('REMOTE_ADDR', '')}"
+    key = f"{what}-{forwarded or request.META.get('REMOTE_ADDR', '')}"
     cache.add(key, 0, 3600)
     try:
         return cache.incr(key) > HOURLY_LIMIT
@@ -57,6 +58,9 @@ def subscribe(request):
         notify.signup_alert(
             f"Waiting list: {email}", [f"{email} joined the waiting list ({total} in all)."]
         )
+    if subscriber.unsubscribed_at:  # they asked again: back on the list
+        subscriber.unsubscribed_at = None
+        subscriber.save(update_fields=["unsubscribed_at"])
     if should_ask_to_confirm(subscriber):
         send_confirmation(subscriber)
     return joined
@@ -95,3 +99,65 @@ def confirm(request, token):
         subscriber.confirmed_at = timezone.now()
         subscriber.save(update_fields=["confirmed_at"])
     return HttpResponseRedirect(f"{settings.HOME_URL}/#confirmed")
+
+
+@csrf_exempt  # one-click unsubscribe (RFC 8058) posts from the mail client
+def unsubscribe(request, token):
+    """Stop the newsletter from a link in one. The signed token is the
+    authorisation; it can only switch it off."""
+    pk = notify.newsletter_unsubscribe_pk(token)
+    subscriber = NewsletterSubscriber.objects.filter(pk=pk).first() if pk else None
+    if subscriber is None:
+        raise Http404
+    done = False
+    if request.method == "POST":
+        if not subscriber.unsubscribed_at:
+            subscriber.unsubscribed_at = timezone.now()
+            subscriber.save(update_fields=["unsubscribed_at"])
+        log.info("newsletter unsubscribe id=%s", subscriber.pk)
+        done = True
+    return render_page(
+        request,
+        "account/Unsubscribe",
+        {"done": done, "what": "the newsletter"},
+        title="Unsubscribe",
+    )
+
+
+# No CSRF token, for the same reason as subscribe.
+@csrf_exempt
+@require_POST
+def provider_interest(request):
+    """A travel business asks to hear when providers can join. Stored for an
+    operator to answer; nothing is sent to the address given."""
+    if not settings.HOME_URL:
+        raise Http404
+    thanks = HttpResponseRedirect(f"{settings.HOME_URL}/#provider-thanks")
+    failed = HttpResponseRedirect(f"{settings.HOME_URL}/#provider-try-again")
+    if request.POST.get("website2"):  # honeypot
+        return thanks
+    post = request.POST
+    email = post.get("email", "").strip().lower()
+    business = " ".join(post.get("business", "").split())[:120]
+    try:
+        validate_email(email)
+    except ValidationError:
+        return failed
+    if not business or len(email) > 254 or _too_many(request, "provider"):
+        return failed
+    kind = post.get("kind", "")
+    site = post.get("site", "").strip()[:200]
+    lead = ProviderLead.objects.create(
+        business=business,
+        kind=kind if kind in ProviderLead.Kind.values else ProviderLead.Kind.OTHER,
+        email=email,
+        website=site if site.startswith(("http://", "https://")) else "",
+        where=" ".join(post.get("where", "").split())[:160],
+        note=post.get("note", "").strip()[:2000],
+    )
+    log.info("provider interest id=%s", lead.pk)
+    notify.signup_alert(
+        f"Provider interest: {business}",
+        [f"{business} ({lead.get_kind_display()}), {email}", lead.where, lead.note],
+    )
+    return thanks

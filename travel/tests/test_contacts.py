@@ -5,6 +5,7 @@ from travel import access
 from travel.models import PALETTE, Event, Person, Stay
 
 from .factories import make_place, make_stay, make_user
+from .pages import props
 
 
 class ContactTests(TestCase):
@@ -24,15 +25,14 @@ class ContactTests(TestCase):
         self.assertEqual((mum.owner, mum.user), (self.josh, None))
         self.assertIn(mum, access.editable_people(self.josh))
         self.assertNotIn(mum, access.visible_people(self.eve))
-        page = self.client.get(reverse("travel:people"))
-        self.assertContains(page, "Mum")
-        self.assertContains(page, "0 stays")
+        [contact] = props(self.client, reverse("travel:people"))["contacts"]
+        self.assertEqual((contact["name"], contact["stays"]), ("Mum", 0))
 
     def test_new_contact_gets_an_unused_colour(self):
         self.josh.person.colour = PALETTE[0]
         self.josh.person.save()
-        form = self.client.get(reverse("travel:contact_create")).context["form"]
-        self.assertEqual(form.initial["colour"], PALETTE[1])
+        form = props(self.client, reverse("travel:contact_create"))["form"]
+        self.assertEqual(form["fields"]["colour"]["value"], PALETTE[1])
 
     def test_new_contact_avoids_followed_colours(self):
         from .factories import follow
@@ -42,18 +42,19 @@ class ContactTests(TestCase):
         self.eve.person.colour = PALETTE[1]
         self.eve.person.save()
         follow(self.josh, self.eve)
-        form = self.client.get(reverse("travel:contact_create")).context["form"]
-        self.assertEqual(form.initial["colour"], PALETTE[2])
+        form = props(self.client, reverse("travel:contact_create"))["form"]
+        self.assertEqual(form["fields"]["colour"]["value"], PALETTE[2])
 
     def test_contacts_listed_by_name(self):
         self.add(name="Zed")
         self.add(name="Amy")
-        names = [c.name for c in self.client.get(reverse("travel:people")).context["contacts"]]
+        names = [c["name"] for c in props(self.client, reverse("travel:people"))["contacts"]]
         self.assertEqual(names, ["Amy", "Zed"])
 
     def test_bad_colour_rejected(self):
         resp = self.add(colour="green")
-        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.status_code, 422)
+        self.assertContains(resp, "Use a colour like #2563eb.", status_code=422)
         self.assertFalse(Person.objects.filter(name="Mum").exists())
 
     def test_edit_contact(self):
@@ -99,8 +100,8 @@ class ContactTests(TestCase):
         self.add()
         mum = Person.objects.get(name="Mum")
         url = reverse("travel:stay_create")
-        form = self.client.get(url, {"person": mum.pk}).context["form"]
-        self.assertEqual(form.initial["person"], mum.pk)
+        form = props(self.client, f"{url}?person={mum.pk}")["form"]
+        self.assertEqual(form["fields"]["person"]["value"], str(mum.pk))
         # Someone else's person id is ignored.
-        form = self.client.get(url, {"person": self.eve.person.pk}).context["form"]
-        self.assertEqual(form.initial["person"], self.josh.person)
+        form = props(self.client, f"{url}?person={self.eve.person.pk}")["form"]
+        self.assertEqual(form["fields"]["person"]["value"], str(self.josh.person.pk))

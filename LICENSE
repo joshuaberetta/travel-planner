@@ -1,0 +1,30 @@
+Vagemo
+Copyright (c) 2026 Joshua Beretta. All rights reserved.
+
+This software and its source code, designs, text and images ("the Software")
+are proprietary and confidential. They are not open source.
+
+No licence or other right is granted to anyone, by implication or otherwise,
+except in a written agreement signed by the copyright holder. Without such an
+agreement you may not:
+
+  - use, run, copy, change, merge, publish or distribute the Software or any
+    part of it;
+  - make works based on it;
+  - sublicense, sell, rent or host it for others;
+  - take it apart or reverse engineer it, except where the law says this
+    cannot be forbidden.
+
+Having access to this repository, or to a copy of the Software, does not give
+you any of these rights.
+
+Using the Vagemo service at vagemo.com is covered by its terms of service, not
+by this file.
+
+Parts made by others keep their own licences. These include the Inter and
+Lora fonts (SIL Open Font License; see frontend/src/site/fonts) and the
+libraries listed in requirements.txt and frontend/package.json.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. TO THE EXTENT THE LAW ALLOWS, THE COPYRIGHT HOLDER IS NOT LIABLE FOR
+ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
