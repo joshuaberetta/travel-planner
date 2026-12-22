@@ -25,6 +25,8 @@ services:
       DJANGO_ALLOWED_HOSTS: ${DOMAIN:?set DOMAIN in .env}
       DJANGO_CSRF_TRUSTED_ORIGINS: https://${DOMAIN}
       SITE_URL: https://${DOMAIN}
+      # The commit being run, so errors in Sentry say which deploy they came from.
+      APP_RELEASE: ${APP_RELEASE:-}
     depends_on:
       db:
         condition: service_healthy

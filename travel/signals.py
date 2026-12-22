@@ -1,11 +1,16 @@
+import logging
+
 from allauth.account.signals import user_signed_up
 from django.conf import settings
+from django.contrib.auth.signals import user_logged_in, user_login_failed
 from django.db import transaction
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 from . import invites, notify, overlaps
 from .models import PALETTE, Follow, Person, Profile, Stay
+
+log = logging.getLogger(__name__)
 
 
 @receiver(post_save, sender=settings.AUTH_USER_MODEL)
@@ -24,10 +29,22 @@ def create_person_and_profile(sender, instance, created, **kwargs):
 def alert_new_account(sender, request, user, **kwargs):
     invite = invites.from_session(request) if request is not None else None
     how = f"invited by {invite.inviter.get_username()}" if invite else "without an invite"
+    log.info("account created user=%s invited=%s", user.pk, invite is not None)
     notify.signup_alert(
         f"New account: {user.get_username()}",
         [f"{user.get_username()} ({user.email or 'no email'}) signed up, {how}."],
     )
+
+
+@receiver(user_logged_in)
+def log_login(sender, request, user, **kwargs):
+    log.info("login user=%s", user.pk)
+
+
+@receiver(user_login_failed)
+def log_login_failed(sender, credentials, request=None, **kwargs):
+    # Never the credentials: a mistyped password often is a real one.
+    log.warning("login failed")
 
 
 @receiver(user_signed_up)

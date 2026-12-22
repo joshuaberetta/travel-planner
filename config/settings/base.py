@@ -10,6 +10,8 @@ from pathlib import Path
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
+from config import sentry
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
@@ -53,6 +55,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    "travel.middleware.SentryUser",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -264,11 +267,21 @@ FX_TIMEOUT = float(os.environ.get("FX_TIMEOUT", "6"))
 # --- Map ---
 MAP_STYLE_URL = os.environ.get("MAP_STYLE_URL", "https://tiles.openfreemap.org/styles/liberty")
 
+# One line per record on stdout (docker compose logs web). App events are
+# logged by "travel.*" loggers as "what happened key=value ...", with ids,
+# never names, emails or places.
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "formatters": {
+        "line": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"},
+    },
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "line"}},
     "root": {"handlers": ["console"], "level": os.environ.get("DJANGO_LOG_LEVEL", "INFO")},
+    "loggers": {
+        # Every 4xx is already in the access log.
+        "django.request": {"level": "ERROR"},
+    },
 }
 
 # --- Billing (Paddle), for the public trial. Off unless BILLING_ENABLED is
@@ -301,3 +314,6 @@ AGENT_BRIEFS_PER_RUN = int(os.environ.get("AGENT_BRIEFS_PER_RUN", "2"))
 AGENT_BRIEF_DAYS = int(os.environ.get("AGENT_BRIEF_DAYS", "90"))  # refresh after
 AGENT_RUN_DAYS = int(os.environ.get("AGENT_RUN_DAYS", "7"))  # full run at most this often
 AGENT_HORIZON_DAYS = int(os.environ.get("AGENT_HORIZON_DAYS", "270"))  # stays this far ahead
+
+# --- Error reporting (Sentry). Off unless SENTRY_DSN is set; see config/sentry.py.
+SENTRY_ENABLED = sentry.init()

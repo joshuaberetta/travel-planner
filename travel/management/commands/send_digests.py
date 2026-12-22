@@ -2,16 +2,16 @@
 list's findings not yet emailed. Run weekly from cron, after check_overlaps."""
 
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
 
 from travel import notifications, overlaps
+from travel.management.logged import LoggedCommand
 from travel.models import Profile
 
 
-class Command(BaseCommand):
+class Command(LoggedCommand):
     help = "Email the weekly overlap digest."
 
-    def handle(self, *args, **opts):
+    def run(self, *args, **opts):
         people = sent = todo = 0
         users = get_user_model().objects.filter(is_active=True).select_related("profile")
         for user in users:

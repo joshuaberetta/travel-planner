@@ -90,7 +90,8 @@ def search_remote(query: str, limit: int = 6) -> list[PlaceResult]:
             resp.raise_for_status()
             features = resp.json().get("features", [])
         except (requests.RequestException, ValueError) as exc:
-            log.warning("Geocoder failed for %r: %s", query, exc)
+            # Not the query or the URL: a place someone typed is part of their plans.
+            log.warning("geocoder failed: %s", type(exc).__name__)
             return []
         GeocodeCache.objects.update_or_create(query=key, defaults={"results": features})
     results = [r for r in (_from_photon_feature(f) for f in features) if r]

@@ -4,6 +4,7 @@ protocol and travel/mcp_auth.py for the OAuth side."""
 import json
 from urllib.parse import urlsplit
 
+import sentry_sdk
 from django.conf import settings
 from django.http import Http404, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
@@ -41,6 +42,7 @@ def endpoint(request):
         return _unauthorized(request, oauthlib_request)
     token = oauthlib_request.access_token
     user, scopes = token.user, set(token.scope.split())
+    sentry_sdk.set_user({"id": str(user.pk)})
     if not billing.has_feature(user, "connector"):
         return _rpc_error(
             403,

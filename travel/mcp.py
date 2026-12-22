@@ -7,9 +7,12 @@ each POST stands alone, so it runs under the ordinary WSGI server. Tools call
 """
 
 import json
+import logging
+import time
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+import sentry_sdk
 from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
 from django.utils import timezone
@@ -35,6 +38,7 @@ INSTRUCTIONS = (
     "in the web app. Never book, apply or pay for anything."
 )
 BUDGET = "budget"
+log = logging.getLogger(__name__)
 
 
 def _kinds(scopes) -> tuple:
@@ -987,6 +991,15 @@ def _tools_call(user, scopes, params, channel) -> dict:
     arguments = params.get("arguments") or {}
     if not isinstance(arguments, dict):
         raise RpcError(INVALID_PARAMS, "arguments must be an object")
+    sentry_sdk.set_tag("mcp.tool", tool.name)
+    started = time.monotonic()
+
+    def done(outcome):
+        ms = round((time.monotonic() - started) * 1000)
+        log.info(
+            "mcp tool=%s user=%s %s ms=%s channel=%s", tool.name, user.pk, outcome, ms, channel
+        )
+
     try:
         if tool.pass_scopes:
             data = tool.run(user, arguments, channel, scopes=frozenset(scopes))
@@ -994,9 +1007,20 @@ def _tools_call(user, scopes, params, channel) -> dict:
             data = tool.run(user, arguments, channel)
     except services.ServiceError as e:
         # A problem the assistant can fix and retry: a tool result, not a protocol error.
+        done("refused")
         errors = {ARG_NAMES.get(k, k): v for k, v in e.errors.items()}
         text = json.dumps({"error": str(e), "fields": errors}, ensure_ascii=False)
         return {"content": [{"type": "text", "text": text}], "isError": True}
+    except RpcError:
+        done("bad-arguments")
+        raise
+    except Exception:
+        # A bug on our side: report it, and tell the assistant plainly.
+        done("failed")
+        log.exception("mcp tool=%s failed for user=%s", tool.name, user.pk)
+        text = json.dumps({"error": "Something went wrong on the server; it has been reported."})
+        return {"content": [{"type": "text", "text": text}], "isError": True}
+    done("ok")
     # Round-trip through JSON so dates and other values come out as plain JSON.
     structured = absolute_urls(json.loads(json.dumps(data, cls=DjangoJSONEncoder)))
     return {
