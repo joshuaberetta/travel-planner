@@ -10,6 +10,7 @@ Writes take a `channel` ("web", "mcp:<client>", "import") so the audit log
 (C4) can record where a change came from.
 """
 
+import logging
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -26,6 +27,8 @@ from .geo import haversine_km
 from .geocoding import search_local, search_remote
 from .known import ORDER, known_people
 from .models import Booking, Change, Event, Expense, KnownPlace, Overlap, Person, Stay, Trip
+
+log = logging.getLogger(__name__)
 
 
 class ServiceError(Exception):
@@ -235,6 +238,7 @@ def snapshot(obj) -> dict:
 
 
 def _log(user, channel, action, obj, before, after) -> Change:
+    log.info("%s %s id=%s user=%s channel=%s", action, kind_of(obj), obj.pk, user.pk, channel)
     return Change.objects.create(
         user=user,
         channel=channel[:80],

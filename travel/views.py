@@ -1,5 +1,7 @@
 import json
+import logging
 
+import sentry_sdk
 from allauth.mfa.models import Authenticator
 from django.conf import settings
 from django.contrib import messages
@@ -26,6 +28,8 @@ from . import (
 from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search
 from .models import Category, Event, ShareLevel, Stay
+
+client_log = logging.getLogger("travel.browser")
 
 CATEGORY_COLOURS = {
     Category.WORK: "#0f766e",
@@ -69,6 +73,38 @@ def page_context(request, **extra):
 @require_GET
 def healthz(request):
     return HttpResponse("ok", content_type="text/plain")
+
+
+@require_POST
+def client_error(request):
+    """A script error in someone's browser (static/js/errors.js), logged as an
+    error so it reaches Sentry. Signed-in pages only; CSRF-checked."""
+    if not request.user.is_authenticated:
+        return HttpResponse(status=204)
+    try:
+        data = json.loads(request.body[:5000])
+    except (ValueError, UnicodeDecodeError):
+        return HttpResponse(status=400)
+    if not isinstance(data, dict):
+        return HttpResponse(status=400)
+
+    def text(key, limit):
+        return str(data.get(key) or "")[:limit]
+
+    # One Sentry issue per distinct error, not one for every browser error.
+    with sentry_sdk.new_scope() as scope:
+        scope.fingerprint = ["browser", text("message", 200), text("source", 300)]
+        client_log.error(
+            "browser error: %s at %s:%s path=%s user=%s ua=%s\n%s",
+            text("message", 500),
+            text("source", 300),
+            text("line", 10),
+            text("path", 300),
+            request.user.pk,
+            request.headers.get("User-Agent", "")[:200],
+            text("stack", 2000),
+        )
+    return HttpResponse(status=204)
 
 
 @login_required

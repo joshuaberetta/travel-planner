@@ -28,7 +28,8 @@ git merge -q --ff-only "$sha" >> "$LOG" 2>&1 || die "couldn't fast-forward to $s
 say "Deploying $(git rev-parse --short HEAD)"
 
 deploy/backup.sh >> "$LOG" 2>&1 || die "backup before deploying"
-docker compose up -d --build >> "$LOG" 2>&1 || die "build or start"
+APP_RELEASE=$(git rev-parse --short HEAD) docker compose up -d --build >> "$LOG" 2>&1 \
+	|| die "build or start"
 
 domain=$(sed -n 's/^DOMAIN=//p' .env)
 address=$(docker compose port web 8000)

@@ -3,6 +3,7 @@ sign-up is otherwise closed. When they join, the inviter's follow request is
 waiting for them, as if they had already had an account."""
 
 import hashlib
+import logging
 import secrets
 from datetime import timedelta
 
@@ -11,6 +12,8 @@ from django.utils import timezone
 
 from . import contacts
 from .models import Follow, Invite
+
+log = logging.getLogger(__name__)
 
 SESSION_KEY = "travel_invite_id"
 
@@ -47,6 +50,9 @@ def create(inviter, email, contact=None) -> tuple[Invite | None, str | None]:
     invite = Invite.objects.create(
         inviter=inviter, email=email, token_hash=_hash(token), contact=contact
     )
+    log.info(
+        "invite created id=%s inviter=%s for_contact=%s", invite.pk, inviter.pk, contact is not None
+    )
     return invite, token
 
 
@@ -70,8 +76,10 @@ def accept(invite: Invite, user) -> Follow | None:
     invite.save(update_fields=["accepted_at", "accepted_by"])
     if invite.inviter_id == user.pk:
         return None
+    log.info("invite accepted id=%s user=%s", invite.pk, user.pk)
     contact = invite.contact
     if contact is not None and contact.owner_id == invite.inviter_id:
-        contacts.hand_over(contact, user)
+        copied = contacts.hand_over(contact, user)
+        log.info("contact handed over invite=%s user=%s stays=%s", invite.pk, user.pk, copied)
     follow, _ = Follow.objects.get_or_create(follower=invite.inviter, followed=user)
     return follow

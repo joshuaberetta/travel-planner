@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
+  {% if user.is_authenticated %}<meta name="csrf-token" content="{{ csrf_token }}">
+  <script src="{% static 'js/errors.js' %}"></script>{% endif %}
   <title>{% block head_title %}{{ site_name }}{% endblock %} · {{ site_name }}</title>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="{% static 'vendor/htmx-2.0.11.min.js' %}" defer></script>

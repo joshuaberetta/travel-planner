@@ -455,7 +455,10 @@ def research(user) -> AgentRun:
         run.findings = len(keys)
         run.status = AgentRun.Status.OK
     except (AgentError, anthropic.AnthropicError) as e:
-        log.warning("Research run %s for user %s failed: %s", run.pk, user.pk, e)
+        # An error, so it is reported (Sentry) as well as recorded on the run.
+        log.error(
+            "research run=%s user=%s failed: %s", run.pk, user.pk, type(e).__name__, exc_info=True
+        )
         run.error = f"{type(e).__name__}: {e}"[:1000]
     run.finished = timezone.now()
     run.cost_usd = _cost(run.model, run)

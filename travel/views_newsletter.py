@@ -1,6 +1,7 @@
 """The waiting-list form on the public homepage (site/), which is a static
 page on another address: it posts here and is sent back."""
 
+import logging
 from datetime import timedelta
 
 from django.conf import settings
@@ -14,6 +15,8 @@ from django.views.decorators.http import require_POST
 
 from . import notify
 from .models import NewsletterSubscriber
+
+log = logging.getLogger(__name__)
 
 HOURLY_LIMIT = 10  # per address, per server process
 
@@ -48,6 +51,7 @@ def subscribe(request):
         return failed
     # The same answer for a known address, so the form can't be used to look people up.
     subscriber, created = NewsletterSubscriber.objects.get_or_create(email=email)
+    log.info("waiting list join id=%s new=%s", subscriber.pk, created)
     if created:
         total = NewsletterSubscriber.objects.count()
         notify.signup_alert(
@@ -84,7 +88,9 @@ def confirm(request, token):
     pk = notify.newsletter_subscriber_pk(token)
     subscriber = NewsletterSubscriber.objects.filter(pk=pk).first() if pk else None
     if subscriber is None:
+        log.info("waiting list confirm link invalid or expired")
         return HttpResponseRedirect(f"{settings.HOME_URL}/#link-expired")
+    log.info("waiting list confirmed id=%s", subscriber.pk)
     if not subscriber.confirmed_at:
         subscriber.confirmed_at = timezone.now()
         subscriber.save(update_fields=["confirmed_at"])

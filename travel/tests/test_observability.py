@@ -1,0 +1,126 @@
+"""Logging and error reporting: what is logged, and that a bug in one tool or
+job is reported rather than swallowed or leaking details."""
+
+import json
+from io import StringIO
+from unittest import mock
+
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
+from config import sentry
+from travel import mcp, services
+
+from .factories import make_place, make_stay, make_user
+
+
+class SentryInitTests(TestCase):
+    def test_off_without_dsn(self):
+        with mock.patch.dict("os.environ", {"SENTRY_DSN": ""}):
+            self.assertFalse(sentry.init())
+
+    def test_sends_no_personal_data(self):
+        with (
+            mock.patch.dict("os.environ", {"SENTRY_DSN": "https://k@o0.ingest.sentry.io/1"}),
+            mock.patch("sentry_sdk.init") as init,
+        ):
+            self.assertTrue(sentry.init())
+        options = init.call_args.kwargs
+        self.assertEqual(options["max_request_body_size"], "never")
+        collect = options["data_collection"]
+        self.assertFalse(collect["user_info"])
+        self.assertFalse(collect["stack_frame_variables"])
+        self.assertEqual(collect["http_bodies"], [])
+        self.assertEqual(collect["cookies"], {"mode": "off"})
+
+
+class McpLoggingTests(TestCase):
+    def setUp(self):
+        self.josh = make_user("josh")
+
+    def call(self, name, **arguments):
+        message = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {"name": name, "arguments": arguments},
+        }
+        return mcp.handle(message, self.josh, {"read", "write"})["result"]
+
+    def test_tool_calls_are_logged_with_ids_only(self):
+        with self.assertLogs("travel.mcp", "INFO") as logs:
+            self.call("get_overview")
+        line = logs.output[0]
+        self.assertIn("tool=get_overview", line)
+        self.assertIn(f"user={self.josh.pk}", line)
+        self.assertIn(" ok ", line)
+        self.assertNotIn("josh", line.replace("travel.mcp", ""))
+
+    def test_a_bug_in_a_tool_is_reported_not_leaked(self):
+        with (
+            mock.patch.object(mcp.TOOLS["get_overview"], "run", side_effect=KeyError("x")),
+            self.assertLogs("travel.mcp", "INFO") as logs,
+        ):
+            result = self.call("get_overview")
+        self.assertTrue(result["isError"])
+        self.assertIn("has been reported", result["content"][0]["text"])
+        self.assertNotIn("KeyError", result["content"][0]["text"])
+        errors = [r for r in logs.records if r.levelname == "ERROR"]
+        self.assertEqual(len(errors), 1)
+        self.assertIsNotNone(errors[0].exc_info)
+
+
+class ChangeLoggingTests(TestCase):
+    def test_writes_are_logged(self):
+        josh = make_user("josh")
+        stay = make_stay(josh.person, make_place())
+        with self.assertLogs("travel.services", "INFO") as logs:
+            services.save_stay(josh, {"title": "Work"}, stay, "mcp:Claude")
+        self.assertIn(f"update stay id={stay.pk} user={josh.pk} channel=mcp:Claude", logs.output[0])
+
+
+class JobLoggingTests(TestCase):
+    def test_finished_job_is_logged(self):
+        with self.assertLogs("travel.jobs", "INFO") as logs:
+            call_command("check_overlaps", "--no-email", stdout=StringIO())
+        self.assertIn("job check_overlaps finished", logs.output[0])
+
+    def test_crashed_job_is_logged_as_error(self):
+        with (
+            mock.patch("travel.overlaps.sync", side_effect=RuntimeError("boom")),
+            self.assertLogs("travel.jobs", "ERROR") as logs,
+            self.assertRaises(RuntimeError),
+        ):
+            make_user("josh")
+            call_command("check_overlaps", "--no-email", stdout=StringIO())
+        self.assertIn("job check_overlaps failed", logs.output[0])
+
+
+class BrowserErrorTests(TestCase):
+    url = "/client-error/"
+
+    def post(self, data):
+        return self.client.post(self.url, json.dumps(data), content_type="application/json")
+
+    def test_logged_as_error_for_signed_in_users(self):
+        josh = make_user("josh")
+        self.client.force_login(josh)
+        with self.assertLogs("travel.browser", "ERROR") as logs:
+            r = self.post({"message": "x is undefined", "source": "/static/js/t.js", "line": 9})
+        self.assertEqual(r.status_code, 204)
+        self.assertIn("x is undefined", logs.output[0])
+        self.assertIn(f"user={josh.pk}", logs.output[0])
+
+    def test_ignored_when_signed_out(self):
+        with self.assertNoLogs("travel.browser"):
+            self.assertEqual(self.post({"message": "x"}).status_code, 204)
+
+    def test_rejects_junk(self):
+        self.client.force_login(make_user("josh"))
+        self.assertEqual(self.post(["x"]).status_code, 400)
+
+    @override_settings(DEBUG=False)
+    def test_pages_load_the_reporter(self):
+        self.client.force_login(make_user("josh"))
+        self.assertContains(self.client.get(reverse("travel:timeline")), "js/errors.js")

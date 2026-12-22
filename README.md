@@ -218,6 +218,19 @@ key with sending access only. In `.env` set `EMAIL_PROVIDER=resend`,
 `DJANGO_ADMINS` to get server errors by email. Test
 with `docker compose exec web python manage.py sendtestemail you@example.com --admins`.
 
+**Errors and logs**: set `SENTRY_DSN` in `.env` (a Django project at
+sentry.io; the free plan is plenty) and every server error, failed
+scheduled job, failed connector tool call and script error in a browser
+becomes a Sentry issue, tagged with the deploy's commit and the user's id
+only (see `config/sentry.py` for what is never sent). Without it, the same
+errors still go to `DJANGO_ADMINS` by email. Everything else is one line per
+event in `docker compose logs web`: changes (`create stay id=… user=…
+channel=…`), connector calls (`mcp tool=… ms=…`), sign-ins, invites,
+waiting-list entries and jobs, with ids and never names or places. Find
+one person's activity with
+`docker compose logs web --since 24h | grep "user=42"`. To test Sentry:
+`docker compose exec web python manage.py shell -c "import logging; logging.getLogger('travel').error('Sentry test')"`.
+
 **Backups**: all data is in Postgres. `deploy/backup.sh` dumps it, keeps 7
 days locally and, with the `BACKUP_S3_*` settings, copies each dump to
 S3-compatible storage such as DigitalOcean Spaces (add a 30-day lifecycle rule

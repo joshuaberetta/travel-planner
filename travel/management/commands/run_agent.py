@@ -9,12 +9,12 @@ The weekly digest of the rest goes out with send_digests.
 """
 
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
 
 from travel import agent, agent_rules, notifications
+from travel.management.logged import LoggedCommand
 
 
-class Command(BaseCommand):
+class Command(LoggedCommand):
     help = "Update to-do lists: local checks, due research runs, urgent emails."
 
     def add_arguments(self, parser):
@@ -24,7 +24,7 @@ class Command(BaseCommand):
             "--force", action="store_true", help="Research even if not due (budget still applies)."
         )
 
-    def handle(self, *args, **opts):
+    def run(self, *args, **opts):
         checked = researched = emailed = cost = 0
         users = (
             get_user_model()
