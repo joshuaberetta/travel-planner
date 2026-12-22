@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Logo } from "../../logo";
 import { here } from "../components/bits";
 import { Icon } from "../components/Icon";
 import { Form, takeNotes, useRouter, useShared } from "../lib/router";
@@ -136,14 +137,14 @@ function Menu() {
     <>
       <a className="skip" href="#main">{t("Skip to content")}</a>
       <header className="phonebar">
-        <a className="brand" href="/">✈︎ {shared.site.name}</a>
+        <a className="brand" href="/"><Logo />{shared.site.name}</a>
         <a href="/profile/" aria-label={t("Your profile")}><Avatar user={user} /></a>
       </header>
 
       <aside className="sidebar" id="sidebar" aria-label={t("Menu")} tabIndex={-1} ref={side}>
         <div className="side-head">
           <a className="brand" href="/" aria-label={shared.site.name}>
-            <span aria-hidden="true">✈︎</span> <span className="word">{shared.site.name}</span>
+            <Logo /><span className="word">{shared.site.name}</span>
           </a>
           <button type="button" className="side-toggle" aria-controls="sidebar" aria-expanded={!small}
             aria-label={small ? t("Expand menu") : t("Collapse menu")} onClick={fold}><Icon name="panel" /></button>
@@ -210,7 +211,7 @@ function TopBar() {
   const { site } = useShared();
   return (
     <header className="topbar">
-      <a className="brand" href="/" data-native>✈︎ {site.name}</a>
+      <a className="brand" href="/" data-native><Logo />{site.name}</a>
       <nav className="nav-public">
         <LanguagePicker />
         <button type="button" className="theme-button" aria-label={t("Switch between dark and light")} onClick={toggleTheme}>

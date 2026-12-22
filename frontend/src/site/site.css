@@ -47,7 +47,8 @@ img { display: block; max-width: 100%; height: auto; }
 .bar a { position: relative; white-space: nowrap; color: var(--text); text-decoration: none; font-weight: 500; padding: 0.4rem 0.75rem; }
 .menu a:not(.button)::after { content: ""; position: absolute; inset-inline-start: 0.75rem; inset-inline-end: 0.75rem; bottom: 0; height: 3px; border-radius: 2px; background: var(--work); transform: scaleX(0); transition: transform .2s; }
 .menu a:not(.button):hover::after { transform: scaleX(1); }
-.bar .brand { font: 600 1.45rem/1 var(--serif); color: var(--ink); margin-inline-end: auto; padding-inline-start: 0; }
+.bar .brand { font: 600 1.45rem/1 var(--serif); color: var(--ink); margin-inline-end: auto; padding-inline-start: 0; display: inline-flex; align-items: center; gap: 0.45em; }
+.logo { flex: none; width: 1.3em; height: 1.3em; }
 .bar .signin { margin-inline-start: 0.5rem; padding: 0.5rem 1.1rem; color: #fff; }
 
 .burger { display: none; }
@@ -156,10 +157,10 @@ section { padding: clamp(3.5rem, 8vw, 6.5rem) var(--gutter); }
 .tour-names button[aria-current] { background: var(--ink); border-color: var(--ink); color: #fff; }
 /* The padding leaves room for the pictures' shadow, which the scroller would cut off. */
 .tour-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; position: relative; margin: 1rem -1.25rem 0; padding-bottom: 2rem; border-radius: 14px; }
-.tour-slide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(1.75rem, 5vw, 4.5rem); align-items: center; padding: .75rem 1.25rem 0; }
+.tour-slide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(1.75rem, 5vw, 4.5rem); align-items: start; padding: 1.25rem 1.25rem 0; }
 .tour-text h3 { font: 600 1.7rem/1.2 var(--serif); margin-bottom: .7rem; }
 .tour-text > :last-child { margin-bottom: 0; }
-.tour-shot img { display: block; width: 100%; height: auto; max-height: 34rem; object-fit: cover; object-position: top; }
+.tour-shot img { display: block; width: 100%; height: auto; max-height: 27rem; object-fit: cover; object-position: top; }
 .tour-shot:not(.shot) img { border-radius: 14px; object-fit: contain; }
 .tour-steps { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: -.5rem; color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
 .tour-steps button { width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid var(--rule); background: #fff; color: var(--ink); cursor: pointer; display: grid; place-items: center; }
