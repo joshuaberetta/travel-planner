@@ -325,8 +325,9 @@ function Across({ feed, today, blocks = [] }: Props) {
                   role="list" aria-label={`${r.person.name}: ${plural(r.stays.length, "stay")}`}
                   onDoubleClick={(ev) => addAt(ev, r.person.id)}>
                   {blocks.filter((b) => b.person === r.person.id).map((b) => (
-                    <a key={b.url} href={b.url} className="jr-block" style={span_(x(utc(b.start)), x(utc(b.end) + DAY), width)}>
-                      <span><b>{b.label}</b> {plural(b.count, "option")}</span>
+                    <a key={b.url} href={b.url} className="jr-block" style={{ ...span_(x(utc(b.start)), x(utc(b.end) + DAY), width), top: PAD, height: CARD }}
+                      title={`${b.label}: ${plural(b.count, "option")}, undecided`}>
+                      <span><b>{b.label}</b>{plural(b.count, "option")} · undecided</span>
                     </a>
                   ))}
                   {r.stays.map((s, i) => {

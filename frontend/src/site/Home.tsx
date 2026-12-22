@@ -43,8 +43,8 @@ function Header() {
           <a href="#legwork">What it does</a>
           <a href="#claude">With Claude</a>
           <a href="#features">Your plans</a>
-          <a href="#explore">Undecided?</a>
-          <a href="#together">Together</a>
+          <a href="#explore">Deciding</a>
+          <a href="#together">With friends</a>
           <a href="#pricing">Pricing</a>
           <a className="button join-link" href="#join">Join the waiting list</a>
         </div>
@@ -75,7 +75,7 @@ function Hero() {
     <div className="hero-band">
       <div className="hero">
         <h1>The travel planner that does the legwork</h1>
-        <p>Vagemo is your AI travel concierge. Say where you're going, and it looks up the entry rules, checks your documents, sorts your bookings and tells you what to do, and by when.</p>
+        <p>Vagemo is your AI travel concierge. Say where you're going, and it looks up the entry rules, checks your documents, sorts your bookings and tells you what to do, and by when. Your whole travelling life sits in one place: where you've been, where you're going, and what you haven't decided yet.</p>
         <div className="go"><a className="button" href="#join">Join the waiting list</a> <a className="arrow" href="#invited">I have an invite</a></div>
       </div>
       <div className="desk">
@@ -92,6 +92,42 @@ function Hero() {
         <p className="muted small eg">An example, with made-up people and plans.</p>
       </div>
     </div>
+  );
+}
+
+/* The map playing through a year: a short, silent loop recorded from the app.
+   It plays only while on screen, and not at all for people who ask for less motion. */
+function Play() {
+  const video = useRef<HTMLVideoElement>(null);
+  const [paused, setPaused] = useState(true);
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setStill(true); return; }
+    const watch = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) v.play().catch(() => {}); else v.pause();
+    }, { threshold: 0.35 });
+    watch.observe(v);
+    return () => watch.disconnect();
+  }, []);
+  const toggle = () => { const v = video.current; if (v) { if (v.paused) v.play().catch(() => {}); else v.pause(); } };
+  return (
+    <section className="play tint" id="play">
+      <h2>Press play, and watch your year go by</h2>
+      <p>Every trip you and your friends have planned, on one map. Each person moves from place to place as the dates run forward, and you can see where your paths cross. Behind every stop, Vagemo is already working out what it takes to get there.</p>
+      <div className="shot play-shot">
+        <video ref={video} muted loop playsInline preload="metadata" poster="img/play.webp" width={1440} height={840}
+          onPlay={() => setPaused(false)} onPause={() => setPaused(true)}
+          aria-label="A world map playing through a year: three people move between their stays along flight paths as the date advances">
+          <source src="img/play.mp4" type="video/mp4" />
+        </video>
+        <button type="button" className="play-toggle" onClick={toggle} aria-pressed={!paused}>
+          {paused ? (still ? "Play the year" : "Play") : "Pause"}
+        </button>
+      </div>
+      <p className="muted small" style={{ marginTop: ".75rem" }}>Recorded from the app, with made-up people and plans.</p>
+    </section>
   );
 }
 
@@ -156,35 +192,27 @@ function Claude() {
 function Features() {
   return (
     <section id="features">
-      <h2>Every trip on one timeline</h2>
-      <p>This is what the AI works from, and it's a good planner in its own right. Dates can be exact, approximate or just a month, and a plan can be confirmed, tentative or only an idea.</p>
+      <h2>Your year, the way you'd draw it</h2>
+      <p>This is what the AI works from, and it's a good planner in its own right. Plans don't have to be finished to go in: dates can be exact, approximate or just a month, and a stay can be confirmed, tentative or only an idea. See them as a timeline, on a map, or as travel lines.</p>
       <div className="shot lead-shot" tabIndex={0} role="group" aria-label="Screenshot of the timeline">
-        <Shot name="timeline" size={[2400, 1136]} phone={[780, 1400]} alt="The timeline in Vagemo, with stays for three people from January to April and overlaps outlined in pink" />
+        <Shot name="timeline" size={[2400, 1136]} phone={[780, 1400]} alt="The timeline in Vagemo: three people's stays as cards from January to April, with flights between them and the days they are in the same place marked in pink" />
       </div>
       <p className="muted small" style={{ marginTop: ".75rem" }}>Screenshots show made-up people and plans.</p>
 
       <div className="pair">
         <div>
-          <h3>Overlaps, found for you</h3>
-          <p>When you and someone you follow will be in the same place, or near enough, Vagemo lists the dates and can email you. You choose how near counts, and whether to hear straight away or weekly.</p>
-        </div>
-        <div><Shot name="overlaps" size={[1376, 666]} phone={[716, 748]} alt="Two overlaps with Tomas: in January and February in Lisbon, and in June in Athens" /></div>
-      </div>
-
-      <div className="pair flip">
-        <div>
           <h3>The whole year on a map</h3>
-          <p>See where everyone is headed. Flight paths join each person's stays in date order, and dotted ones lead to plans that aren't firm yet. Press play and watch the year go by.</p>
+          <p>See where everyone is headed. Flight paths join each person's stays in date order, and dotted ones lead to plans that aren't firm yet. On a phone the map fills the screen, with your stays in a strip to swipe through.</p>
         </div>
         <div className="shot"><Shot name="map" size={[2400, 1600]} phone={[780, 1400]} alt="A world map with pins and flight paths for three people's stays, and the list of stays beside it" /></div>
       </div>
 
-      <div className="pair">
+      <div className="pair flip">
         <div>
           <h3>Bookings and budgets with the trip</h3>
           <p>Group stays into a trip and keep its flights, trains, lodging and spending together, in any currency. Share a cost and see who owes whom.</p>
         </div>
-        <div className="shot"><Shot name="trip" size={[1440, 1275]} phone={[780, 1722]} alt="A trip's flight, flat and train bookings, with its budget and spending" /></div>
+        <div className="shot"><Shot name="trip" size={[1440, 1144]} phone={[780, 1516]} alt="A trip's flight, flat and train bookings, with its budget and spending" /></div>
       </div>
 
       <p className="feed">Vagemo also feeds your calendar: subscribe from Google Calendar, Apple Calendar or Outlook with a private link.</p>
@@ -195,7 +223,7 @@ function Features() {
 function Explore() {
   return (
     <section className="tint" id="explore">
-      <h2>Not decided yet? Try each version of the year</h2>
+      <h2>Not decided yet? Try out each version of the year</h2>
       <p>June and July are open: Italy, Spain, or Colombia? Keep them as options instead of cluttering your plans. Each one branches off your line and joins it again at the next thing that's fixed, so you can see the whole year as if you had chosen it.</p>
       <LinesDemo />
       <div className="trio">
@@ -203,12 +231,10 @@ function Explore() {
         <div><h3>Checked before you choose</h3><p>Each option is counted as if it were real: nights, distance, Schengen days, clashes, and which friends you'd meet. The best order of stops is worked out for you.</p></div>
         <div><h3>Nothing is lost</h3><p>Choose one and it becomes normal stays. The others are set aside and can be brought back, and every version of the plan is kept, so you can look back or restore one.</p></div>
       </div>
-      <div className="pair">
-        <div>
-          <h3>Travel lines</h3>
-          <p>A new way to read a year: every person is a line, every place a station. Lines run together when you're in the same place, and split where a choice is still open.</p>
-        </div>
-        <div className="shot"><Shot name="lines" size={[2400, 1500]} phone={[780, 1400]} alt="Travel lines for three people: coloured lines through stations, meeting where stays overlap and branching for an undecided summer" /></div>
+      <h3 style={{ marginTop: "3.5rem" }}>Travel lines</h3>
+      <p>A new way to read a year: every person is a line, every place a station. Lines run together when you're in the same place, and split where a choice is still open.</p>
+      <div className="shot lead-shot" tabIndex={0} role="group" aria-label="Screenshot of travel lines">
+        <Shot name="lines" size={[2400, 1500]} phone={[780, 1400]} alt="Travel lines for three people: coloured lines through stations, meeting where stays overlap and branching for an undecided summer" />
       </div>
     </section>
   );
@@ -217,9 +243,18 @@ function Explore() {
 function Together() {
   return (
     <section id="together">
-      <div className="pair flip" style={{ marginTop: 0 }}>
+      <h2>Better with the people you travel with</h2>
+      <p>Follow your friends' plans as far as they let you, and Vagemo does the noticing: who will be in the same city as you, and when.</p>
+      <div className="pair">
         <div>
-          <h2>Plan a trip together</h2>
+          <h3>Overlaps, found for you</h3>
+          <p>When you and someone you follow will be in the same place, or near enough, Vagemo lists the dates and can email you. You choose how near counts, and whether to hear straight away or weekly.</p>
+        </div>
+        <div><Shot name="overlaps" size={[1376, 666]} phone={[716, 748]} alt="Two overlaps with Tomas: in January and February in Lisbon, and in June in Athens" /></div>
+      </div>
+      <div className="pair flip">
+        <div>
+          <h3>Plan a trip together</h3>
           <p>Turn a trip into a group trip and invite the others. Everyone sees the same route, and each person can join for all of it or only a part.</p>
           <ul className="ticks">
             <li><b>Tasks</b> with a name and a date, which show up on that person's own to-do list.</li>
@@ -228,9 +263,29 @@ function Together() {
             <li><b>Budgets</b> that stay private unless you share yours.</li>
             <li><b>One feed</b> for messages and changes, instead of a chat nobody can find things in.</li>
           </ul>
-          <p className="muted small">Starting a group trip is part of Plus. Joining one is free.</p>
+          <p className="muted small">Starting a group trip is part of Plus. Joining one is free: invite friends by email or send them a link, and they can make an account from the invitation.</p>
         </div>
-        <div className="shot"><Shot name="group" size={[2400, 1600]} phone={[780, 1400]} alt="A group trip with its members, route, tasks and feed" /></div>
+        <div className="shot"><Shot name="group" size={[1640, 1520]} phone={[780, 1400]} alt="A group trip to Morocco: three members, the route on a map with its stops in order, and tabs for tasks, ideas, bookings and the feed" /></div>
+      </div>
+    </section>
+  );
+}
+
+function Been() {
+  return (
+    <section className="tint" id="been">
+      <h2>Everywhere you've been, on one map</h2>
+      <p>Keep your travel history next to your plans. Tick countries on the map, paste a list you already keep, or add cities. Trips you plan here are added by themselves once you've taken them.</p>
+      <div className="shot lead-shot" tabIndex={0} role="group" aria-label="Screenshot of the travel history page">
+        <Shot name="been" size={[2400, 1240]} phone={[780, 1400]} alt="A world map with the countries someone has visited filled in, beside a count of countries, share of the world and continents" />
+      </div>
+      <div className="pair">
+        <div>
+          <h3>Compare with friends</h3>
+          <p>Share your list with the people you let follow you, and see how alike your maps are: the countries you've both seen, the ones only one of you knows, and how much of the world you cover together. Two people who've been to opposite halves of the map have the most to tell each other.</p>
+          <p className="muted small">Private until you share it. Notes and years stay yours.</p>
+        </div>
+        <div className="shot"><Shot name="compare" size={[1640, 1520]} phone={[780, 1400]} alt="Two people's travel history on one map: countries both have visited, and those only one of them has" /></div>
       </div>
     </section>
   );
@@ -238,7 +293,7 @@ function Together() {
 
 function Sharing() {
   return (
-    <section className="tint">
+    <section>
       <h2>You choose who sees what</h2>
       <p>New stays are private until you share them. People ask to follow you, and you pick how much each one sees. Here is one stay at each level:</p>
       <dl className="levels">
@@ -247,7 +302,7 @@ function Sharing() {
         <div><dt>Details</dt><dd>Lisbon flat, 8 Jan to 12 Feb, with the surf weekend on 23 Jan</dd></div>
         <div><dt>Full</dt><dd>All of that, plus your notes and bookings</dd></div>
       </dl>
-      <p>Options you're still weighing up are never shown to followers, and they don't set off overlap emails.</p>
+      <p>Options you're still weighing up are never shown to followers, and they don't set off overlap emails. On a group trip the others see the trip, not the rest of your plans. Your travel history is yours alone until you choose to share it.</p>
       <h3 style={{ marginTop: "2.5rem" }}>What the AI sees</h3>
       <p>When Vagemo researches your trips, it sends the AI your places and dates, nationalities, passport expiry month, interests and to-do titles. It leaves out your name, notes, bookings, spending and other people's plans. If you connect Claude yourself, you choose whether it can see bookings and money.</p>
       <p>We don't sell your data or train AI on it. You can download or delete everything whenever you like.</p>
@@ -288,6 +343,7 @@ function Pricing() {
             <li>Weigh up undecided plans side by side</li>
             <li>Follow up to 5 people, with overlap alerts</li>
             <li>Join group trips you're invited to</li>
+            <li>Your travel history, compared with friends</li>
             <li>To-do list with Schengen and passport checks</li>
           </ul>
         </div>
@@ -321,7 +377,7 @@ function Pricing() {
 
 function Roadmap() {
   const cols: [string, string, string[]][] = [
-    ["done", "Working today", ["Planning and trip research through Claude", "Booking emails turned into drafts", "Schengen and passport checks", "Timeline, map, travel lines, overlaps and sharing", "Undecided plans with options and history", "Group trips", "Trips, bookings and budgets"]],
+    ["done", "Working today", ["Planning and trip research through Claude", "Booking emails turned into drafts", "Schengen and passport checks", "Timeline, map, travel lines, overlaps and sharing", "Undecided plans with options and history", "Group trips", "Travel history, compared with friends", "Trips, bookings and budgets"]],
     ["next", "Next", ["Research that runs by itself, every week and when your plans change", "Sign-up for everyone", "An assistant in the app and in group trips", "An iPhone app, then Android"]],
     ["idea", "Ideas", ["Flight price watching", "Suggestions for where to stay", "Live travel and disaster alerts", "A concierge that can phone ahead for you"]],
   ];
@@ -373,11 +429,13 @@ export default function Home() {
       <Header />
       <Hero />
       <main>
+        <Play />
         <Legwork />
         <Claude />
         <Features />
         <Explore />
         <Together />
+        <Been />
         <Sharing />
         <Pricing />
         <Roadmap />

@@ -56,8 +56,8 @@ a.jr-stay:hover { color: var(--on-cat); transform: translateY(-2px); box-shadow:
 .jr-mark { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 0.35rem; height: 20px; color: var(--cat-ink); font-size: 0.78rem; font-weight: 550; text-decoration: none; white-space: nowrap; }
 .jr-mark i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--cat); box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--cat-edge); }
 a.jr-mark:hover { text-decoration: underline; text-underline-offset: 3px; }
-.jr-block { position: absolute; top: 5px; bottom: 5px; z-index: 1; overflow: hidden; border: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 14px; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, transparent) 0 10px, transparent 10px 20px); color: var(--accent-dark); font-size: 0.8rem; text-decoration: none; white-space: nowrap; }
-.jr-block span { display: block; padding: 0.3rem 0.7rem; overflow: hidden; text-overflow: ellipsis; } .jr-block b { font-weight: 650; margin-right: 0.3rem; }
+.jr-block { position: absolute; z-index: 1; overflow: hidden; border: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 14px; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, transparent) 0 10px, transparent 10px 20px); color: var(--accent-dark); font-size: 0.8rem; text-decoration: none; white-space: nowrap; }
+.jr-block span { display: block; padding: 0.3rem 0.7rem; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; } .jr-block b { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; }
 a.jr-block:hover { background-color: color-mix(in srgb, var(--accent) 8%, transparent); }
 .jr-tip { position: fixed; z-index: 50; display: grid; gap: 0.12rem; max-width: 250px; padding: 0.65rem 0.85rem; transform: translateY(-100%); border: 1px solid var(--line); border-radius: 14px; background: var(--raised); box-shadow: var(--shadow-hover); color: var(--text); font-size: 0.84rem; pointer-events: none; }
 .jr-tip strong { color: var(--ink); font: 600 1rem/1.3 var(--serif); } .jr-tip .hot { color: var(--urgent-ink); font-weight: 600; } .jr-tip .muted { text-transform: capitalize; }
@@ -87,6 +87,6 @@ a.jr-block:hover { background-color: color-mix(in srgb, var(--accent) 8%, transp
 .jr-down .jr-meet { --w: calc((100% - var(--gutter)) / var(--people)); left: calc(var(--gutter) + var(--col) * var(--w)); width: var(--w); border-radius: 14px; }
 .jr-down .jr-stay.inner { box-shadow: 0 0 0 2px var(--card), 0 6px 14px -8px rgba(38, 70, 130, .45); }
 .jr-down .jr-mark { left: auto; right: 2px; max-width: 80%; z-index: 3; height: auto; padding: 1px 5px 1px 3px; border-radius: 6px; background: color-mix(in srgb, var(--card) 88%, transparent); font-size: 0.7rem; white-space: normal; line-height: 1.2; }
-.jr-down .jr-block { left: 0; right: 0; top: auto; bottom: auto; white-space: normal; }
+.jr-down .jr-block { left: 0; right: 0; white-space: normal; }
 .jr-down .jr-block span { position: sticky; top: 6.4rem; padding: 0.35rem 0.5rem; font-size: 0.74rem; } .jr-down .jr-block b { display: block; }
 @media (prefers-reduced-motion: reduce) { .jr-stay { transition: none; } a.jr-stay:hover { transform: none; } }

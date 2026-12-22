@@ -229,23 +229,23 @@ list.
 
 See BUILD_PLAN "Group trips". Useful without any AI.
 
-- [ ] **H1. Members and access.** Turn a trip into a group trip after showing
+- [x] **H1. Members and access.** Turn a trip into a group trip after showing
   what others will see; invite by follower or email link; organiser, member
   and view-only; leave, remove, hand over. All rules in `access.py`, tested
   per role.
-- [ ] **H2. Route.** Places in order with exact or rough dates, on a shared
+- [x] **H2. Route.** Places in order with exact or rough dates, on a shared
   map and timeline; members join for all or part; members' own stays link to
   a stop.
-- [ ] **H3. Tasks.** Assign, due date, done; on the assignee's To do page and
+- [x] **H3. Tasks** (built, except reminder emails for group tasks)**.** Assign, due date, done; on the assignee's To do page and
   in their reminders.
-- [ ] **H4. Bookings and money.** Bookings for everyone or named members, who
+- [x] **H4. Bookings and money.** Bookings for everyone or named members, who
   is missing one, a personal budget (private unless shared), shared costs
   through the existing splits.
-- [ ] **H5. Feed.** Messages and changes in one stream; replies, mentions,
+- [x] **H5. Feed** (built; shows the latest 80 entries, with no paging yet)**.** Messages and changes in one stream; replies, mentions,
   mute, delete, report and block; email for mentions.
-- [ ] **H6. Ideas and votes.** Suggest, vote, turn into a stop. Same model as
+- [x] **H6. Ideas and votes.** Suggest, vote, turn into a stop. Same model as
   options in milestone L; whichever is built first sets it.
-- [ ] **H7. Connector and data.** Group trips in the connector at the user's
+- [x] **H7. Connector and data.** Group trips in the connector at the user's
   own role; export, account deletion and privacy policy updated.
 
 ## Milestone I: iPhone app
@@ -267,7 +267,7 @@ See BUILD_PLAN "Mobile apps".
 
 See BUILD_PLAN "Plans and prices" and "Group trips".
 
-- [ ] **J1. Plans.** Josh decides the prices. More than one paid plan in
+- [x] **J1. Plans.** Josh decides the prices. More than one paid plan in
   `billing.py`; Plus and Max, monthly and yearly; a switch on the pricing
   page; change plan through Paddle; homepage prices updated. Can be done
   earlier for Plus alone.
@@ -288,23 +288,52 @@ See BUILD_PLAN "Plans and prices" and "Group trips".
 See BUILD_PLAN "Undecided plans: weighing options". Not placed in the order
 above yet: L1 can be done any time, and L2 to L4 don't need H to K.
 
-- [ ] **L1. Prototype.** Travel lines (metro style), compare view and the
+- [x] **L1. Prototype** (skipped: built straight into the app at Josh's request)**.** Travel lines (metro style), compare view and the
   collapsed timeline block, on made-up plans; phone and desktop. Josh picks
   what to build.
-- [ ] **L2. Priorities.** What matters, from must have to skip, and hard
+- [x] **L2. Priorities.** What matters, from must have to skip, and hard
   limits, on Travel details; sent to the AI only as the privacy page says.
-- [ ] **L3. Decisions and options.** Add, edit, choose, bring back; private;
+- [x] **L3. Decisions and options.** Add, edit, choose, bring back; private;
   left out of overlaps, clashes, stay limits, feeds and followers' views.
-- [ ] **L4. Seeing them.** One block on the timeline, one option at a time on
+- [x] **L4. Seeing them.** One block on the timeline, one option at a time on
   the map, a switcher that recounts budget, stay limits and overlaps, and a
   compare page.
-- [ ] **L5. Research and top three.** Local checks, then ratings with sources
+- [ ] **L5. Research and top three** (partly: local checks, ratings and ranking without AI are built, and Claude can save ratings through the connector; research by the built-in agent is not)**.** Local checks, then ratings with sources
   by place, season and priority, shared and reused; ranking without AI.
-- [ ] **L6. Order of stops.** Compare orders without AI; pin dates or stops.
-- [ ] **L7. Travel lines** as a view, if the prototype works; then play the
+- [x] **L6. Order of stops.** Compare orders without AI; pin dates or stops.
+- [x] **L7. Travel lines** as a view, if the prototype works; then play the
   year on the map.
-- [ ] **L8. Connector.** Decisions, options and ratings for the traveller's
+- [x] **L8. Connector.** Decisions, options and ratings for the traveller's
   own Claude.
+
+## Milestone N: travel history
+
+Built in December 2026 at Josh's request.
+
+- [x] **N1. Countries and cities.** Visited or lived, with a year and a note;
+  tick on the map, paste a list, add cities; past confirmed stays count by
+  themselves. 195 countries counted, territories listed separately.
+- [x] **N2. Map and numbers.** The same base map without trip lines; share of
+  the world and per continent.
+- [x] **N3. Compare with friends.** Private by default; once shared, people
+  you let follow you can compare: how alike, in common, only one of you, and
+  together.
+- [x] **N4. Connector and data.** `get_travel_history`,
+  `compare_travel_history`, `add_visited`, `remove_visited`; in the export
+  and account deletion. Sharing can only be switched on in the app.
+- [ ] **N5. Later.** A ranking across all friends at once ("who completes the
+  most of the world with you"), regions within large countries, a shareable
+  picture of your map.
+
+## Also built in December 2026
+
+- [x] Front end rebuilt in React, TypeScript and Vite (`frontend/`), the
+  homepage included (`frontend/src/site`, prerendered into `site/`).
+- [x] Group-trip invitations as a way in: an invitation by email or link lets
+  someone make an account even while sign-up is invite-only.
+- [x] Connector tools for group trips, undecided plans and travel history.
+- [x] Homepage: the map playing through a year, and sections for travel
+  lines, group trips and travel history.
 
 ## Milestone M: personal guides (Max)
 

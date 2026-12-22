@@ -136,6 +136,10 @@ section { padding: clamp(3.5rem, 8vw, 6.5rem) var(--gutter); }
 .tint { background: var(--alice); }
 .shot { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; box-shadow: var(--shadow); }
 .lead-shot { margin-top: 2.25rem; }
+.play-shot { position: relative; margin-top: 2.25rem; background: #eaf3fe; }
+.play-shot video { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 840; }
+.play-toggle { position: absolute; right: .9rem; top: .9rem; min-height: 2.5rem; padding: .35rem .95rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .85); background: rgba(255, 255, 255, .6); color: var(--ink, #1a2b4c); font: 600 .9rem/1 inherit; cursor: pointer; backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4); }
+.play-toggle:hover { background: rgba(255, 255, 255, .85); }
 .pair { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(1.75rem, 5vw, 4.5rem); align-items: center; margin-top: clamp(3.5rem, 7vw, 6rem); }
 .pair.flip > :first-child { order: 2; }
 .pair.flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
@@ -267,3 +271,7 @@ footer span { margin-right: auto; font-family: var(--serif); } footer a { color:
 .ticks li::before { content: ""; position: absolute; left: 0; top: 0.42em; width: 1rem; height: 1rem; background: var(--blue);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5l10 -10'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5l10 -10'/%3E%3C/svg%3E") center / contain no-repeat; }
+@media (max-width: 760px) {
+  /* On a phone the recording is cropped at the sides, so the map stays large enough to follow. */
+  .play-shot video { aspect-ratio: 4 / 3; object-fit: cover; }
+}

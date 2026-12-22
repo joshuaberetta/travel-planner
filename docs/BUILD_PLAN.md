@@ -26,8 +26,9 @@ Low load: a handful of users.
 - Map: country outlines in the Equal Earth projection, drawn with d3-geo (no
   tiles). Pins per place, arcs between consecutive stays, colour by category, one colour
   per person.
-- Timeline: our own (`frontend/src/app/components/Timeline.tsx`), one row per
-  person, items coloured by category, tentative items hatched or faded.
+- Timeline: our own (`frontend/src/app/components/Journey.tsx`), one row per
+  person, stays as cards with the travel between them, tentative items
+  hatched; travel lines (`Lines.tsx`) show the same year metro style.
 - Auth: django-allauth, invite-only (no open sign-up).
 - Geocoding: Photon or Nominatim with a proper User-Agent and caching; store
   lat/lng on Place.
@@ -1072,6 +1073,27 @@ isn't, and who they will meet?
   one of these"? Suggested: yes, per decision, off by default.
 - Can one decision depend on another ("if Colombia in June, then not Mexico
   in October")? Suggested: not at first; note it in words.
+
+## Travel history (built Dec 2026)
+
+Where someone has already been, next to where they are going. Code:
+`travel/history.py`, `models_history.py`, `views_history.py`, `countries.py`;
+pages `/been/` and `/been/with/<username>/`.
+
+- A country is visited or lived in, with an optional year and note. Cities
+  are places from the same place search. Past confirmed stays count by
+  themselves, so the list grows as trips happen.
+- "The world" is the 195 UN members and observers; territories can be ticked
+  and are listed, but aren't counted in the share.
+- The map is the same drawn base map as the trip map, without lines. Small
+  countries and territories that the map can't show are dots.
+- Private by default. With sharing on, approved followers see countries and
+  cities, never notes or years. Compare shows how alike two people are (the
+  share of everything either has seen that both have seen), what only one of
+  them knows, and what they cover together.
+- The connector can read, add and remove, but can't switch sharing on.
+- Later: a ranking across all friends, regions within large countries, a
+  picture to share.
 
 ## Personal guides (Max)
 

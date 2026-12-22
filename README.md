@@ -23,9 +23,12 @@ subscriptions · the Anthropic SDK for the research agent.
   search (saved places first, then Photon/OpenStreetMap, cached). Dates can be
   exact, approximate ("~22 Feb") or a month ("June 2027 (TBC)"); stays can be
   confirmed, tentative or an idea.
-- Timeline (one row per person; tentative hatched, ideas dashed), map (pins
-  and routes per person) and a list by year, with filters kept in the URL.
+- Timeline (one row per person; tentative hatched, ideas dashed), travel
+  lines, map (pins and routes per person, and play through the year) and a
+  list by year, with filters kept in the URL.
 - Contacts: people without an account whose stays you add yourself.
+- Travel history: countries and cities you've been to on a map, with a
+  comparison against friends who share theirs.
 - Change history of web and connector edits on the profile; Claude can undo
   the latest through the connector.
 - Private calendar feed (iCal) to subscribe to from Google, Apple or Outlook;

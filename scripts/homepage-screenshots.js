@@ -30,7 +30,7 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await open("/accounts/login/");
   await page.fill("input[name=login]", "maya");
   await page.fill("input[name=password]", "demo-pass-123");
-  await page.click("button[type=submit]");
+  await page.click("main button[type=submit]");
   await page.waitForLoadState();
 
   // Whole-page views, clipped to the top.
@@ -38,6 +38,18 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await page.screenshot({ path: `${out}/timeline.png`, clip: { x: 0, y: 0, width: 1200, height: 568 } });
   await open("/map/");
   await page.screenshot({ path: `${out}/map.png`, clip: { x: 0, y: 0, width: 1200, height: 800 } });
+
+  await open("/lines/");
+  await page.screenshot({ path: `${out}/lines.png`, clip: { x: 0, y: 0, width: 1200, height: 750 } });
+  const group = await groupTrip();
+  await open("/been/");
+  await page.screenshot({ path: `${out}/been.png`, clip: { x: 0, y: 0, width: 1200, height: 620 } });
+  // These two sit beside text, so they are taken narrower to stay readable at half the width.
+  await page.setViewportSize({ width: 820, height: 900 });
+  for (const [name, path] of [["group", group], ["compare", "/been/with/tomas/"]]) {
+    await open(path);
+    await page.screenshot({ path: `${out}/${name}.png`, clip: { x: 0, y: 0, width: 820, height: 760 } });
+  }
 
   // Single elements, at a narrower width; then everything again as a phone shows it (*-phone).
   const hideBars = () => page.addStyleTag({ content: ".tabbar, .phonebar { display: none !important; }" });
@@ -48,7 +60,17 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await page.screenshot({ path: `${out}/timeline-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
   await open("/map/");
   await page.screenshot({ path: `${out}/map-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
+  for (const [name, path] of [["lines", "/lines/"], ["group", group], ["been", "/been/"], ["compare", "/been/with/tomas/"]]) {
+    await open(path);
+    await page.screenshot({ path: `${out}/${name}-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
+  }
   await browser.close();
+
+  // The demo's group trip, from the trips page.
+  async function groupTrip() {
+    await open("/trips/");
+    return await page.locator('a[href*="/group/"]').first().getAttribute("href");
+  }
 
   async function parts(width, suffix) {
   await page.setViewportSize({ width, height: 900 });
@@ -60,7 +82,7 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await page.locator("li.finding summary").first().click(); // the reasoning, opened
   await page.locator("li.finding").first().screenshot({ path: `${out}/todo${suffix}.png` });
   await open("/trips/");
-  await page.locator("a.trip-card").first().click();
+  await page.locator("a.trip-card", { hasText: "Portugal in spring" }).first().click();
   await page.waitForLoadState("networkidle");
   await hideBars();
   const top = await page.locator("h2", { hasText: "Bookings" }).boundingBox();

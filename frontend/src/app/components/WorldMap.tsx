@@ -169,11 +169,11 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
   useEffect(() => {
     const z = zoomer.current;
     if (z && size[0]) bound(z.scaleExtent()[0]);
-  }, [inset?.left, inset?.right, inset?.top, inset?.bottom, size]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [inset?.left, inset?.right, inset?.top, inset?.bottom, size]);
 
   // Size, and how far out the map can go: never so far that it stops filling the frame.
   useLayoutEffect(() => {
-    const el = frame.current!;
+    const el = frame.current!, drawing = svg.current!;
     const z = d3zoom<SVGSVGElement, unknown>().on("zoom", (ev: D3ZoomEvent<SVGSVGElement, unknown>) => {
       layer.current?.setAttribute("transform", ev.transform.toString());
       setT(ev.transform);
@@ -202,7 +202,7 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
-    return () => { observer.disconnect(); select(svg.current).on(".zoom", null); };
+    return () => { observer.disconnect(); select(drawing).on(".zoom", null); };
   }, [interactive]);
 
   // The first look, once there is a size and something to look at.
