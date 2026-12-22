@@ -342,6 +342,21 @@ class PageTests(Base):
         resp = self.client.post(reverse("travel:finding_action", args=[g.pk, "done"]))
         self.assertEqual(resp.status_code, 404)
 
+    def test_todo_page_groups_by_urgency(self):
+        today = timezone.localdate()
+        late = today - timedelta(days=2)
+        findings.save(self.josh, "a", source="agent", title="Pack", urgency="info")
+        findings.save(self.josh, "b", source="agent", title="Renew", urgency="urgent", due=late)
+        resp = self.client.get(reverse("travel:todo"))
+        labels = [g["label"] for g in resp.context["groups"]]
+        self.assertEqual((labels[0], labels[-1]), ("Do now", "Good to know"))
+        self.assertContains(resp, "Was due")
+
+    def test_details_page(self):
+        resp = self.client.get(reverse("travel:todo_details"))
+        self.assertContains(resp, "Passport")
+        self.assertContains(resp, 'aria-current="page">Travel details')
+
     def test_details_form(self):
         url = reverse("travel:todo_details")
         resp = self.client.post(url, {"nationalities": "zaf", "agent_emails": "urgent"})
@@ -374,7 +389,7 @@ class PageTests(Base):
         Profile.objects.filter(user=self.josh).update(agent_research=True)
         self.client.post(url)
         self.assertTrue(Profile.objects.get(user=self.josh).agent_requested)
-        resp = self.client.get(reverse("travel:todo"))
+        resp = self.client.get(reverse("travel:todo_details"))
         self.assertContains(resp, "Used this month: $0.00 of $2.00")
 
     def test_stay_page_shows_findings_and_briefs(self):

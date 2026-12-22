@@ -2,56 +2,121 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vagemo: travel plans, shared with the people you'd like to meet</title>
-  <meta name="description" content="Keep your stays on one timeline and find out when your plans cross with people you know.">
-  <meta property="og:title" content="Vagemo">
-  <meta property="og:description" content="Keep your stays on one timeline and find out when your plans cross with people you know.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Vagemo: the AI travel planner that does the legwork</title>
+  <meta name="description" content="Say where you're going. Vagemo looks up entry rules, checks your documents, sorts your bookings and tells you what to do before you go.">
+  <meta property="og:title" content="Vagemo: the AI travel planner that does the legwork">
+  <meta property="og:description" content="Say where you're going. Vagemo looks up entry rules, checks your documents, sorts your bookings and tells you what to do before you go.">
   <meta property="og:image" content="https://vagemo.com/img/share.png">
   <meta property="og:url" content="https://vagemo.com/">
   <link rel="canonical" href="https://vagemo.com/">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <script>if ("IntersectionObserver" in window) document.documentElement.classList.add("motion");</script>
 </head>
 <body>
 <header class="top">
   <nav class="bar" aria-label="Main">
     <a class="brand" href="/">✈︎ Vagemo</a>
-    <a class="wide" href="#features">Features</a>
-    <a class="wide" href="#pricing">Pricing</a>
-    <a class="wide" href="#roadmap">Roadmap</a>
+    <div class="menu" id="menu" popover>
+      <a href="#legwork">What it does</a>
+      <a href="#claude">With Claude</a>
+      <a href="#features">Your plans</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#roadmap">Roadmap</a>
+      <a class="button join-link" href="#join">Join the waiting list</a>
+    </div>
     <a class="button signin" href="https://app.vagemo.com/">Sign in</a>
+    <button class="burger" type="button" popovertarget="menu" aria-label="Menu"><i></i></button>
   </nav>
 </header>
-<script>addEventListener("scroll", () => document.querySelector(".top").classList.toggle("scrolled", scrollY > 8), {passive: true});</script>
+<script>addEventListener("scroll", () => document.querySelector(".top").classList.toggle("scrolled", scrollY > 8), {passive: true});
+document.getElementById("menu").addEventListener("click", (e) => { if (e.target.closest("a") && e.currentTarget.matches(":popover-open")) e.currentTarget.hidePopover(); });</script>
 
 <div class="hero-band">
   <div class="hero">
-    <span class="eyebrow">Travel plans, shared</span>
-    <h1>Find out when your travels cross</h1>
-    <p>Vagemo keeps your stays on one timeline, next to those of the people you follow, and tells you when you'll be in the same place.</p>
+    <h1>The travel planner that does the legwork</h1>
+    <p>Vagemo is your AI travel concierge. Say where you're going, and it looks up the entry rules, checks your documents, sorts your bookings and tells you what to do, and by when.</p>
     <div class="go"><a class="button" href="#join">Join the waiting list</a> <a class="arrow" href="#invited">I have an invite</a></div>
   </div>
-  <div class="plan" role="img" aria-label="Example timeline, January to April. Maya is in Lisbon from 8 January to 12 February and Tomas from 28 January to 6 February, so they overlap for nine nights.">
-    <div class="track" aria-hidden="true">
-      <div class="months"><span style="--from:0">January</span><span style="--from:31">February</span><span style="--from:59">March</span><span style="--from:90">April</span></div>
-      <div style="position:relative; margin-top:3rem">
-        <div class="meet"><b>Both in Lisbon, 28 Jan to 6 Feb</b></div>
-        <div class="who" style="--c:#60a5fa; padding-top:0"><i></i>Maya</div>
-        <div class="bars"><span class="personal" style="--from:7;--for:35">Lisbon</span><span class="personal" style="--from:42.3;--for:7">Porto</span><span class="work" style="--from:52;--for:6.5">Berlin</span><span class="joint" style="--from:62;--for:14">Marrakesh</span><span class="personal rough" style="--from:91;--for:29">Tbilisi, roughly</span></div>
-        <div class="who" style="--c:#f472b6"><i></i>Tomas</div>
-        <div class="bars"><span class="work" style="--from:4;--for:19">London</span><span class="personal" style="--from:27;--for:9">Lisbon</span><span class="joint" style="--from:62;--for:14">Marrakesh</span><span class="personal rough" style="--from:82;--for:38">Cape Town, roughly</span></div>
-      </div>
-    </div>
+  <div class="desk">
+    <p class="ask"><b>You add</b> four trips</p>
+    <p class="ask got"><b>Vagemo comes back with</b> what each one needs</p>
+    <ul class="trips" tabindex="0" aria-label="Example trips and what each one needs">
+      <li>
+        <div class="stay personal"><b>Lisbon</b> 8 Jan to 12 Feb</div>
+        <div class="found"><span class="tag ok">Ready to confirm</span><h2>Your flight, ready to add</h2><p>Taken from the booking email, with times and reference.</p></div>
+      </li>
+      <li>
+        <div class="stay joint"><b>Marrakesh</b> 4 to 18 Mar</div>
+        <div class="found"><span class="tag">Do by 3 Jan</span><h2>Renew your passport</h2><p>It runs out less than six months after this trip.</p></div>
+      </li>
+      <li>
+        <div class="stay work"><b>London</b> 3 to 9 May</div>
+        <div class="found"><span class="tag">Do before you fly</span><h2>Apply for a UK ETA</h2><p>Your passport needs this permit. Source: GOV.UK</p></div>
+      </li>
+      <li>
+        <div class="stay work"><b>Athens</b> 30 May to 5 Jun</div>
+        <div class="found"><span class="tag">Still open</span><h2>Nowhere to stay yet</h2><p>And Tomas is in town from 1 June.</p></div>
+      </li>
+    </ul>
+    <p class="muted small eg">An example, with made-up people and plans.</p>
   </div>
 </div>
 
 <main>
+<section id="legwork">
+  <h2>The fiddly part of travel, taken care of</h2>
+  <p>Choosing where to go is the fun bit. Vagemo works on the rest: the small questions that take an evening of searching, and the ones you only think of at the airport.</p>
+  <dl class="asks">
+    <div><dt>Do I need a visa?</dt><dd>It looks up entry rules for your passports, how long you can stay and when to apply, and links the official source.</dd></div>
+    <div><dt>Are my documents in order?</dt><dd>It checks your passport's expiry date and your Schengen days against every stay you've planned.</dd></div>
+    <div><dt>Where did that booking go?</dt><dd>Claude can turn a confirmation email into a draft booking, matched to the right trip. You check it and confirm.</dd></div>
+    <div><dt>What have I forgotten?</dt><dd>It points out trips with nowhere to stay, plans that clash and work expenses you haven't claimed.</dd></div>
+    <div><dt>What should I know when I land?</dt><dd>It gathers notes on money, SIM cards, plugs, getting around and which neighbourhoods suit a longer stay.</dd></div>
+    <div><dt>Who do I know there?</dt><dd>It reminds you to write to friends who live nearby, and tells you when someone you follow will be in town.</dd></div>
+  </dl>
+
+  <div class="pair flip">
+    <div>
+      <h3>It tells you before it's a problem</h3>
+      <p>Everything lands on one to-do list, most urgent first, with a date to act by. Urgent items are emailed straight away and the rest come in a weekly round-up. Always confirm entry rules with the official source.</p>
+    </div>
+    <div><picture><source media="(max-width: 760px)" srcset="img/todo-phone.webp" width="716" height="870"><img src="img/todo.webp" width="1376" height="484" loading="lazy" alt="A to-do item warning that a passport may expire too soon for a stay in Marrakesh"></picture></div>
+  </div>
+</section>
+
+<section class="night" id="claude">
+  <div class="cols">
+    <div>
+      <h2>Plan a trip by talking about it</h2>
+      <p>Connect Claude, Anthropic's AI assistant, and it works directly in your Vagemo plans. Ask a question, paste in an itinerary or tell it what changed.</p>
+      <h3>You stay in charge</h3>
+      <ul>
+        <li>Bookings it reads from your emails wait as drafts until you confirm them.</li>
+        <li>Changes it makes to your stays are logged, and you can undo them.</li>
+        <li>Vagemo never books, pays or applies for anything. That step is always yours.</li>
+      </ul>
+    </div>
+    <div class="chat" role="group" aria-label="Example conversation with Claude">
+      <p class="me">I'm going to Marrakesh with Tomas, 4 to 18 March. What do I need to sort out?</p>
+      <div class="ai">
+        <p>I've added it to your timeline, with Tomas. You don't need a visa for a stay this short on your Dutch passport. Two things to sort out:</p>
+        <ol>
+          <li><b>Your passport.</b> It expires on 1 September, which may be too soon. Start renewing by 3 January.</li>
+          <li><b>Somewhere to stay.</b> Nothing is booked yet.</li>
+        </ol>
+      </div>
+      <p class="me">Put the passport on my list. Here's the flight confirmation.</p>
+      <div class="ai"><p>Done. The flight is in your drafts, ready for you to confirm.</p></div>
+    </div>
+  </div>
+</section>
+
 <section id="features">
-  <span class="eyebrow">Features</span>
-  <h2>Every stay on one timeline</h2>
-  <p>Add where you'll be and when. Dates can be exact, approximate or just a month, and a plan can be confirmed, tentative or only an idea.</p>
-  <div class="shot lead-shot" tabindex="0" role="group" aria-label="Screenshot of the timeline"><img src="img/timeline.webp" width="2240" height="1060" alt="The timeline in Vagemo, with stays for three people from January to April and overlaps outlined in yellow"></div>
+  <h2>Every trip on one timeline</h2>
+  <p>This is what the AI works from, and it's a good planner in its own right. Dates can be exact, approximate or just a month, and a plan can be confirmed, tentative or only an idea.</p>
+  <div class="shot lead-shot" tabindex="0" role="group" aria-label="Screenshot of the timeline"><picture><source media="(max-width: 760px)" srcset="img/timeline-phone.webp" width="780" height="1400"><img src="img/timeline.webp" width="2400" height="1136" loading="lazy" alt="The timeline in Vagemo, with stays for three people from January to April and overlaps outlined in pink"></picture></div>
   <p class="muted small" style="margin-top:.75rem">Screenshots show made-up people and plans.</p>
 
   <div class="pair">
@@ -59,15 +124,15 @@
       <h3>Overlaps, found for you</h3>
       <p>When you and someone you follow will be in the same place, or near enough, Vagemo lists the dates and can email you. You choose how near counts, and whether to hear straight away or weekly.</p>
     </div>
-    <div><img src="img/overlaps.webp" width="1376" height="664" loading="lazy" alt="Two overlaps with Tomas: in January and February in Lisbon, and in June in Athens"></div>
+    <div><picture><source media="(max-width: 760px)" srcset="img/overlaps-phone.webp" width="716" height="748"><img src="img/overlaps.webp" width="1376" height="666" loading="lazy" alt="Two overlaps with Tomas: in January and February in Lisbon, and in June in Athens"></picture></div>
   </div>
 
   <div class="pair flip">
     <div>
       <h3>The whole year on a map</h3>
-      <p>See where everyone is headed. Lines join each person's stays in date order, and dashed ones lead to plans that aren't firm yet.</p>
+      <p>See where everyone is headed. Flight paths join each person's stays in date order, and dotted ones lead to plans that aren't firm yet.</p>
     </div>
-    <div class="shot"><img src="img/map.webp" width="2240" height="1236" loading="lazy" alt="A world map with pins and lines for three people's stays"></div>
+    <div class="shot"><picture><source media="(max-width: 760px)" srcset="img/map-phone.webp" width="780" height="1400"><img src="img/map.webp" width="2400" height="1600" loading="lazy" alt="A world map with pins and lines for three people's stays"></picture></div>
   </div>
 
   <div class="pair">
@@ -75,26 +140,13 @@
       <h3>Bookings and budgets with the trip</h3>
       <p>Group stays into a trip and keep its flights, trains, lodging and spending together, in any currency. Share a cost and see who owes whom.</p>
     </div>
-    <div class="shot"><img src="img/trip.webp" width="1440" height="1194" loading="lazy" alt="A trip's flight, flat and train bookings, with its budget and spending"></div>
+    <div class="shot"><picture><source media="(max-width: 760px)" srcset="img/trip-phone.webp" width="780" height="1722"><img src="img/trip.webp" width="1440" height="1275" loading="lazy" alt="A trip's flight, flat and train bookings, with its budget and spending"></picture></div>
   </div>
 
-  <div class="pair flip">
-    <div>
-      <h3>A to-do list before you go</h3>
-      <p>Vagemo checks your Schengen days and passport validity against your plans, and tells you while there's still time to act. Always confirm entry rules with the official source.</p>
-    </div>
-    <div><img src="img/todo.webp" width="1376" height="444" loading="lazy" alt="A to-do item warning that a passport may expire too soon for a stay in Marrakesh"></div>
-  </div>
-
-  <div class="also">
-    <div><h3>Works with Claude</h3><p>Connect Claude to ask about your plans, add stays by chat, or turn a booking email into a draft. You can undo what it changes.</p></div>
-    <div><h3>In your calendar</h3><p>Subscribe from Google Calendar, Apple Calendar or Outlook with a private link.</p></div>
-    <div><h3>People you know, by place</h3><p>Note where friends live and get a reminder to write before you visit. Only you see it.</p></div>
-  </div>
+  <p class="feed">Vagemo also feeds your calendar: subscribe from Google Calendar, Apple Calendar or Outlook with a private link.</p>
 </section>
 
 <section class="tint">
-  <span class="eyebrow">Privacy</span>
   <h2>You choose who sees what</h2>
   <p>New stays are private until you share them. People ask to follow you, and you pick how much each one sees. Here is one stay at each level:</p>
   <dl class="levels">
@@ -103,11 +155,12 @@
     <div><dt>Details</dt><dd>Lisbon flat, 8 Jan to 12 Feb, with the surf weekend on 23 Jan</dd></div>
     <div><dt>Full</dt><dd>All of that, plus your notes and bookings</dd></div>
   </dl>
-  <p style="margin-top:1.5rem">We don't sell your data or train AI on it. You can download or delete everything whenever you like.</p>
+  <h3 style="margin-top:2.5rem">What the AI sees</h3>
+  <p>When Vagemo researches your trips, it sends the AI your places and dates, nationalities, passport expiry month, interests and to-do titles. It leaves out your name, notes, bookings, spending and other people's plans. If you connect Claude yourself, you choose whether it can see bookings and money.</p>
+  <p>We don't sell your data or train AI on it. You can download or delete everything whenever you like.</p>
 </section>
 
 <section id="pricing">
-  <span class="eyebrow">Pricing</span>
   <h2>Free during early access</h2>
   <p>During early access, everything is free. These are the plans we expect to offer afterwards, and prices may change.</p>
   <div class="plans">
@@ -118,7 +171,7 @@
         <li>Timeline, map and calendar feed</li>
         <li>Follow up to 5 people</li>
         <li>Overlap alerts</li>
-        <li>Schengen and passport checks</li>
+        <li>To-do list with Schengen and passport checks</li>
       </ul>
     </div>
     <div class="featured">
@@ -127,22 +180,22 @@
       <p class="muted">or €40 a year</p>
       <ul>
         <li>Everything in Free</li>
-        <li>Follow as many people as you like</li>
+        <li>AI research for your trips, with sources</li>
+        <li>Planning by chat with Claude</li>
         <li>Trips with bookings, budgets and shared costs</li>
-        <li>The Claude connection</li>
+        <li>Follow as many people as you like</li>
       </ul>
     </div>
   </div>
 </section>
 
 <section class="tint" id="roadmap">
-  <span class="eyebrow">Roadmap</span>
   <h2>What works, and what comes next</h2>
   <p>Drawn the way Vagemo draws plans: solid is confirmed, hatched is tentative, dashed is an idea.</p>
   <div class="road">
-    <div><h3 class="done">Working today</h3><ul><li>Timeline, map and overlaps</li><li>Sharing levels and groups</li><li>Trips, bookings and budgets</li><li>Claude connection</li></ul></div>
-    <div><h3 class="next">Next</h3><ul><li>Sign-up for everyone</li><li>Entry rules, advisories and place notes, researched for your trips with sources</li><li>A weekly newsletter</li></ul></div>
-    <div><h3 class="idea">Ideas</h3><ul><li>Import from a spreadsheet</li><li>An app for your home screen</li><li>A light travel journal</li><li>Flight suggestions</li></ul></div>
+    <div><h3 class="done">Working today</h3><ul><li>Planning and trip research through Claude</li><li>Booking emails turned into drafts</li><li>Schengen and passport checks</li><li>Timeline, map, overlaps and sharing</li><li>Trips, bookings and budgets</li></ul></div>
+    <div><h3 class="next">Next</h3><ul><li>Research that runs by itself, every week and when your plans change</li><li>Sign-up for everyone</li><li>A weekly newsletter</li></ul></div>
+    <div><h3 class="idea">Ideas</h3><ul><li>Flight price watching</li><li>Suggestions for where to stay</li><li>Live travel and disaster alerts</li><li>An app for your home screen</li></ul></div>
   </div>
 </section>
 
@@ -177,5 +230,14 @@
   <a href="https://app.vagemo.com/privacy/">Privacy</a>
   <a href="https://app.vagemo.com/contact/">Contact</a>
 </footer>
+<script>
+/* Play each animation once, when it comes into view (style.css, "Motion"). */
+{
+  const seen = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); }
+  }, {threshold: 0.2});
+  for (const el of document.querySelectorAll(".stay, .found, .chat > *, .lead-shot, .pair > :has(img)")) seen.observe(el);
+}
+</script>
 </body>
 </html>

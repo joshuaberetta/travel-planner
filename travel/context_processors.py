@@ -1,6 +1,6 @@
 from django.conf import settings
 
-from . import billing, overlaps
+from . import billing, nav, overlaps
 from .models import Draft, Finding, Follow
 
 
@@ -18,25 +18,27 @@ def site(request):
     }
 
 
-def follow_requests(request):
+def navigation(request):
+    """The sidebar and tabs, with counts of what's waiting."""
     user = getattr(request, "user", None)
     if not user or not user.is_authenticated:
         return {}
-    return {
-        "follow_requests_count": Follow.objects.filter(
-            followed=user, status=Follow.Status.REQUESTED
-        ).count()
+    requests = Follow.objects.filter(followed=user, status=Follow.Status.REQUESTED).count()
+    new_overlaps = overlaps.new_count(user)
+    drafts = Draft.objects.filter(user=user, status=Draft.Status.PENDING).count()
+    urgent = Finding.objects.filter(
+        user=user, state=Finding.State.OPEN, urgency=Finding.Urgency.URGENT
+    ).count()
+    match = getattr(request, "resolver_match", None)
+    current = match.url_name or "" if match and match.app_name == "travel" else ""
+    badges = {
+        "todo": (urgent, "Urgent"),
+        "overlaps": (new_overlaps, "New overlaps"),
+        "people": (requests, "Follow requests"),
+        "drafts": (drafts, "Waiting for review"),
     }
-
-
-def overlap_badge(request):
-    user = getattr(request, "user", None)
-    if not user or not user.is_authenticated:
-        return {}
     return {
-        "new_overlaps_count": overlaps.new_count(user),
-        "drafts_count": Draft.objects.filter(user=user, status=Draft.Status.PENDING).count(),
-        "urgent_todo_count": Finding.objects.filter(
-            user=user, state=Finding.State.OPEN, urgency=Finding.Urgency.URGENT
-        ).count(),
+        "new_overlaps_count": new_overlaps,
+        "nav": nav.build(current, billing.has_feature(user, "money"), badges),
+        "nav_page": current,
     }

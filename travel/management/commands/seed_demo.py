@@ -37,7 +37,7 @@ EX, ABOUT, MONTH = DatePrecision.EXACT, DatePrecision.ABOUT, DatePrecision.MONTH
 W, P, J = Category.WORK, Category.PERSONAL, Category.JOINT
 C, T, IDEA = Status.CONFIRMED, Status.TENTATIVE, Status.IDEA
 
-PEOPLE = [("maya", "Maya", "#2563eb"), ("tomas", "Tomas", "#db2777"), ("ines", "Inès", "#16a34a")]
+PEOPLE = [("maya", "Maya", "#6ea6f0"), ("tomas", "Tomas", "#ee8db4"), ("ines", "Inès", "#6fcf9f")]
 
 # key: (name, city, country, lat, lng)
 PLACES = {

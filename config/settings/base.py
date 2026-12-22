@@ -71,8 +71,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "travel.context_processors.site",
-                "travel.context_processors.follow_requests",
-                "travel.context_processors.overlap_badge",
+                "travel.context_processors.navigation",
             ],
         },
     },
@@ -263,9 +262,6 @@ GEOCODER_TIMEOUT = float(os.environ.get("GEOCODER_TIMEOUT", "6"))
 # Frankfurter (free, no key). Each day is fetched once and kept.
 FX_RATES_URL = os.environ.get("FX_RATES_URL", "https://api.frankfurter.dev/v1")
 FX_TIMEOUT = float(os.environ.get("FX_TIMEOUT", "6"))
-
-# --- Map ---
-MAP_STYLE_URL = os.environ.get("MAP_STYLE_URL", "https://tiles.openfreemap.org/styles/liberty")
 
 # One line per record on stdout (docker compose logs web). App events are
 # logged by "travel.*" loggers as "what happened key=value ...", with ids,

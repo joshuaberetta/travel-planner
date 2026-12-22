@@ -1,58 +1,28 @@
 {% extends "base.html" %}
 {% block head_title %}To do{% endblock %}
 {% block content %}
-<h1>Before your trips</h1>
-<p class="muted">What to check or do for your upcoming stays: worked out from your plan, and, with the research agent, looked up with sources. It only suggests: it never books, applies or pays for anything. Always confirm visa, entry and health rules with the official source; this is not legal or medical advice.</p>
+<h1>To do before your trips</h1>
+{% if groups %}<p class="lede">{{ open|length }} thing{{ open|length|pluralize }} to look at, most pressing first.</p>{% endif %}
 
-{% if open %}
-<ul class="findings plain">
-  {% for f in open %}{% include "travel/_finding.html" with show_stay=True %}{% endfor %}
+{% for g in groups %}
+<h2 class="todo-group">{{ g.label }} <small>{{ g.items|length }}</small></h2>
+<ul class="findings">
+  {% for f in g.items %}{% include "travel/_finding.html" with show_stay=True %}{% endfor %}
 </ul>
-{% else %}
-<div class="card"><p>Nothing on your list.{% if not stays %} Add an upcoming stay to get started.{% elif not user.profile.nationalities %} Add your nationality below for entry checks.{% endif %}</p></div>
+{% empty %}
+<p class="empty">{% if stays %}Nothing to do. Your upcoming trips look ready.{% else %}Nothing on your list. <a href="{% url 'travel:stay_create' %}">Add an upcoming stay</a> to get started.{% endif %}</p>
+{% endfor %}
+
+{% if stays and not user.profile.nationalities %}
+<p class="card">Add your nationality in <a href="{% url 'travel:todo_details' %}">travel details</a> and {{ site_name }} can check entry rules too.</p>
 {% endif %}
 
-<h2>Research agent</h2>
-<div class="card">
-  {% if not agent_on %}
-    <p class="muted">Not set up on this server. The checks above (Schengen days, passport validity) still run. You can also ask Claude through the connector to research a trip and save what it finds here.</p>
-  {% elif not has_agent %}
-    <p>The research agent looks up entry rules, documents and advisories for each upcoming trip, with sources, and writes place briefs. It's part of <a href="{% url 'travel:pricing' %}">Plus</a>.</p>
-  {% else %}
-    <p>{% if user.profile.agent_research %}On: it researches weekly, and within the hour after you change a stay.{% else %}Off. Turn it on in your travel details below.{% endif %}
-      Used this month: ${{ spent|floatformat:2 }} of ${{ budget|floatformat:2 }}.</p>
-    {% if blocked %}<p class="muted small">{{ blocked }}</p>{% else %}
-    <form method="post" action="{% url 'travel:todo_research' %}">{% csrf_token %}<button class="button secondary">Research now</button></form>{% endif %}
-    {% if runs %}
-    <details class="past"><summary>Recent runs</summary>
-      <ul class="plain small">{% for r in runs %}<li>{{ r.started|date:"j M Y H:i" }}: {{ r.get_status_display }}{% if r.status == "ok" %}, {{ r.findings }} finding{{ r.findings|pluralize }}, {{ r.briefs }} brief{{ r.briefs|pluralize }}{% endif %} (${{ r.cost_usd|floatformat:2 }}){% if r.error %} <span class="muted">{{ r.error|truncatechars:120 }}</span>{% endif %}</li>{% endfor %}</ul>
-    </details>
-    {% endif %}
-  {% endif %}
-</div>
+<p class="muted small">Worked out from your plan{% if agent_on %} and looked up by the research agent{% endif %}. Nothing is booked or paid for you. Always confirm visa, entry and health rules with the official source; this is not legal or medical advice.</p>
 
 {% if briefs %}
 <h2>Place briefs</h2>
 {% include "travel/_briefs.html" %}
 {% endif %}
-
-<h2 id="details">Your travel details</h2>
-<form method="post" action="{% url 'travel:todo_details' %}" class="card form">
-  {% csrf_token %}
-  <p class="muted small">Private: never shown to followers or in your calendar feed. With research on, your nationalities, passport expiry month and upcoming places and dates go to the research model (Anthropic's Claude); names, notes, bookings and other people's plans never do.</p>
-  <div class="form-grid">
-    {% include "travel/_field.html" with field=form.nationalities %}
-    {% include "travel/_field.html" with field=form.passport_expiry %}
-    {% include "travel/_field.html" with field=form.home_airports %}
-    {% include "travel/_field.html" with field=form.interests %}
-  </div>
-  <div class="form-grid">
-    {% include "travel/_field.html" with field=form.travel_style %}
-    {% include "travel/_field.html" with field=form.agent_emails %}
-    {% include "travel/_field.html" with field=form.agent_research %}
-  </div>
-  <div class="form-actions"><button type="submit" class="button">Save</button></div>
-</form>
 
 {% if closed %}
 <details class="past"><summary><h2>Done and dismissed</h2></summary>
