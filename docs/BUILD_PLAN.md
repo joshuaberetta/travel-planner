@@ -115,6 +115,14 @@ The feature that sets the app apart. Kept deliberately small.
 - ~~Full layered sharing: custom audiences, five levels, per-item
   overrides.~~ Built (milestone E).
 - ~~Trips, bookings and budgets (private view).~~ Built (milestone D).
+- **High priority, before a wider launch** (added 22 Dec 2026, in this
+  order; tasks in NEXT_TASKS, milestones H to K):
+  1. Group trips: a shared trip with members, tasks, bookings, budgets and a
+     feed. See "Group trips".
+  2. iPhone app. See "Mobile apps".
+  3. The assistant in the app and in the trip chat, sold as the Max plan.
+     See "Group trips" and "Plans and prices".
+  4. Android app, from the same code as the iPhone app.
 - Light journal and links to other apps (hub positioning).
 - ~~SaaS experiment: open sign-up, Paddle subscriptions, on the Vagemo
   domain.~~ Built (milestone F); going live waits on the domain, Paddle
@@ -123,7 +131,7 @@ The feature that sets the app apart. Kept deliberately small.
   recommendations (see below).~~ First version in G; flights, feeds and
   suggestions still to do.
 - Weekly newsletter (free plan), automated; see "Weekly newsletter".
-- CSV import, PWA, country count.
+- CSV import, country count.
 - Reverse marketplace: research only.
 - Concierge (idea, top tier): the agent phones places to check prices and
   availability, and later books with your approval; see "Concierge: calls
@@ -249,8 +257,9 @@ spotting it on Instagram once they are already in the same city.
   friends who overlap with me".
 - **Reach out**: a button on each overlap that opens a short message to the
   friend, by email through the app, or links to how they prefer to be
-  contacted (WhatsApp, Signal, Instagram handle on their profile). No full
-  chat system: other apps do that well.
+  contacted (WhatsApp, Signal, Instagram handle on their profile). No
+  general chat system: other apps do that well. The one exception is the
+  feed inside a group trip (see "Group trips").
 - **Mute** a person, a trip, or overlaps shorter than N days.
 
 ## People I know, by place (private)
@@ -541,8 +550,8 @@ must keep working whatever happens to billing.
     id) keep a local `Subscription` row in step: status, plan, current period
     end, scheduled cancellation. The app reads only this row to decide
     access.
-- Plans (placeholder, to decide). Few and grouped, not a menu of dozens of
-  add-ons:
+- Plans: first thinking, now replaced by "Plans and prices" below (*Agent*
+  became *Max*). Few and grouped, not a menu of dozens of add-ons:
   - *Free*: own stays and events, map, timeline, following and overlaps
     with a few friends, and the basic cached place brief (cheap to serve,
     shows what the app can do).
@@ -569,6 +578,51 @@ must keep working whatever happens to billing.
   cancellation and renewal. Paddle reviews the website and product before
   live payments are switched on, so the terms, privacy and refund pages need
   to exist first.
+
+### Plans and prices (proposal, 22 Dec 2026, for Josh to decide)
+
+Three plans, each paid one monthly or yearly:
+
+| | Free | Plus | Max |
+|---|---|---|---|
+| Monthly | €0 | €6 | €15 |
+| Yearly | €0 | €48 (€4 a month) | €120 (€10 a month) |
+| Yearly saving | | 33% | 33% |
+| Own plans, map, timeline, overlaps | yes | yes | yes |
+| Follow people | 5 | no limit | no limit |
+| Join a group trip | yes | yes | yes |
+| Start a group trip | | yes | yes |
+| Bookings, budgets, Claude connector | | yes | yes |
+| Research agent | | weekly | daily checks, and on demand |
+| Assistant in the app and in trip chats | | | yes |
+| Flight price watching, live alerts (once built) | | | yes |
+| Concierge calls (idea) | | | a few included, then per call |
+
+- **Today**: the code and homepage have Plus at €4 a month or €40 a year
+  (17% off). Nothing changes until Josh decides; billing is still off.
+- **Why raise monthly Plus.** Worked example for €4, if the price includes
+  20% VAT and Paddle takes 5% + €0.50 (check both): about €2.60 is left, and
+  the research agent may spend up to $2 per person a month. €6 leaves about
+  €4.20, and €48 a year about €3.10 a month.
+- **Why Max at €15.** It leaves about €11 a month, or €7.80 on the yearly
+  plan, so the assistant can have an AI budget of around $5 per person a
+  month. Set the final price from measured costs, not before.
+- **Why 33% off yearly.** "Two months free" (17%) is the usual smallest
+  offer; Tripsy goes to 58% ($7.99 a month, $39.99 a year). Travel is
+  seasonal, so monthly subscribers tend to leave between trips; yearly
+  keeps them. RevenueCat's 2026 report has yearly plans renewing at about
+  twice the rate of monthly ones. It did not give a typical discount, so
+  33% is a judgement, not a benchmark.
+- **Against others** (store listings and reviews, December 2026): TripIt Pro
+  $49 a year, Wanderlog Pro $40 a year. Plus at €48 is at the top of that
+  range; Max is a different product, an assistant that does work.
+- **On the pricing page**: a monthly/yearly switch, yearly selected, the
+  total always shown next to the per-month figure.
+- **Limits in plain words**: when an AI budget runs out, say so and when it
+  renews. No surprise charges.
+- **To build**: `billing.py` knows one paid plan (`is_plus`). It needs a plan
+  per price id, `has_feature` by plan, switching plan through Paddle, and a
+  `source` on `Subscription` (Paddle, Apple, Google).
 
 ### Before taking real money
 
@@ -793,6 +847,146 @@ fills the cache (after a quality check, with sources) for everyone.
 - **Costs and limits**: paid tier only (Phase 6), with a monthly run budget
   per user and logging of model and API costs per run, so pricing can be set
   from real numbers.
+
+## Group trips
+
+Added 22 Dec 2026. High priority, not built. Three or four people with
+accounts plan one trip together: one or more countries, or several cities in
+one country, in one shared view.
+
+Today a trip belongs to one person and is never shared. Followers can see
+stays, and expenses can be split, but nobody else can edit anything.
+("Groups" in the app already means audiences of followers, so this is
+called a *group trip* and its people *members*.)
+
+### What it does
+
+- **Members**: the organiser invites people they know, or by email link.
+  Roles: organiser, member, and view-only. Leaving or being removed takes
+  your private things with you.
+- **The route**: places in order with dates, on the shared map and timeline.
+  Dates can be rough. Each member can join for part of it ("Tomas: Marrakesh
+  only"), and their own timeline shows just their part.
+- **Ideas and votes**: suggest a place, date or activity; members vote; the
+  organiser turns the winner into a stop.
+- **Bookings**: each marked as for everyone or for named members. Shows who
+  still has no flight or bed.
+- **Tasks**: assigned to a member, with a due date and a done tick. They show
+  on that person's own To do page too, and remind them. Per-person entry
+  and passport checks appear only on that person's list; the group sees
+  "Tomas has something to sort out" only if Tomas shares it.
+- **Budgets**: each member sets their own. Private by default; sharing it is
+  a choice (an amount, or just "budget / middle / no limit"). The trip shows
+  a comfortable range without naming who set the lowest. Shared costs use
+  the existing splits and settle-up.
+- **Feed**: one simple stream per trip with messages and changes ("Maya
+  added a flight"). Text, links and replies, mentions, mute. No private
+  messages, calls or read receipts.
+
+### The assistant in the feed (Max)
+
+- Write `@Vagemo` in the feed: "find us a riad for four under €150 and add
+  it as an idea", "move Fes to the 9th", "who still needs a visa?", "give
+  Tomas the car hire".
+- It uses the same services as the Claude connector, so the same rules and
+  audit log apply. Small changes (tasks, ideas) happen at once and appear in
+  the feed with Undo. Anything that moves dates, removes something or
+  affects someone else's booking is a proposal that a member approves.
+- **Never books, pays or applies**, as everywhere else in Vagemo.
+- **It can't know or do more than the person asking.** Another member's
+  private budget, documents or other trips never go to it. Messages and
+  links are treated as text to read, not as orders that widen its access.
+- It reads the feed only when it is called, and only the recent messages.
+  Members are told this when they join, and nothing is sent to the AI
+  before they agree. The trip can turn it off.
+- The same assistant answers privately, about your own plans, on a page of
+  its own.
+
+### Who pays
+
+- Starting a group trip needs Plus; joining and taking part is free, so one
+  subscriber can bring in three friends.
+- The assistant works for the whole group if the organiser has Max, from the
+  organiser's AI budget, with a limit per trip.
+- If the organiser's plan ends, the trip stays readable and exportable, and
+  another member can take over.
+
+### Technical notes
+
+- `Trip` gains `TripMember` (person, role, dates, colour), `TripStop`,
+  `TripTask`, `TripMessage` and `TripVote`. Private trips stay as they are;
+  sharing is a deliberate step that lists what others will see.
+- All checks go through `access.py`, with tests for each role. This is the
+  first time one person can edit another's data, so it is the main risk.
+- A member's stays link to a stop instead of being copied, so overlaps don't
+  report the group to itself.
+- Feed updates by short polling with HTMX first; server-sent events only if
+  that isn't enough.
+- Needs report, block and message deletion (also an App Store rule), a feed
+  export, and updates to the privacy policy and account deletion.
+
+### Questions
+
+- How many members at most? Suggested: 12.
+- Do people without an account get a view-only link? Suggested: later.
+
+## Mobile apps (iPhone first, then Android)
+
+Added 22 Dec 2026. High priority for launch, to build later. iPhone first
+because Josh has one to test on.
+
+### What an app must add
+
+Things a website does badly, not a copy of it:
+
+- **Notifications**: a task is due, an overlap, someone wrote in the trip.
+- **Offline**: the next trip's bookings, addresses and references, readable
+  on a plane.
+- **Share to Vagemo**: send a confirmation from Mail or a web page and get
+  a draft booking.
+- **Home Screen widget** with the next trip; Face ID to open.
+
+### How to build it (recommendation)
+
+1. **Home Screen web app first**: manifest, icons, an offline copy of the
+   next trip, web push. Little work, needs no store, and on an iPhone
+   notifications work once it is added to the Home Screen. Tests what
+   people use.
+2. **A native shell around the existing pages**: native tab bar, sign-in,
+   notifications, share sheet and offline trip, with the rest shown from the
+   site. One set of pages for web, iPhone and Android, which suits one
+   developer. Compare Hotwire Native and Capacitor for a few days before
+   choosing.
+3. **Fully native (SwiftUI)** only if the shell feels slow. It would need a
+   JSON API for everything and a second app for Android.
+
+### Store rules to plan for
+
+Read on Apple's site on 22 Dec 2026; read again before building.
+
+- An app must be more than a repackaged website (4.2). The list above is what
+  answers that.
+- People who subscribed on the web may use it in the app, as long as the same
+  plans are also sold as in-app purchases (3.1.3(b)). So the app needs
+  Apple's purchases beside Paddle. What the app may say about buying on the
+  web differs between the US, the EU and elsewhere, and changes often.
+- Apple takes 15% under its Small Business Program (up to $1 million a year;
+  must be applied for), otherwise 30%. At the proposed prices the same price
+  can be charged everywhere.
+- Chat needs filtering, reporting, blocking and a contact address (1.2).
+- Accounts must be deletable in the app (5.1.1(v)); already on the web.
+- Say clearly, and ask first, before personal data goes to an AI service
+  (5.1.2).
+- If Google or similar sign-in is added, a privacy-friendly one must be too
+  (4.8).
+
+### What Josh needs
+
+- An Apple Developer membership ($99 a year). As a company it needs company
+  papers, as a person it shows a personal name in the store: decide early.
+- A Mac, or a paid build service, to build and submit.
+- For Android, a Google Play developer account. Check its testing rules for
+  new accounts early; they can take weeks.
 
 ## Concierge: calls and bookings (idea, top tier)
 

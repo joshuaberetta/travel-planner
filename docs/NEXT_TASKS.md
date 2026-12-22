@@ -221,4 +221,63 @@ opt-out.
   the rest in the Monday digest (at most 10 a week), each once and again only
   on a material change; one-click unsubscribe.
 
-Everything after this is on the roadmap's "Later" list.
+Everything after this is not built. Milestones H to K are high priority
+before a wider launch, in this order; the rest is on the roadmap's "Later"
+list.
+
+## Milestone H: group trips
+
+See BUILD_PLAN "Group trips". Useful without any AI.
+
+- [ ] **H1. Members and access.** Turn a trip into a group trip after showing
+  what others will see; invite by follower or email link; organiser, member
+  and view-only; leave, remove, hand over. All rules in `access.py`, tested
+  per role.
+- [ ] **H2. Route.** Places in order with exact or rough dates, on a shared
+  map and timeline; members join for all or part; members' own stays link to
+  a stop.
+- [ ] **H3. Tasks.** Assign, due date, done; on the assignee's To do page and
+  in their reminders.
+- [ ] **H4. Bookings and money.** Bookings for everyone or named members, who
+  is missing one, a personal budget (private unless shared), shared costs
+  through the existing splits.
+- [ ] **H5. Feed.** Messages and changes in one stream; replies, mentions,
+  mute, delete, report and block; email for mentions.
+- [ ] **H6. Ideas and votes.** Suggest, vote, turn into a stop.
+- [ ] **H7. Connector and data.** Group trips in the connector at the user's
+  own role; export, account deletion and privacy policy updated.
+
+## Milestone I: iPhone app
+
+See BUILD_PLAN "Mobile apps".
+
+- [ ] **I1. Home Screen web app.** Manifest, icons, offline next trip, web
+  push with settings per kind.
+- [ ] **I2. Choose the shell.** The same three screens in Hotwire Native and
+  Capacitor on a real iPhone; pick one and write down why.
+- [ ] **I3. The app.** Native tab bar, sign-in, notifications, share to
+  Vagemo, offline trip, Face ID.
+- [ ] **I4. Apple purchases.** Same plans as on the web; `source` on
+  `Subscription`; no double subscriptions; Small Business Program.
+- [ ] **I5. TestFlight, then the App Store.** Josh: Apple Developer
+  membership, person or company.
+
+## Milestone J: assistant and the Max plan
+
+See BUILD_PLAN "Plans and prices" and "Group trips".
+
+- [ ] **J1. Plans.** Josh decides the prices. More than one paid plan in
+  `billing.py`; Plus and Max, monthly and yearly; a switch on the pricing
+  page; change plan through Paddle; homepage prices updated. Can be done
+  earlier for Plus alone.
+- [ ] **J2. Assistant page.** Chat about your own plans, using the connector's
+  services; undo; an AI budget per person with costs logged.
+- [ ] **J3. Assistant in the feed.** `@Vagemo`, proposals to approve, consent
+  when joining, limits per trip; tests that it can't reach other members'
+  private data.
+- [ ] **J4. Set the Max price** from a month of measured costs, then sell it.
+
+## Milestone K: Android app
+
+- [ ] **K1.** The same shell for Android, Google Play purchases, store
+  listing and testing period.
