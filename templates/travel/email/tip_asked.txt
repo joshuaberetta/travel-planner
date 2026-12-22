@@ -1,0 +1,10 @@
+{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+
+{{ name }} saw that you've been to {{ where }} and asks:
+
+"{{ message }}"
+
+Answer with a tip or two (somewhere to eat, where to stay, what to skip), or say you have nothing to add: {{ url }}
+
+They can ask because you share where you've been with the people you let follow you. You can make that private again on the same page.
+{% endautoescape %}

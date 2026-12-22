@@ -1,0 +1,10 @@
+{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+
+{{ name }} answered your question about {{ where }}:
+
+{{ tip.title }}{% if tip.city %} ({{ tip.city }}){% endif %}
+{% if tip.body %}{{ tip.body }}
+{% endif %}{% if tip.link %}{{ tip.link }}
+{% endif %}
+All your answers: {{ url }}
+{% endautoescape %}

@@ -5,7 +5,7 @@ from django.core import serializers
 from django.db import transaction
 from django.utils import timezone
 
-from . import access, costs, decide, group, history
+from . import access, costs, decide, group, history, now, tips
 from .models import (
     AgentRun,
     Audience,
@@ -89,6 +89,8 @@ def export(user) -> dict:
         "undecided_plans": decide.export_for(user),
         "travel_history": history.export_for(user),
         "group_costs": costs.export_for(user),
+        "current_city": now.export_for(user),
+        **tips.export_for(user),
     }
 
 

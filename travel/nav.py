@@ -38,7 +38,19 @@ SECTIONS = [
         ("trip_", "booking_"),
     ),
     ("overlaps", "Overlaps", "overlap", "overlaps", [], ("reach_out",)),
-    ("history", "Been there", "globe", "history", [], ("history_",)),
+    (
+        "history",
+        "Been there",
+        "globe",
+        "history",
+        [
+            ("You", "history"),
+            ("Together", "history_together"),
+            ("Friends", "history_friends"),
+            ("Right now", "history_now"),
+        ],
+        ("history_",),
+    ),
     ("money", "Money", "wallet", "money", [], ("expense_", "settle")),
     (
         "people",

@@ -16,7 +16,7 @@ from datetime import date, timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from . import countries, decide, findings, history
+from . import countries, decide, findings, history, tips
 from .models import Place
 from .models_decide import Decision, Option, OptionStop
 from .models_seasons import Destination, SeasonNote
@@ -249,6 +249,22 @@ def score(d: Destination, days: dict[int, int], tags=(), cheap=False, quiet=Fals
     }
 
 
+def _friends(row: dict, known: dict | None) -> tuple[list[str], int]:
+    """Count what friends know of the country: someone to ask is worth a
+    little, tips already written a little more. Adds the reason to `row`."""
+    if not known:
+        return [], 0
+    names, count = known["friends"], known["tips"]
+    if names:
+        row["points"] = round(row["points"] + 0.4, 2)
+        have = "has" if len(names) == 1 else "have"
+        row["reasons"].append(f"{_join(names[:3])} {have} been: ask for tips")
+    if count:
+        row["points"] = round(row["points"] + 0.3, 2)
+        row["reasons"].append(f"{count} {'tip' if count == 1 else 'tips'} from friends")
+    return names, count
+
+
 def suggest(
     user, start: date, end: date, tags=None, cheap=None, quiet=None, new_only=False,
     decision: Decision | None = None, limit: int = 6,
@@ -262,6 +278,7 @@ def suggest(
     quiet = known["quiet"] if quiet is None else bool(quiet)
     days = month_days(start, end)
     been = history.codes_of(user)
+    known_by = tips.for_suggestions(user)
     rows = []
     for d in all_destinations():
         if new_only and d.country in been:
@@ -269,7 +286,9 @@ def suggest(
         s = score(d, days, tags, cheap, quiet)
         if s is None:
             continue
-        rows.append({**destination_dict(d, set(days)), **s, "been": d.country in been})
+        row = {**destination_dict(d, set(days)), **s, "been": d.country in been}
+        row["friends"], row["tips"] = _friends(row, known_by.get(d.country))
+        rows.append(row)
     rows.sort(key=lambda r: (-r["points"], r["name"]))
     return {
         "start": start.isoformat(),

@@ -1,0 +1,41 @@
+/* Been there, with other people: travelled together, friends' maps and tips,
+   and where friends are right now. Builds on history.css. */
+.social-map { aspect-ratio: 2.05; min-height: 18rem; width: 100%; }
+.social-map .pin.who .fill { fill: var(--card); stroke-width: 4; }
+.social-map .pin.me .fill { fill: var(--ink); }
+.social-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); gap: 1rem; align-items: start; }
+.social-top > .card { margin: 0; }
+.social-side h2 { margin: 0 0 0.3rem; font-size: 1.15rem; }
+.social-side ul { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
+.social-people { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.8rem; padding: 0; list-style: none; }
+.social-people .been-chip .dot { width: 0.6rem; height: 0.6rem; }
+.social-rows { list-style: none; margin: 0.8rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
+.social-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; }
+.social-row .avatar { margin: 0; }
+.social-row-main { flex: 1 1 12rem; min-width: 0; display: grid; }
+.social-row-main .been-chips { margin-top: 0.35rem; }
+.social-ask { flex-basis: 100%; display: grid; gap: 0.5rem; }
+.social-ask textarea, .tip-form textarea { width: 100%; }
+.tip-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.6rem 0.8rem; align-items: end; }
+.tip-form label { display: grid; gap: 0.2rem; font-size: 0.85rem; color: var(--muted); }
+.tip-form .full { grid-column: 1 / -1; }
+.tip-form input, .tip-form select { min-height: 2.3rem; width: 100%; }
+.tip { display: grid; gap: 0.15rem; }
+.tip-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; }
+.tip .prose { margin: 0; }
+.question blockquote { margin: 0.4rem 0 0.8rem; padding-left: 0.8rem; border-left: 3px solid var(--line); color: var(--ink); }
+.now-modes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0; }
+.now-set { display: grid; gap: 0.7rem; max-width: 34rem; }
+.now-set label { display: grid; gap: 0.2rem; font-size: 0.85rem; color: var(--muted); }
+.now-set .now-inline { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: end; }
+.now-set select, .now-set input[name="note"] { min-height: 2.3rem; }
+.now-showing { display: flex; align-items: center; gap: 0.5rem; margin: 0.4rem 0 0; color: var(--ink); font-weight: 600; }
+
+@media (max-width: 860px) {
+  .social-top { grid-template-columns: 1fr; }
+  .social-map { aspect-ratio: 1.15; }
+}
+.been .form-actions { flex-wrap: wrap; gap: 0.6rem 1rem; }
+.now-set .now-inline > label:last-child { flex: 1 1 12rem; }
+.social-rows.card { padding: 0.9rem 1.1rem; }
+.been-list .social-rows { margin: 0 0 0.9rem; }

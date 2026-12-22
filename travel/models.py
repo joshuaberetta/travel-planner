@@ -1236,3 +1236,4 @@ class ProviderLead(models.Model):
 
 
 from .models_seasons import Destination, SeasonNote  # noqa: E402,F401
+from .models_social import CurrentPlace, Tip, TipRequest  # noqa: E402,F401

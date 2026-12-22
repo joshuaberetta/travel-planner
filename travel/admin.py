@@ -278,3 +278,22 @@ class PriorityAdmin(admin.ModelAdmin):
 class DecisionVersionAdmin(admin.ModelAdmin):
     list_display = ["decision", "number", "by", "summary", "created"]
     raw_id_fields = ["decision"]
+
+
+# Tips and questions (travel/models_social.py): what people write for others.
+from .models_social import Tip, TipRequest  # noqa: E402
+
+
+@admin.register(Tip)
+class TipAdmin(admin.ModelAdmin):
+    list_display = ["title", "country", "city", "kind", "author", "created"]
+    list_filter = ["kind", "country"]
+    search_fields = ["title", "body", "city", "author__username"]
+    raw_id_fields = ["author", "request"]
+
+
+@admin.register(TipRequest)
+class TipRequestAdmin(admin.ModelAdmin):
+    list_display = ["created", "asker", "asked", "country", "status"]
+    list_filter = ["status"]
+    raw_id_fields = ["asker", "asked"]

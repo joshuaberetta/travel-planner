@@ -17,7 +17,7 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils.cache import patch_vary_headers
 
-from . import assets, billing, nav, overlaps
+from . import assets, billing, nav, overlaps, tips
 from .models import Draft, Finding, Follow
 
 HEADER = "X-Page"
@@ -92,6 +92,7 @@ def navigation(request) -> dict:
             Follow.objects.filter(followed=user, status=Follow.Status.REQUESTED).count(),
             "Follow requests",
         ),
+        "history": (tips.inbox(user).count(), "Questions for you"),
         "drafts": (
             Draft.objects.filter(user=user, status=Draft.Status.PENDING).count(),
             "Waiting for review",
