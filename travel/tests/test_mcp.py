@@ -168,6 +168,23 @@ class ConnectorFlow(TestCase):
         self.assertEqual(self.register([CLAUDE, "https://evil.example/cb"]).status_code, 401)
         self.assertEqual(self.register([]).status_code, 401)
 
+    def test_other_assistants_published_callbacks(self):
+        for uri in (
+            "https://chatgpt.com/connector_platform_oauth_redirect",
+            "https://chatgpt.com/connector/oauth/abc_123-XYZ",
+            "https://vscode.dev/redirect",
+        ):
+            self.assertEqual(self.register([uri]).status_code, 201, uri)
+        for uri in (
+            "https://chatgpt.com/connector/oauth/",
+            "https://chatgpt.com/connector/oauth/abc/../../evil",
+            "https://chatgpt.com/connector/oauth/abc?next=https://evil.example",
+            "https://chatgpt.com.evil.example/connector/oauth/abc",
+            "https://chatgpt.com/other",
+            "https://vscode.dev/redirect/x",
+        ):
+            self.assertEqual(self.register([uri]).status_code, 401, uri)
+
     def test_pkce_is_required(self):
         client_id = self.register().json()["client_id"]
         self.client.login(username="josh", password="pw-josh-123")

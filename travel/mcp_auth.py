@@ -1,4 +1,4 @@
-"""OAuth glue for the Claude connector.
+"""OAuth glue for the MCP connector.
 
 django-oauth-toolkit does the OAuth 2.1 work: authorization with PKCE,
 tokens, refresh-token rotation, dynamic client registration (RFC 7591) and
@@ -7,6 +7,7 @@ decisions that are ours.
 """
 
 import json
+import re
 from urllib.parse import urlsplit
 
 from django.conf import settings
@@ -22,12 +23,18 @@ from oauth2_provider.models import (
 from oauth2_provider.www_authenticate import build_bearer_challenge
 
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+CALLBACK_ID = re.compile(r"[A-Za-z0-9_-]{1,200}")
 
 
 def redirect_allowed(uri: str) -> bool:
-    """Claude's own callbacks, or a loopback callback for Claude Code."""
+    """An assistant's published callback (exact, or a listed prefix followed
+    by one id), or a loopback callback for an app on the person's computer."""
     if uri in settings.MCP_REDIRECT_URIS:
         return True
+    for prefix in settings.MCP_REDIRECT_PREFIXES:
+        if prefix.startswith("https://") and uri.startswith(prefix):
+            if CALLBACK_ID.fullmatch(uri[len(prefix) :]):
+                return True
     if not settings.MCP_ALLOW_LOOPBACK:
         return False
     parts = urlsplit(uri)
