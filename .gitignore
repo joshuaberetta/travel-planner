@@ -5,3 +5,5 @@ db.sqlite3
 staticfiles/
 .env
 .ruff_cache/
+node_modules/
+frontend/dist/

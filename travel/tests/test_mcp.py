@@ -16,6 +16,7 @@ from travel import mcp_auth
 from travel.models import Visibility
 
 from .factories import make_place, make_stay, make_user, share
+from .pages import props
 
 CLAUDE = "https://claude.ai/api/mcp/auth_callback"
 MCP_HEADERS = {"HTTP_ACCEPT": "application/json, text/event-stream"}
@@ -271,8 +272,10 @@ class ConnectorFlow(TestCase):
         self.client.login(username="josh", password="pw-josh-123")
         page = self.client.get("/profile/")
         self.assertContains(page, "Claude")
-        app = page.context["connected_apps"][0]
-        self.client.post(f"/profile/apps/{app.pk}/disconnect/")
+        (app,) = mcp_auth.connected_apps(self.josh)
+        (shown,) = props(self.client, "/profile/")["apps"]
+        self.assertEqual(shown["disconnect_url"], f"/profile/apps/{app.pk}/disconnect/")
+        self.client.post(shown["disconnect_url"])
         self.assertEqual(list(mcp_auth.connected_apps(self.josh)), [])
         self.assertEqual(self.rpc(tokens["access_token"], "ping").status_code, 401)
         # Someone else cannot disconnect it for you.

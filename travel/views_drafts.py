@@ -3,16 +3,18 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
 from django.views.decorators.http import require_POST
 
 from . import drafts, services
+from .pagedata_people import draft_row
+from .pages import render_page
 
 
 @login_required
 def draft_list(request):
-    rows = [drafts.as_dict(d) for d in drafts.pending(request.user)]
-    return render(request, "travel/drafts.html", {"drafts": rows})
+    rows = [draft_row(drafts.as_dict(d)) for d in drafts.pending(request.user)]
+    return render_page(request, "Drafts", {"drafts": rows}, title="Drafts")
 
 
 def _get(request, pk):

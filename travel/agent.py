@@ -183,7 +183,10 @@ def spent_this_month(user) -> Decimal:
 
 
 def budget_left(user) -> Decimal:
-    return Decimal(str(settings.AGENT_MONTHLY_BUDGET_USD)) - spent_this_month(user)
+    budget = (
+        settings.AGENT_MAX_MONTHLY_BUDGET_USD if on_max(user) else settings.AGENT_MONTHLY_BUDGET_USD
+    )
+    return Decimal(str(budget)) - spent_this_month(user)
 
 
 def upcoming(user, today: date | None = None) -> list:
@@ -206,6 +209,12 @@ def blocked(user) -> str:
     return ""
 
 
+def on_max(user) -> bool:
+    """Max buys daily checks and a larger budget. Only while plans are sold:
+    with billing off nobody's costs change."""
+    return billing.enabled() and billing.plan(user) == billing.MAX
+
+
 def due(user, now=None) -> bool:
     """A run is due when asked for, when none ran for AGENT_RUN_DAYS, or
     when a stay changed since the last one."""
@@ -219,7 +228,7 @@ def due(user, now=None) -> bool:
         # After a failure, wait a day before trying again.
         failed = AgentRun.objects.filter(user=user).first()
         return failed is None or now - failed.started >= timedelta(days=1)
-    if now - last.started >= timedelta(days=settings.AGENT_RUN_DAYS):
+    if now - last.started >= timedelta(days=1 if on_max(user) else settings.AGENT_RUN_DAYS):
         return True
     return my_stays(user, timezone.localdate()).filter(updated__gt=last.started).exists()
 

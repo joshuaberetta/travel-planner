@@ -1,0 +1,13 @@
+/* Dashboard, to-do, trips, bookings and money. */
+.year-tabs { margin: 0 0 1rem; max-width: 100%; overflow-x: auto; }
+.page-head h2 { margin: 0; }
+.page-head:has(h2) { margin-top: 1.5rem; margin-bottom: 0.6rem; }
+ol.legs li.gap { list-style: none; }
+.pick-list label { cursor: pointer; }
+@media (max-width: 760px) {
+  table.money.items { min-width: 0; }
+  .money-cards .stat strong { font-size: 1.05rem; }
+}
+.segmented.year-tabs a { padding: 0 0.75rem; }
+/* Hidden column headings must stay inside the table when it scrolls sideways. */
+table.money, .table-wrap { position: relative; }

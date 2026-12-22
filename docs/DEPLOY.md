@@ -202,8 +202,8 @@ and count as confirmed.
    anything that isn't true for you. They live in `templates/legal/`. Once
    you're happy with them, set `LEGAL_REVIEWED=true` to remove the draft note.
 2. **Paddle sandbox.** At sandbox-vendors.paddle.com:
-   - **Catalog → Products:** add "Plus" with a monthly and a yearly price. Note
-     both price ids (`pri_…`).
+   - **Catalog → Products:** add "Plus" and "Max", each with a monthly and a
+     yearly price. Note the four price ids (`pri_…`).
    - **Developer tools → Authentication:** make a client-side token and an API
      key.
    - **Developer tools → Notifications:** add a destination
@@ -219,11 +219,17 @@ and count as confirmed.
    PADDLE_CLIENT_TOKEN=test_...
    PADDLE_API_KEY=...
    PADDLE_WEBHOOK_SECRET=...
-   PADDLE_PRICE_MONTHLY=pri_...
-   PADDLE_PRICE_YEARLY=pri_...
-   PLUS_PRICE_MONTHLY=4 EUR a month
-   PLUS_PRICE_YEARLY=40 EUR a year
+   PADDLE_PRICE_PLUS_MONTHLY=pri_...
+   PADDLE_PRICE_PLUS_YEARLY=pri_...
+   PADDLE_PRICE_MAX_MONTHLY=pri_...
+   PADDLE_PRICE_MAX_YEARLY=pri_...
    ```
+
+   The pricing page shows €6 a month or €48 a year for Plus and €15 or
+   €120 for Max; change `PRICE_PLUS_MONTHLY` and the like (see
+   `.env.example`) if the Paddle prices differ. A plan without price ids
+   shows as "not on sale yet". The old `PADDLE_PRICE_MONTHLY` and
+   `PADDLE_PRICE_YEARLY` still work as the Plus prices.
 
    Run `docker compose up -d`.
 4. **Test end to end** with a new account (not yours: yours is

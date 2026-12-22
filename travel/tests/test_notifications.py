@@ -11,6 +11,7 @@ from travel import notify
 from travel.models import Overlap, Visibility
 
 from .factories import follow, make_place, make_stay, make_user
+from .pages import props
 
 
 def run(cmd, *args):
@@ -110,13 +111,13 @@ class OverlapEmailTests(TestCase):
     def test_unsubscribe_link(self):
         token = notify.unsubscribe_token(self.josh)
         url = reverse("travel:unsubscribe", args=[token])
-        self.assertContains(self.client.get(url), "Stop emails about overlaps")
+        self.assertEqual(props(self.client, url), {"done": False, "what": "emails about overlaps"})
         self.josh.profile.refresh_from_db()
         self.assertEqual(self.josh.profile.overlap_emails, "weekly")  # GET changes nothing
         # One-click POST from a mail client: no session, no CSRF token.
         client = self.client_class(enforce_csrf_checks=True)
         resp = client.post(url, {"List-Unsubscribe": "One-Click"})
-        self.assertContains(resp, "won't get emails")
+        self.assertContains(resp, '"done": true')  # the page says they are off
         self.josh.profile.refresh_from_db()
         self.assertEqual(self.josh.profile.overlap_emails, "off")
 

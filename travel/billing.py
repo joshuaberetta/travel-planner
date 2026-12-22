@@ -6,10 +6,14 @@ page, so no card details touch this app. Paddle's webhooks keep a local
 
 With BILLING_ENABLED off (the default), everyone has every feature.
 
-Plans:
-- Free: your own plans, map, timeline, overlaps, following a few people.
-- Plus: also the Claude connector, bookings and money, and following as many
-  people as you like. Complimentary accounts and staff get Plus for free.
+Plans, each paid monthly or yearly:
+- Free: your own plans, map, timeline, overlaps, following a few people,
+  joining group trips.
+- Plus: also the Claude connector, bookings and money, following as many
+  people as you like, starting group trips and the weekly research agent.
+- Max: also daily checks and research on demand, and the assistant once it
+  is built. Complimentary accounts and staff get Max for free.
+A subscription's plan comes from its Paddle price (settings.PADDLE_PRICES).
 Downgrading never deletes anything: paid features are only hidden.
 """
 
@@ -32,12 +36,20 @@ from .models import BillingEvent, Subscription
 
 log = logging.getLogger(__name__)
 
+FREE, PLUS, MAX = "free", "plus", "max"
+RANK = {FREE: 0, PLUS: 1, MAX: 2}
+LABELS = {FREE: "Free", PLUS: "Plus", MAX: "Max"}
 FEATURES = {
     "connector": "the Claude connector",
     "money": "bookings, budgets and spending",
     "follows": "following more people",
     "agent": "the research agent",
+    "group_trips": "starting group trips",
+    "agent_daily": "daily checks and research on demand",
+    "assistant": "the assistant",
 }
+# The plan each feature needs; Plus unless listed here.
+NEEDS = {"agent_daily": MAX, "assistant": MAX}
 PAID = {Subscription.Status.ACTIVE, Subscription.Status.TRIALING, Subscription.Status.PAST_DUE}
 SIGNATURE_TOLERANCE = 300  # seconds
 SALT = "travel.billing"
@@ -47,25 +59,48 @@ def enabled() -> bool:
     return settings.BILLING_ENABLED
 
 
-def is_plus(user) -> bool:
+def plan_of_price(price_id: str) -> str:
+    """The plan a Paddle price buys. An unknown price on a paid subscription
+    counts as Plus, so a price added in Paddle but not here never locks a
+    paying person out."""
+    for plan, ids in settings.PADDLE_PRICES.items():
+        if price_id and price_id in ids.values():
+            return plan
+    return PLUS
+
+
+def plan(user) -> str:
+    """The plan the account has now: "free", "plus" or "max"."""
     if not user or not user.is_authenticated:
-        return False
+        return FREE
     if user.is_staff:
-        return True
+        return MAX
     profile = getattr(user, "profile", None)
     if profile is not None and profile.complimentary:
-        return True
+        return MAX
     sub = Subscription.objects.filter(user=user).first()
-    return sub is not None and sub.status in PAID
+    if sub is None or sub.status not in PAID:
+        return FREE
+    return plan_of_price(sub.price_id)
+
+
+def is_plus(user) -> bool:
+    """Plus or better."""
+    return RANK[plan(user)] >= RANK[PLUS]
+
+
+def needed_plan(feature: str) -> str:
+    if feature not in FEATURES:
+        raise ValueError(f"Unknown feature {feature!r}")
+    return NEEDS.get(feature, PLUS)
 
 
 def has_feature(user, feature: str) -> bool:
     """The one check for paid features. Everything is on while billing is off."""
-    if feature not in FEATURES:
-        raise ValueError(f"Unknown feature {feature!r}")
+    needs = needed_plan(feature)
     if not enabled():
         return True
-    return is_plus(user)
+    return RANK[plan(user)] >= RANK[needs]
 
 
 def can_follow_more(user) -> bool:
@@ -82,7 +117,8 @@ def requires(feature: str):
         @wraps(view)
         def wrapped(request, *args, **kwargs):
             if not has_feature(request.user, feature):
-                messages.info(request, f"Plus includes {FEATURES[feature]}.")
+                label = LABELS[needed_plan(feature)]
+                messages.info(request, f"{label} includes {FEATURES[feature]}.")
                 return redirect("travel:pricing")
             return view(request, *args, **kwargs)
 
@@ -108,12 +144,42 @@ def user_id_from_ref(ref) -> int | None:
         return None
 
 
-def prices() -> list[dict]:
-    options = [
-        (settings.PADDLE_PRICE_MONTHLY, "Monthly", settings.PLUS_PRICE_MONTHLY),
-        (settings.PADDLE_PRICE_YEARLY, "Yearly", settings.PLUS_PRICE_YEARLY),
-    ]
-    return [{"id": i, "label": label, "shown": shown} for i, label, shown in options if i]
+def _money(amount) -> str:
+    """6 -> "€6", 4.5 -> "€4.50"."""
+    symbol = {"EUR": "€", "USD": "$", "GBP": "£"}.get(settings.PRICE_CURRENCY)
+    number = f"{amount:.2f}".removesuffix(".00")
+    return f"{symbol}{number}" if symbol else f"{number} {settings.PRICE_CURRENCY}"
+
+
+def prices() -> dict:
+    """What each paid plan costs, for the pricing page:
+    {plan: {monthly: {id, amount, per_month, saving}, yearly: {...}}}.
+    `id` is the Paddle price, empty while that price isn't on sale."""
+    out = {}
+    for name in (PLUS, MAX):
+        shown = settings.PLAN_PRICES[name]
+        ids = settings.PADDLE_PRICES[name]
+        monthly, yearly = shown["monthly"], shown["yearly"]
+        saving = round(100 * (1 - yearly / (monthly * 12))) if monthly else 0
+        out[name] = {
+            "monthly": {
+                "id": ids["monthly"],
+                "amount": _money(monthly),
+                "per_month": _money(monthly),
+                "saving": 0,
+            },
+            "yearly": {
+                "id": ids["yearly"],
+                "amount": _money(yearly),
+                "per_month": _money(yearly / 12),
+                "saving": max(saving, 0),
+            },
+        }
+    return out
+
+
+def on_sale(name: str) -> bool:
+    return any(settings.PADDLE_PRICES[name].values())
 
 
 # --- Webhooks ---------------------------------------------------------------

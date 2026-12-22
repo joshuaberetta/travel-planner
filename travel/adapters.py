@@ -1,7 +1,8 @@
 from allauth.account.adapter import DefaultAccountAdapter
 from django.conf import settings
+from django.urls import reverse
 
-from . import invites
+from . import group, invites
 
 
 class InviteOnlyAccountAdapter(DefaultAccountAdapter):
@@ -12,4 +13,19 @@ class InviteOnlyAccountAdapter(DefaultAccountAdapter):
     def is_open_for_signup(self, request):
         if settings.SIGNUP_MODE == "open":
             return True
-        return invites.from_session(request) is not None
+        if invites.from_session(request) is not None:
+            return True
+        # An invitation to a group trip lets its guest make an account too.
+        return settings.SIGNUP_MODE == "invite" and group.from_session(request) is not None
+
+    def _to_invitation(self, request):
+        member = group.from_session(request)
+        return reverse("travel:group_join", args=[member.token]) if member else None
+
+    def get_login_redirect_url(self, request):
+        """Someone who opened a group trip's invitation and then signed in
+        (or up) lands back on it, to accept."""
+        return self._to_invitation(request) or super().get_login_redirect_url(request)
+
+    def get_signup_redirect_url(self, request):
+        return self._to_invitation(request) or super().get_signup_redirect_url(request)

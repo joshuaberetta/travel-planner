@@ -102,6 +102,18 @@ def expense_form(user, data=None, instance=None, initial=None) -> ExpenseForm:
     return ExpenseForm(data, instance=instance, user=user, initial=initial)
 
 
+def _may_use_trip(user, trip_id) -> bool:
+    """Their own trip, or a group trip they take part in."""
+    trip = Trip.objects.filter(pk=trip_id).first()
+    if trip is None:
+        return False
+    if trip.owner_id == user.pk:
+        return True
+    from . import group  # group imports this module
+
+    return trip.shared and group.can_post(user, trip)
+
+
 def save_form(user, form, channel: str = "web", external_ref: str | None = None):
     """Save a valid StayForm, EventForm or BookingForm. The one place writes happen, so
     the audit log (and the overlap refresh, by signal) hook in here. The
@@ -117,6 +129,11 @@ def save_form(user, form, channel: str = "web", external_ref: str | None = None)
         instance.owner = user
     with transaction.atomic():
         obj = form.save()
+        if isinstance(obj, Booking):
+            from . import group  # group imports this module
+
+            group.clean_booking_sharing(obj)  # whichever way it was saved: web or connector
+            obj.refresh_from_db()
         after = snapshot(obj)
         obj.change = None
         if before != after:
@@ -327,8 +344,8 @@ def undo(user, change: Change, channel: str = "web") -> dict:
         else:
             skip = ("events", "external_ref", "linked")
             data = {k: v for k, v in change.before.items() if k not in skip}
-            if data.get("trip") and not Trip.objects.filter(pk=data["trip"], owner=user).exists():
-                data["trip"] = None  # the trip was deleted since; keep the stay ungrouped
+            if data.get("trip") and not _may_use_trip(user, data["trip"]):
+                data["trip"] = None  # the trip is gone, or no longer theirs to add to
             for name, linked in (("stay", Stay), ("booking", Booking)):
                 if model in OWNED and data.get(name) and not linked.objects.filter(pk=data[name]):
                     data[name] = None  # likewise a stay or booking deleted since

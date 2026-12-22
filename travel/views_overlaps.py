@@ -6,13 +6,14 @@ from urllib.parse import quote
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
-from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
-from . import access, known, notify, overlaps, present
+from . import access, known, notify, overlaps, pagedata, present
+from . import pagedata_people as data
 from .dates import format_dates
 from .models import Overlap, Profile
+from .pages import render_page, url
 
 
 def _mailto(user, overlap, their_label):
@@ -55,11 +56,11 @@ def overlap_list(request):
         )
         o.is_new = seen is None or o.changed > seen
         if o.together:
-            together.append(o)
+            together.append(data.together_row(o))
             continue
         person = theirs.person
-        entry = friends.setdefault(person.pk, {"person": person, "overlaps": []})
-        entry["overlaps"].append(o)
+        entry = friends.setdefault(person.pk, {"person": pagedata.person(person), "overlaps": []})
+        entry["overlaps"].append(data.overlap_row(o))
         if "reach_out" not in entry:
             prof = person.user.profile
             entry["reach_out"] = prof.reach_out
@@ -70,16 +71,22 @@ def overlap_list(request):
             )
     me.profile.overlaps_seen_at = timezone.now()
     me.profile.save(update_fields=["overlaps_seen_at"])
-    return render(
+    return render_page(
         request,
-        "travel/overlaps.html",
+        "Overlaps",
         {
             "friends": list(friends.values()),
             "together": together,
-            "L": access.Level,
-            "known_trips": _known_trips(me),
-            "actions": known.ACTIONS,
+            "known_trips": [
+                data.known_trip(stay, matches, known.ACTIONS) for stay, matches in _known_trips(me)
+            ],
+            "urls": {
+                "timeline": url("timeline") + "?overlapping=on",
+                "profile": url("profile"),
+                "people": url("people"),
+            },
         },
+        title="Overlaps",
     )
 
 
@@ -107,4 +114,6 @@ def unsubscribe(request, token):
         "reach_out": "reach-out reminders",
         "agent": "emails about your to-do list",
     }.get(kind, "emails about overlaps")
-    return render(request, "travel/unsubscribe.html", {"done": done, "what": what})
+    return render_page(
+        request, "account/Unsubscribe", {"done": done, "what": what}, title="Unsubscribe"
+    )

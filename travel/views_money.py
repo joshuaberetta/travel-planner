@@ -6,13 +6,15 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models.functions import ExtractYear
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import dateformat, timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import billing, money, services, trips
+from . import billing, forms_json, money, pagedata, services, trips
 from .models import Booking, Expense, Stay, Trip
+from .pages import render_page, url
+from .views import confirm_delete
 
 
 def _int(value):
@@ -55,30 +57,92 @@ def money_overview(request):
     years |= {this_year, year}
     titles = dict(Trip.objects.filter(owner=user).values_list("pk", "title"))
     owed, owed_missing = money.balances(user, home)
-    return render(
+    amount = pagedata.amount
+
+    def row(r) -> dict:
+        home_value = r.actual_home if r.actual_home is not None else r.planned_home
+        return {
+            "key": f"e{r.expense.pk}" if r.expense else f"b{r.booking.pk}",
+            "date": dateformat.format(r.date, "j M"),
+            "description": r.description,
+            "is_work": r.is_work,
+            "claim": r.expense.get_claim_display() if r.claim and r.expense else "",
+            "from_booking": bool(r.booking),
+            "category": r.category_label,
+            "planned": f"{amount(r.planned)} {r.currency}" if r.planned is not None else "",
+            "actual": f"{amount(r.actual)} {r.currency}" if r.actual is not None else "",
+            "converted": r.converted,
+            "share": amount(home_value) if r.converted else "",
+            "edit_url": url("expense_edit", r.expense.code) if r.expense else None,
+            "booking_url": url("booking_edit", r.booking.code) if r.booking else None,
+            "track_url": (
+                url("expense_create") + f"?booking={r.booking.pk}" if r.booking else None
+            ),
+        }
+
+    def pair(label, values, link=None) -> dict:
+        return {
+            "label": label,
+            "planned": amount(values[0]),
+            "actual": amount(values[1]),
+            "url": link,
+        }
+
+    by_trip = sorted(
+        ((titles.get(pk, "No trip"), pk, v) for pk, v in totals.by_trip.items()),
+        key=lambda t: (t[1] is None, t[0]),
+    )
+    plain = not trip and not claim
+    return render_page(
         request,
-        "travel/money.html",
+        "money/Money",
         {
-            "trip": trip,
-            "claim": claim and Expense.Claim(claim).label,
+            "trip": (
+                {"id": trip.pk, "title": trip.title, "url": url("trip_detail", trip.code)}
+                if trip
+                else None
+            ),
+            "claim": Expense.Claim(claim).label if claim else "",
             "year": year,
             "years": sorted(years),
-            "rows": rows,
-            "totals": totals,
             "home": home,
-            "balances": owed,
-            "balances_missing": owed_missing,
+            "totals": pagedata.totals_card(totals, home),
+            "work": amount(totals.work),
+            "personal": amount(totals.personal),
+            "add_url": url("expense_create") + (f"?trip={trip.pk}" if trip else ""),
+            "balances": [
+                {
+                    "person": b.person.name,
+                    "owes_you": b.owes_you,
+                    "size": amount(b.size),
+                    "items": len(b.expense_ids),
+                    "settle_url": url("settle", b.person.pk),
+                }
+                for b in owed
+            ]
+            if plain
+            else [],
+            "balances_missing": owed_missing if plain else 0,
+            "rows": [row(r) for r in rows],
             "categories": [
-                (label, *totals.by_category[key])
+                pair(label, totals.by_category[key])
                 for key, label in Expense.Kind.choices
                 if key in totals.by_category
             ],
-            "months": sorted(totals.by_month.items()),
-            "by_trip": sorted(
-                ((titles.get(pk, "No trip"), pk, *v) for pk, v in totals.by_trip.items()),
-                key=lambda t: (t[1] is None, t[0]),
-            ),
+            "months": [
+                pair(dateformat.format(month, "F"), v)
+                for month, v in sorted(totals.by_month.items())
+            ]
+            if plain
+            else [],
+            "by_trip": [
+                pair(title, v, f"{url('money')}?trip={pk}" if pk else None)
+                for title, pk, v in by_trip
+            ]
+            if plain
+            else [],
         },
+        title="Money",
     )
 
 
@@ -105,8 +169,17 @@ def _form_page(request, form, title, expense=None):
         else:
             messages.success(request, f"Saved “{saved}”.")
             return redirect(_back(saved))
-    return render(
-        request, "travel/expense_edit.html", {"form": form, "title": title, "expense": expense}
+    return render_page(
+        request,
+        "money/ExpenseForm",
+        {
+            "heading": title,
+            "form": forms_json.describe(form),
+            "cancel": _back(expense) if expense else url("money"),
+            "delete_url": url("expense_delete", expense.code) if expense else None,
+        },
+        title=title,
+        status=422 if form.is_bound else 200,
     )
 
 
@@ -172,7 +245,7 @@ def expense_delete(request, pk):
         label = services.delete(request.user, expense, channel="web")
         messages.success(request, f"Deleted “{label}”.")
         return redirect(back)
-    return render(request, "travel/confirm_delete.html", {"object": expense, "kind": "expense"})
+    return confirm_delete(request, expense, "expense", url("expense_edit", expense.code))
 
 
 @login_required

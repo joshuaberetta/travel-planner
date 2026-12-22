@@ -1,0 +1,15 @@
+"""URLs for travel/views_group.py, added to travel/urls.py."""
+
+from django.urls import path
+
+from . import views_group
+
+urlpatterns = [
+    path("trips/join/<str:token>/", views_group.join, name="group_join"),
+    path("trips/<str:code>/group/", views_group.group_trip, name="group_trip"),
+    path("trips/<str:code>/group/start/", views_group.start, name="group_start"),
+    path("trips/<str:code>/group/people/", views_group.group_people, name="group_people"),
+    path("trips/<str:code>/group/me/", views_group.me, name="group_me"),
+    path("trips/<str:code>/group/stops/<int:pk>/", views_group.stop_edit, name="group_stop_edit"),
+    path("trips/<str:code>/group/tasks/<int:pk>/", views_group.task_edit, name="group_task_edit"),
+]

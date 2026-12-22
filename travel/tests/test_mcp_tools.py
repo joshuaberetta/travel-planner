@@ -96,6 +96,12 @@ class ToolTests(TestCase):
                 "list_people",
                 "get_my_details",
                 "check_plan",
+                "list_decisions",
+                "get_decision",
+                "list_group_trips",
+                "get_group_trip",
+                "get_travel_history",
+                "compare_travel_history",
             ],
         )
         for tool in reply["result"]["tools"]:

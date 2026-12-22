@@ -7,17 +7,18 @@ from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import account_data, billing
+from . import account_data, billing, forms_json
 from .models import Subscription
+from .pages import render_page
 
 
 @login_required
 def welcome(request):
-    return render(request, "travel/welcome.html")
+    return render_page(request, "account/Welcome", title="Welcome")
 
 
 @login_required
@@ -57,4 +58,13 @@ def delete_account(request):
         logout(request)
         messages.success(request, "Your account and everything in it is deleted.")
         return redirect("account_login")
-    return render(request, "travel/account_delete.html", {"form": form, "sub": sub})
+    return render_page(
+        request,
+        "account/Delete",
+        {
+            "form": forms_json.describe(form),
+            "subscription": sub.get_status_display().lower() if sub else "",
+        },
+        title="Delete account",
+        status=422 if form.is_bound else 200,
+    )

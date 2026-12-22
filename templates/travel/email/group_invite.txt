@@ -1,0 +1,14 @@
+{% autoescape off %}Hi,
+
+{{ name }} is planning a trip, "{{ trip.title }}", on {{ site }} and invited you{% if view_only %} to follow along (view only){% else %} to plan it together{% endif %}.
+
+Open the invitation to see who is going and join. It works once. If you
+don't have an account yet, the link lets you make one, and joining is free:
+{{ url }}
+
+On the trip you'll see its route, tasks, ideas and messages, and bookings people
+choose to share (never what they cost). Nothing in your own account is shared
+by joining.
+
+If you weren't expecting this, you can ignore it.
+{% endautoescape %}

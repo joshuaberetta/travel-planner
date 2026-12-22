@@ -10,6 +10,7 @@ from django.utils import timezone
 from travel import mcp, services
 from travel.models import Booking, Change, Trip
 
+from . import pages
 from .factories import make_place, make_stay, make_user, share
 
 
@@ -68,8 +69,9 @@ class BookingTests(TestCase):
     def test_edit_shows_local_times(self):
         self.add()
         b = Booking.objects.get()
-        page = self.client.get(reverse("travel:booking_edit", args=[b.code]))
-        self.assertContains(page, f'value="{self.day}T10:05"')
+        form = pages.props(self.client, reverse("travel:booking_edit", args=[b.code]))["form"]
+        self.assertEqual(form["fields"]["starts_at"]["value"], f"{self.day}T10:05")
+        self.assertEqual(form["fields"]["starts_at"]["type"], "datetime")
 
     def test_end_before_start_across_zones(self):
         # 10:05 Lisbon is 10:05 London in winter, 11:05 London in summer: 09:00 is too early.
@@ -78,14 +80,14 @@ class BookingTests(TestCase):
 
     def test_bad_zone_and_missing_currency(self):
         r = self.add(start_tz="Mars/Base", currency="")
-        self.assertContains(r, "Pick a time zone")
-        self.assertContains(r, "Which currency?")
+        self.assertContains(r, "Pick a time zone", status_code=422)
+        self.assertContains(r, "Which currency?", status_code=422)
         self.assertFalse(Booking.objects.exists())
 
     def test_duplicate_reference_and_time(self):
         self.add()
         r = self.add(reference="abc123")
-        self.assertContains(r, "already saved this booking")
+        self.assertContains(r, "already saved this booking", status_code=422)
         self.assertEqual(Booking.objects.count(), 1)
         # Same reference, return flight: fine.
         self.add(starts_at=f"{self.day + timedelta(days=4)}T18:00", ends_at="")
@@ -116,9 +118,9 @@ class BookingTests(TestCase):
             ends_at="2020-01-01T09:00",
             stay="",
         )
-        r = self.client.get(reverse("travel:bookings"))
-        self.assertEqual([b.reference for b in r.context["upcoming"]], ["ABC123"])
-        self.assertEqual([b.reference for b in r.context["past"]], ["OLD"])
+        props = pages.props(self.client, reverse("travel:bookings"))
+        self.assertEqual([b["reference"] for b in props["upcoming"]], ["ABC123"])
+        self.assertEqual([b["reference"] for b in props["past"]], ["OLD"])
 
     def test_on_trip_page_through_stay(self):
         trip = Trip.objects.create(owner=self.josh, title="UK")
@@ -131,8 +133,9 @@ class BookingTests(TestCase):
         self.assertContains(page, "T2")
 
     def test_prefill_from_stay(self):
-        r = self.client.get(reverse("travel:booking_create") + f"?stay={self.stay.pk}")
-        self.assertEqual(r.context["form"].initial["stay"], self.stay.pk)
+        url = reverse("travel:booking_create") + f"?stay={self.stay.pk}"
+        form = pages.props(self.client, url)["form"]
+        self.assertEqual(form["fields"]["stay"]["value"], str(self.stay.pk))
 
     def test_delete_and_undo(self):
         self.add()

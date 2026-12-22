@@ -10,6 +10,7 @@ from travel import invites
 from travel.models import Follow, Invite
 
 from .factories import make_user
+from .pages import props
 
 User = get_user_model()
 
@@ -102,8 +103,10 @@ class InviteTests(TestCase):
 
     def test_new_user_can_ask_to_follow_back_from_the_request(self):
         self.sign_up(self.invite())
-        page = self.client.get(reverse("travel:people"))
-        self.assertContains(page, "Ask to follow them too")
+        [request] = props(self.client, reverse("travel:people"))["requests"]
+        self.assertEqual(
+            request["follow_back_url"], reverse("travel:follow_back", args=[self.josh.pk])
+        )
         self.client.post(reverse("travel:follow_back", args=[self.josh.pk]))
         self.assertTrue(
             Follow.objects.filter(follower__username="liam", followed=self.josh).exists()
@@ -131,7 +134,7 @@ class InviteTests(TestCase):
             reverse("travel:follow_request"), {"who": "new@example.com"}, follow=True
         )
         b = self.client.post(reverse("travel:follow_request"), {"who": "nobody"}, follow=True)
-        msg = "If they have an account, they&#x27;ve been sent your request"
+        msg = "If they have an account, they've been sent your request"
         self.assertContains(a, msg)
         self.assertContains(b, msg)
 

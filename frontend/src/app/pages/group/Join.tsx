@@ -1,0 +1,58 @@
+/* An invitation to a group trip. Until it's accepted, this is all there is to see. */
+import { Icon } from "@/components/Icon";
+import { Form } from "@/lib/router";
+import "../../../styles/group.css";
+
+interface Props {
+  invitation: { trip: string; by: string; role: string; role_label: string; members: number; sees: string[] } | null;
+  /** Set for someone who isn't signed in: where to make an account or sign in, coming back here after. */
+  guest?: { signup: string; login: string; can_sign_up: boolean } | null;
+}
+
+export default function Join({ invitation: i, guest }: Props) {
+  if (!i) {
+    return (
+      <div className="narrow">
+        <h1>This invitation isn't open</h1>
+        <p className="empty">It may have been used already, withdrawn, or sent to another account. Ask whoever invited you for a new one.</p>
+        <p><a href="/trips/">Your trips</a></p>
+      </div>
+    );
+  }
+  return (
+    <div className="narrow group-trip">
+      <div className="card g-invite">
+        <span className="g-invite-mark"><Icon name="people" /></span>
+        <h1>{i.by ? `${i.by} invited you to` : "You're invited to"} “{i.trip}”</h1>
+        <p className="muted">
+          {i.role === "viewer" ? "As view-only: you can follow along, not change things." : "As a member: you can add to the route, tasks, ideas and the feed."}{" "}
+          {i.members} {i.members === 1 ? "person is" : "people are"} on it so far.
+        </p>
+        <h2>On the trip you'll see</h2>
+        <ul>{i.sees.map((s) => <li key={s}>{s}</li>)}</ul>
+        <p className="small muted">
+          Joining shares nothing from your own account. The others see your name, what you add to the trip, and bookings or a
+          budget only if you choose to show them. You can leave whenever you like.
+        </p>
+        {guest ? (
+          <>
+            <div className="form-actions">
+              {guest.can_sign_up && <a className="button" href={guest.signup} data-native>Make a free account to join</a>}
+              <a className={guest.can_sign_up ? "button secondary" : "button"} href={guest.login} data-native>I have an account</a>
+            </div>
+            <p className="small muted">
+              {guest.can_sign_up
+                ? "It takes a minute. You'll come straight back here to join, and the account is yours to keep: a timeline and map of your own trips, and a heads-up when friends are in the same place."
+                : "Sign in with the account this was sent to."}
+            </p>
+          </>
+        ) : (
+          <Form className="form-actions">
+            <button type="submit" name="answer" value="accept" className="button">Join the trip</button>
+            <button type="submit" name="answer" value="decline" className="link muted">No thanks</button>
+          </Form>
+        )}
+      </div>
+    </div>
+  );
+}

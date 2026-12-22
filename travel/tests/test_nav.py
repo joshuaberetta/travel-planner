@@ -10,6 +10,7 @@ from django.utils import timezone
 from travel import money, nav
 
 from .factories import make_place, make_stay, make_user
+from .pages import props
 
 
 class NavTests(SimpleTestCase):
@@ -62,22 +63,19 @@ class DashboardTopTests(TestCase):
         start = self.today + timedelta(days=days)
         return make_stay(self.josh.person, self.place, start, start + timedelta(days=3), **kw)
 
-    def page(self):
-        return self.client.get(reverse("travel:dashboard"))
+    def next_stay(self):
+        return props(self.client, reverse("travel:dashboard"))["next_stay"]
 
     def test_next_stay_skips_ideas_and_past(self):
         self.stay(-10, title="Past")
         self.stay(5, title="Idea", status="idea")
         self.stay(9, title="Forum")
-        resp = self.page()
-        self.assertEqual((resp.context["next_stay"].title, resp.context["next_in"]), ("Forum", 9))
-        self.assertContains(resp, "days to go")
+        stay = self.next_stay()
+        self.assertEqual((stay["label"], stay["days"]), ("Forum", 9))
 
     def test_there_now(self):
         self.stay(-1, title="Forum")
-        self.assertContains(self.page(), "You're here now")
+        self.assertEqual(self.next_stay()["days"], -1)  # shown as "You're here now"
 
     def test_no_plans(self):
-        resp = self.page()
-        self.assertNotIn("next_stay", resp.context)
-        self.assertEqual(resp.status_code, 200)
+        self.assertIsNone(self.next_stay())

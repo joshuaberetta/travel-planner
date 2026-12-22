@@ -8,6 +8,7 @@ from django.utils import timezone
 from travel.models import Event, Visibility
 
 from .factories import make_place, make_stay, make_user, share
+from .pages import props
 
 F = Visibility.FRIENDS
 
@@ -60,7 +61,7 @@ class CalendarFeedTests(TestCase):
 
     def turn_on(self):
         self.client.post("/profile/calendar/", {"action": "on"})
-        url = self.client.get("/profile/").context["calendar_url"]
+        url = props(self.client, "/profile/")["calendar"]["url"]
         self.assertTrue(url.startswith("http://testserver/calendar/"))
         return url.removeprefix("http://testserver")
 
@@ -71,7 +72,7 @@ class CalendarFeedTests(TestCase):
         return r
 
     def test_off_by_default(self):
-        self.assertEqual(self.client.get("/profile/").context["calendar_url"], "")
+        self.assertEqual(props(self.client, "/profile/")["calendar"]["url"], "")
         self.assertEqual(self.ics(f"/calendar/{self.josh.pk}-.ics").status_code, 404)
 
     def test_feed_has_own_stays_and_events_without_notes(self):
@@ -103,7 +104,7 @@ class CalendarFeedTests(TestCase):
     def test_reset_and_off_break_old_links(self):
         old = self.turn_on()
         self.client.post("/profile/calendar/", {"action": "reset"})
-        new = self.client.get("/profile/").context["calendar_url"].removeprefix("http://testserver")
+        new = props(self.client, "/profile/")["calendar"]["url"].removeprefix("http://testserver")
         self.assertNotEqual(old, new)
         self.assertEqual(self.ics(old).status_code, 404)
         self.assertEqual(self.ics(new).status_code, 200)

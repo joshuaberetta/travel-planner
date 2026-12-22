@@ -12,6 +12,7 @@ from travel.access import Level
 from travel.models import Audience, Booking, Event, ShareOverride, Status, Trip, Visibility
 
 from .factories import follow, make_place, make_stay, make_user
+from .pages import props
 
 
 class SharingTests(TestCase):
@@ -157,7 +158,11 @@ class SharingTests(TestCase):
         self.assertContains(page, "key under the mat")
         self.assertContains(page, "CA-991")
         self.assertNotContains(page, "412")
-        self.assertNotContains(page, "Edit</a>")
+        data = props(self.client, reverse("travel:stay_detail", args=[self.stay.code]))
+        self.assertFalse(data["editable"])
+        self.assertIsNone(data["urls"])
+        [booking] = data["bookings"]
+        self.assertEqual((booking["cost"], booking["edit_url"]), (None, None))
         data = services.stay_detail(self.anna, self.stay.pk)
         self.assertEqual(data["notes"], "Room 12, key under the mat")
         self.assertEqual(data["bookings"][0]["reference"], "CA-991")
@@ -228,9 +233,8 @@ class SharingTests(TestCase):
     def test_stay_form_sets_and_clears_group_levels(self):
         self.client.force_login(self.josh)
         url = reverse("travel:stay_edit", args=[self.stay.code])
-        page = self.client.get(url)
-        self.assertContains(page, "Who sees this")
-        self.assertContains(page, f'name="group_{self.family.pk}"')
+        [group] = props(self.client, url)["groups"]
+        self.assertEqual(group["name"], f"group_{self.family.pk}")
         resp = self.client.post(url, self.stay_post(**{f"group_{self.family.pk}": "busy"}))
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(self.level(self.anna), Level.BUSY)
@@ -273,8 +277,8 @@ class SharingTests(TestCase):
         )
         self.assertEqual(list(group.members.all()), [self.fliam])
         self.override("details")
-        page = self.client.get(url + f"?as={self.fanna.pk}")
-        self.assertContains(page, "Details")
+        [row] = props(self.client, url + f"?as={self.fanna.pk}")["preview"]["rows"]
+        self.assertEqual(row["level"], "details")
         page = self.client.get(url + f"?as={self.fliam.pk}")
         self.assertContains(page, "Lisbon, PT")
         self.client.post(url, {"action": "rough", "rough_level": "busy"})
@@ -286,6 +290,7 @@ class SharingTests(TestCase):
         self.assertTrue(Audience.objects.filter(pk=group.pk).exists())
         page = self.client.get(url + f"?as={self.fanna.pk}")
         self.assertNotContains(page, "Wedding")
+        self.assertIsNone(props(self.client, url + f"?as={self.fanna.pk}")["preview"])
 
     def test_full_level_offered_to_followers(self):
         self.client.force_login(self.josh)

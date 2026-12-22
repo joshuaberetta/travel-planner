@@ -1,0 +1,58 @@
+import { type DjangoForm, Field, Fields, FormErrors, HiddenFields, PlacePicker } from "@/components/Form";
+import { Back, Dot, type PersonRef } from "@/components/bits";
+import { Form, PostButton } from "@/lib/router";
+import type { FormData_ } from "@/types";
+
+interface Props {
+  person: PersonRef;
+  form: FormData_;
+  place_form: DjangoForm;
+  places: { id: number; label: string; note: string; delete_url: string }[];
+  back: string;
+}
+
+/** Private notes on someone: where they're based and how to reach them. */
+export default function Known({ person, form, place_form, places, back }: Props) {
+  return (
+    <>
+      <Back href={back}>People</Back>
+      <h1><Dot colour={person.colour} />{person.name}</h1>
+      <p className="muted">Your private notes: where they're based and how to reach them. Only you see this; it's never shared or used for anyone else.</p>
+
+      <section className="card">
+        <h2>Where they're based</h2>
+        {places.length ? (
+          <ul className="people">
+            {places.map((p) => (
+              <li key={p.id}>
+                <strong>{p.label}</strong>
+                {p.note && <span className="muted small">{p.note}</span>}
+                <PostButton to={p.delete_url} className="link danger small" aria-label={`Remove ${p.label}`}>remove</PostButton>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="muted">No places yet.</p>}
+        {/* A new key once a place is added, so the picker starts empty again. */}
+        <Form className="form add-place" key={places.length} keepScroll>
+          <input type="hidden" name="add_place" value="1" />
+          <PlacePicker form={place_form} label="Add a place" />
+          <Fields form={place_form} names={["scope", "note"]} />
+          <FormErrors form={place_form} />
+          <button type="submit" className="button secondary">Add place</button>
+        </Form>
+      </section>
+
+      <Form className="card form">
+        <h2>Notes</h2>
+        <FormErrors form={form} />
+        <HiddenFields form={form} />
+        <Fields form={form} names={["how_known", "reach_out", "tags", "last_met", "lead_weeks"]} />
+        <Field field={form.fields.muted} />
+        <div className="form-actions">
+          <button type="submit" className="button">Save</button>
+          <a href={back}>Back to People</a>
+        </div>
+      </Form>
+    </>
+  );
+}

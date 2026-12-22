@@ -31,7 +31,12 @@ INSTRUCTIONS = (
     "Never guess what is hidden. Trips, bookings and money are the user's "
     "own and private; bookings and money need the budget scope. "
     "list_todo has what to do before upcoming trips; place_brief has shared "
-    "notes on places. Before adding stays, look at what is already there "
+    "notes on places. Group trips (list_group_trips) are planned with other "
+    "people: what is written there is seen by all of them, in the user's "
+    "name, so confirm wording and invitations first. Decisions "
+    "(list_decisions) are stretches the user hasn't decided, with options to "
+    "weigh; they are private. get_travel_history has where the user has "
+    "been. Before adding stays, look at what is already there "
     "(get_overview or search) and update rather than add a second copy; a "
     "saved stay comes back with warnings if it duplicates or clashes with "
     "another, and check_plan lists all of them. Links (url) open the item "
@@ -1101,3 +1106,17 @@ TOOLS.update({t.name: t for t in mcp_agent.TOOLS})
 from . import mcp_people  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_people.TOOLS})
+
+# Undecided plans: options to weigh (L).
+from . import mcp_decide  # noqa: E402
+
+TOOLS.update({t.name: t for t in mcp_decide.TOOLS})
+
+# Group trips (H): read only.
+from . import mcp_group  # noqa: E402
+
+TOOLS.update({t.name: t for t in mcp_group.TOOLS})
+
+from . import mcp_history  # noqa: E402
+
+TOOLS.update({t.name: t for t in mcp_history.TOOLS})

@@ -2,6 +2,9 @@ from django.urls import path, register_converter
 from django.views.generic import TemplateView
 
 from . import (
+    urls_decide,
+    urls_group,
+    urls_history,
     views,
     views_account,
     views_agent,
@@ -110,3 +113,5 @@ urlpatterns = [
     path("people/follows/<int:pk>/remove/", views_people.follow_remove, name="follow_remove"),
     path("data.json", views.data_json, name="data_json"),
 ]
+
+urlpatterns += urls_decide.urlpatterns + urls_group.urlpatterns + urls_history.urlpatterns

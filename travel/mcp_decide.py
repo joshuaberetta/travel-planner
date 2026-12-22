@@ -1,0 +1,520 @@
+"""Connector tools for undecided plans: the options a traveller is weighing.
+
+So their own assistant can do the reading that the app does not: look at a
+decision and what matters for it, add a route to consider, and save how each
+option does on each priority, with sources. The traveller's own ratings are
+never overwritten, and choosing is theirs to ask for.
+"""
+
+from . import decide
+from .forms_decide import DecisionForm
+from .geocoding import get_or_create_place
+from .mcp import DRY_RUN, INVALID_PARAMS, RpcError, Tool, _int, _place_or_error, _schema, _text
+from .models_decide import Option, Rating, Weight
+from .pagedata_decide import decision_head, option_row, priority_row
+from .pages import url
+from .services import NotFound, ServiceError, preview
+
+RULES = (
+    "Ranking is plain arithmetic: unknown never counts as good, and an option "
+    "rated weak on a must-have ranks below every option that is not."
+)
+
+
+def _by(channel: str) -> str:
+    """Who is writing, for the history and for ratings: the assistant's name."""
+    name = channel.split(":", 1)[1] if ":" in channel else "assistant"
+    return (name.strip() or "assistant")[:40]
+
+
+def _decision(user, arguments):
+    ref = arguments.get("decision")
+    if not ref:
+        raise RpcError(INVALID_PARAMS, "decision is required (its code from list_decisions)")
+    try:
+        return decide.get_decision(user, str(ref))
+    except NotFound:
+        raise RpcError(INVALID_PARAMS, "No such decision") from None
+
+
+def _option(user, decision, arguments) -> Option:
+    try:
+        return decide.get_option(user, decision, _int(arguments, "option_id", required=True))
+    except NotFound:
+        raise RpcError(INVALID_PARAMS, "No such option on this decision") from None
+
+
+def _summary(d) -> dict:
+    return {
+        **decision_head(d),
+        "url": url("decision_detail", d.code),
+        "options": [{"id": o.pk, "title": o.title, "status": o.status} for o in d.options.all()],
+    }
+
+
+def _list_decisions(user, arguments: dict, channel: str = "mcp") -> dict:
+    rows = decide.decisions(user).prefetch_related("options")
+    if not arguments.get("include_closed"):
+        rows = rows.filter(status="open")
+    return {
+        "decisions": [_summary(d) for d in rows],
+        "standing_priorities": [priority_row(p) for p in decide.standing(user)],
+        "hint": "get_decision gives the options, ratings and checks for one of these.",
+    }
+
+
+def _full(user, decision) -> dict:
+    options = decide.options_of(decision)
+    live = [o for o in options if o.status != Option.Status.ASIDE]
+    checks = decide.all_checks(user, decision, live)
+    priorities = decide.priorities_of(decision)
+    labels = {p.pk: p.label for p in priorities}
+    rows = []
+    for o in options:
+        row = option_row(decision, o)
+        row.pop("edit", None)
+        row["ratings"] = [
+            {"priority_id": int(pid), "priority": labels.get(int(pid), ""), **r}
+            for pid, r in row["ratings"].items()
+        ]
+        if o.pk in checks:
+            row["checks"] = checks[o.pk]
+        rows.append(row)
+    return {
+        "decision": {**decision_head(decision), "url": url("decision_detail", decision.code)},
+        "priorities": [priority_row(p) for p in priorities],
+        "options": rows,
+        "ranking": decide.ranking(decision, live),
+        "rules": RULES,
+    }
+
+
+def _get_decision(user, arguments: dict, channel: str = "mcp") -> dict:
+    return _full(user, _decision(user, arguments))
+
+
+def _run(arguments, fn) -> dict:
+    if arguments.get("dry_run"):
+        return preview(lambda: fn(True))
+    return fn(False)
+
+
+def _add_option(user, arguments: dict, channel: str = "mcp") -> dict:
+    decision = _decision(user, arguments)
+    title = _text(arguments, "title")
+    stops = arguments.get("stops") or []
+    if not title:
+        raise RpcError(INVALID_PARAMS, "title is required")
+    if not isinstance(stops, list) or not stops:
+        raise RpcError(INVALID_PARAMS, "stops is required: [{place, nights}] in order")
+    if len(stops) > decide.MAX_STOPS:
+        raise RpcError(INVALID_PARAMS, f"At most {decide.MAX_STOPS} stops")
+    places = []
+    for s in stops:
+        if not isinstance(s, dict) or not s.get("place"):
+            raise RpcError(INVALID_PARAMS, "Each stop needs a place")
+        nights = s.get("nights")
+        if nights is not None and (not isinstance(nights, int) or not 0 < nights <= 366):
+            raise RpcError(INVALID_PARAMS, "nights must be a whole number of nights")
+        places.append((_place_or_error(str(s["place"])), nights))
+    cost = arguments.get("cost")
+    by = _by(channel)
+
+    def run(dry):
+        if decision.options.count() >= decide.MAX_OPTIONS:
+            raise ServiceError("Too many options.", {"title": ["This decision is full."]})
+        option = Option.objects.create(
+            decision=decision,
+            title=title[:200],
+            notes=_text(arguments, "notes"),
+            cost=cost if isinstance(cost, int | float) and cost >= 0 else None,
+            position=decision.options.count(),
+            added_via=channel[:40],
+        )
+        for n, (found, nights) in enumerate(places):
+            place = get_or_create_place(
+                {
+                    "place_id": found.place_id,
+                    "name": found.name,
+                    "city": found.city,
+                    "country": found.country,
+                    "lat": found.lat,
+                    "lng": found.lng,
+                    "source": found.source,
+                    "source_id": found.source_id,
+                }
+            )
+            option.stops.create(place=place, position=n, nights=nights)
+        decide.record(decision, f"Added the option “{option.title}”", by)
+        row = option_row(decision, option)
+        row.pop("edit", None)
+        return {
+            "dry_run": dry,
+            "action": "create",
+            "option": {**row, "id": None if dry else option.pk},
+            "checks": decide.checks(user, decision, option),
+            "url": url("decision_detail", decision.code),
+        }
+
+    return _run(arguments, run)
+
+
+def _save_rating(user, arguments: dict, channel: str = "mcp") -> dict:
+    decision = _decision(user, arguments)
+    option = _option(user, decision, arguments)
+    pid = _int(arguments, "priority_id", required=True)
+    priority = next((p for p in decide.priorities_of(decision) if p.pk == pid), None)
+    if priority is None:
+        raise RpcError(INVALID_PARAMS, "No such priority on this decision")
+    rating = _text(arguments, "rating")
+    if rating not in Rating.values:
+        raise RpcError(INVALID_PARAMS, "rating must be strong, fine, weak or unknown")
+
+    def run(dry):
+        saved, done = decide.save_rating(
+            user,
+            option,
+            priority,
+            rating,
+            _text(arguments, "note"),
+            arguments.get("sources"),
+            by=_by(channel),
+        )
+        result = {
+            "dry_run": dry,
+            "action": "saved" if done else "unchanged",
+            "option": option.title,
+            "priority": priority.label,
+            "rating": saved.rating,
+            "by": saved.by,
+        }
+        if not done:
+            result["note"] = (
+                "The traveller rated this themselves; their rating stands. Tell them "
+                "what you found and let them change it."
+            )
+        return result
+
+    return _run(arguments, run)
+
+
+def _choose_option(user, arguments: dict, channel: str = "mcp") -> dict:
+    decision = _decision(user, arguments)
+    option = _option(user, decision, arguments)
+
+    def run(dry):
+        result = decide.choose(user, option, _text(arguments, "reason"), channel, _by(channel))
+        return {
+            "dry_run": dry,
+            "action": "chosen",
+            "option": option.title,
+            "stays": [
+                {
+                    "id": None if dry else s.pk,
+                    "place": s.place.name,
+                    "start": s.start_date.isoformat(),
+                    "end": s.end_date.isoformat(),
+                    "status": s.status,
+                    "change_id": None if dry or s.change is None else s.change.pk,
+                }
+                for s in result["stays"]
+            ],
+            "warnings": result["warnings"],
+            "note": (
+                "The stays are tentative and private. The other options are kept, set "
+                "aside; the traveller can open the question again in the app, which "
+                "removes these stays while they are unchanged."
+            ),
+        }
+
+    return _run(arguments, run)
+
+
+def _save_decision(user, arguments: dict, channel: str = "mcp") -> dict:
+    existing = _decision(user, arguments) if arguments.get("decision") else None
+    fields = DecisionForm.Meta.fields
+    data = {f: getattr(existing, f) for f in fields} if existing else {}
+    data = {k: ("" if v is None else v) for k, v in data.items()}
+    for key in fields:
+        if key in arguments:
+            data[key] = "" if arguments[key] is None else arguments[key]
+    by = _by(channel)
+
+    def run(dry):
+        form = DecisionForm(data, instance=existing)
+        if not form.is_valid():
+            raise ServiceError(
+                "Please fix these.", {k: [str(e) for e in v] for k, v in form.errors.items()}
+            )
+        if existing:
+            decision = decide.update_decision(user, form, by)
+        else:
+            decision = decide.create_decision(user, form, by, channel)
+        return {
+            "dry_run": dry,
+            "action": "update" if existing else "create",
+            "decision": {**decision_head(decision), "code": None if dry else decision.code},
+            "url": None if dry else url("decision_detail", decision.code),
+            "hint": "add_option adds routes to weigh; save_priority sets what matters for it.",
+        }
+
+    return _run(arguments, run)
+
+
+def _save_priority(user, arguments: dict, channel: str = "mcp") -> dict:
+    decision = _decision(user, arguments) if arguments.get("decision") else None
+    label = _text(arguments, "label")
+    if not label:
+        raise RpcError(INVALID_PARAMS, "label is required: what matters, in a few words")
+    weight = _text(arguments, "weight") or None
+    note = arguments.get("note")
+    by = _by(channel)
+
+    def run(dry):
+        mine = decide.priorities_of(decision) if decision else list(decide.standing(user))
+        found = next((p for p in mine if p.label.lower() == label.lower()), None)
+        if arguments.get("remove"):
+            if found is None:
+                raise ServiceError("Not on the list.", {"label": ["That isn't on the list."]})
+            decide.remove_priority(user, found, by)
+            return {"dry_run": dry, "action": "delete", "label": found.label}
+        if found is None:
+            found = decide.add_priority(
+                user, label, weight or "important", _text(arguments, "note"), decision, by
+            )
+            action = "create"
+        else:
+            decide.set_priority(user, found, weight, note if isinstance(note, str) else None, by)
+            action = "update"
+        return {"dry_run": dry, "action": action, "priority": priority_row(found)}
+
+    return _run(arguments, run)
+
+
+def _update_option(user, arguments: dict, channel: str = "mcp") -> dict:
+    decision = _decision(user, arguments)
+    option = _option(user, decision, arguments)
+    action = _text(arguments, "action")
+    by = _by(channel)
+    actions = {
+        "set_aside": lambda: decide.set_aside(user, option, _text(arguments, "reason"), by),
+        "bring_back": lambda: decide.bring_back(user, option, by),
+        "copy": lambda: decide.copy_option(user, option, _text(arguments, "title"), by),
+        "delete": lambda: decide.delete_option(user, option, by),
+    }
+    if action not in actions:
+        raise RpcError(INVALID_PARAMS, f"action must be one of {', '.join(actions)}")
+
+    def run(dry):
+        title = option.title
+        made = actions[action]()
+        out = {"dry_run": dry, "action": action, "option": title}
+        if action == "copy":
+            out["copy"] = {"id": None if dry else made.pk, "title": made.title}
+        out["url"] = url("decision_detail", decision.code)
+        return out
+
+    return _run(arguments, run)
+
+
+CODE = {"type": "string", "description": "The decision's code, from list_decisions"}
+DAY = {"type": "string", "description": "A date like 2027-08-04"}
+
+TOOLS = [
+    Tool(
+        name="list_decisions",
+        title="Undecided plans",
+        description=(
+            "Stretches of time the user hasn't decided how to spend, each with the "
+            "options they are weighing, and their standing list of what matters to "
+            "them. Private to the user. include_closed adds decided and dropped ones."
+        ),
+        input_schema=_schema({"include_closed": {"type": "boolean", "default": False}}),
+        scope="read",
+        run=_list_decisions,
+    ),
+    Tool(
+        name="get_decision",
+        title="One decision, in full",
+        description=(
+            "A decision's limits, what matters for it (with weights), and each "
+            "option: its stops with the dates they would have, the ratings so far, "
+            "and checks worked out from the plan as if it were chosen (nights, "
+            "distance, Schengen days, friends nearby, clashes, cost against budget). " + RULES
+        ),
+        input_schema=_schema({"decision": CODE}, ("decision",)),
+        scope="read",
+        run=_get_decision,
+    ),
+    Tool(
+        name="add_option",
+        title="Add an option to a decision",
+        description=(
+            "Add a route for the user to consider: a name and its stops in order, "
+            "each a place and a number of nights. Only when the user asked for "
+            "suggestions or named the option. It is not a stay: nothing shows on "
+            "their plan or to followers until they choose it. dry_run previews, "
+            "with the checks."
+        ),
+        input_schema=_schema(
+            {
+                "decision": CODE,
+                "title": {"type": "string"},
+                "notes": {"type": "string"},
+                "cost": {"type": "number", "description": "Rough total, decision's currency"},
+                "stops": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "place": {"type": "string", "description": "City or place name"},
+                            "nights": {"type": "integer"},
+                        },
+                        "required": ["place"],
+                        "additionalProperties": False,
+                    },
+                },
+                "dry_run": DRY_RUN,
+            },
+            ("decision", "title", "stops"),
+        ),
+        scope="write",
+        run=_add_option,
+        read_only=False,
+    ),
+    Tool(
+        name="save_rating",
+        title="Rate an option on one priority",
+        description=(
+            "Save how an option does on one of the decision's priorities: strong, "
+            "fine, weak or unknown, with a short note saying why and sources "
+            "([{title, url}]) for anything you looked up. Say unknown rather than "
+            "guess. A rating the user set themselves is never overwritten: you get "
+            "'unchanged' back. dry_run previews."
+        ),
+        input_schema=_schema(
+            {
+                "decision": CODE,
+                "option_id": {"type": "integer"},
+                "priority_id": {"type": "integer"},
+                "rating": {"type": "string", "enum": list(Rating.values)},
+                "note": {"type": "string"},
+                "sources": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {"title": {"type": "string"}, "url": {"type": "string"}},
+                        "required": ["url"],
+                        "additionalProperties": False,
+                    },
+                },
+                "dry_run": DRY_RUN,
+            },
+            ("decision", "option_id", "priority_id", "rating"),
+        ),
+        scope="write",
+        run=_save_rating,
+        read_only=False,
+        idempotent=True,
+    ),
+    Tool(
+        name="choose_option",
+        title="Choose an option",
+        description=(
+            "Only when the user says they have decided. Turns the option's stops "
+            "into tentative, private stays (each logged, so undo_last_change works "
+            "on them), marks the decision decided and keeps the other options, set "
+            "aside. Returns warnings where a new stay clashes with an existing one. "
+            "Run with dry_run first and show the user the dates."
+        ),
+        input_schema=_schema(
+            {
+                "decision": CODE,
+                "option_id": {"type": "integer"},
+                "reason": {"type": "string", "description": "Why, in the user's words"},
+                "dry_run": DRY_RUN,
+            },
+            ("decision", "option_id"),
+        ),
+        scope="write",
+        run=_choose_option,
+        read_only=False,
+    ),
+    Tool(
+        name="save_decision",
+        title="Start or change an undecided plan",
+        description=(
+            "Start a decision: a stretch of time the user hasn't decided how to "
+            "spend (a question as its title, the dates it covers, and optionally "
+            "nights away, a budget, the longest flight they'd take). With decision, "
+            "change one. It starts with a copy of what matters to the user. Private "
+            "to them, and never shown to followers."
+        ),
+        input_schema=_schema(
+            {
+                "decision": CODE,
+                "title": {"type": "string"},
+                "start_date": DAY,
+                "end_date": DAY,
+                "nights": {"type": "integer"},
+                "budget": {"type": "number"},
+                "budget_currency": {"type": "string"},
+                "max_flight_hours": {"type": "integer"},
+                "notes": {"type": "string"},
+                "dry_run": DRY_RUN,
+            }
+        ),
+        scope="write",
+        read_only=False,
+        run=_save_decision,
+    ),
+    Tool(
+        name="save_priority",
+        title="Set what matters to the user",
+        description=(
+            "Add or change something that matters when the user chooses where to "
+            "go (“walkable”, “good for remote work”), with its weight. Without "
+            "decision it goes on their standing list, used for new decisions; with "
+            "decision, on that one only. remove takes it off. Use the user's own "
+            "words, and only what they said matters to them."
+        ),
+        input_schema=_schema(
+            {
+                "label": {"type": "string"},
+                "weight": {"type": "string", "enum": list(Weight.values)},
+                "note": {"type": "string"},
+                "decision": CODE,
+                "remove": {"type": "boolean", "default": False},
+                "dry_run": DRY_RUN,
+            },
+            ("label",),
+        ),
+        scope="write",
+        read_only=False,
+        run=_save_priority,
+    ),
+    Tool(
+        name="update_option",
+        title="Set aside, bring back, copy or delete an option",
+        description=(
+            "Change where an option stands in a decision: set_aside (kept, with a "
+            "reason), bring_back, copy (a variant to change, with a new title), or "
+            "delete. Every change is in the decision's history and can be restored "
+            "from there. To make an option the plan, use choose_option."
+        ),
+        input_schema=_schema(
+            {
+                "decision": CODE,
+                "option_id": {"type": "integer"},
+                "action": {"type": "string", "enum": ["set_aside", "bring_back", "copy", "delete"]},
+                "reason": {"type": "string"},
+                "title": {"type": "string", "description": "For a copy"},
+                "dry_run": DRY_RUN,
+            },
+            ("decision", "option_id", "action"),
+        ),
+        scope="write",
+        read_only=False,
+        run=_update_option,
+    ),
+]

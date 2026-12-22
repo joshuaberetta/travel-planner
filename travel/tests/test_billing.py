@@ -20,6 +20,7 @@ from travel.models import BillingEvent, Follow, Stay, Subscription
 
 from . import test_mcp
 from .factories import follow, make_stay, make_user
+from .pages import page, post_page, props
 
 SECRET = "pdl_ntfset_test_secret"
 BILLING = {
@@ -27,9 +28,10 @@ BILLING = {
     "PADDLE_WEBHOOK_SECRET": SECRET,
     "PADDLE_CLIENT_TOKEN": "test_client_token",
     "PADDLE_API_KEY": "test_api_key",
-    "PADDLE_PRICE_MONTHLY": "pri_monthly",
-    "PADDLE_PRICE_YEARLY": "pri_yearly",
-    "PLUS_PRICE_MONTHLY": "4 EUR a month",
+    "PADDLE_PRICES": {
+        "plus": {"monthly": "pri_monthly", "yearly": "pri_yearly"},
+        "max": {"monthly": "pri_max_monthly", "yearly": "pri_max_yearly"},
+    },
 }
 
 
@@ -60,15 +62,48 @@ class PlanTests(TestCase):
             user=user, paddle_subscription_id=f"sub_{user.pk}", status=status, **kw
         )
 
+    def test_the_price_bought_decides_the_plan(self):
+        self.assertEqual(billing.plan(self.ann), "free")
+        sub = self.subscribe(self.ann, price_id="pri_yearly")
+        self.assertEqual(billing.plan(self.ann), "plus")
+        self.assertTrue(billing.has_feature(self.ann, "group_trips"))
+        self.assertFalse(billing.has_feature(self.ann, "assistant"))
+        self.assertFalse(billing.has_feature(self.ann, "agent_daily"))
+        sub.price_id = "pri_max_monthly"
+        sub.save()
+        self.assertEqual(billing.plan(self.ann), "max")
+        for feature in billing.FEATURES:
+            self.assertTrue(billing.has_feature(self.ann, feature), feature)
+        # A price made in Paddle but not yet listed here still gives what Plus gives.
+        sub.price_id = "pri_someday"
+        sub.save()
+        self.assertEqual(billing.plan(self.ann), "plus")
+        # A lapsed subscription gives nothing, whatever it was for.
+        sub.price_id, sub.status = "pri_max_yearly", "canceled"
+        sub.save()
+        self.assertEqual(billing.plan(self.ann), "free")
+
+    def test_complimentary_and_staff_have_max(self):
+        self.ann.profile.complimentary = True
+        self.ann.profile.save()
+        self.assertEqual(billing.plan(self.ann), "max")
+        boss = make_user("boss")
+        boss.is_staff = True
+        boss.save()
+        self.assertEqual(billing.plan(boss), "max")
+
     def test_free_user_gets_free_features_only(self):
         self.assertFalse(billing.has_feature(self.ann, "money"))
         self.client.force_login(self.ann)
         for name in ["money", "bookings", "expense_create", "booking_create"]:
             resp = self.client.get(reverse(f"travel:{name}"))
             self.assertRedirects(resp, reverse("travel:pricing"), fetch_redirect_response=False)
-        page = self.client.get(reverse("travel:dashboard"))
-        self.assertContains(page, "come with Plus")
-        self.assertNotContains(page, 'href="/money/"')
+        data = page(self.client, reverse("travel:dashboard"))
+        # The dashboard says these come with Plus, and sends no money figures.
+        self.assertIs(data["props"]["has_money"], False)
+        self.assertIsNone(data["props"]["bookings"])
+        self.assertIsNone(data["props"]["totals"])
+        self.assertIs(data["shared"]["user"]["has_money"], False)
 
     def test_who_has_plus(self):
         self.ann.profile.complimentary = True
@@ -220,15 +255,32 @@ class CheckoutAndPortalTests(TestCase):
         self.ann = make_user("ann")
 
     def test_pricing_page(self):
-        page = self.client.get(reverse("travel:pricing"))
-        self.assertContains(page, "Plus")
-        self.assertNotContains(page, "paddle.js")
+        url = reverse("travel:pricing")
+        data = props(self.client, url)
+        self.assertIsNone(data["checkout"])  # signed out: nothing to pay with
+        self.assertEqual(data["plan"], "free")
+        plus = data["prices"]["plus"]
+        self.assertEqual(
+            (plus["monthly"]["amount"], plus["yearly"]["amount"], plus["yearly"]["per_month"]),
+            ("€6", "€48", "€4"),
+        )
+        self.assertEqual(plus["yearly"]["saving"], 33)
+        self.assertEqual(data["prices"]["max"]["yearly"]["per_month"], "€10")
+        self.assertEqual(data["on_sale"], {"plus": True, "max": True})
         self.client.force_login(self.ann)
-        page = self.client.get(reverse("travel:pricing"))
-        self.assertContains(page, "cdn.paddle.com/paddle/v2/paddle.js")
-        self.assertContains(page, 'data-price="pri_yearly"')
-        self.assertContains(page, "4 EUR a month")
-        self.assertContains(page, 'Paddle.Environment.set("sandbox")')
+        data = props(self.client, url)
+        self.assertEqual(data["prices"]["plus"]["yearly"]["id"], "pri_yearly")
+        self.assertEqual(data["checkout"]["token"], "test_client_token")
+        self.assertIs(data["checkout"]["sandbox"], True)
+        self.assertEqual(billing.user_id_from_ref(data["checkout"]["ref"]), self.ann.pk)
+
+    def test_someone_paying_changes_plan_in_paddle_not_with_a_second_checkout(self):
+        Subscription.objects.create(
+            user=self.ann, paddle_subscription_id="sub_1", status="active", price_id="pri_yearly"
+        )
+        self.client.force_login(self.ann)
+        data = props(self.client, reverse("travel:pricing"))
+        self.assertEqual((data["plan"], data["paying"], data["checkout"]), ("plus", True, None))
 
     @mock.patch("travel.billing.requests.post")
     def test_portal(self, post):
@@ -242,8 +294,8 @@ class CheckoutAndPortalTests(TestCase):
             "data": {"urls": {"general": {"overview": "https://customer-portal.paddle.com/x"}}}
         }
         self.client.force_login(self.ann)
-        page = self.client.get(reverse("travel:billing"))
-        self.assertContains(page, "Manage subscription")
+        data = props(self.client, reverse("travel:billing"))
+        self.assertEqual((data["plan"], data["subscription"]["source"]), ("Plus", "paddle"))
         resp = self.client.post(reverse("travel:billing_portal"))
         self.assertRedirects(
             resp, "https://customer-portal.paddle.com/x", fetch_redirect_response=False
@@ -316,8 +368,8 @@ class AccountDataTests(TestCase):
 
     def test_delete_blocked_while_subscribed(self):
         Subscription.objects.create(user=self.ann, paddle_subscription_id="sub_1", status="active")
-        page = self.client.post(reverse("travel:account_delete"), {"username": "ann"})
-        self.assertContains(page, "Cancel it first")
+        resp = post_page(self.client, reverse("travel:account_delete"), {"username": "ann"})
+        self.assertEqual(resp.json()["props"]["subscription"], "active")  # "cancel it first"
         self.assertTrue(get_user_model().objects.filter(username="ann").exists())
 
 

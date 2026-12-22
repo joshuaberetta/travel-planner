@@ -1,0 +1,21 @@
+import { Back } from "@/components/bits";
+import type { DecisionHead, Version } from "@/components/DecideTypes";
+
+export default function History({ decision, history }: { decision: DecisionHead; history: Version[] }) {
+  return (
+    <div className="decide">
+      <Back href={decision.url}>{decision.title}</Back>
+      <h1>History</h1>
+      <p className="lede">Every change to this decision, newest first. Changes made within a couple of minutes of each other are kept as one.</p>
+      <ol className="card history full">
+        {history.map((v, i) => (
+          <li key={v.number}>
+            <span className="history-what">{v.summary}</span>
+            <span className="muted small">{v.when}{v.by !== "you" && ` · by ${v.by}`}</span>
+            {i === 0 ? <span className="tag">Now</span> : <a href={v.url}>See this version</a>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}

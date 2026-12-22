@@ -18,6 +18,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from travel import decide, group, history
 from travel.models import (
     Booking,
     Category,
@@ -53,7 +54,18 @@ PLACES = {
     "oaxaca": ("Oaxaca", "Oaxaca de Juárez", "MX", 17.0732, -96.7266),
     "tokyo": ("Tokyo", "Tokyo", "JP", 35.6762, 139.6503),
     "bali": ("Bali", "Ubud", "ID", -8.5069, 115.2625),
+    "valencia": ("Valencia", "Valencia", "ES", 39.4699, -0.3763),
 }
+
+# Where each has been before: Maya and Inès know Europe and North Africa,
+# Tomas the Americas and Asia, so side by side they show both kinds of match.
+BEEN = {
+    "maya": "PT ES FR DE IT GR NL BE AT CH GB IE DK SE HR MA TN EG ZA KE TR GE US MX",
+    "ines": "PT ES FR DE IT GR NL BE CH GB MA SN MX GT CR CO",
+    "tomas": "US CA MX CU CO PE AR CL BR JP TH VN ID IN SG AU NZ GB ES ZA HK",
+}
+LIVED = {"maya": "DE PT", "ines": "FR MX", "tomas": "GB AR"}
+BEEN_CITIES = {"maya": ["lisbon", "berlin", "capetown", "athens"], "tomas": ["tokyo", "london"]}
 
 
 def d(month, day, year=2027):
@@ -77,6 +89,7 @@ PLANS = {
         ("marrakesh", d(3, 4), d(3, 18), J, C, EX, "Marrakesh with Maya", "maya"),
         ("capetown", d(4, 10), d(5, 25), P, T, ABOUT, "Cape Town", None),
         ("athens", d(6, 1), d(6, 12), P, C, EX, "Athens", None),
+        ("valencia", d(8, 12), d(8, 24), P, C, EX, "Valencia", None),
     ],
     "ines": [
         ("oaxaca", d(1, 1), d(2, 15), P, C, EX, "Oaxaca", None),
@@ -238,6 +251,16 @@ class Command(BaseCommand):
         profile.home_currency = "EUR"
         profile.save()
 
+        group.seed_demo()  # "Morocco in March", planned by the three of them
+        decide.seed_demo(maya, 2027)  # "August and September: where?"
+        for username, codes in BEEN.items():
+            user = users[username]
+            history.set_countries(user, codes.split())
+            for code in LIVED[username].split():
+                history.describe(user, code, status="lived")
+            for key in BEEN_CITIES.get(username, []):
+                history.add_city(user, places[key])
+            history.set_sharing(user, True)
         call_command("check_overlaps", no_email=True, stdout=self.stdout)
         call_command("run_agent", no_research=True, user="maya", force=True, stdout=self.stdout)
         profile.overlaps_seen_at = timezone.now()  # no "new" pills in the screenshots

@@ -8,8 +8,10 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import Http404, HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.timesince import timesince
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import (
@@ -18,9 +20,11 @@ from . import (
     billing,
     calendar,
     findings,
+    forms_json,
     known,
     mcp_auth,
-    present,
+    overlaps,
+    pagedata,
     services,
     sharing,
     signals,
@@ -28,21 +32,9 @@ from . import (
 from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search
 from .models import Event, ShareLevel, Stay
+from .pages import render_page, url
 
 client_log = logging.getLogger("travel.browser")
-
-
-def is_htmx(request) -> bool:
-    return request.headers.get("HX-Request") == "true"
-
-
-def htmx_redirect(request, url):
-    """Full-page redirect that works for both HTMX and plain form posts."""
-    if is_htmx(request):
-        response = HttpResponse(status=204)
-        response["HX-Redirect"] = url
-        return response
-    return redirect(url)
 
 
 def _filtered(request):
@@ -93,89 +85,142 @@ def client_error(request):
     return HttpResponse(status=204)
 
 
+def plans_feed(request) -> dict:
+    """Everything the timeline, lines, map and list draw: all the viewer may
+    see. The filters work in the browser, on this."""
+    data = services.feed(
+        request.user, access.visible_stays(request.user), access.visible_events(request.user)
+    )
+    data["today"] = pagedata.today()
+    # Undecided stretches are the viewer's own and nobody else's (travel/decide.py).
+    from .pagedata_decide import feed_decisions
+
+    data["decisions"] = feed_decisions(request.user)
+    return data
+
+
 @login_required
 def timeline(request):
-    form, _, _ = _filtered(request)
-    return render(request, "travel/timeline.html", {"filter_form": form})
+    return render_page(request, "plans/Timeline", {"feed": plans_feed(request)}, title="Timeline")
 
 
 @login_required
 def map_view(request):
-    form, _, _ = _filtered(request)
-    return render(request, "travel/map.html", {"filter_form": form})
+    return render_page(request, "plans/Map", {"feed": plans_feed(request)}, title="Map")
 
 
 @login_required
 def stay_list(request):
-    form, stays, events = _filtered(request)
-    stays = access.with_levels(request.user, stays.prefetch_related("companions", "events"))
-    context = dict(
-        filter_form=form,
-        stays=stays,
-        loose_events=events.filter(stay__isnull=True),
-        L=access.Level,
+    user = request.user
+    stays = access.with_levels(
+        user,
+        access.visible_stays(user).prefetch_related("companions", "events").select_related("trip"),
     )
-    template = "travel/_stay_table.html" if is_htmx(request) else "travel/stay_list.html"
-    return render(request, template, context)
+    highlighted = overlaps.highlighted_stay_ids(user)
+    rows = []
+    for s in stays:
+        row = pagedata.stay_row(s, user)
+        row["overlap"] = s.level >= access.Level.LOCATION and s.pk in highlighted
+        rows.append(row)
+    loose = access.visible_events(user).filter(stay__isnull=True).select_related("place", "person")
+    return render_page(
+        request,
+        "plans/List",
+        {
+            "stays": rows,
+            "events": [
+                {
+                    **pagedata.event_row(e, access.can_edit(user, e)),
+                    "start": e.start_date.isoformat(),
+                    "end": e.end_date.isoformat(),
+                }
+                for e in loose
+            ],
+            "people": plans_people(user),
+            "today": pagedata.today(),
+        },
+        title="All stays",
+    )
+
+
+def plans_people(user) -> list:
+    people = access.visible_people(user)
+    return [
+        pagedata.person(p) for p in sorted(people, key=lambda p: (p.user_id != user.id, p.name))
+    ]
 
 
 @login_required
 def stay_detail(request, pk):
+    user = request.user
     try:
         # Busy-level followers only see that the person is away: no page.
-        stay = services.get_stay(request.user, pk)
+        stay = services.get_stay(user, pk)
     except services.NotFound as exc:
         raise Http404 from exc
-    events = access.visible_events(request.user).filter(stay=stay)
-    map_place = present.place_dict(stay.place, coarse=stay.level < access.Level.DETAILS)
-    known_matches, bookings = [], []
-    stay_findings, briefs = [], []
-    if stay.level >= access.Level.FULL:
-        stay_findings = findings.for_stay(request.user, stay)
-        briefs = agent.briefs_for(stay.place)
-    if stay.level == access.Level.OWNER:
-        known_matches = known.matches_for_stays(request.user, [stay]).get(stay.pk, [])
-        bookings = stay.bookings.filter(owner=request.user)
-    elif stay.level == access.Level.FULL:
-        bookings = services.shared_bookings(stay)
-    return render(
-        request,
-        "travel/stay_detail.html",
-        dict(
-            stay=stay,
-            events=events,
-            editable=stay.level == access.Level.OWNER,
-            L=access.Level,
-            place_label=present.place_label(stay.place),
-            map_lat=map_place["lat"],
-            map_lng=map_place["lng"],
-            known_matches=known_matches,
-            bookings=bookings,
-            actions=known.ACTIONS,
-            stay_findings=stay_findings,
-            briefs=briefs,
-        ),
-    )
+    level, owner = stay.level, stay.level == access.Level.OWNER
+    props = {
+        "stay": pagedata.stay_page(stay, user),
+        "editable": owner,
+        "urls": {
+            "edit": url("stay_edit", stay.code),
+            "delete": url("stay_delete", stay.code),
+            "add_event": url("event_create") + f"?stay={stay.pk}",
+            "add_booking": url("booking_create") + f"?stay={stay.pk}",
+        }
+        if owner
+        else None,
+        "events": None,
+        "findings": [],
+        "briefs": [],
+        "bookings": None,
+        "known": None,
+    }
+    if level >= access.Level.DETAILS:
+        events = access.visible_events(user).filter(stay=stay).select_related("place", "person")
+        props["events"] = [
+            pagedata.event_row(e, owner, full=level >= access.Level.FULL, stay=stay) for e in events
+        ]
+    if level >= access.Level.FULL:
+        props["findings"] = [pagedata.finding_row(f) for f in findings.for_stay(user, stay)]
+    if owner:
+        props["briefs"] = [pagedata.brief_row(b) for b in agent.briefs_for(stay.place)]
+        matches = known.matches_for_stays(user, [stay]).get(stay.pk, [])
+        props["known"] = [pagedata.known_match_row(m, known.ACTIONS) for m in matches]
+        if billing.has_feature(user, "money"):
+            props["bookings"] = [pagedata.booking_row(b) for b in stay.bookings.filter(owner=user)]
+    elif level == access.Level.FULL:
+        shared = services.shared_bookings(stay)
+        props["bookings"] = [pagedata.booking_row(b, readonly=True) for b in shared] or None
+    return render_page(request, "plans/Stay", props, title=props["stay"]["heading"])
 
 
-def _form_view(request, form, template, title, success):
+def _form_view(request, form, kind, title, success, cancel):
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             obj = services.save_form(request.user, form, channel="web")
             if sharing.save_levels(request.user, obj, request.POST):
                 signals.resync_for(obj.person)
         messages.success(request, f"Saved “{obj}”.")
-        return htmx_redirect(request, success(obj))
-    context = dict(
-        form=form,
+        return redirect(success(obj))
+    groups = [
+        {"name": row["name"], "label": row["group"].name, "value": row["value"] or ""}
+        for row in sharing.group_rows(request.user, form.instance)
+    ]
+    return render_page(
+        request,
+        "plans/ItemForm",
+        {
+            "kind": kind,
+            "heading": title,
+            "form": forms_json.describe(form),
+            "groups": groups,
+            "group_levels": [list(c) for c in ShareLevel.choices],
+            "cancel": cancel,
+        },
         title=title,
-        object=form.instance,
-        group_rows=sharing.group_rows(request.user, form.instance),
-        group_levels=ShareLevel.choices,
+        status=422 if form.is_bound else 200,
     )
-    if is_htmx(request) and request.method == "POST":
-        return render(request, template.replace(".html", "_form.html"), context)
-    return render(request, template, context)
 
 
 def _get_editable(request, model, pk):
@@ -199,9 +244,10 @@ def stay_create(request):
     return _form_view(
         request,
         form,
-        "travel/stay_edit.html",
+        "stay",
         "Add a stay",
-        lambda s: reverse("travel:stay_detail", args=[s.code]),
+        lambda s: url("stay_detail", s.code),
+        url("stay_list"),
     )
 
 
@@ -213,9 +259,10 @@ def stay_edit(request, pk):
     return _form_view(
         request,
         form,
-        "travel/stay_edit.html",
+        "stay",
         f"Edit {stay.label}",
-        lambda s: reverse("travel:stay_detail", args=[s.code]),
+        lambda s: url("stay_detail", s.code),
+        url("stay_detail", stay.code),
     )
 
 
@@ -225,11 +272,9 @@ def stay_delete(request, pk):
     stay = _get_editable(request, Stay, pk)
     if request.method == "POST":
         label = services.delete(request.user, stay, channel="web")
-        if is_htmx(request) and request.headers.get("HX-Target", "").startswith("stay-row-"):
-            return HttpResponse("")  # the row removes itself
         messages.success(request, f"Deleted “{label}”.")
-        return htmx_redirect(request, reverse("travel:stay_list"))
-    return render(request, "travel/confirm_delete.html", {"object": stay, "kind": "stay"})
+        return redirect(_next(request, url("stay_list")))
+    return confirm_delete(request, stay, "stay", url("stay_detail", stay.code))
 
 
 @login_required
@@ -252,7 +297,31 @@ def event_create(request):
         if trip:
             initial["trip"] = trip
     form = services.event_form(request.user, request.POST or None, initial=initial)
-    return _form_view(request, form, "travel/event_edit.html", "Add an event", _event_success)
+    return _form_view(
+        request, form, "event", "Add an event", _event_success, _event_cancel(initial.get("stay"))
+    )
+
+
+def _event_cancel(stay):
+    return url("stay_detail", stay.code) if stay else url("stay_list")
+
+
+def _next(request, default: str) -> str:
+    """Where to go after a small action: back to the page it was done on, if
+    that page says so and it is one of ours."""
+    target = request.POST.get("next") or ""
+    if url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}):
+        return target
+    return default
+
+
+def confirm_delete(request, obj, kind: str, cancel: str, warning: str = ""):
+    return render_page(
+        request,
+        "Confirm",
+        {"kind": kind, "label": str(obj), "warning": warning, "cancel": cancel},
+        title=f"Delete {kind}?",
+    )
 
 
 def _event_success(event):
@@ -267,7 +336,12 @@ def event_edit(request, pk):
     event = _get_editable(request, Event, pk)
     form = services.event_form(request.user, request.POST or None, instance=event)
     return _form_view(
-        request, form, "travel/event_edit.html", f"Edit {event.title}", _event_success
+        request,
+        form,
+        "event",
+        f"Edit {event.title}",
+        _event_success,
+        _event_cancel(event.stay if event.stay_id else None),
     )
 
 
@@ -276,13 +350,13 @@ def event_edit(request, pk):
 def event_delete(request, pk):
     event = _get_editable(request, Event, pk)
     if request.method == "POST":
-        url = _event_success(event)
+        after = _event_success(event)
         label = services.delete(request.user, event, channel="web")
-        if is_htmx(request) and request.headers.get("HX-Target", "").startswith("event-row-"):
-            return HttpResponse("")
         messages.success(request, f"Deleted “{label}”.")
-        return htmx_redirect(request, url)
-    return render(request, "travel/confirm_delete.html", {"object": event, "kind": "event"})
+        return redirect(_next(request, after))
+    return confirm_delete(
+        request, event, "event", _event_cancel(event.stay if event.stay_id else None)
+    )
 
 
 @login_required
@@ -321,25 +395,47 @@ def profile(request):
         messages.success(request, "Profile saved.")
         return redirect("travel:profile")
     has_mfa = Authenticator.objects.filter(user=request.user).exists()
-    return render(
+    return render_page(
         request,
-        "travel/profile.html",
+        "account/Profile",
         {
-            "form": form,
-            "home_form": home,
+            "form": forms_json.describe(form),
+            "home": forms_json.describe(home),
             "has_mfa": has_mfa,
-            "connected_apps": mcp_auth.connected_apps(request.user),
-            "recent_changes": services.recent_changes(request.user, 10),
-            "calendar_url": (
-                request.build_absolute_uri(
-                    reverse("travel:calendar_feed", args=[calendar.token_for(prof)])
-                )
-                if prof.calendar_key
-                else ""
-            ),
-            "mcp_enabled": settings.MCP_ENABLED,
-            "mcp_url": mcp_auth.resource_url(request),
+            "apps": [
+                {
+                    "name": app.name or "Unnamed app",
+                    "disconnect_url": url("app_disconnect", app.pk),
+                }
+                for app in mcp_auth.connected_apps(request.user)
+            ],
+            "changes": [
+                {
+                    "id": c.pk,
+                    "text": f"{c.get_action_display()} {c.kind} “{c.label}”",
+                    "undone": bool(c.undone_at),
+                    "how": "on the web" if c.channel == "web" else f"via {c.channel[4:]}",
+                    "ago": timesince(c.created),
+                }
+                for c in services.recent_changes(request.user, 10)
+            ],
+            "calendar": {
+                "url": (
+                    request.build_absolute_uri(
+                        reverse("travel:calendar_feed", args=[calendar.token_for(prof)])
+                    )
+                    if prof.calendar_key
+                    else ""
+                ),
+                "following": prof.calendar_include_following,
+                "bookings": prof.calendar_include_bookings,
+                "settings_url": url("calendar_settings"),
+            },
+            "mcp_url": mcp_auth.resource_url(request) if settings.MCP_ENABLED else "",
+            "plan": billing.LABELS[billing.plan(request.user)],
         },
+        title="Profile",
+        status=422 if form.is_bound else 200,
     )
 
 
@@ -352,22 +448,15 @@ def app_disconnect(request, pk):
     return redirect("travel:profile")
 
 
-# --- HTMX and JSON endpoints ------------------------------------------------
+# --- JSON endpoints ------------------------------------------------
 
 
 @login_required
 @require_GET
 def place_search(request):
+    """Places matching what was typed, for the place picker."""
     query = request.GET.get("q", "").strip()
-    results = search(query) if query else []
-    return render(
-        request,
-        "travel/_place_results.html",
-        {
-            "results": [{**r.as_dict(), "json": json.dumps(r.as_dict())} for r in results],
-            "query": query,
-        },
-    )
+    return JsonResponse({"results": [r.as_dict() for r in search(query)] if query else []})
 
 
 @login_required

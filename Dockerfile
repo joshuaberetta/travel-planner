@@ -1,3 +1,11 @@
+# The front end: React and TypeScript, built by Vite into frontend/dist/app.
+FROM node:22-slim AS frontend
+WORKDIR /build/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -11,6 +19,7 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY . .
+COPY --from=frontend /build/frontend/dist/app frontend/dist/app
 
 # collectstatic needs a key only to start Django; the real one comes from env.
 RUN DJANGO_SECRET_KEY=build-only python manage.py collectstatic --noinput

@@ -305,3 +305,21 @@ above yet: L1 can be done any time, and L2 to L4 don't need H to K.
   year on the map.
 - [ ] **L8. Connector.** Decisions, options and ratings for the traveller's
   own Claude.
+
+## Milestone M: personal guides (Max)
+
+See BUILD_PLAN "Personal guides". Needs the research agent (F).
+
+- [ ] **M1. Travel style.** A short summary worked out from past stays,
+  events and bookings, shown to the traveller and editable.
+- [ ] **M2. Place guide.** The shared part per place and season: how it
+  works, history, customs, phrases, food, neighbourhoods; with sources.
+- [ ] **M3. For you.** Picks with reasons, the comfort-zone dial, and "where
+  next" feeding undecided plans.
+- [ ] **M4. Reading it.** In the app, offline in the phone app, PDF.
+
+## Idea: sponsored suggestions for travel businesses
+
+See BUILD_PLAN. **Decision needed first**: it changes the promise not to
+build advertising profiles. Nothing to build until Josh decides.
+

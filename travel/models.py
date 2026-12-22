@@ -153,6 +153,19 @@ class Profile(models.Model):
     )
     overlaps_seen_at = models.DateTimeField(null=True, blank=True)
 
+    class HistorySharing(models.TextChoices):
+        PRIVATE = "private", "Only me"
+        FOLLOWERS = "followers", "People I let follow me"
+
+    history_sharing = models.CharField(
+        "Who sees where I've been",
+        max_length=10,
+        choices=HistorySharing.choices,
+        default=HistorySharing.PRIVATE,
+        help_text="Your list of countries and cities, to compare with theirs. "
+        "Never your notes or the years.",
+    )
+
     class OverlapEmails(models.TextChoices):
         IMMEDIATE = "immediate", "Straight away"
         WEEKLY = "weekly", "Weekly digest"
@@ -418,6 +431,10 @@ class Trip(CodeMixin, models.Model):
     )
     title = models.CharField(max_length=200)
     notes = models.TextField(blank=True)
+    shared = models.BooleanField(
+        default=False,
+        help_text="A group trip: its members (travel.models_group) see its route, tasks and feed.",
+    )
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
@@ -477,6 +494,14 @@ class Stay(DatedItem):
         on_delete=models.SET_NULL,
         related_name="stays",
         help_text="Optional. Group stays into one journey; only you see trips.",
+    )
+    trip_stop = models.ForeignKey(
+        "travel.TripStop",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="stays",
+        help_text="The stop of a group trip this stay is your part of.",
     )
 
     class Meta:
@@ -587,6 +612,10 @@ class Booking(CodeMixin, models.Model):
     notes = models.TextField(blank=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
+    # On a group trip: whether its members see this booking (when, where and
+    # the reference; never the cost), and who it is for (nobody named: everyone).
+    shared_with_group = models.BooleanField("Show to the group trip's members", default=False)
+    travellers = models.ManyToManyField("travel.TripMember", blank=True, related_name="bookings")
 
     class Meta:
         ordering = ["starts_at", "pk"]
@@ -960,8 +989,19 @@ class Subscription(models.Model):
         PAUSED = "paused", "Paused"
         CANCELED = "canceled", "Cancelled"
 
+    class Source(models.TextChoices):
+        PADDLE = "paddle", "Paddle (web)"
+        APPLE = "apple", "App Store"
+        GOOGLE = "google", "Google Play"
+
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="subscription"
+    )
+    source = models.CharField(
+        max_length=8,
+        choices=Source.choices,
+        default=Source.PADDLE,
+        help_text="Where it was bought, so it is managed in the right place.",
     )
     paddle_subscription_id = models.CharField(max_length=64, unique=True)
     paddle_customer_id = models.CharField(max_length=64, blank=True)
@@ -1141,3 +1181,23 @@ class NewsletterSubscriber(models.Model):
 
     def __str__(self):
         return self.email
+
+
+# More models, in their own files. Imported last: they refer to the ones above.
+from .models_decide import (  # noqa: E402, F401
+    Decision,
+    Option,
+    OptionRating,
+    OptionStop,
+    Priority,
+)
+from .models_group import (  # noqa: E402, F401
+    Block,
+    MessageReport,
+    TripIdea,
+    TripMember,
+    TripMessage,
+    TripStop,
+    TripTask,
+)
+from .models_history import VisitedCity, VisitedCountry  # noqa: E402, F401

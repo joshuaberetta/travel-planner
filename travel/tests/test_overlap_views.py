@@ -8,6 +8,7 @@ from travel import overlaps
 from travel.models import Overlap, Visibility
 
 from .factories import follow, make_place, make_stay, make_user
+from .pages import page, props
 
 F = Visibility.FRIENDS
 
@@ -39,6 +40,13 @@ class OverlapPageTests(TestCase):
     def page(self):
         return self.client.get(reverse("travel:overlaps"))
 
+    def rows(self):
+        return props(self.client, reverse("travel:overlaps"))["friends"][0]["overlaps"]
+
+    def badge(self):
+        items = page(self.client, reverse("travel:timeline"))["shared"]["nav"]["items"]
+        return next(i["count"] for i in items if i["key"] == "overlaps")
+
     def test_lists_overlap_at_location_level(self):
         resp = self.page()
         self.assertContains(resp, "Same place, same time")
@@ -46,8 +54,10 @@ class OverlapPageTests(TestCase):
         self.assertContains(resp, "anna")
         self.assertNotContains(resp, "Anna secret title")
         self.assertNotContains(resp, "anna notes")
-        self.assertContains(resp, "No contact details shared")
         self.assertNotContains(resp, "anna@example.com")
+        [friend] = props(self.client, reverse("travel:overlaps"))["friends"]
+        self.assertEqual((friend["reach_out"], friend["mailto"]), ("", ""))
+        self.assertEqual(friend["overlaps"][0]["theirs"]["label"], "Brussels, BE")
 
     def test_details_level_shows_title(self):
         self.follow.level = "details"
@@ -58,33 +68,30 @@ class OverlapPageTests(TestCase):
         self.follow.level = "busy"
         self.follow.save()
         resp = self.page()
-        self.assertContains(resp, "No overlaps with friends yet")
         self.assertNotContains(resp, "Brussels")
+        self.assertEqual(props(self.client, reverse("travel:overlaps"))["friends"], [])
 
     def test_reach_out_and_email_when_shared(self):
         prof = self.anna.profile
         prof.reach_out = "Signal: https://signal.me/#p/+27000"
         prof.share_email = True
         prof.save()
-        resp = self.page()
-        self.assertContains(resp, "mailto:anna@example.com?subject=")
-        self.assertContains(resp, 'href="https://signal.me/#p/+27000"')
+        [friend] = props(self.client, reverse("travel:overlaps"))["friends"]
+        self.assertTrue(friend["mailto"].startswith("mailto:anna@example.com?subject="))
+        self.assertEqual(friend["reach_out"], "Signal: https://signal.me/#p/+27000")
 
     def test_badge_counts_new_until_seen(self):
         overlaps.sync(self.josh)
-        home = self.client.get(reverse("travel:timeline"))
-        self.assertEqual(home.context["new_overlaps_count"], 1)
-        self.assertContains(self.page(), "pill new")
-        self.assertEqual(
-            self.client.get(reverse("travel:timeline")).context["new_overlaps_count"], 0
-        )
-        self.assertNotContains(self.page(), "pill new")
+        self.assertEqual(self.badge(), 1)
+        self.assertTrue(self.rows()[0]["new"])
+        self.assertEqual(self.badge(), 0)
+        self.assertFalse(self.rows()[0]["new"])
 
     def test_together_trips_tucked_away(self):
         self.mine.companions.add(self.anna.person)
-        resp = self.page()
-        self.assertContains(resp, "Trips you're on together (1)")
-        self.assertEqual(resp.context["friends"], [])
+        data = props(self.client, reverse("travel:overlaps"))
+        self.assertEqual([t["person"]["name"] for t in data["together"]], ["anna"])
+        self.assertEqual(data["friends"], [])
         overlaps.sync(self.josh)
         self.assertEqual(overlaps.new_count(self.josh), 0)
 
@@ -103,7 +110,8 @@ class OverlapPageTests(TestCase):
         self.assertNotIn(other.pk, ids)
 
     def test_overlaps_in_nav(self):
-        self.assertContains(self.client.get(reverse("travel:timeline")), 'href="/overlaps/"')
+        items = page(self.client, reverse("travel:timeline"))["shared"]["nav"]["items"]
+        self.assertIn("/overlaps/", [i["url"] for i in items])
 
     def test_profile_saves_reach_out(self):
         self.client.post(

@@ -5,14 +5,16 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from . import billing, services, trips
+from . import billing, forms_json, group, pagedata, services, trips
 from .forms import TIME_ZONES
 from .models import Booking, Stay
+from .pages import render_page, url
+from .views import confirm_delete
 
 
 def _get(request, pk):
@@ -25,6 +27,8 @@ def _get(request, pk):
 def _back(booking):
     if booking.stay_id:
         return reverse("travel:stay_detail", args=[booking.stay.code])
+    if booking.trip_id and booking.trip.owner_id != booking.owner_id:  # someone's group trip
+        return reverse("travel:group_trip", args=[booking.trip.code]) + "?tab=bookings"
     if booking.trip_id:
         return reverse("travel:trip_detail", args=[booking.trip.code])
     return reverse("travel:bookings")
@@ -41,7 +45,15 @@ def booking_list(request):
         key=lambda b: b.starts_at,
         reverse=True,
     )
-    return render(request, "travel/bookings.html", {"upcoming": upcoming, "past": past})
+    return render_page(
+        request,
+        "bookings/Bookings",
+        {
+            "upcoming": [pagedata.booking_row(b, context=True) for b in upcoming],
+            "past": [pagedata.booking_row(b, context=True) for b in past],
+        },
+        title="Bookings",
+    )
 
 
 def _form_page(request, form, title, booking=None):
@@ -51,12 +63,21 @@ def _form_page(request, form, title, booking=None):
         except services.ServiceError:
             pass  # the form shows its errors
         else:
+            group.clean_booking_sharing(saved)
             messages.success(request, f"Saved “{saved}”.")
             return redirect(_back(saved))
-    return render(
+    return render_page(
         request,
-        "travel/booking_edit.html",
-        {"form": form, "title": title, "booking": booking, "time_zones": TIME_ZONES},
+        "bookings/BookingForm",
+        {
+            "heading": title,
+            "form": forms_json.describe(form),
+            "time_zones": list(TIME_ZONES),
+            "cancel": _back(booking) if booking else url("bookings"),
+            "delete_url": url("booking_delete", booking.code) if booking else None,
+        },
+        title=title,
+        status=422 if form.is_bound else 200,
     )
 
 
@@ -103,4 +124,4 @@ def booking_delete(request, pk):
         label = services.delete(request.user, booking, channel="web")
         messages.success(request, f"Deleted “{label}”.")
         return redirect(back)
-    return render(request, "travel/confirm_delete.html", {"object": booking, "kind": "booking"})
+    return confirm_delete(request, booking, "booking", url("booking_edit", booking.code))

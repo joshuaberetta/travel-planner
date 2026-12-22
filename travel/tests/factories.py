@@ -37,3 +37,40 @@ def follow(follower, followed, level="details", approved=True):
 def share(owner, viewer, level="details"):
     """`owner` lets `viewer` see their plans (viewer follows owner, approved)."""
     return follow(viewer, owner, level)
+
+
+# --- Group trips (travel/group.py) -------------------------------------------
+
+
+def make_group_trip(owner, title="Morocco", members=(), viewers=()):
+    """A group trip organised by `owner`, with `members` and `viewers` joined."""
+    from travel.models import Trip
+    from travel.models_group import TripMember
+
+    trip = Trip.objects.create(owner=owner, title=title, shared=True)
+    now = timezone.now()
+    rows = (
+        [(owner, "organiser")] + [(u, "member") for u in members] + [(u, "viewer") for u in viewers]
+    )
+    for user, role in rows:
+        TripMember.objects.create(
+            trip=trip, user=user, role=role, status="joined", joined_at=now, invited_by=owner
+        )
+    return trip
+
+
+def make_stop(trip, place=None, start=date(2027, 3, 6), end=date(2027, 3, 10), **kw):
+    from travel.models_group import TripStop
+
+    kw.setdefault("position", trip.stops.count())
+    return TripStop.objects.create(
+        trip=trip, place=place or make_place(), start_date=start, end_date=end, **kw
+    )
+
+
+def make_booking(owner, trip=None, kind="flight", **kw):
+    from travel.models import Booking
+
+    kw.setdefault("starts_at", timezone.now() + timezone.timedelta(days=40))
+    kw.setdefault("start_tz", "UTC")
+    return Booking.objects.create(owner=owner, trip=trip, kind=kind, **kw)

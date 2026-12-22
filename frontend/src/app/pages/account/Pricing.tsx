@@ -1,0 +1,160 @@
+import { useEffect, useRef, useState } from "react";
+import { report } from "@/lib/errors";
+import { notify, useShared } from "@/lib/router";
+
+type Period = "monthly" | "yearly";
+type Paid = "plus" | "max";
+interface Price { id: string; amount: string; per_month: string; saving: number }
+interface Props {
+  prices: Record<Paid, Record<Period, Price>>;
+  plan: "free" | Paid;
+  paying: boolean;
+  on_sale: Record<Paid, boolean>;
+  checkout: { token: string; sandbox: boolean; ref: string; email: string } | null;
+  free_follow_limit: number;
+}
+
+/* Paddle.js, loaded only when someone can buy. Card details go to Paddle, never to this app. */
+interface PaddleApi {
+  Environment: { set: (env: string) => void };
+  Initialize: (options: { token: string; eventCallback: (e: { name: string }) => void }) => void;
+  Checkout: { open: (options: object) => void };
+}
+declare global { interface Window { Paddle?: PaddleApi } }
+let paddle: Promise<PaddleApi> | null = null;
+function loadPaddle(): Promise<PaddleApi> {
+  paddle ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
+    script.onload = () => (window.Paddle ? resolve(window.Paddle) : reject(new Error("Paddle.js loaded without Paddle")));
+    script.onerror = () => { paddle = null; reject(new Error("Paddle.js didn't load")); };
+    document.head.append(script);
+  });
+  return paddle;
+}
+
+const RANK = { free: 0, plus: 1, max: 2 };
+
+export default function Pricing({ prices, plan, paying, on_sale, checkout, free_follow_limit }: Props) {
+  const { site, user } = useShared();
+  const [period, setPeriod] = useState<Period>("yearly");
+  const [opening, setOpening] = useState(false);
+  const ready = useRef(false);
+
+  useEffect(() => { if (checkout) void loadPaddle().catch(() => undefined); }, [checkout]);
+
+  const buy = async (price: Price) => {
+    if (!checkout) return;
+    setOpening(true);
+    try {
+      const api = await loadPaddle();
+      if (!ready.current) {
+        if (checkout.sandbox) api.Environment.set("sandbox");
+        api.Initialize({
+          token: checkout.token,
+          eventCallback: (e) => { if (e.name === "checkout.completed") location.href = "/billing/?paid=1"; },
+        });
+        ready.current = true;
+      }
+      api.Checkout.open({
+        items: [{ priceId: price.id, quantity: 1 }],
+        customData: { ref: checkout.ref },
+        settings: { successUrl: `${location.origin}/billing/?paid=1` },
+        ...(checkout.email ? { customer: { email: checkout.email } } : {}),
+      });
+    } catch (err) {
+      report(err);
+      notify("The checkout didn't open. Check that nothing is blocking paddle.com, then try again.");
+    } finally {
+      setOpening(false);
+    }
+  };
+
+  const action = (name: Paid, label: string) => {
+    const price = prices[name][period];
+    if (plan === name) return <p className="plan-now"><strong>Your plan.</strong>{site.billing && <> <a href="/billing/">Manage</a></>}</p>;
+    if (RANK[plan] > RANK[name]) return <p className="muted small">Included in your plan.</p>;
+    if (!site.billing) return <p className="muted small">Included for everyone for now.</p>;
+    if (!on_sale[name]) return <p className="muted small">Not on sale yet.</p>;
+    if (paying) return <p><a className="button secondary" href="/billing/">Change to {label}</a></p>;
+    if (!user) {
+      return <p className="muted small">{site.signup_open && <><a href="/accounts/signup/" data-native>Sign up</a> or </>}<a href="/accounts/login/?next=/pricing/" data-native>sign in</a> to upgrade.</p>;
+    }
+    if (!checkout || !price.id) return <p className="muted small">Not on sale {period} yet.</p>;
+    return <button type="button" className="button" disabled={opening} onClick={() => buy(price)}>Get {label}</button>;
+  };
+
+  const cost = (name: Paid) => {
+    const p = prices[name][period];
+    return (
+      <p className="plan-price">
+        {p.per_month}<small> a month</small>
+        <span className="plan-total">
+          {period === "yearly" ? <>{p.amount} paid once a year{p.saving > 0 && <em> · {p.saving}% less</em>}</> : "paid monthly, cancel any time"}
+        </span>
+      </p>
+    );
+  };
+
+  return (
+    <>
+      <div className="pricing-head">
+        <div>
+          <h1>Plans</h1>
+          <p className="muted">Your plans are private by default, whichever plan you're on. Downgrading never deletes anything.</p>
+        </div>
+        <div className="segmented" role="group" aria-label="Pay">
+          <button type="button" aria-pressed={period === "monthly"} onClick={() => setPeriod("monthly")}>Monthly</button>
+          <button type="button" aria-pressed={period === "yearly"} onClick={() => setPeriod("yearly")}>Yearly</button>
+        </div>
+      </div>
+      <div className="plans">
+        <section className="card plan">
+          <h2>Free</h2>
+          <p className="plan-price">{prices.plus.monthly.amount.replace(/[\d.,]+/, "0")}<span className="plan-total">for good</span></p>
+          <ul>
+            <li>Your stays and events, map, timeline, travel lines and calendar feed</li>
+            <li>Weigh up undecided plans side by side</li>
+            <li>Follow up to {free_follow_limit} people, with levels and groups</li>
+            <li>Overlap alerts when your plans cross</li>
+            <li>Join group trips you're invited to</li>
+            <li>A before-trip to-do list: Schengen days and passport validity</li>
+            <li>Export or delete your data any time</li>
+          </ul>
+          {plan === "free" && user && site.billing ? <p className="plan-now"><strong>Your plan.</strong></p>
+            : !user && site.signup_open && <a className="button secondary" href="/accounts/signup/" data-native>Sign up</a>}
+        </section>
+        <section className="card plan highlight">
+          <h2>Plus</h2>
+          {cost("plus")}
+          <ul>
+            <li>Everything in Free</li>
+            <li>Follow as many people as you like</li>
+            <li>Start group trips: a shared route, tasks, budget and feed</li>
+            <li>Trips with bookings, budgets and spending; settle up with friends</li>
+            <li>The Claude connector: ask Claude about your plans, add them from emails</li>
+            {site.agent && <li>The research agent, weekly: entry rules, advisories and place briefs for your trips, with sources</li>}
+          </ul>
+          {action("plus", "Plus")}
+        </section>
+        <section className="card plan">
+          <h2>Max</h2>
+          {cost("max")}
+          <ul>
+            <li>Everything in Plus</li>
+            <li>The research agent checks daily, and on demand when plans change</li>
+            <li className="soon">The assistant in the app and in trip chats <span className="pill">being built</span></li>
+            <li className="soon">A personal guide for each trip: culture, language, history and picks for you <span className="pill">being built</span></li>
+            <li className="soon">Flight price watching and live alerts <span className="pill">being built</span></li>
+          </ul>
+          {action("max", "Max")}
+        </section>
+      </div>
+      {checkout && (
+        <p className="muted small">
+          Payments are handled by Paddle, our reseller, who also handles tax and invoices. Cancel any time from <a href="/billing/">your plan</a>.
+        </p>
+      )}
+    </>
+  );
+}

@@ -1,11 +1,11 @@
-{% load static %}<!DOCTYPE html>
+{% load static frontend %}<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Something went wrong</title>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% app_styles %}
 </head>
 <body>
   <header class="topbar"><a class="brand" href="/">✈︎ Home</a></header>

@@ -19,12 +19,15 @@ Low load: a handful of users.
 ## Stack
 
 - Django 5, Python 3.12. SQLite for dev, Postgres in production.
-- Server-rendered templates + HTMX + Alpine.js. No SPA.
+- Front end: React, TypeScript and Vite (`frontend/`), since Dec 2026. Django
+  still owns the URLs, forms and permissions: each view hands a page name and
+  its data to the app (see `frontend/README.md`). Sign-in, consent, legal and
+  error pages stay as Django templates.
 - Map: country outlines in the Equal Earth projection, drawn with d3-geo (no
   tiles). Pins per place, arcs between consecutive stays, colour by category, one colour
   per person.
-- Timeline: vis-timeline, one row (group) per person, items coloured by
-  category, tentative items hatched or faded.
+- Timeline: our own (`frontend/src/app/components/Timeline.tsx`), one row per
+  person, items coloured by category, tentative items hatched or faded.
 - Auth: django-allauth, invite-only (no open sign-up).
 - Geocoding: Photon or Nominatim with a proper User-Agent and caching; store
   lat/lng on Place.
@@ -923,7 +926,7 @@ called a *group trip* and its people *members*.)
   first time one person can edit another's data, so it is the main risk.
 - A member's stays link to a stop instead of being copied, so overlaps don't
   report the group to itself.
-- Feed updates by short polling with HTMX first; server-sent events only if
+- Feed updates by short polling first; server-sent events only if
   that isn't enough.
 - Needs report, block and message deletion (also an App Store rule), a feed
   export, and updates to the privacy policy and account deletion.
@@ -1069,6 +1072,78 @@ isn't, and who they will meet?
   one of these"? Suggested: yes, per decision, off by default.
 - Can one decision depend on another ("if Colombia in June, then not Mexico
   in October")? Suggested: not at first; note it in words.
+
+## Personal guides (Max)
+
+Added 22 Dec 2026. Not built. A guide written for one traveller and one trip,
+in the spirit of a printed guidebook, but about *them*: what to see and do,
+and the culture, language and history they would otherwise have to go and
+find.
+
+### What it draws on
+
+- The plan: places, dates, season, how long, who with, work or holiday.
+- Travel details: interests, priorities ("getting around without a car").
+- History in the app: where they have been, what kind of stays and events
+  they add, what they booked (hostel or hotel, train or flight), how fast
+  they move. A short **travel style** summary is worked out from this and
+  shown to the traveller, who can correct it. Nothing is inferred in secret.
+- Place briefs and ratings already researched and shared between travellers.
+
+### What it gives
+
+- **Before you go**: a few pages per place: how the place works, a little
+  history, customs and manners, twenty phrases with how to say them, food to
+  look for, neighbourhoods that suit this traveller, day trips.
+- **Picked for you**, each with the reason ("you walked the Fisherman's
+  Trail; this is the same idea, two hours away").
+- **Out of your comfort zone**: a dial from "more of what I like" to
+  "surprise me". Turned up, it offers things unlike their history, and says
+  so.
+- **Where next**: places that fit their style and the gaps in their year.
+  This is the recommendation engine; it feeds the options of an undecided
+  plan (milestone L).
+- Read in the app, offline in the phone app, and as a PDF. Sources listed.
+
+### Rules
+
+- Sources for facts, and the date checked. No invented opening hours or
+  prices; link the official page instead.
+- Recommendations are never paid for unless marked (see below).
+- Built in parts and cached: the part about a place and season is shared
+  between travellers; only the "for you" part is personal.
+- Max plan, from the monthly AI budget. Plus gets the shared place part.
+
+## Sponsored suggestions for travel businesses (idea, needs a decision)
+
+Added 22 Dec 2026. Not built. A way to earn from businesses: tour operators,
+guides, stays and agencies pay to reach travellers of a certain style who
+are going to a certain place.
+
+**This conflicts with what we promise today.** The privacy policy and the
+homepage say "we don't sell data or build advertising profiles". Doing this
+means changing that promise, in public, before anything is built. It is
+Josh's decision, not a technical one.
+
+If it goes ahead, the version that keeps most of the trust:
+
+- **Opt-in**, off by default, and never on the paid plans unless asked for.
+- **Matched by us, not by them.** An advertiser picks a place, dates and a
+  style ("slow travel, hiking, mid budget"). Vagemo decides who sees it.
+  The advertiser never gets a name, an email, a plan or a list of people:
+  only counts ("shown to 140 travellers, 9 opened it").
+- **Always labelled** "Sponsored", kept apart from the guide's own picks,
+  and never mixed into research findings or rankings.
+- **Never based on** health or accessibility needs, nationality, passport,
+  money, notes, who someone travels with or follows, or anything a traveller
+  set to private. Not shown to under-18s.
+- A traveller can see why they were shown something and switch it off.
+- EU rules apply (GDPR consent, the Digital Services Act on ad
+  transparency, no profiling on special categories). Get advice first.
+
+Questions: is the income worth the cost to trust for a product whose pitch
+is privacy? Would a simpler affiliate link on bookings the traveller already
+asked for earn more, with less risk? Suggested: try affiliate links first.
 
 ## Mobile apps (iPhone first, then Android)
 

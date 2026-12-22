@@ -4,12 +4,25 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
 from django.views.decorators.http import require_http_methods
 
-from . import access, money, services, sharing, signals, trips
+from . import (
+    billing,
+    forms_json,
+    group,
+    money,
+    pagedata,
+    pagedata_group,
+    services,
+    sharing,
+    signals,
+    trips,
+)
 from .forms import TripForm
 from .models import ShareLevel
+from .pages import render_page, url
+from .views import confirm_delete
 
 
 def _get(request, pk):
@@ -22,7 +35,43 @@ def _get(request, pk):
 @login_required
 def trip_list(request):
     upcoming, past = trips.list_trips(request.user)
-    return render(request, "travel/trips.html", {"upcoming": upcoming, "past": past})
+    return render_page(
+        request,
+        "trips/Trips",
+        {
+            "upcoming": [pagedata.trip_card(s) for s in upcoming],
+            "past": [pagedata.trip_card(s) for s in past],
+            "group_trips": [
+                pagedata_group.card(t, request.user) for t in group.my_trips(request.user)
+            ],
+            "invitations": [pagedata_group.invitation(m) for m in group.invitations(request.user)],
+        },
+        title="Trips",
+    )
+
+
+def _form_page(request, form, heading, trip=None):
+    groups = (
+        [
+            {"name": row["name"], "label": row["group"].name, "value": row["value"] or ""}
+            for row in sharing.group_rows(request.user, trip)
+        ]
+        if trip
+        else []
+    )
+    return render_page(
+        request,
+        "trips/TripForm",
+        {
+            "heading": heading,
+            "form": forms_json.describe(form),
+            "groups": groups,
+            "group_levels": [list(c) for c in ShareLevel.choices],
+            "cancel": url("trip_detail", trip.code) if trip else url("trips"),
+        },
+        title=heading,
+        status=422 if form.is_bound else 200,
+    )
 
 
 @login_required
@@ -33,7 +82,7 @@ def trip_create(request):
         trip = trips.save_trip(request.user, form)
         messages.success(request, f"Made “{trip}”. Now pick its stays.")
         return redirect("travel:trip_detail", trip.code)
-    return render(request, "travel/trip_edit.html", {"form": form, "title": "New trip"})
+    return _form_page(request, form, "New trip")
 
 
 @login_required
@@ -48,18 +97,7 @@ def trip_edit(request, pk):
                 signals.resync_for(request.user.person)
         messages.success(request, f"Saved “{trip}”.")
         return redirect("travel:trip_detail", trip.code)
-    return render(
-        request,
-        "travel/trip_edit.html",
-        {
-            "form": form,
-            "title": f"Edit {trip}",
-            "trip": trip,
-            "group_rows": sharing.group_rows(request.user, trip),
-            "group_levels": ShareLevel.choices,
-            "is_trip": True,
-        },
-    )
+    return _form_page(request, form, f"Edit {trip}", trip)
 
 
 @login_required
@@ -78,20 +116,94 @@ def trip_detail(request, pk):
             if added or removed:
                 messages.success(request, f"Added {added}, removed {removed}.")
         return redirect("travel:trip_detail", trip.code)
-    return render(
-        request,
-        "travel/trip_detail.html",
-        {
-            "summary": trips.trip_summary(request.user, trip),
-            "candidates": trips.candidates(request.user, trip),
-            "bookings": trips.bookings(request.user, trip),
-            "totals": money.total(
-                money.rows_for(request.user, trip=trip), request.user.profile.home_currency
-            ),
-            "home": request.user.profile.home_currency,
-            "L": access.Level,
+    user = request.user
+    summary = trips.trip_summary(user, trip)
+    home = user.profile.home_currency
+    has_money = billing.has_feature(user, "money")
+
+    def leg(item) -> dict:
+        stay = item.stay
+        return {
+            "id": stay.pk,
+            "label": stay.label,
+            "url": url("stay_detail", stay.code),
+            "dates": pagedata.dates(stay),
+            "nights": None if stay.date_precision == "month" else stay.nights,
+            "person": "" if stay.person.user_id == user.pk else stay.person.name,
+            "gap_before": item.gap_before,
+            "overlap_before": item.overlap_before,
+            "events": [
+                {
+                    "id": e.pk,
+                    "title": e.title,
+                    "dates": pagedata.dates(e),
+                    "category": e.category,
+                    "category_label": e.get_category_display(),
+                }
+                for e in item.events
+            ],
+        }
+
+    props = {
+        "trip": {
+            "id": trip.pk,
+            "title": trip.title,
+            "notes": trip.notes,
+            "dates": pagedata.trip_span(summary),
+            "stays": len(summary.legs),
+            "nights": summary.nights,
+            "approximate": summary.approximate,
+            "places": summary.places,
+            "countries": summary.countries,
         },
-    )
+        "urls": {
+            "edit": url("trip_edit", trip.code),
+            "delete": url("trip_delete", trip.code),
+            "add_event": url("event_create") + f"?trip={trip.pk}",
+            "add_booking": url("booking_create") + f"?trip={trip.pk}",
+            "add_expense": url("expense_create") + f"?trip={trip.pk}",
+            "money": url("money") + f"?trip={trip.pk}",
+        },
+        "legs": [leg(item) for item in summary.legs],
+        "loose_events": [
+            {
+                "id": e.pk,
+                "title": e.title,
+                "url": url("event_edit", e.code),
+                "dates": pagedata.dates(e),
+                "place": e.place.name if e.place else "",
+                "category": e.category,
+                "category_label": e.get_category_display(),
+            }
+            for e in summary.loose_events
+        ],
+        "candidates": [
+            {
+                "id": s.pk,
+                "label": s.label,
+                "dates": pagedata.dates(s),
+                "person": "" if s.person.user_id == user.pk else s.person.name,
+                "picked": s.trip_id == trip.pk,
+            }
+            for s in trips.candidates(user, trip)
+        ],
+        "bookings": None,
+        "totals": None,
+        "group": {
+            "shared": trip.shared,
+            "url": url("group_trip", trip.code) if trip.shared else url("group_start", trip.code),
+            "members": group.joined(trip).count() if trip.shared else 0,
+            "plus": billing.has_feature(user, "group_trips"),
+        },
+    }
+    if has_money:
+        props["bookings"] = [
+            pagedata.booking_row(b, context=True) for b in trips.bookings(user, trip)
+        ]
+        props["totals"] = pagedata.totals_card(
+            money.total(money.rows_for(user, trip=trip), home), home
+        )
+    return render_page(request, "trips/Trip", props, title=trip.title)
 
 
 @login_required
@@ -102,8 +214,15 @@ def trip_delete(request, pk):
         title = trips.delete_trip(request.user, trip)
         messages.success(request, f"Deleted “{title}”. Its stays are still in your plan.")
         return redirect("travel:trips")
-    return render(
+    return confirm_delete(
         request,
-        "travel/confirm_delete.html",
-        {"object": trip, "kind": "trip", "warning": "Its stays stay in your plan."},
+        trip,
+        "trip",
+        url("trip_detail", trip.code),
+        (
+            "This is a group trip: its route, tasks, ideas and feed go for everyone on it. "
+            "Your stays stay in your plan."
+            if trip.shared
+            else "Its stays stay in your plan."
+        ),
     )

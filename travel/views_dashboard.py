@@ -3,39 +3,69 @@
 from datetime import date
 
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
 from django.utils import timezone
 
-from . import agent_rules, billing, dashboard, findings, money
+from . import agent_rules, billing, dashboard, findings, money, pagedata
 from .models import Status
+from .pages import render_page, url
 
 
 @login_required
 def dashboard_view(request):
     user = request.user
     home = user.profile.home_currency
-    year = timezone.localdate().year
-    context = {"home": home, "year": year, "has_money": billing.has_feature(user, "money")}
     today = timezone.localdate()
+    year = today.year
+    has_money = billing.has_feature(user, "money")
     agent_rules.sync(user)  # cheap, so the to-dos are never stale
     todo = list(findings.open_for(user))
-    context.update(todo=todo[:3], todo_count=len(todo))
+    props = {
+        "home": home,
+        "year": year,
+        "has_money": has_money,
+        "todo": [pagedata.finding_row(f, show_stay=True) for f in todo[:3]],
+        "todo_count": len(todo),
+        "next_stay": None,
+        "bookings": None,
+        "trip_budgets": [],
+        "totals": None,
+    }
     # Joint stays count too; ideas don't.
     stay = agent_rules.my_stays(user, today).exclude(status=Status.IDEA).first()
     if stay:
-        context.update(next_stay=stay, next_in=(stay.start_date - today).days)
+        place = stay.place
+        props["next_stay"] = {
+            "label": stay.label,
+            "url": url("stay_detail", stay.code),
+            "where": (place.city or place.name) + (f", {place.country}" if place.country else ""),
+            "dates": pagedata.dates(stay),
+            "days": (stay.start_date - today).days,
+        }
     actions = dashboard.actions(user)
-    if context["has_money"]:
-        context.update(
-            bookings=dashboard.upcoming_bookings(user),
-            trip_budgets=dashboard.trip_budgets(user),
-            totals=money.total(money.rows_for(user, date(year, 1, 1), date(year, 12, 31)), home),
+    if has_money:
+        props["bookings"] = [
+            pagedata.booking_row(b, context=True) for b in dashboard.upcoming_bookings(user)
+        ]
+        props["trip_budgets"] = [
+            {
+                "title": t["summary"].trip.title,
+                "url": url("trip_detail", t["summary"].trip.code),
+                "dates": pagedata.trip_span(t["summary"]),
+                "planned": pagedata.amount(t["totals"].planned),
+                "actual": pagedata.amount(t["totals"].actual),
+                "over_budget": t["totals"].over_budget,
+                "not_converted": t["totals"].not_converted,
+            }
+            for t in dashboard.trip_budgets(user)
+        ]
+        props["totals"] = pagedata.totals_card(
+            money.total(money.rows_for(user, date(year, 1, 1), date(year, 12, 31)), home), home
         )
     else:
         # Lodging, claims, budgets and settling up all need bookings and money.
         actions = [a for a in actions if a.kind not in MONEY_ACTIONS]
-    context["actions"] = actions
-    return render(request, "travel/dashboard.html", context)
+    props["actions"] = [pagedata.action_row(a, today) for a in actions]
+    return render_page(request, "Dashboard", props, title="Dashboard")
 
 
 MONEY_ACTIONS = {"lodging", "claim", "chase", "settle", "over_budget"}

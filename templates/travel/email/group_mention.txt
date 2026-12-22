@@ -1,0 +1,10 @@
+{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+
+{{ name }} mentioned you in "{{ trip.title }}":
+
+{{ body }}
+
+Answer in the trip's feed: {{ url }}
+
+To stop these emails for this trip, mute it under "Your part" on the trip's page.
+{% endautoescape %}

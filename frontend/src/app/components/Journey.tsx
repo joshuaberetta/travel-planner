@@ -1,0 +1,512 @@
+/* The timeline, drawn as journeys rather than a project chart.
+
+   On a wide screen time runs across: one soft band per person, each stay a
+   rounded card with its name and dates, joined to the next by a dotted
+   flight. Where two people are in the same place, a band joins their rows.
+
+   On a phone time runs down and each person has a column, so it scrolls
+   with the page like everything else.
+
+   Every stay is a link, so both read as a list of stays per person with a
+   keyboard or a screen reader. */
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { DAY, type View, axis, clampView, iso, lanes, panView, utc, zoomView } from "../lib/time";
+import { visit } from "../lib/router";
+import type { Feed, FeedEvent, FeedPerson, FeedStay } from "../types";
+import { Icon } from "./Icon";
+import "../../styles/journey.css";
+
+const LANE = 54;     // a stay's card and the gap under it, in px
+const CARD = 46;
+const MARK = 24;     // the same for an event
+const PAD = 10;
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+export interface Block { person: number; start: string; end: string; label: string; url: string; count: number }
+
+interface Props {
+  feed: Feed;
+  today: string;
+  /** Undecided stretches, drawn as one soft block each. */
+  blocks?: Block[];
+  empty?: ReactNode;
+}
+
+/* --- What both layouts need --- */
+
+export const nights = (s: { start: string; end: string }) => Math.round((utc(s.end) - utc(s.start)) / DAY);
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const length = (s: FeedStay) => { const n = nights(s); return n > 0 ? plural(n, "night") : "a day"; };
+/** Dates without the year, where there is little room. */
+const short = (label: string) => label.replace(/,? \d{4}\b/g, "");
+const where = (s: FeedStay | FeedEvent) => s.place ? (s.place.city || s.place.name) : "";
+
+function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const rad = Math.PI / 180;
+  const h = Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
+export interface Meeting { key: string; a: number; b: number; start: number; end: number; place: string }
+
+/** Stretches when two people are in the same place: both stays are marked as
+    overlapping, their dates cross and their places are close. */
+export function meetings(stays: FeedStay[]): Meeting[] {
+  const hot = stays.filter((s) => s.overlap && s.place);
+  const out: Meeting[] = [];
+  for (let i = 0; i < hot.length; i++) for (let j = i + 1; j < hot.length; j++) {
+    const a = hot[i], b = hot[j];
+    if (a.person === b.person) continue;
+    const start = Math.max(utc(a.start), utc(b.start)), end = Math.min(utc(a.end_exclusive), utc(b.end_exclusive));
+    if (end <= start || km(a.place!, b.place!) > 150) continue;
+    out.push({ key: `${a.id}-${b.id}`, a: a.person, b: b.person, start, end, place: where(a) || where(b) });
+  }
+  return out;
+}
+
+function classes(s: FeedStay) {
+  return `cat-${s.category} status-${s.status ?? "confirmed"} precision-${s.date_precision}${s.overlap ? " has-overlap" : ""}`;
+}
+
+function Face({ person }: { person: FeedPerson }) {
+  return <span className="jr-face" style={{ background: person.colour }} aria-hidden="true">{person.name.slice(0, 1).toUpperCase()}</span>;
+}
+
+function useNarrow() {
+  const query = "(max-width: 760px)";
+  const [narrow, setNarrow] = useState(() => matchMedia(query).matches);
+  useEffect(() => {
+    const media = matchMedia(query);
+    const change = () => setNarrow(media.matches);
+    media.addEventListener("change", change);
+    return () => media.removeEventListener("change", change);
+  }, []);
+  return narrow;
+}
+
+export function Journey(props: Props) {
+  const narrow = useNarrow();
+  const total = props.feed.stays.length + props.feed.events.length + (props.blocks?.length ?? 0);
+  if (total === 0 && props.empty) return <div className="jr">{props.empty}</div>;
+  return narrow ? <Down {...props} /> : <Across {...props} />;
+}
+
+/* --- Wide screens: time runs across --- */
+
+function initialView(feed: Feed, today: string): View {
+  const now = utc(today);
+  const starts = feed.stays.map((s) => utc(s.start));
+  const first = starts.length ? Math.max(now - 14 * DAY, Math.min(...starts) - 5 * DAY) : now - 14 * DAY;
+  return { start: first, end: first + 120 * DAY };
+}
+
+function monthStarts(v: View): number[] {
+  const d = new Date(v.start);
+  let y = d.getUTCFullYear(), m = d.getUTCMonth();
+  const out: number[] = [];
+  for (;;) {
+    const at = Date.UTC(y, m, 1);
+    if (at > v.end) break;
+    out.push(at);
+    if (++m > 11) { m = 0; y += 1; }
+  }
+  return out;
+}
+
+function Across({ feed, today, blocks = [] }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [view, setView] = useState(() => initialView(feed, today));
+  const [hover, setHover] = useState<{ x: number; y: number; item: FeedStay | FeedEvent } | null>(null);
+  const drag = useRef<{ id: number; x: number; moved: boolean } | null>(null);
+  const pinch = useRef(new Map<number, number>());
+  const pinchGap = useRef(0);
+
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const span = view.end - view.start;
+  const x = (ms: number) => ((ms - view.start) / span) * width;
+  const now = utc(today);
+  const perDay = (width || 1) / (span / DAY);
+  const ticks = useMemo(() => axis(view, width || 1), [view, width]);
+  const months = useMemo(() => monthStarts(view), [view]);
+  const together = useMemo(() => meetings(feed.stays), [feed]);
+
+  const rows = useMemo(() => feed.people.map((p) => {
+    const stays = feed.stays.filter((s) => s.person === p.id).sort((a, b) => utc(a.start) - utc(b.start));
+    const stayRows = lanes(stays, (s) => utc(s.start), (s) => utc(s.end_exclusive));
+    return { person: p, stays, stayRows, lanes: Math.max(1, ...[...stayRows.values()].map((r) => r + 1)) };
+  }), [feed]);
+
+  const fit = () => {
+    const all = [...feed.stays, ...feed.events];
+    if (!all.length) return;
+    const start = Math.min(...all.map((s) => utc(s.start)));
+    const end = Math.max(...all.map((s) => utc(s.end_exclusive)));
+    const margin = Math.max(3 * DAY, (end - start) * 0.04);
+    setView(clampView({ start: start - margin, end: end + margin }));
+  };
+  const ahead = (days: number) => setView({ start: now - 7 * DAY, end: now + days * DAY });
+
+  // The browser's own pinch (ctrl + wheel on a trackpad) zooms the timeline, not the page.
+  useEffect(() => {
+    const el = box.current!;
+    const onWheel = (ev: WheelEvent) => {
+      const rect = el.getBoundingClientRect();
+      if (ev.ctrlKey || ev.metaKey) {
+        ev.preventDefault();
+        setView((v) => zoomView(v, Math.exp(ev.deltaY * 0.01), (ev.clientX - rect.left) / rect.width));
+      } else if (Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) {
+        ev.preventDefault();
+        setView((v) => panView(v, (ev.deltaX / rect.width) * (v.end - v.start)));
+      }
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+
+  const onDown = (ev: React.PointerEvent) => {
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    pinch.current.set(ev.pointerId, ev.clientX);
+    if (pinch.current.size === 2) {
+      const [a, b] = [...pinch.current.values()];
+      pinchGap.current = Math.abs(a - b);
+      drag.current = null;
+    } else drag.current = { id: ev.pointerId, x: ev.clientX, moved: false };
+  };
+  const onMove = (ev: React.PointerEvent) => {
+    if (!pinch.current.has(ev.pointerId)) return;
+    pinch.current.set(ev.pointerId, ev.clientX);
+    if (pinch.current.size === 2) {
+      const [a, b] = [...pinch.current.values()];
+      const gap = Math.abs(a - b);
+      if (pinchGap.current > 10 && gap > 10) {
+        const rect = box.current!.getBoundingClientRect();
+        const factor = pinchGap.current / gap;
+        setView((v) => zoomView(v, factor, ((a + b) / 2 - rect.left) / rect.width));
+      }
+      pinchGap.current = gap;
+      return;
+    }
+    const d = drag.current;
+    if (!d || d.id !== ev.pointerId) return;
+    const dx = ev.clientX - d.x;
+    if (!d.moved && Math.abs(dx) < 5) return;
+    if (!d.moved) { d.moved = true; box.current!.setPointerCapture(ev.pointerId); setHover(null); }
+    d.x = ev.clientX;
+    setView((v) => panView(v, (-dx / width) * (v.end - v.start)));
+  };
+  const onUp = (ev: React.PointerEvent) => {
+    pinch.current.delete(ev.pointerId);
+    // A drag that ends over a card must not open it.
+    if (drag.current?.moved) {
+      const stop = (click: Event) => { click.stopPropagation(); click.preventDefault(); };
+      addEventListener("click", stop, { capture: true, once: true });
+      setTimeout(() => removeEventListener("click", stop, { capture: true }), 0);
+    }
+    drag.current = null;
+  };
+  const onKey = (ev: React.KeyboardEvent) => {
+    if (ev.target !== ev.currentTarget) return;
+    const step = span * 0.2;
+    if (ev.key === "ArrowLeft") setView((v) => panView(v, -step));
+    else if (ev.key === "ArrowRight") setView((v) => panView(v, step));
+    else if (ev.key === "+" || ev.key === "=") setView((v) => zoomView(v, 0.7));
+    else if (ev.key === "-") setView((v) => zoomView(v, 1 / 0.7));
+    else return;
+    ev.preventDefault();
+  };
+  const addAt = (ev: React.MouseEvent, person: number) => {
+    if ((ev.target as Element).closest("a, .jr-stay, .jr-mark")) return;
+    const rect = box.current!.getBoundingClientRect();
+    const at = view.start + ((ev.clientX - rect.left) / rect.width) * span;
+    void visit(`/stays/new/?start=${iso(Math.floor(at / DAY) * DAY)}&person=${person}`);
+  };
+  const tip = (item: FeedStay | FeedEvent) => ({
+    onPointerEnter: (ev: React.PointerEvent) => {
+      if (ev.pointerType === "mouse") setHover({ x: ev.clientX, y: ev.currentTarget.getBoundingClientRect().top, item });
+    },
+    onPointerLeave: () => setHover(null),
+  });
+
+  // Events sit under a person's stays, in as many rows as it takes at this zoom for their names not to run together.
+  let offset = 0;
+  const laid = rows.map((r) => {
+    const events = feed.events.filter((e) => e.person === r.person.id);
+    const marks = lanes(events, (e) => x(utc(e.start)), (e) => Math.max(x(utc(e.end_exclusive)), x(utc(e.start)) + e.title.length * 6.6 + 26), 6);
+    const markRows = events.length ? Math.max(...marks.values()) + 1 : 0;
+    const height = PAD * 2 + r.lanes * LANE - (LANE - CARD) + markRows * MARK;
+    const top = offset;
+    offset += height;
+    return { ...r, events, marks, height, top };
+  });
+  const rowOf = (person: number) => laid.find((r) => r.person.id === person);
+
+  return (
+    <div className="jr">
+      <div className="jr-tools">
+        <div className="segmented" role="group" aria-label="Show">
+          <button type="button" onClick={() => ahead(90)}>3 months</button>
+          <button type="button" onClick={() => ahead(365)}>Year</button>
+          <button type="button" onClick={fit}>All</button>
+        </div>
+        <div className="segmented" role="group" aria-label="Zoom">
+          <button type="button" aria-label="Zoom out" onClick={() => setView((v) => zoomView(v, 1 / 0.6))}><Icon name="minus" /></button>
+          <button type="button" aria-label="Zoom in" onClick={() => setView((v) => zoomView(v, 0.6))}><Icon name="plus" /></button>
+        </div>
+      </div>
+      <div className="jr-frame">
+        <div className="jr-names" aria-hidden="true">
+          <div className="jr-axis-space" />
+          {laid.map((r) => (
+            <div key={r.person.id} className="jr-name" style={{ height: r.height }}>
+              <Face person={r.person} /><span>{r.person.is_me ? "You" : r.person.name}</span>
+            </div>
+          ))}
+        </div>
+        <div className="jr-scroll" ref={box} tabIndex={0} role="group"
+          aria-label="Timeline. Arrow keys move it, plus and minus zoom."
+          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onKeyDown={onKey}>
+          <div className="jr-back" aria-hidden="true">
+            {perDay >= 0.75 && months.map((at, i) => {
+              const left = Math.max(0, x(at));
+              const right = Math.min(width, x(months[i + 1] ?? view.end + 32 * DAY));
+              return new Date(at).getUTCMonth() % 2 === 0 && right > left ? <i key={at} className="month" style={{ left, width: right - left }} /> : null;
+            })}
+            {ticks.unit !== "month" && ticks.unit !== "quarter" && ticks.minor.map((t) => <i key={t.at} className="tick" style={{ left: x(t.at) }} />)}
+            {now >= view.start && now <= view.end && <i className="today" style={{ left: x(now + DAY / 2) }}><b>Today</b></i>}
+          </div>
+          <div className="jr-axis">
+            {ticks.unit === "day" || ticks.unit === "week"
+              ? months.map((at, i) => {
+                  const left = Math.max(0, x(at));
+                  const next = months[i + 1] ? x(months[i + 1]) : width;
+                  const d = new Date(at);
+                  return next - left > 70 ? <span key={at} className="month" style={{ left, maxWidth: next - left }}>{MONTHS[d.getUTCMonth()]} <small>{d.getUTCFullYear()}</small></span> : null;
+                })
+              : ticks.major.map((t, i) => {
+                  const left = Math.max(0, x(t.at));
+                  const next = ticks.major[i + 1] ? x(ticks.major[i + 1].at) : width;
+                  return next - left > 40 ? <span key={t.at} className="month" style={{ left, maxWidth: next - left }}>{t.label}</span> : null;
+                })}
+            {ticks.minor.map((t) => <span key={t.at} className="minor" style={{ left: x(t.at) }}>{t.label}</span>)}
+          </div>
+          <div className="jr-rows">
+            {together.map((m) => {
+              const a = rowOf(m.a), b = rowOf(m.b);
+              if (!a || !b) return null;
+              const left = x(m.start), right = x(m.end);
+              if (right < 0 || left > width) return null;
+              const [upper, lower] = a.top < b.top ? [a, b] : [b, a];
+              const box = span_(left, right, width);
+              const gapTop = upper.top + upper.height, gapBottom = lower.top;
+              const mid = (Number(box.left) + Number(box.left) + Number(box.width)) / 2;
+              return (
+                <div key={m.key} aria-hidden="true">
+                  <div className="jr-meet" style={{ ...box, top: upper.top + 4, height: upper.height - 8 }} />
+                  <div className="jr-meet" style={{ ...box, top: lower.top + 4, height: lower.height - 8 }} />
+                  <i className="jr-link" style={{ left: mid, top: gapTop - 4, height: gapBottom - gapTop + 8 }} />
+                  <span className="jr-together" style={{ left: mid, top: gapTop }}>{right - left > 150 && m.place ? `Together in ${m.place}` : "Together"}</span>
+                </div>
+              );
+            })}
+            {laid.map((r) => {
+              const { events, marks } = r;
+              const under = PAD + r.lanes * LANE - (LANE - CARD) + 4;
+              return (
+                <div key={r.person.id} className="jr-row" style={{ height: r.height }}
+                  role="list" aria-label={`${r.person.name}: ${plural(r.stays.length, "stay")}`}
+                  onDoubleClick={(ev) => addAt(ev, r.person.id)}>
+                  {blocks.filter((b) => b.person === r.person.id).map((b) => (
+                    <a key={b.url} href={b.url} className="jr-block" style={span_(x(utc(b.start)), x(utc(b.end) + DAY), width)}>
+                      <span><b>{b.label}</b> {plural(b.count, "option")}</span>
+                    </a>
+                  ))}
+                  {r.stays.map((s, i) => {
+                    // A dotted flight to the next stay in the same row.
+                    const next = r.stays[i + 1];
+                    if (!next || r.stayRows.get(next) !== r.stayRows.get(s)) return null;
+                    const from = x(utc(s.end_exclusive)) + 5, to = x(utc(next.start)) - 5;
+                    if (to - from < 14 || to < 0 || from > width) return null;
+                    return (
+                      <i key={`leg${s.id}`} className="jr-leg" aria-hidden="true" style={{ left: from, width: to - from, top: PAD + r.stayRows.get(s)! * LANE + CARD / 2 }}>
+                        {to - from > 46 && <Plane />}
+                      </i>
+                    );
+                  })}
+                  {r.stays.map((s) => {
+                    const left = x(utc(s.start)), right = x(utc(s.end_exclusive));
+                    if (right < -50 || left > width + 50) return null;
+                    const style: CSSProperties = { ...span_(left, right, width), top: PAD + r.stayRows.get(s)! * LANE };
+                    const room = right - Math.max(0, left);
+                    const inset = Math.max(0, Math.min(-left, right - left - 60));
+                    const text = (
+                      <span className="jr-text" style={inset ? { paddingLeft: inset + 12 } : undefined}>
+                        <b>{s.title}</b>
+                        {room > 92 && <small>{room > 190 ? `${s.dates_label} · ${length(s)}` : length(s)}</small>}
+                      </span>
+                    );
+                    const label = `${s.title}, ${s.dates_label}, ${length(s)}${s.overlap ? ", overlaps with a friend" : ""}`;
+                    const cls = `jr-stay ${classes(s)}${room <= 92 ? " slim" : ""}`;
+                    return s.url
+                      ? <a key={s.id} role="listitem" href={s.url} className={cls} style={style} aria-label={label} draggable={false} {...tip(s)}>{text}</a>
+                      : <span key={s.id} role="listitem" className={cls} style={style} aria-label={label} {...tip(s)}>{text}</span>;
+                  })}
+                  {events.map((e) => {
+                    const left = x(utc(e.start));
+                    if (left > width + 50 || left < -400) return null;
+                    const style: CSSProperties = { left, top: under + marks.get(e)! * MARK, minWidth: Math.max(0, x(utc(e.end_exclusive)) - left) };
+                    const cls = `jr-mark cat-${e.category}`;
+                    const inner = <><i aria-hidden="true" />{e.title}</>;
+                    return e.url
+                      ? <a key={e.id} role="listitem" href={e.url} className={cls} style={style} aria-label={`${e.title}, ${e.dates_label}`} draggable={false} {...tip(e)}>{inner}</a>
+                      : <span key={e.id} role="listitem" className={cls} style={style} {...tip(e)}>{inner}</span>;
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      {hover && <Tip {...hover} />}
+    </div>
+  );
+}
+
+const Plane = () => (
+  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M21.5 3.2c-.9-.9-2.4-.6-3.6.6l-3.300 3.300-9.300-2.400-1.900 1.900 7.600 4.100-3.300 3.400-2.900-.4-1.500 1.500 3.700 1.800 1.800 3.700 1.500-1.500-.4-2.900 3.400-3.300 4.100 7.600 1.900-1.900-2.400-9.300 3.300-3.300c1.200-1.200 1.500-2.700.6-3.600z" /></svg>
+);
+
+/* Left and width for something from x1 to x2, cut off just outside the frame so huge cards stay cheap to draw. */
+function span_(x1: number, x2: number, width: number): CSSProperties {
+  const left = Math.max(-20, x1), right = Math.min(width + 20, x2);
+  return { left, width: Math.max(8, right - left) };
+}
+
+function Tip({ x, y, item }: { x: number; y: number; item: FeedStay | FeedEvent }) {
+  const stay = "level" in item ? item : null;
+  const place = item.place ? `${item.place.name}${item.place.country ? `, ${item.place.country}` : ""}` : "";
+  return (
+    <div className="jr-tip" role="presentation" style={{ left: Math.max(8, Math.min(x - 20, innerWidth - 260)), top: y - 10 }}>
+      <strong>{item.title}</strong>
+      {place && place !== item.title && <span>{place}</span>}
+      <span>{item.dates_label}{stay ? ` · ${length(stay)}` : ""}</span>
+      {stay && stay.category !== "hidden" && <span className="muted">{stay.category}{stay.status && stay.status !== "confirmed" ? ` · ${stay.status}` : ""}</span>}
+      {stay?.overlap && <span className="hot">A friend is here too</span>}
+    </div>
+  );
+}
+
+/* --- Phones: time runs down, a column per person --- */
+
+const SCALES = [3, 6, 11];   // px per day
+
+function Down({ feed, today, blocks = [] }: Props) {
+  const [scale, setScale] = useState(1);
+  const px = SCALES[scale];
+  const now = utc(today);
+  const todayMark = useRef<HTMLDivElement>(null);
+
+  const all = [...feed.stays, ...feed.events];
+  const starts = [...all.map((s) => utc(s.start)), ...blocks.map((b) => utc(b.start)), now];
+  const ends = [...all.map((s) => utc(s.end_exclusive)), ...blocks.map((b) => utc(b.end) + DAY), now + DAY];
+  const start = Math.min(...starts) - 5 * DAY;
+  const last = new Date(Math.max(...ends));
+  const end = Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 1);
+  const y = (ms: number) => ((ms - start) / DAY) * px;
+  const months = monthStarts({ start, end: end - DAY });
+  const together = useMemo(() => meetings(feed.stays), [feed]);
+  const column = (person: number) => feed.people.findIndex((p) => p.id === person);
+
+  // Open at today (or at the first plan, if everything is still ahead) rather than at the top of the oldest month.
+  useEffect(() => {
+    const el = todayMark.current;
+    if (el && el.getBoundingClientRect().top > innerHeight * 0.6) el.scrollIntoView({ block: "center" });
+  }, []);
+
+  return (
+    <div className="jr jr-down">
+      <div className="jr-tools">
+        <div className="segmented" role="group" aria-label="Zoom">
+          <button type="button" aria-label="Zoom out" disabled={scale === 0} onClick={() => setScale((s) => Math.max(0, s - 1))}><Icon name="minus" /></button>
+          <button type="button" aria-label="Zoom in" disabled={scale === SCALES.length - 1} onClick={() => setScale((s) => Math.min(SCALES.length - 1, s + 1))}><Icon name="plus" /></button>
+        </div>
+      </div>
+      <div className="jr-cols" style={{ "--people": feed.people.length } as CSSProperties}>
+        <div className="jr-heads">
+          <span />
+          {feed.people.map((p) => <span key={p.id} className="jr-head"><Face person={p} /><b>{p.is_me ? "You" : p.name}</b></span>)}
+        </div>
+        <div className="jr-body" style={{ height: y(end) }}>
+          <div className="jr-months" aria-hidden="true">
+            {months.map((at, i) => {
+              const d = new Date(at);
+              return (
+                <div key={at} className={`jr-month${d.getUTCMonth() % 2 ? "" : " odd"}`} style={{ top: Math.max(0, y(at)), height: y(months[i + 1] ?? end) - Math.max(0, y(at)) }}>
+                  <span>{MONTHS[d.getUTCMonth()].slice(0, 3)}{(d.getUTCMonth() === 0 || i === 0) && <small>{d.getUTCFullYear()}</small>}</span>
+                </div>
+              );
+            })}
+          </div>
+          {now >= start && now <= end && <div className="jr-now" ref={todayMark} style={{ top: y(now + DAY / 2) }} aria-hidden="true"><b>Today</b></div>}
+          {together.flatMap((m) => [m.a, m.b].map((person) => {
+            const col = column(person);
+            return col < 0 ? null : <div key={`${m.key}-${person}`} className="jr-meet" aria-hidden="true" style={{ top: y(m.start), height: y(m.end) - y(m.start), "--col": col } as CSSProperties} />;
+          }))}
+          {feed.people.map((p, index) => {
+            const stays = feed.stays.filter((s) => s.person === p.id).sort((a, b) => utc(a.start) - utc(b.start));
+            const side = lanes(stays, (s) => utc(s.start), (s) => utc(s.end_exclusive));
+            const events = feed.events.filter((e) => e.person === p.id);
+            return (
+              <div key={p.id} className="jr-col" style={{ "--col": index } as CSSProperties} role="list" aria-label={`${p.name}: ${plural(stays.length, "stay")}`}>
+                {blocks.filter((b) => b.person === p.id).map((b) => (
+                  <a key={b.url} href={b.url} className="jr-block" style={{ top: y(utc(b.start)), height: y(utc(b.end) + DAY) - y(utc(b.start)) }}>
+                    <span><b>{b.label}</b> {plural(b.count, "option")}</span>
+                  </a>
+                ))}
+                {stays.map((s, i) => {
+                  const next = stays[i + 1];
+                  if (!next || side.get(next) !== side.get(s)) return null;
+                  const from = y(utc(s.end_exclusive)) + 3, to = y(utc(next.start)) - 3;
+                  return to - from > 10 ? <i key={`leg${s.id}`} className="jr-leg" aria-hidden="true" style={{ top: from, height: to - from }} /> : null;
+                })}
+                {stays.map((s) => {
+                  const top = y(utc(s.start)), height = Math.max(22, y(utc(s.end_exclusive)) - top - 2);
+                  const lane = side.get(s)!;
+                  // A stay inside another (a weekend away) sits on top of it, set in from the left.
+                  const style: CSSProperties = { top, height, left: `${Math.min(lane, 2) * 34}%`, right: 0, zIndex: 2 + lane };
+                  const text = (
+                    <span className="jr-text">
+                      <b>{s.title}</b>
+                      {height > 44 && <small>{short(s.dates_label)}</small>}
+                      {height > 62 && <small>{length(s)}</small>}
+                    </span>
+                  );
+                  const label = `${s.title}, ${s.dates_label}, ${length(s)}${s.overlap ? ", overlaps with a friend" : ""}`;
+                  const cls = `jr-stay ${classes(s)}${lane ? " inner" : ""}`;
+                  return s.url
+                    ? <a key={s.id} role="listitem" href={s.url} className={cls} style={style} aria-label={label}>{text}</a>
+                    : <span key={s.id} role="listitem" className={cls} style={style} aria-label={label}>{text}</span>;
+                })}
+                {events.map((e) => {
+                  const style: CSSProperties = { top: y(utc(e.start)) };
+                  const inner = <><i aria-hidden="true" />{e.title}</>;
+                  return e.url
+                    ? <a key={e.id} role="listitem" href={e.url} className={`jr-mark cat-${e.category}`} style={style} aria-label={`${e.title}, ${e.dates_label}`}>{inner}</a>
+                    : <span key={e.id} role="listitem" className={`jr-mark cat-${e.category}`} style={style}>{inner}</span>;
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

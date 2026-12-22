@@ -7,15 +7,17 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from . import access, known
+from . import access, forms_json, known, pagedata
+from . import pagedata_people as data
 from .forms import PlacePickerMixin
 from .geocoding import get_or_create_place
 from .models import KnownPerson, KnownPlace, ReachOut, Stay
+from .pages import render_page, url
 
 
 class KnownPersonForm(forms.ModelForm):
@@ -63,15 +65,33 @@ def known_edit(request, person_pk):
             form.save()
             messages.success(request, f"Saved your notes on {person.name}.")
             return redirect("travel:known_edit", person_pk=person.pk)
-    return render(
+    adding = "add_place" in request.POST
+    if request.method == "POST":
+        # Only the form that was sent shows errors; the other starts afresh.
+        if adding:
+            form = KnownPersonForm(instance=record, prefix="k")
+        else:
+            place_form = KnownPlaceForm(prefix="kp")
+    return render_page(
         request,
-        "travel/known_edit.html",
+        "people/Known",
         {
-            "person": person,
-            "form": form,
-            "place_form": place_form,
-            "places": record.places.select_related("place"),
+            "person": pagedata.person(person),
+            "form": forms_json.describe(form),
+            "place_form": forms_json.describe(place_form),
+            "places": [
+                {
+                    "id": kp.pk,
+                    "label": data.known_place_label(kp),
+                    "note": kp.note,
+                    "delete_url": url("known_place_delete", kp.pk),
+                }
+                for kp in record.places.select_related("place")
+            ],
+            "back": url("people"),
         },
+        title=f"{person.name}: where they're based",
+        status=422 if request.method == "POST" else 200,
     )
 
 

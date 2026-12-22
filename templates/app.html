@@ -1,0 +1,17 @@
+{% load static frontend %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <script src="{% static 'js/theme.js' %}"></script>
+  <title>{% if title %}{{ title }} · {% endif %}{{ page.shared.site.name }}</title>
+  {% app_styles %}
+  {% app_scripts %}
+</head>
+<body{% if page.shared.user %} class="app"{% endif %}>
+  <div id="root"></div>
+  <noscript><main class="container"><h1>{{ page.shared.site.name }} needs JavaScript</h1><p>Please turn it on in your browser and reload.</p></main></noscript>
+  {{ page|json_script:"page" }}
+</body>
+</html>

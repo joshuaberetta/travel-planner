@@ -1,0 +1,315 @@
+"""Data for the app's pages, as plain dicts and lists (see travel/pages.py).
+
+What a viewer may see of someone else's plans is decided here by the same
+levels as everywhere else (travel.access.Level), so a page can't show more
+than the feed or the connector would.
+"""
+
+from django.utils import dateformat, timezone
+
+from . import present
+from .access import Level
+from .dates import format_dates
+from .pages import url
+
+BOOKING_ICONS = {
+    "flight": "✈︎",
+    "train": "🚆",
+    "bus": "🚌",
+    "car": "🚗",
+    "lodging": "🛏",
+    "ticket": "🎟",
+}
+
+
+def person(p) -> dict:
+    return {"id": p.pk, "name": p.name, "colour": p.colour}
+
+
+def dates(obj) -> str:
+    return format_dates(obj.start_date, obj.end_date, getattr(obj, "date_precision", "exact"))
+
+
+def day(d, fmt="j M Y") -> str:
+    return dateformat.format(d, fmt) if d else ""
+
+
+def stay_ref(stay) -> dict:
+    """A link to one of the viewer's own stays."""
+    return {
+        "label": stay.label,
+        "url": url("stay_detail", stay.code),
+        "start": day(stay.start_date),
+    }
+
+
+def stay_row(stay, user) -> dict:
+    """A stay for the list, trimmed to `stay.level`."""
+    level = stay.level
+    row = {
+        "id": stay.pk,
+        "person": person(stay.person),
+        "year": stay.start_date.year,
+        "start": stay.start_date.isoformat(),
+        "end": stay.end_date.isoformat(),
+        "dates": dates(stay),
+        "nights": None if stay.date_precision == "month" else stay.nights,
+        "about": stay.date_precision == "about",
+        "level": level.name.lower(),
+        "overlap": False,
+        "where": None,
+        "country": "",
+        "status": None,
+        "status_label": "",
+        "url": None,
+        "title": "",
+        "category": "hidden",
+        "category_label": "",
+        "companions": [],
+        "events": [],
+        "shared": False,
+        "edit_url": None,
+        "delete_url": None,
+    }
+    if level >= Level.LOCATION:
+        row.update(
+            where=stay.place.city or stay.place.name,
+            country=stay.place.country,
+            status=stay.status,
+            status_label=stay.get_status_display(),
+            url=url("stay_detail", stay.code),
+        )
+    if level >= Level.DETAILS:
+        row.update(
+            title=stay.title,
+            category=stay.category,
+            category_label=stay.get_category_display(),
+            companions=[c.name for c in stay.companions.all()],
+            events=[{"title": e.title, "dates": dates(e)} for e in stay.events.all()],
+        )
+    if level == Level.OWNER:
+        row.update(
+            shared=stay.visibility == "friends",
+            edit_url=url("stay_edit", stay.code),
+            delete_url=url("stay_delete", stay.code),
+        )
+    return row
+
+
+def event_row(event, editable: bool, *, full: bool = True, stay=None) -> dict:
+    place = event.place
+    return {
+        "id": event.pk,
+        "title": event.title,
+        "link": event.link,
+        "dates": dates(event),
+        "person": person(event.person),
+        "place": place.name if place and (stay is None or place != stay.place) else "",
+        "category": event.category,
+        "category_label": event.get_category_display(),
+        "notes": event.notes if full else "",
+        "edit_url": url("event_edit", event.code) if editable else None,
+        "delete_url": url("event_delete", event.code) if editable else None,
+    }
+
+
+def booking_row(b, *, readonly: bool = False, context: bool = False) -> dict:
+    """Times show on the clock where they happen, with the zone's short name."""
+    start, end = b.local_start, b.local_end
+    when = dateformat.format(start, "D j M Y, H:i T")
+    if end:
+        same_day = end.date() == start.date()
+        when += " → " + dateformat.format(end, "H:i T" if same_day else "D j M, H:i T")
+    row = {
+        "id": b.pk,
+        "kind": b.kind,
+        "kind_label": b.get_kind_display(),
+        "icon": BOOKING_ICONS.get(b.kind, "•"),
+        "label": b.label,
+        "reference": b.reference,
+        "when": when,
+        "provider": b.provider if b.provider and b.title else "",
+        "seat": b.seat,
+        "link": b.link,
+        "notes": b.notes,
+        "cost": None,
+        "edit_url": None,
+        "track_url": None,
+        "stay": None,
+        "trip": None,
+    }
+    if not readonly:
+        row["edit_url"] = url("booking_edit", b.code)
+        if b.cost is not None:
+            row["cost"] = f"{b.cost} {b.currency}"
+            row["track_url"] = url("expense_create") + f"?booking={b.pk}"
+    if context:
+        if b.stay:
+            row["stay"] = {"label": b.stay.label, "url": url("stay_detail", b.stay.code)}
+        if b.trip:
+            # Someone else's trip is a group trip they are on: its own page is the group's.
+            page = "trip_detail" if b.trip.owner_id == b.owner_id else "group_trip"
+            row["trip"] = {"label": b.trip.title, "url": url(page, b.trip.code)}
+    return row
+
+
+def finding_row(f, *, show_stay: bool = False) -> dict:
+    return {
+        "id": f.pk,
+        "title": f.title,
+        "detail": f.detail,
+        "urgency": f.urgency,
+        "state": f.state,
+        "kind": f.get_kind_display(),
+        "source": f.get_source_display(),
+        "checked": day(f.checked_at),
+        "due": f.due.isoformat() if f.due else None,
+        "due_day": day(f.due, "j"),
+        "due_month": day(f.due, "M"),
+        "due_label": day(f.due),
+        "overdue": f.overdue,
+        "sources": [{"title": s.get("title", ""), "url": s.get("url", "")} for s in f.sources],
+        "stay": stay_ref(f.stay) if show_stay and f.stay else None,
+        "urls": {
+            "done": url("finding_action", f.pk, "done"),
+            "dismiss": url("finding_action", f.pk, "dismiss"),
+            "reopen": url("finding_action", f.pk, "reopen"),
+        },
+    }
+
+
+def brief_row(b) -> dict:
+    return {
+        "id": b.pk,
+        "title": f"{b.city}, {b.country}" if b.city else f"{b.country} (country)",
+        "checked": day(b.checked_at, "M Y"),
+        "summary": b.summary,
+        "on_the_side": b.on_the_side,
+        "by": b.get_researched_by_display().lower(),
+        "sources": [{"title": s.get("title", ""), "url": s.get("url", "")} for s in b.sources],
+    }
+
+
+def known_match_row(m, actions) -> dict:
+    if m.where == "here":
+        where = f"{m.distance_km} km away" if m.distance_km else "same place"
+    elif m.where == "nearby":
+        where = f"nearby, {m.distance_km} km"
+    else:
+        where = "same country"
+    reach = m.reach
+    return {
+        "id": m.known.pk,
+        "person": person(m.known.person),
+        "where": where,
+        "note": m.place.note,
+        "last_met": day(m.known.last_met, "M Y"),
+        "tags": m.known.tag_list,
+        "reach_out": m.known.reach_out,
+        "status": m.status,
+        "status_label": reach.get_status_display() if reach else "",
+        "snoozed": day(reach.snooze_until, "j M") if reach and reach.snooze_until else "",
+        "remind": day(m.remind_on, "j M"),
+        "actions": [{"action": a, "label": label} for a, label in actions],
+        "action_url": url("reach_out_action", m.stay.code, m.known.pk),
+        "notes_url": url("known_edit", m.known.person.pk),
+        "stay": stay_ref(m.stay),
+    }
+
+
+def stay_page(stay, user) -> dict:
+    """The facts on a stay's own page, trimmed to `stay.level`."""
+    level = stay.level
+    details = level >= Level.DETAILS
+    label = present.place_label(stay.place)
+    place = present.place_dict(stay.place, coarse=not details)
+    data = {
+        "id": stay.pk,
+        "level": level.name.lower(),
+        "heading": stay.label if details else f"{stay.person.name} in {label}",
+        "person": person(stay.person),
+        "companions": [c.name for c in stay.companions.all()] if details else [],
+        "where": str(stay.place) if details else label,
+        "dates": dates(stay),
+        "nights": None if stay.date_precision == "month" else stay.nights,
+        "approximate": stay.dates_are_approximate,
+        "category": stay.category if details else None,
+        "category_label": stay.get_category_display() if details else "",
+        "status": stay.status,
+        "status_label": stay.get_status_display(),
+        "notes": stay.notes if level >= Level.FULL else "",
+        "map": {
+            "lat": place["lat"],
+            "lng": place["lng"],
+            "zoom": 5 if details else 3.5,
+            "label": stay.place.name if details else label,
+            "country": stay.place.country,
+        },
+        "trip": None,
+        "visibility": "",
+        "has_group_levels": False,
+    }
+    if level == Level.OWNER:
+        if stay.trip:
+            data["trip"] = {"label": stay.trip.title, "url": url("trip_detail", stay.trip.code)}
+        data["visibility"] = stay.get_visibility_display()
+        data["has_group_levels"] = stay.overrides.exists()
+    return data
+
+
+def today() -> str:
+    return timezone.localdate().isoformat()
+
+
+# --- Dashboard, trips and money ---------------------------------------------
+
+
+def amount(value) -> str:
+    """A sum of money with two decimals and thousands separators."""
+    return "" if value is None else f"{value:,.2f}"
+
+
+def totals_card(totals, home: str) -> dict:
+    """The row of money cards: budget, spent, what is left, what work owes."""
+    return {
+        "home": home,
+        "planned": amount(totals.planned),
+        "actual": amount(totals.actual),
+        "has_budget": bool(totals.planned),
+        "over_budget": totals.over_budget,
+        "over": amount(totals.over),
+        "remaining": amount(totals.remaining),
+        "owed": amount(totals.owed) if totals.owed else "",
+        "not_converted": totals.not_converted,
+    }
+
+
+def trip_span(summary) -> str:
+    if not summary.start:
+        return ""
+    return f"{day(summary.start)} – {day(summary.end)}"
+
+
+def trip_card(summary) -> dict:
+    return {
+        "id": summary.trip.pk,
+        "title": summary.trip.title,
+        "url": url("trip_detail", summary.trip.code),
+        "dates": trip_span(summary),
+        "stays": len(summary.legs),
+        "nights": summary.nights,
+        "approximate": summary.approximate,
+        "places": summary.places,
+    }
+
+
+def action_row(a, today) -> dict:
+    days = (a.when - today).days if a.when else None
+    return {
+        "kind": a.kind,
+        "text": a.text,
+        "url": a.url,
+        "amount": a.amount,
+        "when": day(a.when),
+        "days": days,
+    }

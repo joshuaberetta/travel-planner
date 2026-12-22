@@ -11,6 +11,7 @@ from django.utils import timezone
 from travel import dashboard, money
 from travel.models import Booking, Expense, Trip
 
+from . import pages
 from .factories import make_place, make_stay, make_user, share
 
 
@@ -100,8 +101,8 @@ class DashboardTests(TestCase):
         e.save()
         Expense.objects.filter(pk=e.pk).update(updated=timezone.now() - timedelta(days=40))
         self.assertIn("chase", kinds(self.josh))
-        page = self.client.get(reverse("travel:money") + "?claim=claimed")
-        self.assertEqual([r.description for r in page.context["rows"]], ["Taxi"])
+        rows = pages.props(self.client, reverse("travel:money") + "?claim=claimed")["rows"]
+        self.assertEqual([r["description"] for r in rows], ["Taxi"])
 
     def test_over_budget_trip(self):
         trip = Trip.objects.create(owner=self.josh, title="UK")
@@ -130,4 +131,6 @@ class DashboardTests(TestCase):
         self.client.force_login(eve)
         page = self.client.get(reverse("travel:dashboard"))
         self.assertNotContains(page, "ZZ9")
-        self.assertEqual(page.context["actions"], [])
+        props = pages.props(self.client, reverse("travel:dashboard"))
+        self.assertEqual(props["actions"], [])
+        self.assertEqual(props["bookings"], [])

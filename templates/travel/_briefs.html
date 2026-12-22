@@ -1,9 +1,0 @@
-{% for b in briefs %}
-<details class="brief card">
-  <summary>{% if b.city %}{{ b.city }}, {{ b.country }}{% else %}{{ b.country }} (country){% endif %} <span class="muted small">checked {{ b.checked_at|date:"M Y" }}</span></summary>
-  <div class="prose small">{{ b.summary|linebreaksbr }}</div>
-  {% if b.on_the_side %}<h3>On the side</h3><div class="prose small">{{ b.on_the_side|linebreaksbr }}</div>{% endif %}
-  <p class="muted small">By the {{ b.get_researched_by_display|lower }}, shared by everyone planning to go there. Prices are rough and change; check before relying on them.
-    Sources:{% for s in b.sources %} <a href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ s.title }}</a>{% if not forloop.last %} ·{% endif %}{% endfor %}</p>
-</details>
-{% endfor %}

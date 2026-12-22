@@ -1,0 +1,107 @@
+"""Pages are React components (frontend/src/app/pages). A view picks one by
+name and gives it data: `render_page(request, "plans/Timeline", {...})`.
+
+The first request for a page gets an HTML shell with that data inside it.
+After that the app in the browser asks for pages with an `X-Page` header and
+gets the same data as JSON, so moving between pages doesn't reload. Posts work
+as in any Django view: `request.POST`, then a redirect, which the browser
+follows to the next page's data.
+"""
+
+from django.conf import settings
+from django.contrib import messages
+from django.core.serializers.json import DjangoJSONEncoder
+from django.http import JsonResponse
+from django.middleware.csrf import get_token
+from django.shortcuts import render
+from django.urls import reverse
+from django.utils.cache import patch_vary_headers
+
+from . import assets, billing, nav, overlaps
+from .models import Draft, Finding, Follow
+
+HEADER = "X-Page"
+
+
+def wants_data(request) -> bool:
+    return bool(request.headers.get(HEADER))
+
+
+def render_page(request, component: str, props: dict | None = None, *, title="", status=200):
+    page = {
+        "component": component,
+        "props": props or {},
+        "title": title,
+        "url": request.get_full_path(),
+        "version": assets.version(),
+        "shared": shared(request),
+    }
+    if wants_data(request):
+        response = JsonResponse(page, status=status, encoder=DjangoJSONEncoder)
+        response[HEADER] = "1"
+        response["Cache-Control"] = "no-store"
+    else:
+        response = render(request, "app.html", {"page": page, "title": title}, status=status)
+    patch_vary_headers(response, [HEADER])
+    return response
+
+
+def shared(request) -> dict:
+    """What every page gets: the site, who is signed in, the menu, and any
+    messages waiting to be shown (reading them here marks them as shown)."""
+    user = request.user
+    data = {
+        "site": {
+            "name": settings.SITE_NAME,
+            "contact_email": settings.CONTACT_EMAIL,
+            "signup_open": settings.SIGNUP_MODE == "open",
+            "billing": billing.enabled(),
+            "agent": settings.AGENT_ENABLED,
+        },
+        "csrf": get_token(request),
+        "messages": [
+            {"level": m.level_tag, "text": str(m)} for m in messages.get_messages(request)
+        ],
+        "user": None,
+        "nav": None,
+    }
+    if user.is_authenticated:
+        person = user.person
+        data["user"] = {
+            "name": person.name,
+            "colour": person.colour,
+            "person": person.pk,
+            "staff": user.is_staff,
+            "has_money": billing.has_feature(user, "money"),
+            "plan": billing.plan(user),
+        }
+        data["nav"] = navigation(request)
+    return data
+
+
+def navigation(request) -> dict:
+    """The sidebar and tabs, with counts of what's waiting."""
+    user = request.user
+    urgent = Finding.objects.filter(
+        user=user, state=Finding.State.OPEN, urgency=Finding.Urgency.URGENT
+    ).count()
+    badges = {
+        "todo": (urgent, "Urgent"),
+        "overlaps": (overlaps.new_count(user), "New overlaps"),
+        "people": (
+            Follow.objects.filter(followed=user, status=Follow.Status.REQUESTED).count(),
+            "Follow requests",
+        ),
+        "drafts": (
+            Draft.objects.filter(user=user, status=Draft.Status.PENDING).count(),
+            "Waiting for review",
+        ),
+    }
+    match = getattr(request, "resolver_match", None)
+    current = match.url_name or "" if match and match.app_name == "travel" else ""
+    built = nav.build(current, billing.has_feature(user, "money"), badges)
+    return {"items": built["items"], "tabs": built["tabs"], "page": current}
+
+
+def url(name: str, *args) -> str:
+    return reverse(f"travel:{name}", args=args)
