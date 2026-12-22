@@ -317,3 +317,9 @@ step 10.
   self-host Frankfurter.
 - Password reset needs SMTP settings in `.env`; without them emails go to the
   `web` log.
+
+## Licence
+
+Vagemo is proprietary: all rights reserved, not open source. See
+[LICENSE](LICENSE). The fonts and the libraries it uses keep their own
+licences.

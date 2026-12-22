@@ -52,7 +52,8 @@ git clone https://github.com/joshuaberetta/travel-planner.git /opt/travel
 cd /opt/travel
 ```
 
-If the repository is private, the droplet needs a read-only deploy key:
+The repository is private (the code is proprietary, see LICENSE), so the
+droplet needs a read-only deploy key:
 
 1. On the droplet, run `ssh-keygen -t ed25519 -f ~/.ssh/travel_deploy -N ""`.
 2. On GitHub, add `~/.ssh/travel_deploy.pub` under repo → Settings → Deploy
