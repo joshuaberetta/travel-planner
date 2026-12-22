@@ -259,7 +259,38 @@ def contact_edit(request, pk):
         form.save()
         messages.success(request, f"Saved {contact.name}.")
         return redirect("travel:people")
-    return render(request, "travel/contact_edit.html", {"form": form, "contact": contact})
+    context = {
+        "form": form,
+        "contact": contact,
+        "can_invite": invites.invites_enabled(),
+        "stay_count": contact.stays.count(),
+    }
+    return render(request, "travel/contact_edit.html", context)
+
+
+@login_required
+@require_POST
+def contact_invite(request, pk):
+    contact = _my_contact(request, pk)
+    email = request.POST.get("email", "").strip()
+    if "@" not in email:
+        messages.error(request, "Enter their email address.")
+        return redirect("travel:contact_edit", pk=contact.pk)
+    invite, token = invites.create(request.user, email, contact=contact)
+    if invite is None:
+        messages.error(
+            request,
+            "Couldn't send an invite: invites are off, one is already waiting for that "
+            "address, or you have too many open.",
+        )
+        return redirect("travel:contact_edit", pk=contact.pk)
+    notify.invite(invite, token, request)
+    messages.success(
+        request,
+        f"Invited {contact.name}. When they sign up, the plans you noted for them go to "
+        "their account and this contact is linked to them.",
+    )
+    return redirect("travel:people")
 
 
 @login_required

@@ -347,6 +347,14 @@ class Invite(models.Model):
         on_delete=models.SET_NULL,
         related_name="invites_accepted",
     )
+    contact = models.ForeignKey(
+        Person,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="The inviter's contact for this person: their plans go to the new account.",
+    )
 
     class Meta:
         ordering = ["-created"]

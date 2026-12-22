@@ -41,7 +41,12 @@ def invite(invite, token, request):
     url = request.build_absolute_uri(reverse("travel:invite_accept", args=[token]))
     body = render_to_string(
         "travel/email/invite.txt",
-        {"name": name, "url": url, "days": settings.INVITE_DAYS},
+        {
+            "name": name,
+            "url": url,
+            "days": settings.INVITE_DAYS,
+            "stays": invite.contact.stays.count() if invite.contact_id else 0,
+        },
     )
     try:
         send_mail(
