@@ -5,6 +5,7 @@ from . import (
     urls_decide,
     urls_group,
     urls_history,
+    urls_social,
     views,
     views_account,
     views_agent,
@@ -124,3 +125,4 @@ urlpatterns = [
 ]
 
 urlpatterns += urls_decide.urlpatterns + urls_group.urlpatterns + urls_history.urlpatterns
+urlpatterns += urls_social.urlpatterns

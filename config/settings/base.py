@@ -282,6 +282,8 @@ OAUTH2_PROVIDER = {
 # Photon (komoot) is free and keyless. Their fair-use policy asks for a
 # descriptive User-Agent; set GEOCODER_USER_AGENT to include a contact URL.
 GEOCODER_URL = os.environ.get("GEOCODER_URL", "https://photon.komoot.io/api/")
+# Position to city, for "use my approximate location" (travel.now.locate).
+GEOCODER_REVERSE_URL = os.environ.get("GEOCODER_REVERSE_URL", "https://photon.komoot.io/reverse")
 GEOCODER_USER_AGENT = os.environ.get(
     "GEOCODER_USER_AGENT", "travel-planner/0.1 (self-hosted; https://github.com/)"
 )

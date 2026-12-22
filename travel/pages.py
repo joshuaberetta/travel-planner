@@ -18,7 +18,7 @@ from django.urls import reverse
 from django.utils.cache import patch_vary_headers
 from django.utils.translation import gettext as _
 
-from . import assets, billing, nav, overlaps
+from . import assets, billing, nav, overlaps, tips
 from .language import current
 from .models import Draft, Finding, Follow
 
@@ -95,6 +95,7 @@ def navigation(request) -> dict:
             Follow.objects.filter(followed=user, status=Follow.Status.REQUESTED).count(),
             _("Follow requests"),
         ),
+        "history": (tips.inbox(user).count(), _("Questions for you")),
         "drafts": (
             Draft.objects.filter(user=user, status=Draft.Status.PENDING).count(),
             _("Waiting for review"),

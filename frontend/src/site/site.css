@@ -147,6 +147,36 @@ section { padding: clamp(3.5rem, 8vw, 6.5rem) var(--gutter); }
 .pair p:last-child { margin-bottom: 0; }
 .pair img:not(.shot img) { border-radius: 14px; }
 
+/* A carousel of screens: names above, slides to swipe, steps below (Home.tsx, Tour) */
+.tour { margin-top: 2.25rem; }
+.tour-names { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; }
+.tour-names::-webkit-scrollbar, .tour-track::-webkit-scrollbar { display: none; }
+.tour-names button { flex: none; min-height: 2.75rem; padding: .4rem 1.05rem; border-radius: 999px; border: 1px solid var(--rule); background: #fff; color: var(--text); font: 600 .95rem/1 inherit; cursor: pointer; transition: background .15s, color .15s; }
+.tour-names button:hover { border-color: var(--blue); color: var(--blue-dark); }
+.tour-names button[aria-current] { background: var(--ink); border-color: var(--ink); color: #fff; }
+/* The padding leaves room for the pictures' shadow, which the scroller would cut off. */
+.tour-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; position: relative; margin: 1rem -1.25rem 0; padding-bottom: 2rem; border-radius: 14px; }
+.tour-slide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(1.75rem, 5vw, 4.5rem); align-items: center; padding: .75rem 1.25rem 0; }
+.tour-text h3 { font: 600 1.7rem/1.2 var(--serif); margin-bottom: .7rem; }
+.tour-text > :last-child { margin-bottom: 0; }
+.tour-shot img { display: block; width: 100%; height: auto; max-height: 34rem; object-fit: cover; object-position: top; }
+.tour-shot:not(.shot) img { border-radius: 14px; object-fit: contain; }
+.tour-steps { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: -.5rem; color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.tour-steps button { width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid var(--rule); background: #fff; color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+.tour-steps button:disabled { opacity: .35; cursor: default; }
+.tour-steps button:not(:disabled):hover { border-color: var(--blue); color: var(--blue); }
+.tour-steps i { width: .6rem; height: .6rem; border: solid currentColor; border-width: 0 0 2px 2px; rotate: 45deg; translate: 2px; }
+.tour-steps button:last-child i { rotate: -135deg; translate: -2px; }
+[dir="rtl"] .tour-steps i { rotate: -135deg; translate: -2px; }
+[dir="rtl"] .tour-steps button:last-child i { rotate: 45deg; translate: 2px; }
+.tour + .small { margin-top: 1rem; }
+@media (max-width: 760px) {
+  .tour-slide { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; align-content: start; }
+  .tour-shot { order: -1; }
+  .tour-shot.shot img { aspect-ratio: 5 / 6; }
+  .tour-text h3 { font-size: 1.45rem; }
+}
+
 /* One stay, as each level shows it */
 .levels { margin: 2rem 0 0; display: grid; gap: 0.6rem; background: #fff; border-radius: 16px; padding: 1.5rem; box-shadow: var(--shadow); max-width: 52rem; }
 .levels div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1rem; align-items: center; }

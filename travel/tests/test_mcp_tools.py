@@ -104,6 +104,9 @@ class ToolTests(TestCase):
                 "compare_travel_history",
                 "suggest_places",
                 "get_season_notes",
+                "get_travelled_together",
+                "get_tips",
+                "friends_now",
             ],
         )
         for tool in reply["result"]["tools"]:

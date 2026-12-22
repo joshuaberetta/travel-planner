@@ -38,6 +38,12 @@ INSTRUCTIONS = (
     "weigh; they are private. get_travel_history has where the user has "
     "been. get_group_costs has a group trip's shared costs and who owes "
     "whom (budget scope); never record a payment that hasn't been made. "
+    "get_travelled_together has where they've been with others. get_tips has "
+    "friends' tips on places and questions waiting; ask_for_tips and an "
+    "answer with save_tip are read by the other person, so agree the wording "
+    "first. friends_now has the city friends choose to show; change the "
+    "user's own with set_current_city only when they ask, as it tells their "
+    "followers where they are. "
     "When the user asks where to go, or has a gap, suggest_places draws on the "
     "season bank and weigh_places puts the ones they like into a decision. "
     "Before adding stays, look at what is already there "
@@ -1132,3 +1138,7 @@ TOOLS.update({t.name: t for t in mcp_costs.TOOLS})
 from . import mcp_seasons  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_seasons.TOOLS})
+
+from . import mcp_social  # noqa: E402
+
+TOOLS.update({t.name: t for t in mcp_social.TOOLS})

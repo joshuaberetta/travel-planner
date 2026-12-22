@@ -429,3 +429,57 @@ def signup_alert(subject: str, lines: list[str]) -> bool:
         log.exception("Could not send signup alert %r", subject)
         return False
     return True
+
+
+# --- Tips (travel/tips.py) ----------------------------------------------------
+
+
+def _plain(to_user, subject: str, template: str, context: dict) -> bool:
+    """An email outside a web request (the connector sends these too)."""
+    if not to_user.email:
+        return False
+    body = render_to_string(template, {**context, "to": to_user})
+    try:
+        send_mail(settings.EMAIL_SUBJECT_PREFIX + subject, body, None, [to_user.email])
+    except Exception:  # noqa: BLE001 - email trouble must not block the action
+        log.exception("Could not send %r to user %s", subject, to_user.pk)
+        return False
+    return True
+
+
+def tip_asked(req) -> bool:
+    from . import countries
+
+    name = display_name(req.asker)
+    with speaking(req.asked):
+        where = countries.name(req.country)
+        return _plain(
+            req.asked,
+            _("%(name)s asks what you'd recommend in %(where)s") % {"name": name, "where": where},
+            "travel/email/tip_asked.txt",
+            {
+                "name": name,
+                "where": comma([req.city, where]) if req.city else where,
+                "message": req.message,
+                "url": site_url(reverse("travel:history_friends")),
+            },
+        )
+
+
+def tip_answered(tip) -> bool:
+    from . import countries
+
+    name = display_name(tip.author)
+    with speaking(tip.request.asker):
+        where = countries.name(tip.country)
+        return _plain(
+            tip.request.asker,
+            _("%(name)s answered about %(where)s") % {"name": name, "where": where},
+            "travel/email/tip_answered.txt",
+            {
+                "name": name,
+                "where": where,
+                "tip": tip,
+                "url": site_url(reverse("travel:history_friends")),
+            },
+        )

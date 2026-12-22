@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import LinesDemo from "./LinesDemo";
 import { LANGUAGES, language, T, t } from "../i18n";
 
@@ -79,6 +79,58 @@ function Shot({ name, alt, size, phone, lazy = true }: { name: string; alt: stri
       <source media="(max-width: 760px)" srcSet={`${up()}img/${name}-phone.webp`} width={phone[0]} height={phone[1]} />
       <img src={`${up()}img/${name}.webp`} width={size[0]} height={size[1]} loading={lazy ? "lazy" : undefined} alt={alt} />
     </picture>
+  );
+}
+
+interface Slide { name: string; tab: string; title: string; body: ReactNode; alt: string; size: [number, number]; phone: [number, number]; bare?: boolean }
+
+/* Several screens of one part of the app in the space of one: a row of names,
+   and the slides side by side to swipe through. It scrolls by itself, so it
+   works before (and without) the script; the script only follows along. */
+function Tour({ label, slides }: { label: string; slides: Slide[] }) {
+  const track = useRef<HTMLDivElement>(null);
+  const names = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  // How far along each slide starts: negative when the page reads right to left.
+  const starts = () => {
+    const all = [...(track.current?.children ?? [])] as HTMLElement[];
+    return all.map((el) => el.offsetLeft - all[0].offsetLeft);
+  };
+  const go = (i: number) => {
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    track.current?.scrollTo({ left: starts()[i], behavior: calm ? "auto" : "smooth" });
+  };
+  const follow = () => {
+    const here = track.current!.scrollLeft;
+    const gaps = starts().map((x) => Math.abs(x - here));
+    setAt(gaps.indexOf(Math.min(...gaps)));
+  };
+  useEffect(() => {
+    // Keep the current name in view in its own row, without moving the page.
+    const row = names.current, name = row?.children[at] as HTMLElement | undefined;
+    if (row && name) row.scrollTo({ left: name.offsetLeft - (row.clientWidth - name.offsetWidth) / 2, behavior: "smooth" });
+  }, [at]);
+  return (
+    <div className="tour" role="group" aria-roledescription="carousel" aria-label={label}>
+      <div className="tour-names" ref={names}>
+        {slides.map((s, i) => (
+          <button key={s.name} type="button" aria-current={i === at ? "true" : undefined} onClick={() => go(i)}>{s.tab}</button>
+        ))}
+      </div>
+      <div className="tour-track" ref={track} onScroll={follow} tabIndex={0}>
+        {slides.map((s, i) => (
+          <div key={s.name} className="tour-slide" role="group" aria-roledescription="slide" aria-label={`${i + 1} / ${slides.length}: ${s.tab}`}>
+            <div className="tour-text"><h3>{s.title}</h3>{s.body}</div>
+            <div className={s.bare ? "tour-shot" : "tour-shot shot"}><Shot name={s.name} size={s.size} phone={s.phone} alt={s.alt} /></div>
+          </div>
+        ))}
+      </div>
+      <div className="tour-steps">
+        <button type="button" onClick={() => go(at - 1)} disabled={at === 0} aria-label={t("Previous")}><i /></button>
+        <span aria-hidden="true" dir="ltr">{at + 1} / {slides.length}</span>
+        <button type="button" onClick={() => go(at + 1)} disabled={at === slides.length - 1} aria-label={t("Next")}><i /></button>
+      </div>
+    </div>
   );
 }
 
@@ -217,31 +269,26 @@ function Assistant() {
 }
 
 function Features() {
+  const slides: Slide[] = [
+    { name: "timeline", tab: t("Timeline"), title: t("Everyone's year, side by side"), size: [2400, 1136], phone: [780, 1400],
+      body: <p>{t("Stays are cards from month to month, with flights between them. The days you and a friend are in the same place are marked, so you see them without looking.")}</p>,
+      alt: t("The timeline in Vagemo: three people's stays as cards from January to April, with flights between them and the days they are in the same place marked in pink") },
+    { name: "map", tab: t("Map"), title: t("The whole year on a map"), size: [2400, 1600], phone: [780, 1400],
+      body: <p>{t("See where everyone is headed. Flight paths join each person's stays in date order, and dotted ones lead to plans that aren't firm yet. On a phone the map fills the screen, with your stays in a strip to swipe through.")}</p>,
+      alt: t("A world map with pins and flight paths for three people's stays, and the list of stays beside it") },
+    { name: "lines", tab: t("Travel lines"), title: t("Travel lines"), size: [2400, 1500], phone: [780, 1400],
+      body: <p>{t("A new way to read a year: every person is a line, every place a station. Lines run together when you're in the same place, and split where a choice is still open.")}</p>,
+      alt: t("Travel lines for three people: coloured lines through stations, meeting where stays overlap and branching for an undecided summer") },
+    { name: "trip", tab: t("Trips"), title: t("Bookings and budgets with the trip"), size: [1440, 1144], phone: [780, 1516],
+      body: <p>{t("Group stays into a trip and keep its flights, trains, lodging and spending together, in any currency. Share a cost and see who owes whom.")}</p>,
+      alt: t("A trip's flight, flat and train bookings, with its budget and spending") },
+  ];
   return (
     <section id="features">
       <h2>{t("Your year, the way you'd draw it")}</h2>
       <p>{t("This is what the AI works from, and it's a good planner in its own right. Plans don't have to be finished to go in: dates can be exact, approximate or just a month, and a stay can be confirmed, tentative or only an idea. See them as a timeline, on a map, or as travel lines.")}</p>
-      <div className="shot lead-shot" tabIndex={0} role="group" aria-label={t("Screenshot of the timeline")}>
-        <Shot name="timeline" size={[2400, 1136]} phone={[780, 1400]} alt={t("The timeline in Vagemo: three people's stays as cards from January to April, with flights between them and the days they are in the same place marked in pink")} />
-      </div>
-      <p className="muted small" style={{ marginTop: ".75rem" }}>{t("Screenshots show made-up people and plans.")}</p>
-
-      <div className="pair">
-        <div>
-          <h3>{t("The whole year on a map")}</h3>
-          <p>{t("See where everyone is headed. Flight paths join each person's stays in date order, and dotted ones lead to plans that aren't firm yet. On a phone the map fills the screen, with your stays in a strip to swipe through.")}</p>
-        </div>
-        <div className="shot"><Shot name="map" size={[2400, 1600]} phone={[780, 1400]} alt={t("A world map with pins and flight paths for three people's stays, and the list of stays beside it")} /></div>
-      </div>
-
-      <div className="pair flip">
-        <div>
-          <h3>{t("Bookings and budgets with the trip")}</h3>
-          <p>{t("Group stays into a trip and keep its flights, trains, lodging and spending together, in any currency. Share a cost and see who owes whom.")}</p>
-        </div>
-        <div className="shot"><Shot name="trip" size={[1440, 1144]} phone={[780, 1516]} alt={t("A trip's flight, flat and train bookings, with its budget and spending")} /></div>
-      </div>
-
+      <Tour label={t("Screenshots of your plans")} slides={slides} />
+      <p className="muted small">{t("Screenshots show made-up people and plans.")}</p>
       <p className="feed">{t("Vagemo also feeds your calendar: subscribe from Google Calendar, Apple Calendar or Outlook with a private link.")}</p>
     </section>
   );
@@ -280,30 +327,18 @@ function Explore() {
         <div><h3>{t("Checked before you choose")}</h3><p>{t("Each option is counted as if it were real: nights, distance, Schengen days, clashes, and which friends you'd meet. The best order of stops is worked out for you.")}</p></div>
         <div><h3>{t("Nothing is lost")}</h3><p>{t("Choose one and it becomes normal stays. The others are set aside and can be brought back, and every version of the plan is kept, so you can look back or restore one.")}</p></div>
       </div>
-      <h3 style={{ marginTop: "3.5rem" }}>{t("Travel lines")}</h3>
-      <p>{t("A new way to read a year: every person is a line, every place a station. Lines run together when you're in the same place, and split where a choice is still open.")}</p>
-      <div className="shot lead-shot" tabIndex={0} role="group" aria-label={t("Screenshot of travel lines")}>
-        <Shot name="lines" size={[2400, 1500]} phone={[780, 1400]} alt={t("Travel lines for three people: coloured lines through stations, meeting where stays overlap and branching for an undecided summer")} />
-      </div>
     </section>
   );
 }
 
 function Together() {
-  return (
-    <section id="together">
-      <h2>{t("Better with the people you travel with")}</h2>
-      <p>{t("Follow your friends' plans as far as they let you, and Vagemo does the noticing: who will be in the same city as you, and when.")}</p>
-      <div className="pair">
-        <div>
-          <h3>{t("Overlaps, found for you")}</h3>
+  const slides: Slide[] = [
+    { name: "overlaps", tab: t("Overlaps"), title: t("Overlaps, found for you"), size: [1376, 666], phone: [716, 748], bare: true, alt: t("Two overlaps with Tomas: in January and February in Lisbon, and in June in Athens"),
+      body: <>
           <p>{t("When you and someone you follow will be in the same place, or near enough, Vagemo lists the dates and can email you. You choose how near counts, and whether to hear straight away or weekly.")}</p>
-        </div>
-        <div><Shot name="overlaps" size={[1376, 666]} phone={[716, 748]} alt={t("Two overlaps with Tomas: in January and February in Lisbon, and in June in Athens")} /></div>
-      </div>
-      <div className="pair flip">
-        <div>
-          <h3>{t("Plan a trip together")}</h3>
+      </> },
+    { name: "group", tab: t("Group trips"), title: t("Plan a trip together"), size: [1640, 1520], phone: [780, 1400], alt: t("A group trip to Morocco: three members, the route on a map with its stops in order, and tabs for tasks, ideas, bookings and the feed"),
+      body: <>
           <p>{t("Turn a trip into a group trip and invite the others. Everyone sees the same route, and each person can join for all of it or only a part.")}</p>
           <ul className="ticks">
             <li><T text="<b>Tasks</b> with a name and a date, which show up on that person's own to-do list." b={<b />} /></li>
@@ -314,12 +349,9 @@ function Together() {
             <li><T text="<b>One feed</b> for messages and changes, instead of a chat nobody can find things in." b={<b />} /></li>
           </ul>
           <p className="muted small">{t("Starting a group trip is part of Plus. Joining one is free: invite friends by email or send them a link, and they can make an account from the invitation.")}</p>
-        </div>
-        <div className="shot"><Shot name="group" size={[1640, 1520]} phone={[780, 1400]} alt={t("A group trip to Morocco: three members, the route on a map with its stops in order, and tabs for tasks, ideas, bookings and the feed")} /></div>
-      </div>
-      <div className="pair">
-        <div>
-          <h3>{t("Split the costs, without the spreadsheet")}</h3>
+      </> },
+    { name: "costs", tab: t("Shared costs"), title: t("Split the costs, without the spreadsheet"), size: [1640, 1520], phone: [780, 1400], alt: t("A group trip's shared costs: what was spent, who owes whom in euros and dirhams, the payments to settle up, and the list of costs with each person's part"),
+      body: <>
           <p>{t("Add what each person paid, in any currency, and how to share it: equally, by shares, by percentage or by exact amounts. Vagemo keeps the running balance and works out the fewest payments to settle up.")}</p>
           <ul className="ticks">
             <li><T text="<b>Receipts</b>: up to three photos on each cost." b={<b />} /></li>
@@ -327,29 +359,46 @@ function Together() {
             <li><T text="<b>Export</b> to CSV or Excel when the trip is over." b={<b />} /></li>
           </ul>
           <p className="muted small">{t("Part of Plus for the organiser; everyone on the trip can then add costs. Your own budget stays private.")}</p>
-        </div>
-        <div className="shot"><Shot name="costs" size={[1640, 1520]} phone={[780, 1400]} alt={t("A group trip's shared costs: what was spent, who owes whom in euros and dirhams, the payments to settle up, and the list of costs with each person's part")} /></div>
-      </div>
+      </> },
+  ];
+  return (
+    <section id="together">
+      <h2>{t("Better with the people you travel with")}</h2>
+      <p>{t("Follow your friends' plans as far as they let you, and Vagemo does the noticing: who will be in the same city as you, and when.")}</p>
+      <Tour label={t("Screenshots of travelling with friends")} slides={slides} />
     </section>
   );
 }
 
 function Been() {
+  const slides: Slide[] = [
+    { name: "been", tab: t("Your map"), title: t("Your own map of the world"), size: [2400, 1240], phone: [780, 1400], alt: t("A world map with the countries someone has visited filled in, beside a count of countries, share of the world and continents"),
+      body: <p>{t("Countries you've visited are filled in, with a count of how much of the world and how many continents that makes. Mark where you've lived, and add the cities you know.")}</p> },
+    { name: "compare", tab: t("Compare"), title: t("Compare with friends"), size: [1640, 1520], phone: [780, 1400], alt: t("Two people's travel history on one map: countries both have visited, and those only one of them has"),
+      body: <>
+          <p>{t("Share your list with the people you let follow you, and see how alike your maps are: the countries you've both seen, the ones only one of you knows, and how much of the world you cover together. Two people who've been to opposite halves of the map have the most to tell each other.")}</p>
+          <p className="muted small">{t("Private until you share it. Notes and years stay yours.")}</p>
+      </> },
+    { name: "friends", tab: t("Friends' tips"), title: t("Ask the friend who's been"), size: [1800, 1668], phone: [780, 1400], alt: t("A world map of the countries friends have been to, with one country picked: who has been there, a button to ask for tips, and the tips they left"),
+      body: <>
+          <p>{t("See every friend's countries on one map. Tap one to find out who has been there, and ask them what they'd recommend: where to stay, where to eat, what to skip. Their tips are kept with the place, and count when Vagemo suggests where to go next.")}</p>
+          <p className="muted small">{t("Only for lists people chose to share, with the people they let follow them.")}</p>
+      </> },
+    { name: "together", tab: t("Together"), title: t("The places you went together"), size: [1640, 1520], phone: [780, 1400], alt: t("A world map with pins on the places someone has travelled to with friends, and each friend's name to filter by"),
+      body: <>
+          <p>{t("Group trips and stays where you said who came along add up to a map of their own: everywhere you've been with other people, and who with. Pick a name to see only the places you shared.")}</p>
+      </> },
+    { name: "now", tab: t("Right now"), title: t("Who's where right now"), size: [1640, 1520], phone: [780, 1400], alt: t("A world map with a pin for each friend who shows the city they are in, and the list below it"),
+      body: <>
+          <p>{t("If your friends want you to know, see the city each of them is in today. Show yours from your plans, or set a city for a few days.")}</p>
+          <p className="muted small">{t("Off until you switch it on. Only ever a city, never an address, and it stops by itself.")}</p>
+      </> },
+  ];
   return (
     <section className="tint" id="been">
       <h2>{t("Everywhere you've been, on one map")}</h2>
       <p>{t("Keep your travel history next to your plans. Tick countries on the map, paste a list you already keep, or add cities. Trips you plan here are added by themselves once you've taken them.")}</p>
-      <div className="shot lead-shot" tabIndex={0} role="group" aria-label={t("Screenshot of the travel history page")}>
-        <Shot name="been" size={[2400, 1240]} phone={[780, 1400]} alt={t("A world map with the countries someone has visited filled in, beside a count of countries, share of the world and continents")} />
-      </div>
-      <div className="pair">
-        <div>
-          <h3>{t("Compare with friends")}</h3>
-          <p>{t("Share your list with the people you let follow you, and see how alike your maps are: the countries you've both seen, the ones only one of you knows, and how much of the world you cover together. Two people who've been to opposite halves of the map have the most to tell each other.")}</p>
-          <p className="muted small">{t("Private until you share it. Notes and years stay yours.")}</p>
-        </div>
-        <div className="shot"><Shot name="compare" size={[1640, 1520]} phone={[780, 1400]} alt={t("Two people's travel history on one map: countries both have visited, and those only one of them has")} /></div>
-      </div>
+      <Tour label={t("Screenshots of your travel history")} slides={slides} />
     </section>
   );
 }
@@ -441,7 +490,7 @@ function Pricing() {
 
 function Roadmap() {
   const cols: [string, string, string[]][] = [
-    ["done", t("Working today"), [t("Planning and trip research through your own AI assistant"), t("Booking emails turned into drafts"), t("Schengen and passport checks"), t("Timeline, map, travel lines, overlaps and sharing"), t("Undecided plans with options and history"), t("Suggestions for where to go, by season"), t("Group trips, with shared costs"), t("Travel history, compared with friends"), t("Trips, bookings and budgets")]],
+    ["done", t("Working today"), [t("Planning and trip research through your own AI assistant"), t("Booking emails turned into drafts"), t("Schengen and passport checks"), t("Timeline, map, travel lines, overlaps and sharing"), t("Undecided plans with options and history"), t("Suggestions for where to go, by season"), t("Group trips, with shared costs"), t("Travel history, compared with friends"), t("Friends' tips on places, and who's where now"), t("Trips, bookings and budgets")]],
     ["next", t("Next"), [t("Research that runs by itself, every week and when your plans change"), t("Sign-up for everyone"), t("An assistant in the app and in group trips"), t("An iPhone app, then Android"), t("Tailor-made trips with local guides and small operators"), t("Offers from stays, guides and agencies, only for travellers who ask")]],
     ["idea", t("Ideas"), [t("Flight price watching"), t("Suggestions for where to stay"), t("Live travel and disaster alerts"), t("A concierge that can phone ahead for you")]],
   ];

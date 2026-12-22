@@ -10,7 +10,7 @@ class SeedDemoTests(TestCase):
     def test_makes_the_demo_and_runs_again(self):
         for _ in range(2):
             call_command("seed_demo", stdout=StringIO())
-        self.assertEqual(Stay.objects.filter(person__user__username="maya").count(), 7)
+        self.assertEqual(Stay.objects.filter(person__user__username="maya").count(), 13)
         # Three of her own and the riad shared with the group trip.
         self.assertEqual(Booking.objects.filter(owner__username="maya").count(), 4)
         self.assertEqual(Trip.objects.filter(shared=True).count(), 1)

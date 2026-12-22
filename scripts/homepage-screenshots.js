@@ -54,6 +54,25 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
     await page.screenshot({ path: `${out}/${name}.png`, clip: { x: 0, y: 0, width: 820, height: 760 } });
   }
 
+  // Travelling with friends: together, friends' tips (a country picked), right now.
+  for (const width of [820, 390]) {
+    const [h, suffix] = width === 390 ? [700, "-phone"] : [760, ""];
+    for (const name of ["together", "friends", "now"]) {
+      // Friends: a little wider, so the country's panel sits beside the map.
+      const [w, tall] = name === "friends" && width === 820 ? [900, 834] : [width, h];
+      await page.setViewportSize({ width: w, height: 900 });
+      await open(`/been/${name}/`);
+      if (name === "friends") {
+        await page.evaluate((phone) => {
+          document.querySelector('.been-map path[data-code="VN"]').dispatchEvent(new MouseEvent("click", { bubbles: true }));
+          if (phone) requestAnimationFrame(() => document.querySelector(".social-side").scrollIntoView({ block: "end" }));
+        }, width === 390);
+        await page.waitForTimeout(300);
+      }
+      await page.screenshot({ path: `${out}/${name}${suffix}.png`, clip: { x: 0, y: 0, width: w, height: tall } });
+    }
+  }
+
   // Single elements, at a narrower width; then everything again as a phone shows it (*-phone).
   const hideBars = () => page.addStyleTag({ content: ".tabbar, .phonebar { display: none !important; }" });
   await parts(720, "");

@@ -371,6 +371,36 @@ Built in December 2026 at Josh's request. See BUILD_PLAN "Season bank".
   suggestions on the timeline itself when a gap appears; region-level
   seasons for big countries.
 
+## Milestone S: travelling with friends
+
+Built in December 2026 at Josh's request. Three tabs beside "Been there".
+
+- [x] **S1. Together** (`/been/together/`). Places been with other people,
+  on the map and by person. Not stored: worked out from group-trip stops
+  and the companions on stays, once started (`travel/together.py`).
+- [x] **S2. Friends** (`/been/friends/`). The countries of everyone who
+  shares their history on one map; tap one for who has been and their
+  cities there.
+- [x] **S3. Tips and questions** (`travel/tips.py`). Ask a friend about a
+  country on their shared list (email to them, answer emailed back); tips
+  are kept in parts (country, city, kind, name, why, link). Seen by those
+  who may see the author's history, and by whoever asked.
+- [x] **S4. Into "where next".** A place friends have been scores +0.4,
+  tips from friends +0.3, each with its reason shown.
+- [x] **S5. Right now** (`/been/now/`, `travel/now.py`). Off by default.
+  "Follow my plans" (today's confirmed stay, per follower's level; home
+  base between stays) or a city set for 1 to 30 days. A device's position
+  is rounded to about 10 km in the browser and only the city is kept.
+  Seen by followers at Location or above.
+- [x] **S6. Connector.** `get_travelled_together`, `get_tips`,
+  `ask_for_tips`, `save_tip`, `remove_tip`, `close_tip_request`,
+  `friends_now`, `set_current_city`.
+- [ ] **S7. Later.** A past trip with someone without adding a stay; tips
+  on the stay page and in place briefs; tips matched to a city, not only a
+  country, in suggestions; reporting a tip; "only show me to people who show
+  me theirs"; an email setting for questions; sharing travel history on or
+  off from the connector (still a web-app choice).
+
 ## Milestone R: tailor-made trips with local partners
 
 Planned; see BUILD_PLAN "Tailor-made trips". Only the homepage section and

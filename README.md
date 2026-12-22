@@ -31,6 +31,11 @@ subscriptions · the Anthropic SDK for the research agent.
 - Contacts: people without an account whose stays you add yourself.
 - Travel history: countries and cities you've been to on a map, with a
   comparison against friends who share theirs.
+- Travelled together: the places you've been with other people, from group
+  trips and the companions on your stays.
+- Friends' travel history on one map, with tips: ask a friend what they'd
+  recommend somewhere they've been; tips also count in "where next".
+- Right now: the city you're in, for friends, only if you switch it on.
 - Change history of web and connector edits on the profile; Claude can undo
   the latest through the connector.
 - Private calendar feed (iCal) to subscribe to from Google, Apple or Outlook;
