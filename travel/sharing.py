@@ -83,7 +83,7 @@ def preview(owner, follow: Follow, today: date) -> list[dict]:
     rows = []
     for stay in stays.order_by("start_date"):
         level = access.level_for(viewer, stay, g)
-        data = present.stay_dict(stay, level)
+        data = present.stay_dict(stay, level, frozenset())  # only the title is used
         rows.append(
             {
                 "stay": stay,

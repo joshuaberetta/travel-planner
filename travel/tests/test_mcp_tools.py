@@ -6,7 +6,7 @@ from datetime import timedelta
 from django.test import TestCase
 from django.utils import timezone
 
-from travel import mcp
+from travel import mcp, overlaps, services
 from travel.models import KnownPerson, KnownPlace, Visibility
 
 from .factories import make_contact, make_place, make_stay, make_user, share
@@ -185,6 +185,37 @@ class ToolTests(TestCase):
         self.assertEqual(eve["distance_km"], 20)
         self.assertTrue(eve["new"])
         self.assertNotIn("Surf", json.dumps(rows))
+
+    def test_overlap_flag_is_the_same_everywhere(self):
+        overlaps.sync(self.josh)
+        self.assertTrue(self.data("get_item", id=self.trip.pk)["overlap"])
+        self.assertTrue(self.data("get_item", id=self.eve_stay.pk)["overlap"])
+        [found] = self.data("search", query="Web Summit")["results"]
+        self.assertTrue(found["overlap"])
+        near = self.data("who_is_near", place="Porto", radius_km=10, **self.window)
+        self.assertTrue(near["people"][0]["overlap"])
+        there = services.where_is(self.josh, self.eve.person, self.eve_stay.start_date)
+        self.assertTrue(there.stays[0]["overlap"])
+        for row in self.data("list_overlaps")["overlaps"]:
+            self.assertTrue(row["mine"]["overlap"] and row["theirs"]["overlap"])
+
+    def test_overlap_flag_leaves_out_trips_together(self):
+        self.bob_stay.delete()
+        self.trip.companions.add(self.eve.person)
+        overlaps.sync(self.josh)
+        self.assertFalse(self.data("get_item", id=self.trip.pk)["overlap"])
+
+    def test_overlap_flag_follows_a_contacts_stay(self):
+        self.eve_stay.delete()
+        self.bob_stay.delete()
+        ann = make_contact(self.josh, "Ann")
+        with self.captureOnCommitCallbacks(execute=True):
+            stay = make_stay(ann, self.lisbon, start=self.trip.start_date, end=self.trip.end_date)
+        self.assertTrue(self.data("get_item", id=self.trip.pk)["overlap"])
+        self.assertTrue(self.data("get_item", id=stay.pk)["overlap"])
+        with self.captureOnCommitCallbacks(execute=True):
+            stay.delete()
+        self.assertFalse(self.data("get_item", id=self.trip.pk)["overlap"])
 
     def test_who_do_i_know(self):
         wanjiru = KnownPerson.objects.create(

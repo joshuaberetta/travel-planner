@@ -63,8 +63,11 @@ def accept_invite(sender, request, user, **kwargs):
 
 def resync_for(person) -> None:
     """Refresh overlaps for a stay's owner and for everyone who follows them
-    at Location level or above, once the change is committed."""
+    at Location level or above, once the change is committed. A contact (no
+    account) only counts for the user who keeps them."""
     if not person.user_id:
+        if person.owner_id:
+            transaction.on_commit(lambda: overlaps.sync(person.owner))
         return
     owner = person.user
 

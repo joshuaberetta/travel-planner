@@ -476,6 +476,7 @@ def search(user, query: str, start: date | None = None, end: date | None = None)
     if not query:
         return []
     stays = access.with_levels(user, stays_between(user, start, end))
+    highlighted = overlaps.highlighted_stay_ids(user)
     q = query.lower()
     results = []
     for s in stays:
@@ -488,7 +489,7 @@ def search(user, query: str, start: date | None = None, end: date | None = None)
         if s.level >= access.Level.FULL:
             haystack.append(s.notes)
         if any(q in (h or "").lower() for h in haystack):
-            results.append(present.stay_dict(s, s.level))
+            results.append(present.stay_dict(s, s.level, highlighted))
     return results
 
 
@@ -505,7 +506,9 @@ def where_is(user, person: Person, on: date) -> Whereabouts:
     stays = access.with_levels(
         user, access.visible_stays(user).filter(person=person, start_date__lte=on, end_date__gte=on)
     )
-    return Whereabouts(person, [d for d in (present.stay_dict(s, s.level) for s in stays) if d])
+    highlighted = overlaps.highlighted_stay_ids(user)
+    rows = [d for d in (present.stay_dict(s, s.level, highlighted) for s in stays) if d]
+    return Whereabouts(person, rows)
 
 
 def find_people(user, name: str):
@@ -527,7 +530,7 @@ def stay_detail(user, pk) -> dict:
     """One stay with what the viewer may see of it: companions and events
     from Details level, notes and bookings (not their cost) from Full."""
     stay = get_stay(user, pk)
-    data = present.stay_dict(stay, stay.level)
+    data = present.stay_dict(stay, stay.level, overlaps.highlighted_stay_ids(user))
     data["person"] = _person(stay.person)
     if stay.level >= access.Level.DETAILS:
         data["companions"] = [_person(c) for c in stay.companions.all()]
@@ -620,6 +623,7 @@ def who_is_near(user, lat: float, lng: float, start: date, end: date, radius_km:
     """People the user may see (Location level or more) with a stay within
     `radius_km` of a point, overlapping the dates. Closest first."""
     stays = access.with_levels(user, stays_between(user, start, end).exclude(person__user=user))
+    highlighted = overlaps.highlighted_stay_ids(user)
     rows = []
     for s in stays:
         if s.level < access.Level.LOCATION:
@@ -630,7 +634,7 @@ def who_is_near(user, lat: float, lng: float, start: date, end: date, radius_km:
         if km > radius_km:
             continue
         km = round(km / COARSE_KM) * COARSE_KM if coarse else round(km)
-        row = present.stay_dict(s, s.level)
+        row = present.stay_dict(s, s.level, highlighted)
         rows.append({**row, "person": _person(s.person), "distance_km": km})
     rows.sort(key=lambda r: (r["distance_km"], r["start"]))
     return rows
@@ -640,6 +644,7 @@ def list_overlaps(user, include_past: bool = False) -> list[dict]:
     """Stored overlaps between the user's stays and people they follow,
     refreshed first, each trimmed to the level the viewer may see."""
     overlaps.sync(user)
+    highlighted = overlaps.highlighted_stay_ids(user)
     levels = access.grants(user)
     seen = user.profile.overlaps_seen_at
     rows = Overlap.objects.filter(viewer=user).select_related(
@@ -667,8 +672,8 @@ def list_overlaps(user, include_past: bool = False) -> list[dict]:
                 "together": o.together,
                 "new": seen is None or o.changed > seen,
                 "person": _person(o.their_stay.person),
-                "mine": present.stay_dict(o.my_stay, access.Level.OWNER),
-                "theirs": present.stay_dict(o.their_stay, level),
+                "mine": present.stay_dict(o.my_stay, access.Level.OWNER, highlighted),
+                "theirs": present.stay_dict(o.their_stay, level, highlighted),
             }
         )
     return out
