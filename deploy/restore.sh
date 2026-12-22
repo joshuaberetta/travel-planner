@@ -3,7 +3,8 @@
 # all data. Usage: deploy/restore.sh /var/backups/travel/travel-<stamp>.sql.gz
 set -eu
 cd "$(dirname "$0")/.."
-set -a; . ./.env; set +a
+. deploy/env.sh
+load_env POSTGRES_USER POSTGRES_DB
 FILE="$1"
 DB="${POSTGRES_DB:-travel}"; USER="${POSTGRES_USER:-travel}"
 printf "Replace ALL data in database %s with %s? Type yes: " "$DB" "$FILE"
