@@ -456,13 +456,21 @@ function Down({ feed, today, blocks = [] }: Props) {
             })}
           </div>
           {now >= start && now <= end && <div className="jr-now" ref={todayMark} style={{ top: y(now + DAY / 2) }} aria-hidden="true"><b>{t("Today")}</b></div>}
-          {together.flatMap((m) => [m.a, m.b].map((person) => {
-            const col = column(person);
-            return col < 0 ? null : <div key={`${m.key}-${person}`} className="jr-meet" aria-hidden="true" style={{ top: y(m.start), height: y(m.end) - y(m.start), "--col": col } as CSSProperties} />;
+          {/* In front of the cards, which fill the column: behind them it could not be seen. */}
+          {together.flatMap((m) => [[m.a, m.b], [m.b, m.a]].map(([person, other]) => {
+            const col = column(person), friend = feed.people.find((p) => p.id === other);
+            if (col < 0 || !friend) return null;
+            return (
+              <div key={`${m.key}-${person}`} className="jr-meet" aria-hidden="true" style={{ top: y(m.start), height: y(m.end) - y(m.start), "--col": col } as CSSProperties}>
+                <span>{friend.is_me ? t("With you") : t("With {name}", { name: friend.name })}</span>
+              </div>
+            );
           }))}
           {feed.people.map((p, index) => {
             const stays = feed.stays.filter((s) => s.person === p.id).sort((a, b) => utc(a.start) - utc(b.start));
-            const side = lanes(stays, (s) => utc(s.start), (s) => utc(s.end_exclusive));
+            // A stay runs to the morning you leave, so the next one can start that day beside nothing.
+            const until = (s: FeedStay) => Math.max(utc(s.start) + DAY, utc(s.end));
+            const side = lanes(stays, (s) => utc(s.start), until);
             const events = feed.events.filter((e) => e.person === p.id);
             return (
               <div key={p.id} className="jr-col" style={{ "--col": index } as CSSProperties} role="list" aria-label={`${p.name}: ${tn("{n} stay", "{n} stays", stays.length)}`}>
@@ -474,11 +482,11 @@ function Down({ feed, today, blocks = [] }: Props) {
                 {stays.map((s, i) => {
                   const next = stays[i + 1];
                   if (!next || side.get(next) !== side.get(s)) return null;
-                  const from = y(utc(s.end_exclusive)) + 3, to = y(utc(next.start)) - 3;
+                  const from = y(until(s)) + 3, to = y(utc(next.start)) - 3;
                   return to - from > 10 ? <i key={`leg${s.id}`} className="jr-leg" aria-hidden="true" style={{ top: from, height: to - from }} /> : null;
                 })}
                 {stays.map((s) => {
-                  const top = y(utc(s.start)), height = Math.max(22, y(utc(s.end_exclusive)) - top - 2);
+                  const top = y(utc(s.start)), height = Math.max(22, y(until(s)) - top - 2);
                   const lane = side.get(s)!;
                   // A stay inside another (a weekend away) sits on top of it, set in from the left.
                   const style: CSSProperties = { top, height, left: `${Math.min(lane, 2) * 34}%`, right: 0, zIndex: 2 + lane };
