@@ -323,3 +323,18 @@ Connected apps stay connected across updates.
 | `docker compose up` stops with "set POSTGRES_PASSWORD" | `.env` is missing or isn't in `/opt/travel` |
 | Claude says the connector "comes with Plus" | Billing is on and that account is Free: tick **Plus for free** in the admin |
 | Paid, but the plan still shows Free | Webhook not arriving: check the notification destination's URL and secret, and `docker compose logs web \| grep Paddle` |
+
+## Letting other AI assistants connect
+
+The connector is standard MCP with OAuth, so any assistant that supports
+MCP can use it. For safety, though, an assistant can only register if the
+address it sends people back to after they approve is on a list
+(`MCP_REDIRECT_URIS`); that stops a look-alike app from collecting
+approvals. By default the list holds Claude's web and desktop apps, and
+apps on the person's own computer (loopback addresses) are allowed.
+
+To let another hosted assistant connect, add its OAuth callback address
+(from its documentation) to `MCP_REDIRECT_URIS` in `.env`, comma-separated
+and including the defaults, and its site to `MCP_ALLOWED_ORIGINS` if it
+calls from a browser. Then `docker compose up -d`. Only add callbacks you
+have checked belong to the assistant's maker.

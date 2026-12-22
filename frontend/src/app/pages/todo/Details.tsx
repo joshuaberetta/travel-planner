@@ -47,7 +47,7 @@ export default function Details({ form, runs, blocked, agent_on, has_agent, rese
         {!agent_on ? (
           <p className="muted">
             Not set up on this server. The checks on your to-do list (Schengen days, passport validity) still run. You can
-            also ask Claude through the connector to research a trip and save what it finds here.
+            also ask your own AI assistant through the connector to research a trip and save what it finds here.
           </p>
         ) : !has_agent ? (
           <p>

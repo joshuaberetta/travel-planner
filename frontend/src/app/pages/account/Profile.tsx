@@ -106,7 +106,7 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
           </>
         ) : (
           <>
-            <p>None.{mcp_url && " To use your trips from Claude, add this address as a custom connector:"}</p>
+            <p>None.{mcp_url && " To use your trips from your AI assistant or agent, add this address as a custom MCP connector:"}</p>
             {mcp_url && <CopyField value={mcp_url} label="Connector address" />}
           </>
         )}

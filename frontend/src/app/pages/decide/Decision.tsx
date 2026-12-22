@@ -253,7 +253,7 @@ function Focus({ option, verdict, decision, priorities, before, after, ratings, 
               })}
             </ul>
           )}
-          <p className="muted small">Your own judgement, or ask Claude to research and rate them through the connector. A rating you set is never overwritten.</p>
+          <p className="muted small">Your own judgement, or ask your AI assistant to research and rate them through the connector. A rating you set is never overwritten.</p>
         </section>
     </section>
   );

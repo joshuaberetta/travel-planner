@@ -21,7 +21,7 @@ export default function TimelinePage({ feed }: { feed: PlansFeed }) {
         <p className="empty">
           {feed.stays.length + feed.events.length
             ? "Nothing matches these filters."
-            : <>Nothing planned yet. <a href="/stays/new/">Add your first stay</a>, or ask Claude to add it for you.</>}
+            : <>Nothing planned yet. <a href="/stays/new/">Add your first stay</a>, or ask your AI assistant to add it for you.</>}
         </p>
       } />
       <p className="muted small jr-hint">Drag to move through time, pinch or use the buttons to zoom. Double-click an empty spot to add a stay there.</p>

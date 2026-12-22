@@ -47,7 +47,7 @@ def endpoint(request):
         return _rpc_error(
             403,
             mcp.INVALID_REQUEST,
-            "The Claude connector comes with Plus. Upgrade at "
+            "The connector comes with Plus. Upgrade at "
             f"{settings.SITE_URL.rstrip('/')}/pricing/ and try again.",
         )
     if not billing.has_feature(user, "money"):
