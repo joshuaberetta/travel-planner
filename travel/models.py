@@ -1122,11 +1122,14 @@ class AgentRun(models.Model):
 
 class NewsletterSubscriber(models.Model):
     """Someone who left their address on the public homepage: tell them when
-    sign-up opens, and send the newsletter. Unconfirmed: anyone can type any
-    address, so ask people to confirm before sending more than one email."""
+    sign-up opens, and send the newsletter. Anyone can type any address, so
+    they get one email asking them to confirm (confirmed_at), and nothing
+    more until they do."""
 
     email = models.EmailField(unique=True)
     created = models.DateTimeField(auto_now_add=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    confirmation_sent_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created"]

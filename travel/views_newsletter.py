@@ -1,14 +1,18 @@
 """The waiting-list form on the public homepage (site/), which is a static
 page on another address: it posts here and is sent back."""
 
+from datetime import timedelta
+
 from django.conf import settings
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.http import Http404, HttpResponseRedirect
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
+from . import notify
 from .models import NewsletterSubscriber
 
 HOURLY_LIMIT = 10  # per address, per server process
@@ -43,5 +47,45 @@ def subscribe(request):
     if len(email) > 254 or _too_many(request):
         return failed
     # The same answer for a known address, so the form can't be used to look people up.
-    NewsletterSubscriber.objects.get_or_create(email=email)
+    subscriber, created = NewsletterSubscriber.objects.get_or_create(email=email)
+    if created:
+        total = NewsletterSubscriber.objects.count()
+        notify.signup_alert(
+            f"Waiting list: {email}", [f"{email} joined the waiting list ({total} in all)."]
+        )
+    if should_ask_to_confirm(subscriber):
+        send_confirmation(subscriber)
     return joined
+
+
+RESEND_AFTER_DAYS = 1
+
+
+def should_ask_to_confirm(subscriber) -> bool:
+    """Unconfirmed, and not asked in the last day (so the form can't be used
+    to flood someone's inbox)."""
+    if subscriber.confirmed_at:
+        return False
+    sent = subscriber.confirmation_sent_at
+    return sent is None or timezone.now() - sent > timedelta(days=RESEND_AFTER_DAYS)
+
+
+def send_confirmation(subscriber) -> bool:
+    if not notify.newsletter_confirm(subscriber):
+        return False
+    subscriber.confirmation_sent_at = timezone.now()
+    subscriber.save(update_fields=["confirmation_sent_at"])
+    return True
+
+
+def confirm(request, token):
+    if not settings.HOME_URL:
+        raise Http404
+    pk = notify.newsletter_subscriber_pk(token)
+    subscriber = NewsletterSubscriber.objects.filter(pk=pk).first() if pk else None
+    if subscriber is None:
+        return HttpResponseRedirect(f"{settings.HOME_URL}/#link-expired")
+    if not subscriber.confirmed_at:
+        subscriber.confirmed_at = timezone.now()
+        subscriber.save(update_fields=["confirmed_at"])
+    return HttpResponseRedirect(f"{settings.HOME_URL}/#confirmed")

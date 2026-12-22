@@ -257,3 +257,63 @@ def findings_email(user, items, digest: bool, more: int = 0) -> bool:
         log.exception("Could not send findings email to user %s", user.pk)
         return False
     return True
+
+
+# --- Waiting list and new accounts --------------------------------------------
+
+NEWSLETTER_SALT = "newsletter-confirm"
+NEWSLETTER_CONFIRM_DAYS = 30
+
+
+def newsletter_token(subscriber) -> str:
+    return signing.dumps(subscriber.pk, salt=NEWSLETTER_SALT)
+
+
+def newsletter_subscriber_pk(token: str) -> int | None:
+    try:
+        return signing.loads(
+            token, salt=NEWSLETTER_SALT, max_age=NEWSLETTER_CONFIRM_DAYS * 24 * 3600
+        )
+    except signing.BadSignature:
+        return None
+
+
+def newsletter_confirm(subscriber) -> bool:
+    """The one email someone gets for leaving their address: confirm, or
+    hear nothing more."""
+    url = settings.SITE_URL + reverse(
+        "travel:newsletter_confirm", args=[newsletter_token(subscriber)]
+    )
+    body = render_to_string(
+        "travel/email/newsletter_confirm.txt",
+        {"url": url, "days": NEWSLETTER_CONFIRM_DAYS, "site": settings.SITE_NAME},
+    )
+    try:
+        send_mail(
+            settings.EMAIL_SUBJECT_PREFIX + "Confirm you'd like updates",
+            body,
+            None,
+            [subscriber.email],
+        )
+    except Exception:  # noqa: BLE001
+        log.exception("Could not send newsletter confirmation %s", subscriber.pk)
+        return False
+    return True
+
+
+def signup_alert(subject: str, lines: list[str]) -> bool:
+    """Tell the site owner (SIGNUP_ALERTS_TO) about a new waiting-list entry
+    or account."""
+    if not settings.SIGNUP_ALERTS_TO:
+        return False
+    try:
+        send_mail(
+            settings.EMAIL_SUBJECT_PREFIX + subject,
+            "\n".join(lines) + "\n",
+            None,
+            settings.SIGNUP_ALERTS_TO,
+        )
+    except Exception:  # noqa: BLE001
+        log.exception("Could not send signup alert %r", subject)
+        return False
+    return True

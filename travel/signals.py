@@ -21,6 +21,16 @@ def create_person_and_profile(sender, instance, created, **kwargs):
 
 
 @receiver(user_signed_up)
+def alert_new_account(sender, request, user, **kwargs):
+    invite = invites.from_session(request) if request is not None else None
+    how = f"invited by {invite.inviter.get_username()}" if invite else "without an invite"
+    notify.signup_alert(
+        f"New account: {user.get_username()}",
+        [f"{user.get_username()} ({user.email or 'no email'}) signed up, {how}."],
+    )
+
+
+@receiver(user_signed_up)
 def accept_invite(sender, request, user, **kwargs):
     """Signed up through an invite link: use it up and deliver the inviter's
     follow request."""

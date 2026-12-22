@@ -179,5 +179,6 @@ class ChangeAdmin(admin.ModelAdmin):
 
 @admin.register(NewsletterSubscriber)
 class NewsletterSubscriberAdmin(admin.ModelAdmin):
-    list_display = ["email", "created"]
+    list_display = ["email", "created", "confirmed_at", "confirmation_sent_at"]
+    list_filter = [("confirmed_at", admin.EmptyFieldListFilter)]
     search_fields = ["email"]

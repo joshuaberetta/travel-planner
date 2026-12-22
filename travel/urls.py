@@ -72,6 +72,11 @@ urlpatterns = [
     path("billing/portal/", views_billing.billing_portal, name="billing_portal"),
     path("billing/webhook/", views_billing.paddle_webhook, name="paddle_webhook"),
     path("newsletter/", views_newsletter.subscribe, name="newsletter"),
+    path(
+        "newsletter/confirm/<str:token>/",
+        views_newsletter.confirm,
+        name="newsletter_confirm",
+    ),
     path("terms/", TemplateView.as_view(template_name="legal/terms.html"), name="terms"),
     path("privacy/", TemplateView.as_view(template_name="legal/privacy.html"), name="privacy"),
     path("refunds/", TemplateView.as_view(template_name="legal/refunds.html"), name="refunds"),
