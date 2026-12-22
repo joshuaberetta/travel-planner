@@ -84,7 +84,9 @@ a.jr-block:hover { background-color: color-mix(in srgb, var(--accent) 8%, transp
 .jr-down .jr-stay.precision-about, .jr-down .jr-stay.precision-month { -webkit-mask: linear-gradient(180deg, transparent, #000 0.8rem, #000 calc(100% - 0.8rem), transparent); mask: linear-gradient(180deg, transparent, #000 0.8rem, #000 calc(100% - 0.8rem), transparent); }
 .jr-down .jr-stay.precision-about .jr-text, .jr-down .jr-stay.precision-month .jr-text { padding: 0.7rem 0.5rem; }
 .jr-down .jr-leg { inset-inline-start: 50%; width: 0; height: auto; border-top: 0; border-inline-start: 2px dotted var(--field); }
-.jr-down .jr-meet { --w: calc((100% - var(--gutter)) / var(--people)); inset-inline-start: calc(var(--gutter) + var(--col) * var(--w)); width: var(--w); border-radius: 14px; }
+/* Days with a friend: a ring round that part of the column, in front of the cards, and who it is. */
+.jr-down .jr-meet { --w: calc((100% - var(--gutter)) / var(--people)); inset-inline-start: calc(var(--gutter) + var(--col) * var(--w)); width: var(--w); z-index: 5; border-radius: 14px; background: color-mix(in srgb, var(--glow) 16%, transparent); box-shadow: inset 0 0 0 2.5px var(--glow), 0 0 0 1.5px var(--card); }
+.jr-down .jr-meet span { position: absolute; inset-inline-end: 6px; bottom: 0; transform: translateY(50%); max-width: calc(100% - 12px); box-shadow: 0 0 0 1.5px var(--card); padding: 0.05rem 0.4rem; border-radius: 6px; background: var(--glow); color: #3d0a1c; font-size: 0.66rem; font-weight: 650; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jr-down .jr-stay.inner { box-shadow: 0 0 0 2px var(--card), 0 6px 14px -8px rgba(38, 70, 130, .45); }
 .jr-down .jr-mark { inset-inline-start: auto; inset-inline-end: 2px; max-width: 80%; z-index: 3; height: auto; padding-block: 1px; padding-inline: 3px 5px; border-radius: 6px; background: color-mix(in srgb, var(--card) 88%, transparent); font-size: 0.7rem; white-space: normal; line-height: 1.2; }
 .jr-down .jr-block { inset-inline-start: 0; inset-inline-end: 0; white-space: normal; }

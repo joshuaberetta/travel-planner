@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import LinesDemo from "./LinesDemo";
+import { Logo } from "../logo";
 import { LANGUAGES, language, T, t } from "../i18n";
 
 const APP = "https://app.vagemo.com";
@@ -56,7 +57,7 @@ function Header() {
   return (
     <header className="top" ref={top}>
       <nav className="bar" aria-label={t("Main")}>
-        <a className="brand" href={home(info().short)}>{t("✈︎ Vagemo")}</a>
+        <a className="brand" href={home(info().short)}><Logo />Vagemo</a>
         <div className="menu" id="menu" popover="auto" ref={menu} onClick={close}>
           <a href="#legwork">{t("What it does")}</a>
           <a href="#assistant">{t("With your AI")}</a>
@@ -491,8 +492,8 @@ function Pricing() {
 function Roadmap() {
   const cols: [string, string, string[]][] = [
     ["done", t("Working today"), [t("Planning and trip research through your own AI assistant"), t("Booking emails turned into drafts"), t("Schengen and passport checks"), t("Timeline, map, travel lines, overlaps and sharing"), t("Undecided plans with options and history"), t("Suggestions for where to go, by season"), t("Group trips, with shared costs"), t("Travel history, compared with friends"), t("Friends' tips on places, and who's where now"), t("Trips, bookings and budgets")]],
-    ["next", t("Next"), [t("Research that runs by itself, every week and when your plans change"), t("Sign-up for everyone"), t("An assistant in the app and in group trips"), t("An iPhone app, then Android"), t("Tailor-made trips with local guides and small operators"), t("Offers from stays, guides and agencies, only for travellers who ask")]],
-    ["idea", t("Ideas"), [t("Flight price watching"), t("Suggestions for where to stay"), t("Live travel and disaster alerts"), t("A concierge that can phone ahead for you")]],
+    ["next", t("Next"), [t("Research that runs by itself, every week and when your plans change"), t("Sign-up for everyone"), t("An assistant in the app and in group trips"), t("An iPhone app, then Android"), t("Tailor-made trips with local guides and small operators"), t("Offers from stays, guides and agencies, only for travellers who ask"), t("A daily price watch for flights and stays, with an alert when to book")]],
+    ["idea", t("Ideas"), [t("Suggestions for where to stay"), t("Live travel and disaster alerts"), t("A concierge that can phone ahead for you")]],
   ];
   return (
     <section className="tint" id="roadmap">
@@ -523,6 +524,26 @@ function Tailor() {
         {steps.map(([title, text], i) => <li key={title}><span>{i + 1}</span><h3>{title}</h3><p>{text}</p></li>)}
       </ol>
       <p className="muted small"><T text="On the roadmap, starting small with a few places and partners we know. A small planning fee, shown before you confirm; more of what you pay stays where you travel. Are you a guide or a small operator? <a>Register as a provider</a>." a={<a href="#providers" />} /></p>
+    </section>
+  );
+}
+
+function Watch() {
+  const steps: [string, string][] = [
+    [t("Set the budget"), t("For flights, for where you sleep and for each day there. For one trip, or for each option you're still deciding between.")],
+    [t("It checks every day"), t("Flights and places to stay for your dates, and for nearby dates if yours can move. Stays, guides and agencies can send an offer too, if you ask for them.")],
+    [t("An alert when it's a good one"), t("When a price is low for that route and season and fits your budget, you hear straight away, with what it found and why now.")],
+    [t("You book"), t("The link goes to the airline or the booking site. Vagemo never books or pays for you.")],
+  ];
+  return (
+    <section id="watch">
+      <p className="kicker">{t("Price watch · coming")}</p>
+      <h2>{t("Told when it's the right moment to book")}</h2>
+      <p>{t("A tentative trip to Marrakesh, or only an idea: somewhere warm in March, a few places you're weighing. Give Vagemo a budget for flights, a place to stay and daily costs, and an agent will check prices every day, so you don't have to.")}</p>
+      <ol className="steps">
+        {steps.map(([title, text], i) => <li key={title}><span>{i + 1}</span><h3>{title}</h3><p>{text}</p></li>)}
+      </ol>
+      <p className="muted small">{t("On the roadmap. Prices come from the sites we check and can change before you book. When you book through a link in an alert, that site may pay Vagemo a commission; it doesn't change what you're shown or what you pay.")}</p>
     </section>
   );
 }
@@ -624,6 +645,7 @@ export default function Home() {
         <Sharing />
         <Pricing />
         <Tailor />
+        <Watch />
         <Roadmap />
         <Providers />
         <Join />
