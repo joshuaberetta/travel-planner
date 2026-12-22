@@ -12,6 +12,7 @@
   <link rel="canonical" href="https://vagemo.com/">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <script>if ("IntersectionObserver" in window) document.documentElement.classList.add("motion");</script>
 </head>
 <body>
 <header class="top">
@@ -230,5 +231,14 @@
   <a href="https://app.vagemo.com/privacy/">Privacy</a>
   <a href="https://app.vagemo.com/contact/">Contact</a>
 </footer>
+<script>
+/* Play each animation once, when it comes into view (style.css, "Motion"). */
+{
+  const seen = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); }
+  }, {threshold: 0.2});
+  for (const el of document.querySelectorAll(".stay, .found, .chat > *, .lead-shot, .pair > :has(img)")) seen.observe(el);
+}
+</script>
 </body>
 </html>

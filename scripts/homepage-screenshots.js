@@ -15,7 +15,7 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   const browser = await chromium.launch();
 
   // The link preview: the top of the homepage itself, without its menu.
-  const home = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 });
+  const home = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
   await home.goto("file://" + require("path").resolve(__dirname, "../site/index.html"));
   await home.addStyleTag({ content: ".top, .hero .go { display: none; } .hero { padding-top: 2.25rem; }" });
   await home.evaluate(() => document.fonts.ready);

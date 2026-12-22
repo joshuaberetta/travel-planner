@@ -69,7 +69,7 @@ img { display: block; max-width: 100%; height: auto; }
 .stay { grid-row: 2; padding: 0.6rem 0.8rem; border-radius: 6px; background: var(--cat); color: #fff; font-size: 0.92rem; }
 .stay b { display: block; font-size: 1.05rem; line-height: 1.3; }
 .desk .got { grid-row: 3; margin-top: 0.5rem; }
-.found { grid-row: 4; padding: 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--tile); }
+.found { position: relative; grid-row: 4; padding: 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--tile); }
 .found h2 { font: 600 1.1rem/1.3 var(--sans); margin: 0.6rem 0 0.25rem; }
 .found p { font-size: 0.95rem; line-height: 1.5; color: var(--muted); }
 .tag { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 0.85rem; font-weight: 600; }
@@ -94,6 +94,42 @@ img { display: block; max-width: 100%; height: auto; }
 .chat .me { justify-self: end; max-width: 85%; padding: 0.7rem 1rem; border-radius: 16px 16px 4px 16px; background: var(--blue); color: #fff; }
 .chat .ai { max-width: 94%; padding: 0.8rem 1rem; border-radius: 16px 16px 16px 4px; background: var(--alice); }
 .feed { margin-top: clamp(3rem, 6vw, 5rem); }
+
+/* Motion. Only with JavaScript and no reduced-motion setting; without either, everything simply shows.
+   Trips slide in, then each finding "loads" and appears; the chat plays out; screenshots rise a little. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .motion .stay { opacity: 0; } /* not clipped: a fully clipped element never counts as in view */
+  .motion .stay.in { animation: draw .6s var(--wait, 0s) cubic-bezier(.2, .7, .2, 1) both; }
+  .motion .found > * { opacity: 0; }
+  .motion .found.in > * { animation: rise .45s calc(1.3s + var(--wait, 0s) * 2.5) ease-out both; }
+  .motion .found.in > .tag { animation-name: pop; }
+  /* Grey lines sweep while it "looks things up", then make way for the text. */
+  .motion .found::after { content: ""; position: absolute; inset: 1.1rem 1rem auto; height: 4.6rem; pointer-events: none;
+    background: linear-gradient(100deg, transparent 35%, rgba(246, 248, 251, .85) 50%, transparent 65%) 100% 0 / 300% 100%, linear-gradient(#e2e9f2 0 0) 0 0 / 45% 1.1rem, linear-gradient(#e2e9f2 0 0) 0 2rem / 80% .9rem, linear-gradient(#e2e9f2 0 0) 0 3.6rem / 95% .7rem; background-repeat: no-repeat; }
+  .motion .found.in::after { animation: sweep 1.1s linear infinite, gone .25s calc(1.1s + var(--wait, 0s) * 2.5) forwards; }
+  .trips li:nth-child(2) { --wait: .12s; } .trips li:nth-child(3) { --wait: .24s; } .trips li:nth-child(4) { --wait: .36s; }
+
+  .motion .chat > * { opacity: 0; }
+  .motion .chat > .in { animation: rise .4s var(--at, .2s) ease-out both; }
+  .chat > :nth-child(2) { --at: .8s; } .chat > :nth-child(3) { --at: 2.4s; } .chat > :nth-child(4) { --at: 3.1s; }
+  @media (max-width: 760px) { .chat > :nth-child(2) { --at: .4s; } .chat > :nth-child(3) { --at: .6s; } .chat > :nth-child(4) { --at: .9s; } }
+  /* Three dots while Claude is "typing" */
+  .chat .ai { position: relative; }
+  .motion .chat .ai > * { opacity: 0; }
+  .motion .chat .ai.in > * { animation: rise .4s calc(var(--at) + 1s) ease-out both; }
+  .motion .chat .ai::after { content: ""; position: absolute; left: 1rem; top: 1.2rem; width: 2.1rem; height: .5rem; background: radial-gradient(circle, #7d93ad 0 .16rem, transparent .18rem) 0 0 / .7rem .5rem; }
+  .motion .chat .ai.in::after { animation: blink .6s ease-in-out infinite alternate, gone .15s calc(var(--at) + .9s) forwards; }
+
+  .motion .lead-shot, .motion .pair > :has(img) { opacity: 0; transform: translateY(24px); }
+  .motion .lead-shot.in, .motion .pair > .in { opacity: 1; transform: none; transition: opacity .6s ease-out, transform .7s cubic-bezier(.2, .7, .2, 1); }
+
+  @keyframes draw { from { opacity: 1; clip-path: inset(0 100% 0 0 round 6px); } to { opacity: 1; clip-path: inset(0 0 0 0 round 6px); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes pop { 0% { opacity: 0; transform: scale(.8); } 70% { opacity: 1; transform: scale(1.05); } 100% { opacity: 1; transform: none; } }
+  @keyframes sweep { to { background-position: 0 0, 0 0, 0 2rem, 0 3.6rem; } }
+  @keyframes blink { from { opacity: .35; } to { opacity: 1; } }
+  @keyframes gone { to { opacity: 0; visibility: hidden; } }
+}
 
 /* Sections: bands alternate white and alice blue */
 section { padding: clamp(3.5rem, 8vw, 6.5rem) var(--gutter); }
