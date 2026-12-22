@@ -9,14 +9,15 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from travel import account_data, history, mcp, now, seasons, tips, together
+from travel import account_data, history, mcp, notes, now, seasons, tips, together
 from travel.models import Stay
 from travel.models_group import Block
-from travel.models_social import CurrentPlace, Tip, TipRequest
+from travel.models_social import CurrentPlace, NoteRecipient, Tip, TipRequest, TravelNote
 
 from . import pages
 from .factories import (
     follow,
+    make_booking,
     make_contact,
     make_group_trip,
     make_place,
@@ -392,3 +393,201 @@ class ConnectorTests(Base):
         out = self.call(self.josh, "get_travelled_together", scopes=("read",))
         self.assertEqual(out["places"][0]["with"], ["liam"])
         self.assertEqual(out["people"][0]["countries"], ["Portugal"])
+
+
+class TravelNoteTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.josh)
+        self.url = reverse("travel:history_now")
+
+    def mum(self, yes=True):
+        person = notes.add(self.josh, "Mum", "Mum@Example.com")
+        return notes.answer(person, True) if yes else person
+
+    def flight(self, minutes_ago=5, **kw):
+        kw.setdefault("destination", "Osaka")
+        return make_booking(
+            self.josh,
+            title="BR 178",
+            origin="Taipei",
+            starts_at=timezone.now() - timedelta(minutes=minutes_ago),
+            start_tz="Asia/Taipei",
+            ends_at=timezone.now() + timedelta(hours=3),
+            end_tz="Asia/Tokyo",
+            reference="SECRET1",
+            seat="34A",
+            cost=420,
+            **kw,
+        )
+
+    def test_someone_is_asked_once_and_hears_nothing_until_they_say_yes(self):
+        self.client.post(self.url, {"do": "note_add", "name": "Mum", "email": "mum@example.com"})
+        person = NoteRecipient.objects.get()
+        self.assertEqual((person.owner, person.status), (self.josh, "asked"))
+        self.assertEqual([m.to for m in mail.outbox], [["mum@example.com"]])
+        link = reverse("travel:travel_notes_answer", args=[notes.token(person)])
+        self.assertIn(link, mail.outbox[0].body)
+        self.flight()
+        self.assertEqual(list(notes.due()), [])  # nobody has said yes
+        with self.assertRaises(notes.NoteError):
+            notes.send_arrived(self.josh, "Osaka")
+        self.client.logout()  # they have no account
+        self.assertEqual(pages.props(self.client, link)["status"], "asked")
+        self.client.post(link, {"do": "yes"})
+        person.refresh_from_db()
+        self.assertEqual(person.status, "yes")
+        self.assertEqual(len(notes.due()), 1)
+        self.client.post(link, {"do": "stop"})
+        self.assertEqual(list(notes.due()), [])
+        self.assertEqual(self.client.get(link.replace(link[-8:-1], "tampered")).status_code, 404)
+
+    def test_who_can_be_added(self):
+        self.mum()
+        for name, email in (
+            ("", "a@example.com"),
+            ("Dad", "not-an-address"),
+            ("Me", "JOSH@example.com"),
+            ("Mum again", "mum@example.com"),
+        ):
+            with self.assertRaises(notes.NoteError):
+                notes.add(self.josh, name, email)
+        for i in range(notes.MOST - 1):
+            notes.add(self.josh, f"P{i}", f"p{i}@example.com")
+        with self.assertRaises(notes.NoteError):
+            notes.add(self.josh, "One more", "more@example.com")
+        notes.add(self.liam, "Mum", "mum@example.com")  # lists are each person's own
+
+    def test_setting_off_goes_once_with_booked_times_and_nothing_private(self):
+        self.mum()
+        notes.add(self.josh, "Not yet", "later@example.com")
+        booking = self.flight()
+        self.flight(minutes_ago=-30)  # hasn't left
+        self.flight(minutes_ago=60 * 5)  # too long ago to announce
+        make_booking(self.josh, kind="lodging", starts_at=timezone.now(), start_tz="UTC")
+        self.assertEqual(list(notes.due()), [booking])
+        mail.outbox.clear()
+        note = notes.send_leaving(booking)
+        self.assertEqual((note.sent_to, note.text), (1, "josh is setting off for Osaka"))
+        (message,) = mail.outbox
+        self.assertEqual(message.to, ["mum@example.com"])
+        self.assertIn("From Taipei to Osaka", message.body)
+        self.assertIn("(Taipei time)", message.body)
+        self.assertIn("(Tokyo time)", message.body)
+        self.assertIn("times that were booked", message.body)
+        self.assertIn("List-Unsubscribe", message.extra_headers)
+        for private in ("SECRET1", "34A", "420"):
+            self.assertNotIn(private, message.body)
+        self.assertEqual(list(notes.due()), [])
+        self.assertIsNone(notes.send_leaving(booking))
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_no_note_when_switched_off(self):
+        self.mum()
+        self.flight()
+        self.client.post(self.url, {"do": "note_auto", "on": "0"})
+        self.assertEqual(list(notes.due()), [])
+        self.client.post(self.url, {"do": "note_auto", "on": "1"})
+        self.assertEqual(len(notes.due()), 1)
+
+    def test_arrived_is_said_by_the_traveller_and_not_twice_in_a_row(self):
+        self.mum()
+        notes.send_leaving(self.flight())
+        props = pages.props(self.client, self.url)["notes"]
+        self.assertEqual(props["city"], "Osaka")
+        self.assertEqual([p["status"] for p in props["people"]], ["yes"])
+        mail.outbox.clear()
+        self.client.post(self.url, {"do": "note_arrived", "city": "Osaka"})
+        self.assertIn("josh has arrived in Osaka", mail.outbox[0].subject)
+        self.client.post(self.url, {"do": "note_arrived", "city": "Osaka"})
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(TravelNote.objects.filter(kind="arrived").count(), 1)
+
+    def test_removing_someone(self):
+        person = self.mum()
+        other = notes.add(self.liam, "Dad", "dad@example.com")
+        self.client.post(self.url, {"do": "note_remove", "person": other.pk})  # not josh's
+        self.client.post(self.url, {"do": "note_remove", "person": person.pk})
+        self.assertEqual(list(NoteRecipient.objects.all()), [other])
+
+    def test_day_before_email(self):
+        from travel import agent
+        from travel.models import PlaceBrief
+
+        tomorrow = self.today + timedelta(1)
+        stay = make_stay(self.josh.person, self.fes, tomorrow, tomorrow + timedelta(4))
+        make_stay(self.josh.person, self.lisbon, tomorrow, tomorrow, status="tentative")
+        make_stay(self.liam.person, self.fes, self.today + timedelta(2), self.ago(-5))
+        self.assertEqual(notes.tomorrow(), [stay])
+        self.assertFalse(notes.send_day_before(stay))  # nothing to say
+        self.assertEqual(len(mail.outbox), 0)
+        agent.save_brief(
+            "MA",
+            "",
+            "Morocco uses the dirham, which you can only get inside the country. " * 2,
+            "",
+            [{"title": "Visit Morocco", "url": "https://example.com/ma"}],
+            PlaceBrief.By.AGENT,
+        )
+        make_booking(
+            self.josh,
+            title="TP 1442",
+            origin="Lisbon",
+            destination="Fes",
+            starts_at=timezone.now() + timedelta(days=1),
+            start_tz="UTC",
+        )
+        self.assertTrue(notes.send_day_before(stay))
+        (message,) = mail.outbox
+        self.assertEqual(message.to, ["josh@example.com"])
+        self.assertIn("Tomorrow: Fes", message.subject)
+        self.assertIn("TP 1442", message.body)
+        self.assertIn("dirham", message.body)
+        self.assertEqual(notes.tomorrow(), [])
+        self.assertFalse(notes.send_day_before(stay))
+        # The link in it switches it off, for the next stay too.
+        link = message.body.split("Stop these emails: ")[1].split()[0]
+        self.client.post(link[link.index("/notifications/") :])
+        TravelNote.objects.all().delete()
+        self.assertEqual(notes.tomorrow(), [])
+
+    def test_home_is_not_a_trip(self):
+        self.josh.profile.home_base = self.lisbon
+        self.josh.profile.save()
+        make_stay(self.josh.person, self.lisbon, self.today + timedelta(1), self.ago(-9))
+        self.assertEqual(notes.tomorrow(), [])
+
+    def test_connector(self):
+        def call(name, **arguments):
+            scopes = {"read", "write"}
+            request = {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": name, "arguments": arguments},
+            }
+            return mcp.handle(request, self.josh, scopes)["result"]["structuredContent"]
+
+        tried = call("save_travel_notes", add_name="Mum", add_email="mum@example.com", dry_run=True)
+        self.assertTrue(tried["dry_run"])
+        self.assertEqual((NoteRecipient.objects.count(), len(mail.outbox)), (0, 0))
+        made = call("save_travel_notes", add_name="Mum", add_email="mum@example.com")
+        self.assertEqual([p["status"] for p in made["people"]], ["asked"])
+        self.assertEqual(len(mail.outbox), 1)
+        notes.answer(NoteRecipient.objects.get(), True)
+        self.assertEqual(call("say_arrived", city="Fes", dry_run=True)["would_tell"], ["Mum"])
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(call("say_arrived", city="Fes")["to"], 1)
+        got = call("get_travel_notes")
+        self.assertEqual(got["recent"][0]["text"], "josh has arrived in Fes")
+        off = call(
+            "save_travel_notes", note_when_setting_off=False, remove_id=got["people"][0]["id"]
+        )
+        self.assertEqual((off["people"], off["note_when_setting_off"]), ([], False))
+
+    def test_export_has_the_people_and_the_notes(self):
+        self.mum()
+        notes.send_arrived(self.josh, "Fes")
+        data = account_data.export(self.josh)
+        self.assertEqual(data["travel_note_people"][0]["email"], "mum@example.com")
+        self.assertEqual(data["travel_notes_sent"][0]["text"], "josh has arrived in Fes")

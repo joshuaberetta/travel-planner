@@ -107,6 +107,7 @@ class ToolTests(TestCase):
                 "get_travelled_together",
                 "get_tips",
                 "friends_now",
+                "get_travel_notes",
             ],
         )
         for tool in reply["result"]["tools"]:

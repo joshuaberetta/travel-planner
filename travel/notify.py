@@ -114,7 +114,7 @@ def follow_approved(follow, request):
 UNSUBSCRIBE_SALT = "travel.overlap-emails.unsubscribe"
 
 
-UNSUBSCRIBE_KINDS = ("overlaps", "reach_out", "agent")
+UNSUBSCRIBE_KINDS = ("overlaps", "reach_out", "agent", "before")
 
 
 def unsubscribe_token(user, kind: str = "overlaps") -> str:
@@ -483,3 +483,78 @@ def tip_answered(tip) -> bool:
                 "url": site_url(reverse("travel:history_friends")),
             },
         )
+
+
+# --- Travel-day notes (travel/notes.py) ---------------------------------------
+
+
+def _to_address(email: str, subject: str, body: str, stop_url: str = "") -> bool:
+    headers = (
+        {"List-Unsubscribe": f"<{stop_url}>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}
+        if stop_url
+        else {}
+    )
+    message = EmailMessage(
+        settings.EMAIL_SUBJECT_PREFIX + subject, body, None, [email], headers=headers
+    )
+    try:
+        message.send()
+    except Exception:  # noqa: BLE001 - email trouble must not block the action
+        log.exception("Could not send %r", subject)
+        return False
+    return True
+
+
+def _note_url(recipient) -> str:
+    from . import notes
+
+    return site_url(reverse("travel:travel_notes_answer", args=[notes.token(recipient)]))
+
+
+def note_ask(recipient) -> bool:
+    """The one email someone gets before they've said yes."""
+    owner = recipient.owner
+    with speaking(owner):
+        name = display_name(owner)
+        body = render_to_string(
+            "travel/email/note_ask.txt",
+            {"to_name": recipient.name, "name": name, "url": _note_url(recipient)},
+        )
+        subject = _("%(name)s would like to tell you when they travel") % {"name": name}
+        return _to_address(recipient.email, subject, body)
+
+
+def travel_note(recipient, text: str, template: str, context: dict) -> bool:
+    """One note to one person. The caller has set the language."""
+    stop = _note_url(recipient)
+    body = render_to_string(
+        template,
+        {
+            **context,
+            "to_name": recipient.name,
+            "name": display_name(recipient.owner),
+            "text": text,
+            "stop_url": stop,
+        },
+    )
+    return _to_address(recipient.email, text, body, stop)
+
+
+def day_before_email(user, where: str, content: dict) -> bool:
+    """To the traveller, the day before a stay starts. The caller has set the
+    language."""
+    if not user.email:
+        return False
+    stop = site_url(reverse("travel:unsubscribe", args=[unsubscribe_token(user, "before")]))
+    body = render_to_string(
+        "travel/email/day_before.txt",
+        {
+            **content,
+            "to": user,
+            "where": where,
+            "todo_url": site_url(reverse("travel:todo")),
+            "notes_url": site_url(reverse("travel:history_now")),
+            "unsubscribe_url": stop,
+        },
+    )
+    return _to_address(user.email, _("Tomorrow: %(place)s") % {"place": where}, body, stop)

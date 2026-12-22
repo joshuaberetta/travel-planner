@@ -1,0 +1,21 @@
+"""Travel-day notes and the day-before email. Run every ten minutes from
+cron: a "setting off" note should go out close to the booked departure.
+
+- "setting off", to the people each traveller chose, for journeys due to
+  leave in the last few hours;
+- the day-before email, to travellers whose stay starts tomorrow.
+
+Each is recorded as it goes, so running this often sends nothing twice.
+"""
+
+from travel import notes
+from travel.management.logged import LoggedCommand
+
+
+class Command(LoggedCommand):
+    help = "Send travel-day notes and day-before emails that are due."
+
+    def run(self, *args, **opts):
+        leaving = sum(1 for booking in notes.due() if notes.send_leaving(booking))
+        before = sum(1 for stay in notes.tomorrow() if notes.send_day_before(stay))
+        self.stdout.write(f"Travel notes: {leaving} setting off, {before} day-before emails.")

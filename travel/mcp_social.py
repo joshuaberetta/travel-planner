@@ -9,9 +9,10 @@ dry run, and the server's instructions ask the assistant to confirm first.
 
 from django.contrib.auth import get_user_model
 
-from . import countries, history, notify, now, tips, together
+from . import countries, history, notes, notify, now, tips, together
 from .geocoding import get_or_create_place
 from .mcp import DRY_RUN, INVALID_PARAMS, RpcError, Tool, _int, _place_or_error, _schema, _text
+from .models import Profile
 from .models_social import Tip, TipRequest
 from .pages import url
 from .services import ServiceError, preview
@@ -28,7 +29,7 @@ def _checked(fn):
     """Run a change, turning the services' own errors into the connector's."""
     try:
         return fn()
-    except (tips.TipError, now.NowError) as exc:
+    except (tips.TipError, now.NowError, notes.NoteError) as exc:
         raise ServiceError(str(exc), {"__all__": [str(exc)]}) from exc
 
 
@@ -281,6 +282,79 @@ def _set_city(user, arguments: dict, channel: str = "mcp") -> dict:
     return _run(arguments, change)
 
 
+# --- Travel-day notes ----------------------------------------------------------
+
+
+def _notes(user) -> dict:
+    profile = Profile.objects.get(user=user)
+    return {
+        "people": [
+            {"id": p.pk, "name": p.name, "email": p.email, "status": p.status}
+            for p in notes.people(user)
+        ],
+        "note_when_setting_off": profile.departure_notes,
+        "email_day_before": profile.day_before_email,
+        "recent": [
+            {"kind": n.kind, "text": n.text, "sent": n.sent_at.isoformat(), "to": n.sent_to}
+            for n in notes.recent(user)
+        ],
+        "url": url("history_now"),
+    }
+
+
+def _get_notes(user, arguments: dict, channel: str = "mcp") -> dict:
+    return {
+        **_notes(user),
+        "hint": (
+            "People with status yes get a short email when a booked flight, train "
+            "or bus is due to leave (booked times only, nothing follows the journey) "
+            "and when the user says they've arrived. asked: they haven't answered "
+            "the one question they were sent. stopped: they said no."
+        ),
+    }
+
+
+def _save_notes(user, arguments: dict, channel: str = "mcp") -> dict:
+    name, email = _text(arguments, "add_name"), _text(arguments, "add_email")
+    remove = _int(arguments, "remove_id")
+    switches = {
+        field: arguments[key]
+        for key, field in (
+            ("note_when_setting_off", "departure_notes"),
+            ("email_day_before", "day_before_email"),
+        )
+        if isinstance(arguments.get(key), bool)
+    }
+    if bool(name) != bool(email):
+        raise RpcError(INVALID_PARAMS, "Give both add_name and add_email")
+    if not (name or remove or switches):
+        raise RpcError(INVALID_PARAMS, "Nothing to change")
+
+    def change():
+        added = notes.add(user, name, email) if name else None
+        if remove:
+            notes.remove(user, remove)
+        if switches:
+            Profile.objects.filter(user=user).update(**switches)
+        return _notes(user), added
+
+    return _run(arguments, change, lambda added: added and notify.note_ask(added))
+
+
+def _arrived(user, arguments: dict, channel: str = "mcp") -> dict:
+    city = _text(arguments, "city")
+
+    def change():
+        note = notes.send_arrived(user, city or notes.arrival_city(user))
+        return {"sent": note.text, "to": note.sent_to}, None
+
+    if arguments.get("dry_run"):
+        to = [p.name for p in notes.listening(user)]
+        place = city or notes.arrival_city(user)
+        return {"dry_run": True, "would_tell": to, "city": place}
+    return _run(arguments, change)
+
+
 ID = {"type": "integer"}
 TEXT = {"type": "string"}
 
@@ -415,5 +489,53 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_set_city,
+    ),
+    Tool(
+        name="get_travel_notes",
+        title="Who gets the user's travel-day notes",
+        description=(
+            "The people who get a short email when the user sets off on a booked "
+            "journey and when they say they've arrived, whether each has said yes, "
+            "the two switches, and the notes sent lately."
+        ),
+        input_schema=_schema({}),
+        scope="read",
+        run=_get_notes,
+    ),
+    Tool(
+        name="save_travel_notes",
+        title="Change who gets travel-day notes",
+        description=(
+            "Add someone (add_name and add_email: they are emailed one question in "
+            "the user's name and get nothing more until they say yes, so confirm "
+            "the person and address with the user first), remove someone "
+            "(remove_id), or set the switches: note_when_setting_off, and "
+            "email_day_before (an email to the user the day before a stay starts)."
+        ),
+        input_schema=_schema(
+            {
+                "add_name": TEXT,
+                "add_email": TEXT,
+                "remove_id": ID,
+                "note_when_setting_off": {"type": "boolean"},
+                "email_day_before": {"type": "boolean"},
+                "dry_run": DRY_RUN,
+            }
+        ),
+        scope="write",
+        run=_save_notes,
+    ),
+    Tool(
+        name="say_arrived",
+        title="Tell people the user has arrived",
+        description=(
+            "Emails the people who get the user's travel-day notes that the user "
+            "has arrived, with the city if given. Only when the user says they "
+            "have arrived: never from a timetable. Dry run first to see who "
+            "would be told."
+        ),
+        input_schema=_schema({"city": TEXT, "dry_run": DRY_RUN}),
+        scope="write",
+        run=_arrived,
     ),
 ]

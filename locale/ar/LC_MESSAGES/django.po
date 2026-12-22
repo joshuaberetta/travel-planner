@@ -24,6 +24,11 @@ msgstr "%(action)s %(kind)s «%(label)s»"
 msgid "%(city)s is on the route. Give it dates."
 msgstr "أصبحت %(city)s على المسار. يمكن الآن تحديد تواريخها."
 
+#: travel/notes.py
+#, python-format
+msgid "%(city)s time"
+msgstr "بتوقيت %(city)s"
+
 #: travel/views_history.py
 #, python-format
 msgid "%(count)s added"
@@ -89,6 +94,17 @@ msgstr[2] "تقاطعان جديدان مع %(who)s"
 msgstr[3] "%(count)s تقاطعات جديدة مع %(who)s"
 msgstr[4] "%(count)s تقاطعًا جديدًا مع %(who)s"
 msgstr[5] "%(count)s تقاطع جديد مع %(who)s"
+
+#: templates/travel/email/day_before.txt
+#, python-format
+msgid "%(count)s person gets a note when you set off. Tell them you've arrived: %(url)s"
+msgid_plural "%(count)s people get a note when you set off. Tell them you've arrived: %(url)s"
+msgstr[0] "لا أحد يتلقى إشعارًا عند انطلاقك: %(url)s"
+msgstr[1] "شخص واحد يتلقى إشعارًا عند انطلاقك. أخبره بوصولك: %(url)s"
+msgstr[2] "شخصان يتلقيان إشعارًا عند انطلاقك. أخبرهما بوصولك: %(url)s"
+msgstr[3] "%(count)s أشخاص يتلقون إشعارًا عند انطلاقك. أخبرهم بوصولك: %(url)s"
+msgstr[4] "%(count)s شخصًا يتلقون إشعارًا عند انطلاقك. أخبرهم بوصولك: %(url)s"
+msgstr[5] "%(count)s شخص يتلقون إشعارًا عند انطلاقك. أخبرهم بوصولك: %(url)s"
 
 #: travel/notify.py
 #, python-format
@@ -164,6 +180,11 @@ msgstr "بفارق %(distance_km)s كم"
 #, python-format
 msgid "%(distance_km)s km away"
 msgstr "على بُعد %(distance_km)s كم"
+
+#: travel/notes.py
+#, python-format
+msgid "%(email)s is already on your list."
+msgstr "%(email)s موجود في قائمتك."
 
 #: travel/notifications.py
 #, python-format
@@ -299,6 +320,16 @@ msgstr "سؤال من %(name)s: بماذا تنصح في %(where)s؟"
 msgid "%(name)s can now see your plans (%(level)s)."
 msgstr "يمكن الآن لـ%(name)s رؤية خططك (%(level)s)."
 
+#: travel/notes.py
+#, python-format
+msgid "%(name)s has arrived"
+msgstr "وصول %(name)s"
+
+#: travel/notes.py
+#, python-format
+msgid "%(name)s has arrived in %(place)s"
+msgstr "وصول %(name)s إلى %(place)s"
+
 #: templates/travel/email/invite.txt
 #, python-format
 msgid "%(name)s has noted %(stays)s of your plans (dates and places you told them). It will be waiting in your account, private to you, to keep, change or delete."
@@ -340,6 +371,16 @@ msgstr "لدى %(name)s رحلة قيد التخطيط على %(site)s بعنو�
 msgid "%(name)s is planning a trip, \"%(trip)s\", on %(site)s and invited you to plan it together."
 msgstr "لدى %(name)s رحلة قيد التخطيط على %(site)s بعنوان «%(trip)s»، وهذه دعوة لك للتخطيط لها معًا."
 
+#: travel/notes.py
+#, python-format
+msgid "%(name)s is setting off"
+msgstr "%(name)s في الطريق"
+
+#: travel/notes.py
+#, python-format
+msgid "%(name)s is setting off for %(place)s"
+msgstr "%(name)s في الطريق إلى %(place)s"
+
 #: travel/notify.py
 #, python-format
 msgid "%(name)s joined from your invite"
@@ -355,6 +396,11 @@ msgstr "إشارة إليك من %(name)s في «%(trip)s»:"
 msgid "%(name)s mentioned you in %(title)s"
 msgstr "إشارة إليك من %(name)s في %(title)s"
 
+#: travel/views_social.py
+#, python-format
+msgid "%(name)s no longer gets your notes."
+msgstr "لم تعد إشعاراتك تصل إلى %(name)s."
+
 #: travel/views_group.py
 #, python-format
 msgid "%(name)s organises “%(trip)s” now."
@@ -365,10 +411,20 @@ msgstr "أصبح تنظيم «%(trip)s» الآن بيد %(name)s."
 msgid "%(name)s owes you"
 msgstr "مستحق لك من %(name)s"
 
+#: templates/travel/email/note_ask.txt
+#, python-format
+msgid "%(name)s plans their travels with Vagemo and would like you to get a short email when they set off on a journey and when they've arrived."
+msgstr "يخطط %(name)s لأسفاره عبر Vagemo ويودّ أن تصلك رسالة قصيرة عند الانطلاق في رحلة وعند الوصول."
+
 #: templates/travel/email/tip_asked.txt
 #, python-format
 msgid "%(name)s saw that you've been to %(where)s and asks:"
 msgstr "ظهر لـ%(name)s أنك زرت %(where)s، والسؤال هو:"
+
+#: templates/travel/email/note_arrived.txt
+#, python-format
+msgid "%(name)s sent this themselves, from Vagemo."
+msgstr "أرسل %(name)s هذا الإشعار بنفسه من Vagemo."
 
 #: templates/travel/email/invite.txt
 #, python-format
@@ -389,6 +445,11 @@ msgstr "طلب من %(name)s لمتابعتك. يمكن اختيار مستوى 
 #, python-format
 msgid "%(name)s would like to follow your travel plans."
 msgstr "طلب من %(name)s لمتابعة خطط سفرك."
+
+#: travel/notify.py
+#, python-format
+msgid "%(name)s would like to tell you when they travel"
+msgstr "يودّ %(name)s إخبارك عند سفره"
 
 #: travel/costs.py
 #, python-format
@@ -624,6 +685,10 @@ msgstr "يبدأ الرابط بـ http:// أو https://."
 msgid "A night in the desert, a cooking class…"
 msgstr "ليلة في الصحراء، درس طبخ…"
 
+#: travel/views_social.py
+msgid "A note goes out when a journey you've booked is due to leave."
+msgstr "يُرسل إشعار عند موعد انطلاق رحلة حجزتها."
+
 #: travel/costs.py
 msgid "A part can't be less than zero."
 msgstr "لا يمكن أن يكون النصيب أقل من صفر."
@@ -655,6 +720,10 @@ msgstr "إحدى الإقامات مبدئية أو فكرة أو تواريخه
 #: travel/forms_decide.py
 msgid "A year at most. Split a longer stretch in two."
 msgstr "سنة كحد أقصى. يمكن تقسيم الفترة الأطول إلى اثنتين."
+
+#: templates/travel/email/day_before.txt
+msgid "About the place:"
+msgstr "عن المكان:"
 
 #: travel/models.py
 msgid "Active"
@@ -712,6 +781,11 @@ msgstr[2] "تمت إضافة مكانين."
 msgstr[3] "تمت إضافة %(count)s أماكن."
 msgstr[4] "تمت إضافة %(count)s مكانًا."
 msgstr[5] "تمت إضافة %(count)s مكان."
+
+#: travel/views_social.py
+#, python-format
+msgid "Added %(name)s, but the email asking them couldn't be sent."
+msgstr "أُضيف %(name)s، لكن تعذّر إرسال رسالة السؤال."
 
 #: travel/views_people.py
 #, python-format
@@ -834,7 +908,7 @@ msgstr "تم التراجع عنه بالفعل."
 msgid "Also: %(what)s <span class=\"muted small\">(off unless you tick it)</span>"
 msgstr "وكذلك: %(what)s <span class=\"muted small\">(متوقف ما لم تحدده)</span>"
 
-#: templates/travel/email/findings.txt
+#: templates/travel/email/day_before.txt templates/travel/email/findings.txt
 msgid "Always confirm visa, entry and health rules with the official source; this is not legal or medical advice."
 msgstr "يلزم دائمًا تأكيد قواعد التأشيرة والدخول والصحة من المصدر الرسمي؛ وليس هذا مشورة قانونية أو طبية."
 
@@ -944,6 +1018,10 @@ msgstr "الأرجنتين"
 msgid "Armenia"
 msgstr "أرمينيا"
 
+#: travel/models_social.py
+msgid "Arrived"
+msgstr "الوصول"
+
 #: travel/forms.py travel/models.py
 msgid "Arrives or checks out"
 msgstr "الوصول أو تسجيل المغادرة"
@@ -973,10 +1051,19 @@ msgstr "يمكنك مراسلتنا على <a href=\"mailto:%(contact_email)s\">
 msgid "Ask us, or reply to Paddle's receipt email."
 msgstr "يمكنك مراسلتنا، أو الرد على رسالة الإيصال من Paddle."
 
+#: travel/models_social.py
+msgid "Asked"
+msgstr "سُئل"
+
 #: travel/views_social.py
 #, python-format
 msgid "Asked %(name)s. Their answer will show up here."
 msgstr "أُرسل السؤال إلى %(name)s. ستظهر الإجابة هنا."
+
+#: travel/views_social.py
+#, python-format
+msgid "Asked %(name)s. They get your notes once they say yes."
+msgstr "سُئل %(name)s. ستصله إشعاراتك بعد موافقته."
 
 #: travel/models.py
 msgid "Asked for a research run; the next run_agent picks it up."
@@ -990,6 +1077,11 @@ msgstr "تم طلب البحث. سيُجرى خلال ساعة، وستُضاف 
 #, python-format
 msgid "Asked to follow %(name)s."
 msgstr "تم طلب متابعة %(name)s."
+
+#: travel/notes.py
+#, python-format
+msgid "At most %(most)s people can get your notes."
+msgstr "يمكن أن تصل إشعاراتك إلى %(most)s أشخاص على الأكثر."
 
 #: travel/models.py
 msgid "At most Busy"
@@ -1652,6 +1744,10 @@ msgstr "دقة التواريخ: %(precision)s."
 msgid "Dates."
 msgstr "التواريخ."
 
+#: travel/models_social.py
+msgid "Day before"
+msgstr "اليوم السابق"
+
 #: travel/seasons_data.py
 msgid "Day of the Dead, at the start of the month."
 msgstr "يوم الموتى، في بداية الشهر."
@@ -1909,6 +2005,16 @@ msgstr "أيام جافة صافية في منطقة القهوة."
 msgid "Dry, green and before the peak."
 msgstr "جاف وأخضر وقبل الذروة."
 
+#: templates/travel/email/note_leaving.txt
+#, python-format
+msgid "Due to arrive at %(time)s (%(zone)s)"
+msgstr "الوصول المتوقع: %(time)s (%(zone)s)"
+
+#: templates/travel/email/note_leaving.txt
+#, python-format
+msgid "Due to arrive at %(time)s on %(day)s (%(zone)s)"
+msgstr "الوصول المتوقع: %(time)s يوم %(day)s (%(zone)s)"
+
 #: travel/costs.py
 msgid "Each part"
 msgstr "كل نصيب"
@@ -2001,6 +2107,10 @@ msgstr "السلفادور"
 #: templates/account/login.html
 msgid "Email me a sign-in code"
 msgstr "إرسال رمز تسجيل دخول إلى بريدي"
+
+#: travel/models.py
+msgid "Email me the day before a trip"
+msgstr "أرسل لي رسالة في اليوم السابق للرحلة"
 
 #: travel/models.py
 msgid "Email, phone, WhatsApp, Signal or a link."
@@ -2249,6 +2359,11 @@ msgctxt "place"
 msgid "From"
 msgstr "من"
 
+#: templates/travel/email/note_leaving.txt
+#, python-format
+msgid "From %(origin)s to %(destination)s"
+msgstr "من %(origin)s إلى %(destination)s"
+
 #: travel/models_social.py
 msgid "From my plans"
 msgstr "من خططي"
@@ -2292,6 +2407,10 @@ msgstr "جورجيا"
 #: travel/countries.py
 msgid "Germany"
 msgstr "ألمانيا"
+
+#: travel/models_social.py
+msgid "Gets your notes"
+msgstr "تصله إشعاراتك"
 
 #: travel/models_social.py
 msgid "Getting around and practical"
@@ -2340,6 +2459,10 @@ msgstr "أعطِ النصيحة اسمًا: المكان أو الشيء."
 #: travel/views_history.py
 msgid "Give the year as a number, like 2019."
 msgstr "تُكتب السنة رقمًا، مثل 2019."
+
+#: travel/notes.py
+msgid "Give their name."
+msgstr "اكتب اسمه."
 
 #: travel/decide.py
 msgid "Good food"
@@ -2441,7 +2564,7 @@ msgstr "ما زال الخلنج مزهرًا، ويبدأ موسم تزاوج �
 msgid "Here they are, side by side. Add more, or rate them."
 msgstr "ها هي جنبًا إلى جنب. يمكن إضافة المزيد أو تقييمها."
 
-#: templates/travel/email/findings.txt
+#: templates/travel/email/day_before.txt templates/travel/email/findings.txt
 #: templates/travel/email/follow_approved.txt
 #: templates/travel/email/follow_requested.txt
 #: templates/travel/email/group_mention.txt
@@ -2451,6 +2574,12 @@ msgstr "ها هي جنبًا إلى جنب. يمكن إضافة المزيد أ�
 #, python-format
 msgid "Hi %(name)s,"
 msgstr "مرحبًا %(name)s،"
+
+#: templates/travel/email/note_arrived.txt templates/travel/email/note_ask.txt
+#: templates/travel/email/note_leaving.txt
+#, python-format
+msgid "Hi %(to_name)s,"
+msgstr "مرحبًا %(to_name)s،"
 
 #: templates/travel/email/group_invite.txt templates/travel/email/invite.txt
 #: templates/travel/email/newsletter_confirm.txt
@@ -2872,6 +3001,11 @@ msgstr "تُترك التواريخ فارغة إذا لم تكن معروفة �
 #: travel/forms_account.py
 msgid "Leave this empty"
 msgstr "يُترك هذا الحقل فارغًا"
+
+#: templates/travel/email/note_leaving.txt
+#, python-format
+msgid "Leaves at %(time)s (%(zone)s)"
+msgstr "الانطلاق: %(time)s (%(zone)s)"
 
 #: travel/countries.py
 msgid "Lebanon"
@@ -3320,6 +3454,10 @@ msgstr "نيوي"
 msgid "No booking"
 msgstr "بلا حجز"
 
+#: travel/views_social.py
+msgid "No email the day before a trip."
+msgstr "لا رسالة في اليوم السابق للرحلة."
+
 #: travel/models_group.py
 msgid "No emails about this trip's feed."
 msgstr "لا رسائل بريد عن موجز هذه الرحلة."
@@ -3336,6 +3474,10 @@ msgstr "لم يُحجز مكان مبيت: %(label)s"
 #: travel/models.py
 msgid "No lodging to book"
 msgstr "لا مبيت لحجزه"
+
+#: travel/views_social.py
+msgid "No note goes out by itself."
+msgstr "لا يُرسل أي إشعار تلقائيًا."
 
 #: travel/models.py
 msgid "No reminders or suggestions."
@@ -3429,6 +3571,10 @@ msgstr "تعذّر العثور على هذه النسخة."
 #: travel/forms.py travel/views_money.py
 msgid "No trip"
 msgstr "بلا رحلة"
+
+#: travel/notes.py
+msgid "Nobody has said yes to your notes yet."
+msgstr "لم يوافق أحد على إشعاراتك بعد."
 
 #: travel/views_social.py
 msgid "Nobody sees where you are now."
@@ -4251,6 +4397,10 @@ msgstr "رواندا"
 msgid "Réunion"
 msgstr "روينيون"
 
+#: travel/models_social.py
+msgid "Said no"
+msgstr "رفض"
+
 #: travel/countries.py
 msgid "Saint Helena"
 msgstr "سانت هيلينا"
@@ -4367,6 +4517,11 @@ msgstr "يلزم ذكر ما يهم."
 msgid "Say what you'd like to know."
 msgstr "اكتب ما تود معرفته."
 
+#: templates/travel/email/note_ask.txt
+#, python-format
+msgid "Say yes or no here: %(url)s"
+msgstr "أجب بنعم أو لا هنا: %(url)s"
+
 #: travel/seasons_data.py
 msgid "Scottish Highlands"
 msgstr "المرتفعات الاسكتلندية"
@@ -4406,6 +4561,10 @@ msgstr "قائمة من تتابعهم: %(url)s"
 msgid "See your trips and what people you follow share with you"
 msgstr "عرض رحلاتك وما يشاركه معك من تتابعهم"
 
+#: travel/models.py
+msgid "Send a note when I set off"
+msgstr "أرسل إشعارًا عند انطلاقي"
+
 #: travel/countries.py
 msgid "Senegal"
 msgstr "السنغال"
@@ -4427,6 +4586,10 @@ msgstr "موضوع جانبًا"
 #, python-format
 msgid "Set “%(title)s” aside"
 msgstr "وضع «%(title)s» جانبًا"
+
+#: travel/models_social.py
+msgid "Setting off"
+msgstr "الانطلاق"
 
 #: travel/views_money.py
 #, python-format
@@ -4652,7 +4815,7 @@ msgstr "سونغكران، مهرجان الماء، في أشد الأشهر ح
 msgid "Source"
 msgstr "المصدر"
 
-#: templates/travel/email/findings.txt
+#: templates/travel/email/day_before.txt templates/travel/email/findings.txt
 #, python-format
 msgid "Source: %(url)s"
 msgstr "المصدر: %(url)s"
@@ -4773,7 +4936,12 @@ msgstr "مضايق شديدة الانحدار، وقطارات جبلية، و�
 msgid "Step-free access"
 msgstr "إمكانية الوصول دون درجات"
 
-#: templates/travel/email/findings.txt templates/travel/email/overlaps.txt
+#: templates/travel/email/day_before.txt
+msgid "Still on your list:"
+msgstr "ما زال في قائمتك:"
+
+#: templates/travel/email/day_before.txt templates/travel/email/findings.txt
+#: templates/travel/email/overlaps.txt
 #, python-format
 msgid "Stop these emails: %(url)s"
 msgstr "لإيقاف هذه الرسائل: %(url)s"
@@ -4925,6 +5093,10 @@ msgstr "هذا الحجز ضمن رحلة أخرى من رحلاتك. يلزم �
 msgid "That change was already undone."
 msgstr "تم التراجع عن هذا التغيير بالفعل."
 
+#: travel/notes.py
+msgid "That doesn't look like an email address."
+msgstr "هذا لا يبدو عنوان بريد إلكتروني."
+
 #: travel/costs.py
 msgid "That file isn't a picture we can read. Use a JPEG, PNG or WebP."
 msgstr "هذا الملف ليس صورة يمكننا قراءتها. الصيغ المقبولة JPEG أو PNG أو WebP."
@@ -4969,6 +5141,10 @@ msgstr "لم يعد هذا العنصر موجودًا."
 msgid "That message isn't in this trip."
 msgstr "هذه الرسالة ليست في هذه الرحلة."
 
+#: travel/notes.py
+msgid "That person isn't on your list."
+msgstr "هذا الشخص ليس في قائمتك."
+
 #: travel/costs.py
 msgid "That picture is over 10 MB. Try a smaller one."
 msgstr "حجم هذه الصورة أكبر من 10 ميغابايت. يُرجى تجربة صورة أصغر."
@@ -5008,6 +5184,10 @@ msgstr "النص طويل جدًا: 4,000 حرف كحد أقصى."
 #: travel/views_people.py
 msgid "That's you."
 msgstr "هذا حسابك أنت."
+
+#: travel/notes.py
+msgid "That's your own address."
+msgstr "هذا عنوانك أنت."
 
 #: travel/group.py
 msgid "That's your own message. You can delete it instead."
@@ -5216,6 +5396,10 @@ msgstr "إقاماتهم كما يشاركونها معك. متوقف افترا
 msgid "There's no amount to share yet."
 msgstr "لا يوجد مبلغ لمشاركته بعد."
 
+#: templates/travel/email/note_leaving.txt
+msgid "These are the times that were booked. Vagemo doesn't follow the journey itself, so it can't tell you about a delay."
+msgstr "هذه هي المواعيد المحجوزة. Vagemo لا يتتبع الرحلة نفسها، فلا يستطيع إخبارك بأي تأخير."
+
 #: travel/forms_decide.py
 msgid "These dates are fixed"
 msgstr "هذه التواريخ ثابتة"
@@ -5367,6 +5551,27 @@ msgstr "توكيلاو"
 msgid "Tokyo's neighbourhoods, Kyoto's temples and the trains that make the whole country easy."
 msgstr "أحياء طوكيو، ومعابد كيوتو، والقطارات التي تجعل التنقل في البلد كله سهلًا."
 
+#: travel/views_social.py
+#, python-format
+msgid "Told %(count)s person."
+msgid_plural "Told %(count)s people."
+msgstr[0] "لم يُبلَّغ أحد."
+msgstr[1] "أُبلغ شخص واحد."
+msgstr[2] "أُبلغ شخصان."
+msgstr[3] "أُبلغ %(count)s أشخاص."
+msgstr[4] "أُبلغ %(count)s شخصًا."
+msgstr[5] "أُبلغ %(count)s شخص."
+
+#: travel/notes.py travel/notify.py
+#, python-format
+msgid "Tomorrow: %(place)s"
+msgstr "غدًا: %(place)s"
+
+#: templates/travel/email/day_before.txt
+#, python-format
+msgid "Tomorrow: %(where)s (%(dates)s)."
+msgstr "غدًا: %(where)s (%(dates)s)."
+
 #: travel/countries.py
 msgid "Tonga"
 msgstr "تونغا"
@@ -5414,6 +5619,10 @@ msgstr "تم حفظ تفاصيل السفر."
 #: travel/forms_json.py
 msgid "Travel style"
 msgstr "أسلوب السفر"
+
+#: travel/views_social.py
+msgid "Travel-day notes"
+msgstr "إشعارات أيام السفر"
 
 #: travel/views_social.py
 msgid "Travelled together"
@@ -5837,6 +6046,14 @@ msgstr "ما تتوقع إنفاقه. يُترك فارغًا إذا كنت تت
 msgid "What you mean by it, in your own words."
 msgstr "ما تعنيه به، بكلماتك."
 
+#: templates/travel/email/day_before.txt
+msgid "What's booked:"
+msgstr "ما حُجز:"
+
+#: travel/models.py
+msgid "When a flight, train or bus you've booked is due to leave, the people who get your travel-day notes are told, with the booked times."
+msgstr "عند موعد انطلاق رحلة جوية أو قطار أو حافلة حجزتها، يُبلَّغ من تصلهم إشعاراتك، مع المواعيد المحجوزة."
+
 #: travel/models.py
 msgid "When a scheduled cancellation takes effect."
 msgstr "متى يسري الإلغاء المجدول."
@@ -6058,6 +6275,16 @@ msgstr "لا يمكنك دعوة هذا الشخص."
 msgid "You can't remove the organiser."
 msgstr "لا يمكنك إزالة المنظّم."
 
+#: templates/travel/email/note_ask.txt
+msgid "You don't need an account. If you don't answer, you won't hear from us again, and if you say yes you can stop the notes at any time from the same link."
+msgstr "لا تحتاج إلى حساب. إن لم تُجب فلن نراسلك مجددًا، وإن وافقت يمكنك إيقاف الإشعارات في أي وقت من الرابط نفسه."
+
+#: templates/travel/email/note_arrived.txt
+#: templates/travel/email/note_leaving.txt
+#, python-format
+msgid "You get this because %(name)s added you and you said yes. Stop these notes: %(stop_url)s"
+msgstr "تصلك هذه الرسالة لأن %(name)s أضافك وأنت وافقت. لإيقاف هذه الإشعارات: %(stop_url)s"
+
 #: templates/travel/email/newsletter.txt
 #, python-format
 msgid "You get this because you joined the %(site)s waiting list."
@@ -6084,6 +6311,14 @@ msgstr "أنت من ينظّم هذه الرحلة. يلزم تسليمها إل
 #, python-format
 msgid "You owe %(name)s"
 msgstr "مستحق عليك لـ%(name)s"
+
+#: travel/notes.py
+msgid "You sent that a few minutes ago."
+msgstr "أرسلت ذلك قبل دقائق."
+
+#: travel/views_social.py
+msgid "You'll get an email the day before a trip."
+msgstr "ستصلك رسالة في اليوم السابق للرحلة."
 
 #: travel/notify.py
 #, python-format
@@ -6117,6 +6352,10 @@ msgstr "تم حذف حسابك وكل ما فيه."
 msgid "Your assistant"
 msgstr "مساعدك"
 
+#: travel/models.py
+msgid "Your bookings for the day, what's still to do and notes on the place."
+msgstr "حجوزات ذلك اليوم، وما بقي عليك فعله، وملاحظات عن المكان."
+
 #: travel/forms_group.py
 msgid "Your budget for this trip"
 msgstr "ميزانيتك لهذه الرحلة"
@@ -6141,7 +6380,7 @@ msgstr "فكرتك"
 msgid "Your list of countries and cities, to compare with theirs. Never your notes or the years."
 msgstr "قائمة بلدانك ومدنك، لمقارنتها بما لديهم. لا تشمل أبدًا ملاحظاتك أو السنوات."
 
-#: templates/travel/email/findings.txt
+#: templates/travel/email/day_before.txt templates/travel/email/findings.txt
 #, python-format
 msgid "Your list: %(url)s"
 msgstr "قائمتك: %(url)s"
@@ -6452,6 +6691,10 @@ msgstr "المساعد"
 #: travel/billing.py
 msgid "the connector for AI assistants"
 msgstr "الموصِّل لمساعدي الذكاء الاصطناعي"
+
+#: travel/views_overlaps.py
+msgid "the email the day before a trip"
+msgstr "رسالة اليوم السابق للرحلة"
 
 #: travel/views_newsletter.py
 msgid "the newsletter"

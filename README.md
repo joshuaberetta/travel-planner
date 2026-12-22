@@ -308,6 +308,17 @@ step 10.
 25 * * * * cd /opt/travel && docker compose exec -T web python manage.py run_agent >> /var/log/travel-agent.log 2>&1
 ```
 
+**Travel days**: on the Right now page, a user names people (a name and an
+email, no account needed) who get a short email when a booked flight, train
+or bus is due to leave and when the user says they've arrived. Each person is
+asked once and gets nothing more until they say yes from the link; the same
+link stops it. The user also gets an email the day before a stay starts.
+`send_travel_notes` sends what is due:
+
+```sh
+*/10 * * * * cd /opt/travel && docker compose exec -T web python manage.py send_travel_notes >> /var/log/travel-jobs.log 2>&1
+```
+
 **Two-factor login**: each user turns it on from their profile page
 (authenticator app, with recovery codes).
 

@@ -71,6 +71,12 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
       }
       await page.screenshot({ path: `${out}/${name}${suffix}.png`, clip: { x: 0, y: 0, width: w, height: tall } });
     }
+    // Travel-day notes: the Right now page from that part down. A tall
+    // window, so nothing fixed to its edges lies over the picture.
+    await page.setViewportSize({ width, height: 3200 });
+    await open("/been/now/");
+    const top = (await page.locator("#travel-days").boundingBox()).y - 20;
+    await page.screenshot({ path: `${out}/notes${suffix}.png`, clip: { x: 0, y: top, width, height: h } });
   }
 
   // Single elements, at a narrower width; then everything again as a phone shows it (*-phone).

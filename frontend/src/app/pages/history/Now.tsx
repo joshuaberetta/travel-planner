@@ -14,9 +14,14 @@ export const wide = true;
 
 interface Spot { city: string; country: string; country_name: string; lat: number; lng: number; source: "stay" | "home" | "set"; since: string | null; until: string | null; note: string }
 interface Friend extends Spot { name: string; username: string; colour: string; reach_out: string; email: string }
+interface Notes {
+  people: { id: number; name: string; email: string; status: "asked" | "yes" | "stopped" }[];
+  most: number; auto: boolean; before: boolean; city: string;
+  recent: { text: string; at: string; to: number; kind: string }[];
+}
 interface Props {
   me: { name: string; colour: string; mode: "off" | "plans" | "manual"; note: string; spot: Spot | null };
-  audience: number; friends: Friend[]; days: { default: number; max: number }; city_form: DjangoForm; has_home: boolean;
+  audience: number; friends: Friend[]; notes: Notes; days: { default: number; max: number }; city_form: DjangoForm; has_home: boolean;
   urls: { people: string; profile: string };
 }
 
@@ -24,9 +29,10 @@ const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(loca
 const how = (s: Spot) => s.source === "home" ? t("at home")
   : s.source === "stay" ? (s.until ? t("until {date}", { date: day(s.until) }) : t("travelling"))
   : s.since ? t("said {date}", { date: day(s.since) }) : "";
+const moment = (iso: string) => new Date(iso).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const where = (s: Spot) => (s.country_name ? t("{city}, {country}", { city: s.city, country: s.country_name }) : s.city);
 
-export default function Now({ me, audience, friends, days, city_form, has_home, urls }: Props) {
+export default function Now({ me, audience, friends, notes, days, city_form, has_home, urls }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
   const [setting, setSetting] = useState(me.mode === "manual" || !!city_form.errors?.length);
   const [length, setLength] = useState(days.default);
@@ -142,6 +148,85 @@ export default function Now({ me, audience, friends, days, city_form, has_home, 
           )}
         </div>
       </section>
+
+      <TravelDays notes={notes} />
     </div>
+  );
+}
+
+/** Notes to people the traveller chose, on the days they travel. Those people
+    need no account: they are asked once by email and can stop it themselves. */
+function TravelDays({ notes }: { notes: Notes }) {
+  const listening = notes.people.filter((p) => p.status === "yes").length;
+  const status = { asked: t("Asked, no answer yet"), yes: t("Gets your notes"), stopped: t("Said no") };
+  return (
+    <section id="travel-days">
+      <h2>{t("On travel days")}</h2>
+      <div className="card">
+        <p className="muted small">
+          {t("A short email to the people you choose: when a flight, train or bus you've booked is due to leave, and when you say you've arrived. They don't need an account. Each is asked once and gets nothing more until they say yes.")}
+        </p>
+        {notes.people.length > 0 && (
+          <ul className="social-rows note-people">
+            {notes.people.map((p) => (
+              <li key={p.id} className="social-row">
+                <span className="social-row-main"><b>{p.name}</b><span className="muted small">{p.email}</span></span>
+                <span className={p.status === "yes" ? "small note-yes" : "muted small"}>{status[p.status]}</span>
+                <PostButton to="" data={{ do: "note_remove", person: p.id }} className="button secondary small" keepScroll>{t("Remove")}</PostButton>
+              </li>
+            ))}
+          </ul>
+        )}
+        {notes.people.length < notes.most && (
+          <Form className="form now-set note-add" keepScroll>
+            <input type="hidden" name="do" value="note_add" />
+            <div className="now-inline">
+              <label>{t("Name")}<input name="name" maxLength={80} required autoComplete="off" /></label>
+              <label>{t("Their email")}<input name="email" type="email" required autoComplete="off" /></label>
+              <button type="submit" className="button secondary">{t("Ask them")}</button>
+            </div>
+          </Form>
+        )}
+
+        <h3>{t("I've arrived")}</h3>
+        {listening > 0 ? (
+          <Form className="form now-set" keepScroll>
+            <input type="hidden" name="do" value="note_arrived" />
+            <div className="now-inline">
+              <label>{t("Where (optional)")}<input name="city" maxLength={120} defaultValue={notes.city} /></label>
+              <button type="submit" className="button">{tn("Tell {n} person", "Tell {n} people", listening)}</button>
+            </div>
+          </Form>
+        ) : <p className="muted small">{t("Nobody has said yes yet, so there is nobody to tell.")}</p>}
+
+        <div className="note-switches">
+          <Switch on={notes.auto} name="note_auto" label={t("Send a note by itself when a booked journey is due to leave")} />
+          <Switch on={notes.before} name="note_before" label={t("Email me the day before a trip: what's booked, what's still to do and notes on the place")} />
+        </div>
+        <p className="muted small">
+          {t("A note gives the journey's places and booked times, never the booking reference, seat or price. Vagemo doesn't follow the journey itself, and the note says so.")}
+        </p>
+
+        {notes.recent.length > 0 && (
+          <>
+            <h3>{t("Sent lately")}</h3>
+            <ul className="note-sent">
+              {notes.recent.map((n) => (
+                <li key={n.at}><span>{n.text}</span> <span className="muted small">· {moment(n.at)} · {tn("to {n} person", "to {n} people", n.to)}</span></li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Switch({ on, name, label }: { on: boolean; name: string; label: string }) {
+  return (
+    <label className="note-switch">
+      <input type="checkbox" checked={on} onChange={() => void visit("", { method: "post", keepScroll: true, data: { do: name, on: on ? "0" : "1" } })} />
+      <span>{label}</span>
+    </label>
   );
 }

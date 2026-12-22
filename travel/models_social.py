@@ -102,3 +102,75 @@ class Tip(models.Model):
 
     def __str__(self):
         return f"{self.title} ({self.country})"
+
+
+class NoteRecipient(models.Model):
+    """Someone who gets the owner's travel-day notes by email: "setting off"
+    and "arrived". They need no account, and nothing goes to them beyond one
+    question until they say yes from the link in it (see travel.notes)."""
+
+    class Status(models.TextChoices):
+        ASKED = "asked", _l("Asked")
+        YES = "yes", _l("Gets your notes")
+        STOPPED = "stopped", _l("Said no")
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="note_recipients"
+    )
+    name = models.CharField(max_length=80)
+    email = models.EmailField()
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.ASKED)
+    asked_at = models.DateTimeField(null=True, blank=True)
+    answered_at = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "email"], name="one_note_recipient_per_email")
+        ]
+
+    def __str__(self):
+        return f"{self.name} ({self.owner})"
+
+
+class TravelNote(models.Model):
+    """A note that went out, or the day-before email to the traveller: kept so
+    nothing is sent twice, and so the traveller sees what was said."""
+
+    class Kind(models.TextChoices):
+        LEAVING = "leaving", _l("Setting off")
+        ARRIVED = "arrived", _l("Arrived")
+        BEFORE = "before", _l("Day before")
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="travel_notes"
+    )
+    kind = models.CharField(max_length=8, choices=Kind.choices)
+    booking = models.ForeignKey(
+        "travel.Booking", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    stay = models.ForeignKey(
+        "travel.Stay", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    text = models.CharField(max_length=300)
+    sent_to = models.PositiveSmallIntegerField(default=0)
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-sent_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["kind", "booking"],
+                condition=models.Q(booking__isnull=False),
+                name="one_note_per_booking",
+            ),
+            models.UniqueConstraint(
+                fields=["kind", "stay"],
+                condition=models.Q(stay__isnull=False),
+                name="one_note_per_stay",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.owner}: {self.text}"

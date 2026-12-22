@@ -1,0 +1,8 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed %}Hi {{ to_name }},{% endblocktranslate %}
+
+{% blocktranslate trimmed %}{{ name }} plans their travels with Vagemo and would like you to get a short email when they set off on a journey and when they've arrived.{% endblocktranslate %}
+
+{% blocktranslate trimmed %}Say yes or no here: {{ url }}{% endblocktranslate %}
+
+{% blocktranslate trimmed %}You don't need an account. If you don't answer, you won't hear from us again, and if you say yes you can stop the notes at any time from the same link.{% endblocktranslate %}
+{% endautoescape %}

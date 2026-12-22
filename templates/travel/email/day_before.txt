@@ -1,0 +1,21 @@
+{% load i18n travel_tags %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
+
+{% blocktranslate trimmed with dates=stay|date_range %}Tomorrow: {{ where }} ({{ dates }}).{% endblocktranslate %}
+{% if bookings %}
+{% blocktranslate trimmed %}What's booked:{% endblocktranslate %}
+{% for b in bookings %}- {{ b.day }}, {{ b.at }} ({{ b.zone }}): {{ b.label }}
+{% endfor %}{% endif %}{% if todo %}
+{% blocktranslate trimmed %}Still on your list:{% endblocktranslate %}
+{% for f in todo %}- {{ f.title }}
+{% endfor %}{% blocktranslate trimmed with url=todo_url %}Your list: {{ url }}{% endblocktranslate %}
+{% endif %}{% if brief %}
+{% blocktranslate trimmed %}About the place:{% endblocktranslate %}
+{{ brief.summary|truncatewords:90 }}{% for s in brief.sources|slice:":2" %}
+{% blocktranslate trimmed with url=s.url %}Source: {{ url }}{% endblocktranslate %}{% endfor %}
+
+{% blocktranslate trimmed %}Always confirm visa, entry and health rules with the official source; this is not legal or medical advice.{% endblocktranslate %}
+{% endif %}{% if listening %}
+{% blocktranslate trimmed count count=listening with url=notes_url %}{{ count }} person gets a note when you set off. Tell them you've arrived: {{ url }}{% plural %}{{ count }} people get a note when you set off. Tell them you've arrived: {{ url }}{% endblocktranslate %}
+{% endif %}
+{% blocktranslate trimmed with url=unsubscribe_url %}Stop these emails: {{ url }}{% endblocktranslate %}
+{% endautoescape %}

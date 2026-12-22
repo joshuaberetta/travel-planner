@@ -395,7 +395,19 @@ Built in December 2026 at Josh's request. Three tabs beside "Been there".
 - [x] **S6. Connector.** `get_travelled_together`, `get_tips`,
   `ask_for_tips`, `save_tip`, `remove_tip`, `close_tip_request`,
   `friends_now`, `set_current_city`.
-- [ ] **S7. Later.** A past trip with someone without adding a stay; tips
+- [x] **S8. Travel days** (`travel/notes.py`, on `/been/now/`). People the
+  traveller names (a name and an email, no account, at most ten) are asked
+  once by email and get nothing more until they say yes at `/notes/<token>/`;
+  the same link stops it. "Setting off" goes by itself when a booked
+  flight, train or bus is due to leave (booked times only: nothing follows
+  the journey, and the note says so; never the reference, seat or cost).
+  "Arrived" only when the traveller says so. And an email to the traveller
+  the day before a confirmed stay starts away from home: bookings around
+  that day, open to-dos, the place's notes. `send_travel_notes` every ten
+  minutes from cron. Connector: `get_travel_notes`, `save_travel_notes`,
+  `say_arrived`.
+- [ ] **S7. Later.** Notes by text message; a one-tap "arrived" link in the day-before
+  email; a note when a stay starts with no journey booked. A past trip with someone without adding a stay; tips
   on the stay page and in place briefs; tips matched to a city, not only a
   country, in suggestions; reporting a tip; "only show me to people who show
   me theirs"; an email setting for questions; sharing travel history on or
