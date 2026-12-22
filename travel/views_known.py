@@ -88,7 +88,7 @@ def known_place_delete(request, pk):
 @login_required
 @require_POST
 def reach_out_action(request, stay_pk, known_pk):
-    stay = get_object_or_404(Stay, pk=stay_pk, person__user=request.user)
+    stay = get_object_or_404(Stay, code=stay_pk, person__user=request.user)
     record = get_object_or_404(known.known_people(request.user), pk=known_pk)
     today = timezone.localdate()
     action = request.POST.get("action")
@@ -112,4 +112,4 @@ def reach_out_action(request, stay_pk, known_pk):
     nxt = request.POST.get("next", "")
     if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
         return redirect(nxt)
-    return redirect("travel:stay_detail", pk=stay.pk)
+    return redirect("travel:stay_detail", pk=stay.code)

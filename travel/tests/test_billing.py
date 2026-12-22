@@ -100,7 +100,8 @@ class PlanTests(TestCase):
         self.subscribe(self.ann, "canceled")
         stay = make_stay(self.ann.person, title="Kept")
         self.client.force_login(self.ann)
-        self.assertContains(self.client.get(reverse("travel:stay_detail", args=[stay.pk])), "Kept")
+        page = self.client.get(reverse("travel:stay_detail", args=[stay.code]))
+        self.assertContains(page, "Kept")
 
 
 @override_settings(**BILLING)

@@ -81,7 +81,7 @@
     <tbody>
     {% for row in preview %}
     <tr>
-      <td><a href="{% url 'travel:stay_detail' row.stay.pk %}">{{ row.stay.label }}</a></td>
+      <td><a href="{% url 'travel:stay_detail' row.stay.code %}">{{ row.stay.label }}</a></td>
       <td>{{ row.stay.start_date|date:"j M Y" }}</td>
       <td>{% if row.level %}<span class="pill level-{{ row.level.name|lower }}">{{ row.level.name|title }}</span> {{ row.shown }}{% if row.level >= L.FULL %} <span class="muted small">with notes and bookings</span>{% endif %}{% if row.events %}<div class="muted small">Events: {% for e in row.events %}{{ e.title }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}{% else %}<span class="muted">Nothing</span>{% endif %}</td>
     </tr>

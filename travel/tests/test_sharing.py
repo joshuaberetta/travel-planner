@@ -153,7 +153,7 @@ class SharingTests(TestCase):
         self.fanna.level = "full"
         self.fanna.save()
         self.client.force_login(self.anna)
-        page = self.client.get(reverse("travel:stay_detail", args=[self.stay.pk]))
+        page = self.client.get(reverse("travel:stay_detail", args=[self.stay.code]))
         self.assertContains(page, "key under the mat")
         self.assertContains(page, "CA-991")
         self.assertNotContains(page, "412")
@@ -169,7 +169,7 @@ class SharingTests(TestCase):
         self.fliam.level = "details"
         self.fliam.save()
         self.client.force_login(self.liam)
-        page = self.client.get(reverse("travel:stay_detail", args=[self.stay.pk]))
+        page = self.client.get(reverse("travel:stay_detail", args=[self.stay.code]))
         self.assertContains(page, "Wedding")
         self.assertNotContains(page, "key under the mat")
         self.assertNotContains(page, "CA-991")
@@ -227,7 +227,7 @@ class SharingTests(TestCase):
 
     def test_stay_form_sets_and_clears_group_levels(self):
         self.client.force_login(self.josh)
-        url = reverse("travel:stay_edit", args=[self.stay.pk])
+        url = reverse("travel:stay_edit", args=[self.stay.code])
         page = self.client.get(url)
         self.assertContains(page, "Who sees this")
         self.assertContains(page, f'name="group_{self.family.pk}"')
@@ -246,7 +246,7 @@ class SharingTests(TestCase):
         self.stay.save()
         self.client.force_login(self.josh)
         self.client.post(
-            reverse("travel:trip_edit", args=[trip.pk]),
+            reverse("travel:trip_edit", args=[trip.code]),
             {"title": "Portugal", "notes": "", f"group_{self.family.pk}": "hidden"},
         )
         self.assertEqual(self.level(self.anna), Level.NONE)
@@ -255,7 +255,7 @@ class SharingTests(TestCase):
         theirs = Audience.objects.create(owner=self.liam, name="Mine")
         self.client.force_login(self.josh)
         self.client.post(
-            reverse("travel:stay_edit", args=[self.stay.pk]),
+            reverse("travel:stay_edit", args=[self.stay.code]),
             self.stay_post(**{f"group_{theirs.pk}": "full"}),
         )
         self.assertFalse(ShareOverride.objects.exists())

@@ -712,7 +712,7 @@ TOOLS = {
             name="list_overlaps",
             title="Overlaps with friends",
             description=(
-                "Where your stays cross with people you follow: same place and "
+                "Where your stays cross with people you follow or your contacts: same place and "
                 "time, a few days apart, or nearby. 'together' means you are "
                 "already listed as travelling together; 'possible' means one "
                 "side is tentative or has rough dates. Upcoming only unless "

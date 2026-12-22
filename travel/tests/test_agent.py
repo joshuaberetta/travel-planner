@@ -380,7 +380,7 @@ class PageTests(Base):
     def test_stay_page_shows_findings_and_briefs(self):
         findings.save(self.josh, "k", source="rules", title="Check entry", stay=self.stay_)
         agent.save_brief("GE", "", "Lari (GEL). Bolt works in Tbilisi. " * 3, "", SOURCE, "agent")
-        resp = self.client.get(reverse("travel:stay_detail", args=[self.stay_.pk]))
+        resp = self.client.get(reverse("travel:stay_detail", args=[self.stay_.code]))
         self.assertContains(resp, "Before you go")
         self.assertContains(resp, "Check entry")
         self.assertContains(resp, "Bolt works")
@@ -390,7 +390,7 @@ class PageTests(Base):
 
         share(self.josh, eve, "details")
         Stay.objects.filter(pk=self.stay_.pk).update(visibility="friends")
-        resp = self.client.get(reverse("travel:stay_detail", args=[self.stay_.pk]))
+        resp = self.client.get(reverse("travel:stay_detail", args=[self.stay_.code]))
         self.assertNotContains(resp, "Check entry")
 
 

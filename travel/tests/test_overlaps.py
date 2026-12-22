@@ -133,11 +133,19 @@ class OverlapTests(TestCase):
         self.assertEqual(overlaps.find_overlaps(self.anna, today=TODAY), [])
         self.assertEqual(len(self.find()), 1)
 
-    def test_strangers_and_contacts_ignored(self):
+    def test_strangers_and_others_contacts_ignored(self):
         self.mine(d(1), d(10))
-        make_stay(make_user("eve").person, self.bxl, start=d(1), end=d(10), visibility=F)
-        make_stay(make_contact(self.josh), self.bxl, start=d(1), end=d(10))
+        eve = make_user("eve")
+        make_stay(eve.person, self.bxl, start=d(1), end=d(10), visibility=F)
+        make_stay(make_contact(eve), self.bxl, start=d(1), end=d(10))
         self.assertEqual(self.find(), [])
+
+    def test_own_contacts_count(self):
+        self.mine(d(1), d(10))
+        liam = make_contact(self.josh)
+        make_stay(liam, self.bxl, start=d(5), end=d(12))
+        [found] = self.find()
+        self.assertEqual((found.their_stay.person, found.kind), (liam, "overlap"))
 
     def test_past_stays_ignored(self):
         self.mine(date(2026, 12, 1), date(2026, 12, 10))

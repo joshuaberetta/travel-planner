@@ -20,7 +20,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from . import access, overlaps, present
+from . import access, codes, overlaps, present
 from .forms import BookingForm, EventForm, ExpenseForm, LocalDateTimeField, StayForm
 from .geo import haversine_km
 from .geocoding import search_local, search_remote
@@ -45,9 +45,20 @@ class NotFound(ServiceError):
 # --- Lookups -------------------------------------------------------------------
 
 
+def by_ref(ref) -> dict:
+    """Lookup for an id: the short code from a link, or the number."""
+    if codes.is_code(ref):
+        return {"code": ref}
+    try:
+        return {"pk": int(ref)}
+    except (TypeError, ValueError):
+        return {"pk": None}
+
+
 def get_stay(user, pk) -> Stay:
-    """A stay the user may see at Location level or above, with `.level`."""
-    stay = access.visible_stays(user).filter(pk=pk).first()
+    """A stay the user may see at Location level or above, with `.level`.
+    `pk` may also be the stay's code."""
+    stay = access.visible_stays(user).filter(**by_ref(pk)).first()
     if stay is None:
         raise NotFound("No such stay.")
     stay.level = access.level_for(user, stay)
@@ -59,11 +70,11 @@ def get_stay(user, pk) -> Stay:
 def get_editable(user, model, pk):
     """A stay, event or booking the user may change."""
     if model in OWNED:
-        obj = model.objects.filter(pk=pk, owner_id=user.pk).first()
+        obj = model.objects.filter(owner_id=user.pk, **by_ref(pk)).first()
         if obj is None:
             raise NotFound(f"No such {model._meta.verbose_name}.")
         return obj
-    obj = model.objects.filter(pk=pk).select_related("person").first()
+    obj = model.objects.filter(**by_ref(pk)).select_related("person").first()
     if obj is None or not access.can_edit(user, obj):
         raise NotFound(f"No such {model._meta.verbose_name}.")
     return obj

@@ -170,7 +170,8 @@ TOOLS = [
         description=(
             "Add someone without an account (a partner, a friend) so stays can "
             "list them as companions (companion_ids) or be planned for them "
-            "(person_id). Only you see them. If the name is already on your "
+            "(person_id), e.g. plans they told you about. Only you see them; "
+            "their stays count in list_overlaps. If the name is already on your "
             "timeline, returns that person instead. dry_run previews."
         ),
         input_schema=_schema(

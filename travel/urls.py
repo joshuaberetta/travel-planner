@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, register_converter
 from django.views.generic import TemplateView
 
 from . import (
@@ -17,6 +17,9 @@ from . import (
     views_sharing,
     views_trips,
 )
+from .codes import CodeConverter
+
+register_converter(CodeConverter, "code")
 
 app_name = "travel"
 
@@ -25,27 +28,27 @@ urlpatterns = [
     path("map/", views.map_view, name="map"),
     path("stays/", views.stay_list, name="stay_list"),
     path("stays/new/", views.stay_create, name="stay_create"),
-    path("stays/<int:pk>/", views.stay_detail, name="stay_detail"),
-    path("stays/<int:pk>/edit/", views.stay_edit, name="stay_edit"),
-    path("stays/<int:pk>/delete/", views.stay_delete, name="stay_delete"),
+    path("stays/<code:pk>/", views.stay_detail, name="stay_detail"),
+    path("stays/<code:pk>/edit/", views.stay_edit, name="stay_edit"),
+    path("stays/<code:pk>/delete/", views.stay_delete, name="stay_delete"),
     path("dashboard/", views_dashboard.dashboard_view, name="dashboard"),
     path("trips/", views_trips.trip_list, name="trips"),
     path("trips/new/", views_trips.trip_create, name="trip_create"),
-    path("trips/<int:pk>/", views_trips.trip_detail, name="trip_detail"),
-    path("trips/<int:pk>/edit/", views_trips.trip_edit, name="trip_edit"),
-    path("trips/<int:pk>/delete/", views_trips.trip_delete, name="trip_delete"),
+    path("trips/<code:pk>/", views_trips.trip_detail, name="trip_detail"),
+    path("trips/<code:pk>/edit/", views_trips.trip_edit, name="trip_edit"),
+    path("trips/<code:pk>/delete/", views_trips.trip_delete, name="trip_delete"),
     path("bookings/", views_bookings.booking_list, name="bookings"),
     path("bookings/new/", views_bookings.booking_create, name="booking_create"),
-    path("bookings/<int:pk>/edit/", views_bookings.booking_edit, name="booking_edit"),
-    path("bookings/<int:pk>/delete/", views_bookings.booking_delete, name="booking_delete"),
+    path("bookings/<code:pk>/edit/", views_bookings.booking_edit, name="booking_edit"),
+    path("bookings/<code:pk>/delete/", views_bookings.booking_delete, name="booking_delete"),
     path("money/", views_money.money_overview, name="money"),
     path("money/settle/<int:person_pk>/", views_money.settle, name="settle"),
     path("money/new/", views_money.expense_create, name="expense_create"),
-    path("money/<int:pk>/edit/", views_money.expense_edit, name="expense_edit"),
-    path("money/<int:pk>/delete/", views_money.expense_delete, name="expense_delete"),
+    path("money/<code:pk>/edit/", views_money.expense_edit, name="expense_edit"),
+    path("money/<code:pk>/delete/", views_money.expense_delete, name="expense_delete"),
     path("events/new/", views.event_create, name="event_create"),
-    path("events/<int:pk>/edit/", views.event_edit, name="event_edit"),
-    path("events/<int:pk>/delete/", views.event_delete, name="event_delete"),
+    path("events/<code:pk>/edit/", views.event_edit, name="event_edit"),
+    path("events/<code:pk>/delete/", views.event_delete, name="event_delete"),
     path("places/search/", views.place_search, name="place_search"),
     path("profile/", views.profile, name="profile"),
     path("calendar/<str:token>.ics", views.calendar_feed, name="calendar_feed"),
@@ -91,13 +94,14 @@ urlpatterns = [
         name="known_place_delete",
     ),
     path(
-        "stays/<int:stay_pk>/reach-out/<int:known_pk>/",
+        "stays/<code:stay_pk>/reach-out/<int:known_pk>/",
         views_known.reach_out_action,
         name="reach_out_action",
     ),
     path("people/contacts/new/", views_people.contact_create, name="contact_create"),
     path("people/contacts/<int:pk>/edit/", views_people.contact_edit, name="contact_edit"),
     path("people/contacts/<int:pk>/delete/", views_people.contact_delete, name="contact_delete"),
+    path("people/contacts/<int:pk>/invite/", views_people.contact_invite, name="contact_invite"),
     path("people/follows/<int:pk>/remove/", views_people.follow_remove, name="follow_remove"),
     path("data.json", views.data_json, name="data_json"),
 ]

@@ -12,6 +12,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 
+from .codes import CodeMixin
+
 PALETTE = [
     "#2563eb",  # blue
     "#db2777",  # pink
@@ -345,6 +347,14 @@ class Invite(models.Model):
         on_delete=models.SET_NULL,
         related_name="invites_accepted",
     )
+    contact = models.ForeignKey(
+        Person,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="The inviter's contact for this person: their plans go to the new account.",
+    )
 
     class Meta:
         ordering = ["-created"]
@@ -353,9 +363,12 @@ class Invite(models.Model):
         return f"{self.inviter} invited {self.email}"
 
 
-class DatedItem(models.Model):
+class DatedItem(CodeMixin, models.Model):
     """Fields common to stays and events."""
 
+    code = models.CharField(
+        max_length=8, unique=True, editable=False, help_text="Short random id used in links."
+    )
     title = models.CharField(max_length=200, blank=True)
     start_date = models.DateField()
     end_date = models.DateField()
@@ -391,11 +404,14 @@ class DatedItem(models.Model):
         return self.date_precision != DatePrecision.EXACT
 
 
-class Trip(models.Model):
+class Trip(CodeMixin, models.Model):
     """A journey that groups some of the owner's stays ("UK in July": the
     forum, then Wales). Private to the owner: followers see the stays at
     their level, never the trip. Dates come from its stays."""
 
+    code = models.CharField(
+        max_length=8, unique=True, editable=False, help_text="Short random id used in links."
+    )
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="trips"
     )
@@ -515,12 +531,16 @@ class Event(DatedItem):
             raise ValidationError({"stay": "The stay must belong to the same person."})
 
 
-class Booking(models.Model):
+class Booking(CodeMixin, models.Model):
     """Something booked: a flight, train, bus, car hire, lodging or ticket.
     Private to its owner, like trips: followers never see bookings.
 
     Times are stored as instants (UTC) with the time zone they were given in,
     so "departs 10:05 Lisbon, arrives 12:40 London" shows as booked."""
+
+    code = models.CharField(
+        max_length=8, unique=True, editable=False, help_text="Short random id used in links."
+    )
 
     class Kind(models.TextChoices):
         FLIGHT = "flight", "Flight"
@@ -591,10 +611,14 @@ class Booking(models.Model):
         return self.ends_at.astimezone(ZoneInfo(self.end_tz or self.start_tz))
 
 
-class Expense(models.Model):
+class Expense(CodeMixin, models.Model):
     """Money for travel: a budget line (planned), what was spent (actual),
     or both. Private to its owner. The amount stays in the currency it was
     given in; totals convert it with that day's rate (travel.money)."""
+
+    code = models.CharField(
+        max_length=8, unique=True, editable=False, help_text="Short random id used in links."
+    )
 
     class Kind(models.TextChoices):
         TRANSPORT = "transport", "Transport"

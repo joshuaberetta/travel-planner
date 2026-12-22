@@ -1,5 +1,5 @@
-"""Overlap engine: when the viewer and someone they follow are in the same
-place at the same time, or nearly.
+"""Overlap engine: when the viewer and someone they follow (or one of their
+contacts) are in the same place at the same time, or nearly.
 
 Only stays the viewer may see at Location level or above take part, so an
 overlap never reveals more than the follow level allows. The other person
@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from . import access
@@ -92,15 +93,14 @@ def compare(mine, theirs, radius_km: int) -> Found | None:
 
 def find_overlaps(viewer, today: date | None = None) -> list[Found]:
     """Overlaps between the viewer's own stays and the stays they may see
-    (Location level or above) of people they follow, from today on."""
+    (Location level or above) of people they follow, or of their own
+    contacts (people without an account whose plans they keep), from today on."""
     if not viewer.is_authenticated:
         return []
     today = today or timezone.localdate()
     since = today - timedelta(days=NEAR_MISS_DAYS)
     radius = _radius(viewer)
     g = access.grants(viewer)
-    if not g.follows:
-        return []
     base = Stay.objects.select_related("place", "person").prefetch_related("companions")
     mine = list(base.filter(person__user=viewer, end_date__gte=today))
     theirs = [
@@ -108,7 +108,10 @@ def find_overlaps(viewer, today: date | None = None) -> list[Found]:
         for s in access.with_levels(
             viewer,
             access.visible_stays(viewer, g)
-            .filter(person__user_id__in=list(g.follows), end_date__gte=since)
+            .filter(
+                Q(person__user_id__in=list(g.follows)) | Q(person__owner=viewer),
+                end_date__gte=since,
+            )
             .prefetch_related("companions"),
             g,
         )

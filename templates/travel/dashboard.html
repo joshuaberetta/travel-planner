@@ -33,7 +33,7 @@
   <tbody>
   {% for t in trip_budgets %}
   <tr>
-    <td><a href="{% url 'travel:trip_detail' t.summary.trip.pk %}">{{ t.summary.trip.title }}</a></td>
+    <td><a href="{% url 'travel:trip_detail' t.summary.trip.code %}">{{ t.summary.trip.title }}</a></td>
     <td class="nowrap">{% if t.summary.start %}{{ t.summary.start|date:"j M" }} – {{ t.summary.end|date:"j M Y" }}{% endif %}</td>
     <td>{{ t.totals.planned|floatformat:"2g" }}</td>
     <td{% if t.totals.over_budget %} class="error"{% endif %}>{{ t.totals.actual|floatformat:"2g" }}</td>

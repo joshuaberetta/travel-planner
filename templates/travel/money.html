@@ -7,7 +7,7 @@
 </div>
 <p class="muted small">Only you see this. Totals are your share, in {{ home }} at each day's ECB rate (change the currency on your <a href="{% url 'travel:profile' %}">profile</a>). Booking costs count as spending unless an expense is linked to the booking.</p>
 {% if claim %}<p><a href="{% url 'travel:money' %}">← All money</a></p>
-{% elif trip %}<p><a href="{% url 'travel:trip_detail' trip.pk %}">← {{ trip.title }}</a> · <a href="{% url 'travel:money' %}">All money</a></p>
+{% elif trip %}<p><a href="{% url 'travel:trip_detail' trip.code %}">← {{ trip.title }}</a> · <a href="{% url 'travel:money' %}">All money</a></p>
 {% else %}<p class="year-tabs">{% for y in years %}{% if y == year %}<strong>{{ y }}</strong>{% else %}<a href="?year={{ y }}">{{ y }}</a>{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 
 {% include "travel/_money_summary.html" %}
@@ -66,7 +66,7 @@
     <td class="nowrap">{% if r.planned is not None %}{{ r.planned|floatformat:"2g" }} {{ r.currency }}{% endif %}</td>
     <td class="nowrap">{% if r.actual is not None %}{{ r.actual|floatformat:"2g" }} {{ r.currency }}{% endif %}</td>
     <td class="nowrap">{% if not r.converted %}no rate{% else %}{{ r.actual_home|default_if_none:r.planned_home|floatformat:"2g" }}{% endif %}</td>
-    <td class="nowrap">{% if r.expense %}<a href="{% url 'travel:expense_edit' r.expense.pk %}">Edit</a>{% else %}<a href="{% url 'travel:booking_edit' r.booking.pk %}">Booking</a> · <a href="{% url 'travel:expense_create' %}?booking={{ r.booking.pk }}" title="Split it, mark it for reimbursement, or set a budget">Track</a>{% endif %}</td>
+    <td class="nowrap">{% if r.expense %}<a href="{% url 'travel:expense_edit' r.expense.code %}">Edit</a>{% else %}<a href="{% url 'travel:booking_edit' r.booking.code %}">Booking</a> · <a href="{% url 'travel:expense_create' %}?booking={{ r.booking.pk }}" title="Split it, mark it for reimbursement, or set a budget">Track</a>{% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>

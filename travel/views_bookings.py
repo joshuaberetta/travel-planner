@@ -24,9 +24,9 @@ def _get(request, pk):
 
 def _back(booking):
     if booking.stay_id:
-        return reverse("travel:stay_detail", args=[booking.stay_id])
+        return reverse("travel:stay_detail", args=[booking.stay.code])
     if booking.trip_id:
-        return reverse("travel:trip_detail", args=[booking.trip_id])
+        return reverse("travel:trip_detail", args=[booking.trip.code])
     return reverse("travel:bookings")
 
 

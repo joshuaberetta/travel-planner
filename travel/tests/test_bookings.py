@@ -54,13 +54,13 @@ class BookingTests(TestCase):
     def test_create_with_time_zones(self):
         r = self.add()
         b = Booking.objects.get()
-        self.assertRedirects(r, reverse("travel:stay_detail", args=[self.stay.pk]))
+        self.assertRedirects(r, reverse("travel:stay_detail", args=[self.stay.code]))
         self.assertEqual(b.owner, self.josh)
         self.assertEqual(b.currency, "EUR")
         self.assertEqual(b.local_start.strftime("%H:%M"), "10:05")
         self.assertEqual(b.local_end.strftime("%H:%M"), "12:40")
         self.assertEqual(Change.objects.get().kind, "booking")
-        page = self.client.get(reverse("travel:stay_detail", args=[self.stay.pk]))
+        page = self.client.get(reverse("travel:stay_detail", args=[self.stay.code]))
         self.assertContains(page, "ABC123")
         self.assertContains(page, "10:05")
         self.assertContains(page, "12:40")
@@ -68,7 +68,7 @@ class BookingTests(TestCase):
     def test_edit_shows_local_times(self):
         self.add()
         b = Booking.objects.get()
-        page = self.client.get(reverse("travel:booking_edit", args=[b.pk]))
+        page = self.client.get(reverse("travel:booking_edit", args=[b.code]))
         self.assertContains(page, f'value="{self.day}T10:05"')
 
     def test_end_before_start_across_zones(self):
@@ -97,10 +97,10 @@ class BookingTests(TestCase):
         self.client.force_login(self.eve)
         for name in ("booking_edit", "booking_delete"):
             self.assertEqual(
-                self.client.get(reverse(f"travel:{name}", args=[b.pk])).status_code, 404
+                self.client.get(reverse(f"travel:{name}", args=[b.code])).status_code, 404
             )
         self.assertNotContains(self.client.get(reverse("travel:bookings")), "ABC123")
-        page = self.client.get(reverse("travel:stay_detail", args=[self.stay.pk]))
+        page = self.client.get(reverse("travel:stay_detail", args=[self.stay.code]))
         self.assertEqual(page.status_code, 200)
         self.assertNotContains(page, "ABC123")
         self.assertNotIn("ABC123", self.client.get(reverse("travel:data_json")).content.decode())
@@ -126,7 +126,7 @@ class BookingTests(TestCase):
         self.stay.save()
         self.add()
         self.add(reference="T2", stay="", trip=trip.pk, ends_at="")
-        page = self.client.get(reverse("travel:trip_detail", args=[trip.pk]))
+        page = self.client.get(reverse("travel:trip_detail", args=[trip.code]))
         self.assertContains(page, "ABC123")
         self.assertContains(page, "T2")
 
@@ -137,7 +137,7 @@ class BookingTests(TestCase):
     def test_delete_and_undo(self):
         self.add()
         b = Booking.objects.get()
-        self.client.post(reverse("travel:booking_delete", args=[b.pk]))
+        self.client.post(reverse("travel:booking_delete", args=[b.code]))
         self.assertFalse(Booking.objects.exists())
         services.undo(self.josh, Change.objects.filter(action="delete").get())
         b = Booking.objects.get()

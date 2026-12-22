@@ -95,7 +95,7 @@ class MoneyTests(TestCase):
         self.assertEqual(t.planned, Decimal("352.94"))
         self.assertEqual(t.actual, Decimal("300.00"))
         self.assertEqual(t.by_category["lodging"], [Decimal("352.94"), Decimal("300.00")])
-        page = self.client.get(reverse("travel:trip_detail", args=[self.trip.pk]))
+        page = self.client.get(reverse("travel:trip_detail", args=[self.trip.code]))
         self.assertContains(page, "300.00 EUR")
 
     def test_split_counts_your_share(self):
@@ -163,7 +163,7 @@ class MoneyTests(TestCase):
         self.client.force_login(self.eve)
         for name in ("expense_edit", "expense_delete"):
             self.assertEqual(
-                self.client.get(reverse(f"travel:{name}", args=[e.pk])).status_code, 404
+                self.client.get(reverse(f"travel:{name}", args=[e.code])).status_code, 404
             )
         self.assertEqual(
             self.client.get(reverse("travel:money") + f"?trip={self.trip.pk}").status_code, 404
@@ -171,14 +171,14 @@ class MoneyTests(TestCase):
         self.assertEqual(
             self.client.get(reverse("travel:money") + "?year=2026").context["rows"], []
         )
-        page = self.client.get(reverse("travel:stay_detail", args=[self.stay.pk]))
+        page = self.client.get(reverse("travel:stay_detail", args=[self.stay.code]))
         self.assertNotContains(page, "255")
 
     def test_delete_and_undo_keeps_split(self):
         liam = make_contact(self.josh)
         self.add(split_with=[liam.pk])
         e = Expense.objects.get()
-        self.client.post(reverse("travel:expense_delete", args=[e.pk]))
+        self.client.post(reverse("travel:expense_delete", args=[e.code]))
         services.undo(self.josh, Change.objects.get(action="delete"))
         e = Expense.objects.get()
         self.assertEqual(list(e.split_with.all()), [liam])

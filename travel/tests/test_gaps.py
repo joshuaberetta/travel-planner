@@ -52,7 +52,7 @@ class GapTests(TestCase):
         s = trips.trip_summary(self.josh, self.trip)
         self.assertEqual(s.loose_events, [event])
         self.assertEqual(s.end, self.d + timedelta(days=5))
-        page = self.client.get(reverse("travel:trip_detail", args=[self.trip.pk]))
+        page = self.client.get(reverse("travel:trip_detail", args=[self.trip.code]))
         self.assertContains(page, "Day trip to Bath")
         self.assertNotIn("trip", present.event_dict(event, Level.DETAILS))
 

@@ -182,7 +182,7 @@ def stay_create(request):
         form,
         "travel/stay_edit.html",
         "Add a stay",
-        lambda s: reverse("travel:stay_detail", args=[s.pk]),
+        lambda s: reverse("travel:stay_detail", args=[s.code]),
     )
 
 
@@ -196,7 +196,7 @@ def stay_edit(request, pk):
         form,
         "travel/stay_edit.html",
         f"Edit {stay.label}",
-        lambda s: reverse("travel:stay_detail", args=[s.pk]),
+        lambda s: reverse("travel:stay_detail", args=[s.code]),
     )
 
 
@@ -238,7 +238,7 @@ def event_create(request):
 
 def _event_success(event):
     if event.stay_id:
-        return reverse("travel:stay_detail", args=[event.stay_id])
+        return reverse("travel:stay_detail", args=[event.stay.code])
     return reverse("travel:stay_list")
 
 

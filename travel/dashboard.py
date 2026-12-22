@@ -91,7 +91,7 @@ def actions(user) -> list[Action]:
             Action(
                 "confirm",
                 f"Confirm or drop {stay.label}",
-                reverse("travel:stay_edit", args=[stay.pk]),
+                reverse("travel:stay_edit", args=[stay.code]),
                 stay.start_date,
             )
         )

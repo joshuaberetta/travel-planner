@@ -32,7 +32,7 @@ def trip_create(request):
     if request.method == "POST" and form.is_valid():
         trip = trips.save_trip(request.user, form)
         messages.success(request, f"Made “{trip}”. Now pick its stays.")
-        return redirect("travel:trip_detail", trip.pk)
+        return redirect("travel:trip_detail", trip.code)
     return render(request, "travel/trip_edit.html", {"form": form, "title": "New trip"})
 
 
@@ -47,7 +47,7 @@ def trip_edit(request, pk):
             if sharing.save_levels(request.user, trip, request.POST):
                 signals.resync_for(request.user.person)
         messages.success(request, f"Saved “{trip}”.")
-        return redirect("travel:trip_detail", trip.pk)
+        return redirect("travel:trip_detail", trip.code)
     return render(
         request,
         "travel/trip_edit.html",
@@ -77,7 +77,7 @@ def trip_detail(request, pk):
         else:
             if added or removed:
                 messages.success(request, f"Added {added}, removed {removed}.")
-        return redirect("travel:trip_detail", trip.pk)
+        return redirect("travel:trip_detail", trip.code)
     return render(
         request,
         "travel/trip_detail.html",

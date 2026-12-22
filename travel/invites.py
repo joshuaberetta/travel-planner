@@ -9,6 +9,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.utils import timezone
 
+from . import contacts
 from .models import Follow, Invite
 
 SESSION_KEY = "travel_invite_id"
@@ -29,10 +30,13 @@ def pending(qs=None):
     return qs.filter(accepted_at__isnull=True, created__gte=cutoff)
 
 
-def create(inviter, email) -> tuple[Invite | None, str | None]:
+def create(inviter, email, contact=None) -> tuple[Invite | None, str | None]:
     """Make an invite and return it with its token, or (None, None) when
     invites are off, one is already pending for that address, or the
-    inviter has too many open."""
+    inviter has too many open. With `contact` (one of the inviter's), the
+    plans kept for them go to their new account (travel.contacts)."""
+    if contact is not None and contact.owner_id != inviter.pk:
+        return None, None
     email = email.strip().lower()
     mine = pending(Invite.objects.filter(inviter=inviter))
     if not invites_enabled() or mine.filter(email=email).exists():
@@ -40,7 +44,10 @@ def create(inviter, email) -> tuple[Invite | None, str | None]:
     if mine.count() >= settings.INVITE_MAX_PENDING:
         return None, None
     token = secrets.token_urlsafe(24)
-    return Invite.objects.create(inviter=inviter, email=email, token_hash=_hash(token)), token
+    invite = Invite.objects.create(
+        inviter=inviter, email=email, token_hash=_hash(token), contact=contact
+    )
+    return invite, token
 
 
 def find(token: str) -> Invite | None:
@@ -63,5 +70,8 @@ def accept(invite: Invite, user) -> Follow | None:
     invite.save(update_fields=["accepted_at", "accepted_by"])
     if invite.inviter_id == user.pk:
         return None
+    contact = invite.contact
+    if contact is not None and contact.owner_id == invite.inviter_id:
+        contacts.hand_over(contact, user)
     follow, _ = Follow.objects.get_or_create(follower=invite.inviter, followed=user)
     return follow

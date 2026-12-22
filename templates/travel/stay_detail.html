@@ -7,9 +7,9 @@
   <h1>{% if stay.level >= L.DETAILS %}{{ stay.label }}{% else %}{{ stay.person.name }} in {{ place_label }}{% endif %}</h1>
   {% if editable %}
   <div class="actions">
-    <a class="button secondary" href="{% url 'travel:stay_edit' stay.pk %}">Edit</a>
+    <a class="button secondary" href="{% url 'travel:stay_edit' stay.code %}">Edit</a>
     <a class="button secondary" href="{% url 'travel:event_create' %}?stay={{ stay.pk }}">+ Event</a>
-    <a class="button danger" href="{% url 'travel:stay_delete' stay.pk %}">Delete</a>
+    <a class="button danger" href="{% url 'travel:stay_delete' stay.code %}">Delete</a>
   </div>
   {% endif %}
 </div>
@@ -20,8 +20,8 @@
     <dt>When</dt><dd>{{ stay|date_range }}{% if stay.date_precision != "month" %} <span class="muted">({% if stay.dates_are_approximate %}about {% endif %}{{ stay.nights }} night{{ stay.nights|pluralize }})</span>{% endif %}{% if stay.dates_are_approximate %}<br><span class="muted small">Dates not fixed yet</span>{% endif %}</dd>
     {% if stay.level >= L.DETAILS %}<dt>Category</dt><dd><span class="pill cat-{{ stay.category }}">{{ stay.get_category_display }}</span></dd>{% endif %}
     <dt>Status</dt><dd>{{ stay.get_status_display }}</dd>
-    {% if editable and stay.trip %}<dt>Trip</dt><dd><a href="{% url 'travel:trip_detail' stay.trip.pk %}">{{ stay.trip.title }}</a> <span class="muted small">(only you see this)</span></dd>{% endif %}
-    {% if editable %}<dt>Visible to</dt><dd>{{ stay.get_visibility_display }}{% if stay.overrides.exists %} <span class="muted small">(with group levels: <a href="{% url 'travel:stay_edit' stay.pk %}">see the form</a>)</span>{% endif %}</dd>{% endif %}
+    {% if editable and stay.trip %}<dt>Trip</dt><dd><a href="{% url 'travel:trip_detail' stay.trip.code %}">{{ stay.trip.title }}</a> <span class="muted small">(only you see this)</span></dd>{% endif %}
+    {% if editable %}<dt>Visible to</dt><dd>{{ stay.get_visibility_display }}{% if stay.overrides.exists %} <span class="muted small">(with group levels: <a href="{% url 'travel:stay_edit' stay.code %}">see the form</a>)</span>{% endif %}</dd>{% endif %}
     {% if stay.level >= L.FULL and stay.notes %}<dt>Notes</dt><dd class="prose">{{ stay.notes|linebreaksbr }}</dd>{% endif %}
   </dl>
   <div id="mini-map" class="mini-map" data-lat="{{ map_lat }}" data-lng="{{ map_lng }}" data-zoom="{% if stay.level >= L.DETAILS %}5{% else %}4{% endif %}" data-colour="{{ stay.person.colour }}" data-style="{{ map_style_url }}"></div>
@@ -46,8 +46,8 @@
     <span class="muted">{{ e|date_range }}{% if e.place and e.place != stay.place %} · {{ e.place.name }}{% endif %}</span>
     {% if e.notes and stay.level >= L.FULL %}<div class="small">{{ e.notes|linebreaksbr }}</div>{% endif %}
     {% if editable %}
-      <a href="{% url 'travel:event_edit' e.pk %}">Edit</a>
-      <button class="link danger" hx-post="{% url 'travel:event_delete' e.pk %}" hx-target="#event-row-{{ e.pk }}" hx-swap="outerHTML" hx-confirm="Delete this event?">Delete</button>
+      <a href="{% url 'travel:event_edit' e.code %}">Edit</a>
+      <button class="link danger" hx-post="{% url 'travel:event_delete' e.code %}" hx-target="#event-row-{{ e.pk }}" hx-swap="outerHTML" hx-confirm="Delete this event?">Delete</button>
     {% endif %}
   </li>
   {% endfor %}
