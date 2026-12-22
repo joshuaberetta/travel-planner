@@ -13,6 +13,14 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
 
 (async () => {
   const browser = await chromium.launch();
+
+  // The link preview: the top of the homepage itself, without its menu.
+  const home = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 });
+  await home.goto("file://" + require("path").resolve(__dirname, "../site/index.html"));
+  await home.addStyleTag({ content: ".top, .hero .go { display: none; } .hero { padding-top: 2.25rem; }" });
+  await home.evaluate(() => document.fonts.ready);
+  await home.screenshot({ path: `${out}/share.png` });
+
   const page = await browser.newPage({ viewport: { width: 1120, height: 900 }, deviceScaleFactor: 2 });
   const open = async (path) => {
     await page.goto(base + path);
@@ -28,7 +36,6 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   // Whole-page views, clipped to the top.
   await open("/");
   await page.screenshot({ path: `${out}/timeline.png`, clip: { x: 0, y: 0, width: 1120, height: 530 } });
-  await page.screenshot({ path: `${out}/share.png`, clip: { x: 0, y: 0, width: 1120, height: 588 } });
   await open("/map/");
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${out}/map.png`, clip: { x: 0, y: 0, width: 1120, height: 618 } });
