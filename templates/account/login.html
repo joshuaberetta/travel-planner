@@ -1,30 +1,30 @@
 {% extends "account/base_entrance.html" %}
-{% load allauth account %}
-{% block head_title %}Sign in{% endblock %}
+{% load allauth account i18n %}
+{% block head_title %}{% translate "Sign in" %}{% endblock %}
 {% block content %}
-<h1>Welcome back</h1>
-<p>Sign in to see your plans.</p>
+<h1>{% translate "Welcome back" %}</h1>
+<p>{% translate "Sign in to see your plans." %}</p>
 {% if not SOCIALACCOUNT_ONLY %}
 <form method="post" action="{% url 'account_login' %}">
   {% csrf_token %}
   {{ form.non_field_errors }}
   <div class="field">
-    <label for="{{ form.login.id_for_label }}">Username or email</label>
+    <label for="{{ form.login.id_for_label }}">{% translate "Username or email" %}</label>
     {{ form.login }}{{ form.login.errors }}
   </div>
   <div class="field">
-    <div class="row"><label for="{{ form.password.id_for_label }}">Password</label><a href="{% url 'account_reset_password' %}">Forgot it?</a></div>
+    <div class="row"><label for="{{ form.password.id_for_label }}">{% translate "Password" %}</label><a href="{% url 'account_reset_password' %}">{% translate "Forgot it?" %}</a></div>
     {{ form.password }}{{ form.password.errors }}
   </div>
-  {% if form.remember %}<label class="stay">{{ form.remember }} Keep me signed in</label>{% endif %}
+  {% if form.remember %}<label class="stay">{{ form.remember }} {% translate "Keep me signed in" %}</label>{% endif %}
   {{ redirect_field }}
-  <button type="submit">Sign in</button>
+  <button type="submit">{% translate "Sign in" %}</button>
 </form>
 {% endif %}
-{% if PASSKEY_LOGIN_ENABLED %}<p><button type="submit" form="mfa_login" id="passkey_login" class="button secondary">Sign in with a passkey</button></p>{% endif %}
-{% if LOGIN_BY_CODE_ENABLED %}<p><a href="{{ request_login_code_url }}">Email me a sign-in code</a></p>{% endif %}
+{% if PASSKEY_LOGIN_ENABLED %}<p><button type="submit" form="mfa_login" id="passkey_login" class="button secondary">{% translate "Sign in with a passkey" %}</button></p>{% endif %}
+{% if LOGIN_BY_CODE_ENABLED %}<p><a href="{{ request_login_code_url }}">{% translate "Email me a sign-in code" %}</a></p>{% endif %}
 {% if SOCIALACCOUNT_ENABLED %}{% include "socialaccount/snippets/login.html" with page_layout="entrance" %}{% endif %}
-<p class="foot">{% if signup_open %}New here? <a href="{% url 'account_signup' %}">Create an account</a>{% else %}New here? Sign-up is by invitation: use the link in your invite email.{% endif %}</p>
+<p class="foot">{% if signup_open %}{% url 'account_signup' as signup %}{% blocktranslate trimmed %}New here? <a href="{{ signup }}">Create an account</a>{% endblocktranslate %}{% else %}{% translate "New here? Sign-up is by invitation: use the link in your invite email." %}{% endif %}</p>
 {% endblock %}
 {% block extra_body %}
 {{ block.super }}

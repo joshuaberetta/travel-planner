@@ -1,9 +1,9 @@
+import { monthName } from "../../i18n";
 /* Dates on a line: used by the timeline and the lines view. Whole days, in
    UTC, so a summer-time change can't shift a bar by an hour. */
 export const DAY = 86_400_000;
 export const utc = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
 export const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export interface View { start: number; end: number }
 export interface Tick { at: number; label: string }
@@ -54,7 +54,7 @@ function days(v: View, step: number): number[] {
     months, months over weeks, or months over days. */
 export function axis(v: View, width: number): { major: Tick[]; minor: Tick[]; unit: "day" | "week" | "month" | "quarter" } {
   const perDay = width / ((v.end - v.start) / DAY);
-  const month = (at: number) => MONTHS[new Date(at).getUTCMonth()];
+  const month = (at: number) => monthName(new Date(at).getUTCMonth());
   const year = (at: number) => String(new Date(at).getUTCFullYear());
   const dayOf = (at: number) => String(new Date(at).getUTCDate());
   if (perDay >= 22) {

@@ -23,14 +23,14 @@
 .been-map .lands path.over { filter: brightness(1.08) saturate(1.15); stroke: var(--ink); stroke-width: 1.2; }
 .been-map .dots circle { stroke: var(--card); }
 .been-map .dots circle.over { stroke: var(--ink); }
-.been-map-said { position: absolute; top: 0.6rem; left: 0.6rem; margin: 0; padding: 0.25rem 0.6rem; border-radius: var(--radius-s); font-size: 0.85rem; font-weight: 600; color: var(--ink);
+.been-map-said { position: absolute; top: 0.6rem; inset-inline-start: 0.6rem; margin: 0; padding: 0.25rem 0.6rem; border-radius: var(--radius-s); font-size: 0.85rem; font-weight: 600; color: var(--ink);
   background: var(--glass); border: 1px solid var(--glass-edge); backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4); pointer-events: none; }
 .been-map-said:empty { display: none; }
 .been-map-note { position: absolute; inset: 40% 1rem auto; text-align: center; color: var(--muted); }
-.been-map-zoom { position: absolute; right: 0.6rem; top: 0.6rem; display: grid; gap: 0.3rem; }
+.been-map-zoom { position: absolute; inset-inline-end: 0.6rem; top: 0.6rem; display: grid; gap: 0.3rem; }
 .been-map-zoom button { width: 2.25rem; height: 2.25rem; border-radius: var(--radius-m); border: 1px solid var(--glass-edge); background: var(--glass); color: var(--ink); font: 600 1.15rem/1 var(--sans); cursor: pointer;
   backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4); }
-.been-legend { position: absolute; left: 0.6rem; bottom: 0.6rem; margin: 0; padding: 0.3rem 0.65rem; list-style: none; border-radius: var(--radius-m); color: var(--ink);
+.been-legend { position: absolute; inset-inline-start: 0.6rem; bottom: 0.6rem; margin: 0; padding: 0.3rem 0.65rem; list-style: none; border-radius: var(--radius-m); color: var(--ink);
   background: var(--glass); border: 1px solid var(--glass-edge); backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4); }
 .been .swatch { border-radius: 50%; }
 
@@ -45,11 +45,11 @@
 .been-also, .been-bars { grid-column: 1 / -1; margin: 0; }
 .been-bars { list-style: none; padding: 0.6rem 0 0; border-top: 1px solid var(--line); display: grid; gap: 0.45rem; }
 .been-bars li { display: grid; grid-template-columns: 7.2rem 1fr 2.6rem; gap: 0.5rem; align-items: center; font-size: 0.88rem; }
-.been-bars li > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.been-bars li > :last-child { text-align: end; font-variant-numeric: tabular-nums; }
 .been-bar { height: 0.5rem; border-radius: 4px; background: var(--accent-tint); overflow: hidden; }
 .been-bar i { display: block; height: 100%; min-width: 0; border-radius: 4px; background: var(--c-visited); }
 .been-start { display: flex; gap: 0.6rem; align-items: flex-start; margin-top: 1rem; }
-.been-save { position: sticky; bottom: 1rem; z-index: 5; display: flex; align-items: center; gap: 1rem; margin: 1rem auto 0; padding: 0.55rem 0.6rem 0.55rem 1rem; width: fit-content; max-width: 100%;
+.been-save { position: sticky; bottom: 1rem; z-index: 5; display: flex; align-items: center; gap: 1rem; margin: 1rem auto 0; padding-block: 0.55rem; padding-inline: 1rem 0.6rem; width: fit-content; max-width: 100%;
   border-radius: var(--radius); background: var(--raised); border: 1px solid var(--line); box-shadow: var(--shadow-hover); }
 .been-pick-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
 .been-pick-head h2 { margin: 0; flex: 1 1 14rem; }
@@ -65,7 +65,7 @@ button.been-chip:hover { border-color: var(--accent); }
 .been-chip.fresh { border-style: solid; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
 .been-chip.going { text-decoration: line-through; color: var(--muted); }
 .been-chip .icon { width: 0.95rem; height: 0.95rem; }
-.been-chip.city .link { display: inline-flex; padding: 0.15rem; margin-right: -0.3rem; color: var(--muted); }
+.been-chip.city .link { display: inline-flex; padding: 0.15rem; margin-inline-end: -0.3rem; color: var(--muted); }
 .been-paste { margin-top: 1.2rem; }
 .been-paste summary { cursor: pointer; color: var(--accent); font-weight: 500; }
 .been-paste .form { margin-top: 0.6rem; max-width: 34rem; display: grid; gap: 0.5rem; }
@@ -86,7 +86,7 @@ button.been-chip:hover { border-color: var(--accent); }
 .been-friend { display: flex; align-items: center; gap: 0.9rem; color: inherit; text-decoration: none; transition: box-shadow .15s, transform .15s; }
 .been-friend:hover { box-shadow: var(--shadow-hover); transform: translateY(-1px); }
 .been-friend-main { flex: 1; min-width: 0; display: grid; }
-.been-alike { display: grid; justify-items: end; text-align: right; }
+.been-alike { display: grid; justify-items: end; text-align: end; }
 .been-alike strong { font: 600 1.35rem/1.1 var(--serif); color: var(--ink); }
 .been-compare-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; margin: 1rem 0; }
 .been-compare-numbers .card { margin: 0; }

@@ -1,6 +1,8 @@
 """Forms for undecided plans (travel/views_decide.py)."""
 
 from django import forms
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
 
 from .forms import DATE_WIDGET, PlacePickerMixin
 from .geocoding import get_or_create_place
@@ -21,22 +23,22 @@ class DecisionForm(forms.ModelForm):
             "notes",
         ]
         labels = {
-            "title": "The question",
-            "start_date": "The open stretch starts",
-            "end_date": "And ends",
-            "nights": "Nights away",
-            "budget": "Budget, at most",
-            "budget_currency": "Currency",
-            "max_flight_hours": "Longest flight, hours",
-            "notes": "Notes",
+            "title": _l("The question"),
+            "start_date": _l("The open stretch starts"),
+            "end_date": _l("And ends"),
+            "nights": _l("Nights away"),
+            "budget": _l("Budget, at most"),
+            "budget_currency": _l("Currency"),
+            "max_flight_hours": _l("Longest flight, hours"),
+            "notes": _l("Notes"),
         }
         help_texts = {
-            "title": "For example “June and July: where?”",
+            "title": _l("For example “June and July: where?”"),
             "start_date": "",
             "end_date": "",
-            "nights": "Leave empty to use the whole stretch.",
-            "budget": "A hard limit. Leave empty for none.",
-            "max_flight_hours": "A hard limit. Leave empty for none.",
+            "nights": _l("Leave empty to use the whole stretch."),
+            "budget": _l("A hard limit. Leave empty for none."),
+            "max_flight_hours": _l("A hard limit. Leave empty for none."),
         }
         widgets = {
             "start_date": DATE_WIDGET,
@@ -52,12 +54,12 @@ class DecisionForm(forms.ModelForm):
         cleaned = super().clean()
         start, end = cleaned.get("start_date"), cleaned.get("end_date")
         if start and end and end <= start:
-            self.add_error("end_date", "The end must be after the start.")
+            self.add_error("end_date", _("The end must be after the start."))
         if start and end and (end - start).days > 366:
-            self.add_error("end_date", "A year at most. Split a longer stretch in two.")
+            self.add_error("end_date", _("A year at most. Split a longer stretch in two."))
         nights = cleaned.get("nights")
         if nights and start and end and nights > (end - start).days:
-            self.add_error("nights", "More nights than the stretch has.")
+            self.add_error("nights", _("More nights than the stretch has."))
         return cleaned
 
 
@@ -65,10 +67,10 @@ class OptionForm(forms.ModelForm):
     class Meta:
         model = Option
         fields = ["title", "notes", "cost"]
-        labels = {"title": "Name", "notes": "Notes", "cost": "Rough cost in all"}
+        labels = {"title": _l("Name"), "notes": _l("Notes"), "cost": _l("Rough cost in all")}
         help_texts = {
-            "title": "For example “Italy” or “Spain by train”.",
-            "cost": "Your own estimate, in the decision's currency.",
+            "title": _l("For example “Italy” or “Spain by train”."),
+            "cost": _l("Your own estimate, in the decision's currency."),
         }
         widgets = {"notes": forms.Textarea(attrs={"rows": 3})}
 
@@ -80,14 +82,14 @@ class StopForm(PlacePickerMixin, forms.Form):
         required=False,
         min_value=1,
         max_value=366,
-        help_text="Leave empty to share out what is left of the time.",
+        help_text=_l("Leave empty to share out what is left of the time."),
     )
-    start_date = forms.DateField(required=False, widget=DATE_WIDGET, label="Fixed from")
-    end_date = forms.DateField(required=False, widget=DATE_WIDGET, label="To")
+    start_date = forms.DateField(required=False, widget=DATE_WIDGET, label=_l("Fixed from"))
+    end_date = forms.DateField(required=False, widget=DATE_WIDGET, label=_l("To"))
     pinned = forms.BooleanField(
         required=False,
-        label="These dates are fixed",
-        help_text="A fixed stop stays where it is when orders are compared.",
+        label=_l("These dates are fixed"),
+        help_text=_l("A fixed stop stays where it is when orders are compared."),
     )
 
     def clean(self):
@@ -97,7 +99,7 @@ class StopForm(PlacePickerMixin, forms.Form):
             cleaned["place"] = get_or_create_place(data)
         start, end = cleaned.get("start_date"), cleaned.get("end_date")
         if start and end and end < start:
-            self.add_error("end_date", "The end is before the start.")
+            self.add_error("end_date", _("The end is before the start."))
         if cleaned.get("pinned") and not start:
-            self.add_error("start_date", "Give the date it is fixed from.")
+            self.add_error("start_date", _("Give the date it is fixed from."))
         return cleaned

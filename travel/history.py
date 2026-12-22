@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from . import countries
 from .models import Follow, Profile, Status, Stay
@@ -67,7 +68,7 @@ def cities_of(user) -> list[dict]:
         seen[row.place_id] = _city(row.place, row.pk, False)
     for stay in _past_stays(user):
         seen.setdefault(stay.place_id, _city(stay.place, None, True))
-    return sorted(seen.values(), key=lambda c: (countries.name(c["country"]), c["name"]))
+    return sorted(seen.values(), key=lambda c: (countries.sort_key(c["country"]), c["name"]))
 
 
 def _city(place, pk, from_plans) -> dict:
@@ -191,7 +192,7 @@ def waiting(user) -> int:
 def _check(code: str) -> str:
     code = (code or "").strip().upper()
     if code not in countries.ALL:
-        raise HistoryError("That isn't a country or territory we know.")
+        raise HistoryError(_("That isn't a country or territory we know."))
     return code
 
 
@@ -211,15 +212,15 @@ def set_countries(user, codes) -> tuple[int, int]:
 def describe(user, code, status=None, year=None, note=None) -> VisitedCountry:
     """Say more about one country: lived there, the first year, a note."""
     code = _check(code)
-    row, _ = VisitedCountry.objects.get_or_create(user=user, country=code)
+    row, _new = VisitedCountry.objects.get_or_create(user=user, country=code)
     if status is not None:
         if status not in VisitedCountry.Status.values:
-            raise HistoryError("Pick visited or lived there.")
+            raise HistoryError(_("Pick visited or lived there."))
         row.status = status
     if year is not None:
         year = year or None
         if year and not 1900 <= year <= timezone.localdate().year:
-            raise HistoryError("That year doesn't look right.")
+            raise HistoryError(_("That year doesn't look right."))
         row.year = year
     if note is not None:
         row.note = note.strip()[:200]
@@ -262,8 +263,8 @@ def import_text(user, text: str) -> tuple[list[str], list[str]]:
 
 def add_city(user, place) -> VisitedCity:
     if VisitedCity.objects.filter(user=user).count() >= MAX_CITIES:
-        raise HistoryError("That's a lot of cities. Remove one before adding more.")
-    row, _ = VisitedCity.objects.get_or_create(user=user, place=place)
+        raise HistoryError(_("That's a lot of cities. Remove one before adding more."))
+    row, _new = VisitedCity.objects.get_or_create(user=user, place=place)
     return row
 
 

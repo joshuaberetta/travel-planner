@@ -8,6 +8,7 @@ import { type D3ZoomEvent, type ZoomBehavior, zoom as d3zoom, zoomIdentity, type
 import { type ReactNode, type Ref, memo, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { HEIGHT, type LngLat, WIDTH, type World, arcPath, loadWorld, project } from "../lib/world";
 import { report } from "../lib/errors";
+import { t } from "../../i18n";
 
 export interface Pin {
   key: string;
@@ -95,11 +96,11 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
   const [world, setWorld] = useState<World | null>(null);
   const [failed, setFailed] = useState(false);
   const [size, setSize] = useState<[number, number]>([0, 0]);
-  const [t, setT] = useState<ZoomTransform>(zoomIdentity);
+  const [zoomed, setT] = useState<ZoomTransform>(zoomIdentity);
   const looked = useRef(false);
   const interactive = !!onSelect;
-  const live = useRef({ pins, inset, size, t });
-  live.current = { pins, inset, size, t };
+  const live = useRef({ pins, inset, size, t: zoomed });
+  live.current = { pins, inset, size, t: zoomed };
 
   useEffect(() => {
     let on = true;
@@ -224,7 +225,7 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
   const drawn = useMemo(() => {
     const at = placed.map((p) => {
       const r = ((p.count ?? 1) > 1 ? 10 : 7) - (small ? 1 : 0) + (p.key === selected ? 2 : 0);
-      const [sx, sy] = t.apply([p.x, p.y]);
+      const [sx, sy] = zoomed.apply([p.x, p.y]);
       return { ...p, r, sx, sy, wide: p.label.length * 7 + 4, side: "" as "" | "start" | "end" };
     });
     const boxes = at.map((p) => [p.sx - p.r, p.sy - p.r, p.sx + p.r, p.sy + p.r]);
@@ -241,7 +242,7 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
       }
     }
     return at;
-  }, [placed, t, selected, small, w, h]);
+  }, [placed, zoomed, selected, small, w, h]);
 
   const pick = (key: string | null) => onSelect?.(key);
   const picked = selected !== null;
@@ -277,7 +278,7 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
         {movers && (
           <g className="movers" aria-hidden="true">
             {movers.map((m) => {
-              const [x, y] = t.apply([m.x, m.y]);
+              const [x, y] = zoomed.apply([m.x, m.y]);
               return (
                 <g key={m.key} className={`mover${m.moving ? " moving" : ""}`} transform={`translate(${x.toFixed(1)},${y.toFixed(1)})`}>
                   <circle className="mover-glow" r={15} style={{ fill: m.colour }} />
@@ -289,7 +290,7 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
           </g>
         )}
       </svg>
-      {failed && <p className="map-note error">The map couldn't be drawn. Reload the page to try again.</p>}
+      {failed && <p className="map-note error">{t("The map couldn't be drawn. Reload the page to try again.")}</p>}
       {children}
     </div>
   );

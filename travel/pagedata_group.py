@@ -2,10 +2,12 @@
 dicts. Everything here is for one viewer at their role: what they may see
 and do is asked of travel.group, never worked out again here."""
 
-from django.utils import dateformat, timezone
+from django.utils import timezone
+from django.utils.translation import gettext as _
 
-from . import billing, forms_json, group, notify, pagedata, services
-from .dates import format_dates
+from . import billing, forms_json, group, notify, pagedata, said, services
+from .dates import format_dates, write
+from .language import amount
 from .models import Stay
 from .models_group import TripIdea, TripMember, TripMessage
 from .pages import url
@@ -14,7 +16,7 @@ Role = TripMember.Role
 
 
 def _name(user) -> str:
-    return notify.display_name(user) if user else "Someone who left"
+    return notify.display_name(user) if user else _("Someone who left")
 
 
 def _person(user) -> dict | None:
@@ -23,12 +25,17 @@ def _person(user) -> dict | None:
     return {"id": user.pk, "name": _name(user), "colour": user.person.colour}
 
 
+def _words(message) -> str:
+    """What someone wrote, or what the app noted for them in our language."""
+    return said.show(message.body) if message.kind == "change" else message.body
+
+
 def _when(moment) -> str:
     local = timezone.localtime(moment)
     today = timezone.localdate()
     if local.date() == today:
-        return dateformat.format(local, "H:i")
-    return dateformat.format(local, "j M, H:i" if local.year == today.year else "j M Y, H:i")
+        return write(local, "H:i")
+    return write(local, "j M, H:i" if local.year == today.year else "j M Y, H:i")
 
 
 def part(member) -> str:
@@ -37,9 +44,9 @@ def part(member) -> str:
     if member.join_start and member.join_end:
         return format_dates(member.join_start, member.join_end)
     if member.join_start:
-        return f"from {pagedata.day(member.join_start, 'j M')}"
+        return _("from %(date)s") % {"date": pagedata.day(member.join_start, "j M")}
     if member.join_end:
-        return f"until {pagedata.day(member.join_end, 'j M')}"
+        return _("until %(date)s") % {"date": pagedata.day(member.join_end, "j M")}
     return ""
 
 
@@ -136,7 +143,7 @@ def _message(m, user, can_post, organiser, reported) -> dict:
         "kind": m.kind,
         "author": _person(m.author),
         "mine": mine,
-        "body": "" if deleted else m.body,
+        "body": "" if deleted else _words(m),
         "deleted": deleted,
         "when": _when(m.created),
         "can_delete": is_message and not deleted and (mine or organiser),
@@ -268,7 +275,7 @@ def page(request, trip, bound=None) -> dict:
     has_money = billing.has_feature(user, "money")
     mine_budget = ""
     if me.budget_amount is not None:
-        mine_budget = f"{me.budget_amount:,.0f} {me.budget_currency}".strip()
+        mine_budget = f"{amount(me.budget_amount, 0)} {me.budget_currency}".strip()
     elif me.budget_level:
         mine_budget = me.get_budget_level_display()
 
@@ -327,8 +334,8 @@ def page(request, trip, bound=None) -> dict:
             "shared": [{"name": _name(m.user), "text": text} for m, text in budgets["shared"]],
             "range": (
                 {
-                    "low": f"{budgets['range']['low']:,.0f}",
-                    "typical": f"{budgets['range']['typical']:,.0f}",
+                    "low": amount(budgets["range"]["low"], 0),
+                    "typical": amount(budgets["range"]["typical"], 0),
                     "currency": budgets["range"]["currency"],
                     "count": budgets["range"]["count"],
                 }
@@ -398,7 +405,9 @@ def people_page(request, trip, form=None) -> dict:
             [
                 {
                     "id": m.pk,
-                    "name": _name(m.user) if m.user_id else (m.email or "Whoever opens the link"),
+                    "name": _name(m.user)
+                    if m.user_id
+                    else (m.email or _("Whoever opens the link")),
                     "role_label": m.get_role_display(),
                     "by_email": not m.user_id and bool(m.email),
                     # The organiser can pass the link on themselves; it works once.

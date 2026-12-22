@@ -20,6 +20,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from . import access, codes, overlaps, present
 from .forms import BookingForm, EventForm, ExpenseForm, LocalDateTimeField, StayForm
@@ -63,10 +64,10 @@ def get_stay(user, pk) -> Stay:
     `pk` may also be the stay's code."""
     stay = access.visible_stays(user).filter(**by_ref(pk)).first()
     if stay is None:
-        raise NotFound("No such stay.")
+        raise NotFound(_("No such stay."))
     stay.level = access.level_for(user, stay)
     if stay.level < access.Level.LOCATION:
-        raise NotFound("No such stay.")
+        raise NotFound(_("No such stay."))
     return stay
 
 
@@ -75,11 +76,11 @@ def get_editable(user, model, pk):
     if model in OWNED:
         obj = model.objects.filter(owner_id=user.pk, **by_ref(pk)).first()
         if obj is None:
-            raise NotFound(f"No such {model._meta.verbose_name}.")
+            raise NotFound(_("No such %(thing)s.") % {"thing": _(model._meta.verbose_name)})
         return obj
     obj = model.objects.filter(**by_ref(pk)).select_related("person").first()
     if obj is None or not access.can_edit(user, obj):
-        raise NotFound(f"No such {model._meta.verbose_name}.")
+        raise NotFound(_("No such %(thing)s.") % {"thing": _(model._meta.verbose_name)})
     return obj
 
 
@@ -120,7 +121,7 @@ def save_form(user, form, channel: str = "web", external_ref: str | None = None)
     saved object gets `.change`: the logged Change, or None if nothing
     changed."""
     if not form.is_valid():
-        raise ServiceError("Please fix the highlighted fields.", _errors(form))
+        raise ServiceError(_("Please fix the highlighted fields."), _errors(form))
     instance = form.instance
     before = snapshot(type(instance).objects.get(pk=instance.pk)) if instance.pk else None
     if external_ref is not None:
@@ -151,7 +152,7 @@ def save_stay(
 ) -> Stay:
     """Create or update a stay from plain data (the form's field names)."""
     if instance is not None and not access.can_edit(user, instance):
-        raise NotFound("No such stay.")
+        raise NotFound(_("No such stay."))
     form = stay_form(user, _with_defaults(data, instance), instance)
     return save_form(user, form, channel, external_ref)
 
@@ -164,7 +165,7 @@ def save_event(
     external_ref: str | None = None,
 ) -> Event:
     if instance is not None and not access.can_edit(user, instance):
-        raise NotFound("No such event.")
+        raise NotFound(_("No such event."))
     form = event_form(user, _with_defaults(data, instance), instance)
     return save_form(user, form, channel, external_ref)
 
@@ -172,14 +173,14 @@ def save_event(
 def save_booking(user, data: dict, instance: Booking | None = None, channel: str = "web"):
     """Create or update a booking from plain data (the form's field names)."""
     if instance is not None and not access.can_edit(user, instance):
-        raise NotFound("No such booking.")
+        raise NotFound(_("No such booking."))
     form = booking_form(user, _with_defaults(data, instance), instance)
     return save_form(user, form, channel)
 
 
 def save_expense(user, data: dict, instance: Expense | None = None, channel: str = "web"):
     if instance is not None and not access.can_edit(user, instance):
-        raise NotFound("No such expense.")
+        raise NotFound(_("No such expense."))
     form = expense_form(user, _with_defaults(data, instance), instance)
     return save_form(user, form, channel)
 
@@ -188,7 +189,7 @@ def delete(user, obj, channel: str = "web") -> str:
     """Delete a stay (and its events), an event or a booking. Returns its
     label. A stay's bookings stay, unlinked."""
     if not access.can_edit(user, obj):
-        raise NotFound("No such item.")
+        raise NotFound(_("No such item."))
     label = str(obj)
     before = snapshot(obj)
     if isinstance(obj, Stay):
@@ -316,9 +317,11 @@ def undo(user, change: Change, channel: str = "web") -> dict:
     """Put an item back the way it was before `change`. Only the latest
     change to an item can be undone, and only once."""
     if change.user_id != user.pk:
-        raise NotFound("No such change.")
+        raise NotFound(_("No such change."))
     if change.undone_at:
-        raise ServiceError("Already undone.", {"__all__": ["That change was already undone."]})
+        raise ServiceError(
+            _("Already undone."), {"__all__": [_("That change was already undone.")]}
+        )
     later = Change.objects.filter(
         user=user,
         kind=change.kind,
@@ -329,8 +332,8 @@ def undo(user, change: Change, channel: str = "web") -> dict:
     )
     if later.exists():
         raise ServiceError(
-            "Not the latest change.",
-            {"__all__": ["The item changed again since; undo the later change first."]},
+            _("Not the latest change."),
+            {"__all__": [_("The item changed again since; undo the later change first.")]},
         )
     model = LOGGED[change.kind]
     current = model.objects.filter(pk=change.item_id).first()
@@ -338,7 +341,9 @@ def undo(user, change: Change, channel: str = "web") -> dict:
     with transaction.atomic():
         if change.action == Change.Action.CREATE:
             if current is None:
-                raise ServiceError("Already gone.", {"__all__": ["That item no longer exists."]})
+                raise ServiceError(
+                    _("Already gone."), {"__all__": [_("That item no longer exists.")]}
+                )
             delete(user, current, channel)
             result = {"undone": "create", "deleted": change.label}
         else:
@@ -353,7 +358,7 @@ def undo(user, change: Change, channel: str = "web") -> dict:
             if change.action == Change.Action.UPDATE:
                 if current is None:
                     raise ServiceError(
-                        "Already gone.", {"__all__": ["That item no longer exists."]}
+                        _("Already gone."), {"__all__": [_("That item no longer exists.")]}
                     )
                 obj = _saver(model)(user, data, current, channel, ref)
             else:  # delete: make it again, with its events
@@ -519,7 +524,7 @@ class Whereabouts:
 def where_is(user, person: Person, on: date) -> Whereabouts:
     """Where a person the user may see is on a date (empty if unknown)."""
     if not access.visible_people(user).filter(pk=person.pk).exists():
-        raise NotFound("No such person.")
+        raise NotFound(_("No such person."))
     stays = access.with_levels(
         user, access.visible_stays(user).filter(person=person, start_date__lte=on, end_date__gte=on)
     )
@@ -594,7 +599,7 @@ def event_detail(user, pk) -> dict:
     if event is not None:
         event.level = access.level_for(user, event)
     if event is None or event.level < access.Level.DETAILS:
-        raise NotFound("No such event.")
+        raise NotFound(_("No such event."))
     data = event_dict_for(user, event)
     data["person"] = _person(event.person)
     return data
@@ -613,7 +618,8 @@ def place_fields(query: str) -> tuple[dict, str]:
     place = resolve_place(query)
     if place is None:
         raise ServiceError(
-            "Place not found", {"place": [f"Couldn't find a place called {query!r}."]}
+            _("Place not found"),
+            {"place": [_("Couldn't find a place called %(query)s.") % {"query": repr(query)}]},
         )
     city = place.city if place.city != place.name else ""
     label = ", ".join(b for b in [place.name, city, place.country] if b)

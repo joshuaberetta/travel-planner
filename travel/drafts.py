@@ -9,6 +9,7 @@ from datetime import date
 
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from . import access, services
 from .geo import haversine_km
@@ -116,7 +117,7 @@ def pending(user):
 def get_pending(user, pk) -> Draft:
     draft = pending(user).filter(pk=pk).first()
     if draft is None:
-        raise services.NotFound("No such draft waiting for review.")
+        raise services.NotFound(_("No such draft waiting for review."))
     return draft
 
 

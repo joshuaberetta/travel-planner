@@ -1,8 +1,10 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { here } from "../components/bits";
 import { Icon } from "../components/Icon";
 import { Form, takeNotes, useRouter, useShared } from "../lib/router";
 import { remember, toggleTheme } from "../lib/theme";
 import type { Shared } from "../types";
+import { LANGUAGES, language, T, t } from "../../i18n";
 
 const root = document.documentElement;
 const PLANS = /^\/(map\/|stays\/|lines\/)?$/;
@@ -32,8 +34,8 @@ function Progress() {
   // Only for waits long enough to notice.
   useEffect(() => {
     if (!busy) { setShow(false); return; }
-    const t = setTimeout(() => setShow(true), 180);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setShow(true), 180);
+    return () => clearTimeout(timer);
   }, [busy]);
   return <div className={`progress${show ? " on" : ""}`} aria-hidden="true" />;
 }
@@ -47,8 +49,8 @@ function Messages() {
     if (!fresh.length) return;
     setList((old) => [...old, ...fresh].slice(-4));
     const ids = new Set(fresh.filter((m) => m.level !== "error").map((m) => m.id));
-    const t = setTimeout(() => setList((old) => old.filter((m) => !ids.has(m.id))), 6000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setList((old) => old.filter((m) => !ids.has(m.id))), 6000);
+    return () => clearTimeout(timer);
   }, [page]);
   // Messages raised in the browser arrive without a new page.
   const { busy } = useRouter();
@@ -62,7 +64,7 @@ function Messages() {
       {list.map((m) => (
         <div key={m.id} className={`message ${m.level}`} role={m.level === "error" ? "alert" : "status"}>
           <span>{m.text}</span>
-          <button type="button" className="message-close" aria-label="Dismiss"
+          <button type="button" className="message-close" aria-label={t("Dismiss")}
             onClick={() => setList((old) => old.filter((x) => x.id !== m.id))}><Icon name="close" /></button>
         </div>
       ))}
@@ -76,9 +78,9 @@ function Tabs({ tabs }: { tabs: NonNullable<Shared["nav"]>["tabs"] }) {
     if (PLANS.test(location.pathname)) ev.currentTarget.search = location.search;
   };
   return (
-    <nav className="tabs" aria-label="Views">
-      {tabs.map((t) => (
-        <a key={t.url} href={t.url} aria-current={t.current ? "page" : undefined} onClick={keep}>{t.label}</a>
+    <nav className="tabs" aria-label={t("Views")}>
+      {tabs.map((tab) => (
+        <a key={tab.url} href={tab.url} aria-current={tab.current ? "page" : undefined} onClick={keep}>{tab.label}</a>
       ))}
     </nav>
   );
@@ -132,23 +134,23 @@ function Menu() {
 
   return (
     <>
-      <a className="skip" href="#main">Skip to content</a>
+      <a className="skip" href="#main">{t("Skip to content")}</a>
       <header className="phonebar">
         <a className="brand" href="/">✈︎ {shared.site.name}</a>
-        <a href="/profile/" aria-label="Your profile"><Avatar user={user} /></a>
+        <a href="/profile/" aria-label={t("Your profile")}><Avatar user={user} /></a>
       </header>
 
-      <aside className="sidebar" id="sidebar" aria-label="Menu" tabIndex={-1} ref={side}>
+      <aside className="sidebar" id="sidebar" aria-label={t("Menu")} tabIndex={-1} ref={side}>
         <div className="side-head">
           <a className="brand" href="/" aria-label={shared.site.name}>
             <span aria-hidden="true">✈︎</span> <span className="word">{shared.site.name}</span>
           </a>
           <button type="button" className="side-toggle" aria-controls="sidebar" aria-expanded={!small}
-            aria-label={small ? "Expand menu" : "Collapse menu"} onClick={fold}><Icon name="panel" /></button>
-          <button type="button" className="sheet-close" aria-label="Close menu" onClick={close}><Icon name="close" /></button>
+            aria-label={small ? t("Expand menu") : t("Collapse menu")} onClick={fold}><Icon name="panel" /></button>
+          <button type="button" className="sheet-close" aria-label={t("Close menu")} onClick={close}><Icon name="close" /></button>
         </div>
-        <a className="button add" href="/stays/new/" data-tip="Add a stay"><Icon name="plus" /><span className="label">Add a stay</span></a>
-        <nav className="side-nav" aria-label="Main">
+        <a className="button add" href="/stays/new/" data-tip={t("Add a stay")}><Icon name="plus" /><span className="label">{t("Add a stay")}</span></a>
+        <nav className="side-nav" aria-label={t("Main")}>
           {nav.items.map((i) => (
             <a key={i.key} href={i.url} data-tip={i.label} aria-current={current(i)}>
               <Icon name={i.icon} />
@@ -157,36 +159,50 @@ function Menu() {
           ))}
         </nav>
         <div className="side-foot">
-          <a href="/profile/" data-tip="Profile and settings" aria-current={nav.page === "profile" ? "page" : undefined}>
+          <a href="/profile/" data-tip={t("Profile and settings")} aria-current={nav.page === "profile" ? "page" : undefined}>
             <Avatar user={user} aria-hidden="true" />
-            <span className="label">{user.name}<small>Profile and settings</small></span>
+            <span className="label">{user.name}<small>{t("Profile and settings")}</small></span>
           </a>
-          <button type="button" data-tip="Dark or light" onClick={toggleTheme}>
+          <LanguagePicker />
+          <button type="button" data-tip={t("Dark or light")} onClick={toggleTheme}>
             <Icon name="moon" className="when-light" /><Icon name="sun" className="when-dark" />
-            <span className="label"><span className="when-light">Dark mode</span><span className="when-dark">Light mode</span></span>
+            <span className="label"><span className="when-light">{t("Dark mode")}</span><span className="when-dark">{t("Light mode")}</span></span>
           </button>
-          {user.staff && <a href="/admin/" data-tip="Admin"><Icon name="shield" /><span className="label">Admin</span></a>}
+          {user.staff && <a href="/admin/" data-tip={t("Admin")}><Icon name="shield" /><span className="label">{t("Admin")}</span></a>}
           <Form action="/accounts/logout/" native>
-            <button type="submit" data-tip="Sign out"><Icon name="out" /><span className="label">Sign out</span></button>
+            <button type="submit" data-tip={t("Sign out")}><Icon name="out" /><span className="label">{t("Sign out")}</span></button>
           </Form>
         </div>
       </aside>
       <div className="scrim" onClick={close} />
 
-      <nav className="tabbar" aria-label="Quick menu" inert={sheet}>
-        {dashboard && <a href={dashboard.url} aria-current={current(dashboard)}><Icon name="home" />Home</a>}
-        {plans && <a href={plans.url} aria-current={current(plans)}><Icon name="timeline" />Plans</a>}
-        <a className="tab-add" href="/stays/new/" aria-label="Add a stay"><Icon name="plus" /></a>
+      <nav className="tabbar" aria-label={t("Quick menu")} inert={sheet}>
+        {dashboard && <a href={dashboard.url} aria-current={current(dashboard)}><Icon name="home" />{t("Home")}</a>}
+        {plans && <a href={plans.url} aria-current={current(plans)}><Icon name="timeline" />{t("Plans")}</a>}
+        <a className="tab-add" href="/stays/new/" aria-label={t("Add a stay")}><Icon name="plus" /></a>
         {todo && (
-          <a href={todo.url} aria-current={current(todo)}><Icon name="check" />To do
-            {todo.count > 0 && <span className="notice"><span className="sr">{todo.count} urgent</span></span>}
+          <a href={todo.url} aria-current={current(todo)}><Icon name="check" />{t("To do")}
+            {todo.count > 0 && <span className="notice"><span className="sr"><T text="{count} urgent" count={todo.count} /></span></span>}
           </a>
         )}
         <button type="button" ref={more} aria-controls="sidebar" aria-expanded={sheet} onClick={() => setSheet(true)}>
-          <Icon name="menu" />More{waiting && <span className="notice"><span className="sr">something new</span></span>}
+          <Icon name="menu" />{t("More")}{waiting && <span className="notice"><span className="sr">{t("something new")}</span></span>}
         </button>
       </nav>
     </>
+  );
+}
+
+/** Choosing a language reloads the page in it; the server remembers it (travel/language.py). */
+function LanguagePicker() {
+  return (
+    <Form action="/language/" native className="language" data-tip={t("Language")}>
+      <Icon name="globe" />
+      <input type="hidden" name="next" value={here()} />
+      <select name="language" aria-label={t("Language")} defaultValue={language()} onChange={(ev) => ev.currentTarget.form!.requestSubmit()}>
+        {LANGUAGES.map((l) => <option key={l.code} value={l.code} lang={l.short}>{l.name}</option>)}
+      </select>
+    </Form>
   );
 }
 
@@ -196,12 +212,13 @@ function TopBar() {
     <header className="topbar">
       <a className="brand" href="/" data-native>✈︎ {site.name}</a>
       <nav className="nav-public">
-        <button type="button" className="theme-button" aria-label="Switch between dark and light" onClick={toggleTheme}>
+        <LanguagePicker />
+        <button type="button" className="theme-button" aria-label={t("Switch between dark and light")} onClick={toggleTheme}>
           <Icon name="moon" className="when-light" /><Icon name="sun" className="when-dark" />
         </button>
-        {site.billing && <a href="/pricing/">Pricing</a>}
-        <a href="/accounts/login/">Sign in</a>
-        {site.signup_open && <a className="button small" href="/accounts/signup/">Sign up</a>}
+        {site.billing && <a href="/pricing/">{t("Pricing")}</a>}
+        <a href="/accounts/login/">{t("Sign in")}</a>
+        {site.signup_open && <a className="button small" href="/accounts/signup/">{t("Sign up")}</a>}
       </nav>
     </header>
   );
@@ -211,10 +228,10 @@ function Footer() {
   const { site } = useShared();
   return (
     <footer className="site-footer">
-      {site.billing && <><a href="/pricing/">Pricing</a> · </>}
-      <a href="/terms/">Terms</a> · <a href="/privacy/">Privacy</a> ·{" "}
-      {site.billing && <><a href="/refunds/">Refunds</a> · </>}
-      <a href="/contact/">Contact</a>
+      {site.billing && <><a href="/pricing/">{t("Pricing")}</a> · </>}
+      <a href="/terms/">{t("Terms")}</a> · <a href="/privacy/">{t("Privacy")}</a> ·{" "}
+      {site.billing && <><a href="/refunds/">{t("Refunds")}</a> · </>}
+      <a href="/contact/">{t("Contact")}</a>
     </footer>
   );
 }

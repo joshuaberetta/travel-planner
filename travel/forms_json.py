@@ -2,6 +2,41 @@
 (frontend/src/app/components/Form.tsx) while validation stays here."""
 
 from django import forms
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop as noop
+
+# Labels Django works out from a model's field names ("start_date"), listed so
+# they are translated. tests/test_language.py checks that none is missing.
+LABELS = [
+    noop("Booking"),
+    noop("Category"),
+    noop("Companions"),
+    noop("Cost"),
+    noop("Currency"),
+    noop("Date"),
+    noop("Description"),
+    noop("End date"),
+    noop("Home airports"),
+    noop("Interests"),
+    noop("Kind"),
+    noop("Link"),
+    noop("Nationalities"),
+    noop("Notes"),
+    noop("Paid by"),
+    noop("Passport expiry"),
+    noop("Person"),
+    noop("Provider"),
+    noop("Source"),
+    noop("Split with"),
+    noop("Start date"),
+    noop("Status"),
+    noop("Stay"),
+    noop("Title"),
+    noop("Travel style"),
+    noop("Travellers"),
+    noop("Trip"),
+    noop("Visibility"),
+]
 
 TYPES = [
     (forms.HiddenInput, "hidden"),
@@ -70,7 +105,7 @@ def field(bound) -> dict:
     data = {
         "name": bound.name,
         "html_name": bound.html_name,
-        "label": str(bound.label),
+        "label": _(str(bound.label)),
         "help": str(bound.help_text or ""),
         "type": kind,
         "required": bound.field.required,

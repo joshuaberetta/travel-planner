@@ -11,6 +11,7 @@ import { Icon } from "@/components/Icon";
 import { Back } from "@/components/bits";
 import { reload, useRouter } from "@/lib/router";
 import "../../../styles/group.css";
+import { msg, t } from "../../../i18n";
 
 type Tab = "route" | "tasks" | "ideas" | "bookings" | "feed";
 
@@ -32,11 +33,11 @@ interface Props {
 }
 
 const TABS: { key: Tab; label: string; icon: string }[] = [
-  { key: "route", label: "Route", icon: "pin" },
-  { key: "tasks", label: "Tasks", icon: "check" },
-  { key: "ideas", label: "Ideas", icon: "star" },
-  { key: "bookings", label: "Bookings", icon: "case" },
-  { key: "feed", label: "Feed", icon: "chat" },
+  { key: "route", label: msg("Route"), icon: "pin" },
+  { key: "tasks", label: msg("Tasks"), icon: "check" },
+  { key: "ideas", label: msg("Ideas"), icon: "star" },
+  { key: "bookings", label: msg("Bookings"), icon: "case" },
+  { key: "feed", label: msg("Feed"), icon: "chat" },
 ];
 const REFRESH = 20_000;
 
@@ -65,40 +66,42 @@ export default function GroupTrip(props: Props) {
   };
 
   const counts: Partial<Record<Tab, number>> = {
-    tasks: props.tasks.filter((t) => !t.done && t.mine).length,
+    tasks: props.tasks.filter((task) => !task.done && task.mine).length,
     feed: tab === "feed" ? 0 : props.feed.unread,
   };
 
   return (
     <div className={`group-trip tab-${tab}`}>
-      <Back href="/trips/">All trips</Back>
+      <Back href="/trips/">{t("All trips")}</Back>
       <header className="g-head">
         <div className="g-head-text">
           <h1>{trip.title}</h1>
           <p className="muted">
-            {trip.dates || "Dates not set yet"} · Group trip
-            {me.role !== "member" && <> · <span className="pill possible">{me.role === "organiser" ? "You organise" : "View only"}</span></>}
+            {trip.dates || t("Dates not set yet")} · {t("Group trip")}
+            {me.role !== "member" && <> · <span className="pill possible">{me.role === "organiser" ? t("You organise") : t("View only")}</span></>}
           </p>
         </div>
-        <a className="g-people" href={urls.people} aria-label={`People on this trip: ${members.length}${props.invited ? `, ${props.invited} invited` : ""}`}>
+        <a className="g-people" href={urls.people} aria-label={props.invited
+          ? t("People on this trip: {members}, {invited} invited", { members: members.length, invited: props.invited })
+          : t("People on this trip: {members}", { members: members.length })}>
           <Avatars people={members} max={5} />
-          <span className="small">{members.length}{props.invited > 0 && ` + ${props.invited} invited`}</span>
+          <span className="small">{members.length}{props.invited > 0 && ` + ${t("{invited} invited", { invited: props.invited })}`}</span>
           <Icon name="chevron" />
         </a>
       </header>
       <div className="g-links small">
-        <a href={urls.me}>Your part: dates, budget, emails</a>
-        {trip.private_url && <a href={trip.private_url}>Your private side of this trip</a>}
+        <a href={urls.me}>{t("Your part: dates, budget, emails")}</a>
+        {trip.private_url && <a href={trip.private_url}>{t("Your private side of this trip")}</a>}
       </div>
 
-      <nav className="g-tabs" aria-label="Parts of the trip">
-        {TABS.map((t) => (
-          <button key={t.key} type="button" aria-current={tab === t.key ? "page" : undefined} onClick={() => go(t.key)}>
-            <Icon name={t.icon} /><span>{t.label}</span>
-            {!!counts[t.key] && <b className="g-count" aria-label={t.key === "feed" ? `${counts[t.key]} unread` : `${counts[t.key]} for you`}>{counts[t.key]}</b>}
+      <nav className="g-tabs" aria-label={t("Parts of the trip")}>
+        {TABS.map((item) => (
+          <button key={item.key} type="button" aria-current={tab === item.key ? "page" : undefined} onClick={() => go(item.key)}>
+            <Icon name={item.icon} /><span>{t(item.label)}</span>
+            {!!counts[item.key] && <b className="g-count" aria-label={item.key === "feed" ? t("{counts} unread", { counts: counts[item.key] }) : t("{counts} for you", { counts: counts[item.key] })}>{counts[item.key]}</b>}
           </button>
         ))}
-        <a href={urls.costs} className="g-tab-link"><Icon name="wallet" /><span>Costs</span></a>
+        <a href={urls.costs} className="g-tab-link"><Icon name="wallet" /><span>{t("Costs")}</span></a>
       </nav>
 
       {tab === "route" && <GroupRoute stops={props.stops} members={members} me={me} to={urls.self} form={props.forms?.stop ?? null} myStays={props.my_stays} />}

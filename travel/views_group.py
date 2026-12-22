@@ -15,6 +15,8 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_http_methods
 
 from . import billing, codes, forms_json, group, pagedata_group, services, trips
@@ -28,7 +30,7 @@ from .views import _next
 def _trip(request, code):
     try:
         if not codes.is_code(code):  # links use codes, never numbers
-            raise services.NotFound("No such trip.")
+            raise services.NotFound(_("No such trip."))
         return group.get_trip(request.user, code)
     except services.NotFound as exc:
         raise Http404 from exc
@@ -101,7 +103,10 @@ def _stop_link(request, trip):
 
 def _stop_stay(request, trip):
     stay = group.stay_from_stop(request.user, _stop(request, trip))
-    messages.success(request, f"Added “{stay.label}” to your own plan. Only you see it for now.")
+    messages.success(
+        request,
+        _("Added “%(label)s” to your own plan. Only you see it for now.") % {"label": stay.label},
+    )
     return "route"
 
 
@@ -151,7 +156,9 @@ def _idea_vote(request, trip):
 def _idea_accept(request, trip):
     stop = group.accept_idea(request.user, _idea(request, trip))
     messages.success(
-        request, f"{stop.place.city or stop.place.name} is on the route. Give it dates."
+        request,
+        _("%(city)s is on the route. Give it dates.")
+        % {"city": stop.place.city or stop.place.name},
     )
     return "route"
 
@@ -191,7 +198,7 @@ def _message_delete(request, trip):
 
 def _message_report(request, trip):
     group.report(request.user, _message(request, trip), request.POST.get("reason", ""))
-    messages.success(request, "Reported. We'll look at it. You can also block the person.")
+    messages.success(request, _("Reported. We'll look at it. You can also block the person."))
     return "feed"
 
 
@@ -212,7 +219,9 @@ def _block(request, trip):
         group.unblock(request.user, other)
     else:
         group.block(request.user, other)
-        messages.success(request, "Blocked. You won't see what they write, and they aren't told.")
+        messages.success(
+            request, _("Blocked. You won't see what they write, and they aren't told.")
+        )
     return "feed"
 
 
@@ -251,7 +260,7 @@ def _member_role(request, trip):
 def _member_link(request, trip):
     role = request.POST.get("role") or "member"
     group.invite_link(request.user, trip, role)
-    messages.success(request, "Link made. Copy it below and send it yourself; it works once.")
+    messages.success(request, _("Link made. Copy it below and send it yourself; it works once."))
     return "people"
 
 
@@ -263,7 +272,10 @@ def _member_cancel(request, trip):
 def _hand_over(request, trip):
     member = _member(request, trip)
     group.hand_over(request.user, trip, member)
-    messages.success(request, f"{member.user.person.name} organises “{trip}” now.")
+    messages.success(
+        request,
+        _("%(name)s organises “%(trip)s” now.") % {"name": member.user.person.name, "trip": trip},
+    )
     return "people"
 
 
@@ -323,12 +335,14 @@ def group_trip(request, code):
     do = request.POST.get("do", "")
     if do == "leave":
         if _run(request, lambda r: group.leave(r.user, trip) or True):
-            messages.success(request, f"You left “{trip}”.")
+            messages.success(request, _("You left “%(trip)s”.") % {"trip": trip})
             return redirect("travel:trips")
         return redirect(url("group_people", trip.code))
     if do == "stop_sharing":
         if _run(request, lambda r: group.stop_sharing(r.user, trip) or True):
-            messages.success(request, f"“{trip}” is private again. Nobody else can open it.")
+            messages.success(
+                request, _("“%(trip)s” is private again. Nobody else can open it.") % {"trip": trip}
+            )
             return redirect("travel:trip_detail", trip.code)
         return redirect(url("group_people", trip.code))
     action = ACTIONS.get(do)
@@ -365,15 +379,23 @@ def group_people(request, code):
             member = _run(request, invite)
             if member is not None:
                 who = member.user.person.name if member.user_id else member.email
-                messages.success(request, f"Invited {who}. They'll get an email with a link.")
+                messages.success(
+                    request, _("Invited %(who)s. They'll get an email with a link.") % {"who": who}
+                )
             return redirect(url("group_people", trip.code))
     return render_page(
         request,
         "group/People",
         pagedata_group.people_page(request, trip, form),
-        title=f"People on {trip}",
+        title=_("People on %(trip)s") % {"trip": trip},
         status=422 if form is not None and form.is_bound else 200,
     )
+
+
+REMOVE = {
+    "stop": _l("Remove this stop for everyone?"),
+    "task": _l("Remove this task for everyone?"),
+}
 
 
 def _item_form(request, trip, form, heading, kind, item, save, tab):
@@ -392,7 +414,7 @@ def _item_form(request, trip, form, heading, kind, item, save, tab):
                 "to": url("group_trip", trip.code),
                 "do": f"{kind}_delete",
                 "id": item.pk,
-                "ask": f"Remove this {kind} for everyone?",
+                "ask": REMOVE[kind],
             },
         },
         title=heading,
@@ -413,7 +435,7 @@ def stop_edit(request, code, pk):
         request,
         trip,
         form,
-        f"Edit the stop {stop.place.name}",
+        _("Edit the stop %(name)s") % {"name": stop.place.name},
         "stop",
         stop,
         group.save_stop,
@@ -430,7 +452,9 @@ def task_edit(request, code, pk):
     if not group.can_change_task(request.user, task):
         raise PermissionDenied
     form = TaskForm(request.POST or None, instance=task, trip=trip)
-    return _item_form(request, trip, form, "Edit the task", "task", task, group.save_task, "tasks")
+    return _item_form(
+        request, trip, form, _("Edit the task"), "task", task, group.save_task, "tasks"
+    )
 
 
 @login_required
@@ -442,7 +466,7 @@ def me(request, code):
     form = MeForm(request.POST or None, instance=member)
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, "Saved.")
+        messages.success(request, _("Saved."))
         return redirect(url("group_trip", trip.code))
     return render_page(
         request,
@@ -453,7 +477,7 @@ def me(request, code):
             "role_label": member.get_role_display(),
             "travels": member.role != TripMember.Role.VIEWER,
         },
-        title=f"Your part of {trip}",
+        title=_("Your part of %(trip)s") % {"trip": trip},
         status=422 if form.is_bound else 200,
     )
 
@@ -473,11 +497,11 @@ def start(request, code):
     form = StartForm(request.POST or None)
     if request.method == "POST":
         if not allowed:
-            messages.info(request, "Plus includes starting group trips.")
+            messages.info(request, _("Plus includes starting group trips."))
             return redirect("travel:pricing")
         if form.is_valid():
             group.start(request.user, trip, form.cleaned_data["copy_stays"])
-            messages.success(request, "This is a group trip now. Invite the others.")
+            messages.success(request, _("This is a group trip now. Invite the others."))
             return redirect("travel:group_people", trip.code)
     stays = Stay.objects.filter(trip=trip, person__user=request.user).select_related("place")
     return render_page(
@@ -493,7 +517,7 @@ def start(request, code):
             "max": group.MAX_MEMBERS,
             "form": forms_json.describe(form),
         },
-        title=f"Share {trip}",
+        title=_("Share %(trip)s") % {"trip": trip},
         status=422 if form.is_bound else 200,
     )
 
@@ -517,21 +541,21 @@ def join(request, token):
         member = group.find_invitation(request.user, token)
     if member is None:
         return render_page(
-            request, "group/Join", {"invitation": None}, title="Invitation", status=404
+            request, "group/Join", {"invitation": None}, title=_("Invitation"), status=404
         )
     trip = member.trip
     if request.method == "POST":
         request.session.pop(group.SESSION_KEY, None)
         if request.POST.get("answer") == "decline":
             group.decline(request.user, member)
-            messages.info(request, f"Declined the invitation to “{trip}”.")
+            messages.info(request, _("Declined the invitation to “%(trip)s”.") % {"trip": trip})
             return redirect("travel:trips")
         try:
             group.accept(request.user, member)
         except group.GroupError as exc:
             messages.error(request, str(exc))
             return redirect("travel:trips")
-        messages.success(request, f"You're on “{trip}”.")
+        messages.success(request, _("You're on “%(trip)s”.") % {"trip": trip})
         return redirect("travel:group_trip", trip.code)
     return render_page(
         request,
@@ -553,5 +577,5 @@ def join(request, token):
             if guest
             else None,
         },
-        title=f"Join {trip}",
+        title=_("Join %(trip)s") % {"trip": trip},
     )

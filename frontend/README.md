@@ -67,9 +67,45 @@ Run `npm run dev` here and start Django with
 `VITE_DEV_SERVER=http://localhost:5173`. Without that variable Django serves
 the last `npm run build`. Python tests don't need a build.
 
+## Languages
+
+The app, its emails and the homepage are in English, French, Spanish and
+Arabic. The English in the code is the source: write new text in English,
+inside one of these, then fill in the three translations.
+
+| Where | How | Translations |
+| --- | --- | --- |
+| React | `t("Save")`, `tn("{n} night", "{n} nights", n)`, `<T text="See <a>the map</a>" a={<a href="/map/" />} />` | `src/i18n/locales/*.json`, homepage `src/i18n/site/*.json` |
+| Python | `_("Save")`, `ngettext(...)` | `locale/*/LC_MESSAGES/django.po` |
+| Templates, emails | `{% translate %}`, `{% blocktranslate trimmed %}` | the same `.po` files |
+
+```sh
+npm run i18n                    # adds new text to the JSON files, empty, and drops what's unused
+python manage.py messages       # the same for the .po files, and compiles them (.mo, committed)
+npm run i18n -- --check         # both fail if anything is missing; CI runs them
+python manage.py messages --check
+```
+
+- Whole sentences, never pieces joined together: word order differs. Text
+  worded the same with two meanings gets a note: `t("Open##status")`, or
+  `pgettext("status", "Open")` in Python.
+- Dates, numbers and lists go through `number()`, `list()`, `monthName()`
+  here, and `travel/dates.py` and `travel/language.py` in Python.
+- Emails are written in the recipient's language (`language.speaking(user)`),
+  not that of whoever caused them.
+- Feed and history notes are stored in English and translated when read
+  (`travel/said.py`).
+- Arabic runs right to left. In CSS use `margin-inline-start`, not
+  `margin-left`, and it turns by itself. Timelines and maps stay left to right.
+- The reader's language: their profile, then `?lang=`, then a cookie, then the
+  browser. The connector (`/mcp`) is always in English.
+- A new language: `LANGUAGES` in `config/settings/base.py`,
+  `src/i18n/index.tsx` and `scripts/i18n.mjs`, `PLURALS` in
+  `travel/management/commands/messages.py`, and `MONTHS` in `travel/dates.py`.
+
 ## The homepage
 
-`npm run build:site` builds `src/site` and writes `site/index.html` with the
+`npm run build:site` builds `src/site` and writes `site/index.html` (and `site/fr/`, `site/es/`, `site/ar/`) with the
 page's text already in it, so it reads without JavaScript and search engines
 see it. Pictures stay in `site/img` (retake them with
 `scripts/homepage-screenshots.js`). CI fails if `site/` is not what the

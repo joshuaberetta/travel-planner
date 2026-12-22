@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { PostButton } from "../lib/router";
 import { Dot, Linked, type LinkRef, type PersonRef, type Source, Prose, Sources, here } from "./bits";
+import { T, t } from "../../i18n";
 
 export interface KnownMatch {
   id: number; person: PersonRef; where: string; note: string; last_met: string; tags: string[]; reach_out: string;
@@ -21,21 +22,21 @@ export function KnownMatches({ list }: { list: KnownMatch[] }) {
           <div>
             <Dot colour={m.person.colour} /><strong>{m.person.name}</strong>{" "}
             <span className="muted small">
-              {m.where}{m.note && ` · ${m.note}`}{m.last_met && ` · last met ${m.last_met}`}
+              {m.where}{m.note && ` · ${m.note}`}{m.last_met && ` · ${t("last met {date}", { date: m.last_met })}`}
             </span>
-            {m.tags.map((t) => <span key={t} className="pill tag">{t}</span>)}
+            {m.tags.map((tag) => <span key={tag} className="pill tag">{tag}</span>)}
           </div>
           <div className="small">
-            {m.reach_out && <>Reach out: <Linked text={m.reach_out} /> · </>}
+            {m.reach_out && <>{t("Reach out:")}{" "}<Linked text={m.reach_out} /> · </>}
             {m.status === "pending" ? (
               <>
-                <span className="muted">{m.snoozed ? `snoozed to ${m.snoozed}` : `reminder ${m.remind}`}</span> ·{" "}
+                <span className="muted">{m.snoozed ? t("snoozed to {snoozed}", { snoozed: m.snoozed }) : t("reminder {remind}", { remind: m.remind })}</span> ·{" "}
                 {m.actions.map((a, i) => <Fragment key={a.action}>{i > 0 && " · "}{act(m, a.action, a.label)}</Fragment>)}
               </>
             ) : (
               <><span className="muted">{m.status_label}</span> {act(m, "undo", "undo")}</>
             )}
-            {" "}· <a href={m.notes_url}>notes</a>
+            {" "}· <a href={m.notes_url}>{t("notes")}</a>
           </div>
         </li>
       ))}
@@ -51,12 +52,12 @@ export function Briefs({ list }: { list: Brief[] }) {
     <>
       {list.map((b) => (
         <details key={b.id} className="brief card">
-          <summary>{b.title} <span className="muted small">checked {b.checked}</span></summary>
+          <summary>{b.title} <span className="muted small"><T text="checked {checked}" checked={b.checked} /></span></summary>
           <Prose text={b.summary} className="prose small" />
-          {b.on_the_side && <><h3>On the side</h3><Prose text={b.on_the_side} className="prose small" /></>}
+          {b.on_the_side && <><h3>{t("On the side")}</h3><Prose text={b.on_the_side} className="prose small" /></>}
           <p className="muted small">
-            By the {b.by}, shared by everyone planning to go there. Prices are rough and change; check before relying on them.
-            {b.sources.length > 0 && <> Sources: <Sources list={b.sources} /></>}
+            <T text="By the {by}, shared by everyone planning to go there. Prices are rough and change; check before relying on them." by={b.by} />
+            {b.sources.length > 0 && <>{" "}{t("Sources:")}{" "}<Sources list={b.sources} /></>}
           </p>
         </details>
       ))}

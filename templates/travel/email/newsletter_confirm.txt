@@ -1,10 +1,9 @@
-{% autoescape off %}Hi,
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed %}Hi,{% endblocktranslate %}
 
-Someone, hopefully you, left this address on the {{ site }} homepage to hear
-when sign-up opens, plus a short weekly note on where to go next.
+{% blocktranslate trimmed %}Someone, hopefully you, left this address on the {{ site }} homepage to hear when sign-up opens, plus a short weekly note on where to go next.{% endblocktranslate %}
 
-To confirm, open this link (it works for {{ days }} days):
+{% blocktranslate trimmed %}To confirm, open this link (it works for {{ days }} days):{% endblocktranslate %}
 {{ url }}
 
-If it wasn't you, ignore this email: you won't hear from us again.
+{% blocktranslate trimmed %}If it wasn't you, ignore this email: you won't hear from us again.{% endblocktranslate %}
 {% endautoescape %}

@@ -12,6 +12,8 @@ export interface NavItem {
 }
 
 export interface Shared {
+  /** A code from src/i18n LANGUAGES. */
+  language: string;
   site: { name: string; contact_email: string; signup_open: boolean; billing: boolean; agent: boolean };
   csrf: string;
   messages: { level: string; text: string }[];

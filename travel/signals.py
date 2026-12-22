@@ -8,6 +8,7 @@ from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
 from . import invites, notify, overlaps
+from .language import current
 from .models import PALETTE, Follow, Person, Profile, Stay
 from .models_costs import TripReceipt
 
@@ -24,6 +25,14 @@ def create_person_and_profile(sender, instance, created, **kwargs):
         colour = PALETTE[Person.objects.filter(user__isnull=False).count() % len(PALETTE)]
         name = instance.get_full_name() or instance.username
         Person.objects.create(user=instance, name=name, colour=colour)
+
+
+@receiver(user_signed_up)
+def keep_language(sender, request, user, **kwargs):
+    """The language they signed up in is the one to write to them in."""
+    if request is not None:
+        user.profile.language = current()
+        user.profile.save(update_fields=["language"])
 
 
 @receiver(user_signed_up)

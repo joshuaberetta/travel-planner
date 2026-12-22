@@ -8,10 +8,12 @@ They only know the stays in the app, so the wording says so.
 from datetime import date, timedelta
 
 from django.db.models import Q
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.translation import gettext as _
 
 from . import findings, present
-from .dates import format_dates
+from .dates import day_month, format_dates, short_date
+from .language import ENGLISH, speaking
 from .models import Finding, Status, Stay
 
 # Countries applying the Schengen rules in full (Bulgaria and Romania since
@@ -67,7 +69,7 @@ def schengen(user, today: date, nationalities) -> list[dict]:
     if worst < WARN_AT:
         return []
     rough = any(s.status != Status.CONFIRMED for s in stays)
-    plan = "your plan (including tentative stays and ideas)" if rough else "your plan"
+    plan = _("your plan (including tentative stays and ideas)") if rough else _("your plan")
     if first_over:
         stay = present_on[first_over]
         return [
@@ -75,16 +77,24 @@ def schengen(user, today: date, nationalities) -> list[dict]:
                 "key": "rules:schengen-90-180",
                 "kind": Finding.Kind.STAY_LIMIT,
                 "urgency": Finding.Urgency.URGENT,
-                "title": f"Over the Schengen 90-day limit from {first_over:%-d %b %Y}",
-                "detail": (
-                    f"By {plan}, you'd be in the Schengen area {worst} days in the 180 days "
-                    f"up to {worst_day:%-d %b %Y}; the limit is 90 in any 180. It first goes "
-                    f"over on {first_over:%-d %b} during {stay.label} "
-                    f"({present_on[first_over].place.name}). Shorten a stay or leave the area "
+                "title": _("Over the Schengen 90-day limit from %(date)s")
+                % {"date": short_date(first_over)},
+                "detail": _(
+                    "By %(plan)s, you'd be in the Schengen area %(days)s days in the 180 days "
+                    "up to %(worst)s; the limit is 90 in any 180. It first goes over on "
+                    "%(over)s during %(stay)s (%(place)s). Shorten a stay or leave the area "
                     "for a while, or check whether a national long-stay visa fits. Counted from "
                     "the stays in this app only; days you didn't enter here aren't included. "
                     "Not legal advice: check with the official source."
-                ),
+                )
+                % {
+                    "plan": plan,
+                    "days": worst,
+                    "worst": short_date(worst_day),
+                    "over": day_month(first_over),
+                    "stay": stay.label,
+                    "place": stay.place.name,
+                },
                 "country": stay.place.country,
                 "stay": stay,
                 "due": stay.start_date,
@@ -97,12 +107,13 @@ def schengen(user, today: date, nationalities) -> list[dict]:
             "key": "rules:schengen-90-180",
             "kind": Finding.Kind.STAY_LIMIT,
             "urgency": Finding.Urgency.SOON,
-            "title": f"Close to the Schengen limit: {worst} of 90 days",
-            "detail": (
-                f"By {plan}, you'd use {worst} of your 90 days in the 180 days up to "
-                f"{worst_day:%-d %b %Y}. Counted from the stays in this app only. "
+            "title": _("Close to the Schengen limit: %(days)s of 90 days") % {"days": worst},
+            "detail": _(
+                "By %(plan)s, you'd use %(days)s of your 90 days in the 180 days up to "
+                "%(date)s. Counted from the stays in this app only. "
                 "Not legal advice: check with the official source."
-            ),
+            )
+            % {"plan": plan, "days": worst, "date": short_date(worst_day)},
             "country": stay.place.country,
             "stay": stay,
             "due": None,
@@ -140,18 +151,25 @@ def passport(user, today: date, nationalities, expiry: date | None) -> list[dict
                 "kind": Finding.Kind.DOCUMENT,
                 "urgency": Finding.Urgency.URGENT if expired_during else Finding.Urgency.SOON,
                 "title": (
-                    f"Passport expires before you leave {where}"
+                    _("Passport expires before you leave %(place)s")
                     if expired_during
-                    else f"Passport may be too short for {where}"
-                ),
-                "detail": (
-                    f"Your passport expires on {expiry:%-d %b %Y}. {stay.label} "
-                    f"({format_dates(stay.start_date, stay.end_date)}) ends on "
-                    f"{stay.end_date:%-d %b %Y}, and many countries want a passport valid "
-                    f"{PASSPORT_MONTHS} months beyond your stay (to {needed:%-d %b %Y}), and "
-                    "some airlines check it at boarding. Renewing can take weeks: check the "
-                    "destination's rule and your passport office's current times."
-                ),
+                    else _("Passport may be too short for %(place)s")
+                )
+                % {"place": where},
+                "detail": _(
+                    "Your passport expires on %(expiry)s. %(stay)s (%(dates)s) ends on %(end)s, "
+                    "and many countries want a passport valid %(months)s months beyond your stay "
+                    "(to %(needed)s), and some airlines check it at boarding. Renewing can take "
+                    "weeks: check the destination's rule and your passport office's current times."
+                )
+                % {
+                    "expiry": short_date(expiry),
+                    "stay": stay.label,
+                    "dates": format_dates(stay.start_date, stay.end_date),
+                    "end": short_date(stay.end_date),
+                    "months": PASSPORT_MONTHS,
+                    "needed": short_date(needed),
+                },
                 "country": country,
                 "stay": stay,
                 "due": max(today, stay.start_date - timedelta(days=60)),
@@ -176,10 +194,16 @@ def sync(user, today: date | None = None) -> int:
     if not hasattr(user, "person"):
         return 0
     changed, keys = 0, set()
-    for item in check(user, today):
+    with translation.override(ENGLISH):
+        english = check(user, today)
+    with speaking(user):
+        shown = check(user, today)
+    for item, source in zip(shown, english, strict=True):
         key = item.pop("key")
         keys.add(key)
-        _, is_new = findings.save(user, key, source=RULES, **item)
+        _row, is_new = findings.save(
+            user, key, source=RULES, english=(source["title"], source["detail"]), **item
+        )
         changed += is_new
     findings.retire(user, RULES, keys)
     return changed

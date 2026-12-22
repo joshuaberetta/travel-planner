@@ -1,13 +1,13 @@
-{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
 
-{% if digest %}New overlaps with people you follow this week:{% else %}You and people you follow will cross paths:{% endif %}
+{% if digest %}{% blocktranslate trimmed %}New overlaps with people you follow this week:{% endblocktranslate %}{% else %}{% blocktranslate trimmed %}You and people you follow will cross paths:{% endblocktranslate %}{% endif %}
 {% for i in items %}
 - {{ i.friend }}: {{ i.kind|lower }}, {{ i.when }}
-  {{ i.place }}{% if i.title %} ({{ i.title }}){% endif %}{% if i.distance_km %}, {{ i.distance_km }} km from you{% endif %}{% if i.possible %} - possible: plans not final{% endif %}
-  You: {{ i.mine }}
+  {{ i.place }}{% if i.title %} ({{ i.title }}){% endif %}{% if i.distance_km %}, {% blocktranslate trimmed with km=i.distance_km %}{{ km }} km from you{% endblocktranslate %}{% endif %}{% if i.possible %} - {% blocktranslate trimmed %}possible: plans not final{% endblocktranslate %}{% endif %}
+  {% blocktranslate trimmed with stay=i.mine %}You: {{ stay }}{% endblocktranslate %}
 {% endfor %}
-See them all and how to reach out: {{ overlaps_url }}
+{% blocktranslate trimmed with url=overlaps_url %}See them all and how to reach out: {{ url }}{% endblocktranslate %}
 
-Change how often you get these: {{ profile_url }}
-Stop these emails: {{ unsubscribe_url }}
+{% blocktranslate trimmed with url=profile_url %}Change how often you get these: {{ url }}{% endblocktranslate %}
+{% blocktranslate trimmed with url=unsubscribe_url %}Stop these emails: {{ url }}{% endblocktranslate %}
 {% endautoescape %}

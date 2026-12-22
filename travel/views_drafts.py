@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from . import drafts, services
@@ -14,7 +15,7 @@ from .pages import render_page
 @login_required
 def draft_list(request):
     rows = [draft_row(drafts.as_dict(d)) for d in drafts.pending(request.user)]
-    return render_page(request, "Drafts", {"drafts": rows}, title="Drafts")
+    return render_page(request, "Drafts", {"drafts": rows}, title=_("Drafts"))
 
 
 def _get(request, pk):
@@ -34,9 +35,9 @@ def draft_confirm(request, pk):
         )
     except services.ServiceError as e:
         problems = "; ".join(m for msgs in e.errors.values() for m in msgs)
-        messages.error(request, f"Couldn't save it: {problems}")
+        messages.error(request, _("Couldn't save it: %(problems)s") % {"problems": problems})
         return redirect("travel:drafts")
-    messages.success(request, f"Saved “{obj}”.")
+    messages.success(request, _("Saved “%(obj)s”.") % {"obj": obj})
     return redirect("travel:drafts")
 
 
@@ -44,5 +45,5 @@ def draft_confirm(request, pk):
 @require_POST
 def draft_discard(request, pk):
     drafts.discard(request.user, _get(request, pk))
-    messages.success(request, "Draft discarded.")
+    messages.success(request, _("Draft discarded."))
     return redirect("travel:drafts")

@@ -4,8 +4,10 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect
-from django.utils import dateformat, timezone
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_POST
 
 from . import (
@@ -18,6 +20,7 @@ from . import (
     pagedata_decide,
     pagedata_group,
 )
+from .dates import write
 from .forms import TravelDetailsForm
 from .models import AgentRun, Finding, Profile
 from .pages import render_page
@@ -28,9 +31,9 @@ ACTIONS = {
     "reopen": Finding.State.OPEN,
 }
 GROUPS = [
-    (Finding.Urgency.URGENT, "Do now"),
-    (Finding.Urgency.SOON, "Do soon"),
-    (Finding.Urgency.INFO, "Good to know"),
+    (Finding.Urgency.URGENT, _l("Do now")),
+    (Finding.Urgency.SOON, _l("Do soon")),
+    (Finding.Urgency.INFO, _l("Good to know")),
 ]
 
 
@@ -78,14 +81,14 @@ def todo(request):
             "agent_on": agent.configured(),
             "group_tasks": pagedata_group.todo_rows(user),
         },
-        title="To do",
+        title=_("To do"),
     )
 
 
 def _run_row(r) -> dict:
     return {
         "id": r.pk,
-        "started": dateformat.format(timezone.localtime(r.started), "j M Y H:i"),
+        "started": write(timezone.localtime(r.started), "j M Y H:i"),
         "status": r.get_status_display(),
         "ok": r.status == "ok",
         "findings": r.findings,
@@ -111,7 +114,7 @@ def _details_page(request, form):
             "budget": f"{settings.AGENT_MONTHLY_BUDGET_USD:.2f}",
             "matters": pagedata_decide.standing_card(user),
         },
-        title="Travel details",
+        title=_("Travel details"),
         status=422 if form.is_bound else 200,
     )
 
@@ -125,9 +128,9 @@ def details(request):
         return _details_page(request, form)
     if form.cleaned_data["agent_research"] and not billing.has_feature(request.user, "agent"):
         form.instance.agent_research = False
-        messages.info(request, "Research by the agent is part of Plus; your details are saved.")
+        messages.info(request, _("Research by the agent is part of Plus; your details are saved."))
     form.save()
-    messages.success(request, "Travel details saved.")
+    messages.success(request, _("Travel details saved."))
     return redirect("travel:todo_details")
 
 
@@ -138,11 +141,11 @@ def research_now(request):
     if reason:
         messages.error(request, reason)
     elif not agent.upcoming(request.user):
-        messages.info(request, "Nothing to research: add an upcoming stay first.")
+        messages.info(request, _("Nothing to research: add an upcoming stay first."))
     else:
         Profile.objects.filter(user=request.user).update(agent_requested=True)
         messages.success(
-            request, "Asked for research. It runs within the hour; findings go on your list."
+            request, _("Asked for research. It runs within the hour; findings go on your list.")
         )
     return redirect("travel:todo_details")
 

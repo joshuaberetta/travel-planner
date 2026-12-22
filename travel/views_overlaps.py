@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 
 from . import access, known, notify, overlaps, pagedata, present
@@ -17,7 +18,10 @@ from .pages import render_page, url
 
 
 def _mailto(user, overlap, their_label):
-    subject = f"We're both near {their_label}, {format_dates(overlap.start_date, overlap.end_date)}"
+    subject = _("We're both near %(place)s, %(dates)s") % {
+        "place": their_label,
+        "dates": format_dates(overlap.start_date, overlap.end_date),
+    }
     return f"mailto:{user.email}?subject={quote(subject)}"
 
 
@@ -86,7 +90,7 @@ def overlap_list(request):
                 "people": url("people"),
             },
         },
-        title="Overlaps",
+        title=_("Overlaps"),
     )
 
 
@@ -111,9 +115,9 @@ def unsubscribe(request, token):
             Profile.objects.filter(user=user).update(overlap_emails=Profile.OverlapEmails.OFF)
         done = True
     what = {
-        "reach_out": "reach-out reminders",
-        "agent": "emails about your to-do list",
-    }.get(kind, "emails about overlaps")
+        "reach_out": _("reach-out reminders"),
+        "agent": _("emails about your to-do list"),
+    }.get(kind, _("emails about overlaps"))
     return render_page(
-        request, "account/Unsubscribe", {"done": done, "what": what}, title="Unsubscribe"
+        request, "account/Unsubscribe", {"done": done, "what": what}, title=_("Unsubscribe")
     )

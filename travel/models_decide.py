@@ -11,22 +11,24 @@ by accident. Everything here is private to its owner.
 
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy as _l
+from django.utils.translation import pgettext_lazy
 
 from .codes import CodeMixin
 
 
 class Weight(models.TextChoices):
-    MUST = "must", "Must have"
-    IMPORTANT = "important", "Important"
-    NICE = "nice", "Nice to have"
-    SKIP = "skip", "Skip"
+    MUST = "must", _l("Must have")
+    IMPORTANT = "important", _l("Important")
+    NICE = "nice", _l("Nice to have")
+    SKIP = "skip", _l("Skip")
 
 
 class Rating(models.TextChoices):
-    STRONG = "strong", "Strong"
-    FINE = "fine", "Fine"
-    WEAK = "weak", "Weak"
-    UNKNOWN = "unknown", "Unknown"
+    STRONG = "strong", _l("Strong")
+    FINE = "fine", _l("Fine")
+    WEAK = "weak", _l("Weak")
+    UNKNOWN = "unknown", _l("Unknown")
 
 
 class Priority(models.Model):
@@ -47,7 +49,7 @@ class Priority(models.Model):
     label = models.CharField(max_length=80)
     weight = models.CharField(max_length=9, choices=Weight.choices, default=Weight.IMPORTANT)
     note = models.CharField(
-        max_length=200, blank=True, help_text="What you mean by it, in your own words."
+        max_length=200, blank=True, help_text=_l("What you mean by it, in your own words.")
     )
     position = models.PositiveSmallIntegerField(default=0)
 
@@ -61,27 +63,31 @@ class Priority(models.Model):
 
 class Decision(CodeMixin, models.Model):
     class Status(models.TextChoices):
-        OPEN = "open", "Undecided"
-        DECIDED = "decided", "Decided"
-        DROPPED = "dropped", "Dropped"
+        OPEN = "open", _l("Undecided")
+        DECIDED = "decided", _l("Decided")
+        DROPPED = "dropped", _l("Dropped")
 
     code = models.CharField(
-        max_length=8, unique=True, editable=False, help_text="Short random id used in links."
+        max_length=8, unique=True, editable=False, help_text=_l("Short random id used in links.")
     )
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="decisions"
     )
-    title = models.CharField(max_length=200, help_text="The question, e.g. “June and July: where?”")
-    start_date = models.DateField(help_text="The open stretch starts")
-    end_date = models.DateField(help_text="and ends")
+    title = models.CharField(
+        max_length=200, help_text=_l("The question, e.g. “June and July: where?”")
+    )
+    start_date = models.DateField(help_text=_l("The open stretch starts"))
+    end_date = models.DateField(help_text=_l("and ends"))
     nights = models.PositiveSmallIntegerField(
-        null=True, blank=True, help_text="How long you want to be away, if not the whole stretch."
+        null=True,
+        blank=True,
+        help_text=_l("How long you want to be away, if not the whole stretch."),
     )
     # Hard limits. Empty means no limit.
     budget = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     budget_currency = models.CharField(max_length=3, blank=True)
     max_flight_hours = models.PositiveSmallIntegerField(null=True, blank=True)
-    notes = models.TextField(blank=True, help_text="Fixed points around it, and anything else.")
+    notes = models.TextField(blank=True, help_text=_l("Fixed points around it, and anything else."))
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.OPEN)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
@@ -95,19 +101,19 @@ class Decision(CodeMixin, models.Model):
 
 class Option(models.Model):
     class Status(models.TextChoices):
-        OPEN = "open", "Open"
-        CHOSEN = "chosen", "Chosen"
-        ASIDE = "aside", "Set aside"
+        OPEN = "open", pgettext_lazy("status", "Open")
+        CHOSEN = "chosen", _l("Chosen")
+        ASIDE = "aside", _l("Set aside")
 
     decision = models.ForeignKey(Decision, on_delete=models.CASCADE, related_name="options")
     title = models.CharField(max_length=200)
     notes = models.TextField(blank=True)
     status = models.CharField(max_length=6, choices=Status.choices, default=Status.OPEN)
     reason = models.CharField(
-        max_length=300, blank=True, help_text="Why it was chosen or set aside."
+        max_length=300, blank=True, help_text=_l("Why it was chosen or set aside.")
     )
     cost = models.DecimalField(
-        max_digits=10, decimal_places=2, null=True, blank=True, help_text="A rough total."
+        max_digits=10, decimal_places=2, null=True, blank=True, help_text=_l("A rough total.")
     )
     position = models.PositiveSmallIntegerField(default=0)
     added_via = models.CharField(max_length=40, default="web")
@@ -139,7 +145,7 @@ class OptionStop(models.Model):
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     pinned = models.BooleanField(
-        default=False, help_text="Keep this stop where it is when comparing orders."
+        default=False, help_text=_l("Keep this stop where it is when comparing orders.")
     )
 
     class Meta:
@@ -160,7 +166,7 @@ class OptionRating(models.Model):
     note = models.CharField(max_length=400, blank=True)
     sources = models.JSONField(default=list, blank=True)
     by = models.CharField(
-        max_length=40, default="you", help_text="you, or the assistant that researched it."
+        max_length=40, default="you", help_text=_l("you, or the assistant that researched it.")
     )
     checked_at = models.DateTimeField(auto_now=True)
 
@@ -182,7 +188,9 @@ class DecisionVersion(models.Model):
     number = models.PositiveIntegerField()
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
-    by = models.CharField(max_length=40, default="you", help_text="you, or the assistant's name.")
+    by = models.CharField(
+        max_length=40, default="you", help_text=_l("you, or the assistant's name.")
+    )
     summary = models.CharField(max_length=300)
     snapshot = models.JSONField(default=dict)
 

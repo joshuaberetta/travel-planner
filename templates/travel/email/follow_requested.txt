@@ -1,13 +1,13 @@
-{% autoescape off %}Hi {{ to.person.name|default:to.username }},
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
 
-{{ name }} would like to follow your travel plans.
+{% blocktranslate trimmed %}{{ name }} would like to follow your travel plans.{% endblocktranslate %}
 
-If you approve, you choose how much they see of the stays you mark for followers:
-- Busy: only that you're away, not where
-- Location: city and dates
-- Details: also titles, events and who you're with
+{% blocktranslate trimmed %}If you approve, you choose how much they see of the stays you mark for followers:{% endblocktranslate %}
+- {% blocktranslate trimmed %}Busy: only that you're away, not where{% endblocktranslate %}
+- {% blocktranslate trimmed %}Location: city and dates{% endblocktranslate %}
+- {% blocktranslate trimmed %}Details: also titles, events and who you're with{% endblocktranslate %}
 
-Approving does not let you see their plans; you can ask to follow them back.
+{% blocktranslate trimmed %}Approving does not let you see their plans; you can ask to follow them back.{% endblocktranslate %}
 
-Approve or decline: {{ people_url }}
+{% blocktranslate trimmed with url=people_url %}Approve or decline: {{ url }}{% endblocktranslate %}
 {% endautoescape %}

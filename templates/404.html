@@ -1,18 +1,18 @@
-{% load static frontend %}<!DOCTYPE html>
-<html lang="en">
+{% load static frontend i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as RTL %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if RTL %}rtl{% else %}ltr{% endif %}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Page not found</title>
+  <title>{% translate "Page not found" %}</title>
   {% app_styles %}
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="/">✈︎ Home</a></header>
+  <header class="topbar"><a class="brand" href="/">✈︎ {% translate "Home" %}</a></header>
   <main class="container">
-    <h1>Page not found</h1>
-    <p>This page doesn't exist, or it isn't shared with you.</p>
-    <p><a class="button" href="/">Back to your timeline</a></p>
+    <h1>{% translate "Page not found" %}</h1>
+    <p>{% translate "This page doesn't exist, or it isn't shared with you." %}</p>
+    <p><a class="button" href="/">{% translate "Back to your timeline" %}</a></p>
   </main>
 </body>
 </html>

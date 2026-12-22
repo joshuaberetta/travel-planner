@@ -7,15 +7,22 @@ too. They are listed and drawn, but "share of the world" counts the 195."""
 
 import unicodedata
 from dataclasses import dataclass
+from functools import cache
+
+from django.utils import translation
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
+
+from .language import CODES
 
 CONTINENTS = {
-    "AF": "Africa",
-    "AS": "Asia",
-    "EU": "Europe",
-    "NA": "North America",
-    "SA": "South America",
-    "OC": "Oceania",
-    "AN": "Antarctica",
+    "AF": _l("Africa"),
+    "AS": _l("Asia"),
+    "EU": _l("Europe"),
+    "NA": _l("North America"),
+    "SA": _l("South America"),
+    "OC": _l("Oceania"),
+    "AN": _l("Antarctica"),
 }
 
 _COUNTRIES = {
@@ -161,8 +168,26 @@ for _code, _names in _ALIASES.items():
 
 
 def name(code: str) -> str:
+    """The country's name in the current language."""
     country = ALL.get(code)
-    return country.name if country else code
+    return _(country.name) if country else code
+
+
+def sort_key(code: str) -> str:
+    """For alphabetical order: Éthiopie sorts with E."""
+    text = unicodedata.normalize("NFD", name(code)).lower()
+    return "".join(c for c in text if not unicodedata.combining(c))
+
+
+@cache
+def _translated() -> dict[str, str]:
+    """Every country's name in our other languages, to the code."""
+    out = {}
+    for language in CODES:
+        with translation.override(language):
+            for code in ALL:
+                out.setdefault(name(code).casefold(), code)
+    return out
 
 
 def find(text: str) -> str | None:
@@ -174,4 +199,4 @@ def find(text: str) -> str | None:
     key = _key(text)
     if key.startswith("the ") and key not in _BY_NAME:
         key = key[4:]
-    return _BY_NAME.get(key)
+    return _BY_NAME.get(key) or _translated().get(text.casefold())

@@ -3,6 +3,7 @@ import { Avatars } from "./GroupBits";
 import { Icon } from "./Icon";
 import { PostButton } from "../lib/router";
 import "../../styles/group.css";
+import { T, t, route } from "../../i18n";
 
 export interface GroupTripCard {
   id: number; title: string; url: string; dates: string; places: string[]; role: string; role_label: string;
@@ -18,24 +19,24 @@ export function GroupTripCards({ trips, invitations }: { trips: GroupTripCard[];
       {invitations.map((i) => (
         <a key={i.url} className="card g-invitation" href={i.url}>
           <Icon name="people" />
-          <span><strong>{i.by ? `${i.by} invited you to “${i.trip}”` : `You're invited to “${i.trip}”`}</strong><br />
-            <span className="muted small">{i.role_label}. Open to see what joining means.</span></span>
-          <span className="button small">Open</span>
+          <span><strong>{i.by ? t("{by} invited you to “{trip}”", { by: i.by, trip: i.trip }) : t("You're invited to “{trip}”", { trip: i.trip })}</strong><br />
+            <span className="muted small"><T text="{role_label}. Open to see what joining means." role_label={i.role_label} /></span></span>
+          <span className="button small">{t("Open")}</span>
         </a>
       ))}
       {trips.length > 0 && (
         <>
-          <h2>Group trips</h2>
+          <h2>{t("Group trips")}</h2>
           <div className="trip-grid">
-            {trips.map((t) => (
-              <a key={t.id} className="card trip-card g-trip-card" href={t.url}>
+            {trips.map((g) => (
+              <a key={g.id} className="card trip-card g-trip-card" href={g.url}>
                 <span className="g-trip-card-top">
-                  <strong>{t.title}</strong>
-                  {t.unread > 0 && <b className="g-count" aria-label={`${t.unread} unread`}>{t.unread}</b>}
+                  <strong>{g.title}</strong>
+                  {g.unread > 0 && <b className="g-count" aria-label={t("{unread} unread", { unread: g.unread })}>{g.unread}</b>}
                 </span>
-                <span className="muted small">{t.dates || "Dates not set"}{t.role !== "member" && ` · ${t.role === "organiser" ? "You organise" : "View only"}`}</span>
-                {t.places.length > 0 && <span className="small">{t.places.join(" → ")}</span>}
-                <Avatars people={t.members} small />
+                <span className="muted small">{g.dates || t("Dates not set")}{g.role !== "member" && ` · ${g.role === "organiser" ? t("You organise") : t("View only")}`}</span>
+                {g.places.length > 0 && <span className="small">{route(g.places)}</span>}
+                <Avatars people={g.members} small />
               </a>
             ))}
           </div>
@@ -50,15 +51,15 @@ export function GroupTodo({ tasks }: { tasks: GroupTask[] }) {
   if (!tasks.length) return null;
   return (
     <section>
-      <h2 className="todo-group">From your group trips <small>{tasks.length}</small></h2>
+      <h2 className="todo-group"><T text="From your group trips <small>{count}</small>" small={<small />} count={tasks.length} /></h2>
       <ul className="g-tasks card g-todo">
-        {tasks.map((t) => (
-          <li key={t.id} className="g-task">
-            <PostButton to={t.action} data={{ do: "task_done", id: t.id, next: "/todo/" }} className="g-check" aria-label={`Done: ${t.title}`}>{null}</PostButton>
+        {tasks.map((task) => (
+          <li key={task.id} className="g-task">
+            <PostButton to={task.action} data={{ do: "task_done", id: task.id, next: "/todo/" }} className="g-check" aria-label={t("Done: {title}", { title: task.title })}>{null}</PostButton>
             <div className="g-task-main">
-              <div className="g-task-title">{t.title}</div>
+              <div className="g-task-title">{task.title}</div>
               <div className="small muted">
-                <a href={t.url}>{t.trip}</a>{t.due && <> · <span className={t.overdue ? "hot" : undefined}>{t.overdue ? "was due" : "by"} {t.due}</span></>}
+                <a href={task.url}>{task.trip}</a>{task.due && <> · <span className={task.overdue ? "hot" : undefined}>{task.overdue ? t("was due {date}", { date: task.due }) : t("by {date}", { date: task.due })}</span></>}
               </div>
             </div>
           </li>

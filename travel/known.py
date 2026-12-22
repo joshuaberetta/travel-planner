@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _l
 
 from . import access
 from .geo import distance_km
@@ -12,7 +13,7 @@ from .models import KnownPerson, KnownPlace, ReachOut, Stay
 from .overlaps import NEARBY_KM
 
 ORDER = {"here": 0, "nearby": 1, "country": 2}
-ACTIONS = [("snooze", "snooze a week"), ("skip", "not this trip"), ("met", "met them")]
+ACTIONS = [("snooze", _l("snooze a week")), ("skip", _l("not this trip")), ("met", _l("met them"))]
 
 
 @dataclass
@@ -124,7 +125,7 @@ def due(owner, today: date | None = None) -> list[Match]:
 
 
 def record(match: Match, **fields) -> ReachOut:
-    reach, _ = ReachOut.objects.update_or_create(
+    reach, _new = ReachOut.objects.update_or_create(
         known=match.known, stay=match.stay, defaults=fields
     )
     return reach

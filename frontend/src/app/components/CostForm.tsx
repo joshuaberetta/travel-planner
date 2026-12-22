@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 import { FormErrors } from "@/components/Form";
 import { Form } from "@/lib/router";
+import { number, T, t, tn } from "../../i18n";
 
 export interface CostFormData {
   values: {
@@ -17,7 +18,7 @@ export interface CostFormData {
 }
 
 const num = (text: string) => { const n = Number(String(text).replace(",", ".")); return Number.isFinite(n) ? n : 0; };
-const money = (n: number) => n.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (n: number) => number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function CostForm({ form, action, errors, submit, receiptsLeft, extra }: {
   form: CostFormData; action: string; errors: string[]; submit: string; receiptsLeft: number; extra?: Record<string, string>;
@@ -45,11 +46,13 @@ export function CostForm({ form, action, errors, submit, receiptsLeft, extra }: 
   const given = chosen.reduce((s, p) => s + num(parts[p.id]), 0);
   let hint = "";
   let off = false;
-  if (!chosen.length) { hint = "Choose at least one person."; off = true; }
-  else if (mode === "percent") { off = Math.abs(given - 100) > 0.005; hint = off ? `${+given.toFixed(2)}% so far: ${given < 100 ? `${+(100 - given).toFixed(2)}% left` : `${+(given - 100).toFixed(2)}% too much`}` : "Adds up to 100%"; }
-  else if (mode === "amount") { off = Math.abs(given - total) > 0.005; hint = off ? `${money(given)} of ${money(total)}: ${given < total ? `${money(total - given)} left` : `${money(given - total)} too much`}` : "Adds up"; }
-  else if (mode === "shares") { off = given <= 0; hint = off ? "Give each person a number of shares, such as 2 and 1." : `${+given.toFixed(2)} shares in all`; }
-  else hint = total ? `${money(total / chosen.length)} ${currency} each` : "";
+  if (!chosen.length) { hint = t("Choose at least one person."); off = true; }
+  else if (mode === "percent") { off = Math.abs(given - 100) > 0.005; hint = off ? given < 100 ? t("{given}% so far: {gap}% left", { given: +given.toFixed(2), gap: +(100 - given).toFixed(2) })
+    : t("{given}% so far: {gap}% too much", { given: +given.toFixed(2), gap: +(given - 100).toFixed(2) }) : t("Adds up to 100%"); }
+  else if (mode === "amount") { off = Math.abs(given - total) > 0.005; hint = off ? given < total ? t("{given} of {total}: {gap} left", { given: money(given), total: money(total), gap: money(total - given) })
+    : t("{given} of {total}: {gap} too much", { given: money(given), total: money(total), gap: money(given - total) }) : t("Adds up"); }
+  else if (mode === "shares") { off = given <= 0; hint = off ? t("Give each person a number of shares, such as 2 and 1.") : tn("{n} share in all", "{n} shares in all", +given.toFixed(2)); }
+  else hint = total ? t("{amount} {currency} each", { amount: money(total / chosen.length), currency }) : "";
   const unit = mode === "percent" ? "%" : mode === "amount" ? currency : mode === "shares" ? "shares" : "";
 
   return (
@@ -57,30 +60,30 @@ export function CostForm({ form, action, errors, submit, receiptsLeft, extra }: 
       {Object.entries(extra ?? {}).map(([k, val]) => <input key={k} type="hidden" name={k} value={val} />)}
       {errors.length > 0 && <FormErrors form={{ errors }} />}
       <p className="cost-what">
-        <label htmlFor="cost-description">What was it for?</label>
+        <label htmlFor="cost-description">{t("What was it for?")}</label>
         <input id="cost-description" name="description" defaultValue={v.description} maxLength={200} required />
       </p>
       <div className="cost-grid">
-        <p><label htmlFor="cost-amount">Amount</label>
+        <p><label htmlFor="cost-amount">{t("Amount")}</label>
           <input id="cost-amount" name="amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required /></p>
-        <p><label htmlFor="cost-currency">Currency</label>
+        <p><label htmlFor="cost-currency">{t("Currency")}</label>
           <input id="cost-currency" name="currency" value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} maxLength={3} size={4} autoCapitalize="characters" required /></p>
-        <p><label htmlFor="cost-date">Date</label>
+        <p><label htmlFor="cost-date">{t("Date")}</label>
           <input id="cost-date" name="date" type="date" defaultValue={v.date} required /></p>
-        <p><label htmlFor="cost-paid">Paid by</label>
+        <p><label htmlFor="cost-paid">{t("Paid by")}</label>
           <select id="cost-paid" name="paid_by" defaultValue={v.paid_by ?? ""} required>
-            {v.paid_by === null && <option value="">Choose</option>}
-            {form.people.map((p) => <option key={p.id} value={p.id}>{p.you ? `${p.name} (you)` : p.name}</option>)}
+            {v.paid_by === null && <option value="">{t("Choose")}</option>}
+            {form.people.map((p) => <option key={p.id} value={p.id}>{p.you ? t("{name} (you)", { name: p.name }) : p.name}</option>)}
           </select></p>
-        <p><label htmlFor="cost-category">Category</label>
+        <p><label htmlFor="cost-category">{t("Category")}</label>
           <select id="cost-category" name="category" defaultValue={v.category}>
             {form.categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></p>
       </div>
 
       <fieldset className="cost-split">
-        <legend>Split</legend>
-        <div className="seg" role="group" aria-label="How to split it">
+        <legend>{t("Split")}</legend>
+        <div className="seg" role="group" aria-label={t("How to split it")}>
           {form.splits.map(([value, label]) => (
             <button key={value} type="button" aria-pressed={mode === value} onClick={() => setMode(value)}>{label}</button>
           ))}
@@ -91,7 +94,7 @@ export function CostForm({ form, action, errors, submit, receiptsLeft, extra }: 
             <li key={p.id} className={inn[p.id] ? "" : "out"}>
               <label className="cost-who">
                 <input type="checkbox" name={`in_${p.id}`} checked={!!inn[p.id]} onChange={(e) => setInn({ ...inn, [p.id]: e.target.checked })} />
-                <span>{p.name}{p.you && <span className="muted"> (you)</span>}</span>
+                <span>{p.name}{p.you && <span className="muted">{" "}{t("(you)")}</span>}</span>
               </label>
               {mode !== "equal" && inn[p.id] && (
                 <span className="cost-part">
@@ -107,15 +110,15 @@ export function CostForm({ form, action, errors, submit, receiptsLeft, extra }: 
         <p className={`cost-hint small ${off ? "error" : "muted"}`} role="status">{hint}</p>
       </fieldset>
 
-      <p><label htmlFor="cost-notes">Notes <span className="muted">(optional)</span></label>
+      <p><label htmlFor="cost-notes"><T text="Notes <span>(optional)</span>" span={<span className="muted" />} /></label>
         <textarea id="cost-notes" name="notes" rows={2} defaultValue={v.notes} maxLength={2000} /></p>
 
       {receiptsLeft > 0 && (
         <p>
-          <label htmlFor="cost-receipts">Receipts <span className="muted">(optional, up to {receiptsLeft} {receiptsLeft === 1 ? "picture" : "pictures"})</span></label>
+          <label htmlFor="cost-receipts">{t("Receipts")}{" "}<span className="muted">{tn("(optional, up to {n} picture)", "(optional, up to {n} pictures)", receiptsLeft)}</span></label>
           <input id="cost-receipts" name="receipts" type="file" accept="image/jpeg,image/png,image/webp" multiple={receiptsLeft > 1}
             onChange={(e) => setFiles(e.target.files?.length ?? 0)} />
-          {files > receiptsLeft && <span className="error small" role="alert">Only the first {receiptsLeft} will be kept.</span>}
+          {files > receiptsLeft && <span className="error small" role="alert"><T text="Only the first {receiptsLeft} will be kept." receiptsLeft={receiptsLeft} /></span>}
         </p>
       )}
       <div className="form-actions"><button type="submit" className="button">{submit}</button></div>
