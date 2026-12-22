@@ -213,16 +213,28 @@ SIGNUP_ALERTS_TO = env_list("SIGNUP_ALERTS_TO") or [addr for _, addr in ADMINS]
 # so nobody can connect an assistant to the site.
 MCP_ENABLED = env_bool("MCP_ENABLED")
 # Where an OAuth client may send people back to after they approve access.
-# Only these are accepted at registration: Claude's web and desktop apps,
-# plus loopback callbacks for Claude Code when MCP_ALLOW_LOOPBACK is on.
+# Only these are accepted at registration, so a look-alike app can't collect
+# approvals: the published callbacks of Claude, ChatGPT and VS Code (GitHub
+# Copilot), plus loopback callbacks for apps on the person's own computer
+# (Claude Code, VS Code, command-line agents) when MCP_ALLOW_LOOPBACK is on.
+# To add another assistant, see "Letting other AI assistants connect" in
+# docs/DEPLOY.md.
 MCP_REDIRECT_URIS = env_list(
     "MCP_REDIRECT_URIS",
-    "https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback",
+    "https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback,"
+    "https://chatgpt.com/connector_platform_oauth_redirect,"
+    "https://vscode.dev/redirect",
 )
+# Callbacks that end in an id of the assistant's own making: the address must
+# start with one of these and continue with one path segment of letters,
+# digits, "-" or "_". ChatGPT gives each connector its own.
+MCP_REDIRECT_PREFIXES = env_list("MCP_REDIRECT_PREFIXES", "https://chatgpt.com/connector/oauth/")
 MCP_ALLOW_LOOPBACK = env_bool("MCP_ALLOW_LOOPBACK", True)
 # Browsers that may call /mcp directly (DNS-rebinding check). Server-to-server
 # calls, like Claude's, send no Origin header and are not affected.
-MCP_ALLOWED_ORIGINS = env_list("MCP_ALLOWED_ORIGINS", "https://claude.ai,https://claude.com")
+MCP_ALLOWED_ORIGINS = env_list(
+    "MCP_ALLOWED_ORIGINS", "https://claude.ai,https://claude.com,https://chatgpt.com"
+)
 
 OAUTH2_PROVIDER = {
     "SCOPES": {

@@ -34,7 +34,7 @@ SECTIONS = [
         "Trips",
         "case",
         "trips",
-        [("Trips", "trips"), ("Bookings", "bookings")],
+        [("Trips", "trips"), ("Bookings", "bookings"), ("Tailor-made", "tailor")],
         ("trip_", "booking_"),
     ),
     ("overlaps", "Overlaps", "overlap", "overlaps", [], ("reach_out",)),

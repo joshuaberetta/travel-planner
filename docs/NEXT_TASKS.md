@@ -371,6 +371,21 @@ Built in December 2026 at Josh's request. See BUILD_PLAN "Season bank".
   suggestions on the timeline itself when a gap appears; region-level
   seasons for big countries.
 
+## Milestone R: tailor-made trips with local partners
+
+Planned; see BUILD_PLAN "Tailor-made trips". Only the homepage section and
+the placeholder page (`/tailor-made/`) exist.
+
+- [x] **R0. Show the direction**: homepage section, roadmap, app page.
+- [x] **R1. Money model decided**: a planning fee; travellers pay partners
+  directly; no bundles sold by Vagemo. Still to do: have a lawyer confirm
+  this keeps us outside package-travel rules.
+- [ ] **R2. Partner list** for two or three places, checked by hand.
+- [ ] **R3. Brief and AI draft itinerary** from listed partners only.
+- [ ] **R4. Outreach** approved by the traveller, replies entered by us.
+- [ ] **R5. Confirm**: items become stays, bookings and to-dos; the fee.
+- [ ] **R6. Connector tools.**
+
 ## Milestone Q: offers from travel businesses (reverse marketplace)
 
 Planned; see BUILD_PLAN "Offers from travel businesses". Josh: an important

@@ -11,3 +11,12 @@ ol.legs li.gap { list-style: none; }
 .segmented.year-tabs a { padding: 0 0.75rem; }
 /* Hidden column headings must stay inside the table when it scrolls sideways. */
 table.money, .table-wrap { position: relative; }
+
+/* Tailor-made trips: the "coming" page. */
+.soon-badge { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0 0 0.75rem; padding: 0.3rem 0.7rem; border: 1px dashed var(--field); border-radius: var(--radius-s); font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.soon-badge .icon { width: 1rem; height: 1rem; }
+.tailor-steps { display: grid; gap: 0.75rem; margin: 1.25rem 0; padding: 0; list-style: none; }
+.tailor-steps > .card { display: grid; grid-template-columns: 2.2rem 1fr; gap: 0.9rem; align-items: start; margin: 0; }
+.tailor-steps h2 { margin: 0 0 0.2rem; font-size: 1.1rem; }
+.tailor-steps p { margin: 0; }
+.tailor-n { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--accent-tint); color: var(--ink); font-weight: 700; }

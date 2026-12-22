@@ -323,3 +323,37 @@ Connected apps stay connected across updates.
 | `docker compose up` stops with "set POSTGRES_PASSWORD" | `.env` is missing or isn't in `/opt/travel` |
 | Claude says the connector "comes with Plus" | Billing is on and that account is Free: tick **Plus for free** in the admin |
 | Paid, but the plan still shows Free | Webhook not arriving: check the notification destination's URL and secret, and `docker compose logs web \| grep Paddle` |
+
+## Letting other AI assistants connect
+
+The connector is standard MCP with OAuth, so any assistant that supports
+MCP can use it. For safety, an assistant can only register if the address
+it sends people back to after they approve is on a list; that stops a
+look-alike app from collecting approvals.
+
+Allowed out of the box:
+
+| Assistant | Address |
+|---|---|
+| Claude (web, desktop, mobile) | `https://claude.ai/api/mcp/auth_callback`, `https://claude.com/api/mcp/auth_callback` |
+| ChatGPT | `https://chatgpt.com/connector_platform_oauth_redirect`, and `https://chatgpt.com/connector/oauth/<id>` |
+| VS Code (GitHub Copilot) | `https://vscode.dev/redirect`, plus a loopback address |
+| Apps on the person's own computer (Claude Code and other command-line agents) | any `http://localhost` or `127.0.0.1` address |
+
+Only Claude has been tried against a running server. The ChatGPT and VS
+Code addresses are from their documentation (December 2026) and have not
+been tested end to end.
+
+Not included, and why: **Cursor** registers three addresses at once, one of
+them a `cursor://` link and one we could not confirm, and registration
+here needs every address to be allowed; **Le Chat** and **Gemini** publish
+no fixed address we could find; **Microsoft Copilot Studio** makes a
+different address for every connector.
+
+To add one, put its callback address (from its documentation, or shown in
+its "add connector" screen) in `MCP_REDIRECT_URIS` in `.env`,
+comma-separated and **including the defaults above**, since setting the
+variable replaces them. `MCP_REDIRECT_PREFIXES` does the same for addresses
+that end in an id. Add its site to `MCP_ALLOWED_ORIGINS` if it calls from a
+browser. Then `docker compose up -d`. Only add addresses you have checked
+belong to the assistant's maker.

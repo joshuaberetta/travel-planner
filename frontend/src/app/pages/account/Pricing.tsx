@@ -133,7 +133,7 @@ export default function Pricing({ prices, plan, paying, on_sale, checkout, free_
             <li>Start group trips: a shared route, tasks, budget and feed</li>
             <li>Shared costs on your group trips: split them, keep receipts, settle up, export</li>
             <li>Trips with bookings, budgets and spending; settle up with friends</li>
-            <li>The Claude connector: ask Claude about your plans, add them from emails</li>
+            <li>The connector for your own AI assistant (MCP): ask about your plans, add them from emails</li>
             {site.agent && <li>The research agent, weekly: entry rules, advisories and place briefs for your trips, with sources</li>}
           </ul>
           {action("plus", "Plus")}

@@ -1222,6 +1222,58 @@ Questions: is the income worth the cost to trust for a product whose pitch
 is privacy? Would a simpler affiliate link on bookings the traveller already
 asked for earn more, with less risk? Suggested: try affiliate links first.
 
+## Tailor-made trips with local guides and small operators (planned)
+
+Added 22 Dec 2026 at Josh's request. Built so far: a section on the
+homepage, a roadmap entry, and a placeholder page in the app (Trips →
+Tailor-made, `/tailor-made/`) that says what is coming. Nothing else.
+
+The idea: instead of a package from a big tour company, Vagemo puts a whole
+trip together from local guides, family-run stays and small operators, and
+does the writing back and forth for the traveller. It earns a small
+percentage for building the trip. AI makes this workable at small scale:
+drafting the itinerary, writing to partners in their language, reading
+replies, keeping the plan consistent.
+
+**Smallest version worth building**
+
+1. A brief: where, dates, people, budget, wishes, what to avoid.
+2. A hand-checked list of partners for two or three places we know, each
+   with what makes them a good choice (locally owned, fair pay, small
+   groups, wildlife and community rules). `ProviderLead`s are the way in.
+3. A draft itinerary from the model, using only partners on the list, the
+   season bank and the traveller's priorities. Days, items, rough prices.
+4. Outreach: the traveller approves each message; Vagemo emails the
+   partner without the traveller's name or contact details; a person at
+   Vagemo reads replies at first and enters them.
+5. The traveller confirms; items become stays, bookings and to-dos.
+
+**Decided (Josh, 22 Dec 2026): the simple route.** Travellers book and pay
+each partner directly; Vagemo charges a visible planning fee and never
+sells a bundle at one price, so it stays a planner and not a package
+organiser. Have a lawyer confirm that reading before the first fee is
+charged. The options, for the record:
+
+- Simplest and safest: the traveller books and pays each partner
+  directly; Vagemo charges a planning fee (a percentage of the confirmed
+  plan, or a flat fee), shown up front. Vagemo is then a planner, not a
+  seller of travel.
+- Selling the bundle ourselves, at one price, makes Vagemo a package
+  organiser under the EU Package Travel Directive (and its UK
+  equivalent): liable for every service in it, with insolvency protection
+  and refund duties. Possible later, with a licence or a licensed partner,
+  but not "not overly complicated". **Get legal advice before taking
+  payment for a bundle.**
+- Commission from partners instead of a fee from travellers would bias
+  the picks; if ever used, say so on each item.
+
+**Rules**: partners are chosen for the traveller, never ranked by what
+they pay; "ethical" claims are specific and checked, not a badge anyone
+can buy; nothing is sent to a partner without the traveller's approval.
+
+Fits with "Offers from travel businesses" below: the same partner
+accounts, used in the other direction.
+
 ## Offers from travel businesses: a reverse marketplace (planned)
 
 Added 22 Dec 2026 at Josh's request; an important part of how Vagemo earns.

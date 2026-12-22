@@ -9,7 +9,7 @@ With BILLING_ENABLED off (the default), everyone has every feature.
 Plans, each paid monthly or yearly:
 - Free: your own plans, map, timeline, overlaps, following a few people,
   joining group trips.
-- Plus: also the Claude connector, bookings and money, following as many
+- Plus: also the connector for AI assistants, bookings and money, following as many
   people as you like, starting group trips and the weekly research agent.
 - Max: also daily checks and research on demand, and the assistant once it
   is built. Complimentary accounts and staff get Max for free.
@@ -40,7 +40,7 @@ FREE, PLUS, MAX = "free", "plus", "max"
 RANK = {FREE: 0, PLUS: 1, MAX: 2}
 LABELS = {FREE: "Free", PLUS: "Plus", MAX: "Max"}
 FEATURES = {
-    "connector": "the Claude connector",
+    "connector": "the connector for AI assistants",
     "money": "bookings, budgets and spending",
     "follows": "following more people",
     "agent": "the research agent",

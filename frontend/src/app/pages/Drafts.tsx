@@ -1,4 +1,4 @@
-/* Drafts: stays and events proposed from outside (emails read by Claude, for
+/* Drafts: stays and events proposed from outside (emails read by your AI assistant, for
    example). Nothing is in the plan until it is saved here. */
 import { PageHead } from "@/components/bits";
 import { PostButton } from "@/lib/router";
@@ -14,7 +14,7 @@ export default function Drafts({ drafts }: { drafts: Draft[] }) {
   return (
     <>
       <PageHead title="Drafts" />
-      <p className="muted">Stays and events proposed from emails and other sources (for example by Claude). Nothing here is in your plan until you save it.</p>
+      <p className="muted">Stays and events proposed from emails and other sources (for example by your AI assistant). Nothing here is in your plan until you save it.</p>
       {drafts.map((d) => {
         const blocked = d.problems.length > 0;
         return (
@@ -48,7 +48,7 @@ export default function Drafts({ drafts }: { drafts: Draft[] }) {
           </section>
         );
       })}
-      {drafts.length === 0 && <p className="empty">No drafts waiting. Ask Claude to “check my email for travel bookings” and they will show up here.</p>}
+      {drafts.length === 0 && <p className="empty">No drafts waiting. Ask your AI assistant to “check my email for travel bookings” and they will show up here.</p>}
     </>
   );
 }
