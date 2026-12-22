@@ -237,14 +237,22 @@ function Legwork() {
   );
 }
 
+/** Assistants that let you add an app of your own choosing (checked December 2026). */
+const ASSISTANTS = ["ChatGPT", "Claude", "Grok", "Le Chat"];
+
 function Assistant() {
   return (
     <section className="night" id="assistant">
       <div className="cols">
         <div>
           <h2>{t("Plan a trip by talking about it")}</h2>
-          <p>{t("Connect the AI assistant or agent you already use, and it works directly in your Vagemo plans. Ask a question, paste in an itinerary or tell it what changed.")}</p>
-          <p>{t("Vagemo has its own connector, built on MCP, the open standard for giving assistants tools. It works with any assistant or agent that supports MCP, whichever company or model is behind it, and nearly everything in the app can be done through it.")}</p>
+          <p>{t("Connect the AI assistant you already use, and it works directly in your Vagemo plans. Ask a question, paste in an itinerary or tell it what changed.")}</p>
+          <p>{t("It works with the assistant you already have, whichever company makes it, as long as it can connect to other apps. Nearly everything in Vagemo can be done just by asking.")}</p>
+          <p className="works" role="group" aria-label={t("Assistants Vagemo works with")}>
+            <span>{t("Works with")}</span>
+            {ASSISTANTS.map((name) => <b key={name}>{name}</b>)}
+            <span>{t("and others")}</span>
+          </p>
           <h3>{t("You stay in charge")}</h3>
           <ul>
             <li>{t("Bookings it reads from your emails wait as drafts until you confirm them.")}</li>
@@ -309,7 +317,7 @@ function Where() {
             <li><T text="<b>Matched to you</b>: it reads what you like, and can keep to places that are quiet, easy on the budget or new to you." b={<b />} /></li>
             <li><T text="<b>Straight into your plans</b>: pick a few and they become options to compare, side by side." b={<b />} /></li>
           </ul>
-          <p className="muted small">{t("The bank starts from our own notes, and a research agent checks each place against tourist boards, weather records and travel guides, with links to what it read. The same bank feeds a weekly email: three places at their best in the weeks ahead.")}</p>
+          <p className="muted small">{t("The bank starts from our own notes, and an AI researcher checks each place against tourist boards, weather records and travel guides, with links to what it read. The same bank feeds a weekly email: three places at their best in the weeks ahead.")}</p>
         </div>
         <div className="shot"><Shot name="ideas" size={[1640, 1520]} phone={[780, 1400]} alt={t("Where next: suggested places for March and April, each with why it suits those months, what is on, and a strip showing its whole year")} /></div>
       </div>
@@ -357,7 +365,7 @@ function Together() {
           <ul className="ticks">
             <li><T text="<b>Receipts</b>: up to three photos on each cost." b={<b />} /></li>
             <li><T text="<b>Settle up</b>: mark a payment as made and the balance follows." b={<b />} /></li>
-            <li><T text="<b>Export</b> to CSV or Excel when the trip is over." b={<b />} /></li>
+            <li><T text="<b>Export</b> to a spreadsheet when the trip is over." b={<b />} /></li>
           </ul>
           <p className="muted small">{t("Part of Plus for the organiser; everyone on the trip can then add costs. Your own budget stays private.")}</p>
       </> },
@@ -539,7 +547,7 @@ function Watch() {
     <section id="watch">
       <p className="kicker">{t("Price watch · coming")}</p>
       <h2>{t("Told when it's the right moment to book")}</h2>
-      <p>{t("A tentative trip to Marrakesh, or only an idea: somewhere warm in March, a few places you're weighing. Give Vagemo a budget for flights, a place to stay and daily costs, and an agent will check prices every day, so you don't have to.")}</p>
+      <p>{t("A tentative trip to Marrakesh, or only an idea: somewhere warm in March, a few places you're weighing. Give Vagemo a budget for flights, a place to stay and daily costs, and it will check prices every day, so you don't have to.")}</p>
       <ol className="steps">
         {steps.map(([title, text], i) => <li key={title}><span>{i + 1}</span><h3>{title}</h3><p>{text}</p></li>)}
       </ol>
