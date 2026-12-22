@@ -346,6 +346,31 @@ Built in December 2026 at Josh's request. See BUILD_PLAN "Shared costs".
 - [ ] **O6. Later.** One settling currency with that day's rates, a reminder
   to people who owe, costs from a shared booking, receipts read by AI.
 
+## Milestone P: the season bank and "where next"
+
+Built in December 2026 at Josh's request. See BUILD_PLAN "Season bank".
+
+- [x] **P1. The bank.** `Destination` and twelve `SeasonNote`s each: rating,
+  crowds, prices, weather, a highlight. 35 starter destinations written from
+  general knowledge, marked "not yet checked".
+- [x] **P2. Where next** (`/ideas/`, a tab under Plans). Dates in, places
+  out, with reasons; reads interests and priorities; open stretches between
+  stays are offered as dates. Picks become options in an undecided plan.
+- [x] **P3. Research.** `manage.py research_seasons` has Claude check a few
+  destinations a week against sources, in its own words, with links.
+  **Never run against the live API**: try `--limit 1` first and read the
+  result before putting it in cron.
+- [x] **P4. Newsletter.** `manage.py send_newsletter` (weekly): three places
+  at their best about six weeks ahead, to confirmed waiting-list addresses,
+  with an unsubscribe link. **Not yet in cron.**
+- [x] **P5. Connector.** `suggest_places`, `get_season_notes`,
+  `weigh_places`, `save_season_notes`.
+- [ ] **P6. Later.** The wide scan (a few hundred destinations, then cities
+  within them); the newsletter for signed-up users, with a setting; an HTML
+  version with pictures; distance and flight time from home in the score;
+  suggestions on the timeline itself when a gap appears; region-level
+  seasons for big countries.
+
 ## Also built in December 2026
 
 - [x] Front end rebuilt in React, TypeScript and Vite (`frontend/`), the

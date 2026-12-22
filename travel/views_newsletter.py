@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 
 from . import notify
 from .models import NewsletterSubscriber
+from .pages import render_page
 
 log = logging.getLogger(__name__)
 
@@ -57,6 +58,9 @@ def subscribe(request):
         notify.signup_alert(
             f"Waiting list: {email}", [f"{email} joined the waiting list ({total} in all)."]
         )
+    if subscriber.unsubscribed_at:  # they asked again: back on the list
+        subscriber.unsubscribed_at = None
+        subscriber.save(update_fields=["unsubscribed_at"])
     if should_ask_to_confirm(subscriber):
         send_confirmation(subscriber)
     return joined
@@ -95,3 +99,26 @@ def confirm(request, token):
         subscriber.confirmed_at = timezone.now()
         subscriber.save(update_fields=["confirmed_at"])
     return HttpResponseRedirect(f"{settings.HOME_URL}/#confirmed")
+
+
+@csrf_exempt  # one-click unsubscribe (RFC 8058) posts from the mail client
+def unsubscribe(request, token):
+    """Stop the newsletter from a link in one. The signed token is the
+    authorisation; it can only switch it off."""
+    pk = notify.newsletter_unsubscribe_pk(token)
+    subscriber = NewsletterSubscriber.objects.filter(pk=pk).first() if pk else None
+    if subscriber is None:
+        raise Http404
+    done = False
+    if request.method == "POST":
+        if not subscriber.unsubscribed_at:
+            subscriber.unsubscribed_at = timezone.now()
+            subscriber.save(update_fields=["unsubscribed_at"])
+        log.info("newsletter unsubscribe id=%s", subscriber.pk)
+        done = True
+    return render_page(
+        request,
+        "account/Unsubscribe",
+        {"done": done, "what": "the newsletter"},
+        title="Unsubscribe",
+    )

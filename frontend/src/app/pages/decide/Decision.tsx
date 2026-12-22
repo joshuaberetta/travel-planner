@@ -79,7 +79,10 @@ export default function DecisionPage(props: Props) {
       {live.length === 0 && aside.length === 0 ? (
         <section className="card empty">
           <p><strong>No options yet.</strong> Add the places you are weighing: “Italy”, “Spain by train”, “Stay put”.</p>
-          <a className="button" href={`${decision.url}options/new/`}><Icon name="plus" /> Add an option</a>
+          <p className="row-actions">
+            <a className="button" href={`${decision.url}options/new/`}><Icon name="plus" /> Add an option</a>
+            <a className="button secondary" href={`/ideas/?decision=${decision.code}`}><Icon name="star" /> Suggest places for these dates</a>
+          </p>
         </section>
       ) : (
         <>
@@ -87,6 +90,7 @@ export default function DecisionPage(props: Props) {
             <DecideSwitch decision={decision} options={live} value={focus?.id ?? 0} onChange={setFocus} ranking={ranking} bare>
               <p className="dswitch-foot">
                 <a className="button secondary small" href={`${decision.url}options/new/`}><Icon name="plus" /> Add an option</a>
+                <a className="button secondary small" href={`/ideas/?decision=${decision.code}`}><Icon name="star" /> Suggest places</a>
                 <span className="muted">Switch between them: everything below is counted as if that one were chosen.</span>
               </p>
             </DecideSwitch>

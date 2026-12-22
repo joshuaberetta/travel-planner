@@ -38,7 +38,7 @@ export default function DecideList({ open, decided, dropped, priorities }: Props
         <Empty>
           <p><strong>Nothing undecided.</strong></p>
           <p className="muted">“June and July: Italy, Spain or Colombia?” Start with the dates that are open, then add the places you're weighing.</p>
-          <a className="button" href="/decide/new/">Start one</a>
+          <p className="row-actions"><a className="button" href="/decide/new/">Start one</a> <a className="button secondary" href="/ideas/">Not sure where? Get suggestions</a></p>
         </Empty>
       ) : (
         <>

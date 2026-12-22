@@ -118,3 +118,46 @@
   .stop-open { position: absolute; right: 0.8rem; bottom: 0.65rem; margin: 0; } }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .map-controls, .map-tool, .map-list, .map-note, .stop-card { background: var(--raised) !important; } }
 @media print { .filterbar, .map-controls, .map-tools { display: none; } }
+
+/* Where next: suggestions from the season bank. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ideas { --r-best: var(--accent); --r-good: color-mix(in oklab, var(--accent) 55%, var(--card)); --r-fair: color-mix(in oklab, var(--accent) 20%, var(--card)); }
+.idea-ask { display: grid; gap: 1rem; margin-bottom: 1.5rem; }
+.idea-dates { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.idea-dates label { display: grid; gap: 0.25rem; font-size: 0.85rem; color: var(--muted); }
+.idea-gaps, .idea-ask > div { display: grid; gap: 0.4rem; }
+.idea-dates { display: flex; }
+.idea-flags { display: flex !important; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
+.idea-flags label { display: inline-flex; align-items: center; gap: 0.45rem; }
+.idea-flags .button { margin-left: auto; }
+.idea-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1.5rem; margin-bottom: 0.75rem; }
+.idea-head h2 { margin: 0; }
+.idea-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0; padding: 0; list-style: none; font-size: 0.8rem; color: var(--muted); }
+.idea-legend li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.idea-legend i { width: 0.8rem; height: 0.8rem; border-radius: 3px; }
+.idea-legend .is-best, .idea-year .is-best { background: var(--r-best); }
+.idea-legend .is-good, .idea-year .is-good { background: var(--r-good); }
+.idea-legend .is-fair, .idea-year .is-fair { background: var(--r-fair); }
+.idea-legend .is-avoid, .idea-year .is-avoid { background: repeating-linear-gradient(135deg, transparent 0 3px, var(--field) 3px 4px); box-shadow: inset 0 0 0 1px var(--line); }
+.idea-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.idea { display: flex; flex-direction: column; gap: 0.6rem; margin: 0; }
+.idea.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.idea p, .idea h3 { margin: 0; }
+.idea-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.idea-badge { flex: none; padding: 0.2rem 0.55rem; border-radius: var(--radius-s); font-size: 0.78rem; font-weight: 600; background: var(--accent-tint); color: var(--ink); white-space: nowrap; }
+.idea-badge.is-best { background: var(--ok-bg); color: var(--ok-ink); }
+.idea-why { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; font-size: 0.92rem; }
+.idea-why li { display: grid; grid-template-columns: 1.1rem 1fr; gap: 0.4rem; align-items: start; }
+.idea-why .icon { width: 1rem; height: 1rem; margin-top: 0.2rem; color: var(--accent); }
+.idea-year { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; margin: 0.2rem 0 0; padding: 0; list-style: none; }
+.idea-year li { display: grid; place-items: center; height: 1.6rem; border-radius: 4px; font-size: 0.68rem; font-weight: 600; color: var(--ink); }
+.idea-year .is-best { color: var(--on-accent); }
+.idea-year .asked { outline: 2px solid var(--ink); outline-offset: 1px; }
+.idea-src { margin-top: auto !important; }
+.idea-pick { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; cursor: pointer; }
+.idea-go { position: sticky; bottom: 0.75rem; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in oklab, var(--card) 88%, transparent); backdrop-filter: blur(14px); }
+.row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
+@media (max-width: 760px) { .idea-go { bottom: calc(5rem + env(safe-area-inset-bottom)); } .idea-flags .button { margin-left: 0; width: 100%; } }
+.idea-list > .card { margin-top: 0; }
+.idea-dates input { width: 11rem; max-width: 100%; padding: 0.5rem 0.7rem; border: 1px solid var(--field); border-radius: var(--radius-m); background: var(--card); color: var(--ink); font: inherit; color-scheme: light; }
+:root[data-theme="dark"] .idea-dates input { color-scheme: dark; }

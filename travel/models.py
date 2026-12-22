@@ -1175,6 +1175,8 @@ class NewsletterSubscriber(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)
     confirmation_sent_at = models.DateTimeField(null=True, blank=True)
+    last_sent_at = models.DateTimeField(null=True, blank=True, help_text="Last newsletter.")
+    unsubscribed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created"]
@@ -1202,3 +1204,4 @@ from .models_group import (  # noqa: E402, F401
     TripTask,
 )
 from .models_history import VisitedCity, VisitedCountry  # noqa: E402, F401
+from .models_seasons import Destination, SeasonNote  # noqa: E402,F401

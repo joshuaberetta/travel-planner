@@ -47,8 +47,10 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await page.screenshot({ path: `${out}/been.png`, clip: { x: 0, y: 0, width: 1200, height: 620 } });
   // These two sit beside text, so they are taken narrower to stay readable at half the width.
   await page.setViewportSize({ width: 820, height: 900 });
-  for (const [name, path] of [["group", group], ["costs", group + "costs/"], ["compare", "/been/with/tomas/"]]) {
+  for (const [name, path] of [["group", group], ["costs", group + "costs/"], ["ideas", "/ideas/"], ["compare", "/been/with/tomas/"]]) {
     await open(path);
+    // Where next: start at the open stretches, so the suggestions are in the picture.
+    if (name === "ideas") await page.evaluate(() => { document.querySelector(".idea-go").style.display = "none"; document.querySelector(".idea-gaps").scrollIntoView(); window.scrollBy(0, -16); });
     await page.screenshot({ path: `${out}/${name}.png`, clip: { x: 0, y: 0, width: 820, height: 760 } });
   }
 
@@ -61,8 +63,10 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await page.screenshot({ path: `${out}/timeline-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
   await open("/map/");
   await page.screenshot({ path: `${out}/map-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
-  for (const [name, path] of [["lines", "/lines/"], ["group", group], ["costs", group + "costs/"], ["been", "/been/"], ["compare", "/been/with/tomas/"]]) {
+  for (const [name, path] of [["lines", "/lines/"], ["group", group], ["costs", group + "costs/"], ["ideas", "/ideas/"], ["been", "/been/"], ["compare", "/been/with/tomas/"]]) {
     await open(path);
+    // Where next: start at the open stretches, so the suggestions are in the picture.
+    if (name === "ideas") await page.evaluate(() => { document.querySelector(".idea-go").style.display = "none"; document.querySelector(".idea-gaps").scrollIntoView(); window.scrollBy(0, -16); });
     await page.screenshot({ path: `${out}/${name}-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
   }
   await browser.close();

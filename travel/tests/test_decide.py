@@ -613,7 +613,9 @@ class PageTests(Base):
 
     def test_nav_has_lines_and_decide(self):
         tabs = page(self.client, "/lines/")["shared"]["nav"]["tabs"]
-        self.assertEqual([t["label"] for t in tabs], ["Timeline", "Lines", "Map", "List", "Decide"])
+        self.assertEqual(
+            [t["label"] for t in tabs], ["Timeline", "Lines", "Map", "List", "Decide", "Where next"]
+        )
         nav = page(self.client, self.url())["shared"]["nav"]
         plans = next(i for i in nav["items"] if i["key"] == "plans")
         self.assertTrue(plans["active"])

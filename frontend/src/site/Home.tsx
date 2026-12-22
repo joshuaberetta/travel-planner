@@ -228,6 +228,28 @@ function Features() {
   );
 }
 
+function Where() {
+  return (
+    <section id="where">
+      <h2>Free in August and no idea where to go?</h2>
+      <p>Start with when. Vagemo keeps a season bank: for places around the world, what each month is really like. Give it a gap in your year and it suggests where to spend it.</p>
+      <div className="pair">
+        <div>
+          <h3>The right place at the right time</h3>
+          <ul className="ticks">
+            <li><b>Weather, crowds and prices</b>, month by month, with the months to avoid said plainly.</li>
+            <li><b>What's on</b>: the harvest, the festival, the whales offshore, the first week the passes open.</li>
+            <li><b>Matched to you</b>: it reads what you like, and can keep to places that are quiet, easy on the budget or new to you.</li>
+            <li><b>Straight into your plans</b>: pick a few and they become options to compare, side by side.</li>
+          </ul>
+          <p className="muted small">The bank starts from our own notes, and a research agent checks each place against tourist boards, weather records and travel guides, with links to what it read. The same bank feeds a weekly email: three places at their best in the weeks ahead.</p>
+        </div>
+        <div className="shot"><Shot name="ideas" size={[1640, 1520]} phone={[780, 1400]} alt="Where next: suggested places for March and April, each with why it suits those months, what is on, and a strip showing its whole year" /></div>
+      </div>
+    </section>
+  );
+}
+
 function Explore() {
   return (
     <section className="tint" id="explore">
@@ -400,7 +422,7 @@ function Pricing() {
 
 function Roadmap() {
   const cols: [string, string, string[]][] = [
-    ["done", "Working today", ["Planning and trip research through Claude", "Booking emails turned into drafts", "Schengen and passport checks", "Timeline, map, travel lines, overlaps and sharing", "Undecided plans with options and history", "Group trips, with shared costs", "Travel history, compared with friends", "Trips, bookings and budgets"]],
+    ["done", "Working today", ["Planning and trip research through Claude", "Booking emails turned into drafts", "Schengen and passport checks", "Timeline, map, travel lines, overlaps and sharing", "Undecided plans with options and history", "Suggestions for where to go, by season", "Group trips, with shared costs", "Travel history, compared with friends", "Trips, bookings and budgets"]],
     ["next", "Next", ["Research that runs by itself, every week and when your plans change", "Sign-up for everyone", "An assistant in the app and in group trips", "An iPhone app, then Android"]],
     ["idea", "Ideas", ["Flight price watching", "Suggestions for where to stay", "Live travel and disaster alerts", "A concierge that can phone ahead for you"]],
   ];
@@ -423,7 +445,7 @@ function Join() {
       <div className="cols">
         <div>
           <h2>Join the waiting list</h2>
-          <p>Leave your email and we'll write when sign-up opens, plus an occasional newsletter about what's new.</p>
+          <p>Leave your email and we'll write when sign-up opens. Until then you get a short weekly note: three places that are at their best in the weeks ahead, and why.</p>
           <p className="note" id="joined" role="status">You're on the list. Check your inbox for an email to confirm.</p>
           <p className="note" id="confirmed" role="status">Confirmed, thank you. We'll write when sign-up opens.</p>
           <p className="note bad" id="link-expired" role="alert">That link has expired. Leave your address again and we'll send a new one.</p>
@@ -456,6 +478,7 @@ export default function Home() {
         <Legwork />
         <Claude />
         <Features />
+        <Where />
         <Explore />
         <Together />
         <Been />

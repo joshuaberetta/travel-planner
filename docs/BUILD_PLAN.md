@@ -1074,6 +1074,37 @@ isn't, and who they will meet?
 - Can one decision depend on another ("if Colombia in June, then not Mexico
   in October")? Suggested: not at first; note it in words.
 
+## Season bank and "where next" (built Dec 2026)
+
+A shared store of what each month is like at a destination, used to answer
+"where should I go in August?". Code: `travel/seasons.py`,
+`models_seasons.py`, `seasons_data.py`, `seasons_research.py`,
+`views_seasons.py`, `mcp_seasons.py`.
+
+- About places only. Nothing in it comes from, or says anything about, a
+  user's plans.
+- Suggestions are arithmetic over the notes, with the reasons shown; no
+  model is called when someone asks. A place is left out if a week or more
+  of the stretch falls in a month better avoided.
+- Wishes come from the person's interests, travel style and priorities,
+  matched by plain keywords, and can be changed on the page.
+- **Sources, not scraping.** The research agent searches the web, reads
+  several sources (tourist boards, climate tables, travel guides) and
+  writes its own short notes with links to what it read. It does not copy
+  or closely paraphrase a publisher's text, and we do not crawl or store
+  guidebook pages: that would break their terms and their copyright. Facts
+  such as rainy months and festival dates are not anyone's property.
+- Starter notes have no sources and say so wherever they appear. Research
+  replaces them destination by destination; anything older than a year is
+  due again.
+- An assistant can add to the bank through the connector, with sources.
+  Notes checked in the last 90 days cannot be replaced that way, which
+  limits the damage one careless assistant can do. If the bank grows,
+  connector notes should go through review before everyone sees them.
+- The weekly scan the bank needs to grow (P6) is the same command with a
+  longer list: add destinations, run more per week, watch the cost in the
+  log line each run writes.
+
 ## Shared costs on group trips (built Dec 2026)
 
 The few things a group needs from an app like Splitwise, inside the trip.

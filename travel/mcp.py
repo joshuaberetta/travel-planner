@@ -38,6 +38,8 @@ INSTRUCTIONS = (
     "weigh; they are private. get_travel_history has where the user has "
     "been. get_group_costs has a group trip's shared costs and who owes "
     "whom (budget scope); never record a payment that hasn't been made. "
+    "When the user asks where to go, or has a gap, suggest_places draws on the "
+    "season bank and weigh_places puts the ones they like into a decision. "
     "Before adding stays, look at what is already there "
     "(get_overview or search) and update rather than add a second copy; a "
     "saved stay comes back with warnings if it duplicates or clashes with "
@@ -1126,3 +1128,7 @@ TOOLS.update({t.name: t for t in mcp_history.TOOLS})
 from . import mcp_costs  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_costs.TOOLS})
+
+from . import mcp_seasons  # noqa: E402
+
+TOOLS.update({t.name: t for t in mcp_seasons.TOOLS})

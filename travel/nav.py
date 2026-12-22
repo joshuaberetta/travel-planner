@@ -25,6 +25,7 @@ SECTIONS = [
             ("Map", "map"),
             ("List", "stay_list"),
             ("Decide", "decisions"),
+            ("Where next", "ideas"),
         ],
         ("stay_", "event_", "decision_", "option_"),
     ),

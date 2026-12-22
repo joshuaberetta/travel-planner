@@ -1,7 +1,7 @@
 {% autoescape off %}Hi,
 
 Someone, hopefully you, left this address on the {{ site }} homepage to hear
-when sign-up opens, plus an occasional newsletter.
+when sign-up opens, plus a short weekly note on where to go next.
 
 To confirm, open this link (it works for {{ days }} days):
 {{ url }}

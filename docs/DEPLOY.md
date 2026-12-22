@@ -167,6 +167,9 @@ Run `crontab -e` on the droplet and add:
 25 * * * * cd /opt/travel && docker compose exec -T web python manage.py run_agent >> /var/log/travel-agent.log 2>&1
 40 7 * * 1 cd /opt/travel && docker compose exec -T web python manage.py send_digests >> /var/log/travel-overlaps.log 2>&1
 15 3 * * * cd /opt/travel && deploy/backup.sh >> /var/log/travel-backup.log 2>&1
+# Weekly: check a few season-bank destinations (needs the research agent on), then the newsletter.
+20 4 * * 1 cd /opt/travel && docker compose exec -T web python manage.py research_seasons --limit 3 >> /var/log/travel-jobs.log 2>&1
+40 9 * * 4 cd /opt/travel && docker compose exec -T web python manage.py send_newsletter >> /var/log/travel-jobs.log 2>&1
 20 3 * * * cd /opt/travel && docker compose exec -T web python manage.py cleartokens >> /var/log/travel-overlaps.log 2>&1
 ```
 
