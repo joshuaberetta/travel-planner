@@ -56,12 +56,30 @@ class Adventure(CodeMixin, models.Model):
         related_name="adventures",
         help_text=_l("The trip it became."),
     )
+    # Shared with everyone signed in, as inspiration: found on the community
+    # page with its title, place, months, length, notes and the owner's name.
+    community = models.BooleanField(
+        _l("Share with the community"),
+        default=False,
+        help_text=_l(
+            "Everyone on the site can find it and add a copy to their own bucket list. "
+            "They see what's written here and your name, never your plans or who would join."
+        ),
+    )
+    # Set by the site's operator to take one off the community page for good.
+    community_blocked = models.BooleanField(default=False)
+    copied_from = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="copies"
+    )
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-created"]
-        indexes = [models.Index(fields=["owner", "status"])]
+        indexes = [
+            models.Index(fields=["owner", "status"]),
+            models.Index(fields=["community", "-created"]),
+        ]
 
     def __str__(self):
         return self.title
@@ -100,6 +118,27 @@ class AdventureInterest(models.Model):
 
     def __str__(self):
         return f"{self.user} on {self.adventure} ({self.status})"
+
+
+class AdventureReport(models.Model):
+    """Someone's report of an adventure on the community page, for the site's
+    operator to look at."""
+
+    adventure = models.ForeignKey(Adventure, on_delete=models.CASCADE, related_name="reports")
+    reporter = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+"
+    )
+    reason = models.CharField(max_length=300, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["adventure", "reporter"], name="adventure_report_once")
+        ]
+
+    def __str__(self):
+        return f"Report of adventure {self.adventure_id}"
 
 
 class AdventureResearch(models.Model):

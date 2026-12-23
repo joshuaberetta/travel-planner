@@ -313,7 +313,7 @@ class PageTests(Base):
         self.assertEqual([c["title"] for c in props["unplaced"]], ["Bikepacking, anywhere"])
         self.assertEqual(
             [t["label"] for t in page["shared"]["nav"]["tabs"]],
-            ["Bucket list", "Map", "Ask for ideas"],
+            ["Bucket list", "Map", "Ask for ideas", "Community"],
         )
 
     def test_export(self):
@@ -500,3 +500,86 @@ class LinkTests(Base):
         self.assertIsNone(other.share_token)
         self.client.force_login(self.liam)
         self.assertEqual(self.client.post(page, {"do": "link"}).status_code, 404)
+
+
+class CommunityTests(Base):
+    """Adventures shared with everyone signed in: found, copied, reported."""
+
+    def setUp(self):
+        super().setUp()
+        self.a = self.adventure(
+            place=self.morocco, months="3,4", days=10, notes="Dunes at dawn", community=True
+        )
+        self.private = self.adventure(title="Patagonia on foot")
+        self.url = reverse("travel:bucket_community")
+
+    def found(self, user, **kw):
+        return [a.title for a in bucket.community(user, **kw)]
+
+    def test_only_shared_ones_and_never_your_own(self):
+        self.assertEqual(self.found(self.liam), ["Motorbike through the Sahara"])
+        self.assertEqual(self.found(self.josh), [])
+
+    def test_search_by_words_country_and_month(self):
+        self.assertEqual(len(self.found(self.liam, q="sahara motorbike")), 1)
+        self.assertEqual(len(self.found(self.liam, q="morocco")), 1)
+        self.assertEqual(len(self.found(self.liam, q="dunes")), 1)
+        self.assertEqual(self.found(self.liam, q="iceland"), [])
+        self.assertEqual(len(self.found(self.liam, month=3)), 1)
+        self.assertEqual(self.found(self.liam, month=8), [])
+
+    def test_blocked_people_and_blocked_adventures_are_left_out(self):
+        Block.objects.create(blocker=self.josh, blocked=self.liam)
+        self.assertEqual(self.found(self.liam), [])
+        self.assertEqual(len(self.found(self.sam)), 1)
+        Adventure.objects.filter(pk=self.a.pk).update(community_blocked=True)
+        self.assertEqual(self.found(self.sam), [])
+
+    def test_a_copy_is_private_yours_and_made_once(self):
+        self.client.force_login(self.liam)
+        self.client.post(self.url, {"do": "add", "code": self.a.code})
+        self.client.post(self.url, {"do": "add", "code": self.a.code})
+        mine = Adventure.objects.get(owner=self.liam)
+        self.assertEqual(
+            (mine.title, mine.notes, mine.place, mine.months, mine.days),
+            ("Motorbike through the Sahara", "Dunes at dawn", self.morocco, "3,4", 10),
+        )
+        self.assertEqual(
+            (mine.openness, mine.community, mine.copied_from), ("private", False, self.a)
+        )
+        # It gives no way into the original, or to its people.
+        self.assertFalse(bucket.can_see(self.liam, self.a))
+        self.assertEqual(bucket.community(self.sam)[0].taken, 1)
+        self.assertTrue(pages.props(self.client, self.url)["found"][0]["mine"])
+
+    def test_what_is_not_shared_cannot_be_copied_or_reported(self):
+        self.client.force_login(self.liam)
+        for do in ("add", "report"):
+            answer = self.client.post(self.url, {"do": do, "code": self.private.code})
+            self.assertEqual(answer.status_code, 404)
+        self.assertFalse(Adventure.objects.filter(owner=self.liam).exists())
+
+    def test_a_report_is_kept_once(self):
+        self.client.force_login(self.liam)
+        self.client.post(self.url, {"do": "report", "code": self.a.code, "reason": "spam"})
+        self.client.post(self.url, {"do": "report", "code": self.a.code})
+        self.assertEqual([r.reason for r in self.a.reports.all()], ["spam"])
+
+    def test_the_page_shows_what_was_written_and_the_owners_name_only(self):
+        follow(self.sam, self.josh, level="location")
+        self.client.force_login(self.liam)
+        found = pages.props(self.client, self.url + "?q=sahara")["found"]
+        self.assertEqual(
+            set(found[0]),
+            {"code", "title", "notes", "place", "months", "days", "done", "by", "taken", "mine"},
+        )
+        self.assertEqual(found[0]["by"], self.josh.person.name)
+
+    def test_sharing_is_a_tick_on_the_form(self):
+        self.client.force_login(self.josh)
+        edit = reverse("travel:adventure_edit", args=[self.private.code])
+        self.client.post(
+            edit, {"title": "Patagonia on foot", "openness": "private", "community": "on"}
+        )
+        self.private.refresh_from_db()
+        self.assertTrue(self.private.community)

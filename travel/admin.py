@@ -377,8 +377,21 @@ class AdventureInterestInline(admin.TabularInline):
 
 @admin.register(Adventure)
 class AdventureAdmin(admin.ModelAdmin):
-    list_display = ["title", "owner", "place", "openness", "status", "created"]
-    list_filter = ["openness", "status"]
+    list_display = ["title", "owner", "place", "openness", "community", "status", "created"]
+    list_filter = ["openness", "community", "community_blocked", "status"]
     search_fields = ["title", "notes", "owner__username"]
     raw_id_fields = ["owner", "place", "trip"]
     inlines = [AdventureInterestInline]
+
+
+from .models_bucket import AdventureReport  # noqa: E402
+
+
+@admin.register(AdventureReport)
+class AdventureReportAdmin(admin.ModelAdmin):
+    """Reports from the community page. To take an adventure off it for good,
+    tick "community blocked" on the adventure."""
+
+    list_display = ["created", "reporter", "adventure", "reason", "resolved_at"]
+    list_filter = [("resolved_at", admin.EmptyFieldListFilter)]
+    raw_id_fields = ["adventure", "reporter"]

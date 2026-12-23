@@ -188,6 +188,64 @@ def bucket_map(request):
     )
 
 
+# --- The community page --------------------------------------------------------
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def bucket_community(request):
+    """Adventures people chose to share with everyone: to search, browse and
+    copy onto your own list."""
+    user = request.user
+    if request.method == "POST":
+        code, do = request.POST.get("code", ""), request.POST.get("do", "")
+        try:
+            if do == "add":
+                mine = bucket.copy(user, code)
+                messages.success(request, _("Added “%(title)s”.") % {"title": mine.title})
+            elif do == "report":
+                bucket.report_shared(user, code, request.POST.get("reason", ""))
+                messages.info(request, _("Thanks. We'll take a look."))
+            else:
+                raise Http404
+        except services.NotFound as exc:
+            raise Http404 from exc
+        except bucket.BucketError as exc:
+            messages.error(request, str(exc))
+        return redirect(request.get_full_path())
+    q = " ".join(request.GET.get("q", "").split())[:80]
+    month = request.GET.get("month", "")
+    month = int(month) if month.isdigit() and 1 <= int(month) <= 12 else 0
+    have = bucket.copied(user)
+    return render_page(
+        request,
+        "bucket/Community",
+        {
+            "q": q,
+            "month": month,
+            "months": [dates.month(n) for n in range(1, 13)],
+            "found": [
+                {
+                    "code": a.code,
+                    "title": a.title,
+                    "notes": a.notes,
+                    "place": _where(a.place) if a.place else "",
+                    "months": a.month_list,
+                    "days": a.days,
+                    "done": a.status == "done",
+                    "by": a.owner.person.name,
+                    "taken": a.taken,
+                    "mine": a.pk in have,
+                }
+                for a in bucket.community(user, q, month)
+            ],
+            "sharing": bucket.mine(user).filter(community=True).count(),
+            "urls": {"list": url("bucket"), "new": url("adventure_create")},
+        },
+        title=_("Community"),
+    )
+
+
 # --- The assistant: ideas from a sentence --------------------------------------
 
 

@@ -24,6 +24,7 @@ export default function AdventureForm({ heading, form, audience, cancel }: Props
           {audience === 0 ? t("Nobody is at that level yet.") : tn("That is {n} person now.", "That is {n} people now.", audience)}{" "}
           {t("They see what's written here and who would join, never your plans.")}
         </Field>
+        <Field field={form.fields.community} />
         <FormActions cancel={cancel} />
       </Form>
     </div>

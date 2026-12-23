@@ -1648,6 +1648,10 @@ msgstr "اللون"
 msgid "Comma-separated, e.g. colleague, host."
 msgstr "مفصولة بفواصل، مثل زميل، مضيف."
 
+#: travel/nav.py travel/views_bucket.py
+msgid "Community"
+msgstr "المجتمع"
+
 #: travel/countries.py
 msgid "Comoros"
 msgstr "جزر القمر"
@@ -2304,6 +2308,10 @@ msgstr "أوروبا"
 #: travel/costs.py
 msgid "Everyone it's split with"
 msgstr "كل من تُقسَّم عليه"
+
+#: travel/models_bucket.py
+msgid "Everyone on the site can find it and add a copy to their own bucket list. They see what's written here and your name, never your plans or who would join."
+msgstr "يمكن لكل من في الموقع العثور عليها وإضافة نسخة إلى قائمة أمنياته. يرون ما كُتب هنا واسمك، ولا يرون خططك ولا من سينضم."
 
 #: travel/models.py
 msgid "Exact dates"
@@ -4831,6 +4839,10 @@ msgstr "مشاركة المبلغ"
 msgid "Share the level"
 msgstr "مشاركة المستوى"
 
+#: travel/models_bucket.py
+msgid "Share with the community"
+msgstr "المشاركة مع المجتمع"
+
 #: travel/costs.py
 msgid "Shared costs are part of Plus, and this trip's organiser isn't on it."
 msgstr "التكاليف المشتركة جزء من Plus، ومنظّم هذه الرحلة ليس مشتركًا فيها."
@@ -5295,6 +5307,10 @@ msgstr "شروط الخدمة"
 #: travel/countries.py travel/seasons_data.py
 msgid "Thailand"
 msgstr "تايلاند"
+
+#: travel/views_bucket.py
+msgid "Thanks. We'll take a look."
+msgstr "شكرًا. سننظر في الأمر."
 
 #: travel/costs.py
 msgid "That amount is too large."

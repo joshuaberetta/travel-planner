@@ -1556,6 +1556,10 @@ msgstr "Color"
 msgid "Comma-separated, e.g. colleague, host."
 msgstr "Separadas por comas, p. ej. colega, hospedaje."
 
+#: travel/nav.py travel/views_bucket.py
+msgid "Community"
+msgstr "Comunidad"
+
 #: travel/countries.py
 msgid "Comoros"
 msgstr "Comoras"
@@ -2212,6 +2216,10 @@ msgstr "Europa"
 #: travel/costs.py
 msgid "Everyone it's split with"
 msgstr "Cada persona del reparto"
+
+#: travel/models_bucket.py
+msgid "Everyone on the site can find it and add a copy to their own bucket list. They see what's written here and your name, never your plans or who would join."
+msgstr "Cualquiera en el sitio puede encontrarla y añadir una copia a su propia lista de deseos. Ven lo que está escrito aquí y tu nombre, nunca tus planes ni quién se apuntaría."
 
 #: travel/models.py
 msgid "Exact dates"
@@ -4735,6 +4743,10 @@ msgstr "Compartir el importe"
 msgid "Share the level"
 msgstr "Compartir el nivel"
 
+#: travel/models_bucket.py
+msgid "Share with the community"
+msgstr "Compartir con la comunidad"
+
 #: travel/costs.py
 msgid "Shared costs are part of Plus, and this trip's organiser isn't on it."
 msgstr "Los gastos compartidos forman parte de Plus, y quien organiza este viaje no tiene ese plan."
@@ -5199,6 +5211,10 @@ msgstr "Términos del servicio"
 #: travel/countries.py travel/seasons_data.py
 msgid "Thailand"
 msgstr "Tailandia"
+
+#: travel/views_bucket.py
+msgid "Thanks. We'll take a look."
+msgstr "Gracias. Le echaremos un vistazo."
 
 #: travel/costs.py
 msgid "That amount is too large."

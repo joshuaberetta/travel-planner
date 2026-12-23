@@ -501,6 +501,8 @@ class Command(BaseCommand):
                     status="done" if done else "someday",
                 )
         maya, tomas, ines = users["maya"], users["tomas"], users["ines"]
+        # The others share theirs with everyone (the Community page).
+        Adventure.objects.filter(owner__in=[tomas, ines]).update(community=True)
         bucket.answer(tomas, made["Motorbike through the Sahara"], True, "I'll bring the tent")
         bucket.answer(ines, made["Motorbike through the Sahara"], True)
         bucket.answer(tomas, made["The Karakoram Highway by motorbike"], True, "Not before June")

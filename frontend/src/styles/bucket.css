@@ -92,3 +92,10 @@
 .bl-link label { display: grid; gap: 0.2rem; font-weight: 600; font-size: 0.9rem; }
 .bl-link input { width: 100%; font: inherit; font-weight: 400; padding: 0.4rem 0.6rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--raised); color: var(--text); }
 .bl-link p { margin: 0; }
+
+/* The community page (pages/bucket/Community.tsx) */
+.bl-search { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; margin: 0 0 1.25rem; }
+.bl-search-q { flex: 1 1 16rem; }
+.bl-search input, .bl-search select { width: 100%; font: inherit; padding: 0.45rem 0.7rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--raised); color: var(--text); }
+.bl-notes { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; margin: 0; }
+.bl-report { margin-inline-start: auto; }
