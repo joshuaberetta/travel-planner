@@ -21,12 +21,13 @@ from decimal import Decimal
 
 import anthropic
 from django.conf import settings
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from . import billing, findings
 from .agent_rules import my_stays
-from .models import AgentRun, Finding, PlaceBrief
+from .models import AgentAllowance, AgentRun, Finding, PlaceBrief
 
 log = logging.getLogger(__name__)
 
@@ -182,11 +183,77 @@ def spent_this_month(user) -> Decimal:
     return total["t"] or Decimal("0")
 
 
-def budget_left(user) -> Decimal:
+def _month_start():
+    return timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
+def spent_by_everyone_this_month() -> Decimal:
+    total = AgentRun.objects.filter(started__gte=_month_start()).aggregate(t=Sum("cost_usd"))
+    return total["t"] or Decimal("0")
+
+
+def allowance(user) -> AgentAllowance | None:
+    return AgentAllowance.objects.filter(user=user).first()
+
+
+def monthly_budget(user) -> Decimal:
+    """What this person's research may cost in a month: what staff set for
+    them in the admin, or else their plan's budget."""
+    own = allowance(user)
+    if own is not None and own.monthly_budget_usd is not None:
+        return own.monthly_budget_usd
     budget = (
         settings.AGENT_MAX_MONTHLY_BUDGET_USD if on_max(user) else settings.AGENT_MONTHLY_BUDGET_USD
     )
-    return Decimal(str(budget)) - spent_this_month(user)
+    return Decimal(str(budget))
+
+
+def extra(user) -> Decimal:
+    """Bought or granted on top of the month's budget; doesn't expire."""
+    own = allowance(user)
+    return own.extra_usd if own is not None else Decimal("0")
+
+
+def budget_left(user) -> Decimal:
+    return max(monthly_budget(user) - spent_this_month(user), Decimal("0")) + extra(user)
+
+
+def add_extra(user, usd: Decimal) -> None:
+    own, _created = AgentAllowance.objects.get_or_create(user=user)
+    AgentAllowance.objects.filter(pk=own.pk).update(extra_usd=F("extra_usd") + usd)
+
+
+def usage(user) -> dict:
+    """For the pages: how much of the month's research is used, as a share,
+    never as money (the budget is the model's cost, not what people pay)."""
+    budget, spent = monthly_budget(user), spent_this_month(user)
+    percent = 100 if budget <= 0 else min(100, round(100 * spent / budget))
+    return {
+        "percent": int(percent),
+        "extra": extra(user) > 0,
+        "left": budget_left(user) > 0,
+        "can_buy": billing.enabled() and bool(settings.PADDLE_PRICE_CREDITS),
+    }
+
+
+def start(user, purpose: str) -> AgentRun:
+    return AgentRun.objects.create(user=user, model=settings.AGENT_MODEL, purpose=purpose)
+
+
+def finish(run: AgentRun) -> AgentRun:
+    """Close a run: its cost, and whatever went over the month's budget
+    taken off the extra the person bought."""
+    run.finished = timezone.now()
+    run.cost_usd = _cost(run.model, run)
+    run.save()
+    over = spent_this_month(run.user) - monthly_budget(run.user)
+    take = min(run.cost_usd, max(over, Decimal("0")))
+    if take > 0:
+        own = allowance(run.user)
+        if own is not None and own.extra_usd > 0:
+            own.extra_usd = max(own.extra_usd - take, Decimal("0"))
+            own.save(update_fields=["extra_usd", "updated"])
+    return run
 
 
 def upcoming(user, today: date | None = None) -> list:
@@ -204,8 +271,20 @@ def blocked(user) -> str:
         return "The research agent is part of Plus."
     if not user.profile.agent_research:
         return "Research is off in your travel details."
+    return over_limit(user)
+
+
+def over_limit(user) -> str:
+    """The limits on spending, for every kind of research: the person's own
+    (paused, or the month's budget and any extra used up) and the server's."""
+    own = allowance(user)
+    if own is not None and own.paused:
+        return _("Research is paused on your account.")
+    cap = Decimal(str(settings.AGENT_GLOBAL_MONTHLY_BUDGET_USD))
+    if cap > 0 and spent_by_everyone_this_month() >= cap:
+        return _("Research is paused for everyone until the 1st.")
     if budget_left(user) <= 0:
-        return "This month's research budget is used up; it resets on the 1st."
+        return _("This month's research is used up; it starts again on the 1st.")
     return ""
 
 
@@ -327,29 +406,35 @@ def _add_usage(run: AgentRun, usage) -> None:
         run.web_searches += getattr(tools, "web_search_requests", 0) or 0
 
 
-def call(prompt: str, run, system: str | None = None, tool: dict | None = None) -> dict:
+def call(
+    prompt: str,
+    run,
+    system: str | None = None,
+    tool: dict | None = None,
+    search: bool = True,
+    effort: str | None = None,
+) -> dict:
     """Ask Claude; returns the input of the recording tool (record_findings
     unless another is given). Fills in the run's usage as it goes, so a
-    failure still logs what it cost."""
+    failure still logs what it cost. Without `search` the model answers from
+    what it knows, which is quicker and cheaper."""
     system = system or SYSTEM
     tool = tool or RECORD_TOOL
+    web_search = {
+        "type": "web_search_20260318",
+        "name": "web_search",
+        "max_uses": settings.AGENT_MAX_SEARCHES,
+    }
     client = _client()
     messages = [{"role": "user", "content": prompt}]
     response = None
-    for _ in range(MAX_TURNS):
+    for _turn in range(MAX_TURNS):
         response = client.beta.messages.create(
             model=settings.AGENT_MODEL,
             max_tokens=16000,
             system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
-            tools=[
-                {
-                    "type": "web_search_20260318",
-                    "name": "web_search",
-                    "max_uses": settings.AGENT_MAX_SEARCHES,
-                },
-                tool,
-            ],
-            output_config={"effort": settings.AGENT_EFFORT},
+            tools=[web_search, tool] if search else [tool],
+            output_config={"effort": effort or settings.AGENT_EFFORT},
             # On a safety decline, the API retries on a fallback model.
             betas=[FALLBACK_BETA],
             fallbacks="default",
@@ -446,7 +531,7 @@ def research(user) -> AgentRun:
     today = timezone.localdate()
     stays = upcoming(user, today)
     wanted = briefs_wanted(stays)
-    run = AgentRun.objects.create(user=user, model=settings.AGENT_MODEL)
+    run = start(user, AgentRun.Purpose.PLAN)
     type(user.profile).objects.filter(pk=user.profile.pk).update(agent_requested=False)
     try:
         result = call(build_prompt(user, stays, wanted, today), run)
@@ -472,10 +557,7 @@ def research(user) -> AgentRun:
             "research run=%s user=%s failed: %s", run.pk, user.pk, type(e).__name__, exc_info=True
         )
         run.error = f"{type(e).__name__}: {e}"[:1000]
-    run.finished = timezone.now()
-    run.cost_usd = _cost(run.model, run)
-    run.save()
-    return run
+    return finish(run)
 
 
 def briefs_for(place) -> list[PlaceBrief]:

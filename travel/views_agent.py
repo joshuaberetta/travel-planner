@@ -1,6 +1,5 @@
 """The to-do list page: findings, travel details and the research agent."""
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect
@@ -111,7 +110,7 @@ def _details_page(request, form):
             "has_agent": billing.has_feature(user, "agent"),
             "research_on": user.profile.agent_research,
             "spent": f"{agent.spent_this_month(user):.2f}",
-            "budget": f"{settings.AGENT_MONTHLY_BUDGET_USD:.2f}",
+            "budget": f"{agent.monthly_budget(user):.2f}",
             "matters": pagedata_decide.standing_card(user),
         },
         title=_("Travel details"),

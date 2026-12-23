@@ -3,6 +3,7 @@
 - the local checks (Schengen, passport) for everyone with a plan;
 - a research run for Plus users who turned it on, when one is due (weekly,
   after a stay changes, or when asked), within their monthly budget;
+- research on bucket list adventures that was asked for (bucket_research);
 - urgent findings emailed straight away to people who want that.
 
 The weekly digest of the rest goes out with send_digests.
@@ -10,7 +11,7 @@ The weekly digest of the rest goes out with send_digests.
 
 from django.contrib.auth import get_user_model
 
-from travel import agent, agent_rules, notifications
+from travel import agent, agent_rules, bucket_research, notifications
 from travel.management.logged import LoggedCommand
 
 
@@ -25,7 +26,7 @@ class Command(LoggedCommand):
         )
 
     def run(self, *args, **opts):
-        checked = researched = emailed = cost = 0
+        checked = researched = adventures = emailed = cost = 0
         users = (
             get_user_model()
             .objects.filter(is_active=True, person__isnull=False)
@@ -46,8 +47,14 @@ class Command(LoggedCommand):
                 cost += run.cost_usd
                 if run.error:
                     self.stderr.write(f"Research for {user.pk} failed: {run.error}")
+            if not opts["no_research"]:
+                for run in bucket_research.run_waiting(user):
+                    adventures += 1
+                    cost += run.cost_usd
+                    if run.error:
+                        self.stderr.write(f"Adventure research for {user.pk} failed: {run.error}")
             emailed += notifications.send_findings(user, digest=False)
         self.stdout.write(
-            f"To-do lists: {checked} checked, {researched} researched (${cost:.2f}), "
-            f"{emailed} urgent emailed."
+            f"To-do lists: {checked} checked, {researched} researched, "
+            f"{adventures} adventures researched (${cost:.2f}), {emailed} urgent emailed."
         )

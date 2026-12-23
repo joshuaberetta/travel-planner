@@ -8,11 +8,12 @@ assistant to confirm first.
 """
 
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
-from . import bucket, notify, services
+from . import bucket, bucket_research, notify, services
 from .forms_bucket import AdventureForm
 from .mcp import DRY_RUN, INVALID_PARAMS, RpcError, Tool, _date, _int, _schema, _text
-from .models_bucket import Adventure
+from .models_bucket import Adventure, AdventureResearch
 from .pages import url
 from .services import ServiceError, preview
 
@@ -62,6 +63,13 @@ def _row(a: Adventure, user) -> dict:
         ],
         "url": url("adventure_detail", a.code),
     }
+    research = bucket_research.for_page(a, user)
+    if research:
+        row["research"] = {
+            **(research["data"] or {}),
+            "researched_on": research["when"],
+            "waiting": research["pending"],
+        }
     if own:
         if a.trip_id:
             row["trip"] = {"id": a.trip.code, "title": a.trip.title, "group": a.trip.shared}
@@ -187,6 +195,23 @@ def _delete(user, arguments: dict, channel: str = "mcp") -> dict:
     return {"dry_run": False, "deleted": title}
 
 
+def _research(user, arguments: dict, channel: str = "mcp") -> dict:
+    """Ask Vagemo's own research agent, or store what the assistant found."""
+    a = _get(user, arguments, mine=True)
+    found = arguments.get("research")
+    try:
+        if not isinstance(found, dict):
+            bucket_research.request(user, a)
+            return {"asked": True, "note": "Runs within the hour; list_bucket_list has it then."}
+        data = bucket_research.clean(found)
+    except bucket_research.ResearchError as exc:
+        raise ServiceError(str(exc)) from exc
+    row, _made = AdventureResearch.objects.get_or_create(adventure=a)
+    row.data, row.researched_at, row.requested_at, row.error = data, timezone.now(), None, ""
+    row.save()
+    return {"saved": True, "adventure": _row(_fresh(user, a), user)}
+
+
 def _invite(user, arguments: dict, channel: str = "mcp") -> dict:
     a = _get(user, arguments, mine=True)
     name = _text(arguments, "username").lstrip("@")
@@ -309,6 +334,25 @@ TOOLS = [
         read_only=False,
         destructive=True,
         run=_delete,
+    ),
+    Tool(
+        name="research_adventure",
+        title="Research an adventure on the bucket list",
+        description=(
+            "Research on one of the user's adventures: when to go, what it costs, "
+            "who to contact, paperwork and risks, with sources. Without research it "
+            "asks Vagemo's own research agent (paid plans, within the hour, counted "
+            "against the user's monthly research). With research it stores what you "
+            "found yourself, which costs the user nothing: write in your own words, "
+            "give the sources you read, and only contacts whose website you opened."
+        ),
+        input_schema=_schema(
+            {"id": ID, "research": bucket_research.RESEARCH_TOOL["input_schema"]}, ("id",)
+        ),
+        scope="write",
+        read_only=False,
+        idempotent=True,
+        run=_research,
     ),
     Tool(
         name="invite_to_adventure",

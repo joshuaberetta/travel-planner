@@ -332,10 +332,20 @@ function Someday() {
           <p>{t("Keep the adventures you'd like to make someday, before there are any dates: a place, the months that suit, about how long. A motorbike through the Sahara, Japan for the cherry blossom.")}</p>
           <p>{t("Each one shows where it could fit in the year you've already planned: an open stretch between two stays, long enough, at the right time of year.")}</p>
       </> },
+    { name: "bucket-map", tab: t("On the map"), title: t("See where they all are"), size: [1640, 1520], phone: [780, 1400], alt: t("A world map with a pin on each adventure that has a place, yours and your friends', and the countries filled in"),
+      body: <>
+          <p>{t("Give an adventure a country, a region or a city and it goes on the map, next to the ones your friends opened. The loose ideas, a bikepacking trip somewhere, stay on the list until they find a place.")}</p>
+      </> },
     { name: "bucket-who", tab: t("Who's in"), title: t("Find out who'd come"), size: [1640, 1520], phone: [780, 1400], alt: t("One adventure, a motorbike trip through the Sahara, with the two friends who said they would join"),
       body: <>
           <p>{t("Open an adventure to friends, or ask one person along. They say they'd join with one tap, and add a line if they like: “not before June”. Their own bucket lists show up next to yours.")}</p>
           <p className="muted small">{t("Private until you open it. Friends see the adventure and who would join, never your plans.")}</p>
+      </> },
+    { name: "bucket-ask", tab: t("Ask for ideas"), title: t("Start from a sentence"), size: [1640, 1520], phone: [780, 1400], alt: t("Someone asks for a motorbike trip of two weeks on about $3,000 and gets three adventures to add to their bucket list, each with a place, months, length and rough budget"),
+      body: <>
+          <p>{t("Tell the assistant what you're dreaming about, as loosely as you like: “a motorbike trip somewhere, two weeks, about $3,000”. It suggests a few adventures; add the ones you like.")}</p>
+          <p>{t("Then it looks into each one: the best months, what it costs, who rents or runs what, the paperwork, with sources.")}</p>
+          <p className="muted small">{t("The bucket list is free. Ideas and research from the assistant are part of the paid plans, within a monthly allowance.")}</p>
       </> },
     { name: "bucket-plan", tab: t("Make it a trip"), title: t("From someday to a date"), size: [1640, 1520], phone: [780, 1400], alt: t("The open stretches in a year where an adventure could fit, and a form to turn it into a group trip with the friends who would join"),
       body: <>

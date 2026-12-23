@@ -437,6 +437,20 @@ Built in December 2026 at Josh's request. A section of its own in the menu
   `plan_adventure`.
 - [x] **T6. Homepage** section with three screenshots; export and admin.
 - [x] **T6b. Map** tab (`/someday/map/`): adventures with a place as pins, their countries filled in, yours and friends'; the ones without a place listed under it.
+- [x] **T8. The assistant on the bucket list (paid plans).** Research on one
+  adventure (`bucket_research.py`: best months, length, cost range, who to
+  write to, paperwork, risks, sources), asked for on its page or when one is
+  added by someone with research on, done by the hourly `run_agent`. "Ask for
+  ideas" (`/someday/ask/`): a sentence in, three to five options out, without
+  web search, answered in a background thread while the page polls; adding an
+  option asks for research. Connector: `research_adventure` asks, or stores
+  what the user's own assistant found (no cost to us).
+- [x] **T9. Limits on research spending.** `AgentRun.purpose`;
+  `AgentAllowance` in the admin (a person's monthly budget, extra, paused);
+  `AGENT_GLOBAL_MONTHLY_BUDGET_USD`; extra research sold as a one-off Paddle
+  price (`transaction.completed` → `billing._apply_credits`). Not yet: a
+  usage page for the person beyond the share used, an email when the month
+  is used up, a queue instead of the thread for ideas if volume grows.
 - [ ] **T7. Later.** A route of several places on one adventure; a rough
   cost; photos; friends' fit ("you're both free in October") on the owner's
   page; adventures on the timeline as dashed suggestions; send one to

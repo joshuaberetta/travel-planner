@@ -20,6 +20,21 @@ from .pages import render_page
 log = logging.getLogger(__name__)
 
 
+def _credits(user) -> dict | None:
+    """The pack of extra research, with what Paddle.js needs to sell it, for
+    people whose plan includes research."""
+    pack = billing.credits()
+    if pack is None or not settings.PADDLE_CLIENT_TOKEN or not billing.has_feature(user, "agent"):
+        return None
+    return {
+        **pack,
+        "token": settings.PADDLE_CLIENT_TOKEN,
+        "sandbox": settings.PADDLE_ENV == "sandbox",
+        "ref": billing.checkout_ref(user),
+        "email": user.email,
+    }
+
+
 def pricing(request):
     """Public. With billing on and a signed-in person on a lower plan, the
     buttons open Paddle's checkout. People who already pay change plan in
@@ -46,6 +61,7 @@ def pricing(request):
             if can_buy
             else None,
             "free_follow_limit": settings.FREE_FOLLOW_LIMIT,
+            "credits": _credits(user) if signed_in else None,
         },
         title=_("Plans and prices"),
     )

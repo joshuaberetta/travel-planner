@@ -1189,6 +1189,29 @@ plans start. Code: `travel/bucket.py`, `models_bucket.py`, `views_bucket.py`,
   to hang on. An adventure has neither, and the step from one to the other
   is the feature.
 
+### The assistant on the bucket list, and what it may cost (Dec 2026)
+
+The list itself is free. Two things on it call the model and are part of
+the paid plans (feature `agent`, so Plus and Max; Max has the larger budget):
+
+- **Research on an adventure**: with web search, by the hourly job, stored on
+  the adventure and shown to everyone who can see it. Contacts are only ones
+  with a link the model read; the page says they are not vetted.
+- **Ask for ideas**: no web search, so it answers in seconds and costs little
+  (cents, where research costs tens of cents); the page says the ideas are
+  unchecked. It runs in a thread in the web process, which is enough for now
+  and loses an answer on a restart; move it to a queue when volume asks.
+
+Spending is controlled in money, not tokens, because a search and an output
+token cost very different amounts: each run's tokens and searches are logged
+and priced (`agent.PRICES`), a person's month stops at their budget, staff
+can change one person's budget, grant extra or pause them, and one setting
+caps the whole server. People see a share used. Extra research is a one-off
+purchase added to their allowance and used after the month's budget.
+
+Open: `agent.PRICES` is a table in the code and has to be kept in step with
+the model in `AGENT_MODEL`; an unknown model is priced as the default.
+
 ## Gear exchange (planned)
 
 Asked for by Josh, 23 Dec 2026: travellers pass kit on to each other.

@@ -574,6 +574,10 @@ msgstr "<strong>Liste d’attente et newsletter</strong>, si vous vous y inscriv
 msgid "<strong>Your plans</strong>: stays, events, trips, places, dates, notes, and, if you add them, bookings, budgets and expenses, contacts, and where people you know are based."
 msgstr "<strong>Vos projets</strong> : séjours, événements, voyages, lieux, dates, notes et, si vous les ajoutez, réservations, budgets et dépenses, contacts, et l’endroit où vivent les personnes que vous connaissez."
 
+#: travel/models.py
+msgid "A bucket list adventure"
+msgstr "Une aventure de la liste d’envies"
+
 #: travel/bucket.py
 #, python-format
 msgid "A bucket list holds %(max)s adventures at most."
@@ -1012,6 +1016,10 @@ msgstr "Dans la mesure permise par la loi, nous ne sommes pas responsables des p
 msgid "Asia"
 msgstr "Asie"
 
+#: travel/nav.py travel/views_bucket.py
+msgid "Ask for ideas"
+msgstr "Demander des idées"
+
 #: templates/legal/refunds.html
 #, python-format
 msgid "Ask us at <a href=\"mailto:%(contact_email)s\">%(contact_email)s</a>, or reply to Paddle's receipt email."
@@ -1043,6 +1051,10 @@ msgstr "Demande envoyée à %(name)s. Vos mots lui parviendront après son accor
 #: travel/models.py
 msgid "Asked for a research run; the next run_agent picks it up."
 msgstr "Recherche demandée ; le prochain run_agent s’en charge."
+
+#: travel/views_bucket.py
+msgid "Asked for research. It runs within the hour and shows up on this page."
+msgstr "Recherche demandée. Elle se fait dans l’heure et apparaît sur cette page."
 
 #: travel/views_agent.py
 msgid "Asked for research. It runs within the hour; findings go on your list."
@@ -1228,6 +1240,10 @@ msgstr "Bosnie-Herzégovine"
 #: travel/countries.py
 msgid "Botswana"
 msgstr "Botswana"
+
+#: travel/models.py
+msgid "Bought or granted on top; used once the month's budget is spent."
+msgstr "Acheté ou accordé en plus ; utilisé une fois le budget du mois dépensé."
 
 #: travel/countries.py
 msgid "Brazil"
@@ -1621,6 +1637,10 @@ msgstr "Dépenses"
 msgid "Costs · %(trip)s"
 msgstr "Dépenses · %(trip)s"
 
+#: travel/bucket_research.py
+msgid "Couldn't add that one. Add it by hand instead."
+msgstr "Impossible d’ajouter celle-ci. Ajoutez-la à la main."
+
 #: travel/services.py
 #, python-format
 msgid "Couldn't find a place called %(query)s."
@@ -1908,7 +1928,7 @@ msgstr "Ne pas afficher"
 msgid "Don't use %(site_name)s to track people without their knowledge, to harass anyone, or for anything illegal. Contacts you add (people without an account) are yours to look after; only add what they'd be happy with."
 msgstr "N’utilisez pas %(site_name)s pour suivre des personnes à leur insu, pour harceler qui que ce soit, ni à des fins illégales. Les contacts que vous ajoutez (personnes sans compte) sont sous votre responsabilité ; n’ajoutez que ce qui leur conviendrait."
 
-#: travel/models.py
+#: travel/models.py travel/models_bucket.py
 msgid "Done"
 msgstr "Fait"
 
@@ -2197,7 +2217,7 @@ msgstr "Exactes"
 msgid "Expensive"
 msgstr "Cher"
 
-#: travel/models.py
+#: travel/models.py travel/models_bucket.py
 msgid "Failed"
 msgstr "Échec"
 
@@ -2708,6 +2728,10 @@ msgstr "Islande"
 #: travel/models.py
 msgid "Idea"
 msgstr "Idée"
+
+#: travel/models.py
+msgid "Ideas for the bucket list"
+msgstr "Des idées pour la liste d’envies"
 
 #: templates/legal/terms.html
 msgid "If a payment fails we'll try again for a while; after that the account goes back to Free. Nothing is deleted: paid features are only hidden."
@@ -3286,6 +3310,10 @@ msgstr "Hivers doux, étés chauds. La route côtière est bondée en juillet et
 msgid "Mild, wet winters and hot, dry summers. Spring and early autumn are warm without the crowds."
 msgstr "Hivers doux et humides, étés chauds et secs. Le printemps et le début de l’automne sont chauds, sans la foule."
 
+#: travel/models.py
+msgid "Model cost per calendar month, in USD. Empty: the plan's budget."
+msgstr "Coût du modèle par mois civil, en USD. Vide : le budget de la formule."
+
 #: travel/models_seasons.py
 msgid "Moderate"
 msgstr "Modérée"
@@ -3313,6 +3341,10 @@ msgstr "Monténégro"
 #: travel/models.py
 msgid "Month only"
 msgstr "Mois seulement"
+
+#: travel/views_bucket.py
+msgid "Months and length taken from the research."
+msgstr "Mois et durée repris des recherches."
 
 #: travel/countries.py
 msgid "Montserrat"
@@ -3509,6 +3541,10 @@ msgstr "Aucun mot ne part automatiquement."
 #: travel/models.py
 msgid "No reminders or suggestions."
 msgstr "Pas de rappels ni de suggestions."
+
+#: travel/models.py
+msgid "No research at all for this person."
+msgstr "Aucune recherche pour cette personne."
 
 #: travel/forms.py
 msgid "No stay"
@@ -3838,6 +3874,10 @@ msgstr "Seules la personne qui l’a ajoutée et celle qui organise peuvent la s
 #: travel/costs.py
 msgid "Only the person who added it, or an organiser, can do that."
 msgstr "Seules la personne qui l’a ajoutée et celle qui organise peuvent faire cela."
+
+#: travel/bucket_research.py
+msgid "Only the person whose adventure it is can ask for research."
+msgstr "Seule la personne à qui appartient l’aventure peut demander des recherches."
 
 #: travel/group.py
 msgid "Only the trip's owner can share it."
@@ -4380,9 +4420,21 @@ msgstr "Agent de recherche"
 msgid "Research agent, if you turn it on: Anthropic (Claude API)."
 msgstr "Agent de recherche, si vous l’activez : Anthropic (API Claude)."
 
+#: travel/bucket_research.py
+msgid "Research and ideas from the assistant are part of Plus."
+msgstr "Les recherches et les idées de l’assistant font partie de Plus."
+
 #: travel/views_agent.py
 msgid "Research by the agent is part of Plus; your details are saved."
 msgstr "Les recherches de l’agent font partie de Plus ; vos informations sont enregistrées."
+
+#: travel/agent.py
+msgid "Research is paused for everyone until the 1st."
+msgstr "Les recherches sont en pause pour tout le monde jusqu’au 1er."
+
+#: travel/agent.py
+msgid "Research is paused on your account."
+msgstr "Les recherches sont en pause sur votre compte."
 
 #: travel/models.py
 msgid "Research my upcoming trips"
@@ -4989,6 +5041,10 @@ msgstr "Accès sans marches"
 msgid "Still on your list:"
 msgstr "Encore sur votre liste :"
 
+#: travel/bucket_research.py
+msgid "Still thinking about your last one. Give it a moment."
+msgstr "Encore en train de réfléchir à la précédente. Un instant."
+
 #: templates/travel/email/day_before.txt templates/travel/email/findings.txt
 #: templates/travel/email/overlaps.txt
 #, python-format
@@ -5147,6 +5203,10 @@ msgstr "Cette réservation est dans un autre de vos voyages. Retirez-la d’abor
 msgid "That change was already undone."
 msgstr "Cette modification a déjà été annulée."
 
+#: travel/views_bucket.py
+msgid "That didn't work."
+msgstr "Cela n’a pas fonctionné."
+
 #: travel/notes.py
 msgid "That doesn't look like an email address."
 msgstr "Cela ne ressemble pas à une adresse e-mail."
@@ -5203,9 +5263,17 @@ msgstr "Ce message ne fait pas partie de ce voyage."
 msgid "That one has enough people for now."
 msgstr "Celle-ci a assez de monde pour l’instant."
 
+#: travel/bucket_research.py
+msgid "That one is already on your list."
+msgstr "Celle-ci est déjà dans votre liste."
+
 #: travel/bucket.py
 msgid "That one is done already."
 msgstr "Celle-ci est déjà faite."
+
+#: travel/bucket_research.py
+msgid "That option isn't there any more."
+msgstr "Cette option n’existe plus."
 
 #: travel/notes.py
 msgid "That person isn't on your list."
@@ -5246,6 +5314,10 @@ msgstr "C’est avant le jour de votre arrivée."
 #: travel/group.py
 msgid "That's too long: 4,000 characters at most."
 msgstr "C’est trop long : 4 000 caractères au maximum."
+
+#: travel/bucket_research.py
+msgid "That's too long: keep it under 1,000 characters."
+msgstr "C’est trop long : restez sous 1 000 caractères."
 
 #: travel/views_people.py
 msgid "That's you."
@@ -5317,6 +5389,10 @@ msgstr "Le total des montants est de %(total)s, soit %(gap)s de moins que %(amou
 #: travel/models.py
 msgid "The app and our emails. Empty: whatever the browser asks for."
 msgstr "L’appli et nos e-mails. Vide : la langue demandée par le navigateur."
+
+#: travel/bucket_research.py
+msgid "The assistant isn't set up on this server."
+msgstr "L’assistant n’est pas configuré sur ce serveur."
 
 #: travel/models_seasons.py
 msgid "The best time"
@@ -5414,6 +5490,10 @@ msgstr "La question, p. ex. « Juin et juillet : où aller ? »"
 msgid "The ratings of “%(title)s” have changed."
 msgstr "Les évaluations de « %(title)s » ont changé."
 
+#: travel/bucket_research.py
+msgid "The research didn't come back. Ask again later."
+msgstr "La recherche n’a pas abouti. Redemandez plus tard."
+
 #: travel/group.py
 msgid "The route: the stops you add here, with their dates and notes"
 msgstr "L’itinéraire : les étapes que vous ajoutez ici, avec leurs dates et leurs notes"
@@ -5498,6 +5578,10 @@ msgstr "Cette personne a déjà rejoint le voyage."
 msgid "Things to check or do before your trips:"
 msgstr "À vérifier ou à faire avant vos voyages :"
 
+#: travel/models_bucket.py
+msgid "Thinking"
+msgstr "Réflexion"
+
 #: travel/views_people.py
 #, python-format
 msgid "This also deletes their %(stays)s stay(s) and %(events)s event(s)."
@@ -5514,6 +5598,10 @@ msgstr "C’est maintenant un voyage de groupe. Invitez les autres."
 #: travel/views_trips.py
 msgid "This is a group trip: its route, tasks, ideas and feed go for everyone on it. Your stays stay in your plan."
 msgstr "C’est un voyage de groupe : son itinéraire, ses tâches, ses idées et son fil disparaissent pour toutes les personnes qui en font partie. Vos séjours restent dans votre programme."
+
+#: travel/agent.py
+msgid "This month's research is used up; it starts again on the 1st."
+msgstr "Les recherches de ce mois sont épuisées ; elles reprennent le 1er."
 
 #: templates/travel/email/findings.txt
 msgid "This needs doing soon:"
@@ -5829,6 +5917,10 @@ msgstr "Jusqu’à"
 #: travel/pagedata_people.py
 msgid "Untitled"
 msgstr "Sans titre"
+
+#: travel/models.py
+msgid "Upcoming trips"
+msgstr "Voyages à venir"
 
 #: travel/views_people.py
 msgid "Updated."
@@ -6299,6 +6391,10 @@ msgstr "Écrivez d’abord quelque chose."
 #: travel/forms_group.py
 msgid "Write to the group…"
 msgstr "Écrire au groupe…"
+
+#: travel/bucket_research.py
+msgid "Write what you're dreaming about first."
+msgstr "Écrivez d’abord ce dont vous rêvez."
 
 #: travel/countries.py
 msgid "Yemen"

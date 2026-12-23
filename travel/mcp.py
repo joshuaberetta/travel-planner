@@ -46,6 +46,8 @@ INSTRUCTIONS = (
     "followers where they are. get_travel_notes has who gets an email when "
     "the user sets off and arrives; say_arrived only when the user says they "
     "have arrived. "
+    "research_adventure stores what you found out about an adventure, or asks "
+    "Vagemo's own research for it. "
     "list_bucket_list has adventures for someday, with no dates, and where "
     "each could fit in the user's plans; friends can be asked along and "
     "plan_adventure turns one into a trip. Opening an adventure to friends, "

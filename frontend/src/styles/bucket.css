@@ -61,3 +61,28 @@
 .bl-form fieldset.checks:last-of-type > div { grid-template-columns: 1fr; }
 .bl-one .bl-plan > .muted.small { margin: 0; }
 .map.bl-bigmap .visited { fill: color-mix(in srgb, var(--accent) 42%, var(--land)); }
+
+/* Research and the assistant */
+.bl-research h3 { margin: 1rem 0 0.3rem; font-size: 0.95rem; }
+.bl-facts { display: grid; gap: 0.6rem; margin: 0.8rem 0; }
+.bl-facts > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.2rem 1rem; }
+.bl-facts dt { color: var(--muted); font-size: 0.85rem; }
+.bl-facts dd { margin: 0; display: grid; gap: 0.3rem; }
+@media (max-width: 560px) { .bl-facts > div { grid-template-columns: 1fr; } }
+.bl-steps { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: 0.2rem; }
+.bl-contacts { list-style: none; margin: 0 0 0.4rem; padding: 0; display: grid; gap: 0.35rem; }
+.bl-usage { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; margin: 0.8rem 0 0; }
+.bl-meter { display: inline-block; width: 5rem; height: 0.4rem; border-radius: 1rem; background: var(--accent-tint); overflow: hidden; }
+.bl-meter > span { display: block; height: 100%; background: var(--accent); }
+.bl-ask { max-width: 46rem; }
+.bl-examples { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: 0.4rem; }
+.bl-example { border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--card); padding: 0.5rem 0.8rem; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.bl-example:hover:not(:disabled) { border-color: var(--accent); }
+.bl-thread { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: 1.4rem; }
+.bl-said { margin: 0 0 0.6rem; margin-inline-start: auto; width: fit-content; max-width: 85%; padding: 0.5rem 0.8rem; border-radius: var(--radius-m); background: var(--accent-tint); color: var(--ink); white-space: pre-wrap; }
+.bl-options { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.7rem; }
+.bl-options h3 { margin: 0 0 0.3rem; font-size: 1.05rem; }
+.bl-options .card { display: grid; gap: 0.45rem; justify-items: start; }
+.bl-options p { margin: 0; }
+.bl-thinking { display: flex; align-items: center; gap: 0.4rem; }
+.bl-askform textarea { width: 100%; }

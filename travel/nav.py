@@ -43,7 +43,11 @@ SECTIONS = [
         _l("Bucket list"),
         "compass",
         "bucket",
-        [(_l("Bucket list"), "bucket"), (_l("Map"), "bucket_map")],
+        [
+            (_l("Bucket list"), "bucket"),
+            (_l("Map"), "bucket_map"),
+            (_l("Ask for ideas"), "bucket_ask"),
+        ],
         ("adventure_",),
     ),
     ("overlaps", _l("Overlaps"), "overlap", "overlaps", [], ("reach_out",)),

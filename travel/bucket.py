@@ -403,8 +403,13 @@ def export_for(user) -> dict:
                     {"user": i.user.username, "status": i.status, "note": i.note}
                     for i in a.interests.all()
                 ],
+                "research": getattr(a, "research", None) and a.research.data or None,
             }
-            for a in mine(user)
+            for a in mine(user).select_related("research")
+        ],
+        "asked_for_ideas": [
+            {"text": i.text, "reply": i.reply, "options": i.options, "at": i.created.isoformat()}
+            for i in user.idea_requests.all()
         ],
         "would_join": [
             {

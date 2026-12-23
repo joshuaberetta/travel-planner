@@ -6,13 +6,23 @@ from datetime import date
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.http import Http404
-from django.shortcuts import redirect
+from django.http import Http404, JsonResponse
+from django.shortcuts import get_object_or_404, redirect
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
 
-from . import billing, bucket, countries, dates, forms_json, group, notify, services
+from . import (
+    billing,
+    bucket,
+    bucket_research,
+    countries,
+    dates,
+    forms_json,
+    group,
+    notify,
+    services,
+)
 from .forms_bucket import AdventureForm
 from .models_bucket import Adventure
 from .pages import render_page, url
@@ -169,6 +179,60 @@ def bucket_map(request):
     )
 
 
+# --- The assistant: ideas from a sentence --------------------------------------
+
+
+def _idea(idea) -> dict:
+    return {
+        "id": idea.pk,
+        "text": idea.text,
+        "status": idea.status,
+        "reply": idea.reply,
+        "options": [
+            {**o, "index": i, "added": i in idea.added} for i, o in enumerate(idea.options)
+        ],
+        "state_url": url("bucket_ask_state", idea.pk),
+    }
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def bucket_ask(request):
+    """Write what you're dreaming about; get options to add. A paid feature:
+    everyone sees the page, with what it does."""
+    user = request.user
+    if request.method == "POST":
+        try:
+            if request.POST.get("do") == "add":
+                idea = get_object_or_404(bucket_research.thread(user), pk=request.POST.get("id"))
+                adventure = bucket_research.add_option(
+                    user, idea, int(request.POST.get("index") or -1)
+                )
+                messages.success(request, _("Added “%(title)s”.") % {"title": adventure.title})
+            else:
+                bucket_research.ask(user, request.POST.get("text", ""))
+        except (bucket_research.ResearchError, bucket.BucketError, ValueError) as exc:
+            messages.error(request, str(exc) or _("That didn't work."))
+        return redirect("travel:bucket_ask")
+    return render_page(
+        request,
+        "bucket/Ask",
+        {
+            "thread": [_idea(i) for i in bucket_research.thread(user)],
+            "assistant": bucket_research.state(user),
+            "urls": {"list": url("bucket"), "pricing": url("pricing")},
+        },
+        title=_("Ask for ideas"),
+    )
+
+
+@login_required
+def bucket_ask_state(request, pk):
+    """Polled while an answer is on its way."""
+    idea = get_object_or_404(bucket_research.thread(request.user), pk=pk)
+    return JsonResponse({"status": idea.status})
+
+
 # --- Adding and changing -------------------------------------------------------
 
 
@@ -205,6 +269,7 @@ def adventure_create(request):
         adventure = _save(request, form)
         if adventure:
             messages.success(request, _("Added “%(title)s”.") % {"title": adventure.title})
+            bucket_research.request_if_wanted(request.user, adventure)
             return redirect("travel:adventure_detail", adventure.code)
     return _form_page(request, form, _("New adventure"), url("bucket"))
 
@@ -284,7 +349,21 @@ def _plan(request, adventure):
     return redirect("travel:group_trip" if together else "travel:trip_detail", trip.code)
 
 
+def _research(request, adventure):
+    bucket_research.request(request.user, adventure)
+    messages.success(
+        request, _("Asked for research. It runs within the hour and shows up on this page.")
+    )
+
+
+def _use_research(request, adventure):
+    if bucket_research.use(request.user, adventure):
+        messages.success(request, _("Months and length taken from the research."))
+
+
 OWNER_ACTIONS = {
+    "research": _research,
+    "use_research": _use_research,
     "invite": _invite,
     "remove": _remove,
     "plan": _plan,
@@ -312,7 +391,12 @@ def adventure_detail(request, code):
                     return response
             else:
                 raise Http404
-        except (bucket.BucketError, services.ServiceError, group.GroupError) as exc:
+        except (
+            bucket.BucketError,
+            bucket_research.ResearchError,
+            services.ServiceError,
+            group.GroupError,
+        ) as exc:
             messages.error(request, str(exc))
         return redirect("travel:adventure_detail", adventure.code)
     adventure = bucket.mine(user).get(pk=adventure.pk) if own else adventure
@@ -325,6 +409,8 @@ def adventure_detail(request, code):
             "audience": bucket.audience(user) if own else 0,
             "invitable": ([_who(u) for u in bucket.invitable(user, adventure)] if own else []),
             "group_trips": billing.has_feature(user, "group_trips"),
+            "research": bucket_research.for_page(adventure, user),
+            "assistant": bucket_research.state(user) if own else None,
             "urls": {
                 "back": url("bucket"),
                 "edit": url("adventure_edit", adventure.code) if own else "",
@@ -336,6 +422,7 @@ def adventure_detail(request, code):
                     else url("ideas")
                 ),
                 "people": url("people"),
+                "pricing": url("pricing"),
             },
         },
         title=adventure.title,

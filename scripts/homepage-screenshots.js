@@ -2,7 +2,7 @@
 //
 //   DATABASE_URL=sqlite:////tmp/demo.sqlite3 python manage.py migrate
 //   DATABASE_URL=sqlite:////tmp/demo.sqlite3 python manage.py seed_demo
-//   SITE_NAME=Vagemo DATABASE_URL=sqlite:////tmp/demo.sqlite3 python manage.py runserver 8013
+//   AGENT_ENABLED=1 SITE_NAME=Vagemo DATABASE_URL=sqlite:////tmp/demo.sqlite3 python manage.py runserver 8013
 //   node scripts/homepage-screenshots.js http://localhost:8013 /tmp/shots
 //   python3 scripts/to-webp.py /tmp/shots site/img
 //   cp /tmp/shots/preview.jpg site/img/
@@ -79,8 +79,8 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
     await page.screenshot({ path: `${out}/notes${suffix}.png`, clip: { x: 0, y: top, width, height: h } });
   }
 
-  // The bucket list: the adventures, one of them from the top (who's in),
-  // and the same one from where it could fit down to making it a trip.
+  // The bucket list: the adventures, one of them from who's in, and the same
+  // one from where it could fit down to making it a trip.
   for (const width of [820, 390]) {
     const [h, suffix] = width === 390 ? [700, "-phone"] : [760, ""];
     await page.setViewportSize({ width, height: 3200 });
@@ -90,9 +90,17 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
     await page.locator(".bl-card h3 a", { hasText: "Sahara" }).click();
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(600);
-    await page.screenshot({ path: `${out}/bucket-who${suffix}.png`, clip: { x: 0, y: 0, width, height: h } });
+    const who = (await page.locator("h2", { hasText: "Who's in" }).boundingBox()).y - 24;
+    await page.screenshot({ path: `${out}/bucket-who${suffix}.png`, clip: { x: 0, y: who, width, height: h } });
     const fit = (await page.locator("h2", { hasText: "Where it could fit" }).boundingBox()).y - 24;
     await page.screenshot({ path: `${out}/bucket-plan${suffix}.png`, clip: { x: 0, y: fit, width, height: h } });
+    // The same adventures on the map, and asking the assistant for ideas.
+    await open("/someday/map/");
+    await page.screenshot({ path: `${out}/bucket-map${suffix}.png`, clip: { x: 0, y: 0, width, height: h } });
+    await open("/someday/ask/");
+    await page.evaluate(() => scrollTo(0, 0));
+    const said = (await page.locator(".bl-said").first().boundingBox()).y - 24;
+    await page.screenshot({ path: `${out}/bucket-ask${suffix}.png`, clip: { x: 0, y: said, width, height: h } });
   }
 
   // Single elements, at a narrower width; then everything again as a phone shows it (*-phone).

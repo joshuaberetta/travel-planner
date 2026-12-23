@@ -96,3 +96,45 @@ class AdventureInterest(models.Model):
 
     def __str__(self):
         return f"{self.user} on {self.adventure} ({self.status})"
+
+
+class AdventureResearch(models.Model):
+    """What the research agent found out about one adventure: when to go,
+    what it costs, who runs it, with sources. Asked for (requested_at), then
+    filled in by the next run_agent."""
+
+    adventure = models.OneToOneField(Adventure, on_delete=models.CASCADE, related_name="research")
+    requested_at = models.DateTimeField(null=True, blank=True)
+    researched_at = models.DateTimeField(null=True, blank=True)
+    data = models.JSONField(default=dict, blank=True)
+    error = models.CharField(max_length=300, blank=True)
+
+    def __str__(self):
+        return f"Research: {self.adventure}"
+
+
+class IdeaRequest(models.Model):
+    """Something a person asked the assistant on the bucket list page
+    ("a motorbike trip somewhere, two weeks, $3,000") and the options that
+    came back. Private to them."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", _l("Thinking")
+        OK = "ok", _l("Done")
+        FAILED = "failed", _l("Failed")
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="idea_requests"
+    )
+    text = models.TextField(max_length=1000)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
+    reply = models.TextField(blank=True)
+    options = models.JSONField(default=list, blank=True)
+    added = models.JSONField(default=list, blank=True, help_text="Indexes of options added.")
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created"]
+
+    def __str__(self):
+        return f"{self.user}: {self.text[:50]}"

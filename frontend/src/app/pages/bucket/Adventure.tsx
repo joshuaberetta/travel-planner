@@ -1,19 +1,83 @@
 /* One adventure: what it is, who would join, where it could fit, and the
    step from an idea to a trip. */
 import { useRef, useState } from "react";
-import { around, Avatar, type Card, joining, length, Months, type Who } from "@/components/BucketBits";
+import { around, type Assistant, Avatar, type Card, joining, length, Months, type Research, Usage, type Who } from "@/components/BucketBits";
 import { Icon } from "@/components/Icon";
-import { Back, Out, PageHead, Prose } from "@/components/bits";
+import { Back, Locked, Out, PageHead, Prose, Sources } from "@/components/bits";
 import { Form, PostButton } from "@/lib/router";
 import { T, t, tn } from "../../../i18n";
 import "../../../styles/bucket.css";
 
 interface Props {
   adventure: Card; audience: number; invitable: Who[]; group_trips: boolean;
-  urls: { back: string; edit: string; delete: string; timeline: string; ideas: string; people: string };
+  research: Research | null; assistant: Assistant | null;
+  urls: { back: string; edit: string; delete: string; timeline: string; ideas: string; people: string; pricing: string };
 }
 
-export default function Adventure({ adventure: a, audience, invitable, group_trips, urls }: Props) {
+const money = (n: number, currency: string) => {
+  try { return new Intl.NumberFormat(document.documentElement.lang || "en", { style: "currency", currency, maximumFractionDigits: 0 }).format(n); }
+  catch { return `${n} ${currency}`; }
+};
+
+/* What the research agent found, for everyone who sees the adventure; its
+   owner can ask for it (a paid feature) and take its months. */
+function Found({ a, research, assistant, pricing }: { a: Card; research: Research | null; assistant: Assistant | null; pricing: string }) {
+  const d = research?.data;
+  const kinds: Record<string, string> = { tour: t("Tours"), rental: t("Rental"), guide: t("Guide"), transport: t("Transport"), permit: t("Permits"), community: t("Community"), other: t("Other") };
+  const days = d && (d.days_min && d.days_max && d.days_min !== d.days_max ? t("{a} to {b} days", { a: d.days_min, b: d.days_max }) : d.days_max ? tn("{n} day", "{n} days", d.days_max) : "");
+  const cost = d && d.cost_currency && d.cost_high ? (d.cost_low && d.cost_low !== d.cost_high ? t("{a} to {b}", { a: money(d.cost_low, d.cost_currency), b: money(d.cost_high, d.cost_currency) }) : money(d.cost_high, d.cost_currency)) : "";
+  if (!d && !assistant) return null;
+  const ask = assistant && assistant.on && a.status !== "done" && (
+    !assistant.has ? <Locked>{t("Research on an adventure (when to go, what it costs, who to write to) is part of Plus.")}</Locked>
+      : research?.pending ? <p className="muted"><Icon name="calendar" /> {t("Research is on its way. It runs within the hour and shows up here.")}</p>
+        : assistant.blocked ? <p className="muted small">{assistant.blocked}</p>
+          : <PostButton to="" data={{ do: "research" }} className={d ? "button secondary small" : "button secondary"}><Icon name="globe" /> {d ? t("Research it again") : t("Research this")}</PostButton>
+  );
+  return (
+    <section>
+      <h2>{t("Research")}</h2>
+      <div className="card bl-research">
+        {d ? (
+          <>
+            <Prose text={d.summary} />
+            <dl className="bl-facts">
+              {d.best_months.length > 0 && <div><dt>{t("Best months")}</dt><dd><Months months={d.best_months} />{d.season && <span className="small">{d.season}</span>}</dd></div>}
+              {days && <div><dt>{t("How long")}</dt><dd>{days}</dd></div>}
+              {(cost || d.cost_note) && <div><dt>{t("What it costs")}</dt><dd>{cost && <b>{cost}</b>} {d.cost_note && <span className="small">{d.cost_note}</span>}</dd></div>}
+              {d.paperwork && <div><dt>{t("Paperwork")}</dt><dd className="small">{d.paperwork}</dd></div>}
+              {d.risks && <div><dt>{t("Worth knowing")}</dt><dd className="small">{d.risks}</dd></div>}
+            </dl>
+            {d.steps.length > 0 && <><h3>{t("To arrange")}</h3><ol className="bl-steps">{d.steps.map((s, i) => <li key={i}>{s}</li>)}</ol></>}
+            {d.contacts.length > 0 && (
+              <>
+                <h3>{t("Who to write to")}</h3>
+                <ul className="bl-contacts">
+                  {d.contacts.map((c) => <li key={c.url}><span className="bl-tag">{kinds[c.kind] ?? kinds.other}</span> <Out href={c.url}>{c.name}</Out>{c.note && <span className="muted small"> · {c.note}</span>}</li>)}
+                </ul>
+                <p className="muted small">{t("Found on the web, not vetted or recommended by Vagemo. Check them yourself before you pay anyone.")}</p>
+              </>
+            )}
+            <Sources list={d.sources} />
+            <p className="muted small">{research?.when && t("Researched by the assistant on {date}. It can be wrong or out of date: check the sources.", { date: research.when })}</p>
+            <div className="bl-actions">
+              {a.own && a.status !== "done" && d.best_months.length > 0 && <PostButton to="" data={{ do: "use_research" }} className="button secondary small">{t("Use these months")}</PostButton>}
+              {ask}
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="muted">{t("The assistant can look into this one: the best months, what it costs, who runs or rents what, the paperwork, with sources.")}</p>
+            {ask}
+          </>
+        )}
+        {research?.error && <p className="error small">{research.error}</p>}
+        {assistant?.has && assistant.on && <Usage assistant={assistant} pricing={pricing} />}
+      </div>
+    </section>
+  );
+}
+
+export default function Adventure({ adventure: a, audience, invitable, group_trips, research, assistant, urls }: Props) {
   const yes = joining(a);
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -52,6 +116,8 @@ export default function Adventure({ adventure: a, audience, invitable, group_tri
           </p>
         )}
       </div>
+
+      <Found a={a} research={research} assistant={assistant} pricing={urls.pricing} />
 
       <section>
         <h2>{t("Who's in")}</h2>

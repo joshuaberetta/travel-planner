@@ -50,3 +50,29 @@ export function around(fit: Fit): string {
 }
 
 export const joining = (card: Card) => card.people.filter((p) => p.status === "in");
+
+/* The assistant (paid plans): what the server says about it, the research
+   on one adventure, and how much of the month's research is used. */
+export interface Assistant { on: boolean; has: boolean; blocked: string; usage: { percent: number; extra: boolean; left: boolean; can_buy: boolean } | null }
+export interface Research {
+  data: {
+    summary: string; best_months: number[]; season: string; days_min: number; days_max: number;
+    cost_low: number; cost_high: number; cost_currency: string; cost_note: string;
+    contacts: { name: string; kind: string; note: string; url: string }[];
+    steps: string[]; paperwork: string; risks: string; sources: { title: string; url: string }[];
+  } | null;
+  when: string; pending: boolean; error: string;
+}
+
+export function Usage({ assistant, pricing }: { assistant: Assistant; pricing: string }) {
+  const u = assistant.usage;
+  if (!u) return null;
+  return (
+    <p className="muted small bl-usage">
+      <span className="bl-meter" role="img" aria-label={t("{n}% of this month's research used", { n: u.percent })}><span style={{ width: `${u.percent}%` }} /></span>
+      {t("{n}% of this month's research used", { n: u.percent })}
+      {u.extra && <> · {t("extra research in hand")}</>}
+      {u.can_buy && <> · <a href={`${pricing}#more`}>{t("Get more")}</a></>}
+    </p>
+  );
+}

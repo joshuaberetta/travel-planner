@@ -39,7 +39,9 @@ subscriptions · the Anthropic SDK for the research agent.
 - Bucket list: adventures for someday, with no dates yet. Each shows where
   it could fit among your plans; open one to friends or ask someone along,
   see who would join, and turn it into a trip (or a group trip with those
-  who are in) when it firms up.
+  who are in) when it firms up. A map of the ones with a place. On paid
+  plans the assistant suggests adventures from a sentence and researches
+  each one (best months, cost, who to write to), within a monthly allowance.
 - Change history of web and connector edits on the profile; Claude can undo
   the latest through the connector.
 - Private calendar feed (iCal) to subscribe to from Google, Apple or Outlook;
@@ -307,7 +309,9 @@ emails urgent items, and `send_digests` includes the rest weekly. With
 `AGENT_ENABLED=true` and `ANTHROPIC_API_KEY` set, a research agent (Claude
 with web search, Plus only, budgeted per user) adds entry rules, advisories
 and shared place briefs, with sources: [docs/DEPLOY.md](docs/DEPLOY.md),
-step 10.
+step 10. The bucket list's research and "Ask for ideas" use the same switch
+and budgets; the admin has per-person limits, and extra research can be sold
+as a one-off pack.
 
 ```sh
 25 * * * * cd /opt/travel && docker compose exec -T web python manage.py run_agent >> /var/log/travel-agent.log 2>&1

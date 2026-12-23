@@ -8,7 +8,7 @@ Use a throwaway database: this never touches real accounts, but it is meant
 to be the only data there. Running it again replaces the demo stays.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -33,7 +33,7 @@ from travel.models import (
     Trip,
     Visibility,
 )
-from travel.models_bucket import Adventure
+from travel.models_bucket import Adventure, AdventureResearch, IdeaRequest
 from travel.models_social import NoteRecipient, Tip, TipRequest, TravelNote
 
 EX, ABOUT, MONTH = DatePrecision.EXACT, DatePrecision.ABOUT, DatePrecision.MONTH
@@ -188,6 +188,85 @@ def at(day, hhmm, tz):
     h, m = map(int, hhmm.split(":"))
     zone = ZoneInfo(tz)
     return datetime(day.year, day.month, day.day, h, m, tzinfo=zone), tz
+
+
+SAHARA_RESEARCH = {
+    "summary": "A loop of about 1,800 km from Marrakech: over the High Atlas by the "
+    "Tizi n'Tichka pass, down the Dades and Todra gorges to the dunes of Erg Chebbi at "
+    "Merzouga, and back through the Draa valley. Tarmac most of the way, with pistes "
+    "for those who want them.",
+    "best_months": [10, 11, 3, 4],
+    "season": "Warm days and cold desert nights. From June to September the south is "
+    "above 40°C; in winter the high passes can have snow.",
+    "days_min": 10,
+    "days_max": 14,
+    "cost_low": 1900,
+    "cost_high": 2700,
+    "cost_currency": "EUR",
+    "cost_note": "Per rider for two weeks: bike rental is the biggest item, then riads, "
+    "fuel and food. Flights not included.",
+    "contacts": [
+        {
+            "name": "Atlas Moto Rentals",
+            "kind": "rental",
+            "note": "Trail bikes from Marrakech, panniers included.",
+            "url": "https://example.com/atlas-moto",
+        },
+        {
+            "name": "Erg Chebbi Camps",
+            "kind": "tour",
+            "note": "Desert camps you can ride to; secure parking.",
+            "url": "https://example.com/erg-chebbi",
+        },
+    ],
+    "steps": [
+        "Check your licence covers the bike you want to rent.",
+        "Book the bikes two to three months ahead for October.",
+        "Take travel insurance that covers riding a motorbike.",
+        "Book the first and last nights in Marrakech; the rest can wait.",
+    ],
+    "paperwork": "Many passports get 90 days without a visa; check yours with the "
+    "embassy. Rental firms ask for a full motorcycle licence and often an "
+    "international permit.",
+    "risks": "Sandstorms in spring, long distances between fuel in the far south, "
+    "and night riding is best avoided.",
+    "sources": [
+        {"title": "Visit Morocco", "url": "https://www.visitmorocco.com/en"},
+        {"title": "Morocco: entry requirements", "url": "https://www.consulat.ma/en"},
+    ],
+}
+IDEAS = [
+    {
+        "title": "Motorbike through the Atlas and the Sahara",
+        "place": "Morocco",
+        "country": "MA",
+        "why": "Cheap rental and fuel, short flights from Europe, and the roads are the "
+        "point: passes, gorges and dunes in one loop.",
+        "months": [10, 11, 3, 4],
+        "days": 14,
+        "budget": "about $2,600 without flights",
+    },
+    {
+        "title": "The Ha Giang loop and the far north",
+        "place": "Ha Giang, Vietnam",
+        "country": "VN",
+        "why": "Small bikes, big limestone country. Well within budget, so there is "
+        "room for a week on the coast afterwards.",
+        "months": [3, 4, 10, 11],
+        "days": 12,
+        "budget": "about $1,500 without flights",
+    },
+    {
+        "title": "Ladakh: Manali to Leh",
+        "place": "Ladakh, India",
+        "country": "IN",
+        "why": "The high passes are open only in summer, and two weeks is the least "
+        "you need to get used to the altitude. Tight but possible on $3,000.",
+        "months": [6, 7, 8, 9],
+        "days": 14,
+        "budget": "about $2,200 without flights",
+    },
+]
 
 
 class Command(BaseCommand):
@@ -428,3 +507,19 @@ class Command(BaseCommand):
         bucket.invite(maya, made["Japan for the cherry blossom"], ines)
         bucket.invite(ines, made["The Camino, the last 100 km"], maya)
         bucket.answer(maya, made["The Trans-Mongolian by train"], True)
+        # What the assistant found (made up here, like the rest), and an ask.
+        AdventureResearch.objects.create(
+            adventure=made["Motorbike through the Sahara"],
+            researched_at=timezone.now() - timedelta(days=3),
+            data=SAHARA_RESEARCH,
+        )
+        IdeaRequest.objects.filter(user=maya).delete()
+        IdeaRequest.objects.create(
+            user=maya,
+            text="A motorbike trip somewhere in the world. I have two weeks and about $3,000.",
+            status=IdeaRequest.Status.OK,
+            reply="Three that fit two weeks and that budget, flights aside. "
+            "The first is already close to one on your list.",
+            options=IDEAS,
+            added=[1],
+        )
