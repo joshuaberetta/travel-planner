@@ -14,6 +14,9 @@ two can't drift apart. What it understands:
 
 `EmailMessage` and `send_mail` stand in for Django's, so sending code reads
 the same.
+
+Every email is signed off by the assistant, by name, above the housekeeping
+links (`signed`).
 """
 
 import re
@@ -22,6 +25,7 @@ from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.utils import translation
 from django.utils.html import escape
+from django.utils.translation import gettext as _
 
 INK, TEXT, MUTED = "#1f1b16", "#3a342b", "#665d4e"
 PAPER, CARD, LINE, RED = "#f3eee1", "#faf6ec", "#d5cbb4", "#a3311f"
@@ -95,7 +99,7 @@ def _blocks(body: str, buttons: dict, headings: frozenset, face: str = TYPE) -> 
             elif bare in buttons:
                 flush()
                 out.append(_button(bare, buttons[bare]))
-            elif LABELLED.match(bare) and any(s in bare for s in SMALL):
+            elif _small(bare):
                 flush()
                 out.append(f'<p style="{small}">{_inline(bare)}</p>')
             elif bare.startswith("- "):
@@ -166,6 +170,27 @@ def html(subject: str, body: str, buttons: dict | None = None, headings=()) -> s
 """
 
 
+def _small(line: str) -> bool:
+    return bool(LABELLED.match(line)) and any(s in line for s in SMALL)
+
+
+def signed(body: str) -> str:
+    """The text with the assistant's sign-off: after what the email says,
+    before the housekeeping links that end it."""
+    sign = "— " + _("%(name)s, the %(site)s assistant") % {
+        "name": settings.ASSISTANT_NAME,
+        "site": settings.SITE_NAME,
+    }
+    lines = body.rstrip().split("\n")
+    if sign in lines:
+        return body
+    cut = len(lines)
+    while cut and (not lines[cut - 1].strip() or _small(lines[cut - 1].strip())):
+        cut -= 1
+    head, tail = "\n".join(lines[:cut]).rstrip(), "\n".join(lines[cut:]).strip()
+    return head + "\n\n" + sign + ("\n\n" + tail if tail else "") + "\n"
+
+
 def _title(subject: str) -> str:
     prefix = settings.EMAIL_SUBJECT_PREFIX
     return subject[len(prefix) :] if prefix and subject.startswith(prefix) else subject
@@ -175,6 +200,7 @@ class EmailMessage(EmailMultiAlternatives):
     """Django's EmailMessage, with the HTML made from its text."""
 
     def __init__(self, subject="", body="", *args, buttons=None, headings=(), **kwargs):
+        body = signed(body)
         super().__init__(subject, body, *args, **kwargs)
         self.attach_alternative(html(_title(subject), body, buttons, headings), "text/html")
 
@@ -187,9 +213,10 @@ def with_html(message):
     """A message someone else made (allauth's), given the HTML too."""
     if getattr(message, "alternatives", None):
         return message
+    body = signed(message.body)
     both = EmailMultiAlternatives(
         message.subject,
-        message.body,
+        body,
         message.from_email,
         message.to,
         cc=message.cc,
@@ -197,5 +224,5 @@ def with_html(message):
         reply_to=message.reply_to,
         headers=message.extra_headers,
     )
-    both.attach_alternative(html(_title(message.subject), message.body), "text/html")
+    both.attach_alternative(html(_title(message.subject), body), "text/html")
     return both

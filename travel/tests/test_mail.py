@@ -41,10 +41,20 @@ class HtmlEmailTests(TestCase):
     def test_every_email_has_both(self):
         send_mail("[Site] Hello", "Hi,\n\nA line.\n", None, ["a@example.com"])
         message = mail.outbox[0]
-        self.assertEqual(message.body, "Hi,\n\nA line.\n")
+        self.assertEqual(message.body, "Hi,\n\nA line.\n\n— Vee, the Travel assistant\n")
         page, kind = message.alternatives[0]
         self.assertEqual(kind, "text/html")
         self.assertIn("A line.", page)
+        self.assertIn("— Vee, the Travel assistant", page)
+
+    def test_the_sign_off_goes_above_the_housekeeping_links(self):
+        body = "Hi,\n\nNews.\n\nChange these: https://x.test/profile/\nStop: https://x.test/unsubscribe/1/\n"
+        send_mail("Hello", body, None, ["a@example.com"])
+        text = mail.outbox[0].body
+        self.assertLess(text.index("News."), text.index("— Vee"))
+        self.assertLess(text.index("— Vee"), text.index("Change these"))
+        self.assertTrue(text.endswith("unsubscribe/1/\n"))
+        self.assertEqual(text.count("— Vee"), 1)
 
     def test_the_waiting_list_email_has_a_button_to_confirm(self):
         subscriber = NewsletterSubscriber.objects.create(email="a@example.com")

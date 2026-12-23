@@ -47,7 +47,7 @@ function Answer({ m, to }: { m: Message; to: string }) {
     <div className="g-msg bot">
       <span className="g-avatar small bot" aria-hidden="true"><Icon name="chat" /></span>
       <div className="g-msg-main">
-        <div className="g-msg-head"><b>Vagemo</b> <span className="muted small">{t("assistant")} · {m.when}</span></div>
+        <div className="g-msg-head"><b>Vee</b> <span className="muted small">{t("assistant")} · {m.when}</span></div>
         {ask?.status === "working" ? <div className="muted small">{t("Working on it…")}</div> : <Said text={m.body} handles={new Set()} />}
         {ask && ask.made.length > 0 && (
           <ul className="g-made small">
@@ -160,8 +160,8 @@ export function GroupFeed({ messages, assistant, members, me, to, form }: {
       {assistant.available && (assistant.on || assistant.can_switch) && (
         <p className="muted small g-feed-foot g-feed-assistant">
           {!assistant.on ? t("The assistant is switched off for this trip.")
-            : assistant.agreed ? t("Write @Vagemo to ask the assistant. It reads the trip and recent messages only when called, and its answer is posted here for everyone.")
-            : t("This trip has an assistant: write @Vagemo to ask it. Before it answers you, agree to it reading what you write here.")}{" "}
+            : assistant.agreed ? t("Write @Vee to ask the assistant. It reads the trip and recent messages only when called, and its answer is posted here for everyone.")
+            : t("This trip has an assistant: write @Vee to ask it. Before it answers you, agree to it reading what you write here.")}{" "}
           {assistant.on && !assistant.agreed && form && <PostButton to={to} data={{ do: "assistant_agree", on: 1 }} className="link">{t("I agree")}</PostButton>}
           {assistant.on && assistant.agreed && <PostButton to={to} data={{ do: "assistant_agree", on: 0 }} className="link">{t("Stop it reading my messages")}</PostButton>}
           {assistant.can_switch && <>{" "}<PostButton to={to} data={{ do: "assistant_switch", on: assistant.on ? 0 : 1 }} className="link">{assistant.on ? t("Switch it off for this trip") : t("Switch it on")}</PostButton></>}

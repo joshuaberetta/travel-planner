@@ -26,7 +26,7 @@ export function Dock() {
   if (mode === "closed") {
     return (
       <button type="button" className="dock-button" onClick={() => setMode("open")}>
-        <Icon name="chat" /><span>{t("Ask the assistant")}</span>
+        <Icon name="chat" /><span>{t("Ask Vee")}</span>
       </button>
     );
   }

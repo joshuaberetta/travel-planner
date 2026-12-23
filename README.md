@@ -343,7 +343,7 @@ It shares the research agent's switch, key and monthly budget
 `ASSISTANT_`. See `travel/assistant.py`.
 
 **Assistant in group trips**: anyone on a group trip who agreed to it can
-call it in the feed with `@Vagemo`. It reads the shared plan and the recent
+call it in the feed with `@Vee`. It reads the shared plan and the recent
 messages of members who agreed, never private plans. It adds tasks and
 ideas at once (with Undo); changes to the route wait as proposals for a
 member with the right role to approve. The organiser's monthly budget pays,

@@ -1,6 +1,6 @@
 """The assistant in a group trip's feed (milestone J3).
 
-A member writes `@Vagemo` in the feed and the answer comes back as a reply
+A member writes `@Vee` in the feed and the answer comes back as a reply
 there, for everyone on the trip to read. The rules that make that safe:
 
 - It works as the member who asked, on this one trip only. It gets the trip
@@ -47,13 +47,14 @@ from .models import (
 
 log = logging.getLogger(__name__)
 
-CALLED = re.compile(r"(?<![\w@])@vagemo\b", re.IGNORECASE)
+NAME = settings.ASSISTANT_NAME
+CALLED = re.compile(rf"(?<![\w@])@{NAME}\b", re.IGNORECASE)
 FEED_MESSAGES = 15  # recent messages it is shown
 MAX_PROPOSALS = 5  # in one answer
 
 SYSTEM = """\
-You are the assistant in the shared feed of a group trip in a travel planning \
-app. One member called you by writing @Vagemo. Your answer is posted in the \
+You are Vee, the assistant in the shared feed of a group trip in a travel planning \
+app. One member called you by writing @Vee. Your answer is posted in the \
 feed, where everyone on the trip reads it.
 
 How to work:

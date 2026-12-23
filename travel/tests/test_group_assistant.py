@@ -45,14 +45,14 @@ class Base(TestCase):
 
     def refused(self, user=None):
         with self.assertRaises(group.GroupError) as raised:
-            self.call("@Vagemo hello", reply(text("x")), user=user)
+            self.call("@Vee hello", reply(text("x")), user=user)
         return str(raised.exception)
 
 
 class AnswerTests(Base):
     def test_it_answers_in_the_feed_as_a_reply_paid_by_the_organiser(self):
         asked, script = self.call(
-            "@Vagemo who still needs a bed in Fes?",
+            "@Vee who still needs a bed in Fes?",
             reply(use("read_trip", {}), stop="tool_use"),
             reply(text("Nobody has shared a bed for Fes yet.")),
         )
@@ -71,25 +71,25 @@ class AnswerTests(Base):
         })  # fmt: skip
 
     def test_it_is_called_by_name_only(self):
-        for words in ("@Vagemo hi", "hey @vagemo, hi", "(@VAGEMO)"):
+        for words in ("@Vee hi", "hey @vee, hi", "(@VEE)"):
             self.assertTrue(group_assistant.called(words))
-        for words in ("vagemo is nice", "mail me at x@vagemo.com", "@vagemox"):
+        for words in ("vee is nice", "mail me at x@vee.com", "@veex", "@vagemo hi"):
             self.assertFalse(group_assistant.called(words))
 
     def test_only_agreeing_members_words_are_sent(self):
         group.post(self.ann, self.trip, "Ann: riad or hotel?")
         group.post(self.cy, self.trip, "Cy: my card number is secret")
         group.post(self.bob, self.trip, "Bob: riad")
-        _asked, script = self.call("@Vagemo sum up", reply(text("Riad.")))
+        _asked, script = self.call("@Vee sum up", reply(text("Riad.")))
         lead, feed, question = script.sent[0]["messages"][0]["content"]
         self.assertIn("bob", lead["text"].lower())
         said = [m["text"] for m in json.loads(feed["text"])]
         self.assertEqual(said, ["Ann: riad or hotel?", "Bob: riad"])
-        self.assertEqual(question["text"], "@Vagemo sum up")
+        self.assertEqual(question["text"], "@Vee sum up")
         self.assertNotIn("secret", json.dumps(script.sent))
 
     def test_a_failure_says_so_in_the_feed(self):
-        asked, _s = self.call("@Vagemo hi", RuntimeError("boom"))
+        asked, _s = self.call("@Vee hi", RuntimeError("boom"))
         self.assertEqual(asked.status, "failed")
         self.assertIn("went wrong", asked.reply.body)
 
@@ -97,7 +97,7 @@ class AnswerTests(Base):
 class ChangeTests(Base):
     def test_tasks_and_ideas_are_added_at_once_and_can_be_undone(self):
         asked, _s = self.call(
-            "@Vagemo add a task to book the car for ann, and an idea: hammam",
+            "@Vee add a task to book the car for ann, and an idea: hammam",
             reply(
                 use("add_task", {"title": "Book the car", "assignee": "ann"}, "a"),
                 use("add_idea", {"title": "Hammam"}, "b"),
@@ -123,7 +123,7 @@ class ChangeTests(Base):
 
     def test_a_route_change_is_only_proposed_and_made_as_whoever_approves(self):
         asked, script = self.call(
-            "@Vagemo move Fes to the 9th and remove it too",
+            "@Vee move Fes to the 9th and remove it too",
             reply(
                 use("propose", {"action": "move_stop", "stop_id": self.fes.pk,
                                 "start_date": "2027-03-09", "end_date": "2027-03-12"}, "a"),
@@ -163,7 +163,7 @@ class ChangeTests(Base):
             added_by=self.bob,
         )  # fmt: skip
         asked, _s = self.call(
-            "@Vagemo tidy up",
+            "@Vee tidy up",
             reply(
                 use("propose", {"action": "remove_stop", "stop_id": self.fes.pk}, "a"),
                 use("propose", {"action": "change_task", "task_id": task.pk, "assignee": "bob",
@@ -192,7 +192,7 @@ class ChangeTests(Base):
 
     def test_a_proposal_for_something_since_removed_fails_cleanly(self):
         asked, _s = self.call(
-            "@Vagemo drop Fes",
+            "@Vee drop Fes",
             reply(
                 use("propose", {"action": "remove_stop", "stop_id": self.fes.pk}), stop="tool_use"
             ),
@@ -219,13 +219,13 @@ class LimitTests(Base):
 
     def test_the_organisers_budget_and_the_trips_share_of_it(self):
         with override_settings(ASSISTANT_TRIP_MONTHLY_USD=0.001):
-            self.assertEqual(self.call("@Vagemo hi", reply(text("Hi.")))[0].status, "done")
+            self.assertEqual(self.call("@Vee hi", reply(text("Hi.")))[0].status, "done")
             self.assertIn("this trip", self.refused().lower())
         AgentAllowance.objects.create(user=self.ann, monthly_budget_usd=Decimal("0"))
         self.assertIn("organiser", self.refused())
 
     def test_one_at_a_time_on_a_trip(self):
-        message = group.post(self.bob, self.trip, "@Vagemo first")
+        message = group.post(self.bob, self.trip, "@Vee first")
         with mock.patch("travel.group_assistant.launch"):
             group_assistant.ask(self.bob, self.trip, message)
         self.assertIn("still answering", self.refused())
@@ -251,7 +251,7 @@ class PageTests(Base):
             mock.patch("travel.agent._client", return_value=script),
             mock.patch("travel.group_assistant.launch", side_effect=group_assistant.answer),
         ):
-            self.post(**{"do": "post", "msg-body": "@Vagemo drop Fes"})
+            self.post(**{"do": "post", "msg-body": "@Vee drop Fes"})
         feed = pages.props(self.client, self.url() + "?tab=feed")["feed"]
         self.assertEqual(feed["assistant"], {
             "available": True, "on": True, "agreed": True, "can_switch": False, "working": False,
@@ -269,17 +269,17 @@ class PageTests(Base):
     def test_someone_who_has_not_agreed_is_told_and_the_message_still_posts(self):
         self.client.force_login(self.cy)
         with mock.patch("travel.group_assistant.launch") as launch:
-            self.post(**{"do": "post", "msg-body": "@Vagemo hi"})
+            self.post(**{"do": "post", "msg-body": "@Vee hi"})
             launch.assert_not_called()
             self.assertEqual(TripMessage.objects.filter(kind="message").count(), 1)
             self.post(do="assistant_agree", on="1")
-            self.post(**{"do": "post", "msg-body": "@Vagemo hi again"})
+            self.post(**{"do": "post", "msg-body": "@Vee hi again"})
             launch.assert_called_once()
 
     def test_a_proposal_from_another_trip_cannot_be_decided_here(self):
         other = make_group_trip(self.cy, title="Other")
         asked, _s = self.call(
-            "@Vagemo drop Fes",
+            "@Vee drop Fes",
             reply(
                 use("propose", {"action": "remove_stop", "stop_id": self.fes.pk}), stop="tool_use"
             ),

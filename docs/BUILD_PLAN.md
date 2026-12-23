@@ -897,7 +897,7 @@ called a *group trip* and its people *members*.)
 
 ### The assistant in the feed (Max)
 
-- Write `@Vagemo` in the feed: "find us a riad for four under €150 and add
+- Write `@Vee` in the feed: "find us a riad for four under €150 and add
   it as an idea", "move Fes to the 9th", "who still needs a visa?", "give
   Tomas the car hire".
 - It uses the same services as the Claude connector, so the same rules and

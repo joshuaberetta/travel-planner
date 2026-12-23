@@ -31,7 +31,7 @@ export default function Me({ trip, form, role_label, travels, assistant }: Props
         {assistant && (
           <>
             <h2>{t("The assistant")}</h2>
-            <p className="muted small">{t("Anyone on the trip can write @Vagemo in the feed to ask the assistant something. It then reads the trip and the recent messages of members who agreed, and its answer is posted for everyone. Nothing you write is sent to it unless you agree here.")}</p>
+            <p className="muted small">{t("Anyone on the trip can write @Vee in the feed to ask the assistant something. It then reads the trip and the recent messages of members who agreed, and its answer is posted for everyone. Nothing you write is sent to it unless you agree here.")}</p>
             <Field field={form.fields.assistant_ok} />
           </>
         )}
