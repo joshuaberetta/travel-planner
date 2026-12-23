@@ -12,8 +12,16 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from travel import assistant, services
-from travel.models import AgentAllowance, AgentRun, AssistantChat, AssistantTurn, Change, Stay
+from travel import agent, assistant, services
+from travel.models import (
+    AgentAllowance,
+    AgentRun,
+    AssistantChat,
+    AssistantTurn,
+    Change,
+    Stay,
+    Subscription,
+)
 
 from . import pages
 from .factories import make_place, make_stay, make_user
@@ -221,13 +229,31 @@ class LimitTests(Base):
         with override_settings(AGENT_ENABLED=False):
             self.assertIn("isn't set up", self.refused())
         with override_settings(BILLING_ENABLED=True):
-            self.assertIn("Max", self.refused())
-            self.ann.profile.complimentary = True
-            self.ann.profile.save()
+            self.assertIn("Plus", self.refused())
+            Subscription.objects.create(
+                user=self.ann, paddle_subscription_id="sub_1", status="active", price_id="pri_plus"
+            )
             self.assertEqual(self.ask("Hi", reply(text("Hello.")))[0].status, "done")
         self.assertIn("Write a question", self.refused("   "))
         self.assertIn("too long", self.refused("x" * 2001))
         self.assertEqual(AssistantTurn.objects.count(), 1)
+
+    @override_settings(BILLING_ENABLED=True, PADDLE_PRICES={"max": {"monthly": "pri_max"}})
+    def test_plus_has_lower_limits_than_max(self):
+        sub = Subscription.objects.create(
+            user=self.ann, paddle_subscription_id="sub_1", status="active", price_id="pri_plus"
+        )
+        plus = assistant.limits(self.ann)
+        self.assertLess(agent.monthly_budget(self.ann), Decimal("5"))
+        chat = AssistantChat.objects.create(user=self.ann, tokens=50000)
+        self.assertTrue(assistant.full(chat))
+        sub.price_id = "pri_max"
+        sub.save()
+        best = assistant.limits(self.ann)
+        self.assertLess(plus[0], best[0])
+        self.assertLess(plus[1], best[1])
+        self.assertFalse(assistant.full(chat))
+        self.assertEqual(agent.monthly_budget(self.ann), Decimal("5.00"))
 
     def test_the_months_budget_covers_chat_too(self):
         AgentAllowance.objects.create(user=self.ann, monthly_budget_usd=Decimal("0.01"))

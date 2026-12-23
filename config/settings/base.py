@@ -413,6 +413,10 @@ ASSISTANT_MODEL = os.environ.get("ASSISTANT_MODEL", AGENT_MODEL)
 ASSISTANT_EFFORT = os.environ.get("ASSISTANT_EFFORT", "medium")
 ASSISTANT_MAX_STEPS = int(os.environ.get("ASSISTANT_MAX_STEPS", "8"))  # model calls a question
 ASSISTANT_TURN_USD = float(os.environ.get("ASSISTANT_TURN_USD", "0.50"))  # most one may cost
+# On Plus the limits are lower (Max, staff and everyone while billing is off
+# get the ones above). The month's budget is the research agent's, per plan.
+ASSISTANT_PLUS_TURN_USD = float(os.environ.get("ASSISTANT_PLUS_TURN_USD", "0.20"))
+ASSISTANT_PLUS_CONTEXT_TOKENS = int(os.environ.get("ASSISTANT_PLUS_CONTEXT_TOKENS", "40000"))
 # A conversation this large must be started over (tokens in its last request).
 ASSISTANT_CONTEXT_TOKENS = int(os.environ.get("ASSISTANT_CONTEXT_TOKENS", "120000"))
 AGENT_HORIZON_DAYS = int(os.environ.get("AGENT_HORIZON_DAYS", "270"))  # stays this far ahead

@@ -68,7 +68,7 @@ class PlanTests(TestCase):
         sub = self.subscribe(self.ann, price_id="pri_yearly")
         self.assertEqual(billing.plan(self.ann), "plus")
         self.assertTrue(billing.has_feature(self.ann, "group_trips"))
-        self.assertFalse(billing.has_feature(self.ann, "assistant"))
+        self.assertTrue(billing.has_feature(self.ann, "assistant"))
         self.assertFalse(billing.has_feature(self.ann, "agent_daily"))
         sub.price_id = "pri_max_monthly"
         sub.save()

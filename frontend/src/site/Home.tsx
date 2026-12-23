@@ -343,7 +343,7 @@ function Ask() {
     <section id="ask">
       <div className="cols handoff">
         <div>
-          <p className="eyebrow">{t("Built in · part of Max · being built")}</p>
+          <p className="eyebrow">{t("Built in · part of Plus and Max")}</p>
           <h2>{t("An assistant that already knows your plans")}</h2>
           <p>{t("Ask where you are in February, who is nearby, or what is left to sort out before a trip. Ask for a change and it makes it: a stay, an event, a booking. It works from your own plans, so there is nothing to paste in.")}</p>
           <ul>
@@ -662,6 +662,7 @@ function Pricing() {
           <ul>
             <li>{t("Everything in Free")}</li>
             <li>{t("AI research for your trips, with sources")}</li>
+            <li>{t("An assistant in the app that already knows your plans")}</li>
             <li>{t("Start group trips: shared route, tasks and feed")}</li>
             <li>{t("Split costs on group trips, with receipts and export")}</li>
             <li>{t("Trips with bookings, budgets and shared costs")}</li>
@@ -674,7 +675,8 @@ function Pricing() {
           <ul>
             <li>{t("Everything in Plus")}</li>
             <li>{t("Research checked daily, with more of it each month")}</li>
-            <li className="soon"><T text="An assistant in the app and in group trips <em>being built</em>" em={<em />} /></li>
+            <li>{t("More of the assistant each month, and longer conversations")}</li>
+            <li className="soon"><T text="The assistant in group trips <em>being built</em>" em={<em />} /></li>
             <li className="soon"><T text="A personal guide for each trip: culture, language, history and picks for you <em>being built</em>" em={<em />} /></li>
             <li className="soon"><T text="Flight price watching and live alerts <em>being built</em>" em={<em />} /></li>
           </ul>
@@ -687,7 +689,7 @@ function Pricing() {
 function Roadmap() {
   const cols: [string, string, string[]][] = [
     ["done", t("Working today"), [t("Planning and trip research through your own AI assistant"), t("Booking emails turned into drafts"), t("Schengen and passport checks"), t("Timeline, map, travel lines, overlaps and sharing"), t("Undecided plans with options and history"), t("Suggestions for where to go, by season"), t("Group trips, with shared costs"), t("Travel history, compared with friends"), t("Friends' tips on places, and who's where now"), t("A bucket list for someday, shared with friends"), t("Trips, bookings and budgets")]],
-    ["next", t("Next"), [t("Research that runs by itself, every week and when your plans change"), t("Sign-up for everyone"), t("An assistant in the app and in group trips"), t("An iPhone app, then Android"), t("Tailor-made trips with local guides and small operators"), t("Offers from stays, guides and agencies, only for travellers who ask"), t("A daily price watch for flights and stays, with an alert when to book")]],
+    ["next", t("Next"), [t("Research that runs by itself, every week and when your plans change"), t("Sign-up for everyone"), t("The assistant in group trips"), t("An iPhone app, then Android"), t("Tailor-made trips with local guides and small operators"), t("Offers from stays, guides and agencies, only for travellers who ask"), t("A daily price watch for flights and stays, with an alert when to book")]],
     ["idea", t("Ideas"), [t("Suggestions for where to stay"), t("A gear exchange between travellers: sell, swap, lend or give away kit"), t("Live travel and disaster alerts"), t("A concierge that can phone ahead for you")]],
   ];
   return (

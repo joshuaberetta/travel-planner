@@ -87,7 +87,7 @@ def blocked(user) -> str:
     if not agent.configured():
         return _("The assistant isn't set up on this server.")
     if not billing.has_feature(user, "assistant"):
-        return _("The assistant is part of Max.")
+        return _("The assistant is part of Plus and Max.")
     return agent.over_limit(user)
 
 
@@ -240,8 +240,18 @@ def _settle(user) -> None:
     )
 
 
+def limits(user) -> tuple[Decimal, int]:
+    """The most one question may cost and how long a conversation may grow.
+    Lower on Plus; the month's budget is lower there too (agent.py)."""
+    if billing.enabled() and billing.plan(user) != billing.MAX:
+        turn, tokens = settings.ASSISTANT_PLUS_TURN_USD, settings.ASSISTANT_PLUS_CONTEXT_TOKENS
+    else:
+        turn, tokens = settings.ASSISTANT_TURN_USD, settings.ASSISTANT_CONTEXT_TOKENS
+    return Decimal(str(turn)), tokens
+
+
 def full(chat) -> bool:
-    return chat is not None and chat.tokens >= settings.ASSISTANT_CONTEXT_TOKENS
+    return chat is not None and chat.tokens >= limits(chat.user)[1]
 
 
 def send(user, text: str, chat_id=None, context=None) -> AssistantTurn:
@@ -319,7 +329,7 @@ def answer(pk: int) -> AssistantTurn:
     channel = f"{CHANNEL}:{turn.pk}"
     messages = list(chat.messages)
     messages.append({"role": "user", "content": _content(user, turn, first=not messages)})
-    limit = min(Decimal(str(settings.ASSISTANT_TURN_USD)), agent.budget_left(user))
+    limit = min(limits(user)[0], agent.budget_left(user))
     used, reply, error = [], "", ""
     try:
         client = agent._client()

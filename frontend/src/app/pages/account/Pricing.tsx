@@ -123,6 +123,7 @@ export default function Pricing({ prices, plan, paying, on_sale, checkout, credi
             <li>{t("Trips with bookings, budgets and spending; settle up with friends")}</li>
             {site.agent && <li>{t("The research agent, weekly: entry rules, advisories and place briefs for your trips, with sources")}</li>}
             {site.agent && <li>{t("Ideas for your bucket list from a sentence, and research on each adventure: when, what it costs, who to write to")}</li>}
+            {site.agent && <li>{t("The assistant in the app: ask about your plans and change them by chat, on every page")}</li>}
           </ul>
           {action("plus", "Plus")}
         </section>
@@ -132,7 +133,8 @@ export default function Pricing({ prices, plan, paying, on_sale, checkout, credi
           <ul>
             <li>{t("Everything in Plus")}</li>
             <li>{t("The research agent checks daily, and on demand when plans change")}</li>
-            <li className="soon"><T text="The assistant in the app and in trip chats <span>being built</span>" span={<span className="pill" />} /></li>
+            {site.agent && <li>{t("More of the assistant each month, and longer conversations")}</li>}
+            <li className="soon"><T text="The assistant in group trips <span>being built</span>" span={<span className="pill" />} /></li>
             <li className="soon"><T text="A personal guide for each trip: culture, language, history and picks for you <span>being built</span>" span={<span className="pill" />} /></li>
             <li className="soon"><T text="Flight price watching and live alerts <span>being built</span>" span={<span className="pill" />} /></li>
           </ul>
