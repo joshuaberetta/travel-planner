@@ -422,7 +422,7 @@ svg, .lines-demo .scroll { direction: ltr; }
 input[type="email"], input[type="url"] { direction: ltr; } [dir="rtl"] :is(input[type="email"], input[type="url"]) { text-align: right; }
 
 /* The built-in assistant, drawn as its dock */
-#ask .eyebrow { margin: 0 0 .4rem; font-family: var(--type); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.eyebrow { margin: 0 0 .4rem; font-family: var(--type); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
 .askdemo { display: grid; gap: .7rem; padding: 0 0 .9rem; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); overflow: hidden; }
 .askdemo p { margin: 0 .9rem; }
 .askdemo-head { margin: 0 !important; display: flex; justify-content: space-between; gap: 1rem; padding: .55rem .9rem; background: var(--ink); color: var(--card); font-size: .92rem; } .askdemo-head span { letter-spacing: .35em; opacity: .8; }
@@ -432,3 +432,14 @@ input[type="email"], input[type="url"] { direction: ltr; } [dir="rtl"] :is(input
 .askdemo .made { display: flex; justify-content: space-between; gap: 1rem; padding-top: .45rem; border-top: 1px dashed var(--line); font-size: .88rem; } .askdemo .made u { color: var(--accent); }
 .askdemo-box { display: flex; align-items: center; gap: .5rem; margin-top: .3rem !important; } .askdemo-box span { padding: .45rem .7rem; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--card); color: var(--muted); }
 .askdemo-box span:nth-child(2) { flex: 1; } .askdemo-box b { padding: .45rem .8rem; border-radius: 8px; background: var(--ink); color: var(--card); }
+
+/* AI in one section: three slides whose pictures are drawn in the page (Home.tsx, Assistant) */
+.with-ai .tour { margin-top: 1.5rem; }
+.with-ai .tour-slide { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+.with-ai .tour-text ul { margin: 0 0 1rem; padding-inline-start: 1.2rem; } .with-ai .tour-text li { margin-bottom: .45rem; }
+.with-ai .tour-text .works { margin-block: 0 1rem; }
+.tour-shot.drawn { padding: 0 6px 6px 0; }
+@media (max-width: 760px) {
+  .with-ai .tour-slide { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .with-ai .tour-shot { order: 0; }
+}
