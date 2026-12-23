@@ -277,7 +277,7 @@ See BUILD_PLAN "Plans and prices" and "Group trips".
   stays and trips attached as context; undo; an AI budget per person with costs logged
   (`travel/assistant.py`). Not yet run against the real API: do that on the
   server before telling anyone about it.
-- [x] **J3. Assistant in the feed.** `@Vagemo`, proposals to approve, consent
+- [x] **J3. Assistant in the feed.** `@Vee`, proposals to approve, consent
   when joining, limits per trip; tests that it can't reach other members'
   private data (`travel/group_assistant.py`). The organiser's budget pays.
   Not yet run against the real API. The assistant is on Plus too, with a

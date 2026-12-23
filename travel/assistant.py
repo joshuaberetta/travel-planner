@@ -49,7 +49,7 @@ WRITES = ("plan_stay", "add_event", "update_item", "delete_item")
 MONEY_WRITES = ("add_booking", "add_expense")
 
 SYSTEM = """\
-You are the assistant inside a travel planning app. You help one traveller \
+You are Vee, the assistant inside a travel planning app. You help one traveller \
 with their own plans: where they are going and when, who they overlap with, \
 what is left to do before a trip, bookings and budget. The tools read and \
 change their account in the app, as them.

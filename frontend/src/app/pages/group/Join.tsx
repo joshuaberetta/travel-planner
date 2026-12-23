@@ -51,7 +51,7 @@ export default function Join({ invitation: i, guest }: Props) {
             {i.assistant && (
               <label className="g-consent small">
                 <input type="checkbox" name="assistant_ok" value="1" />{" "}
-                <span>{t("This trip has an assistant that members call by writing @Vagemo in the feed. Tick this to let it read what you write there when it is called; you can change it later under “Your part”. Left unticked, nothing you write is sent to it.")}</span>
+                <span>{t("This trip has an assistant that members call by writing @Vee in the feed. Tick this to let it read what you write there when it is called; you can change it later under “Your part”. Left unticked, nothing you write is sent to it.")}</span>
               </label>
             )}
             <div className="form-actions">
