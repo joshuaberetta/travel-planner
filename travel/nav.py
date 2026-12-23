@@ -41,7 +41,7 @@ SECTIONS = [
         _l("To do"),
         "check",
         "todo",
-        [(_l("To do"), "todo"), (_l("Travel details"), "todo_details")],
+        [(_l("To do"), "todo"), (_l("Guides"), "guides"), (_l("Travel details"), "todo_details")],
         (),
         "plan",
     ),

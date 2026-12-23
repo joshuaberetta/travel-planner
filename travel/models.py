@@ -1243,6 +1243,8 @@ class AgentRun(models.Model):
         IDEAS = "ideas", _l("Ideas for the bucket list")
         CHAT = "chat", _l("The assistant page")
         GROUP = "group", _l("The assistant in a group trip")
+        GUIDE = "guide", _l("A place guide")
+        DECIDE = "decide", _l("Research for a decision")
 
     purpose = models.CharField(max_length=10, choices=Purpose.choices, default=Purpose.PLAN)
 
@@ -1367,6 +1369,7 @@ from .models_bucket import (  # noqa: E402,F401
     AdventureResearch,
     IdeaRequest,
 )
+from .models_guides import GuideRequest, PlaceGuide  # noqa: E402, F401
 from .models_push import PushSubscription  # noqa: E402, F401
 from .models_seasons import Destination, SeasonNote  # noqa: E402,F401
 from .models_social import (  # noqa: E402,F401
