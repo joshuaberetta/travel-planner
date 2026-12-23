@@ -54,3 +54,4 @@
 .note-switch { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.95rem; }
 .note-switch input { margin-top: 0.2rem; }
 .note-sent { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.now-share { margin: 0.2rem 0 0.8rem; }

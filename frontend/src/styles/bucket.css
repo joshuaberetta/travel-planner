@@ -89,8 +89,6 @@
 
 /* The invite link (pages/bucket/Adventure.tsx, InviteLink) */
 .bl-link { display: grid; gap: 0.6rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); }
-.bl-link label { display: grid; gap: 0.2rem; font-weight: 600; font-size: 0.9rem; }
-.bl-link input { width: 100%; font: inherit; font-weight: 400; padding: 0.4rem 0.6rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--raised); color: var(--text); }
 .bl-link p { margin: 0; }
 
 /* The community page (pages/bucket/Community.tsx) */

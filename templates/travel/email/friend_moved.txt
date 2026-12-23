@@ -1,0 +1,9 @@
+{% load i18n %}{% autoescape off %}{{ line }}
+{% if note %}
+“{{ note }}”
+{% endif %}
+{% blocktranslate trimmed with url=now_url %}Where your friends are now: {{ url }}{% endblocktranslate %}
+
+{% blocktranslate trimmed %}You get this because you follow them and they chose to show their city.{% endblocktranslate %}
+{% blocktranslate trimmed with url=unsubscribe_url %}Stop these emails: {{ url }}{% endblocktranslate %}
+{% endautoescape %}

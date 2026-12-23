@@ -2,6 +2,8 @@
    keep plans for yourself, and your private notes on where people are based. */
 import { Fragment } from "react";
 import { Dot, type PersonRef } from "@/components/bits";
+import { Icon } from "@/components/Icon";
+import { LinkShare } from "@/components/LinkShare";
 import { Form, PostButton, visit } from "@/lib/router";
 import { t, T, tn } from "../../../i18n";
 
@@ -14,11 +16,11 @@ interface Props {
   requests: FollowRow[]; followers: FollowRow[]; following: FollowRow[];
   pending: { id: number; name: string; url: string }[];
   invites: { id: number; email: string; sent: string; url: string }[];
-  invites_enabled: boolean;
+  invites_enabled: boolean; link: string;
   levels: [string, string][];
   contacts: Contact[];
   known: { country: string; people: { name: string; where: string; url: string }[] }[];
-  urls: { follow: string; add_contact: string; sharing: string; profile: string };
+  urls: { follow: string; link: string; add_contact: string; sharing: string; profile: string };
 }
 
 function Levels({ levels, value, onChange }: { levels: [string, string][]; value: string; onChange?: (v: string) => void }) {
@@ -29,7 +31,7 @@ function Levels({ levels, value, onChange }: { levels: [string, string][]; value
   );
 }
 
-export default function People({ requests, followers, following, pending, invites, invites_enabled, levels, contacts, known, urls }: Props) {
+export default function People({ requests, followers, following, pending, invites, invites_enabled, link, levels, contacts, known, urls }: Props) {
   return (
     <>
       <h1>{t("People")}</h1>
@@ -78,6 +80,23 @@ export default function People({ requests, followers, following, pending, invite
               <Fragment key={v.id}>{i > 0 && ", "}{v.email} <span className="muted">({v.sent})</span> <PostButton to={v.url} className="link small">{t("cancel")}</PostButton></Fragment>
             ))}
           </p>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>{t("Your follow link")}</h2>
+        {link ? (
+          <>
+            <LinkShare label={t("Post it anywhere: a story, a bio, a chat")} url={link} title={t("Follow my travels")} text={t("Follow my travels on Vagemo:")}>
+              <PostButton to={urls.link} data={{ do: "off" }} className="link muted">{t("Turn the link off")}</PostButton>
+            </LinkShare>
+            <p className="muted small">{t("Whoever opens it sees your name and can ask to follow you; someone new makes a free account first. Nobody sees anything until you approve them here and choose what they see.")}</p>
+          </>
+        ) : (
+          <>
+            <p className="muted">{t("One link for your story, your bio or a chat. People who open it can ask to follow you, and you approve each one.")}</p>
+            <PostButton to={urls.link} data={{ do: "on" }} className="button secondary"><Icon name="share" />{t("Make my follow link")}</PostButton>
+          </>
         )}
       </section>
 

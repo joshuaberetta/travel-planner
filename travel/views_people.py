@@ -2,6 +2,8 @@
 follower sees, unfollow) and contacts (people without an account whose plans
 you keep yourself)."""
 
+from urllib.parse import urlencode
+
 from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress
 from django import forms
@@ -9,17 +11,20 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
-from . import access, billing, forms_json, invites, known, notify
+from . import access, billing, follow_link, forms_json, invites, known, notify
 from . import pagedata_people as data
 from .models import PALETTE, Follow, FollowLevel, Invite, KnownPlace, Person
 from .pages import render_page, url
+from .views import _next
 
 
 class FollowRequestForm(forms.Form):
@@ -93,11 +98,13 @@ def people(request):
                 for i in invites.pending(Invite.objects.filter(inviter=me))
             ],
             "invites_enabled": invites.invites_enabled(),
+            "link": link_url(me),
             "levels": [list(c) for c in FollowLevel.choices],
             "contacts": [data.contact_row(c) for c in contacts],
             "known": data.known_by_country(known_places),
             "urls": {
                 "follow": url("follow_request"),
+                "link": url("follow_link_set"),
                 "add_contact": url("contact_create"),
                 "sharing": url("sharing"),
                 "profile": url("profile"),
@@ -217,6 +224,73 @@ def invite_cancel(request, pk):
     invite.delete()
     messages.success(request, _("Cancelled the invite to %(email)s.") % {"email": invite.email})
     return redirect("travel:people")
+
+
+def link_url(user) -> str:
+    token = user.profile.follow_token
+    return notify.site_url(reverse("travel:follow_join", args=[token])) if token else ""
+
+
+@login_required
+@require_POST
+def follow_link_set(request):
+    """Turn your follow link on or off. Comes back to wherever it was asked from."""
+    if request.POST.get("do") == "off":
+        follow_link.stop(request.user)
+        messages.info(request, _("Your follow link is off. Nobody new can use it."))
+    else:
+        follow_link.link(request.user)
+    return redirect(_next(request, "travel:people"))
+
+
+@require_http_methods(["GET", "POST"])
+def follow_join(request, token):
+    """Someone's follow link, as posted in a story or a chat. Shows only whose
+    it is. Asking to follow needs an account, and someone without one comes
+    back here once they have made it; the owner still approves each request."""
+    here = reverse("travel:follow_join", args=[token])
+    other = follow_link.owner(token)
+    user = request.user
+    guest = not user.is_authenticated
+    if other is None or (not guest and follow_link.blocked(user, other)):
+        return render_page(
+            request, "people/FollowLink", {"who": None}, title=_("Follow"), status=404
+        )
+    if guest:
+        request.session[follow_link.SESSION_KEY] = token
+        if request.method == "POST":
+            return redirect_to_login(here)
+    elif other.pk == user.pk:
+        request.session.pop(follow_link.SESSION_KEY, None)
+        return redirect("travel:people")
+    elif request.method == "POST":
+        request.session.pop(follow_link.SESSION_KEY, None)
+        try:
+            follow, created = follow_link.ask(user, other)
+        except follow_link.LinkError as exc:
+            messages.error(request, str(exc))
+            return redirect("travel:people")
+        if created:
+            notify.follow_requested(follow, request)
+        return redirect(here)
+    name = other.person.name
+    return render_page(
+        request,
+        "people/FollowLink",
+        {
+            "who": {"name": name, "colour": other.person.colour},
+            "state": "" if guest else follow_link.state(user, other),
+            "guest": {
+                "signup": f"{reverse('account_signup')}?{urlencode({'next': here})}",
+                "login": f"{reverse('account_login')}?{urlencode({'next': here})}",
+                "can_sign_up": settings.SIGNUP_MODE != "closed",
+            }
+            if guest
+            else None,
+            "urls": {"people": url("people"), "home": url("timeline")},
+        },
+        title=_("Follow %(name)s") % {"name": name},
+    )
 
 
 def invite_accept(request, token):

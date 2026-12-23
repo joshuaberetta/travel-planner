@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { around, type Assistant, Avatar, type Card, joining, length, Months, type Research, Usage, type Who } from "@/components/BucketBits";
 import { Icon } from "@/components/Icon";
 import { Back, Locked, Out, PageHead, Prose, Sources } from "@/components/bits";
-import { Form, PostButton, notify } from "@/lib/router";
+import { LinkShare } from "@/components/LinkShare";
+import { Form, PostButton } from "@/lib/router";
 import { T, t, tn } from "../../../i18n";
 import "../../../styles/bucket.css";
 
@@ -88,18 +89,11 @@ function InviteLink({ a }: { a: Card }) {
       </div>
     );
   }
-  const text = t("Would you join? {title}", { title: a.title });
-  const copy = () => navigator.clipboard.writeText(url).then(() => notify(t("Link copied."), "success"), () => notify(t("Couldn't copy. Select the link and copy it yourself."), "error"));
-  const send = () => { navigator.share({ title: a.title, text, url }).catch(() => undefined); };
   return (
     <div className="bl-link">
-      <label>{t("Invite link")}<input readOnly value={url} dir="ltr" onFocus={(e) => e.currentTarget.select()} /></label>
-      <div className="bl-actions">
-        {"share" in navigator && <button type="button" className="button" onClick={send}><Icon name="share" />{t("Send")}</button>}
-        <button type="button" className={"share" in navigator ? "button secondary" : "button"} onClick={copy}>{t("Copy link")}</button>
-        <a className="button secondary" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <LinkShare label={t("Invite link")} url={url} title={a.title} text={t("Would you join? {title}", { title: a.title })}>
         <PostButton to="" data={{ do: "unlink" }} className="link muted">{t("Turn the link off")}</PostButton>
-      </div>
+      </LinkShare>
       <p className="muted small">{t("Anyone with the link can see the adventure's title, place and months, and say they'd join. Turn it off and it stops working; a new one can be made later.")}</p>
     </div>
   );

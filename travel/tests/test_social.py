@@ -3,14 +3,27 @@ city someone shows they're in. Mostly: who may see what."""
 
 from datetime import timedelta
 from unittest import mock
+from urllib.parse import quote
 
 from django.core import mail
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from travel import account_data, history, mcp, notes, now, seasons, tips, together
-from travel.models import Stay
+from travel import (
+    account_data,
+    follow_link,
+    history,
+    mcp,
+    notes,
+    notify,
+    now,
+    seasons,
+    tips,
+    together,
+    whereabouts,
+)
+from travel.models import Follow, Stay
 from travel.models_group import Block
 from travel.models_social import CurrentPlace, NoteRecipient, Tip, TipRequest, TravelNote
 
@@ -591,3 +604,180 @@ class TravelNoteTests(Base):
         data = account_data.export(self.josh)
         self.assertEqual(data["travel_note_people"][0]["email"], "mum@example.com")
         self.assertEqual(data["travel_notes_sent"][0]["text"], "josh has arrived in Fes")
+
+
+class WhereaboutsTests(Base):
+    """Emails about where friends are: only what a follower already sees."""
+
+    def setUp(self):
+        super().setUp()
+        self.follow = follow(self.josh, self.liam, level="location")
+        self.madrid = make_place("Madrid", 40.42, -3.7, "ES")
+        self.tokyo = make_place("Tokyo", 35.68, 139.69, "JP")
+        now.set_city(self.liam, self.lisbon)
+        whereabouts.send()  # Lisbon is told; from here a move is news
+        mail.outbox.clear()
+
+    def subjects(self):
+        return sorted(m.subject.split("] ")[-1] for m in mail.outbox)
+
+    def test_a_follower_hears_of_a_new_country_once(self):
+        now.set_city(self.liam, self.tokyo, note="till the 30th")
+        self.assertEqual(whereabouts.send(), 1)
+        self.assertEqual(whereabouts.send(), 0)
+        (message,) = mail.outbox
+        self.assertEqual(message.to, ["josh@example.com"])
+        self.assertIn("liam is in Japan", message.subject)
+        self.assertIn("Tokyo", message.body)
+        self.assertIn("till the 30th", message.body)
+        # Another city in the same country is not news.
+        now.set_city(self.liam, make_place("Osaka", 34.69, 135.5, "JP"))
+        self.assertEqual(whereabouts.send(), 0)
+
+    def test_what_is_there_at_first_is_noted_not_announced(self):
+        CurrentPlace.objects.filter(user=self.liam).update(told_country=None)
+        now.set_city(self.sam, self.tokyo)
+        CurrentPlace.objects.filter(user=self.sam).update(told_country=None)
+        self.assertEqual(whereabouts.send(), 0)
+        self.assertEqual(CurrentPlace.objects.get(user=self.sam).told_country, "JP")
+
+    def test_same_country_and_near(self):
+        now.set_city(self.josh, self.lisbon)
+        whereabouts.send()
+        mail.outbox.clear()
+        now.set_city(self.liam, self.madrid)  # about 500 km from Lisbon: another country, not near
+        whereabouts.send()
+        self.assertEqual(self.subjects(), ["liam is in Spain"])
+        mail.outbox.clear()
+        now.set_city(self.liam, make_place("Badajoz", 38.88, -6.97, "ES"))
+        now.set_city(self.liam, make_place("Porto", 41.15, -8.61, "PT"))
+        whereabouts.send()
+        self.assertEqual(self.subjects(), ["liam is in Portugal too"])
+
+    def test_near_across_a_border(self):
+        now.set_city(self.josh, self.lisbon)
+        whereabouts.send()
+        now.set_city(self.liam, self.tokyo)
+        whereabouts.send()
+        mail.outbox.clear()
+        now.set_city(self.liam, make_place("Badajoz", 38.88, -6.97, "ES"))
+        whereabouts.send()
+        self.assertEqual(self.subjects(), ["liam is near you, in Spain"])
+
+    def test_the_one_who_moves_hears_who_is_there(self):
+        follow(self.liam, self.sam, level="location")
+        now.set_city(self.sam, self.tokyo)
+        whereabouts.send()
+        mail.outbox.clear()
+        now.set_city(self.liam, self.tokyo)
+        whereabouts.send()
+        mine = [m for m in mail.outbox if m.to == ["liam@example.com"]]
+        self.assertEqual(len(mine), 1)
+        self.assertIn("1 friend is near you in Japan", mine[0].subject)
+        self.assertIn("sam is in Tokyo", mine[0].body)
+
+    def test_nothing_to_people_who_may_not_see_it_or_said_no(self):
+        self.follow.level = "busy"
+        self.follow.save()
+        now.set_city(self.liam, self.tokyo)
+        self.assertEqual(whereabouts.send(), 0)
+        self.follow.level = "location"
+        self.follow.save()
+        Block.objects.create(blocker=self.liam, blocked=self.josh)
+        now.set_city(self.liam, self.madrid)
+        self.assertEqual(whereabouts.send(), 0)
+        Block.objects.all().delete()
+        profile = self.josh.profile
+        profile.friend_country_emails = False
+        profile.save()
+        now.set_city(self.liam, self.tokyo)
+        self.assertEqual(whereabouts.send(), 0)
+
+    def test_coming_home_tells_nobody_and_a_stay_only_those_who_see_it(self):
+        profile = self.liam.profile
+        profile.home_base = self.lisbon
+        profile.save()
+        now.from_plans(self.liam)
+        whereabouts.send()
+        mail.outbox.clear()
+        stay = make_stay(
+            self.liam.person, self.tokyo, self.ago(1), self.ago(-5), visibility="private"
+        )
+        self.assertEqual(whereabouts.send(), 0)  # josh may not know where
+        self.assertEqual(CurrentPlace.objects.get(user=self.liam).told_country, "JP")
+        stay.delete()
+        self.assertEqual(whereabouts.send(), 0)  # home again
+
+    def test_the_link_in_the_email_stops_them(self):
+        token = notify.unsubscribe_token(self.josh, "friends")
+        self.client.post(reverse("travel:unsubscribe", args=[token]))
+        self.josh.profile.refresh_from_db()
+        self.assertFalse(self.josh.profile.friend_country_emails)
+        self.assertFalse(self.josh.profile.friend_near_emails)
+
+    def test_switches_on_the_page(self):
+        self.client.force_login(self.josh)
+        url = reverse("travel:history_now")
+        self.client.post(url, {"do": "friend_near", "on": "0"})
+        self.assertEqual(pages.props(self.client, url)["tell_me"], {"country": True, "near": False})
+
+
+class FollowLinkTests(Base):
+    """A follow link: anyone who has it can ask; the owner still approves."""
+
+    def setUp(self):
+        super().setUp()
+        self.token = follow_link.link(self.josh)
+        self.url = reverse("travel:follow_join", args=[self.token])
+
+    def test_made_once_and_turned_off(self):
+        self.assertEqual(follow_link.link(self.josh), self.token)
+        self.client.force_login(self.josh)
+        self.assertIn(self.token, pages.props(self.client, reverse("travel:people"))["link"])
+        self.client.post(reverse("travel:follow_link_set"), {"do": "off"})
+        self.assertIsNone(follow_link.owner(self.token))
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.josh.profile.refresh_from_db()
+        self.assertNotEqual(follow_link.link(self.josh), self.token)
+
+    def test_a_guest_sees_a_name_only_and_is_sent_to_sign_in(self):
+        page = pages.props(self.client, self.url)
+        self.assertEqual(set(page["who"]), {"name", "colour"})
+        self.assertIn(quote(self.url, safe=""), page["guest"]["signup"])
+        answer = self.client.post(self.url)
+        self.assertIn(reverse("account_login"), answer["Location"])
+        self.assertFalse(Follow.objects.exists())
+
+    @override_settings(SIGNUP_MODE="invite")
+    def test_the_link_opens_signup_while_it_is_by_invitation(self):
+        signup = reverse("account_signup")
+        self.assertNotContains(self.client.get(signup), 'name="password1"')
+        self.client.get(self.url)
+        self.assertContains(self.client.get(signup), 'name="password1"')
+        follow_link.stop(self.josh)
+        self.assertNotContains(self.client.get(signup), 'name="password1"')
+
+    def test_asking_makes_a_request_the_owner_approves(self):
+        self.client.force_login(self.liam)
+        self.client.post(self.url)
+        self.client.post(self.url)
+        (asked,) = Follow.objects.all()
+        self.assertEqual(
+            (asked.follower, asked.followed, asked.status), (self.liam, self.josh, "requested")
+        )
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["josh@example.com"])
+        self.assertEqual(pages.props(self.client, self.url)["state"], "requested")
+        # Nothing of josh's is seen until he says yes.
+        now.set_city(self.josh, self.lisbon)
+        self.assertEqual(now.friends(self.liam), [])
+
+    def test_your_own_link_and_blocked_people(self):
+        self.client.force_login(self.josh)
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+        Block.objects.create(blocker=self.josh, blocked=self.sam)
+        self.client.force_login(self.sam)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.client.post(self.url)
+        self.assertFalse(Follow.objects.exists())

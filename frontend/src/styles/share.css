@@ -19,3 +19,14 @@ dialog.share::backdrop { background: rgb(20 16 10 / .55); }
 .share-go .button { flex: 1; text-align: center; }
 .share p.small { margin: 0; }
 .share p.share-note { padding: 0.5rem 0.7rem; border: 1px dashed var(--edge); border-radius: 6px; color: var(--text); }
+
+/* A link to hand out (components/LinkShare.tsx) */
+.link-share { display: grid; gap: 0.6rem; }
+.link-share label { display: grid; gap: 0.2rem; font-weight: 600; font-size: 0.9rem; }
+.link-share input { width: 100%; font: inherit; font-weight: 400; padding: 0.4rem 0.6rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--raised); color: var(--text); }
+.link-share-go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; }
+/* Someone's follow link, opened (pages/people/FollowLink.tsx) */
+.follow-who { display: grid; place-items: center; width: 4rem; height: 4rem; border: 1.5px solid var(--edge); border-radius: 50%; font: 700 1.6rem var(--type); color: var(--ink); }
+.share-link { display: grid; gap: 0.4rem; padding-top: 0.7rem; border-top: 1px dashed var(--line); }
+.share-link .link-share-go { justify-content: space-between; }
+.share-link input { flex: 1; min-width: 0; font: inherit; font-size: 0.85rem; padding: 0.3rem 0.5rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--raised); color: var(--text); }

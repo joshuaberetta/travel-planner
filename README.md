@@ -322,6 +322,8 @@ email, no account needed) who get a short email when a booked flight, train
 or bus is due to leave and when the user says they've arrived. Each person is
 asked once and gets nothing more until they say yes from the link; the same
 link stops it. The user also gets an email the day before a stay starts.
+Followers hear when someone they follow shows a city in another country, or
+one near them (`travel/whereabouts.py`); each person can switch that off.
 `send_travel_notes` sends what is due:
 
 ```sh

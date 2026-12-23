@@ -115,7 +115,7 @@ def follow_approved(follow, request):
 UNSUBSCRIBE_SALT = "travel.overlap-emails.unsubscribe"
 
 
-UNSUBSCRIBE_KINDS = ("overlaps", "reach_out", "agent", "before")
+UNSUBSCRIBE_KINDS = ("overlaps", "reach_out", "agent", "before", "friends")
 
 
 def unsubscribe_token(user, kind: str = "overlaps") -> str:
@@ -570,6 +570,68 @@ def day_before_email(user, where: str, content: dict) -> bool:
         },
     )
     return _to_address(user.email, _("Tomorrow: %(place)s") % {"place": where}, body, stop)
+
+
+# --- Where friends are (travel/whereabouts.py) ---------------------------------
+
+
+def _friends_urls(user) -> dict:
+    return {
+        "now_url": site_url(reverse("travel:history_now")),
+        "unsubscribe_url": site_url(
+            reverse("travel:unsubscribe", args=[unsubscribe_token(user, "friends")])
+        ),
+    }
+
+
+def friend_moved(user, friend: dict, close: str) -> bool:
+    """To a follower: someone they follow is in another country now. `close`
+    is "same" (the reader's own country), "near" or "". The caller has set
+    the language."""
+    if not user.email:
+        return False
+    said = {"name": friend["name"], "city": friend["city"], "country": friend["country_name"]}
+    if close == "same":
+        subject = _("%(name)s is in %(country)s too") % said
+        line = _("%(name)s is in %(city)s, %(country)s: the same country as you.") % said
+    elif close == "near":
+        subject = _("%(name)s is near you, in %(country)s") % said
+        line = _("%(name)s is in %(city)s, %(country)s: not far from where you are.") % said
+    else:
+        subject = _("%(name)s is in %(country)s") % said
+        line = _("%(name)s is in %(city)s, %(country)s.") % said
+    urls = _friends_urls(user)
+    body = render_to_string(
+        "travel/email/friend_moved.txt", {"line": line, "note": friend.get("note", ""), **urls}
+    )
+    return _to_address(user.email, subject, body, urls["unsubscribe_url"])
+
+
+def friends_nearby(user, spot: dict, there: list[tuple[dict, str]]) -> bool:
+    """To someone who has just reached a country: who they follow that is
+    there ("same") or near. The caller has set the language."""
+    if not user.email:
+        return False
+    rows = [
+        (
+            _("%(name)s is in %(city)s") % {"name": f["name"], "city": f["city"]}
+            if close == "same"
+            else _("%(name)s is in %(city)s, %(country)s")
+            % {"name": f["name"], "city": f["city"], "country": f["country_name"]}
+        )
+        for f, close in there
+    ]
+    subject = ngettext(
+        "%(count)s friend is near you in %(country)s",
+        "%(count)s friends are near you in %(country)s",
+        len(rows),
+    ) % {"count": len(rows), "country": spot["country_name"]}
+    line = _("You're in %(country)s. So are these people, or they're not far:") % {
+        "country": spot["country_name"]
+    }
+    urls = _friends_urls(user)
+    body = render_to_string("travel/email/friends_nearby.txt", {"line": line, "rows": rows, **urls})
+    return _to_address(user.email, subject, body, urls["unsubscribe_url"])
 
 
 # --- The bucket list (travel/bucket.py) ----------------------------------------
