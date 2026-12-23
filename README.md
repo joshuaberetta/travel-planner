@@ -320,6 +320,21 @@ calendar month, and again sooner as a stay gets near (`travel/whatson.py`).
 Only the city and the month are sent. People also add events and host
 meetups themselves; reports are in the admin under Happening reports.
 
+**Business**: `/business/` (superusers) shows signups, activation, return
+visits, paying accounts and research cost as counts; `python manage.py
+business_report` keeps a row a week and emails the owner (cron, Mondays).
+**Partner links**: set `AFFILIATE_LODGING_NAME` and `AFFILIATE_LODGING_URL`
+(also `ACTIVITIES`, `INSURANCE`) to offer a link on stays that still need
+booking. The address is an https template with `{city}`, `{country}`,
+`{checkin}` and `{checkout}`, e.g.
+`https://partner.example/search?q={city}&from={checkin}&to={checkout}&ref=YOUR_ID`.
+Clicks go through `/go/` and are counted; unset, nothing is shown.
+
+**Back office**: `/office/` is the approval queue for what agents propose
+through the connector's `office` tools; only people who run the site see it.
+
+How the business side runs with agents: [docs/OPERATIONS.md](docs/OPERATIONS.md).
+
 ```sh
 25 * * * * cd /opt/travel && docker compose exec -T web python manage.py run_agent >> /var/log/travel-agent.log 2>&1
 ```

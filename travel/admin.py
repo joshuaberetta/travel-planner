@@ -398,15 +398,38 @@ class AdventureReportAdmin(admin.ModelAdmin):
 
 
 # What's on (travel/models_whatson.py).
-from .models_whatson import Happening, HappeningReport, HappeningSearch  # noqa: E402
+from .models_whatson import (  # noqa: E402
+    AffiliateClick,
+    BusinessWeek,
+    Happening,
+    HappeningReport,
+    HappeningSearch,
+    Proposal,
+)
 
 
 @admin.register(Happening)
 class HappeningAdmin(admin.ModelAdmin):
     """Events and meetups. Tick "hidden" to take one off for everyone."""
 
-    list_display = ["title", "kind", "city", "country", "starts", "by", "added_by", "hidden"]
-    list_filter = ["kind", "by", "hidden", "country"]
+    list_display = [
+        "title",
+        "kind",
+        "city",
+        "country",
+        "starts",
+        "by",
+        "organiser",
+        "featured_until",
+        "hidden",
+    ]
+    list_filter = [
+        "kind",
+        "by",
+        "hidden",
+        ("featured_until", admin.EmptyFieldListFilter),
+        "country",
+    ]
     search_fields = ["title", "city"]
     raw_id_fields = ["added_by"]
 
@@ -416,6 +439,33 @@ class HappeningReportAdmin(admin.ModelAdmin):
     list_display = ["created", "reporter", "happening", "resolved_at"]
     list_filter = [("resolved_at", admin.EmptyFieldListFilter)]
     raw_id_fields = ["happening", "reporter"]
+
+
+@admin.register(AffiliateClick)
+class AffiliateClickAdmin(admin.ModelAdmin):
+    """Partner links people followed (travel.affiliate)."""
+
+    list_display = ["created", "kind", "partner", "country", "days_ahead"]
+    list_filter = ["kind", "partner", "country"]
+    readonly_fields = ["user", "kind", "partner", "country", "days_ahead", "created"]
+
+
+@admin.register(Proposal)
+class ProposalAdmin(admin.ModelAdmin):
+    """What agents proposed and who decided. Decide them on /office/; the
+    permission to change these is what lets a staff member in there."""
+
+    list_display = ["created", "kind", "title", "status", "agent", "decided_by", "decided_at"]
+    list_filter = ["status", "kind"]
+    readonly_fields = [f.name for f in Proposal._meta.fields]
+
+
+@admin.register(BusinessWeek)
+class BusinessWeekAdmin(admin.ModelAdmin):
+    """The weekly figures kept by `manage.py business_report`."""
+
+    list_display = ["week", "created"]
+    readonly_fields = ["week", "figures", "created"]
 
 
 @admin.register(HappeningSearch)

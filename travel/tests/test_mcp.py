@@ -147,7 +147,7 @@ class ConnectorFlow(TestCase):
         prm = self.client.get(prm_url).json()
         self.assertEqual(prm["resource"], "http://testserver/mcp")
         self.assertEqual(prm["authorization_servers"], ["http://testserver"])
-        self.assertEqual(prm["scopes_supported"], ["budget", "read", "write"])
+        self.assertEqual(prm["scopes_supported"], ["budget", "office", "read", "write"])
 
         meta = self.client.get("/.well-known/oauth-authorization-server").json()
         self.assertEqual(meta["issuer"], "http://testserver")

@@ -14,7 +14,7 @@ export const wide = true;
 
 export interface OnRow {
   id: number; title: string; kind: string; summary: string; venue: string; city: string; starts: string; ends: string;
-  time: string; price: string; url: string; liked: boolean; mine: boolean; by: string; from_traveller: boolean;
+  time: string; price: string; url: string; liked: boolean; mine: boolean; by: string; from_traveller: boolean; organiser: string; featured: boolean;
   friends_only: boolean; people: number; names: string[]; in: boolean;
 }
 interface Place { city: string; country: string; dates: string; home: boolean; now: boolean; days: number; url: string; events: OnRow[] }
@@ -30,7 +30,7 @@ const host = (url: string) => { try { return new URL(url).hostname.replace(/^www
 function Card({ e, kind }: { e: OnRow; kind: string }) {
   const meetup = e.kind === "meetup";
   return (
-    <div className={`on-card${meetup ? " meetup" : ""}${e.liked || meetup ? " liked" : ""}`}>
+    <div className={`on-card${meetup ? " meetup" : ""}${e.liked || meetup ? " liked" : ""}${e.featured ? " featured" : ""}`}>
       <div className="on-day">
         <span>{part(e.starts, { weekday: "short" })}</span>
         <b>{part(e.starts, { day: "numeric" })}</b>
@@ -38,7 +38,7 @@ function Card({ e, kind }: { e: OnRow; kind: string }) {
         {e.ends !== e.starts && <span className="on-till">{t("to {date}", { date: part(e.ends, { day: "numeric", month: "short" }) })}</span>}
       </div>
       <div className="on-body">
-        <p className="on-kind"><KindMark kind={e.kind} />{meetup ? (e.mine ? t("Your meetup") : t("Meetup · {name}", { name: e.by })) : kind}</p>
+        <p className="on-kind"><KindMark kind={e.kind} />{meetup ? (e.mine ? t("Your meetup") : t("Meetup · {name}", { name: e.by })) : kind}{e.featured && <span className="on-flag">{t("Featured")}</span>}</p>
         <h3>{e.title}</h3>
         {(e.time || e.venue) && <p className="on-where muted">{[e.time, e.venue].filter(Boolean).join(" · ")}</p>}
         {e.summary && <p className="on-sum">{e.summary}</p>}
@@ -53,9 +53,10 @@ function Card({ e, kind }: { e: OnRow; kind: string }) {
           {e.url && <a href={e.url} target="_blank" rel="noopener noreferrer nofollow">{host(e.url) || t("Read more")}</a>}
           {e.friends_only && <span className="muted small">{t("Friends only")}</span>}
           {e.from_traveller && !e.mine && <span className="muted small">{t("Added by a traveller")}</span>}
+          {e.organiser && <span className="muted small">{t("From the organiser · {name}", { name: e.organiser })}</span>}
           {e.mine
             ? <PostButton to="" data={{ do: "remove", id: e.id }} confirm={t("Take “{title}” off?", { title: e.title })} className="link muted small on-end">{t("Take off")}</PostButton>
-            : (meetup || e.from_traveller) && <PostButton to="" data={{ do: "report", id: e.id }} confirm={t("Report “{title}” to the people who run the site?", { title: e.title })} className="link muted small on-end">{t("Report")}</PostButton>}
+            : (meetup || e.from_traveller || e.organiser) && <PostButton to="" data={{ do: "report", id: e.id }} confirm={t("Report “{title}” to the people who run the site?", { title: e.title })} className="link muted small on-end">{t("Report")}</PostButton>}
         </div>
       </div>
     </div>

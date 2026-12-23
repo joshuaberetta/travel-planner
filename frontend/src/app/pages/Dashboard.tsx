@@ -6,7 +6,7 @@ import { KindMark } from "@/components/KindMark";
 import { locale, t, T, tn } from "../../i18n";
 import "../../styles/whatson.css";
 
-interface Action { kind: string; text: string; url: string; amount: string; when: string; days: number | null }
+interface Action { kind: string; text: string; url: string; amount: string; when: string; days: number | null; offer: { text: string; url: string } | null }
 interface TripBudget { title: string; url: string; dates: string; planned: string; actual: string; over_budget: boolean; not_converted: number }
 interface Props {
   home: string; year: number; has_money: boolean;
@@ -73,6 +73,7 @@ export default function Dashboard({ home, year, has_money, todo, todo_count, on,
             <li key={a.url + a.text} className={`card action action-${a.kind}`}>
               <a href={a.url}>{a.text}</a>
               {a.amount && <span className="amount">{a.amount}</span>}
+              {a.offer && <a className="partner small" href={a.offer.url} target="_blank" rel="noopener sponsored">{a.offer.text}<span className="muted"> · {t("partner link")}</span></a>}
               {a.when && <span className="muted small">{a.when}{a.days !== null && ` · ${away(a.days)}`}</span>}
             </li>
           ))}

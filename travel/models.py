@@ -134,6 +134,11 @@ class Person(models.Model):
 class Profile(models.Model):
     """Per-user settings. Display name and colour are on the user's Person."""
 
+    class Via(models.TextChoices):
+        INVITE = "invite", _l("A personal invitation")
+        FOLLOW = "follow", _l("Someone's follow link")
+        ADVENTURE = "adventure", _l("An adventure's link")
+
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile"
     )
@@ -308,6 +313,9 @@ class Profile(models.Model):
     # Kinds of event to put first on What's on (models_whatson.Happening.Kind);
     # empty means no preference.
     event_kinds = models.JSONField(default=list, blank=True)
+    # What brought them to sign up, for travel.business: empty means they
+    # came by themselves.
+    joined_via = models.CharField(max_length=10, choices=Via.choices, blank=True, editable=False)
     friend_country_emails = models.BooleanField(
         _l("Email me when someone I follow reaches another country"),
         default=True,
@@ -321,6 +329,9 @@ class Profile(models.Model):
         _l("Email me the day before a trip"),
         default=True,
         help_text=_l("Your bookings for the day, what's still to do and notes on the place."),
+    )
+    getting_started_emails = models.BooleanField(
+        _l("Email me a few tips in my first weeks"), default=True
     )
 
     def __str__(self):
@@ -1344,8 +1355,12 @@ from .models_social import (  # noqa: E402,F401
     TravelNote,
 )
 from .models_whatson import (  # noqa: E402,F401
+    AffiliateClick,
+    BusinessWeek,
     Happening,
     HappeningGoing,
     HappeningReport,
     HappeningSearch,
+    OnboardingEmail,
+    Proposal,
 )

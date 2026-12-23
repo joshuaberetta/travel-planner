@@ -1,6 +1,8 @@
 """What's on: events near your stays, meetups, and what gets looked up."""
 
+import json
 from datetime import timedelta
+from io import StringIO
 from unittest import mock
 
 from django.core import mail
@@ -248,3 +250,321 @@ class ResearchTests(Base):
         with mock.patch("travel.agent.call") as call:
             call_command("run_agent")
         call.assert_not_called()
+
+
+class BusinessTests(TestCase):
+    """The owner's figures, signup sources, and organiser and featured labels."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        User = get_user_model()
+        self.owner = User.objects.create_superuser("boss", "boss@example.com", "pw-12345678")
+        self.ana = User.objects.create_user("ana", "ana@example.com", "pw-12345678")
+
+    def test_figures_are_counts_and_the_page_is_the_owners_alone(self):
+        from travel import business
+
+        m = business.metrics()
+        self.assertEqual(m["accounts"], 2)
+        self.assertEqual(m["new_week"], 2)
+        self.assertIsNone(m["paying_share"])
+        self.assertNotIn("ana", business.text(m))
+        url = reverse("travel:business")
+        self.client.force_login(self.ana)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_report_keeps_one_row_a_week_and_emails_the_owner(self):
+        from django.core import mail
+        from django.core.management import call_command
+
+        from travel.models import BusinessWeek
+
+        call_command("business_report", stdout=StringIO())
+        call_command("business_report", stdout=StringIO())
+        self.assertEqual(BusinessWeek.objects.count(), 1)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(mail.outbox[0].to, ["boss@example.com"])
+        out = StringIO()
+        call_command("business_report", "--json", stdout=out)
+        self.assertEqual(json.loads(out.getvalue())["now"]["accounts"], 2)
+
+    def test_what_brought_a_signup_is_kept(self):
+        from allauth.account.signals import user_signed_up
+        from django.test import RequestFactory
+
+        from travel import follow_link
+
+        request = RequestFactory().get("/")
+        request.session = {follow_link.SESSION_KEY: follow_link.link(self.owner)}
+        user_signed_up.send(sender=type(self.ana), request=request, user=self.ana)
+        self.ana.profile.refresh_from_db()
+        self.assertEqual(self.ana.profile.joined_via, "follow")
+
+    def test_featured_comes_first_and_an_organiser_is_named(self):
+        today = timezone.localdate()
+        base = {
+            "city": "Lisbon",
+            "city_key": "lisbon",
+            "country": "PT",
+            "lat": 38.7,
+            "lng": -9.1,
+            "kind": "music",
+        }
+        plain = Happening.objects.create(
+            title="Early", title_key="early", starts=today, ends=today, **base
+        )
+        paid = Happening.objects.create(
+            title="Later",
+            title_key="later",
+            starts=today + timedelta(days=3),
+            ends=today + timedelta(days=3),
+            featured_until=today + timedelta(days=5),
+            organiser="Casa do Fado",
+            by=Happening.By.PERSON,
+            added_by=self.owner,
+            **base,
+        )
+        self.assertEqual(whatson.order([plain, paid], []), [paid, plain])
+        paid.featured_until = today - timedelta(days=1)
+        self.assertEqual(whatson.order([plain, paid], []), [plain, paid])
+        from travel.views_whatson import row
+
+        shown = row(self.ana, paid, [])
+        self.assertEqual((shown["organiser"], shown["from_traveller"]), ("Casa do Fado", False))
+
+
+LINKS = {
+    "lodging": ("Roomly", "https://rooms.example/s?q={city}&in={checkin}&out={checkout}&ref=v1"),
+    "activities": ("Tourly", "https://tours.example/{country}/{city}"),
+    "insurance": ("", ""),
+}
+
+
+@override_settings(AFFILIATE_LINKS=LINKS)
+class PartnerLinkTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.stay = make_stay(
+            self.josh.person,
+            self.lisbon,
+            self.today + timedelta(days=20),
+            self.today + timedelta(days=27),
+        )
+
+    def test_offers_what_is_configured_and_still_needed(self):
+        from travel import affiliate
+
+        kinds = [o.kind for o in affiliate.offers(self.josh, self.stay)]
+        self.assertEqual(kinds, ["lodging", "activities"])
+        self.assertEqual(affiliate.offers(self.liam, self.stay), [])
+        self.stay.no_lodging_needed = True
+        self.stay.save()
+        self.assertEqual([o.kind for o in affiliate.offers(self.josh, self.stay)], ["activities"])
+
+    @override_settings(AFFILIATE_LINKS={k: ("", "") for k in LINKS})
+    def test_nothing_is_offered_without_a_partner(self):
+        from travel import affiliate, dashboard
+
+        self.assertEqual(affiliate.offers(self.josh, self.stay), [])
+        self.assertIsNone(dashboard.actions(self.josh)[0].offer)
+
+    def test_a_click_is_counted_and_sent_on(self):
+        from travel import business
+        from travel.models import AffiliateClick
+
+        self.client.force_login(self.josh)
+        response = self.client.get(reverse("travel:go", args=["lodging", self.stay.code]))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            response["Location"],
+            f"https://rooms.example/s?q=Lisbon&in={self.stay.start_date}"
+            f"&out={self.stay.end_date}&ref=v1",
+        )
+        click = AffiliateClick.objects.get()
+        self.assertEqual((click.kind, click.partner, click.country), ("lodging", "Roomly", "PT"))
+        self.assertEqual(business.metrics()["partner_clicks_month"], 1)
+
+    def test_only_for_your_own_stay_and_a_known_kind(self):
+        from travel.models import AffiliateClick
+
+        self.client.force_login(self.liam)
+        url = reverse("travel:go", args=["lodging", self.stay.code])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.josh)
+        for kind in ("insurance", "flights"):
+            url = reverse("travel:go", args=[kind, self.stay.code])
+            self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(AffiliateClick.objects.count(), 0)
+
+    def test_the_dashboard_and_the_stay_page_carry_the_link(self):
+        self.client.force_login(self.josh)
+        action = pages.props(self.client, reverse("travel:dashboard"))["actions"][0]
+        self.assertIn("Roomly", action["offer"]["text"])
+        offers = pages.props(self.client, reverse("travel:stay_detail", args=[self.stay.code]))
+        self.assertEqual([o["partner"] for o in offers["offers"]], ["Roomly", "Tourly"])
+
+
+class OfficeTests(Base):
+    """The approval queue and the connector's tools for running the site."""
+
+    def setUp(self):
+        super().setUp()
+        from django.contrib.auth import get_user_model
+
+        self.boss = get_user_model().objects.create_superuser("boss", "b@example.com", "pw-1234567")
+        self.event = Happening.objects.create(
+            title="Loud night",
+            title_key="loud night",
+            kind="music",
+            city="Lisbon",
+            city_key="lisbon",
+            country="PT",
+            lat=38.7,
+            lng=-9.1,
+            starts=self.today,
+            ends=self.today,
+            by=Happening.By.PERSON,
+            added_by=self.liam,
+            url="https://example.com/x",
+        )
+
+    def call(self, user, name, arguments=None, scopes=("read", "office")):
+        from travel import mcp
+
+        message = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {"name": name, "arguments": arguments or {}},
+        }
+        return mcp.handle(message, user, set(scopes), "mcp:test")
+
+    def test_only_people_who_run_the_site(self):
+        from travel import office
+
+        self.assertTrue(office.allowed(self.boss))
+        self.assertFalse(office.allowed(self.josh))
+        self.assertIn("error", self.call(self.josh, "office_figures"))
+        self.assertIn("error", self.call(self.boss, "office_figures", scopes=("read",)))
+        self.assertNotIn("error", self.call(self.boss, "office_figures"))
+        self.client.force_login(self.josh)
+        self.assertEqual(self.client.get(reverse("travel:office")).status_code, 404)
+        self.assertFalse(
+            pages.page(self.client, reverse("travel:dashboard"))["shared"]["user"]["office"]
+        )
+
+    def test_a_proposal_changes_nothing_until_approved(self):
+        from travel import office
+        from travel.models import Proposal
+
+        whatson.report(self.josh, self.event.pk)
+        self.assertEqual(office.reports()["events"][0]["reports"], 1)
+        reply = self.call(
+            self.boss,
+            "office_propose",
+            {
+                "kind": "hide_event",
+                "title": "Take off Loud night",
+                "payload": {"id": self.event.pk},
+            },
+        )
+        self.assertNotIn("error", reply)
+        self.event.refresh_from_db()
+        self.assertFalse(self.event.hidden)
+        p = Proposal.objects.get()
+        with self.assertRaises(services.NotFound):
+            office.decide(self.josh, p.pk, True)
+        self.client.force_login(self.boss)
+        self.client.post(reverse("travel:office"), {"do": "approve", "id": p.pk})
+        self.event.refresh_from_db()
+        p.refresh_from_db()
+        self.assertTrue(self.event.hidden)
+        self.assertEqual((p.status, p.decided_by), ("done", self.boss))
+        self.assertEqual(office.reports()["events"], [])
+        with self.assertRaises(services.ServiceError):
+            office.decide(self.boss, p.pk, False)
+
+    def test_other_kinds_wait_to_be_done_and_a_decline_does_nothing(self):
+        from travel import office
+
+        refund = office.propose(self.boss, "refund", "Refund ana's double charge", "Charged twice.")
+        with self.assertRaises(services.ServiceError):
+            office.done(self.boss, refund.pk, "Refunded")
+        self.assertEqual(office.decide(self.boss, refund.pk, True).status, "approved")
+        self.assertEqual(office.done(self.boss, refund.pk, "Refunded in Paddle").status, "done")
+        feature = office.propose(
+            self.boss,
+            "feature_event",
+            "Feature Loud night",
+            payload={"id": self.event.pk, "until": str(self.today + timedelta(days=7))},
+        )
+        office.decide(self.boss, feature.pk, False, "Not this one")
+        self.event.refresh_from_db()
+        self.assertIsNone(self.event.featured_until)
+        for bad in ({"id": 999999}, {}):
+            with self.assertRaises(services.ServiceError):
+                office.propose(self.boss, "hide_event", "Take something off", payload=bad)
+
+    def test_account_lookup_says_plan_and_never_plans(self):
+        reply = self.call(self.boss, "office_account", {"who": "josh"})
+        text = json.dumps(reply)
+        self.assertIn("free", text)
+        self.assertNotIn("Lisbon", text)
+        self.assertIn(
+            '\\"found\\": false', json.dumps(self.call(self.boss, "office_account", {"who": "x"}))
+        )
+
+
+class OnboardingTests(Base):
+    """The getting-started emails: the next thing not done yet, a few times."""
+
+    def setUp(self):
+        super().setUp()  # josh has a stay in Lisbon in ten days
+        self.now = timezone.now()
+        for user in (self.josh, self.liam, self.sam):
+            user.email = f"{user.username}@example.com"
+            user.date_joined = self.now - timedelta(days=3)
+            user.save()
+
+    def test_each_gets_the_next_thing_once(self):
+        from travel import onboarding
+
+        self.assertEqual(onboarding.send(self.now), 2)  # liam and sam have nothing yet
+        subjects = {m.subject.replace("[Travel] ", "") for m in mail.outbox}
+        self.assertEqual(subjects, {"Where are you off to next?"})
+        self.assertEqual(
+            sorted(m.to[0] for m in mail.outbox), ["liam@example.com", "sam@example.com"]
+        )
+        self.assertIn("/unsubscribe/", mail.outbox[0].body)
+        self.assertEqual(onboarding.send(self.now), 0)
+        # Josh has plans and follows nobody: the follow link, from day five.
+        later = self.now + timedelta(days=3)
+        self.assertEqual(onboarding.step_for(self.josh, later)[0], "people")
+        follow(self.josh, self.liam)
+        self.assertIsNone(onboarding.step_for(self.josh, later))
+        week = self.now + timedelta(days=7)
+        self.assertEqual(onboarding.step_for(self.josh, week), ("on", {"city": "Lisbon"}))
+
+    def test_never_two_close_together_or_after_the_first_month(self):
+        from travel import onboarding
+
+        self.assertEqual(onboarding.send_one(self.sam, self.now), "start")
+        make_stay(self.sam.person, self.lisbon, self.day(30), self.day(37))
+        self.assertIsNone(onboarding.step_for(self.sam, self.now + timedelta(days=2)))
+        self.assertEqual(onboarding.step_for(self.sam, self.now + timedelta(days=4))[0], "people")
+        self.assertIsNone(onboarding.step_for(self.sam, self.now + timedelta(days=40)))
+
+    def test_the_link_stops_them(self):
+        from travel import notify, onboarding
+        from travel.models import Profile
+
+        token = notify.unsubscribe_token(self.sam, "start")
+        response = self.client.post(reverse("travel:unsubscribe", args=[token]))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Profile.objects.get(user=self.sam).getting_started_emails)
+        self.sam.refresh_from_db()
+        self.assertIsNone(onboarding.step_for(self.sam, self.now))
+        self.assertEqual(onboarding.send(self.now), 1)  # only liam now

@@ -10,11 +10,12 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_http_methods
 
-from . import countries, forms_json, pagedata, services, whatson
+from . import countries, forms_json, office, pagedata, services, whatson
 from .forms import PlacePickerMixin
 from .geocoding import get_or_create_place
 from .models_whatson import Happening
 from .pages import render_page, url
+from .services import NotFound, ServiceError
 
 Kind = Happening.Kind
 
@@ -22,7 +23,18 @@ Kind = Happening.Kind
 class HappeningForm(PlacePickerMixin, forms.ModelForm):
     class Meta:
         model = Happening
-        fields = ["kind", "title", "starts", "ends", "time", "summary", "price", "url", "audience"]
+        fields = [
+            "kind",
+            "title",
+            "starts",
+            "ends",
+            "time",
+            "summary",
+            "price",
+            "url",
+            "organiser",
+            "audience",
+        ]
         widgets = {
             "starts": forms.DateInput(attrs={"type": "date"}),
             "ends": forms.DateInput(attrs={"type": "date"}),
@@ -68,7 +80,9 @@ def row(user, h: Happening, liked) -> dict:
         "liked": h.kind in liked,
         "mine": mine,
         "by": h.added_by.person.name if h.is_meetup and h.added_by_id else "",
-        "from_traveller": h.by == Happening.By.PERSON and not h.is_meetup,
+        "from_traveller": h.by == Happening.By.PERSON and not h.is_meetup and not h.organiser,
+        "organiser": "" if h.is_meetup else h.organiser,
+        "featured": whatson.featured(h),
         "friends_only": h.is_meetup and h.audience == "friends",
         "people": getattr(h, "people", 0),
         "names": names,
@@ -172,3 +186,54 @@ def whats_on_add(request):
         title=heading,
         status=422 if form.is_bound else 200,
     )
+
+
+@login_required
+def business(request):
+    """The owner's figures (travel.business). Superusers only; to anyone else
+    the page does not exist."""
+    if not office.allowed(request.user):
+        raise Http404
+    from . import business as figures
+
+    return render_page(
+        request,
+        "Business",
+        {"now": figures.metrics(), "weeks": figures.history()},
+        title="Business",
+    )
+
+
+@login_required
+def go(request, kind, code):
+    """Count a click on a partner link, then send the person on. Only for
+    their own stay, and only to the address built from the settings."""
+    from . import affiliate
+    from .models import Stay
+
+    stay = Stay.objects.filter(code=code, person__user=request.user).select_related("place").first()
+    url = affiliate.click(request.user, kind, stay) if stay else None
+    if url is None:
+        raise Http404
+    return redirect(url)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def office_view(request):
+    """The approval queue: what agents proposed, for a person to decide."""
+    if not office.allowed(request.user):
+        raise Http404
+    if request.method == "POST":
+        do, pk = request.POST.get("do"), request.POST.get("id")
+        try:
+            if do in ("approve", "decline"):
+                p = office.decide(request.user, pk, do == "approve", request.POST.get("note", ""))
+                messages.success(request, p.result or p.get_status_display())
+            elif do == "done":
+                office.done(request.user, pk, request.POST.get("result", ""))
+        except (ServiceError, NotFound) as exc:
+            messages.error(request, str(exc))
+        return redirect("travel:office")
+    props = {**office.queue(), "reports": office.reports(), "business_url": url("business")}
+    return render_page(request, "Office", props, title="Back office")

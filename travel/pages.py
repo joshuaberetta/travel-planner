@@ -18,7 +18,7 @@ from django.urls import reverse
 from django.utils.cache import patch_vary_headers
 from django.utils.translation import gettext as _
 
-from . import assets, billing, bucket, nav, overlaps, tips
+from . import assets, billing, bucket, nav, office, overlaps, tips
 from .language import current
 from .models import Draft, Finding, Follow
 
@@ -75,6 +75,7 @@ def shared(request) -> dict:
             "colour": person.colour,
             "person": person.pk,
             "staff": user.is_staff,
+            "office": office.allowed(user),
             "has_money": billing.has_feature(user, "money"),
             "plan": billing.plan(user),
         }

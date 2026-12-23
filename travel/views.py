@@ -1,5 +1,6 @@
 import json
 import logging
+from dataclasses import asdict
 
 import sentry_sdk
 from allauth.mfa.models import Authenticator
@@ -18,6 +19,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from . import (
     access,
+    affiliate,
     agent,
     billing,
     calendar,
@@ -187,6 +189,7 @@ def stay_detail(request, pk):
         ]
     if level >= access.Level.FULL:
         props["findings"] = [pagedata.finding_row(f) for f in findings.for_stay(user, stay)]
+        props["offers"] = [asdict(o) for o in affiliate.offers(user, stay)]
     if owner:
         props["briefs"] = [pagedata.brief_row(b) for b in agent.briefs_for(stay.place)]
         matches = known.matches_for_stays(user, [stay]).get(stay.pk, [])

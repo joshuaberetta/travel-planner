@@ -5,12 +5,14 @@ cron: a "setting off" note should go out close to the booked departure.
   leave in the last few hours;
 - the day-before email, to travellers whose stay starts tomorrow;
 - "Tomas is in Japan", to the followers of someone whose shown city has
-  moved to another country (travel/whereabouts.py).
+  moved to another country (travel/whereabouts.py);
+- a getting-started email, to new accounts that haven't done the next thing
+  yet (travel/onboarding.py).
 
 Each is recorded as it goes, so running this often sends nothing twice.
 """
 
-from travel import notes, whereabouts
+from travel import notes, onboarding, whereabouts
 from travel.management.logged import LoggedCommand
 
 
@@ -21,7 +23,8 @@ class Command(LoggedCommand):
         leaving = sum(1 for booking in notes.due() if notes.send_leaving(booking))
         before = sum(1 for stay in notes.tomorrow() if notes.send_day_before(stay))
         friends = whereabouts.send()
+        started = onboarding.send()
         self.stdout.write(
             f"Travel notes: {leaving} setting off, {before} day-before emails, "
-            f"{friends} about where friends are."
+            f"{friends} about where friends are, {started} getting-started emails."
         )
