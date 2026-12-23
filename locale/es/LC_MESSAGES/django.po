@@ -1250,6 +1250,10 @@ msgstr "Brunéi"
 msgid "Bucket list"
 msgstr "Lista de deseos"
 
+#: travel/views_bucket.py
+msgid "Bucket list map"
+msgstr "Mapa de la lista de deseos"
+
 #: travel/models.py
 msgid "Budget"
 msgstr "Presupuesto"

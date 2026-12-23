@@ -12,7 +12,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
 
-from . import billing, bucket, dates, forms_json, group, notify, services
+from . import billing, bucket, countries, dates, forms_json, group, notify, services
 from .forms_bucket import AdventureForm
 from .models_bucket import Adventure
 from .pages import render_page, url
@@ -50,6 +50,7 @@ def card(a: Adventure, viewer, with_fits: bool = True) -> dict:
             {
                 "name": place.name,
                 "country": place.country,
+                "country_name": countries.name(place.country) if place.country else "",
                 "lat": place.lat,
                 "lng": place.lng,
             }
@@ -142,6 +143,29 @@ def bucket_list(request):
             },
         },
         title=_("Bucket list"),
+    )
+
+
+@login_required
+def bucket_map(request):
+    """The same adventures on a map: those with a place. The rest are
+    listed under it, so nothing goes missing."""
+    user = request.user
+    cards = [card(a, user) for a in bucket.mine(user) if a.status != "done"]
+    cards += [
+        c
+        for c in (card(a, user, with_fits=False) for a in bucket.from_friends(user))
+        if c["answer"] != "declined"
+    ]
+    return render_page(
+        request,
+        "bucket/Map",
+        {
+            "placed": [c for c in cards if c["place"]],
+            "unplaced": [c for c in cards if not c["place"]],
+            "urls": {"new": url("adventure_create"), "list": url("bucket")},
+        },
+        title=_("Bucket list map"),
     )
 
 

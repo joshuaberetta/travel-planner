@@ -1,0 +1,81 @@
+/* The bucket list on a map: every adventure with a place, yours and
+   friends', with its country filled in. The ones without a place are listed
+   below, so nothing goes missing. */
+import { useMemo, useState } from "react";
+import { Avatar, type Card, joining, length, Months } from "@/components/BucketBits";
+import { Icon } from "@/components/Icon";
+import { type Pin, WorldMap } from "@/components/WorldMap";
+import { Dot, Empty, PageHead } from "@/components/bits";
+import { useShared } from "@/lib/router";
+import { list, T, t, tn } from "../../../i18n";
+import "../../../styles/bucket.css";
+
+export const wide = true;
+
+interface Props { placed: Card[]; unplaced: Card[]; urls: { new: string; list: string } }
+
+function Picked({ card }: { card: Card }) {
+  const yes = joining(card);
+  return (
+    <>
+      {!card.own && <p className="bl-by"><Avatar who={card.owner} /><span className="small">{t("On {name}'s bucket list", { name: card.owner.name })}</span></p>}
+      <h2><a href={card.url}>{card.title}</a></h2>
+      <p className="bl-meta">
+        <span><Icon name="pin" />{card.place!.country_name && card.place!.country_name !== card.place!.name ? t("{city}, {country}", { city: card.place!.name, country: card.place!.country_name }) : card.place!.name}</span>
+        {length(card) && <span>{length(card)}</span>}
+      </p>
+      <Months months={card.months} />
+      {yes.length > 0 && <p className="small">{tn("{names} would join", "{names} would join", yes.length, { names: list(yes.map((p) => p.name)) })}</p>}
+      {card.fits[0] && <p className="small"><T text="Room for it: <b>{dates}</b>" b={<b />} dates={card.fits[0].label} /></p>}
+      <p><a className="button secondary small" href={card.url}>{t("Open")}</a></p>
+    </>
+  );
+}
+
+export default function BucketMap({ placed, unplaced, urls }: Props) {
+  const me = useShared().user!;
+  const [picked, setPicked] = useState<string | null>(null);
+  const pins: Pin[] = useMemo(() => placed.map((c) => ({
+    key: c.code, lng: c.place!.lng, lat: c.place!.lat, label: c.title,
+    title: c.own ? c.title : t("{name}: {title}", { name: c.owner.name, title: c.title }),
+    className: c.own ? "who me" : "who", ring: c.own ? me.colour : c.owner.colour,
+  })), [placed, me.colour]);
+  const card = placed.find((c) => c.code === picked);
+  const friends = [...new Map(placed.filter((c) => !c.own).map((c) => [c.owner.username, c.owner])).values()];
+
+  return (
+    <div className="bucket been">
+      <PageHead title={t("Bucket list map")}>
+        <a className="button" href={urls.new}><Icon name="plus" /> {t("Add an adventure")}</a>
+      </PageHead>
+      {placed.length > 0 ? (
+        <div className="social-top">
+          <WorldMap className="social-map bl-bigmap" pins={pins} countries={placed.flatMap((c) => (c.place!.country ? [c.place!.country] : []))}
+            selected={picked} onSelect={setPicked} label={t("World map of the adventures on your bucket list")} />
+          <div className="card social-side bl-card">
+            {card ? <Picked card={card} /> : (
+              <>
+                <h2>{tn("{n} adventure on the map", "{n} adventures on the map", placed.length)}</h2>
+                <p className="muted small">{t("Tap a pin to see the adventure. Countries with one are filled in.")}</p>
+                <ul className="bl-legend">
+                  <li><Dot colour={me.colour} />{t("Yours")}</li>
+                  {friends.map((f) => <li key={f.username}><Dot colour={f.colour} />{f.name}</li>)}
+                </ul>
+              </>
+            )}
+          </div>
+        </div>
+      ) : <Empty><T text="No adventure has a place yet. Give one a country, a region or a city and it shows up here; the ones without stay on <a>the list</a>." a={<a href={urls.list} />} /></Empty>}
+
+      {unplaced.length > 0 && (
+        <section>
+          <h2>{t("Not tied to a place")}</h2>
+          <p className="muted small">{t("Ideas that could happen anywhere. Add a country or a place to one and it goes on the map.")}</p>
+          <ul className="bl-done">
+            {unplaced.map((c) => <li key={c.code}><Icon name="compass" /><a href={c.url}>{c.title}</a>{!c.own && <span className="muted small"> · {c.owner.name}</span>}</li>)}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

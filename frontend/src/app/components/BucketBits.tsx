@@ -5,7 +5,7 @@ export interface Who { name: string; username: string; colour: string }
 export interface Fit { start: string; end: string; label: string; days: number; after: string; before: string }
 export interface Card {
   code: string; url: string; title: string; notes: string; link: string;
-  place: { name: string; country: string; lat: number; lng: number } | null;
+  place: { name: string; country: string; country_name: string; lat: number; lng: number } | null;
   months: number[]; days: number | null; year: number | null;
   status: "someday" | "planned" | "done"; open: boolean; own: boolean; owner: Who;
   people: (Who & { id: number; me: boolean; status: "invited" | "in" | "declined"; note: string })[];

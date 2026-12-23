@@ -436,6 +436,7 @@ Built in December 2026 at Josh's request. A section of its own in the menu
   `delete_adventure`, `invite_to_adventure`, `answer_adventure`,
   `plan_adventure`.
 - [x] **T6. Homepage** section with three screenshots; export and admin.
+- [x] **T6b. Map** tab (`/someday/map/`): adventures with a place as pins, their countries filled in, yours and friends'; the ones without a place listed under it.
 - [ ] **T7. Later.** A route of several places on one adventure; a rough
   cost; photos; friends' fit ("you're both free in October") on the owner's
   page; adventures on the timeline as dashed suggestions; send one to

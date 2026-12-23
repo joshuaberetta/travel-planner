@@ -4,12 +4,15 @@
 
 .bucket section { margin-top: 1.6rem; }
 .bucket section > h2 { margin: 0 0 0.6rem; }
-.social-map.bl-map { aspect-ratio: 2.7; min-height: 15rem; margin-bottom: 0.4rem; }
-@media (max-width: 860px) { .social-map.bl-map { aspect-ratio: 1.5; } }
+.social-map.bl-bigmap { aspect-ratio: 1.75; min-height: 22rem; }
+@media (max-width: 860px) { .social-map.bl-bigmap { aspect-ratio: 1.15; min-height: 0; } }
+.social-side.bl-card h2 a { color: var(--ink); text-decoration: none; }
+.bl-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.9rem; }
+.bl-legend li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.bl-done .icon { color: var(--muted); }
 .bl-around { display: block; }
 .bl-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr)); gap: 0.9rem; }
 .bl-grid > li { display: grid; border-radius: var(--radius); }
-.bl-grid > li.bl-picked { box-shadow: 0 0 0 2px var(--accent); }
 .bl-card { margin: 0; display: grid; gap: 0.55rem; align-content: start; }
 .bl-card h3 { margin: 0; font-size: 1.1rem; line-height: 1.3; }
 .bl-card h3 a { color: var(--ink); text-decoration: none; }
@@ -57,3 +60,4 @@
 .bl-form fieldset.checks > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.2rem 0.6rem; }
 .bl-form fieldset.checks:last-of-type > div { grid-template-columns: 1fr; }
 .bl-one .bl-plan > .muted.small { margin: 0; }
+.map.bl-bigmap .visited { fill: color-mix(in srgb, var(--accent) 42%, var(--land)); }

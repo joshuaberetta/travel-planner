@@ -1338,6 +1338,10 @@ msgstr "بروناي"
 msgid "Bucket list"
 msgstr "قائمة الأمنيات"
 
+#: travel/views_bucket.py
+msgid "Bucket list map"
+msgstr "خريطة قائمة الأمنيات"
+
 #: travel/models.py
 msgid "Budget"
 msgstr "الميزانية"

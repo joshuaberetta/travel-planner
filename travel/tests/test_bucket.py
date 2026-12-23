@@ -298,6 +298,23 @@ class PageTests(Base):
         self.assertEqual(AdventureInterest.objects.get().status, "declined")
         self.assertEqual(pages.props(self.client, reverse("travel:bucket"))["friends"], [])
 
+    def test_the_map_has_those_with_a_place_and_lists_the_rest(self):
+        self.adventure(place=self.morocco)
+        self.adventure(title="Bikepacking, anywhere")
+        self.adventure(owner=self.liam, title="Sail", place=self.morocco, openness="friends")
+        self.adventure(title="Old one", place=self.morocco, status="done")
+        self.client.force_login(self.josh)
+        page = pages.page(self.client, reverse("travel:bucket_map"))
+        props = page["props"]
+        self.assertEqual(
+            sorted(c["title"] for c in props["placed"]), ["Motorbike through the Sahara", "Sail"]
+        )
+        self.assertEqual(props["placed"][0]["place"]["country_name"], "Morocco")
+        self.assertEqual([c["title"] for c in props["unplaced"]], ["Bikepacking, anywhere"])
+        self.assertEqual(
+            [t["label"] for t in page["shared"]["nav"]["tabs"]], ["Bucket list", "Map"]
+        )
+
     def test_export(self):
         a = self.adventure(months="3,4")
         bucket.invite(self.josh, a, self.liam)

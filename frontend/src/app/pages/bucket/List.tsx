@@ -1,11 +1,9 @@
 /* The bucket list: adventures for someday, your own and the ones friends
    have opened or asked you along on. */
-import { useMemo, useState } from "react";
 import { around, Avatar, type Card, joining, length, Months } from "@/components/BucketBits";
 import { Icon } from "@/components/Icon";
-import { type Pin, WorldMap } from "@/components/WorldMap";
 import { Empty, PageHead } from "@/components/bits";
-import { PostButton, useShared } from "@/lib/router";
+import { PostButton } from "@/lib/router";
 import { list, T, t, tn } from "../../../i18n";
 import "../../../styles/bucket.css";
 
@@ -82,13 +80,6 @@ function Theirs({ card }: { card: Card }) {
 }
 
 export default function BucketList({ mine, done, friends, audience, urls }: Props) {
-  const me = useShared().user!;
-  const [picked, setPicked] = useState<string | null>(null);
-  const pins: Pin[] = useMemo(() => [...mine, ...friends].filter((c) => c.place).map((c) => ({
-    key: c.code, lng: c.place!.lng, lat: c.place!.lat, label: c.title,
-    title: c.own ? c.title : t("{name}: {title}", { name: c.owner.name, title: c.title }),
-    className: c.own ? "who me" : "who", ring: c.own ? me.colour : c.owner.colour,
-  })), [mine, friends, me.colour]);
   const open = mine.filter((c) => c.open).length;
 
   return (
@@ -101,12 +92,6 @@ export default function BucketList({ mine, done, friends, audience, urls }: Prop
           a={<a href={urls.timeline} />} />
       </p>
 
-      {pins.length > 0 && (
-        <WorldMap className="social-map bl-map" pins={pins} countries={[...mine, ...friends].flatMap((c) => (c.place?.country ? [c.place.country] : []))}
-          selected={picked} onSelect={(key) => { setPicked(key); const card = [...mine, ...friends].find((c) => c.code === key); if (card) document.getElementById(`a-${card.code}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); }}
-          label={t("World map of the adventures on your bucket list")} />
-      )}
-
       <section>
         <PageHead level={2} title={t("Yours")}>
           {mine.length > 0 && (
@@ -118,14 +103,14 @@ export default function BucketList({ mine, done, friends, audience, urls }: Prop
           )}
         </PageHead>
         {mine.length > 0
-          ? <ul className="bl-grid">{mine.map((c) => <li key={c.code} id={`a-${c.code}`} className={picked === c.code ? "bl-picked" : undefined}><Mine card={c} /></li>)}</ul>
+          ? <ul className="bl-grid">{mine.map((c) => <li key={c.code}><Mine card={c} /></li>)}</ul>
           : <Empty><T text="Nothing here yet. Start with the one you keep talking about: <a>add an adventure</a>." a={<a href={urls.new} />} /></Empty>}
       </section>
 
       <section>
         <PageHead level={2} title={t("From friends")} />
         {friends.length > 0
-          ? <ul className="bl-grid">{friends.map((c) => <li key={c.code} id={`a-${c.code}`} className={picked === c.code ? "bl-picked" : undefined}><Theirs card={c} /></li>)}</ul>
+          ? <ul className="bl-grid">{friends.map((c) => <li key={c.code}><Theirs card={c} /></li>)}</ul>
           : <p className="muted"><T text="When someone you follow opens an adventure to friends, or asks you along on one, it shows up here. Find people on <a>People</a>." a={<a href={urls.people} />} /></p>}
       </section>
 

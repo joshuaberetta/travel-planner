@@ -38,7 +38,14 @@ SECTIONS = [
         [(_l("Trips"), "trips"), (_l("Bookings"), "bookings"), (_l("Tailor-made"), "tailor")],
         ("trip_", "booking_"),
     ),
-    ("bucket", _l("Bucket list"), "compass", "bucket", [], ("adventure_",)),
+    (
+        "bucket",
+        _l("Bucket list"),
+        "compass",
+        "bucket",
+        [(_l("Bucket list"), "bucket"), (_l("Map"), "bucket_map")],
+        ("adventure_",),
+    ),
     ("overlaps", _l("Overlaps"), "overlap", "overlaps", [], ("reach_out",)),
     (
         "history",
