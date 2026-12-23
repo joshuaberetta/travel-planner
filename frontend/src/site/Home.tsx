@@ -99,7 +99,8 @@ function Shot({ name, alt, size, phone, lazy = true }: { name: string; alt: stri
   );
 }
 
-interface Slide { name: string; tab: string; title: string; body: ReactNode; alt: string; size: [number, number]; phone: [number, number]; bare?: boolean }
+/* A slide shows a screenshot (name, alt, size, phone) or, with `show`, something drawn in the page. */
+interface Slide { name: string; tab: string; title: string; body: ReactNode; alt?: string; size?: [number, number]; phone?: [number, number]; bare?: boolean; show?: ReactNode }
 
 /* Several screens of one part of the app in the space of one: a row of names,
    and the slides side by side to swipe through. It scrolls by itself, so it
@@ -138,7 +139,8 @@ function Tour({ label, slides }: { label: string; slides: Slide[] }) {
         {slides.map((s, i) => (
           <div key={s.name} className="tour-slide" role="group" aria-roledescription="slide" aria-label={`${i + 1} / ${slides.length}: ${s.tab}`}>
             <div className="tour-text"><h3>{s.title}</h3>{s.body}</div>
-            <div className={s.bare ? "tour-shot" : "tour-shot shot"}><Shot name={s.name} size={s.size} phone={s.phone} alt={s.alt} /></div>
+            {s.show ? <div className="tour-shot drawn">{s.show}</div>
+              : <div className={s.bare ? "tour-shot" : "tour-shot shot"}><Shot name={s.name} size={s.size!} phone={s.phone!} alt={s.alt!} /></div>}
           </div>
         ))}
       </div>
@@ -299,27 +301,58 @@ function Legwork() {
 /** Assistants that let you add an app of your own choosing (checked December 2026). */
 const ASSISTANTS = ["ChatGPT", "Claude", "Grok", "Le Chat"];
 
+/* The three ways AI works with your plans, in the space of one: the assistant
+   built in, the one you already use, and a board where agents hand over. */
 function Assistant() {
-  return (
-    <section className="night" id="assistant">
-      <div className="cols">
-        <div>
-          <h2>{t("Plan a trip by talking about it")}</h2>
+  const cards: [string, string, string, string, string?][] = [
+    ["ask", t("Needs you"), t("Ryokan in Kyoto: garden room or river room?"), t("From the concierge · waiting on you"), t("Both are free for 4 to 6 April. The river room is €40 more a night.")],
+    ["held", t("Picked up"), t("Book the Tokyo to Kyoto train, 4 April, morning"), t("From your assistant · the concierge has it")],
+    ["done", t("Done"), t("Airport transfer on arrival"), t("Booked by the concierge · marked done")],
+  ];
+  const slides: Slide[] = [
+    {
+      name: "built-in", tab: t("Built in"), title: t("An assistant that already knows your plans"),
+      body: (
+        <>
+          <p className="eyebrow">{t("Built in · part of Plus and Max")}</p>
+          <p>{t("Ask where you are in February, who is nearby, or what is left to sort out before a trip. Ask for a change and it makes it: a stay, an event, a booking. It works from your own plans, so there is nothing to paste in.")}</p>
+          <ul>
+            <li>{t("It sits at the bottom of every page. Minimise it and carry on; it keeps its place.")}</li>
+            <li>{t("In a group trip, anyone can call it in the feed. It adds tasks and ideas; changes to the route wait for someone to approve.")}</li>
+            <li>{t("Everything it changes has an Undo under the answer. It never books, pays or writes to anyone for you.")}</li>
+          </ul>
+        </>
+      ),
+      show: (
+        <div className="askdemo" role="group" aria-label={t("Example of the assistant docked on a page")}>
+          <p className="askdemo-head"><b>{t("Spring in Portugal")}</b><span aria-hidden="true">＋ ⤢ – ×</span></p>
+          <p className="asked">{t("Where am I in February, and who is nearby?")}</p>
+          <p className="said">{t("You are in Lisbon until 12 February, then Porto until the 19th. Tomas is in Lisbon from the 3rd to the 10th, so you overlap for a week.")}</p>
+          <p className="asked">{t("Add a weekend in Coimbra after this.")}<span className="chip">{t("Porto, 12 – 19 Feb")}</span></p>
+          <p className="said">{t("Done. Coimbra, 19 to 21 February, right after Porto.")}<span className="made"><span>{t("Added: Coimbra")}</span><u>{t("Undo")}</u></span></p>
+          <p className="askdemo-box"><span>＋</span><span>{t("Ask about your plans…")}</span><b>{t("Send")}</b></p>
+        </div>
+      ),
+    },
+    {
+      name: "your-own", tab: t("Your own AI"), title: t("Plan a trip by talking about it"),
+      body: (
+        <>
           <p>{t("Connect the AI assistant you already use, and it works directly in your Vagemo plans. Ask a question, paste in an itinerary or tell it what changed.")}</p>
-          <p>{t("It works with the assistant you already have, whichever company makes it, as long as it can connect to other apps. Nearly everything in Vagemo can be done just by asking.")}</p>
           <p className="works" role="group" aria-label={t("Assistants Vagemo works with")}>
             <span>{t("Works with")}</span>
             {ASSISTANTS.map((name) => <b key={name}>{name}</b>)}
             <span>{t("and others")}</span>
           </p>
-          <p className="muted small">{t("Connecting your own assistant is part of every plan, the free one included.")}</p>
-          <h3>{t("You stay in charge")}</h3>
           <ul>
             <li>{t("Bookings it reads from your emails wait as drafts until you confirm them.")}</li>
             <li>{t("Changes it makes to your stays are logged, and you can undo them.")}</li>
             <li>{t("Vagemo never books, pays or applies for anything. That step is always yours.")}</li>
           </ul>
-        </div>
+          <p className="muted small">{t("Connecting your own assistant is part of every plan, the free one included.")}</p>
+        </>
+      ),
+      show: (
         <div className="chat" role="group" aria-label={t("Example conversation with an AI assistant")}>
           <p className="me">{t("I'm going to Marrakesh with Tomas, 4 to 18 March. What do I need to sort out?")}</p>
           <div className="ai">
@@ -332,50 +365,21 @@ function Assistant() {
           <p className="me">{t("Put the passport on my list. Here's the flight confirmation.")}</p>
           <div className="ai"><p>{t("Done. The flight is in your drafts, ready for you to confirm.")}</p></div>
         </div>
-      </div>
-    </section>
-  );
-}
-
-/* The handoff board, drawn: three cards between an assistant, a concierge and the traveller. */
-function Ask() {
-  return (
-    <section id="ask">
-      <div className="cols handoff">
-        <div>
-          <p className="eyebrow">{t("Built in · part of Plus and Max")}</p>
-          <h2>{t("An assistant that already knows your plans")}</h2>
-          <p>{t("Ask where you are in February, who is nearby, or what is left to sort out before a trip. Ask for a change and it makes it: a stay, an event, a booking. It works from your own plans, so there is nothing to paste in.")}</p>
+      ),
+    },
+    {
+      name: "handoff", tab: t("Handoff boards"), title: t("Let your agents hand over to each other"),
+      body: (
+        <>
+          <p>{t("Use an AI assistant to plan and a concierge service to book? Give them a handoff board. Your assistant writes what needs booking; the concierge picks it up, asks what it needs to, and marks it done. Nobody copies messages from one app to another.")}</p>
           <ul>
-            <li>{t("It sits at the bottom of every page. Minimise it and carry on; it keeps its place.")}</li>
-            <li>{t("Open a stay or a trip and it is already attached to your question. Attach others with one tap.")}</li>
-            <li>{t("Keep as many conversations as you like, one for each trip or idea.")}</li>
-            <li>{t("In a group trip, anyone can call it in the feed. It adds tasks and ideas; changes to the route wait for someone to approve.")}</li>
-            <li>{t("Everything it changes has an Undo under the answer. It never books, pays or writes to anyone for you.")}</li>
+            <li>{t("Your assistant uses the connector. The concierge gets a private link that needs no account, and that you can replace or switch off at any time.")}</li>
+            <li>{t("Each card says who it's waiting on, so a question for you never sits unseen.")}</li>
+            <li>{t("A board never approves a payment. That stays between you and whoever is booking.")}</li>
           </ul>
-        </div>
-        <div className="askdemo" role="group" aria-label={t("Example of the assistant docked on a page")}>
-          <p className="askdemo-head"><b>{t("Spring in Portugal")}</b><span aria-hidden="true">＋ ⤢ – ×</span></p>
-          <p className="asked">{t("Where am I in February, and who is nearby?")}</p>
-          <p className="said">{t("You are in Lisbon until 12 February, then Porto until the 19th. Tomas is in Lisbon from the 3rd to the 10th, so you overlap for a week.")}</p>
-          <p className="asked">{t("Add a weekend in Coimbra after this.")}<span className="chip">{t("Porto, 12 – 19 Feb")}</span></p>
-          <p className="said">{t("Done. Coimbra, 19 to 21 February, right after Porto.")}<span className="made"><span>{t("Added: Coimbra")}</span><u>{t("Undo")}</u></span></p>
-          <p className="askdemo-box"><span>＋</span><span>{t("Ask about your plans…")}</span><b>{t("Send")}</b></p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Handoff() {
-  const cards: [string, string, string, string, string?][] = [
-    ["ask", t("Needs you"), t("Ryokan in Kyoto: garden room or river room?"), t("From the concierge · waiting on you"), t("Both are free for 4 to 6 April. The river room is €40 more a night.")],
-    ["held", t("Picked up"), t("Book the Tokyo to Kyoto train, 4 April, morning"), t("From your assistant · the concierge has it")],
-    ["done", t("Done"), t("Airport transfer on arrival"), t("Booked by the concierge · marked done")],
-  ];
-  return (
-    <section id="handoff">
-      <div className="cols handoff">
+        </>
+      ),
+      show: (
         <div className="board" role="group" aria-label={t("Example of a handoff board")}>
           <p className="board-head"><b>{t("Japan in April")}</b><span>{t("Handoff board")}</span></p>
           <p className="board-sides"><span>{t("Your assistant")}</span><i aria-hidden="true">⇄</i><span>{t("Your concierge")}</span></p>
@@ -390,16 +394,14 @@ function Handoff() {
             ))}
           </ul>
         </div>
-        <div>
-          <h2>{t("Let your agents hand over to each other")}</h2>
-          <p>{t("Use an AI assistant to plan and a concierge service to book? Give them a handoff board. Your assistant writes what needs booking; the concierge picks it up, asks what it needs to, and marks it done. Nobody copies messages from one app to another.")}</p>
-          <ul>
-            <li>{t("Your assistant uses the connector. The concierge gets a private link that needs no account, and that you can replace or switch off at any time.")}</li>
-            <li>{t("Each card says who it's waiting on, so a question for you never sits unseen.")}</li>
-            <li>{t("A board never approves a payment. That stays between you and whoever is booking.")}</li>
-          </ul>
-        </div>
-      </div>
+      ),
+    },
+  ];
+  return (
+    <section className="with-ai" id="assistant">
+      <h2>{t("AI that works inside your plans")}</h2>
+      <p className="lede">{t("Three ways to hand over the legwork: the assistant built into Vagemo, the AI you already use, and a board where your agents pass work to each other.")}</p>
+      <Tour label={t("AI in Vagemo")} slides={slides} />
     </section>
   );
 }
@@ -845,10 +847,8 @@ export default function Home() {
       <Hero />
       <main>
         <Play />
-        <Ask />
-        <Legwork />
         <Assistant />
-        <Handoff />
+        <Legwork />
         <Features />
         <Where />
         <On />
