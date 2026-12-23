@@ -694,8 +694,8 @@ msgid "<strong>Technical</strong>: logs of requests (address, time, page) kept f
 msgstr "<strong>البيانات التقنية</strong>: سجلات الطلبات (العنوان والوقت والصفحة) تُحفظ لمدة تصل إلى 14 يومًا لأغراض الأمان وإصلاح الأخطاء. لا ملفات تعريف ارتباط للتتبع أو الإعلانات؛ ملف واحد يُبقي تسجيل دخولك وآخر يتذكر لغتك."
 
 #: templates/legal/privacy.html
-msgid "<strong>The assistant page</strong>, if you use it: your questions and its answers, kept so the conversation can go on, until you delete your account. Each question, with what it looks up in your own plans to answer it, is sent to Anthropic's Claude API. It works as you and sees only what you can see."
-msgstr "<strong>صفحة المساعد</strong>، إذا استخدمتها: أسئلتك وإجاباته، تُحفظ لتستمر المحادثة، إلى أن تحذف حسابك. يُرسل كل سؤال، مع ما يطّلع عليه في خططك للإجابة عنه، إلى واجهة Claude من Anthropic. يعمل باسمك ولا يرى إلا ما تستطيع أنت رؤيته."
+msgid "<strong>The assistant page</strong>, if you use it: your questions and its answers, kept so the conversation can go on, until you delete your account. Each question, with what it looks up in your own plans to answer it, is sent to the AI provider named below to write the answer. It works as you and sees only what you can see."
+msgstr "<strong>صفحة المساعد</strong>، إن استخدمتها: أسئلتك وإجاباته، تُحفظ لتستمر المحادثة، إلى أن تحذف حسابك. يُرسل كل سؤال، مع ما يطّلع عليه في خططك للإجابة عنه، إلى مزوّد الذكاء الاصطناعي المذكور أدناه لكتابة الإجابة. يعمل باسمك ولا يرى إلا ما يمكنك رؤيته."
 
 #: templates/legal/privacy.html
 msgid "<strong>Travel businesses</strong> that register interest: the business name, what it offers and where, website and email, used only to contact you about joining as a provider."
@@ -3845,6 +3845,10 @@ msgstr "بند ميزانية أو مصروف جديد"
 msgid "New calendar link made; the old one no longer works."
 msgstr "تم إنشاء رابط تقويم جديد؛ ولم يعد القديم يعمل."
 
+#: travel/assistant.py
+msgid "New conversation"
+msgstr "محادثة جديدة"
+
 #: templates/account/login.html
 #, python-format
 msgid "New here? <a href=\"%(signup)s\">Create an account</a>"
@@ -5743,9 +5747,9 @@ msgstr "هذا الحجز ضمن رحلة أخرى من رحلاتك. يلزم �
 msgid "That change was already undone."
 msgstr "تم التراجع عن هذا التغيير بالفعل."
 
-#: travel/views_assistant.py
-msgid "That didn't arrive properly. Try again."
-msgstr "لم يصل ذلك كما يجب. حاول مجددًا."
+#: travel/assistant.py
+msgid "That conversation is gone. Start a new one."
+msgstr "لم تعد تلك المحادثة موجودة. ابدأ محادثة جديدة."
 
 #: travel/views_bucket.py
 msgid "That didn't work."

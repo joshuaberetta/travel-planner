@@ -69,6 +69,8 @@ def shared(request) -> dict:
         "nav": None,
     }
     if user.is_authenticated:
+        from . import assistant  # it imports the connector, which imports the pages' data
+
         person = user.person
         data["user"] = {
             "name": person.name,
@@ -78,7 +80,9 @@ def shared(request) -> dict:
             "office": office.allowed(user),
             "has_money": billing.has_feature(user, "money"),
             "plan": billing.plan(user),
+            "assistant": assistant.usable(user),
         }
+        data["about"] = assistant.about(request)
         data["nav"] = navigation(request)
     return data
 

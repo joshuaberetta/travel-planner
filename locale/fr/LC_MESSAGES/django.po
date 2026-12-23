@@ -614,8 +614,8 @@ msgid "<strong>Technical</strong>: logs of requests (address, time, page) kept f
 msgstr "<strong>Données techniques</strong> : journaux des requêtes (adresse, heure, page) conservés jusqu’à 14 jours pour la sécurité et la correction des erreurs. Aucun cookie de suivi ni de publicité ; un cookie maintient votre connexion et un autre retient votre langue."
 
 #: templates/legal/privacy.html
-msgid "<strong>The assistant page</strong>, if you use it: your questions and its answers, kept so the conversation can go on, until you delete your account. Each question, with what it looks up in your own plans to answer it, is sent to Anthropic's Claude API. It works as you and sees only what you can see."
-msgstr "<strong>La page de l'assistant</strong>, si vous l'utilisez : vos questions et ses réponses, conservées pour que la conversation puisse se poursuivre, jusqu'à la suppression de votre compte. Chaque question, avec ce qu'il consulte dans vos propres projets pour y répondre, est envoyée à l'API Claude d'Anthropic. Il agit en votre nom et ne voit que ce que vous pouvez voir."
+msgid "<strong>The assistant page</strong>, if you use it: your questions and its answers, kept so the conversation can go on, until you delete your account. Each question, with what it looks up in your own plans to answer it, is sent to the AI provider named below to write the answer. It works as you and sees only what you can see."
+msgstr "<strong>La page de l'assistant</strong>, si vous l'utilisez : vos questions et ses réponses, conservées pour que la conversation puisse continuer, jusqu'à la suppression de votre compte. Chaque question, avec ce qu'il consulte dans vos propres projets pour y répondre, est envoyée au fournisseur d'IA indiqué ci-dessous pour rédiger la réponse. Il agit en votre nom et ne voit que ce que vous pouvez voir."
 
 #: templates/legal/privacy.html
 msgid "<strong>Travel businesses</strong> that register interest: the business name, what it offers and where, website and email, used only to contact you about joining as a provider."
@@ -3749,6 +3749,10 @@ msgstr "Nouvelle ligne de budget ou dépense"
 msgid "New calendar link made; the old one no longer works."
 msgstr "Nouveau lien d’agenda créé ; l’ancien ne fonctionne plus."
 
+#: travel/assistant.py
+msgid "New conversation"
+msgstr "Nouvelle conversation"
+
 #: templates/account/login.html
 #, python-format
 msgid "New here? <a href=\"%(signup)s\">Create an account</a>"
@@ -5643,9 +5647,9 @@ msgstr "Cette réservation est dans un autre de vos voyages. Retirez-la d’abor
 msgid "That change was already undone."
 msgstr "Cette modification a déjà été annulée."
 
-#: travel/views_assistant.py
-msgid "That didn't arrive properly. Try again."
-msgstr "Le message est mal arrivé. Réessayez."
+#: travel/assistant.py
+msgid "That conversation is gone. Start a new one."
+msgstr "Cette conversation n'existe plus. Commencez-en une nouvelle."
 
 #: travel/views_bucket.py
 msgid "That didn't work."

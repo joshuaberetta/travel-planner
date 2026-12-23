@@ -10,6 +10,7 @@ from django.utils.translation import gettext_lazy as _l
 # (key, label, icon, url name, tabs, other pages in the section by name prefix, group)
 SECTIONS = [
     ("dashboard", _l("Dashboard"), "home", "dashboard", [], (), "home"),
+    ("assistant", _l("Assistant"), "chat", "assistant", [], ("assistant_",), "home"),
     (
         "plans",
         _l("Plans"),
@@ -22,7 +23,6 @@ SECTIONS = [
             (_l("List"), "stay_list"),
             (_l("Decide"), "decisions"),
             (_l("Where next"), "ideas"),
-            (_l("Assistant"), "assistant"),
         ],
         ("stay_", "event_", "decision_", "option_"),
         "plan",
@@ -102,12 +102,12 @@ def build(current: str, has_money: bool, badges: dict) -> dict:
     for key, label, icon, url, views, prefixes, group in SECTIONS:
         if url in MONEY_PAGES and not has_money:
             continue
+        if key == "assistant" and not settings.AGENT_ENABLED:
+            continue  # only where the server has one
         count, title = badges.get(key, (0, ""))
         if key == "drafts" and not count and current != "drafts":
             continue
         views = [v for v in views if has_money or v[1] not in MONEY_PAGES]
-        # The assistant's tab only where the server has one.
-        views = [v for v in views if v[1] != "assistant" or settings.AGENT_ENABLED]
         names = {url, *(v[1] for v in views)}
         by_name = not owner and bool(prefixes) and current.startswith(prefixes)
         items.append(

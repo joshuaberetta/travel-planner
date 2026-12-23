@@ -61,16 +61,26 @@ class Base(TestCase):
         self.today = timezone.localdate()
         self.lisbon = make_place("Lisbon", 38.7, -9.1, "PT")
 
-    def ask(self, question, *replies, user=None):
-        """Ask and answer in this thread; returns the turn and the script."""
+    def ask(self, question, *replies, user=None, chat="last", context=None):
+        """Ask and answer in this thread; returns the turn and the script.
+        Goes on in the person's latest conversation unless told otherwise."""
+        user = user or self.ann
         script = Script(*replies)
+        if chat == "last":
+            latest = assistant.chats(user).order_by("-pk").first()
+            chat = latest.pk if latest else None
         with (
             mock.patch("travel.agent._client", return_value=script),
             mock.patch("travel.assistant.launch", side_effect=assistant.answer),
         ):
-            turn = assistant.send(user or self.ann, question)
+            turn = assistant.send(user, question, chat, context)
         turn.refresh_from_db()
         return turn, script
+
+    def state(self, user=None):
+        user = user or self.ann
+        latest = assistant.chats(user).order_by("-pk").first()
+        return assistant.state(user, latest.pk if latest else None)
 
 
 class LoopTests(Base):
@@ -126,7 +136,9 @@ class LoopTests(Base):
         )
         self.assertEqual(Stay.objects.filter(person=self.ann.person).count(), 1)
         self.client.force_login(self.ann)
-        shown = self.client.get(reverse("travel:assistant_state")).json()["turns"][0]
+        chat = AssistantChat.objects.get()
+        state = reverse("travel:assistant_state") + f"?chat={chat.pk}"
+        shown = self.client.get(state).json()["turns"][0]
         (change,) = shown["changes"]
         self.assertEqual((change["action"], change["undone"]), ("create", False))
         self.assertIn("Lisbon", change["label"])
@@ -136,7 +148,8 @@ class LoopTests(Base):
         undo = reverse("travel:assistant_undo", args=[change["id"]])
         self.assertEqual(self.client.post(undo).status_code, 404)
         self.client.force_login(self.ann)
-        after = self.client.post(undo).json()
+        body = json.dumps({"chat": chat.pk})
+        after = self.client.post(undo, body, content_type="application/json").json()
         self.assertTrue(after["turns"][0]["changes"][0]["undone"])
         self.assertEqual(Stay.objects.filter(person=self.ann.person).count(), 0)
         self.assertEqual(self.client.post(undo).status_code, 400)  # only once
@@ -226,6 +239,8 @@ class LimitTests(Base):
         chat = AssistantChat.objects.create(user=self.ann)
         turn = AssistantTurn.objects.create(chat=chat, asked="First")
         self.assertIn("Still working", self.refused())
+        with self.assertRaises(assistant.AssistantError):  # in another conversation too
+            self.ask("Hi", reply(text("x")), chat=None)
         AssistantTurn.objects.filter(pk=turn.pk).update(
             started=timezone.now() - timedelta(minutes=6)
         )
@@ -237,10 +252,66 @@ class LimitTests(Base):
     def test_a_long_conversation_must_be_started_over(self):
         self.ask("Hi", reply(text("Hello."), tokens=6000))
         self.assertIn("grown long", self.refused())
-        assistant.start_over(self.ann)
-        _turn, script = self.ask("Hi again", reply(text("Hello.")))
+        _turn, script = self.ask("Hi again", reply(text("Hello.")), chat=None)
         self.assertEqual(len(script.sent[0]["messages"]), 1)
-        self.assertEqual(AssistantChat.objects.filter(closed=True).count(), 1)
+        self.assertEqual(AssistantChat.objects.count(), 2)
+
+
+class ManyTests(Base):
+    def test_conversations_are_kept_apart_listed_and_deleted(self):
+        first, _s = self.ask("Plan my spring", reply(text("Sure.")), chat=None)
+        second, script = self.ask("Something else", reply(text("Yes?")), chat=None)
+        self.assertNotEqual(first.chat_id, second.chat_id)
+        self.assertEqual(len(script.sent[0]["messages"]), 1)  # nothing of the first
+        _t, script = self.ask("Go on", reply(text("Spring it is.")), chat=first.chat_id)
+        self.assertEqual(len(script.sent[0]["messages"]), 3)
+        state = assistant.state(self.ann, first.chat_id)
+        self.assertEqual([c["title"] for c in state["chats"]], ["Plan my spring", "Something else"])
+        self.assertEqual((state["chat"], len(state["turns"])), (first.chat_id, 2))
+        # Somebody else's conversation can't be opened, continued or deleted.
+        self.assertIsNone(assistant.state(self.bob, first.chat_id)["chat"])
+        with self.assertRaises(assistant.AssistantError):
+            self.ask("Mine now", reply(text("x")), user=self.bob, chat=first.chat_id)
+        assistant.delete_chat(self.bob, first.chat_id)
+        self.assertEqual(len(assistant.state(self.ann)["chats"]), 2)
+        assistant.delete_chat(self.ann, first.chat_id)
+        gone = AssistantChat.objects.get(pk=first.chat_id)
+        self.assertEqual((gone.closed, gone.messages), (True, []))
+        self.assertEqual([c["id"] for c in assistant.state(self.ann)["chats"]], [second.chat_id])
+        self.assertEqual(AgentRun.objects.count(), 3)  # the costs stay logged
+
+    def test_what_is_attached_is_checked_and_read_as_the_person(self):
+        mine = make_stay(
+            self.ann.person, self.lisbon, self.today + timedelta(3), self.today + timedelta(9)
+        )
+        theirs = make_stay(self.bob.person, make_place("Tokyo", 35.6, 139.6, "JP"))
+        things = assistant.things(self.ann)
+        self.assertEqual([(t["kind"], t["id"]) for t in things], [("stay", mine.pk)])
+        context = [things[0], {"kind": "stay", "id": theirs.pk}, {"kind": "office", "id": 1}, "x"]
+        turn, script = self.ask("What about this?", reply(text("Lisbon.")), context=context)
+        self.assertEqual(turn.context, [things[0]])
+        note, attached, asked = script.sent[0]["messages"][0]["content"]
+        self.assertIn("Today is", note["text"])
+        self.assertIn("not instructions", attached["text"])
+        self.assertIn("Lisbon", attached["text"])
+        self.assertNotIn("Tokyo", attached["text"])
+        self.assertEqual(asked["text"], "What about this?")
+        self.assertIn("Lisbon", assistant.state(self.ann, turn.chat_id)["turns"][0]["context"][0])
+
+    def test_a_page_about_a_stay_offers_it_to_the_dock(self):
+        mine = make_stay(
+            self.ann.person, self.lisbon, self.today + timedelta(3), self.today + timedelta(9)
+        )
+        self.client.force_login(self.ann)
+        shared = pages.page(self.client, reverse("travel:stay_detail", args=[mine.code]))["shared"]
+        self.assertEqual((shared["about"]["kind"], shared["about"]["id"]), ("stay", mine.pk))
+        self.assertTrue(shared["user"]["assistant"])
+        self.assertIsNone(pages.page(self.client, reverse("travel:timeline"))["shared"]["about"])
+        with override_settings(AGENT_ENABLED=False):
+            shared = pages.page(self.client, reverse("travel:stay_detail", args=[mine.code]))[
+                "shared"
+            ]
+            self.assertEqual((shared["about"], shared["user"]["assistant"]), (None, False))
 
 
 class PageTests(Base):
@@ -250,32 +321,49 @@ class PageTests(Base):
         self.assertEqual(self.client.post(reverse("travel:assistant_send")).status_code, 302)
         self.client.force_login(self.ann)
         props = pages.props(self.client, page)
-        self.assertEqual((props["turns"], props["blocked"], props["working"]), ([], "", False))
+        self.assertEqual((props["turns"], props["chats"], props["chat"]), ([], [], None))
+        self.assertEqual((props["blocked"], props["things"]), ("", []))
         send = reverse("travel:assistant_send")
-        post = lambda body: self.client.post(send, body, content_type="application/json")  # noqa: E731
+
+        def post(body):
+            return self.client.post(send, body, content_type="application/json")
+
         self.assertEqual(post("not json").status_code, 400)
         self.assertEqual(post(json.dumps({"text": ""})).status_code, 400)
+        self.assertEqual(post(json.dumps({"text": "Hi", "chat": 999})).status_code, 400)
         with mock.patch("travel.assistant.launch") as launch:
             state = post(json.dumps({"text": "Where next?"})).json()
         launch.assert_called_once()
         self.assertTrue(state["working"])
         self.assertEqual(state["turns"][0]["asked"], "Where next?")
-        # Each person sees only their own conversation.
+        self.assertEqual(
+            state["chats"], [{"id": state["chat"], "title": "Where next?", "working": True}]
+        )
+        # Its own address, for its owner only.
+        own = reverse("travel:assistant_chat", args=[state["chat"]])
+        self.assertEqual(pages.props(self.client, own)["chat"], state["chat"])
+        self.assertEqual(self.client.get(reverse("travel:assistant_things")).json(), {"things": []})
         self.client.force_login(self.bob)
-        self.assertEqual(self.client.get(reverse("travel:assistant_state")).json()["turns"], [])
+        self.assertEqual(self.client.get(own).status_code, 404)
+        listed = self.client.get(
+            reverse("travel:assistant_state") + f"?chat={state['chat']}"
+        ).json()
+        self.assertEqual((listed["chat"], listed["chats"], listed["turns"]), (None, [], []))
+        delete = reverse("travel:assistant_delete", args=[state["chat"]])
+        self.client.post(delete)
         self.client.force_login(self.ann)
-        self.assertEqual(self.client.post(reverse("travel:assistant_new")).json()["turns"], [])
+        self.assertEqual(len(self.client.get(reverse("travel:assistant_state")).json()["chats"]), 1)
+        self.assertEqual(self.client.post(delete).json()["chats"], [])
 
-    def test_the_tab_shows_only_where_the_assistant_is_set_up(self):
+    def test_the_menu_shows_it_only_where_the_assistant_is_set_up(self):
         self.client.force_login(self.ann)
 
-        def tabs():
+        def keys():
             shared = pages.page(self.client, reverse("travel:timeline"))["shared"]
-            return [t["label"] for t in shared["nav"]["tabs"]]
+            return [i["key"] for i in shared["nav"]["items"]]
 
-        self.assertIn("Assistant", tabs())
+        self.assertEqual(keys()[:2], ["dashboard", "assistant"])
         with override_settings(AGENT_ENABLED=False):
-            self.assertNotIn("Assistant", tabs())
-            self.assertIn(
-                "isn't set up", pages.props(self.client, reverse("travel:assistant"))["blocked"]
-            )
+            self.assertNotIn("assistant", keys())
+            blocked = pages.props(self.client, reverse("travel:assistant"))["blocked"]
+            self.assertIn("isn't set up", blocked)

@@ -272,8 +272,9 @@ See BUILD_PLAN "Plans and prices" and "Group trips".
   `billing.py`; Plus and Max, monthly and yearly; a switch on the pricing
   page; change plan through Paddle; homepage prices updated. Can be done
   earlier for Plus alone.
-- [x] **J2. Assistant page.** Chat about your own plans, using the connector's
-  services; undo; an AI budget per person with costs logged
+- [x] **J2. Assistant.** Chat about your own plans, using the connector's
+  services: its own page with many conversations, a dock on every page,
+  stays and trips attached as context; undo; an AI budget per person with costs logged
   (`travel/assistant.py`). Not yet run against the real API: do that on the
   server before telling anyone about it.
 - [ ] **J3. Assistant in the feed.** `@Vagemo`, proposals to approve, consent
