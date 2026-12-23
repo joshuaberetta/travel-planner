@@ -398,7 +398,7 @@ function Assistant() {
     },
   ];
   return (
-    <section className="with-ai" id="assistant">
+    <section className="with-ai tint" id="assistant">
       <h2>{t("AI that works inside your plans")}</h2>
       <p className="lede">{t("Three ways to hand over the legwork: the assistant built into Vagemo, the AI you already use, and a board where your agents pass work to each other.")}</p>
       <Tour label={t("AI in Vagemo")} slides={slides} />
@@ -847,20 +847,20 @@ export default function Home() {
       <Hero />
       <main>
         <Play />
-        <Assistant />
         <Legwork />
+        <Assistant />
         <Features />
-        <Where />
-        <On />
-        <Someday />
         <Explore />
+        <Where />
+        <Someday />
+        <On />
         <Together />
         <Been />
         <Sharing />
         <Pricing />
-        <Tailor />
-        <Watch />
         <Roadmap />
+        <Watch />
+        <Tailor />
         <Providers />
         <Join />
       </main>
