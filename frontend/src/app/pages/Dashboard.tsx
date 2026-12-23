@@ -2,13 +2,16 @@ import { Bookings, type BookingData } from "@/components/Bookings";
 import { PageHead } from "@/components/bits";
 import { Findings, type FindingData } from "@/components/Finding";
 import { MoneySummary, type TotalsData } from "@/components/Money";
-import { t, T, tn } from "../../i18n";
+import { KindMark } from "@/components/KindMark";
+import { locale, t, T, tn } from "../../i18n";
+import "../../styles/whatson.css";
 
 interface Action { kind: string; text: string; url: string; amount: string; when: string; days: number | null }
 interface TripBudget { title: string; url: string; dates: string; planned: string; actual: string; over_budget: boolean; not_converted: number }
 interface Props {
   home: string; year: number; has_money: boolean;
   todo: FindingData[]; todo_count: number;
+  on?: { id: number; title: string; kind: string; city: string; starts: string; venue: string; by: string }[]; on_url: string;
   next_stay: { label: string; url: string; where: string; dates: string; days: number } | null;
   actions: Action[];
   bookings: BookingData[] | null;
@@ -18,7 +21,7 @@ interface Props {
 
 const away = (days: number) => (days < 0 ? t("overdue") : days === 0 ? t("today") : days === 1 ? t("tomorrow") : tn("in {n} day", "in {n} days", days));
 
-export default function Dashboard({ home, year, has_money, todo, todo_count, next_stay, actions, bookings, trip_budgets, totals }: Props) {
+export default function Dashboard({ home, year, has_money, todo, todo_count, on, on_url, next_stay, actions, bookings, trip_budgets, totals }: Props) {
   return (
     <>
       <PageHead title={t("Dashboard")} />
@@ -34,6 +37,23 @@ export default function Dashboard({ home, year, has_money, todo, todo_count, nex
         </section>
       ) : (
         <p className="empty"><T text="Nothing coming up yet. <a>Add a stay</a> and this page fills in around it." a={<a href="/stays/new/" />} /></p>
+      )}
+
+      {on && on.length > 0 && (
+        <>
+          <div className="head-row">
+            <h2>{t("On while you're there")}</h2>
+            <a className="small" href={on_url}>{t("Everything that's on")}</a>
+          </div>
+          <ul className="on-soon">
+            {on.map((e) => (
+              <li key={e.id}><a href={on_url}>
+                <KindMark kind={e.kind} />
+                <span><strong>{e.title}</strong><span className="muted small">{[new Date(`${e.starts}T12:00:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }), e.venue || e.city, e.by].filter(Boolean).join(" · ")}</span></span>
+              </a></li>
+            ))}
+          </ul>
+        </>
       )}
 
       {todo.length > 0 && (

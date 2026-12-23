@@ -693,7 +693,11 @@ msgstr "Un viaje en grupo: sus miembros (travel.models_group) ven su ruta, sus t
 msgid "A hard limit. Leave empty for none."
 msgstr "Un límite firme. Déjalo vacío si no hay ninguno."
 
-#: travel/tips.py
+#: travel/models_whatson.py
+msgid "A line or two about it"
+msgstr "Una línea o dos sobre ello"
+
+#: travel/tips.py travel/whatson.py
 msgid "A link starts with http:// or https://."
 msgstr "Un enlace empieza por http:// o https://."
 
@@ -733,6 +737,10 @@ msgstr "Un país pequeño con una capital bonita, ríos esmeralda y los Alpes Ju
 msgid "A stay is tentative, an idea, or has rough dates."
 msgstr "Una estancia es provisional, es una idea o tiene fechas aproximadas."
 
+#: travel/models_whatson.py
+msgid "A traveller"
+msgstr "Un viajero"
+
 #: travel/forms_decide.py
 msgid "A year at most. Split a longer stretch in two."
 msgstr "Un año como máximo. Divide en dos un periodo más largo."
@@ -761,7 +769,7 @@ msgstr "Añadir un contacto"
 msgid "Add a stay"
 msgstr "Añadir una estancia"
 
-#: travel/views.py
+#: travel/views.py travel/views_whatson.py
 msgid "Add an event"
 msgstr "Añadir un evento"
 
@@ -851,6 +859,10 @@ msgstr "Se añadió «%(title)s»."
 #, python-format
 msgid "Added “%(title)s”. Now its stops, in order."
 msgstr "Se añadió «%(title)s». Ahora, sus paradas, en orden."
+
+#: travel/views_whatson.py
+msgid "Added."
+msgstr "Añadido."
 
 #: travel/models.py
 msgid "Adds an email button on their overlaps with you."
@@ -949,6 +961,10 @@ msgstr "Importe"
 msgid "An adventure can have %(max)s people at most."
 msgstr "Una aventura admite %(max)s personas como máximo."
 
+#: travel/whatson.py
+msgid "An event needs a link to where people can read about it."
+msgstr "Un evento necesita un enlace donde se pueda leer más."
+
 #: templates/travel/email/findings.txt
 #, python-format
 msgid "And %(more)s more on your list."
@@ -1046,6 +1062,10 @@ msgstr "Llegada"
 #: travel/forms.py travel/models.py
 msgid "Arrives or checks out"
 msgstr "Llegada o check-out"
+
+#: travel/models_whatson.py
+msgid "Art and theatre"
+msgstr "Arte y teatro"
 
 #: travel/countries.py
 msgid "Aruba"
@@ -1530,6 +1550,14 @@ msgstr "Elige al menos a una persona con quien repartirlo."
 msgid "Choose at least one place."
 msgstr "Elige al menos un lugar."
 
+#: travel/whatson.py
+msgid "Choose days from today on, within a year."
+msgstr "Elige días a partir de hoy, dentro de un año."
+
+#: travel/whatson.py
+msgid "Choose the place from the list."
+msgstr "Elige el lugar de la lista."
+
 #: travel/said.py
 #, python-format
 msgid "Chose “%(title)s”"
@@ -1801,6 +1829,10 @@ msgstr "Fechas: %(precision)s."
 #: travel/decide.py
 msgid "Dates."
 msgstr "Fechas."
+
+#: travel/models_whatson.py
+msgid "Day"
+msgstr "Día"
 
 #: travel/models_social.py
 msgid "Day before"
@@ -2272,9 +2304,18 @@ msgstr "Europa"
 msgid "Everyone it's split with"
 msgstr "Cada persona del reparto"
 
+#: travel/models_whatson.py
+msgid "Everyone on here who's in town"
+msgstr "Todos los de aquí que estén en la ciudad"
+
 #: travel/models_bucket.py
 msgid "Everyone on the site can find it and add a copy to their own bucket list. They see what's written here and your name, never your plans or who would join."
 msgstr "Cualquiera en el sitio puede encontrarla y añadir una copia a su propia lista de deseos. Ven lo que está escrito aquí y tu nombre, nunca tus planes ni quién se apuntaría."
+
+#: templates/travel/email/day_before.txt
+#, python-format
+msgid "Everything that's on: %(url)s"
+msgstr "Todo lo que hay: %(url)s"
 
 #: travel/models.py
 msgid "Exact dates"
@@ -2295,6 +2336,10 @@ msgstr "Islas Malvinas"
 #: travel/countries.py
 msgid "Faroe Islands"
 msgstr "Islas Feroe"
+
+#: travel/models_whatson.py
+msgid "Festivals"
+msgstr "Festivales"
 
 #: travel/decide.py
 msgid "Few tourists"
@@ -2369,7 +2414,7 @@ msgstr "Quienes te siguen ven las estancias sin confirmar como máximo con este 
 msgid "Food"
 msgstr "Gastronomía"
 
-#: travel/models.py
+#: travel/models.py travel/models_whatson.py
 msgid "Food and drink"
 msgstr "Comida y bebida"
 
@@ -2388,6 +2433,10 @@ msgstr "Por ejemplo, «Italia» o «España en tren»."
 #: travel/forms_decide.py
 msgid "For example “June and July: where?”"
 msgstr "Por ejemplo, «Junio y julio: ¿dónde?»"
+
+#: travel/models_whatson.py
+msgid "For families"
+msgstr "En familia"
 
 #: templates/legal/contact.html
 msgid "For payments and invoices you can also reply to Paddle's receipt email."
@@ -2745,6 +2794,10 @@ msgstr "Honduras"
 msgid "Hong Kong"
 msgstr "Hong Kong"
 
+#: travel/views_whatson.py
+msgid "Host a meetup"
+msgstr "Proponer una quedada"
+
 #: templates/legal/privacy.html
 msgid "Hosting: DigitalOcean (servers and backups, in the EU where available)."
 msgstr "Alojamiento web: DigitalOcean (servidores y copias de seguridad, en la UE cuando está disponible)."
@@ -2935,6 +2988,10 @@ msgstr "Israel"
 msgid "Istanbul"
 msgstr "Estambul"
 
+#: travel/whatson.py
+msgid "It needs a title, a kind and a day."
+msgstr "Hace falta un título, un tipo y un día."
+
 #: templates/oauth2_provider/authorize.html
 #, python-format
 msgid "It sees only what you see: the levels people chose for you still apply, and private notes stay yours. It will send you back to <code>%(address)s</code>. You can disconnect it at any time from your <a href=\"%(profile)s\">profile</a>."
@@ -3040,7 +3097,7 @@ msgstr "Safari en Kenia"
 msgid "Kept, because you changed it since: %(names)s."
 msgstr "Se conserva lo que has cambiado desde entonces: %(names)s."
 
-#: travel/forms_json.py
+#: travel/forms_json.py travel/models_whatson.py
 msgid "Kind"
 msgstr "Tipo"
 
@@ -3071,6 +3128,10 @@ msgstr "Laos"
 #: travel/seasons_data.py
 msgid "Larch trees turn gold in the second half of the month."
 msgstr "Los alerces se vuelven dorados en la segunda mitad del mes."
+
+#: travel/models_whatson.py
+msgid "Last day"
+msgstr "Último día"
 
 #: templates/travel/email/reach_out.txt
 #, python-format
@@ -3104,6 +3165,10 @@ msgstr "Déjalo vacío para «algún día»."
 #: travel/forms_bucket.py
 msgid "Leave empty if any time of year works."
 msgstr "Déjalo vacío si vale cualquier época del año."
+
+#: travel/views_whatson.py
+msgid "Leave empty if it's one day."
+msgstr "Déjalo vacío si es un solo día."
 
 #: travel/forms_group.py
 msgid "Leave empty if you're there for all of it."
@@ -3176,7 +3241,7 @@ msgstr "Liechtenstein"
 msgid "Lines"
 msgstr "Líneas"
 
-#: travel/forms_bucket.py travel/forms_json.py
+#: travel/forms_bucket.py travel/forms_json.py travel/models_whatson.py
 msgid "Link"
 msgstr "Vincular"
 
@@ -3299,6 +3364,10 @@ msgstr "Mapa"
 msgid "Maps and place search: OpenStreetMap-based services, which receive what you type in a place search, not who you are."
 msgstr "Mapas y búsqueda de lugares: servicios basados en OpenStreetMap, que reciben lo que escribes en una búsqueda de lugares, no quién eres."
 
+#: travel/models_whatson.py
+msgid "Markets"
+msgstr "Mercados"
+
 #: travel/seasons_data.py
 msgid "Marrakesh's souks, the Atlas mountains and the Atlantic coast at Essaouira."
 msgstr "Los zocos de Marrakech, las montañas del Atlas y la costa atlántica en Esauira."
@@ -3334,6 +3403,10 @@ msgstr "La Feria de las Flores de Medellín."
 #: travel/seasons_data.py
 msgid "Medellín's spring weather, the coffee hills and the Caribbean at Cartagena."
 msgstr "El tiempo primaveral de Medellín, las colinas cafeteras y el Caribe en Cartagena."
+
+#: travel/models_whatson.py
+msgid "Meetups"
+msgstr "Quedadas"
 
 #: travel/seasons_data.py
 msgid "Melons and grapes in every market, and mild evenings."
@@ -3461,6 +3534,10 @@ msgstr "Mozambique"
 msgid "Museums, neighbourhoods and food from everywhere, all on foot or by subway."
 msgstr "Museos, barrios y comida de todas partes, todo a pie o en metro."
 
+#: travel/models_whatson.py
+msgid "Music"
+msgstr "Música"
+
 #: travel/models_decide.py
 msgid "Must have"
 msgstr "Imprescindible"
@@ -3578,7 +3655,7 @@ msgstr "Níger"
 msgid "Nigeria"
 msgstr "Nigeria"
 
-#: travel/seasons.py
+#: travel/models_whatson.py travel/seasons.py
 msgid "Nightlife"
 msgstr "Vida nocturna"
 
@@ -3680,7 +3757,7 @@ msgstr "Ese destino no existe en el banco de temporadas."
 msgid "No such draft waiting for review."
 msgstr "No hay ningún borrador así pendiente de revisión."
 
-#: travel/services.py
+#: travel/services.py travel/whatson.py
 msgid "No such event."
 msgstr "Ese evento no existe."
 
@@ -3879,6 +3956,10 @@ msgstr "En un viaje en grupo, los demás miembros ven la ruta, las tareas, las i
 msgid "On the trip you'll see its route, tasks, ideas and messages, and bookings people choose to share (never what they cost). Nothing in your own account is shared by joining."
 msgstr "En el viaje verás su ruta, tareas, ideas y mensajes, y las reservas que cada persona decida compartir (nunca lo que costaron). Al unirte no se comparte nada de tu propia cuenta."
 
+#: templates/travel/email/day_before.txt
+msgid "On while you're there:"
+msgstr "Mientras estás allí:"
+
 #: templates/travel/email/invite.txt
 #, python-format
 msgid "Once you're in, you choose how much %(name)s sees, if anything. Nothing you add is shared unless you say so."
@@ -3911,6 +3992,10 @@ msgstr "Solo yo, y a quien invite"
 #: travel/forms.py
 msgid "Only overlaps with friends"
 msgstr "Solo coincidencias con amistades"
+
+#: travel/models_whatson.py
+msgid "Only people I follow or who follow me"
+msgstr "Solo las personas a las que sigo o que me siguen"
 
 #: travel/group.py
 msgid "Only the organiser can add an idea to the route."
@@ -4041,7 +4126,7 @@ msgstr "Orden cambiado."
 msgid "Organiser"
 msgstr "Organización"
 
-#: travel/models.py travel/pagedata_people.py
+#: travel/models.py travel/models_whatson.py travel/pagedata_people.py
 msgid "Other"
 msgstr "Otro"
 
@@ -4052,6 +4137,10 @@ msgstr "Otras personas en este viaje (viajes conjuntos)."
 #: templates/legal/terms.html
 msgid "Others see your plans only at the level you choose. Private is the default."
 msgstr "Otras personas ven tus planes solo con el nivel que elijas. De forma predeterminada son privados."
+
+#: travel/models_whatson.py
+msgid "Outdoors"
+msgstr "Aire libre"
 
 #: travel/agent_rules.py
 #, python-format
@@ -4334,6 +4423,10 @@ msgstr "Nieve polvo en Hokkaido."
 msgid "Practical prep"
 msgstr "Preparativos prácticos"
 
+#: travel/models_whatson.py
+msgid "Price"
+msgstr "Precio"
+
 #: templates/base.html
 msgid "Pricing"
 msgstr "Precios"
@@ -4505,7 +4598,7 @@ msgstr "Denuncia enviada. Lo revisaremos. También puedes bloquear a la persona.
 msgid "Requested"
 msgstr "Solicitada"
 
-#: travel/models.py travel/models_seasons.py
+#: travel/models.py travel/models_seasons.py travel/models_whatson.py
 msgid "Research agent"
 msgstr "Agente de investigación"
 
@@ -4685,6 +4778,10 @@ msgstr "Se guardó «%(trip)s»."
 #: travel/views_decide.py travel/views_group.py travel/views_sharing.py
 msgid "Saved."
 msgstr "Guardado."
+
+#: travel/views_whatson.py
+msgid "Saved. Those come first from now on."
+msgstr "Guardado. A partir de ahora saldrán primero."
 
 #: travel/views_history.py
 #, python-format
@@ -5058,6 +5155,10 @@ msgstr "Reparte a partes iguales, por partes, por porcentaje o por importe."
 msgid "Split with"
 msgstr "Repartido con"
 
+#: travel/models_whatson.py
+msgid "Sport"
+msgstr "Deporte"
+
 #: travel/seasons_data.py
 msgid "Spring and autumn are mild and clear. June is rainy, July and August hot and humid, with typhoons into September."
 msgstr "La primavera y el otoño son templados y despejados. Junio es lluvioso; julio y agosto, calurosos y húmedos, con tifones hasta septiembre."
@@ -5250,6 +5351,14 @@ msgstr "Tayikistán"
 msgid "Taken off “%(title)s”."
 msgstr "Ya no estás en «%(title)s»."
 
+#: travel/views_whatson.py
+msgid "Taken off."
+msgstr "Quitado."
+
+#: travel/models_whatson.py
+msgid "Talks and classes"
+msgstr "Charlas y clases"
+
 #: travel/countries.py
 msgid "Tanzania"
 msgstr "Tanzania"
@@ -5290,7 +5399,7 @@ msgstr "Términos del servicio"
 msgid "Thailand"
 msgstr "Tailandia"
 
-#: travel/views_bucket.py
+#: travel/views_bucket.py travel/views_whatson.py
 msgid "Thanks. We'll take a look."
 msgstr "Gracias. Le echaremos un vistazo."
 
@@ -5341,6 +5450,10 @@ msgstr "No conocemos ningún país o territorio con ese nombre."
 #: travel/views_bucket.py
 msgid "That isn't a date."
 msgstr "Eso no es una fecha."
+
+#: travel/whatson.py
+msgid "That isn't a meetup to join."
+msgstr "No es una quedada a la que apuntarse."
 
 #: travel/group.py
 msgid "That isn't your booking."
@@ -5397,6 +5510,10 @@ msgstr "Esa posición no está en el mapa."
 #: travel/history.py
 msgid "That year doesn't look right."
 msgstr "Ese año no parece correcto."
+
+#: travel/whatson.py
+msgid "That's a lot coming up already. Wait until some have passed."
+msgstr "Ya son muchos por venir. Espera a que pasen algunos."
 
 #: travel/history.py
 msgid "That's a lot of cities. Remove one before adding more."
@@ -5744,6 +5861,10 @@ msgstr "Marca esto para compartir el viaje."
 #: travel/models.py
 msgid "Ticket"
 msgstr "Entrada"
+
+#: travel/models_whatson.py
+msgid "Time"
+msgstr "Hora"
 
 #: travel/models.py
 msgid "Time zone"
@@ -6283,7 +6404,7 @@ msgstr "Sáhara Occidental"
 msgid "Whales close to shore at Hermanus, and wildflowers up the west coast."
 msgstr "Ballenas cerca de la orilla en Hermanus, y flores silvestres por la costa oeste."
 
-#: travel/models_bucket.py
+#: travel/models_bucket.py travel/models_whatson.py
 msgid "What"
 msgstr "Qué"
 
@@ -6323,6 +6444,10 @@ msgstr "Qué quieres decir con eso, con tus propias palabras."
 msgid "What's booked:"
 msgstr "Lo reservado:"
 
+#: travel/nav.py travel/views_whatson.py
+msgid "What's on"
+msgstr "Qué hay"
+
 #: travel/models.py
 msgid "When a flight, train or bus you've booked is due to leave, the people who get your travel-day notes are told, with the booked times."
 msgstr "Cuando está previsto que salga un vuelo, tren o autobús que has reservado, se avisa a quienes reciben tus avisos, con los horarios reservados."
@@ -6360,6 +6485,10 @@ msgstr "Cuándo leyó el muro por última vez."
 msgid "Where an email invitation went."
 msgstr "Adónde se envió una invitación por correo."
 
+#: travel/models_whatson.py
+msgid "Where exactly"
+msgstr "Dónde exactamente"
+
 #: travel/views_social.py
 msgid "Where friends are now"
 msgstr "Dónde están tus amistades ahora"
@@ -6383,6 +6512,10 @@ msgstr "Dónde se compró, para gestionarla en el lugar correcto."
 #: travel/nav.py travel/views_seasons.py
 msgid "Where next"
 msgstr "Próximo destino"
+
+#: travel/views_whatson.py
+msgid "Where people can read more. Needed for an event, optional for a meetup."
+msgstr "Donde se puede leer más. Obligatorio para un evento, opcional para una quedada."
 
 #: templates/travel/email/newsletter.txt
 #, python-format
@@ -6440,7 +6573,7 @@ msgstr "Para quién es"
 msgid "Who processes it for us"
 msgstr "Quién lo trata por nosotros"
 
-#: travel/forms_bucket.py
+#: travel/forms_bucket.py travel/models_whatson.py
 msgid "Who sees it"
 msgstr "Quién la ve"
 
@@ -6642,10 +6775,19 @@ msgstr "Vas a coincidir con %(who)s en %(place)s"
 msgid "You're in %(country)s. So are these people, or they're not far:"
 msgstr "Estás en: %(country)s. Estas personas también, o no están lejos:"
 
+#: travel/views_whatson.py
+#, python-format
+msgid "You're in for “%(title)s”."
+msgstr "Te has apuntado a «%(title)s»."
+
 #: travel/views_group.py
 #, python-format
 msgid "You're on “%(trip)s”."
 msgstr "Ya estás en «%(trip)s»."
+
+#: travel/whatson.py
+msgid "You've already added that one."
+msgstr "Ya lo has añadido."
 
 #: travel/tips.py
 #, python-format
@@ -6705,6 +6847,10 @@ msgstr "Tu lista de países y ciudades, para compararla con la suya. Nunca tus n
 #, python-format
 msgid "Your list: %(url)s"
 msgstr "Tu lista: %(url)s"
+
+#: travel/views_whatson.py
+msgid "Your meetup is up. You'll see here who's in."
+msgstr "Tu quedada está publicada. Aquí verás quién se apunta."
 
 #: travel/group.py
 msgid "Your notes on this trip"
@@ -6834,6 +6980,10 @@ msgstr "p. ej. shantara o name@example.com"
 #: travel/models.py
 msgid "e.g. usually there Dec-Feb"
 msgstr "p. ej. suele estar allí de dic a feb"
+
+#: travel/models_whatson.py
+msgid "e.g. “19:30” or “every Saturday morning”"
+msgstr "p. ej. «19:30» o «todos los sábados por la mañana»"
 
 #: travel/models.py
 msgid "e.g. “CPT, LIS”."
@@ -7096,6 +7246,10 @@ msgstr "Se quitó «%(title)s» desde entonces."
 #, python-format
 msgid "“%(trip)s” is private again. Nobody else can open it."
 msgstr "«%(trip)s» vuelve a ser privado. Nadie más puede abrirlo."
+
+#: travel/views_whatson.py
+msgid "“Coffee and a walk on Saturday”, “Fête de la Musique”."
+msgstr "«Café y paseo el sábado», «Fête de la Musique»."
 
 #: travel/forms_bucket.py
 msgid "“Motorbike through the Sahara”, “Japan for the cherry blossom”."

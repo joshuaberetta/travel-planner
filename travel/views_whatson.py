@@ -1,0 +1,174 @@
+"""What's on: events and meetups near where you are and where you're going."""
+
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import Http404
+from django.shortcuts import redirect
+from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
+from django.views.decorators.http import require_http_methods
+
+from . import countries, forms_json, pagedata, services, whatson
+from .forms import PlacePickerMixin
+from .geocoding import get_or_create_place
+from .models_whatson import Happening
+from .pages import render_page, url
+
+Kind = Happening.Kind
+
+
+class HappeningForm(PlacePickerMixin, forms.ModelForm):
+    class Meta:
+        model = Happening
+        fields = ["kind", "title", "starts", "ends", "time", "summary", "price", "url", "audience"]
+        widgets = {
+            "starts": forms.DateInput(attrs={"type": "date"}),
+            "ends": forms.DateInput(attrs={"type": "date"}),
+            "summary": forms.Textarea(attrs={"rows": 3}),
+            "audience": forms.RadioSelect,
+        }
+        help_texts = {
+            "title": _l("“Coffee and a walk on Saturday”, “Fête de la Musique”."),
+            "ends": _l("Leave empty if it's one day."),
+            "url": _l("Where people can read more. Needed for an event, optional for a meetup."),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["ends"].required = False
+        self.fields["audience"].required = False
+
+    def clean(self):
+        cleaned = super().clean()
+        self.place_data = self.clean_place(cleaned)
+        return cleaned
+
+    def _post_clean(self):
+        # Saved through whatson.add, which sets the place's fields.
+        pass
+
+
+def row(user, h: Happening, liked) -> dict:
+    mine = h.added_by_id == user.pk
+    names = whatson.who(user, h) if h.is_meetup else []
+    return {
+        "id": h.pk,
+        "title": h.title,
+        "kind": h.kind,
+        "summary": h.summary,
+        "venue": h.venue,
+        "city": h.city,
+        "starts": h.starts.isoformat(),
+        "ends": h.ends.isoformat(),
+        "time": h.time,
+        "price": h.price,
+        "url": h.url,
+        "liked": h.kind in liked,
+        "mine": mine,
+        "by": h.added_by.person.name if h.is_meetup and h.added_by_id else "",
+        "from_traveller": h.by == Happening.By.PERSON and not h.is_meetup,
+        "friends_only": h.is_meetup and h.audience == "friends",
+        "people": getattr(h, "people", 0),
+        "names": names,
+        "in": bool(names) and not mine,
+    }
+
+
+def _act(request):
+    user, do, pk = request.user, request.POST.get("do", ""), request.POST.get("id", "")
+    if do == "kinds":
+        whatson.set_likes(user, request.POST.getlist("kind"))
+        messages.success(request, _("Saved. Those come first from now on."))
+    elif do == "join":
+        h = whatson.join(user, pk)
+        messages.success(request, _("You're in for “%(title)s”.") % {"title": h.title})
+    elif do == "leave":
+        whatson.join(user, pk, yes=False)
+    elif do == "remove":
+        whatson.remove(user, pk)
+        messages.info(request, _("Taken off."))
+    elif do == "report":
+        whatson.report(user, pk)
+        messages.info(request, _("Thanks. We'll take a look."))
+    else:
+        raise Http404
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def whats_on(request):
+    user = request.user
+    if request.method == "POST":
+        try:
+            _act(request)
+        except services.NotFound as exc:
+            raise Http404 from exc
+        except services.ServiceError as exc:
+            messages.error(request, str(exc))
+        return redirect(url("whats_on"))
+    liked = whatson.likes(user)
+    today = timezone.localdate()
+    places = [
+        {
+            "city": spot.city,
+            "country": countries.name(spot.place.country),
+            "dates": pagedata.dates(spot.stay) if spot.stay else "",
+            "home": spot.stay is None,
+            "now": spot.start <= today,
+            "days": (spot.start - today).days,
+            "url": url("stay_detail", spot.stay.code) if spot.stay else "",
+            "events": [row(user, h, liked) for h in rows],
+        }
+        for spot, rows in whatson.for_user(user, today)
+    ]
+    return render_page(
+        request,
+        "plans/WhatsOn",
+        {
+            "places": places,
+            "kinds": [[k, str(label)] for k, label in Kind.choices],
+            "liked": liked,
+            "urls": {
+                "add": url("whats_on_add"),
+                "meetup": url("whats_on_add") + "?kind=meetup",
+                "new_stay": url("stay_create"),
+                "profile": url("profile"),
+            },
+        },
+        title=_("What's on"),
+    )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def whats_on_add(request):
+    meetup = (request.POST.get("kind") or request.GET.get("kind")) == Kind.MEETUP
+    form = HappeningForm(
+        request.POST or None, initial={"kind": Kind.MEETUP if meetup else Kind.MUSIC}
+    )
+    if request.method == "POST" and form.is_valid():
+        try:
+            place = get_or_create_place(form.place_data) if form.place_data else None
+            h = whatson.add(request.user, place, form.cleaned_data)
+            messages.success(
+                request,
+                _("Your meetup is up. You'll see here who's in.") if h.is_meetup else _("Added."),
+            )
+            return redirect(url("whats_on"))
+        except services.ServiceError as exc:
+            form.add_error(None, str(exc))
+    heading = _("Host a meetup") if meetup else _("Add an event")
+    return render_page(
+        request,
+        "plans/WhatsOnForm",
+        {
+            "heading": heading,
+            "meetup": meetup,
+            "form": forms_json.describe(form),
+            "cancel": url("whats_on"),
+        },
+        title=heading,
+        status=422 if form.is_bound else 200,
+    )

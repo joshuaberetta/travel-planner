@@ -313,6 +313,13 @@ step 10. The bucket list's research and "Ask for ideas" use the same switch
 and budgets; the admin has per-person limits, and extra research can be sold
 as a one-off pack.
 
+**What's on**: events in the cities people will be in within
+`EVENTS_HORIZON_DAYS` (120) are looked up by the same hourly `run_agent`, one
+city and month per run (`EVENTS_PER_RUN`), at most `EVENTS_PER_MONTH` (150) a
+calendar month, and again sooner as a stay gets near (`travel/whatson.py`).
+Only the city and the month are sent. People also add events and host
+meetups themselves; reports are in the admin under Happening reports.
+
 ```sh
 25 * * * * cd /opt/travel && docker compose exec -T web python manage.py run_agent >> /var/log/travel-agent.log 2>&1
 ```

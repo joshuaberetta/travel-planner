@@ -371,6 +371,26 @@ function Where() {
   );
 }
 
+function On() {
+  return (
+    <section className="tint" id="whats-on">
+      <h2>{t("Find out what's on before you land")}</h2>
+      <p>{t("A concert, a street festival, the Saturday market: the things you usually hear about the day after. Vagemo looks them up for the places in your plans, for the days you're there.")}</p>
+      <div className="pair">
+        <div>
+          <ul className="ticks">
+            <li><T text="<b>Looked up for you</b>: an AI researcher reads the city's calendars and venues, and links each event to where it found it. It looks again as your trip gets close." b={<b />} /></li>
+            <li><T text="<b>Your kind of thing first</b>: say you like music, food or the outdoors, and those lead. The best few are on your dashboard and in the email the day before you travel." b={<b />} /></li>
+            <li><T text="<b>Meet people there</b>: host a meetup, coffee on Saturday or a climb after work, and anyone in town can say they're in. Or keep it to friends." b={<b />} /></li>
+          </ul>
+          <p className="muted small">{t("Know of something? Add it with a link, and everyone heading there sees it.")}</p>
+        </div>
+        <div className="shot"><Shot name="whats-on" size={[1640, 1520]} phone={[780, 1400]} alt={t("What's on in Lisbon during a stay: a fado night, a jazz series, a sunrise walk and a food week, each with its day, place and price, and a meetup for coffee by the river")} /></div>
+      </div>
+    </section>
+  );
+}
+
 function Someday() {
   const slides: Slide[] = [
     { name: "bucket", tab: t("Bucket list"), title: t("The trips you keep talking about"), size: [1640, 1520], phone: [780, 1400], alt: t("A bucket list of four adventures, each with its place, the months that suit it, who would join and the dates there is room for it"),
@@ -747,6 +767,7 @@ export default function Home() {
         <Assistant />
         <Features />
         <Where />
+        <On />
         <Someday />
         <Explore />
         <Together />

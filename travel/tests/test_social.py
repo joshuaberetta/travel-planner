@@ -100,7 +100,7 @@ class TogetherTests(Base):
         props = pages.props(self.client, reverse("travel:history_together"))
         self.assertEqual((props["places"], props["people"]), ([], []))
         tabs = pages.page(self.client, reverse("travel:history_together"))["shared"]["nav"]["tabs"]
-        self.assertEqual([t["label"] for t in tabs], ["You", "Together", "Friends", "Right now"])
+        self.assertEqual([t["label"] for t in tabs], ["You", "Together", "Friends"])
 
 
 class TipTests(Base):
@@ -781,3 +781,42 @@ class FollowLinkTests(Base):
         self.assertEqual(self.client.get(self.url).status_code, 404)
         self.client.post(self.url)
         self.assertFalse(Follow.objects.exists())
+
+
+class MenuTests(Base):
+    """The sidebar's order and groups, and which section a page lights up."""
+
+    def nav(self, name):
+        self.client.force_login(self.josh)
+        return pages.page(self.client, reverse(f"travel:{name}"))["shared"]["nav"]
+
+    def test_sections_in_order_with_a_gap_before_each_group(self):
+        items = self.nav("dashboard")["items"]
+        self.assertEqual(
+            [i["key"] for i in items if i["key"] != "money"],
+            [
+                "dashboard",
+                "plans",
+                "trips",
+                "todo",
+                "whats_on",
+                "bucket",
+                "overlaps",
+                "people",
+                "history",
+            ],
+        )
+        self.assertEqual(
+            [i["key"] for i in items if i["starts"]], ["plans", "whats_on", "overlaps"]
+        )
+
+    def test_right_now_is_with_people(self):
+        nav = self.nav("history_now")
+        self.assertEqual([i["key"] for i in nav["items"] if i["active"]], ["people"])
+        self.assertEqual([t["label"] for t in nav["tabs"]], ["People", "Right now", "Sharing"])
+        self.assertEqual([t["label"] for t in nav["tabs"] if t["current"]], ["Right now"])
+
+    def test_pages_without_a_tab_follow_their_name(self):
+        for name, key in (("whats_on_add", "whats_on"), ("history_friends", "history")):
+            active = [i["key"] for i in self.nav(name)["items"] if i["active"]]
+            self.assertEqual(active, [key], name)

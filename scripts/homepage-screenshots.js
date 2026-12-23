@@ -105,6 +105,10 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
     await page.screenshot({ path: `${out}/bucket-who${suffix}.png`, clip: { x: 0, y: who, width, height: h } });
     const fit = (await page.locator("h2", { hasText: "Where it could fit" }).boundingBox()).y - 24;
     await page.screenshot({ path: `${out}/bucket-plan${suffix}.png`, clip: { x: 0, y: fit, width, height: h } });
+    // What's on where the next stay is: events and a meetup, from the filter chips down.
+    await open("/whats-on/");
+    const on = (await page.locator(".on-chips").boundingBox()).y - 20;
+    await page.screenshot({ path: `${out}/whats-on${suffix}.png`, clip: { x: 0, y: on, width, height: h } });
     // The same adventures on the map, and asking the assistant for ideas.
     await open("/someday/map/");
     await page.screenshot({ path: `${out}/bucket-map${suffix}.png`, clip: { x: 0, y: 0, width, height: h } });

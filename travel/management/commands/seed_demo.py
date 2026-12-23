@@ -18,7 +18,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from travel import bucket, costs, decide, group, history, notes, now, tips
+from travel import bucket, costs, decide, group, history, notes, now, tips, whatson
 from travel.models import (
     Booking,
     Category,
@@ -35,6 +35,7 @@ from travel.models import (
 )
 from travel.models_bucket import Adventure, AdventureResearch, IdeaRequest
 from travel.models_social import NoteRecipient, Tip, TipRequest, TravelNote
+from travel.models_whatson import Happening
 
 EX, ABOUT, MONTH = DatePrecision.EXACT, DatePrecision.ABOUT, DatePrecision.MONTH
 W, P, J = Category.WORK, Category.PERSONAL, Category.JOINT
@@ -155,6 +156,161 @@ BEEN_CITIES = {"maya": ["lisbon", "berlin", "capetown", "athens"], "tomas": ["to
 def d(month, day, year=2027):
     return date(year, month, day)
 
+
+# (place, title, kind, starts, ends, time, venue, summary, price)
+ON = [
+    (
+        "lisbon",
+        "Fado night in Alfama",
+        "music",
+        d(1, 9),
+        None,
+        "21:00",
+        "Tasca do Chico",
+        "Fado sung between the tables, in a room the size of a living room.",
+        "Free with dinner",
+    ),
+    (
+        "lisbon",
+        "Saturday flea market",
+        "market",
+        d(1, 9),
+        d(1, 30),
+        "Tuesdays and Saturdays, from 9:00",
+        "Campo de Santa Clara",
+        "Tiles, records and odd furniture on a hill behind the Pantheon.",
+        "Free",
+    ),
+    (
+        "lisbon",
+        "Winter jazz at the Gulbenkian",
+        "music",
+        d(1, 14),
+        d(1, 17),
+        "19:30",
+        "Gulbenkian gardens hall",
+        "Four evenings of small-group jazz, visiting players and local ones.",
+        "From €15",
+    ),
+    (
+        "lisbon",
+        "Petiscos week",
+        "food",
+        d(1, 18),
+        d(1, 24),
+        "",
+        "Around Campo de Ourique",
+        "Small plates at a set price in two dozen neighbourhood kitchens.",
+        "€4 a plate",
+    ),
+    (
+        "lisbon",
+        "Sunrise walk in Sintra",
+        "outdoors",
+        d(1, 16),
+        None,
+        "6:45",
+        "Meets at Rossio station",
+        "A guided walk up through the forest to the Moorish walls before the crowds.",
+        "€20",
+    ),
+    (
+        "lisbon",
+        "Tile painting workshop",
+        "talks",
+        d(1, 20),
+        None,
+        "15:00",
+        "Fábrica de Azulejos",
+        "Two hours painting a tile the old way; fired and ready two days later.",
+        "€35",
+    ),
+    (
+        "lisbon",
+        "Derby night at the stadium",
+        "sport",
+        d(1, 23),
+        None,
+        "20:15",
+        "Estádio da Luz",
+        "The city's two big clubs meet; loud, and sold out early.",
+        "From €30",
+    ),
+    (
+        "lisbon",
+        "New photography at the Chiado museum",
+        "arts",
+        d(1, 10),
+        d(2, 28),
+        "Tue to Sun",
+        "Museu do Chiado",
+        "A season of work by young Portuguese photographers.",
+        "€8",
+    ),
+    (
+        "porto",
+        "Port cellars by candlelight",
+        "food",
+        d(2, 13),
+        None,
+        "18:00",
+        "Vila Nova de Gaia",
+        "An evening tasting down in the old lodges, with someone who makes it.",
+        "€28",
+    ),
+    (
+        "porto",
+        "Carnival parade",
+        "festival",
+        d(2, 14),
+        d(2, 16),
+        "From 15:00",
+        "Ribeira",
+        "Three afternoons of drums, masks and floats along the river.",
+        "Free",
+    ),
+    (
+        "berlin",
+        "Film festival, public screenings",
+        "arts",
+        d(2, 22),
+        d(2, 28),
+        "",
+        "Potsdamer Platz and around",
+        "The festival's last week, with day tickets for the public.",
+        "From €10",
+    ),
+    (
+        "berlin",
+        "Sunday karaoke in the park",
+        "music",
+        d(2, 28),
+        None,
+        "15:00",
+        "Mauerpark",
+        "An open-air stage, a patient crowd and anyone brave enough.",
+        "Free",
+    ),
+]
+# (host, place, title, day, time, summary)
+MEETUPS = [
+    (
+        "tomas",
+        "lisbon",
+        "Coffee and a walk along the river",
+        d(1, 30),
+        "10:00",
+        "Just landed. Coffee at the kiosk, then along the water to Belém if the sun's out.",
+    ),
+    (
+        "ines",
+        "berlin",
+        "Bouldering, then noodles",
+        d(2, 24),
+        "18:30",
+        "An easy session at the hall in Kreuzberg; all levels, shoes for hire.",
+    ),
+]
 
 # username: [(place, start, end, category, status, precision, title, companion)]
 PLANS = {
@@ -426,6 +582,7 @@ class Command(BaseCommand):
             history.set_sharing(user, True)
         self.social(users, persons, places)
         self.bucket(users, places)
+        self.whats_on(users, places)
         call_command("check_overlaps", no_email=True, stdout=self.stdout)
         call_command("run_agent", no_research=True, user="maya", force=True, stdout=self.stdout)
         profile.overlaps_seen_at = timezone.now()  # no "new" pills in the screenshots
@@ -481,6 +638,47 @@ class Command(BaseCommand):
         TravelNote.objects.create(
             owner=maya, kind="arrived", text="Maya has arrived in Lisbon", sent_to=2
         )
+
+    def whats_on(self, users, places):
+        """Events near Maya's next stays, as the research would find them (made
+        up here, with placeholder links), and two meetups from the others."""
+        Happening.objects.filter(by="agent", url__startswith="https://example.com/").delete()
+        Happening.objects.filter(added_by__in=users.values()).delete()
+        for where, title, kind, starts, ends, time, venue, text, price in ON:
+            place = places[where]
+            Happening.objects.create(
+                title=title,
+                title_key=whatson.key(title),
+                kind=kind,
+                summary=text,
+                venue=venue,
+                city=place.city or place.name,
+                city_key=whatson.key(place.city or place.name),
+                country=place.country,
+                lat=place.lat,
+                lng=place.lng,
+                starts=starts,
+                ends=ends or starts,
+                time=time,
+                price=price,
+                url="https://example.com/" + whatson.key(title).replace(" ", "-"),
+                by="agent",
+                checked_at=timezone.now(),
+            )
+        users["maya"].profile.event_kinds = ["music", "food", "outdoors"]
+        users["maya"].profile.save(update_fields=["event_kinds"])
+        today = timezone.localdate()
+        for who, where, title, starts, time, text in MEETUPS:
+            if starts < today:
+                continue
+            meetup = whatson.add(
+                users[who],
+                places[where],
+                {"title": title, "kind": "meetup", "starts": starts, "time": time, "summary": text},
+            )
+            for other in users.values():
+                if other.pk != meetup.added_by_id and other.username != "maya":
+                    whatson.join(other, meetup.pk)
 
     def bucket(self, users, places):
         """Adventures for someday: Maya's, with who would join, and the ones

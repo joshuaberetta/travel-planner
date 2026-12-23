@@ -121,6 +121,8 @@ form.inline { display: inline; margin: 0; }
 .side-head { display: flex; align-items: center; justify-content: space-between; min-height: 2.5rem; padding-inline-start: 0.65rem; }
 .side-toggle, .sheet-close { background: none; border: 0; color: inherit; padding: 0.55rem; border-radius: 5px; cursor: pointer; line-height: 0; }
 .side-nav { display: grid; gap: 0.2rem; }
+/* The first of a group of sections: a little air above it. */
+.side-nav a.starts { margin-top: 0.45rem; }
 .side-foot { margin-top: auto; display: grid; gap: 0.2rem; padding-top: 0.75rem; border-top: 1px solid color-mix(in srgb, var(--side-text) 18%, transparent); }
 .side-foot form { margin: 0; }
 .side-nav a, .side-foot a, .side-foot button { position: relative; display: flex; align-items: center; gap: 0.8rem; width: 100%; min-height: 2.6rem; padding: 0.35rem 0.8rem; border: 0; border-radius: 5px;

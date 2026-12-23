@@ -153,7 +153,7 @@ function Menu() {
         <a className="button add" href="/stays/new/" data-tip={t("Add a stay")}><Icon name="plus" /><span className="label">{t("Add a stay")}</span></a>
         <nav className="side-nav" aria-label={t("Main")}>
           {nav.items.map((i) => (
-            <a key={i.key} href={i.url} data-tip={i.label} aria-current={current(i)}>
+            <a key={i.key} href={i.url} data-tip={i.label} aria-current={current(i)} className={i.starts ? "starts" : undefined}>
               <Icon name={i.icon} />
               <span className="label">{i.label}{i.count > 0 && <> <span className="badge" title={i.count_title}>{i.count}</span></>}</span>
             </a>
