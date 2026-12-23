@@ -9,6 +9,8 @@ export interface NavItem {
   exact: boolean;
   count: number;
   count_title: string;
+  /** The first of a group of sections in the menu. */
+  starts: boolean;
 }
 
 export interface Shared {

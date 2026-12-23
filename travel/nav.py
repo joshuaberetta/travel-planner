@@ -4,17 +4,11 @@ tabs across the top of the page."""
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _l
 
-# (key, label, icon, url name, tabs, other pages in the section by name prefix)
+# Sections come in groups, set apart in the sidebar: planning a trip, finding
+# things to do, the people you travel with or follow, and the record.
+# (key, label, icon, url name, tabs, other pages in the section by name prefix, group)
 SECTIONS = [
-    ("dashboard", _l("Dashboard"), "home", "dashboard", [], ()),
-    (
-        "todo",
-        _l("To do"),
-        "check",
-        "todo",
-        [(_l("To do"), "todo"), (_l("Travel details"), "todo_details")],
-        (),
-    ),
+    ("dashboard", _l("Dashboard"), "home", "dashboard", [], (), "home"),
     (
         "plans",
         _l("Plans"),
@@ -29,6 +23,7 @@ SECTIONS = [
             (_l("Where next"), "ideas"),
         ],
         ("stay_", "event_", "decision_", "option_"),
+        "plan",
     ),
     (
         "trips",
@@ -37,7 +32,19 @@ SECTIONS = [
         "trips",
         [(_l("Trips"), "trips"), (_l("Bookings"), "bookings"), (_l("Tailor-made"), "tailor")],
         ("trip_", "booking_"),
+        "plan",
     ),
+    (
+        "todo",
+        _l("To do"),
+        "check",
+        "todo",
+        [(_l("To do"), "todo"), (_l("Travel details"), "todo_details")],
+        (),
+        "plan",
+    ),
+    ("money", _l("Money"), "wallet", "money", [], ("expense_", "settle"), "plan"),
+    ("whats_on", _l("What's on"), "ticket", "whats_on", [], ("whats_on_",), "find"),
     (
         "bucket",
         _l("Bucket list"),
@@ -50,9 +57,20 @@ SECTIONS = [
             (_l("Community"), "bucket_community"),
         ],
         ("adventure_",),
+        "find",
     ),
-    ("whats_on", _l("What's on"), "ticket", "whats_on", [], ("whats_on_",)),
-    ("overlaps", _l("Overlaps"), "overlap", "overlaps", [], ("reach_out",)),
+    ("overlaps", _l("Overlaps"), "overlap", "overlaps", [], ("reach_out",), "people"),
+    (
+        "people",
+        _l("People"),
+        "people",
+        "people",
+        # Where friends are now lives with the people it is about, not with
+        # the record of where you've been (its url name is from before).
+        [(_l("People"), "people"), (_l("Right now"), "history_now"), (_l("Sharing"), "sharing")],
+        ("contact_", "known_", "follow_"),
+        "people",
+    ),
     (
         "history",
         _l("Been there"),
@@ -62,20 +80,11 @@ SECTIONS = [
             (_l("You"), "history"),
             (_l("Together"), "history_together"),
             (_l("Friends"), "history_friends"),
-            (_l("Right now"), "history_now"),
         ],
         ("history_",),
+        "people",
     ),
-    ("money", _l("Money"), "wallet", "money", [], ("expense_", "settle")),
-    (
-        "people",
-        _l("People"),
-        "people",
-        "people",
-        [(_l("People"), "people"), (_l("Sharing"), "sharing")],
-        ("contact_", "known_", "follow_"),
-    ),
-    ("drafts", _l("Drafts"), "inbox", "drafts", [], ("draft_",)),
+    ("drafts", _l("Drafts"), "inbox", "drafts", [], ("draft_",), "drafts"),
 ]
 MONEY_PAGES = {"money", "bookings"}
 
@@ -85,7 +94,10 @@ def build(current: str, has_money: bool, badges: dict) -> dict:
     page's url name; `badges` maps a section to (count, what it counts).
     Drafts only shows while some wait for review, or on its own page."""
     items, tabs = [], []
-    for key, label, icon, url, views, prefixes in SECTIONS:
+    # A page named in a section's tabs belongs there, whatever its name starts with.
+    owner = next((s[0] for s in SECTIONS if current == s[3] or current in {v[1] for v in s[4]}), "")
+    last = None
+    for key, label, icon, url, views, prefixes, group in SECTIONS:
         if url in MONEY_PAGES and not has_money:
             continue
         count, title = badges.get(key, (0, ""))
@@ -93,18 +105,21 @@ def build(current: str, has_money: bool, badges: dict) -> dict:
             continue
         views = [v for v in views if has_money or v[1] not in MONEY_PAGES]
         names = {url, *(v[1] for v in views)}
+        by_name = not owner and bool(prefixes) and current.startswith(prefixes)
         items.append(
             {
                 "key": key,
                 "label": label,
                 "icon": icon,
                 "url": reverse(f"travel:{url}"),
-                "active": current in names or bool(prefixes) and current.startswith(prefixes),
+                "active": owner == key or by_name,
                 "exact": current == url,
                 "count": count,
                 "count_title": title,
+                "starts": last is not None and group != last,
             }
         )
+        last = group
         if current in names and len(views) > 1:
             tabs = [
                 {"label": text, "url": reverse(f"travel:{name}"), "current": name == current}
