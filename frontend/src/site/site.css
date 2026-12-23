@@ -93,7 +93,43 @@ img { display: block; max-width: 100%; height: auto; }
 
 /* The questions Vagemo answers for you */
 .asks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(2rem, 5vw, 4.5rem); margin: 2.25rem 0 0; }
-.asks div { padding: 1.4rem 0; border-top: 1px solid var(--rule); }
+.asks div { display: grid; grid-template-columns: 3rem minmax(0, 1fr); column-gap: 1rem; padding: 1.4rem 0; border-top: 1px solid var(--rule); }
+.asks .drawing { grid-row: span 2; }
+/* Line drawings, in ink in a ring (Home.tsx, Drawing) */
+.drawing { width: 3rem; height: 3rem; padding: 0.65rem; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--card); fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; box-shadow: 2px 2px 0 var(--shade); }
+.trio .drawing { margin-bottom: 0.9rem; }
+
+/* The season bank, drawn: one place, month by month (SeasonDemo.tsx) */
+.season { margin: 2.25rem 0 0; }
+.season-card { padding: clamp(1rem, 2.5vw, 1.75rem); border: 1.5px solid var(--ink); border-radius: 10px; background: var(--card); box-shadow: var(--shadow); }
+.season-place { margin: 0 0 1rem; max-width: none; } .season-place b { font: 700 1.35rem var(--type); color: var(--ink); } .season-place span { color: var(--muted); }
+.season-grid { display: grid; grid-template-columns: minmax(4.5rem, auto) repeat(12, minmax(0, 1fr)); align-items: center; row-gap: 0.55rem; }
+.season-row { font: 700 0.8rem var(--type); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding-inline-end: 0.75rem; }
+.season .m { display: grid; place-items: center; height: 2rem; margin: 0 1px; border: 1.5px solid var(--ink); border-radius: 3px; font: 700 0.95rem var(--type); color: var(--ink); }
+.season .best { background: var(--accent); color: var(--card); } .season .good { background: #dfa594; }
+.season .avoid { background: repeating-linear-gradient(135deg, var(--shade) 0 2px, transparent 2px 6px); color: var(--muted); }
+.season .cell { display: grid; justify-items: center; gap: 0.1rem; }
+.season .sky { width: 1.5rem; height: 1.5rem; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.season .sky.sun { stroke: #a8700a; } .season .sky.sun circle { fill: var(--work); } .season .sky.rain { stroke: #4f7fa8; }
+.season small { font-size: 0.8rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.season .level { display: flex; align-items: end; gap: 2px; height: 1.1rem; }
+.season .level i { width: 0.3rem; border: 1px solid var(--ink); border-radius: 1px; } .season .level i.on { background: var(--ink); }
+.season .level i:nth-child(1) { height: 40%; } .season .level i:nth-child(2) { height: 70%; } .season .level i:nth-child(3) { height: 100%; }
+.season .on { margin: 0 1px; height: 1.6rem; position: relative; border-bottom: 2.5px solid var(--accent); }
+.season .on.last i { inset-inline: auto 0; }
+.season .on i { position: absolute; inset-inline-start: 0; bottom: 0.25rem; font: 600 0.8rem var(--sans); color: var(--accent-dark); white-space: nowrap; }
+.season-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1.25rem; margin: 1.1rem 0 0; padding-top: 0.9rem; border-top: 1px dashed var(--rule); max-width: none; font-size: 0.85rem; color: var(--muted); }
+.season-key span { display: inline-flex; align-items: center; gap: 0.4rem; } .season-key i { width: 0.9rem; height: 0.9rem; border: 1.5px solid var(--ink); border-radius: 2px; }
+.season figcaption { margin-top: 0.6rem; }
+@media (max-width: 760px) {
+  .season-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); row-gap: 0.35rem; }
+  .season-row { grid-column: 1 / -1; margin-top: 0.5rem; } .season-row:empty { display: none; }
+  .season .m { height: 1.7rem; font-size: 0.8rem; } .season .sky { width: 1.15rem; height: 1.15rem; } .season small { font-size: 0.68rem; }
+  .season .level i { width: 0.22rem; } .season .on i { font-size: 0.7rem; }
+  /* Too narrow for three names on one line: the middle one hangs under its mark. */
+  .season-grid { padding-bottom: 1.1rem; } .season .on.low i { bottom: auto; top: calc(100% + 0.3rem); }
+  .asks div { grid-template-columns: 2.6rem minmax(0, 1fr); column-gap: 0.8rem; } .drawing { width: 2.6rem; height: 2.6rem; padding: 0.55rem; }
+}
 .asks dt { font: 700 1.3rem/1.3 var(--type); word-spacing: -0.2em; color: var(--ink); margin-bottom: 0.35rem; }
 .asks dd { margin: 0; max-width: 52ch; }
 

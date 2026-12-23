@@ -24,6 +24,14 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await card.close();
 
   const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2 });
+  // The pictures show the part of the app they are about, not the menus around it:
+  // no sidebar, tabs, filters, phone bars or footer.
+  await page.addInitScript(() => addEventListener("DOMContentLoaded", () => {
+    const style = document.createElement("style");
+    style.textContent = ".sidebar, .tabs, .tabbar, .phonebar, .filterbar, .site-footer { display: none !important; }"
+      + " .app .page { margin-inline-start: 0 !important; padding-bottom: 0 !important; }";
+    document.head.append(style);
+  }));
   const open = async (path) => {
     await page.goto(base + path);
     await page.waitForLoadState("networkidle");
@@ -37,12 +45,14 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
 
   // Whole-page views, clipped to the top.
   await open("/");
-  await page.screenshot({ path: `${out}/timeline.png`, clip: { x: 0, y: 0, width: 1200, height: 568 } });
+  await page.locator(".jr-frame").screenshot({ path: `${out}/timeline.png` });
   await open("/map/");
-  await page.screenshot({ path: `${out}/map.png`, clip: { x: 0, y: 0, width: 1200, height: 800 } });
+  await page.locator(".list-toggle").click(); // the map alone: the list of stays takes a third of the picture
+  await page.waitForTimeout(900);
+  await page.locator(".mapview").screenshot({ path: `${out}/map.png` });
 
   await open("/lines/");
-  await page.screenshot({ path: `${out}/lines.png`, clip: { x: 0, y: 0, width: 1200, height: 750 } });
+  await page.locator(".ln-frame").screenshot({ path: `${out}/lines.png` });
   const group = await groupTrip();
   await open("/been/");
   await page.screenshot({ path: `${out}/been.png`, clip: { x: 0, y: 0, width: 1200, height: 620 } });
@@ -105,15 +115,25 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   }
 
   // Single elements, at a narrower width; then everything again as a phone shows it (*-phone).
-  const hideBars = () => page.addStyleTag({ content: ".tabbar, .phonebar { display: none !important; }" });
+  const hideBars = async () => {}; // the bars are hidden everywhere now (see the top)
   await parts(720, "");
   await parts(390, "-phone");
   await page.setViewportSize({ width: 390, height: 700 });
   await open("/");
+  // The timeline runs down the page on a phone: start at the first stay, not at the empty weeks before it.
+  await page.evaluate(() => {
+    const first = [...document.querySelectorAll(".jr-cols .jr-stay")].find((el) => el.textContent.includes("London office"));
+    first.scrollIntoView();
+    window.scrollBy(0, -110);
+  });
+  await page.waitForTimeout(400);
   await page.screenshot({ path: `${out}/timeline-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
   await open("/map/");
-  await page.screenshot({ path: `${out}/map-phone.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
-  for (const [name, path] of [["lines", "/lines/"], ["group", group], ["costs", group + "costs/"], ["ideas", "/ideas/"], ["been", "/been/"], ["compare", "/been/with/tomas/"]]) {
+  await page.locator(".mapview").screenshot({ path: `${out}/map-phone.png` });
+  await open("/lines/");
+  const lines = await page.locator(".ln-frame").boundingBox();
+  await page.screenshot({ path: `${out}/lines-phone.png`, clip: { x: 0, y: lines.y - 8, width: 390, height: 700 }, fullPage: true });
+  for (const [name, path] of [["group", group], ["costs", group + "costs/"], ["ideas", "/ideas/"], ["been", "/been/"], ["compare", "/been/with/tomas/"]]) {
     await open(path);
     // Where next: start at the open stretches, so the suggestions are in the picture.
     if (name === "ideas") await page.evaluate(() => { document.querySelector(".idea-go").style.display = "none"; document.querySelector(".idea-gaps").scrollIntoView(); window.scrollBy(0, -16); });
