@@ -210,7 +210,8 @@ ADMINS = [
     for addr in env_list("DJANGO_ADMINS")
 ]
 # Who hears about new waiting-list entries and new accounts: "a@b.c, d@e.f".
-# Defaults to the DJANGO_ADMINS addresses.
+# Defaults to the DJANGO_ADMINS addresses; with neither, the superusers hear
+# at the address on their account (travel/notify.py).
 SIGNUP_ALERTS_TO = env_list("SIGNUP_ALERTS_TO") or [addr for _, addr in ADMINS]
 
 # --- Claude connector: MCP server with OAuth (django-oauth-toolkit) ---

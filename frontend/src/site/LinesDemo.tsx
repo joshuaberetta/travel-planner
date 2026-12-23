@@ -5,8 +5,8 @@ import { monthName, msg, t, route } from "../i18n";
  * branch per option and joins again at the next fixed stay. A friend's line
  * meets one of the branches. Pick an option to see the year that way. */
 
-const YOU = "#3568cf";
-const TOMAS = "#e58fb1";
+const YOU = "#4f7fa8";
+const TOMAS = "#c26a7e";
 
 type Stop = { x: number; name: string; when: string };
 type Option = { key: string; name: string; y: number; stops: Stop[]; nights: string; meets: string; catch: string };
@@ -68,7 +68,7 @@ export default function LinesDemo() {
           {/* Months */}
           {[[4, 60], [5, 196], [6, 360], [7, 524]].map(([m, x]) => (
             <g key={m}>
-              <line x1={x} y1={18} x2={x} y2={250} stroke="#dfe8f5" strokeWidth={1} />
+              <line x1={x} y1={18} x2={x} y2={250} stroke="#d5cbb4" strokeWidth={1} />
               <text x={x + 6} y={14} className="when">{monthName(m, "long")}</text>
             </g>
           ))}

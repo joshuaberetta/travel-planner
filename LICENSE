@@ -21,8 +21,8 @@ you any of these rights.
 Using the Vagemo service at vagemo.com is covered by its terms of service, not
 by this file.
 
-Parts made by others keep their own licences. These include the Inter and
-Lora fonts (SIL Open Font License; see frontend/src/site/fonts) and the
+Parts made by others keep their own licences. These include the Courier Prime and
+IBM Plex Sans fonts (SIL Open Font License; see frontend/src/site/fonts) and the
 libraries listed in requirements.txt and frontend/package.json.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR

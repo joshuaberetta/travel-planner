@@ -2,7 +2,7 @@ from allauth.account.adapter import DefaultAccountAdapter
 from django.conf import settings
 from django.urls import reverse
 
-from . import group, invites
+from . import group, invites, mail
 
 
 class InviteOnlyAccountAdapter(DefaultAccountAdapter):
@@ -29,3 +29,8 @@ class InviteOnlyAccountAdapter(DefaultAccountAdapter):
 
     def get_signup_redirect_url(self, request):
         return self._to_invitation(request) or super().get_signup_redirect_url(request)
+
+    def render_mail(self, template_prefix, email, context, headers=None):
+        """Account emails (confirm your address, reset your password) in the
+        look of the rest."""
+        return mail.with_html(super().render_mail(template_prefix, email, context, headers))

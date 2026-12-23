@@ -1,4 +1,4 @@
-"""Sign-in page, map page and the softer default colours."""
+"""Sign-in page, map page and the default colours for people."""
 
 from importlib import import_module
 
@@ -13,6 +13,7 @@ from travel.models import PALETTE
 from .factories import make_user
 
 softer = import_module("travel.migrations.0027_pastel_colours")
+inks = import_module("travel.migrations.0039_ink_colours")
 
 
 class LookTests(TestCase):
@@ -41,4 +42,10 @@ class LookTests(TestCase):
         josh.refresh_from_db()
         eve.refresh_from_db()
         self.assertEqual((josh.colour, eve.colour), ("#f2a0a0", "#123456"))
-        self.assertEqual(list(softer.SOFTER.values()), PALETTE)
+        # Then the map inks of the paper look, again only for the defaults.
+        inks.ink(apps, None)
+        josh.refresh_from_db()
+        eve.refresh_from_db()
+        self.assertEqual((josh.colour, eve.colour), ("#cf7a4d", "#123456"))
+        self.assertEqual(list(softer.SOFTER.values()), list(inks.INKS))
+        self.assertEqual(list(inks.INKS.values()), PALETTE)

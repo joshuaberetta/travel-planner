@@ -23,7 +23,6 @@ from contextlib import nullcontext
 from datetime import timedelta
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Count, Q
 from django.template.loader import render_to_string
@@ -34,6 +33,7 @@ from django.utils.translation import gettext_lazy as _l
 
 from . import billing, notify, services
 from .language import amount, speaking
+from .mail import send_mail
 from .models import Booking, Event, Expense, Follow, Place, Stay, Trip
 from .models_group import (
     MAX_MEMBERS,

@@ -18,7 +18,7 @@ const initials = (name: string) => name.trim().slice(0, 1).toUpperCase() || "?";
 export function Avatar({ who, small }: { who: { name: string; colour: string } | null; small?: boolean }) {
   return (
     <span className={`g-avatar${small ? " small" : ""}`} title={who?.name ?? t("Someone who left")}
-      style={{ "--c": who?.colour ?? "#94a3b8" } as CSSProperties} aria-hidden="true">
+      style={{ "--c": who?.colour ?? "#b9b09b" } as CSSProperties} aria-hidden="true">
       {who ? initials(who.name) : "·"}
     </span>
   );

@@ -1569,6 +1569,10 @@ msgstr "Acompañantes"
 msgid "Compare: %(title)s"
 msgstr "Comparar: %(title)s"
 
+#: travel/notify.py
+msgid "Confirm my address"
+msgstr "Confirmar mi dirección"
+
 #: travel/dashboard.py
 #, python-format
 msgid "Confirm or drop %(label)s"
@@ -5111,8 +5115,8 @@ msgid "Sweden"
 msgstr "Suecia"
 
 #: templates/base.html
-msgid "Switch between dark and light"
-msgstr "Cambiar entre oscuro y claro"
+msgid "Switch between light, sepia and dark"
+msgstr "Cambiar entre claro, sepia y oscuro"
 
 #: travel/countries.py
 msgid "Switzerland"

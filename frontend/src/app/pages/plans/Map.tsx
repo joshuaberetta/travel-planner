@@ -108,13 +108,13 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
       if (!from || placeKey(from) === placeKey(s)) continue;
       arcs.push({
         key: `${from.id}-${s.id}`, from: [from.place.lng, from.place.lat], to: [s.place.lng, s.place.lat],
-        colour: people.get(s.person)?.colour ?? "#94a3b8", tentative: s.status !== "confirmed",
+        colour: people.get(s.person)?.colour ?? "#b9b09b", tentative: s.status !== "confirmed",
         active: selected !== null && (from.id === selected || s.id === selected),
       });
     }
     // The option in focus: its stops as hollow pins, its route dotted from the stay before to the stay after.
     if (deciding && option) {
-      const colour = people.get(deciding.person)?.colour ?? "#94a3b8";
+      const colour = people.get(deciding.person)?.colour ?? "#b9b09b";
       const fixed = (id: number | null) => feed.stays.find((s): s is Placed => s.id === id && !!s.place)?.place;
       const points = [fixed(deciding.before), ...option.stops.map((s) => s.place), fixed(deciding.after)].filter((p): p is NonNullable<typeof p> => !!p);
       option.stops.forEach((s, i) => {

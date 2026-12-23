@@ -92,3 +92,12 @@ class ConfirmAndAlertTests(TestCase):
         with override_settings(SIGNUP_ALERTS_TO=[]):
             self.join()
         self.assertEqual([m.to for m in mail.outbox], [["ana@example.com"]])
+
+    def test_without_an_address_the_superusers_hear(self):
+        from django.contrib.auth import get_user_model
+
+        get_user_model().objects.create_superuser("owner", "me@example.com", "pw")
+        get_user_model().objects.create_user("guest", "guest@example.com", "pw")
+        with override_settings(SIGNUP_ALERTS_TO=[]):
+            self.join()
+        self.assertEqual([m.to for m in mail.outbox], [["me@example.com"], ["ana@example.com"]])

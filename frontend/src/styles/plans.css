@@ -3,35 +3,35 @@
 /* --- Filters: chips that are also the legend --- */
 .filterbar { margin: 0 0 0.85rem; }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-.chip { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.1rem; padding: 0 0.75rem; border: 1px solid var(--field); border-radius: var(--radius-m); background: var(--card); color: var(--text); font: inherit; font-size: 0.88rem; white-space: nowrap; cursor: pointer; transition: background .12s, border-color .12s, box-shadow .12s; }
+.chip { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.1rem; padding: 0 0.75rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--card); color: var(--text); font: inherit; font-size: 0.88rem; white-space: nowrap; cursor: pointer; transition: background .12s, border-color .12s, box-shadow .12s; }
 .chip:hover { border-color: var(--accent); }
 .chip.on { background: var(--accent-tint); border-color: var(--accent); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--accent); }
 .chip .swatch, .chip .dot { margin: 0; flex: none; }
 .chip .icon { width: 1rem; height: 1rem; }
 .chip.clear { border-style: dashed; color: var(--muted); }
 .chip-gap { width: 1px; height: 1.3rem; margin: 0 0.25rem; background: var(--line); }
-.filter-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 0.5rem; padding: 0.7rem 0.9rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); font-size: 0.9rem; }
+.filter-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 0.5rem; padding: 0.7rem 0.9rem; background: var(--card); border: 1.5px solid var(--edge); border-radius: var(--radius); box-shadow: var(--shadow); font-size: 0.9rem; }
 .filter-dates label { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--muted); }
-.filter-dates input { font: inherit; min-height: 2.2rem; padding: 0.25rem 0.5rem; border: 1px solid var(--field); border-radius: var(--radius-m); background: var(--card); color: var(--ink); }
+.filter-dates input { font: inherit; min-height: 2.2rem; padding: 0.25rem 0.5rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--card); color: var(--ink); }
 .filter-dates .presets { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; }
 .filter-count { margin: 0.45rem 0 0; font-size: 0.85rem; color: var(--muted); }
 .overlap-pill { margin-inline-start: 0.4rem; background: none; box-shadow: inset 0 0 0 1.5px var(--glow); color: var(--ink); font-size: 0.72rem; }
 .shared-mark { color: var(--muted); font-size: 0.85em; }
 
 /* --- Segmented buttons --- */
-.segmented { display: inline-flex; border: 1px solid var(--field); border-radius: var(--radius-m); background: var(--card); overflow: hidden; }
+.segmented { display: inline-flex; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--card); overflow: hidden; }
 .segmented button, .segmented a { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.1rem; padding: 0 0.75rem; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.88rem; text-decoration: none; cursor: pointer; }
-.segmented > * + * { border-inline-start: 1px solid var(--line); }
+.segmented > * + * { border-inline-start: 1.5px solid var(--field); }
 .segmented > :hover { background: var(--accent-tint); color: var(--ink); }
-.segmented > [aria-pressed=true], .segmented > [aria-current] { background: var(--accent-tint); color: var(--ink); font-weight: 600; }
+.segmented > [aria-pressed=true], .segmented > [aria-current] { background: var(--ink); color: var(--on-accent); font-weight: 600; }
 .segmented .icon { width: 1rem; height: 1rem; }
 
 /* --- Timeline --- */
 /* Approximate dates: soft edges, so the bar does not look pinned to a day. */
 
 /* --- Map --- */
-.map { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); --grid: color-mix(in srgb, var(--land) 30%, var(--sea));
-  background: radial-gradient(120% 95% at 50% 35%, var(--sea) 40%, color-mix(in srgb, var(--sea) 84%, var(--land))); }
+.map { position: relative; overflow: hidden; border: 1.5px solid var(--edge); border-radius: var(--radius); --grid: color-mix(in srgb, var(--land) 30%, var(--sea));
+  background: var(--sea); }
 /* > svg: the buttons laid over the map have icons of their own */
 .map > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .map > svg:active { cursor: grabbing; }
@@ -39,8 +39,10 @@
 .mini-map { min-height: 240px; }
 .map .world path { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .map .grid { fill: none; stroke: var(--grid); stroke-width: 0.7; }
-.map .land { fill: var(--land); } .map .visited { fill: var(--visited); }
-.map .borders { fill: none; stroke: var(--border); stroke-width: 0.8; }
+/* The coast: an ink line, and a soft band of shallows outside it, as on a printed map */
+.map .shore, .been-map .shore { fill: none; stroke: color-mix(in srgb, var(--border) 50%, var(--sea)); stroke-width: 6; opacity: 0.55; }
+.map .land { fill: var(--land); stroke: var(--text); stroke-width: 0.9; } .map .visited { fill: var(--visited); }
+.map .borders { fill: none; stroke: var(--border); stroke-width: 0.8; stroke-dasharray: 3 3; }
 .map .arcs path { fill: none; stroke-width: 2.25; stroke-linecap: round; opacity: 0.95; transition: opacity .25s; }
 .map .arcs .tentative { stroke-dasharray: 1 7; }
 .map .arcs.picked path { opacity: 0.22; }
@@ -50,20 +52,20 @@
 .map .pins.picked .pin:not(.on) { opacity: 0.6; }
 .map .pin .hit { fill: transparent; }
 .map .pin .back { fill: var(--card); }
-.map .pin .fill { fill: var(--cat, #b4c2d8); stroke: var(--muted); stroke-width: 3; }
+.map .pin .fill { fill: var(--cat, var(--neutral)); stroke: var(--muted); stroke-width: 3; }
 .map .pin.status-tentative .fill { fill-opacity: 0.6; } .map .pin.status-idea .fill { fill-opacity: 0.15; stroke-dasharray: 3 3; }
 .map .pin .halo { fill: var(--glow); fill-opacity: 0.3; stroke: var(--glow); stroke-width: 1.5; }
 .map .pin.on .back { stroke: var(--ink); stroke-width: 8; }
 .map .pin:focus-visible .back { stroke: var(--accent); stroke-width: 10; }
-.map .pin text { fill: var(--ink); font: 600 0.8rem var(--sans); pointer-events: none; }
-.map .pin .count { fill: var(--on-cat); font-size: 0.72rem; text-anchor: middle; }
+.map .pin text { fill: var(--ink); font: 700 0.85rem var(--type); pointer-events: none; }
+.map .pin .count { fill: var(--on-cat); font: 600 0.72rem var(--sans); text-anchor: middle; }
 .map .pin.status-idea .count { fill: var(--ink); }
-.map .pin .name { paint-order: stroke; stroke: var(--sea); stroke-width: 3.5px; stroke-linejoin: round; }
+.map .pin .name { paint-order: stroke; stroke: var(--land); stroke-width: 3.5px; stroke-linejoin: round; }
 .map .pin.on .name { font-size: 0.92rem; font-weight: 700; }
-.map-glass, .map-controls, .map-tool, .map-list, .map-note { border: 1px solid var(--line); background: color-mix(in srgb, var(--raised) 86%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); box-shadow: var(--shadow-hover); }
+.map-glass, .map-controls, .map-tool, .map-list, .map-note { border: 1.5px solid var(--edge); background: var(--raised); box-shadow: var(--shadow-hover); }
 .map-controls { position: absolute; top: 0.75rem; inset-inline-end: 0.75rem; display: grid; overflow: hidden; border-radius: var(--radius-m); }
 .map-controls button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 0; background: none; color: var(--ink); cursor: pointer; }
-.map-controls button + button { border-top: 1px solid var(--line); } .map-controls button:hover { background: var(--accent-tint); }
+.map-controls button + button { border-top: 1.5px solid var(--edge); } .map-controls button:hover { background: var(--accent-tint); }
 .map-tools { position: absolute; inset-inline-end: 0.75rem; bottom: 0.75rem; display: flex; gap: 0.5rem; }
 .map-tool { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0 0.85rem; border-radius: var(--radius-m); color: var(--ink); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
 .map-tool:hover { background: var(--raised); } .map-tool .icon { width: 1rem; height: 1rem; }
@@ -86,7 +88,7 @@
 .stop-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 0.7rem; width: 100%; padding: 0.5rem 0.55rem; border: 0; border-radius: var(--radius-m); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .stop-card:hover { background: var(--accent-tint); }
 .stop.on .stop-card { background: var(--accent-tint); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.stop-n { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 2.5px solid var(--muted); border-radius: 50%; background: var(--cat, #b4c2d8); color: var(--on-cat); font-size: 0.74rem; font-weight: 700; }
+.stop-n { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 2.5px solid var(--muted); border-radius: 50%; background: var(--cat, var(--neutral)); color: var(--on-cat); font-size: 0.74rem; font-weight: 700; }
 .status-idea > .stop-n { border-style: dashed; background: var(--card); color: var(--ink); }
 .stop-text { display: grid; gap: 0.05rem; min-width: 0; font-size: 0.85rem; }
 .stop-text strong { overflow: hidden; color: var(--ink); font-size: 0.95rem; text-overflow: ellipsis; white-space: nowrap; }
@@ -111,8 +113,8 @@
   .map-list ol { display: flex; gap: 0.6rem; padding: 0.4rem 11% 0.6rem; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; } .map-list ol::-webkit-scrollbar { display: none; }
   .stop { flex: 0 0 78%; max-width: 21rem; scroll-snap-align: center; }
   .stop-year { display: none; }
-  .stop-card { min-height: 5rem; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--raised) 90%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); box-shadow: var(--shadow-hover); }
-  .stop-card:hover { background: color-mix(in srgb, var(--raised) 90%, transparent); }
+  .stop-card { min-height: 5rem; padding: 0.7rem 0.8rem; border: 1.5px solid var(--edge); border-radius: var(--radius); background: var(--raised); box-shadow: var(--shadow-hover); }
+  .stop-card:hover { background: var(--raised); }
   .stop.on .stop-card { background: var(--raised); box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-hover); }
   .stop.past:not(.on) { opacity: 1; }
   .stop-open { position: absolute; inset-inline-end: 0.8rem; bottom: 0.65rem; margin: 0; } }
@@ -155,9 +157,9 @@
 .idea-year .asked { outline: 2px solid var(--ink); outline-offset: 1px; }
 .idea-src { margin-top: auto !important; }
 .idea-pick { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; cursor: pointer; }
-.idea-go { position: sticky; bottom: 0.75rem; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in oklab, var(--card) 88%, transparent); backdrop-filter: blur(14px); }
+.idea-go { position: sticky; bottom: 0.75rem; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; padding: 0.75rem 1rem; border: 1.5px solid var(--edge); box-shadow: var(--shadow-hover); border-radius: var(--radius); background: var(--card); }
 .row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
 @media (max-width: 760px) { .idea-go { bottom: calc(5rem + env(safe-area-inset-bottom)); } .idea-flags .button { margin-inline-start: 0; width: 100%; } }
 .idea-list > .card { margin-top: 0; }
-.idea-dates input { width: 11rem; max-width: 100%; padding: 0.5rem 0.7rem; border: 1px solid var(--field); border-radius: var(--radius-m); background: var(--card); color: var(--ink); font: inherit; color-scheme: light; }
+.idea-dates input { width: 11rem; max-width: 100%; padding: 0.5rem 0.7rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--card); color: var(--ink); font: inherit; color-scheme: light; }
 :root[data-theme="dark"] .idea-dates input { color-scheme: dark; }
