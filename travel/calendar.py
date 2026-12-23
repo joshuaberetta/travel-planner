@@ -35,7 +35,7 @@ def profile_for_token(token: str) -> Profile | None:
     if not user_id.isdigit() or not key:
         return None
     profile = Profile.objects.filter(user_id=int(user_id)).select_related("user").first()
-    if profile is None or not profile.calendar_key:
+    if profile is None or not profile.calendar_key or not profile.user.is_active:
         return None
     if not secrets.compare_digest(profile.calendar_key, key):
         return None

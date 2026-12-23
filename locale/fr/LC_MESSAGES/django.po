@@ -684,6 +684,10 @@ msgstr "Un festival, une saison, une activité."
 msgid "A few places that are at their best in %(month)s, chosen for good weather without the worst of the crowds or the prices."
 msgstr "Quelques lieux à leur meilleur en %(month)s, choisis pour leur beau temps, sans le pire de la foule ni des prix."
 
+#: travel/forms.py
+msgid "A few short emails in your first weeks. Nothing after that."
+msgstr "Quelques courts e-mails pendant vos premières semaines. Rien ensuite."
+
 #: travel/forms_decide.py
 msgid "A fixed stop stays where it is when orders are compared."
 msgstr "Une étape fixe reste à sa place quand les ordres sont comparés."
@@ -1496,6 +1500,10 @@ msgstr "Rocheuses canadiennes"
 #: templates/oauth2_provider/authorize.html
 msgid "Cancel"
 msgstr "Annuler"
+
+#: travel/models_whatson.py
+msgid "Cancel a subscription"
+msgstr "Annuler un abonnement"
 
 #: travel/models.py travel/models_board.py
 msgid "Cancelled"
@@ -2623,6 +2631,10 @@ msgstr "Déplacements et infos pratiques"
 #: travel/decide.py
 msgid "Getting around without a car"
 msgstr "Se déplacer sans voiture"
+
+#: travel/forms.py
+msgid "Getting-started emails"
+msgstr "E-mails de prise en main"
 
 #: travel/countries.py
 msgid "Ghana"
@@ -4632,6 +4644,10 @@ msgstr "Rembourser ou modifier un abonnement"
 msgid "Refund policy"
 msgstr "Politique de remboursement"
 
+#: travel/models_whatson.py
+msgid "Refund the last payment"
+msgstr "Rembourser le dernier paiement"
+
 #: templates/base.html templates/legal/refunds.html
 msgid "Refunds"
 msgstr "Remboursements"
@@ -4732,6 +4748,10 @@ msgstr "Les recherches sont en pause sur votre compte."
 #: travel/models.py
 msgid "Research my upcoming trips"
 msgstr "Faire des recherches sur mes prochains voyages"
+
+#: travel/models_whatson.py
+msgid "Restore a suspended account"
+msgstr "Rétablir un compte suspendu"
 
 #: travel/said.py
 #, python-format
@@ -5442,6 +5462,10 @@ msgstr "La saison de surf à Arugam Bay, sur la côte est."
 msgid "Suriname"
 msgstr "Suriname"
 
+#: travel/models_whatson.py
+msgid "Suspend an account"
+msgstr "Suspendre un compte"
+
 #: travel/countries.py
 msgid "Svalbard"
 msgstr "Svalbard et Jan Mayen"
@@ -6110,7 +6134,7 @@ msgstr "À faire"
 msgid "To let them see your plans, follow back or approve them when they ask:"
 msgstr "Pour lui permettre de voir vos projets, suivez cette personne en retour ou approuvez sa demande quand elle arrivera :"
 
-#: templates/travel/email/newsletter.txt
+#: templates/travel/email/newsletter.txt travel/notify.py
 #, python-format
 msgid "To stop it: %(url)s"
 msgstr "Pour ne plus la recevoir : %(url)s"

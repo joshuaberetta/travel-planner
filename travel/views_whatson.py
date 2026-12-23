@@ -1,5 +1,7 @@
 """What's on: events and meetups near where you are and where you're going."""
 
+from urllib.parse import urlencode
+
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -326,8 +328,25 @@ def office_view(request):
                 messages.success(request, p.result or p.get_status_display())
             elif do == "done":
                 office.done(request.user, pk, request.POST.get("result", ""))
+            elif do == "test":
+                messages.success(request, office.test_issue(request.user, pk))
+            elif do in ("suspend", "restore", "free", "unfree"):
+                who = office.account(request.POST.get("username"))
+                if do in ("suspend", "restore"):
+                    said = office.suspend(request.user, who, do == "suspend")
+                else:
+                    said = office.free_access(request.user, who, do == "free")
+                messages.success(request, said)
+                return redirect(url("office") + "?" + urlencode({"q": who.get_username()}))
         except (ServiceError, NotFound) as exc:
             messages.error(request, str(exc))
         return redirect("travel:office")
-    props = {**office.queue(), "reports": office.reports(), "business_url": url("business")}
+    q = request.GET.get("q", "").strip()
+    props = {
+        **office.queue(),
+        "reports": office.reports(),
+        "business_url": url("business"),
+        "q": q,
+        "accounts": office.accounts(q),
+    }
     return render_page(request, "Office", props, title="Back office")

@@ -340,3 +340,71 @@ def portal_url(sub: Subscription) -> str:
     except (requests.RequestException, KeyError, ValueError) as exc:
         log.warning("Paddle portal session failed: %s", exc)
         raise PaddleError(_("Couldn't reach Paddle. Try again in a minute.")) from exc
+
+
+# --- Cancelling and refunding, for the back office ------------------------------
+
+
+def _paddle(method: str, path: str, **kwargs) -> dict:
+    if not settings.PADDLE_API_KEY:
+        raise PaddleError("Billing isn't set up: PADDLE_API_KEY is missing.")
+    try:
+        resp = requests.request(
+            method,
+            f"{api_base()}{path}",
+            headers={"Authorization": f"Bearer {settings.PADDLE_API_KEY}"},
+            timeout=15,
+            **kwargs,
+        )
+    except requests.RequestException as exc:
+        log.warning("Paddle %s %s failed: %s", method, path, exc)
+        raise PaddleError("Couldn't reach Paddle. Try again in a minute.") from exc
+    try:
+        body = resp.json()
+    except ValueError:
+        body = {}
+    if resp.status_code >= 400:
+        detail = (body.get("error") or {}).get("detail") or f"status {resp.status_code}"
+        log.warning("Paddle %s %s refused: %s", method, path, detail)
+        raise PaddleError(f"Paddle refused: {detail}")
+    return body.get("data") or {}
+
+
+def cancel(sub: Subscription, now: bool = False) -> str:
+    """Cancel in Paddle, at the end of the paid period unless `now`. The
+    local row follows when Paddle's webhook arrives."""
+    _paddle(
+        "POST",
+        f"/subscriptions/{sub.paddle_subscription_id}/cancel",
+        json={"effective_from": "immediately" if now else "next_billing_period"},
+    )
+    return "Cancelled in Paddle now." if now else "Set in Paddle to end with the paid period."
+
+
+def refund_last(sub: Subscription, reason: str) -> str:
+    """Ask Paddle to refund the subscription's latest completed payment in
+    full. Paddle approves most refunds itself, so this is a request."""
+    found = _paddle(
+        "GET",
+        "/transactions",
+        params={
+            "subscription_id": sub.paddle_subscription_id,
+            "status": "completed",
+            "order_by": "billed_at[DESC]",
+            "per_page": 1,
+        },
+    )
+    if not found:
+        raise PaddleError("Paddle has no completed payment for this subscription.")
+    transaction = found[0]["id"]
+    made = _paddle(
+        "POST",
+        "/adjustments",
+        json={
+            "action": "refund",
+            "type": "full",
+            "transaction_id": transaction,
+            "reason": (reason or "Refund agreed by support")[:200],
+        },
+    )
+    return f"Refund of {transaction} asked of Paddle ({made.get('status', 'sent')})."

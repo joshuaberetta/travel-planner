@@ -764,6 +764,10 @@ msgstr "مهرجان، أو موسم، أو نشاط."
 msgid "A few places that are at their best in %(month)s, chosen for good weather without the worst of the crowds or the prices."
 msgstr "بعض الأماكن التي تكون في أفضل حالاتها في %(month)s، مختارة لطقسها الجيد دون أسوأ الازدحام أو الأسعار."
 
+#: travel/forms.py
+msgid "A few short emails in your first weeks. Nothing after that."
+msgstr "بضع رسائل قصيرة في أسابيعك الأولى. ولا شيء بعد ذلك."
+
 #: travel/forms_decide.py
 msgid "A fixed stop stays where it is when orders are compared."
 msgstr "تبقى المحطة الثابتة في مكانها عند مقارنة الترتيبات."
@@ -1588,6 +1592,10 @@ msgstr "جبال الروكي الكندية"
 #: templates/oauth2_provider/authorize.html
 msgid "Cancel"
 msgstr "إلغاء"
+
+#: travel/models_whatson.py
+msgid "Cancel a subscription"
+msgstr "إلغاء اشتراك"
 
 #: travel/models.py travel/models_board.py
 msgid "Cancelled"
@@ -2719,6 +2727,10 @@ msgstr "التنقل ومعلومات عملية"
 #: travel/decide.py
 msgid "Getting around without a car"
 msgstr "التنقل بلا سيارة"
+
+#: travel/forms.py
+msgid "Getting-started emails"
+msgstr "رسائل البدء"
 
 #: travel/countries.py
 msgid "Ghana"
@@ -4732,6 +4744,10 @@ msgstr "استرداد مبلغ أو تغيير اشتراك"
 msgid "Refund policy"
 msgstr "سياسة استرداد الأموال"
 
+#: travel/models_whatson.py
+msgid "Refund the last payment"
+msgstr "استرداد آخر دفعة"
+
 #: templates/base.html templates/legal/refunds.html
 msgid "Refunds"
 msgstr "استرداد الأموال"
@@ -4832,6 +4848,10 @@ msgstr "البحث متوقف في حسابك."
 #: travel/models.py
 msgid "Research my upcoming trips"
 msgstr "البحث في رحلاتي القادمة"
+
+#: travel/models_whatson.py
+msgid "Restore a suspended account"
+msgstr "إعادة حساب موقوف"
 
 #: travel/said.py
 #, python-format
@@ -5542,6 +5562,10 @@ msgstr "موسم ركوب الأمواج في خليج أروغام على ال�
 msgid "Suriname"
 msgstr "سورينام"
 
+#: travel/models_whatson.py
+msgid "Suspend an account"
+msgstr "إيقاف حساب"
+
 #: travel/countries.py
 msgid "Svalbard"
 msgstr "سفالبارد وجان ماين"
@@ -6214,7 +6238,7 @@ msgstr "مهامي"
 msgid "To let them see your plans, follow back or approve them when they ask:"
 msgstr "لإتاحة رؤية خططك لهذا الشخص، يمكن رد المتابعة أو الموافقة على طلبه عند وصوله:"
 
-#: templates/travel/email/newsletter.txt
+#: templates/travel/email/newsletter.txt travel/notify.py
 #, python-format
 msgid "To stop it: %(url)s"
 msgstr "لإيقافها: %(url)s"

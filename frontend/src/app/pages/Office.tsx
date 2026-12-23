@@ -6,11 +6,15 @@ import { PostButton } from "@/lib/router";
 
 interface Row {
   id: number; kind: string; kind_label: string; title: string; detail: string; status: string; status_label: string;
-  agent: string; by_app: boolean; created: string; decided: string | null; decided_by: string; note: string; result: string;
+  agent: string; by_app: boolean; readers: number | null; payload: { subject?: string; body?: string; translations?: Record<string, unknown> }; created: string; decided: string | null; decided_by: string; note: string; result: string;
 }
 interface Reported { id: number; title: string; reports: number }
+interface Account {
+  username: string; name: string; email: string; joined: string; last_signed_in: string | null; plan: string; free_access: boolean;
+  subscription: string; renews_or_ends: string | null; source: string; suspended: boolean; runs_site: boolean;
+}
 interface Props {
-  waiting: Row[]; to_do: Row[]; decided: Row[]; business_url: string;
+  waiting: Row[]; to_do: Row[]; decided: Row[]; business_url: string; q: string; accounts: Account[];
   reports: { events: Reported[]; adventures: Reported[] };
 }
 
@@ -20,6 +24,13 @@ function Item({ p, children }: { p: Row; children?: ReactNode }) {
       <p className="muted small">{p.kind_label}{p.agent && ` · from ${p.agent}`} · {p.created}</p>
       <h3>{p.title}</h3>
       {p.detail && <p className="office-detail">{p.detail}</p>}
+      {p.kind === "newsletter" && p.payload.subject && (
+        <details className="office-letter" open={p.status === "waiting"}>
+          <summary>{p.payload.subject}</summary>
+          <p className="office-detail">{p.payload.body}</p>
+          {p.payload.translations && Object.keys(p.payload.translations).length > 0 && <p className="muted small">Also written in: {Object.keys(p.payload.translations).join(", ")}</p>}
+        </details>
+      )}
       {p.result && <p className="small">{p.result}</p>}
       {p.decided && <p className="muted small">{p.status_label} by {p.decided_by || "someone"} on {p.decided}{p.note && `: ${p.note}`}</p>}
       {children}
@@ -27,7 +38,39 @@ function Item({ p, children }: { p: Row; children?: ReactNode }) {
   );
 }
 
-export default function Office({ waiting, to_do, decided, reports, business_url }: Props) {
+function Accounts({ q, accounts }: { q: string; accounts: Account[] }) {
+  return (
+    <>
+      <h2>Accounts</h2>
+      <form method="get" action="" className="office-acts" data-native>
+        <input type="search" name="q" defaultValue={q} placeholder="Username, email or name" aria-label="Find an account" />
+        <button type="submit" className="button small secondary">Find</button>
+      </form>
+      {q && accounts.length === 0 && <p className="empty">No account matches.</p>}
+      <ul className="office-list">
+        {accounts.map((a) => (
+          <li className="card office-item" key={a.username}>
+            <h3>{a.name || a.username} {a.suspended && <span className="pill">Suspended</span>}</h3>
+            <p className="muted small">{a.username} · {a.email || "no email"} · joined {a.joined} · last signed in {a.last_signed_in ?? "never"}{a.source && ` · from ${a.source}`}</p>
+            <p className="small">Plan: {a.plan}{a.free_access && " (free access)"}{a.subscription && ` · subscription ${a.subscription.toLowerCase()}`}{a.renews_or_ends && `, renews or ends ${a.renews_or_ends}`}</p>
+            {a.runs_site ? <p className="muted small">Runs the site: change this account in the admin.</p> : (
+              <p className="office-acts">
+                {a.suspended
+                  ? <PostButton to="" data={{ do: "restore", username: a.username }} className="button small secondary">Restore</PostButton>
+                  : <PostButton to="" data={{ do: "suspend", username: a.username }} confirm={`Suspend ${a.username}? They are signed out and can't sign in until you restore them. Nothing is deleted.`} className="button small secondary">Suspend</PostButton>}
+                {a.free_access
+                  ? <PostButton to="" data={{ do: "unfree", username: a.username }} className="button small secondary">End free access</PostButton>
+                  : <PostButton to="" data={{ do: "free", username: a.username }} className="button small secondary">Give free access</PostButton>}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+export default function Office({ waiting, to_do, decided, reports, business_url, q, accounts }: Props) {
   const open = reports.events.length + reports.adventures.length;
   return (
     <>
@@ -42,6 +85,8 @@ export default function Office({ waiting, to_do, decided, reports, business_url 
               <p className="office-acts">
                 <PostButton to="" data={{ do: "approve", id: p.id }} className="button small">{p.by_app ? "Approve and do it" : "Approve"}</PostButton>
                 <PostButton to="" data={{ do: "decline", id: p.id }} className="button small secondary">Decline</PostButton>
+                {p.kind === "newsletter" && <PostButton to="" data={{ do: "test", id: p.id }} className="button small secondary">Send me a test</PostButton>}
+                {p.readers !== null && <span className="muted small">Approving sends it to {p.readers} confirmed {p.readers === 1 ? "address" : "addresses"}.</span>}
                 {!p.by_app && <span className="muted small">Approving records your go-ahead; it is then carried out by the agent or by hand.</span>}
               </p>
             </Item>
@@ -61,6 +106,8 @@ export default function Office({ waiting, to_do, decided, reports, business_url 
           </ul>
         </>
       )}
+
+      <Accounts q={q} accounts={accounts} />
 
       <h2>Open reports ({open})</h2>
       {open === 0 ? <p className="empty">No open reports.</p> : (
