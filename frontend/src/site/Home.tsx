@@ -312,6 +312,7 @@ function Assistant() {
             {ASSISTANTS.map((name) => <b key={name}>{name}</b>)}
             <span>{t("and others")}</span>
           </p>
+          <p className="muted small">{t("Connecting your own assistant is part of every plan, the free one included.")}</p>
           <h3>{t("You stay in charge")}</h3>
           <ul>
             <li>{t("Bookings it reads from your emails wait as drafts until you confirm them.")}</li>
@@ -460,7 +461,7 @@ function Someday() {
       body: <>
           <p>{t("Tell the assistant what you're dreaming about, as loosely as you like: “a motorbike trip somewhere, two weeks, about $3,000”. It suggests a few adventures; add the ones you like.")}</p>
           <p>{t("Then it looks into each one: the best months, what it costs, who rents or runs what, the paperwork, with sources.")}</p>
-          <p className="muted small">{t("The bucket list is free. Ideas and research from the assistant are part of the paid plans, within a monthly allowance.")}</p>
+          <p className="muted small">{t("The bucket list is free, and so is research your own AI assistant does for you. Ideas and research done by Vagemo are part of the paid plans, within a monthly allowance.")}</p>
       </> },
     { name: "bucket-plan", tab: t("Make it a trip"), title: t("From someday to a date"), size: [1640, 1520], phone: [780, 1400], alt: t("The open stretches in a year where an adventure could fit, and a form to turn it into a group trip with the friends who would join"),
       body: <>
@@ -624,6 +625,7 @@ function Pricing() {
             <li>{t("Join group trips you're invited to")}</li>
             <li>{t("Your travel history, compared with friends")}</li>
             <li>{t("To-do list with Schengen and passport checks")}</li>
+            <li>{t("Planning by chat with your own AI assistant")}</li>
           </ul>
         </div>
         <div className="featured">
@@ -632,7 +634,6 @@ function Pricing() {
           <ul>
             <li>{t("Everything in Free")}</li>
             <li>{t("AI research for your trips, with sources")}</li>
-            <li>{t("Planning by chat with your own AI assistant")}</li>
             <li>{t("Start group trips: shared route, tasks and feed")}</li>
             <li>{t("Split costs on group trips, with receipts and export")}</li>
             <li>{t("Trips with bookings, budgets and shared costs")}</li>

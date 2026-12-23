@@ -603,7 +603,8 @@ Three plans, each paid one monthly or yearly:
 | Follow people | 5 | no limit | no limit |
 | Join a group trip | yes | yes | yes |
 | Start a group trip | | yes | yes |
-| Bookings, budgets, Claude connector | | yes | yes |
+| Connector for your own AI assistant | yes | yes | yes |
+| Bookings and budgets (also through the connector) | | yes | yes |
 | Research agent | | weekly | daily checks, and on demand |
 | Assistant in the app and in trip chats | | | yes |
 | Flight price watching, live alerts (once built) | | | yes |

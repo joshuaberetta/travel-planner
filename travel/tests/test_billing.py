@@ -11,6 +11,7 @@ from unittest import mock
 from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -148,18 +149,29 @@ class ConnectorPlanTests(TestCase):
     connect = test_mcp.ConnectorFlow.connect
     rpc = test_mcp.ConnectorFlow.rpc
 
-    def test_connector_needs_plus(self):
+    def tools(self, token):
+        return [t["name"] for t in self.rpc(token, "tools/list").json()["result"]["tools"]]
+
+    def test_the_connector_is_free_but_money_tools_need_plus(self):
+        self.assertTrue(billing.has_feature(self.josh, "connector"))
         _, tokens = self.connect("read write budget", grant="read write budget")
-        resp = self.rpc(tokens["access_token"], "tools/list")
-        self.assertEqual(resp.status_code, 403)
-        self.assertIn("/pricing/", resp.json()["error"]["message"])
+        names = self.tools(tokens["access_token"])
+        self.assertIn("get_overview", names)
+        self.assertIn("plan_stay", names)
+        self.assertNotIn("add_booking", names)
+        self.assertNotIn("get_budget", names)
         self.josh.profile.complimentary = True
         self.josh.profile.save()
-        names = [
-            t["name"]
-            for t in self.rpc(tokens["access_token"], "tools/list").json()["result"]["tools"]
-        ]
-        self.assertIn("add_booking", names)
+        self.assertIn("add_booking", self.tools(tokens["access_token"]))
+
+    @override_settings(MCP_CALLS_AN_HOUR=2)
+    def test_the_connector_has_an_hourly_ceiling(self):
+        cache.clear()
+        _, tokens = self.connect("read", grant="read")
+        for _ in range(2):
+            self.assertEqual(self.rpc(tokens["access_token"], "tools/list").status_code, 200)
+        self.assertEqual(self.rpc(tokens["access_token"], "tools/list").status_code, 429)
+        cache.clear()
 
 
 @override_settings(**BILLING)

@@ -106,6 +106,7 @@ export default function Pricing({ prices, plan, paying, on_sale, checkout, credi
             <li>{t("Overlap alerts when your plans cross")}</li>
             <li>{t("Join group trips you're invited to")}</li>
             <li>{t("A before-trip to-do list: Schengen days and passport validity")}</li>
+            <li>{t("The connector for your own AI assistant (MCP): ask about your plans and change them by chat")}</li>
             <li>{t("Export or delete your data any time")}</li>
           </ul>
           {plan === "free" && user && site.billing ? <p className="plan-now"><strong>{t("Your plan.")}</strong></p>
@@ -120,7 +121,6 @@ export default function Pricing({ prices, plan, paying, on_sale, checkout, credi
             <li>{t("Start group trips: a shared route, tasks, budget and feed")}</li>
             <li>{t("Shared costs on your group trips: split them, keep receipts, settle up, export")}</li>
             <li>{t("Trips with bookings, budgets and spending; settle up with friends")}</li>
-            <li>{t("The connector for your own AI assistant (MCP): ask about your plans, add them from emails")}</li>
             {site.agent && <li>{t("The research agent, weekly: entry rules, advisories and place briefs for your trips, with sources")}</li>}
             {site.agent && <li>{t("Ideas for your bucket list from a sentence, and research on each adventure: when, what it costs, who to write to")}</li>}
           </ul>

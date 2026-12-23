@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 import sentry_sdk
 from django.conf import settings
+from django.core.cache import cache
 from django.http import Http404, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from oauth2_provider.oauth2_backends import get_oauthlib_core
@@ -29,6 +30,19 @@ def _rpc_error(status, code, message, data=None):
     return JsonResponse(mcp._error(None, code, message, data), status=status)
 
 
+def _too_many(user) -> bool:
+    """A ceiling on calls per account an hour, far above what a conversation makes."""
+    most = settings.MCP_CALLS_AN_HOUR
+    if not most:
+        return False
+    key = f"mcp:calls:{user.pk}"
+    cache.add(key, 0, 3600)
+    try:
+        return cache.incr(key) > most
+    except ValueError:
+        return False
+
+
 @csrf_exempt
 def endpoint(request):
     if not settings.MCP_ENABLED:
@@ -43,12 +57,10 @@ def endpoint(request):
     token = oauthlib_request.access_token
     user, scopes = token.user, set(token.scope.split())
     sentry_sdk.set_user({"id": str(user.pk)})
-    if not billing.has_feature(user, "connector"):
+    # The connector is on every plan; what a plan adds is decided tool by tool.
+    if _too_many(user):
         return _rpc_error(
-            403,
-            mcp.INVALID_REQUEST,
-            "The connector comes with Plus. Upgrade at "
-            f"{settings.SITE_URL.rstrip('/')}/pricing/ and try again.",
+            429, mcp.INVALID_REQUEST, "Too many requests this hour. Try again in a while."
         )
     if not billing.has_feature(user, "money"):
         scopes.discard("budget")
