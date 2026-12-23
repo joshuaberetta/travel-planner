@@ -614,6 +614,10 @@ msgid "<strong>Technical</strong>: logs of requests (address, time, page) kept f
 msgstr "<strong>Données techniques</strong> : journaux des requêtes (adresse, heure, page) conservés jusqu’à 14 jours pour la sécurité et la correction des erreurs. Aucun cookie de suivi ni de publicité ; un cookie maintient votre connexion et un autre retient votre langue."
 
 #: templates/legal/privacy.html
+msgid "<strong>The assistant page</strong>, if you use it: your questions and its answers, kept so the conversation can go on, until you delete your account. Each question, with what it looks up in your own plans to answer it, is sent to the AI provider named below to write the answer. It works as you and sees only what you can see."
+msgstr "<strong>La page de l'assistant</strong>, si vous l'utilisez : vos questions et ses réponses, conservées pour que la conversation puisse continuer, jusqu'à la suppression de votre compte. Chaque question, avec ce qu'il consulte dans vos propres projets pour y répondre, est envoyée au fournisseur d'IA indiqué ci-dessous pour rédiger la réponse. Il agit en votre nom et ne voit que ce que vous pouvez voir."
+
+#: templates/legal/privacy.html
 msgid "<strong>Travel businesses</strong> that register interest: the business name, what it offers and where, website and email, used only to contact you about joining as a provider."
 msgstr "<strong>Entreprises du voyage</strong> qui signalent leur intérêt : le nom de l’entreprise, ce qu’elle propose et où, son site web et son e-mail, utilisés uniquement pour vous contacter au sujet d’une participation comme prestataire."
 
@@ -1171,6 +1175,10 @@ msgstr "Demande de suivi envoyée à %(name)s."
 #: travel/views_whatson.py
 msgid "Asked. We'll get back to you by email."
 msgstr "Demande envoyée. Nous vous répondrons par e-mail."
+
+#: travel/nav.py travel/views_assistant.py
+msgid "Assistant"
+msgstr "Assistant"
 
 #: travel/notes.py
 #, python-format
@@ -2949,6 +2957,14 @@ msgstr "Hongrie"
 msgid "Huts and lifts open from mid-June to late September. Snow from December to March; quiet and partly shut in between."
 msgstr "Refuges et remontées ouverts de mi-juin à fin septembre. Neige de décembre à mars ; calme et en partie fermé entre les deux."
 
+#: travel/assistant.py
+msgid "I stopped here: that took too many steps. Ask again to go on."
+msgstr "Je m'arrête ici : cela demandait trop d'étapes. Reposez la question pour continuer."
+
+#: travel/assistant.py
+msgid "I stopped here: this question reached its limit. Ask again to go on."
+msgstr "Je m'arrête ici : cette question a atteint sa limite. Reposez-la pour continuer."
+
 #: travel/forms_group.py
 msgid "I've read what members will see"
 msgstr "J’ai lu ce que les membres verront"
@@ -3733,6 +3749,10 @@ msgstr "Nouvelle ligne de budget ou dépense"
 msgid "New calendar link made; the old one no longer works."
 msgstr "Nouveau lien d’agenda créé ; l’ancien ne fonctionne plus."
 
+#: travel/assistant.py
+msgid "New conversation"
+msgstr "Nouvelle conversation"
+
 #: templates/account/login.html
 #, python-format
 msgid "New here? <a href=\"%(signup)s\">Create an account</a>"
@@ -3856,7 +3876,7 @@ msgstr "Réservation introuvable."
 msgid "No such category."
 msgstr "Catégorie introuvable."
 
-#: travel/services.py
+#: travel/assistant.py travel/services.py
 msgid "No such change."
 msgstr "Modification introuvable."
 
@@ -4750,8 +4770,8 @@ msgid "Research agent"
 msgstr "Agent de recherche"
 
 #: templates/legal/privacy.html
-msgid "Research agent, if you turn it on: Anthropic (Claude API)."
-msgstr "Agent de recherche, si vous l’activez : Anthropic (API Claude)."
+msgid "Research agent, if you turn it on, and the assistant page, when you ask it something: Anthropic (Claude API)."
+msgstr "Agent de recherche, si vous l'activez, et page de l'assistant, quand vous lui posez une question : Anthropic (API Claude)."
 
 #: travel/bucket_research.py
 msgid "Research and ideas from the assistant are part of Plus."
@@ -5278,6 +5298,10 @@ msgstr "Un problème est survenu"
 msgid "Something went wrong. Please try again."
 msgstr "Un problème est survenu. Veuillez réessayer."
 
+#: travel/assistant.py
+msgid "Something went wrong. Try again in a minute."
+msgstr "Un problème est survenu. Réessayez dans une minute."
+
 #: travel/models.py travel/models_whatson.py
 msgid "Somewhere to stay"
 msgstr "Un hébergement"
@@ -5430,6 +5454,10 @@ msgstr "Encore sur votre liste :"
 #: travel/bucket_research.py
 msgid "Still thinking about your last one. Give it a moment."
 msgstr "Encore en train de réfléchir à la précédente. Un instant."
+
+#: travel/assistant.py
+msgid "Still working on your last question."
+msgstr "Je travaille encore sur votre dernière question."
 
 #: templates/travel/email/day_before.txt templates/travel/email/findings.txt
 #: templates/travel/email/friend_moved.txt
@@ -5619,6 +5647,10 @@ msgstr "Cette réservation est dans un autre de vos voyages. Retirez-la d’abor
 msgid "That change was already undone."
 msgstr "Cette modification a déjà été annulée."
 
+#: travel/assistant.py
+msgid "That conversation is gone. Start a new one."
+msgstr "Cette conversation n'existe plus. Commencez-en une nouvelle."
+
 #: travel/views_bucket.py
 msgid "That didn't work."
 msgstr "Cela n’a pas fonctionné."
@@ -5646,6 +5678,10 @@ msgstr "Cette idée est déjà dans l’itinéraire."
 #: travel/group.py
 msgid "That invitation is no longer open."
 msgstr "Cette invitation n’est plus valable."
+
+#: travel/assistant.py
+msgid "That is too long. Keep it under 2,000 characters."
+msgstr "C'est trop long. Restez sous 2 000 caractères."
 
 #: travel/history.py travel/tips.py
 msgid "That isn't a country or territory we know."
@@ -5714,6 +5750,10 @@ msgstr "Cette position n’est pas arrivée."
 #: travel/now.py
 msgid "That position isn't on the map."
 msgstr "Cette position n’est pas sur la carte."
+
+#: travel/assistant.py
+msgid "That took too long and was stopped. Ask again."
+msgstr "Cela a pris trop de temps et a été arrêté. Reposez la question."
 
 #: travel/history.py
 msgid "That year doesn't look right."
@@ -5830,9 +5870,29 @@ msgstr "L’appli et nos e-mails. Vide : la langue demandée par le navigateur.
 msgid "The assistant"
 msgstr "L'assistant"
 
-#: travel/bucket_research.py
+#: travel/assistant.py
+msgid "The assistant can't help with that."
+msgstr "L'assistant ne peut pas aider pour cela."
+
+#: travel/assistant.py
+msgid "The assistant couldn't be reached. Try again in a minute."
+msgstr "L'assistant est injoignable. Réessayez dans une minute."
+
+#: travel/assistant.py
+msgid "The assistant is busy. Try again in a minute."
+msgstr "L'assistant est occupé. Réessayez dans une minute."
+
+#: travel/assistant.py
+msgid "The assistant is part of Max."
+msgstr "L'assistant fait partie de Max."
+
+#: travel/assistant.py travel/bucket_research.py
 msgid "The assistant isn't set up on this server."
 msgstr "L’assistant n’est pas configuré sur ce serveur."
+
+#: travel/models.py
+msgid "The assistant page"
+msgstr "La page de l'assistant"
 
 #: travel/models_seasons.py
 msgid "The best time"
@@ -6064,6 +6124,10 @@ msgstr "Cela supprime aussi ses %(stays)s séjour(s) et %(events)s événement(s
 #: travel/models.py
 msgid "This city and around"
 msgstr "Cette ville et ses environs"
+
+#: travel/assistant.py
+msgid "This conversation has grown long. Start a new one to go on."
+msgstr "Cette conversation est devenue longue. Commencez-en une nouvelle pour continuer."
 
 #: travel/views_group.py
 msgid "This is a group trip now. Invite the others."
@@ -6921,6 +6985,10 @@ msgstr "Travail"
 #: travel/models_bucket.py
 msgid "Would join"
 msgstr "Viendrait"
+
+#: travel/assistant.py
+msgid "Write a question first."
+msgstr "Écrivez d'abord une question."
 
 #: travel/group.py
 msgid "Write something first."

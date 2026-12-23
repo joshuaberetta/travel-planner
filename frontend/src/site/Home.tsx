@@ -338,6 +338,34 @@ function Assistant() {
 }
 
 /* The handoff board, drawn: three cards between an assistant, a concierge and the traveller. */
+function Ask() {
+  return (
+    <section id="ask">
+      <div className="cols handoff">
+        <div>
+          <p className="eyebrow">{t("Built in · part of Max · being built")}</p>
+          <h2>{t("An assistant that already knows your plans")}</h2>
+          <p>{t("Ask where you are in February, who is nearby, or what is left to sort out before a trip. Ask for a change and it makes it: a stay, an event, a booking. It works from your own plans, so there is nothing to paste in.")}</p>
+          <ul>
+            <li>{t("It sits at the bottom of every page. Minimise it and carry on; it keeps its place.")}</li>
+            <li>{t("Open a stay or a trip and it is already attached to your question. Attach others with one tap.")}</li>
+            <li>{t("Keep as many conversations as you like, one for each trip or idea.")}</li>
+            <li>{t("Everything it changes has an Undo under the answer. It never books, pays or writes to anyone for you.")}</li>
+          </ul>
+        </div>
+        <div className="askdemo" role="group" aria-label={t("Example of the assistant docked on a page")}>
+          <p className="askdemo-head"><b>{t("Spring in Portugal")}</b><span aria-hidden="true">＋ ⤢ – ×</span></p>
+          <p className="asked">{t("Where am I in February, and who is nearby?")}</p>
+          <p className="said">{t("You are in Lisbon until 12 February, then Porto until the 19th. Tomas is in Lisbon from the 3rd to the 10th, so you overlap for a week.")}</p>
+          <p className="asked">{t("Add a weekend in Coimbra after this.")}<span className="chip">{t("Porto, 12 – 19 Feb")}</span></p>
+          <p className="said">{t("Done. Coimbra, 19 to 21 February, right after Porto.")}<span className="made"><span>{t("Added: Coimbra")}</span><u>{t("Undo")}</u></span></p>
+          <p className="askdemo-box"><span>＋</span><span>{t("Ask about your plans…")}</span><b>{t("Send")}</b></p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Handoff() {
   const cards: [string, string, string, string, string?][] = [
     ["ask", t("Needs you"), t("Ryokan in Kyoto: garden room or river room?"), t("From the concierge · waiting on you"), t("Both are free for 4 to 6 April. The river room is €40 more a night.")],
@@ -814,6 +842,7 @@ export default function Home() {
       <Hero />
       <main>
         <Play />
+        <Ask />
         <Legwork />
         <Assistant />
         <Handoff />

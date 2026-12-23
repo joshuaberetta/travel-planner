@@ -1237,6 +1237,7 @@ class AgentRun(models.Model):
         PLAN = "plan", _l("Upcoming trips")
         ADVENTURE = "adventure", _l("A bucket list adventure")
         IDEAS = "ideas", _l("Ideas for the bucket list")
+        CHAT = "chat", _l("The assistant page")
 
     purpose = models.CharField(max_length=10, choices=Purpose.choices, default=Purpose.PLAN)
 
@@ -1348,6 +1349,7 @@ class ProviderLead(models.Model):
         return f"{self.business} ({self.get_kind_display()})"
 
 
+from .models_assistant import AssistantChat, AssistantTurn  # noqa: E402, F401
 from .models_board import Board, BoardChange, Card, CardComment  # noqa: E402, F401
 from .models_bucket import (  # noqa: E402,F401
     Adventure,

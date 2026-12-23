@@ -1,6 +1,7 @@
 """The app's navigation: sections in the sidebar, and each section's views as
 tabs across the top of the page."""
 
+from django.conf import settings
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _l
 
@@ -9,6 +10,7 @@ from django.utils.translation import gettext_lazy as _l
 # (key, label, icon, url name, tabs, other pages in the section by name prefix, group)
 SECTIONS = [
     ("dashboard", _l("Dashboard"), "home", "dashboard", [], (), "home"),
+    ("assistant", _l("Assistant"), "chat", "assistant", [], ("assistant_",), "home"),
     (
         "plans",
         _l("Plans"),
@@ -100,6 +102,8 @@ def build(current: str, has_money: bool, badges: dict) -> dict:
     for key, label, icon, url, views, prefixes, group in SECTIONS:
         if url in MONEY_PAGES and not has_money:
             continue
+        if key == "assistant" and not settings.AGENT_ENABLED:
+            continue  # only where the server has one
         count, title = badges.get(key, (0, ""))
         if key == "drafts" and not count and current != "drafts":
             continue

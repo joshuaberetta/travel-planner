@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Logo } from "../../logo";
 import { here } from "../components/bits";
 import { Icon } from "../components/Icon";
+import { Dock } from "./Dock";
 import { Form, takeNotes, useRouter, useShared } from "../lib/router";
 import { remember, toggleTheme } from "../lib/theme";
 import type { Shared } from "../types";
@@ -25,6 +26,7 @@ export function Layout({ children, wide }: { children: ReactNode; wide?: boolean
         <main className={wide ? "container wide" : "container"}>{children}</main>
         <Footer />
       </div>
+      {shared.user?.assistant && <Dock />}
     </>
   );
 }
