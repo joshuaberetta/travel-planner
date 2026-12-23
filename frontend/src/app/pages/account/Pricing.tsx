@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { report } from "@/lib/errors";
+import { loadPaddle } from "@/lib/paddle";
 import { notify, useShared } from "@/lib/router";
 import { T, t } from "../../../i18n";
 
@@ -17,25 +18,6 @@ interface Props {
 }
 
 interface Checkout { token: string; sandbox: boolean; ref: string; email: string }
-
-/* Paddle.js, loaded only when someone can buy. Card details go to Paddle, never to this app. */
-interface PaddleApi {
-  Environment: { set: (env: string) => void };
-  Initialize: (options: { token: string; eventCallback: (e: { name: string }) => void }) => void;
-  Checkout: { open: (options: object) => void };
-}
-declare global { interface Window { Paddle?: PaddleApi } }
-let paddle: Promise<PaddleApi> | null = null;
-function loadPaddle(): Promise<PaddleApi> {
-  paddle ??= new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
-    script.onload = () => (window.Paddle ? resolve(window.Paddle) : reject(new Error("Paddle.js loaded without Paddle")));
-    script.onerror = () => { paddle = null; reject(new Error("Paddle.js didn't load")); };
-    document.head.append(script);
-  });
-  return paddle;
-}
 
 const RANK = { free: 0, plus: 1, max: 2 };
 

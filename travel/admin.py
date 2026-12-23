@@ -401,10 +401,12 @@ class AdventureReportAdmin(admin.ModelAdmin):
 from .models_whatson import (  # noqa: E402
     AffiliateClick,
     BusinessWeek,
+    FeaturePurchase,
     Happening,
     HappeningReport,
     HappeningSearch,
     Proposal,
+    Provider,
 )
 
 
@@ -458,6 +460,23 @@ class ProposalAdmin(admin.ModelAdmin):
     list_display = ["created", "kind", "title", "status", "agent", "decided_by", "decided_at"]
     list_filter = ["status", "kind"]
     readonly_fields = [f.name for f in Proposal._meta.fields]
+
+
+@admin.register(Provider)
+class ProviderAdmin(admin.ModelAdmin):
+    """Businesses that run events (travel.providers)."""
+
+    list_display = ["name", "user", "website", "created"]
+    search_fields = ["name", "user__username", "user__email"]
+    raw_id_fields = ["user"]
+
+
+@admin.register(FeaturePurchase)
+class FeaturePurchaseAdmin(admin.ModelAdmin):
+    """Featuring paid for through Paddle, which holds the invoice."""
+
+    list_display = ["created", "provider", "title", "days", "featured_until", "amount", "currency"]
+    readonly_fields = [f.name for f in FeaturePurchase._meta.fields]
 
 
 @admin.register(BusinessWeek)

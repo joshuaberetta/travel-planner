@@ -71,6 +71,10 @@ class Happening(models.Model):
         blank=True,
         help_text=_l("Only if you run it: your name or your business's. It's shown on the event."),
     )
+    # The organiser's own account, once they added it or their claim was approved.
+    provider = models.ForeignKey(
+        "travel.Provider", null=True, blank=True, on_delete=models.SET_NULL, related_name="events"
+    )
     # Paid or chosen placement: first in its list until this day, and labelled.
     featured_until = models.DateField(
         null=True, blank=True, help_text=_l("Shown first, labelled Featured, until this day.")
@@ -204,6 +208,7 @@ class Proposal(models.Model):
         HIDE_EVENT = "hide_event", _l("Take an event or meetup off")
         KEEP_EVENT = "keep_event", _l("Keep an event and close its reports")
         FEATURE_EVENT = "feature_event", _l("Feature an event")
+        CLAIM_EVENT = "claim_event", _l("Give an event to its organiser")
         BLOCK_ADVENTURE = "block_adventure", _l("Take an adventure off the community page")
         KEEP_ADVENTURE = "keep_adventure", _l("Keep an adventure and close its reports")
         REFUND = "refund", _l("Refund or change a subscription")
@@ -257,3 +262,74 @@ class OnboardingEmail(models.Model):
 
     def __str__(self):
         return f"{self.step} to {self.user_id}"
+
+
+class Provider(models.Model):
+    """A business that runs events, on someone's account: it lists its own
+    events, sees how often each was shown and opened, and can pay to have one
+    featured (travel.providers)."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="provider"
+    )
+    name = models.CharField(_l("Business name"), max_length=120)
+    website = models.URLField(_l("Website"), max_length=300, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+
+class HappeningDay(models.Model):
+    """How often an event was shown on someone's What's on page, and how often
+    its link was opened, on one day. Counts only: not who."""
+
+    happening = models.ForeignKey(Happening, on_delete=models.CASCADE, related_name="days")
+    day = models.DateField()
+    shown = models.PositiveIntegerField(default=0)
+    opened = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["happening", "day"], name="happening_day_once")
+        ]
+
+    def __str__(self):
+        return f"{self.happening_id} on {self.day}"
+
+
+class FeaturePurchase(models.Model):
+    """A provider paid to have an event featured. Paddle sends the invoice;
+    this is the app's own record of what was bought."""
+
+    provider = models.ForeignKey(Provider, on_delete=models.CASCADE, related_name="purchases")
+    happening = models.ForeignKey(
+        Happening, null=True, on_delete=models.SET_NULL, related_name="purchases"
+    )
+    title = models.CharField(max_length=160)
+    transaction_id = models.CharField(max_length=80, unique=True)
+    days = models.PositiveIntegerField()
+    featured_until = models.DateField()
+    amount = models.DecimalField(max_digits=9, decimal_places=2, null=True)
+    currency = models.CharField(max_length=3, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.title}: {self.days} days"
+
+
+class DemandWeek(models.Model):
+    """One week's demand totals (travel.insights), kept to show change."""
+
+    week = models.DateField(unique=True)
+    figures = models.JSONField(default=dict)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-week"]
+
+    def __str__(self):
+        return f"Demand, week of {self.week}"

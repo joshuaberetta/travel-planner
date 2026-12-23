@@ -14,13 +14,14 @@ export const wide = true;
 
 export interface OnRow {
   id: number; title: string; kind: string; summary: string; venue: string; city: string; starts: string; ends: string;
-  time: string; price: string; url: string; liked: boolean; mine: boolean; by: string; from_traveller: boolean; organiser: string; featured: boolean;
+  time: string; price: string; url: string; open: string; claimable: boolean; liked: boolean; mine: boolean; by: string; from_traveller: boolean; organiser: string; featured: boolean;
   friends_only: boolean; people: number; names: string[]; in: boolean;
 }
 interface Place { city: string; country: string; dates: string; home: boolean; now: boolean; days: number; url: string; events: OnRow[] }
 interface Props {
   places: Place[]; kinds: [string, string][]; liked: string[];
-  urls: { add: string; meetup: string; new_stay: string; profile: string };
+  urls: { add: string; meetup: string; new_stay: string; profile: string; provider: string };
+  provider: boolean;
 }
 
 const at = (iso: string) => new Date(`${iso}T12:00:00`);
@@ -50,10 +51,11 @@ function Card({ e, kind }: { e: OnRow; kind: string }) {
             ? <><span className="bl-yes"><Icon name="tick" />{t("You're in")}</span><PostButton to="" data={{ do: "leave", id: e.id }} className="link muted small">{t("Not after all")}</PostButton></>
             : <PostButton to="" data={{ do: "join", id: e.id }} className="button small">{t("I'm in")}</PostButton>)}
           {e.price && <span className="muted">{e.price}</span>}
-          {e.url && <a href={e.url} target="_blank" rel="noopener noreferrer nofollow">{host(e.url) || t("Read more")}</a>}
+          {e.url && <a href={e.open || e.url} target="_blank" rel="noopener noreferrer nofollow">{host(e.url) || t("Read more")}</a>}
           {e.friends_only && <span className="muted small">{t("Friends only")}</span>}
           {e.from_traveller && !e.mine && <span className="muted small">{t("Added by a traveller")}</span>}
           {e.organiser && <span className="muted small">{t("From the organiser · {name}", { name: e.organiser })}</span>}
+          {e.claimable && <PostButton to="" data={{ do: "claim", id: e.id }} confirm={t("Ask to be shown as the organiser of “{title}”? We check before it changes.", { title: e.title })} className="link muted small">{t("This is my event")}</PostButton>}
           {e.mine
             ? <PostButton to="" data={{ do: "remove", id: e.id }} confirm={t("Take “{title}” off?", { title: e.title })} className="link muted small on-end">{t("Take off")}</PostButton>
             : (meetup || e.from_traveller || e.organiser) && <PostButton to="" data={{ do: "report", id: e.id }} confirm={t("Report “{title}” to the people who run the site?", { title: e.title })} className="link muted small on-end">{t("Report")}</PostButton>}
@@ -63,7 +65,7 @@ function Card({ e, kind }: { e: OnRow; kind: string }) {
   );
 }
 
-export default function WhatsOn({ places, kinds, liked, urls }: Props) {
+export default function WhatsOn({ places, kinds, liked, urls, provider }: Props) {
   const [only, setOnly] = useState<string | null>(null);
   const label = Object.fromEntries(kinds);
   const there = new Set(places.flatMap((p) => p.events.map((e) => e.kind)));
@@ -118,6 +120,9 @@ export default function WhatsOn({ places, kinds, liked, urls }: Props) {
         );
       })}
 
+      <p className="muted small">{provider
+        ? <T text="You run events: <a>your organiser page</a> has how often each was shown." a={<a href={urls.provider} />} />
+        : <T text="Run events yourself? <a>List them as their organiser</a> and see how many travellers they reach." a={<a href={urls.provider} />} />}</p>
       <p className="muted small">{t("Events are found on the web and can change or be cancelled: check the linked page before you go. Meetups are between the people who join; meet somewhere public.")}</p>
     </div>
   );

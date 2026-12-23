@@ -13,17 +13,20 @@ from django.contrib.auth import get_user_model
 from django.db.models import Sum
 from django.utils import timezone
 
+from . import campaign
 from .models import (
     Adventure,
     AffiliateClick,
     AgentRun,
     BusinessWeek,
+    FeaturePurchase,
     Follow,
     Happening,
     HappeningGoing,
     OnboardingEmail,
     Profile,
     Proposal,
+    Provider,
     ProviderLead,
     Stay,
     Subscription,
@@ -94,6 +97,16 @@ def metrics(now=None) -> dict:
         "onboarding_emails_month": OnboardingEmail.objects.filter(sent__gte=month).count(),
         "proposals_waiting": Proposal.objects.filter(status=Proposal.Status.WAITING).count(),
         "provider_leads_month": ProviderLead.objects.filter(created__gte=month).count(),
+        "providers": Provider.objects.count(),
+        "provider_events": Happening.objects.filter(
+            provider__isnull=False, ends__gte=now.date()
+        ).count(),
+        "feature_sales_month": FeaturePurchase.objects.filter(created__gte=month).count(),
+        "feature_revenue_month": float(
+            FeaturePurchase.objects.filter(created__gte=month).aggregate(s=Sum("amount"))["s"] or 0
+        ),
+        "funnel": campaign.funnel(now),
+        "waiting_list_sources": campaign.waiting_list(now),
     }
 
 
@@ -146,5 +159,15 @@ def text(m: dict) -> str:
         f"by {m['partner_clickers_month']} people",
         f"  Waiting for your decision in the back office: {m['proposals_waiting']}",
         f"  Provider leads: {m['provider_leads_month']}; featured events now: {m['featured_now']}",
+        f"  Providers: {m['providers']} with {m['provider_events']} events coming up; "
+        f"featuring sold: {m['feature_sales_month']} ({m['feature_revenue_month']:.2f})",
+        "",
+        "Signups in the last 90 days, by what brought them "
+        "(signed up / added a plan / followed someone / paying):",
+        *[
+            f"  {r['source']}{' · ' + r['campaign'] if r['campaign'] else ''}: "
+            f"{r['signups']} / {r['started']} / {r['followed']} / {r['paying']}"
+            for r in m["funnel"][:8]
+        ],
     ]
     return "\n".join(lines) + "\n"

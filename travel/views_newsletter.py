@@ -63,8 +63,11 @@ def subscribe(request):
     if len(email) > 254 or _too_many(request):
         return failed
     # The same answer for a known address, so the form can't be used to look people up.
+    from . import campaign
+
+    tag = campaign.read(request.POST) or {}
     subscriber, created = NewsletterSubscriber.objects.get_or_create(
-        email=email, defaults={"language": language}
+        email=email, defaults={"language": language, **tag}
     )
     log.info("waiting list join id=%s new=%s", subscriber.pk, created)
     if created:

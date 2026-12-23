@@ -36,6 +36,14 @@ def keep_language(sender, request, user, **kwargs):
 
 
 @receiver(user_signed_up)
+def note_campaign(sender, request, user, **kwargs):
+    """The source named in the link they arrived by (travel.campaign)."""
+    from . import campaign
+
+    campaign.note(request, user)
+
+
+@receiver(user_signed_up)
 def note_what_brought_them(sender, request, user, **kwargs):
     """Which kind of link the signup came through, if any (travel.business)."""
     if request is None:

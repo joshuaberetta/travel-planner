@@ -209,6 +209,9 @@ def add(user, place, data: dict) -> Happening:
     if mine.count() >= MOST_OPEN:
         raise ServiceError(_("That's a lot coming up already. Wait until some have passed."))
     audience = data.get("audience")
+    organiser = "" if kind == Kind.MEETUP else _short(data.get("organiser"), 120)
+    # A provider's own events carry their name and count as theirs.
+    provider = None if kind == Kind.MEETUP else getattr(user, "provider", None)
     try:
         with transaction.atomic():
             return Happening.objects.create(
@@ -227,7 +230,8 @@ def add(user, place, data: dict) -> Happening:
                 time=_short(data.get("time"), 60),
                 price=_short(data.get("price"), 80),
                 url=url,
-                organiser="" if kind == Kind.MEETUP else _short(data.get("organiser"), 120),
+                organiser=provider.name if provider else organiser,
+                provider=provider,
                 by=Happening.By.PERSON,
                 added_by=user,
                 audience=audience if audience in Happening.Audience.values else "everyone",

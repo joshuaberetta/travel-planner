@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_http_methods
 
-from . import countries, forms_json, office, pagedata, services, whatson
+from . import countries, forms_json, office, pagedata, providers, services, whatson
 from .forms import PlacePickerMixin
 from .geocoding import get_or_create_place
 from .models_whatson import Happening
@@ -62,7 +62,7 @@ class HappeningForm(PlacePickerMixin, forms.ModelForm):
         pass
 
 
-def row(user, h: Happening, liked) -> dict:
+def row(user, h: Happening, liked, provider=None) -> dict:
     mine = h.added_by_id == user.pk
     names = whatson.who(user, h) if h.is_meetup else []
     return {
@@ -77,6 +77,9 @@ def row(user, h: Happening, liked) -> dict:
         "time": h.time,
         "price": h.price,
         "url": h.url,
+        # Events go by a counting address; a meetup's link is the host's own.
+        "open": url("whats_on_open", h.pk) if h.url and not h.is_meetup and not mine else h.url,
+        "claimable": providers.claimable(provider, h),
         "liked": h.kind in liked,
         "mine": mine,
         "by": h.added_by.person.name if h.is_meetup and h.added_by_id else "",
@@ -103,6 +106,11 @@ def _act(request):
     elif do == "remove":
         whatson.remove(user, pk)
         messages.info(request, _("Taken off."))
+    elif do == "claim":
+        providers.claim(user, pk)
+        messages.success(
+            request, _("Thanks. We'll check it's yours and you'll see it on your organiser page.")
+        )
     elif do == "report":
         whatson.report(user, pk)
         messages.info(request, _("Thanks. We'll take a look."))
@@ -124,6 +132,9 @@ def whats_on(request):
         return redirect(url("whats_on"))
     liked = whatson.likes(user)
     today = timezone.localdate()
+    provider = providers.of(user)
+    found = whatson.for_user(user, today)
+    providers.shown(user, {h.pk: h for _spot, rows in found for h in rows}.values())
     places = [
         {
             "city": spot.city,
@@ -133,9 +144,9 @@ def whats_on(request):
             "now": spot.start <= today,
             "days": (spot.start - today).days,
             "url": url("stay_detail", spot.stay.code) if spot.stay else "",
-            "events": [row(user, h, liked) for h in rows],
+            "events": [row(user, h, liked, provider) for h in rows],
         }
-        for spot, rows in whatson.for_user(user, today)
+        for spot, rows in found
     ]
     return render_page(
         request,
@@ -149,7 +160,9 @@ def whats_on(request):
                 "meetup": url("whats_on_add") + "?kind=meetup",
                 "new_stay": url("stay_create"),
                 "profile": url("profile"),
+                "provider": url("provider"),
             },
+            "provider": bool(provider),
         },
         title=_("What's on"),
     )
@@ -189,6 +202,87 @@ def whats_on_add(request):
 
 
 @login_required
+def whats_on_open(request, pk):
+    """Send someone on to an event's own page, counting that they went."""
+    try:
+        return redirect(providers.open_link(request.user, pk))
+    except NotFound as exc:
+        raise Http404 from exc
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def provider(request):
+    """A business's own page: its events, how often each was shown, and
+    featuring."""
+    user = request.user
+    mine = providers.of(user)
+    if request.method == "POST":
+        do = request.POST.get("do")
+        try:
+            if do == "register":
+                providers.register(user, request.POST.get("name"), request.POST.get("website"))
+                messages.success(request, _("Saved."))
+            elif do == "ask" and mine:
+                providers.ask_to_feature(user, request.POST.get("id"))
+                messages.success(request, _("Asked. We'll get back to you by email."))
+            else:
+                raise Http404
+        except NotFound as exc:
+            raise Http404 from exc
+        except ServiceError as exc:
+            messages.error(request, str(exc))
+        return redirect(url("provider"))
+    from django.conf import settings
+
+    from . import billing
+
+    offer = providers.offer()
+    return render_page(
+        request,
+        "plans/Provider",
+        {
+            "provider": providers.page(mine) if mine else None,
+            "price": providers.price_text(),
+            "days": settings.FEATURE_DAYS,
+            "checkout": {
+                **offer,
+                "token": settings.PADDLE_CLIENT_TOKEN,
+                "sandbox": settings.PADDLE_ENV == "sandbox",
+                "ref": billing.checkout_ref(user),
+                "email": user.email,
+            }
+            if offer and mine
+            else None,
+            "just_paid": request.GET.get("paid") == "1",
+            "urls": {"add": url("whats_on_add"), "whats_on": url("whats_on")},
+        },
+        title=_("Your events"),
+    )
+
+
+@login_required
+def demand(request):
+    """Where travellers are heading, as totals (travel.insights). For the
+    people who run the site."""
+    if not office.allowed(request.user):
+        raise Http404
+    from . import insights
+
+    d = insights.demand()
+    if request.GET.get("format") == "csv":
+        import csv
+
+        from django.http import HttpResponse
+
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="demand-{d["as_of"]}.csv"'
+        csv.writer(response).writerows(insights.csv_rows(d))
+        return response
+    return render_page(request, "Demand", d, title="Demand")
+
+
+@login_required
 def business(request):
     """The owner's figures (travel.business). Superusers only; to anyone else
     the page does not exist."""
@@ -199,7 +293,7 @@ def business(request):
     return render_page(
         request,
         "Business",
-        {"now": figures.metrics(), "weeks": figures.history()},
+        {"now": figures.metrics(), "weeks": figures.history(), "demand_url": url("demand")},
         title="Business",
     )
 

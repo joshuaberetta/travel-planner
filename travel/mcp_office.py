@@ -10,7 +10,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Sum
 from django.utils import timezone
 
-from . import billing, business, office
+from . import billing, business, insights, office
 from .mcp import INVALID_PARAMS, RpcError, Tool, _schema
 from .models import AgentRun, Proposal, Subscription
 from .pages import url
@@ -26,6 +26,11 @@ def _guard(user) -> None:
 def _figures(user, arguments: dict, channel: str = "mcp") -> dict:
     _guard(user)
     return {"now": business.metrics(), "weeks": business.history(int(arguments.get("weeks") or 12))}
+
+
+def _demand(user, arguments: dict, channel: str = "mcp") -> dict:
+    _guard(user)
+    return insights.demand()
 
 
 def _reports(user, arguments: dict, channel: str = "mcp") -> dict:
@@ -100,6 +105,20 @@ TOOLS = [
         input_schema=_schema({"weeks": {"type": "integer", "minimum": 1, "maximum": 52}}),
         scope=SCOPE,
         run=_figures,
+    ),
+    Tool(
+        name="office_demand",
+        title="Where travellers are heading",
+        description=(
+            "Totals of travellers with plans, by country and month, the busiest cities and "
+            "home-to-destination routes, for the months ahead. Counts only; any group below "
+            "the minimum size is left out. For deciding where to look for providers and what "
+            "to research. Not to be passed outside the business."
+        ),
+        input_schema=_schema({}),
+        scope=SCOPE,
+        run=_demand,
+        read_only=True,
     ),
     Tool(
         name="office_reports",

@@ -577,8 +577,16 @@ msgid "<strong>Cancelling</strong> stops future payments. Plus stays on until th
 msgstr "<strong>Cancelar</strong> detiene los pagos futuros. Plus sigue activo hasta el final del periodo que pagaste; después de los 14 días no reembolsamos periodos usados en parte, salvo que la ley del lugar donde vives disponga otra cosa."
 
 #: templates/legal/privacy.html
+msgid "<strong>Event organisers</strong>, if you set up an organiser page: your business name and website, the events you list, and what you paid to feature one. Organisers see how often an event was shown and its link opened, as counts; never who."
+msgstr "<strong>Organizadores de eventos</strong>, si creas una página de organizador: el nombre y el sitio web de tu negocio, los eventos que publicas y lo que has pagado por destacar alguno. Los organizadores ven cuántas veces se ha mostrado un evento y se ha abierto su enlace, como cifras; nunca quién."
+
+#: templates/legal/privacy.html
 msgid "<strong>Group trips</strong>, if you start or join one: who is on the trip and their role, the route, tasks, ideas and votes, the messages in its feed, bookings you choose to show the group, your own budget for it, and shared costs: what was paid, by whom, how it is split, and any receipt photos (stored without the location or camera details a photo carries)."
 msgstr "<strong>Viajes en grupo</strong>, si creas uno o te unes a uno: quién está en el viaje y su papel, la ruta, las tareas, las ideas y los votos, los mensajes de su muro, las reservas que decidas mostrar al grupo, tu propio presupuesto para el viaje y los gastos compartidos: qué se pagó, quién lo pagó, cómo se reparte y las fotos de los recibos, si las hay (guardadas sin los datos de ubicación ni de cámara que lleva una foto)."
+
+#: templates/legal/privacy.html
+msgid "<strong>How you found us</strong>: if you arrive by a link that names where it was posted (a newsletter or a post, say), we keep that name with your account or waiting-list entry, to see which announcements work. It isn't used to follow you anywhere else."
+msgstr "<strong>Cómo nos has encontrado</strong>: si llegas por un enlace que indica dónde se publicó (un boletín o una publicación, por ejemplo), guardamos ese nombre con tu cuenta o tu inscripción en la lista de espera, para ver qué anuncios funcionan. No se usa para seguirte en ningún otro sitio."
 
 #: templates/legal/refunds.html
 #, python-format
@@ -1148,6 +1156,10 @@ msgstr "Investigación solicitada. Se ejecuta en menos de una hora; los hallazgo
 msgid "Asked to follow %(name)s."
 msgstr "Solicitud enviada para seguir a %(name)s."
 
+#: travel/views_whatson.py
+msgid "Asked. We'll get back to you by email."
+msgstr "Solicitado. Te responderemos por correo."
+
 #: travel/notes.py
 #, python-format
 msgid "At most %(most)s people can get your notes."
@@ -1384,6 +1396,10 @@ msgstr "Burundi"
 #: travel/models.py
 msgid "Bus or coach"
 msgstr "Autobús"
+
+#: travel/models_whatson.py
+msgid "Business name"
+msgstr "Nombre del negocio"
 
 #: travel/models.py
 msgid "Busy"
@@ -2619,6 +2635,10 @@ msgstr "Indica también el primer día."
 msgid "Give an email address."
 msgstr "Indica una dirección de correo."
 
+#: travel/models_whatson.py
+msgid "Give an event to its organiser"
+msgstr "Asignar un evento a su organizador"
+
 #: travel/costs.py
 msgid "Give at least one person a part."
 msgstr "Asigna una parte al menos a una persona."
@@ -2638,6 +2658,10 @@ msgstr "Escribe la fecha como YYYY-MM-DD."
 #: travel/forms_decide.py
 msgid "Give the date it is fixed from."
 msgstr "Indica la fecha desde la que es fija."
+
+#: travel/providers.py
+msgid "Give the name of your business."
+msgstr "Indica el nombre de tu negocio."
 
 #: travel/tips.py
 msgid "Give the tip a name: the place or the thing."
@@ -4842,6 +4866,7 @@ msgid "Saved “%(trip)s”."
 msgstr "Se guardó «%(trip)s»."
 
 #: travel/views_decide.py travel/views_group.py travel/views_sharing.py
+#: travel/views_whatson.py
 msgid "Saved."
 msgstr "Guardado."
 
@@ -5501,6 +5526,10 @@ msgstr "Términos del servicio"
 msgid "Thailand"
 msgstr "Tailandia"
 
+#: travel/views_whatson.py
+msgid "Thanks. We'll check it's yours and you'll see it on your organiser page."
+msgstr "Gracias. Comprobaremos que es tuyo y lo verás en tu página de organizador."
+
 #: travel/views_bucket.py travel/views_whatson.py
 msgid "Thanks. We'll take a look."
 msgstr "Gracias. Le echaremos un vistazo."
@@ -5576,6 +5605,10 @@ msgstr "Ese elemento ya no existe."
 #: travel/group.py
 msgid "That message isn't in this trip."
 msgstr "Ese mensaje no está en este viaje."
+
+#: travel/providers.py
+msgid "That one can't be claimed."
+msgstr "Ese no se puede reclamar."
 
 #: travel/bucket.py
 msgid "That one has enough people for now."
@@ -6501,6 +6534,10 @@ msgstr "Vamos a estar cerca de %(place)s, %(dates)s"
 msgid "Weak"
 msgstr "Débil"
 
+#: travel/models_whatson.py
+msgid "Website"
+msgstr "Sitio web"
+
 #: travel/models.py
 msgid "Weekly digest"
 msgstr "Resumen semanal"
@@ -6944,6 +6981,10 @@ msgstr "Ya lo has añadido."
 msgid "You've already asked %(name)s about %(country)s."
 msgstr "Ya le preguntaste a %(name)s por %(country)s."
 
+#: travel/providers.py
+msgid "You've already asked for that one. We'll look at it soon."
+msgstr "Ya lo has pedido. Lo revisaremos pronto."
+
 #: templates/travel/email/overlaps.txt
 #, python-format
 msgid "You: %(stay)s"
@@ -6980,6 +7021,10 @@ msgstr "Tu ciudad sigue ahora tus planes."
 #: templates/legal/terms.html
 msgid "Your content"
 msgstr "Tu contenido"
+
+#: travel/views_whatson.py
+msgid "Your events"
+msgstr "Tus eventos"
 
 #: travel/views_people.py
 msgid "Your follow link is off. Nobody new can use it."

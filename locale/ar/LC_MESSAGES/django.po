@@ -657,8 +657,16 @@ msgid "<strong>Cancelling</strong> stops future payments. Plus stays on until th
 msgstr "<strong>الإلغاء</strong> يوقف الدفعات المستقبلية. وتبقى Plus سارية حتى نهاية المدة التي دفعت مقابلها؛ ولا نرد مبالغ عن المدد المستخدمة جزئيًا بعد انقضاء الأيام الـ14، ما لم ينص قانون مكان سكنك على غير ذلك."
 
 #: templates/legal/privacy.html
+msgid "<strong>Event organisers</strong>, if you set up an organiser page: your business name and website, the events you list, and what you paid to feature one. Organisers see how often an event was shown and its link opened, as counts; never who."
+msgstr "<strong>منظّمو الفعاليات</strong>، إذا أنشأت صفحة منظّم: اسم نشاطك التجاري وموقعه الإلكتروني، والفعاليات التي تدرجها، وما دفعته لإبراز إحداها. يرى المنظّمون عدد مرات ظهور الفعالية وفتح رابطها كأعداد فقط؛ لا مَن فعل ذلك."
+
+#: templates/legal/privacy.html
 msgid "<strong>Group trips</strong>, if you start or join one: who is on the trip and their role, the route, tasks, ideas and votes, the messages in its feed, bookings you choose to show the group, your own budget for it, and shared costs: what was paid, by whom, how it is split, and any receipt photos (stored without the location or camera details a photo carries)."
 msgstr "<strong>الرحلات الجماعية</strong>، إذا بدأت رحلة أو انضممت إليها: من في الرحلة وصفتهم فيها، والمسار، والمهام، والأفكار والأصوات، والرسائل في موجزها، والحجوزات التي تختار إظهارها للمجموعة، وميزانيتك الخاصة لها، والتكاليف المشتركة: ما دُفع، ومن دفعه، وكيفية تقسيمه، وأي صور للإيصالات (تُخزَّن دون تفاصيل الموقع أو الكاميرا التي تحملها الصورة)."
+
+#: templates/legal/privacy.html
+msgid "<strong>How you found us</strong>: if you arrive by a link that names where it was posted (a newsletter or a post, say), we keep that name with your account or waiting-list entry, to see which announcements work. It isn't used to follow you anywhere else."
+msgstr "<strong>كيف وصلت إلينا</strong>: إذا وصلت عبر رابط يذكر مكان نشره (نشرة بريدية أو منشور مثلًا)، نحتفظ بهذا الاسم مع حسابك أو تسجيلك في قائمة الانتظار، لنعرف أي الإعلانات يُجدي. ولا يُستخدم لتتبّعك في أي مكان آخر."
 
 #: templates/legal/refunds.html
 #, python-format
@@ -1236,6 +1244,10 @@ msgstr "تم طلب البحث. سيُجرى خلال ساعة، وستُضاف 
 msgid "Asked to follow %(name)s."
 msgstr "تم طلب متابعة %(name)s."
 
+#: travel/views_whatson.py
+msgid "Asked. We'll get back to you by email."
+msgstr "تم الطلب. سنردّ عليك بالبريد الإلكتروني."
+
 #: travel/notes.py
 #, python-format
 msgid "At most %(most)s people can get your notes."
@@ -1476,6 +1488,10 @@ msgstr "بوروندي"
 #: travel/models.py
 msgid "Bus or coach"
 msgstr "حافلة"
+
+#: travel/models_whatson.py
+msgid "Business name"
+msgstr "اسم النشاط التجاري"
 
 #: travel/models.py
 msgid "Busy"
@@ -2715,6 +2731,10 @@ msgstr "يلزم تحديد اليوم الأول أيضًا."
 msgid "Give an email address."
 msgstr "يلزم إدخال عنوان بريد إلكتروني."
 
+#: travel/models_whatson.py
+msgid "Give an event to its organiser"
+msgstr "إسناد فعالية إلى منظّمها"
+
 #: travel/costs.py
 msgid "Give at least one person a part."
 msgstr "يلزم تحديد نصيب لشخص واحد على الأقل."
@@ -2734,6 +2754,10 @@ msgstr "تُكتب التواريخ بالصيغة YYYY-MM-DD."
 #: travel/forms_decide.py
 msgid "Give the date it is fixed from."
 msgstr "يلزم تحديد التاريخ الذي تثبت منه."
+
+#: travel/providers.py
+msgid "Give the name of your business."
+msgstr "اكتب اسم نشاطك التجاري."
 
 #: travel/tips.py
 msgid "Give the tip a name: the place or the thing."
@@ -4942,6 +4966,7 @@ msgid "Saved “%(trip)s”."
 msgstr "تم حفظ «%(trip)s»."
 
 #: travel/views_decide.py travel/views_group.py travel/views_sharing.py
+#: travel/views_whatson.py
 msgid "Saved."
 msgstr "تم الحفظ."
 
@@ -5601,6 +5626,10 @@ msgstr "شروط الخدمة"
 msgid "Thailand"
 msgstr "تايلاند"
 
+#: travel/views_whatson.py
+msgid "Thanks. We'll check it's yours and you'll see it on your organiser page."
+msgstr "شكرًا. سنتحقق من أنها لك وستراها في صفحة المنظّم."
+
 #: travel/views_bucket.py travel/views_whatson.py
 msgid "Thanks. We'll take a look."
 msgstr "شكرًا. سننظر في الأمر."
@@ -5676,6 +5705,10 @@ msgstr "لم يعد هذا العنصر موجودًا."
 #: travel/group.py
 msgid "That message isn't in this trip."
 msgstr "هذه الرسالة ليست في هذه الرحلة."
+
+#: travel/providers.py
+msgid "That one can't be claimed."
+msgstr "لا يمكن المطالبة بهذه الفعالية."
 
 #: travel/bucket.py
 msgid "That one has enough people for now."
@@ -6609,6 +6642,10 @@ msgstr "سنكون كلانا بالقرب من %(place)s، %(dates)s"
 msgid "Weak"
 msgstr "ضعيف"
 
+#: travel/models_whatson.py
+msgid "Website"
+msgstr "الموقع الإلكتروني"
+
 #: travel/models.py
 msgid "Weekly digest"
 msgstr "ملخص أسبوعي"
@@ -7052,6 +7089,10 @@ msgstr "لقد أضفته من قبل."
 msgid "You've already asked %(name)s about %(country)s."
 msgstr "سبق أن سألت %(name)s عن %(country)s."
 
+#: travel/providers.py
+msgid "You've already asked for that one. We'll look at it soon."
+msgstr "لقد طلبتها من قبل. سننظر فيها قريبًا."
+
 #: templates/travel/email/overlaps.txt
 #, python-format
 msgid "You: %(stay)s"
@@ -7088,6 +7129,10 @@ msgstr "مدينتك تتبع خططك الآن."
 #: templates/legal/terms.html
 msgid "Your content"
 msgstr "المحتوى الخاص بك"
+
+#: travel/views_whatson.py
+msgid "Your events"
+msgstr "فعالياتك"
 
 #: travel/views_people.py
 msgid "Your follow link is off. Nobody new can use it."
