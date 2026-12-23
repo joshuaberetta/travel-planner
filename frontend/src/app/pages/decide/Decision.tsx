@@ -7,13 +7,18 @@ import { Facts, OptionMap, Priorities, RateMark } from "@/components/DecideBits"
 import { DecideSwitch } from "@/components/DecideSwitch";
 import { type DecisionHead, type FixedStay, type Option, type Priority, type Ranked, type Version, WEIGHT_WORDS, money } from "@/components/DecideTypes";
 import { Icon } from "@/components/Icon";
-import { Form, PostButton } from "@/lib/router";
+import { Form, PostButton, reload } from "@/lib/router";
 import { t, T, tn, route } from "../../../i18n";
 
 interface Props {
   decision: DecisionHead; priorities: Priority[]; suggested: string[]; options: Option[]; ranking: Ranked[];
   before: FixedStay | null; after: FixedStay | null; stays: FixedStay[]; history: Version[]; versions: number;
   weights: [string, string][]; ratings: [string, string][]; me: PersonRef; has_nationality: boolean;
+  research: Research;
+}
+interface Research {
+  working: boolean; blocked: string; priorities: { id: number; label: string; note: string }[];
+  most: number; options: number; last: string; summary: string; failed: string;
 }
 
 export default function DecisionPage(props: Props) {
@@ -118,6 +123,8 @@ export default function DecisionPage(props: Props) {
       <Priorities priorities={priorities} suggested={props.suggested} weights={props.weights} decision={decision.code} heading={t("What matters for this one")}>
         <p className="muted small"><T text="This decision's own copy of <a>your list</a>: change it here without changing the list." a={<a href="/todo/details/#matters" />} /></p>
       </Priorities>
+
+      {open && <ResearchCard research={props.research} action={`${decision.url}research/`} />}
 
       <section className="card" aria-labelledby="history-h">
         <h2 id="history-h">{t("History")}</h2>
@@ -256,6 +263,45 @@ function Focus({ option, verdict, decision, priorities, before, after, ratings, 
           )}
           <p className="muted small">{t("Your own judgement, or ask your AI assistant to research and rate them through the connector. A rating you set is never overwritten.")}</p>
         </section>
+    </section>
+  );
+}
+
+/** Ask the built-in research to rate the open options on what matters.
+    Nothing is sent until the button is pressed, and only what is ticked. */
+function ResearchCard({ research, action }: { research: Research; action: string }) {
+  useEffect(() => {
+    if (!research.working) return;
+    const timer = setInterval(() => { void reload(); }, 4000);
+    return () => clearInterval(timer);
+  }, [research.working]);
+  return (
+    <section className="card decide-research" id="research" aria-labelledby="research-h">
+      <h2 id="research-h">{t("Research the options")}</h2>
+      {research.working ? (
+        <p>{t("Researching… the ratings appear above when it is done. You can leave and come back.")}</p>
+      ) : (
+        <>
+          <p className="muted small">{t("Vagemo looks up how each open option does on what you tick, for these dates, and saves a rating with its sources. Ratings you set yourself are never changed, and the ranking stays plain arithmetic.")}</p>
+          {research.last && <p className="small"><b>{research.last}</b> {research.summary}</p>}
+          {research.failed && <p className="error small">{research.failed}</p>}
+          {research.blocked ? <p className="muted">{research.blocked}</p> : (
+            <Form action={action}>
+              <fieldset className="research-pick">
+                <legend className="small">{t("Research these (up to {n})", { n: research.most })}</legend>
+                {research.priorities.map((p, i) => (
+                  <label key={p.id}>
+                    <input type="checkbox" name="p" value={p.id} defaultChecked={i < research.most} /> {p.label}
+                    {p.note && <span className="muted small"> {p.note}</span>}
+                  </label>
+                ))}
+              </fieldset>
+              <p className="muted small">{t("Sent to the AI: each option's places and dates, where you are coming from and going next, and the things you tick here with their notes. Nothing else about you. It uses some of this month's AI allowance.")}</p>
+              <button type="submit" className="button">{tn("Research {n} option", "Research {n} options", research.options)}</button>
+            </Form>
+          )}
+        </>
+      )}
     </section>
   );
 }

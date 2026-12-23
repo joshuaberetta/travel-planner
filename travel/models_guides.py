@@ -72,3 +72,37 @@ class GuideRequest(models.Model):
 
     def __str__(self):
         return f"{self.city}, {self.country} ({self.season}) for {self.user}"
+
+
+class DecisionResearch(models.Model):
+    """One round of research on an undecided plan: the built-in agent rates
+    each open option on the priorities the traveller ticked. The ratings
+    themselves are OptionRating rows; this is the record of the asking."""
+
+    class Status(models.TextChoices):
+        WORKING = "working", _l("Working")
+        DONE = "done", _l("Done")
+        FAILED = "failed", _l("Failed")
+
+    decision = models.ForeignKey(
+        "travel.Decision", on_delete=models.CASCADE, related_name="research"
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="decision_research"
+    )
+    priorities = models.JSONField(default=list)  # ids of the priorities sent
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.WORKING)
+    error = models.CharField(max_length=300, blank=True)
+    summary = models.CharField(max_length=600, blank=True)
+    saved = models.PositiveSmallIntegerField(default=0)
+    kept = models.PositiveSmallIntegerField(default=0)  # the traveller's own, left alone
+    run = models.ForeignKey(
+        "travel.AgentRun", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-pk"]
+
+    def __str__(self):
+        return f"Research on {self.decision} ({self.status})"

@@ -1369,7 +1369,7 @@ from .models_bucket import (  # noqa: E402,F401
     AdventureResearch,
     IdeaRequest,
 )
-from .models_guides import GuideRequest, PlaceGuide  # noqa: E402, F401
+from .models_guides import DecisionResearch, GuideRequest, PlaceGuide  # noqa: E402, F401
 from .models_push import PushSubscription  # noqa: E402, F401
 from .models_seasons import Destination, SeasonNote  # noqa: E402,F401
 from .models_social import (  # noqa: E402,F401

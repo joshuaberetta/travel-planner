@@ -11,7 +11,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import decide, forms_json, pagedata, services
+from . import decide, decide_research, forms_json, pagedata, services
 from . import pagedata_decide as data
 from .dates import short_date
 from .forms_decide import DecisionForm, OptionForm, StopForm
@@ -171,6 +171,7 @@ def _decision_props(request, decision) -> dict:
         "ratings": data.RATINGS,
         "me": pagedata.person(user.person),
         "has_nationality": bool(ctx.nationalities),
+        "research": decide_research.for_page(user, decision),
     }
 
 
@@ -179,6 +180,17 @@ def decision_detail(request, decision):
     return render_page(
         request, "decide/Decision", _decision_props(request, decision), title=decision.title
     )
+
+
+@_mine
+@require_POST
+def decision_research(request, decision):
+    """Ask the built-in agent to rate the open options on the ticked priorities."""
+    try:
+        decide_research.request(request.user, decision, request.POST.getlist("p"))
+    except decide_research.ResearchError as exc:
+        messages.error(request, str(exc))
+    return redirect(url("decision_detail", decision.code) + "#research")
 
 
 @_mine

@@ -104,3 +104,8 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .guide-wait { margin-block: 1rem; }
 .guide-foot { padding-top: 0.5rem; border-top: 1.5px solid var(--line); }
 @media print { .guide-toc, .guide form, .back { display: none; } }
+
+/* Research card on a decision */
+.research-pick { border: 0; margin: 0.6rem 0; padding: 0; display: grid; gap: 0.35rem; }
+.research-pick legend { padding: 0; margin-bottom: 0.3rem; font-weight: 600; }
+.research-pick label { display: block; }
