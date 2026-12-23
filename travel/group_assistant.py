@@ -47,7 +47,7 @@ from .models import (
 
 log = logging.getLogger(__name__)
 
-NAME = "Vee"  # what the assistant is called, in the feed and on its page
+NAME = settings.ASSISTANT_NAME
 CALLED = re.compile(rf"(?<![\w@])@{NAME}\b", re.IGNORECASE)
 FEED_MESSAGES = 15  # recent messages it is shown
 MAX_PROPOSALS = 5  # in one answer

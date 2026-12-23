@@ -419,6 +419,9 @@ ASSISTANT_PLUS_TURN_USD = float(os.environ.get("ASSISTANT_PLUS_TURN_USD", "0.20"
 ASSISTANT_PLUS_CONTEXT_TOKENS = int(os.environ.get("ASSISTANT_PLUS_CONTEXT_TOKENS", "40000"))
 # A conversation this large must be started over (tokens in its last request).
 ASSISTANT_CONTEXT_TOKENS = int(os.environ.get("ASSISTANT_CONTEXT_TOKENS", "120000"))
+# What the assistant is called: in a group trip's feed (@Vee), on its
+# button, and at the foot of every email.
+ASSISTANT_NAME = "Vee"
 # Place guides (travel/guides.py): refreshed after this many days.
 GUIDE_DAYS = int(os.environ.get("GUIDE_DAYS", "365"))
 # In a group trip the organiser's budget pays; this is the most one trip may

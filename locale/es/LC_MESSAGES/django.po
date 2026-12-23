@@ -477,6 +477,11 @@ msgstr "%(name)s, a %(km)s km de %(place)s"
 msgid "%(name)s, somewhere in %(country)s"
 msgstr "%(name)s, en algún lugar de %(country)s"
 
+#: travel/mail.py
+#, python-format
+msgid "%(name)s, the %(site)s assistant"
+msgstr "%(name)s, el asistente de %(site)s"
+
 #: travel/views_known.py
 #, python-format
 msgid "%(name)s: where they're based"
