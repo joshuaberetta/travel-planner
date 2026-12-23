@@ -2,12 +2,16 @@
 rules are in travel/bucket.py."""
 
 from datetime import date
+from urllib.parse import urlencode
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
@@ -72,6 +76,11 @@ def card(a: Adventure, viewer, with_fits: bool = True) -> dict:
         "year": a.year,
         "status": a.status,
         "open": a.openness == Adventure.Openness.FRIENDS,
+        "share_url": (
+            notify.site_url(reverse("travel:adventure_join", args=[a.share_token]))
+            if own and a.share_token
+            else ""
+        ),
         "own": own,
         "owner": _who(a.owner),
         "people": [
@@ -176,6 +185,64 @@ def bucket_map(request):
             "urls": {"new": url("adventure_create"), "list": url("bucket")},
         },
         title=_("Bucket list map"),
+    )
+
+
+# --- The community page --------------------------------------------------------
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def bucket_community(request):
+    """Adventures people chose to share with everyone: to search, browse and
+    copy onto your own list."""
+    user = request.user
+    if request.method == "POST":
+        code, do = request.POST.get("code", ""), request.POST.get("do", "")
+        try:
+            if do == "add":
+                mine = bucket.copy(user, code)
+                messages.success(request, _("Added “%(title)s”.") % {"title": mine.title})
+            elif do == "report":
+                bucket.report_shared(user, code, request.POST.get("reason", ""))
+                messages.info(request, _("Thanks. We'll take a look."))
+            else:
+                raise Http404
+        except services.NotFound as exc:
+            raise Http404 from exc
+        except bucket.BucketError as exc:
+            messages.error(request, str(exc))
+        return redirect(request.get_full_path())
+    q = " ".join(request.GET.get("q", "").split())[:80]
+    month = request.GET.get("month", "")
+    month = int(month) if month.isdigit() and 1 <= int(month) <= 12 else 0
+    have = bucket.copied(user)
+    return render_page(
+        request,
+        "bucket/Community",
+        {
+            "q": q,
+            "month": month,
+            "months": [dates.month(n) for n in range(1, 13)],
+            "found": [
+                {
+                    "code": a.code,
+                    "title": a.title,
+                    "notes": a.notes,
+                    "place": _where(a.place) if a.place else "",
+                    "months": a.month_list,
+                    "days": a.days,
+                    "done": a.status == "done",
+                    "by": a.owner.person.name,
+                    "taken": a.taken,
+                    "mine": a.pk in have,
+                }
+                for a in bucket.community(user, q, month)
+            ],
+            "sharing": bucket.mine(user).filter(community=True).count(),
+            "urls": {"list": url("bucket"), "new": url("adventure_create")},
+        },
+        title=_("Community"),
     )
 
 
@@ -361,7 +428,24 @@ def _use_research(request, adventure):
         messages.success(request, _("Months and length taken from the research."))
 
 
+def _where(place) -> str:
+    """A place with its country, unless the place is the country."""
+    country = countries.name(place.country) if place.country else ""
+    return f"{place.name}, {country}" if country and country != place.name else place.name
+
+
+def _link(request, adventure):
+    bucket.share_link(request.user, adventure)
+
+
+def _unlink(request, adventure):
+    bucket.stop_link(request.user, adventure)
+    messages.info(request, _("The link is off. Nobody new can join with it."))
+
+
 OWNER_ACTIONS = {
+    "link": _link,
+    "unlink": _unlink,
     "research": _research,
     "use_research": _use_research,
     "invite": _invite,
@@ -426,4 +510,64 @@ def adventure_detail(request, code):
             },
         },
         title=adventure.title,
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def adventure_join(request, token):
+    """An adventure's invite link, as sent in a chat. Shows what the adventure
+    is and who is asking; saying "I'd join" needs an account, and someone
+    without one comes back here once they have made it."""
+    here = reverse("travel:adventure_join", args=[token])
+    adventure = bucket.by_link(token)
+    user = request.user
+    guest = not user.is_authenticated
+    if adventure is None or (not guest and adventure.owner_id in bucket.blocked_ids(user)):
+        return render_page(
+            request, "bucket/Join", {"invitation": None}, title=_("Invitation"), status=404
+        )
+    if guest:
+        request.session[bucket.SESSION_KEY] = token
+        if request.method == "POST":
+            return redirect_to_login(here)
+    elif adventure.owner_id == user.pk or bucket.my_answer(adventure, user) == "in":
+        request.session.pop(bucket.SESSION_KEY, None)
+        return redirect("travel:adventure_detail", adventure.code)
+    elif request.method == "POST":
+        request.session.pop(bucket.SESSION_KEY, None)
+        if request.POST.get("answer") == "decline":
+            return redirect("travel:bucket")
+        try:
+            row, tell = bucket.join_by_link(user, adventure, request.POST.get("note", ""))
+        except bucket.BucketError as exc:
+            messages.error(request, str(exc))
+            return redirect("travel:bucket")
+        if tell:
+            notify.adventure_joined(row)
+        messages.success(
+            request, _("%(name)s knows you'd join.") % {"name": adventure.owner.person.name}
+        )
+        return redirect("travel:adventure_detail", adventure.code)
+    place = adventure.place
+    return render_page(
+        request,
+        "bucket/Join",
+        {
+            "invitation": {
+                "title": adventure.title,
+                "by": adventure.owner.person.name,
+                "place": _where(place) if place else "",
+                "months": adventure.month_list,
+                "days": adventure.days,
+                "people": adventure.interests.filter(status="in").count(),
+            },
+            "guest": {
+                "signup": f"{reverse('account_signup')}?{urlencode({'next': here})}",
+                "login": f"{reverse('account_login')}?{urlencode({'next': here})}",
+                "can_sign_up": settings.SIGNUP_MODE != "closed",
+            }
+            if guest
+            else None,
+        },
+        title=_("Join: %(title)s") % {"title": adventure.title},
     )

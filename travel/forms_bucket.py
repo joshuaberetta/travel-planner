@@ -25,7 +25,7 @@ class AdventureForm(PlacePickerMixin, forms.ModelForm):
 
     class Meta:
         model = Adventure
-        fields = ["title", "notes", "link", "days", "year", "openness"]
+        fields = ["title", "notes", "link", "days", "year", "openness", "community"]
         widgets = {
             "notes": forms.Textarea(attrs={"rows": 4}),
             "openness": forms.RadioSelect,

@@ -18,13 +18,13 @@
 .bl-card h3 a { color: var(--ink); text-decoration: none; }
 .bl-card h3 a:hover { text-decoration: underline; }
 .bl-card p { margin: 0; }
-.bl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; margin: 0; font-size: 0.9rem; color: var(--muted); }
+.bl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.6rem; margin: 0; font-size: 0.9rem; color: var(--muted); }
 .bl-meta > span { display: inline-flex; align-items: center; gap: 0.25rem; }
 .bl-meta .icon { width: 1rem; height: 1rem; }
 .bl-tag { padding: 0.05rem 0.5rem; border: 1.5px solid var(--field); border-radius: var(--radius-s); font-size: 0.8rem; }
 .bl-tag.open { border-color: transparent; background: var(--accent-tint); color: var(--ink); font-weight: 600; }
-.bl-year { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; max-width: 17rem; margin: 0; padding: 0; list-style: none; }
-.bl-year li { display: grid; place-items: center; height: 1.35rem; border-radius: 3px; background: var(--line); color: var(--muted); font-size: 0.68rem; font-weight: 600; }
+.bl-year { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; width: 100%; max-width: 21rem; margin: 0; padding: 0; list-style: none; }
+.bl-year li { display: grid; place-items: center; height: 1.6rem; border-radius: 3px; background: var(--line); color: var(--muted); font-size: 0.74rem; font-weight: 600; }
 .bl-year li.on { background: var(--accent); color: var(--on-accent); }
 .bl-people, .bl-by { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
 .bl-faces { display: inline-flex; padding-inline-start: 0.2rem; }
@@ -86,3 +86,16 @@
 .bl-options p { margin: 0; }
 .bl-thinking { display: flex; align-items: center; gap: 0.4rem; }
 .bl-askform textarea { width: 100%; }
+
+/* The invite link (pages/bucket/Adventure.tsx, InviteLink) */
+.bl-link { display: grid; gap: 0.6rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); }
+.bl-link label { display: grid; gap: 0.2rem; font-weight: 600; font-size: 0.9rem; }
+.bl-link input { width: 100%; font: inherit; font-weight: 400; padding: 0.4rem 0.6rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--raised); color: var(--text); }
+.bl-link p { margin: 0; }
+
+/* The community page (pages/bucket/Community.tsx) */
+.bl-search { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; margin: 0 0 1.25rem; }
+.bl-search-q { flex: 1 1 16rem; }
+.bl-search input, .bl-search select { width: 100%; font: inherit; padding: 0.45rem 0.7rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--raised); color: var(--text); }
+.bl-notes { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; margin: 0; }
+.bl-report { margin-inline-start: auto; }

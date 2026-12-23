@@ -202,6 +202,9 @@ form.inline { display: inline; margin: 0; }
 .button.secondary:hover { background: var(--accent-tint); border-color: var(--edge); color: var(--ink); }
 .button.danger, a.button.danger { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
 .button.small { padding: 0.22rem 0.75rem; font-size: 0.88rem; border-radius: 5px; }
+/* An icon beside the words, in a button or a link: on the same line, in the middle of it. */
+.button:has(> .icon), .link:has(> .icon) { display: inline-flex; align-items: center; justify-content: center; gap: 0.4em; }
+.button > .icon, .link > .icon { width: 1.1em; height: 1.1em; }
 button.link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
 button.link.danger, a.danger { color: var(--danger); }
 
@@ -401,7 +404,7 @@ dl.levels dd { margin: 0; }
 
 /* Public nav and footer */
 .nav-public { display: flex; gap: 1rem; align-items: center; margin-inline-start: auto; }
-.nav-public a { color: var(--text); font-weight: 500; }
+.nav-public a { color: var(--text); font-weight: 500; white-space: nowrap; }
 .site-footer { text-align: center; margin-top: 2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; padding: 2rem 1rem 1.5rem; }
 .site-footer a { color: inherit; }
 .languages { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem 0.9rem; margin: 0.6rem 0 0; }

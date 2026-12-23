@@ -1556,6 +1556,10 @@ msgstr "Couleur"
 msgid "Comma-separated, e.g. colleague, host."
 msgstr "Séparés par des virgules, p. ex. collègue, hôte."
 
+#: travel/nav.py travel/views_bucket.py
+msgid "Community"
+msgstr "Communauté"
+
 #: travel/countries.py
 msgid "Comoros"
 msgstr "Comores"
@@ -2213,6 +2217,10 @@ msgstr "Europe"
 msgid "Everyone it's split with"
 msgstr "Chaque personne du partage"
 
+#: travel/models_bucket.py
+msgid "Everyone on the site can find it and add a copy to their own bucket list. They see what's written here and your name, never your plans or who would join."
+msgstr "Tout le monde sur le site peut la trouver et en ajouter une copie à sa propre liste d'envies. Les autres voient ce qui est écrit ici et votre nom, jamais vos projets ni qui viendrait."
+
 #: travel/models.py
 msgid "Exact dates"
 msgstr "Exactes"
@@ -2805,7 +2813,7 @@ msgstr "Centres d’intérêt"
 msgid "Inti Raymi, the festival of the sun, in Cusco."
 msgstr "Inti Raymi, la fête du Soleil, à Cuzco."
 
-#: travel/views_group.py
+#: travel/views_bucket.py travel/views_group.py
 msgid "Invitation"
 msgstr "Invitation"
 
@@ -2913,6 +2921,11 @@ msgstr "Jersey"
 #, python-format
 msgid "Join %(trip)s"
 msgstr "Rejoindre %(trip)s"
+
+#: travel/views_bucket.py
+#, python-format
+msgid "Join: %(title)s"
+msgstr "Rejoindre : %(title)s"
 
 #: travel/models_group.py
 msgid "Joined"
@@ -4730,6 +4743,10 @@ msgstr "Partager le montant"
 msgid "Share the level"
 msgstr "Partager le niveau"
 
+#: travel/models_bucket.py
+msgid "Share with the community"
+msgstr "Partager avec la communauté"
+
 #: travel/costs.py
 msgid "Shared costs are part of Plus, and this trip's organiser isn't on it."
 msgstr "Les dépenses communes font partie de Plus, et l’organisation de ce voyage n’a pas cette formule."
@@ -5195,6 +5212,10 @@ msgstr "Conditions d’utilisation"
 msgid "Thailand"
 msgstr "Thaïlande"
 
+#: travel/views_bucket.py
+msgid "Thanks. We'll take a look."
+msgstr "Merci. Nous allons y jeter un œil."
+
 #: travel/costs.py
 msgid "That amount is too large."
 msgstr "Ce montant est trop élevé."
@@ -5437,6 +5458,10 @@ msgstr "Les lacs dégèlent en juin et les sentiers sont dégagés de juillet à
 #: travel/forms_group.py
 msgid "The last day is before the first."
 msgstr "Le dernier jour est avant le premier."
+
+#: travel/views_bucket.py
+msgid "The link is off. Nobody new can join with it."
+msgstr "Le lien est désactivé. Plus personne ne peut s'en servir pour rejoindre."
 
 #: travel/seasons_data.py
 msgid "The midnight sun, and puffins on the cliffs."

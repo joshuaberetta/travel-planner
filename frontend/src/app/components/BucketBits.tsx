@@ -8,6 +8,8 @@ export interface Card {
   place: { name: string; country: string; country_name: string; lat: number; lng: number } | null;
   months: number[]; days: number | null; year: number | null;
   status: "someday" | "planned" | "done"; open: boolean; own: boolean; owner: Who;
+  /** The invite link, when the owner has one out. */
+  share_url?: string;
   people: (Who & { id: number; me: boolean; status: "invited" | "in" | "declined"; note: string })[];
   answer: "" | "invited" | "in" | "declined"; fits: Fit[];
   trip: { title: string; url: string } | null;

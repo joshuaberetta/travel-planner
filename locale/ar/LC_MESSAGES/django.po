@@ -1648,6 +1648,10 @@ msgstr "اللون"
 msgid "Comma-separated, e.g. colleague, host."
 msgstr "مفصولة بفواصل، مثل زميل، مضيف."
 
+#: travel/nav.py travel/views_bucket.py
+msgid "Community"
+msgstr "المجتمع"
+
 #: travel/countries.py
 msgid "Comoros"
 msgstr "جزر القمر"
@@ -2305,6 +2309,10 @@ msgstr "أوروبا"
 msgid "Everyone it's split with"
 msgstr "كل من تُقسَّم عليه"
 
+#: travel/models_bucket.py
+msgid "Everyone on the site can find it and add a copy to their own bucket list. They see what's written here and your name, never your plans or who would join."
+msgstr "يمكن لكل من في الموقع العثور عليها وإضافة نسخة إلى قائمة أمنياته. يرون ما كُتب هنا واسمك، ولا يرون خططك ولا من سينضم."
+
 #: travel/models.py
 msgid "Exact dates"
 msgstr "تواريخ محددة"
@@ -2897,7 +2905,7 @@ msgstr "الاهتمامات"
 msgid "Inti Raymi, the festival of the sun, in Cusco."
 msgstr "إنتي رايمي، مهرجان الشمس، في كوسكو."
 
-#: travel/views_group.py
+#: travel/views_bucket.py travel/views_group.py
 msgid "Invitation"
 msgstr "دعوة"
 
@@ -3005,6 +3013,11 @@ msgstr "جيرسي"
 #, python-format
 msgid "Join %(trip)s"
 msgstr "الانضمام إلى %(trip)s"
+
+#: travel/views_bucket.py
+#, python-format
+msgid "Join: %(title)s"
+msgstr "انضم: %(title)s"
 
 #: travel/models_group.py
 msgid "Joined"
@@ -4826,6 +4839,10 @@ msgstr "مشاركة المبلغ"
 msgid "Share the level"
 msgstr "مشاركة المستوى"
 
+#: travel/models_bucket.py
+msgid "Share with the community"
+msgstr "المشاركة مع المجتمع"
+
 #: travel/costs.py
 msgid "Shared costs are part of Plus, and this trip's organiser isn't on it."
 msgstr "التكاليف المشتركة جزء من Plus، ومنظّم هذه الرحلة ليس مشتركًا فيها."
@@ -5291,6 +5308,10 @@ msgstr "شروط الخدمة"
 msgid "Thailand"
 msgstr "تايلاند"
 
+#: travel/views_bucket.py
+msgid "Thanks. We'll take a look."
+msgstr "شكرًا. سننظر في الأمر."
+
 #: travel/costs.py
 msgid "That amount is too large."
 msgstr "هذا المبلغ كبير جدًا."
@@ -5533,6 +5554,10 @@ msgstr "يذوب جليد البحيرات في يونيو، وتكون المس
 #: travel/forms_group.py
 msgid "The last day is before the first."
 msgstr "اليوم الأخير قبل الأول."
+
+#: travel/views_bucket.py
+msgid "The link is off. Nobody new can join with it."
+msgstr "الرابط معطّل. لا يمكن لأحد جديد الانضمام به."
 
 #: travel/seasons_data.py
 msgid "The midnight sun, and puffins on the cliffs."

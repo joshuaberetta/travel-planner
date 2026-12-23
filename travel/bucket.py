@@ -15,18 +15,21 @@ see it also see who would join. A trip made from it is the owner's own:
 nobody else sees it unless it is a group trip they are invited to.
 """
 
+import logging
 from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import billing, group, services
+from . import billing, countries, group, services
 from .models import Follow, FollowLevel, Status, Stay, Trip
-from .models_bucket import Adventure, AdventureInterest
-from .models_group import Block
+from .models_bucket import Adventure, AdventureInterest, AdventureReport
+from .models_group import Block, new_token
+
+log = logging.getLogger(__name__)
 
 MAX_ADVENTURES = 200
 MAX_PEOPLE = 30  # invited or interested, on one adventure
@@ -42,7 +45,7 @@ class BucketError(Exception):
     pass
 
 
-def _blocked_ids(user) -> set[int]:
+def blocked_ids(user) -> set[int]:
     rows = Block.objects.filter(Q(blocker=user) | Q(blocked=user)).values_list(
         "blocker_id", "blocked_id"
     )
@@ -78,7 +81,7 @@ def from_friends(viewer):
             | Q(pk__in=invited)
         )
         .exclude(owner=viewer)
-        .exclude(owner_id__in=_blocked_ids(viewer))
+        .exclude(owner_id__in=blocked_ids(viewer))
         .exclude(status=Open.DONE)
         .select_related("place", "owner__person")
         .prefetch_related("interests__user__person")
@@ -120,13 +123,13 @@ def audience(owner) -> int:
             followed=owner, status=Follow.Status.APPROVED, level__in=SEES
         ).values_list("follower_id", flat=True)
     )
-    return len(ids - _blocked_ids(owner))
+    return len(ids - blocked_ids(owner))
 
 
 def people(adventure, viewer) -> list[AdventureInterest]:
     """Who is on an adventure, as the viewer may know it: the owner sees
     everyone asked, others see those who would join and themselves."""
-    blocked = _blocked_ids(viewer)
+    blocked = blocked_ids(viewer)
     rows = [i for i in adventure.interests.all() if i.user_id not in blocked]
     if adventure.owner_id == viewer.pk:
         return [i for i in rows if i.status != Interest.DECLINED]
@@ -178,7 +181,7 @@ def invitable(user, adventure):
         Follow.objects.filter(followed=user, status=approved).values_list("follower_id", flat=True)
     )
     ids -= set(adventure.interests.values_list("user_id", flat=True))
-    ids -= _blocked_ids(user)
+    ids -= blocked_ids(user)
     return get_user_model().objects.filter(pk__in=ids).select_related("person").order_by("username")
 
 
@@ -195,6 +198,156 @@ def invite(user, adventure, target) -> AdventureInterest:
     return AdventureInterest.objects.create(
         adventure=adventure, user=target, status=Interest.INVITED, invited_by=user
     )
+
+
+# --- The community page --------------------------------------------------------
+# Adventures their owners chose to share with everyone signed in, to browse,
+# search and copy. A copy is the taker's own, private, and tied to nothing:
+# sharing one shows what is written on it and the owner's name, nothing else.
+
+COMMUNITY_PAGE = 60
+
+
+def community(viewer, q: str = "", month: int = 0) -> list[Adventure]:
+    """Shared adventures for this viewer, most copied first, then newest."""
+    rows = (
+        Adventure.objects.filter(community=True, community_blocked=False)
+        .exclude(owner=viewer)
+        .exclude(owner_id__in=blocked_ids(viewer))
+        .select_related("place", "owner__person")
+        .annotate(taken=Count("copies", distinct=True))
+    )
+    for word in (q or "").split()[:6]:
+        match = Q(title__icontains=word) | Q(notes__icontains=word) | Q(place__name__icontains=word)
+        # "Morocco" finds what is in Morocco, whatever the place is called.
+        codes = [
+            c for c in countries.ALL if len(word) > 2 and word.lower() in countries.name(c).lower()
+        ]
+        if codes:
+            match |= Q(place__country__in=codes)
+        rows = rows.filter(match)
+    out = list(rows.order_by("-taken", "-created")[:500])
+    if month:
+        out = [a for a in out if not a.month_list or month in a.month_list]
+    return out[:COMMUNITY_PAGE]
+
+
+def copied(viewer) -> set[int]:
+    """The shared adventures the viewer already has a copy of."""
+    return set(
+        Adventure.objects.filter(owner=viewer, copied_from__isnull=False).values_list(
+            "copied_from_id", flat=True
+        )
+    )
+
+
+def _shared(viewer, code) -> Adventure:
+    adventure = (
+        Adventure.objects.filter(code=code, community=True, community_blocked=False)
+        .exclude(owner_id__in=blocked_ids(viewer))
+        .first()
+    )
+    if adventure is None:
+        raise services.NotFound(_("No such adventure."))
+    return adventure
+
+
+@transaction.atomic
+def copy(viewer, code) -> Adventure:
+    """A copy of a shared adventure on the viewer's own list: private, and theirs to change."""
+    source = _shared(viewer, code)
+    if source.owner_id == viewer.pk:
+        raise BucketError(_("It's your own adventure."))
+    mine = Adventure.objects.filter(owner=viewer, copied_from=source).first()
+    if mine:
+        return mine
+    if Adventure.objects.filter(owner=viewer).count() >= MAX_ADVENTURES:
+        raise BucketError(
+            _("A bucket list holds %(max)s adventures at most.") % {"max": MAX_ADVENTURES}
+        )
+    return Adventure.objects.create(
+        owner=viewer,
+        title=source.title,
+        notes=source.notes,
+        place=source.place,
+        months=source.months,
+        days=source.days,
+        copied_from=source,
+    )
+
+
+def report_shared(viewer, code, reason: str = "") -> None:
+    adventure = _shared(viewer, code)
+    if adventure.owner_id == viewer.pk:
+        raise BucketError(_("It's your own adventure."))
+    AdventureReport.objects.get_or_create(
+        adventure=adventure, reporter=viewer, defaults={"reason": (reason or "")[:300]}
+    )
+    log.warning("Adventure %s was reported on the community page", adventure.pk)
+
+
+# --- An invite link ------------------------------------------------------------
+# For sending in a chat: whoever opens it sees the adventure's title, place and
+# months, and can say they'd join, making an account first if they have none.
+
+SESSION_KEY = "travel_adventure_link"
+
+
+def share_link(user, adventure) -> str:
+    """The adventure's invite link, made the first time it is asked for."""
+    if adventure.owner_id != user.pk:
+        raise services.NotFound(_("No such adventure."))
+    if adventure.status == Open.DONE:
+        raise BucketError(_("That one is done already."))
+    if not adventure.share_token:
+        adventure.share_token = new_token()
+        adventure.save(update_fields=["share_token"])
+    return adventure.share_token
+
+
+def stop_link(user, adventure) -> None:
+    """Turn the link off. One made later is a new link; the old one stays dead."""
+    if adventure.owner_id != user.pk:
+        raise services.NotFound(_("No such adventure."))
+    adventure.share_token = None
+    adventure.save(update_fields=["share_token"])
+
+
+def by_link(token: str) -> Adventure | None:
+    if not token:
+        return None
+    return (
+        Adventure.objects.filter(share_token=token)
+        .exclude(status=Open.DONE)
+        .select_related("place", "owner__person")
+        .first()
+    )
+
+
+def from_session(request) -> Adventure | None:
+    """The adventure whose link this visitor opened before signing up or in."""
+    return by_link(request.session.get(SESSION_KEY, ""))
+
+
+@transaction.atomic
+def join_by_link(user, adventure, note: str = "") -> tuple[AdventureInterest, bool]:
+    """Someone who opened the link says they'd join. From then on they see the
+    adventure, as if the owner had asked them. Returns the row and whether the
+    owner should hear of it."""
+    if adventure.owner_id == user.pk:
+        raise BucketError(_("It's your own adventure."))
+    if adventure.owner_id in blocked_ids(user):
+        raise services.NotFound(_("No such adventure."))
+    row = adventure.interests.filter(user=user).first()
+    if row is None:
+        if adventure.interests.count() >= MAX_PEOPLE:
+            raise BucketError(_("That one has enough people for now."))
+        row = AdventureInterest(adventure=adventure, user=user, invited_by=adventure.owner)
+    tell = row.status != Interest.IN or row.pk is None
+    row.status, row.answered_at = Interest.IN, timezone.now()
+    row.note = " ".join((note or "").split())[:200] or row.note
+    row.save()
+    return row, tell
 
 
 def remove_person(user, adventure, target_id: int):
