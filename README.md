@@ -330,7 +330,8 @@ booking. The address is an https template with `{city}`, `{country}`,
 `https://partner.example/search?q={city}&from={checkin}&to={checkout}&ref=YOUR_ID`.
 Clicks go through `/go/` and are counted; unset, nothing is shown.
 
-**Assistant** (`/assistant/`, Max): chats about your own plans, as many
+**Assistant** (`/assistant/`, Plus and Max; Plus has a lower cost per
+question and shorter conversations): chats about your own plans, as many
 conversations as you like, on their own page and in a dock at the bottom of
 every other page that minimises to a bar. A stay or trip can be attached to
 a question, and the page you are on is offered. The
@@ -340,6 +341,28 @@ each with an Undo under the answer, and nothing that reaches other people.
 It shares the research agent's switch, key and monthly budget
 (`AGENT_ENABLED`, `ANTHROPIC_API_KEY`); its own settings start with
 `ASSISTANT_`. See `travel/assistant.py`.
+
+**Assistant in group trips**: anyone on a group trip who agreed to it can
+call it in the feed with `@Vagemo`. It reads the shared plan and the recent
+messages of members who agreed, never private plans. It adds tasks and
+ideas at once (with Undo); changes to the route wait as proposals for a
+member with the right role to approve. The organiser's monthly budget pays,
+capped per trip (`ASSISTANT_TRIP_MONTHLY_USD`); the organiser can switch it
+off. See `travel/group_assistant.py`.
+
+**Guides** (`/guides/`): the traveller's travel style, counted from their
+own past stays, events and bookings (no model, nothing stored), and a guide
+for each coming stay's place and season: how the place works, that time of
+year, history, customs, food, neighbourhoods, day trips and phrases, with
+sources. A guide is about the place, so one is shared by everyone going
+there in that season; writing one uses the asker's budget, and it is
+written again after `GUIDE_DAYS`. See `travel/guides.py`.
+
+**Research for undecided plans**: on a decision's page the traveller ticks
+which priorities to research and the agent rates each open option on them,
+with sources. Only the options' places and dates and the ticked priorities
+are sent. A rating without a source is saved as unknown; the traveller's
+own ratings are never changed. See `travel/decide_research.py`.
 
 **Home Screen app**: the site has a manifest and a service worker (`/sw.js`),
 so it can be added to a phone's Home Screen. The worker keeps one page for

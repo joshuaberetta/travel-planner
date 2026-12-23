@@ -261,14 +261,16 @@ def for_page(user, decision: Decision) -> dict:
     said = ""
     if last and last.status == DecisionResearch.Status.DONE:
         said = ngettext(
-            "Researched and saved %(n)s rating.", "Researched and saved %(n)s ratings.", last.saved
-        ) % {"n": last.saved}
+            "Researched and saved %(count)s rating.",
+            "Researched and saved %(count)s ratings.",
+            last.saved,
+        ) % {"count": last.saved}
         if last.kept:
             said += " " + ngettext(
-                "Left %(n)s of your own as it was.",
-                "Left %(n)s of your own as they were.",
+                "Left %(count)s of your own as it was.",
+                "Left %(count)s of your own as they were.",
                 last.kept,
-            ) % {"n": last.kept}
+            ) % {"count": last.kept}
     return {
         "working": busy,
         "blocked": "" if busy else blocked(user, decision),

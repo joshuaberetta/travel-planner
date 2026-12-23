@@ -124,6 +124,9 @@ export default function Pricing({ prices, plan, paying, on_sale, checkout, credi
             {site.agent && <li>{t("The research agent, weekly: entry rules, advisories and place briefs for your trips, with sources")}</li>}
             {site.agent && <li>{t("Ideas for your bucket list from a sentence, and research on each adventure: when, what it costs, who to write to")}</li>}
             {site.agent && <li>{t("The assistant in the app: ask about your plans and change them by chat, on every page")}</li>}
+            {site.agent && <li>{t("The assistant in your group trips: anyone who agrees can call it in the feed; changes to the plan wait for approval")}</li>}
+            {site.agent && <li>{t("A guide for each place you're going to, written for the season: customs, phrases, food, neighbourhoods, with sources")}</li>}
+            {site.agent && <li>{t("Research for undecided plans: each option rated on what matters to you, with sources")}</li>}
           </ul>
           {action("plus", "Plus")}
         </section>
@@ -134,8 +137,7 @@ export default function Pricing({ prices, plan, paying, on_sale, checkout, credi
             <li>{t("Everything in Plus")}</li>
             <li>{t("The research agent checks daily, and on demand when plans change")}</li>
             {site.agent && <li>{t("More of the assistant each month, and longer conversations")}</li>}
-            <li className="soon"><T text="The assistant in group trips <span>being built</span>" span={<span className="pill" />} /></li>
-            <li className="soon"><T text="A personal guide for each trip: culture, language, history and picks for you <span>being built</span>" span={<span className="pill" />} /></li>
+            <li className="soon"><T text="Picks for you in each guide, from your travel style <span>being built</span>" span={<span className="pill" />} /></li>
             <li className="soon"><T text="Flight price watching and live alerts <span>being built</span>" span={<span className="pill" />} /></li>
           </ul>
           {action("max", "Max")}

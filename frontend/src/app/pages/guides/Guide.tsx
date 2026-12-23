@@ -40,7 +40,7 @@ export default function Guide({ guide, possible, place, season, other_language, 
       <Back href={stay.url}>{stay.label}</Back>
       {!possible ? (
         <>
-          <h1>{t("Guide")}</h1>
+          <h1>{t("Place guide")}</h1>
           <p className="empty">{t("This stay's place has no city to write a guide about.")}</p>
         </>
       ) : !guide ? (

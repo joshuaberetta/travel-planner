@@ -277,9 +277,11 @@ See BUILD_PLAN "Plans and prices" and "Group trips".
   stays and trips attached as context; undo; an AI budget per person with costs logged
   (`travel/assistant.py`). Not yet run against the real API: do that on the
   server before telling anyone about it.
-- [ ] **J3. Assistant in the feed.** `@Vagemo`, proposals to approve, consent
+- [x] **J3. Assistant in the feed.** `@Vagemo`, proposals to approve, consent
   when joining, limits per trip; tests that it can't reach other members'
-  private data.
+  private data (`travel/group_assistant.py`). The organiser's budget pays.
+  Not yet run against the real API. The assistant is on Plus too, with a
+  lower cost per question and shorter conversations than Max.
 - [ ] **J4. Set the Max price** from a month of measured costs, then sell it.
 
 ## Milestone K: Android app
@@ -302,7 +304,7 @@ above yet: L1 can be done any time, and L2 to L4 don't need H to K.
 - [x] **L4. Seeing them.** One block on the timeline, one option at a time on
   the map, a switcher that recounts budget, stay limits and overlaps, and a
   compare page.
-- [ ] **L5. Research and top three** (partly: local checks, ratings and ranking without AI are built, and Claude can save ratings through the connector; research by the built-in agent is not)**.** Local checks, then ratings with sources
+- [x] **L5. Research and top three** (the built-in agent rates the open options on the priorities the traveller ticks, `travel/decide_research.py`; not yet run against the real API; ratings are per decision, not yet shared and reused between travellers)**.** Local checks, then ratings with sources
   by place, season and priority, shared and reused; ranking without AI.
 - [x] **L6. Order of stops.** Compare orders without AI; pin dates or stops.
 - [x] **L7. Travel lines** as a view, if the prototype works; then play the
@@ -533,10 +535,15 @@ part of the business. Decide the privacy wording before Q2.
 
 See BUILD_PLAN "Personal guides". Needs the research agent (F).
 
-- [ ] **M1. Travel style.** A short summary worked out from past stays,
-  events and bookings, shown to the traveller and editable.
-- [ ] **M2. Place guide.** The shared part per place and season: how it
+- [x] **M1. Travel style.** A short summary worked out from past stays,
+  events and bookings, shown to the traveller and editable. Counted, not
+  inferred by a model, and not stored; their own words (Travel details) come
+  first (`travel/guides.py`, `/guides/`).
+- [x] **M2. Place guide.** The shared part per place and season: how it
   works, history, customs, phrases, food, neighbourhoods; with sources.
+  Written on request from the asker's budget, then shared; a traveller's own
+  assistant can read and contribute them (`get_place_guide`,
+  `save_place_guide`). Not yet run against the real API.
 - [ ] **M3. For you.** Picks with reasons, the comfort-zone dial, and "where
   next" feeding undecided plans.
 - [ ] **M4. Reading it.** In the app, offline in the phone app, PDF.

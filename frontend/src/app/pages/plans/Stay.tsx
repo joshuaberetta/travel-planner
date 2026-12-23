@@ -37,7 +37,7 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
           <>
             <a className="button secondary" href={urls.edit}>{t("Edit")}</a>
             <a className="button secondary" href={urls.add_event}>{t("+ Event")}</a>
-            <a className="button secondary" href={urls.guide}>{t("Guide")}</a>
+            <a className="button secondary" href={urls.guide}>{t("Place guide")}</a>
             <a className="button danger" href={urls.delete}>{t("Delete")}</a>
           </>
         )}

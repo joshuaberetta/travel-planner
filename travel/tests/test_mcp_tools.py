@@ -91,6 +91,7 @@ class ToolTests(TestCase):
                 "list_drafts",
                 "list_trips",
                 "get_trip",
+                "get_place_guide",
                 "list_todo",
                 "place_brief",
                 "list_people",

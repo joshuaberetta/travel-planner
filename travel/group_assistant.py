@@ -32,6 +32,8 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from . import agent, assistant, billing, group, mcp, mcp_group, notify, services
+from .dates import format_dates, write
+from .language import comma
 from .models import (
     AgentRun,
     TripAsk,
@@ -307,8 +309,8 @@ def _when(start, end) -> str:
         return _("no dates yet")
     start, end = date.fromisoformat(start), date.fromisoformat(end or start)
     if start == end:
-        return f"{start:%-d %b %Y}"
-    return f"{start:%-d %b} – {end:%-d %b %Y}"
+        return write(start, "j M Y")
+    return format_dates(start, end)
 
 
 def _proposal(trip, arguments: dict) -> tuple[str, dict, str]:
@@ -386,7 +388,7 @@ def _proposal(trip, arguments: dict) -> tuple[str, dict, str]:
         return (
             action,
             kept,
-            _("Task “%(task)s”: %(changes)s") % {"task": task.title, "changes": ", ".join(parts)},
+            _("Task “%(task)s”: %(changes)s") % {"task": task.title, "changes": comma(parts)},
         )
     if action == "accept_idea":
         idea = _one(TripIdea, trip, arguments.get("idea_id"), "idea")

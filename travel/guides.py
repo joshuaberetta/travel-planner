@@ -166,11 +166,11 @@ def style(user, today: date | None = None) -> dict:
         lines.append(pace % {"n": facts["nights"]})
         lines.append(
             ngettext(
-                "%(stays)s past stays in %(n)s country, about %(rate)s a year.",
-                "%(stays)s past stays in %(n)s countries, about %(rate)s a year.",
+                "%(stays)s past stays in %(count)s country, about %(rate)s a year.",
+                "%(stays)s past stays in %(count)s countries, about %(rate)s a year.",
                 facts["countries"],
             )
-            % {"stays": n, "n": facts["countries"], "rate": facts["per_year"]}
+            % {"stays": n, "count": facts["countries"], "rate": facts["per_year"]}
         )
         if facts["returns"]:
             city, times = facts["returns"][0]

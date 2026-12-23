@@ -350,6 +350,7 @@ function Ask() {
             <li>{t("It sits at the bottom of every page. Minimise it and carry on; it keeps its place.")}</li>
             <li>{t("Open a stay or a trip and it is already attached to your question. Attach others with one tap.")}</li>
             <li>{t("Keep as many conversations as you like, one for each trip or idea.")}</li>
+            <li>{t("In a group trip, anyone can call it in the feed. It adds tasks and ideas; changes to the route wait for someone to approve.")}</li>
             <li>{t("Everything it changes has an Undo under the answer. It never books, pays or writes to anyone for you.")}</li>
           </ul>
         </div>
@@ -661,8 +662,9 @@ function Pricing() {
           <Price plan="plus" yearly={yearly} />
           <ul>
             <li>{t("Everything in Free")}</li>
-            <li>{t("AI research for your trips, with sources")}</li>
-            <li>{t("An assistant in the app that already knows your plans")}</li>
+            <li>{t("AI research for your trips and undecided plans, with sources")}</li>
+            <li>{t("An assistant that knows your plans, in the app and in your group trips")}</li>
+            <li>{t("A guide to each place you're going to, written for the season")}</li>
             <li>{t("Start group trips: shared route, tasks and feed")}</li>
             <li>{t("Split costs on group trips, with receipts and export")}</li>
             <li>{t("Trips with bookings, budgets and shared costs")}</li>
@@ -676,8 +678,7 @@ function Pricing() {
             <li>{t("Everything in Plus")}</li>
             <li>{t("Research checked daily, with more of it each month")}</li>
             <li>{t("More of the assistant each month, and longer conversations")}</li>
-            <li className="soon"><T text="The assistant in group trips <em>being built</em>" em={<em />} /></li>
-            <li className="soon"><T text="A personal guide for each trip: culture, language, history and picks for you <em>being built</em>" em={<em />} /></li>
+            <li className="soon"><T text="Picks for you in each guide, from your travel style <em>being built</em>" em={<em />} /></li>
             <li className="soon"><T text="Flight price watching and live alerts <em>being built</em>" em={<em />} /></li>
           </ul>
         </div>
@@ -689,7 +690,7 @@ function Pricing() {
 function Roadmap() {
   const cols: [string, string, string[]][] = [
     ["done", t("Working today"), [t("Planning and trip research through your own AI assistant"), t("Booking emails turned into drafts"), t("Schengen and passport checks"), t("Timeline, map, travel lines, overlaps and sharing"), t("Undecided plans with options and history"), t("Suggestions for where to go, by season"), t("Group trips, with shared costs"), t("Travel history, compared with friends"), t("Friends' tips on places, and who's where now"), t("A bucket list for someday, shared with friends"), t("Trips, bookings and budgets")]],
-    ["next", t("Next"), [t("Research that runs by itself, every week and when your plans change"), t("Sign-up for everyone"), t("The assistant in group trips"), t("An iPhone app, then Android"), t("Tailor-made trips with local guides and small operators"), t("Offers from stays, guides and agencies, only for travellers who ask"), t("A daily price watch for flights and stays, with an alert when to book")]],
+    ["next", t("Next"), [t("Research that runs by itself, every week and when your plans change"), t("Sign-up for everyone"), t("Picks for you in each place guide"), t("An iPhone app, then Android"), t("Tailor-made trips with local guides and small operators"), t("Offers from stays, guides and agencies, only for travellers who ask"), t("A daily price watch for flights and stays, with an alert when to book")]],
     ["idea", t("Ideas"), [t("Suggestions for where to stay"), t("A gear exchange between travellers: sell, swap, lend or give away kit"), t("Live travel and disaster alerts"), t("A concierge that can phone ahead for you")]],
   ];
   return (

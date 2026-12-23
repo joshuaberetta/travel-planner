@@ -136,7 +136,7 @@ class ChangeTests(Base):
         self.assertEqual(self.fes.start_date, date(2027, 3, 6))  # nothing changed
         proposal = TripProposal.objects.get()
         self.assertIn("Fes", proposal.summary)
-        self.assertIn("9 Mar", proposal.summary)
+        self.assertIn("9–12 Mar", proposal.summary)
         results = script.sent[1]["messages"][2]["content"]
         self.assertNotIn("is_error", results[0])
         self.assertTrue(results[1]["is_error"])
