@@ -5,7 +5,7 @@ import { Logo } from "../logo";
 
 /** Added to the address of every picture and the video. They keep their names when retaken, and browsers
     and caches hold on to them for a long time: raise this whenever site/img is retaken. */
-const SHOTS = "?v=3";
+const SHOTS = "?v=4";
 import { LANGUAGES, language, T, t } from "../i18n";
 
 const APP = "https://app.vagemo.com";
