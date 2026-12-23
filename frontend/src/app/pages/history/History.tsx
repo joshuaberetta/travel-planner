@@ -6,6 +6,8 @@ import { BeenMap } from "@/components/BeenMap";
 import { FormErrors, PlacePicker, type DjangoForm } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import { PageHead } from "@/components/bits";
+import { ShareCard } from "@/components/ShareCard";
+import { INK } from "@/lib/sharecard";
 import { Form, PostButton, notify } from "@/lib/router";
 import { msg, T, t, tn } from "../../../i18n";
 
@@ -71,10 +73,30 @@ export default function History({ countries, continents, off_map, been, cities, 
   const mine = countries.filter((c) => been[c.code]);
   const empty = stats.places === 0 && !dirty;
 
+  // The picture to post: what is saved, not what is still being ticked.
+  const card = () => {
+    const lived = mine.some((c) => been[c.code].status === "lived");
+    return {
+      kicker: t("Where I've been"),
+      title: tn("{n} country and counting", "{n} countries and counting", stats.countries),
+      numbers: [
+        [String(stats.countries), tn("country", "countries", stats.countries)],
+        [`${stats.percent}%`, t("of the world")],
+        [String(stats.continents), tn("continent", "continents", stats.continents)],
+      ] as [string, string][],
+      fills: Object.fromEntries(mine.map((c) => [c.code, been[c.code].status === "lived" ? INK.lived : INK.been])),
+      offMap: off_map,
+      legend: lived ? [[INK.been, t("Been")], [INK.lived, t("Lived")]] as [string, string][] : undefined,
+      items: mine.map((c) => c.name),
+      more: (n: number) => t("and {n} more", { n }),
+    };
+  };
+
   return (
     <div className="been">
       <PageHead title={t("Where you've been")}>
         <span className="muted small">{sharing ? t("Shared with people you let follow you") : t("Only you see this")}</span>
+        {stats.places > 0 && <ShareCard filename="where-ive-been" build={card} />}
       </PageHead>
 
       <div className="been-top">

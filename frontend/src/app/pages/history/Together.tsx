@@ -4,6 +4,8 @@ import { useMemo, useRef, useState } from "react";
 import { type MapHandle, type Pin, WorldMap } from "@/components/WorldMap";
 import { Icon } from "@/components/Icon";
 import { Dot, PageHead } from "@/components/bits";
+import { ShareCard } from "@/components/ShareCard";
+import { INK } from "@/lib/sharecard";
 import { list, T, t, tn } from "../../../i18n";
 import "../../../styles/history.css";
 import "../../../styles/social.css";
@@ -31,6 +33,28 @@ export default function Together({ places, people, names, urls }: Props) {
   const pick = (p: Place) => { setPicked(keyOf(p)); map.current?.flyTo(p.lng, p.lat); };
   const choose = (key: string | null) => { setWho(key); setPicked(null); };
 
+  // The picture to post: the places with whoever is picked, in all the years or one of them.
+  const years = useMemo(() => [...new Set(shown.flatMap((p) => p.times.map((when) => when.year)))].sort((a, b) => b - a), [shown]);
+  const card = (choice: string | null) => {
+    const year = choice && choice !== "all" ? Number(choice) : null;
+    const there = year ? shown.filter((p) => p.times.some((when) => when.year === year)) : shown;
+    const lands = [...new Set(there.map((p) => p.country))];
+    const span = years.length > 1 ? `${years[years.length - 1]}–${years[0]}` : String(years[0] ?? "");
+    return {
+      kicker: who ? t("With {name}", { name: byKey[who].name }) : t("Travelled together"),
+      title: year ? t("Where we went in {year}", { year }) : t("Everywhere we've been together"),
+      numbers: [
+        [String(there.length), tn("place", "places", there.length)],
+        [String(lands.length), tn("country", "countries", lands.length)],
+        year ? [String(year), t("the year")] : [span, t("the years")],
+      ] as [string, string][],
+      fills: Object.fromEntries(lands.map((c) => [c, INK.been])),
+      pins: there.map((p) => ({ lng: p.lng, lat: p.lat })),
+      items: there.map((p) => p.name),
+      more: (n: number) => t("and {n} more", { n }),
+    };
+  };
+
   if (!places.length) {
     return (
       <div className="been">
@@ -50,6 +74,7 @@ export default function Together({ places, people, names, urls }: Props) {
     <div className="been">
       <PageHead title={t("Travelled together")}>
         <span className="muted small">{t("Only you see this")}</span>
+        <ShareCard key={who ?? "all"} filename="travelled-together" build={card} choices={[{ key: "all", label: t("All the years") }, ...years.map((y) => ({ key: String(y), label: String(y) }))]} />
       </PageHead>
       <ul className="social-people">
         <li><button type="button" className="been-chip" aria-pressed={who === null} onClick={() => choose(null)}>{t("Everyone")}</button></li>
