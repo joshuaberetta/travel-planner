@@ -156,6 +156,7 @@ def turn_off(user) -> CurrentPlace:
 def from_plans(user, note: str | None = None) -> CurrentPlace:
     row = setting(user)
     row.mode, row.place, row.until, row.set_at = Mode.PLANS, None, None, timezone.now()
+    row.told_country = row.told_country or ""
     if note is not None:
         row.note = note.strip()[:120]
     row.save()
@@ -168,6 +169,7 @@ def set_city(user, place, days: int = DEFAULT_DAYS, note: str = "") -> CurrentPl
     row = setting(user)
     row.mode, row.place, row.note = Mode.MANUAL, place, (note or "").strip()[:120]
     row.set_at, row.until = timezone.now(), timezone.localdate() + timedelta(days=days - 1)
+    row.told_country = row.told_country or ""
     row.save()
     return row
 

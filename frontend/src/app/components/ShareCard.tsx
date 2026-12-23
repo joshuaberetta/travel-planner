@@ -1,7 +1,7 @@
 /* "Share": makes a picture of a map to post as a story or in a chat, and hands it to the
    phone's share sheet (or saves it, where there is none). The picture is drawn here, in
    the browser; nothing about it is stored or sent by Vagemo. */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { report } from "@/lib/errors";
 import { notify } from "@/lib/router";
@@ -21,6 +21,8 @@ interface Props {
   label?: string;
   /** Something to think about before posting, said under the picture. */
   note?: string;
+  /** More to hand out with the picture, under it: a link, say. */
+  children?: ReactNode;
 }
 
 const image = (url: string) => new Promise<HTMLImageElement | undefined>((done) => {
@@ -30,7 +32,7 @@ const image = (url: string) => new Promise<HTMLImageElement | undefined>((done) 
   img.src = url;
 });
 
-export function ShareCard({ build, choices, filename, label, note }: Props) {
+export function ShareCard({ build, choices, filename, label, note, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [open, setOpen] = useState(false);
@@ -115,6 +117,7 @@ export function ShareCard({ build, choices, filename, label, note }: Props) {
             <button type="button" className="button secondary" disabled={!ready} onClick={save}>{t("Save picture")}</button>
           </div>
           {note && <p className="small share-note">{note}</p>}
+          {children}
           <p className="muted small">{t("The picture is made on your device. Only what's on it is shared, and only where you post it.")}</p>
         </div>
       </dialog>

@@ -50,6 +50,13 @@ msgid_plural "%(count)s friends"
 msgstr[0] "%(count)s amistad"
 msgstr[1] "%(count)s amistades"
 
+#: travel/notify.py
+#, python-format
+msgid "%(count)s friend is near you in %(country)s"
+msgid_plural "%(count)s friends are near you in %(country)s"
+msgstr[0] "%(count)s amigo está cerca de ti (%(country)s)"
+msgstr[1] "%(count)s amigos están cerca de ti (%(country)s)"
+
 #: travel/decide.py
 #, python-format
 msgid "%(count)s more day near friends (%(km)s km more than the shortest)."
@@ -309,6 +316,46 @@ msgstr "%(name)s te invitó a compartir planes de viaje"
 #, python-format
 msgid "%(name)s is already an option here."
 msgstr "%(name)s ya es una opción aquí."
+
+#: travel/notify.py
+#, python-format
+msgid "%(name)s is in %(city)s"
+msgstr "%(name)s está en %(city)s"
+
+#: travel/notify.py
+#, python-format
+msgid "%(name)s is in %(city)s, %(country)s"
+msgstr "%(name)s está en %(city)s, %(country)s"
+
+#: travel/notify.py
+#, python-format
+msgid "%(name)s is in %(city)s, %(country)s."
+msgstr "%(name)s está en %(city)s, %(country)s."
+
+#: travel/notify.py
+#, python-format
+msgid "%(name)s is in %(city)s, %(country)s: not far from where you are."
+msgstr "%(name)s está en %(city)s, %(country)s: no muy lejos de donde estás."
+
+#: travel/notify.py
+#, python-format
+msgid "%(name)s is in %(city)s, %(country)s: the same country as you."
+msgstr "%(name)s está en %(city)s, %(country)s: el mismo país que tú."
+
+#: travel/notify.py
+#, python-format
+msgid "%(name)s is in %(country)s"
+msgstr "%(name)s está en: %(country)s"
+
+#: travel/notify.py
+#, python-format
+msgid "%(name)s is in %(country)s too"
+msgstr "%(name)s también está en: %(country)s"
+
+#: travel/notify.py
+#, python-format
+msgid "%(name)s is near you, in %(country)s"
+msgstr "%(name)s está cerca de ti: %(country)s"
 
 #: templates/travel/email/group_invite.txt
 #, python-format
@@ -2133,6 +2180,14 @@ msgid "Email me the day before a trip"
 msgstr "Enviarme un correo la víspera de un viaje"
 
 #: travel/models.py
+msgid "Email me when someone I follow is in the same country as me, or near"
+msgstr "Escribirme cuando alguien a quien sigo está en mi mismo país, o cerca"
+
+#: travel/models.py
+msgid "Email me when someone I follow reaches another country"
+msgstr "Escribirme cuando alguien a quien sigo llega a otro país"
+
+#: travel/models.py
 msgid "Email, phone, WhatsApp, Signal or a link."
 msgstr "Correo, teléfono, WhatsApp, Signal o un enlace."
 
@@ -2292,6 +2347,15 @@ msgstr "Horarios de vuelos y trenes, check-in y check-out, con referencias. Desa
 #: travel/seasons_data.py
 msgid "Fog lifts from the coast and the vineyards are harvesting."
 msgstr "La niebla se retira de la costa y los viñedos están en vendimia."
+
+#: travel/views_people.py
+msgid "Follow"
+msgstr "Seguir"
+
+#: travel/views_people.py
+#, python-format
+msgid "Follow %(name)s"
+msgstr "Seguir a %(name)s"
 
 #: travel/pages.py
 msgid "Follow requests"
@@ -3538,6 +3602,14 @@ msgstr "Sin correo la víspera de un viaje."
 msgid "No emails about this trip's feed."
 msgstr "Sin correos sobre el muro de este viaje."
 
+#: travel/views_social.py
+msgid "No emails when someone you follow is near."
+msgstr "Sin correos cuando alguien a quien sigues está cerca."
+
+#: travel/views_social.py
+msgid "No emails when someone you follow reaches another country."
+msgstr "Sin correos cuando alguien a quien sigues llega a otro país."
+
 #: travel/models_group.py
 msgid "No limit"
 msgstr "Sin límite"
@@ -3823,6 +3895,10 @@ msgstr "Una de las estancias indica a la otra persona como acompañante."
 #: travel/forms_group.py
 msgid "Only each stay's place and dates are copied. Your stays themselves stay yours."
 msgstr "Solo se copian el lugar y las fechas de cada estancia. Las estancias en sí siguen siendo tuyas."
+
+#: travel/models.py
+msgid "Only for people who chose to show you the city they're in."
+msgstr "Solo para quienes han decidido mostrarte la ciudad en la que están."
 
 #: travel/models.py
 msgid "Only me"
@@ -5067,6 +5143,8 @@ msgid "Still thinking about your last one. Give it a moment."
 msgstr "Aún pensando en la anterior. Dale un momento."
 
 #: templates/travel/email/day_before.txt templates/travel/email/findings.txt
+#: templates/travel/email/friend_moved.txt
+#: templates/travel/email/friends_nearby.txt
 #: templates/travel/email/overlaps.txt
 #, python-format
 msgid "Stop these emails: %(url)s"
@@ -5344,7 +5422,7 @@ msgstr "Es demasiado largo: 4000 caracteres como máximo."
 msgid "That's too long: keep it under 1,000 characters."
 msgstr "Es demasiado largo: que no pase de 1000 caracteres."
 
-#: travel/views_people.py
+#: travel/follow_link.py travel/views_people.py
 msgid "That's you."
 msgstr "Esa persona eres tú."
 
@@ -5360,7 +5438,7 @@ msgstr "Ese mensaje es tuyo. Puedes eliminarlo."
 msgid "The Atlas valleys are green and in blossom."
 msgstr "Los valles del Atlas están verdes y en flor."
 
-#: travel/views_people.py
+#: travel/follow_link.py travel/views_people.py
 #, python-format
 msgid "The Free plan follows up to %(max)s people. Plus has no limit: see Pricing."
 msgstr "El plan Gratis permite seguir hasta a %(max)s personas. Plus no tiene límite: consulta Precios."
@@ -6328,6 +6406,12 @@ msgstr "Dónde has estado"
 msgid "Where you've been is private again."
 msgstr "Los lugares donde has estado vuelven a ser privados."
 
+#: templates/travel/email/friend_moved.txt
+#: templates/travel/email/friends_nearby.txt
+#, python-format
+msgid "Where your friends are now: %(url)s"
+msgstr "Dónde están tus amigos ahora: %(url)s"
+
 #: travel/forms_group.py
 msgid "Which currency is that in?"
 msgstr "¿En qué moneda está?"
@@ -6501,6 +6585,10 @@ msgstr "No necesitas cuenta. Si no respondes, no volverás a saber de nosotros, 
 msgid "You get this because %(name)s added you and you said yes. Stop these notes: %(stop_url)s"
 msgstr "Recibes esto porque %(name)s te añadió y dijiste que sí. Dejar de recibir estos avisos: %(stop_url)s"
 
+#: templates/travel/email/friend_moved.txt
+msgid "You get this because you follow them and they chose to show their city."
+msgstr "Recibes esto porque le sigues y ha decidido mostrar su ciudad."
+
 #: templates/travel/email/newsletter.txt
 #, python-format
 msgid "You get this because you joined the %(site)s waiting list."
@@ -6536,10 +6624,23 @@ msgstr "Lo enviaste hace unos minutos."
 msgid "You'll get an email the day before a trip."
 msgstr "Recibirás un correo la víspera de un viaje."
 
+#: travel/views_social.py
+msgid "You'll get an email when someone you follow is in your country, or near."
+msgstr "Recibirás un correo cuando alguien a quien sigues esté en tu país, o cerca."
+
+#: travel/views_social.py
+msgid "You'll get an email when someone you follow reaches another country."
+msgstr "Recibirás un correo cuando alguien a quien sigues llegue a otro país."
+
 #: travel/notify.py
 #, python-format
 msgid "You'll overlap with %(who)s in %(place)s"
 msgstr "Vas a coincidir con %(who)s en %(place)s"
+
+#: travel/notify.py
+#, python-format
+msgid "You're in %(country)s. So are these people, or they're not far:"
+msgstr "Estás en: %(country)s. Estas personas también, o no están lejos:"
 
 #: travel/views_group.py
 #, python-format
@@ -6587,6 +6688,10 @@ msgstr "Tu ciudad sigue ahora tus planes."
 #: templates/legal/terms.html
 msgid "Your content"
 msgstr "Tu contenido"
+
+#: travel/views_people.py
+msgid "Your follow link is off. Nobody new can use it."
+msgstr "Tu enlace está desactivado. Nadie más puede usarlo."
 
 #: travel/forms_group.py
 msgid "Your idea"
@@ -6749,6 +6854,10 @@ msgstr "es económico"
 #: travel/views_overlaps.py
 msgid "emails about overlaps"
 msgstr "correos sobre coincidencias"
+
+#: travel/views_overlaps.py
+msgid "emails about where the people you follow are"
+msgstr "los correos sobre dónde están las personas a las que sigues"
 
 #: travel/views_overlaps.py
 msgid "emails about your to-do list"

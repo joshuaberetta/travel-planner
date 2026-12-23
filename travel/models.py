@@ -138,6 +138,10 @@ class Profile(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile"
     )
     home_base = models.ForeignKey(Place, null=True, blank=True, on_delete=models.SET_NULL)
+    # Set while their follow link is on (travel/follow_link.py).
+    follow_token = models.CharField(
+        max_length=40, null=True, blank=True, unique=True, editable=False
+    )
     overlap_radius_km = models.PositiveSmallIntegerField(
         _l("Overlap distance (km)"),
         default=50,
@@ -300,6 +304,15 @@ class Profile(models.Model):
             "When a flight, train or bus you've booked is due to leave, the people "
             "who get your travel-day notes are told, with the booked times."
         ),
+    )
+    friend_country_emails = models.BooleanField(
+        _l("Email me when someone I follow reaches another country"),
+        default=True,
+        help_text=_l("Only for people who chose to show you the city they're in."),
+    )
+    friend_near_emails = models.BooleanField(
+        _l("Email me when someone I follow is in the same country as me, or near"),
+        default=True,
     )
     day_before_email = models.BooleanField(
         _l("Email me the day before a trip"),

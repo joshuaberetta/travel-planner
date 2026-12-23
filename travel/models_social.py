@@ -33,6 +33,9 @@ class CurrentPlace(models.Model):
     until = models.DateField(
         null=True, blank=True, help_text=_l("A city set by hand stops showing after this day.")
     )
+    # The country followers were last told about (travel/whereabouts.py). None
+    # until the job has looked once: what it first finds is noted, not announced.
+    told_country = models.CharField(max_length=2, null=True, blank=True, editable=False)
 
     def __str__(self):
         return f"{self.user}: {self.mode}"

@@ -5,6 +5,9 @@ import { type Pin, WorldMap } from "@/components/WorldMap";
 import { FormErrors, PlacePicker, type DjangoForm } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import { Dot, Linked, PageHead } from "@/components/bits";
+import { copyLink } from "@/components/LinkShare";
+import { ShareCard } from "@/components/ShareCard";
+import { INK } from "@/lib/sharecard";
 import { Form, PostButton, notify, visit } from "@/lib/router";
 import { locale, T, t, tn } from "../../../i18n";
 import "../../../styles/history.css";
@@ -21,8 +24,8 @@ interface Notes {
 }
 interface Props {
   me: { name: string; colour: string; mode: "off" | "plans" | "manual"; note: string; spot: Spot | null };
-  audience: number; friends: Friend[]; notes: Notes; days: { default: number; max: number }; city_form: DjangoForm; has_home: boolean;
-  urls: { people: string; profile: string };
+  audience: number; friends: Friend[]; notes: Notes; days: { default: number; max: number }; city_form: DjangoForm; has_home: boolean; link: string; tell_me: { country: boolean; near: boolean };
+  urls: { people: string; profile: string; link: string };
 }
 
 const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" });
@@ -32,7 +35,35 @@ const how = (s: Spot) => s.source === "home" ? t("at home")
 const moment = (iso: string) => new Date(iso).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const where = (s: Spot) => (s.country_name ? t("{city}, {country}", { city: s.city, country: s.country_name }) : s.city);
 
-export default function Now({ me, audience, friends, notes, days, city_form, has_home, urls }: Props) {
+/** Under the picture of where you are: your follow link, to add to the story as its link. */
+function FollowLine({ link, to }: { link: string; to: string }) {
+  if (!link) {
+    return (
+      <div className="share-link">
+        <p className="small muted">{t("Add a link so people who see it can ask to follow you. You approve each one.")}</p>
+        <PostButton to={to} data={{ do: "on", next: location.pathname }} className="button secondary small">{t("Make my follow link")}</PostButton>
+      </div>
+    );
+  }
+  return (
+    <div className="share-link">
+      <p className="small"><strong>{t("Your follow link")}</strong> <span className="muted">{t("Add it to the story as its link, or paste it under the picture in a chat.")}</span></p>
+      <div className="link-share-go">
+        <input readOnly value={link} dir="ltr" aria-label={t("Your follow link")} onFocus={(e) => e.currentTarget.select()} />
+        <button type="button" className="button secondary small" onClick={() => copyLink(link)}>{t("Copy link")}</button>
+      </div>
+    </div>
+  );
+}
+
+export default function Now({ me, audience, friends, notes, days, city_form, has_home, link, tell_me, urls }: Props) {
+  const spot = me.spot;
+  const card = () => ({
+    kicker: t("Right now"), title: spot ? t("I'm in {city}", { city: spot.city }) : "",
+    numbers: (spot?.country_name ? [[spot.country_name, t("is where I am now")]] : []) as [string, string][], fills: spot?.country ? { [spot.country]: INK.accent } : {},
+    pins: spot ? [{ lng: spot.lng, lat: spot.lat }] : [], items: [t("Follow my travels on Vagemo")],
+    more: (n: number) => tn("and {n} more", "and {n} more", n),
+  });
   const [picked, setPicked] = useState<string | null>(null);
   const [setting, setSetting] = useState(me.mode === "manual" || !!city_form.errors?.length);
   const [length, setLength] = useState(days.default);
@@ -101,6 +132,15 @@ export default function Now({ me, audience, friends, notes, days, city_form, has
       </section>
 
       <section>
+        <h2>{t("Tell me by email")}</h2>
+        <div className="card note-switches">
+          <Switch on={tell_me.country} name="friend_country" label={t("When someone I follow reaches another country")} />
+          <Switch on={tell_me.near} name="friend_near" label={t("When someone I follow is in the same country as me, or not far")} />
+          <p className="muted small">{t("Only for people who show you the city they're in. People who follow you get the same about you, when you show yours.")}</p>
+        </div>
+      </section>
+
+      <section>
         <h2>{t("What you show")}</h2>
         <div className="card">
           <p className="muted small">
@@ -117,6 +157,14 @@ export default function Now({ me, audience, friends, notes, days, city_form, has
                   : <T text="No stay today and no home base on your <a>profile</a>: nothing is shown." a={<a href={urls.profile} data-native />} />}
               </p>
             )}
+          {me.spot && (
+            <div className="now-share">
+                <ShareCard filename="where-i-am" label={t("Share where I am")} build={card}
+                  note={t("This picture goes wherever you post it, to whoever can see that. It shows the city, nothing closer.")}>
+                  <FollowLine link={link} to={urls.link} />
+                </ShareCard>
+            </div>
+          )}
           <div className="now-modes">
             <PostButton to="" data={{ do: "off" }} className={me.mode === "off" ? "button" : "button secondary"} aria-pressed={me.mode === "off"}>{t("Don't show")}</PostButton>
             <PostButton to="" data={{ do: "plans" }} className={me.mode === "plans" ? "button" : "button secondary"} aria-pressed={me.mode === "plans"}>{t("Follow my plans")}</PostButton>

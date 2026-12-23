@@ -21,6 +21,7 @@ from .models import Profile
 from .models_social import TipRequest
 from .pages import render_page, url
 from .views_history import OFF_MAP, _who, _world
+from .views_people import link_url
 
 
 @login_required
@@ -260,6 +261,16 @@ NOW_ACTIONS = {
         _l("A note goes out when a journey you've booked is due to leave."),
         _l("No note goes out by itself."),
     ),
+    "friend_country": _note_switch(
+        "friend_country_emails",
+        _l("You'll get an email when someone you follow reaches another country."),
+        _l("No emails when someone you follow reaches another country."),
+    ),
+    "friend_near": _note_switch(
+        "friend_near_emails",
+        _l("You'll get an email when someone you follow is in your country, or near."),
+        _l("No emails when someone you follow is near."),
+    ),
     "note_before": _note_switch(
         "day_before_email",
         _l("You'll get an email the day before a trip."),
@@ -313,7 +324,16 @@ def right_now(request):
             "days": {"default": now.DEFAULT_DAYS, "max": now.MAX_DAYS},
             "city_form": forms_json.describe(form or CityForm()),
             "has_home": bool(user.profile.home_base_id),
-            "urls": {"people": url("people"), "profile": "/profile/"},
+            "link": link_url(user),
+            "tell_me": {
+                "country": user.profile.friend_country_emails,
+                "near": user.profile.friend_near_emails,
+            },
+            "urls": {
+                "people": url("people"),
+                "profile": "/profile/",
+                "link": url("follow_link_set"),
+            },
         },
         title=_("Where friends are now"),
         status=422 if form is not None else 200,

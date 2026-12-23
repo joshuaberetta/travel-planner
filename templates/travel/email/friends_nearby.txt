@@ -1,0 +1,8 @@
+{% load i18n %}{% autoescape off %}{{ line }}
+
+{% for row in rows %}- {{ row }}
+{% endfor %}
+{% blocktranslate trimmed with url=now_url %}Where your friends are now: {{ url }}{% endblocktranslate %}
+
+{% blocktranslate trimmed with url=unsubscribe_url %}Stop these emails: {{ url }}{% endblocktranslate %}
+{% endautoescape %}
