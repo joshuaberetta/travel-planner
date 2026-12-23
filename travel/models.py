@@ -18,15 +18,16 @@ from django.utils.translation import pgettext_lazy
 
 from .codes import CodeMixin
 
+# Map inks: muted, so they sit on paper, sepia and the night look alike.
 PALETTE = [
-    "#6ea6f0",  # blue
-    "#ee8db4",  # pink
-    "#6fcf9f",  # green
-    "#b295f0",  # purple
-    "#f2a0a0",  # coral
-    "#62c6dc",  # cyan
-    "#dccb6a",  # yellow
-    "#93a4bf",  # slate
+    "#4f7fa8",  # blue
+    "#c26a7e",  # rose
+    "#5f9469",  # green
+    "#8566a8",  # purple
+    "#cf7a4d",  # terracotta
+    "#3f9aa3",  # teal
+    "#c2a23a",  # ochre
+    "#7d7767",  # graphite
 ]
 
 

@@ -1,12 +1,16 @@
-/* Before the first paint, so nothing flashes or jumps: light or dark (the
-   device's choice until the person picks the other), and whether the sidebar
-   is folded. The app (frontend/src/app/lib/theme.ts) changes both later. */
+/* Before the first paint, so nothing flashes or jumps: paper (light), sepia
+   or night (dark; the device's choice of light or dark until the person picks
+   another), and whether the sidebar is folded. The app (frontend/src/app/lib/theme.ts) changes both later. */
 (function () {
   "use strict";
   var root = document.documentElement;
   var get = function (key) { try { return localStorage.getItem(key); } catch (e) { return null; } };
   var dark = matchMedia("(prefers-color-scheme: dark)");
-  var apply = function () { root.dataset.theme = get("theme") || (dark.matches ? "dark" : "light"); };
+  var looks = ["light", "sepia", "dark"];
+  var apply = function () {
+    var saved = get("theme");
+    root.dataset.theme = looks.indexOf(saved) >= 0 ? saved : dark.matches ? "dark" : "light";
+  };
   apply();
   dark.addEventListener("change", apply);
   addEventListener("storage", apply); // another tab changed it
@@ -15,7 +19,7 @@
   // Pages without the app (sign-in) have a plain button for the theme.
   document.addEventListener("click", function (ev) {
     if (!ev.target.closest || !ev.target.closest("[data-theme-toggle]")) return;
-    var next = root.dataset.theme === "dark" ? "light" : "dark";
+    var next = looks[(looks.indexOf(root.dataset.theme) + 1) % looks.length];
     try {
       if (next === (dark.matches ? "dark" : "light")) localStorage.removeItem("theme");
       else localStorage.setItem("theme", next);

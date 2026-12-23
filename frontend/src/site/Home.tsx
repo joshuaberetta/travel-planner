@@ -135,6 +135,34 @@ function Tour({ label, slides }: { label: string; slides: Slide[] }) {
   );
 }
 
+/** A title typed out as on a typewriter, once, when the page opens. The whole text is in the page from the
+    start (for search engines, screen readers and anyone without scripts); what is still to come keeps its
+    place, unseen, so nothing moves. Not for people who ask for less motion, nor for Arabic, whose letters
+    change shape as they join. */
+function Typed({ text }: { text: string }) {
+  const [shown, setShown] = useState<number | null>(null);
+  useEffect(() => {
+    if (document.documentElement.dir === "rtl" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let n = 0, timer = 0;
+    const key = () => {
+      setShown(n);
+      if (n >= text.length) return;
+      // A typist's rhythm: uneven, with a breath after each word.
+      const wait = text[n] === " " ? 150 : 35 + Math.random() * 60;
+      n += 1;
+      timer = window.setTimeout(key, wait);
+    };
+    timer = window.setTimeout(key, 250);
+    return () => clearTimeout(timer);
+  }, [text]);
+  if (shown === null) return <span className="typed waiting">{text}</span>;
+  return (
+    <span className="typed" aria-hidden="true">
+      {text.slice(0, shown)}<i className={shown >= text.length ? "caret done" : "caret"} /><span className="rest">{text.slice(shown)}</span>
+    </span>
+  );
+}
+
 function Hero() {
   const trips = [
     ["personal", t("Lisbon"), t("8 Jan to 12 Feb"), "ok", t("Ready to confirm"), t("Your flight, ready to add"), t("Taken from the booking email, with times and reference.")],
@@ -145,7 +173,7 @@ function Hero() {
   return (
     <div className="hero-band">
       <div className="hero">
-        <h1>{t("The travel planner that does the legwork")}</h1>
+        <h1 aria-label={t("The travel planner that does the legwork")}><Typed text={t("The travel planner that does the legwork")} /></h1>
         <p>{t("Vagemo is your AI travel concierge. Say where you're going, and it looks up the entry rules, checks your documents, sorts your bookings and tells you what to do, and by when. Your whole travelling life sits in one place: where you've been, where you're going, and what you haven't decided yet.")}</p>
         <div className="go"><a className="button" href="#join">{t("Join the waiting list")}</a> <a className="arrow" href="#invited">{t("I have an invite")}</a></div>
       </div>
@@ -655,8 +683,19 @@ function Join() {
         <div>
           <h2>{t("Join the waiting list")}</h2>
           <p>{t("Leave your email and we'll write when sign-up opens. Until then you get a short weekly note: three places that are at their best in the weeks ahead, and why.")}</p>
-          <p className="note" id="joined" role="status">{t("You're on the list. Check your inbox for an email to confirm.")}</p>
-          <p className="note" id="confirmed" role="status">{t("Confirmed, thank you. We'll write when sign-up opens.")}</p>
+          {/* After the form is sent, and after the link in the email: the form makes way (site.css, .done). */}
+          <div className="done" id="joined" role="status">
+            <p><span className="tag">{t("One more step")}</span></p>
+            <h2>{t("Check your inbox")}</h2>
+            <p>{t("We've sent you an email with a link. Open it to confirm your address, and you're on the list.")}</p>
+            <p className="small muted">{t("It can take a minute or two. If it doesn't come, look in your spam folder.")}</p>
+          </div>
+          <div className="done" id="confirmed" role="status">
+            <p><span className="tag ok">{t("Confirmed")}</span></p>
+            <h2>{t("You're on the list")}</h2>
+            <p>{t("Thank you. We'll write as soon as sign-up opens. Until then, look out for a short note each week: three places at their best in the weeks ahead, and why.")}</p>
+            <p><a className="arrow" href="#top">{t("See what Vagemo does")}</a></p>
+          </div>
           <p className="note bad" id="link-expired" role="alert">{t("That link has expired. Leave your address again and we'll send a new one.")}</p>
           <p className="note bad" id="try-again" role="alert">{t("That didn't work. Check the address and try again in a while.")}</p>
           <form method="post" action={`${APP}/newsletter/`}>

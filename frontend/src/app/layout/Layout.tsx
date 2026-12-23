@@ -165,9 +165,9 @@ function Menu() {
             <span className="label">{user.name}<small>{t("Profile and settings")}</small></span>
           </a>
           <LanguagePicker />
-          <button type="button" data-tip={t("Dark or light")} onClick={toggleTheme}>
-            <Icon name="moon" className="when-light" /><Icon name="sun" className="when-dark" />
-            <span className="label"><span className="when-light">{t("Dark mode")}</span><span className="when-dark">{t("Light mode")}</span></span>
+          <button type="button" data-tip={t("Light, sepia or dark")} onClick={toggleTheme}>
+            <Icon name="page" className="when-light" /><Icon name="moon" className="when-sepia" /><Icon name="sun" className="when-dark" />
+            <span className="label"><span className="when-light">{t("Sepia mode")}</span><span className="when-sepia">{t("Dark mode")}</span><span className="when-dark">{t("Light mode")}</span></span>
           </button>
           {user.staff && <a href="/admin/" data-tip={t("Admin")}><Icon name="shield" /><span className="label">{t("Admin")}</span></a>}
           <Form action="/accounts/logout/" native>
@@ -214,8 +214,8 @@ function TopBar() {
       <a className="brand" href="/" data-native><Logo />{site.name}</a>
       <nav className="nav-public">
         <LanguagePicker />
-        <button type="button" className="theme-button" aria-label={t("Switch between dark and light")} onClick={toggleTheme}>
-          <Icon name="moon" className="when-light" /><Icon name="sun" className="when-dark" />
+        <button type="button" className="theme-button" aria-label={t("Switch between light, sepia and dark")} onClick={toggleTheme}>
+          <Icon name="page" className="when-light" /><Icon name="moon" className="when-sepia" /><Icon name="sun" className="when-dark" />
         </button>
         {site.billing && <a href="/pricing/">{t("Pricing")}</a>}
         <a href="/accounts/login/">{t("Sign in")}</a>

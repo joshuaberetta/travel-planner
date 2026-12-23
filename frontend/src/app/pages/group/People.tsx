@@ -88,7 +88,7 @@ export default function People({ trip, me, members, pending, pending_count, room
           <ul className="g-members card">
             {pending.map((p) => (
               <li key={p.id}>
-                <Avatar who={{ name: p.name, colour: "#94a3b8" }} />
+                <Avatar who={{ name: p.name, colour: "#b9b09b" }} />
                 <div className="g-member-main">
                   <div><b>{p.name}</b></div>
                   <div className="small muted">{p.role_label}{p.by_email && ` · ${t("by email link")}`}. {t("They see nothing until they accept.")}</div>

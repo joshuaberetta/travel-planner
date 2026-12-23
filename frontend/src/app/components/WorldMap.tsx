@@ -66,6 +66,7 @@ const Outlines = memo(function Outlines({ world, countries }: { world: World; co
   return (
     <>
       <path className="grid" d={world.grid} />
+      <path className="shore" d={world.land} />
       <path className="land" d={world.land} />
       <g className="visited">{tinted.map((d, i) => <path key={i} d={d} />)}</g>
       <path className="borders" d={world.borders} />

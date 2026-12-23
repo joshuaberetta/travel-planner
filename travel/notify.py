@@ -1,4 +1,5 @@
-"""Emails to users. Plain text, short, with a link back to the app.
+"""Emails to users. Short, with a link back to the app; written as plain text,
+and sent with the same words as HTML too (travel/mail.py).
 
 Sending must never break the action that triggered it: failures are logged.
 """
@@ -8,7 +9,6 @@ from functools import wraps
 
 from django.conf import settings
 from django.core import signing
-from django.core.mail import EmailMessage, send_mail
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import translation
@@ -16,6 +16,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
 from .language import ENGLISH, comma, known, speaking, to_reader
+from .mail import EmailMessage, send_mail
 
 log = logging.getLogger(__name__)
 
@@ -357,6 +358,7 @@ def newsletter_confirm(subscriber) -> bool:
             body,
             None,
             [subscriber.email],
+            buttons={url: _("Confirm my address")},
         )
     except Exception:  # noqa: BLE001
         log.exception("Could not send newsletter confirmation %s", subscriber.pk)
@@ -406,6 +408,7 @@ def newsletter_issue(subscriber, month: str, places: list[dict]) -> bool:
                 "List-Unsubscribe": f"<{unsubscribe}>",
                 "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
             },
+            headings=[f"{p['name'].upper()}, {p['country_name']}" for p in places],
         ).send()
     except Exception:  # noqa: BLE001
         log.exception("Could not send the newsletter to %s", subscriber.pk)

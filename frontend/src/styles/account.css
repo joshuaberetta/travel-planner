@@ -1,5 +1,5 @@
 /* Profile, plans and billing. */
-.copy-row { display: flex; gap: 0.5rem; align-items: center; } .copy-row .copy-field { flex: 1; min-width: 0; min-height: 2.3rem; padding: 0.3rem 0.6rem; border: 1px solid var(--field); border-radius: var(--radius-m); background: var(--sunken); color: var(--ink); }
+.copy-row { display: flex; gap: 0.5rem; align-items: center; } .copy-row .copy-field { flex: 1; min-width: 0; min-height: 2.3rem; padding: 0.3rem 0.6rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--sunken); color: var(--ink); }
 .facts.flat { margin-bottom: 1rem; padding: 0; border: 0; box-shadow: none; }
 .pricing-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 2rem; margin-bottom: 1.25rem; }
 .pricing-head h1 { margin-bottom: 0.25rem; } .pricing-head p { margin: 0; }

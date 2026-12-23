@@ -111,6 +111,7 @@ export function BeenMap({ states, names, offMap = {}, words = {}, onPick, label,
           {world && (
             <>
               <path className="grid" d={world.grid} />
+              <path className="shore" d={world.land} />
               <g className="lands">
                 {[...world.countries].map(([code, d]) => (
                   <path key={code} d={d} data-code={names[code] ? code : undefined}
@@ -118,6 +119,7 @@ export function BeenMap({ states, names, offMap = {}, words = {}, onPick, label,
                 ))}
               </g>
               <path className="borders" d={world.borders} />
+              <path className="coast" d={world.land} />
               <g className="dots">
                 {dots.map((p) => (
                   <circle key={p.code} cx={p.x} cy={p.y} r={4.5 / k} data-code={p.code}
