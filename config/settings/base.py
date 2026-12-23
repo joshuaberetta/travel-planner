@@ -373,6 +373,11 @@ AGENT_MAX_SEARCHES = int(os.environ.get("AGENT_MAX_SEARCHES", "12"))
 AGENT_BRIEFS_PER_RUN = int(os.environ.get("AGENT_BRIEFS_PER_RUN", "2"))
 AGENT_BRIEF_DAYS = int(os.environ.get("AGENT_BRIEF_DAYS", "90"))  # refresh after
 AGENT_RUN_DAYS = int(os.environ.get("AGENT_RUN_DAYS", "7"))  # full run at most this often
+# What's on: how far ahead events are looked for, how many city-months one
+# hourly run researches, and the most in a calendar month.
+EVENTS_HORIZON_DAYS = int(os.environ.get("EVENTS_HORIZON_DAYS", "120"))
+EVENTS_PER_RUN = int(os.environ.get("EVENTS_PER_RUN", "1"))
+EVENTS_PER_MONTH = int(os.environ.get("EVENTS_PER_MONTH", "150"))
 AGENT_HORIZON_DAYS = int(os.environ.get("AGENT_HORIZON_DAYS", "270"))  # stays this far ahead
 
 # --- Error reporting (Sentry). Off unless SENTRY_DSN is set; see config/sentry.py.

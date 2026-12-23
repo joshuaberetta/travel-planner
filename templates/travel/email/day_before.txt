@@ -14,6 +14,10 @@
 {% blocktranslate trimmed with url=s.url %}Source: {{ url }}{% endblocktranslate %}{% endfor %}
 
 {% blocktranslate trimmed %}Always confirm visa, entry and health rules with the official source; this is not legal or medical advice.{% endblocktranslate %}
+{% endif %}{% if on %}
+{% blocktranslate trimmed %}On while you're there:{% endblocktranslate %}
+{% for e in on %}- {{ e.title }} ({{ e.day }}{% if e.venue %}, {{ e.venue }}{% endif %}){% if e.url %} {{ e.url }}{% endif %}
+{% endfor %}{% blocktranslate trimmed with url=on_url %}Everything that's on: {{ url }}{% endblocktranslate %}
 {% endif %}{% if listening %}
 {% blocktranslate trimmed count count=listening with url=notes_url %}{{ count }} person gets a note when you set off. Tell them you've arrived: {{ url }}{% plural %}{{ count }} people get a note when you set off. Tell them you've arrived: {{ url }}{% endblocktranslate %}
 {% endif %}

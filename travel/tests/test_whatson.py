@@ -1,0 +1,250 @@
+"""What's on: events near your stays, meetups, and what gets looked up."""
+
+from datetime import timedelta
+from unittest import mock
+
+from django.core import mail
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from travel import agent, notes, services, whatson, whatson_research
+from travel.models_group import Block
+from travel.models_whatson import Happening, HappeningSearch
+
+from . import pages
+from .factories import follow, make_place, make_stay, make_user
+
+
+class Base(TestCase):
+    def setUp(self):
+        self.josh, self.liam, self.sam = make_user("josh"), make_user("liam"), make_user("sam")
+        self.today = timezone.localdate()
+        self.lisbon = make_place("Lisbon", 38.72, -9.14, "PT")
+        self.tokyo = make_place("Tokyo", 35.68, 139.69, "JP")
+        self.stay = make_stay(self.josh.person, self.lisbon, self.day(10), self.day(20))
+        self.url = reverse("travel:whats_on")
+
+    def day(self, n):
+        return self.today + timedelta(days=n)
+
+    def target(self, place=None, month=None):
+        place = place or self.lisbon
+        month = month or self.day(10).replace(day=1)
+        return whatson.Target(place.name, place.country, place.lat, place.lng, month, 10)
+
+    def event(self, title="Fado night", n=12, kind="music", place=None, **kw):
+        item = {
+            "title": title, "kind": kind, "starts": self.day(n).isoformat(), "ends": "",
+            "time": "21:00", "venue": "A tasca", "summary": "Songs.", "price": "Free",
+            "url": "https://example.com/fado", **kw,
+        }  # fmt: skip
+        target = self.target(place, self.day(n).replace(day=1))
+        self.assertEqual(whatson.save_found(target, [item]), 1)
+        return Happening.objects.get(title=title)
+
+    def meetup(self, host, n=12, audience="everyone", place=None):
+        data = {"title": "Coffee", "kind": "meetup", "starts": self.day(n), "audience": audience}
+        return whatson.add(host, place or self.lisbon, data)
+
+    def titles(self, user):
+        return [[h.title for h in rows] for _spot, rows in whatson.for_user(user)]
+
+
+class NearTests(Base):
+    def test_events_for_the_place_and_the_days_you_are_there(self):
+        self.event()
+        self.event("Too early", n=2)
+        self.event("Elsewhere", place=self.tokyo)
+        porto = make_place("Porto", 41.15, -8.61, "PT")
+        self.event("Too far", place=porto)
+        sintra = make_place("Sintra", 38.8, -9.38, "PT")
+        self.event("A walk nearby", place=sintra, kind="outdoors")
+        self.assertEqual(self.titles(self.josh), [["A walk nearby", "Fado night"]])
+        self.assertEqual(self.titles(self.liam), [])  # no plans, no home
+
+    def test_what_you_like_comes_first(self):
+        self.event("Market", n=11, kind="market")
+        self.event("Fado night", n=15)
+        whatson.set_likes(self.josh, ["music", "meetup", "nonsense"])
+        self.assertEqual(whatson.likes(self.josh), ["music"])
+        self.assertEqual(self.titles(self.josh), [["Fado night", "Market"]])
+
+    def test_at_home_between_stays(self):
+        profile = self.liam.profile
+        profile.home_base = self.lisbon
+        profile.save()
+        self.event(n=5)
+        self.assertEqual(self.titles(self.liam), [["Fado night"]])
+        (spot,) = whatson.spots(self.liam)
+        self.assertIsNone(spot.stay)
+
+    def test_the_page_the_dashboard_and_the_day_before_email(self):
+        self.event()
+        self.client.force_login(self.josh)
+        (place,) = pages.props(self.client, self.url)["places"]
+        self.assertEqual((place["city"], place["days"]), ("Lisbon", 10))
+        self.assertEqual(place["events"][0]["url"], "https://example.com/fado")
+        self.assertEqual(
+            pages.props(self.client, reverse("travel:dashboard"))["on"][0]["title"], "Fado night"
+        )
+        self.assertEqual([e["title"] for e in notes.day_before(self.stay)["on"]], ["Fado night"])
+        self.josh.email = "josh@example.com"
+        self.josh.save()
+        self.assertTrue(notes.send_day_before(self.stay))
+        self.assertIn("Fado night", mail.outbox[0].body)
+
+    def test_saving_preferences_from_the_page(self):
+        self.client.force_login(self.josh)
+        self.client.post(self.url, {"do": "kinds", "kind": ["food", "sport"]})
+        self.assertEqual(pages.props(self.client, self.url)["liked"], ["food", "sport"])
+
+
+class AddTests(Base):
+    def test_a_travellers_event_needs_a_link_and_is_seen_by_everyone_there(self):
+        data = {"title": "Jazz in the park", "kind": "music", "starts": self.day(12)}
+        with self.assertRaises(services.ServiceError):
+            whatson.add(self.liam, self.lisbon, data)
+        with self.assertRaises(services.ServiceError):
+            whatson.add(self.liam, self.lisbon, {**data, "url": "javascript:alert(1)"})
+        whatson.add(self.liam, self.lisbon, {**data, "url": "https://example.com/jazz"})
+        with self.assertRaises(services.ServiceError):  # the same one twice
+            whatson.add(self.liam, self.lisbon, {**data, "url": "https://example.com/jazz"})
+        self.assertEqual(self.titles(self.josh), [["Jazz in the park"]])
+
+    def test_days_must_be_ahead(self):
+        for n in (-2, 500):
+            with self.assertRaises(services.ServiceError):
+                self.meetup(self.liam, n=n)
+
+    def test_reports_take_a_travellers_entry_off(self):
+        h = self.meetup(self.liam)
+        for name in ("a", "b", "c"):
+            whatson.report(make_user(name), h.pk)
+        self.assertEqual(self.titles(self.josh), [[]])
+        self.assertEqual(Happening.objects.get(pk=h.pk).hidden, True)
+
+    def test_adding_and_taking_off_from_the_pages(self):
+        self.client.force_login(self.liam)
+        form = {
+            "kind": "meetup", "title": "Coffee and a walk", "starts": self.day(12).isoformat(),
+            "time": "10:00", "audience": "everyone",
+            "place_name": "Lisbon", "place_lat": "38.72", "place_lng": "-9.14",
+            "place_country": "PT", "place_city": "Lisbon",
+        }  # fmt: skip
+        answer = self.client.post(reverse("travel:whats_on_add"), form)
+        self.assertEqual(answer.status_code, 302, getattr(answer, "content", b"")[:300])
+        h = Happening.objects.get()
+        self.assertEqual((h.kind, h.city, h.added_by), ("meetup", "Lisbon", self.liam))
+        self.client.force_login(self.josh)
+        self.assertEqual(self.client.post(self.url, {"do": "remove", "id": h.pk}).status_code, 404)
+        self.client.force_login(self.liam)
+        self.client.post(self.url, {"do": "remove", "id": h.pk})
+        self.assertFalse(Happening.objects.exists())
+
+
+class MeetupTests(Base):
+    def test_everyone_or_friends_only_and_never_the_blocked(self):
+        self.meetup(self.liam, audience="friends")
+        self.assertEqual(self.titles(self.josh), [[]])
+        follow(self.josh, self.liam)
+        self.assertEqual(self.titles(self.josh), [["Coffee"]])
+        Happening.objects.update(audience="everyone")
+        make_stay(self.sam.person, self.lisbon, self.day(10), self.day(20))
+        self.assertEqual(self.titles(self.sam), [["Coffee"]])
+        Block.objects.create(blocker=self.liam, blocked=self.sam)
+        self.assertEqual(self.titles(self.sam), [[]])
+
+    def test_saying_you_are_in(self):
+        h = self.meetup(self.liam)
+        self.client.force_login(self.josh)
+        self.client.post(self.url, {"do": "join", "id": h.pk})
+        self.client.post(self.url, {"do": "join", "id": h.pk})
+        self.assertEqual(h.going.count(), 1)
+        (row,) = pages.props(self.client, self.url)["places"][0]["events"]
+        self.assertEqual((row["in"], row["names"], row["by"]), (True, ["josh"], "liam"))
+        # Someone who isn't in sees how many, not who.
+        make_stay(self.sam.person, self.lisbon, self.day(10), self.day(20))
+        self.assertEqual(whatson.who(self.sam, h), [])
+        self.assertEqual(whatson.who(self.liam, h), ["josh"])
+        self.client.post(self.url, {"do": "leave", "id": h.pk})
+        self.assertEqual(h.going.count(), 0)
+
+    def test_not_your_own_and_not_an_event(self):
+        with self.assertRaises(services.ServiceError):
+            whatson.join(self.liam, self.meetup(self.liam).pk)
+        with self.assertRaises(services.ServiceError):
+            whatson.join(self.josh, self.event().pk)
+
+
+@override_settings(AGENT_ENABLED=True, ANTHROPIC_API_KEY="test")
+class ResearchTests(Base):
+    def test_what_is_wanted_soonest_first_and_not_again_while_fresh(self):
+        make_stay(self.liam.person, self.tokyo, self.day(3), self.day(5))
+        make_stay(self.sam.person, self.lisbon, self.day(12), self.day(14))  # the same city-month
+        make_stay(self.sam.person, self.tokyo, self.day(400), self.day(410))  # too far off
+        porto = make_place("Porto", 41.15, -8.61, "PT")
+        make_stay(self.sam.person, porto, self.day(50), self.day(52))
+        wanted = whatson.wanted()
+        self.assertEqual([t.city for t in wanted][:2], ["Tokyo", "Lisbon"])
+        self.assertEqual(len({(t.city, t.month) for t in wanted}), len(wanted))
+        for t in wanted:
+            whatson.searched(t, 0)
+        self.assertEqual(whatson.wanted(), [])
+        # Stays within a fortnight are searched again after three days; Porto, weeks off, not yet.
+        HappeningSearch.objects.update(searched_at=timezone.now() - timedelta(days=4))
+        self.assertEqual({t.city for t in whatson.wanted()}, {"Tokyo", "Lisbon"})
+
+    def test_only_sound_events_are_kept_and_found_again_is_updated(self):
+        ok = {
+            "title": "Fado night", "kind": "music", "starts": self.day(12).isoformat(), "ends": "",
+            "time": "", "venue": "", "summary": "", "price": "", "url": "https://example.com/a",
+        }  # fmt: skip
+        bad = [
+            {**ok, "title": "No link", "url": ""},
+            {**ok, "title": "Bad link", "url": "ftp://example.com"},
+            {**ok, "title": "No day", "starts": "soon"},
+            {**ok, "title": "Another month", "starts": self.day(200).isoformat()},
+            {**ok, "title": "Odd kind", "kind": "meetup"},
+            "nonsense",
+        ]
+        target = self.target(month=self.day(12).replace(day=1))
+        self.assertEqual(whatson.save_found(target, [ok, *bad]), 1)
+        self.assertEqual(whatson.save_found(target, [{**ok, "price": "€5"}]), 1)
+        self.assertEqual(Happening.objects.get().price, "€5")
+
+    def test_research_sends_only_the_city_and_month(self):
+        reply = {
+            "events": [
+                {
+                    "title": "Fado night", "kind": "music", "starts": self.day(12).isoformat(),
+                    "ends": "", "time": "21:00", "venue": "A tasca", "summary": "Songs.",
+                    "price": "", "url": "https://example.com/fado",
+                }
+            ]
+        }  # fmt: skip
+        target = self.target(month=self.day(12).replace(day=1))
+        with mock.patch("travel.agent.call", return_value=reply) as call:
+            found, _usage = whatson_research.research(target)
+        self.assertEqual(found, 1)
+        self.assertEqual(call.call_args.kwargs["tool"]["name"], "record_events")
+        self.assertNotIn("josh", call.call_args.args[0])
+        self.assertEqual(HappeningSearch.objects.get().found, 1)
+
+    @override_settings(EVENTS_PER_RUN=1, EVENTS_PER_MONTH=2)
+    def test_the_hourly_run_keeps_to_its_allowance_and_notes_failures(self):
+        make_stay(self.liam.person, self.tokyo, self.day(3), self.day(5))
+        with mock.patch("travel.agent.call", side_effect=agent.AgentError("nothing")) as call:
+            self.assertEqual(whatson_research.run_due(), (0, 0))
+            self.assertEqual(call.call_count, 1)
+            self.assertEqual(HappeningSearch.objects.get().error, "nothing")
+            whatson_research.run_due()
+            self.assertEqual(whatson_research.run_due(), (0, 0))  # the month's allowance is spent
+            self.assertEqual(call.call_count, 2)
+
+    @override_settings(AGENT_ENABLED=False)
+    def test_nothing_is_looked_up_with_the_agent_off(self):
+        with mock.patch("travel.agent.call") as call:
+            call_command("run_agent")
+        call.assert_not_called()

@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import agent_rules, billing, dashboard, findings, money, pagedata
+from . import agent_rules, billing, dashboard, findings, money, pagedata, whatson
 from .models import Status
 from .pages import render_page, url
 
@@ -42,6 +42,19 @@ def dashboard_view(request):
             "dates": pagedata.dates(stay),
             "days": (stay.start_date - today).days,
         }
+    props["on"] = [
+        {
+            "id": h.pk,
+            "title": h.title,
+            "kind": h.kind,
+            "city": spot.city,
+            "starts": max(h.starts, spot.start).isoformat(),
+            "venue": h.venue,
+            "by": h.added_by.person.name if h.is_meetup and h.added_by_id else "",
+        }
+        for spot, h in whatson.soon(user, today)
+    ]
+    props["on_url"] = url("whats_on")
     actions = dashboard.actions(user)
     if has_money:
         props["bookings"] = [

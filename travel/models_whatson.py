@@ -1,0 +1,147 @@
+"""What's on: things happening in a place on given days.
+
+Two sorts share one table. Events (a concert, a festival, a market) are about
+places only and shared by everyone: found by the research agent with a link
+to where each came from, or added by a traveller. Meetups are a person's own
+open invitation ("coffee on Saturday, anyone?"), shown with their name to
+everyone or only to their friends, and people say they're in.
+"""
+
+from django.conf import settings
+from django.db import models
+from django.utils.translation import gettext_lazy as _l
+
+
+class Happening(models.Model):
+    class Kind(models.TextChoices):
+        MEETUP = "meetup", _l("Meetups")
+        MUSIC = "music", _l("Music")
+        FESTIVAL = "festival", _l("Festivals")
+        FOOD = "food", _l("Food and drink")
+        ARTS = "arts", _l("Art and theatre")
+        SPORT = "sport", _l("Sport")
+        MARKET = "market", _l("Markets")
+        OUTDOORS = "outdoors", _l("Outdoors")
+        NIGHTLIFE = "nightlife", _l("Nightlife")
+        TALKS = "talks", _l("Talks and classes")
+        FAMILY = "family", _l("For families")
+        OTHER = "other", _l("Other")
+
+    class By(models.TextChoices):
+        AGENT = "agent", _l("Research agent")
+        PERSON = "person", _l("A traveller")
+
+    class Audience(models.TextChoices):
+        EVERYONE = "everyone", _l("Everyone on here who's in town")
+        FRIENDS = "friends", _l("Only people I follow or who follow me")
+
+    title = models.CharField(_l("What"), max_length=160)
+    title_key = models.CharField(max_length=160, editable=False)
+    kind = models.CharField(_l("Kind"), max_length=10, choices=Kind.choices, default=Kind.OTHER)
+    summary = models.CharField(_l("A line or two about it"), max_length=400, blank=True)
+    venue = models.CharField(_l("Where exactly"), max_length=160, blank=True)
+    city = models.CharField(max_length=120)
+    city_key = models.CharField(max_length=120, editable=False)
+    country = models.CharField(max_length=2)
+    lat = models.FloatField()
+    lng = models.FloatField()
+    starts = models.DateField(_l("Day"))
+    ends = models.DateField(_l("Last day"))
+    time = models.CharField(
+        _l("Time"),
+        max_length=60,
+        blank=True,
+        help_text=_l("e.g. “19:30” or “every Saturday morning”"),
+    )
+    price = models.CharField(_l("Price"), max_length=80, blank=True)
+    url = models.URLField(_l("Link"), max_length=500, blank=True)
+    by = models.CharField(max_length=6, choices=By.choices, default=By.AGENT)
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="happenings",
+    )
+    # Meetups only: who is shown it.
+    audience = models.CharField(
+        _l("Who sees it"), max_length=8, choices=Audience.choices, default=Audience.EVERYONE
+    )
+    # Taken off by the site's operator, or after several reports.
+    hidden = models.BooleanField(default=False)
+    checked_at = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["starts", "title"]
+        indexes = [models.Index(fields=["country", "starts"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["country", "city_key", "title_key", "starts", "added_by"],
+                name="happening_once",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.title} ({self.city}, {self.starts})"
+
+    @property
+    def is_meetup(self) -> bool:
+        return self.kind == self.Kind.MEETUP
+
+
+class HappeningGoing(models.Model):
+    """Someone said they're in for a meetup."""
+
+    happening = models.ForeignKey(Happening, on_delete=models.CASCADE, related_name="going")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created"]
+        constraints = [
+            models.UniqueConstraint(fields=["happening", "user"], name="happening_going_once")
+        ]
+
+    def __str__(self):
+        return f"{self.user_id} is in for {self.happening_id}"
+
+
+class HappeningReport(models.Model):
+    happening = models.ForeignKey(Happening, on_delete=models.CASCADE, related_name="reports")
+    reporter = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+"
+    )
+    created = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["happening", "reporter"], name="happening_report_once")
+        ]
+
+    def __str__(self):
+        return f"Report of happening {self.happening_id}"
+
+
+class HappeningSearch(models.Model):
+    """That events were looked for in a city for a month, and when: so the
+    same search isn't repeated until it has gone stale."""
+
+    country = models.CharField(max_length=2)
+    city = models.CharField(max_length=120)
+    city_key = models.CharField(max_length=120)
+    month = models.DateField(help_text="The first day of the month searched.")
+    searched_at = models.DateTimeField()
+    found = models.PositiveSmallIntegerField(default=0)
+    error = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["country", "city_key", "month"], name="happening_search_once"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.city} {self.month:%Y-%m}: {self.found}"

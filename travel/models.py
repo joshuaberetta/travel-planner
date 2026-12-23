@@ -305,6 +305,9 @@ class Profile(models.Model):
             "who get your travel-day notes are told, with the booked times."
         ),
     )
+    # Kinds of event to put first on What's on (models_whatson.Happening.Kind);
+    # empty means no preference.
+    event_kinds = models.JSONField(default=list, blank=True)
     friend_country_emails = models.BooleanField(
         _l("Email me when someone I follow reaches another country"),
         default=True,
@@ -1339,4 +1342,10 @@ from .models_social import (  # noqa: E402,F401
     Tip,
     TipRequest,
     TravelNote,
+)
+from .models_whatson import (  # noqa: E402,F401
+    Happening,
+    HappeningGoing,
+    HappeningReport,
+    HappeningSearch,
 )

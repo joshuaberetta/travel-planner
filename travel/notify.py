@@ -301,6 +301,7 @@ def findings_email(user, items, digest: bool, more: int = 0) -> bool:
             "digest": digest,
             "more": more,
             "todo_url": site_url(reverse("travel:todo")),
+            "on_url": site_url(reverse("travel:whats_on")),
             "unsubscribe_url": unsubscribe,
         },
     )

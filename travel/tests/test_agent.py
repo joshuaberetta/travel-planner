@@ -290,6 +290,7 @@ class ResearchTests(Base):
             self.assertEqual(agent.budget_left(self.josh), Decimal("5"))
         self.assertFalse(agent.on_max(self.josh))
 
+    @override_settings(EVENTS_PER_RUN=0)  # What's on has its own tests
     def test_command_researches_and_emails_urgent_once(self):
         client = fake_client(record([item(urgency="urgent", title="Apply now")]))
         with mock.patch.object(agent, "_client", return_value=client):

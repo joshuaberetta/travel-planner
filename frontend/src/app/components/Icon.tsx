@@ -28,6 +28,7 @@ const PATHS: Record<string, React.ReactNode> = {
   chat: <path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4.500 3.500V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />,
   split: <path d="M4 12h5l4-6h7M9 12l4 6h7M17 3.500L20 6l-3 2.500M17 15.500L20 18l-3 2.500" />,
   chevron: <path d="M9 6l6 6-6 6" />,
+  ticket: <><path d="M4 7h16v3.500a1.500 1.500 0 0 0 0 3V17H4v-3.500a1.500 1.500 0 0 0 0-3z" /><path d="M14.500 7v2M14.500 11v2M14.500 15v2" /></>,
   edit: <path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4" />,
   trash: <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v5M14 11v5" />,
   pin: <><path d="M12 21s-6.500-5.800-6.500-11a6.500 6.500 0 0 1 13 0c0 5.200-6.500 11-6.500 11z" /><circle cx="12" cy="10" r="2.300" /></>,

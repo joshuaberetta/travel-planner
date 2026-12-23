@@ -395,3 +395,30 @@ class AdventureReportAdmin(admin.ModelAdmin):
     list_display = ["created", "reporter", "adventure", "reason", "resolved_at"]
     list_filter = [("resolved_at", admin.EmptyFieldListFilter)]
     raw_id_fields = ["adventure", "reporter"]
+
+
+# What's on (travel/models_whatson.py).
+from .models_whatson import Happening, HappeningReport, HappeningSearch  # noqa: E402
+
+
+@admin.register(Happening)
+class HappeningAdmin(admin.ModelAdmin):
+    """Events and meetups. Tick "hidden" to take one off for everyone."""
+
+    list_display = ["title", "kind", "city", "country", "starts", "by", "added_by", "hidden"]
+    list_filter = ["kind", "by", "hidden", "country"]
+    search_fields = ["title", "city"]
+    raw_id_fields = ["added_by"]
+
+
+@admin.register(HappeningReport)
+class HappeningReportAdmin(admin.ModelAdmin):
+    list_display = ["created", "reporter", "happening", "resolved_at"]
+    list_filter = [("resolved_at", admin.EmptyFieldListFilter)]
+    raw_id_fields = ["happening", "reporter"]
+
+
+@admin.register(HappeningSearch)
+class HappeningSearchAdmin(admin.ModelAdmin):
+    list_display = ["city", "country", "month", "searched_at", "found", "error"]
+    list_filter = ["country"]

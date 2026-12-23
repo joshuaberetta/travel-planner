@@ -3,7 +3,7 @@
 from django.urls import path
 
 from . import views_decide as v
-from . import views_seasons
+from . import views_seasons, views_whatson
 
 D = "decide/<slug:code>/"
 OPT = D + "options/<int:pk>/"
@@ -11,6 +11,8 @@ OPT = D + "options/<int:pk>/"
 urlpatterns = [
     path("lines/", v.lines, name="lines"),
     path("ideas/", views_seasons.ideas, name="ideas"),
+    path("whats-on/", views_whatson.whats_on, name="whats_on"),
+    path("whats-on/add/", views_whatson.whats_on_add, name="whats_on_add"),
     path("decide/", v.decisions, name="decisions"),
     path("decide/new/", v.decision_create, name="decision_create"),
     path(D, v.decision_detail, name="decision_detail"),

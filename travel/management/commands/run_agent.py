@@ -4,14 +4,16 @@
 - a research run for Plus users who turned it on, when one is due (weekly,
   after a stay changes, or when asked), within their monthly budget;
 - research on bucket list adventures that was asked for (bucket_research);
-- urgent findings emailed straight away to people who want that.
+- urgent findings emailed straight away to people who want that;
+- events in the cities people will be in soonest (whatson_research), a
+  city-month or so each run.
 
 The weekly digest of the rest goes out with send_digests.
 """
 
 from django.contrib.auth import get_user_model
 
-from travel import agent, agent_rules, bucket_research, notifications
+from travel import agent, agent_rules, bucket_research, notifications, whatson_research
 from travel.management.logged import LoggedCommand
 
 
@@ -54,6 +56,9 @@ class Command(LoggedCommand):
                     if run.error:
                         self.stderr.write(f"Adventure research for {user.pk} failed: {run.error}")
             emailed += notifications.send_findings(user, digest=False)
+        if not opts["no_research"] and not opts["user"] and agent.configured():
+            places, events = whatson_research.run_due()
+            self.stdout.write(f"What's on: {places} city-months searched, {events} events.")
         self.stdout.write(
             f"To-do lists: {checked} checked, {researched} researched, "
             f"{adventures} adventures researched (${cost:.2f}), {emailed} urgent emailed."

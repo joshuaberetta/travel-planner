@@ -51,6 +51,7 @@ SECTIONS = [
         ],
         ("adventure_",),
     ),
+    ("whats_on", _l("What's on"), "ticket", "whats_on", [], ("whats_on_",)),
     ("overlaps", _l("Overlaps"), "overlap", "overlaps", [], ("reach_out",)),
     (
         "history",

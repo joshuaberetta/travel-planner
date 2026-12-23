@@ -23,7 +23,7 @@ from django.db import IntegrityError, transaction
 from django.utils import formats, timezone
 from django.utils.translation import gettext as _
 
-from . import dates, findings, notify, now
+from . import dates, findings, notify, now, whatson
 from .language import speaking
 from .models import Booking, PlaceBrief, Status, Stay
 from .models_social import NoteRecipient, TravelNote
@@ -301,6 +301,19 @@ def day_before(stay: Stay) -> dict:
         ],
         "todo": findings.for_stay(user, stay)[:6],
         "brief": _brief(stay.place),
+        "on": [
+            {
+                "title": h.title,
+                "day": dates.short_date(max(h.starts, stay.start_date)),
+                "venue": h.venue,
+                "url": h.url,
+            }
+            for h in whatson.order(
+                whatson.near(user, stay.place, stay.start_date, stay.end_date),
+                whatson.likes(user),
+            )[:5]
+            if h.added_by_id != user.pk
+        ],
         "listening": len(listening(user)),
     }
 
@@ -309,7 +322,7 @@ def send_day_before(stay: Stay) -> bool:
     user = stay.person.user
     with speaking(user):
         content = day_before(stay)
-        if not (content["bookings"] or content["todo"] or content["brief"]):
+        if not (content["bookings"] or content["todo"] or content["brief"] or content["on"]):
             return False
         where = stay.place.city or stay.place.name
         try:
