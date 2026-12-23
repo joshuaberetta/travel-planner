@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { around, type Assistant, Avatar, type Card, joining, length, Months, type Research, Usage, type Who } from "@/components/BucketBits";
 import { Icon } from "@/components/Icon";
 import { Back, Locked, Out, PageHead, Prose, Sources } from "@/components/bits";
-import { Form, PostButton } from "@/lib/router";
+import { Form, PostButton, notify } from "@/lib/router";
 import { T, t, tn } from "../../../i18n";
 import "../../../styles/bucket.css";
 
@@ -74,6 +74,34 @@ function Found({ a, research, assistant, pricing }: { a: Card; research: Researc
         {assistant?.has && assistant.on && <Usage assistant={assistant} pricing={pricing} />}
       </div>
     </section>
+  );
+}
+
+/** A link to send in a chat: whoever opens it can say they'd join, making an account first if they have none. */
+function InviteLink({ a }: { a: Card }) {
+  const url = a.share_url;
+  if (!url) {
+    return (
+      <div className="bl-link">
+        <PostButton to="" data={{ do: "link" }} className="button secondary"><Icon name="share" />{t("Invite with a link")}</PostButton>
+        <p className="muted small">{t("For WhatsApp or any chat. Whoever opens the link sees what the adventure is and can say they'd join; someone new to Vagemo makes a free account first.")}</p>
+      </div>
+    );
+  }
+  const text = t("Would you join? {title}", { title: a.title });
+  const copy = () => navigator.clipboard.writeText(url).then(() => notify(t("Link copied."), "success"), () => notify(t("Couldn't copy. Select the link and copy it yourself."), "error"));
+  const send = () => { navigator.share({ title: a.title, text, url }).catch(() => undefined); };
+  return (
+    <div className="bl-link">
+      <label>{t("Invite link")}<input readOnly value={url} dir="ltr" onFocus={(e) => e.currentTarget.select()} /></label>
+      <div className="bl-actions">
+        {"share" in navigator && <button type="button" className="button" onClick={send}><Icon name="share" />{t("Send")}</button>}
+        <button type="button" className={"share" in navigator ? "button secondary" : "button"} onClick={copy}>{t("Copy link")}</button>
+        <a className="button secondary" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <PostButton to="" data={{ do: "unlink" }} className="link muted">{t("Turn the link off")}</PostButton>
+      </div>
+      <p className="muted small">{t("Anyone with the link can see the adventure's title, place and months, and say they'd join. Turn it off and it stops working; a new one can be made later.")}</p>
+    </div>
   );
 }
 
@@ -150,6 +178,7 @@ export default function Adventure({ adventure: a, audience, invitable, group_tri
             <p className="muted small"><T text="You can ask along anyone you follow or who follows you. Find people on <a>People</a>." a={<a href={urls.people} />} /></p>
           ))}
           {a.own && <p className="muted small">{t("Someone you ask gets an email and sees this adventure, even while it's only yours. Everyone who sees it sees who would join.")}</p>}
+          {a.own && a.status !== "done" && <InviteLink a={a} />}
 
           {!a.own && a.status !== "done" && (a.answer === "in" ? (
             <div className="bl-actions">

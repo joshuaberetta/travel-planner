@@ -43,6 +43,10 @@ class Adventure(CodeMixin, models.Model):
     days = models.PositiveSmallIntegerField(null=True, blank=True)
     year = models.PositiveSmallIntegerField(null=True, blank=True)
     openness = models.CharField(max_length=8, choices=Openness.choices, default=Openness.PRIVATE)
+    # Set while the owner has an invite link out: whoever opens it can say they'd join.
+    share_token = models.CharField(
+        max_length=40, null=True, blank=True, unique=True, editable=False
+    )
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.SOMEDAY)
     trip = models.ForeignKey(
         "travel.Trip",

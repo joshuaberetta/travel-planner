@@ -2805,7 +2805,7 @@ msgstr "Intereses"
 msgid "Inti Raymi, the festival of the sun, in Cusco."
 msgstr "Inti Raymi, la fiesta del sol, en Cusco."
 
-#: travel/views_group.py
+#: travel/views_bucket.py travel/views_group.py
 msgid "Invitation"
 msgstr "Invitación"
 
@@ -2913,6 +2913,11 @@ msgstr "Jersey"
 #, python-format
 msgid "Join %(trip)s"
 msgstr "Unirse a %(trip)s"
+
+#: travel/views_bucket.py
+#, python-format
+msgid "Join: %(title)s"
+msgstr "Unirse: %(title)s"
 
 #: travel/models_group.py
 msgid "Joined"
@@ -5437,6 +5442,10 @@ msgstr "Los lagos se deshielan en junio y los senderos están despejados de juli
 #: travel/forms_group.py
 msgid "The last day is before the first."
 msgstr "El último día es anterior al primero."
+
+#: travel/views_bucket.py
+msgid "The link is off. Nobody new can join with it."
+msgstr "El enlace está desactivado. Nadie más puede unirse con él."
 
 #: travel/seasons_data.py
 msgid "The midnight sun, and puffins on the cliffs."

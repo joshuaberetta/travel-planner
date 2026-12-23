@@ -10,6 +10,7 @@ urlpatterns = [
     path("someday/ask/", v.bucket_ask, name="bucket_ask"),
     path("someday/ask/<int:pk>/", v.bucket_ask_state, name="bucket_ask_state"),
     path("someday/new/", v.adventure_create, name="adventure_create"),
+    path("someday/join/<str:token>/", v.adventure_join, name="adventure_join"),
     path("someday/<str:code>/", v.adventure_detail, name="adventure_detail"),
     path("someday/<str:code>/edit/", v.adventure_edit, name="adventure_edit"),
     path("someday/<str:code>/delete/", v.adventure_delete, name="adventure_delete"),

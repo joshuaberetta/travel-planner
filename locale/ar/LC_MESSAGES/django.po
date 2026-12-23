@@ -2897,7 +2897,7 @@ msgstr "الاهتمامات"
 msgid "Inti Raymi, the festival of the sun, in Cusco."
 msgstr "إنتي رايمي، مهرجان الشمس، في كوسكو."
 
-#: travel/views_group.py
+#: travel/views_bucket.py travel/views_group.py
 msgid "Invitation"
 msgstr "دعوة"
 
@@ -3005,6 +3005,11 @@ msgstr "جيرسي"
 #, python-format
 msgid "Join %(trip)s"
 msgstr "الانضمام إلى %(trip)s"
+
+#: travel/views_bucket.py
+#, python-format
+msgid "Join: %(title)s"
+msgstr "انضم: %(title)s"
 
 #: travel/models_group.py
 msgid "Joined"
@@ -5533,6 +5538,10 @@ msgstr "يذوب جليد البحيرات في يونيو، وتكون المس
 #: travel/forms_group.py
 msgid "The last day is before the first."
 msgstr "اليوم الأخير قبل الأول."
+
+#: travel/views_bucket.py
+msgid "The link is off. Nobody new can join with it."
+msgstr "الرابط معطّل. لا يمكن لأحد جديد الانضمام به."
 
 #: travel/seasons_data.py
 msgid "The midnight sun, and puffins on the cliffs."

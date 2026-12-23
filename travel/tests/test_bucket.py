@@ -4,7 +4,7 @@ one fits in a year's plans, and turning one into a trip."""
 from datetime import date, timedelta
 
 from django.core import mail
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from travel import account_data, bucket, mcp, services
@@ -422,3 +422,81 @@ class ConnectorTests(Base):
         self.assertEqual((planned["invited"], planned["trip"]["group"]), (["liam"], True))
         self.assertEqual(planned["adventure"]["status"], "planned")
         self.assertTrue(self.failed(self.call(self.josh, "plan_adventure", id=a.code)))
+
+
+class LinkTests(Base):
+    """An invite link for a chat: open to whoever has it, until it's turned off."""
+
+    def setUp(self):
+        super().setUp()
+        self.a = self.adventure(place=self.morocco, months="3,4", days=10)
+        self.token = bucket.share_link(self.josh, self.a)
+        self.url = reverse("travel:adventure_join", args=[self.token])
+
+    def test_only_the_owner_makes_it_and_it_stays_the_same(self):
+        self.assertEqual(bucket.share_link(self.josh, self.a), self.token)
+        with self.assertRaises(services.NotFound):
+            bucket.share_link(self.liam, self.a)
+
+    def test_a_guest_sees_it_and_is_sent_to_sign_in_to_join(self):
+        page = self.client.get(self.url)
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "Motorbike through the Sahara")
+        self.assertEqual(self.client.session[bucket.SESSION_KEY], self.token)
+        answer = self.client.post(self.url, {"answer": "accept"})
+        self.assertEqual(answer.status_code, 302)
+        self.assertIn("/accounts/login/", answer["Location"])
+        self.assertFalse(self.a.interests.exists())
+
+    @override_settings(SIGNUP_MODE="invite")
+    def test_the_link_opens_signing_up_while_it_is_on(self):
+        signup = reverse("account_signup")
+        self.assertNotContains(self.client.get(signup), 'name="password1"')
+        self.client.get(self.url)
+        self.assertContains(self.client.get(signup), 'name="password1"')
+        bucket.stop_link(self.josh, self.a)
+        self.assertNotContains(self.client.get(signup), 'name="password1"')
+
+    def test_a_stranger_joins_then_sees_it_and_the_owner_hears(self):
+        self.assertFalse(bucket.can_see(self.sam, self.a))
+        self.client.force_login(self.sam)
+        answer = self.client.post(self.url, {"answer": "accept", "note": "after June"})
+        self.assertRedirects(answer, reverse("travel:adventure_detail", args=[self.a.code]))
+        row = self.a.interests.get(user=self.sam)
+        self.assertEqual((row.status, row.note, row.invited_by), ("in", "after June", self.josh))
+        self.assertTrue(bucket.can_see(self.sam, self.a))
+        self.assertEqual([m.to for m in mail.outbox], [["josh@example.com"]])
+        # Opening it again goes straight to the adventure.
+        self.assertRedirects(self.client.get(self.url), answer["Location"])
+
+    def test_no_thanks_leaves_nothing(self):
+        self.client.force_login(self.sam)
+        self.client.post(self.url, {"answer": "decline"})
+        self.assertFalse(self.a.interests.exists())
+        self.assertFalse(bucket.can_see(self.sam, self.a))
+
+    def test_off_done_and_blocked_are_all_not_found(self):
+        self.client.force_login(self.sam)
+        Block.objects.create(blocker=self.josh, blocked=self.sam)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        Block.objects.all().delete()
+        bucket.set_done(self.josh, self.a, True)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        bucket.set_done(self.josh, self.a, False)
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+        bucket.stop_link(self.josh, self.a)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.assertNotEqual(bucket.share_link(self.josh, self.a), self.token)
+
+    def test_the_owner_turns_it_on_and_off_from_the_page(self):
+        other = self.adventure(title="Patagonia")
+        page = reverse("travel:adventure_detail", args=[other.code])
+        self.client.force_login(self.josh)
+        self.client.post(page, {"do": "link"})
+        other.refresh_from_db()
+        self.assertTrue(other.share_token)
+        self.client.post(page, {"do": "unlink"})
+        other.refresh_from_db()
+        self.assertIsNone(other.share_token)
+        self.client.force_login(self.liam)
+        self.assertEqual(self.client.post(page, {"do": "link"}).status_code, 404)
