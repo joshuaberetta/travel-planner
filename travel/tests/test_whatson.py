@@ -516,3 +516,55 @@ class OfficeTests(Base):
         self.assertIn(
             '\\"found\\": false', json.dumps(self.call(self.boss, "office_account", {"who": "x"}))
         )
+
+
+class OnboardingTests(Base):
+    """The getting-started emails: the next thing not done yet, a few times."""
+
+    def setUp(self):
+        super().setUp()  # josh has a stay in Lisbon in ten days
+        self.now = timezone.now()
+        for user in (self.josh, self.liam, self.sam):
+            user.email = f"{user.username}@example.com"
+            user.date_joined = self.now - timedelta(days=3)
+            user.save()
+
+    def test_each_gets_the_next_thing_once(self):
+        from travel import onboarding
+
+        self.assertEqual(onboarding.send(self.now), 2)  # liam and sam have nothing yet
+        subjects = {m.subject.replace("[Travel] ", "") for m in mail.outbox}
+        self.assertEqual(subjects, {"Where are you off to next?"})
+        self.assertEqual(
+            sorted(m.to[0] for m in mail.outbox), ["liam@example.com", "sam@example.com"]
+        )
+        self.assertIn("/unsubscribe/", mail.outbox[0].body)
+        self.assertEqual(onboarding.send(self.now), 0)
+        # Josh has plans and follows nobody: the follow link, from day five.
+        later = self.now + timedelta(days=3)
+        self.assertEqual(onboarding.step_for(self.josh, later)[0], "people")
+        follow(self.josh, self.liam)
+        self.assertIsNone(onboarding.step_for(self.josh, later))
+        week = self.now + timedelta(days=7)
+        self.assertEqual(onboarding.step_for(self.josh, week), ("on", {"city": "Lisbon"}))
+
+    def test_never_two_close_together_or_after_the_first_month(self):
+        from travel import onboarding
+
+        self.assertEqual(onboarding.send_one(self.sam, self.now), "start")
+        make_stay(self.sam.person, self.lisbon, self.day(30), self.day(37))
+        self.assertIsNone(onboarding.step_for(self.sam, self.now + timedelta(days=2)))
+        self.assertEqual(onboarding.step_for(self.sam, self.now + timedelta(days=4))[0], "people")
+        self.assertIsNone(onboarding.step_for(self.sam, self.now + timedelta(days=40)))
+
+    def test_the_link_stops_them(self):
+        from travel import notify, onboarding
+        from travel.models import Profile
+
+        token = notify.unsubscribe_token(self.sam, "start")
+        response = self.client.post(reverse("travel:unsubscribe", args=[token]))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Profile.objects.get(user=self.sam).getting_started_emails)
+        self.sam.refresh_from_db()
+        self.assertIsNone(onboarding.step_for(self.sam, self.now))
+        self.assertEqual(onboarding.send(self.now), 1)  # only liam now

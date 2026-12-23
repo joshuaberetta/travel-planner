@@ -115,7 +115,7 @@ def follow_approved(follow, request):
 UNSUBSCRIBE_SALT = "travel.overlap-emails.unsubscribe"
 
 
-UNSUBSCRIBE_KINDS = ("overlaps", "reach_out", "agent", "before", "friends")
+UNSUBSCRIBE_KINDS = ("overlaps", "reach_out", "agent", "before", "friends", "start")
 
 
 def unsubscribe_token(user, kind: str = "overlaps") -> str:

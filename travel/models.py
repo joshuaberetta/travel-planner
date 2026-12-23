@@ -330,6 +330,9 @@ class Profile(models.Model):
         default=True,
         help_text=_l("Your bookings for the day, what's still to do and notes on the place."),
     )
+    getting_started_emails = models.BooleanField(
+        _l("Email me a few tips in my first weeks"), default=True
+    )
 
     def __str__(self):
         return f"Profile of {self.user}"
@@ -1358,5 +1361,6 @@ from .models_whatson import (  # noqa: E402,F401
     HappeningGoing,
     HappeningReport,
     HappeningSearch,
+    OnboardingEmail,
     Proposal,
 )

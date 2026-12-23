@@ -241,3 +241,19 @@ class Proposal(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()}: {self.title}"
+
+
+class OnboardingEmail(models.Model):
+    """A first-weeks email that went to someone (travel.onboarding)."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    step = models.CharField(max_length=10)
+    sent = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "step"], name="onboarding_email_once")
+        ]
+
+    def __str__(self):
+        return f"{self.step} to {self.user_id}"

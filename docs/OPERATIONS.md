@@ -86,10 +86,15 @@ Needs: read access to the support inbox, read access to Paddle, drafts only.
 
 ### 3. Onboarding emails (from the first users)
 
-Not built yet in the app. When built: a short sequence sent by what someone
-has not done (no stay after two days, nobody followed after a week), with an
-unsubscribe in each. The agent's part is to propose wording changes from the
-activation figure, monthly.
+The app sends these itself (`travel/onboarding.py`, with the ten-minute
+`send_travel_notes` cron): up to three in an account's first thirty days,
+each only while it is still true. Day 2, nothing added: add a first stay.
+Day 5, plans but nobody followed: the follow link. Day 9, a stay coming up:
+what's on there. One link stops all of them. The agent's part is monthly:
+
+> Compare activation and signups by link with last month. Propose at most
+> one wording change to one of the three emails, as an `other` proposal with
+> the old and new text.
 
 ### 4. Moderation (from the first users)
 
@@ -132,7 +137,6 @@ and deploying.
 
 - Bookings and commission earned through partner links: the app counts clicks
   only; what was booked is in each partner's own reports.
-- Onboarding emails by behaviour.
 - Campaign tags on signups (beyond the three kinds of link).
 - Provider accounts: claim an event, see views, pay for featuring. Today an
   organiser names themselves on an event they add, and featuring is set by

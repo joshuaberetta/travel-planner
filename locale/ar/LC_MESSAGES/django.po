@@ -869,6 +869,10 @@ msgstr "إضافة رحلاتك وتعديلها"
 msgid "Add at least one stop before choosing."
 msgstr "يلزم إضافة محطة واحدة على الأقل قبل الاختيار."
 
+#: travel/onboarding.py
+msgid "Add one stay, even a rough one: a city and about when."
+msgstr "أضف إقامة واحدة ولو تقريبية: مدينة وموعد تقريبي."
+
 #: travel/models.py
 msgid "Added"
 msgstr "إضافة"
@@ -2315,6 +2319,10 @@ msgstr "مصر والنيل"
 msgid "El Salvador"
 msgstr "السلفادور"
 
+#: travel/models.py
+msgid "Email me a few tips in my first weeks"
+msgstr "أرسلوا لي بعض النصائح في أسابيعي الأولى"
+
 #: templates/account/login.html
 msgid "Email me a sign-in code"
 msgstr "إرسال رمز تسجيل دخول إلى بريدي"
@@ -2411,6 +2419,11 @@ msgstr "إثيوبيا"
 #: travel/countries.py
 msgid "Europe"
 msgstr "أوروبا"
+
+#: travel/onboarding.py
+#, python-format
+msgid "Events are looked up for the days of your stay in %(city)s."
+msgstr "يُبحث عن الفعاليات لأيام إقامتك في %(city)s."
 
 #: travel/costs.py
 msgid "Everyone it's split with"
@@ -2637,6 +2650,10 @@ msgstr "من seasons.TAGS."
 #: travel/seasons.py
 msgid "From starter notes, not yet checked against sources."
 msgstr "من ملاحظات أولية لم تُراجع على المصادر بعد."
+
+#: travel/onboarding.py
+msgid "From there you get a to-do list for the trip, what's on while you're there, and who you know nearby."
+msgstr "بعدها تحصل على قائمة مهام للرحلة، وما يجري أثناء وجودك هناك، ومن تعرفهم في الجوار."
 
 #: travel/seasons_data.py
 msgid "Fruit trees blossom along the Hardangerfjord and the waterfalls are full."
@@ -4988,6 +5005,10 @@ msgstr "المعالم والأنشطة"
 msgid "See them all and how to reach out: %(url)s"
 msgstr "كل التقاطعات وكيفية التواصل: %(url)s"
 
+#: travel/onboarding.py
+msgid "See when your plans cross with friends"
+msgstr "اعرف متى تتقاطع خططك مع خطط أصدقائك"
+
 #: templates/travel/email/follow_approved.txt
 #, python-format
 msgid "See who you follow: %(url)s"
@@ -5008,6 +5029,10 @@ msgstr "أرسل إشعارًا عند انطلاقي"
 #: travel/models_whatson.py
 msgid "Send a reply to someone"
 msgstr "إرسال رد إلى شخص"
+
+#: travel/onboarding.py
+msgid "Send your follow link to someone you travel with. You choose how much each person sees, and you'll hear when you're in the same place."
+msgstr "أرسل رابط المتابعة إلى من تسافر معه. أنت تختار ما يراه كل شخص، وسنخبرك حين تكونان في المكان نفسه."
 
 #: travel/countries.py
 msgid "Senegal"
@@ -5963,6 +5988,11 @@ msgstr "هذه هي المواعيد المحجوزة. Vagemo لا يتتبع ا
 msgid "These dates are fixed"
 msgstr "هذه التواريخ ثابتة"
 
+#: travel/onboarding.py
+#, python-format
+msgid "These few emails stop by themselves. To stop them now: %(url)s"
+msgstr "هذه الرسائل القليلة تتوقف من تلقاء نفسها. لإيقافها الآن: %(url)s"
+
 #: travel/group.py
 msgid "They aren't on this trip."
 msgstr "هذا الشخص ليس في هذه الرحلة."
@@ -6655,6 +6685,11 @@ msgstr "ما حُجز:"
 msgid "What's on"
 msgstr "ماذا يجري"
 
+#: travel/onboarding.py
+#, python-format
+msgid "What's on in %(city)s while you're there"
+msgstr "ما يجري في %(city)s أثناء وجودك هناك"
+
 #: travel/models.py
 msgid "When a flight, train or bus you've booked is due to leave, the people who get your travel-day notes are told, with the booked times."
 msgstr "عند موعد انطلاق رحلة جوية أو قطار أو حافلة حجزتها، يُبلَّغ من تصلهم إشعاراتك، مع المواعيد المحجوزة."
@@ -6691,6 +6726,10 @@ msgstr "متى قرأ الموجز آخر مرة."
 #: travel/models_group.py
 msgid "Where an email invitation went."
 msgstr "العنوان الذي أُرسلت إليه الدعوة بالبريد."
+
+#: travel/onboarding.py
+msgid "Where are you off to next?"
+msgstr "إلى أين وجهتك القادمة؟"
 
 #: travel/models_whatson.py
 msgid "Where exactly"
@@ -6890,6 +6929,10 @@ msgstr "ستتقاطع مساراتك مع مسارات من تتابعهم:"
 #: templates/legal/privacy.html
 msgid "You can also ask us for a copy, a correction or deletion, or object, by email; and you can complain to your data protection authority."
 msgstr "يمكنك أيضًا أن تطلب منا بالبريد الإلكتروني نسخة أو تصحيحًا أو حذفًا، أو أن تعترض؛ ويمكنك تقديم شكوى إلى هيئة حماية البيانات المختصة لديك."
+
+#: travel/onboarding.py
+msgid "You can also host a meetup, a coffee or a walk, and anyone in town can say they're in."
+msgstr "يمكنك أيضًا تنظيم لقاء، قهوة أو نزهة، وأي شخص في المدينة يستطيع أن يقول إنه قادم."
 
 #: templates/legal/terms.html
 msgid "You can export your data and delete your account any time from your profile."
@@ -7092,6 +7135,10 @@ msgstr "تنتهي صلاحية جواز سفرك في %(expiry)s. تنتهي %(
 #: travel/views_billing.py
 msgid "Your plan"
 msgstr "باقتك"
+
+#: travel/onboarding.py
+msgid "Your plans are in. They get more useful with a friend or two."
+msgstr "خططك مسجّلة. وتصبح أنفع مع صديق أو اثنين."
 
 #: templates/legal/terms.html
 #, python-format
@@ -7385,6 +7432,10 @@ msgstr "الموصِّل لمساعدي الذكاء الاصطناعي"
 #: travel/views_overlaps.py
 msgid "the email the day before a trip"
 msgstr "رسالة اليوم السابق للرحلة"
+
+#: travel/views_overlaps.py
+msgid "the getting-started emails"
+msgstr "رسائل البداية"
 
 #: travel/views_newsletter.py
 msgid "the newsletter"

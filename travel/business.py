@@ -21,6 +21,7 @@ from .models import (
     Follow,
     Happening,
     HappeningGoing,
+    OnboardingEmail,
     Profile,
     Proposal,
     ProviderLead,
@@ -90,6 +91,7 @@ def metrics(now=None) -> dict:
         .values("user")
         .distinct()
         .count(),
+        "onboarding_emails_month": OnboardingEmail.objects.filter(sent__gte=month).count(),
         "proposals_waiting": Proposal.objects.filter(status=Proposal.Status.WAITING).count(),
         "provider_leads_month": ProviderLead.objects.filter(created__gte=month).count(),
     }
