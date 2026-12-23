@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { type DjangoForm, Fields, FormErrors, PlacePicker } from "@/components/Form";
 import { Form, PostButton, useShared, visit } from "@/lib/router";
+import { CopyField } from "@/components/CopyField";
 import { T, t } from "../../../i18n";
 
 interface Props {
@@ -12,23 +12,6 @@ interface Props {
   calendar: { url: string; following: boolean; bookings: boolean; settings_url: string };
   mcp_url: string;
   plan: string;
-}
-
-function CopyField({ value, label }: { value: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch { /* no clipboard: the field is selected on click instead */ }
-  };
-  return (
-    <p className="copy-row">
-      <input type="text" readOnly value={value} className="copy-field" aria-label={label} onFocus={(ev) => ev.target.select()} />
-      <button type="button" className="button secondary small" onClick={copy}>{copied ? t("Copied") : t("Copy")}</button>
-    </p>
-  );
 }
 
 export default function Profile({ form, home, has_mfa, apps, changes, calendar, mcp_url, plan }: Props) {
@@ -108,6 +91,7 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
             {mcp_url && <CopyField value={mcp_url} label={t("Connector address")} />}
           </>
         )}
+        <p className="small"><T text="<a>Handoff boards</a> let your assistant and an outside agent, such as a booking concierge, pass tasks to each other." a={<a href="/boards/" />} /></p>
       </div>
 
       {changes.length > 0 && (

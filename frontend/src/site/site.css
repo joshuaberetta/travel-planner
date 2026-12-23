@@ -183,6 +183,23 @@ img { display: block; max-width: 100%; height: auto; }
 
 /* Sections: bands alternate paper and a darker wash */
 section { padding: clamp(3.5rem, 8vw, 6.5rem) var(--gutter); }
+/* The handoff board */
+.handoff { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 5rem); align-items: center; }
+.handoff ul { margin: 0; padding-inline-start: 1.2rem; } .handoff > div > ul li { margin-bottom: 0.5rem; }
+.board { padding: clamp(1rem, 2.5vw, 1.5rem); border: 1.5px solid var(--ink); border-radius: 10px; background: var(--card); box-shadow: var(--shadow); }
+.board p { margin: 0; }
+.board-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-family: var(--type); }
+.board-head b { font-size: 1.15rem; color: var(--ink); } .board-head span { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.board-sides { display: flex; align-items: center; gap: .6rem; margin-block: .7rem 1rem !important; padding-bottom: .8rem; border-bottom: 1.5px dashed var(--line); font-size: .9rem; }
+.board-sides span { padding: .15rem .6rem; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--paper); } .board-sides i { font-style: normal; color: var(--accent); }
+.board ul { list-style: none; padding: 0; display: grid; gap: .7rem; }
+.board li { display: grid; gap: .3rem; padding: .7rem .9rem; border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper); }
+.board li b { color: var(--ink); } .board li.ask { border-color: var(--accent); box-shadow: 3px 3px 0 var(--accent-tint); }
+.board li.done b { text-decoration: line-through; text-decoration-color: var(--rule); color: var(--muted); }
+.board .pill { justify-self: start; padding: .05rem .5rem; border: 1.5px solid var(--ink); border-radius: 4px; font-family: var(--type); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
+.board .ask .pill { background: var(--accent); border-color: var(--accent); color: var(--card); } .board .held .pill { background: var(--work); } .board .done .pill { background: var(--personal); }
+.board .said { padding-inline-start: .7rem; border-inline-start: 2px solid var(--rule); font-size: .92rem; } .board .meta { font-size: .82rem; color: var(--muted); }
+@media (max-width: 760px) { .handoff { grid-template-columns: minmax(0, 1fr); } }
 .tint { background: var(--wash) url("../assets/grain.png") 0 0 / 160px; border-block: 1.5px solid var(--line); }
 .shot { border: 1.5px solid var(--ink); border-radius: 10px; overflow: hidden; background: var(--card); box-shadow: var(--shadow); }
 .lead-shot { margin-top: 2.25rem; }

@@ -585,6 +585,10 @@ msgid "<strong>Group trips</strong>, if you start or join one: who is on the tri
 msgstr "<strong>Viajes en grupo</strong>, si creas uno o te unes a uno: quién está en el viaje y su papel, la ruta, las tareas, las ideas y los votos, los mensajes de su muro, las reservas que decidas mostrar al grupo, tu propio presupuesto para el viaje y los gastos compartidos: qué se pagó, quién lo pagó, cómo se reparte y las fotos de los recibos, si las hay (guardadas sin los datos de ubicación ni de cámara que lleva una foto)."
 
 #: templates/legal/privacy.html
+msgid "<strong>Handoff boards</strong>, if you make one: its cards, comments and change log, including what is written at its link by whoever you gave the link to. Anyone holding the link can read and write on that board, and nothing else."
+msgstr "<strong>Tableros de relevo</strong>, si creas uno: sus tarjetas, comentarios y registro de cambios, incluido lo que escriba desde su enlace quien lo haya recibido de ti. Quien tenga el enlace puede leer ese tablero y escribir en él, y nada más."
+
+#: templates/legal/privacy.html
 msgid "<strong>How you found us</strong>: if you arrive by a link that names where it was posted (a newsletter or a post, say), we keep that name with your account or waiting-list entry, to see which announcements work. It isn't used to follow you anywhere else."
 msgstr "<strong>Cómo nos has encontrado</strong>: si llegas por un enlace que indica dónde se publicó (un boletín o una publicación, por ejemplo), guardamos ese nombre con tu cuenta o tu inscripción en la lista de espera, para ver qué anuncios funcionan. No se usa para seguirte en ningún otro sitio."
 
@@ -1493,7 +1497,7 @@ msgstr "Montañas Rocosas canadienses"
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: travel/models.py
+#: travel/models.py travel/models_board.py
 msgid "Cancelled"
 msgstr "Cancelada"
 
@@ -1634,6 +1638,10 @@ msgstr "Pueblos sobre acantilados, Pompeya y la mejor pizza que existe."
 #, python-format
 msgid "Close to the Schengen limit: %(days)s of 90 days"
 msgstr "Cerca del límite Schengen: %(days)s de 90 días"
+
+#: travel/views_board.py
+msgid "Closed. Its link no longer works."
+msgstr "Cerrado. Su enlace ya no funciona."
 
 #: travel/seasons_data.py
 msgid "Cloud forest, volcanoes and two coasts, with sloths and toucans along the way."
@@ -2051,7 +2059,8 @@ msgstr "No mostrar"
 msgid "Don't use %(site_name)s to track people without their knowledge, to harass anyone, or for anything illegal. Contacts you add (people without an account) are yours to look after; only add what they'd be happy with."
 msgstr "No uses %(site_name)s para seguir los movimientos de otras personas sin que lo sepan, para acosar a nadie ni para nada ilegal. Los contactos que añades (personas sin cuenta) son responsabilidad tuya; añade solo aquello con lo que estarían de acuerdo."
 
-#: travel/models.py travel/models_bucket.py travel/models_whatson.py
+#: travel/models.py travel/models_board.py travel/models_bucket.py
+#: travel/models_whatson.py
 msgid "Done"
 msgstr "Hecho"
 
@@ -2746,6 +2755,10 @@ msgstr "Guyana"
 #: travel/countries.py
 msgid "Haiti"
 msgstr "Haití"
+
+#: travel/views_board.py
+msgid "Handoff boards"
+msgstr "Tableros de relevo"
 
 #: travel/seasons_data.py
 msgid "Hanoi's old quarter, limestone bays, Hoi An's lanterns and some of the best food in Asia."
@@ -3624,7 +3637,7 @@ msgstr "Silenciar este viaje: sin correos cuando alguien me mencione"
 msgid "Myanmar"
 msgstr "Myanmar"
 
-#: travel/forms_decide.py
+#: travel/forms_decide.py travel/models_board.py
 msgid "Name"
 msgstr "Nombre"
 
@@ -3647,6 +3660,10 @@ msgstr "Nauru"
 #: travel/models.py
 msgid "Nearby, same time"
 msgstr "Cerca, mismas fechas"
+
+#: travel/models_board.py
+msgid "Needs the owner"
+msgstr "Necesita al propietario"
 
 #: travel/models_social.py
 msgid "Neighbourhood"
@@ -4432,6 +4449,10 @@ msgstr "Elige «Visitado» o «Viví allí»."
 #: travel/tips.py
 msgid "Pick what kind of tip it is."
 msgstr "Elige de qué tipo es el consejo."
+
+#: travel/models_board.py
+msgid "Picked up"
+msgstr "En curso"
 
 #: travel/said.py
 msgid "Picked up again"
@@ -5745,9 +5766,17 @@ msgstr "Los importes suman %(total)s: sobran %(gap)s respecto a %(amount)s."
 msgid "The amounts add up to %(total)s, which is %(gap)s short of %(amount)s."
 msgstr "Los importes suman %(total)s: faltan %(gap)s para llegar a %(amount)s."
 
+#: travel/models_board.py
+msgid "The app"
+msgstr "La aplicación"
+
 #: travel/models.py
 msgid "The app and our emails. Empty: whatever the browser asks for."
 msgstr "La aplicación y nuestros correos. Vacío: el que pida el navegador."
+
+#: travel/models_board.py
+msgid "The assistant"
+msgstr "El asistente"
 
 #: travel/bucket_research.py
 msgid "The assistant isn't set up on this server."
@@ -5764,6 +5793,10 @@ msgstr "La ciudad iluminada por las fiestas, y con más gente que nunca."
 #: travel/seasons_data.py
 msgid "The clearest mountain views of the year."
 msgstr "Las vistas de montaña más nítidas del año."
+
+#: travel/models_board.py
+msgid "The connector"
+msgstr "El conector"
 
 #: travel/decide.py
 msgid "The dates of the stretch have changed."
@@ -5792,6 +5825,10 @@ msgstr "Los lagos se deshielan en junio y los senderos están despejados de juli
 #: travel/forms_group.py
 msgid "The last day is before the first."
 msgstr "El último día es anterior al primero."
+
+#: travel/models_board.py
+msgid "The link"
+msgstr "El enlace"
 
 #: travel/views_bucket.py
 msgid "The link is off. Nobody new can join with it."
@@ -5825,6 +5862,10 @@ msgstr "El orden actual: ya es el más corto."
 #, python-format
 msgid "The order of “%(title)s” was %(places)s."
 msgstr "El orden de «%(title)s» era %(places)s."
+
+#: travel/models_board.py
+msgid "The owner"
+msgstr "El propietario"
 
 #: travel/seasons_data.py
 msgid "The passes to Tusheti and Svaneti are open."
@@ -6061,7 +6102,7 @@ msgstr "Para cambiar quién organiza, traspasa el viaje."
 msgid "To confirm, open this link (it works for %(days)s days):"
 msgstr "Para confirmar, abre este enlace (funciona durante %(days)s días):"
 
-#: travel/models.py travel/nav.py travel/views_agent.py
+#: travel/models.py travel/models_board.py travel/nav.py travel/views_agent.py
 msgid "To do"
 msgstr "Pendientes"
 
@@ -6760,6 +6801,10 @@ msgstr "Quién la ve"
 msgid "Who sees where I've been"
 msgstr "Quién ve dónde he estado"
 
+#: travel/models_board.py
+msgid "Who uses the link"
+msgstr "Quién usa el enlace"
+
 #: travel/pagedata_group.py
 msgid "Whoever opens the link"
 msgstr "Quien abra el enlace"
@@ -6767,6 +6812,10 @@ msgstr "Quien abra el enlace"
 #: travel/costs.py
 msgid "Whoever paid"
 msgstr "Quien pagó"
+
+#: travel/models_board.py
+msgid "Whoever uses the link"
+msgstr "Quien usa el enlace"
 
 #: travel/costs.py
 msgid "Whoever was paid"
