@@ -1,6 +1,11 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import LinesDemo from "./LinesDemo";
+import SeasonDemo from "./SeasonDemo";
 import { Logo } from "../logo";
+
+/** Added to the address of every picture and the video. They keep their names when retaken, and browsers
+    and caches hold on to them for a long time: raise this whenever site/img is retaken. */
+const SHOTS = "?v=3";
 import { LANGUAGES, language, T, t } from "../i18n";
 
 const APP = "https://app.vagemo.com";
@@ -77,8 +82,8 @@ function Header() {
 function Shot({ name, alt, size, phone, lazy = true }: { name: string; alt: string; size: [number, number]; phone: [number, number]; lazy?: boolean }) {
   return (
     <picture>
-      <source media="(max-width: 760px)" srcSet={`${up()}img/${name}-phone.webp`} width={phone[0]} height={phone[1]} />
-      <img src={`${up()}img/${name}.webp`} width={size[0]} height={size[1]} loading={lazy ? "lazy" : undefined} alt={alt} />
+      <source media="(max-width: 760px)" srcSet={`${up()}img/${name}-phone.webp${SHOTS}`} width={phone[0]} height={phone[1]} />
+      <img src={`${up()}img/${name}.webp${SHOTS}`} width={size[0]} height={size[1]} loading={lazy ? "lazy" : undefined} alt={alt} />
     </picture>
   );
 }
@@ -224,10 +229,10 @@ function Play() {
       <h2>{t("Press play, and watch your year go by")}</h2>
       <p>{t("Every trip you and your friends have planned, on one map. Each person moves from place to place as the dates run forward, and you can see where your paths cross. Behind every stop, Vagemo is already working out what it takes to get there.")}</p>
       <div className="shot play-shot">
-        <video ref={video} muted loop playsInline preload="metadata" poster={`${up()}img/play.webp`} width={1440} height={840}
+        <video ref={video} muted loop playsInline preload="metadata" poster={`${up()}img/play.webp${SHOTS}`} width={1440} height={840}
           onPlay={() => setPaused(false)} onPause={() => setPaused(true)}
           aria-label={t("A world map playing through a year: three people move between their stays along flight paths as the date advances")}>
-          <source src={`${up()}img/play.mp4`} type="video/mp4" />
+          <source src={`${up()}img/play.mp4${SHOTS}`} type="video/mp4" />
         </video>
         <button type="button" className="play-toggle" onClick={toggle} aria-pressed={!paused}>
           {paused ? (still ? t("Play the year") : t("Play")) : t("Pause")}
@@ -238,28 +243,45 @@ function Play() {
   );
 }
 
+/** Line drawings in ink for the questions and promises: a picture to find each one by. */
+const DRAWINGS = {
+  passport: <><rect x="5" y="3" width="14" height="18" rx="2" /><circle cx="12" cy="10" r="3" /><path d="M9 16.5h6" /></>,
+  papers: <><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M9.5 14l2 2 3.5-4" /></>,
+  ticket: <><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z" /><path d="M14 6v2M14 11v2M14 16v2" /></>,
+  bell: <><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20a2 2 0 0 0 4 0M12 3v2" /></>,
+  pin: <><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></>,
+  people: <><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0" /><circle cx="17" cy="9" r="2.3" /><path d="M16 14.2a5 5 0 0 1 5 5.3" /></>,
+  scales: <><path d="M12 4v16M7 20h10M5 7h14" /><path d="M5 7l-2.5 6a2.7 2.7 0 0 0 5 0zM19 7l-2.5 6a2.7 2.7 0 0 0 5 0z" /></>,
+  check: <><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z" /><path d="M9 12l2.2 2.2L15 10" /></>,
+  back: <><path d="M4 12a8 8 0 1 0 2.6-5.9" /><path d="M4 4.5V9h4.5M12 8v4.5l3 1.8" /></>,
+};
+
+function Drawing({ of }: { of: keyof typeof DRAWINGS }) {
+  return <svg className="drawing" viewBox="0 0 24 24" aria-hidden="true">{DRAWINGS[of]}</svg>;
+}
+
 function Legwork() {
-  const asks = [
-    [t("Do I need a visa?"), t("It looks up entry rules for your passports, how long you can stay and when to apply, and links the official source.")],
-    [t("Are my documents in order?"), t("It checks your passport's expiry date and your Schengen days against every stay you've planned.")],
-    [t("Where did that booking go?"), t("Your AI assistant can turn a confirmation email into a draft booking, matched to the right trip. You check it and confirm.")],
-    [t("What have I forgotten?"), t("It points out trips with nowhere to stay, plans that clash and work expenses you haven't claimed.")],
-    [t("What should I know when I land?"), t("It gathers notes on money, SIM cards, plugs, getting around and which neighbourhoods suit a longer stay.")],
-    [t("Who do I know there?"), t("It reminds you to write to friends who live nearby, and tells you when someone you follow will be in town.")],
+  const asks: [keyof typeof DRAWINGS, string, string][] = [
+    ["passport", t("Do I need a visa?"), t("It looks up entry rules for your passports, how long you can stay and when to apply, and links the official source.")],
+    ["papers", t("Are my documents in order?"), t("It checks your passport's expiry date and your Schengen days against every stay you've planned.")],
+    ["ticket", t("Where did that booking go?"), t("Your AI assistant can turn a confirmation email into a draft booking, matched to the right trip. You check it and confirm.")],
+    ["bell", t("What have I forgotten?"), t("It points out trips with nowhere to stay, plans that clash and work expenses you haven't claimed.")],
+    ["pin", t("What should I know when I land?"), t("It gathers notes on money, SIM cards, plugs, getting around and which neighbourhoods suit a longer stay.")],
+    ["people", t("Who do I know there?"), t("It reminds you to write to friends who live nearby, and tells you when someone you follow will be in town.")],
   ];
   return (
     <section id="legwork">
       <h2>{t("The fiddly part of travel, taken care of")}</h2>
       <p>{t("Choosing where to go is the fun bit. Vagemo works on the rest: the small questions that take an evening of searching, and the ones you only think of at the airport.")}</p>
       <dl className="asks">
-        {asks.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}
+        {asks.map(([of, q, a]) => <div key={q}><Drawing of={of} /><dt>{q}</dt><dd>{a}</dd></div>)}
       </dl>
       <div className="pair flip">
         <div>
           <h3>{t("It tells you before it's a problem")}</h3>
           <p>{t("Everything lands on one to-do list, most urgent first, with a date to act by. Urgent items are emailed straight away and the rest come in a weekly round-up. Always confirm entry rules with the official source.")}</p>
         </div>
-        <div><Shot name="todo" size={[1376, 484]} phone={[716, 870]} alt={t("A to-do item warning that a passport may expire too soon for a stay in Marrakesh")} /></div>
+        <div><Shot name="todo" size={[1376, 442]} phone={[716, 870]} alt={t("A to-do item warning that a passport may expire too soon for a stay in Marrakesh")} /></div>
       </div>
     </section>
   );
@@ -307,16 +329,16 @@ function Assistant() {
 
 function Features() {
   const slides: Slide[] = [
-    { name: "timeline", tab: t("Timeline"), title: t("Everyone's year, side by side"), size: [2400, 1136], phone: [780, 1400],
+    { name: "timeline", tab: t("Timeline"), title: t("Everyone's year, side by side"), size: [2320, 690], phone: [780, 1400],
       body: <p>{t("Stays are cards from month to month, with flights between them. The days you and a friend are in the same place are marked, so you see them without looking.")}</p>,
       alt: t("The timeline in Vagemo: three people's stays as cards from January to April, with flights between them and the days they are in the same place marked in pink") },
-    { name: "map", tab: t("Map"), title: t("The whole year on a map"), size: [2400, 1600], phone: [780, 1400],
+    { name: "map", tab: t("Map"), title: t("The whole year on a map"), size: [2320, 1736], phone: [780, 1296],
       body: <p>{t("See where everyone is headed. Flight paths join each person's stays in date order, and dotted ones lead to plans that aren't firm yet. On a phone the map fills the screen, with your stays in a strip to swipe through.")}</p>,
-      alt: t("A world map with pins and flight paths for three people's stays, and the list of stays beside it") },
-    { name: "lines", tab: t("Travel lines"), title: t("Travel lines"), size: [2400, 1500], phone: [780, 1400],
+      alt: t("A world map with pins and flight paths for three people's stays") },
+    { name: "lines", tab: t("Travel lines"), title: t("Travel lines"), size: [2320, 898], phone: [780, 1400],
       body: <p>{t("A new way to read a year: every person is a line, every place a station. Lines run together when you're in the same place, and split where a choice is still open.")}</p>,
       alt: t("Travel lines for three people: coloured lines through stations, meeting where stays overlap and branching for an undecided summer") },
-    { name: "trip", tab: t("Trips"), title: t("Bookings and budgets with the trip"), size: [1440, 1144], phone: [780, 1516],
+    { name: "trip", tab: t("Trips"), title: t("Bookings and budgets with the trip"), size: [1440, 1157], phone: [780, 1529],
       body: <p>{t("Group stays into a trip and keep its flights, trains, lodging and spending together, in any currency. Share a cost and see who owes whom.")}</p>,
       alt: t("A trip's flight, flat and train bookings, with its budget and spending") },
   ];
@@ -336,12 +358,11 @@ function Where() {
     <section id="where">
       <h2>{t("Free in August and no idea where to go?")}</h2>
       <p>{t("Start with when. Vagemo keeps a season bank: for places around the world, what each month is really like. Give it a gap in your year and it suggests where to spend it.")}</p>
+      <SeasonDemo />
       <div className="pair">
         <div>
           <h3>{t("The right place at the right time")}</h3>
           <ul className="ticks">
-            <li><T text="<b>Weather, crowds and prices</b>, month by month, with the months to avoid said plainly." b={<b />} /></li>
-            <li><T text="<b>What's on</b>: the harvest, the festival, the whales offshore, the first week the passes open." b={<b />} /></li>
             <li><T text="<b>Matched to you</b>: it reads what you like, and can keep to places that are quiet, easy on the budget or new to you." b={<b />} /></li>
             <li><T text="<b>Straight into your plans</b>: pick a few and they become options to compare, side by side." b={<b />} /></li>
           </ul>
@@ -397,9 +418,9 @@ function Explore() {
       <p>{t("June and July are open: Italy, Spain, or Colombia? Keep them as options instead of cluttering your plans. Each one branches off your line and joins it again at the next thing that's fixed, so you can see the whole year as if you had chosen it.")}</p>
       <LinesDemo />
       <div className="trio">
-        <div><h3>{t("Compared on what matters to you")}</h3><p>{t("Say what counts, from must have to skip: getting around without a car, hiking nearby, easy remote work. Options are set side by side on each, in words, with no made-up scores.")}</p></div>
-        <div><h3>{t("Checked before you choose")}</h3><p>{t("Each option is counted as if it were real: nights, distance, Schengen days, clashes, and which friends you'd meet. The best order of stops is worked out for you.")}</p></div>
-        <div><h3>{t("Nothing is lost")}</h3><p>{t("Choose one and it becomes normal stays. The others are set aside and can be brought back, and every version of the plan is kept, so you can look back or restore one.")}</p></div>
+        <div><Drawing of="scales" /><h3>{t("Compared on what matters to you")}</h3><p>{t("Say what counts, from must have to skip: getting around without a car, hiking nearby, easy remote work. Options are set side by side on each, in words, with no made-up scores.")}</p></div>
+        <div><Drawing of="check" /><h3>{t("Checked before you choose")}</h3><p>{t("Each option is counted as if it were real: nights, distance, Schengen days, clashes, and which friends you'd meet. The best order of stops is worked out for you.")}</p></div>
+        <div><Drawing of="back" /><h3>{t("Nothing is lost")}</h3><p>{t("Choose one and it becomes normal stays. The others are set aside and can be brought back, and every version of the plan is kept, so you can look back or restore one.")}</p></div>
       </div>
     </section>
   );
@@ -407,7 +428,7 @@ function Explore() {
 
 function Together() {
   const slides: Slide[] = [
-    { name: "overlaps", tab: t("Overlaps"), title: t("Overlaps, found for you"), size: [1376, 666], phone: [716, 748], bare: true, alt: t("Two overlaps with Tomas: in January and February in Lisbon, and in June in Athens"),
+    { name: "overlaps", tab: t("Overlaps"), title: t("Overlaps, found for you"), size: [1376, 652], phone: [716, 732], bare: true, alt: t("Two overlaps with Tomas: in January and February in Lisbon, and in June in Athens"),
       body: <>
           <p>{t("When you and someone you follow will be in the same place, or near enough, Vagemo lists the dates and can email you. You choose how near counts, and whether to hear straight away or weekly.")}</p>
       </> },
