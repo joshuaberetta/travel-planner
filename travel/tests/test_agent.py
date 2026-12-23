@@ -261,7 +261,7 @@ class ResearchTests(Base):
         with override_settings(BILLING_ENABLED=True):
             self.assertIn("Plus", agent.blocked(self.josh))
         AgentRun.objects.create(user=self.josh, cost_usd=Decimal("2.00"))
-        self.assertIn("budget", agent.blocked(self.josh))
+        self.assertIn("used up", agent.blocked(self.josh))
 
     def test_due(self):
         self.assertTrue(agent.due(self.josh))  # never ran

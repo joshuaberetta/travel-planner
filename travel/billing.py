@@ -22,11 +22,13 @@ import hmac
 import logging
 import time
 from datetime import datetime
+from decimal import Decimal
 from functools import wraps
 
 import requests
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.core import signing
 from django.db import IntegrityError, transaction
 from django.shortcuts import redirect
@@ -229,11 +231,44 @@ def handle_event(event: dict) -> str:
     try:
         with transaction.atomic():
             BillingEvent.objects.create(event_id=event_id, event_type=event_type)
+            if event_type == "transaction.completed":
+                return _apply_credits(event.get("data") or {})
             if not event_type.startswith("subscription."):
                 return "ignored"
             return _apply_subscription(event.get("data") or {}, _when(event.get("occurred_at")))
     except IntegrityError:
         return "duplicate"
+
+
+def credits() -> dict | None:
+    """The pack of extra research on sale, for the pricing page; None when
+    it isn't."""
+    if not enabled() or not settings.PADDLE_PRICE_CREDITS:
+        return None
+    return {"id": settings.PADDLE_PRICE_CREDITS, "amount": _money(settings.PRICE_CREDITS)}
+
+
+def _apply_credits(data: dict) -> str:
+    """A completed one-off purchase: each pack of extra research in it is
+    added to the buyer's allowance. Subscription payments carry no pack and
+    are left to the subscription events."""
+    price = settings.PADDLE_PRICE_CREDITS
+    packs = sum(
+        int(item.get("quantity") or 0)
+        for item in data.get("items") or []
+        if price and ((item or {}).get("price") or {}).get("id") == price
+    )
+    if packs <= 0:
+        return "ignored"
+    user_id = user_id_from_ref((data.get("custom_data") or {}).get("ref"))
+    if user_id is None or not get_user_model().objects.filter(pk=user_id).exists():
+        log.warning("Paddle transaction %s has no valid account reference", data.get("id"))
+        return "unknown account"
+    from . import agent  # agent imports billing
+
+    usd = Decimal(str(settings.AGENT_CREDIT_PACK_USD)) * packs
+    agent.add_extra(get_user_model().objects.get(pk=user_id), usd)
+    return f"credited {packs}"
 
 
 def _apply_subscription(data: dict, occurred_at) -> str:

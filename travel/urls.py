@@ -2,6 +2,7 @@ from django.urls import path, register_converter
 from django.views.generic import TemplateView
 
 from . import (
+    urls_bucket,
     urls_decide,
     urls_group,
     urls_history,
@@ -125,4 +126,4 @@ urlpatterns = [
 ]
 
 urlpatterns += urls_decide.urlpatterns + urls_group.urlpatterns + urls_history.urlpatterns
-urlpatterns += urls_social.urlpatterns
+urlpatterns += urls_social.urlpatterns + urls_bucket.urlpatterns

@@ -325,6 +325,43 @@ function Where() {
   );
 }
 
+function Someday() {
+  const slides: Slide[] = [
+    { name: "bucket", tab: t("Bucket list"), title: t("The trips you keep talking about"), size: [1640, 1520], phone: [780, 1400], alt: t("A bucket list of four adventures, each with its place, the months that suit it, who would join and the dates there is room for it"),
+      body: <>
+          <p>{t("Keep the adventures you'd like to make someday, before there are any dates: a place, the months that suit, about how long. A motorbike through the Sahara, Japan for the cherry blossom.")}</p>
+          <p>{t("Each one shows where it could fit in the year you've already planned: an open stretch between two stays, long enough, at the right time of year.")}</p>
+      </> },
+    { name: "bucket-map", tab: t("On the map"), title: t("See where they all are"), size: [1640, 1520], phone: [780, 1400], alt: t("A world map with a pin on each adventure that has a place, yours and your friends', and the countries filled in"),
+      body: <>
+          <p>{t("Give an adventure a country, a region or a city and it goes on the map, next to the ones your friends opened. The loose ideas, a bikepacking trip somewhere, stay on the list until they find a place.")}</p>
+      </> },
+    { name: "bucket-who", tab: t("Who's in"), title: t("Find out who'd come"), size: [1640, 1520], phone: [780, 1400], alt: t("One adventure, a motorbike trip through the Sahara, with the two friends who said they would join"),
+      body: <>
+          <p>{t("Open an adventure to friends, or ask one person along. They say they'd join with one tap, and add a line if they like: “not before June”. Their own bucket lists show up next to yours.")}</p>
+          <p className="muted small">{t("Private until you open it. Friends see the adventure and who would join, never your plans.")}</p>
+      </> },
+    { name: "bucket-ask", tab: t("Ask for ideas"), title: t("Start from a sentence"), size: [1640, 1520], phone: [780, 1400], alt: t("Someone asks for a motorbike trip of two weeks on about $3,000 and gets three adventures to add to their bucket list, each with a place, months, length and rough budget"),
+      body: <>
+          <p>{t("Tell the assistant what you're dreaming about, as loosely as you like: “a motorbike trip somewhere, two weeks, about $3,000”. It suggests a few adventures; add the ones you like.")}</p>
+          <p>{t("Then it looks into each one: the best months, what it costs, who rents or runs what, the paperwork, with sources.")}</p>
+          <p className="muted small">{t("The bucket list is free. Ideas and research from the assistant are part of the paid plans, within a monthly allowance.")}</p>
+      </> },
+    { name: "bucket-plan", tab: t("Make it a trip"), title: t("From someday to a date"), size: [1640, 1520], phone: [780, 1400], alt: t("The open stretches in a year where an adventure could fit, and a form to turn it into a group trip with the friends who would join"),
+      body: <>
+          <p>{t("When it firms up, pick one of the open stretches and the adventure becomes a trip, with a first stay on your timeline. Make it a group trip and everyone who said they'd join is invited.")}</p>
+          <p className="muted small">{t("From there it's planned like any other trip: route, tasks, bookings and shared costs.")}</p>
+      </> },
+  ];
+  return (
+    <section id="someday">
+      <h2>{t("Not every trip has a date yet")}</h2>
+      <p>{t("Most trips start as “one day we should…”. Vagemo has a place for those too, right next to the year you've already planned, so the good ideas don't stay ideas.")}</p>
+      <Tour label={t("Screenshots of the bucket list")} slides={slides} />
+    </section>
+  );
+}
+
 function Explore() {
   return (
     <section className="tint" id="explore">
@@ -505,9 +542,9 @@ function Pricing() {
 
 function Roadmap() {
   const cols: [string, string, string[]][] = [
-    ["done", t("Working today"), [t("Planning and trip research through your own AI assistant"), t("Booking emails turned into drafts"), t("Schengen and passport checks"), t("Timeline, map, travel lines, overlaps and sharing"), t("Undecided plans with options and history"), t("Suggestions for where to go, by season"), t("Group trips, with shared costs"), t("Travel history, compared with friends"), t("Friends' tips on places, and who's where now"), t("Trips, bookings and budgets")]],
+    ["done", t("Working today"), [t("Planning and trip research through your own AI assistant"), t("Booking emails turned into drafts"), t("Schengen and passport checks"), t("Timeline, map, travel lines, overlaps and sharing"), t("Undecided plans with options and history"), t("Suggestions for where to go, by season"), t("Group trips, with shared costs"), t("Travel history, compared with friends"), t("Friends' tips on places, and who's where now"), t("A bucket list for someday, shared with friends"), t("Trips, bookings and budgets")]],
     ["next", t("Next"), [t("Research that runs by itself, every week and when your plans change"), t("Sign-up for everyone"), t("An assistant in the app and in group trips"), t("An iPhone app, then Android"), t("Tailor-made trips with local guides and small operators"), t("Offers from stays, guides and agencies, only for travellers who ask"), t("A daily price watch for flights and stays, with an alert when to book")]],
-    ["idea", t("Ideas"), [t("Suggestions for where to stay"), t("Live travel and disaster alerts"), t("A concierge that can phone ahead for you")]],
+    ["idea", t("Ideas"), [t("Suggestions for where to stay"), t("A gear exchange between travellers: sell, swap, lend or give away kit"), t("Live travel and disaster alerts"), t("A concierge that can phone ahead for you")]],
   ];
   return (
     <section className="tint" id="roadmap">
@@ -653,6 +690,7 @@ export default function Home() {
         <Assistant />
         <Features />
         <Where />
+        <Someday />
         <Explore />
         <Together />
         <Been />

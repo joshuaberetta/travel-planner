@@ -558,3 +558,41 @@ def day_before_email(user, where: str, content: dict) -> bool:
         },
     )
     return _to_address(user.email, _("Tomorrow: %(place)s") % {"place": where}, body, stop)
+
+
+# --- The bucket list (travel/bucket.py) ----------------------------------------
+
+
+def _adventure_url(adventure) -> str:
+    return site_url(reverse("travel:adventure_detail", args=[adventure.code]))
+
+
+def adventure_invited(interest) -> bool:
+    """To someone the owner asked along on an adventure."""
+    adventure = interest.adventure
+    name = display_name(adventure.owner)
+    with speaking(interest.user):
+        return _plain(
+            interest.user,
+            _("%(name)s asks if you'd join: %(title)s") % {"name": name, "title": adventure.title},
+            "travel/email/adventure_invited.txt",
+            {"name": name, "adventure": adventure, "url": _adventure_url(adventure)},
+        )
+
+
+def adventure_joined(interest) -> bool:
+    """To the owner, when someone says they'd join."""
+    adventure = interest.adventure
+    name = display_name(interest.user)
+    with speaking(adventure.owner):
+        return _plain(
+            adventure.owner,
+            _("%(name)s would join: %(title)s") % {"name": name, "title": adventure.title},
+            "travel/email/adventure_joined.txt",
+            {
+                "name": name,
+                "adventure": adventure,
+                "note": interest.note,
+                "url": _adventure_url(adventure),
+            },
+        )

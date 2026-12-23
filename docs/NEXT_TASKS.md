@@ -413,6 +413,72 @@ Built in December 2026 at Josh's request. Three tabs beside "Been there".
   me theirs"; an email setting for questions; sharing travel history on or
   off from the connector (still a web-app choice).
 
+## Milestone T: the bucket list
+
+Built in December 2026 at Josh's request. A section of its own in the menu
+(`/someday/`). See BUILD_PLAN "The bucket list".
+
+- [x] **T1. Adventures** (`travel/models_bucket.py`, `bucket.py`). A title,
+  an optional place, the months that suit, about how many days, a year to
+  aim for, notes and a link. No dates. Someday, being planned or done.
+- [x] **T2. Where it fits.** Open stretches between the owner's confirmed
+  and tentative stays over the next two years that are long enough and in a
+  month that suits (`bucket.fits`), on each card and on the adventure's page.
+- [x] **T3. With friends.** Private by default. "Open to friends" shows it
+  to followers at Location level or above; an invitation shows it to one
+  person even while private (email). A friend says they'd join, with a
+  line if they like (email to the owner), or turns it down. Everyone who
+  sees an adventure sees who would join. Blocks are respected both ways.
+- [x] **T4. From idea to trip.** "Make it a trip" creates the owner's trip;
+  with dates and a place, a first tentative stay; as a group trip, the
+  place becomes the first stop and everyone who would join is invited.
+- [x] **T5. Connector.** `list_bucket_list`, `save_adventure`,
+  `delete_adventure`, `invite_to_adventure`, `answer_adventure`,
+  `plan_adventure`.
+- [x] **T6. Homepage** section with three screenshots; export and admin.
+- [x] **T6b. Map** tab (`/someday/map/`): adventures with a place as pins, their countries filled in, yours and friends'; the ones without a place listed under it.
+- [x] **T8. The assistant on the bucket list (paid plans).** Research on one
+  adventure (`bucket_research.py`: best months, length, cost range, who to
+  write to, paperwork, risks, sources), asked for on its page or when one is
+  added by someone with research on, done by the hourly `run_agent`. "Ask for
+  ideas" (`/someday/ask/`): a sentence in, three to five options out, without
+  web search, answered in a background thread while the page polls; adding an
+  option asks for research. Connector: `research_adventure` asks, or stores
+  what the user's own assistant found (no cost to us).
+- [x] **T9. Limits on research spending.** `AgentRun.purpose`;
+  `AgentAllowance` in the admin (a person's monthly budget, extra, paused);
+  `AGENT_GLOBAL_MONTHLY_BUDGET_USD`; extra research sold as a one-off Paddle
+  price (`transaction.completed` → `billing._apply_credits`). Not yet: a
+  usage page for the person beyond the share used, an email when the month
+  is used up, a queue instead of the thread for ideas if volume grows.
+- [ ] **T7. Later.** A route of several places on one adventure; a rough
+  cost; photos; friends' fit ("you're both free in October") on the owner's
+  page; adventures on the timeline as dashed suggestions; send one to
+  Decide as an option; a public link to an adventure; an email setting for
+  these two emails; comments before it becomes a trip.
+
+## Milestone U: gear exchange between travellers
+
+Planned, not built; see BUILD_PLAN "Gear exchange". Small steps, the free
+and friends-only ones first, because they need no payments and little
+moderation.
+
+- [ ] **U0. Decide** the open questions in the plan (who sees listings,
+  whether money ever passes through Vagemo, what may not be listed).
+- [ ] **U1. Listings among friends**: an item (what, condition, photos),
+  give away / lend / swap / sell at a stated price, where it is and until
+  when. Seen by followers, like an open adventure.
+- [ ] **U2. "Left behind"**: an item left somewhere for whoever wants it
+  (a hostel shelf, a friend's flat), tied to a city, with an end date.
+- [ ] **U3. Wanted**: "need a tent in Tbilisi in May", matched to listings
+  and to friends' stays and travel history.
+- [ ] **U4. Matching to plans**: listings near your upcoming stays, on the
+  stay page and in the day-before email.
+- [ ] **U5. Beyond friends**: listings open to everyone in a city, with
+  report, block, limits and review by hand. Needs the legal read first.
+- [ ] **U6. Lost and found** for a place, if U5 works.
+- [ ] **U7. Connector tools.**
+
 ## Milestone R: tailor-made trips with local partners
 
 Planned; see BUILD_PLAN "Tailor-made trips". Only the homepage section and

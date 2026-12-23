@@ -1,6 +1,9 @@
 from django.contrib import admin
+from django.db.models import F, Sum
 
+from . import agent, billing
 from .models import (
+    AgentAllowance,
     AgentRun,
     Audience,
     BillingEvent,
@@ -57,9 +60,58 @@ class SubscriptionAdmin(admin.ModelAdmin):
 class AgentRunAdmin(admin.ModelAdmin):
     """What research costs, per run, for budgets and pricing."""
 
-    list_display = ["started", "user", "status", "model", "web_searches", "cost_usd", "findings"]
-    list_filter = ["status", "model"]
+    list_display = [
+        "started", "user", "purpose", "status", "model", "tokens", "web_searches", "cost_usd",
+    ]  # fmt: skip
+    list_filter = ["purpose", "status", "model"]
+    search_fields = ["user__username", "user__email"]
+    date_hierarchy = "started"
     readonly_fields = [f.name for f in AgentRun._meta.fields]
+
+    @admin.display(description="Tokens in / out")
+    def tokens(self, run):
+        read = run.input_tokens + run.cache_read_tokens + run.cache_write_tokens
+        return f"{read:,} / {run.output_tokens:,}"
+
+
+@admin.register(AgentAllowance)
+class AgentAllowanceAdmin(admin.ModelAdmin):
+    """Limits on what one person's research may cost. Add a row to give
+    someone a different monthly budget than their plan's, to grant extra, or
+    to pause them. Server-wide limits are settings: AGENT_MONTHLY_BUDGET_USD,
+    AGENT_MAX_MONTHLY_BUDGET_USD and AGENT_GLOBAL_MONTHLY_BUDGET_USD."""
+
+    list_display = [
+        "user", "plan", "spent_this_month", "budget", "extra_usd", "tokens_this_month", "paused",
+    ]  # fmt: skip
+    list_filter = ["paused"]
+    search_fields = ["user__username", "user__email", "note"]
+    autocomplete_fields = ["user"]
+    readonly_fields = ["spent_this_month", "tokens_this_month", "plan", "updated"]
+
+    @admin.display(description="Plan")
+    def plan(self, row):
+        return billing.LABELS[billing.plan(row.user)]
+
+    @admin.display(description="Spent this month (USD)")
+    def spent_this_month(self, row):
+        return f"{agent.spent_this_month(row.user):.2f}"
+
+    @admin.display(description="Monthly budget (USD)")
+    def budget(self, row):
+        return f"{agent.monthly_budget(row.user):.2f}"
+
+    @admin.display(description="Tokens this month")
+    def tokens_this_month(self, row):
+        runs = AgentRun.objects.filter(user=row.user, started__gte=agent._month_start())
+        tokens = (
+            F("input_tokens")
+            + F("output_tokens")
+            + F("cache_read_tokens")
+            + F("cache_write_tokens")
+        )
+        total = runs.aggregate(t=Sum(tokens))["t"]
+        return f"{total or 0:,}"
 
 
 @admin.register(PlaceBrief)
@@ -311,3 +363,22 @@ class TravelNoteAdmin(admin.ModelAdmin):
     list_display = ["sent_at", "owner", "kind", "text", "sent_to"]
     list_filter = ["kind"]
     raw_id_fields = ["owner", "booking", "stay"]
+
+
+# The bucket list (travel/models_bucket.py).
+from .models_bucket import Adventure, AdventureInterest  # noqa: E402
+
+
+class AdventureInterestInline(admin.TabularInline):
+    model = AdventureInterest
+    extra = 0
+    raw_id_fields = ["user", "invited_by"]
+
+
+@admin.register(Adventure)
+class AdventureAdmin(admin.ModelAdmin):
+    list_display = ["title", "owner", "place", "openness", "status", "created"]
+    list_filter = ["openness", "status"]
+    search_fields = ["title", "notes", "owner__username"]
+    raw_id_fields = ["owner", "place", "trip"]
+    inlines = [AdventureInterestInline]

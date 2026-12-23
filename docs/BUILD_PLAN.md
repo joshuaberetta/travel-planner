@@ -140,6 +140,10 @@ The feature that sets the app apart. Kept deliberately small.
 - Weekly newsletter (free plan), automated; see "Weekly newsletter".
 - CSV import, country count.
 - Reverse marketplace: research only.
+- ~~A bucket list for trips with no dates yet, shared with friends.~~ Built
+  (milestone T). See "The bucket list".
+- Gear exchange between travellers: sell, swap, lend, give away or leave
+  behind travel kit. Planned (milestone U). See "Gear exchange".
 - Concierge (idea, top tier): the agent phones places to check prices and
   availability, and later books with your approval; see "Concierge: calls
   and bookings".
@@ -1149,6 +1153,135 @@ pages `/been/` and `/been/with/<username>/`.
 - The connector can read, add and remove, but can't switch sharing on.
 - Later: a ranking across all friends, regions within large countries, a
   picture to share.
+
+## The bucket list (built Dec 2026)
+
+Trips someone would like to make one day, before there are dates: "motorbike
+through the Sahara". The app was only about what is planned; this is where
+plans start. Code: `travel/bucket.py`, `models_bucket.py`, `views_bucket.py`,
+`mcp_bucket.py`; pages under `/someday/`.
+
+- An **adventure** has a title, an optional place (a country or region is
+  fine), the months that suit, about how long, an optional year, notes and
+  a link. It has no dates and is not a stay: nothing shows on the timeline,
+  to followers or in overlaps until it becomes a trip.
+- **Where it fits**: the open stretches between the owner's confirmed and
+  tentative stays in the next two years that are long enough and in a
+  suitable month. Idea stays don't take up room. This is the link back to
+  the year already planned; the page also links to the timeline and to
+  "Where next" for the same dates.
+- **Who sees it**: the owner; with "open to friends", the people the owner
+  lets follow them at Location level or above (the same line as "Right
+  now"); and anyone invited by name, private or not. Followers at Busy
+  level see nothing. Those who see it see the text and who would join,
+  never the owner's plans or where it fits for the owner. A friend's
+  adventure shows where it would fit in the viewer's own plans.
+- **Joining** is an offer, not a booking: "I'd join", with a line. The
+  owner hears by email, once. An uninvited offer can be taken back without
+  a trace; an invitation turned down is kept so it isn't sent again.
+- **From idea to trip**: the owner makes a trip from it. With dates and a
+  place, the trip gets a first tentative stay with approximate dates. As a
+  group trip (Plus), the place is the first stop and everyone who would
+  join gets the usual group-trip invitation. The adventure stays, marked
+  "being planned" and linked to the trip, and can be marked done.
+- Free on every plan; only the group-trip step needs Plus, as elsewhere.
+- Why not reuse idea stays or group-trip ideas: both need a date or a trip
+  to hang on. An adventure has neither, and the step from one to the other
+  is the feature.
+
+### The assistant on the bucket list, and what it may cost (Dec 2026)
+
+The list itself is free. Two things on it call the model and are part of
+the paid plans (feature `agent`, so Plus and Max; Max has the larger budget):
+
+- **Research on an adventure**: with web search, by the hourly job, stored on
+  the adventure and shown to everyone who can see it. Contacts are only ones
+  with a link the model read; the page says they are not vetted.
+- **Ask for ideas**: no web search, so it answers in seconds and costs little
+  (cents, where research costs tens of cents); the page says the ideas are
+  unchecked. It runs in a thread in the web process, which is enough for now
+  and loses an answer on a restart; move it to a queue when volume asks.
+
+Spending is controlled in money, not tokens, because a search and an output
+token cost very different amounts: each run's tokens and searches are logged
+and priced (`agent.PRICES`), a person's month stops at their budget, staff
+can change one person's budget, grant extra or pause them, and one setting
+caps the whole server. People see a share used. Extra research is a one-off
+purchase added to their allowance and used after the month's budget.
+
+Open: `agent.PRICES` is a table in the code and has to be kept in step with
+the model in `AGENT_MODEL`; an unknown model is priced as the default.
+
+## Gear exchange (planned)
+
+Asked for by Josh, 23 Dec 2026: travellers pass kit on to each other.
+Backpacks, boots, tents, sleeping bags, a stove bought for one trek; things
+left behind for whoever comes next; perhaps a lost and found. Not built:
+it is a second product with its own risks, and worth doing in steps.
+
+### What it would do
+
+- **Listings**: what it is, condition, up to three photos, and one of
+  give away, lend, swap or sell (a stated price, in any currency). Where it
+  is (a city, never an address) and until when ("in Tbilisi until 31 May").
+- **Left behind**: "a gas canister and a foam mat on the shelf at this
+  hostel in Hunza". A place and a date, free, and it expires.
+- **Wanted**: "need crampons in Huaraz in July". Matched to listings, and
+  shown to friends who have been there or will be.
+- **Matched to plans**: the reason to do this inside Vagemo and not as a
+  classifieds site. The app already knows where each person will be and
+  when, so it can say "Tomas is selling a tent in Lisbon the week you're
+  there" or "Inès passes through Marrakesh before you and could carry it".
+- **Handover**: the two people agree in a short thread on the listing and
+  meet. The listing is then marked gone.
+
+### How it could be built
+
+- `GearItem` (owner, title, kind, condition, mode, price and currency,
+  place, available from and until, status, photos through the storage the
+  cost receipts already use) and `GearRequest` (a wanted item or a reply to
+  a listing). A thread per listing, built like the group-trip feed, with
+  the same report and block.
+- A section in the menu ("Gear"), a card on stay pages for listings near
+  that stay, and a line in the day-before email.
+- Friends first: a listing is seen by followers at Location level or above,
+  like an open adventure and for the same reason (it says where the owner
+  is). That version needs no payments and almost no moderation.
+
+### Money
+
+Vagemo should not hold or move money between travellers to begin with:
+they pay each other in cash or however they like, and the price is only
+text. Taking payments would make Vagemo a marketplace operator, with
+refunds, disputes, tax reporting on sellers in the EU (DAC7) and Paddle's
+rules on what it will process. A listing fee or a paid "boost" is possible
+later; so is leaving it free as a reason to join.
+
+### Risks and rules
+
+- **Strangers meeting**: only friends at first. If opened to everyone in a
+  city: meet in public, no home addresses, report and block, and limits on
+  new accounts.
+- **What may not be listed**: weapons, medicines, counterfeit goods,
+  tickets and bookings in someone's name, anything that can't legally be
+  sold or taken across a border. Safety gear (helmets, ropes, harnesses)
+  needs a warning: its history can't be checked.
+- **Location**: a listing says where someone is. A city only, a date range
+  the owner chooses, and never shown wider than they agreed.
+- **Spam and resale**: caps on live listings, no businesses (they belong in
+  "Offers from travel businesses").
+- **Lost and found** only works at a scale Vagemo doesn't have, and found
+  items raise questions of proof. Leave it until listings in a city work.
+
+### Questions
+
+- Friends only, friends of friends, or everyone in a city? Each step widens
+  what a listing reveals.
+- Is lending worth supporting (who pays if it breaks), or only giving,
+  swapping and selling?
+- Which plan? Free seems right: more listings make it more useful.
+- Does it belong in the app at all, or is "left behind" plus "wanted",
+  among friends, the whole of it?
 
 ## Personal guides (Max)
 

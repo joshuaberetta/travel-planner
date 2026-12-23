@@ -1199,11 +1199,46 @@ class AgentRun(models.Model):
     briefs = models.PositiveIntegerField(default=0)
     error = models.TextField(blank=True)
 
+    class Purpose(models.TextChoices):
+        PLAN = "plan", _l("Upcoming trips")
+        ADVENTURE = "adventure", _l("A bucket list adventure")
+        IDEAS = "ideas", _l("Ideas for the bucket list")
+
+    purpose = models.CharField(max_length=10, choices=Purpose.choices, default=Purpose.PLAN)
+
     class Meta:
         ordering = ["-started"]
 
     def __str__(self):
         return f"{self.user} {self.started:%Y-%m-%d} {self.status}"
+
+
+class AgentAllowance(models.Model):
+    """One person's limits on research, set by staff in the admin, and the
+    extra they bought. Without a row the plan's monthly budget applies."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="agent_allowance"
+    )
+    monthly_budget_usd = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text=_l("Model cost per calendar month, in USD. Empty: the plan's budget."),
+    )
+    extra_usd = models.DecimalField(
+        max_digits=8,
+        decimal_places=4,
+        default=0,
+        help_text=_l("Bought or granted on top; used once the month's budget is spent."),
+    )
+    paused = models.BooleanField(default=False, help_text=_l("No research at all for this person."))
+    note = models.CharField(max_length=200, blank=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user}"
 
 
 class NewsletterSubscriber(models.Model):
@@ -1277,6 +1312,12 @@ class ProviderLead(models.Model):
         return f"{self.business} ({self.get_kind_display()})"
 
 
+from .models_bucket import (  # noqa: E402,F401
+    Adventure,
+    AdventureInterest,
+    AdventureResearch,
+    IdeaRequest,
+)
 from .models_seasons import Destination, SeasonNote  # noqa: E402,F401
 from .models_social import (  # noqa: E402,F401
     CurrentPlace,

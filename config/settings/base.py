@@ -358,6 +358,16 @@ AGENT_EFFORT = os.environ.get("AGENT_EFFORT", "high")  # low, medium, high, xhig
 AGENT_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_MONTHLY_BUDGET_USD", "2.00"))
 # On the Max plan: checked daily, with more to spend.
 AGENT_MAX_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_MAX_MONTHLY_BUDGET_USD", "5.00"))
+# A ceiling on what everyone's research may cost in a calendar month, in USD.
+# 0 is no ceiling. When it is reached, research stops for everyone until the 1st.
+AGENT_GLOBAL_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_GLOBAL_MONTHLY_BUDGET_USD", "0"))
+# Extra research, bought once (a Paddle one-off price): what a pack adds to the
+# buyer's allowance in USD of model cost, and the price shown for it.
+AGENT_CREDIT_PACK_USD = float(os.environ.get("AGENT_CREDIT_PACK_USD", "3.00"))
+PADDLE_PRICE_CREDITS = os.environ.get("PADDLE_PRICE_CREDITS", "")
+PRICE_CREDITS = float(os.environ.get("PRICE_CREDITS", "5"))
+# Ideas for the bucket list are quick and use no web search.
+AGENT_IDEAS_EFFORT = os.environ.get("AGENT_IDEAS_EFFORT", "medium")
 AGENT_MAX_SEARCHES = int(os.environ.get("AGENT_MAX_SEARCHES", "12"))
 AGENT_BRIEFS_PER_RUN = int(os.environ.get("AGENT_BRIEFS_PER_RUN", "2"))
 AGENT_BRIEF_DAYS = int(os.environ.get("AGENT_BRIEF_DAYS", "90"))  # refresh after

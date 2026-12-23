@@ -274,7 +274,26 @@ on your Anthropic account, billed per use.
    ANTHROPIC_API_KEY=sk-ant-...        # secret: only in .env
    # AGENT_MONTHLY_BUDGET_USD=2.00     # per user per month
    # AGENT_EFFORT=high                 # medium is cheaper
+   # AGENT_GLOBAL_MONTHLY_BUDGET_USD=50  # stop everyone's research at this; 0 = no ceiling
    ```
+
+   **Limits on what research costs.** Every call to the model is logged with
+   its tokens and cost (Admin → Agent runs, by person and by purpose: upcoming
+   trips, a bucket list adventure, ideas). A person's research stops for the
+   month when their runs reach the plan's budget (`AGENT_MONTHLY_BUDGET_USD`,
+   `AGENT_MAX_MONTHLY_BUDGET_USD` on Max). To give one person a different
+   budget, grant extra, or pause them, add a row in Admin → Agent allowances.
+   `AGENT_GLOBAL_MONTHLY_BUDGET_USD` is a ceiling for the whole server. People
+   see a share used, never dollars.
+
+   **Selling extra research.** Create a one-off (not recurring) price in
+   Paddle and set `PADDLE_PRICE_CREDITS=pri_...`, `PRICE_CREDITS` (what the
+   page shows) and `AGENT_CREDIT_PACK_USD` (the model cost one pack adds;
+   keep it below what you charge after Paddle's fee and tax). Add
+   `transaction.completed` to the events of the webhook. The pack shows on
+   the pricing page for people whose plan includes research, is used only
+   once their month is spent, and doesn't expire. Try one purchase in the
+   sandbox before selling it.
 
 3. In the app, open **To do**, add your nationality and passport expiry,
    and tick **Research my upcoming trips**.

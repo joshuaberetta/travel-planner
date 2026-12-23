@@ -332,6 +332,7 @@ DELETE = {
     "expense": _l("Delete this expense?"),
     "contact": _l("Delete this contact?"),
     "trip": _l("Delete this trip?"),
+    "adventure": _l("Delete this adventure?"),
 }
 
 

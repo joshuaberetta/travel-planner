@@ -11,9 +11,12 @@ interface Props {
   plan: "free" | Paid;
   paying: boolean;
   on_sale: Record<Paid, boolean>;
-  checkout: { token: string; sandbox: boolean; ref: string; email: string } | null;
+  checkout: Checkout | null;
+  credits: (Checkout & { id: string; amount: string }) | null;
   free_follow_limit: number;
 }
+
+interface Checkout { token: string; sandbox: boolean; ref: string; email: string }
 
 /* Paddle.js, loaded only when someone can buy. Card details go to Paddle, never to this app. */
 interface PaddleApi {
@@ -36,15 +39,16 @@ function loadPaddle(): Promise<PaddleApi> {
 
 const RANK = { free: 0, plus: 1, max: 2 };
 
-export default function Pricing({ prices, plan, paying, on_sale, checkout, free_follow_limit }: Props) {
+export default function Pricing({ prices, plan, paying, on_sale, checkout, credits, free_follow_limit }: Props) {
   const { site, user } = useShared();
   const [period, setPeriod] = useState<Period>("yearly");
   const [opening, setOpening] = useState(false);
   const ready = useRef(false);
 
-  useEffect(() => { if (checkout) void loadPaddle().catch(() => undefined); }, [checkout]);
+  useEffect(() => { if (checkout || credits) void loadPaddle().catch(() => undefined); }, [checkout, credits]);
 
-  const buy = async (price: Price) => {
+  const buy = (price: Price) => open(checkout, price.id, "/billing/?paid=1");
+  const open = async (checkout: Checkout | null, priceId: string, after: string) => {
     if (!checkout) return;
     setOpening(true);
     try {
@@ -53,14 +57,14 @@ export default function Pricing({ prices, plan, paying, on_sale, checkout, free_
         if (checkout.sandbox) api.Environment.set("sandbox");
         api.Initialize({
           token: checkout.token,
-          eventCallback: (e) => { if (e.name === "checkout.completed") location.href = "/billing/?paid=1"; },
+          eventCallback: (e) => { if (e.name === "checkout.completed") location.href = after; },
         });
         ready.current = true;
       }
       api.Checkout.open({
-        items: [{ priceId: price.id, quantity: 1 }],
+        items: [{ priceId, quantity: 1 }],
         customData: { ref: checkout.ref },
-        settings: { successUrl: `${location.origin}/billing/?paid=1` },
+        settings: { successUrl: `${location.origin}${after}` },
         ...(checkout.email ? { customer: { email: checkout.email } } : {}),
       });
     } catch (err) {
@@ -136,6 +140,7 @@ export default function Pricing({ prices, plan, paying, on_sale, checkout, free_
             <li>{t("Trips with bookings, budgets and spending; settle up with friends")}</li>
             <li>{t("The connector for your own AI assistant (MCP): ask about your plans, add them from emails")}</li>
             {site.agent && <li>{t("The research agent, weekly: entry rules, advisories and place briefs for your trips, with sources")}</li>}
+            {site.agent && <li>{t("Ideas for your bucket list from a sentence, and research on each adventure: when, what it costs, who to write to")}</li>}
           </ul>
           {action("plus", "Plus")}
         </section>
@@ -152,7 +157,16 @@ export default function Pricing({ prices, plan, paying, on_sale, checkout, free_
           {action("max", "Max")}
         </section>
       </div>
-      {checkout && (
+      {credits && (
+        <section className="card" id="more">
+          <h2>{t("More research")}</h2>
+          <p>{t("Every paid plan includes research by the assistant each month: your upcoming trips, adventures on your bucket list, and ideas. If you use it up before the 1st, a pack of extra research keeps it going. It doesn't expire.")}</p>
+          {new URLSearchParams(location.search).get("extra") === "1"
+            ? <p><strong>{t("Thank you. The extra research is added within a minute.")}</strong></p>
+            : <p><button type="button" className="button secondary" disabled={opening} onClick={() => void open(credits, credits.id, "/pricing/?extra=1#more")}>{t("Buy a pack for {price}", { price: credits.amount })}</button></p>}
+        </section>
+      )}
+      {(checkout || credits) && (
         <p className="muted small">
           <T text="Payments are handled by Paddle, our reseller, who also handles tax and invoices. Cancel any time from <a>your plan</a>." a={<a href="/billing/" />} />
         </p>

@@ -8,7 +8,7 @@ Use a throwaway database: this never touches real accounts, but it is meant
 to be the only data there. Running it again replaces the demo stays.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -18,7 +18,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from travel import costs, decide, group, history, notes, now, tips
+from travel import bucket, costs, decide, group, history, notes, now, tips
 from travel.models import (
     Booking,
     Category,
@@ -33,6 +33,7 @@ from travel.models import (
     Trip,
     Visibility,
 )
+from travel.models_bucket import Adventure, AdventureResearch, IdeaRequest
 from travel.models_social import NoteRecipient, Tip, TipRequest, TravelNote
 
 EX, ABOUT, MONTH = DatePrecision.EXACT, DatePrecision.ABOUT, DatePrecision.MONTH
@@ -56,6 +57,78 @@ PLACES = {
     "tokyo": ("Tokyo", "Tokyo", "JP", 35.6762, 139.6503),
     "bali": ("Bali", "Ubud", "ID", -8.5069, 115.2625),
     "valencia": ("Valencia", "Valencia", "ES", 39.4699, -0.3763),
+    "sahara": ("Merzouga, Sahara", "Merzouga", "MA", 31.0802, -4.0134),
+    "hunza": ("Hunza Valley", "Karimabad", "PK", 36.3167, 74.6500),
+    "kyoto": ("Kyoto", "Kyoto", "JP", 35.0116, 135.7681),
+    "patagonia": ("Torres del Paine", "Torres del Paine", "CL", -50.9423, -73.4068),
+    "tromso": ("Tromsø", "Tromsø", "NO", 69.6492, 18.9553),
+    "cyclades": ("The Cyclades", "Naxos", "GR", 37.1036, 25.3766),
+    "santiago": ("Camino de Santiago", "Sarria", "ES", 42.7810, -7.4140),
+    "ulaanbaatar": ("Ulaanbaatar", "Ulaanbaatar", "MN", 47.8864, 106.9057),
+}
+
+# The bucket list. owner: [(title, place, months, days, year, open, done, notes)]
+ADVENTURES = {
+    "maya": [
+        (
+            "Motorbike through the Sahara",
+            "sahara",
+            "10,11,2,3",
+            10,
+            None,
+            True,
+            False,
+            "Marrakesh over the Atlas to the dunes at Merzouga, then west along the "
+            "desert road. Hire bikes in Marrakesh.",
+        ),
+        (
+            "The Karakoram Highway by motorbike",
+            "hunza",
+            "5,6,9,10",
+            21,
+            None,
+            True,
+            False,
+            "Islamabad to the Khunjerab Pass and back through Hunza.",
+        ),
+        ("Japan for the cherry blossom", "kyoto", "3,4", 14, None, False, False, ""),
+        (
+            "Patagonia: the W trek",
+            "patagonia",
+            "11,12,1,2,3",
+            12,
+            2028,
+            False,
+            False,
+            "Huts need booking months ahead.",
+        ),
+        ("Northern lights in Tromsø", "tromso", "", None, None, False, True, ""),
+    ],
+    "tomas": [
+        ("Sail the Greek islands", "cyclades", "6,9", 10, None, True, False, ""),
+        (
+            "The Trans-Mongolian by train",
+            "ulaanbaatar",
+            "6,7,8",
+            18,
+            None,
+            True,
+            False,
+            "Moscow to Beijing, with a week in Mongolia.",
+        ),
+    ],
+    "ines": [
+        (
+            "The Camino, the last 100 km",
+            "santiago",
+            "5,6,9",
+            7,
+            None,
+            False,
+            False,
+            "Sarria to Santiago on foot.",
+        ),
+    ],
 }
 
 # Trips Maya has already taken with the others (the Together tab).
@@ -115,6 +188,85 @@ def at(day, hhmm, tz):
     h, m = map(int, hhmm.split(":"))
     zone = ZoneInfo(tz)
     return datetime(day.year, day.month, day.day, h, m, tzinfo=zone), tz
+
+
+SAHARA_RESEARCH = {
+    "summary": "A loop of about 1,800 km from Marrakech: over the High Atlas by the "
+    "Tizi n'Tichka pass, down the Dades and Todra gorges to the dunes of Erg Chebbi at "
+    "Merzouga, and back through the Draa valley. Tarmac most of the way, with pistes "
+    "for those who want them.",
+    "best_months": [10, 11, 3, 4],
+    "season": "Warm days and cold desert nights. From June to September the south is "
+    "above 40°C; in winter the high passes can have snow.",
+    "days_min": 10,
+    "days_max": 14,
+    "cost_low": 1900,
+    "cost_high": 2700,
+    "cost_currency": "EUR",
+    "cost_note": "Per rider for two weeks: bike rental is the biggest item, then riads, "
+    "fuel and food. Flights not included.",
+    "contacts": [
+        {
+            "name": "Atlas Moto Rentals",
+            "kind": "rental",
+            "note": "Trail bikes from Marrakech, panniers included.",
+            "url": "https://example.com/atlas-moto",
+        },
+        {
+            "name": "Erg Chebbi Camps",
+            "kind": "tour",
+            "note": "Desert camps you can ride to; secure parking.",
+            "url": "https://example.com/erg-chebbi",
+        },
+    ],
+    "steps": [
+        "Check your licence covers the bike you want to rent.",
+        "Book the bikes two to three months ahead for October.",
+        "Take travel insurance that covers riding a motorbike.",
+        "Book the first and last nights in Marrakech; the rest can wait.",
+    ],
+    "paperwork": "Many passports get 90 days without a visa; check yours with the "
+    "embassy. Rental firms ask for a full motorcycle licence and often an "
+    "international permit.",
+    "risks": "Sandstorms in spring, long distances between fuel in the far south, "
+    "and night riding is best avoided.",
+    "sources": [
+        {"title": "Visit Morocco", "url": "https://www.visitmorocco.com/en"},
+        {"title": "Morocco: entry requirements", "url": "https://www.consulat.ma/en"},
+    ],
+}
+IDEAS = [
+    {
+        "title": "Motorbike through the Atlas and the Sahara",
+        "place": "Morocco",
+        "country": "MA",
+        "why": "Cheap rental and fuel, short flights from Europe, and the roads are the "
+        "point: passes, gorges and dunes in one loop.",
+        "months": [10, 11, 3, 4],
+        "days": 14,
+        "budget": "about $2,600 without flights",
+    },
+    {
+        "title": "The Ha Giang loop and the far north",
+        "place": "Ha Giang, Vietnam",
+        "country": "VN",
+        "why": "Small bikes, big limestone country. Well within budget, so there is "
+        "room for a week on the coast afterwards.",
+        "months": [3, 4, 10, 11],
+        "days": 12,
+        "budget": "about $1,500 without flights",
+    },
+    {
+        "title": "Ladakh: Manali to Leh",
+        "place": "Ladakh, India",
+        "country": "IN",
+        "why": "The high passes are open only in summer, and two weeks is the least "
+        "you need to get used to the altitude. Tight but possible on $3,000.",
+        "months": [6, 7, 8, 9],
+        "days": 14,
+        "budget": "about $2,200 without flights",
+    },
+]
 
 
 class Command(BaseCommand):
@@ -273,6 +425,7 @@ class Command(BaseCommand):
                 history.add_city(user, places[key])
             history.set_sharing(user, True)
         self.social(users, persons, places)
+        self.bucket(users, places)
         call_command("check_overlaps", no_email=True, stdout=self.stdout)
         call_command("run_agent", no_research=True, user="maya", force=True, stdout=self.stdout)
         profile.overlaps_seen_at = timezone.now()  # no "new" pills in the screenshots
@@ -327,4 +480,46 @@ class Command(BaseCommand):
         )
         TravelNote.objects.create(
             owner=maya, kind="arrived", text="Maya has arrived in Lisbon", sent_to=2
+        )
+
+    def bucket(self, users, places):
+        """Adventures for someday: Maya's, with who would join, and the ones
+        the others opened or asked her along on (the Bucket list page)."""
+        Adventure.objects.filter(owner__in=users.values()).delete()
+        made = {}
+        for username, rows in ADVENTURES.items():
+            for title, place, months, days, year, is_open, done, text in reversed(rows):
+                made[title] = Adventure.objects.create(
+                    owner=users[username],
+                    title=title,
+                    place=places[place],
+                    months=months,
+                    days=days,
+                    year=year,
+                    notes=text,
+                    openness="friends" if is_open else "private",
+                    status="done" if done else "someday",
+                )
+        maya, tomas, ines = users["maya"], users["tomas"], users["ines"]
+        bucket.answer(tomas, made["Motorbike through the Sahara"], True, "I'll bring the tent")
+        bucket.answer(ines, made["Motorbike through the Sahara"], True)
+        bucket.answer(tomas, made["The Karakoram Highway by motorbike"], True, "Not before June")
+        bucket.invite(maya, made["Japan for the cherry blossom"], ines)
+        bucket.invite(ines, made["The Camino, the last 100 km"], maya)
+        bucket.answer(maya, made["The Trans-Mongolian by train"], True)
+        # What the assistant found (made up here, like the rest), and an ask.
+        AdventureResearch.objects.create(
+            adventure=made["Motorbike through the Sahara"],
+            researched_at=timezone.now() - timedelta(days=3),
+            data=SAHARA_RESEARCH,
+        )
+        IdeaRequest.objects.filter(user=maya).delete()
+        IdeaRequest.objects.create(
+            user=maya,
+            text="A motorbike trip somewhere in the world. I have two weeks and about $3,000.",
+            status=IdeaRequest.Status.OK,
+            reply="Three that fit two weeks and that budget, flights aside. "
+            "The first is already close to one on your list.",
+            options=IDEAS,
+            added=[1],
         )
