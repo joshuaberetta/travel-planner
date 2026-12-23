@@ -213,6 +213,13 @@ ADMINS = [
 # Who hears about new waiting-list entries and new accounts: "a@b.c, d@e.f".
 # Defaults to the DJANGO_ADMINS addresses; with neither, the superusers hear
 # at the address on their account (travel/notify.py).
+# Web push (travel/push.py): off until both keys are set. Make a pair with
+# `python manage.py push_keys`. The subject is how a push service reaches us.
+VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
+VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
+VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "") or "mailto:" + DEFAULT_FROM_EMAIL.split("<")[
+    -1
+].strip(">")
 SIGNUP_ALERTS_TO = env_list("SIGNUP_ALERTS_TO") or [addr for _, addr in ADMINS]
 
 # --- Claude connector: MCP server with OAuth (django-oauth-toolkit) ---

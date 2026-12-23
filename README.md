@@ -330,6 +330,13 @@ booking. The address is an https template with `{city}`, `{country}`,
 `https://partner.example/search?q={city}&from={checkin}&to={checkout}&ref=YOUR_ID`.
 Clicks go through `/go/` and are counted; unset, nothing is shown.
 
+**Home Screen app**: the site has a manifest and a service worker (`/sw.js`),
+so it can be added to a phone's Home Screen. The worker keeps one page for
+offline, `/offline/` (next stays and bookings), and drops it at sign-out.
+Notifications (web push) go out with the emails, with a switch per kind in
+the profile; they are off until `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`
+are set (`python manage.py push_keys` prints a pair). See `travel/push.py`.
+
 **Handoff boards**: `/boards/` makes a board and a secret link (`/b/<secret>/`,
 plain HTML, no scripts) for an outside agent such as a booking concierge; the
 owner's assistant uses the connector's `list_boards`, `get_board`,

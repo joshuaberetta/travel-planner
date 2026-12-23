@@ -252,8 +252,9 @@ See BUILD_PLAN "Group trips". Useful without any AI.
 
 See BUILD_PLAN "Mobile apps".
 
-- [ ] **I1. Home Screen web app.** Manifest, icons, offline next trip, web
-  push with settings per kind.
+- [x] **I1. Home Screen web app.** Manifest, icons, offline next trip, web
+  push with settings per kind (`travel/views_pwa.py`, `travel/push.py`).
+  Not yet tried on a real iPhone or Android phone.
 - [ ] **I2. Choose the shell.** The same three screens in Hotwire Native and
   Capacitor on a real iPhone; pick one and write down why.
 - [ ] **I3. The app.** Native tab bar, sign-in, notifications, share to

@@ -598,6 +598,10 @@ msgid "<strong>If something went wrong</strong> on our side (a double charge, or
 msgstr "<strong>Si algo falló</strong> por nuestra parte (un cobro doble, o que %(site_name)s no estuviera disponible durante mucho tiempo), reembolsaremos lo que sea justo."
 
 #: templates/legal/privacy.html
+msgid "<strong>Notifications on a device</strong>, if you turn them on: the address your browser's push service (Apple, Google, Mozilla or Microsoft) gives us for that device. A notification passes through that service and says no more than an email's subject line. Turning them off removes the address. On a device where you are signed in, a copy of your next stays and bookings is kept in the browser for reading offline, and removed when you sign out."
+msgstr "<strong>Notificaciones en un dispositivo</strong>, si las activas: la dirección que el servicio de notificaciones de tu navegador (Apple, Google, Mozilla o Microsoft) nos da para ese dispositivo. Una notificación pasa por ese servicio y no dice más que el asunto de un correo. Al desactivarlas se elimina la dirección. En un dispositivo donde has iniciado sesión, se guarda en el navegador una copia de tus próximas estancias y reservas para leerla sin conexión, y se elimina al cerrar sesión."
+
+#: templates/legal/privacy.html
 msgid "<strong>Payments</strong>: handled by Paddle. We only keep your subscription's status and Paddle's ids for it, never card details."
 msgstr "<strong>Pagos</strong>: los gestiona Paddle. Solo guardamos el estado de tu suscripción y los identificadores que Paddle le asigna, nunca los datos de la tarjeta."
 
@@ -1324,7 +1328,7 @@ msgstr "Reservar el riad, comprobar los visados…"
 msgid "Booking"
 msgstr "Reserva"
 
-#: travel/nav.py travel/views_bookings.py
+#: templates/pwa/offline.html travel/nav.py travel/views_bookings.py
 msgid "Bookings"
 msgstr "Reservas"
 
@@ -2477,6 +2481,10 @@ msgstr "Seguir a %(name)s"
 msgid "Follow requests"
 msgstr "Solicitudes de seguimiento"
 
+#: travel/push.py
+msgid "Follow requests, tips and invitations"
+msgstr "Solicitudes de seguimiento, consejos e invitaciones"
+
 #: travel/models.py
 msgid "Followers see unconfirmed stays at most at this level, unless you set a group's level on the stay or its trip."
 msgstr "Quienes te siguen ven las estancias sin confirmar como máximo con este nivel, salvo que pongas un nivel de grupo en la estancia o en su viaje."
@@ -2557,6 +2565,10 @@ msgstr "Polinesia Francesa"
 #: travel/nav.py
 msgid "Friends"
 msgstr "Amistades"
+
+#: travel/push.py
+msgid "Friends arriving near you"
+msgstr "Amigos que llegan cerca de ti"
 
 #: travel/forms.py travel/forms_group.py
 msgid "From"
@@ -3734,6 +3746,10 @@ msgstr "¿Es tu primera vez aquí? El registro es por invitación: usa el enlace
 msgid "New overlaps"
 msgstr "Nuevas coincidencias"
 
+#: travel/push.py
+msgid "New overlaps with friends"
+msgstr "Nuevas coincidencias con amigos"
+
 #: templates/travel/email/overlaps.txt
 msgid "New overlaps with people you follow this week:"
 msgstr "Nuevas coincidencias esta semana con personas a las que sigues:"
@@ -4010,6 +4026,10 @@ msgstr "No se eligió nada."
 #, python-format
 msgid "Nothing is planned or dated yet. Say you'd join, or that it isn't for you: %(url)s"
 msgstr "Todavía no hay nada planeado ni con fecha. Di que te apuntas, o que no es para ti: %(url)s"
+
+#: templates/pwa/offline.html
+msgid "Nothing planned in the next two months."
+msgstr "Nada planeado en los próximos dos meses."
 
 #: travel/models_social.py
 msgid "Nothing to add"
@@ -4636,6 +4656,10 @@ msgstr "Los recibos pueden ser imágenes JPEG, PNG o WebP."
 msgid "Record payments you made or received yourself."
 msgstr "Registra pagos que hayas hecho o recibido tú."
 
+#: templates/pwa/offline.html
+msgid "Reference"
+msgstr "Referencia"
+
 #: travel/models_whatson.py
 msgid "Refund or change a subscription"
 msgstr "Reembolsar o cambiar una suscripción"
@@ -4949,7 +4973,7 @@ msgstr "Tierras Altas de Escocia"
 msgid "Seasons shift and festivals move: check dates before you book."
 msgstr "Las temporadas varían y los festivales cambian de fecha: comprueba las fechas antes de reservar."
 
-#: travel/models.py
+#: templates/pwa/offline.html travel/models.py
 msgid "Seat or room"
 msgstr "Asiento o habitación"
 
@@ -5378,6 +5402,10 @@ msgstr "Límites de estancia"
 #: travel/models.py
 msgid "Staying with friends, or it's sorted another way: the dashboard won't ask."
 msgstr "Te quedas con amistades, o está resuelto de otra manera: el panel no te lo preguntará."
+
+#: templates/pwa/offline.html
+msgid "Stays"
+msgstr "Estancias"
 
 #: travel/models.py
 msgid "Stays this close count as the same place."
@@ -5826,6 +5854,10 @@ msgstr "El conector"
 msgid "The dates of the stretch have changed."
 msgstr "Las fechas del periodo han cambiado."
 
+#: travel/push.py
+msgid "The day before a trip"
+msgstr "El día antes de un viaje"
+
 #: travel/bucket.py travel/decide.py travel/forms_decide.py travel/seasons.py
 msgid "The end is before the start."
 msgstr "El final es anterior al inicio."
@@ -6261,6 +6293,10 @@ msgstr "Viaje"
 msgid "Trips"
 msgstr "Viajes"
 
+#: templates/pwa/offline.html
+msgid "Try again"
+msgstr "Reintentar"
+
 #: travel/seasons_data.py
 msgid "Tulips fill the parks."
 msgstr "Los tulipanes llenan los parques."
@@ -6675,6 +6711,10 @@ msgstr "Qué quieres decir con eso, con tus propias palabras."
 msgid "What's booked:"
 msgstr "Lo reservado:"
 
+#: templates/pwa/offline.html
+msgid "What's next"
+msgstr "Lo que viene"
+
 #: travel/nav.py travel/views_whatson.py
 msgid "What's on"
 msgstr "Qué hay"
@@ -7039,6 +7079,11 @@ msgstr "Estás en: %(country)s. Estas personas también, o no están lejos:"
 #, python-format
 msgid "You're in for “%(title)s”."
 msgstr "Te has apuntado a «%(title)s»."
+
+#: templates/pwa/offline.html
+#, python-format
+msgid "You're offline. This copy was saved on %(when)s; anything changed since isn't here."
+msgstr "Estás sin conexión. Esta copia se guardó el %(when)s; lo que haya cambiado desde entonces no está aquí."
 
 #: travel/views_group.py
 #, python-format

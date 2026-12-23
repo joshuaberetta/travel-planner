@@ -336,6 +336,9 @@ class Profile(models.Model):
     getting_started_emails = models.BooleanField(
         _l("Email me a few tips in my first weeks"), default=True
     )
+    push_off = models.JSONField(
+        default=list, blank=True, help_text="Kinds of notification switched off (travel/push.py)."
+    )
 
     def __str__(self):
         return f"Profile of {self.user}"
@@ -1352,6 +1355,7 @@ from .models_bucket import (  # noqa: E402,F401
     AdventureResearch,
     IdeaRequest,
 )
+from .models_push import PushSubscription  # noqa: E402, F401
 from .models_seasons import Destination, SeasonNote  # noqa: E402,F401
 from .models_social import (  # noqa: E402,F401
     CurrentPlace,
