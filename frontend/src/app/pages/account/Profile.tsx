@@ -1,6 +1,7 @@
 import { type DjangoForm, Fields, FormErrors, PlacePicker } from "@/components/Form";
 import { Form, PostButton, useShared, visit } from "@/lib/router";
 import { CopyField } from "@/components/CopyField";
+import { Device, type PushState } from "@/components/Device";
 import { T, t } from "../../../i18n";
 
 interface Props {
@@ -11,10 +12,11 @@ interface Props {
   changes: { id: number; text: string; undone: boolean; how: string; ago: string }[];
   calendar: { url: string; following: boolean; bookings: boolean; settings_url: string };
   mcp_url: string;
+  push: PushState | null;
   plan: string;
 }
 
-export default function Profile({ form, home, has_mfa, apps, changes, calendar, mcp_url, plan }: Props) {
+export default function Profile({ form, home, has_mfa, apps, changes, calendar, mcp_url, plan, push }: Props) {
   const { site } = useShared();
   const setCalendar = (action: string, include?: boolean) =>
     visit(calendar.settings_url, { method: "post", data: { action, ...(include === undefined ? {} : { include: include ? "1" : "" }) }, keepScroll: true });
@@ -93,6 +95,9 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
         )}
         <p className="small"><T text="<a>Handoff boards</a> let your assistant and an outside agent, such as a booking concierge, pass tasks to each other." a={<a href="/boards/" />} /></p>
       </div>
+
+      <h2>{t("On your phone")}</h2>
+      <Device push={push} />
 
       {changes.length > 0 && (
         <>

@@ -1,0 +1,50 @@
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as RTL %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if RTL %}rtl{% else %}ltr{% endif %}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>{% translate "What's next" %} · {{ site }}</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; padding: 1.25rem; padding-top: max(1.25rem, env(safe-area-inset-top)); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: #f3eee1; color: #3a342b; }
+  main { max-width: 40rem; margin: 0 auto; }
+  h1 { font-size: 1.4rem; margin: 0 0 .2rem; color: #1f1b16; } h2 { font-size: 1.05rem; margin: 1.6rem 0 .5rem; color: #1f1b16; }
+  .note { padding: .6rem .8rem; border-inline-start: 4px solid #a3311f; background: #faf6ec; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
+  li { padding: .7rem .9rem; border: 1.5px solid #1f1b16; border-radius: 8px; background: #faf6ec; }
+  li b { color: #1f1b16; } .muted { color: #665d4e; font-size: .9rem; } .ref { font-family: ui-monospace, Menlo, monospace; }
+  p { margin: .2rem 0; } a.button { display: inline-block; margin-top: 1rem; padding: .5rem .9rem; border-radius: 6px; background: #1f1b16; color: #faf6ec; text-decoration: none; }
+  @media (prefers-color-scheme: dark) { body { background: #1c1915; color: #d2c8b3; } li, .note { background: #25211b; border-color: #cfc5b0; } h1, h2, li b { color: #efe6d3; } .muted { color: #a59c88; } a.button { background: #efe6d3; color: #1c1915; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>{% translate "What's next" %}</h1>
+  <p class="note">{% blocktranslate trimmed with when=saved|date:"j M, H:i" %}You're offline. This copy was saved on {{ when }}; anything changed since isn't here.{% endblocktranslate %}</p>
+
+  <h2>{% translate "Stays" %}</h2>
+  {% if stays %}<ul>
+    {% for s in stays %}<li>
+      <b>{{ s.place.name }}</b>{% if s.title %} · {{ s.title }}{% endif %}
+      <p class="muted">{{ s.start_date|date:"D j M" }} – {{ s.end_date|date:"D j M Y" }}</p>
+      {% if s.notes %}<p>{{ s.notes|linebreaksbr }}</p>{% endif %}
+    </li>{% endfor %}
+  </ul>{% else %}<p class="muted">{% translate "Nothing planned in the next two months." %}</p>{% endif %}
+
+  {% if bookings %}
+  <h2>{% translate "Bookings" %}</h2>
+  <ul>
+    {% for b in bookings %}<li>
+      <b>{{ b.title|default:b.get_kind_display }}</b>{% if b.provider %} · {{ b.provider }}{% endif %}
+      <p class="muted">{{ b.starts_at|date:"D j M, H:i" }}{% if b.ends_at %} – {{ b.ends_at|date:"D j M, H:i" }}{% endif %} ({{ b.start_tz }})</p>
+      {% if b.origin or b.destination %}<p>{{ b.origin }}{% if b.origin and b.destination %} → {% endif %}{{ b.destination }}</p>{% endif %}
+      {% if b.reference %}<p>{% translate "Reference" %}: <span class="ref">{{ b.reference }}</span></p>{% endif %}
+      {% if b.seat %}<p>{% translate "Seat or room" %}: {{ b.seat }}</p>{% endif %}
+    </li>{% endfor %}
+  </ul>
+  {% endif %}
+  <a class="button" href="/">{% translate "Try again" %}</a>
+</main>
+</body>
+</html>

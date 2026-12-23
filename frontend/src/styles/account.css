@@ -9,3 +9,4 @@
 .plan-total { display: block; margin-top: 0.2rem; color: var(--muted); font: 400 0.88rem/1.4 var(--sans); } .plan-total em { color: var(--ok-ink); font-style: normal; font-weight: 600; }
 .plan-now { margin: 0; } .plan .soon { color: var(--muted); } .plan .soon .pill { font-size: 0.7rem; background: var(--info-bg); color: var(--info-ink); }
 ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; }
+.device-kinds { border: 0; padding: 0; margin: 0.75rem 0 0.25rem; display: grid; gap: 0.35rem; } .device-kinds legend { padding: 0; margin-bottom: 0.35rem; } .device-kinds label { display: flex; gap: 0.5rem; align-items: center; }

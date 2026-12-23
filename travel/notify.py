@@ -15,6 +15,7 @@ from django.utils import translation
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
+from . import push
 from .language import ENGLISH, comma, known, speaking, to_reader
 from .mail import EmailMessage, send_mail
 
@@ -22,6 +23,7 @@ log = logging.getLogger(__name__)
 
 
 def _send(to_user, subject, template, context, request):
+    push.tell(to_user, "people", subject, reverse("travel:people"))
     if not to_user.email:
         return False
     context = {
@@ -193,6 +195,8 @@ def overlaps_email(user, items, digest: bool) -> bool:
         subject = ngettext(
             "%(count)s new overlap with %(who)s", "%(count)s new overlaps with %(who)s", len(items)
         ) % {"count": len(items), "who": who}
+    if not digest:
+        push.tell(user, "overlaps", subject, reverse("travel:overlaps"))
     body = render_to_string(
         "travel/email/overlaps.txt",
         {
@@ -481,8 +485,15 @@ def signup_alert(subject: str, lines: list[str]) -> bool:
 # --- Tips (travel/tips.py) ----------------------------------------------------
 
 
+def _path(url) -> str:
+    """The part of one of our own addresses after the host, for a push."""
+    url = str(url or "")
+    return url[len(settings.SITE_URL) :] if url.startswith(settings.SITE_URL + "/") else ""
+
+
 def _plain(to_user, subject: str, template: str, context: dict) -> bool:
     """An email outside a web request (the connector sends these too)."""
+    push.tell(to_user, "people", subject, _path(context.get("url")))
     if not to_user.email:
         return False
     body = render_to_string(template, {**context, "to": to_user})
@@ -604,7 +615,9 @@ def day_before_email(user, where: str, content: dict) -> bool:
             "unsubscribe_url": stop,
         },
     )
-    return _to_address(user.email, _("Tomorrow: %(place)s") % {"place": where}, body, stop)
+    subject = _("Tomorrow: %(place)s") % {"place": where}
+    push.tell(user, "trips", subject, reverse("travel:todo"))
+    return _to_address(user.email, subject, body, stop)
 
 
 # --- Where friends are (travel/whereabouts.py) ---------------------------------
@@ -636,6 +649,7 @@ def friend_moved(user, friend: dict, close: str) -> bool:
         subject = _("%(name)s is in %(country)s") % said
         line = _("%(name)s is in %(city)s, %(country)s.") % said
     urls = _friends_urls(user)
+    push.tell(user, "friends", subject, reverse("travel:history_now"))
     body = render_to_string(
         "travel/email/friend_moved.txt", {"line": line, "note": friend.get("note", ""), **urls}
     )
@@ -665,6 +679,7 @@ def friends_nearby(user, spot: dict, there: list[tuple[dict, str]]) -> bool:
         "country": spot["country_name"]
     }
     urls = _friends_urls(user)
+    push.tell(user, "friends", subject, reverse("travel:history_now"))
     body = render_to_string("travel/email/friends_nearby.txt", {"line": line, "rows": rows, **urls})
     return _to_address(user.email, subject, body, urls["unsubscribe_url"])
 

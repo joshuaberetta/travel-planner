@@ -598,6 +598,10 @@ msgid "<strong>If something went wrong</strong> on our side (a double charge, or
 msgstr "<strong>Si un problème est survenu</strong> de notre côté (un double prélèvement, ou une longue indisponibilité de %(site_name)s), nous rembourserons ce qui est juste."
 
 #: templates/legal/privacy.html
+msgid "<strong>Notifications on a device</strong>, if you turn them on: the address your browser's push service (Apple, Google, Mozilla or Microsoft) gives us for that device. A notification passes through that service and says no more than an email's subject line. Turning them off removes the address. On a device where you are signed in, a copy of your next stays and bookings is kept in the browser for reading offline, and removed when you sign out."
+msgstr "<strong>Notifications sur un appareil</strong>, si vous les activez : l'adresse que le service de notifications de votre navigateur (Apple, Google, Mozilla ou Microsoft) nous donne pour cet appareil. Une notification passe par ce service et n'en dit pas plus que l'objet d'un e-mail. Les désactiver supprime l'adresse. Sur un appareil où vous êtes connecté, une copie de vos prochains séjours et réservations est conservée dans le navigateur pour être lue hors ligne, et supprimée à la déconnexion."
+
+#: templates/legal/privacy.html
 msgid "<strong>Payments</strong>: handled by Paddle. We only keep your subscription's status and Paddle's ids for it, never card details."
 msgstr "<strong>Paiements</strong> : gérés par Paddle. Nous conservons uniquement le statut de votre abonnement et les identifiants que Paddle lui attribue, jamais les données de carte."
 
@@ -1324,7 +1328,7 @@ msgstr "Réserver le riad, vérifier les visas…"
 msgid "Booking"
 msgstr "Réservation"
 
-#: travel/nav.py travel/views_bookings.py
+#: templates/pwa/offline.html travel/nav.py travel/views_bookings.py
 msgid "Bookings"
 msgstr "Réservations"
 
@@ -2477,6 +2481,10 @@ msgstr "Suivre %(name)s"
 msgid "Follow requests"
 msgstr "Demandes de suivi"
 
+#: travel/push.py
+msgid "Follow requests, tips and invitations"
+msgstr "Demandes de suivi, conseils et invitations"
+
 #: travel/models.py
 msgid "Followers see unconfirmed stays at most at this level, unless you set a group's level on the stay or its trip."
 msgstr "Les personnes qui vous suivent voient les séjours non confirmés au plus à ce niveau, sauf si vous fixez le niveau d’un groupe sur le séjour ou son voyage."
@@ -2557,6 +2565,10 @@ msgstr "Polynésie française"
 #: travel/nav.py
 msgid "Friends"
 msgstr "Amis"
+
+#: travel/push.py
+msgid "Friends arriving near you"
+msgstr "Des amis qui arrivent près de vous"
 
 #: travel/forms.py travel/forms_group.py
 msgid "From"
@@ -3734,6 +3746,10 @@ msgstr "Première visite ? L’inscription se fait sur invitation : utilisez 
 msgid "New overlaps"
 msgstr "Nouveaux croisements"
 
+#: travel/push.py
+msgid "New overlaps with friends"
+msgstr "Nouveaux croisements avec des amis"
+
 #: templates/travel/email/overlaps.txt
 msgid "New overlaps with people you follow this week:"
 msgstr "Nouveaux croisements cette semaine avec des personnes que vous suivez :"
@@ -4010,6 +4026,10 @@ msgstr "Rien de choisi."
 #, python-format
 msgid "Nothing is planned or dated yet. Say you'd join, or that it isn't for you: %(url)s"
 msgstr "Rien n’est encore prévu ni daté. Dites que vous viendriez, ou que ce n’est pas pour vous : %(url)s"
+
+#: templates/pwa/offline.html
+msgid "Nothing planned in the next two months."
+msgstr "Rien de prévu dans les deux prochains mois."
 
 #: travel/models_social.py
 msgid "Nothing to add"
@@ -4636,6 +4656,10 @@ msgstr "Les reçus peuvent être des images JPEG, PNG ou WebP."
 msgid "Record payments you made or received yourself."
 msgstr "Enregistrez les paiements que vous avez vous-même faits ou reçus."
 
+#: templates/pwa/offline.html
+msgid "Reference"
+msgstr "Référence"
+
 #: travel/models_whatson.py
 msgid "Refund or change a subscription"
 msgstr "Rembourser ou modifier un abonnement"
@@ -4949,7 +4973,7 @@ msgstr "Highlands écossais"
 msgid "Seasons shift and festivals move: check dates before you book."
 msgstr "Les saisons varient et les festivals changent de date : vérifiez avant de réserver."
 
-#: travel/models.py
+#: templates/pwa/offline.html travel/models.py
 msgid "Seat or room"
 msgstr "Siège ou chambre"
 
@@ -5378,6 +5402,10 @@ msgstr "Durées de séjour autorisées"
 #: travel/models.py
 msgid "Staying with friends, or it's sorted another way: the dashboard won't ask."
 msgstr "Chez des proches, ou réglé autrement : le tableau de bord ne posera pas la question."
+
+#: templates/pwa/offline.html
+msgid "Stays"
+msgstr "Séjours"
 
 #: travel/models.py
 msgid "Stays this close count as the same place."
@@ -5826,6 +5854,10 @@ msgstr "Le connecteur"
 msgid "The dates of the stretch have changed."
 msgstr "Les dates de la période ont changé."
 
+#: travel/push.py
+msgid "The day before a trip"
+msgstr "La veille d'un voyage"
+
 #: travel/bucket.py travel/decide.py travel/forms_decide.py travel/seasons.py
 msgid "The end is before the start."
 msgstr "La fin est avant le début."
@@ -6261,6 +6293,10 @@ msgstr "Voyage"
 msgid "Trips"
 msgstr "Voyages"
 
+#: templates/pwa/offline.html
+msgid "Try again"
+msgstr "Réessayer"
+
 #: travel/seasons_data.py
 msgid "Tulips fill the parks."
 msgstr "Les tulipes remplissent les parcs."
@@ -6675,6 +6711,10 @@ msgstr "Ce que vous entendez par là, avec vos propres mots."
 msgid "What's booked:"
 msgstr "Ce qui est réservé :"
 
+#: templates/pwa/offline.html
+msgid "What's next"
+msgstr "La suite"
+
 #: travel/nav.py travel/views_whatson.py
 msgid "What's on"
 msgstr "À l'affiche"
@@ -7039,6 +7079,11 @@ msgstr "Vous êtes ici : %(country)s. Ces personnes aussi, ou elles ne sont pas 
 #, python-format
 msgid "You're in for “%(title)s”."
 msgstr "Vous en êtes pour « %(title)s »."
+
+#: templates/pwa/offline.html
+#, python-format
+msgid "You're offline. This copy was saved on %(when)s; anything changed since isn't here."
+msgstr "Vous êtes hors ligne. Cette copie a été enregistrée le %(when)s ; ce qui a changé depuis n'y figure pas."
 
 #: travel/views_group.py
 #, python-format
