@@ -170,7 +170,124 @@ def _save_place_brief(user, arguments: dict, channel: str = "mcp") -> dict:
     return {"saved": _brief_dict(brief)}
 
 
+def _guide_key(arguments) -> tuple[str, str, str, str]:
+    from . import guides
+
+    country = str(arguments.get("country", "")).strip().upper()
+    city = str(arguments.get("city", "")).strip()
+    season = str(arguments.get("season", "")).strip().lower()
+    language = str(arguments.get("language", "en")).strip().lower() or "en"
+    errors = {}
+    if not agent.COUNTRY.match(country):
+        errors["country"] = "Two-letter code."
+    if not city:
+        errors["city"] = "A guide is for a city."
+    if season not in guides.SEASONS:
+        errors["season"] = "One of: " + ", ".join(guides.SEASONS)
+    if language not in guides.LANGUAGES:
+        errors["language"] = "One of: " + ", ".join(guides.LANGUAGES)
+    if errors:
+        raise services.ServiceError("Please fix these.", errors)
+    return country, city, season, language
+
+
+def _get_place_guide(user, arguments: dict, channel: str = "mcp") -> dict:
+    from . import guides
+
+    country, city, season, language = _guide_key(arguments)
+    guide = guides.find(country, city, season, language)
+    if guide is None:
+        return {
+            "guide": None,
+            "hint": (
+                "Not written yet. If you research it, save it with save_place_guide "
+                "so every traveller going there in that season can read it."
+            ),
+        }
+    return {"guide": guides.guide_dict(guide)}
+
+
+def _save_place_guide(user, arguments: dict, channel: str = "mcp") -> dict:
+    from . import guides
+    from .models import PlaceGuide
+
+    country, city, season, language = _guide_key(arguments)
+    existing = guides.find(country, city, season, language)
+    if existing and existing.language == language and not guides.stale(existing):
+        raise services.ServiceError(
+            f"A guide checked on {existing.checked_at:%-d %b %Y} exists; it can be "
+            "replaced once it is stale.",
+        )
+    data = {**arguments, "season": arguments.get("season_notes", "")}
+    guide = guides.save(country, city, season, language, data, PlaceGuide.By.CONNECTOR)
+    if guide is None:
+        raise services.ServiceError(
+            "Not saved: a guide needs at least four sections of a few sentences each "
+            "and at least one http(s) source.",
+        )
+    return {"saved": guides.guide_dict(guide)}
+
+
+GUIDE_KEY = {
+    "country": {"type": "string", "description": "Two-letter country code, e.g. PT"},
+    "city": {"type": "string"},
+    "season": {"type": "string", "enum": ["dec-feb", "mar-may", "jun-aug", "sep-nov"]},
+    "language": {"type": "string", "enum": ["en", "fr", "es", "ar"], "description": "Default en"},
+}
+
 TOOLS = [
+    Tool(
+        name="get_place_guide",
+        title="A place guide",
+        description=(
+            "The shared guidebook chapter on a city in a season: how the place works, "
+            "that time of year, history, customs, food, neighbourhoods, day trips and "
+            "phrases, with sources. The same for every traveller. Says if none is written."
+        ),
+        input_schema=_schema(GUIDE_KEY, ("country", "city", "season")),
+        scope="read",
+        run=_get_place_guide,
+    ),
+    Tool(
+        name="save_place_guide",
+        title="Save a place guide",
+        description=(
+            "Save a guidebook chapter you researched on a city in a season, for every "
+            "traveller: about the place only, nothing about the user. Each section is "
+            "a few plain-text paragraphs. Never invent opening hours or prices. Needs "
+            "at least four sections and one source link. Only when none exists in that "
+            "language or the existing one is stale."
+        ),
+        input_schema=_schema(
+            {
+                **GUIDE_KEY,
+                "how": {"type": "string", "description": "Getting around, money, daily rhythm"},
+                "season_notes": {"type": "string", "description": "Weather, crowds, what's on"},
+                "history": {"type": "string"},
+                "customs": {"type": "string"},
+                "food": {"type": "string"},
+                "areas": {"type": "string", "description": "Neighbourhoods and who each suits"},
+                "trips": {"type": "string", "description": "Day trips"},
+                "phrase_language": {"type": "string"},
+                "phrases": {
+                    "type": "array",
+                    "items": _schema(
+                        {
+                            "phrase": {"type": "string"},
+                            "meaning": {"type": "string"},
+                            "say": {"type": "string", "description": "How to pronounce it"},
+                        },
+                        ("phrase", "meaning"),
+                    ),
+                },
+                "sources": SOURCES,
+            },
+            ("country", "city", "season", "how", "history", "customs", "food", "sources"),
+        ),
+        scope="write",
+        run=_save_place_guide,
+        read_only=False,
+    ),
     Tool(
         name="list_todo",
         title="Before-trip to-do list",

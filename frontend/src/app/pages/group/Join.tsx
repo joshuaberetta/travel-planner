@@ -5,7 +5,7 @@ import "../../../styles/group.css";
 import { t, tn } from "../../../i18n";
 
 interface Props {
-  invitation: { trip: string; by: string; role: string; role_label: string; members: number; sees: string[] } | null;
+  invitation: { trip: string; by: string; role: string; role_label: string; members: number; sees: string[]; assistant: boolean } | null;
   /** Set for someone who isn't signed in: where to make an account or sign in, coming back here after. */
   guest?: { signup: string; login: string; can_sign_up: boolean } | null;
 }
@@ -47,9 +47,17 @@ export default function Join({ invitation: i, guest }: Props) {
             </p>
           </>
         ) : (
-          <Form className="form-actions">
-            <button type="submit" name="answer" value="accept" className="button">{t("Join the trip")}</button>
-            <button type="submit" name="answer" value="decline" className="link muted">{t("No thanks")}</button>
+          <Form>
+            {i.assistant && (
+              <label className="g-consent small">
+                <input type="checkbox" name="assistant_ok" value="1" />{" "}
+                <span>{t("This trip has an assistant that members call by writing @Vagemo in the feed. Tick this to let it read what you write there when it is called; you can change it later under “Your part”. Left unticked, nothing you write is sent to it.")}</span>
+              </label>
+            )}
+            <div className="form-actions">
+              <button type="submit" name="answer" value="accept" className="button">{t("Join the trip")}</button>
+              <button type="submit" name="answer" value="decline" className="link muted">{t("No thanks")}</button>
+            </div>
           </Form>
         )}
       </div>

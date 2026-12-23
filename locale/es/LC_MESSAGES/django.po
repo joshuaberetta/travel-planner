@@ -539,6 +539,13 @@ msgstr "%(site_name)s está a cargo de %(legal_operator)s."
 msgid "%(start)s → %(end)s (%(time)s apart)"
 msgstr "%(start)s → %(end)s (%(time)s de diferencia)"
 
+#: travel/guides.py
+#, python-format
+msgid "%(stays)s past stays in %(count)s country, about %(rate)s a year."
+msgid_plural "%(stays)s past stays in %(count)s countries, about %(rate)s a year."
+msgstr[0] "%(stays)s estancias pasadas en %(count)s país, unas %(rate)s al año."
+msgstr[1] "%(stays)s estancias pasadas en %(count)s países, unas %(rate)s al año."
+
 #: travel/decide.py
 #, python-format
 msgid "%(title)s (variant)"
@@ -585,6 +592,10 @@ msgid "<strong>Group trips</strong>, if you start or join one: who is on the tri
 msgstr "<strong>Viajes en grupo</strong>, si creas uno o te unes a uno: quién está en el viaje y su papel, la ruta, las tareas, las ideas y los votos, los mensajes de su muro, las reservas que decidas mostrar al grupo, tu propio presupuesto para el viaje y los gastos compartidos: qué se pagó, quién lo pagó, cómo se reparte y las fotos de los recibos, si las hay (guardadas sin los datos de ubicación ni de cámara que lleva una foto)."
 
 #: templates/legal/privacy.html
+msgid "<strong>Guides</strong>: your travel style is worked out on our server by counting your own past stays, events and bookings, shown only to you and stored nowhere. A place guide is about the place and the season, not about you: when you ask for one to be written, only the city and the months are sent to the AI provider, and the result is shared with other travellers going there."
+msgstr "<strong>Guías</strong>: tu estilo de viaje se calcula en nuestro servidor contando tus propias estancias pasadas, eventos y reservas; solo te lo mostramos a ti y no se guarda en ningún sitio. La guía de un lugar trata del lugar y de la temporada, no de ti: cuando pides que se escriba una, al proveedor de IA solo se le envían la ciudad y los meses, y el resultado se comparte con otras personas que viajan allí."
+
+#: templates/legal/privacy.html
 msgid "<strong>Handoff boards</strong>, if you make one: its cards, comments and change log, including what is written at its link by whoever you gave the link to. Anyone holding the link can read and write on that board, and nothing else."
 msgstr "<strong>Tableros de relevo</strong>, si creas uno: sus tarjetas, comentarios y registro de cambios, incluido lo que escriba desde su enlace quien lo haya recibido de ti. Quien tenga el enlace puede leer ese tablero y escribir en él, y nada más."
 
@@ -612,6 +623,10 @@ msgstr "<strong>Compartir</strong>: quién sigue a quién, con qué nivel, y tus
 #: templates/legal/privacy.html
 msgid "<strong>Technical</strong>: logs of requests (address, time, page) kept for up to 14 days for security and fixing errors. No tracking or advertising cookies; one cookie keeps you signed in and another remembers your language."
 msgstr "<strong>Datos técnicos</strong>: registros de peticiones (dirección, hora, página) que se conservan hasta 14 días por seguridad y para corregir errores. Sin cookies de seguimiento ni de publicidad; una cookie mantiene tu sesión iniciada y otra recuerda tu idioma."
+
+#: templates/legal/privacy.html
+msgid "<strong>The assistant in a group trip</strong>, if the organiser has it on: it answers only when someone calls it by name in the feed. It reads the trip's shared plan and the recent messages of members who agreed to it, never anyone's private plans, and those are sent to the AI provider named below. You choose when you join and can change it on the trip's page; without your agreement your messages are not sent. Changes to the plan that it proposes wait for a member to approve them."
+msgstr "<strong>El asistente en un viaje en grupo</strong>, si quien organiza lo tiene activado: solo responde cuando alguien lo llama por su nombre en el muro. Lee el plan compartido del viaje y los mensajes recientes de los miembros que lo aceptaron, nunca los planes privados de nadie, y eso se envía al proveedor de IA indicado más abajo. Tú eliges al unirte y puedes cambiarlo en la página del viaje; sin tu consentimiento, tus mensajes no se envían. Los cambios en el plan que proponga esperan a que un miembro los apruebe."
 
 #: templates/legal/privacy.html
 msgid "<strong>The assistant page</strong>, if you use it: your questions and its answers, kept so the conversation can go on, until you delete your account. Each question, with what it looks up in your own plans to answer it, is sent to the AI provider named below to write the answer. It works as you and sees only what you can see."
@@ -700,6 +715,10 @@ msgstr "Unos pocos correos breves en tus primeras semanas. Después, nada."
 msgid "A fixed stop stays where it is when orders are compared."
 msgstr "Una parada fija se queda donde está cuando se comparan órdenes."
 
+#: travel/guides.py
+msgid "A good share of it is for work."
+msgstr "Una buena parte es por trabajo."
+
 #: travel/models_seasons.py
 msgid "A good time"
 msgstr "Buena época"
@@ -725,6 +744,10 @@ msgstr "Una línea o dos sobre ello"
 msgid "A link starts with http:// or https://."
 msgstr "Un enlace empieza por http:// o https://."
 
+#: travel/guides.py
+msgid "A little history"
+msgstr "Un poco de historia"
+
 #: travel/forms_group.py
 msgid "A night in the desert, a cooking class…"
 msgstr "Una noche en el desierto, una clase de cocina…"
@@ -748,6 +771,10 @@ msgstr "Un pago va de una persona a otra."
 #: travel/models.py
 msgid "A personal invitation"
 msgstr "Una invitación personal"
+
+#: travel/models.py
+msgid "A place guide"
+msgstr "Una guía de un lugar"
 
 #: travel/models_decide.py
 msgid "A rough total."
@@ -789,6 +816,11 @@ msgstr "Activa"
 msgid "Activities"
 msgstr "Actividades"
 
+#: travel/group_assistant.py
+#, python-format
+msgid "Add %(place)s to the route (%(when)s)"
+msgstr "Añadir %(place)s a la ruta (%(when)s)"
+
 #: travel/views_people.py
 msgid "Add a contact"
 msgstr "Añadir un contacto"
@@ -805,6 +837,10 @@ msgstr "Añadir un evento"
 msgid "Add an option"
 msgstr "Añadir una opción"
 
+#: travel/decide_research.py
+msgid "Add an option with at least one stop first."
+msgstr "Añade primero una opción con al menos una parada."
+
 #: config/settings/base.py
 msgid "Add and change your own trips"
 msgstr "Añadir y cambiar tus propios viajes"
@@ -816,6 +852,10 @@ msgstr "Añade al menos una parada antes de elegir."
 #: travel/onboarding.py
 msgid "Add one stay, even a rough one: a city and about when."
 msgstr "Añade una estancia, aunque sea aproximada: una ciudad y más o menos cuándo."
+
+#: travel/decide_research.py
+msgid "Add something that matters to you first."
+msgstr "Añade primero algo que te importe."
 
 #: travel/models.py
 msgid "Added"
@@ -1028,6 +1068,10 @@ msgstr "Angola"
 msgid "Anguilla"
 msgstr "Anguila"
 
+#: travel/guides.py
+msgid "Another guide is still being written. Try again in a minute."
+msgstr "Todavía se está escribiendo otra guía. Inténtalo de nuevo en un minuto."
+
 #: templates/travel/email/group_mention.txt
 #, python-format
 msgid "Answer in the trip's feed: %(url)s"
@@ -1071,7 +1115,7 @@ msgstr "App Store"
 msgid "Approve or decline: %(url)s"
 msgstr "Aprobar o rechazar: %(url)s"
 
-#: travel/models.py
+#: travel/models.py travel/models_assistant.py
 msgid "Approved"
 msgstr "Aprobada"
 
@@ -1268,6 +1312,10 @@ msgstr "Playas"
 #: travel/nav.py
 msgid "Been there"
 msgstr "Lugares visitados"
+
+#: travel/group_assistant.py
+msgid "Before the assistant answers you, agree to it reading what you write in this feed: that is under “Your part” on the trip."
+msgstr "Antes de que el asistente te responda, acepta que lea lo que escribes en este muro: está en «Tu parte», en el viaje."
 
 #: travel/notify.py
 #, python-format
@@ -1849,6 +1897,10 @@ msgstr "Moneda"
 msgid "Cusco and Machu Picchu"
 msgstr "Cusco y Machu Picchu"
 
+#: travel/guides.py
+msgid "Customs and manners"
+msgstr "Costumbres y modales"
+
 #: travel/countries.py
 msgid "Cyprus"
 msgstr "Chipre"
@@ -1902,6 +1954,14 @@ msgstr "La víspera"
 msgid "Day of the Dead, at the start of the month."
 msgstr "Día de Muertos, a principios de mes."
 
+#: travel/guides.py
+msgid "Day trips"
+msgstr "Excursiones de un día"
+
+#: travel/guides.py
+msgid "December to February"
+msgstr "De diciembre a febrero"
+
 #: travel/nav.py travel/views_decide.py
 msgid "Decide"
 msgstr "Decidir"
@@ -1910,7 +1970,7 @@ msgstr "Decidir"
 msgid "Decided"
 msgstr "Decidido"
 
-#: travel/models_whatson.py
+#: travel/models_assistant.py travel/models_whatson.py
 msgid "Declined"
 msgstr "Rechazado"
 
@@ -2080,7 +2140,7 @@ msgid "Don't use %(site_name)s to track people without their knowledge, to haras
 msgstr "No uses %(site_name)s para seguir los movimientos de otras personas sin que lo sepan, para acosar a nadie ni para nada ilegal. Los contactos que añades (personas sin cuenta) son responsabilidad tuya; añade solo aquello con lo que estarían de acuerdo."
 
 #: travel/models.py travel/models_board.py travel/models_bucket.py
-#: travel/models_whatson.py
+#: travel/models_guides.py travel/models_whatson.py
 msgid "Done"
 msgstr "Hecho"
 
@@ -2399,7 +2459,7 @@ msgstr "Fechas exactas"
 msgid "Expensive"
 msgstr "Caro"
 
-#: travel/models.py travel/models_bucket.py
+#: travel/models.py travel/models_bucket.py travel/models_guides.py
 msgid "Failed"
 msgstr "Con error"
 
@@ -2504,6 +2564,10 @@ msgstr "Gastronomía"
 #: travel/models.py travel/models_whatson.py
 msgid "Food and drink"
 msgstr "Comida y bebida"
+
+#: travel/guides.py
+msgid "Food to look for"
+msgstr "Qué comer"
 
 #: travel/models.py
 msgid "For an event on its own; an event in a stay goes with the stay's trip."
@@ -2772,6 +2836,18 @@ msgstr "Guatemala"
 msgid "Guernsey"
 msgstr "Guernesey"
 
+#: travel/views_guides.py
+msgid "Guide"
+msgstr "Guía"
+
+#: travel/nav.py travel/views_guides.py
+msgid "Guides"
+msgstr "Guías"
+
+#: travel/guides.py
+msgid "Guides can't be written on this server yet."
+msgstr "En este servidor todavía no se pueden escribir guías."
+
 #: travel/countries.py
 msgid "Guinea"
 msgstr "Guinea"
@@ -2932,6 +3008,10 @@ msgstr "Precisión de las fechas"
 #: travel/models_decide.py
 msgid "How long you want to be away, if not the whole stretch."
 msgstr "Cuánto tiempo quieres estar fuera, si no es todo el periodo."
+
+#: travel/guides.py
+msgid "How the place works"
+msgstr "Cómo funciona el lugar"
 
 #: travel/models_seasons.py
 msgid "How the year goes."
@@ -3183,6 +3263,10 @@ msgstr "Conjunto"
 msgid "Jordan"
 msgstr "Jordania"
 
+#: travel/guides.py
+msgid "June to August"
+msgstr "De junio a agosto"
+
 #: travel/countries.py
 msgid "Kazakhstan"
 msgstr "Kazajistán"
@@ -3330,6 +3414,13 @@ msgstr "Líbano"
 msgctxt "member"
 msgid "Left"
 msgstr "Ya no está"
+
+#: travel/decide_research.py
+#, python-format
+msgid "Left %(count)s of your own as it was."
+msgid_plural "Left %(count)s of your own as they were."
+msgstr[0] "Se dejó %(count)s valoración tuya como estaba."
+msgstr[1] "Se dejaron %(count)s valoraciones tuyas como estaban."
 
 #: templates/legal/privacy.html
 msgid "Legal bases"
@@ -3491,6 +3582,10 @@ msgstr "Mapa"
 msgid "Maps and place search: OpenStreetMap-based services, which receive what you type in a place search, not who you are."
 msgstr "Mapas y búsqueda de lugares: servicios basados en OpenStreetMap, que reciben lo que escribes en una búsqueda de lugares, no quién eres."
 
+#: travel/guides.py
+msgid "March to May"
+msgstr "De marzo a mayo"
+
 #: travel/models_whatson.py
 msgid "Markets"
 msgstr "Mercados"
@@ -3639,9 +3734,19 @@ msgstr "Más noches de las que tiene el periodo."
 msgid "Morocco"
 msgstr "Marruecos"
 
+#: travel/guides.py
+#, python-format
+msgid "Most of your travel is in %(continent)s."
+msgstr "La mayoría de tus viajes son por %(continent)s."
+
 #: travel/seasons.py
 msgid "Mountains"
 msgstr "Montañas"
+
+#: travel/group_assistant.py
+#, python-format
+msgid "Move %(place)s to %(when)s"
+msgstr "Mover %(place)s: %(when)s"
 
 #: travel/said.py
 #, python-format
@@ -3708,6 +3813,10 @@ msgstr "Necesita al propietario"
 #: travel/models_social.py
 msgid "Neighbourhood"
 msgstr "Barrio"
+
+#: travel/guides.py
+msgid "Neighbourhoods"
+msgstr "Barrios"
 
 #: travel/countries.py travel/seasons_data.py
 msgid "Nepal"
@@ -4095,6 +4204,10 @@ msgstr "Económico"
 msgid "On a group trip, the other members see the route, tasks, ideas, the feed and what you write in it, shared costs with their receipts, and the bookings you mark as shared (never what they cost). Your budget stays private unless you choose to share it. If you leave, your messages stay unless you delete them; you can delete any of your own messages, report someone else's, or block a person so you no longer see what they write."
 msgstr "En un viaje en grupo, los demás miembros ven la ruta, las tareas, las ideas, el muro y lo que escribes en él, los gastos compartidos con sus recibos y las reservas que marcas como compartidas (nunca lo que costaron). Tu presupuesto es privado salvo que decidas compartirlo. Si sales del viaje, tus mensajes se quedan salvo que los elimines; puedes eliminar cualquiera de tus propios mensajes, denunciar los de otra persona o bloquear a alguien para dejar de ver lo que escribe."
 
+#: travel/models.py
+msgid "On a group trip: members can call the assistant in the feed."
+msgstr "En un viaje en grupo: los miembros pueden llamar al asistente en el muro."
+
 #: templates/travel/email/group_invite.txt
 msgid "On the trip you'll see its route, tasks, ideas and messages, and bookings people choose to share (never what they cost). Nothing in your own account is shared by joining."
 msgstr "En el viaje verás su ruta, tareas, ideas y mensajes, y las reservas que cada persona decida compartir (nunca lo que costaron). Al unirte no se comparte nada de tu propia cuenta."
@@ -4176,6 +4289,14 @@ msgstr "Solo quien organiza puede quitar a gente."
 msgid "Only the organiser can reorder the route."
 msgstr "Solo quien organiza puede reordenar la ruta."
 
+#: travel/group_assistant.py
+msgid "Only the organiser can switch the assistant on or off."
+msgstr "Solo quien organiza puede activar o desactivar el asistente."
+
+#: travel/group_assistant.py
+msgid "Only the organiser or whoever added a stop can move it."
+msgstr "Solo quien organiza o quien añadió la parada puede moverla."
+
 #: travel/group.py
 msgid "Only the organiser or whoever added a stop can remove it."
 msgstr "Solo quien organiza o quien añadió la parada puede quitarla."
@@ -4208,11 +4329,15 @@ msgstr "Solo la persona dueña de la aventura puede pedir una investigación."
 msgid "Only the trip's owner can share it."
 msgstr "Solo la persona a quien pertenece el viaje puede compartirlo."
 
+#: travel/group_assistant.py
+msgid "Only whoever asked, or the organiser, can undo that."
+msgstr "Solo quien lo pidió, o quien organiza, puede deshacerlo."
+
 #: travel/views_people.py
 msgid "Only you see these."
 msgstr "Solo tú ves esto."
 
-#: travel/models_decide.py travel/models_group.py
+#: travel/models_assistant.py travel/models_decide.py travel/models_group.py
 msgctxt "status"
 msgid "Open"
 msgstr "Abierta"
@@ -4482,6 +4607,11 @@ msgstr "Elige un lugar de los resultados de búsqueda."
 msgid "Pick a time zone from the list, e.g. Europe/Lisbon."
 msgstr "Elige una zona horaria de la lista, p. ej. Europe/Lisbon."
 
+#: travel/decide_research.py
+#, python-format
+msgid "Pick at most %(n)s things to research at a time."
+msgstr "Elige como máximo %(n)s cosas para investigar cada vez."
+
 #: travel/decide.py
 msgid "Pick one of the weights."
 msgstr "Elige uno de los grados de importancia."
@@ -4618,6 +4748,11 @@ msgstr "Proveedor"
 msgid "Puerto Rico"
 msgstr "Puerto Rico"
 
+#: travel/group_assistant.py
+#, python-format
+msgid "Put the idea “%(idea)s” on the route"
+msgstr "Poner la idea «%(idea)s» en la ruta"
+
 #: travel/countries.py
 msgid "Qatar"
 msgstr "Catar"
@@ -4720,6 +4855,16 @@ msgstr "Recordarme (semanas antes)"
 msgid "Remind me to reach out (weeks before)"
 msgstr "Recordarme escribir a mi gente (semanas antes)"
 
+#: travel/group_assistant.py
+#, python-format
+msgid "Remove %(place)s from the route"
+msgstr "Quitar %(place)s de la ruta"
+
+#: travel/group_assistant.py
+#, python-format
+msgid "Remove the task “%(task)s”"
+msgstr "Quitar la tarea «%(task)s»"
+
 #: travel/views_group.py
 msgid "Remove this stop for everyone?"
 msgstr "¿Quitar esta parada para todo el grupo?"
@@ -4765,13 +4910,14 @@ msgstr "Denuncia enviada. Lo revisaremos. También puedes bloquear a la persona.
 msgid "Requested"
 msgstr "Solicitada"
 
-#: travel/models.py travel/models_seasons.py travel/models_whatson.py
+#: travel/models.py travel/models_guides.py travel/models_seasons.py
+#: travel/models_whatson.py
 msgid "Research agent"
 msgstr "Agente de investigación"
 
 #: templates/legal/privacy.html
-msgid "Research agent, if you turn it on, and the assistant page, when you ask it something: Anthropic (Claude API)."
-msgstr "Agente de investigación, si lo activas, y la página del asistente, cuando le preguntas algo: Anthropic (API de Claude)."
+msgid "Research agent, if you turn it on, and the assistant, guides and research on a decision, when you ask for them: Anthropic (Claude API)."
+msgstr "El agente de investigación, si lo activas, y el asistente, las guías y la investigación sobre una decisión, cuando los pides: Anthropic (API de Claude)."
 
 #: travel/bucket_research.py
 msgid "Research and ideas from the assistant are part of Plus."
@@ -4780,6 +4926,14 @@ msgstr "La investigación y las ideas del asistente forman parte de Plus."
 #: travel/views_agent.py
 msgid "Research by the agent is part of Plus; your details are saved."
 msgstr "La investigación con el agente forma parte de Plus; tus datos se han guardado."
+
+#: travel/decide_research.py
+msgid "Research can't be run on this server yet."
+msgstr "En este servidor todavía no se puede investigar."
+
+#: travel/models.py
+msgid "Research for a decision"
+msgstr "Investigación para una decisión"
 
 #: travel/agent.py
 msgid "Research is paused for everyone until the 1st."
@@ -4792,6 +4946,21 @@ msgstr "La investigación está en pausa en tu cuenta."
 #: travel/models.py
 msgid "Research my upcoming trips"
 msgstr "Investigar mis próximos viajes"
+
+#: travel/decide_research.py
+msgid "Research on a decision is part of Plus and Max."
+msgstr "La investigación sobre una decisión forma parte de Plus y Max."
+
+#: travel/decide_research.py
+msgid "Research on this is already running."
+msgstr "Ya hay una investigación en curso sobre esto."
+
+#: travel/decide_research.py
+#, python-format
+msgid "Researched and saved %(count)s rating."
+msgid_plural "Researched and saved %(count)s ratings."
+msgstr[0] "Se investigó y se guardó %(count)s valoración."
+msgstr[1] "Se investigaron y se guardaron %(count)s valoraciones."
 
 #: travel/models_whatson.py
 msgid "Restore a suspended account"
@@ -5052,6 +5221,10 @@ msgstr "Senegal"
 #, python-format
 msgid "Sent to %(name)s."
 msgstr "Enviado a %(name)s."
+
+#: travel/guides.py
+msgid "September to November"
+msgstr "De septiembre a noviembre"
 
 #: travel/countries.py
 msgid "Serbia"
@@ -5591,6 +5764,11 @@ msgstr "Charlas y clases"
 msgid "Tanzania"
 msgstr "Tanzania"
 
+#: travel/group_assistant.py
+#, python-format
+msgid "Task “%(task)s”: %(changes)s"
+msgstr "Tarea «%(task)s»: %(changes)s"
+
 #: travel/group.py
 msgid "Tasks, ideas and votes, and the feed"
 msgstr "Las tareas, las ideas y los votos, y el muro"
@@ -5679,6 +5857,14 @@ msgstr "Esa idea ya está en la ruta."
 msgid "That invitation is no longer open."
 msgstr "Esa invitación ya no está abierta."
 
+#: travel/group_assistant.py
+msgid "That is already undone."
+msgstr "Eso ya se deshizo."
+
+#: travel/group_assistant.py
+msgid "That is no longer on the trip."
+msgstr "Eso ya no está en el viaje."
+
 #: travel/assistant.py
 msgid "That is too long. Keep it under 2,000 characters."
 msgstr "Es demasiado largo. No pases de 2000 caracteres."
@@ -5751,7 +5937,16 @@ msgstr "Esa posición no llegó."
 msgid "That position isn't on the map."
 msgstr "Esa posición no está en el mapa."
 
-#: travel/assistant.py
+#: travel/group_assistant.py
+msgid "That proposal can't be made."
+msgstr "Esa propuesta no se puede hacer."
+
+#: travel/group_assistant.py
+msgid "That proposal is already decided."
+msgstr "Esa propuesta ya está decidida."
+
+#: travel/assistant.py travel/decide_research.py travel/group_assistant.py
+#: travel/guides.py
 msgid "That took too long and was stopped. Ask again."
 msgstr "Tardó demasiado y se detuvo. Vuelve a preguntar."
 
@@ -5866,7 +6061,7 @@ msgstr "La aplicación"
 msgid "The app and our emails. Empty: whatever the browser asks for."
 msgstr "La aplicación y nuestros correos. Vacío: el que pida el navegador."
 
-#: travel/models_board.py
+#: travel/models_board.py travel/models_group.py
 msgid "The assistant"
 msgstr "El asistente"
 
@@ -5878,21 +6073,41 @@ msgstr "El asistente no puede ayudar con eso."
 msgid "The assistant couldn't be reached. Try again in a minute."
 msgstr "No se pudo contactar con el asistente. Vuelve a intentarlo en un minuto."
 
+#: travel/models.py
+msgid "The assistant in a group trip"
+msgstr "El asistente en un viaje en grupo"
+
 #: travel/assistant.py
 msgid "The assistant is busy. Try again in a minute."
 msgstr "El asistente está ocupado. Vuelve a intentarlo en un minuto."
 
 #: travel/assistant.py
-msgid "The assistant is part of Max."
-msgstr "El asistente forma parte de Max."
+msgid "The assistant is part of Plus and Max."
+msgstr "El asistente forma parte de Plus y Max."
 
-#: travel/assistant.py travel/bucket_research.py
+#: travel/group_assistant.py
+msgid "The assistant is still answering the last question on this trip."
+msgstr "El asistente todavía está respondiendo a la última pregunta de este viaje."
+
+#: travel/group_assistant.py
+msgid "The assistant is switched off for this trip."
+msgstr "El asistente está desactivado en este viaje."
+
+#: travel/assistant.py travel/bucket_research.py travel/group_assistant.py
 msgid "The assistant isn't set up on this server."
 msgstr "El asistente no está configurado en este servidor."
+
+#: travel/forms_group.py
+msgid "The assistant may read what I write in this trip's feed, when someone calls it"
+msgstr "El asistente puede leer lo que escribo en el muro de este viaje, cuando alguien lo llama"
 
 #: travel/models.py
 msgid "The assistant page"
 msgstr "La página del asistente"
+
+#: travel/group_assistant.py
+msgid "The assistant works on a group trip when its organiser is on Plus or Max."
+msgstr "El asistente funciona en un viaje en grupo cuando quien lo organiza tiene Plus o Max."
 
 #: travel/models_seasons.py
 msgid "The best time"
@@ -5925,6 +6140,10 @@ msgstr "El final es anterior al inicio."
 #: travel/forms_decide.py
 msgid "The end must be after the start."
 msgstr "El final tiene que ser posterior al inicio."
+
+#: travel/guides.py
+msgid "The guide couldn't be written this time. Try again later."
+msgstr "Esta vez no se pudo escribir la guía. Inténtalo de nuevo más tarde."
 
 #: travel/models.py
 msgid "The inviter's contact for this person: their plans go to the new account."
@@ -5979,6 +6198,10 @@ msgstr "El orden actual: ya es el más corto."
 msgid "The order of “%(title)s” was %(places)s."
 msgstr "El orden de «%(title)s» era %(places)s."
 
+#: travel/group_assistant.py
+msgid "The organiser's AI allowance for this month is used up."
+msgstr "El cupo de IA de este mes de quien organiza se ha agotado."
+
 #: travel/models_board.py
 msgid "The owner"
 msgstr "El propietario"
@@ -6013,6 +6236,10 @@ msgstr "Las valoraciones de «%(title)s» han cambiado."
 #: travel/bucket_research.py
 msgid "The research didn't come back. Ask again later."
 msgstr "La investigación no llegó. Vuelve a pedirla más tarde."
+
+#: travel/decide_research.py
+msgid "The research didn't work this time. Try again later."
+msgstr "Esta vez la investigación no funcionó. Inténtalo de nuevo más tarde."
 
 #: travel/group.py
 msgid "The route: the stops you add here, with their dates and notes"
@@ -6129,6 +6356,10 @@ msgstr "Esta ciudad y alrededores"
 msgid "This conversation has grown long. Start a new one to go on."
 msgstr "Esta conversación se ha hecho larga. Empieza una nueva para continuar."
 
+#: travel/guides.py
+msgid "This guide is already written."
+msgstr "Esta guía ya está escrita."
+
 #: travel/views_group.py
 msgid "This is a group trip now. Invite the others."
 msgstr "Ahora es un viaje en grupo. Invita al resto."
@@ -6149,17 +6380,33 @@ msgstr "Esto hay que hacerlo pronto:"
 msgid "This one is a trip already."
 msgstr "Esta ya es un viaje."
 
+#: travel/decide_research.py
+msgid "This one is no longer undecided."
+msgstr "Esta ya no está por decidir."
+
 #: templates/404.html
 msgid "This page doesn't exist, or it isn't shared with you."
 msgstr "Esta página no existe o no está compartida contigo."
+
+#: travel/guides.py
+msgid "This stay's place has no city to write a guide about."
+msgstr "El lugar de esta estancia no tiene una ciudad sobre la que escribir una guía."
 
 #: travel/group.py
 msgid "This stop has no dates yet. Give it dates first."
 msgstr "Esta parada aún no tiene fechas. Ponle fechas primero."
 
+#: travel/guides.py
+msgid "This time of year"
+msgstr "En esta época del año"
+
 #: templates/legal/_base.html
 msgid "This translation is for convenience. If it differs from the English version, the English version applies."
 msgstr "Esta traducción se ofrece para mayor comodidad. Si difiere de la versión en inglés, se aplica la versión en inglés."
+
+#: travel/group_assistant.py
+msgid "This trip has used its assistant allowance for the month."
+msgstr "Este viaje ha agotado su cupo del asistente para este mes."
 
 #: travel/notify.py
 #, python-format
@@ -6167,6 +6414,10 @@ msgid "This week: %(count)s new overlap"
 msgid_plural "This week: %(count)s new overlaps"
 msgstr[0] "Esta semana: %(count)s nueva coincidencia"
 msgstr[1] "Esta semana: %(count)s nuevas coincidencias"
+
+#: travel/decide_research.py
+msgid "Tick at least one thing to research."
+msgstr "Marca al menos una cosa para investigar."
 
 #: travel/forms_group.py
 msgid "Tick this to share the trip."
@@ -6422,8 +6673,8 @@ msgid "Undecided"
 msgstr "Por decidir"
 
 #: templates/legal/privacy.html
-msgid "Undecided plans are private to you. They are not shown to followers and never set off overlap emails. A priority about step-free access may say something about your health: it is kept like the rest and sent nowhere."
-msgstr "Los planes por decidir son privados y solo los ves tú. No se muestran a quienes te siguen y nunca generan correos de coincidencias. Una prioridad sobre accesibilidad sin escalones puede revelar algo sobre tu salud: se guarda como el resto y no se envía a ningún sitio."
+msgid "Undecided plans are private to you. They are not shown to followers and never set off overlap emails. A priority about step-free access may say something about your health: it is kept like the rest and sent nowhere, unless you ask for research on a decision. Then the priorities you tick, with each option's places and dates and where you come from and go next, are sent to the AI provider named below; nothing is sent until you press the button."
+msgstr "Los planes por decidir son privados, solo para ti. No se muestran a quienes te siguen y nunca generan correos de coincidencias. Una prioridad sobre el acceso sin escalones puede decir algo sobre tu salud: se guarda como las demás y no se envía a ningún sitio, salvo que pidas una investigación sobre una decisión. En ese caso, las prioridades que marques, con los lugares y las fechas de cada opción y de dónde vienes y adónde vas después, se envían al proveedor de IA indicado más abajo; no se envía nada hasta que pulsas el botón."
 
 #: travel/decide.py
 msgid "Undo the choice first, then bring this one back."
@@ -6567,9 +6818,17 @@ msgstr "Solo lectura"
 msgid "View only: can read everything members see"
 msgstr "Solo lectura: puede leer todo lo que ven los miembros"
 
+#: travel/group_assistant.py
+msgid "View-only members can't call the assistant."
+msgstr "Los miembros en modo solo lectura no pueden llamar al asistente."
+
 #: travel/group.py
 msgid "View-only members can't change the route."
 msgstr "En modo solo lectura no se puede cambiar la ruta."
+
+#: travel/group_assistant.py
+msgid "View-only members can't decide proposals."
+msgstr "Los miembros en modo solo lectura no pueden decidir sobre las propuestas."
 
 #: travel/group.py
 msgid "View-only members can't share bookings."
@@ -6982,6 +7241,10 @@ msgstr "Vino"
 msgid "Work"
 msgstr "Trabajo"
 
+#: travel/models_guides.py
+msgid "Working"
+msgstr "En curso"
+
 #: travel/models_bucket.py
 msgid "Would join"
 msgstr "Se apunta"
@@ -7005,6 +7268,10 @@ msgstr "Escribe al grupo…"
 #: travel/bucket_research.py
 msgid "Write what you're dreaming about first."
 msgstr "Escribe primero con qué sueñas."
+
+#: travel/guides.py
+msgid "Writing a guide is part of Plus and Max."
+msgstr "Escribir una guía forma parte de Plus y Max."
 
 #: travel/countries.py
 msgid "Yemen"
@@ -7095,6 +7362,11 @@ msgstr "Recibes esto porque le sigues y ha decidido mostrar su ciudad."
 msgid "You get this because you joined the %(site)s waiting list."
 msgstr "Recibes esto porque te uniste a la lista de espera de %(site)s."
 
+#: travel/guides.py
+#, python-format
+msgid "You go back to places you like: %(city)s %(n)s times."
+msgstr "Vuelves a los lugares que te gustan: %(city)s, %(n)s veces."
+
 #: travel/tips.py
 msgid "You have a lot of questions waiting. Give people time to answer first."
 msgstr "Tienes muchas preguntas en espera. Dales tiempo para responder primero."
@@ -7104,9 +7376,18 @@ msgstr "Tienes muchas preguntas en espera. Dales tiempo para responder primero."
 msgid "You left “%(trip)s”."
 msgstr "Saliste de «%(trip)s»."
 
+#: travel/guides.py
+#, python-format
+msgid "You move quickly: a typical stay is about %(n)s nights."
+msgstr "Te mueves rápido: una estancia típica dura unas %(n)s noches."
+
 #: templates/legal/terms.html
 msgid "You need to be at least 16, and to give a working email address."
 msgstr "Debes tener al menos 16 años y dar una dirección de correo que funcione."
+
+#: travel/guides.py
+msgid "You often go by train or bus rather than fly."
+msgstr "Sueles ir en tren o en autobús en lugar de volar."
 
 #: travel/group.py
 msgid "You organise this trip. Hand it over to someone first, or end the group trip."
@@ -7117,9 +7398,27 @@ msgstr "Este viaje lo organizas tú. Traspásalo antes a otra persona o termina 
 msgid "You owe %(name)s"
 msgstr "Le debes a %(name)s"
 
+#: travel/guides.py
+msgid "You plan around events: conferences, weddings, courses."
+msgstr "Planeas en torno a eventos: congresos, bodas, cursos."
+
+#: travel/guides.py
+msgid "You rarely repeat a place: nearly every stay is somewhere new."
+msgstr "Rara vez repites lugar: casi todas tus estancias son en un sitio nuevo."
+
 #: travel/notes.py
 msgid "You sent that a few minutes ago."
 msgstr "Lo enviaste hace unos minutos."
+
+#: travel/guides.py
+#, python-format
+msgid "You settle in: a typical stay is about %(n)s nights."
+msgstr "Te instalas: una estancia típica dura unas %(n)s noches."
+
+#: travel/guides.py
+#, python-format
+msgid "You take your time: a typical stay is about %(n)s nights."
+msgstr "Te lo tomas con calma: una estancia típica dura unas %(n)s noches."
 
 #: travel/views_social.py
 msgid "You'll get an email the day before a trip."
@@ -7272,6 +7571,10 @@ msgstr "Tus planes, notas y demás contenido siguen siendo tuyos. Nos das permis
 msgid "Your rights and controls"
 msgstr "Tus derechos y controles"
 
+#: travel/group_assistant.py
+msgid "Your role on this trip doesn't allow that."
+msgstr "Tu papel en este viaje no lo permite."
+
 #: templates/travel/email/reach_out.txt
 #, python-format
 msgid "Your trip: %(stay)s, %(date)s"
@@ -7330,6 +7633,10 @@ msgstr "reservas, presupuestos y gastos"
 msgid "busy then: book ahead"
 msgstr "hay mucha gente entonces: reserva con antelación"
 
+#: travel/group_assistant.py
+msgid "change its notes"
+msgstr "cambiar sus notas"
+
 #: travel/said.py
 #, python-format
 msgid "changed a cost: %(what)s"
@@ -7353,6 +7660,11 @@ msgstr "eliminó un gasto: %(what)s"
 #, python-format
 msgid "deleted a payment: %(what)s"
 msgstr "eliminó un pago: %(what)s"
+
+#: travel/group_assistant.py
+#, python-format
+msgid "due %(when)s"
+msgstr "fecha límite: %(when)s"
 
 #: travel/models.py
 msgid "e.g. EUR"
@@ -7420,6 +7732,15 @@ msgstr "seguir a más personas"
 msgid "from %(date)s"
 msgstr "desde el %(date)s"
 
+#: travel/group_assistant.py
+#, python-format
+msgid "give it to %(name)s"
+msgstr "asignarla a %(name)s"
+
+#: travel/group_assistant.py
+msgid "give it to nobody"
+msgstr "no asignarla a nadie"
+
 #: travel/said.py
 #, python-format
 msgid "handed the trip over to %(name)s"
@@ -7437,6 +7758,14 @@ msgstr "se unió al viaje"
 msgid "left the trip"
 msgstr "salió del viaje"
 
+#: travel/group_assistant.py
+msgid "mark it done"
+msgstr "marcarla como hecha"
+
+#: travel/group_assistant.py
+msgid "mark it not done"
+msgstr "marcarla como no hecha"
+
 #: travel/seasons.py
 #, python-format
 msgid "matches what you like: %(things)s"
@@ -7450,6 +7779,14 @@ msgstr "ya nos vimos"
 #, python-format
 msgid "nearby, %(distance_km)s km"
 msgstr "cerca, a %(distance_km)s km"
+
+#: travel/group_assistant.py
+msgid "no dates yet"
+msgstr "aún sin fechas"
+
+#: travel/group_assistant.py
+msgid "no due date"
+msgstr "sin fecha límite"
 
 #: travel/known.py
 msgid "not this trip"
@@ -7497,6 +7834,11 @@ msgstr "quitó a %(name)s del viaje"
 #, python-format
 msgid "removed the stop %(where)s"
 msgstr "quitó la parada %(where)s"
+
+#: travel/group_assistant.py
+#, python-format
+msgid "rename it “%(title)s”"
+msgstr "cambiarle el nombre a «%(title)s»"
 
 #: travel/pagedata.py
 msgid "same country"

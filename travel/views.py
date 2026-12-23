@@ -174,6 +174,7 @@ def stay_detail(request, pk):
             "delete": url("stay_delete", stay.code),
             "add_event": url("event_create") + f"?stay={stay.pk}",
             "add_booking": url("booking_create") + f"?stay={stay.pk}",
+            "guide": url("stay_guide", stay.code),
         }
         if owner
         else None,

@@ -506,6 +506,10 @@ class Trip(CodeMixin, models.Model):
             "A group trip: its members (travel.models_group) see its route, tasks and feed."
         ),
     )
+    assistant_on = models.BooleanField(
+        default=True,
+        help_text=_l("On a group trip: members can call the assistant in the feed."),
+    )
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
@@ -1238,6 +1242,9 @@ class AgentRun(models.Model):
         ADVENTURE = "adventure", _l("A bucket list adventure")
         IDEAS = "ideas", _l("Ideas for the bucket list")
         CHAT = "chat", _l("The assistant page")
+        GROUP = "group", _l("The assistant in a group trip")
+        GUIDE = "guide", _l("A place guide")
+        DECIDE = "decide", _l("Research for a decision")
 
     purpose = models.CharField(max_length=10, choices=Purpose.choices, default=Purpose.PLAN)
 
@@ -1349,7 +1356,12 @@ class ProviderLead(models.Model):
         return f"{self.business} ({self.get_kind_display()})"
 
 
-from .models_assistant import AssistantChat, AssistantTurn  # noqa: E402, F401
+from .models_assistant import (  # noqa: E402, F401
+    AssistantChat,
+    AssistantTurn,
+    TripAsk,
+    TripProposal,
+)
 from .models_board import Board, BoardChange, Card, CardComment  # noqa: E402, F401
 from .models_bucket import (  # noqa: E402,F401
     Adventure,
@@ -1357,6 +1369,7 @@ from .models_bucket import (  # noqa: E402,F401
     AdventureResearch,
     IdeaRequest,
 )
+from .models_guides import DecisionResearch, GuideRequest, PlaceGuide  # noqa: E402, F401
 from .models_push import PushSubscription  # noqa: E402, F401
 from .models_seasons import Destination, SeasonNote  # noqa: E402,F401
 from .models_social import (  # noqa: E402,F401

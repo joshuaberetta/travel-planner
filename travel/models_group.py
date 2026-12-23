@@ -194,6 +194,7 @@ class TripMessage(models.Model):
     class Kind(models.TextChoices):
         MESSAGE = "message", _l("Message")
         CHANGE = "change", pgettext_lazy("message", "Change")
+        BOT = "bot", _l("The assistant")  # written by the assistant; no author
 
     trip = models.ForeignKey("travel.Trip", on_delete=models.CASCADE, related_name="messages")
     author = models.ForeignKey(

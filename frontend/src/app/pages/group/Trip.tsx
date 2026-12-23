@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { DjangoForm } from "@/components/Form";
 import { Avatars, type Me, type Member } from "@/components/GroupBits";
 import { type BookingsData, type Budgets, GroupBookings } from "@/components/GroupBookings";
-import { GroupFeed, type Message } from "@/components/GroupFeed";
+import { type FeedAssistant, GroupFeed, type Message } from "@/components/GroupFeed";
 import { GroupRoute, type Stop } from "@/components/GroupRoute";
 import { GroupIdeas, GroupTasks, type Idea, type Task } from "@/components/GroupTasks";
 import { Icon } from "@/components/Icon";
@@ -27,7 +27,7 @@ interface Props {
   ideas: Idea[];
   bookings: BookingsData;
   budgets: Budgets;
-  feed: { messages: Message[]; unread: number };
+  feed: { messages: Message[]; unread: number; assistant: FeedAssistant };
   forms: { stop: DjangoForm; task: DjangoForm; idea: DjangoForm; msg: DjangoForm } | null;
   urls: { self: string; people: string; me: string; costs: string };
   tab: Tab;
@@ -130,7 +130,7 @@ export default function GroupTrip(props: Props) {
       {tab === "tasks" && <GroupTasks tasks={props.tasks} me={me} to={urls.self} form={props.forms?.task ?? null} />}
       {tab === "ideas" && <GroupIdeas ideas={props.ideas} me={me} to={urls.self} form={props.forms?.idea ?? null} />}
       {tab === "bookings" && <GroupBookings data={props.bookings} budgets={props.budgets} members={members} me={me} to={urls.self} meUrl={urls.me} />}
-      {tab === "feed" && <GroupFeed messages={props.feed.messages} members={members} me={me} to={urls.self} form={props.forms?.msg ?? null} />}
+      {tab === "feed" && <GroupFeed messages={props.feed.messages} assistant={props.feed.assistant} members={members} me={me} to={urls.self} form={props.forms?.msg ?? null} />}
     </div>
   );
 }

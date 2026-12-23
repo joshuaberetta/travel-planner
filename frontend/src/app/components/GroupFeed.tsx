@@ -4,11 +4,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FormErrors, type DjangoForm } from "./Form";
 import { type Author, Avatar, type Me, type Member, Said, useFormReset } from "./GroupBits";
 import { Icon } from "./Icon";
-import { Form, PostButton } from "../lib/router";
+import { Form, PostButton, reload } from "../lib/router";
 import { T, t } from "../../i18n";
 
+/** What hangs under an answer from the assistant. */
+interface Ask {
+  id: number; status: "working" | "done" | "failed";
+  made: { n: number; kind: string; label: string; undone: boolean; can_undo: boolean }[];
+  proposals: { id: number; summary: string; status: "open" | "approved" | "declined"; by: string; can_decide: boolean }[];
+}
+export interface FeedAssistant { available: boolean; on: boolean; agreed: boolean; can_switch: boolean; working: boolean }
+
 export interface Message {
-  id: number; kind: "message" | "change"; author: Author | null; mine: boolean; body: string; deleted: boolean; when: string;
+  id: number; kind: "message" | "change" | "bot"; ask: Ask | null; author: Author | null; mine: boolean; body: string; deleted: boolean; when: string;
   can_delete: boolean; can_report: boolean; reported: boolean; can_reply: boolean; replies: Message[];
 }
 
@@ -32,6 +40,50 @@ function Menu({ m, to }: { m: Message; to: string }) {
   );
 }
 
+/** An answer from the assistant: its words, what it added, and what it proposes. */
+function Answer({ m, to }: { m: Message; to: string }) {
+  const ask = m.ask;
+  return (
+    <div className="g-msg bot">
+      <span className="g-avatar small bot" aria-hidden="true"><Icon name="chat" /></span>
+      <div className="g-msg-main">
+        <div className="g-msg-head"><b>Vagemo</b> <span className="muted small">{t("assistant")} · {m.when}</span></div>
+        {ask?.status === "working" ? <div className="muted small">{t("Working on it…")}</div> : <Said text={m.body} handles={new Set()} />}
+        {ask && ask.made.length > 0 && (
+          <ul className="g-made small">
+            {ask.made.map((item) => (
+              <li key={item.n} className={item.undone ? "undone" : ""}>
+                <span>{item.kind === "task" ? t("Added the task “{label}”", { label: item.label }) : t("Added the idea “{label}”", { label: item.label })}</span>
+                {item.undone ? <span className="muted">{t("Undone")}</span>
+                  : item.can_undo && <PostButton to={to} data={{ do: "assistant_undo", id: ask.id, n: item.n }} className="link">{t("Undo")}</PostButton>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {ask && ask.proposals.length > 0 && (
+          <ul className="g-proposals">
+            {ask.proposals.map((p) => (
+              <li key={p.id} className={p.status}>
+                <span className="g-proposal-text"><span className="pill">{t("Proposal")}</span> {p.summary}</span>
+                {p.status === "open" ? (p.can_decide && (
+                  <span className="g-proposal-act">
+                    <PostButton to={to} data={{ do: "proposal_approve", id: p.id }} className="button small">{t("Approve")}</PostButton>
+                    <PostButton to={to} data={{ do: "proposal_decline", id: p.id }} className="link muted">{t("Decline")}</PostButton>
+                  </span>
+                )) : (
+                  <span className="muted small">
+                    {p.status === "approved" ? t("Approved by {name}", { name: p.by || t("Someone") }) : t("Declined by {name}", { name: p.by || t("Someone") })}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Bubble({ m, to, handles, onReply }: { m: Message; to: string; handles: Set<string>; onReply?: () => void }) {
   const name = m.author?.name ?? t("Someone who left");
   return (
@@ -49,15 +101,22 @@ function Bubble({ m, to, handles, onReply }: { m: Message; to: string; handles: 
   );
 }
 
-export function GroupFeed({ messages, members, me, to, form }: {
-  messages: Message[]; members: Member[]; me: Me; to: string; form: DjangoForm | null;
+export function GroupFeed({ messages, assistant, members, me, to, form }: {
+  messages: Message[]; assistant: FeedAssistant; members: Member[]; me: Me; to: string; form: DjangoForm | null;
 }) {
   const handles = useMemo(() => new Set(members.flatMap((m) => [m.handle.toLowerCase(), m.name.split(" ")[0].toLowerCase()])), [members]);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const last = messages.at(-1);
-  const stamp = `${messages.length}:${last?.id ?? 0}:${last?.replies.length ?? 0}`;
+  const stamp = `${messages.length}:${last?.id ?? 0}:${last?.replies.length ?? 0}:${assistant.working}`;
+
+  // While the assistant is answering, look again every couple of seconds.
+  useEffect(() => {
+    if (!assistant.working) return;
+    const timer = setInterval(() => { void reload(); }, 2500);
+    return () => clearInterval(timer);
+  }, [assistant.working]);
   const seen = useRef("");
 
   // Open at the newest message, and follow new ones while you're near the bottom.
@@ -89,7 +148,7 @@ export function GroupFeed({ messages, members, me, to, form }: {
             <Bubble m={m} to={to} handles={handles} onReply={m.can_reply ? () => reply(m) : undefined} />
             {m.replies.length > 0 && (
               <ol className="g-replies">
-                {m.replies.map((r) => <li key={r.id}><Bubble m={r} to={to} handles={handles} /></li>)}
+                {m.replies.map((r) => <li key={r.id}>{r.kind === "bot" ? <Answer m={r} to={to} /> : <Bubble m={r} to={to} handles={handles} />}</li>)}
               </ol>
             )}
           </li>
@@ -98,6 +157,16 @@ export function GroupFeed({ messages, members, me, to, form }: {
       <div ref={end} className="g-end" />
       {form ? <Composer form={form} to={to} members={members} replyTo={replyTo} clearReply={() => setReplyTo(null)} box={box} mention={mention} />
         : <p className="muted small g-readonly">{t("You're on this trip as view-only, so you can read the feed but not write in it.")}</p>}
+      {assistant.available && (assistant.on || assistant.can_switch) && (
+        <p className="muted small g-feed-foot g-feed-assistant">
+          {!assistant.on ? t("The assistant is switched off for this trip.")
+            : assistant.agreed ? t("Write @Vagemo to ask the assistant. It reads the trip and recent messages only when called, and its answer is posted here for everyone.")
+            : t("This trip has an assistant: write @Vagemo to ask it. Before it answers you, agree to it reading what you write here.")}{" "}
+          {assistant.on && !assistant.agreed && form && <PostButton to={to} data={{ do: "assistant_agree", on: 1 }} className="link">{t("I agree")}</PostButton>}
+          {assistant.on && assistant.agreed && <PostButton to={to} data={{ do: "assistant_agree", on: 0 }} className="link">{t("Stop it reading my messages")}</PostButton>}
+          {assistant.can_switch && <>{" "}<PostButton to={to} data={{ do: "assistant_switch", on: assistant.on ? 0 : 1 }} className="link">{assistant.on ? t("Switch it off for this trip") : t("Switch it on")}</PostButton></>}
+        </p>
+      )}
       <p className="muted small g-feed-foot">
         {t("Everyone on the trip can read this. No private messages.")}{" "}
         <PostButton to={to} data={{ do: "mute", on: me.muted ? 0 : 1 }} className="link">{me.muted ? t("Turn mention emails back on") : t("Mute emails for this trip")}</PostButton>

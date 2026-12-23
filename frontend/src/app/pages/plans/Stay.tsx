@@ -19,7 +19,7 @@ interface EventData {
 interface Props {
   stay: StayData;
   editable: boolean;
-  urls: { edit: string; delete: string; add_event: string; add_booking: string } | null;
+  urls: { edit: string; delete: string; add_event: string; add_booking: string; guide: string } | null;
   events: EventData[] | null;
   findings: FindingData[];
   briefs: Brief[];
@@ -37,6 +37,7 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
           <>
             <a className="button secondary" href={urls.edit}>{t("Edit")}</a>
             <a className="button secondary" href={urls.add_event}>{t("+ Event")}</a>
+            <a className="button secondary" href={urls.guide}>{t("Place guide")}</a>
             <a className="button danger" href={urls.delete}>{t("Delete")}</a>
           </>
         )}

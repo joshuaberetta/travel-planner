@@ -28,6 +28,7 @@ urlpatterns = [
     path(D + "history/", v.decision_history, name="decision_history"),
     path(D + "history/<int:number>/", v.decision_version, name="decision_version"),
     path(D + "history/<int:number>/restore/", v.version_restore, name="decision_restore"),
+    path(D + "research/", v.decision_research, name="decision_research"),
     path(D + "do/<slug:action>/", v.decision_action, name="decision_action"),
     path(D + "options/new/", v.option_create, name="option_create"),
     path(OPT + "edit/", v.option_edit, name="option_edit"),

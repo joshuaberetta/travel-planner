@@ -3,6 +3,8 @@ with its answer. See travel/assistant.py."""
 
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy as _l
+from django.utils.translation import pgettext_lazy
 
 
 class AssistantChat(models.Model):
@@ -53,3 +55,58 @@ class AssistantTurn(models.Model):
 
     def __str__(self):
         return f"{self.chat.user}: {self.asked[:60]}"
+
+
+class TripAsk(models.Model):
+    """One call to the assistant in a group trip's feed: the message that
+    called it, and its answer (a reply in the feed with no author)."""
+
+    Status = AssistantTurn.Status
+
+    trip = models.ForeignKey("travel.Trip", on_delete=models.CASCADE, related_name="asks")
+    asker = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    message = models.ForeignKey("travel.TripMessage", on_delete=models.CASCADE, related_name="+")
+    reply = models.OneToOneField(
+        "travel.TripMessage", null=True, on_delete=models.CASCADE, related_name="ask"
+    )
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.WORKING)
+    error = models.CharField(max_length=300, blank=True)
+    # Tasks and ideas it added at once: [{"kind", "id", "label", "undone"}]
+    made = models.JSONField(default=list, blank=True)
+    run = models.ForeignKey(
+        "travel.AgentRun", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    started = models.DateTimeField(auto_now_add=True)
+    finished = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["pk"]
+
+    def __str__(self):
+        return f"{self.trip}: {self.asker}"
+
+
+class TripProposal(models.Model):
+    """A change the assistant suggests on a group trip and does not make:
+    it happens when a member who may make it approves, as them."""
+
+    class Status(models.TextChoices):
+        OPEN = "open", pgettext_lazy("status", "Open")
+        APPROVED = "approved", _l("Approved")
+        DECLINED = "declined", _l("Declined")
+
+    ask = models.ForeignKey(TripAsk, on_delete=models.CASCADE, related_name="proposals")
+    action = models.CharField(max_length=20)
+    arguments = models.JSONField(default=dict)
+    summary = models.CharField(max_length=300)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.OPEN)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["pk"]
+
+    def __str__(self):
+        return self.summary

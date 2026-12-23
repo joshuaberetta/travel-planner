@@ -261,3 +261,18 @@
 }
 @media (prefers-reduced-motion: reduce) { .g-plus { transition: none; } }
 @media print { .g-tabs, .g-composer, .g-fold, .g-menu { display: none; } }
+
+/* The assistant in the feed */
+.g-avatar.bot { background: var(--ink); color: var(--card); display: inline-grid; place-items: center; }
+.g-avatar.bot svg { width: 0.9rem; height: 0.9rem; }
+.g-msg.bot .g-msg-main { border-style: dashed; }
+.g-made, .g-proposals { list-style: none; margin: 0.55rem 0 0; padding: 0.5rem 0 0; border-top: 1px dashed var(--line); display: grid; gap: 0.4rem; }
+.g-made li { display: flex; justify-content: space-between; gap: 0.75rem; align-items: baseline; }
+.g-made li.undone span:first-child { text-decoration: line-through; opacity: 0.7; }
+.g-proposals li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 0.9rem; padding: 0.5rem 0.65rem; border: 1.5px solid var(--edge); border-radius: 8px; background: var(--raised); }
+.g-proposals li.open { border-color: var(--accent); }
+.g-proposals li.declined .g-proposal-text { text-decoration: line-through; opacity: 0.7; }
+.g-proposal-act { display: inline-flex; align-items: center; gap: 0.75rem; }
+.g-feed-assistant { margin-bottom: 0; }
+.g-feed-assistant + .g-feed-foot { margin-top: 0.3rem; }
+.g-consent { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0.9rem 0; }

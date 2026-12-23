@@ -11,9 +11,10 @@ Plans, each paid monthly or yearly:
   joining group trips, and the connector for your own AI assistant (their
   assistant does the work at their cost, and what it researches can be shared).
 - Plus: also bookings and money, following as many people as you like,
-  starting group trips and the weekly research agent.
-- Max: also daily checks and research on demand, and the assistant once it
-  is built. Complimentary accounts and staff get Max for free.
+  starting group trips, the weekly research agent and the assistant.
+- Max: also daily checks and research on demand, and more of the assistant
+  (a larger monthly budget, dearer questions, longer conversations).
+  Complimentary accounts and staff get Max for free.
 A subscription's plan comes from its Paddle price (settings.PADDLE_PRICES).
 Downgrading never deletes anything: paid features are only hidden.
 """
@@ -57,7 +58,7 @@ FEATURES = {
     "assistant": _l("the assistant"),
 }
 # The plan each feature needs; Plus unless listed here.
-NEEDS = {"connector": FREE, "agent_daily": MAX, "assistant": MAX}
+NEEDS = {"connector": FREE, "agent_daily": MAX}
 PAID = {Subscription.Status.ACTIVE, Subscription.Status.TRIALING, Subscription.Status.PAST_DUE}
 SIGNATURE_TOLERANCE = 300  # seconds
 SALT = "travel.billing"
