@@ -334,3 +334,74 @@ class BusinessTests(TestCase):
 
         shown = row(self.ana, paid, [])
         self.assertEqual((shown["organiser"], shown["from_traveller"]), ("Casa do Fado", False))
+
+
+LINKS = {
+    "lodging": ("Roomly", "https://rooms.example/s?q={city}&in={checkin}&out={checkout}&ref=v1"),
+    "activities": ("Tourly", "https://tours.example/{country}/{city}"),
+    "insurance": ("", ""),
+}
+
+
+@override_settings(AFFILIATE_LINKS=LINKS)
+class PartnerLinkTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.stay = make_stay(
+            self.josh.person,
+            self.lisbon,
+            self.today + timedelta(days=20),
+            self.today + timedelta(days=27),
+        )
+
+    def test_offers_what_is_configured_and_still_needed(self):
+        from travel import affiliate
+
+        kinds = [o.kind for o in affiliate.offers(self.josh, self.stay)]
+        self.assertEqual(kinds, ["lodging", "activities"])
+        self.assertEqual(affiliate.offers(self.liam, self.stay), [])
+        self.stay.no_lodging_needed = True
+        self.stay.save()
+        self.assertEqual([o.kind for o in affiliate.offers(self.josh, self.stay)], ["activities"])
+
+    @override_settings(AFFILIATE_LINKS={k: ("", "") for k in LINKS})
+    def test_nothing_is_offered_without_a_partner(self):
+        from travel import affiliate, dashboard
+
+        self.assertEqual(affiliate.offers(self.josh, self.stay), [])
+        self.assertIsNone(dashboard.actions(self.josh)[0].offer)
+
+    def test_a_click_is_counted_and_sent_on(self):
+        from travel import business
+        from travel.models import AffiliateClick
+
+        self.client.force_login(self.josh)
+        response = self.client.get(reverse("travel:go", args=["lodging", self.stay.code]))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            response["Location"],
+            f"https://rooms.example/s?q=Lisbon&in={self.stay.start_date}"
+            f"&out={self.stay.end_date}&ref=v1",
+        )
+        click = AffiliateClick.objects.get()
+        self.assertEqual((click.kind, click.partner, click.country), ("lodging", "Roomly", "PT"))
+        self.assertEqual(business.metrics()["partner_clicks_month"], 1)
+
+    def test_only_for_your_own_stay_and_a_known_kind(self):
+        from travel.models import AffiliateClick
+
+        self.client.force_login(self.liam)
+        url = reverse("travel:go", args=["lodging", self.stay.code])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.josh)
+        for kind in ("insurance", "flights"):
+            url = reverse("travel:go", args=[kind, self.stay.code])
+            self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(AffiliateClick.objects.count(), 0)
+
+    def test_the_dashboard_and_the_stay_page_carry_the_link(self):
+        self.client.force_login(self.josh)
+        action = pages.props(self.client, reverse("travel:dashboard"))["actions"][0]
+        self.assertIn("Roomly", action["offer"]["text"])
+        offers = pages.props(self.client, reverse("travel:stay_detail", args=[self.stay.code]))
+        self.assertEqual([o["partner"] for o in offers["offers"]], ["Roomly", "Tourly"])

@@ -20,6 +20,7 @@ export default function Business({ now, weeks }: Props) {
     ["Research cost this month", `$${num(now.research_usd_month)}`, now.research_usd_per_payer === null ? "no paying accounts yet" : `$${num(now.research_usd_per_payer)} per paying account`],
     ["Meetups, last 30 days", num(now.meetups_month), `${num(now.meetup_joins_month)} people joined one`],
     ["Events, last 30 days", num(now.events_found_month), `found by research; ${num(now.events_added_month)} added by people, ${num(now.events_organiser_month)} by their organiser`],
+    ["Partner links followed, last 30 days", num(now.partner_clicks_month), `by ${num(now.partner_clickers_month)} people`],
     ["Provider leads, last 30 days", num(now.provider_leads_month), `${num(now.featured_now)} featured events now`],
   ];
   const columns: [string, string, (v: unknown) => string][] = [

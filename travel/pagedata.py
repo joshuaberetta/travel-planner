@@ -321,6 +321,7 @@ def action_row(a, today) -> dict:
         "text": a.text,
         "url": a.url,
         "amount": a.amount,
+        "offer": {"text": a.offer[0], "url": a.offer[1]} if a.offer else None,
         "when": day(a.when),
         "days": days,
     }

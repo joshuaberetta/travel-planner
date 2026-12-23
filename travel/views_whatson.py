@@ -201,3 +201,17 @@ def business(request):
         {"now": figures.metrics(), "weeks": figures.history()},
         title="Business",
     )
+
+
+@login_required
+def go(request, kind, code):
+    """Count a click on a partner link, then send the person on. Only for
+    their own stay, and only to the address built from the settings."""
+    from . import affiliate
+    from .models import Stay
+
+    stay = Stay.objects.filter(code=code, person__user=request.user).select_related("place").first()
+    url = affiliate.click(request.user, kind, stay) if stay else None
+    if url is None:
+        raise Http404
+    return redirect(url)

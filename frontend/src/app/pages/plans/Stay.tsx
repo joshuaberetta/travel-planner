@@ -1,3 +1,4 @@
+import "../../../styles/whatson.css";
 import { Bookings, type BookingData } from "@/components/Bookings";
 import { Back, DeleteButton, Out, PageHead, type LinkRef, type PersonRef, Prose, Who } from "@/components/bits";
 import { Findings, type FindingData } from "@/components/Finding";
@@ -24,9 +25,10 @@ interface Props {
   briefs: Brief[];
   bookings: BookingData[] | null;
   known: KnownMatch[] | null;
+  offers?: { kind: string; text: string; partner: string; url: string }[];
 }
 
-export default function Stay({ stay, editable, urls, events, findings, briefs, bookings, known }: Props) {
+export default function Stay({ stay, editable, urls, events, findings, briefs, bookings, known, offers }: Props) {
   return (
     <>
       <Back href="/stays/">{t("All stays")}</Back>
@@ -106,6 +108,14 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
       ) : (
         <><h2>{t("Bookings")}</h2><Bookings list={bookings} /></>
       ))}
+
+      {offers && offers.length > 0 && (
+        <section className="card partners">
+          <h2>{t("Still to book")}</h2>
+          <ul>{offers.map((o) => <li key={o.kind}><a href={o.url} target="_blank" rel="noopener sponsored">{o.text}</a></li>)}</ul>
+          <p className="muted small">{t("These open a partner's site with your city and dates. We may earn a commission if you book, at no cost to you.")}</p>
+        </section>
+      )}
 
       {briefs.length > 0 && <><h2>{t("About this place")}</h2><Briefs list={briefs} /></>}
 

@@ -27,6 +27,7 @@ figures are counts only for that reason.
 | Reports to act on | Admin: Happening reports, Adventure reports |
 | Events from organisers, featured events | Admin, Happenings: `organiser`, `featured_until` |
 | Provider leads | Admin, Provider leads |
+| Partner (affiliate) links | `AFFILIATE_<KIND>_NAME` and `AFFILIATE_<KIND>_URL` for lodging, activities and insurance; clicks in Admin, Affiliate clicks, and on `/business/` |
 
 Cron, on the server, Monday 07:10:
 
@@ -103,7 +104,8 @@ and deploying.
 
 ## Not built yet
 
-- Affiliate links on unbooked stays, with click counts.
+- Bookings and commission earned through partner links: the app counts clicks
+  only; what was booked is in each partner's own reports.
 - Onboarding emails by behaviour.
 - Campaign tags on signups (beyond the three kinds of link).
 - Provider accounts: claim an event, see views, pay for featuring. Today an

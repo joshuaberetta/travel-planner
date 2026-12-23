@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from .models import (
     Adventure,
+    AffiliateClick,
     AgentRun,
     BusinessWeek,
     Follow,
@@ -83,6 +84,11 @@ def metrics(now=None) -> dict:
             by=Happening.By.AGENT, created__gte=month
         ).count(),
         "featured_now": Happening.objects.filter(featured_until__gte=now.date()).count(),
+        "partner_clicks_month": AffiliateClick.objects.filter(created__gte=month).count(),
+        "partner_clickers_month": AffiliateClick.objects.filter(created__gte=month)
+        .values("user")
+        .distinct()
+        .count(),
         "provider_leads_month": ProviderLead.objects.filter(created__gte=month).count(),
     }
 
@@ -132,6 +138,8 @@ def text(m: dict) -> str:
         f"  Events added by people: {m['events_added_month']} "
         f"({m['events_organiser_month']} by their organiser); found by research: "
         f"{m['events_found_month']}",
+        f"  Partner links followed: {m['partner_clicks_month']} "
+        f"by {m['partner_clickers_month']} people",
         f"  Provider leads: {m['provider_leads_month']}; featured events now: {m['featured_now']}",
     ]
     return "\n".join(lines) + "\n"

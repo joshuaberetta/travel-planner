@@ -171,3 +171,27 @@ class BusinessWeek(models.Model):
 
     def __str__(self):
         return f"Week of {self.week}"
+
+
+class AffiliateClick(models.Model):
+    """Someone followed a partner link (travel.affiliate). Kept as a count of
+    what was clicked: the kind, the partner, the country and how far ahead
+    the stay was, never the stay itself."""
+
+    class Kind(models.TextChoices):
+        LODGING = "lodging", _l("Somewhere to stay")
+        ACTIVITIES = "activities", _l("Things to do")
+        INSURANCE = "insurance", _l("Travel insurance")
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    partner = models.CharField(max_length=60)
+    country = models.CharField(max_length=2, blank=True)
+    days_ahead = models.PositiveIntegerField(default=0)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.kind} via {self.partner} ({self.created:%Y-%m-%d})"

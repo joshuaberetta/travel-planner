@@ -40,6 +40,9 @@ class Action:
     url: str
     when: date | None = None
     amount: str = ""
+    # A partner link that would settle it (travel.affiliate): its words and
+    # our /go/ address.
+    offer: tuple[str, str] | None = None
 
 
 def _away_from_home(user, stay) -> bool:
@@ -64,6 +67,13 @@ def _has_lodging(user, stay) -> bool:
     ).exists()
 
 
+def _lodging_offer(user, stay):
+    from . import affiliate
+
+    found = [o for o in affiliate.offers(user, stay) if o.kind == "lodging"]
+    return (found[0].text, found[0].url) if found else None
+
+
 def actions(user) -> list[Action]:
     today = timezone.localdate()
     out = []
@@ -85,6 +95,7 @@ def actions(user) -> list[Action]:
                     _("No lodging booked for %(label)s") % {"label": stay.label},
                     reverse("travel:booking_create") + f"?stay={stay.pk}",
                     stay.start_date,
+                    offer=_lodging_offer(user, stay),
                 )
             )
     for stay in mine.filter(

@@ -12,6 +12,7 @@ urlpatterns = [
     path("lines/", v.lines, name="lines"),
     path("ideas/", views_seasons.ideas, name="ideas"),
     path("whats-on/", views_whatson.whats_on, name="whats_on"),
+    path("go/<slug:kind>/<slug:code>/", views_whatson.go, name="go"),
     path("business/", views_whatson.business, name="business"),
     path("whats-on/add/", views_whatson.whats_on_add, name="whats_on_add"),
     path("decide/", v.decisions, name="decisions"),

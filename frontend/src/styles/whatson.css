@@ -45,3 +45,8 @@
 .biz-table table { width: 100%; }
 .biz-table td, .biz-table th { text-align: end; white-space: nowrap; padding: 0.3rem 0.7rem; }
 .biz-table td:first-child, .biz-table th:first-child { text-align: start; }
+
+/* Partner links: on the stay page, and beside "no lodging booked". */
+.partners ul { list-style: none; padding: 0; margin: 0.4rem 0 0.8rem; display: grid; gap: 0.45rem; }
+.partners h2 { margin-top: 0; }
+.action .partner { flex-basis: 100%; }

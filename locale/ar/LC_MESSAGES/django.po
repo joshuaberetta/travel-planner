@@ -2453,6 +2453,11 @@ msgstr "قلة السياح"
 msgid "Fiji"
 msgstr "فيجي"
 
+#: travel/affiliate.py
+#, python-format
+msgid "Find a place to stay in %(city)s on %(partner)s"
+msgstr "ابحث عن مكان للإقامة في %(city)s على %(partner)s"
+
 #: templates/legal/privacy.html
 msgid "Find overlaps with people you follow and email you about them, if you want (each kind of email can be turned off)."
 msgstr "العثور على التقاطعات مع من تتابعهم ومراسلتك بالبريد بشأنها، إذا أردت (يمكن إيقاف كل نوع من الرسائل)."
@@ -5222,7 +5227,7 @@ msgstr "حدث خطأ ما"
 msgid "Something went wrong. Please try again."
 msgstr "حدث خطأ ما. يُرجى المحاولة مرة أخرى."
 
-#: travel/models.py
+#: travel/models.py travel/models_whatson.py
 msgid "Somewhere to stay"
 msgstr "مكان إقامة"
 
@@ -5930,6 +5935,15 @@ msgstr "انضم هذا الشخص بالفعل."
 msgid "Things to check or do before your trips:"
 msgstr "أمور يلزم التحقق منها أو إنجازها قبل رحلاتك:"
 
+#: travel/models_whatson.py
+msgid "Things to do"
+msgstr "أنشطة"
+
+#: travel/affiliate.py
+#, python-format
+msgid "Things to do in %(city)s on %(partner)s"
+msgstr "أنشطة في %(city)s على %(partner)s"
+
 #: travel/models_bucket.py
 msgid "Thinking"
 msgstr "يفكّر"
@@ -6137,6 +6151,15 @@ msgstr "تفاصيل السفر"
 #: travel/views_agent.py
 msgid "Travel details saved."
 msgstr "تم حفظ تفاصيل السفر."
+
+#: travel/models_whatson.py
+msgid "Travel insurance"
+msgstr "تأمين السفر"
+
+#: travel/affiliate.py
+#, python-format
+msgid "Travel insurance for this trip from %(partner)s"
+msgstr "تأمين سفر لهذه الرحلة من %(partner)s"
 
 #: travel/forms_json.py
 msgid "Travel style"

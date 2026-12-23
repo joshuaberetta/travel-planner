@@ -399,6 +399,7 @@ class AdventureReportAdmin(admin.ModelAdmin):
 
 # What's on (travel/models_whatson.py).
 from .models_whatson import (  # noqa: E402
+    AffiliateClick,
     BusinessWeek,
     Happening,
     HappeningReport,
@@ -437,6 +438,15 @@ class HappeningReportAdmin(admin.ModelAdmin):
     list_display = ["created", "reporter", "happening", "resolved_at"]
     list_filter = [("resolved_at", admin.EmptyFieldListFilter)]
     raw_id_fields = ["happening", "reporter"]
+
+
+@admin.register(AffiliateClick)
+class AffiliateClickAdmin(admin.ModelAdmin):
+    """Partner links people followed (travel.affiliate)."""
+
+    list_display = ["created", "kind", "partner", "country", "days_ahead"]
+    list_filter = ["kind", "partner", "country"]
+    readonly_fields = ["user", "kind", "partner", "country", "days_ahead", "created"]
 
 
 @admin.register(BusinessWeek)

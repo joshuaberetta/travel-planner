@@ -1352,6 +1352,7 @@ from .models_social import (  # noqa: E402,F401
     TravelNote,
 )
 from .models_whatson import (  # noqa: E402,F401
+    AffiliateClick,
     BusinessWeek,
     Happening,
     HappeningGoing,

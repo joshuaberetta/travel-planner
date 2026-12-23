@@ -323,6 +323,13 @@ meetups themselves; reports are in the admin under Happening reports.
 **Business**: `/business/` (superusers) shows signups, activation, return
 visits, paying accounts and research cost as counts; `python manage.py
 business_report` keeps a row a week and emails the owner (cron, Mondays).
+**Partner links**: set `AFFILIATE_LODGING_NAME` and `AFFILIATE_LODGING_URL`
+(also `ACTIVITIES`, `INSURANCE`) to offer a link on stays that still need
+booking. The address is an https template with `{city}`, `{country}`,
+`{checkin}` and `{checkout}`, e.g.
+`https://partner.example/search?q={city}&from={checkin}&to={checkout}&ref=YOUR_ID`.
+Clicks go through `/go/` and are counted; unset, nothing is shown.
+
 How the business side runs with agents: [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 ```sh

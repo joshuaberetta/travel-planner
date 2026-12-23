@@ -375,6 +375,16 @@ AGENT_BRIEF_DAYS = int(os.environ.get("AGENT_BRIEF_DAYS", "90"))  # refresh afte
 AGENT_RUN_DAYS = int(os.environ.get("AGENT_RUN_DAYS", "7"))  # full run at most this often
 # What's on: how far ahead events are looked for, how many city-months one
 # hourly run researches, and the most in a calendar month.
+# Partner links (travel/affiliate.py): a name and an https address template
+# per kind, with {city}, {country}, {checkin} and {checkout}. A kind with
+# either left empty is not offered.
+AFFILIATE_LINKS = {
+    kind: (
+        os.environ.get(f"AFFILIATE_{kind.upper()}_NAME", "").strip(),
+        os.environ.get(f"AFFILIATE_{kind.upper()}_URL", "").strip(),
+    )
+    for kind in ("lodging", "activities", "insurance")
+}
 EVENTS_HORIZON_DAYS = int(os.environ.get("EVENTS_HORIZON_DAYS", "120"))
 EVENTS_PER_RUN = int(os.environ.get("EVENTS_PER_RUN", "1"))
 EVENTS_PER_MONTH = int(os.environ.get("EVENTS_PER_MONTH", "150"))

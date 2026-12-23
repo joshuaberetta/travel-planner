@@ -961,6 +961,7 @@
  "Stays": "Séjours",
  "Stays and events proposed from emails and other sources (for example by your AI assistant). Nothing here is in your plan until you save it.": "Séjours et événements proposés à partir d’e-mails et d’autres sources (par exemple par votre assistant IA). Rien ici n’entre dans votre programme tant que vous ne l’enregistrez pas.",
  "Stays in date order": "Séjours par ordre de date",
+ "Still to book": "Encore à réserver",
  "Stop playing the dates": "Arrêter le défilement des dates",
  "Stop sharing": "Ne plus partager",
  "Stop these notes": "Ne plus recevoir ces mots",
@@ -1037,6 +1038,7 @@
  "Their own level": "Leur propre niveau",
  "These assistants can read your trips (and what people share with you) as you.": "Ces assistants peuvent lire vos voyages (et ce que les autres partagent avec vous) en votre nom.",
  "These dates are fixed": "Ces dates sont fixes",
+ "These open a partner's site with your city and dates. We may earn a commission if you book, at no cost to you.": "Ces liens ouvrent le site d'un partenaire avec votre ville et vos dates. Nous pouvons toucher une commission si vous réservez, sans frais pour vous.",
  "They can see your list too": "Ils voient aussi votre liste",
  "They see": "Ce qui est visible",
  "They see nothing until they accept.": "Rien n’est visible avant l’acceptation.",
@@ -1414,6 +1416,7 @@
  "overlaps with a friend": "vous croisez quelqu’un",
  "owes <b>{amount}</b> {currency}": "doit <b>{amount}</b> {currency}",
  "paid monthly, cancel any time": "paiement mensuel, résiliable à tout moment",
+ "partner link": "lien partenaire",
  "people": {
   "many": "personnes",
   "one": "personne",

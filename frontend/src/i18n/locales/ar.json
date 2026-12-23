@@ -985,6 +985,7 @@
  "Stays": "الإقامات",
  "Stays and events proposed from emails and other sources (for example by your AI assistant). Nothing here is in your plan until you save it.": "إقامات وأحداث مقترحة من رسائل البريد ومصادر أخرى (عبر مساعد الذكاء الاصطناعي لديك مثلًا). لا يدخل شيء منها في خطتك حتى تحفظه.",
  "Stays in date order": "الإقامات بترتيب التواريخ",
+ "Still to book": "لم يُحجز بعد",
  "Stop playing the dates": "إيقاف تشغيل التواريخ",
  "Stop sharing": "إيقاف المشاركة",
  "Stop these notes": "أوقف هذه الإشعارات",
@@ -1070,6 +1071,7 @@
  "Their own level": "مستواهم الخاص",
  "These assistants can read your trips (and what people share with you) as you.": "يمكن لهؤلاء المساعدين قراءة رحلاتك (وما يشاركه الآخرون معك) باسمك.",
  "These dates are fixed": "هذه التواريخ ثابتة",
+ "These open a partner's site with your city and dates. We may earn a commission if you book, at no cost to you.": "تفتح هذه الروابط موقع شريك مع مدينتك وتواريخك. قد نحصل على عمولة إذا حجزت، دون أي تكلفة عليك.",
  "They can see your list too": "يمكنهم رؤية قائمتك أيضًا",
  "They see": "ما يرونه",
  "They see nothing until they accept.": "لا يظهر لهم شيء حتى يقبلوا الدعوة.",
@@ -1483,6 +1485,7 @@
  "overlaps with a friend": "تتقاطع مع أحد الأصدقاء",
  "owes <b>{amount}</b> {currency}": "المستحق دفعه: <b>{amount}</b> {currency}",
  "paid monthly, cancel any time": "تُدفع شهريًا، والإلغاء ممكن في أي وقت",
+ "partner link": "رابط شريك",
  "people": {
   "few": "أشخاص",
   "many": "شخصًا",
