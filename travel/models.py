@@ -1345,6 +1345,7 @@ class ProviderLead(models.Model):
         return f"{self.business} ({self.get_kind_display()})"
 
 
+from .models_board import Board, BoardChange, Card, CardComment  # noqa: E402, F401
 from .models_bucket import (  # noqa: E402,F401
     Adventure,
     AdventureInterest,

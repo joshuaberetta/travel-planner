@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>{{ board.name }} · handoff board</title>
+<style>
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 0 auto; padding: 1rem; color: #1c1a17; background: #faf7f0; }
+h1 { font-size: 1.5rem; margin: 0 0 .2rem; } h2 { font-size: 1.15rem; margin: 2rem 0 .6rem; } h3 { font-size: 1.05rem; margin: 0; }
+.card { border: 1.5px solid #1c1a17; border-radius: 8px; padding: .8rem 1rem; margin: 0 0 .9rem; background: #fffdf7; }
+.meta, .small { color: #5d574d; font-size: .9rem; } .notice { border-left: 4px solid #a3311f; padding: .4rem .8rem; background: #fff; }
+.msg { border: 1.5px solid #1c1a17; padding: .5rem .8rem; border-radius: 8px; background: #fff; font-weight: 600; }
+.msg.bad { border-color: #a3311f; color: #a3311f; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: .4rem 0; }
+label { display: block; font-weight: 600; margin-top: .6rem; } input[type=text], textarea, select { width: 100%; box-sizing: border-box; font: inherit; padding: .4rem; border: 1.5px solid #1c1a17; border-radius: 6px; background: #fff; }
+button { font: inherit; font-weight: 600; margin-top: .7rem; padding: .45rem .9rem; border: 1.5px solid #1c1a17; border-radius: 6px; background: #1c1a17; color: #fff; cursor: pointer; }
+ul.log, ul.comments { padding-left: 1.1rem; } ul.comments li { margin-bottom: .4rem; }
+fieldset { border: 1px dashed #8a8377; border-radius: 6px; margin: .8rem 0 0; }
+</style>
+</head>
+<body>
+<h1>{{ board.name }}</h1>
+<p class="meta">Handoff board between {{ names.assistant }}, {{ names.guest }} and {{ names.owner }}. You are using it as <strong>{{ names.guest }}</strong>.</p>
+<p id="last-change"><strong>Last change:</strong> {{ board.updated|date:"Y-m-d H:i" }} UTC. <strong>Open cards waiting on {{ names.guest }}:</strong> {{ mine }}. This link stops working on {{ board.expires_at|date:"Y-m-d" }}.</p>
+<p class="notice">{{ notice }}</p>
+{% if message %}<p class="msg{% if failed %} bad{% endif %}" role="status" id="result">{{ message }}</p>{% endif %}
+
+<h2>Open cards</h2>
+{% for c in open %}
+<section class="card" id="card-{{ c.id }}">
+  <h3>{{ c.title }}</h3>
+  <p class="meta"><strong>Status:</strong> {{ c.status_label }}{% if c.picked_by %} by {{ c.picked_by }}{% endif %} · <strong>Waiting on:</strong> {{ c.waiting_on }} · Added by {{ c.author }} on {{ c.created|date:"Y-m-d H:i" }} UTC · Card {{ c.id }}</p>
+  {% if c.details %}<pre>{{ c.details }}</pre>{% endif %}
+  {% if c.comments %}<ul class="comments">{% for m in c.comments %}<li><span class="meta">{{ m.author }}, {{ m.created|date:"Y-m-d H:i" }} UTC:</span><pre>{{ m.text }}</pre></li>{% endfor %}</ul>{% endif %}
+  <form method="post" action="#card-{{ c.id }}">
+    <input type="hidden" name="do" value="update">
+    <input type="hidden" name="card" value="{{ c.id }}">
+    <input type="hidden" name="version" value="{{ c.version }}">
+    <fieldset><legend>Update card {{ c.id }}</legend>
+    <label for="comment-{{ c.id }}">Add a comment (optional)</label>
+    <textarea id="comment-{{ c.id }}" name="comment" rows="2" maxlength="2000"></textarea>
+    <label for="status-{{ c.id }}">Status</label>
+    <select id="status-{{ c.id }}" name="status">{% for value, label in statuses %}<option value="{{ value }}"{% if value == c.status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <label for="waiting-{{ c.id }}">Waiting on</label>
+    <select id="waiting-{{ c.id }}" name="waiting_on">{% for value, label in parties %}<option value="{{ value }}"{% if value == c.waiting_key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <button type="submit">Save card {{ c.id }}</button>
+    </fieldset>
+  </form>
+</section>
+{% empty %}<p>No open cards.</p>
+{% endfor %}
+
+<h2>Add a card</h2>
+<form method="post" class="card">
+  <input type="hidden" name="do" value="add">
+  <label for="new-title">Title</label>
+  <input type="text" id="new-title" name="title" maxlength="160" required>
+  <label for="new-details">Details</label>
+  <textarea id="new-details" name="details" rows="4" maxlength="2000"></textarea>
+  <label for="new-waiting">Waiting on</label>
+  <select id="new-waiting" name="waiting_on">{% for value, label in parties %}<option value="{{ value }}"{% if value == "assistant" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <button type="submit">Add card</button>
+</form>
+
+{% if closed %}
+<h2>Finished</h2>
+{% for c in closed %}
+<section class="card" id="card-{{ c.id }}">
+  <h3>{{ c.title }}</h3>
+  <p class="meta"><strong>Status:</strong> {{ c.status_label }} · Card {{ c.id }} · last changed {{ c.updated|date:"Y-m-d H:i" }} UTC</p>
+  {% if c.details %}<pre>{{ c.details }}</pre>{% endif %}
+  {% if c.comments %}<ul class="comments">{% for m in c.comments %}<li><span class="meta">{{ m.author }}, {{ m.created|date:"Y-m-d H:i" }} UTC:</span><pre>{{ m.text }}</pre></li>{% endfor %}</ul>{% endif %}
+</section>
+{% endfor %}
+{% endif %}
+
+<h2>Change log</h2>
+<ul class="log small">{% for ch in log %}<li>{{ ch.created|date:"Y-m-d H:i" }} UTC · {{ ch.who }} (by {{ ch.via }}): {{ ch.what }}</li>{% endfor %}</ul>
+<p class="small">Comments are only ever added. If a card changed after you loaded this page, a status change is refused: reload and look again.</p>
+</body>
+</html>

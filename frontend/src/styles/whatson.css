@@ -73,3 +73,4 @@
 .pv-counts dd:first-of-type { font-size: 1.4rem; font-weight: 700; line-height: 1.2; }
 .pv-feature { grid-column: 1 / -1; display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; }
 @media (max-width: 40rem) { .pv-event { grid-template-columns: 1fr; } }
+.board-inline { display: flex; gap: 0.5rem; align-items: center; }

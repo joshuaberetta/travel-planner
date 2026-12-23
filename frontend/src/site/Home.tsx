@@ -336,6 +336,44 @@ function Assistant() {
   );
 }
 
+/* The handoff board, drawn: three cards between an assistant, a concierge and the traveller. */
+function Handoff() {
+  const cards: [string, string, string, string, string?][] = [
+    ["ask", t("Needs you"), t("Ryokan in Kyoto: garden room or river room?"), t("From the concierge · waiting on you"), t("Both are free for 4 to 6 April. The river room is €40 more a night.")],
+    ["held", t("Picked up"), t("Book the Tokyo to Kyoto train, 4 April, morning"), t("From your assistant · the concierge has it")],
+    ["done", t("Done"), t("Airport transfer on arrival"), t("Booked by the concierge · marked done")],
+  ];
+  return (
+    <section id="handoff">
+      <div className="cols handoff">
+        <div className="board" role="group" aria-label={t("Example of a handoff board")}>
+          <p className="board-head"><b>{t("Japan in April")}</b><span>{t("Handoff board")}</span></p>
+          <p className="board-sides"><span>{t("Your assistant")}</span><i aria-hidden="true">⇄</i><span>{t("Your concierge")}</span></p>
+          <ul>
+            {cards.map(([kind, status, title, meta, note]) => (
+              <li key={title} className={kind}>
+                <span className="pill">{status}</span>
+                <b>{title}</b>
+                {note && <p className="said">{note}</p>}
+                <span className="meta">{meta}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h2>{t("Let your agents hand over to each other")}</h2>
+          <p>{t("Use an AI assistant to plan and a concierge service to book? Give them a handoff board. Your assistant writes what needs booking; the concierge picks it up, asks what it needs to, and marks it done. Nobody copies messages from one app to another.")}</p>
+          <ul>
+            <li>{t("Your assistant uses the connector. The concierge gets a private link that needs no account, and that you can replace or switch off at any time.")}</li>
+            <li>{t("Each card says who it's waiting on, so a question for you never sits unseen.")}</li>
+            <li>{t("A board never approves a payment. That stays between you and whoever is booking.")}</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Features() {
   const slides: Slide[] = [
     { name: "timeline", tab: t("Timeline"), title: t("Everyone's year, side by side"), size: [2320, 690], phone: [780, 1400],
@@ -777,6 +815,7 @@ export default function Home() {
         <Play />
         <Legwork />
         <Assistant />
+        <Handoff />
         <Features />
         <Where />
         <On />

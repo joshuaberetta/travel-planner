@@ -330,6 +330,13 @@ booking. The address is an https template with `{city}`, `{country}`,
 `https://partner.example/search?q={city}&from={checkin}&to={checkout}&ref=YOUR_ID`.
 Clicks go through `/go/` and are counted; unset, nothing is shown.
 
+**Handoff boards**: `/boards/` makes a board and a secret link (`/b/<secret>/`,
+plain HTML, no scripts) for an outside agent such as a booking concierge; the
+owner's assistant uses the connector's `list_boards`, `get_board`,
+`add_board_card`, `comment_on_board_card` and `change_board_card`. Only the
+link's hash is stored, it expires, and replacing it is one click. See
+`travel/board.py` for the rules on clashing edits.
+
 **Organisers**: `/provider/` lets a business list its events under its own
 name, see how often each was shown and its link opened (counts, never who),
 and pay to feature one (`PADDLE_PRICE_FEATURE`, a one-off Paddle price;
