@@ -36,6 +36,10 @@ subscriptions · the Anthropic SDK for the research agent.
 - Friends' travel history on one map, with tips: ask a friend what they'd
   recommend somewhere they've been; tips also count in "where next".
 - Right now: the city you're in, for friends, only if you switch it on.
+- Bucket list: adventures for someday, with no dates yet. Each shows where
+  it could fit among your plans; open one to friends or ask someone along,
+  see who would join, and turn it into a trip (or a group trip with those
+  who are in) when it firms up.
 - Change history of web and connector edits on the profile; Claude can undo
   the latest through the connector.
 - Private calendar feed (iCal) to subscribe to from Google, Apple or Outlook;
@@ -122,7 +126,8 @@ milestones A to G (A2 deploy and A6 uptime check are Josh's). Still to come:
   per-trip opt-out.
 - **Later**: a weekly newsletter for the free plan, CSV import, PWA, country
   count, a light journal and links to other travel apps; research into a
-  reverse marketplace and a concierge that phones places for you.
+  reverse marketplace and a concierge that phones places for you; a gear
+  exchange between travellers (planned, milestone U).
 
 ## Name ideas
 

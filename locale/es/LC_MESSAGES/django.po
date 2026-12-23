@@ -78,6 +78,13 @@ msgid_plural "%(count)s people get a note when you set off. Tell them you've arr
 msgstr[0] "%(count)s persona recibe un aviso cuando sales. Dile que has llegado: %(url)s"
 msgstr[1] "%(count)s personas reciben un aviso cuando sales. Diles que has llegado: %(url)s"
 
+#: travel/views_bucket.py
+#, python-format
+msgid "%(count)s person was invited to it."
+msgid_plural "%(count)s people were invited to it."
+msgstr[0] "Se ha invitado a %(count)s persona."
+msgstr[1] "Se ha invitado a %(count)s personas."
+
 #: travel/notify.py
 #, python-format
 msgid "%(count)s person you know near your next trips"
@@ -248,6 +255,11 @@ msgstr "%(name)s aprobó tu solicitud. Ya puedes ver sus planes (%(level)s)."
 
 #: travel/notify.py
 #, python-format
+msgid "%(name)s asks if you'd join: %(title)s"
+msgstr "%(name)s te propone ir: %(title)s"
+
+#: travel/notify.py
+#, python-format
 msgid "%(name)s asks what you'd recommend in %(where)s"
 msgstr "%(name)s te pregunta qué recomiendas en %(where)s"
 
@@ -272,6 +284,11 @@ msgid "%(name)s has noted %(stays)s of your plans (dates and places you told the
 msgid_plural "%(name)s has noted %(stays)s of your plans (dates and places you told them). They'll be waiting in your account, private to you, to keep, change or delete."
 msgstr[0] "%(name)s ha anotado %(stays)s de tus planes (fechas y lugares que le contaste). Te estará esperando en tu cuenta, privado para ti, para que lo conserves, lo cambies o lo elimines."
 msgstr[1] "%(name)s ha anotado %(stays)s de tus planes (fechas y lugares que le contaste). Te estarán esperando en tu cuenta, privados para ti, para que los conserves, los cambies o los elimines."
+
+#: templates/travel/email/adventure_invited.txt
+#, python-format
+msgid "%(name)s has “%(title)s” on their bucket list and asks if you'd join."
+msgstr "%(name)s tiene «%(title)s» en su lista de deseos y te propone ir."
 
 #: templates/travel/email/reach_out.txt
 #, python-format
@@ -317,6 +334,11 @@ msgstr "%(name)s se pone en camino hacia %(place)s"
 #, python-format
 msgid "%(name)s joined from your invite"
 msgstr "%(name)s se unió con tu invitación"
+
+#: travel/views_bucket.py
+#, python-format
+msgid "%(name)s knows you'd join."
+msgstr "%(name)s ya sabe que te apuntas."
 
 #: templates/travel/email/group_mention.txt
 #, python-format
@@ -367,6 +389,16 @@ msgstr "%(name)s usa un planificador de viajes pequeño y privado para compartir
 #, python-format
 msgid "%(name)s wants to follow your travel plans"
 msgstr "%(name)s quiere seguir tus planes de viaje"
+
+#: templates/travel/email/adventure_joined.txt
+#, python-format
+msgid "%(name)s would join “%(title)s” from your bucket list."
+msgstr "%(name)s se apunta a «%(title)s», de tu lista de deseos."
+
+#: travel/notify.py
+#, python-format
+msgid "%(name)s would join: %(title)s"
+msgstr "%(name)s se apunta: %(title)s"
 
 #: travel/views_people.py
 #, python-format
@@ -542,6 +574,11 @@ msgstr "<strong>Lista de espera y boletín</strong>, si te unes: tu dirección d
 msgid "<strong>Your plans</strong>: stays, events, trips, places, dates, notes, and, if you add them, bookings, budgets and expenses, contacts, and where people you know are based."
 msgstr "<strong>Tus planes</strong>: estancias, eventos, viajes, lugares, fechas, notas y, si los añades, reservas, presupuestos y gastos, contactos y dónde vive la gente que conoces."
 
+#: travel/bucket.py
+#, python-format
+msgid "A bucket list holds %(max)s adventures at most."
+msgstr "Una lista de deseos admite %(max)s aventuras como máximo."
+
 #: travel/forms_group.py
 msgid "A budget can't be negative."
 msgstr "Un presupuesto no puede ser negativo."
@@ -649,6 +686,10 @@ msgstr "Una estancia es provisional, es una idea o tiene fechas aproximadas."
 msgid "A year at most. Split a longer stretch in two."
 msgstr "Un año como máximo. Divide en dos un periodo más largo."
 
+#: travel/forms_bucket.py
+msgid "About how many days"
+msgstr "Más o menos cuántos días"
+
 #: templates/travel/email/day_before.txt
 msgid "About the place:"
 msgstr "Sobre el lugar:"
@@ -750,7 +791,7 @@ msgstr "Se añadió «%(label)s» a lo que importa"
 msgid "Added “%(label)s” to your own plan. Only you see it for now."
 msgstr "Se añadió «%(label)s» a tu propio plan. Por ahora solo la ves tú."
 
-#: travel/views_costs.py
+#: travel/views_bucket.py travel/views_costs.py
 #, python-format
 msgid "Added “%(title)s”."
 msgstr "Se añadió «%(title)s»."
@@ -779,6 +820,10 @@ msgstr "África"
 #: travel/models_group.py
 msgid "Agreed to the assistant reading the trip's feed."
 msgstr "Aceptó que el asistente lea el muro del viaje."
+
+#: travel/forms_bucket.py
+msgid "Aiming for (year)"
+msgstr "Con la vista en (año)"
 
 #: travel/models.py
 msgid "Airline, hotel, site…"
@@ -847,6 +892,11 @@ msgstr "Samoa Americana"
 #: travel/costs.py
 msgid "Amount"
 msgstr "Importe"
+
+#: travel/bucket.py
+#, python-format
+msgid "An adventure can have %(max)s people at most."
+msgstr "Una aventura admite %(max)s personas como máximo."
 
 #: templates/travel/email/findings.txt
 #, python-format
@@ -975,6 +1025,11 @@ msgstr "Escríbenos o responde al correo con el recibo de Paddle."
 msgid "Asked"
 msgstr "Preguntado"
 
+#: travel/views_bucket.py
+#, python-format
+msgid "Asked %(name)s."
+msgstr "Propuesta enviada a %(name)s."
+
 #: travel/views_social.py
 #, python-format
 msgid "Asked %(name)s. Their answer will show up here."
@@ -1094,6 +1149,10 @@ msgid_plural "Before your trips: %(count)s things to check"
 msgstr[0] "Antes de tus viajes: %(count)s cosa que revisar"
 msgstr[1] "Antes de tus viajes: %(count)s cosas que revisar"
 
+#: travel/models_bucket.py
+msgid "Being planned"
+msgstr "En preparación"
+
 #: travel/countries.py
 msgid "Belarus"
 msgstr "Bielorrusia"
@@ -1113,6 +1172,10 @@ msgstr "Benín"
 #: travel/countries.py
 msgid "Bermuda"
 msgstr "Bermudas"
+
+#: travel/forms_bucket.py
+msgid "Best months"
+msgstr "Mejores meses"
 
 #: travel/models_seasons.py
 msgid "Better avoided"
@@ -1182,6 +1245,10 @@ msgstr "Se recuperó «%(title)s»"
 #: travel/countries.py
 msgid "Brunei"
 msgstr "Brunéi"
+
+#: travel/nav.py travel/views_bucket.py
+msgid "Bucket list"
+msgstr "Lista de deseos"
 
 #: travel/models.py
 msgid "Budget"
@@ -1682,6 +1749,10 @@ msgid "Delete account"
 msgstr "Eliminar cuenta"
 
 #: travel/views.py
+msgid "Delete this adventure?"
+msgstr "¿Eliminar esta aventura?"
+
+#: travel/views.py
 msgid "Delete this booking?"
 msgstr "¿Eliminar esta reserva?"
 
@@ -1737,7 +1808,7 @@ msgstr "Se eliminó «%(name)s». También se borraron sus niveles en las estanc
 msgid "Deleted “%(title)s” and its options."
 msgstr "Se eliminaron «%(title)s» y sus opciones."
 
-#: travel/views_costs.py
+#: travel/views_bucket.py travel/views_costs.py
 #, python-format
 msgid "Deleted “%(title)s”."
 msgstr "Se eliminó «%(title)s»."
@@ -1836,6 +1907,11 @@ msgstr "No uses %(site_name)s para seguir los movimientos de otras personas sin 
 #: travel/models.py
 msgid "Done"
 msgstr "Hecho"
+
+#: travel/models_bucket.py
+msgctxt "adventure"
+msgid "Done"
+msgstr "Hecha"
 
 #: travel/views_people.py
 msgid "Done."
@@ -1975,7 +2051,7 @@ msgstr "Editar %(label)s"
 msgid "Edit %(name)s"
 msgstr "Editar %(name)s"
 
-#: travel/views.py
+#: travel/views.py travel/views_bucket.py
 #, python-format
 msgid "Edit %(title)s"
 msgstr "Editar %(title)s"
@@ -2356,6 +2432,14 @@ msgstr "Indica una dirección de correo."
 msgid "Give at least one person a part."
 msgstr "Asigna una parte al menos a una persona."
 
+#: travel/bucket.py
+msgid "Give both dates, or neither."
+msgstr "Indica las dos fechas o ninguna."
+
+#: travel/bucket.py
+msgid "Give the adventure a place before putting it on dates."
+msgstr "Pon un lugar a la aventura antes de ponerle fechas."
+
 #: travel/costs.py
 msgid "Give the date as YYYY-MM-DD."
 msgstr "Escribe la fecha como YYYY-MM-DD."
@@ -2476,6 +2560,8 @@ msgstr "El brezo sigue en flor y empieza la berrea del ciervo rojo."
 msgid "Here they are, side by side. Add more, or rate them."
 msgstr "Aquí están, uno al lado del otro. Añade más o valóralos."
 
+#: templates/travel/email/adventure_invited.txt
+#: templates/travel/email/adventure_joined.txt
 #: templates/travel/email/day_before.txt templates/travel/email/findings.txt
 #: templates/travel/email/follow_approved.txt
 #: templates/travel/email/follow_requested.txt
@@ -2691,6 +2777,10 @@ msgstr "Inti Raymi, la fiesta del sol, en Cusco."
 msgid "Invitation"
 msgstr "Invitación"
 
+#: travel/pages.py
+msgid "Invitations"
+msgstr "Invitaciones"
+
 #: travel/views_people.py
 msgid "Invite not valid"
 msgstr "Invitación no válida"
@@ -2699,7 +2789,7 @@ msgstr "Invitación no válida"
 msgid "Invite someone as a member or as view-only."
 msgstr "Invita a alguien como miembro o en modo solo lectura."
 
-#: travel/models_group.py
+#: travel/models_bucket.py travel/models_group.py
 msgid "Invited"
 msgstr "Con invitación"
 
@@ -2754,6 +2844,10 @@ msgstr "Se eligió."
 #, python-format
 msgid "It will act as you, <strong>%(name)s</strong>, and can:"
 msgstr "Actuará en tu nombre, <strong>%(name)s</strong>, y podrá:"
+
+#: travel/bucket.py
+msgid "It's your own adventure."
+msgstr "Es tu propia aventura."
 
 #: travel/countries.py
 msgid "Italy"
@@ -2894,6 +2988,14 @@ msgstr "Letonia"
 msgid "Leave blank to use your default."
 msgstr "Déjalo en blanco para usar tu valor predeterminado."
 
+#: travel/forms_bucket.py
+msgid "Leave empty for “someday”."
+msgstr "Déjalo vacío para «algún día»."
+
+#: travel/forms_bucket.py
+msgid "Leave empty if any time of year works."
+msgstr "Déjalo vacío si vale cualquier época del año."
+
 #: travel/forms_group.py
 msgid "Leave empty if you're there for all of it."
 msgstr "Déjalo vacío si vas a estar todo el viaje."
@@ -2965,7 +3067,7 @@ msgstr "Liechtenstein"
 msgid "Lines"
 msgstr "Líneas"
 
-#: travel/forms_json.py
+#: travel/forms_bucket.py travel/forms_json.py
 msgid "Link"
 msgstr "Vincular"
 
@@ -3045,6 +3147,11 @@ msgstr "Madagascar"
 #, python-format
 msgid "Made the group “%(name)s”. Now tick who's in it."
 msgstr "Se creó el grupo «%(name)s». Ahora marca quién está en él."
+
+#: travel/views_bucket.py
+#, python-format
+msgid "Made the trip “%(trip)s”."
+msgstr "Viaje «%(trip)s» creado."
 
 #: travel/views_trips.py
 #, python-format
@@ -3301,6 +3408,10 @@ msgstr "Nueva Zelanda"
 msgid "New Zealand, South Island"
 msgstr "Nueva Zelanda, Isla Sur"
 
+#: travel/views_bucket.py
+msgid "New adventure"
+msgstr "Nueva aventura"
+
 #: travel/views_bookings.py
 msgid "New booking"
 msgstr "Nueva reserva"
@@ -3407,6 +3518,10 @@ msgstr "No hay paradas."
 #, python-format
 msgid "No such %(thing)s."
 msgstr "No existe: %(thing)s."
+
+#: travel/bucket.py
+msgid "No such adventure."
+msgstr "Esa aventura no existe."
 
 #: travel/services.py
 msgid "No such booking."
@@ -3557,6 +3672,10 @@ msgstr "Sin indicar"
 msgid "Not the latest change."
 msgstr "No es el cambio más reciente."
 
+#: travel/models_bucket.py
+msgid "Not this one"
+msgstr "Esta no"
+
 #: travel/decide.py
 msgid "Not this option's stops."
 msgstr "No son las paradas de esta opción."
@@ -3565,7 +3684,8 @@ msgstr "No son las paradas de esta opción."
 msgid "Not this trip"
 msgstr "En este viaje no"
 
-#: travel/costs.py travel/forms_decide.py travel/forms_json.py
+#: travel/costs.py travel/forms_bucket.py travel/forms_decide.py
+#: travel/forms_json.py
 msgid "Notes"
 msgstr "Notas"
 
@@ -3576,6 +3696,11 @@ msgstr "No cambió nada."
 #: travel/views_seasons.py
 msgid "Nothing chosen."
 msgstr "No se eligió nada."
+
+#: templates/travel/email/adventure_invited.txt
+#, python-format
+msgid "Nothing is planned or dated yet. Say you'd join, or that it isn't for you: %(url)s"
+msgstr "Todavía no hay nada planeado ni con fecha. Di que te apuntas, o que no es para ti: %(url)s"
 
 #: travel/models_social.py
 msgid "Nothing to add"
@@ -3645,6 +3770,10 @@ msgstr "Solo se copian el lugar y las fechas de cada estancia. Las estancias en 
 #: travel/models.py
 msgid "Only me"
 msgstr "Solo yo"
+
+#: travel/models_bucket.py
+msgid "Only me, and anyone I invite"
+msgstr "Solo yo, y a quien invite"
 
 #: travel/forms.py
 msgid "Only overlaps with friends"
@@ -3733,6 +3862,10 @@ msgstr[1] "Abierta de nuevo. Se quitaron las %(count)s estancias que creó la el
 #: templates/travel/email/group_invite.txt
 msgid "Open the invitation to see who is going and join. It works once. If you don't have an account yet, the link lets you make one, and joining is free:"
 msgstr "Abre la invitación para ver quién va y unirte. Funciona una vez. Si aún no tienes cuenta, el enlace te permite crear una, y unirse es gratis:"
+
+#: travel/models_bucket.py
+msgid "Open to friends: they can say they'd join"
+msgstr "Abierta a mis amistades: pueden decir que se apuntan"
 
 #: travel/said.py
 #, python-format
@@ -4380,7 +4513,7 @@ msgstr "Se guardó quién está en «%(name)s»."
 msgid "Saved your notes on %(name)s."
 msgstr "Se guardaron tus notas sobre %(name)s."
 
-#: travel/views.py travel/views_drafts.py
+#: travel/views.py travel/views_bucket.py travel/views_drafts.py
 #, python-format
 msgid "Saved “%(obj)s”."
 msgstr "Se guardó «%(obj)s»."
@@ -4549,7 +4682,7 @@ msgstr "Repartido a partes iguales con estas personas; los totales cuentan tu pa
 msgid "Sharing"
 msgstr "Compartir"
 
-#: travel/models.py travel/models_decide.py
+#: travel/models.py travel/models_bucket.py travel/models_decide.py
 msgid "Short random id used in links."
 msgstr "Identificador corto y aleatorio que se usa en los enlaces."
 
@@ -4677,6 +4810,10 @@ msgstr "Somalia"
 #: travel/views_decide.py
 msgid "Some overlap with stays you already had: see the list of stays."
 msgstr "Algunas se solapan con estancias que ya tenías: mira la lista de estancias."
+
+#: travel/models_bucket.py
+msgid "Someday"
+msgstr "Algún día"
 
 #: travel/group.py
 msgid "Someone has to be going. Remove the stop instead."
@@ -4808,7 +4945,7 @@ msgstr "Creada. Ahora añade las opciones que estás sopesando."
 msgid "Starter notes"
 msgstr "Notas iniciales"
 
-#: travel/group.py
+#: travel/bucket.py travel/group.py
 msgid "Starting a group trip is part of Plus."
 msgstr "Crear un viaje en grupo forma parte de Plus."
 
@@ -4949,6 +5086,11 @@ msgstr "Taiwán"
 msgid "Tajikistan"
 msgstr "Tayikistán"
 
+#: travel/views_bucket.py
+#, python-format
+msgid "Taken off “%(title)s”."
+msgstr "Ya no estás en «%(title)s»."
+
 #: travel/countries.py
 msgid "Tanzania"
 msgstr "Tanzania"
@@ -5029,6 +5171,10 @@ msgstr "Esa invitación ya no está abierta."
 msgid "That isn't a country or territory we know."
 msgstr "No conocemos ningún país o territorio con ese nombre."
 
+#: travel/views_bucket.py
+msgid "That isn't a date."
+msgstr "Eso no es una fecha."
+
 #: travel/group.py
 msgid "That isn't your booking."
 msgstr "Esa reserva no es tuya."
@@ -5048,6 +5194,14 @@ msgstr "Ese elemento ya no existe."
 #: travel/group.py
 msgid "That message isn't in this trip."
 msgstr "Ese mensaje no está en este viaje."
+
+#: travel/bucket.py
+msgid "That one has enough people for now."
+msgstr "Esa ya tiene bastante gente por ahora."
+
+#: travel/bucket.py
+msgid "That one is done already."
+msgstr "Esa ya está hecha."
 
 #: travel/notes.py
 msgid "That person isn't on your list."
@@ -5176,7 +5330,7 @@ msgstr "Las vistas de montaña más nítidas del año."
 msgid "The dates of the stretch have changed."
 msgstr "Las fechas del periodo han cambiado."
 
-#: travel/decide.py travel/forms_decide.py travel/seasons.py
+#: travel/bucket.py travel/decide.py travel/forms_decide.py travel/seasons.py
 msgid "The end is before the start."
 msgstr "El final es anterior al inicio."
 
@@ -5288,6 +5442,14 @@ msgstr "La parada de un viaje en grupo de la que esta estancia es tu parte."
 msgid "The stops have changed."
 msgstr "Las paradas han cambiado."
 
+#: travel/models_bucket.py
+msgid "The trip it became."
+msgstr "El viaje en que se convirtió."
+
+#: travel/views_bucket.py
+msgid "The trip made from it stays as it is."
+msgstr "El viaje creado a partir de ella se queda como está."
+
 #: travel/group.py
 msgid "The trip's title"
 msgstr "El título del viaje"
@@ -5352,6 +5514,10 @@ msgstr "Este es un viaje en grupo: su ruta, tareas, ideas y muro desaparecen par
 #: templates/travel/email/findings.txt
 msgid "This needs doing soon:"
 msgstr "Esto hay que hacerlo pronto:"
+
+#: travel/bucket.py
+msgid "This one is a trip already."
+msgstr "Esta ya es un viaje."
 
 #: templates/404.html
 msgid "This page doesn't exist, or it isn't shared with you."
@@ -5914,6 +6080,10 @@ msgstr "Sáhara Occidental"
 msgid "Whales close to shore at Hermanus, and wildflowers up the west coast."
 msgstr "Ballenas cerca de la orilla en Hermanus, y flores silvestres por la costa oeste."
 
+#: travel/models_bucket.py
+msgid "What"
+msgstr "Qué"
+
 #: travel/group.py
 msgid "What anything cost, your expenses and your budget lines"
 msgstr "Lo que costó cualquier cosa, tus gastos y tus partidas de presupuesto"
@@ -5957,6 +6127,11 @@ msgstr "Cuando está previsto que salga un vuelo, tren o autobús que has reserv
 #: travel/models.py
 msgid "When a scheduled cancellation takes effect."
 msgstr "Cuándo surte efecto una cancelación programada."
+
+#: templates/travel/email/adventure_joined.txt
+#, python-format
+msgid "When it firms up, turn it into a group trip and everyone who would join is invited: %(url)s"
+msgstr "Cuando se concrete, conviértela en viaje en grupo y se invitará a todas las personas que se apuntan: %(url)s"
 
 #: travel/models.py
 msgid "When it was found or last changed materially."
@@ -6056,6 +6231,10 @@ msgstr "Para quién es"
 msgid "Who processes it for us"
 msgstr "Quién lo trata por nosotros"
 
+#: travel/forms_bucket.py
+msgid "Who sees it"
+msgstr "Quién la ve"
+
 #: travel/models.py
 msgid "Who sees where I've been"
 msgstr "Quién ve dónde he estado"
@@ -6085,6 +6264,10 @@ msgstr "Por qué ir, en una o dos frases."
 msgid "Why it was chosen or set aside."
 msgstr "Por qué se eligió o se apartó."
 
+#: travel/forms_bucket.py
+msgid "Why, the rough route, what it would take. Shown to whoever sees it."
+msgstr "Por qué, la ruta a grandes rasgos, qué haría falta. Lo ve quien vea la aventura."
+
 #: travel/seasons_data.py
 msgid "Wildflowers in the north, and comfortable days at Petra."
 msgstr "Flores silvestres en el norte, y días agradables en Petra."
@@ -6100,6 +6283,10 @@ msgstr "Vino"
 #: travel/models.py
 msgid "Work"
 msgstr "Trabajo"
+
+#: travel/models_bucket.py
+msgid "Would join"
+msgstr "Se apunta"
 
 #: travel/group.py
 msgid "Write something first."
@@ -6167,7 +6354,7 @@ msgstr "No puedes bloquearte a ti."
 msgid "You can't do that on this trip."
 msgstr "No puedes hacer eso en este viaje."
 
-#: travel/group.py
+#: travel/bucket.py travel/group.py travel/views_bucket.py
 msgid "You can't invite that person."
 msgstr "No puedes invitar a esa persona."
 
@@ -6671,4 +6858,8 @@ msgstr "Se quitó «%(title)s» desde entonces."
 #, python-format
 msgid "“%(trip)s” is private again. Nobody else can open it."
 msgstr "«%(trip)s» vuelve a ser privado. Nadie más puede abrirlo."
+
+#: travel/forms_bucket.py
+msgid "“Motorbike through the Sahara”, “Japan for the cherry blossom”."
+msgstr "«El Sáhara en moto», «Japón para ver los cerezos en flor»."
 

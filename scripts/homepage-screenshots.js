@@ -79,6 +79,22 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
     await page.screenshot({ path: `${out}/notes${suffix}.png`, clip: { x: 0, y: top, width, height: h } });
   }
 
+  // The bucket list: the adventures, one of them from the top (who's in),
+  // and the same one from where it could fit down to making it a trip.
+  for (const width of [820, 390]) {
+    const [h, suffix] = width === 390 ? [700, "-phone"] : [760, ""];
+    await page.setViewportSize({ width, height: 3200 });
+    await open("/someday/");
+    const yours = (await page.locator(".bl-grid").first().boundingBox()).y - (width === 390 ? 60 : 64);
+    await page.screenshot({ path: `${out}/bucket${suffix}.png`, clip: { x: 0, y: yours, width, height: h } });
+    await page.locator(".bl-card h3 a", { hasText: "Sahara" }).click();
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `${out}/bucket-who${suffix}.png`, clip: { x: 0, y: 0, width, height: h } });
+    const fit = (await page.locator("h2", { hasText: "Where it could fit" }).boundingBox()).y - 24;
+    await page.screenshot({ path: `${out}/bucket-plan${suffix}.png`, clip: { x: 0, y: fit, width, height: h } });
+  }
+
   // Single elements, at a narrower width; then everything again as a phone shows it (*-phone).
   const hideBars = () => page.addStyleTag({ content: ".tabbar, .phonebar { display: none !important; }" });
   await parts(720, "");

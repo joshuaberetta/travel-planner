@@ -46,6 +46,11 @@ INSTRUCTIONS = (
     "followers where they are. get_travel_notes has who gets an email when "
     "the user sets off and arrives; say_arrived only when the user says they "
     "have arrived. "
+    "list_bucket_list has adventures for someday, with no dates, and where "
+    "each could fit in the user's plans; friends can be asked along and "
+    "plan_adventure turns one into a trip. Opening an adventure to friends, "
+    "inviting someone and saying the user would join are seen by other "
+    "people: only when the user asks. "
     "When the user asks where to go, or has a gap, suggest_places draws on the "
     "season bank and weigh_places puts the ones they like into a decision. "
     "Before adding stays, look at what is already there "
@@ -1144,3 +1149,7 @@ TOOLS.update({t.name: t for t in mcp_seasons.TOOLS})
 from . import mcp_social  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_social.TOOLS})
+
+from . import mcp_bucket  # noqa: E402
+
+TOOLS.update({t.name: t for t in mcp_bucket.TOOLS})

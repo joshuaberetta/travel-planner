@@ -1,0 +1,418 @@
+"""The bucket list: adventures for someday, who would join, and turning one
+into a trip.
+
+    mine(user)                the user's own adventures
+    from_friends(viewer)      other people's that the viewer may see
+    get(user, code)           one of either, or NotFound
+    invite / answer           the owner asks a friend; a friend says yes or no
+    fits(user, adventure)     open stretches in the user's plans that suit it
+    plan(user, adventure)     make the trip (a group trip with those who are in)
+
+Who sees an adventure: its owner; anyone the owner invited to it; and, once
+the owner opens it to friends, the people the owner lets follow them at
+Location level or above. Never someone either side has blocked. Those who
+see it also see who would join. A trip made from it is the owner's own:
+nobody else sees it unless it is a group trip they are invited to.
+"""
+
+from datetime import date, timedelta
+
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from . import billing, group, services
+from .models import Follow, FollowLevel, Status, Stay, Trip
+from .models_bucket import Adventure, AdventureInterest
+from .models_group import Block
+
+MAX_ADVENTURES = 200
+MAX_PEOPLE = 30  # invited or interested, on one adventure
+HORIZON = 730  # days ahead to look for room
+DEFAULT_DAYS = 7
+SEES = (FollowLevel.LOCATION, FollowLevel.DETAILS, FollowLevel.FULL)
+
+Interest = AdventureInterest.Status
+Open = Adventure.Status
+
+
+class BucketError(Exception):
+    pass
+
+
+def _blocked_ids(user) -> set[int]:
+    rows = Block.objects.filter(Q(blocker=user) | Q(blocked=user)).values_list(
+        "blocker_id", "blocked_id"
+    )
+    return {x for pair in rows for x in pair} - {user.pk}
+
+
+# --- Who sees what -------------------------------------------------------------
+
+
+def mine(user):
+    return (
+        Adventure.objects.filter(owner=user)
+        .select_related("place", "trip")
+        .prefetch_related("interests__user__person")
+    )
+
+
+def _opened_to(viewer) -> set[int]:
+    """Owners whose open adventures the viewer may see."""
+    return set(
+        Follow.objects.filter(
+            follower=viewer, status=Follow.Status.APPROVED, level__in=SEES
+        ).values_list("followed_id", flat=True)
+    )
+
+
+def from_friends(viewer):
+    """Other people's adventures the viewer may see, not yet done."""
+    invited = AdventureInterest.objects.filter(user=viewer).values("adventure_id")
+    return (
+        Adventure.objects.filter(
+            Q(openness=Adventure.Openness.FRIENDS, owner_id__in=_opened_to(viewer))
+            | Q(pk__in=invited)
+        )
+        .exclude(owner=viewer)
+        .exclude(owner_id__in=_blocked_ids(viewer))
+        .exclude(status=Open.DONE)
+        .select_related("place", "owner__person")
+        .prefetch_related("interests__user__person")
+    )
+
+
+def invitations(viewer):
+    """Adventures the viewer was invited to and hasn't answered."""
+    return from_friends(viewer).filter(interests__user=viewer, interests__status=Interest.INVITED)
+
+
+def can_see(viewer, adventure) -> bool:
+    if adventure.owner_id == viewer.pk:
+        return True
+    return from_friends(viewer).filter(pk=adventure.pk).exists()
+
+
+def get(user, code) -> Adventure:
+    adventure = (
+        Adventure.objects.filter(code=code).select_related("place", "trip", "owner__person").first()
+    )
+    # The same answer for one that isn't there and one the user may not see.
+    if adventure is None or not can_see(user, adventure):
+        raise services.NotFound(_("No such adventure."))
+    return adventure
+
+
+def get_mine(user, code) -> Adventure:
+    adventure = get(user, code)
+    if adventure.owner_id != user.pk:
+        raise services.NotFound(_("No such adventure."))
+    return adventure
+
+
+def audience(owner) -> int:
+    """How many people see the owner's open adventures."""
+    ids = set(
+        Follow.objects.filter(
+            followed=owner, status=Follow.Status.APPROVED, level__in=SEES
+        ).values_list("follower_id", flat=True)
+    )
+    return len(ids - _blocked_ids(owner))
+
+
+def people(adventure, viewer) -> list[AdventureInterest]:
+    """Who is on an adventure, as the viewer may know it: the owner sees
+    everyone asked, others see those who would join and themselves."""
+    blocked = _blocked_ids(viewer)
+    rows = [i for i in adventure.interests.all() if i.user_id not in blocked]
+    if adventure.owner_id == viewer.pk:
+        return [i for i in rows if i.status != Interest.DECLINED]
+    return [i for i in rows if i.status == Interest.IN or i.user_id == viewer.pk]
+
+
+def my_answer(adventure, viewer) -> str:
+    for i in adventure.interests.all():
+        if i.user_id == viewer.pk:
+            return i.status
+    return ""
+
+
+# --- The owner's changes -------------------------------------------------------
+
+
+def save(user, form) -> Adventure:
+    adventure = form.save(commit=False)
+    if adventure.pk is None:
+        if Adventure.objects.filter(owner=user).count() >= MAX_ADVENTURES:
+            raise BucketError(
+                _("A bucket list holds %(max)s adventures at most.") % {"max": MAX_ADVENTURES}
+            )
+        adventure.owner = user
+    elif adventure.owner_id != user.pk:
+        raise services.NotFound(_("No such adventure."))
+    adventure.save()
+    return adventure
+
+
+def set_done(user, adventure, done: bool) -> Adventure:
+    if adventure.owner_id != user.pk:
+        raise services.NotFound(_("No such adventure."))
+    if done:
+        adventure.status = Open.DONE
+    else:
+        adventure.status = Open.PLANNED if adventure.trip_id else Open.SOMEDAY
+    adventure.save(update_fields=["status", "updated"])
+    return adventure
+
+
+def invitable(user, adventure):
+    """People the owner can ask: those they follow or who follow them
+    (approved), not asked already, and not blocked either way."""
+    approved = Follow.Status.APPROVED
+    ids = set(
+        Follow.objects.filter(follower=user, status=approved).values_list("followed_id", flat=True)
+    ) | set(
+        Follow.objects.filter(followed=user, status=approved).values_list("follower_id", flat=True)
+    )
+    ids -= set(adventure.interests.values_list("user_id", flat=True))
+    ids -= _blocked_ids(user)
+    return get_user_model().objects.filter(pk__in=ids).select_related("person").order_by("username")
+
+
+@transaction.atomic
+def invite(user, adventure, target) -> AdventureInterest:
+    if adventure.owner_id != user.pk:
+        raise services.NotFound(_("No such adventure."))
+    if not invitable(user, adventure).filter(pk=target.pk).exists():
+        # The same answer for a stranger, someone already asked and someone
+        # who has blocked the owner.
+        raise BucketError(_("You can't invite that person."))
+    if adventure.interests.count() >= MAX_PEOPLE:
+        raise BucketError(_("An adventure can have %(max)s people at most.") % {"max": MAX_PEOPLE})
+    return AdventureInterest.objects.create(
+        adventure=adventure, user=target, status=Interest.INVITED, invited_by=user
+    )
+
+
+def remove_person(user, adventure, target_id: int):
+    """The owner takes someone off: an invitation, or an offer to join."""
+    if adventure.owner_id != user.pk:
+        raise services.NotFound(_("No such adventure."))
+    adventure.interests.filter(user_id=target_id).delete()
+
+
+# --- A friend's answer ---------------------------------------------------------
+
+
+@transaction.atomic
+def answer(user, adventure, joining: bool, note: str = "") -> tuple[AdventureInterest | None, bool]:
+    """Say you'd join, or that you wouldn't. Returns the row (None when an
+    uninvited offer is taken back) and whether the owner should hear of it."""
+    if adventure.owner_id == user.pk:
+        raise BucketError(_("It's your own adventure."))
+    if not can_see(user, adventure):
+        raise services.NotFound(_("No such adventure."))
+    if adventure.status == Open.DONE:
+        raise BucketError(_("That one is done already."))
+    row = adventure.interests.filter(user=user).first()
+    note = " ".join((note or "").split())[:200]
+    if not joining:
+        if row is None:
+            return None, False
+        if row.invited_by_id is None:
+            row.delete()  # an offer nobody asked for: just take it back
+            return None, False
+        row.status, row.note, row.answered_at = Interest.DECLINED, "", timezone.now()
+        row.save()
+        return row, False
+    if row is None:
+        if adventure.interests.count() >= MAX_PEOPLE:
+            raise BucketError(_("That one has enough people for now."))
+        row = AdventureInterest(adventure=adventure, user=user)
+    tell = row.status != Interest.IN or row.pk is None
+    row.status, row.note, row.answered_at = Interest.IN, note, timezone.now()
+    row.save()
+    return row, tell
+
+
+# --- Where it could fit --------------------------------------------------------
+
+
+def _busy(user, start: date, end: date) -> list[tuple[date, date, str]]:
+    """The user's confirmed and tentative stays in a span, merged where they
+    touch. Ideas don't count: they're no firmer than the adventure."""
+    stays = (
+        Stay.objects.filter(
+            Q(person__user=user) | Q(companions__user=user),
+            status__in=(Status.CONFIRMED, Status.TENTATIVE),
+            end_date__gte=start,
+            start_date__lte=end,
+        )
+        .distinct()
+        .select_related("place")
+        .order_by("start_date", "end_date")
+    )
+    out: list[list] = []
+    for s in stays:
+        if out and s.start_date <= out[-1][1]:
+            if s.end_date > out[-1][1]:
+                out[-1][1], out[-1][3] = s.end_date, s.place.name
+        else:
+            out.append([s.start_date, s.end_date, s.place.name, s.place.name])
+    return [(a, b, first, last) for a, b, first, last in out]
+
+
+def _seasons(months: list[int], start: date, end: date) -> list[tuple[date, date]]:
+    """The runs of days in start..end that fall in the given months."""
+    if not months:
+        return [(start, end)]
+    wanted, out, day = set(months), [], start
+    while day <= end:
+        first_next = (day.replace(day=1) + timedelta(days=32)).replace(day=1)
+        last = min(first_next - timedelta(days=1), end)
+        if day.month in wanted:
+            if out and out[-1][1] + timedelta(days=1) == day:
+                out[-1] = (out[-1][0], last)
+            else:
+                out.append((day, last))
+        day = first_next
+    return out
+
+
+def fits(user, adventure, today: date | None = None, most: int = 3) -> list[dict]:
+    """Stretches in the user's plans with room for the adventure: long enough,
+    in a month that suits it, and in its year if it has one. Soonest first."""
+    today = today or timezone.localdate()
+    start, end = today + timedelta(days=14), today + timedelta(days=HORIZON)
+    if adventure.year:
+        start, end = max(start, date(adventure.year, 1, 1)), min(end, date(adventure.year, 12, 31))
+    if end <= start:
+        return []
+    need = adventure.days or DEFAULT_DAYS
+    busy = _busy(user, start, end)
+    free, cursor, after = [], start, ""
+    for a, b, first, last in busy:
+        if a > cursor:
+            free.append((cursor, a, after, first))
+        if b >= cursor:
+            cursor, after = b, last
+    if cursor < end:
+        free.append((cursor, end, after, ""))
+    out = []
+    for a, b, after, before in free:
+        for s, e in _seasons(adventure.month_list, a, b):
+            if (e - s).days >= need:
+                out.append(
+                    {
+                        "start": s,
+                        "end": e,
+                        "days": (e - s).days,
+                        "after": after if s == a else "",
+                        "before": before if e == b else "",
+                    }
+                )
+    return out[:most]
+
+
+# --- Making it a trip ----------------------------------------------------------
+
+
+def joiners(adventure):
+    return [i for i in adventure.interests.all() if i.status == Interest.IN]
+
+
+@transaction.atomic
+def plan(
+    user,
+    adventure,
+    start: date | None = None,
+    end: date | None = None,
+    together: bool = False,
+    channel: str = "web",
+) -> tuple[Trip, list]:
+    """Turn an adventure into a trip of the owner's. With dates and a place
+    it gets a first, tentative stay. With `together` it becomes a group trip
+    and everyone who said they'd join is invited to it. Returns the trip and
+    the people invited."""
+    if adventure.owner_id != user.pk:
+        raise services.NotFound(_("No such adventure."))
+    if adventure.trip_id:
+        raise BucketError(_("This one is a trip already."))
+    if bool(start) != bool(end):
+        raise BucketError(_("Give both dates, or neither."))
+    if start and end < start:
+        raise BucketError(_("The end is before the start."))
+    if start and not adventure.place_id:
+        raise BucketError(_("Give the adventure a place before putting it on dates."))
+    if together and not billing.has_feature(user, "group_trips"):
+        raise BucketError(_("Starting a group trip is part of Plus."))
+    trip = Trip.objects.create(owner=user, title=adventure.title, notes=adventure.notes)
+    if start:
+        data = services.with_model_defaults(
+            Stay,
+            {
+                "person": user.person.pk,
+                "place_id": adventure.place_id,
+                "title": adventure.title,
+                "start_date": start,
+                "end_date": end,
+                "date_precision": "about",
+                "status": Status.TENTATIVE,
+                "trip": trip.pk,
+            },
+        )
+        services.save_stay(user, data, channel=channel)
+    invited = []
+    if together:
+        group.start(user, trip)
+        if adventure.place_id and not trip.stops.exists():
+            group.add_stop(user, trip, adventure.place)
+        for interest in joiners(adventure):
+            try:
+                group.invite_user(user, trip, interest.user)
+            except group.GroupError:
+                continue  # no longer connected, or the trip is full
+            invited.append(interest.user)
+    adventure.trip, adventure.status = trip, Open.PLANNED
+    adventure.save(update_fields=["trip", "status", "updated"])
+    return trip, invited
+
+
+# --- For the page, the connector and the export ----------------------------------
+
+
+def export_for(user) -> dict:
+    return {
+        "adventures": [
+            {
+                "title": a.title,
+                "notes": a.notes,
+                "link": a.link,
+                "place": str(a.place) if a.place_id else "",
+                "months": a.month_list,
+                "days": a.days,
+                "year": a.year,
+                "openness": a.openness,
+                "status": a.status,
+                "trip": a.trip.title if a.trip_id else "",
+                "created": a.created.isoformat(),
+                "people": [
+                    {"user": i.user.username, "status": i.status, "note": i.note}
+                    for i in a.interests.all()
+                ],
+            }
+            for a in mine(user)
+        ],
+        "would_join": [
+            {
+                "adventure": i.adventure.title,
+                "of": i.adventure.owner.username,
+                "status": i.status,
+                "note": i.note,
+            }
+            for i in AdventureInterest.objects.filter(user=user).select_related("adventure__owner")
+        ],
+    }

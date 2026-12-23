@@ -1277,6 +1277,7 @@ class ProviderLead(models.Model):
         return f"{self.business} ({self.get_kind_display()})"
 
 
+from .models_bucket import Adventure, AdventureInterest  # noqa: E402,F401
 from .models_seasons import Destination, SeasonNote  # noqa: E402,F401
 from .models_social import (  # noqa: E402,F401
     CurrentPlace,

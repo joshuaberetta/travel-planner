@@ -1,0 +1,8 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
+
+{% blocktranslate trimmed with title=adventure.title %}{{ name }} would join “{{ title }}” from your bucket list.{% endblocktranslate %}
+{% if note %}
+"{{ note }}"
+{% endif %}
+{% blocktranslate trimmed %}When it firms up, turn it into a group trip and everyone who would join is invited: {{ url }}{% endblocktranslate %}
+{% endautoescape %}

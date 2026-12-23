@@ -1,0 +1,8 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
+
+{% blocktranslate trimmed with title=adventure.title %}{{ name }} has “{{ title }}” on their bucket list and asks if you'd join.{% endblocktranslate %}
+{% if adventure.notes %}
+{{ adventure.notes }}
+{% endif %}
+{% blocktranslate trimmed %}Nothing is planned or dated yet. Say you'd join, or that it isn't for you: {{ url }}{% endblocktranslate %}
+{% endautoescape %}

@@ -18,7 +18,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from travel import costs, decide, group, history, notes, now, tips
+from travel import bucket, costs, decide, group, history, notes, now, tips
 from travel.models import (
     Booking,
     Category,
@@ -33,6 +33,7 @@ from travel.models import (
     Trip,
     Visibility,
 )
+from travel.models_bucket import Adventure
 from travel.models_social import NoteRecipient, Tip, TipRequest, TravelNote
 
 EX, ABOUT, MONTH = DatePrecision.EXACT, DatePrecision.ABOUT, DatePrecision.MONTH
@@ -56,6 +57,78 @@ PLACES = {
     "tokyo": ("Tokyo", "Tokyo", "JP", 35.6762, 139.6503),
     "bali": ("Bali", "Ubud", "ID", -8.5069, 115.2625),
     "valencia": ("Valencia", "Valencia", "ES", 39.4699, -0.3763),
+    "sahara": ("Merzouga, Sahara", "Merzouga", "MA", 31.0802, -4.0134),
+    "hunza": ("Hunza Valley", "Karimabad", "PK", 36.3167, 74.6500),
+    "kyoto": ("Kyoto", "Kyoto", "JP", 35.0116, 135.7681),
+    "patagonia": ("Torres del Paine", "Torres del Paine", "CL", -50.9423, -73.4068),
+    "tromso": ("Tromsø", "Tromsø", "NO", 69.6492, 18.9553),
+    "cyclades": ("The Cyclades", "Naxos", "GR", 37.1036, 25.3766),
+    "santiago": ("Camino de Santiago", "Sarria", "ES", 42.7810, -7.4140),
+    "ulaanbaatar": ("Ulaanbaatar", "Ulaanbaatar", "MN", 47.8864, 106.9057),
+}
+
+# The bucket list. owner: [(title, place, months, days, year, open, done, notes)]
+ADVENTURES = {
+    "maya": [
+        (
+            "Motorbike through the Sahara",
+            "sahara",
+            "10,11,2,3",
+            10,
+            None,
+            True,
+            False,
+            "Marrakesh over the Atlas to the dunes at Merzouga, then west along the "
+            "desert road. Hire bikes in Marrakesh.",
+        ),
+        (
+            "The Karakoram Highway by motorbike",
+            "hunza",
+            "5,6,9,10",
+            21,
+            None,
+            True,
+            False,
+            "Islamabad to the Khunjerab Pass and back through Hunza.",
+        ),
+        ("Japan for the cherry blossom", "kyoto", "3,4", 14, None, False, False, ""),
+        (
+            "Patagonia: the W trek",
+            "patagonia",
+            "11,12,1,2,3",
+            12,
+            2028,
+            False,
+            False,
+            "Huts need booking months ahead.",
+        ),
+        ("Northern lights in Tromsø", "tromso", "", None, None, False, True, ""),
+    ],
+    "tomas": [
+        ("Sail the Greek islands", "cyclades", "6,9", 10, None, True, False, ""),
+        (
+            "The Trans-Mongolian by train",
+            "ulaanbaatar",
+            "6,7,8",
+            18,
+            None,
+            True,
+            False,
+            "Moscow to Beijing, with a week in Mongolia.",
+        ),
+    ],
+    "ines": [
+        (
+            "The Camino, the last 100 km",
+            "santiago",
+            "5,6,9",
+            7,
+            None,
+            False,
+            False,
+            "Sarria to Santiago on foot.",
+        ),
+    ],
 }
 
 # Trips Maya has already taken with the others (the Together tab).
@@ -273,6 +346,7 @@ class Command(BaseCommand):
                 history.add_city(user, places[key])
             history.set_sharing(user, True)
         self.social(users, persons, places)
+        self.bucket(users, places)
         call_command("check_overlaps", no_email=True, stdout=self.stdout)
         call_command("run_agent", no_research=True, user="maya", force=True, stdout=self.stdout)
         profile.overlaps_seen_at = timezone.now()  # no "new" pills in the screenshots
@@ -328,3 +402,29 @@ class Command(BaseCommand):
         TravelNote.objects.create(
             owner=maya, kind="arrived", text="Maya has arrived in Lisbon", sent_to=2
         )
+
+    def bucket(self, users, places):
+        """Adventures for someday: Maya's, with who would join, and the ones
+        the others opened or asked her along on (the Bucket list page)."""
+        Adventure.objects.filter(owner__in=users.values()).delete()
+        made = {}
+        for username, rows in ADVENTURES.items():
+            for title, place, months, days, year, is_open, done, text in reversed(rows):
+                made[title] = Adventure.objects.create(
+                    owner=users[username],
+                    title=title,
+                    place=places[place],
+                    months=months,
+                    days=days,
+                    year=year,
+                    notes=text,
+                    openness="friends" if is_open else "private",
+                    status="done" if done else "someday",
+                )
+        maya, tomas, ines = users["maya"], users["tomas"], users["ines"]
+        bucket.answer(tomas, made["Motorbike through the Sahara"], True, "I'll bring the tent")
+        bucket.answer(ines, made["Motorbike through the Sahara"], True)
+        bucket.answer(tomas, made["The Karakoram Highway by motorbike"], True, "Not before June")
+        bucket.invite(maya, made["Japan for the cherry blossom"], ines)
+        bucket.invite(ines, made["The Camino, the last 100 km"], maya)
+        bucket.answer(maya, made["The Trans-Mongolian by train"], True)

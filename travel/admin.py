@@ -311,3 +311,22 @@ class TravelNoteAdmin(admin.ModelAdmin):
     list_display = ["sent_at", "owner", "kind", "text", "sent_to"]
     list_filter = ["kind"]
     raw_id_fields = ["owner", "booking", "stay"]
+
+
+# The bucket list (travel/models_bucket.py).
+from .models_bucket import Adventure, AdventureInterest  # noqa: E402
+
+
+class AdventureInterestInline(admin.TabularInline):
+    model = AdventureInterest
+    extra = 0
+    raw_id_fields = ["user", "invited_by"]
+
+
+@admin.register(Adventure)
+class AdventureAdmin(admin.ModelAdmin):
+    list_display = ["title", "owner", "place", "openness", "status", "created"]
+    list_filter = ["openness", "status"]
+    search_fields = ["title", "notes", "owner__username"]
+    raw_id_fields = ["owner", "place", "trip"]
+    inlines = [AdventureInterestInline]

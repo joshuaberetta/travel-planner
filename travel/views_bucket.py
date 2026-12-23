@@ -1,0 +1,318 @@
+"""The bucket list: adventures for someday, your own and friends'. The
+rules are in travel/bucket.py."""
+
+from datetime import date
+
+from django.contrib import messages
+from django.contrib.auth import get_user_model
+from django.contrib.auth.decorators import login_required
+from django.http import Http404
+from django.shortcuts import redirect
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
+from django.views.decorators.http import require_http_methods
+
+from . import billing, bucket, dates, forms_json, group, notify, services
+from .forms_bucket import AdventureForm
+from .models_bucket import Adventure
+from .pages import render_page, url
+from .views import confirm_delete
+
+# --- What a page shows ---------------------------------------------------------
+
+
+def _who(user) -> dict:
+    return {"name": user.person.name, "username": user.username, "colour": user.person.colour}
+
+
+def _fit(f: dict) -> dict:
+    return {
+        "start": f["start"].isoformat(),
+        "end": f["end"].isoformat(),
+        "label": dates.format_dates(f["start"], f["end"]),
+        "days": f["days"],
+        "after": f["after"],
+        "before": f["before"],
+    }
+
+
+def card(a: Adventure, viewer, with_fits: bool = True) -> dict:
+    """An adventure as its viewer may know it."""
+    own = a.owner_id == viewer.pk
+    place = a.place
+    return {
+        "code": a.code,
+        "url": url("adventure_detail", a.code),
+        "title": a.title,
+        "notes": a.notes,
+        "link": a.link,
+        "place": (
+            {
+                "name": place.name,
+                "country": place.country,
+                "lat": place.lat,
+                "lng": place.lng,
+            }
+            if place
+            else None
+        ),
+        "months": a.month_list,
+        "days": a.days,
+        "year": a.year,
+        "status": a.status,
+        "open": a.openness == Adventure.Openness.FRIENDS,
+        "own": own,
+        "owner": _who(a.owner),
+        "people": [
+            {
+                **_who(i.user),
+                "id": i.user_id,
+                "me": i.user_id == viewer.pk,
+                "status": i.status,
+                "note": i.note,
+            }
+            for i in bucket.people(a, viewer)
+        ],
+        "answer": "" if own else bucket.my_answer(a, viewer),
+        "fits": [_fit(f) for f in bucket.fits(viewer, a)]
+        if with_fits and a.status != "done"
+        else [],
+        "trip": (
+            {
+                "title": a.trip.title,
+                "url": url("group_trip" if a.trip.shared else "trip_detail", a.trip.code),
+            }
+            if own and a.trip_id
+            else None
+        ),
+    }
+
+
+# --- The list ------------------------------------------------------------------
+
+
+def _answer(request, adventure) -> None:
+    joining = request.POST.get("do") == "join"
+    row, tell = bucket.answer(request.user, adventure, joining, request.POST.get("note", ""))
+    owner = adventure.owner.person.name
+    if joining:
+        if tell:
+            notify.adventure_joined(row)
+        messages.success(request, _("%(name)s knows you'd join.") % {"name": owner})
+    else:
+        messages.success(request, _("Taken off “%(title)s”.") % {"title": adventure.title})
+
+
+def _get(request, code, mine=False) -> Adventure:
+    try:
+        return (bucket.get_mine if mine else bucket.get)(request.user, code)
+    except services.NotFound as exc:
+        raise Http404 from exc
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def bucket_list(request):
+    user = request.user
+    if request.method == "POST":
+        adventure = _get(request, request.POST.get("code", ""))
+        if request.POST.get("do") not in ("join", "leave"):
+            raise Http404
+        try:
+            _answer(request, adventure)
+        except bucket.BucketError as exc:
+            messages.error(request, str(exc))
+        return redirect("travel:bucket")
+    own = [card(a, user) for a in bucket.mine(user)]
+    theirs = [card(a, user, with_fits=False) for a in bucket.from_friends(user)]
+    theirs.sort(key=lambda c: (c["answer"] != "invited", c["owner"]["name"].lower()))
+    return render_page(
+        request,
+        "bucket/List",
+        {
+            "mine": [c for c in own if c["status"] != "done"],
+            "done": [c for c in own if c["status"] == "done"],
+            "friends": [c for c in theirs if c["answer"] != "declined"],
+            "audience": bucket.audience(user),
+            "urls": {
+                "new": url("adventure_create"),
+                "timeline": url("timeline"),
+                "ideas": url("ideas"),
+                "people": url("people"),
+            },
+        },
+        title=_("Bucket list"),
+    )
+
+
+# --- Adding and changing -------------------------------------------------------
+
+
+def _form_page(request, form, heading, cancel):
+    return render_page(
+        request,
+        "bucket/Form",
+        {
+            "heading": heading,
+            "form": forms_json.describe(form),
+            "audience": bucket.audience(request.user),
+            "cancel": cancel,
+        },
+        title=heading,
+        status=422 if form.is_bound else 200,
+    )
+
+
+def _save(request, form):
+    if not form.is_valid():
+        return None
+    try:
+        return bucket.save(request.user, form)
+    except bucket.BucketError as exc:
+        form.add_error(None, str(exc))
+        return None
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def adventure_create(request):
+    form = AdventureForm(request.POST or None)
+    if request.method == "POST":
+        adventure = _save(request, form)
+        if adventure:
+            messages.success(request, _("Added “%(title)s”.") % {"title": adventure.title})
+            return redirect("travel:adventure_detail", adventure.code)
+    return _form_page(request, form, _("New adventure"), url("bucket"))
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def adventure_edit(request, code):
+    adventure = _get(request, code, mine=True)
+    form = AdventureForm(request.POST or None, instance=adventure)
+    if request.method == "POST" and _save(request, form):
+        messages.success(request, _("Saved “%(obj)s”.") % {"obj": adventure.title})
+        return redirect("travel:adventure_detail", adventure.code)
+    return _form_page(
+        request,
+        form,
+        _("Edit %(title)s") % {"title": adventure.title},
+        url("adventure_detail", adventure.code),
+    )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def adventure_delete(request, code):
+    adventure = _get(request, code, mine=True)
+    if request.method == "POST":
+        adventure.delete()
+        messages.success(request, _("Deleted “%(title)s”.") % {"title": adventure.title})
+        return redirect("travel:bucket")
+    warning = _("The trip made from it stays as it is.") if adventure.trip_id else ""
+    return confirm_delete(
+        request, adventure, "adventure", url("adventure_detail", adventure.code), warning
+    )
+
+
+# --- One adventure -------------------------------------------------------------
+
+
+def _date(value: str) -> date | None:
+    try:
+        return date.fromisoformat(value) if value else None
+    except ValueError as exc:
+        raise bucket.BucketError(_("That isn't a date.")) from exc
+
+
+def _invite(request, adventure):
+    target = get_user_model().objects.filter(username=request.POST.get("username", "")).first()
+    if target is None:
+        raise bucket.BucketError(_("You can't invite that person."))
+    row = bucket.invite(request.user, adventure, target)
+    notify.adventure_invited(row)
+    messages.success(request, _("Asked %(name)s.") % {"name": target.person.name})
+
+
+def _remove(request, adventure):
+    pk = request.POST.get("person", "")
+    if pk.isdigit():
+        bucket.remove_person(request.user, adventure, int(pk))
+
+
+def _plan(request, adventure):
+    together = request.POST.get("together") == "1"
+    trip, invited = bucket.plan(
+        request.user,
+        adventure,
+        _date(request.POST.get("start", "")),
+        _date(request.POST.get("end", "")),
+        together,
+    )
+    said = _("Made the trip “%(trip)s”.") % {"trip": trip.title}
+    if invited:
+        said += " " + ngettext(
+            "%(count)s person was invited to it.",
+            "%(count)s people were invited to it.",
+            len(invited),
+        ) % {"count": len(invited)}
+    messages.success(request, said)
+    return redirect("travel:group_trip" if together else "travel:trip_detail", trip.code)
+
+
+OWNER_ACTIONS = {
+    "invite": _invite,
+    "remove": _remove,
+    "plan": _plan,
+    "done": lambda request, a: bucket.set_done(request.user, a, True) and None,
+    "reopen": lambda request, a: bucket.set_done(request.user, a, False) and None,
+}
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def adventure_detail(request, code):
+    user = request.user
+    adventure = _get(request, code)
+    own = adventure.owner_id == user.pk
+    if request.method == "POST":
+        do = request.POST.get("do", "")
+        try:
+            if do in ("join", "leave") and not own:
+                _answer(request, adventure)
+                if do == "leave" and not bucket.can_see(user, adventure):
+                    return redirect("travel:bucket")
+            elif do in OWNER_ACTIONS and own:
+                response = OWNER_ACTIONS[do](request, adventure)
+                if response is not None:
+                    return response
+            else:
+                raise Http404
+        except (bucket.BucketError, services.ServiceError, group.GroupError) as exc:
+            messages.error(request, str(exc))
+        return redirect("travel:adventure_detail", adventure.code)
+    adventure = bucket.mine(user).get(pk=adventure.pk) if own else adventure
+    first = (bucket.fits(user, adventure) or [None])[0]
+    return render_page(
+        request,
+        "bucket/Adventure",
+        {
+            "adventure": card(adventure, user),
+            "audience": bucket.audience(user) if own else 0,
+            "invitable": ([_who(u) for u in bucket.invitable(user, adventure)] if own else []),
+            "group_trips": billing.has_feature(user, "group_trips"),
+            "urls": {
+                "back": url("bucket"),
+                "edit": url("adventure_edit", adventure.code) if own else "",
+                "delete": url("adventure_delete", adventure.code) if own else "",
+                "timeline": url("timeline"),
+                "ideas": (
+                    f"{url('ideas')}?asked=1&start={first['start']}&end={first['end']}"
+                    if first
+                    else url("ideas")
+                ),
+                "people": url("people"),
+            },
+        },
+        title=adventure.title,
+    )

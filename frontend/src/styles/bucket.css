@@ -1,0 +1,59 @@
+/* The bucket list: adventures for someday. Builds on social.css for rows. */
+@import "./history.css";
+@import "./social.css";
+
+.bucket section { margin-top: 1.6rem; }
+.bucket section > h2 { margin: 0 0 0.6rem; }
+.social-map.bl-map { aspect-ratio: 2.7; min-height: 15rem; margin-bottom: 0.4rem; }
+@media (max-width: 860px) { .social-map.bl-map { aspect-ratio: 1.5; } }
+.bl-around { display: block; }
+.bl-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr)); gap: 0.9rem; }
+.bl-grid > li { display: grid; border-radius: var(--radius); }
+.bl-grid > li.bl-picked { box-shadow: 0 0 0 2px var(--accent); }
+.bl-card { margin: 0; display: grid; gap: 0.55rem; align-content: start; }
+.bl-card h3 { margin: 0; font-size: 1.1rem; line-height: 1.3; }
+.bl-card h3 a { color: var(--ink); text-decoration: none; }
+.bl-card h3 a:hover { text-decoration: underline; }
+.bl-card p { margin: 0; }
+.bl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; margin: 0; font-size: 0.9rem; color: var(--muted); }
+.bl-meta > span { display: inline-flex; align-items: center; gap: 0.25rem; }
+.bl-meta .icon { width: 1rem; height: 1rem; }
+.bl-tag { padding: 0.05rem 0.5rem; border: 1px solid var(--field); border-radius: var(--radius-s); font-size: 0.8rem; }
+.bl-tag.open { border-color: transparent; background: var(--accent-tint); color: var(--ink); font-weight: 600; }
+.bl-year { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; max-width: 17rem; margin: 0; padding: 0; list-style: none; }
+.bl-year li { display: grid; place-items: center; height: 1.35rem; border-radius: 3px; background: var(--line); color: var(--muted); font-size: 0.68rem; font-weight: 600; }
+.bl-year li.on { background: var(--accent); color: #fff; }
+.bl-people, .bl-by { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+.bl-faces { display: inline-flex; padding-inline-start: 0.2rem; }
+.bl-faces .avatar { box-shadow: 0 0 0 2px var(--card); }
+.bl-by .avatar { margin: 0; }
+.bl-fit { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0; padding-top: 0.55rem; border-top: 1px solid var(--line); font-size: 0.9rem; }
+.bl-fit .icon { flex: none; width: 1.05rem; height: 1.05rem; margin-top: 0.15rem; color: var(--muted); }
+.bl-fit b { color: var(--ink); }
+.card.bl-fit { padding-top: 1.1rem; border-top: 1px solid var(--line); font-size: 1rem; }
+.bl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.bl-yes { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--ok-ink); font-weight: 600; }
+.bl-yes .icon { width: 1rem; height: 1rem; }
+.bl-done { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.bl-done li { display: flex; align-items: center; gap: 0.4rem; }
+.bl-done .icon { width: 1rem; height: 1rem; color: var(--ok-ink); }
+.bl-foot { margin-top: 1.8rem; }
+
+.bl-one { max-width: 46rem; }
+.bl-one > .card { display: grid; gap: 0.7rem; }
+.bl-one > .card p, .bl-one > .card .prose { margin: 0; }
+.bl-who { margin-top: 0; }
+.bl-who .social-row { padding: 0.45rem 0; border-top: 1px solid var(--line); }
+.bl-who .social-row:first-child { border-top: 0; padding-top: 0; }
+.bl-inline { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: end; margin-top: 0.9rem; }
+.bl-inline label { display: grid; gap: 0.2rem; font-size: 0.85rem; color: var(--muted); flex: 0 1 15rem; }
+.bl-inline input, .bl-inline select { min-height: 2.3rem; width: 100%; }
+.bl-one .card > .muted.small { margin: 0.8rem 0 0; }
+.bl-fits { list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; gap: 0.5rem; }
+.bl-fits .card { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.7rem 1rem; }
+.bl-fit-main { display: grid; }
+.bl-plan .bl-inline { margin-top: 0; }
+.bl-plan .check { display: flex; gap: 0.5rem; align-items: flex-start; }
+.bl-form fieldset.checks > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.2rem 0.6rem; }
+.bl-form fieldset.checks:last-of-type > div { grid-template-columns: 1fr; }
+.bl-one .bl-plan > .muted.small { margin: 0; }
