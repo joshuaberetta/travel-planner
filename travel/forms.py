@@ -243,6 +243,11 @@ class ProfileForm(forms.Form):
     share_email = forms.BooleanField(
         required=False, label=_l("Show my email to people I let follow me")
     )
+    getting_started_emails = forms.BooleanField(
+        required=False,
+        label=_l("Getting-started emails"),
+        help_text=_l("A few short emails in your first weeks. Nothing after that."),
+    )
     home_currency = forms.CharField(
         max_length=3,
         label=_l("Home currency"),

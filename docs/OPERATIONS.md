@@ -35,11 +35,23 @@ and ask for the `office` scope.
 No tool removes content, changes an account, sends anything or spends
 anything. Those are proposals. A person decides them at `/office/` (linked
 as "Back office" in the menu for those allowed), and their name stays on the
-decision. Taking an event off, keeping it, featuring it, and blocking or
-keeping a community adventure are then done by the app; refunds, replies,
-newsletters, outreach and spending are approved as a go-ahead and marked
-done by whoever carries them out. The owner is emailed when something new
-is waiting.
+decision. The app then does these itself: taking an event off, keeping it,
+featuring it; blocking or keeping a community adventure; suspending or
+restoring an account (`suspend_account`, `restore_account`); cancelling a
+subscription or refunding its last payment in Paddle (`cancel_plan`,
+`refund_payment`, which need `PADDLE_API_KEY`; Paddle approves most refunds
+itself, so a refund is a request); and sending a written newsletter to every
+confirmed address (`newsletter`, with a "Send me a test" button first).
+Replies, outreach, spending and anything else are approved as a go-ahead and
+marked done by whoever carries them out. If Paddle refuses, the proposal
+stays waiting and says why. The owner is emailed when something new is
+waiting.
+
+The same page has **Accounts**: find one by username, email or name, see its
+plan and sign-in dates, suspend or restore it, and give or end free access.
+A suspended account is signed out and can't sign in; its connector and
+calendar feed stop; nothing is deleted and a subscription keeps billing
+until cancelled.
 
 ## What exists in the app
 

@@ -6,7 +6,6 @@ An agent reads figures and reports here and proposes actions; it never
 carries one out. A person decides on /office/.
 """
 
-from django.contrib.auth import get_user_model
 from django.db.models import Sum
 from django.utils import timezone
 
@@ -40,10 +39,9 @@ def _reports(user, arguments: dict, channel: str = "mcp") -> dict:
 
 def _account(user, arguments: dict, channel: str = "mcp") -> dict:
     _guard(user)
-    who = str(arguments.get("who") or "").strip()
-    users = get_user_model().objects.filter(is_active=True)
-    found = users.filter(email__iexact=who).first() or users.filter(username__iexact=who).first()
-    if not who or found is None:
+    try:
+        found = office.account(arguments.get("who"))
+    except office.ServiceError:
         return {"found": False}
     sub = Subscription.objects.filter(user=found).first()
     month = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
@@ -51,6 +49,7 @@ def _account(user, arguments: dict, channel: str = "mcp") -> dict:
     return {
         "found": True,
         "username": found.get_username(),
+        "suspended": not found.is_active,
         "joined": found.date_joined.date().isoformat(),
         "last_signed_in": found.last_login.date().isoformat() if found.last_login else None,
         "plan": billing.plan(found),
@@ -164,10 +163,14 @@ TOOLS = [
             "in the back office. Needed for anything that spends money, writes to "
             "someone who hasn't asked, removes content, or changes an account. Say in "
             "detail what you found and why, and include the full text of any message "
-            "to be sent. hide_event, keep_event and feature_event take payload "
-            "{id} (feature_event also until, YYYY-MM-DD); block_adventure and "
-            "keep_adventure take {id}; the app does those itself once approved. Other "
-            "kinds are done by you or a person after approval: then call "
+            "to be sent. The app does these itself once approved: hide_event, "
+            "keep_event and feature_event with payload {id} (feature_event also until, "
+            "YYYY-MM-DD); block_adventure and keep_adventure with {id}; suspend_account, "
+            "restore_account, refund_payment (the last payment, in full) and cancel_plan "
+            "with {username} (cancel_plan also now: true to end it at once rather than "
+            "with the paid period); newsletter with {subject, body, translations: {fr: "
+            "{subject, body}, ...}} in plain text, sent to every confirmed address on the "
+            "list. Other kinds are done by you or a person after approval: then call "
             "office_mark_done."
         ),
         input_schema=_schema(

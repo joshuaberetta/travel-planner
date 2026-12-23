@@ -417,6 +417,40 @@ def newsletter_issue(subscriber, month: str, places: list[dict]) -> bool:
     return True
 
 
+def _letter(to: str, subject: str, body: str, unsubscribe: str = "") -> bool:
+    text = body.strip() + "\n"
+    headers = {}
+    if unsubscribe:
+        text += "\n-- \n" + _("To stop it: %(url)s") % {"url": unsubscribe} + "\n"
+        headers = {
+            "List-Unsubscribe": f"<{unsubscribe}>",
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        }
+    try:
+        EmailMessage(
+            settings.EMAIL_SUBJECT_PREFIX + subject, text, None, [to], headers=headers
+        ).send()
+    except Exception:  # noqa: BLE001
+        log.exception("Could not send a written newsletter")
+        return False
+    return True
+
+
+@to_subscriber
+def newsletter_written(subscriber, issue: dict) -> bool:
+    """A newsletter someone wrote (travel/office.py), in the subscriber's
+    language where the issue has it, in English otherwise."""
+    own = (issue.get("translations") or {}).get(language_of(subscriber.language)) or issue
+    unsubscribe = settings.SITE_URL + reverse(
+        "travel:newsletter_unsubscribe", args=[newsletter_unsubscribe_token(subscriber)]
+    )
+    return _letter(subscriber.email, own["subject"], own["body"], unsubscribe)
+
+
+def newsletter_test(to: str, issue: dict) -> bool:
+    return _letter(to, "[test] " + issue["subject"], issue["body"])
+
+
 def _owners() -> list[str]:
     from django.contrib.auth import get_user_model
 

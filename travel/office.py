@@ -10,10 +10,12 @@ them.
 
 import logging
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
-from .models import Happening, HappeningReport, Proposal
+from .models import Happening, HappeningReport, NewsletterSubscriber, Proposal, Subscription
 from .models_bucket import Adventure, AdventureReport
 from .services import NotFound, ServiceError
 
@@ -27,7 +29,13 @@ BY_APP = {
     Kind.CLAIM_EVENT: "event",
     Kind.BLOCK_ADVENTURE: "adventure",
     Kind.KEEP_ADVENTURE: "adventure",
+    Kind.SUSPEND: "account",
+    Kind.RESTORE: "account",
+    Kind.CANCEL_PLAN: "account",
+    Kind.REFUND_PAYMENT: "account",
+    Kind.NEWSLETTER: "newsletter",
 }
+SUBJECT, BODY = (5, 120), (40, 8000)
 MOST_WAITING = 50
 
 
@@ -50,11 +58,61 @@ def _target(kind: str, payload: dict):
     what = BY_APP.get(kind)
     if what is None:
         return None
+    if what == "newsletter":
+        return issue(payload)
+    if what == "account":
+        return account(payload.get("username"))
     model = Happening if what == "event" else Adventure
     try:
         return model.objects.get(pk=int(payload.get("id")))
     except (TypeError, ValueError, model.DoesNotExist):
         raise ServiceError(f"There is no {what} with that id.") from None
+
+
+def account(username):
+    """An account by username or email, suspended ones included."""
+    who = str(username or "").strip()
+    users = get_user_model().objects.select_related("profile")
+    found = (
+        users.filter(username__iexact=who).first() or users.filter(email__iexact=who).first()
+        if who
+        else None
+    )
+    if found is None:
+        raise ServiceError("There is no account with that username.")
+    return found
+
+
+def issue(payload: dict) -> dict:
+    """A newsletter's subject and body, checked, with any translations."""
+
+    def one(part, where: str) -> dict:
+        part = part if isinstance(part, dict) else {}
+        subject, body = _short(part.get("subject"), 200), str(part.get("body") or "").strip()
+        if not SUBJECT[0] <= len(subject) <= SUBJECT[1]:
+            raise ServiceError(
+                f"{where}: give a subject of {SUBJECT[0]} to {SUBJECT[1]} characters."
+            )
+        if not BODY[0] <= len(body) <= BODY[1]:
+            raise ServiceError(f"{where}: give the body, {BODY[0]} to {BODY[1]} characters.")
+        return {"subject": subject, "body": body}
+
+    from .language import ENGLISH, known
+
+    out = one(payload, "payload")
+    out["translations"] = {}
+    translations = payload.get("translations")
+    for code, part in (translations if isinstance(translations, dict) else {}).items():
+        if not known(code) or code == ENGLISH:
+            raise ServiceError(f"translations: {code!r} is not a language the site has.")
+        out["translations"][code] = one(part, f"translations.{code}")
+    return out
+
+
+def readers():
+    return NewsletterSubscriber.objects.filter(
+        confirmed_at__isnull=False, unsubscribed_at__isnull=True
+    )
 
 
 def propose(user, kind: str, title: str, detail: str = "", payload=None, agent: str = ""):
@@ -108,8 +166,84 @@ def _one(pk) -> Proposal:
         raise NotFound("No such proposal.") from None
 
 
-def _carry_out(p: Proposal) -> str:
+def suspend(by, target, yes: bool = True) -> str:
+    """Switch an account off or back on. Off: they are signed out, can't sign
+    in, and their assistant and calendar feed stop. Nothing is deleted, and a
+    subscription keeps billing until it is cancelled."""
+    if yes and (target.is_staff or target.is_superuser or target == by):
+        raise ServiceError("That account runs the site; change it in the admin.")
+    get_user_model().objects.filter(pk=target.pk).update(is_active=not yes)
+    log.info("account %s %s by user=%s", target.pk, "suspended" if yes else "restored", by.pk)
+    if not yes:
+        return f"{target.get_username()} can sign in again."
+    paying = Subscription.objects.filter(user=target, status__in=_paid()).exists()
+    return f"{target.get_username()} is suspended." + (
+        " Their subscription is still running: cancel it too if it should stop." if paying else ""
+    )
+
+
+def _paid():
+    from . import billing
+
+    return billing.PAID
+
+
+def free_access(by, target, yes: bool) -> str:
+    target.profile.complimentary = yes
+    target.profile.save(update_fields=["complimentary"])
+    log.info("account %s complimentary=%s by user=%s", target.pk, yes, by.pk)
+    name = target.get_username()
+    return (
+        f"{name} has every paid feature for free." if yes else f"{name} is back on their own plan."
+    )
+
+
+def _money(p: Proposal, target) -> str:
+    from . import billing
+
+    sub = Subscription.objects.filter(user=target).first()
+    if sub is None or not sub.paddle_subscription_id:
+        raise ServiceError(f"{target.get_username()} has no subscription in Paddle.")
+    try:
+        if p.kind == Kind.CANCEL_PLAN:
+            return billing.cancel(sub, now=bool(p.payload.get("now")))
+        return billing.refund_last(sub, p.title)
+    except billing.PaddleError as exc:
+        raise ServiceError(str(exc)) from exc
+
+
+def send_issue(p: Proposal) -> str:
+    from . import notify
+
+    letter, sent, to = issue(p.payload), 0, list(readers())
+    for subscriber in to:
+        if notify.newsletter_written(subscriber, letter):
+            sent += 1
+    return f"Sent to {sent} of {len(to)} confirmed addresses."
+
+
+def test_issue(user, pk) -> str:
+    """Send the newsletter in a waiting proposal to the person deciding."""
+    from . import notify
+
+    if not allowed(user):
+        raise NotFound("No such proposal.")
+    p = _one(pk)
+    if p.kind != Kind.NEWSLETTER or not user.email:
+        raise ServiceError("Only a newsletter can be tried, and your account needs an email.")
+    if not notify.newsletter_test(user.email, issue(p.payload)):
+        raise ServiceError("The test could not be sent.")
+    return f"Test sent to {user.email}."
+
+
+def _carry_out(p: Proposal, by=None) -> str:
     target, now = _target(p.kind, p.payload), timezone.now()
+    if p.kind == Kind.NEWSLETTER:
+        return send_issue(p)
+    if p.kind in (Kind.SUSPEND, Kind.RESTORE):
+        return suspend(by, target, p.kind == Kind.SUSPEND)
+    if p.kind in (Kind.CANCEL_PLAN, Kind.REFUND_PAYMENT):
+        return _money(p, target)
     if p.kind in (Kind.HIDE_EVENT, Kind.KEEP_EVENT):
         hide = p.kind == Kind.HIDE_EVENT
         Happening.objects.filter(pk=target.pk).update(hidden=hide)
@@ -139,7 +273,7 @@ def decide(user, pk, approve: bool, note: str = "") -> Proposal:
     if not approve:
         p.status = Status.DECLINED
     elif p.kind in BY_APP:
-        p.result, p.status = _carry_out(p), Status.DONE
+        p.result, p.status = _carry_out(p, user), Status.DONE
     else:
         p.status = Status.APPROVED  # someone, or the agent, now does it
     p.save()
@@ -169,6 +303,9 @@ def row(p: Proposal) -> dict:
         "status_label": p.get_status_display(),
         "agent": p.agent,
         "by_app": p.kind in BY_APP,
+        "readers": readers().count()
+        if p.kind == Kind.NEWSLETTER and p.status == Status.WAITING
+        else None,
         "created": p.created.date().isoformat(),
         "decided": p.decided_at.date().isoformat() if p.decided_at else None,
         "decided_by": p.decided_by.get_username() if p.decided_by_id else "",
@@ -219,3 +356,45 @@ def reports() -> dict:
             entry["reasons"].append(r.reason)
         entry["reports"] = entry.get("reports", 0) + 1
     return {"events": list(events.values()), "adventures": list(adventures.values())}
+
+
+def accounts(q: str) -> list[dict]:
+    """Accounts matching a username, email or name, for the people who run
+    the site. Plan and sign-in facts only: never plans or places."""
+    from . import billing
+
+    q = _short(q, 100)
+    if len(q) < 2:
+        return []
+    found = (
+        get_user_model()
+        .objects.filter(
+            Q(username__icontains=q) | Q(email__icontains=q) | Q(person__name__icontains=q)
+        )
+        .select_related("profile", "person")
+        .order_by("-date_joined")
+        .distinct()[:20]
+    )
+    subs = {s.user_id: s for s in Subscription.objects.filter(user__in=found)}
+    rows = []
+    for u in found:
+        sub = subs.get(u.pk)
+        rows.append(
+            {
+                "username": u.get_username(),
+                "name": u.person.name if hasattr(u, "person") else "",
+                "email": u.email,
+                "joined": u.date_joined.date().isoformat(),
+                "last_signed_in": u.last_login.date().isoformat() if u.last_login else None,
+                "plan": billing.LABELS[billing.plan(u)],
+                "free_access": u.profile.complimentary,
+                "subscription": sub.get_status_display() if sub else "",
+                "renews_or_ends": sub.current_period_end.date().isoformat()
+                if sub and sub.current_period_end
+                else None,
+                "source": u.profile.source,
+                "suspended": not u.is_active,
+                "runs_site": u.is_staff or u.is_superuser,
+            }
+        )
+    return rows

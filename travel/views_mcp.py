@@ -57,6 +57,8 @@ def endpoint(request):
     token = oauthlib_request.access_token
     user, scopes = token.user, set(token.scope.split())
     sentry_sdk.set_user({"id": str(user.pk)})
+    if not user.is_active:  # suspended in the back office
+        return _rpc_error(403, mcp.INVALID_REQUEST, "This account is suspended.")
     # The connector is on every plan; what a plan adds is decided tool by tool.
     if _too_many(user):
         return _rpc_error(

@@ -23,7 +23,7 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
       <h1>{t("Profile")}</h1>
       <Form className="card form">
         <FormErrors form={form} />
-        <Fields form={form} names={["name", "colour", "overlap_radius_km", "overlap_emails", "reach_out_weeks", "home_currency"]} />
+        <Fields form={form} names={["name", "colour", "overlap_radius_km", "overlap_emails", "reach_out_weeks", "getting_started_emails", "home_currency"]} />
         <Fields form={form} names={["reach_out", "share_email"]} />
         <PlacePicker form={home} label={t("Home base")} />
         <div className="form-actions"><button type="submit" className="button">{t("Save")}</button></div>
