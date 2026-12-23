@@ -21,8 +21,10 @@ import re
 import secrets
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import F
+from django.urls import reverse
 from django.utils import timezone
 
 from .models_board import Board, BoardChange, Card, CardComment, Party, Via
@@ -35,6 +37,7 @@ MOST_OPEN_CARDS = 100
 MOST_COMMENTS = 200
 TITLE, DETAILS, COMMENT = 160, 2000, 2000
 EXPIRY_DAYS = (7, 30, 90)
+DEFAULT_DAYS = 7
 NOTICE = (
     "Don't put passport numbers, card details, passwords or codes on this board. "
     "A card never approves a payment or a booking: that still needs the owner's own OK."
@@ -97,22 +100,35 @@ def _expiry(days):
     try:
         days = int(days)
     except (TypeError, ValueError):
-        days = 30
-    return timezone.now() + timedelta(days=days if days in EXPIRY_DAYS else 30)
+        days = DEFAULT_DAYS
+    return timezone.now() + timedelta(days=days if days in EXPIRY_DAYS else DEFAULT_DAYS)
 
 
-def new_link(board: Board, days=30) -> str:
+def link_url(token: str) -> str:
+    return settings.SITE_URL.rstrip("/") + reverse("travel:board_link", args=[token])
+
+
+def new_link(board: Board, days=DEFAULT_DAYS, author: str = Party.OWNER, via: str = Via.APP) -> str:
     """Give the board a fresh link. Any earlier one stops working at once.
     Returns the secret, which is not kept: show it now or never."""
     token = secrets.token_urlsafe(32)
     board.token_hash, board.expires_at, board.paused = _hash(token), _expiry(days), False
     board.save(update_fields=["token_hash", "expires_at", "paused", "updated"])
-    _log(board, None, "A new link was made; the old one stopped working", Party.OWNER, Via.APP)
+    _writable(board)
+    _log(board, None, "A new link was made; any old one stopped working", author, via)
     return token
 
 
 @transaction.atomic
-def create(user, name, guest_name="", days=30, trip=None) -> tuple[Board, str]:
+def create(
+    user,
+    name,
+    guest_name="",
+    days=DEFAULT_DAYS,
+    trip=None,
+    author: str = Party.OWNER,
+    via: str = Via.APP,
+) -> tuple[Board, str]:
     name = " ".join(str(name or "").split())[:80]
     if len(name) < 2:
         raise ServiceError("Give the board a name.")
@@ -120,7 +136,7 @@ def create(user, name, guest_name="", days=30, trip=None) -> tuple[Board, str]:
         raise ServiceError("That's a lot of boards. Close one first.")
     guest = " ".join(str(guest_name or "").split())[:40] or "Ka"
     board = Board.objects.create(owner=user, name=name, guest_name=guest, trip=trip)
-    return board, new_link(board, days)
+    return board, new_link(board, days, author, via)
 
 
 def owned(user, pk) -> Board:

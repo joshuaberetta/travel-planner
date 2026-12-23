@@ -1,13 +1,11 @@
 """Handoff boards: the page behind the secret link, and the owner's page for
 making boards and their links (travel/board.py)."""
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.http import Http404
 from django.shortcuts import redirect, render
-from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
@@ -155,10 +153,6 @@ def board_link(request, token):
     return _sealed(response)
 
 
-def link_url(token: str) -> str:
-    return settings.SITE_URL.rstrip("/") + reverse("travel:board_link", args=[token])
-
-
 @login_required
 @require_http_methods(["GET", "POST"])
 def boards_view(request):
@@ -202,7 +196,7 @@ def boards_view(request):
                 "updated": timezone.localtime(b.updated).isoformat(timespec="minutes"),
                 "open": len(open_cards),
                 "needs_you": sum(1 for c in open_cards if c.waiting_on == Party.OWNER),
-                "new_link": link_url(fresh[1]) if fresh and fresh[0] == b.pk else "",
+                "new_link": boards.link_url(fresh[1]) if fresh and fresh[0] == b.pk else "",
             }
         )
     return render_page(

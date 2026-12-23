@@ -333,7 +333,8 @@ Clicks go through `/go/` and are counted; unset, nothing is shown.
 **Handoff boards**: `/boards/` makes a board and a secret link (`/b/<secret>/`,
 plain HTML, no scripts) for an outside agent such as a booking concierge; the
 owner's assistant uses the connector's `list_boards`, `get_board`,
-`add_board_card`, `comment_on_board_card` and `change_board_card`. Only the
+`add_board_card`, `comment_on_board_card` and `change_board_card`, and can
+make a board or a fresh link with `create_board` and `replace_board_link`. Only the
 link's hash is stored, it expires, and replacing it is one click. See
 `travel/board.py` for the rules on clashing edits.
 

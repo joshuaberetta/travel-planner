@@ -287,6 +287,39 @@ class OwnerTests(Base):
         )
         self.assertTrue("error" in reply or reply["result"].get("isError"))
 
+    def test_the_assistant_can_make_a_board_and_replace_its_link(self):
+        made = self.data("create_board", {"name": "Lisbon in January", "guest_name": "Concierge"})
+        board = Board.objects.get(pk=made["board"]["id"])
+        self.assertEqual((board.owner, board.guest_name), (self.josh, "Concierge"))
+        self.assertLess(board.expires_at, timezone.now() + timedelta(days=7, minutes=1))
+        path = "/" + made["link"].split("//", 1)[1].split("/", 1)[1]
+        self.assertEqual(self.client.get(path).status_code, 200)
+        self.assertEqual(board.changes.latest("pk").via, "connector")
+        fresh = self.data("replace_board_link", {"board": board.pk, "days": 30})
+        self.assertNotEqual(fresh["link"], made["link"])
+        self.assertEqual(self.client.get(path).status_code, 404)
+        self.assertIn("only key", fresh["note"])
+        # Not somebody else's board, not with read alone, and not a closed one.
+        self.assertTrue(
+            self.call("replace_board_link", {"board": board.pk}, user=self.liam)["isError"]
+        )
+        reply = mcp.handle(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "create_board", "arguments": {"name": "Sneaky"}},
+            },
+            self.josh,
+            {"read"},
+            "mcp:test",
+        )
+        self.assertTrue("error" in reply or reply["result"].get("isError"))
+        boards.close(board)
+        self.assertTrue(self.call("replace_board_link", {"board": board.pk})["isError"])
+        # The link is never in what the reading tools return.
+        self.assertNotIn("/b/", str(self.data("list_boards")))
+
     def test_the_owner_makes_and_replaces_links_and_sees_each_once(self):
         self.client.force_login(self.josh)
         url = reverse("travel:boards")

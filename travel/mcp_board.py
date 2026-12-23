@@ -1,6 +1,7 @@
 """Connector tools for handoff boards (travel/board.py): the assistant's way
-in. The other side uses the board's secret link, which these tools never
-return. Whatever was typed at the link comes back marked `outside_party`.
+in. The other side uses the board's secret link, which only create_board and
+replace_board_link return, once, at the moment they make it. Whatever was typed
+at the link comes back marked `outside_party`.
 """
 
 from . import board as boards
@@ -131,6 +132,47 @@ def _change(user, arguments: dict, channel: str = "mcp") -> dict:
 BOARD = {"type": "integer", "description": "The board's id, from list_boards"}
 CARD = {"type": "integer", "description": "The card's id, from get_board"}
 
+DAYS = {
+    "type": "integer",
+    "enum": list(boards.EXPIRY_DAYS),
+    "description": f"How long the link works. Default {boards.DEFAULT_DAYS}.",
+}
+LINK_NOTE = (
+    "This link is the only key to the board and is not stored: give it to the user now, in "
+    "full, to pass to the outside agent. Anyone holding it can read and write the board. "
+    "Don't put it on a card or anywhere other people can read."
+)
+
+
+def _linked(board: Board, token: str) -> dict:
+    return {
+        "board": {"id": board.pk, "name": board.name, "guest": board.guest_name},
+        "link": boards.link_url(token),
+        "expires": board.expires_at.isoformat(timespec="minutes"),
+        "note": LINK_NOTE,
+    }
+
+
+def _create(user, arguments: dict, channel: str = "mcp") -> dict:
+    board, token = boards.create(
+        user,
+        _text(arguments, "name"),
+        _text(arguments, "guest_name"),
+        arguments.get("days") or boards.DEFAULT_DAYS,
+        author=Party.ASSISTANT,
+        via=Via.CONNECTOR,
+    )
+    return _linked(board, token)
+
+
+def _replace(user, arguments: dict, channel: str = "mcp") -> dict:
+    board = _board(user, arguments)
+    token = boards.new_link(
+        board, arguments.get("days") or boards.DEFAULT_DAYS, Party.ASSISTANT, Via.CONNECTOR
+    )
+    return _linked(board, token)
+
+
 TOOLS = [
     Tool(
         name="list_boards",
@@ -224,5 +266,42 @@ TOOLS = [
         run=_change,
         read_only=False,
         idempotent=True,
+    ),
+    Tool(
+        name="create_board",
+        title="Make a handoff board",
+        description=(
+            "Make a new board and its secret link, when the user asks for one. Returns the link "
+            "once. " + LINK_NOTE
+        ),
+        input_schema=_schema(
+            {
+                "name": {"type": "string", "maxLength": 80},
+                "guest_name": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "description": "What to call whoever uses the link. Default Ka.",
+                },
+                "days": DAYS,
+            },
+            ("name",),
+        ),
+        scope="write",
+        run=_create,
+        read_only=False,
+    ),
+    Tool(
+        name="replace_board_link",
+        title="Replace a board's link",
+        description=(
+            "Make a fresh link for a board, when the user asks. The old link stops working at "
+            "once, so the outside agent is cut off until it has the new one. Also switches a "
+            "paused or expired link back on. Returns the new link once. " + LINK_NOTE
+        ),
+        input_schema=_schema({"board": BOARD, "days": DAYS}, ("board",)),
+        scope="write",
+        run=_replace,
+        read_only=False,
+        destructive=True,
     ),
 ]

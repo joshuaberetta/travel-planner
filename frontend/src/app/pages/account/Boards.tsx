@@ -17,7 +17,7 @@ const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : is
 
 function Days({ days }: { days: number[] }) {
   return (
-    <select name="days" defaultValue="30" aria-label={t("The link works for")}>
+    <select name="days" defaultValue="7" aria-label={t("The link works for")}>
       {days.map((n) => <option key={n} value={n}>{tn("{n} day", "{n} days", n)}</option>)}
     </select>
   );
