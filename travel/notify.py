@@ -416,17 +416,26 @@ def newsletter_issue(subscriber, month: str, places: list[dict]) -> bool:
     return True
 
 
+def _owners() -> list[str]:
+    from django.contrib.auth import get_user_model
+
+    owners = get_user_model().objects.filter(is_superuser=True, is_active=True).exclude(email="")
+    return sorted(set(owners.values_list("email", flat=True)))
+
+
 def signup_alert(subject: str, lines: list[str]) -> bool:
     """Tell the site owner (SIGNUP_ALERTS_TO) about a new waiting-list entry
-    or account."""
-    if not settings.SIGNUP_ALERTS_TO:
+    or account. With nothing set, the site's superusers hear instead, at the
+    address on their account, so the alert works before the server is told."""
+    to = settings.SIGNUP_ALERTS_TO or _owners()
+    if not to:
         return False
     try:
         send_mail(
             settings.EMAIL_SUBJECT_PREFIX + subject,
             "\n".join(lines) + "\n",
             None,
-            settings.SIGNUP_ALERTS_TO,
+            to,
         )
     except Exception:  # noqa: BLE001
         log.exception("Could not send signup alert %r", subject)
