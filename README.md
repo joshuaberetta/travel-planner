@@ -109,8 +109,8 @@ subscriptions · the Anthropic SDK for the research agent.
 - Sign-up is invite-only by default; `SIGNUP_MODE=open` lets anyone join
   (email confirmation, a spam trap, a short welcome).
 - Free and Plus plans, sold through Paddle, when `BILLING_ENABLED` is set:
-  Plus adds trips and money, the connector, the research agent and following
-  more than 5 people. With billing off everyone has everything; accounts made
+  Plus adds trips and money, the research agent and following more than 5
+  people. The connector is on every plan (its money tools need Plus). With billing off everyone has everything; accounts made
   before billing, and staff, keep Plus for free.
 - Export everything as JSON, or delete your account, from the profile.
 - Terms, privacy, refunds and contact pages (drafts until reviewed).

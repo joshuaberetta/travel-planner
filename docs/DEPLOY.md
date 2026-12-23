@@ -342,7 +342,6 @@ Connected apps stay connected across updates.
 | Sign-in loops back to the login page | Wrong `DOMAIN` in `.env` (it must match the address exactly) |
 | Claude can't see bookings or budgets | You didn't tick the budget box: disconnect, then connect again and tick it |
 | `docker compose up` stops with "set POSTGRES_PASSWORD" | `.env` is missing or isn't in `/opt/travel` |
-| Claude says the connector "comes with Plus" | Billing is on and that account is Free: tick **Plus for free** in the admin |
 | Paid, but the plan still shows Free | Webhook not arriving: check the notification destination's URL and secret, and `docker compose logs web \| grep Paddle` |
 
 ## Letting other AI assistants connect

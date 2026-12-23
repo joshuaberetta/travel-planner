@@ -1093,7 +1093,7 @@
  "The assistant isn't set up on this server.": "المساعد غير مُعدّ على هذا الخادم.",
  "The checkout didn't open. Check that nothing is blocking paddle.com, then try again.": "لم تُفتح صفحة الدفع. يُرجى التأكد من عدم حجب paddle.com، ثم المحاولة مرة أخرى.",
  "The city you set has run out: nothing is shown.": "انتهت مدة المدينة التي حددتها: لا يظهر شيء.",
- "The connector for your own AI assistant (MCP): ask about your plans, add them from emails": "الموصِّل لمساعد الذكاء الاصطناعي لديك (MCP): للسؤال عن خططك وإضافتها من رسائل البريد",
+ "The connector for your own AI assistant (MCP): ask about your plans and change them by chat": "الموصّل لمساعدك الذكي الخاص (MCP): اسأل عن خططك وعدّلها بالمحادثة",
  "The last payment didn't go through. Update your card to keep {bought_plan}.": "لم تكتمل الدفعة الأخيرة. للاحتفاظ بباقة {bought_plan}، يلزم تحديث بطاقتك.",
  "The link works for": "مدة صلاحية الرابط",
  "The map couldn't be drawn. Reload the page to try again.": "تعذّر رسم الخريطة. يُرجى إعادة تحميل الصفحة للمحاولة مرة أخرى.",

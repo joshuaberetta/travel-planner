@@ -1063,7 +1063,7 @@
  "The assistant isn't set up on this server.": "El asistente no está configurado en este servidor.",
  "The checkout didn't open. Check that nothing is blocking paddle.com, then try again.": "No se abrió la página de pago. Comprueba que nada esté bloqueando paddle.com e inténtalo de nuevo.",
  "The city you set has run out: nothing is shown.": "La ciudad que elegiste ha caducado: no se muestra nada.",
- "The connector for your own AI assistant (MCP): ask about your plans, add them from emails": "El conector para tu propio asistente de IA (MCP): pregunta por tus planes y añádelos desde correos",
+ "The connector for your own AI assistant (MCP): ask about your plans and change them by chat": "El conector para tu propio asistente de IA (MCP): pregunta por tus planes y cámbialos conversando",
  "The last payment didn't go through. Update your card to keep {bought_plan}.": "El último pago no se completó. Actualiza tu tarjeta para conservar {bought_plan}.",
  "The link works for": "El enlace funciona durante",
  "The map couldn't be drawn. Reload the page to try again.": "No se pudo dibujar el mapa. Recarga la página para intentarlo de nuevo.",

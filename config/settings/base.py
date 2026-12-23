@@ -237,6 +237,8 @@ MCP_REDIRECT_URIS = env_list(
 # digits, "-" or "_". ChatGPT gives each connector its own.
 MCP_REDIRECT_PREFIXES = env_list("MCP_REDIRECT_PREFIXES", "https://chatgpt.com/connector/oauth/")
 MCP_ALLOW_LOOPBACK = env_bool("MCP_ALLOW_LOOPBACK", True)
+# The most connector requests one account may make in an hour; 0 for no limit.
+MCP_CALLS_AN_HOUR = int(os.environ.get("MCP_CALLS_AN_HOUR", "1200"))
 # Browsers that may call /mcp directly (DNS-rebinding check). Server-to-server
 # calls, like Claude's, send no Origin header and are not affected.
 MCP_ALLOWED_ORIGINS = env_list(
