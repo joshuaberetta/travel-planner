@@ -24,6 +24,7 @@ BY_APP = {
     Kind.HIDE_EVENT: "event",
     Kind.KEEP_EVENT: "event",
     Kind.FEATURE_EVENT: "event",
+    Kind.CLAIM_EVENT: "event",
     Kind.BLOCK_ADVENTURE: "adventure",
     Kind.KEEP_ADVENTURE: "adventure",
 }
@@ -114,6 +115,10 @@ def _carry_out(p: Proposal) -> str:
         Happening.objects.filter(pk=target.pk).update(hidden=hide)
         HappeningReport.objects.filter(happening=target, resolved_at=None).update(resolved_at=now)
         return "Taken off What's on." if hide else "Kept on What's on; reports closed."
+    if p.kind == Kind.CLAIM_EVENT:
+        from . import providers
+
+        return providers.give(target, p.payload.get("provider"))
     if p.kind == Kind.FEATURE_EVENT:
         Happening.objects.filter(pk=target.pk).update(featured_until=p.payload["until"])
         return f"Featured until {p.payload['until']}."

@@ -232,7 +232,10 @@ def handle_event(event: dict) -> str:
         with transaction.atomic():
             BillingEvent.objects.create(event_id=event_id, event_type=event_type)
             if event_type == "transaction.completed":
-                return _apply_credits(event.get("data") or {})
+                from . import providers  # providers imports billing
+
+                data = event.get("data") or {}
+                return providers.paid(data) or _apply_credits(data)
             if not event_type.startswith("subscription."):
                 return "ignored"
             return _apply_subscription(event.get("data") or {}, _when(event.get("occurred_at")))

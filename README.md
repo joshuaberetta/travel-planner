@@ -330,6 +330,20 @@ booking. The address is an https template with `{city}`, `{country}`,
 `https://partner.example/search?q={city}&from={checkin}&to={checkout}&ref=YOUR_ID`.
 Clicks go through `/go/` and are counted; unset, nothing is shown.
 
+**Organisers**: `/provider/` lets a business list its events under its own
+name, see how often each was shown and its link opened (counts, never who),
+and pay to feature one (`PADDLE_PRICE_FEATURE`, a one-off Paddle price;
+`transaction.completed` must be among the webhook's events). An organiser
+asking for an event the research found goes to the back office first.
+
+**Campaign tags**: a link with `?utm_source=…&utm_campaign=…`, to the
+homepage or the app, is kept with the waiting-list entry or account it leads
+to. `/business/` shows signups, first plans, follows and paying per source.
+
+**Demand**: `/business/demand/` totals where travellers are heading by
+country, month and city, leaving out any group under `INSIGHTS_MIN_GROUP`.
+For your own use: the privacy policy says data isn't sold.
+
 **Back office**: `/office/` is the approval queue for what agents propose
 through the connector's `office` tools; only people who run the site see it.
 

@@ -316,6 +316,9 @@ class Profile(models.Model):
     # What brought them to sign up, for travel.business: empty means they
     # came by themselves.
     joined_via = models.CharField(max_length=10, choices=Via.choices, blank=True, editable=False)
+    # The source and campaign named in the link they arrived by (travel.campaign).
+    source = models.CharField(max_length=60, blank=True, editable=False)
+    campaign = models.CharField(max_length=60, blank=True, editable=False)
     friend_country_emails = models.BooleanField(
         _l("Email me when someone I follow reaches another country"),
         default=True,
@@ -1282,6 +1285,8 @@ class NewsletterSubscriber(models.Model):
     confirmation_sent_at = models.DateTimeField(null=True, blank=True)
     last_sent_at = models.DateTimeField(null=True, blank=True, help_text=_l("Last newsletter."))
     unsubscribed_at = models.DateTimeField(null=True, blank=True)
+    source = models.CharField(max_length=60, blank=True, editable=False)
+    campaign = models.CharField(max_length=60, blank=True, editable=False)
 
     class Meta:
         ordering = ["-created"]
@@ -1357,10 +1362,14 @@ from .models_social import (  # noqa: E402,F401
 from .models_whatson import (  # noqa: E402,F401
     AffiliateClick,
     BusinessWeek,
+    DemandWeek,
+    FeaturePurchase,
     Happening,
+    HappeningDay,
     HappeningGoing,
     HappeningReport,
     HappeningSearch,
     OnboardingEmail,
     Proposal,
+    Provider,
 )

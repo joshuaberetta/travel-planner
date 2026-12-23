@@ -25,6 +25,7 @@ and ask for the `office` scope.
 | Tool | What it does |
 | --- | --- |
 | `office_figures` | The week's counts and the weeks before |
+| `office_demand` | Where travellers are heading: totals by country, month and city, small groups left out |
 | `office_reports` | Reported events, meetups and community adventures still open |
 | `office_account` | An account's plan and subscription state, by email or username |
 | `office_proposals` | The approval queue: waiting, approved and to do, recently decided |
@@ -47,7 +48,9 @@ is waiting.
 | The week's figures | `/business/` (people who run the site), `python manage.py business_report` (emails the owner, keeps one row a week), `--json` for an agent |
 | History of the figures | Admin, Business weeks |
 | New accounts and waiting-list entries | Emailed to the owner as they happen (`SIGNUP_ALERTS_TO`) |
-| What brought a signup | `Profile.joined_via`: invite, follow link, adventure link, or empty |
+| What brought a signup | `Profile.joined_via` (invite, follow link, adventure link) and `Profile.source` / `campaign` from a tagged link (`?utm_source=instagram&utm_campaign=lisbon-reel`, on the homepage or the app). `/business/` has signups, first plans, follows and paying per source |
+| Organisers | `/provider/`: a business lists its events, sees shown and opened counts, pays to feature (`PADDLE_PRICE_FEATURE`, `PRICE_FEATURE`, `FEATURE_DAYS`). Admin: Providers, Feature purchases. A claim on a researched event arrives in the back office |
+| Where travellers are heading | `/business/demand/` and its CSV; one row a week kept by `business_report` for the four-week change. Groups under `INSIGHTS_MIN_GROUP` are left out |
 | Subscriptions | Admin, Subscriptions; kept in step by Paddle's webhooks |
 | Research spend | Admin, Agent runs; budgets per plan in settings |
 | Reports to act on | Admin: Happening reports, Adventure reports |
@@ -120,6 +123,11 @@ Needs: web search, a mail account in draft mode, the provider leads list.
 > trips. Draft one personal email each, saying how we found them and what we
 > offer. Drafts only. Log each in the leads list with the date.
 
+Pick the region from `office_demand` (where most travellers are heading in
+the next months), and say in each draft how many travellers that is, as a
+round figure. What we offer: a free listing under their own name at
+`/provider/`, with counts of how often it was shown, and featuring for a fee.
+
 ### 7. Ads (after retention holds)
 
 Needs: read access to the ad account.
@@ -137,8 +145,8 @@ and deploying.
 
 - Bookings and commission earned through partner links: the app counts clicks
   only; what was booked is in each partner's own reports.
-- Campaign tags on signups (beyond the three kinds of link).
-- Provider accounts: claim an event, see views, pay for featuring. Today an
-  organiser names themselves on an event they add, and featuring is set by
-  hand in the admin.
-- Invoices for featured placement.
+- Selling demand totals: the page exists for the owner, but the privacy policy
+  says data isn't sold. Changing that is the owner's decision and needs the
+  policy rewritten and people told first.
+- Featuring for more than one length or price, and refunds of featuring from
+  inside the app (refund in Paddle; clear `featured_until` in the admin).

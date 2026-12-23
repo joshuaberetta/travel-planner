@@ -53,6 +53,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "travel.language.Language",
+    "travel.campaign.Campaign",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
@@ -369,6 +370,13 @@ AGENT_GLOBAL_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_GLOBAL_MONTHLY_BUD
 AGENT_CREDIT_PACK_USD = float(os.environ.get("AGENT_CREDIT_PACK_USD", "3.00"))
 PADDLE_PRICE_CREDITS = os.environ.get("PADDLE_PRICE_CREDITS", "")
 PRICE_CREDITS = float(os.environ.get("PRICE_CREDITS", "5"))
+# Featuring an event, for providers (travel.providers): a one-off Paddle price
+# that buys FEATURE_DAYS days. PRICE_FEATURE is only what the page shows.
+PADDLE_PRICE_FEATURE = os.environ.get("PADDLE_PRICE_FEATURE", "")
+PRICE_FEATURE = float(os.environ.get("PRICE_FEATURE", "29"))
+FEATURE_DAYS = int(os.environ.get("FEATURE_DAYS", "30"))
+# Demand totals (travel.insights) leave out any group smaller than this.
+INSIGHTS_MIN_GROUP = int(os.environ.get("INSIGHTS_MIN_GROUP", "5"))
 # Ideas for the bucket list are quick and use no web search.
 AGENT_IDEAS_EFFORT = os.environ.get("AGENT_IDEAS_EFFORT", "medium")
 AGENT_MAX_SEARCHES = int(os.environ.get("AGENT_MAX_SEARCHES", "12"))

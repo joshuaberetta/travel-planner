@@ -11,7 +11,7 @@ import json
 
 from django.core.management.base import BaseCommand
 
-from travel import business, notify
+from travel import business, insights, notify
 
 
 class Command(BaseCommand):
@@ -23,6 +23,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **opts):
         row = business.keep()
+        insights.keep()
         if opts["json"]:
             self.stdout.write(json.dumps({"now": row.figures, "weeks": business.history()}))
             return

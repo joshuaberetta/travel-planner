@@ -15,6 +15,17 @@ const info = () => LANGUAGES.find((l) => l.code === language())!;
 const up = () => (language() === "en-gb" ? "" : "../");
 /** Opens the app in this page's language. */
 const query = () => (language() === "en-gb" ? "" : `?lang=${info().short}`);
+
+/* The source and campaign named in the address someone arrived by (?utm_source=…), passed
+   along with a form so the waiting list can say which announcements worked. */
+function Tag() {
+  const [tag, setTag] = useState({ source: "", campaign: "" });
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    setTag({ source: q.get("utm_source") ?? "", campaign: q.get("utm_campaign") ?? "" });
+  }, []);
+  return tag.source ? <><input type="hidden" name="utm_source" value={tag.source} /><input type="hidden" name="utm_campaign" value={tag.campaign} /></> : null;
+}
 const home = (short: string) => (short === "en" ? "/" : `/${short}/`);
 
 function Languages() {
@@ -738,6 +749,7 @@ function Join() {
           <p className="note bad" id="try-again" role="alert">{t("That didn't work. Check the address and try again in a while.")}</p>
           <form method="post" action={`${APP}/newsletter/`}>
             <input type="hidden" name="language" value={info().short} />
+            <Tag />
             <label htmlFor="email">{t("Email address")}</label>
             <div className="row"><input id="email" name="email" type="email" required maxLength={254} autoComplete="email" /><button className="button">{t("Join the list")}</button></div>
             <div className="trap" aria-hidden="true"><label>{t("Leave this empty")}{" "}<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
