@@ -63,6 +63,18 @@ class Happening(models.Model):
         on_delete=models.CASCADE,
         related_name="happenings",
     )
+    # Who runs it, when the organiser themselves put it up: shown on the event,
+    # so nobody takes a business's own listing for independent research.
+    organiser = models.CharField(
+        _l("Organised by"),
+        max_length=120,
+        blank=True,
+        help_text=_l("Only if you run it: your name or your business's. It's shown on the event."),
+    )
+    # Paid or chosen placement: first in its list until this day, and labelled.
+    featured_until = models.DateField(
+        null=True, blank=True, help_text=_l("Shown first, labelled Featured, until this day.")
+    )
     # Meetups only: who is shown it.
     audience = models.CharField(
         _l("Who sees it"), max_length=8, choices=Audience.choices, default=Audience.EVERYONE
@@ -145,3 +157,17 @@ class HappeningSearch(models.Model):
 
     def __str__(self):
         return f"{self.city} {self.month:%Y-%m}: {self.found}"
+
+
+class BusinessWeek(models.Model):
+    """One week's figures from travel.business, kept so there is a history."""
+
+    week = models.DateField(unique=True, help_text=_l("The Monday the week starts on."))
+    figures = models.JSONField(default=dict)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-week"]
+
+    def __str__(self):
+        return f"Week of {self.week}"

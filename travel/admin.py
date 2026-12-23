@@ -398,15 +398,36 @@ class AdventureReportAdmin(admin.ModelAdmin):
 
 
 # What's on (travel/models_whatson.py).
-from .models_whatson import Happening, HappeningReport, HappeningSearch  # noqa: E402
+from .models_whatson import (  # noqa: E402
+    BusinessWeek,
+    Happening,
+    HappeningReport,
+    HappeningSearch,
+)
 
 
 @admin.register(Happening)
 class HappeningAdmin(admin.ModelAdmin):
     """Events and meetups. Tick "hidden" to take one off for everyone."""
 
-    list_display = ["title", "kind", "city", "country", "starts", "by", "added_by", "hidden"]
-    list_filter = ["kind", "by", "hidden", "country"]
+    list_display = [
+        "title",
+        "kind",
+        "city",
+        "country",
+        "starts",
+        "by",
+        "organiser",
+        "featured_until",
+        "hidden",
+    ]
+    list_filter = [
+        "kind",
+        "by",
+        "hidden",
+        ("featured_until", admin.EmptyFieldListFilter),
+        "country",
+    ]
     search_fields = ["title", "city"]
     raw_id_fields = ["added_by"]
 
@@ -416,6 +437,14 @@ class HappeningReportAdmin(admin.ModelAdmin):
     list_display = ["created", "reporter", "happening", "resolved_at"]
     list_filter = [("resolved_at", admin.EmptyFieldListFilter)]
     raw_id_fields = ["happening", "reporter"]
+
+
+@admin.register(BusinessWeek)
+class BusinessWeekAdmin(admin.ModelAdmin):
+    """The weekly figures kept by `manage.py business_report`."""
+
+    list_display = ["week", "created"]
+    readonly_fields = ["week", "figures", "created"]
 
 
 @admin.register(HappeningSearch)

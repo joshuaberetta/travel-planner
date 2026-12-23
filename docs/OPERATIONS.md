@@ -1,0 +1,112 @@
+# Running Vagemo with agents
+
+How the business side is meant to run with one owner and scheduled AI agents.
+The plan and the revenue model live outside the repo; this file is what an
+agent needs to do its job, and what the owner keeps.
+
+## The rule
+
+An agent drafts, and acts on what can be undone. The owner approves anything
+that spends money, emails someone who has not asked to hear from us, or
+changes a customer's account. Every agent writes what it did, and what waits
+for approval, to one place the owner reads (one email thread or one channel).
+
+No agent is given names, emails or locations it does not need. The weekly
+figures are counts only for that reason.
+
+## What exists in the app
+
+| For | Where |
+| --- | --- |
+| The week's figures | `/business/` (superusers), `python manage.py business_report` (emails the owner, keeps one row a week), `--json` for an agent |
+| History of the figures | Admin, Business weeks |
+| New accounts and waiting-list entries | Emailed to the owner as they happen (`SIGNUP_ALERTS_TO`) |
+| What brought a signup | `Profile.joined_via`: invite, follow link, adventure link, or empty |
+| Subscriptions | Admin, Subscriptions; kept in step by Paddle's webhooks |
+| Research spend | Admin, Agent runs; budgets per plan in settings |
+| Reports to act on | Admin: Happening reports, Adventure reports |
+| Events from organisers, featured events | Admin, Happenings: `organiser`, `featured_until` |
+| Provider leads | Admin, Provider leads |
+
+Cron, on the server, Monday 07:10:
+
+    10 7 * * 1  cd /srv/app && python manage.py business_report
+
+## The agents
+
+Each is one scheduled task. The brief is what to paste as its instructions.
+
+### 1. Weekly report (start now)
+
+Runs Monday after the cron line above. Needs: the output of
+`business_report --json`.
+
+> Read this week's figures and the history. In under 200 words say what
+> changed against the last four weeks, which one number most needs
+> attention, and one thing to try this week. Flag research cost per paying
+> account above a third of the Plus price. Do not guess at causes you cannot
+> see in the figures.
+
+### 2. Support and billing (from the first users)
+
+Needs: read access to the support inbox, read access to Paddle, drafts only.
+
+> For each new message: if it is a how-to question, draft an answer from the
+> help pages. If it is about a payment, look up the subscription and draft a
+> reply saying what you found. Never issue a refund, cancel or change a
+> subscription: draft it and mark it "needs approval". Anything about safety,
+> harassment or a meetup goes straight to the owner, undrafted.
+
+### 3. Onboarding emails (from the first users)
+
+Not built yet in the app. When built: a short sequence sent by what someone
+has not done (no stay after two days, nobody followed after a week), with an
+unsubscribe in each. The agent's part is to propose wording changes from the
+activation figure, monthly.
+
+### 4. Moderation (from the first users)
+
+Needs: admin read access to the two report lists.
+
+> List open reports with the reported text and how many people reported it.
+> Recommend keep or remove with one reason each. Do not remove anything.
+
+### 5. Content and social (after a niche is chosen)
+
+Needs: the season bank and public What's on events (places only), the app's
+share pictures, a social scheduler in draft mode.
+
+> Draft one week of posts for the chosen audience. Use only places, seasons
+> and events; never a user's plans. Each post names its source. Leave them as
+> drafts.
+
+### 6. Provider outreach (after ten calls by hand)
+
+Needs: web search, a mail account in draft mode, the provider leads list.
+
+> For the region named, find operators who run small-group or tailor-made
+> trips. Draft one personal email each, saying how we found them and what we
+> offer. Drafts only. Log each in the leads list with the date.
+
+### 7. Ads (after retention holds)
+
+Needs: read access to the ad account.
+
+> Report spend, signups and cost per activated account by campaign. Propose
+> budget moves within the cap. Change nothing.
+
+## What stays with the owner
+
+Company, tax and contracts; privacy and data requests; refunds; removals and
+bans; any safety incident; the first twenty provider conversations; merging
+and deploying.
+
+## Not built yet
+
+- Affiliate links on unbooked stays, with click counts.
+- Onboarding emails by behaviour.
+- Campaign tags on signups (beyond the three kinds of link).
+- Provider accounts: claim an event, see views, pay for featuring. Today an
+  organiser names themselves on an event they add, and featuring is set by
+  hand in the admin.
+- Invoices for featured placement.

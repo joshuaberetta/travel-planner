@@ -95,8 +95,22 @@ def near(user, place, start: date, end: date) -> list[Happening]:
 
 
 def order(rows, liked) -> list[Happening]:
-    """Meetups and the kinds someone likes first, then by day."""
-    return sorted(rows, key=lambda h: (not (h.is_meetup or h.kind in liked), h.starts, h.title))
+    """Featured first, then meetups and the kinds someone likes, then by day."""
+    today = timezone.localdate()
+    return sorted(
+        rows,
+        key=lambda h: (
+            not featured(h, today),
+            not (h.is_meetup or h.kind in liked),
+            h.starts,
+            h.title,
+        ),
+    )
+
+
+def featured(h: Happening, today: date | None = None) -> bool:
+    until = h.featured_until
+    return bool(until and until >= (today or timezone.localdate()) and not h.is_meetup)
 
 
 def likes(user) -> list[str]:
@@ -213,6 +227,7 @@ def add(user, place, data: dict) -> Happening:
                 time=_short(data.get("time"), 60),
                 price=_short(data.get("price"), 80),
                 url=url,
+                organiser="" if kind == Kind.MEETUP else _short(data.get("organiser"), 120),
                 by=Happening.By.PERSON,
                 added_by=user,
                 audience=audience if audience in Happening.Audience.values else "everyone",

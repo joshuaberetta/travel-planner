@@ -25,6 +25,7 @@ export default function WhatsOnForm({ heading, meetup, form, cancel }: Props) {
         {!meetup && <Fields form={form} names={["time", "price"]} />}
         <Field field={form.fields.summary} />
         <Field field={form.fields.url} />
+        {!meetup && <Field field={form.fields.organiser} />}
         {meetup && <Field field={form.fields.audience} />}
         <FormActions cancel={cancel} />
       </Form>

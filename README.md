@@ -320,6 +320,11 @@ calendar month, and again sooner as a stay gets near (`travel/whatson.py`).
 Only the city and the month are sent. People also add events and host
 meetups themselves; reports are in the admin under Happening reports.
 
+**Business**: `/business/` (superusers) shows signups, activation, return
+visits, paying accounts and research cost as counts; `python manage.py
+business_report` keeps a row a week and emails the owner (cron, Mondays).
+How the business side runs with agents: [docs/OPERATIONS.md](docs/OPERATIONS.md).
+
 ```sh
 25 * * * * cd /opt/travel && docker compose exec -T web python manage.py run_agent >> /var/log/travel-agent.log 2>&1
 ```

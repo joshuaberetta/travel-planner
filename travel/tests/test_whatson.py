@@ -1,6 +1,8 @@
 """What's on: events near your stays, meetups, and what gets looked up."""
 
+import json
 from datetime import timedelta
+from io import StringIO
 from unittest import mock
 
 from django.core import mail
@@ -248,3 +250,87 @@ class ResearchTests(Base):
         with mock.patch("travel.agent.call") as call:
             call_command("run_agent")
         call.assert_not_called()
+
+
+class BusinessTests(TestCase):
+    """The owner's figures, signup sources, and organiser and featured labels."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        User = get_user_model()
+        self.owner = User.objects.create_superuser("boss", "boss@example.com", "pw-12345678")
+        self.ana = User.objects.create_user("ana", "ana@example.com", "pw-12345678")
+
+    def test_figures_are_counts_and_the_page_is_the_owners_alone(self):
+        from travel import business
+
+        m = business.metrics()
+        self.assertEqual(m["accounts"], 2)
+        self.assertEqual(m["new_week"], 2)
+        self.assertIsNone(m["paying_share"])
+        self.assertNotIn("ana", business.text(m))
+        url = reverse("travel:business")
+        self.client.force_login(self.ana)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_report_keeps_one_row_a_week_and_emails_the_owner(self):
+        from django.core import mail
+        from django.core.management import call_command
+
+        from travel.models import BusinessWeek
+
+        call_command("business_report", stdout=StringIO())
+        call_command("business_report", stdout=StringIO())
+        self.assertEqual(BusinessWeek.objects.count(), 1)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(mail.outbox[0].to, ["boss@example.com"])
+        out = StringIO()
+        call_command("business_report", "--json", stdout=out)
+        self.assertEqual(json.loads(out.getvalue())["now"]["accounts"], 2)
+
+    def test_what_brought_a_signup_is_kept(self):
+        from allauth.account.signals import user_signed_up
+        from django.test import RequestFactory
+
+        from travel import follow_link
+
+        request = RequestFactory().get("/")
+        request.session = {follow_link.SESSION_KEY: follow_link.link(self.owner)}
+        user_signed_up.send(sender=type(self.ana), request=request, user=self.ana)
+        self.ana.profile.refresh_from_db()
+        self.assertEqual(self.ana.profile.joined_via, "follow")
+
+    def test_featured_comes_first_and_an_organiser_is_named(self):
+        today = timezone.localdate()
+        base = {
+            "city": "Lisbon",
+            "city_key": "lisbon",
+            "country": "PT",
+            "lat": 38.7,
+            "lng": -9.1,
+            "kind": "music",
+        }
+        plain = Happening.objects.create(
+            title="Early", title_key="early", starts=today, ends=today, **base
+        )
+        paid = Happening.objects.create(
+            title="Later",
+            title_key="later",
+            starts=today + timedelta(days=3),
+            ends=today + timedelta(days=3),
+            featured_until=today + timedelta(days=5),
+            organiser="Casa do Fado",
+            by=Happening.By.PERSON,
+            added_by=self.owner,
+            **base,
+        )
+        self.assertEqual(whatson.order([plain, paid], []), [paid, plain])
+        paid.featured_until = today - timedelta(days=1)
+        self.assertEqual(whatson.order([plain, paid], []), [plain, paid])
+        from travel.views_whatson import row
+
+        shown = row(self.ana, paid, [])
+        self.assertEqual((shown["organiser"], shown["from_traveller"]), ("Casa do Fado", False))

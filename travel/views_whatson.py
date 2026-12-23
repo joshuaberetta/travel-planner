@@ -22,7 +22,18 @@ Kind = Happening.Kind
 class HappeningForm(PlacePickerMixin, forms.ModelForm):
     class Meta:
         model = Happening
-        fields = ["kind", "title", "starts", "ends", "time", "summary", "price", "url", "audience"]
+        fields = [
+            "kind",
+            "title",
+            "starts",
+            "ends",
+            "time",
+            "summary",
+            "price",
+            "url",
+            "organiser",
+            "audience",
+        ]
         widgets = {
             "starts": forms.DateInput(attrs={"type": "date"}),
             "ends": forms.DateInput(attrs={"type": "date"}),
@@ -68,7 +79,9 @@ def row(user, h: Happening, liked) -> dict:
         "liked": h.kind in liked,
         "mine": mine,
         "by": h.added_by.person.name if h.is_meetup and h.added_by_id else "",
-        "from_traveller": h.by == Happening.By.PERSON and not h.is_meetup,
+        "from_traveller": h.by == Happening.By.PERSON and not h.is_meetup and not h.organiser,
+        "organiser": "" if h.is_meetup else h.organiser,
+        "featured": whatson.featured(h),
         "friends_only": h.is_meetup and h.audience == "friends",
         "people": getattr(h, "people", 0),
         "names": names,
@@ -171,4 +184,20 @@ def whats_on_add(request):
         },
         title=heading,
         status=422 if form.is_bound else 200,
+    )
+
+
+@login_required
+def business(request):
+    """The owner's figures (travel.business). Superusers only; to anyone else
+    the page does not exist."""
+    if not request.user.is_superuser:
+        raise Http404
+    from . import business as figures
+
+    return render_page(
+        request,
+        "Business",
+        {"now": figures.metrics(), "weeks": figures.history()},
+        title="Business",
     )

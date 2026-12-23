@@ -801,6 +801,10 @@ msgstr "لا يمكن تعديل دفعة؛ يلزم حذفها وتسجيلها
 msgid "A payment goes from one person to another."
 msgstr "تكون الدفعة من شخص إلى شخص آخر."
 
+#: travel/models.py
+msgid "A personal invitation"
+msgstr "دعوة شخصية"
+
 #: travel/models_decide.py
 msgid "A rough total."
 msgstr "إجمالي تقريبي."
@@ -1044,6 +1048,10 @@ msgstr "المبلغ"
 #, python-format
 msgid "An adventure can have %(max)s people at most."
 msgstr "تتسع المغامرة لـ%(max)s شخصًا كحد أقصى."
+
+#: travel/models.py
+msgid "An adventure's link"
+msgstr "رابط مغامرة"
 
 #: travel/whatson.py
 msgid "An event needs a link to where people can read about it."
@@ -4077,6 +4085,10 @@ msgstr "لا يُنسخ إلا مكان كل إقامة وتواريخها. أم
 msgid "Only for people who chose to show you the city they're in."
 msgstr "فقط لمن اختاروا أن يُظهروا لك المدينة التي هم فيها."
 
+#: travel/models_whatson.py
+msgid "Only if you run it: your name or your business's. It's shown on the event."
+msgstr "فقط إن كنت أنت المنظِّم: اسمك أو اسم نشاطك التجاري. يظهر على الفعالية."
+
 #: travel/models.py
 msgid "Only me"
 msgstr "أنا فقط"
@@ -4221,6 +4233,10 @@ msgstr "أو مستوى فقط"
 #: travel/views_decide.py
 msgid "Order changed."
 msgstr "تم تغيير الترتيب."
+
+#: travel/models_whatson.py
+msgid "Organised by"
+msgstr "من تنظيم"
 
 #: travel/models_group.py
 msgid "Organiser"
@@ -5072,6 +5088,10 @@ msgstr "تظهر الآن: %(city)s."
 msgid "Showing %(city)s. Only the city is kept."
 msgstr "تظهر الآن: %(city)s. لا يُحفظ سوى اسم المدينة."
 
+#: travel/models_whatson.py
+msgid "Shown first, labelled Featured, until this day."
+msgstr "يظهر أولًا مع وسم «مميّز» حتى هذا اليوم."
+
 #: travel/models.py
 msgid "Shown to people you let follow you (Location level or above), e.g. “WhatsApp +27 …” or a Signal link."
 msgstr "يظهر لمن تسمح لهم بمتابعتك (بمستوى «الموقع» أو أعلى)، مثل «WhatsApp +27 …» أو رابط Signal."
@@ -5176,6 +5196,10 @@ msgstr "شخص غادر الرحلة"
 #: travel/forms_group.py
 msgid "Someone you know"
 msgstr "شخص تعرفه"
+
+#: travel/models.py
+msgid "Someone's follow link"
+msgstr "رابط متابعة شخص ما"
 
 #: templates/travel/email/newsletter_confirm.txt
 #, python-format
@@ -5671,6 +5695,10 @@ msgstr "قلب بلاد الإنكا: الوادي المقدس والدرب و�
 #: travel/seasons_data.py
 msgid "The Maasai Mara and its neighbours: big cats, elephants and the great migration."
 msgstr "ماساي مارا وجوارها: السنوريات الكبيرة والفيلة والهجرة الكبرى."
+
+#: travel/models_whatson.py
+msgid "The Monday the week starts on."
+msgstr "يوم الاثنين الذي يبدأ فيه الأسبوع."
 
 #: travel/seasons_data.py
 msgid "The Pushkar camel fair."

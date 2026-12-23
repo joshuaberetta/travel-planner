@@ -36,6 +36,25 @@ def keep_language(sender, request, user, **kwargs):
 
 
 @receiver(user_signed_up)
+def note_what_brought_them(sender, request, user, **kwargs):
+    """Which kind of link the signup came through, if any (travel.business)."""
+    if request is None:
+        return
+    from . import bucket, follow_link
+
+    if invites.from_session(request) is not None:
+        how = "invite"
+    elif follow_link.from_session(request) is not None:
+        how = "follow"
+    elif bucket.from_session(request) is not None:
+        how = "adventure"
+    else:
+        return
+    user.profile.joined_via = how
+    user.profile.save(update_fields=["joined_via"])
+
+
+@receiver(user_signed_up)
 def alert_new_account(sender, request, user, **kwargs):
     invite = invites.from_session(request) if request is not None else None
     how = f"invited by {invite.inviter.get_username()}" if invite else "without an invite"

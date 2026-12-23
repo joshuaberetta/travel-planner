@@ -721,6 +721,10 @@ msgstr "Un paiement ne peut pas être modifié ; supprimez-le et enregistrez-l
 msgid "A payment goes from one person to another."
 msgstr "Un paiement va d’une personne à une autre."
 
+#: travel/models.py
+msgid "A personal invitation"
+msgstr "Une invitation personnelle"
+
 #: travel/models_decide.py
 msgid "A rough total."
 msgstr "Un total approximatif."
@@ -960,6 +964,10 @@ msgstr "Montant"
 #, python-format
 msgid "An adventure can have %(max)s people at most."
 msgstr "Une aventure peut compter %(max)s personnes au maximum."
+
+#: travel/models.py
+msgid "An adventure's link"
+msgstr "Le lien d'une aventure"
 
 #: travel/whatson.py
 msgid "An event needs a link to where people can read about it."
@@ -3981,6 +3989,10 @@ msgstr "Seuls le lieu et les dates de chaque séjour sont copiés. Vos séjours 
 msgid "Only for people who chose to show you the city they're in."
 msgstr "Uniquement pour les personnes qui ont choisi de vous montrer la ville où elles sont."
 
+#: travel/models_whatson.py
+msgid "Only if you run it: your name or your business's. It's shown on the event."
+msgstr "Seulement si vous l'organisez : votre nom ou celui de votre entreprise. Il est affiché sur l'événement."
+
 #: travel/models.py
 msgid "Only me"
 msgstr "Moi uniquement"
@@ -4121,6 +4133,10 @@ msgstr "Ou seulement un niveau"
 #: travel/views_decide.py
 msgid "Order changed."
 msgstr "Ordre modifié."
+
+#: travel/models_whatson.py
+msgid "Organised by"
+msgstr "Organisé par"
 
 #: travel/models_group.py
 msgid "Organiser"
@@ -4972,6 +4988,10 @@ msgstr "Ville affichée : %(city)s."
 msgid "Showing %(city)s. Only the city is kept."
 msgstr "Ville affichée : %(city)s. Seule la ville est conservée."
 
+#: travel/models_whatson.py
+msgid "Shown first, labelled Featured, until this day."
+msgstr "Affiché en premier, avec la mention « À la une », jusqu'à ce jour."
+
 #: travel/models.py
 msgid "Shown to people you let follow you (Location level or above), e.g. “WhatsApp +27 …” or a Signal link."
 msgstr "Montré aux personnes que vous laissez vous suivre (niveau Lieu ou au-dessus), p. ex. « WhatsApp +27 … » ou un lien Signal."
@@ -5076,6 +5096,10 @@ msgstr "Une personne qui est partie"
 #: travel/forms_group.py
 msgid "Someone you know"
 msgstr "Quelqu’un que vous connaissez"
+
+#: travel/models.py
+msgid "Someone's follow link"
+msgstr "Le lien de suivi de quelqu'un"
 
 #: templates/travel/email/newsletter_confirm.txt
 #, python-format
@@ -5571,6 +5595,10 @@ msgstr "Le cœur du pays inca : la Vallée sacrée, le chemin et la citadelle."
 #: travel/seasons_data.py
 msgid "The Maasai Mara and its neighbours: big cats, elephants and the great migration."
 msgstr "Le Masai Mara et ses voisins : grands félins, éléphants et la grande migration."
+
+#: travel/models_whatson.py
+msgid "The Monday the week starts on."
+msgstr "Le lundi où commence la semaine."
 
 #: travel/seasons_data.py
 msgid "The Pushkar camel fair."
