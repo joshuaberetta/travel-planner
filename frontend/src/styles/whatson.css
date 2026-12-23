@@ -50,3 +50,11 @@
 .partners ul { list-style: none; padding: 0; margin: 0.4rem 0 0.8rem; display: grid; gap: 0.45rem; }
 .partners h2 { margin-top: 0; }
 .action .partner { flex-basis: 100%; }
+
+/* The back office queue. */
+.office-list { list-style: none; padding: 0; display: grid; gap: 0.6rem; }
+.office-list .card { margin: 0; }
+.office-item h3 { margin: 0.2rem 0; }
+.office-item p { margin: 0.25rem 0; }
+.office-detail { white-space: pre-wrap; }
+.office-acts { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; margin-top: 0.6rem; }

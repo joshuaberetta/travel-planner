@@ -1135,6 +1135,10 @@ msgstr "الموافقة أو الرفض: %(url)s"
 msgid "Approved"
 msgstr "تمت الموافقة"
 
+#: travel/models_whatson.py
+msgid "Approved, to be done"
+msgstr "موافق عليه، بانتظار التنفيذ"
+
 #: templates/travel/email/follow_requested.txt
 msgid "Approving does not let you see their plans; you can ask to follow them back."
 msgstr "الموافقة لا تتيح لك رؤية خطط هذا الشخص؛ يمكنك طلب متابعته بدورك."
@@ -1954,6 +1958,10 @@ msgstr "القرارات"
 msgid "Decided"
 msgstr "محسومة"
 
+#: travel/models_whatson.py
+msgid "Declined"
+msgstr "مرفوض"
+
 #: travel/views_group.py
 #, python-format
 msgid "Declined the invitation to “%(trip)s”."
@@ -2119,7 +2127,7 @@ msgstr "عدم الإظهار"
 msgid "Don't use %(site_name)s to track people without their knowledge, to harass anyone, or for anything illegal. Contacts you add (people without an account) are yours to look after; only add what they'd be happy with."
 msgstr "لا يجوز استخدام %(site_name)s لتتبع أشخاص دون علمهم، أو لمضايقة أي شخص، أو لأي غرض غير قانوني. وجهات الاتصال التي تضيفها (أشخاص بلا حساب) هي مسؤوليتك؛ فلا تُضف عنهم إلا ما يرضون به."
 
-#: travel/models.py travel/models_bucket.py
+#: travel/models.py travel/models_bucket.py travel/models_whatson.py
 msgid "Done"
 msgstr "تم"
 
@@ -2440,6 +2448,10 @@ msgstr "جزر فوكلاند"
 #: travel/countries.py
 msgid "Faroe Islands"
 msgstr "جزر فارو"
+
+#: travel/models_whatson.py
+msgid "Feature an event"
+msgstr "إبراز فعالية"
 
 #: travel/models_whatson.py
 msgid "Festivals"
@@ -3176,6 +3188,14 @@ msgstr "الأردن"
 #: travel/countries.py
 msgid "Kazakhstan"
 msgstr "كازاخستان"
+
+#: travel/models_whatson.py
+msgid "Keep an adventure and close its reports"
+msgstr "إبقاء مغامرة وإغلاق بلاغاتها"
+
+#: travel/models_whatson.py
+msgid "Keep an event and close its reports"
+msgstr "إبقاء فعالية وإغلاق بلاغاتها"
 
 #: travel/models_group.py
 msgid "Keep it private"
@@ -4642,6 +4662,10 @@ msgstr "يمكن أن تكون الإيصالات صورًا بصيغة JPEG أ�
 msgid "Record payments you made or received yourself."
 msgstr "لا يمكنك تسجيل سوى الدفعات التي دفعتها أو استلمتها بنفسك."
 
+#: travel/models_whatson.py
+msgid "Refund or change a subscription"
+msgstr "استرداد مبلغ أو تغيير اشتراك"
+
 #: templates/legal/refunds.html
 msgid "Refund policy"
 msgstr "سياسة استرداد الأموال"
@@ -4784,6 +4808,10 @@ msgstr "التكلفة التقريبية إجمالًا"
 #: travel/seasons_data.py
 msgid "Rtveli, the grape harvest, in Kakheti."
 msgstr "رتفيلي، موسم قطاف العنب، في كاخيتي."
+
+#: config/settings/base.py
+msgid "Run the site: read its figures and reports, and propose actions"
+msgstr "إدارة الموقع: قراءة أرقامه وبلاغاته واقتراح إجراءات"
 
 #: templates/legal/privacy.html
 msgid "Running the service you signed up for (contract); emails you opted into (consent, withdrawable any time); security logs and keeping the service working (legitimate interest)."
@@ -4969,9 +4997,17 @@ msgstr "قائمة من تتابعهم: %(url)s"
 msgid "See your trips and what people you follow share with you"
 msgstr "عرض رحلاتك وما يشاركه معك من تتابعهم"
 
+#: travel/models_whatson.py
+msgid "Send a newsletter"
+msgstr "إرسال نشرة بريدية"
+
 #: travel/models.py
 msgid "Send a note when I set off"
 msgstr "أرسل إشعارًا عند انطلاقي"
+
+#: travel/models_whatson.py
+msgid "Send a reply to someone"
+msgstr "إرسال رد إلى شخص"
 
 #: travel/countries.py
 msgid "Senegal"
@@ -5211,7 +5247,7 @@ msgstr "رابط متابعة شخص ما"
 msgid "Someone, hopefully you, left this address on the %(site)s homepage to hear when sign-up opens, plus a short weekly note on where to go next."
 msgstr "تُرك هذا العنوان، من جانبك كما نأمل، في الصفحة الرئيسية لـ%(site)s لتلقي خبر فتح التسجيل، إضافة إلى رسالة أسبوعية قصيرة عن الوجهات التالية."
 
-#: travel/models.py
+#: travel/models.py travel/models_whatson.py
 msgid "Something else"
 msgstr "شيء آخر"
 
@@ -5263,6 +5299,10 @@ msgstr "جنوب السودان"
 #: travel/countries.py
 msgid "Spain"
 msgstr "إسبانيا"
+
+#: travel/models_whatson.py
+msgid "Spend money"
+msgstr "إنفاق مال"
 
 #: travel/models.py
 msgid "Spent"
@@ -5474,6 +5514,14 @@ msgstr "تايوان"
 #: travel/countries.py
 msgid "Tajikistan"
 msgstr "طاجيكستان"
+
+#: travel/models_whatson.py
+msgid "Take an adventure off the community page"
+msgstr "إزالة مغامرة من صفحة المجتمع"
+
+#: travel/models_whatson.py
+msgid "Take an event or meetup off"
+msgstr "إزالة فعالية أو لقاء"
 
 #: travel/views_bucket.py
 #, python-format
@@ -6443,7 +6491,7 @@ msgstr "زيارة"
 msgid "Voting on that idea is closed."
 msgstr "انتهى التصويت على هذه الفكرة."
 
-#: travel/models_social.py
+#: travel/models_social.py travel/models_whatson.py
 msgid "Waiting"
 msgstr "بانتظار الرد"
 
@@ -6704,6 +6752,10 @@ msgstr "عادت الأماكن التي زرتها خاصة."
 msgid "Where your friends are now: %(url)s"
 msgstr "أين أصدقاؤك الآن: %(url)s"
 
+#: travel/models_whatson.py
+msgid "Which agent proposed it."
+msgstr "الوكيل الذي اقترحه."
+
 #: travel/forms_group.py
 msgid "Which currency is that in?"
 msgstr "بأي عملة هذا؟"
@@ -6792,6 +6844,10 @@ msgstr "يرغب في الانضمام"
 #: travel/group.py
 msgid "Write something first."
 msgstr "يلزم كتابة شيء أولًا."
+
+#: travel/models_whatson.py
+msgid "Write to a provider"
+msgstr "مراسلة مزوّد خدمة"
 
 #: travel/forms_group.py
 msgid "Write to the group…"

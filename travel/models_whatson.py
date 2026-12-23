@@ -195,3 +195,49 @@ class AffiliateClick(models.Model):
 
     def __str__(self):
         return f"{self.kind} via {self.partner} ({self.created:%Y-%m-%d})"
+
+
+class Proposal(models.Model):
+    """Something an agent proposes and a person decides (travel.office)."""
+
+    class Kind(models.TextChoices):
+        HIDE_EVENT = "hide_event", _l("Take an event or meetup off")
+        KEEP_EVENT = "keep_event", _l("Keep an event and close its reports")
+        FEATURE_EVENT = "feature_event", _l("Feature an event")
+        BLOCK_ADVENTURE = "block_adventure", _l("Take an adventure off the community page")
+        KEEP_ADVENTURE = "keep_adventure", _l("Keep an adventure and close its reports")
+        REFUND = "refund", _l("Refund or change a subscription")
+        REPLY = "reply", _l("Send a reply to someone")
+        NEWSLETTER = "newsletter", _l("Send a newsletter")
+        OUTREACH = "outreach", _l("Write to a provider")
+        SPEND = "spend", _l("Spend money")
+        OTHER = "other", _l("Something else")
+
+    class Status(models.TextChoices):
+        WAITING = "waiting", _l("Waiting")
+        APPROVED = "approved", _l("Approved, to be done")
+        DONE = "done", _l("Done")
+        DECLINED = "declined", _l("Declined")
+
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    title = models.CharField(max_length=160)
+    detail = models.TextField(blank=True)
+    payload = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.WAITING)
+    proposed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    agent = models.CharField(max_length=60, blank=True, help_text=_l("Which agent proposed it."))
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    note = models.CharField(max_length=300, blank=True)
+    result = models.CharField(max_length=400, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.get_kind_display()}: {self.title}"

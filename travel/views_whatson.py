@@ -10,11 +10,12 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_http_methods
 
-from . import countries, forms_json, pagedata, services, whatson
+from . import countries, forms_json, office, pagedata, services, whatson
 from .forms import PlacePickerMixin
 from .geocoding import get_or_create_place
 from .models_whatson import Happening
 from .pages import render_page, url
+from .services import NotFound, ServiceError
 
 Kind = Happening.Kind
 
@@ -191,7 +192,7 @@ def whats_on_add(request):
 def business(request):
     """The owner's figures (travel.business). Superusers only; to anyone else
     the page does not exist."""
-    if not request.user.is_superuser:
+    if not office.allowed(request.user):
         raise Http404
     from . import business as figures
 
@@ -215,3 +216,24 @@ def go(request, kind, code):
     if url is None:
         raise Http404
     return redirect(url)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def office_view(request):
+    """The approval queue: what agents proposed, for a person to decide."""
+    if not office.allowed(request.user):
+        raise Http404
+    if request.method == "POST":
+        do, pk = request.POST.get("do"), request.POST.get("id")
+        try:
+            if do in ("approve", "decline"):
+                p = office.decide(request.user, pk, do == "approve", request.POST.get("note", ""))
+                messages.success(request, p.result or p.get_status_display())
+            elif do == "done":
+                office.done(request.user, pk, request.POST.get("result", ""))
+        except (ServiceError, NotFound) as exc:
+            messages.error(request, str(exc))
+        return redirect("travel:office")
+    props = {**office.queue(), "reports": office.reports(), "business_url": url("business")}
+    return render_page(request, "Office", props, title="Back office")

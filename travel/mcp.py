@@ -1155,3 +1155,7 @@ TOOLS.update({t.name: t for t in mcp_social.TOOLS})
 from . import mcp_bucket  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_bucket.TOOLS})
+
+from . import mcp_office  # noqa: E402
+
+TOOLS.update({t.name: t for t in mcp_office.TOOLS})

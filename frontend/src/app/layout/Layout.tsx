@@ -169,6 +169,7 @@ function Menu() {
             <Icon name="page" className="when-light" /><Icon name="moon" className="when-sepia" /><Icon name="sun" className="when-dark" />
             <span className="label"><span className="when-light">{t("Sepia mode")}</span><span className="when-sepia">{t("Dark mode")}</span><span className="when-dark">{t("Light mode")}</span></span>
           </button>
+          {user.office && <a href="/office/" data-tip="Back office" aria-current={page.url.startsWith("/office") || page.url.startsWith("/business") ? "page" : undefined}><Icon name="inbox" /><span className="label">Back office</span></a>}
           {user.staff && <a href="/admin/" data-tip={t("Admin")}><Icon name="shield" /><span className="label">{t("Admin")}</span></a>}
           <Form action="/accounts/logout/" native>
             <button type="submit" data-tip={t("Sign out")}><Icon name="out" /><span className="label">{t("Sign out")}</span></button>

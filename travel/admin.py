@@ -404,6 +404,7 @@ from .models_whatson import (  # noqa: E402
     Happening,
     HappeningReport,
     HappeningSearch,
+    Proposal,
 )
 
 
@@ -447,6 +448,16 @@ class AffiliateClickAdmin(admin.ModelAdmin):
     list_display = ["created", "kind", "partner", "country", "days_ahead"]
     list_filter = ["kind", "partner", "country"]
     readonly_fields = ["user", "kind", "partner", "country", "days_ahead", "created"]
+
+
+@admin.register(Proposal)
+class ProposalAdmin(admin.ModelAdmin):
+    """What agents proposed and who decided. Decide them on /office/; the
+    permission to change these is what lets a staff member in there."""
+
+    list_display = ["created", "kind", "title", "status", "agent", "decided_by", "decided_at"]
+    list_filter = ["status", "kind"]
+    readonly_fields = [f.name for f in Proposal._meta.fields]
 
 
 @admin.register(BusinessWeek)

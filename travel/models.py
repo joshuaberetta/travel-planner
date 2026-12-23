@@ -1358,4 +1358,5 @@ from .models_whatson import (  # noqa: E402,F401
     HappeningGoing,
     HappeningReport,
     HappeningSearch,
+    Proposal,
 )

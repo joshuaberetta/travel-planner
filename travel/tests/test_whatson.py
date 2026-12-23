@@ -405,3 +405,114 @@ class PartnerLinkTests(Base):
         self.assertIn("Roomly", action["offer"]["text"])
         offers = pages.props(self.client, reverse("travel:stay_detail", args=[self.stay.code]))
         self.assertEqual([o["partner"] for o in offers["offers"]], ["Roomly", "Tourly"])
+
+
+class OfficeTests(Base):
+    """The approval queue and the connector's tools for running the site."""
+
+    def setUp(self):
+        super().setUp()
+        from django.contrib.auth import get_user_model
+
+        self.boss = get_user_model().objects.create_superuser("boss", "b@example.com", "pw-1234567")
+        self.event = Happening.objects.create(
+            title="Loud night",
+            title_key="loud night",
+            kind="music",
+            city="Lisbon",
+            city_key="lisbon",
+            country="PT",
+            lat=38.7,
+            lng=-9.1,
+            starts=self.today,
+            ends=self.today,
+            by=Happening.By.PERSON,
+            added_by=self.liam,
+            url="https://example.com/x",
+        )
+
+    def call(self, user, name, arguments=None, scopes=("read", "office")):
+        from travel import mcp
+
+        message = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {"name": name, "arguments": arguments or {}},
+        }
+        return mcp.handle(message, user, set(scopes), "mcp:test")
+
+    def test_only_people_who_run_the_site(self):
+        from travel import office
+
+        self.assertTrue(office.allowed(self.boss))
+        self.assertFalse(office.allowed(self.josh))
+        self.assertIn("error", self.call(self.josh, "office_figures"))
+        self.assertIn("error", self.call(self.boss, "office_figures", scopes=("read",)))
+        self.assertNotIn("error", self.call(self.boss, "office_figures"))
+        self.client.force_login(self.josh)
+        self.assertEqual(self.client.get(reverse("travel:office")).status_code, 404)
+        self.assertFalse(
+            pages.page(self.client, reverse("travel:dashboard"))["shared"]["user"]["office"]
+        )
+
+    def test_a_proposal_changes_nothing_until_approved(self):
+        from travel import office
+        from travel.models import Proposal
+
+        whatson.report(self.josh, self.event.pk)
+        self.assertEqual(office.reports()["events"][0]["reports"], 1)
+        reply = self.call(
+            self.boss,
+            "office_propose",
+            {
+                "kind": "hide_event",
+                "title": "Take off Loud night",
+                "payload": {"id": self.event.pk},
+            },
+        )
+        self.assertNotIn("error", reply)
+        self.event.refresh_from_db()
+        self.assertFalse(self.event.hidden)
+        p = Proposal.objects.get()
+        with self.assertRaises(services.NotFound):
+            office.decide(self.josh, p.pk, True)
+        self.client.force_login(self.boss)
+        self.client.post(reverse("travel:office"), {"do": "approve", "id": p.pk})
+        self.event.refresh_from_db()
+        p.refresh_from_db()
+        self.assertTrue(self.event.hidden)
+        self.assertEqual((p.status, p.decided_by), ("done", self.boss))
+        self.assertEqual(office.reports()["events"], [])
+        with self.assertRaises(services.ServiceError):
+            office.decide(self.boss, p.pk, False)
+
+    def test_other_kinds_wait_to_be_done_and_a_decline_does_nothing(self):
+        from travel import office
+
+        refund = office.propose(self.boss, "refund", "Refund ana's double charge", "Charged twice.")
+        with self.assertRaises(services.ServiceError):
+            office.done(self.boss, refund.pk, "Refunded")
+        self.assertEqual(office.decide(self.boss, refund.pk, True).status, "approved")
+        self.assertEqual(office.done(self.boss, refund.pk, "Refunded in Paddle").status, "done")
+        feature = office.propose(
+            self.boss,
+            "feature_event",
+            "Feature Loud night",
+            payload={"id": self.event.pk, "until": str(self.today + timedelta(days=7))},
+        )
+        office.decide(self.boss, feature.pk, False, "Not this one")
+        self.event.refresh_from_db()
+        self.assertIsNone(self.event.featured_until)
+        for bad in ({"id": 999999}, {}):
+            with self.assertRaises(services.ServiceError):
+                office.propose(self.boss, "hide_event", "Take something off", payload=bad)
+
+    def test_account_lookup_says_plan_and_never_plans(self):
+        reply = self.call(self.boss, "office_account", {"who": "josh"})
+        text = json.dumps(reply)
+        self.assertIn("free", text)
+        self.assertNotIn("Lisbon", text)
+        self.assertIn(
+            '\\"found\\": false', json.dumps(self.call(self.boss, "office_account", {"who": "x"}))
+        )

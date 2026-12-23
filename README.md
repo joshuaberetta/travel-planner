@@ -330,6 +330,9 @@ booking. The address is an https template with `{city}`, `{country}`,
 `https://partner.example/search?q={city}&from={checkin}&to={checkout}&ref=YOUR_ID`.
 Clicks go through `/go/` and are counted; unset, nothing is shown.
 
+**Back office**: `/office/` is the approval queue for what agents propose
+through the connector's `office` tools; only people who run the site see it.
+
 How the business side runs with agents: [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 ```sh

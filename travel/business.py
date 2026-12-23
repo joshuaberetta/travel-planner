@@ -22,6 +22,7 @@ from .models import (
     Happening,
     HappeningGoing,
     Profile,
+    Proposal,
     ProviderLead,
     Stay,
     Subscription,
@@ -89,6 +90,7 @@ def metrics(now=None) -> dict:
         .values("user")
         .distinct()
         .count(),
+        "proposals_waiting": Proposal.objects.filter(status=Proposal.Status.WAITING).count(),
         "provider_leads_month": ProviderLead.objects.filter(created__gte=month).count(),
     }
 
@@ -140,6 +142,7 @@ def text(m: dict) -> str:
         f"{m['events_found_month']}",
         f"  Partner links followed: {m['partner_clicks_month']} "
         f"by {m['partner_clickers_month']} people",
+        f"  Waiting for your decision in the back office: {m['proposals_waiting']}",
         f"  Provider leads: {m['provider_leads_month']}; featured events now: {m['featured_now']}",
     ]
     return "\n".join(lines) + "\n"

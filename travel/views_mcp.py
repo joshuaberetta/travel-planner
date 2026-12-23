@@ -10,7 +10,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from oauth2_provider.oauth2_backends import get_oauthlib_core
 
-from . import billing, mcp, mcp_auth
+from . import billing, mcp, mcp_auth, office
 
 
 def _origin_allowed(origin: str) -> bool:
@@ -52,6 +52,8 @@ def endpoint(request):
         )
     if not billing.has_feature(user, "money"):
         scopes.discard("budget")
+    if not office.allowed(user):
+        scopes.discard("office")
     channel = f"mcp:{token.application.name or 'app'}" if token.application else "mcp"
 
     if request.method != "POST":

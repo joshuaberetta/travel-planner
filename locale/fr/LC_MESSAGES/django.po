@@ -1047,6 +1047,10 @@ msgstr "Approuver ou refuser : %(url)s"
 msgid "Approved"
 msgstr "Approuvée"
 
+#: travel/models_whatson.py
+msgid "Approved, to be done"
+msgstr "Approuvé, à faire"
+
 #: templates/travel/email/follow_requested.txt
 msgid "Approving does not let you see their plans; you can ask to follow them back."
 msgstr "Approuver cette demande ne vous donne pas accès à ses projets ; vous pouvez demander à suivre cette personne en retour."
@@ -1858,6 +1862,10 @@ msgstr "Décider"
 msgid "Decided"
 msgstr "Décision prise"
 
+#: travel/models_whatson.py
+msgid "Declined"
+msgstr "Refusé"
+
 #: travel/views_group.py
 #, python-format
 msgid "Declined the invitation to “%(trip)s”."
@@ -2023,7 +2031,7 @@ msgstr "Ne pas afficher"
 msgid "Don't use %(site_name)s to track people without their knowledge, to harass anyone, or for anything illegal. Contacts you add (people without an account) are yours to look after; only add what they'd be happy with."
 msgstr "N’utilisez pas %(site_name)s pour suivre des personnes à leur insu, pour harceler qui que ce soit, ni à des fins illégales. Les contacts que vous ajoutez (personnes sans compte) sont sous votre responsabilité ; n’ajoutez que ce qui leur conviendrait."
 
-#: travel/models.py travel/models_bucket.py
+#: travel/models.py travel/models_bucket.py travel/models_whatson.py
 msgid "Done"
 msgstr "Fait"
 
@@ -2344,6 +2352,10 @@ msgstr "Îles Malouines"
 #: travel/countries.py
 msgid "Faroe Islands"
 msgstr "Îles Féroé"
+
+#: travel/models_whatson.py
+msgid "Feature an event"
+msgstr "Mettre un événement à la une"
 
 #: travel/models_whatson.py
 msgid "Festivals"
@@ -3080,6 +3092,14 @@ msgstr "Jordanie"
 #: travel/countries.py
 msgid "Kazakhstan"
 msgstr "Kazakhstan"
+
+#: travel/models_whatson.py
+msgid "Keep an adventure and close its reports"
+msgstr "Garder une aventure et clore ses signalements"
+
+#: travel/models_whatson.py
+msgid "Keep an event and close its reports"
+msgstr "Garder un événement et clore ses signalements"
 
 #: travel/models_group.py
 msgid "Keep it private"
@@ -4542,6 +4562,10 @@ msgstr "Les reçus peuvent être des images JPEG, PNG ou WebP."
 msgid "Record payments you made or received yourself."
 msgstr "Enregistrez les paiements que vous avez vous-même faits ou reçus."
 
+#: travel/models_whatson.py
+msgid "Refund or change a subscription"
+msgstr "Rembourser ou modifier un abonnement"
+
 #: templates/legal/refunds.html
 msgid "Refund policy"
 msgstr "Politique de remboursement"
@@ -4684,6 +4708,10 @@ msgstr "Coût approximatif en tout"
 #: travel/seasons_data.py
 msgid "Rtveli, the grape harvest, in Kakheti."
 msgstr "Rtveli, les vendanges, en Kakhétie."
+
+#: config/settings/base.py
+msgid "Run the site: read its figures and reports, and propose actions"
+msgstr "Gérer le site : lire ses chiffres et ses signalements, et proposer des actions"
 
 #: templates/legal/privacy.html
 msgid "Running the service you signed up for (contract); emails you opted into (consent, withdrawable any time); security logs and keeping the service working (legitimate interest)."
@@ -4869,9 +4897,17 @@ msgstr "Voir qui vous suivez : %(url)s"
 msgid "See your trips and what people you follow share with you"
 msgstr "Voir vos voyages et ce que les personnes que vous suivez partagent avec vous"
 
+#: travel/models_whatson.py
+msgid "Send a newsletter"
+msgstr "Envoyer une lettre d'information"
+
 #: travel/models.py
 msgid "Send a note when I set off"
 msgstr "Envoyer un mot à mon départ"
+
+#: travel/models_whatson.py
+msgid "Send a reply to someone"
+msgstr "Envoyer une réponse à quelqu'un"
 
 #: travel/countries.py
 msgid "Senegal"
@@ -5111,7 +5147,7 @@ msgstr "Le lien de suivi de quelqu'un"
 msgid "Someone, hopefully you, left this address on the %(site)s homepage to hear when sign-up opens, plus a short weekly note on where to go next."
 msgstr "Quelqu’un, vous espérons-le, a laissé cette adresse sur la page d’accueil de %(site)s pour savoir quand les inscriptions ouvriront et recevoir chaque semaine un court message sur les endroits où aller ensuite."
 
-#: travel/models.py
+#: travel/models.py travel/models_whatson.py
 msgid "Something else"
 msgstr "Autre chose"
 
@@ -5163,6 +5199,10 @@ msgstr "Soudan du Sud"
 #: travel/countries.py
 msgid "Spain"
 msgstr "Espagne"
+
+#: travel/models_whatson.py
+msgid "Spend money"
+msgstr "Dépenser de l'argent"
 
 #: travel/models.py
 msgid "Spent"
@@ -5374,6 +5414,14 @@ msgstr "Taïwan"
 #: travel/countries.py
 msgid "Tajikistan"
 msgstr "Tadjikistan"
+
+#: travel/models_whatson.py
+msgid "Take an adventure off the community page"
+msgstr "Retirer une aventure de la page communauté"
+
+#: travel/models_whatson.py
+msgid "Take an event or meetup off"
+msgstr "Retirer un événement ou une rencontre"
 
 #: travel/views_bucket.py
 #, python-format
@@ -6335,7 +6383,7 @@ msgstr "Visité"
 msgid "Voting on that idea is closed."
 msgstr "Le vote sur cette idée est clos."
 
-#: travel/models_social.py
+#: travel/models_social.py travel/models_whatson.py
 msgid "Waiting"
 msgstr "En attente"
 
@@ -6596,6 +6644,10 @@ msgstr "Vos lieux visités sont à nouveau privés."
 msgid "Where your friends are now: %(url)s"
 msgstr "Où sont vos amis en ce moment : %(url)s"
 
+#: travel/models_whatson.py
+msgid "Which agent proposed it."
+msgstr "L'agent qui l'a proposé."
+
 #: travel/forms_group.py
 msgid "Which currency is that in?"
 msgstr "Dans quelle devise ?"
@@ -6684,6 +6736,10 @@ msgstr "Viendrait"
 #: travel/group.py
 msgid "Write something first."
 msgstr "Écrivez d’abord quelque chose."
+
+#: travel/models_whatson.py
+msgid "Write to a provider"
+msgstr "Écrire à un prestataire"
 
 #: travel/forms_group.py
 msgid "Write to the group…"

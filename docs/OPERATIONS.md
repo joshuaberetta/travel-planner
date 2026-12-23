@@ -14,11 +14,37 @@ for approval, to one place the owner reads (one email thread or one channel).
 No agent is given names, emails or locations it does not need. The weekly
 figures are counts only for that reason.
 
+## How an agent reaches the app
+
+Through the app's own connector (the MCP server travellers use), with the
+extra `office` scope. The scope only works for people who run the site:
+superusers, and staff given "Can change proposal" in the admin. Connect the
+orchestrator (Claude or similar) to the connector signed in as such a person
+and ask for the `office` scope.
+
+| Tool | What it does |
+| --- | --- |
+| `office_figures` | The week's counts and the weeks before |
+| `office_reports` | Reported events, meetups and community adventures still open |
+| `office_account` | An account's plan and subscription state, by email or username |
+| `office_proposals` | The approval queue: waiting, approved and to do, recently decided |
+| `office_propose` | Put an action in front of a person. Changes nothing |
+| `office_mark_done` | Record that approved work was carried out |
+
+No tool removes content, changes an account, sends anything or spends
+anything. Those are proposals. A person decides them at `/office/` (linked
+as "Back office" in the menu for those allowed), and their name stays on the
+decision. Taking an event off, keeping it, featuring it, and blocking or
+keeping a community adventure are then done by the app; refunds, replies,
+newsletters, outreach and spending are approved as a go-ahead and marked
+done by whoever carries them out. The owner is emailed when something new
+is waiting.
+
 ## What exists in the app
 
 | For | Where |
 | --- | --- |
-| The week's figures | `/business/` (superusers), `python manage.py business_report` (emails the owner, keeps one row a week), `--json` for an agent |
+| The week's figures | `/business/` (people who run the site), `python manage.py business_report` (emails the owner, keeps one row a week), `--json` for an agent |
 | History of the figures | Admin, Business weeks |
 | New accounts and waiting-list entries | Emailed to the owner as they happen (`SIGNUP_ALERTS_TO`) |
 | What brought a signup | `Profile.joined_via`: invite, follow link, adventure link, or empty |
