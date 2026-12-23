@@ -5,7 +5,7 @@ import { Logo } from "../logo";
 
 /** Added to the address of every picture and the video. They keep their names when retaken, and browsers
     and caches hold on to them for a long time: raise this whenever site/img is retaken. */
-const SHOTS = "?v=3";
+const SHOTS = "?v=4";
 import { LANGUAGES, language, T, t } from "../i18n";
 
 const APP = "https://app.vagemo.com";
@@ -193,7 +193,6 @@ function Hero() {
             </li>
           ))}
         </ul>
-        <p className="muted small eg">{t("An example, with made-up people and plans.")}</p>
       </div>
       <aside className="word" aria-label={t("About the name")}>
         <p>
@@ -238,7 +237,6 @@ function Play() {
           {paused ? (still ? t("Play the year") : t("Play")) : t("Pause")}
         </button>
       </div>
-      <p className="muted small" style={{ marginTop: ".75rem" }}>{t("Recorded from the app, with made-up people and plans.")}</p>
     </section>
   );
 }
@@ -338,7 +336,7 @@ function Features() {
     { name: "lines", tab: t("Travel lines"), title: t("Travel lines"), size: [2320, 898], phone: [780, 1400],
       body: <p>{t("A new way to read a year: every person is a line, every place a station. Lines run together when you're in the same place, and split where a choice is still open.")}</p>,
       alt: t("Travel lines for three people: coloured lines through stations, meeting where stays overlap and branching for an undecided summer") },
-    { name: "trip", tab: t("Trips"), title: t("Bookings and budgets with the trip"), size: [1440, 1157], phone: [780, 1529],
+    { name: "trip", tab: t("Trips"), title: t("Bookings and budgets with the trip"), size: [1440, 1135], phone: [780, 1443],
       body: <p>{t("Group stays into a trip and keep its flights, trains, lodging and spending together, in any currency. Share a cost and see who owes whom.")}</p>,
       alt: t("A trip's flight, flat and train bookings, with its budget and spending") },
   ];
@@ -347,7 +345,6 @@ function Features() {
       <h2>{t("Your year, the way you'd draw it")}</h2>
       <p>{t("This is what the AI works from, and it's a good planner in its own right. Plans don't have to be finished to go in: dates can be exact, approximate or just a month, and a stay can be confirmed, tentative or only an idea. See them as a timeline, on a map, or as travel lines.")}</p>
       <Tour label={t("Screenshots of your plans")} slides={slides} />
-      <p className="muted small">{t("Screenshots show made-up people and plans.")}</p>
       <p className="feed">{t("Vagemo also feeds your calendar: subscribe from Google Calendar, Apple Calendar or Outlook with a private link.")}</p>
     </section>
   );

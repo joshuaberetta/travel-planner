@@ -1,0 +1,21 @@
+/* Share a picture (components/ShareCard.tsx) */
+.share-open { display: inline-flex; align-items: center; gap: 0.4rem; }
+.share-open svg { width: 1rem; height: 1rem; }
+dialog.share { width: min(26rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: 0; border: 1.5px solid var(--edge); border-radius: var(--radius-l, 12px); background: var(--card); color: var(--text); box-shadow: 6px 6px 0 rgb(0 0 0 / .18); }
+dialog.share::backdrop { background: rgb(20 16 10 / .55); }
+.share-in { display: grid; gap: 0.8rem; padding: 1rem 1.1rem 1.1rem; }
+.share-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.share-head h2 { margin: 0; font-size: 1.15rem; }
+.share-close { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
+.share-close:hover { background: var(--accent-tint); }
+.share-close svg { width: 1.2rem; height: 1.2rem; }
+.share-pick { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+.share-pick > div { display: flex; gap: 0.4rem; }
+.share-pick select { max-width: 13rem; }
+.share-view { display: grid; place-items: center; min-height: 12rem; }
+.share-view canvas { display: block; width: auto; max-width: 100%; height: auto; max-height: min(58dvh, 30rem); border: 1px solid var(--line); border-radius: 6px; }
+.share-view[aria-busy="true"] canvas { opacity: .35; }
+.share-go { display: flex; gap: 0.6rem; }
+.share-go .button { flex: 1; text-align: center; }
+.share p.small { margin: 0; }
+.share p.share-note { padding: 0.5rem 0.7rem; border: 1px dashed var(--edge); border-radius: 6px; color: var(--text); }

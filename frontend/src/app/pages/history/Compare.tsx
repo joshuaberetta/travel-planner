@@ -3,6 +3,8 @@
 import { useMemo } from "react";
 import { BeenMap } from "@/components/BeenMap";
 import { Back } from "@/components/bits";
+import { ShareCard } from "@/components/ShareCard";
+import { INK } from "@/lib/sharecard";
 import type { Country, Stats } from "./History";
 import { list, T, t, tn } from "../../../i18n";
 
@@ -38,10 +40,35 @@ export default function Compare({ countries, continents, off_map, them, mine, th
     ["theirs", t("Only {name}", { name: them.name }), compare.only_theirs, t("Nowhere you haven't been.")],
   ];
 
+  // The picture to post: both maps on one, and how much of the world they make together.
+  const card = () => ({
+    kicker: t("{name} and me", { name: them.name }),
+    title: tn("{n} country between us", "{n} countries between us", together.countries),
+    numbers: [
+      [String(together.countries), t("countries together")],
+      [`${together.percent}%`, t("of the world")],
+      [String(compare.both.length), t("in common")],
+    ] as [string, string][],
+    fills: {
+      ...Object.fromEntries(compare.only_mine.map((c) => [c, INK.been])),
+      ...Object.fromEntries(compare.only_theirs.map((c) => [c, INK.theirs])),
+      ...Object.fromEntries(compare.both.map((c) => [c, INK.both])),
+    },
+    offMap: off_map,
+    legend: [[INK.both, t("Both")], [INK.been, t("Only me")], [INK.theirs, t("Only {name}", { name: them.name })]] as [string, string][],
+    items: compare.both.map((c) => names[c] ?? c).sort(),
+    more: (n: number) => t("and {n} more", { n }),
+  });
+
   return (
     <div className="been">
       <Back href={back}>{t("Where you've been")}</Back>
-      <h1><T text="You and {name}" name={them.name} /></h1>
+      <div className="page-head">
+        <h1><T text="You and {name}" name={them.name} /></h1>
+        <div className="actions">
+          <ShareCard filename="our-maps" build={card} note={t("This shows where {name} has been too. Check they're happy for it to be posted.", { name: them.name })} />
+        </div>
+      </div>
       <p className="lede">{verdict}</p>
 
       <div className="been-compare-numbers">
