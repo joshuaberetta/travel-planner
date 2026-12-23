@@ -1,6 +1,10 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import LinesDemo from "./LinesDemo";
 import { Logo } from "../logo";
+
+/** Added to the address of every picture and the video. They keep their names when retaken, and browsers
+    and caches hold on to them for a long time: raise this whenever site/img is retaken. */
+const SHOTS = "?v=2";
 import { LANGUAGES, language, T, t } from "../i18n";
 
 const APP = "https://app.vagemo.com";
@@ -77,8 +81,8 @@ function Header() {
 function Shot({ name, alt, size, phone, lazy = true }: { name: string; alt: string; size: [number, number]; phone: [number, number]; lazy?: boolean }) {
   return (
     <picture>
-      <source media="(max-width: 760px)" srcSet={`${up()}img/${name}-phone.webp`} width={phone[0]} height={phone[1]} />
-      <img src={`${up()}img/${name}.webp`} width={size[0]} height={size[1]} loading={lazy ? "lazy" : undefined} alt={alt} />
+      <source media="(max-width: 760px)" srcSet={`${up()}img/${name}-phone.webp${SHOTS}`} width={phone[0]} height={phone[1]} />
+      <img src={`${up()}img/${name}.webp${SHOTS}`} width={size[0]} height={size[1]} loading={lazy ? "lazy" : undefined} alt={alt} />
     </picture>
   );
 }
@@ -224,10 +228,10 @@ function Play() {
       <h2>{t("Press play, and watch your year go by")}</h2>
       <p>{t("Every trip you and your friends have planned, on one map. Each person moves from place to place as the dates run forward, and you can see where your paths cross. Behind every stop, Vagemo is already working out what it takes to get there.")}</p>
       <div className="shot play-shot">
-        <video ref={video} muted loop playsInline preload="metadata" poster={`${up()}img/play.webp`} width={1440} height={840}
+        <video ref={video} muted loop playsInline preload="metadata" poster={`${up()}img/play.webp${SHOTS}`} width={1440} height={840}
           onPlay={() => setPaused(false)} onPause={() => setPaused(true)}
           aria-label={t("A world map playing through a year: three people move between their stays along flight paths as the date advances")}>
-          <source src={`${up()}img/play.mp4`} type="video/mp4" />
+          <source src={`${up()}img/play.mp4${SHOTS}`} type="video/mp4" />
         </video>
         <button type="button" className="play-toggle" onClick={toggle} aria-pressed={!paused}>
           {paused ? (still ? t("Play the year") : t("Play")) : t("Pause")}

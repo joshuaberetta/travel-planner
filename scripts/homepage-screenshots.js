@@ -6,6 +6,7 @@
 //   node scripts/homepage-screenshots.js http://localhost:8013 /tmp/shots
 //   python3 scripts/to-webp.py /tmp/shots site/img
 //   cp /tmp/shots/preview.jpg site/img/
+//   then raise SHOTS in frontend/src/site/Home.tsx (and ?v= on preview.jpg in index.html), so caches let go
 //
 // Needs Playwright with Chromium.
 const { chromium } = require("playwright");
