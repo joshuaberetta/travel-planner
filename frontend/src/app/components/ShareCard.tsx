@@ -19,6 +19,8 @@ interface Props {
   /** The saved file's name, without ".png". */
   filename: string;
   label?: string;
+  /** Something to think about before posting, said under the picture. */
+  note?: string;
 }
 
 const image = (url: string) => new Promise<HTMLImageElement | undefined>((done) => {
@@ -28,7 +30,7 @@ const image = (url: string) => new Promise<HTMLImageElement | undefined>((done) 
   img.src = url;
 });
 
-export function ShareCard({ build, choices, filename, label }: Props) {
+export function ShareCard({ build, choices, filename, label, note }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [open, setOpen] = useState(false);
@@ -112,6 +114,7 @@ export function ShareCard({ build, choices, filename, label }: Props) {
             <button type="button" className="button" disabled={!ready} onClick={share}>{t("Share")}</button>
             <button type="button" className="button secondary" disabled={!ready} onClick={save}>{t("Save picture")}</button>
           </div>
+          {note && <p className="small share-note">{note}</p>}
           <p className="muted small">{t("The picture is made on your device. Only what's on it is shared, and only where you post it.")}</p>
         </div>
       </dialog>

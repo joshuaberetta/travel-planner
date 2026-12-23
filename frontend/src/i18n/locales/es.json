@@ -663,6 +663,7 @@
  "One country a line, or separated by commas. Add cities in brackets: “Sweden (Stockholm)”.": "Un país por línea, o separados por comas. Añade las ciudades entre paréntesis: «Suecia (Estocolmo)».",
  "Only after June": "Solo después de junio",
  "Only countries I haven't been to": "Solo países donde no he estado",
+ "Only me": "Solo yo",
  "Only the first {receiptsLeft} will be kept.": "Solo se guardarán los primeros {receiptsLeft}.",
  "Only where I've been": "Solo donde he estado",
  "Only you": "Solo tú",
@@ -840,6 +841,7 @@
  "Share": "Compartir",
  "Share a picture": "Compartir una imagen",
  "Share it and the people you let follow you can compare their map with yours. Countries and cities only, never notes or years.": "Compártela y las personas a las que dejas seguirte podrán comparar su mapa con el tuyo. Solo países y ciudades, nunca notas ni años.",
+ "Share the route": "Compartir la ruta",
  "Share with followers": "Compartir con quienes me siguen",
  "Share with the group": "Compartir con el grupo",
  "Shared costs": "Gastos compartidos",
@@ -981,6 +983,7 @@
  "This is a group trip": "Este es un viaje en grupo",
  "This is a trip now: <a>{trip}</a>. Stays, bookings and the route are planned there.": "Ahora es un viaje: <a>{trip}</a>. Las estancias, las reservas y la ruta se planean allí.",
  "This page couldn't be shown. It has been logged, and nothing you saved is lost.": "No se pudo mostrar esta página. Ha quedado registrado, y nada de lo que guardaste se ha perdido.",
+ "This shows where {name} has been too. Check they're happy for it to be posted.": "También muestra dónde ha estado {name}. Comprueba que le parece bien que se publique.",
  "This trip has notes. They stay private.": "Este viaje tiene notas. Siguen siendo privadas.",
  "This trip is full: {max} people at most, invitations included.": "Este viaje está completo: {max} personas como máximo, contando las invitaciones.",
  "Three things to get going. Everything is private until you choose otherwise.": "Tres cosas para empezar. Todo es privado hasta que decidas lo contrario.",
@@ -1273,6 +1276,7 @@
  "from your plans": "de tus planes",
  "from {date}": "desde el {date}",
  "idea": "idea",
+ "in common": "en común",
  "in {n} days": {
   "many": "en {n} días",
   "one": "en {n} día",
@@ -1319,6 +1323,11 @@
  "overlaps with a friend": "coincide con una amistad",
  "owes <b>{amount}</b> {currency}": "debe <b>{amount}</b> {currency}",
  "paid monthly, cancel any time": "pago mensual, cancela cuando quieras",
+ "people": {
+  "many": "personas",
+  "one": "persona",
+  "other": "personas"
+ },
  "personal": "personal",
  "places": {
   "many": "lugares",
@@ -1336,6 +1345,11 @@
  "since {year}": "desde {year}",
  "snoozed to {snoozed}": "pospuesto hasta el {snoozed}",
  "something new": "algo nuevo",
+ "stops": {
+  "many": "paradas",
+  "one": "parada",
+  "other": "paradas"
+ },
  "tentative": "provisional",
  "the App Store": "App Store",
  "the year": "el año",
@@ -1399,6 +1413,7 @@
   "other": "{names} se apuntan"
  },
  "{name} (you)": "{name} (tú)",
+ "{name} and me": "{name} y yo",
  "{name} asks if you'd join": "{name} te propone ir",
  "{name} is in {city}": "{name} está en {city}",
  "{name} paid": "Pagó {name}",
@@ -1435,6 +1450,11 @@
   "many": "{n} países, y sumando",
   "one": "{n} país, y sumando",
   "other": "{n} países, y sumando"
+ },
+ "{n} countries between us": {
+  "many": "{n} países entre los dos",
+  "one": "{n} país entre los dos",
+  "other": "{n} países entre los dos"
  },
  "{n} countries, {fresh} of them new to you.": {
   "many": "{n} países, {fresh} de ellos nuevos para ti.",

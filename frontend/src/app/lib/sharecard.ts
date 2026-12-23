@@ -14,6 +14,8 @@ export interface CardSpec {
   /** Places with no outline of their own, as [lng, lat]. */
   offMap?: Record<string, LngLat>;
   pins?: { lng: number; lat: number }[];
+  /** Join the pins in order with a dashed line and number them: a route. */
+  route?: boolean;
   legend?: [string, string][];
   /** Names to list under the figures, as many as fit. */
   items: string[];
@@ -27,19 +29,20 @@ export interface CardSpec {
 export const SIZES = { story: [1080, 1920], square: [1080, 1080] } as const;
 export type Size = keyof typeof SIZES;
 
-export const INK = { paper: "#f3eee1", card: "#faf6ec", sea: "#ebe4d2", land: "#fbf8ef", ink: "#1f1b16", text: "#3a342b", muted: "#665d4e", line: "#b9ad92", accent: "#a3311f", been: "#cfa544", lived: "#a3311f" };
+export const INK = { paper: "#f3eee1", card: "#faf6ec", sea: "#ebe4d2", land: "#fbf8ef", ink: "#1f1b16", text: "#3a342b", muted: "#665d4e", line: "#b9ad92", accent: "#a3311f", been: "#cfa544", lived: "#a3311f", theirs: "#4f7f86", both: "#7a4766" };
 
 const TYPE = '"Courier Prime", "Courier New", monospace';
 const SANS = '"IBM Plex Sans", system-ui, sans-serif';
 
 /** Where the map sits in its frame: scaled up to what is filled in, never past the world's edges. */
-export function mapView(points: [number, number][], width: number, maxHeight: number) {
+export function mapView(points: [number, number][], width: number, maxHeight: number, close = false) {
+  const pad = close ? 50 : 140;  // a route is looked at from nearer than a lifetime of countries
   const whole = width / WIDTH;
   let scale = whole, cx = WIDTH / 2, cy = HEIGHT / 2;
   if (points.length) {
     const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
-    const w = Math.max(...xs) - Math.min(...xs) + 140, h = Math.max(...ys) - Math.min(...ys) + 140;
-    scale = Math.min(Math.max(Math.min(width / w, maxHeight / h), whole), whole * 5);
+    const w = Math.max(...xs) - Math.min(...xs) + pad, h = Math.max(...ys) - Math.min(...ys) + pad;
+    scale = Math.min(Math.max(Math.min(width / w, maxHeight / h), whole), whole * (close ? 14 : 5));
     cx = (Math.max(...xs) + Math.min(...xs)) / 2;
     cy = (Math.max(...ys) + Math.min(...ys)) / 2;
   }
@@ -143,7 +146,7 @@ export function drawCard(ctx: CanvasRenderingContext2D, spec: CardSpec, size: Si
   }
   const pins = (spec.pins ?? []).map((p) => project([p.lng, p.lat]));
   points.push(...pins);
-  const view = mapView(points, inner, story ? 700 : spec.legend?.length ? 330 : 390);
+  const view = mapView(points, inner, story ? 700 : spec.legend?.length ? 330 : 390, spec.route);
   ctx.save();
   round(ctx, pad, y, inner, view.height, 14);
   ctx.fillStyle = INK.sea;
@@ -179,15 +182,33 @@ export function drawCard(ctx: CanvasRenderingContext2D, spec: CardSpec, size: Si
     ctx.lineWidth = 2 * k;
     ctx.stroke();
   }
-  for (const [x, yy] of pins) {
+  if (spec.route && pins.length > 1) {
     ctx.beginPath();
-    ctx.arc(x, yy, 11 * k, 0, 2 * Math.PI);
+    pins.forEach(([x, yy], i) => (i ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy)));
+    ctx.strokeStyle = INK.ink;
+    ctx.lineWidth = 3.5 * k;
+    ctx.setLineDash([3 * k, 9 * k]);
+    ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  const r = (spec.route ? 19 : 11) * k;
+  pins.forEach(([x, yy], i) => {
+    ctx.beginPath();
+    ctx.arc(x, yy, r, 0, 2 * Math.PI);
     ctx.fillStyle = INK.accent;
     ctx.fill();
     ctx.strokeStyle = INK.card;
     ctx.lineWidth = 3 * k;
     ctx.stroke();
-  }
+    if (spec.route) {
+      ctx.font = `700 ${22 * k}px ${SANS}`;
+      ctx.fillStyle = INK.card;
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(i + 1), x, yy + 1.5 * k);
+      ctx.textBaseline = "alphabetic";
+    }
+  });
   ctx.restore();
   ctx.strokeStyle = INK.ink;
   ctx.lineWidth = 4;

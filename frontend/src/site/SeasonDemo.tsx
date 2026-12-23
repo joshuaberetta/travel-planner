@@ -59,7 +59,6 @@ export default function SeasonDemo() {
           <span><i className="avoid" />{t("Better avoided")}</span>
         </p>
       </div>
-      <figcaption className="muted small">{t("An example, with typical figures.")}</figcaption>
     </figure>
   );
 }

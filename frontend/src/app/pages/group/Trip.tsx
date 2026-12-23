@@ -9,9 +9,10 @@ import { GroupRoute, type Stop } from "@/components/GroupRoute";
 import { GroupIdeas, GroupTasks, type Idea, type Task } from "@/components/GroupTasks";
 import { Icon } from "@/components/Icon";
 import { Back } from "@/components/bits";
+import { ShareCard } from "@/components/ShareCard";
 import { reload, useRouter } from "@/lib/router";
 import "../../../styles/group.css";
-import { msg, t } from "../../../i18n";
+import { msg, t, tn } from "../../../i18n";
 
 type Tab = "route" | "tasks" | "ideas" | "bookings" | "feed";
 
@@ -70,6 +71,26 @@ export default function GroupTrip(props: Props) {
     feed: tab === "feed" ? 0 : props.feed.unread,
   };
 
+  // The picture to post: the route and how many are going. No names: those are the others' to share.
+  const onMap = props.stops.filter((s) => s.lat || s.lng);
+  const card = () => {
+    const lands = [...new Set(onMap.map((s) => s.country).filter(Boolean))];
+    return {
+      kicker: trip.dates || t("Group trip"),
+      title: trip.title,
+      numbers: [
+        [String(onMap.length), tn("stop", "stops", onMap.length)],
+        [String(lands.length), tn("country", "countries", lands.length)],
+        [String(members.length), tn("person", "people", members.length)],
+      ] as [string, string][],
+      fills: Object.fromEntries(lands.map((c) => [c, "#cfa544"])),
+      pins: onMap.map((s) => ({ lng: s.lng, lat: s.lat })),
+      route: true,
+      items: onMap.map((s, i) => `${i + 1} ${s.place}`),
+      more: (n: number) => t("and {n} more", { n }),
+    };
+  };
+
   return (
     <div className={`group-trip tab-${tab}`}>
       <Back href="/trips/">{t("All trips")}</Back>
@@ -92,6 +113,7 @@ export default function GroupTrip(props: Props) {
       <div className="g-links small">
         <a href={urls.me}>{t("Your part: dates, budget, emails")}</a>
         {trip.private_url && <a href={trip.private_url}>{t("Your private side of this trip")}</a>}
+        {onMap.length > 0 && <ShareCard filename="group-trip" build={card} label={t("Share the route")} />}
       </div>
 
       <nav className="g-tabs" aria-label={t("Parts of the trip")}>

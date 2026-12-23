@@ -116,7 +116,6 @@ export default function LinesDemo() {
         <div><dt>{t("You'd meet")}</dt><dd>{t(option.meets)}</dd></div>
         <div><dt>{t("Worth knowing")}</dt><dd>{t(option.catch)}</dd></div>
       </dl>
-      <p className="muted small" style={{ margin: ".9rem 0 0" }}>{t("An example, with made-up people and plans.")}</p>
     </div>
   );
 }

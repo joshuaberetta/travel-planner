@@ -678,6 +678,7 @@
  "One country a line, or separated by commas. Add cities in brackets: “Sweden (Stockholm)”.": "بلد واحد في كل سطر، أو بلدان مفصولة بفواصل. تُضاف المدن بين قوسين: «السويد (ستوكهولم)».",
  "Only after June": "بعد يونيو فقط",
  "Only countries I haven't been to": "البلدان التي لم أزرها فقط",
+ "Only me": "أنا فقط",
  "Only the first {receiptsLeft} will be kept.": "سيُحتفظ بأول {receiptsLeft} فقط.",
  "Only where I've been": "ما زرته فقط",
  "Only you": "أنت فقط",
@@ -858,6 +859,7 @@
  "Share": "مشاركة",
  "Share a picture": "مشاركة صورة",
  "Share it and the people you let follow you can compare their map with yours. Countries and cities only, never notes or years.": "عند مشاركتها، يمكن لمن تسمح لهم بمتابعتك مقارنة خريطتهم بخريطتك. البلدان والمدن فقط، ولا تُشارَك الملاحظات أو السنوات أبدًا.",
+ "Share the route": "مشاركة المسار",
  "Share with followers": "مشاركة مع المتابعين",
  "Share with the group": "مشاركة مع المجموعة",
  "Shared costs": "التكاليف المشتركة",
@@ -1011,6 +1013,7 @@
  "This is a group trip": "هذه رحلة جماعية",
  "This is a trip now: <a>{trip}</a>. Stays, bookings and the route are planned there.": "أصبحت الآن رحلة: <a>{trip}</a>. الإقامات والحجوزات والمسار تُخطَّط هناك.",
  "This page couldn't be shown. It has been logged, and nothing you saved is lost.": "تعذّر عرض هذه الصفحة. سُجّل الخطأ، ولم يُفقد أي شيء مما حفظته.",
+ "This shows where {name} has been too. Check they're happy for it to be posted.": "تُظهر هذه الصورة أيضًا أين سافر {name}. تأكد من موافقته على نشرها.",
  "This trip has notes. They stay private.": "لهذه الرحلة ملاحظات. ستبقى خاصة.",
  "This trip is full: {max} people at most, invitations included.": "اكتمل عدد هذه الرحلة: {max} شخصًا كحد أقصى، بمن فيهم المدعوون.",
  "Three things to get going. Everything is private until you choose otherwise.": "ثلاث خطوات للبدء. كل شيء خاص حتى تختار غير ذلك.",
@@ -1333,6 +1336,7 @@
  "from your plans": "من خططك",
  "from {date}": "من {date}",
  "idea": "فكرة",
+ "in common": "مشتركة",
  "in {n} days": {
   "few": "بعد {n} أيام",
   "many": "بعد {n} يومًا",
@@ -1385,6 +1389,14 @@
  "overlaps with a friend": "تتقاطع مع أحد الأصدقاء",
  "owes <b>{amount}</b> {currency}": "المستحق دفعه: <b>{amount}</b> {currency}",
  "paid monthly, cancel any time": "تُدفع شهريًا، والإلغاء ممكن في أي وقت",
+ "people": {
+  "few": "أشخاص",
+  "many": "شخصًا",
+  "one": "شخص",
+  "two": "شخصان",
+  "zero": "أشخاص",
+  "other": "شخص"
+ },
  "personal": "شخصية",
  "places": {
   "few": "أماكن",
@@ -1405,6 +1417,14 @@
  "since {year}": "منذ {year}",
  "snoozed to {snoozed}": "مؤجل إلى {snoozed}",
  "something new": "يوجد جديد",
+ "stops": {
+  "few": "محطات",
+  "many": "محطة",
+  "one": "محطة",
+  "two": "محطتان",
+  "zero": "محطات",
+  "other": "محطة"
+ },
  "tentative": "مبدئية",
  "the App Store": "متجر App Store",
  "the year": "السنة",
@@ -1474,6 +1494,7 @@
   "other": "{names} يرغبون في الانضمام"
  },
  "{name} (you)": "{name} (أنت)",
+ "{name} and me": "{name} وأنا",
  "{name} asks if you'd join": "{name} يسألك إن كنت ستنضم",
  "{name} is in {city}": "{name} في {city}",
  "{name} paid": "الدفع من {name}",
@@ -1528,6 +1549,14 @@
   "two": "بلدان والعدّ مستمر",
   "zero": "{n} بلدان والعدّ مستمر",
   "other": "{n} بلد والعدّ مستمر"
+ },
+ "{n} countries between us": {
+  "few": "{n} بلدان بيننا",
+  "many": "{n} بلدًا بيننا",
+  "one": "بلد واحد بيننا",
+  "two": "بلدان بيننا",
+  "zero": "{n} بلدان بيننا",
+  "other": "{n} بلد بيننا"
  },
  "{n} countries, {fresh} of them new to you.": {
   "few": "{n} بلدان، والجديد عليك منها: {fresh}.",

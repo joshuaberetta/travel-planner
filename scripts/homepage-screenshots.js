@@ -28,7 +28,7 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   // no sidebar, tabs, filters, phone bars or footer.
   await page.addInitScript(() => addEventListener("DOMContentLoaded", () => {
     const style = document.createElement("style");
-    style.textContent = ".sidebar, .tabs, .tabbar, .phonebar, .filterbar, .site-footer { display: none !important; }"
+    style.textContent = ".sidebar, .tabs, .tabbar, .phonebar, .filterbar, .site-footer, code.ref { display: none !important; }"
       + " .app .page { margin-inline-start: 0 !important; padding-bottom: 0 !important; }";
     document.head.append(style);
   }));
