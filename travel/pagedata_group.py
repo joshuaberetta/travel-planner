@@ -5,7 +5,7 @@ and do is asked of travel.group, never worked out again here."""
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import billing, forms_json, group, notify, pagedata, said, services
+from . import billing, forms_json, group, group_assistant, notify, pagedata, said, services
 from .dates import format_dates, write
 from .language import amount
 from .models import Stay
@@ -151,6 +151,7 @@ def _message(m, user, can_post, organiser, reported) -> dict:
         "reported": m.pk in reported,
         "can_reply": is_message and can_post and m.parent_id is None,
         "replies": [],
+        "ask": None,
     }
 
 
@@ -269,6 +270,10 @@ def page(request, trip, bound=None) -> dict:
             if not r.deleted_at
         ]
         messages.append(row)
+    answers = [r for row in messages for r in row["replies"] if r["kind"] == TripMessage.Kind.BOT]
+    hung = group_assistant.rows(user, trip, [r["id"] for r in answers])
+    for r in answers:
+        r["ask"] = hung.get(r["id"])
 
     lacking = group.missing(trip)
     budgets = group.budget_summary(trip)
@@ -347,7 +352,11 @@ def page(request, trip, bound=None) -> dict:
             "of": budgets["of"],
             "mine": mine_budget,
         },
-        "feed": {"messages": messages, "unread": group.unread(user, trip)},
+        "feed": {
+            "messages": messages,
+            "unread": group.unread(user, trip),
+            "assistant": group_assistant.for_page(user, trip),
+        },
         "forms": (
             {
                 "stop": form("stop", StopForm),

@@ -187,6 +187,7 @@ class MeForm(forms.ModelForm):
             "budget_level",
             "budget_shared",
             "muted",
+            "assistant_ok",
         ]
         widgets = {"join_start": DATE_WIDGET, "join_end": DATE_WIDGET}
         labels = {
@@ -197,6 +198,9 @@ class MeForm(forms.ModelForm):
             "budget_level": _l("Or just a level"),
             "budget_shared": _l("Show the group"),
             "muted": _l("Mute this trip: no emails when someone mentions me"),
+            "assistant_ok": _l(
+                "The assistant may read what I write in this trip's feed, when someone calls it"
+            ),
         }
 
     def __init__(self, *args, **kwargs):

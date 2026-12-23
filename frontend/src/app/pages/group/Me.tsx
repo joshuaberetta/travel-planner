@@ -6,9 +6,9 @@ import { Form } from "@/lib/router";
 import "../../../styles/group.css";
 import { T, t } from "../../../i18n";
 
-interface Props { trip: { title: string; url: string }; form: DjangoForm; role_label: string; travels: boolean }
+interface Props { trip: { title: string; url: string }; form: DjangoForm; role_label: string; travels: boolean; assistant: boolean }
 
-export default function Me({ trip, form, role_label, travels }: Props) {
+export default function Me({ trip, form, role_label, travels, assistant }: Props) {
   return (
     <div className="narrow">
       <Back href={trip.url}>{trip.title}</Back>
@@ -28,6 +28,13 @@ export default function Me({ trip, form, role_label, travels }: Props) {
         )}
         <h2>{t("Emails")}</h2>
         <Field field={form.fields.muted} />
+        {assistant && (
+          <>
+            <h2>{t("The assistant")}</h2>
+            <p className="muted small">{t("Anyone on the trip can write @Vagemo in the feed to ask the assistant something. It then reads the trip and the recent messages of members who agreed, and its answer is posted for everyone. Nothing you write is sent to it unless you agree here.")}</p>
+            <Field field={form.fields.assistant_ok} />
+          </>
+        )}
         <FormActions cancel={trip.url} />
       </Form>
     </div>

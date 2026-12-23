@@ -318,19 +318,13 @@ def _spent(run) -> Decimal:
     return agent._cost(run.model, run)
 
 
-def answer(pk: int) -> AssistantTurn:
-    """Answer one question: call the model, run the tools it asks for, and go
-    round until it has an answer or a limit stops it."""
-    turn = AssistantTurn.objects.select_related("chat__user").get(pk=pk)
-    chat, user = turn.chat, turn.chat.user
-    run = agent.start(user, AgentRun.Purpose.CHAT)
-    run.model = settings.ASSISTANT_MODEL
-    turn.run = run
-    channel = f"{CHANNEL}:{turn.pk}"
-    messages = list(chat.messages)
-    messages.append({"role": "user", "content": _content(user, turn, first=not messages)})
-    limit = min(limits(user)[0], agent.budget_left(user))
-    used, reply, error = [], "", ""
+def converse(run, messages: list, system: str, tool_list: list, run_tool, limit: Decimal):
+    """The model loop the assistant shares with the one in group trips: call
+    the model, run the tools it asks for with `run_tool(name, input)`, and go
+    round until it has an answer or a limit stops it. Adds to `messages` and
+    to the run's usage. Returns (reply, error, tool names used, tokens in the
+    last request)."""
+    used, reply, error, tokens = [], "", "", 0
     try:
         client = agent._client()
         for _step in range(settings.ASSISTANT_MAX_STEPS):
@@ -340,9 +334,9 @@ def answer(pk: int) -> AssistantTurn:
                 # One breakpoint after the tools and system prompt, which are
                 # the same for everyone; the top-level one moves with the
                 # conversation.
-                system=[{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}],
+                system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
                 cache_control={"type": "ephemeral"},
-                tools=tools(user),
+                tools=tool_list,
                 output_config={"effort": settings.ASSISTANT_EFFORT},
                 # On a safety decline, the API retries on a fallback model.
                 betas=[agent.FALLBACK_BETA],
@@ -352,7 +346,7 @@ def answer(pk: int) -> AssistantTurn:
             run.model = response.model or settings.ASSISTANT_MODEL
             agent._add_usage(run, response.usage)
             usage = response.usage
-            chat.tokens = (
+            tokens = (
                 (usage.input_tokens or 0)
                 + (getattr(usage, "cache_read_input_tokens", 0) or 0)
                 + (getattr(usage, "cache_creation_input_tokens", 0) or 0)
@@ -372,7 +366,7 @@ def answer(pk: int) -> AssistantTurn:
             for block in response.content:
                 if block.type != "tool_use":
                     continue
-                text, failed = _run_tool(user, block.name, block.input, channel)
+                text, failed = run_tool(block.name, block.input)
                 used.append(block.name)
                 result = {"type": "tool_result", "tool_use_id": block.id, "content": text}
                 if failed:
@@ -392,20 +386,43 @@ def answer(pk: int) -> AssistantTurn:
     except anthropic.APIConnectionError:
         error = _("The assistant couldn't be reached. Try again in a minute.")
     except anthropic.APIStatusError as e:
-        log.exception("assistant turn=%s failed: %s", pk, e.status_code)
+        log.exception("assistant run=%s failed: %s", run.pk, e.status_code)
         error = _("Something went wrong. Try again in a minute.")
     except Exception:
-        log.exception("assistant turn=%s failed", pk)
+        log.exception("assistant run=%s failed", run.pk)
         error = _("Something went wrong. Try again in a minute.")
     if error:
         run.error = error
-    else:
+    return ("" if error else reply), error, used, tokens
+
+
+def answer(pk: int) -> AssistantTurn:
+    """Answer one question in a person's own conversation."""
+    turn = AssistantTurn.objects.select_related("chat__user").get(pk=pk)
+    chat, user = turn.chat, turn.chat.user
+    run = agent.start(user, AgentRun.Purpose.CHAT)
+    run.model = settings.ASSISTANT_MODEL
+    turn.run = run
+    channel = f"{CHANNEL}:{turn.pk}"
+    messages = list(chat.messages)
+    messages.append({"role": "user", "content": _content(user, turn, first=not messages)})
+    limit = min(limits(user)[0], agent.budget_left(user))
+    reply, error, used, tokens = converse(
+        run,
+        messages,
+        SYSTEM,
+        tools(user),
+        lambda name, arguments: _run_tool(user, name, arguments, channel),
+        limit,
+    )
+    chat.tokens = tokens or chat.tokens
+    if not error:
         # A failed turn leaves the conversation as it was, so it can never
         # end on a half-finished exchange. What it changed still shows.
         chat.messages = messages
     agent.finish(run)
     chat.save()
-    turn.reply, turn.error, turn.used = reply if not error else "", error[:300], used
+    turn.reply, turn.error, turn.used = reply, error[:300], used
     turn.status = AssistantTurn.Status.FAILED if error else AssistantTurn.Status.DONE
     turn.finished = timezone.now()
     turn.save()

@@ -19,9 +19,18 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_http_methods
 
-from . import billing, codes, forms_json, group, pagedata_group, services, trips
+from . import (
+    billing,
+    codes,
+    forms_json,
+    group,
+    group_assistant,
+    pagedata_group,
+    services,
+    trips,
+)
 from .forms_group import IdeaForm, InviteForm, MeForm, MessageForm, StartForm, StopForm, TaskForm
-from .models import Booking, Stay
+from .models import Booking, Stay, TripAsk, TripProposal
 from .models_group import TripIdea, TripMember, TripMessage, TripStop, TripTask
 from .pages import render_page, url
 from .views import _next
@@ -186,8 +195,54 @@ def _post(request, trip):
     parent = None
     if form.cleaned_data["parent"]:
         parent = _one(TripMessage, trip, form.cleaned_data["parent"])
-    group.post(request.user, trip, form.cleaned_data["body"], parent)
+    message = group.post(request.user, trip, form.cleaned_data["body"], parent)
     group.mark_seen(request.user, trip)
+    if group_assistant.called(message.body):
+        try:
+            group_assistant.ask(request.user, trip, message)
+        except group.GroupError as exc:
+            # The message is posted all the same; only they are told why
+            # no answer is coming.
+            messages.info(request, str(exc))
+    return "feed"
+
+
+def _proposal(request, trip):
+    found = TripProposal.objects.filter(ask__trip=trip, pk=request.POST.get("id") or 0).first()
+    if found is None:
+        raise Http404
+    return found
+
+
+def _proposal_approve(request, trip):
+    group_assistant.decide(request.user, _proposal(request, trip), True)
+    return "feed"
+
+
+def _proposal_decline(request, trip):
+    group_assistant.decide(request.user, _proposal(request, trip), False)
+    return "feed"
+
+
+def _assistant_undo(request, trip):
+    asked = TripAsk.objects.filter(trip=trip, pk=request.POST.get("id") or 0).first()
+    if asked is None:
+        raise Http404
+    try:
+        index = int(request.POST.get("n", ""))
+    except ValueError:
+        raise Http404 from None
+    group_assistant.undo(request.user, asked, index)
+    return "feed"
+
+
+def _assistant_switch(request, trip):
+    group_assistant.set_on(request.user, trip, request.POST.get("on") == "1")
+    return "feed"
+
+
+def _assistant_agree(request, trip):
+    group_assistant.set_agreed(request.user, trip, request.POST.get("on") == "1")
     return "feed"
 
 
@@ -295,6 +350,11 @@ ACTIONS = {
     "idea_drop": _idea_drop,
     "idea_reopen": _idea_reopen,
     "post": _post,
+    "proposal_approve": _proposal_approve,
+    "proposal_decline": _proposal_decline,
+    "assistant_undo": _assistant_undo,
+    "assistant_switch": _assistant_switch,
+    "assistant_agree": _assistant_agree,
     "message_delete": _message_delete,
     "message_report": _message_report,
     "block": _block,
@@ -476,6 +536,7 @@ def me(request, code):
             "form": forms_json.describe(form),
             "role_label": member.get_role_display(),
             "travels": member.role != TripMember.Role.VIEWER,
+            "assistant": trip.assistant_on and group_assistant.available(trip),
         },
         title=_("Your part of %(trip)s") % {"trip": trip},
         status=422 if form.is_bound else 200,
@@ -551,10 +612,12 @@ def join(request, token):
             messages.info(request, _("Declined the invitation to “%(trip)s”.") % {"trip": trip})
             return redirect("travel:trips")
         try:
-            group.accept(request.user, member)
+            joined = group.accept(request.user, member)
         except group.GroupError as exc:
             messages.error(request, str(exc))
             return redirect("travel:trips")
+        if request.POST.get("assistant_ok") == "1":
+            group_assistant.set_agreed(request.user, joined.trip, True)
         messages.success(request, _("You're on “%(trip)s”.") % {"trip": trip})
         return redirect("travel:group_trip", trip.code)
     return render_page(
@@ -568,6 +631,7 @@ def join(request, token):
                 "role_label": member.get_role_display(),
                 "members": group.joined(trip).count(),
                 "sees": group.MEMBERS_SEE,
+                "assistant": trip.assistant_on and group_assistant.available(trip),
             },
             "guest": {
                 "signup": f"{reverse('account_signup')}?{urlencode({'next': here})}",
