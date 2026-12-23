@@ -330,6 +330,14 @@ booking. The address is an https template with `{city}`, `{country}`,
 `https://partner.example/search?q={city}&from={checkin}&to={checkout}&ref=YOUR_ID`.
 Clicks go through `/go/` and are counted; unset, nothing is shown.
 
+**Assistant page** (`/assistant/`, Max): a chat about your own plans. The
+model gets a short list of the connector's tools and runs them as the
+signed-in person; it can add or change stays, events, bookings and expenses,
+each with an Undo under the answer, and nothing that reaches other people.
+It shares the research agent's switch, key and monthly budget
+(`AGENT_ENABLED`, `ANTHROPIC_API_KEY`); its own settings start with
+`ASSISTANT_`. See `travel/assistant.py`.
+
 **Home Screen app**: the site has a manifest and a service worker (`/sw.js`),
 so it can be added to a phone's Home Screen. The worker keeps one page for
 offline, `/offline/` (next stays and bookings), and drops it at sign-out.

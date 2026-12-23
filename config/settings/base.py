@@ -407,6 +407,14 @@ AFFILIATE_LINKS = {
 EVENTS_HORIZON_DAYS = int(os.environ.get("EVENTS_HORIZON_DAYS", "120"))
 EVENTS_PER_RUN = int(os.environ.get("EVENTS_PER_RUN", "1"))
 EVENTS_PER_MONTH = int(os.environ.get("EVENTS_PER_MONTH", "150"))
+# The assistant page (travel/assistant.py). Uses the research agent's switch,
+# key and budgets; these are its own model and limits.
+ASSISTANT_MODEL = os.environ.get("ASSISTANT_MODEL", AGENT_MODEL)
+ASSISTANT_EFFORT = os.environ.get("ASSISTANT_EFFORT", "medium")
+ASSISTANT_MAX_STEPS = int(os.environ.get("ASSISTANT_MAX_STEPS", "8"))  # model calls a question
+ASSISTANT_TURN_USD = float(os.environ.get("ASSISTANT_TURN_USD", "0.50"))  # most one may cost
+# A conversation this large must be started over (tokens in its last request).
+ASSISTANT_CONTEXT_TOKENS = int(os.environ.get("ASSISTANT_CONTEXT_TOKENS", "120000"))
 AGENT_HORIZON_DAYS = int(os.environ.get("AGENT_HORIZON_DAYS", "270"))  # stays this far ahead
 
 # --- Error reporting (Sentry). Off unless SENTRY_DSN is set; see config/sentry.py.
