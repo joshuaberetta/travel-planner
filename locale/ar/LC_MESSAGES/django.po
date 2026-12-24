@@ -600,6 +600,11 @@ msgstr "%(name)s، في مكان ما في %(country)s"
 msgid "%(name)s, the %(site)s assistant"
 msgstr "%(name)s، مساعد %(site)s"
 
+#: travel/views_starred.py
+#, python-format
+msgid "%(name)s: places from %(by)s"
+msgstr "%(name)s: أماكن من %(by)s"
+
 #: travel/views_known.py
 #, python-format
 msgid "%(name)s: where they're based"
@@ -3086,6 +3091,10 @@ msgstr "أدخل %(n)s أجزاء على الأكثر."
 msgid "Give at most %(n)s places."
 msgstr "اذكر %(n)s أماكن على الأكثر."
 
+#: travel/tips.py
+msgid "Give both a latitude and a longitude, as numbers."
+msgstr "أدخل خط العرض وخط الطول معًا، بالأرقام."
+
 #: travel/bucket.py
 msgid "Give both dates, or neither."
 msgstr "حدّد التاريخين معًا أو لا تحدّد أيًّا منهما."
@@ -3105,6 +3114,10 @@ msgstr "يلزم تحديد التاريخ الذي تثبت منه."
 #: travel/forms_bucket.py
 msgid "Give the first place above, then the others here."
 msgstr "اذكر المكان الأول أعلاه ثم الأماكن الأخرى هنا."
+
+#: travel/starred.py
+msgid "Give the list a name."
+msgstr "أعطِ القائمة اسمًا."
 
 #: travel/providers.py
 msgid "Give the name of your business."
@@ -4440,6 +4453,10 @@ msgstr "تعذّر العثور على هذا المصروف."
 msgid "No such item."
 msgstr "تعذّر العثور على هذا العنصر."
 
+#: travel/starred.py
+msgid "No such list of yours."
+msgstr "ليست لديك قائمة كهذه."
+
 #: travel/decide.py
 msgid "No such option."
 msgstr "تعذّر العثور على هذا الخيار."
@@ -4663,6 +4680,10 @@ msgstr "أثناء وجودك هناك:"
 #, python-format
 msgid "Once you're in, you choose how much %(name)s sees, if anything. Nothing you add is shared unless you say so."
 msgstr "بعد الدخول، يمكنك اختيار مقدار ما يظهر لـ%(name)s، إن أردت إظهار أي شيء. لا يُشارَك أي شيء تضيفه ما لم تقرر ذلك."
+
+#: travel/starred.py
+msgid "One of those isn't a starred place of yours."
+msgstr "أحدها ليس من أماكنك المميزة."
 
 #: templates/legal/terms.html
 msgid "One person per account. You're responsible for what's done with it."
@@ -5625,7 +5646,7 @@ msgid "Saved “%(trip)s”."
 msgstr "تم حفظ «%(trip)s»."
 
 #: travel/views_decide.py travel/views_group.py travel/views_sharing.py
-#: travel/views_whatson.py
+#: travel/views_starred.py travel/views_whatson.py
 msgid "Saved."
 msgstr "تم الحفظ."
 
@@ -6073,6 +6094,10 @@ msgstr "الربيع والخريف دافئان وصافيان. وتشتد ال
 msgid "Sri Lanka"
 msgstr "سريلانكا"
 
+#: travel/nav.py travel/views_starred.py
+msgid "Starred places"
+msgstr "الأماكن المميزة"
+
 #: travel/forms_json.py
 msgid "Start date"
 msgstr "تاريخ البدء"
@@ -6354,7 +6379,7 @@ msgstr "تم التراجع عن هذا التغيير بالفعل."
 msgid "That conversation is gone. Start a new one."
 msgstr "لم تعد تلك المحادثة موجودة. ابدأ محادثة جديدة."
 
-#: travel/views_bucket.py
+#: travel/views_bucket.py travel/views_starred.py
 msgid "That didn't work."
 msgstr "لم ينجح ذلك."
 
@@ -6430,6 +6455,10 @@ msgstr "هذا ليس اسم المستخدم الخاص بك."
 msgid "That item no longer exists."
 msgstr "لم يعد هذا العنصر موجودًا."
 
+#: travel/tips.py
+msgid "That latitude and longitude aren't on the map."
+msgstr "خط العرض وخط الطول هذان ليسا على الخريطة."
+
 #: travel/group.py
 msgid "That message isn't in this trip."
 msgstr "هذه الرسالة ليست في هذه الرحلة."
@@ -6494,6 +6523,10 @@ msgstr "هذا كثير مما هو قادم. انتظر حتى يمضي بعض�
 #: travel/history.py
 msgid "That's a lot of cities. Remove one before adding more."
 msgstr "هذا عدد كبير من المدن. يلزم إزالة واحدة قبل إضافة المزيد."
+
+#: travel/starred.py
+msgid "That's a lot of lists. Remove one first."
+msgstr "هذه قوائم كثيرة. احذف واحدة أولًا."
 
 #: travel/tips.py
 msgid "That's a lot of tips. Remove one before adding more."
@@ -6701,6 +6734,14 @@ msgstr "الرابط"
 #: travel/views_bucket.py
 msgid "The link is off. Nobody new can join with it."
 msgstr "الرابط معطّل. لا يمكن لأحد جديد الانضمام به."
+
+#: travel/views_starred.py
+msgid "The link is ready. Anyone you send it to can read the list."
+msgstr "الرابط جاهز. أي شخص ترسله إليه يمكنه قراءة القائمة."
+
+#: travel/views_starred.py
+msgid "The link no longer works."
+msgstr "لم يعد الرابط يعمل."
 
 #: travel/forms_bucket.py
 msgid "The longer length is shorter than the first one."
@@ -7906,6 +7947,10 @@ msgstr "أنت"
 #: travel/views_sharing.py
 msgid "You already have a group with that name."
 msgstr "لديك بالفعل مجموعة بهذا الاسم."
+
+#: travel/starred.py
+msgid "You already have a list with that name."
+msgstr "لديك قائمة بهذا الاسم بالفعل."
 
 #: travel/group.py
 msgid "You already have a stay for this stop."

@@ -51,6 +51,8 @@ interface Props {
   movers?: Mover[];
   /** The pins the first look should show, when not all of them. */
   look?: string[];
+  /** How far in the first look may go to fit pins that are close together. Places in one city need more than trips do. */
+  closest?: number;
   /** Wait before the first look, e.g. until the page knows its inset. */
   hold?: boolean;
   label: string;
@@ -89,7 +91,7 @@ const Arcs = memo(function Arcs({ arcs, picked }: { arcs: Arc[]; picked: boolean
   );
 });
 
-export function WorldMap({ pins, arcs = [], countries = [], selected = null, onSelect, start, movers, look: first, inset, hold, label, className = "", children, ref }: Props) {
+export function WorldMap({ pins, arcs = [], countries = [], selected = null, onSelect, start, movers, look: first, closest = 7, inset, hold, label, className = "", children, ref }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const layer = useRef<SVGGElement>(null);
@@ -100,8 +102,8 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
   const [zoomed, setT] = useState<ZoomTransform>(zoomIdentity);
   const looked = useRef(false);
   const interactive = !!onSelect;
-  const live = useRef({ pins, inset, size, t: zoomed });
-  live.current = { pins, inset, size, t: zoomed };
+  const live = useRef({ pins, inset, size, closest, t: zoomed });
+  live.current = { pins, inset, size, closest, t: zoomed };
 
   useEffect(() => {
     let on = true;
@@ -140,7 +142,7 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
       const lift = (x1 - x0) * 0.12;  // arcs rise above the pins
       const freeW = w - (pad.left ?? 0) - (pad.right ?? 0) - edge * 2;
       const freeH = h - (pad.top ?? 0) - (pad.bottom ?? 0) - edge * 2;
-      const k = Math.min(freeW / (x1 - x0 || 1), freeH / (y1 - y0 + lift || 1), 7);
+      const k = Math.min(freeW / (x1 - x0 || 1), freeH / (y1 - y0 + lift || 1), live.current.closest);
       look((x0 + x1) / 2, (y0 - lift + y1) / 2, k, animate);
     },
     flyTo(lng, lat, minZoom = 3) {

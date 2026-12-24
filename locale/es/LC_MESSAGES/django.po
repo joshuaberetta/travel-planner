@@ -516,6 +516,11 @@ msgstr "%(name)s, en algún lugar de %(country)s"
 msgid "%(name)s, the %(site)s assistant"
 msgstr "%(name)s, el asistente de %(site)s"
 
+#: travel/views_starred.py
+#, python-format
+msgid "%(name)s: places from %(by)s"
+msgstr "%(name)s: sitios de %(by)s"
+
 #: travel/views_known.py
 #, python-format
 msgid "%(name)s: where they're based"
@@ -2978,6 +2983,10 @@ msgstr "Indica como máximo %(n)s tramos."
 msgid "Give at most %(n)s places."
 msgstr "Indica como máximo %(n)s lugares."
 
+#: travel/tips.py
+msgid "Give both a latitude and a longitude, as numbers."
+msgstr "Indica latitud y longitud, en números."
+
 #: travel/bucket.py
 msgid "Give both dates, or neither."
 msgstr "Indica las dos fechas o ninguna."
@@ -2997,6 +3006,10 @@ msgstr "Indica la fecha desde la que es fija."
 #: travel/forms_bucket.py
 msgid "Give the first place above, then the others here."
 msgstr "Indica el primer lugar arriba y los demás aquí."
+
+#: travel/starred.py
+msgid "Give the list a name."
+msgstr "Ponle un nombre a la lista."
 
 #: travel/providers.py
 msgid "Give the name of your business."
@@ -4328,6 +4341,10 @@ msgstr "Ese gasto no existe."
 msgid "No such item."
 msgstr "Ese elemento no existe."
 
+#: travel/starred.py
+msgid "No such list of yours."
+msgstr "No tienes esa lista."
+
 #: travel/decide.py
 msgid "No such option."
 msgstr "Esa opción no existe."
@@ -4551,6 +4568,10 @@ msgstr "Mientras estás allí:"
 #, python-format
 msgid "Once you're in, you choose how much %(name)s sees, if anything. Nothing you add is shared unless you say so."
 msgstr "Cuando tengas tu cuenta, tú eliges cuánto ve %(name)s, si es que ve algo. Nada de lo que añadas se comparte salvo que tú lo digas."
+
+#: travel/starred.py
+msgid "One of those isn't a starred place of yours."
+msgstr "Uno de ellos no es un sitio destacado tuyo."
 
 #: templates/legal/terms.html
 msgid "One person per account. You're responsible for what's done with it."
@@ -5505,7 +5526,7 @@ msgid "Saved “%(trip)s”."
 msgstr "Se guardó «%(trip)s»."
 
 #: travel/views_decide.py travel/views_group.py travel/views_sharing.py
-#: travel/views_whatson.py
+#: travel/views_starred.py travel/views_whatson.py
 msgid "Saved."
 msgstr "Guardado."
 
@@ -5953,6 +5974,10 @@ msgstr "La primavera y el otoño son cálidos y despejados. En las ciudades y el
 msgid "Sri Lanka"
 msgstr "Sri Lanka"
 
+#: travel/nav.py travel/views_starred.py
+msgid "Starred places"
+msgstr "Sitios destacados"
+
 #: travel/forms_json.py
 msgid "Start date"
 msgstr "Fecha de inicio"
@@ -6234,7 +6259,7 @@ msgstr "Ese cambio ya se deshizo."
 msgid "That conversation is gone. Start a new one."
 msgstr "Esa conversación ya no existe. Empieza una nueva."
 
-#: travel/views_bucket.py
+#: travel/views_bucket.py travel/views_starred.py
 msgid "That didn't work."
 msgstr "Eso no funcionó."
 
@@ -6310,6 +6335,10 @@ msgstr "Ese no es tu nombre de usuario."
 msgid "That item no longer exists."
 msgstr "Ese elemento ya no existe."
 
+#: travel/tips.py
+msgid "That latitude and longitude aren't on the map."
+msgstr "Esa latitud y longitud no están en el mapa."
+
 #: travel/group.py
 msgid "That message isn't in this trip."
 msgstr "Ese mensaje no está en este viaje."
@@ -6374,6 +6403,10 @@ msgstr "Ya son muchos por venir. Espera a que pasen algunos."
 #: travel/history.py
 msgid "That's a lot of cities. Remove one before adding more."
 msgstr "Son muchas ciudades. Quita una antes de añadir más."
+
+#: travel/starred.py
+msgid "That's a lot of lists. Remove one first."
+msgstr "Son muchas listas. Elimina una primero."
 
 #: travel/tips.py
 msgid "That's a lot of tips. Remove one before adding more."
@@ -6581,6 +6614,14 @@ msgstr "El enlace"
 #: travel/views_bucket.py
 msgid "The link is off. Nobody new can join with it."
 msgstr "El enlace está desactivado. Nadie más puede unirse con él."
+
+#: travel/views_starred.py
+msgid "The link is ready. Anyone you send it to can read the list."
+msgstr "El enlace está listo. Cualquiera a quien se lo envíes puede leer la lista."
+
+#: travel/views_starred.py
+msgid "The link no longer works."
+msgstr "El enlace ya no funciona."
 
 #: travel/forms_bucket.py
 msgid "The longer length is shorter than the first one."
@@ -7778,6 +7819,10 @@ msgstr "Tú"
 #: travel/views_sharing.py
 msgid "You already have a group with that name."
 msgstr "Ya tienes un grupo con ese nombre."
+
+#: travel/starred.py
+msgid "You already have a list with that name."
+msgstr "Ya tienes una lista con ese nombre."
 
 #: travel/group.py
 msgid "You already have a stay for this stop."

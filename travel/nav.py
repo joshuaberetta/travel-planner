@@ -61,6 +61,7 @@ SECTIONS = [
         ("adventure_",),
         "find",
     ),
+    ("starred", _l("Starred places"), "star", "starred", [], (), "find"),
     ("overlaps", _l("Overlaps"), "overlap", "overlaps", [], ("reach_out",), "people"),
     (
         "people",

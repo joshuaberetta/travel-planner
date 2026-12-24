@@ -53,7 +53,10 @@ INSTRUCTIONS = (
     "get_travelled_together has where they've been with others. get_tips has "
     "friends' tips on places and questions waiting; ask_for_tips and an "
     "answer with save_tip are read by the other person, so agree the wording "
-    "first. friends_now has the city friends choose to show; change the "
+    "first. list_starred_places has places the user recommends or wants to "
+    "go to, grouped in named lists; a list becomes public only through "
+    "share_place_list, and only when the user asks. "
+    "friends_now has the city friends choose to show; change the "
     "user's own with set_current_city only when they ask, as it tells their "
     "followers where they are. get_travel_notes has who gets an email when "
     "the user sets off and arrives; say_arrived only when the user says they "
@@ -1396,6 +1399,11 @@ TOOLS.update({t.name: t for t in mcp_seasons.TOOLS})
 from . import mcp_social  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_social.TOOLS})
+
+# Starred places and the lists they are shared in.
+from . import mcp_starred  # noqa: E402
+
+TOOLS.update({t.name: t for t in mcp_starred.TOOLS})
 
 from . import mcp_bucket  # noqa: E402
 

@@ -801,6 +801,7 @@ class MenuTests(Base):
                 "todo",
                 "whats_on",
                 "bucket",
+                "starred",
                 "overlaps",
                 "people",
                 "history",

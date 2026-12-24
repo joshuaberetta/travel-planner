@@ -5,7 +5,7 @@ import { Logo } from "../logo";
 
 /** Added to the address of every picture and the video. They keep their names when retaken, and browsers
     and caches hold on to them for a long time: raise this whenever site/img is retaken. */
-const SHOTS = "?v=6";
+const SHOTS = "?v=7";
 import { LANGUAGES, language, T, t } from "../i18n";
 
 const APP = "https://app.vagemo.com";
@@ -609,6 +609,12 @@ function Been() {
       body: <>
           <p>{t("See every friend's countries on one map. Tap one to find out who has been there, and ask them what they'd recommend: where to stay, where to eat, what to skip. Their tips are kept with the place, and count when Vagemo suggests where to go next.")}</p>
           <p className="muted small">{t("Only for lists people chose to share, with the people they let follow them.")}</p>
+      </> },
+    { name: "starred", tab: t("Starred places"), title: t("Your recommendations, ready to send"), size: [1640, 1520], phone: [780, 1400], alt: t("A shared list of places in Portugal: a map with a pin for each, and each place with what kind it is, a note on why to go and a link to open it in maps"),
+      body: <>
+          <p>{t("Star the places you'd send a friend to, and the ones people have told you about. Each keeps its spot on the map, a link and your note on why it's worth it. Group them into lists: one for a city, one for a country.")}</p>
+          <p>{t("When someone asks what to do in Lisbon, send the link. They read the list and its map without an account.")}</p>
+          <p className="muted small">{t("Private until you make a link, which you can switch off again. Your own notes, and who told you about a place, are never on the page.")}</p>
       </> },
     { name: "together", tab: t("Together"), title: t("The places you went together"), size: [1640, 1520], phone: [780, 1400], alt: t("A world map with pins on the places someone has travelled to with friends, and each friend's name to filter by"),
       body: <>

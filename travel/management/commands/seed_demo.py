@@ -19,7 +19,19 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from travel import bucket, costs, countries, decide, group, history, notes, now, tips, whatson
+from travel import (
+    bucket,
+    costs,
+    countries,
+    decide,
+    group,
+    history,
+    notes,
+    now,
+    starred,
+    tips,
+    whatson,
+)
 from travel.models import (
     Booking,
     Category,
@@ -35,7 +47,7 @@ from travel.models import (
     Visibility,
 )
 from travel.models_bucket import Adventure, AdventureResearch, IdeaRequest
-from travel.models_social import NoteRecipient, Tip, TipRequest, TravelNote
+from travel.models_social import NoteRecipient, PlaceList, Tip, TipRequest, TravelNote
 from travel.models_whatson import Happening
 
 EX, ABOUT, MONTH = DatePrecision.EXACT, DatePrecision.ABOUT, DatePrecision.MONTH
@@ -635,6 +647,31 @@ class Command(BaseCommand):
             request=asked,
         )
         tips.ask(maya, ines, "IT", "Rome or Florence for a first visit?")
+        # Starred places: Maya's Portugal list, shared by link.
+        PlaceList.objects.filter(owner__in=users.values()).delete()
+        portugal = starred.save_list(maya, "Portugal", "Two weeks' worth, north to south.")
+        for title, city, kind, lat, lng, note, been, by in (
+            ("Miradouro da Senhora do Monte", "Lisbon", "do", 38.7191, -9.1327,
+             "The best view of the city. Go for sunset and bring a drink.", True, ""),
+            ("Taberna da Rua das Flores", "Lisbon", "eat", 38.7106, -9.1431,
+             "No bookings: put your name down at seven and have a drink nearby.", True, ""),
+            ("Livraria Lello", "Porto", "do", 41.1469, -8.6148,
+             "Book the first slot of the day, or skip it and see the stairs from the door.",
+             True, ""),
+            ("Praia do Camilo", "Lagos", "do", 37.0868, -8.6686,
+             "Two hundred steps down to a small cove. Mornings, before the wind.", True, ""),
+            ("Quinta da Regaleira", "Sintra", "do", 38.7963, -9.3960,
+             "The well is the thing. Take the early train and walk up.", True, ""),
+            ("Fialho", "Évora", "eat", 38.5731, -7.9122,
+             "Alentejo cooking, the old way.", False, "Tomas"),
+        ):  # fmt: skip
+            starred.save(
+                maya,
+                {"title": title, "country": "PT", "city": city, "kind": kind, "lat": lat,
+                 "lng": lng, "body": note, "been": been, "recommended_by": by,
+                 "lists": [portugal.pk]},
+            )  # fmt: skip
+        starred.share(maya, portugal.pk)
         now.set_city(tomas, places["tokyo"], 7, "Here till the 30th")
         now.set_city(ines, places["oaxaca"], 7)
         now.set_city(maya, places["lisbon"], 7)
