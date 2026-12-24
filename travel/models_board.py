@@ -9,6 +9,8 @@ from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _l
 
+from .flex import Flex
+
 
 class Board(models.Model):
     owner = models.ForeignKey(
@@ -98,7 +100,7 @@ class Card(models.Model):
         return self.title
 
 
-class Offer(models.Model):
+class Offer(Flex):
     """One place asked about a card's need, and where that stands: what it
     quoted, whether it answered, and whether it was dropped or chosen."""
 

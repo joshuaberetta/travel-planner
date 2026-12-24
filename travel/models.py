@@ -19,6 +19,7 @@ from django.utils.translation import gettext_lazy as _l
 from django.utils.translation import pgettext_lazy
 
 from .codes import CodeMixin
+from .flex import Flex
 
 # Map inks: muted, so they sit on paper, sepia and the night look alike.
 PALETTE = [
@@ -641,7 +642,7 @@ def ticket_path(instance, filename) -> str:
     return f"tickets/{secrets.token_urlsafe(16)}{ext}"
 
 
-class Booking(CodeMixin, models.Model):
+class Booking(CodeMixin, Flex):
     """Something booked: a flight, train, bus, car hire, lodging or ticket,
     or something to do at a set time during a stay (a table, a class).
     Private to its owner, like trips: followers never see bookings.

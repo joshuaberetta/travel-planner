@@ -234,6 +234,29 @@ OFFER_PROPS = {
     "reference": {"type": "string", "maxLength": 60},
     "notes": {"type": "string", "maxLength": boards.COMMENT},
     "dropped_why": {"type": "string", "maxLength": 200},
+    "early_checkin": {
+        "type": "string",
+        "enum": ["yes", "no", "on_request", ""],
+        "description": (
+            "For a place to stay: whether arriving before the standard check-in is possible. "
+            "Leave out or send empty while nobody has asked; never guess no"
+        ),
+    },
+    "early_checkin_time": {"type": "string", "description": "From when, local: 12:00"},
+    "early_checkin_fee": {
+        "type": ["number", "string"],
+        "description": "What it costs, in the offer's currency; 0 if free",
+    },
+    "late_checkout": {
+        "type": "string",
+        "enum": ["yes", "no", "on_request", ""],
+        "description": "For a place to stay: whether leaving after standard checkout is possible",
+    },
+    "late_checkout_time": {"type": "string", "description": "Until when, local: 14:00"},
+    "late_checkout_fee": {
+        "type": ["number", "string"],
+        "description": "What it costs, in the offer's currency; 0 if free",
+    },
     "asked_on": {
         "type": "string",
         "description": "The day the place was asked, if not today: 2026-12-22",

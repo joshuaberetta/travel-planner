@@ -29,6 +29,7 @@ from django.db.models import F
 from django.urls import reverse
 from django.utils import timezone
 
+from . import flex
 from .models_board import Board, BoardChange, Card, CardComment, Offer, Party, Via
 from .services import NotFound, ServiceError
 
@@ -359,7 +360,7 @@ MOST_OFFERS = 30
 OFFER_TEXT = {"vendor": 120, "contact": 160, "terms": 300, "reference": 60, "dropped_why": 200}
 OFFER_FIELDS = (
     *OFFER_TEXT, "channel", "status", "price", "currency", "valid_until", "notes",
-    "starts_at", "ends_at", "tz", "asked_on", "last_heard",
+    "starts_at", "ends_at", "tz", "asked_on", "last_heard", *flex.FIELDS,
 )  # fmt: skip
 QUIET_DAYS = 2  # asked this long ago with no answer: worth a nudge
 BOOKING_KIND = {
@@ -412,6 +413,7 @@ def _offer_values(data: dict, offer: Offer | None) -> dict:
         out["currency"] = code
     if "valid_until" in data:
         out["valid_until"] = _day(data["valid_until"], "valid_until")
+    out |= flex.clean(data, ServiceError)
     today = timezone.localdate()
     for name in ("asked_on", "last_heard"):
         if name in data:
@@ -585,6 +587,9 @@ def _draft_for(board: Board, offer: Offer):
         "ends_at": offer.ends_at,
         "notes": "\n".join(b for b in (offer.terms, offer.notes) if b)[:2000],
     }
+    if card.need == Card.Need.LODGING:
+        # What the place said about arriving early and leaving late goes with it.
+        data |= {k: v for k, v in flex.values(offer).items() if v not in ("", None)}
     if offer.price is not None and offer.currency:
         data |= {"cost": str(offer.price), "currency": offer.currency}
     trip = card.trip_id or board.trip_id
@@ -677,6 +682,13 @@ def offer_dict(board: Board, o: Offer, now=None) -> dict:
         "quiet": is_quiet(o),
         "saved": o.updated.isoformat(timespec="minutes"),
         "draft_id": o.draft_id,
+        **flex.values(o),
+        # For a place to stay, both are always said, "not asked yet" included.
+        "stay_times": (
+            flex.lines(o, o.currency)
+            if o.card.need == Card.Need.LODGING or o.early_checkin or o.late_checkout
+            else []
+        ),
     }
     return row
 

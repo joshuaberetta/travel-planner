@@ -48,6 +48,11 @@ export default function BookingForm({ heading, form, time_zones, cancel, delete_
           "kind", "title", "provider", "reference", "origin", "destination", "starts_at", "start_tz", "ends_at", "end_tz",
           "seat", "party_size", "phone", "link", "cost", "currency", "stay", ...(hasTrips ? ["trip"] : []),
         ]} />
+        <fieldset className="legs-edit">
+          <legend>{t("Early check-in and late checkout")}</legend>
+          <p className="muted small">{t("For a place to stay. Leave empty until you have asked.")}</p>
+          <Fields form={form} names={["early_checkin", "early_checkin_time", "early_checkin_fee", "late_checkout", "late_checkout_time", "late_checkout_fee"]} />
+        </fieldset>
         <Legs name={form.fields.legs.html_name} start={form.fields.legs.value as string} kinds={leg_kinds} />
         <Field field={form.fields.people} />
         <Fields form={form} names={["cancel_by", "refund"]} />

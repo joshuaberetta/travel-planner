@@ -12,7 +12,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from . import journeys, money, services, trips
+from . import flex, journeys, money, services, trips
 from .forms import TripForm
 from .mcp import (
     DATE,
@@ -52,6 +52,7 @@ def booking_dict(b: Booking) -> dict:
         "end_tz": b.end_tz or (b.start_tz if end else ""),
         "seat": b.seat,
         "party_size": b.party_size,
+        **(flex.values(b) if b.kind == Booking.Kind.LODGING else {}),
         "phone": b.phone,
         "where": b.where,
         "cost": str(b.cost) if b.cost is not None else None,
@@ -252,6 +253,7 @@ BOOKING_ARGS = (
     "seat",
     "party_size",
     "phone",
+    *flex.FIELDS,
     "cost",
     "currency",
     "link",
@@ -472,6 +474,23 @@ BOOKING_PROPS = {
     "seat": {"type": "string", "description": "Seat or room"},
     "party_size": {"type": "integer", "description": "How many people, for a table or a class"},
     "phone": {"type": "string", "description": "The place's phone number"},
+    "early_checkin": {
+        "type": "string",
+        "enum": ["yes", "no", "on_request", ""],
+        "description": (
+            "Lodging: whether arriving before check-in (starts_at) is possible. Empty while "
+            "nobody has asked; never guess no"
+        ),
+    },
+    "early_checkin_time": {"type": "string", "description": "From when, local: 12:00"},
+    "early_checkin_fee": {**AMOUNT, "description": "In the booking's currency; 0 if free"},
+    "late_checkout": {
+        "type": "string",
+        "enum": ["yes", "no", "on_request", ""],
+        "description": "Lodging: whether leaving after checkout (ends_at) is possible",
+    },
+    "late_checkout_time": {"type": "string", "description": "Until when, local: 14:00"},
+    "late_checkout_fee": {**AMOUNT, "description": "In the booking's currency; 0 if free"},
     "cost": AMOUNT,
     "currency": {"type": "string", "description": "ISO code, e.g. EUR"},
     "link": {"type": "string", "format": "uri"},

@@ -8,7 +8,7 @@ than the feed or the connector would.
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import countries, journeys, present
+from . import countries, flex, journeys, present
 from .access import Level
 from .dates import format_dates, write
 from .language import amount as show
@@ -144,6 +144,7 @@ def booking_row(b, *, readonly: bool = False, context: bool = False) -> dict:
         "seat": b.seat,
         "where": b.where,
         "party_size": b.party_size,
+        "stay_times": flex.lines(b, b.currency) if b.kind == "lodging" else [],
         "phone": "" if readonly else b.phone,
         "link": b.link,
         "notes": b.notes,

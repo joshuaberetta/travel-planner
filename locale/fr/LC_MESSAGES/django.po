@@ -878,6 +878,10 @@ msgstr "Un séjour est provisoire, à l’état d’idée, ou a des dates approx
 msgid "A ticket can be a PDF, or a JPEG, PNG or WebP picture."
 msgstr "Un billet peut être un PDF, ou une image JPEG, PNG ou WebP."
 
+#: travel/flex.py
+msgid "A time like 12:00."
+msgstr "Une heure comme 12:00."
+
 #: travel/models_whatson.py
 msgid "A traveller"
 msgstr "Un voyageur"
@@ -2401,6 +2405,18 @@ msgstr "Chaque part"
 msgid "Each part needs a kind, and where from and to."
 msgstr "Chaque étape a besoin d'un type, d'un départ et d'une arrivée."
 
+#: travel/flex.py travel/forms.py
+msgid "Early check-in"
+msgstr "Arrivée anticipée"
+
+#: travel/flex.py
+msgid "Early check-in fee"
+msgstr "Frais d’arrivée anticipée"
+
+#: travel/flex.py
+msgid "Early check-in from"
+msgstr "Arrivée anticipée à partir de"
+
 #: travel/models_seasons.py
 msgid "Easy on the budget"
 msgstr "Doux pour le budget"
@@ -3339,6 +3355,10 @@ msgstr "Important"
 msgid "In person"
 msgstr "En personne"
 
+#: travel/flex.py
+msgid "In the booking's currency. 0 if it is free."
+msgstr "Dans la devise de la réservation. 0 si c’est gratuit."
+
 #: travel/models.py
 msgid "In the booking's currency. Empty: the full cost."
 msgstr "Dans la devise de la réservation. Vide : le coût total."
@@ -3611,6 +3631,18 @@ msgstr "Dernière mise à jour : 21 décembre 2026."
 msgid "Last updated: 22 December 2026."
 msgstr "Dernière mise à jour : 22 décembre 2026."
 
+#: travel/flex.py travel/forms.py
+msgid "Late checkout"
+msgstr "Départ tardif"
+
+#: travel/flex.py
+msgid "Late checkout fee"
+msgstr "Frais de départ tardif"
+
+#: travel/flex.py
+msgid "Late checkout until"
+msgstr "Départ tardif jusqu’à"
+
 #: travel/countries.py
 msgid "Latvia"
 msgstr "Lettonie"
@@ -3749,6 +3781,10 @@ msgstr "Lituanie"
 #: travel/models_history.py
 msgid "Lived there"
 msgstr "Vécu sur place"
+
+#: travel/flex.py
+msgid "Local time, like 12:00."
+msgstr "Heure locale, comme 12:00."
 
 #: travel/models.py
 msgid "Location"
@@ -4186,6 +4222,10 @@ msgstr "Nuits d’absence"
 msgid "Niue"
 msgstr "Niue"
 
+#: travel/flex.py
+msgid "No"
+msgstr "Non"
+
 #: travel/forms.py
 msgid "No booking"
 msgstr "Aucune réservation"
@@ -4376,6 +4416,10 @@ msgstr "Norvège"
 msgid "Norwegian fjords"
 msgstr "Fjords norvégiens"
 
+#: travel/forms.py
+msgid "Not asked yet"
+msgstr "Pas encore demandé"
+
 #: travel/models_board.py
 msgid "Not available"
 msgstr "Indisponible"
@@ -4490,6 +4534,10 @@ msgstr "Dans un voyage de groupe, les autres membres voient l’itinéraire, les
 #: travel/models.py
 msgid "On a group trip: members can call the assistant in the feed."
 msgstr "Sur un voyage de groupe : les membres peuvent appeler l’assistant dans le fil."
+
+#: travel/flex.py
+msgid "On request, not promised"
+msgstr "Sur demande, sans garantie"
 
 #: templates/travel/email/group_invite.txt
 msgid "On the trip you'll see its route, tasks, ideas and messages, and bookings people choose to share (never what they cost). Nothing in your own account is shared by joining."
@@ -7719,6 +7767,10 @@ msgstr "La rédaction d’un guide fait partie de Plus et de Max."
 msgid "Yemen"
 msgstr "Yémen"
 
+#: travel/flex.py
+msgid "Yes"
+msgstr "Oui"
+
 #: travel/nav.py
 msgid "You"
 msgstr "Vous"
@@ -8193,10 +8245,19 @@ msgstr "a terminé : %(task)s"
 msgid "following more people"
 msgstr "le suivi d’un plus grand nombre de personnes"
 
+#: travel/flex.py
+msgid "free"
+msgstr "gratuit"
+
 #: travel/pagedata_group.py
 #, python-format
 msgid "from %(date)s"
 msgstr "à partir du %(date)s"
+
+#: travel/flex.py
+#, python-format
+msgid "from %(time)s"
+msgstr "à partir de %(time)s"
 
 #: travel/group_assistant.py
 #, python-format
@@ -8253,6 +8314,10 @@ msgstr "pas encore de dates"
 #: travel/group_assistant.py
 msgid "no due date"
 msgstr "sans échéance"
+
+#: travel/flex.py
+msgid "not asked yet"
+msgstr "pas encore demandé"
 
 #: travel/known.py
 msgid "not this trip"
@@ -8388,6 +8453,11 @@ msgstr "voyage"
 #, python-format
 msgid "until %(date)s"
 msgstr "jusqu’au %(date)s"
+
+#: travel/flex.py
+#, python-format
+msgid "until %(time)s"
+msgstr "jusqu’à %(time)s"
 
 #: travel/views.py
 #, python-format

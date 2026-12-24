@@ -40,6 +40,7 @@ details { margin-top: .5rem; } summary { cursor: pointer; font-weight: 600; }
   <ul class="offers">{% for o in c.offers %}<li id="offer-{{ o.id }}" class="{% if not o.open %}shut{% endif %}">
     <strong>{{ o.vendor }}</strong> · {{ o.status_label }}{% if o.price_text %} · {{ o.price_text }}{% endif %}{% if o.terms %} ({{ o.terms }}){% endif %}
     <span class="meta"> · by {{ o.channel_label|lower }}{% if o.contact %}, {{ o.contact }}{% endif %}{% if o.valid_until %} · valid until {{ o.valid_until }}{% endif %}{% if o.reference %} · ref {{ o.reference }}{% endif %}{% if o.starts_at %} · {{ o.starts_at }}{% if o.ends_at %} to {{ o.ends_at }}{% endif %} {{ o.tz }}{% endif %} · asked {{ o.asked_on }}{% if o.last_heard %} · last heard from {{ o.last_heard }}{% elif o.status == "asked" %} · no answer yet ({{ o.no_answer_days }} days){% endif %} · Offer {{ o.id }}</span>
+    {% for line in o.stay_times %}<br><span class="meta">{{ line }}</span>{% endfor %}
     {% if o.dropped_why %}<br><span class="meta">Why: {{ o.dropped_why }}</span>{% endif %}
     {% if o.notes %}<pre>{{ o.notes }}</pre>{% endif %}
     <details><summary>Update offer {{ o.id }}</summary>
@@ -56,6 +57,16 @@ details { margin-top: .5rem; } summary { cursor: pointer; font-weight: 600; }
       <label for="o-start-{{ o.id }}">Starts, local time (YYYY-MM-DDTHH:MM)</label><input type="text" id="o-start-{{ o.id }}" name="starts_at">
       <label for="o-end-{{ o.id }}">Ends, local time</label><input type="text" id="o-end-{{ o.id }}" name="ends_at">
       <label for="o-tz-{{ o.id }}">Time zone of those times (e.g. Europe/Lisbon)</label><input type="text" id="o-tz-{{ o.id }}" name="tz">
+{% if c.need == "lodging" %}
+      <label for="o-ec-{{ o.id }}">Early check-in possible?</label>
+      <select id="o-ec-{{ o.id }}" name="early_checkin"><option value="">Leave as it is</option><option value="yes">Yes</option><option value="no">No</option><option value="on_request">On request, not promised</option></select>
+      <label for="o-ect-{{ o.id }}">Early check-in from (HH:MM, local)</label><input type="text" id="o-ect-{{ o.id }}" name="early_checkin_time" maxlength="5">
+      <label for="o-ecf-{{ o.id }}">Early check-in fee, in the offer's currency (0 if free)</label><input type="text" id="o-ecf-{{ o.id }}" name="early_checkin_fee" inputmode="decimal">
+      <label for="o-lc-{{ o.id }}">Late checkout possible?</label>
+      <select id="o-lc-{{ o.id }}" name="late_checkout"><option value="">Leave as it is</option><option value="yes">Yes</option><option value="no">No</option><option value="on_request">On request, not promised</option></select>
+      <label for="o-lct-{{ o.id }}">Late checkout until (HH:MM, local)</label><input type="text" id="o-lct-{{ o.id }}" name="late_checkout_time" maxlength="5">
+      <label for="o-lcf-{{ o.id }}">Late checkout fee, in the offer's currency (0 if free)</label><input type="text" id="o-lcf-{{ o.id }}" name="late_checkout_fee" inputmode="decimal">
+      {% endif %}
       <label for="o-heard-{{ o.id }}">Day they last answered (YYYY-MM-DD; the real day, not today, if you are writing it down later)</label><input type="text" id="o-heard-{{ o.id }}" name="last_heard">
       <label for="o-asked-{{ o.id }}">Day they were asked, to correct it (YYYY-MM-DD)</label><input type="text" id="o-asked-{{ o.id }}" name="asked_on">
       <label for="o-why-{{ o.id }}">If dropped: why</label><input type="text" id="o-why-{{ o.id }}" name="dropped_why" maxlength="200">
@@ -75,6 +86,19 @@ details { margin-top: .5rem; } summary { cursor: pointer; font-weight: 600; }
     <label for="n-price-{{ c.id }}">Price, if quoted (whole amount)</label><input type="text" id="n-price-{{ c.id }}" name="price" inputmode="decimal">
     <label for="n-cur-{{ c.id }}">Currency (three letters)</label><input type="text" id="n-cur-{{ c.id }}" name="currency" maxlength="3">
     <label for="n-terms-{{ c.id }}">What the price covers</label><input type="text" id="n-terms-{{ c.id }}" name="terms" maxlength="300">
+<label for="n-start-{{ c.id }}">Starts or standard check-in, local time (YYYY-MM-DDTHH:MM)</label><input type="text" id="n-start-{{ c.id }}" name="starts_at">
+    <label for="n-end-{{ c.id }}">Ends or standard checkout, local time</label><input type="text" id="n-end-{{ c.id }}" name="ends_at">
+    <label for="n-tz-{{ c.id }}">Time zone of those times (e.g. Europe/Lisbon)</label><input type="text" id="n-tz-{{ c.id }}" name="tz">
+    {% if c.need == "lodging" %}
+    <label for="n-ec-{{ c.id }}">Early check-in possible?</label>
+    <select id="n-ec-{{ c.id }}" name="early_checkin"><option value="">Not asked yet</option><option value="yes">Yes</option><option value="no">No</option><option value="on_request">On request, not promised</option></select>
+    <label for="n-ect-{{ c.id }}">Early check-in from (HH:MM, local)</label><input type="text" id="n-ect-{{ c.id }}" name="early_checkin_time" maxlength="5">
+    <label for="n-ecf-{{ c.id }}">Early check-in fee, in the offer's currency (0 if free)</label><input type="text" id="n-ecf-{{ c.id }}" name="early_checkin_fee" inputmode="decimal">
+    <label for="n-lc-{{ c.id }}">Late checkout possible?</label>
+    <select id="n-lc-{{ c.id }}" name="late_checkout"><option value="">Not asked yet</option><option value="yes">Yes</option><option value="no">No</option><option value="on_request">On request, not promised</option></select>
+    <label for="n-lct-{{ c.id }}">Late checkout until (HH:MM, local)</label><input type="text" id="n-lct-{{ c.id }}" name="late_checkout_time" maxlength="5">
+    <label for="n-lcf-{{ c.id }}">Late checkout fee, in the offer's currency (0 if free)</label><input type="text" id="n-lcf-{{ c.id }}" name="late_checkout_fee" inputmode="decimal">
+    {% endif %}
     <label for="n-asked-{{ c.id }}">Day they were asked, if not today (YYYY-MM-DD)</label><input type="text" id="n-asked-{{ c.id }}" name="asked_on">
     <label for="n-heard-{{ c.id }}">Day they last answered, if they have (YYYY-MM-DD)</label><input type="text" id="n-heard-{{ c.id }}" name="last_heard">
     <label for="n-notes-{{ c.id }}">Notes</label><textarea id="n-notes-{{ c.id }}" name="notes" rows="2" maxlength="2000"></textarea>
