@@ -10,6 +10,7 @@ to be the only data there. Running it again replaces the demo stays.
 
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from random import Random
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
@@ -18,7 +19,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from travel import bucket, costs, decide, group, history, notes, now, tips, whatson
+from travel import bucket, costs, countries, decide, group, history, notes, now, tips, whatson
 from travel.models import (
     Booking,
     Category,
@@ -145,11 +146,14 @@ TOGETHER = [
 # Where each has been before: Maya and Inès know Europe and North Africa,
 # Tomas the Americas and Asia, so side by side they show both kinds of match.
 BEEN = {
-    "maya": "PT ES FR DE IT GR NL BE AT CH GB IE DK SE HR MA TN EG ZA KE TR GE US MX",
-    "ines": "PT ES FR DE IT GR NL BE CH GB MA SN MX GT CR CO",
-    "tomas": "US CA MX CU CO PE AR CL BR JP TH VN ID IN SG AU NZ GB ES ZA HK",
+    "maya": "PT ES FR DE IT GR NL BE AT CH XE XS IE DK SE HR MA TN EG ZA KE TR GE US MX",
+    "ines": "PT ES FR DE IT GR NL BE CH XE MA SN MX GT CR CO",
+    "tomas": "US CA MX CU CO PE AR CL BR JP TH VN ID IN SG AU NZ XE ES ZA HK",
 }
-LIVED = {"maya": "DE PT", "ines": "FR MX", "tomas": "GB AR"}
+LIVED = {"maya": "DE PT", "ines": "FR MX", "tomas": "XE AR"}
+# People who are only counted on the leaderboard: enough of them that a
+# position among all travellers shows. Nobody follows them and they share nothing.
+CROWD = 24
 BEEN_CITIES = {"maya": ["lisbon", "berlin", "capetown", "athens"], "tomas": ["tokyo", "london"]}
 
 
@@ -580,6 +584,7 @@ class Command(BaseCommand):
             for key in BEEN_CITIES.get(username, []):
                 history.add_city(user, places[key])
             history.set_sharing(user, True)
+        self.crowd()
         self.social(users, persons, places)
         self.bucket(users, places)
         self.whats_on(users, places)
@@ -588,6 +593,13 @@ class Command(BaseCommand):
         profile.overlaps_seen_at = timezone.now()  # no "new" pills in the screenshots
         profile.save(update_fields=["overlaps_seen_at"])
         self.stdout.write(self.style.SUCCESS("Demo ready: sign in as maya, tomas or ines."))
+
+    def crowd(self):
+        pick = Random(2027)
+        world = sorted(c for c in countries.ALL if countries.listed(c))
+        for n in range(CROWD):
+            user, _made = get_user_model().objects.get_or_create(username=f"traveller{n + 1:02}")
+            history.set_countries(user, pick.sample(world, pick.randint(3, 30)))
 
     def social(self, users, persons, places):
         """Trips already taken with others, tips and questions between the

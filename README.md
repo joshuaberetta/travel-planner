@@ -42,6 +42,12 @@ subscriptions · the Anthropic SDK for the research agent.
   who are in) when it firms up. A map of the ones with a place. On paid
   plans the assistant suggests adventures from a sentence and researches
   each one (best months, cost, who to write to), within a monthly allowance.
+- Leaderboard (`/been/leaderboard/`): share of the world's land covered, and
+  countries, continents, capital cities and countries lived in, beside friends
+  who share their history and, as a position only, all travellers (shown once
+  20 people have a history). A story-sized picture of it can be posted. In
+  travel history the United Kingdom counts as England, Scotland, Wales and
+  Northern Ireland, so the world is 198 countries.
 - Change history of web and connector edits on the profile; Claude can undo
   the latest through the connector.
 - Private calendar feed (iCal) to subscribe to from Google, Apple or Outlook;

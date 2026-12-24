@@ -585,6 +585,11 @@ msgid_plural "%(stays)s past stays in %(count)s countries, about %(rate)s a year
 msgstr[0] "%(stays)s estancias pasadas en %(count)s país, unas %(rate)s al año."
 msgstr[1] "%(stays)s estancias pasadas en %(count)s países, unas %(rate)s al año."
 
+#: travel/leaderboard.py
+#, python-format
+msgid "%(tier)s for %(what)s"
+msgstr "%(tier)s en %(what)s"
+
 #: travel/journeys.py
 #, python-format
 msgid "%(time)s wait"
@@ -1645,6 +1650,10 @@ msgstr "Se canceló la invitación a %(email)s."
 msgid "Cape Town and the Western Cape"
 msgstr "Ciudad del Cabo y el Cabo Occidental"
 
+#: travel/leaderboard.py
+msgid "Capital cities"
+msgstr "Capitales"
+
 #: travel/models.py
 msgid "Car hire"
 msgstr "Alquiler de coche"
@@ -1865,6 +1874,10 @@ msgstr "Conectar una aplicación"
 msgid "Contact"
 msgstr "Contacto"
 
+#: travel/leaderboard.py
+msgid "Continents"
+msgstr "Continentes"
+
 #: travel/countries.py
 msgid "Cook Islands"
 msgstr "Islas Cook"
@@ -1934,6 +1947,14 @@ msgstr "No se pudo saber qué ciudad es. Búscala."
 #, python-format
 msgid "Couldn't update the stays: %(problems)s"
 msgstr "No se pudieron actualizar las estancias: %(problems)s"
+
+#: travel/leaderboard.py
+msgid "Countries"
+msgstr "Países"
+
+#: travel/leaderboard.py
+msgid "Countries lived in"
+msgstr "Países donde has vivido"
 
 #: travel/models_seasons.py
 msgid "Country"
@@ -2468,6 +2489,10 @@ msgstr "La fecha de fin tiene que ser igual o posterior a la de inicio."
 #: templates/legal/terms.html
 msgid "Ending"
 msgstr "Finalización"
+
+#: travel/countries.py
+msgid "England"
+msgstr "Inglaterra"
 
 #: travel/views_people.py
 msgid "Enter a username or email address."
@@ -3479,6 +3504,10 @@ msgstr "Última actualización: 22 de diciembre de 2026."
 msgid "Latvia"
 msgstr "Letonia"
 
+#: travel/views_history.py
+msgid "Leaderboard"
+msgstr "Clasificación"
+
 #: travel/models.py
 msgid "Leave blank to use your default."
 msgstr "Déjalo en blanco para usar tu valor predeterminado."
@@ -4206,6 +4235,10 @@ msgstr "Corea del Norte"
 #: travel/countries.py
 msgid "North Macedonia"
 msgstr "Macedonia del Norte"
+
+#: travel/countries.py
+msgid "Northern Ireland"
+msgstr "Irlanda del Norte"
 
 #: travel/countries.py
 msgid "Northern Mariana Islands"
@@ -5288,6 +5321,10 @@ msgstr "Di qué te gustaría saber."
 #, python-format
 msgid "Say yes or no here: %(url)s"
 msgstr "Di sí o no aquí: %(url)s"
+
+#: travel/countries.py
+msgid "Scotland"
+msgstr "Escocia"
 
 #: travel/seasons_data.py
 msgid "Scottish Highlands"
@@ -6690,6 +6727,22 @@ msgstr "Demasiadas paradas."
 msgid "Too many."
 msgstr "Demasiados elementos."
 
+#: travel/leaderboard.py
+msgid "Top 10"
+msgstr "Top 10"
+
+#: travel/leaderboard.py
+msgid "Top 10%"
+msgstr "Top 10 %"
+
+#: travel/leaderboard.py
+msgid "Top 5"
+msgstr "Top 5"
+
+#: travel/leaderboard.py
+msgid "Top quarter"
+msgstr "Primer cuarto"
+
 #: travel/models.py
 msgid "Tours, guides or activities"
 msgstr "Recorridos, guías o actividades"
@@ -7032,6 +7085,10 @@ msgstr "En espera"
 #: travel/models.py travel/pages.py
 msgid "Waiting for review"
 msgstr "Pendiente de revisión"
+
+#: travel/countries.py
+msgid "Wales"
+msgstr "Gales"
 
 #: travel/seasons.py
 msgid "Walkable"
@@ -7403,6 +7460,10 @@ msgstr "Trabajo"
 #: travel/models_guides.py
 msgid "Working"
 msgstr "En curso"
+
+#: travel/leaderboard.py
+msgid "World covered"
+msgstr "Mundo recorrido"
 
 #: travel/models_bucket.py
 msgid "Would join"
@@ -7792,6 +7853,10 @@ msgstr "reservas, presupuestos y gastos"
 msgid "busy then: book ahead"
 msgstr "hay mucha gente entonces: reserva con antelación"
 
+#: travel/leaderboard.py
+msgid "capital cities"
+msgstr "capitales"
+
 #: travel/group_assistant.py
 msgid "change its notes"
 msgstr "cambiar sus notas"
@@ -7805,6 +7870,18 @@ msgstr "cambió un gasto: %(what)s"
 #, python-format
 msgid "changed the stop %(where)s"
 msgstr "cambió la parada %(where)s"
+
+#: travel/leaderboard.py
+msgid "continents visited"
+msgstr "continentes visitados"
+
+#: travel/leaderboard.py
+msgid "countries lived in"
+msgstr "países donde has vivido"
+
+#: travel/leaderboard.py
+msgid "countries visited"
+msgstr "países visitados"
 
 #: travel/billing.py
 msgid "daily checks and research on demand"
@@ -8086,6 +8163,10 @@ msgstr "hasta el %(date)s"
 #, python-format
 msgid "via %(app)s"
 msgstr "a través de %(app)s"
+
+#: travel/leaderboard.py
+msgid "world covered"
+msgstr "mundo recorrido"
 
 #: travel/models_decide.py
 msgid "you, or the assistant that researched it."

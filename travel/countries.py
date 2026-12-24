@@ -1,13 +1,17 @@
 """The world's countries and territories, for travel history: what counts
-as a country (the 193 UN members and its two observer states, 195 in all),
-which continent each is on, and the names people type for them.
+as a country (the 193 UN members and its two observer states, 195 in all;
+198 here, because the United Kingdom is counted as England, Scotland, Wales
+and Northern Ireland), which continent each is on, and the names people
+type for them.
 
 Territories (Greenland, Hong Kong, Puerto Rico and so on) can be ticked
-too. They are listed and drawn, but "share of the world" counts the 195."""
+too. They are listed and drawn, but "share of the world" counts the 198."""
 
+import json
 import unicodedata
 from dataclasses import dataclass
 from functools import cache
+from pathlib import Path
 
 from django.utils import translation
 from django.utils.translation import gettext as _
@@ -83,7 +87,8 @@ _TERRITORIES = {
 # Other names people type, each for one code.
 _ALIASES = {
     "US": "usa, united states of america, america, the states, u.s., u.s.a.",
-    "GB": "uk, u.k., great britain, britain, england, scotland, wales, northern ireland",
+    "GB": "uk, u.k., great britain, britain",
+    "XI": "n. ireland, ulster",
     "CZ": "czech republic",
     "TR": "turkey, turkiye",
     "MM": "burma",
@@ -149,11 +154,80 @@ def _parse(table, sovereign):
             yield Country(code, name.strip(), continent, sovereign)
 
 
+# The United Kingdom is counted as its four countries in travel history. They
+# have no two-letter ISO codes, so these use the range ISO leaves for private
+# use (as XK for Kosovo does). Places keep "GB": only history tells them apart.
+_NATIONS = "XE England; XI Northern Ireland; XS Scotland; XW Wales"
+SPLIT = {"GB": ("XE", "XI", "XS", "XW")}
+_PARENT = {part: whole for whole, parts in SPLIT.items() for part in parts}
+
 ALL: dict[str, Country] = {
-    c.code: c for c in [*_parse(_COUNTRIES, True), *_parse(_TERRITORIES, False)]
+    c.code: c
+    for c in [
+        *_parse(_COUNTRIES, True),
+        *_parse({"EU": _NATIONS}, True),
+        *_parse(_TERRITORIES, False),
+    ]
 }
-WORLD = sum(c.sovereign for c in ALL.values())  # 195
-PER_CONTINENT = {k: sum(c.sovereign and c.continent == k for c in ALL.values()) for k in CONTINENTS}
+
+
+def _counted(c: Country) -> bool:
+    return c.sovereign and c.code not in SPLIT
+
+
+WORLD = sum(_counted(c) for c in ALL.values())  # 195, with the UK as its four: 198
+PER_CONTINENT = {k: sum(_counted(c) and c.continent == k for c in ALL.values()) for k in CONTINENTS}
+
+
+def iso(code: str) -> str:
+    """The code a place carries: England is in "GB"."""
+    return _PARENT.get(code, code)
+
+
+def listed(code: str) -> bool:
+    """Whether it is offered to tick: the UK is, as its four countries."""
+    return code in ALL and code not in SPLIT
+
+
+def tidy(codes) -> set[str]:
+    """A set of history codes without a whole whose parts are there too."""
+    codes = {c for c in codes if c in ALL}
+    return {c for c in codes if not any(p in codes for p in SPLIT.get(c, ()))}
+
+
+@cache
+def _shapes() -> list[tuple[str, list]]:
+    file = Path(__file__).parent / "data" / "uk_nations.json"
+    out = []
+    for feature in json.loads(file.read_text())["features"]:
+        rings = [polygon[0] for polygon in feature["geometry"]["coordinates"]]
+        out.append((feature["id"], rings))
+    return out
+
+
+def _inside(lng: float, lat: float, ring) -> bool:
+    inside = False
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1], strict=True):
+        if (y1 > lat) != (y2 > lat) and lng < x1 + (lat - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+    return inside
+
+
+def part_at(code: str, lat, lng) -> str:
+    """Which of a split country's parts a point is in: Edinburgh's "GB" is
+    Scotland. The nearest one for a point just off the outlines (a pier, a
+    small island); the code itself for any other country or no point."""
+    if code not in SPLIT or lat is None or lng is None:
+        return code
+    best, near = code, None
+    for part, rings in _shapes():
+        for ring in rings:
+            if _inside(lng, lat, ring):
+                return part
+            gap = min((x - lng) ** 2 + (y - lat) ** 2 for x, y in ring)
+            if near is None or gap < near:
+                best, near = part, gap
+    return best
 
 
 def _key(text: str) -> str:
@@ -191,8 +265,15 @@ def _translated() -> dict[str, str]:
 
 
 def find(text: str) -> str | None:
-    """The code for what someone typed: a name, another name for it, or the
-    two-letter code itself. None when it isn't one we know."""
+    """The code a place would carry for what someone typed: a name, another
+    name for it, or the two-letter code itself ("Scotland" is "GB"). None
+    when it isn't one we know."""
+    code = find_history(text)
+    return iso(code) if code else None
+
+
+def find_history(text: str) -> str | None:
+    """As `find`, but telling the UK's four countries apart."""
     text = (text or "").strip()
     if len(text) == 2 and text.upper() in ALL and _key(text) not in _BY_NAME:
         return text.upper()

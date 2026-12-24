@@ -1,4 +1,6 @@
 {
+ "#{position} of {of} among friends": "n.º {position} de {of} entre tus amistades",
+ "#{position} of {of} travellers": "n.º {position} de {of} viajeros",
  "(booking)": "(reserva)",
  "(cancelled; {bought_plan} until then)": "(cancelada; {bought_plan} hasta entonces)",
  "(e.g. a day trip or a flight with no stay)": "(p. ej. una excursión de un día o un vuelo sin estancia)",
@@ -63,6 +65,7 @@
  "A note gives the journey's places and booked times, never the booking reference, seat or price. Vagemo doesn't follow the journey itself, and the note says so.": "El aviso indica los lugares y los horarios reservados del trayecto, nunca la referencia de la reserva, el asiento ni el precio. Vagemo no sigue el trayecto en sí, y el aviso lo dice.",
  "A notification says the same as the subject of the email it comes with, and no more.": "Una notificación dice lo mismo que el asunto del correo al que acompaña, y nada más.",
  "A place, or a kind of trip: “motorbike”, “Japan”, “on foot”": "Un lugar o un tipo de viaje: «moto», «Japón», «a pie»",
+ "A position among all travellers shows once {n} people have a travel history. Nobody outside your friends is ever named.": "La posición entre todos los viajeros aparece cuando {n} personas tienen un historial de viajes. Nunca se nombra a nadie que no sea de tus amistades.",
  "A range for the group shows once three people have given an amount, so nobody's can be worked out.": "El rango del grupo aparece cuando tres personas han dado un importe, para que no se pueda deducir el de nadie.",
  "A restaurant, a walk, a neighbourhood": "Un restaurante, un paseo, un barrio",
  "A shared route, tasks, ideas and a feed for the people you invite. You choose what they see.": "Ruta, tareas, ideas y muro compartidos con las personas que invites. Tú eliges lo que ven.",
@@ -198,6 +201,7 @@
  "Best months": "Mejores meses",
  "Best time": "Mejor época",
  "Better avoided": "Mejor evitar",
+ "Big countries count for more: World covered is the share of the world's land in the countries you've been to. Where you've been counts countries instead.": "Los países grandes cuentan más: «Mundo recorrido» es la parte de la tierra firme del mundo que suman los países donde has estado. «Dónde has estado» cuenta países.",
  "Block": "Bloquear",
  "Block {name}": "Bloquear a {name}",
  "Block {name}? You won't see what they write on any trip, and they can't invite you. They aren't told.": "¿Bloquear a {name}? No verás lo que escriba en ningún viaje y no podrá invitarte. No recibirá ningún aviso.",
@@ -381,6 +385,11 @@
  "Every paid plan includes research by the assistant each month: your upcoming trips, adventures on your bucket list, and ideas. If you use it up before the 1st, a pack of extra research keeps it going. It doesn't expire.": "Todos los planes de pago incluyen cada mes investigación del asistente: tus próximos viajes, las aventuras de tu lista de deseos e ideas. Si la agotas antes del día 1, un paquete de investigación adicional te permite seguir. No caduca.",
  "Every place": "Todos los lugares",
  "Everyone": "Todo el grupo",
+ "Everyone else is only counted, never named: {n} travellers in all.": {
+  "many": "A los demás solo se les cuenta, nunca se les nombra: {n} viajeros en total.",
+  "one": "A los demás solo se les cuenta, nunca se les nombra: {n} viajero en total.",
+  "other": "A los demás solo se les cuenta, nunca se les nombra: {n} viajeros en total."
+ },
  "Everyone has a way there and a bed, going by what's shared here.": "Según lo compartido aquí, todo el grupo tiene cómo llegar y dónde dormir.",
  "Everyone is square.": "Todas las cuentas están saldadas.",
  "Everyone on the trip can read this. No private messages.": "Todas las personas del viaje pueden leer esto. No hay mensajes privados.",
@@ -419,6 +428,7 @@
  "Follow my travels on Vagemo": "Sigue mis viajes en Vagemo",
  "Follow my travels on Vagemo:": "Sigue mis viajes en Vagemo:",
  "Follow people on <a>People</a>, and ask them to share theirs.": "Sigue a gente en <a>Personas</a> y pídele que comparta la suya.",
+ "Follow people on <a>People</a>, and ask them to share where they've been.": "Sigue a gente en <a>Personas</a> y pídele que comparta dónde ha estado.",
  "Follow someone": "Seguir a alguien",
  "Follow up to {free_follow_limit} people, with levels and groups": "Seguir hasta a {free_follow_limit} personas, con niveles y grupos",
  "Follow {name}'s travels": "Sigue los viajes de {name}",
@@ -437,6 +447,7 @@
  "Free cancellation until {when}": "Cancelación gratuita hasta el {when}",
  "Free.": "Gratis.",
  "Friends": "Amistades",
+ "Friends are the people who share their travel history with you.": "Tus amistades son las personas que comparten contigo su historial de viajes.",
  "Friends only": "Solo amigos",
  "Friends, not you": "Tus amistades, tú no",
  "From": "Desde",
@@ -553,6 +564,7 @@
  "Kind": "Tipo",
  "Language": "Idioma",
  "Later": "Después",
+ "Leaderboard": "Clasificación",
  "Leave a tip of your own": "Dejar un consejo tuyo",
  "Leave this trip": "Salir de este viaje",
  "Leave “{title}”? Your own bookings and stays go with you; what you wrote in the feed stays.": "¿Salir de «{title}»? Tus propias reservas y estancias se van contigo; lo que escribiste en el muro se queda.",
@@ -635,6 +647,7 @@
  "Move {place} later": "Mover {place} después",
  "Must have": "Imprescindible",
  "Mute emails for this trip": "Silenciar los correos de este viaje",
+ "My travel map": "Mi mapa de viajes",
  "Name": "Nombre",
  "Near the sea": "Cerca del mar",
  "Neither of you has been to {places} yet.": "Ninguna de las dos personas ha estado aún en {places}.",
@@ -700,6 +713,7 @@
  "Nobody sees where you are": "Nadie ve dónde estás",
  "Nobody ticked means everyone. The group sees when, where and the reference. The cost, your notes and the manage link stay with you.": "Si no marcas a nadie, es para todo el grupo. El grupo ve cuándo, dónde y la referencia. El precio, tus notas y el enlace de gestión se quedan contigo.",
  "Nobody to compare with yet.": "Aún no hay nadie con quien comparar.",
+ "Nobody to rank beside yet.": "Aún no hay nadie con quien compararte en la clasificación.",
  "Nobody yet.": "Aún no hay nadie.",
  "Nobody yet. Add where friends and colleagues are based from the <a>People</a> page; only you see it.": "Aún no hay nadie. Añade dónde viven tus amistades y colegas desde la página <a>Personas</a>; solo tú lo ves.",
  "Nobody you follow is near": "No hay cerca nadie a quien sigas",
@@ -767,6 +781,7 @@
  "Nothing to attach yet: add a stay or a trip first.": "Aún no hay nada que adjuntar: añade primero una estancia o un viaje.",
  "Nothing to do. Your upcoming trips look ready.": "No hay nada que hacer. Tus próximos viajes parecen listos.",
  "Nothing to look up yet. <a>Add a stay</a>, or a home base in <b>your profile</b>, and what's on there shows up here.": "Aún no hay nada que buscar. <a>Añade una estancia</a>, o una base en <b>tu perfil</b>, y lo que haya allí aparecerá aquí.",
+ "Nothing to rank yet. Tick the countries you've been to on <a>Where you've been</a>.": "Aún no hay nada que clasificar. Marca los países donde has estado en <a>Dónde has estado</a>.",
  "Nothing to show today.": "Hoy no hay nada que mostrar.",
  "Nothing undecided.": "Nada por decidir.",
  "Nothing yet. Add the first thing someone paid for.": "Aún no hay nada. Añade lo primero que haya pagado alguien.",
@@ -1140,6 +1155,7 @@
  },
  "That one didn't come back. Ask again.": "Esa no llegó. Vuelve a preguntar.",
  "That you're away on those dates; not where.": "Que estás fuera en esas fechas; no dónde.",
+ "The United Kingdom now counts as four countries. Tick the ones you've been to (England, Scotland, Wales, Northern Ireland) and the old tick goes away.": "El Reino Unido cuenta ahora como cuatro países. Marca aquellos donde has estado (Inglaterra, Escocia, Gales, Irlanda del Norte) y la marca antigua desaparecerá.",
  "The assistant": "El asistente",
  "The assistant can look into this one: the best months, what it costs, who runs or rents what, the paperwork, with sources.": "El asistente puede investigar esta: los mejores meses, cuánto cuesta, quién organiza o alquila qué, los trámites, con fuentes.",
  "The assistant in the app: ask about your plans and change them by chat, on every page": "El asistente en la aplicación: pregunta por tus planes y cámbialos conversando, en todas las páginas",
@@ -1409,6 +1425,7 @@
  "You have a subscription ({subscription}). Cancel it first, so you aren't charged again:": "Tienes una suscripción ({subscription}). Cancélala primero para que no se te vuelva a cobrar:",
  "You have no upcoming bookings that aren't in another trip.": "No tienes próximas reservas que no estén ya en otro viaje.",
  "You have used {percent}% of this month's AI allowance.": "Has usado el {percent} % de tu cupo de IA de este mes.",
+ "You keep yours to yourself, so you are on nobody else's board.": "Tú no compartes el tuyo, así que no apareces en la clasificación de nadie.",
  "You organise": "Organizas tú",
  "You organise this trip. To leave it, hand it over to someone first (nobody else has joined yet), or end the group trip.": "Este viaje lo organizas tú. Para salir, traspásalo antes a otra persona (aún no se ha unido nadie más) o termina el viaje en grupo.",
  "You organise this trip. To leave it, hand it over to someone first, or end the group trip.": "Este viaje lo organizas tú. Para salir, traspásalo antes a otra persona o termina el viaje en grupo.",
@@ -1416,6 +1433,7 @@
  "You paid": "Pagaste tú",
  "You run events: <a>your organiser page</a> has how often each was shown.": "Organizas eventos: <a>tu página de organizador</a> muestra cuántas veces se ha mostrado cada uno.",
  "You see how often each event was shown and how often its link was opened. Counts only: never who.": "Ves cuántas veces se ha mostrado cada evento y cuántas se ha abierto su enlace. Solo cifras: nunca quién.",
+ "You share yours, so you are on their boards too.": "Tú compartes el tuyo, así que también apareces en sus clasificaciones.",
  "You subscribed through {store}: change or cancel it in your subscriptions there.": "Te suscribiste a través de {store}: cambia o cancela la suscripción allí, en tus suscripciones.",
  "You too": "Tú también",
  "You · {city}": "Tú · {city}",
@@ -1522,6 +1540,11 @@
  "by {by}": "por {by}",
  "by {date}": "fecha límite: {date}",
  "cancel": "cancelar",
+ "capital cities": {
+  "many": "capitales",
+  "one": "capital",
+  "other": "capitales"
+ },
  "change": "cambiar",
  "checked {checked}": "comprobado el {checked}",
  "close to the limit": "cerca del límite",
@@ -1742,6 +1765,11 @@
   "one": "{n} país entre los dos",
   "other": "{n} países entre los dos"
  },
+ "{n} countries lived in": {
+  "many": "{n} países donde he vivido",
+  "one": "{n} país donde he vivido",
+  "other": "{n} países donde he vivido"
+ },
  "{n} countries, {fresh} of them new to you.": {
   "many": "{n} países, {fresh} de ellos nuevos para ti.",
   "one": "{n} país, {fresh} de ellos nuevo para ti.",
@@ -1863,6 +1891,11 @@
   "one": "{n} persona a la que sigues no ha compartido su lista.",
   "other": "{n} personas a las que sigues no han compartido su lista."
  },
+ "{n} people you follow haven't shared their travel history.": {
+  "many": "{n} personas a las que sigues no han compartido su historial de viajes.",
+  "one": "{n} persona a la que sigues no ha compartido su historial de viajes.",
+  "other": "{n} personas a las que sigues no han compartido su historial de viajes."
+ },
  "{n} places": {
   "many": "{n} lugares",
   "one": "{n} lugar",
@@ -1905,6 +1938,7 @@
  },
  "{n}% of this month's research used": "{n} % de la investigación del mes usada",
  "{people} in {place}, {dates}": "{people} en {place}, {dates}",
+ "{percent} of the world covered": "{percent} del mundo recorrido",
  "{percent}% of the world, on {n} continents": {
   "many": "{percent} % del mundo, en {n} continentes",
   "one": "{percent} % del mundo, en {n} continente",

@@ -3,6 +3,7 @@
 import { geoEqualEarth, geoGraticule10, geoInterpolate, geoPath } from "d3-geo";
 import { feature, merge, mesh } from "topojson-client";
 import worldUrl from "../../assets/world-50m.json?url";
+import partsUrl from "../../assets/uk-nations.json?url";
 
 export const WIDTH = 1000;
 export const projection = geoEqualEarth().fitWidth(WIDTH, { type: "Sphere" });
@@ -14,16 +15,19 @@ export const project = (at: LngLat) => projection(at) as [number, number];
 
 /** The middle of a country's largest shape and how big it is, in map units. */
 export interface Spot { x: number; y: number; area: number }
-export interface World { land: string; borders: string; grid: string; sphere: string; countries: Map<string, string>; spots: Map<string, Spot> }
+/** `whole` says which country a part belongs to: England (XE) is in GB. Travel
+    history counts and draws the parts; everything else draws the whole. */
+export interface World { land: string; borders: string; grid: string; sphere: string; countries: Map<string, string>; spots: Map<string, Spot>; whole: Map<string, string> }
 
 let loading: Promise<World> | null = null;
 
 export function loadWorld(): Promise<World> {
   loading ??= (async () => {
-    const r = await fetch(worldUrl);
-    if (!r.ok) throw new Error(`World outlines: HTTP ${r.status}`);
+    const [r, p] = await Promise.all([fetch(worldUrl), fetch(partsUrl)]);
+    if (!r.ok || !p.ok) throw new Error(`World outlines: HTTP ${r.ok ? p.status : r.status}`);
     /* eslint-disable @typescript-eslint/no-explicit-any -- TopoJSON's types are looser than its data */
     const topo: any = await r.json();
+    const parts: any = await p.json();
     const all = topo.objects.countries;
     const countries = new Map<string, string>();
     const spots = new Map<string, Spot>();
@@ -35,9 +39,19 @@ export function loadWorld(): Promise<World> {
       const [x, y] = path.centroid(c), area = path.area(c);
       if ((spots.get(id)?.area ?? -1) < area) spots.set(id, { x, y, area });
     }
+    // The United Kingdom's four countries, after the rest so they draw on top of it.
+    const whole = new Map<string, string>();
+    for (const c of parts.features) {
+      countries.set(c.id, path(c) ?? "");
+      const [x, y] = path.centroid(c);
+      spots.set(c.id, { x, y, area: path.area(c) });
+      whole.set(c.id, "GB");
+    }
+    const inner = path({ type: "MultiLineString", coordinates: parts.borders }) ?? "";
     return {
+      whole,
       land: path(merge(topo, all.geometries)) ?? "",
-      borders: path(mesh(topo, all, (a: unknown, b: unknown) => a !== b)) ?? "",
+      borders: (path(mesh(topo, all, (a: unknown, b: unknown) => a !== b)) ?? "") + inner,
       grid: path(geoGraticule10()) ?? "",
       sphere: path({ type: "Sphere" }) ?? "",
       countries,

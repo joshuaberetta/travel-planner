@@ -16,9 +16,26 @@ from .factories import follow, make_place, make_user
 
 
 class CountryListTests(TestCase):
-    def test_the_world_is_195_countries(self):
-        self.assertEqual(countries.WORLD, 195)
-        self.assertEqual(sum(countries.PER_CONTINENT.values()), 195)
+    def test_the_world_is_195_countries_with_the_uk_as_four(self):
+        self.assertEqual(countries.WORLD, 198)
+        self.assertEqual(sum(countries.PER_CONTINENT.values()), 198)
+        self.assertFalse(countries.listed("GB"))
+        for town, lat, lng, code in [
+            ("London", 51.5, -0.12, "XE"),
+            ("Edinburgh", 55.95, -3.19, "XS"),
+            ("Cardiff", 51.48, -3.18, "XW"),
+            ("Belfast", 54.6, -5.93, "XI"),
+            ("Chester", 53.19, -2.89, "XE"),
+            ("Wrexham", 53.05, -2.99, "XW"),
+            ("Gretna", 54.99, -3.07, "XS"),
+            ("Lerwick", 60.15, -1.14, "XS"),
+        ]:
+            self.assertEqual(countries.part_at("GB", lat, lng), code, town)
+        self.assertEqual(countries.part_at("FR", 48.85, 2.35), "FR")
+        # A place still carries GB; only history tells the four apart.
+        self.assertEqual(
+            (countries.find("Scotland"), countries.find_history("Scotland")), ("GB", "XS")
+        )
         self.assertFalse(countries.ALL["GL"].sovereign)
         self.assertEqual(len({c.name for c in countries.ALL.values()}), len(countries.ALL))
 
@@ -83,10 +100,10 @@ class HistoryTests(TestCase):
     def test_numbers(self):
         s = history.stats({"PT", "ES", "MA", "GL", "HK"})
         self.assertEqual((s["places"], s["countries"], s["territories"]), (5, 3, 2))
-        self.assertEqual(s["percent"], round(100 * 3 / 195))
+        self.assertEqual(s["percent"], round(100 * 3 / 198))
         self.assertEqual(s["continents"], 4)  # Europe, Africa, North America, Asia
         europe = next(r for r in s["by_continent"] if r["key"] == "EU")
-        self.assertEqual((europe["been"], europe["total"]), (2, 45))
+        self.assertEqual((europe["been"], europe["total"]), (2, 48))
 
     def test_comparing_two_people(self):
         c = history.compare({"PT", "ES", "MA"}, {"ES", "JP", "PE", "MA", "CL"})
@@ -160,7 +177,7 @@ class PageTests(TestCase):
     def test_the_page(self):
         history.set_countries(self.josh, ["PT", "MA"])
         props = pages.props(self.client, self.url)
-        self.assertEqual(len(props["countries"]), len(countries.ALL))
+        self.assertEqual(len(props["countries"]), len(countries.ALL) - 1)  # no "United Kingdom"
         self.assertEqual(set(props["been"]), {"PT", "MA"})
         self.assertEqual(props["stats"]["countries"], 2)
         self.assertFalse(props["sharing"])

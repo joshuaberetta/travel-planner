@@ -378,12 +378,35 @@ class TogetherTests(Base):
 
 class HistoryAndSearchTests(Base):
     def test_lived_is_not_lowered_and_merged_names_are_said(self):
-        first = self.call("add_visited", countries=["England", "Scotland"], status="lived")
-        self.assertEqual(first["countries"], ["United Kingdom"])
-        self.assertEqual(first["counted_as"], {"United Kingdom": ["England", "Scotland"]})
-        again = self.call("add_visited", countries=["Wales"], status="visited")
-        self.assertEqual(again["kept_as_lived"], ["United Kingdom"])
-        self.assertEqual(VisitedCountry.objects.get(user=self.josh).status, "lived")
+        first = self.call("add_visited", countries=["USA", "America", "England"], status="lived")
+        self.assertEqual(first["countries"], ["England", "United States"])
+        self.assertEqual(first["counted_as"], {"United States": ["America", "USA"]})
+        again = self.call("add_visited", countries=["United States"], status="visited")
+        self.assertEqual(again["kept_as_lived"], ["United States"])
+        self.assertEqual(VisitedCountry.objects.get(user=self.josh, country="US").status, "lived")
+        whole = self.call("add_visited", countries=["UK"])
+        self.assertIn("England", whole["error"])
+
+    def test_the_uk_is_four_countries(self):
+        VisitedCountry.objects.create(user=self.josh, country="GB", status="lived")
+        self.assertEqual(self.call("get_travel_history")["numbers"]["countries"], 1)
+        make_stay(
+            self.josh.person,
+            make_place("Edinburgh", 55.95, -3.19, "GB"),
+            date(2024, 5, 1),
+            date(2024, 5, 4),
+        )
+        make_stay(
+            self.josh.person,
+            make_place("London", 51.5, -0.12, "GB"),
+            date(2024, 5, 4),
+            date(2024, 5, 9),
+        )
+        out = self.call("get_travel_history")
+        self.assertEqual(out["numbers"]["countries"], 2)
+        self.assertEqual([c["country"] for c in out["countries"]], ["England", "Scotland"])
+        self.call("add_visited", countries=["Wales"])
+        self.assertFalse(VisitedCountry.objects.filter(user=self.josh, country="GB").exists())
 
     def test_a_trip_inside_a_long_base_is_no_gap(self):
         today = date(2027, 4, 1)
