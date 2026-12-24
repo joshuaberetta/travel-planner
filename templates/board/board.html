@@ -39,7 +39,7 @@ details { margin-top: .5rem; } summary { cursor: pointer; font-weight: 600; }
   {% if c.offers %}<h4>Places asked ({{ c.offers|length }})</h4>
   <ul class="offers">{% for o in c.offers %}<li id="offer-{{ o.id }}" class="{% if not o.open %}shut{% endif %}">
     <strong>{{ o.vendor }}</strong> · {{ o.status_label }}{% if o.price_text %} · {{ o.price_text }}{% endif %}{% if o.terms %} ({{ o.terms }}){% endif %}
-    <span class="meta"> · by {{ o.channel_label|lower }}{% if o.contact %}, {{ o.contact }}{% endif %}{% if o.valid_until %} · valid until {{ o.valid_until }}{% endif %}{% if o.reference %} · ref {{ o.reference }}{% endif %}{% if o.starts_at %} · {{ o.starts_at }}{% if o.ends_at %} to {{ o.ends_at }}{% endif %} {{ o.tz }}{% endif %} · last contact {{ o.last_contact }} UTC{% if o.no_answer_days %} · no answer for {{ o.no_answer_days }} days{% endif %} · Offer {{ o.id }}</span>
+    <span class="meta"> · by {{ o.channel_label|lower }}{% if o.contact %}, {{ o.contact }}{% endif %}{% if o.valid_until %} · valid until {{ o.valid_until }}{% endif %}{% if o.reference %} · ref {{ o.reference }}{% endif %}{% if o.starts_at %} · {{ o.starts_at }}{% if o.ends_at %} to {{ o.ends_at }}{% endif %} {{ o.tz }}{% endif %} · asked {{ o.asked_on }}{% if o.last_heard %} · last heard from {{ o.last_heard }}{% elif o.status == "asked" %} · no answer yet ({{ o.no_answer_days }} days){% endif %} · Offer {{ o.id }}</span>
     {% if o.dropped_why %}<br><span class="meta">Why: {{ o.dropped_why }}</span>{% endif %}
     {% if o.notes %}<pre>{{ o.notes }}</pre>{% endif %}
     <details><summary>Update offer {{ o.id }}</summary>
@@ -56,6 +56,8 @@ details { margin-top: .5rem; } summary { cursor: pointer; font-weight: 600; }
       <label for="o-start-{{ o.id }}">Starts, local time (YYYY-MM-DDTHH:MM)</label><input type="text" id="o-start-{{ o.id }}" name="starts_at">
       <label for="o-end-{{ o.id }}">Ends, local time</label><input type="text" id="o-end-{{ o.id }}" name="ends_at">
       <label for="o-tz-{{ o.id }}">Time zone of those times (e.g. Europe/Lisbon)</label><input type="text" id="o-tz-{{ o.id }}" name="tz">
+      <label for="o-heard-{{ o.id }}">Day they last answered (YYYY-MM-DD; the real day, not today, if you are writing it down later)</label><input type="text" id="o-heard-{{ o.id }}" name="last_heard">
+      <label for="o-asked-{{ o.id }}">Day they were asked, to correct it (YYYY-MM-DD)</label><input type="text" id="o-asked-{{ o.id }}" name="asked_on">
       <label for="o-why-{{ o.id }}">If dropped: why</label><input type="text" id="o-why-{{ o.id }}" name="dropped_why" maxlength="200">
       <label for="o-notes-{{ o.id }}">Notes (replaces the notes above)</label><textarea id="o-notes-{{ o.id }}" name="notes" rows="2" maxlength="2000"></textarea>
       <button type="submit">Save offer {{ o.id }}</button>
@@ -73,6 +75,8 @@ details { margin-top: .5rem; } summary { cursor: pointer; font-weight: 600; }
     <label for="n-price-{{ c.id }}">Price, if quoted (whole amount)</label><input type="text" id="n-price-{{ c.id }}" name="price" inputmode="decimal">
     <label for="n-cur-{{ c.id }}">Currency (three letters)</label><input type="text" id="n-cur-{{ c.id }}" name="currency" maxlength="3">
     <label for="n-terms-{{ c.id }}">What the price covers</label><input type="text" id="n-terms-{{ c.id }}" name="terms" maxlength="300">
+    <label for="n-asked-{{ c.id }}">Day they were asked, if not today (YYYY-MM-DD)</label><input type="text" id="n-asked-{{ c.id }}" name="asked_on">
+    <label for="n-heard-{{ c.id }}">Day they last answered, if they have (YYYY-MM-DD)</label><input type="text" id="n-heard-{{ c.id }}" name="last_heard">
     <label for="n-notes-{{ c.id }}">Notes</label><textarea id="n-notes-{{ c.id }}" name="notes" rows="2" maxlength="2000"></textarea>
     <button type="submit">Record for card {{ c.id }}</button>
   </form></details>

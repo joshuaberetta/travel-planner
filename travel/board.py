@@ -359,7 +359,7 @@ MOST_OFFERS = 30
 OFFER_TEXT = {"vendor": 120, "contact": 160, "terms": 300, "reference": 60, "dropped_why": 200}
 OFFER_FIELDS = (
     *OFFER_TEXT, "channel", "status", "price", "currency", "valid_until", "notes",
-    "starts_at", "ends_at", "tz",
+    "starts_at", "ends_at", "tz", "asked_on", "last_heard",
 )  # fmt: skip
 QUIET_DAYS = 2  # asked this long ago with no answer: worth a nudge
 BOOKING_KIND = {
@@ -412,6 +412,14 @@ def _offer_values(data: dict, offer: Offer | None) -> dict:
         out["currency"] = code
     if "valid_until" in data:
         out["valid_until"] = _day(data["valid_until"], "valid_until")
+    today = timezone.localdate()
+    for name in ("asked_on", "last_heard"):
+        if name in data:
+            out[name] = _day(data[name], name)
+            if out[name] and out[name] > today + timedelta(days=1):
+                raise ServiceError(f"{name} can't be in the future.")
+    if "asked_on" in out and out["asked_on"] is None:
+        del out["asked_on"]  # always known: empty keeps what is there
     for name in ("starts_at", "ends_at"):
         if name in data:
             out[name] = _moment(data[name], name)
@@ -436,6 +444,11 @@ def _may_set(status: str, author: str) -> None:
             "Choosing between offers is the owner's. Set the card to “needs the owner” and "
             "say which you would take, and why."
         )
+
+
+def _in_order(asked, heard) -> None:
+    if asked and heard and heard < asked:
+        raise ServiceError("last_heard can't be before asked_on.")
 
 
 def offer_of(board: Board, pk) -> Offer:
@@ -469,9 +482,11 @@ def add_offer(board: Board, card: Card, author: str, via: str, data: dict) -> Of
         raise ServiceError("This card has too many offers. Drop the need and start a new card.")
     values = _offer_values(data, None)
     _may_set(values.get("status", ""), author)
-    offer = Offer.objects.create(
-        card=card, author=author, via=via, last_contact=timezone.now(), **values
-    )
+    # Asked today unless told otherwise. When it answered is never guessed
+    # here: offers are often written down days after the fact.
+    values.setdefault("asked_on", timezone.localdate())
+    _in_order(values["asked_on"], values.get("last_heard"))
+    offer = Offer.objects.create(card=card, author=author, via=via, **values)
     Card.objects.filter(pk=card.pk).update(updated=timezone.now())
     _log(board, card, f"“{card.title}”: asked {_offer_line(offer)}", author, via)
     _settle(board, offer, author, via)
@@ -498,8 +513,14 @@ def update_offer(board: Board, offer: Offer, author: str, via: str, version, dat
     if changed.get("status") == Stage.DROPPED and not (values.get("dropped_why") or ""):
         changed.setdefault("dropped_why", "")
     now = timezone.now()
+    answered = changed.get("status") in (Stage.QUOTED, Stage.HELD, Stage.UNAVAILABLE)
+    if answered and was == Stage.ASKED and "last_heard" not in values and not offer.last_heard:
+        # An answer to something already on the board: it came in today,
+        # unless whoever writes it down says when.
+        changed["last_heard"] = timezone.localdate()
+    _in_order(changed.get("asked_on", offer.asked_on), changed.get("last_heard", offer.last_heard))
     done = Offer.objects.filter(pk=offer.pk, version=version).update(
-        **changed, last_contact=now, updated=now, version=F("version") + 1
+        **changed, updated=now, version=F("version") + 1
     )
     if not done:
         raise ServiceError(STALE.replace("card", "offer"))
@@ -589,10 +610,17 @@ def choose(board: Board, offer: Offer, author: str, via: str, version) -> Offer:
     return update_offer(board, offer, author, via, version, {"status": Stage.CHOSEN})
 
 
-def is_quiet(offer: Offer, now=None) -> bool:
+def days_unanswered(offer: Offer, today=None) -> int | None:
+    """Days since a place was asked, while it hasn't answered; else None."""
+    if offer.status != Stage.ASKED:
+        return None
+    return max(((today or timezone.localdate()) - offer.asked_on).days, 0)
+
+
+def is_quiet(offer: Offer, today=None) -> bool:
     """Asked a while ago, and no answer has been recorded."""
-    now = now or timezone.now()
-    return offer.status == Stage.ASKED and now - offer.last_contact >= timedelta(days=QUIET_DAYS)
+    days = days_unanswered(offer, today)
+    return days is not None and days >= QUIET_DAYS
 
 
 def offers(card: Card) -> list[Offer]:
@@ -643,8 +671,11 @@ def offer_dict(board: Board, o: Offer, now=None) -> dict:
         "starts_at": o.starts_at,
         "ends_at": o.ends_at,
         "tz": o.tz,
-        "last_contact": o.last_contact.isoformat(timespec="minutes"),
-        "no_answer_days": ((now or timezone.now()) - o.last_contact).days if is_quiet(o) else None,
+        "asked_on": o.asked_on.isoformat(),
+        "last_heard": o.last_heard.isoformat() if o.last_heard else None,
+        "no_answer_days": days_unanswered(o),
+        "quiet": is_quiet(o),
+        "saved": o.updated.isoformat(timespec="minutes"),
         "draft_id": o.draft_id,
     }
     return row

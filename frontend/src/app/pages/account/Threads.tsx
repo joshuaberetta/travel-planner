@@ -9,7 +9,7 @@ import "../../../styles/threads.css";
 interface Offer {
   id: number; version: number; vendor: string; channel: string; contact: string; status: string;
   price_text: string; terms: string; valid_until: string | null; reference: string; notes: string;
-  dropped_why: string; starts_at: string; tz: string; last_contact: string; no_answer_days: number | null;
+  dropped_why: string; starts_at: string; tz: string; asked_on: string; last_heard: string | null; no_answer_days: number | null; quiet: boolean;
   draft_id: number | null;
 }
 interface Need {
@@ -51,11 +51,11 @@ function Branch({ o, n, shut }: { o: Offer; n: Need; shut: boolean }) {
           <strong>{o.vendor}</strong>
           <span className={`tag th-stage-${o.status}`}>{stage(o)}</span>
           {o.price_text && <span className="th-price">{o.price_text}</span>}
-          {o.no_answer_days !== null && <span className="tag th-quiet">{tn("No answer for {n} day", "No answer for {n} days", o.no_answer_days)}</span>}
+          {o.quiet && o.no_answer_days !== null && <span className="tag th-quiet">{tn("No answer for {n} day", "No answer for {n} days", o.no_answer_days)}</span>}
         </p>
         <p className="muted small">
           {[o.terms, how(o.channel), o.contact, o.valid_until && t("valid until {date}", { date: day(o.valid_until) }), o.reference && t("ref {ref}", { ref: o.reference }),
-            t("last contact {date}", { date: day(o.last_contact) })].filter(Boolean).join(" · ")}
+            t("asked {date}", { date: day(o.asked_on) }), o.last_heard && t("last heard from {date}", { date: day(o.last_heard) })].filter(Boolean).join(" · ")}
         </p>
         {o.dropped_why && <p className="muted small">{o.dropped_why}</p>}
         {o.notes && <p className="small th-notes">{o.notes}</p>}
@@ -123,7 +123,7 @@ export default function Threads({ groups, has_boards, boards_url }: Props) {
         <p className="th-sum">
           <span><strong>{needs.filter((n) => n.waiting_on === "owner").length}</strong> {t("waiting on you")}</span>
           <span><strong>{live.length}</strong> {t("places still in play")}</span>
-          <span><strong>{live.filter((o) => o.no_answer_days !== null).length}</strong> {t("haven't answered")}</span>
+          <span><strong>{live.filter((o) => o.status === "asked").length}</strong> {t("haven't answered")}</span>
         </p>
       )}
       {groups.map((g) => (
