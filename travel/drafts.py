@@ -246,10 +246,13 @@ def as_dict(draft: Draft) -> dict:
     possible = []
     if draft.kind == "booking" and match is None and "match" in (draft.problems or {}):
         # It may change one of these: the reference is theirs, the route unclear.
-        rows = services.match_booking(draft.user, d)[2] or services.similar_bookings(draft.user, d)
-        for b in rows:
+        unclear = services.match_booking(draft.user, d)[2]
+        # Why each is offered: its reference is this one's, or it is the same
+        # journey at the same time under another.
+        why = "reference" if unclear else "journey"
+        for b in unclear or services.similar_bookings(draft.user, d):
             start, end = _span(b)
-            possible.append({"id": b.pk, "label": str(b), "start": start, "end": end})
+            possible.append({"id": b.pk, "label": str(b), "start": start, "end": end, "why": why})
     return {
         "id": draft.pk,
         "kind": draft.kind,

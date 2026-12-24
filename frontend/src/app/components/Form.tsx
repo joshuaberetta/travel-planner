@@ -102,6 +102,7 @@ export function HiddenFields({ form }: { form: FormData_ }) {
   return <>{form.order.filter((n) => form.fields[n].type === "hidden" && !n.startsWith("place_")).map((n) => <Field key={n} field={form.fields[n]} />)}</>;
 }
 
+interface Credit { text: string; url: string; data: string; data_url: string }
 interface Found {
   place_id: number | null; name: string; city: string; country: string; lat: number; lng: number;
   source: string; source_id: string; detail: string;
@@ -117,7 +118,8 @@ export function PlacePicker({ form, label = t("Place") }: { form: DjangoForm; la
   const [display, setDisplay] = useState(form.place?.display ?? "");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Found[] | null>(null);
-  const [state, setState] = useState<"idle" | "searching" | "failed" | "down">("idle");
+  const [state, setState] = useState<"idle" | "searching" | "failed" | "down" | "out">("idle");
+  const [credit, setCredit] = useState<Credit | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -129,10 +131,11 @@ export function PlacePicker({ form, label = t("Place") }: { form: DjangoForm; la
       try {
         const r = await fetch(`/places/search/?q=${encodeURIComponent(q)}`, { signal: stop.signal, credentials: "same-origin" });
         if (!r.ok) throw new Error(String(r.status));
-        const found = (await r.json()) as { results: Found[]; failed?: boolean };
+        const found = (await r.json()) as { results: Found[]; failed?: boolean; long?: boolean; credit?: Credit };
         setResults(found.results);
+        setCredit(found.credit ?? null);
         // The lookup service not answering is not "no matches": say which.
-        setState(found.failed ? "down" : "idle");
+        setState(found.failed ? (found.long ? "out" : "down") : "idle");
       } catch (err) {
         if ((err as Error).name !== "AbortError") setState("failed");
       }
@@ -186,6 +189,10 @@ export function PlacePicker({ form, label = t("Place") }: { form: DjangoForm; la
               </ul>
             )}
             {state === "down" && <p className="error small">{results?.length ? t("The place search isn't answering right now, so only places you've used before are shown. Try again in a minute.") : t("The place search isn't answering right now. That doesn't mean the place isn't there: try again in a minute.")}</p>}
+            {state === "out" && <p className="error small">{results?.length ? t("The place search hasn't been answering for a while and may take longer to come back. Only places you've used before are shown.") : t("The place search hasn't been answering for a while and may take longer to come back. That doesn't mean the place isn't there.")}</p>}
+            {credit && results && results.some((r) => !r.place_id) && (
+              <p className="muted small place-credit"><a href={credit.url} target="_blank" rel="noreferrer">{credit.text}</a>{" · "}<a href={credit.data_url} target="_blank" rel="noreferrer">{credit.data}</a></p>
+            )}
             {results && results.length === 0 && state === "idle" && (
               <p className="muted small"><T text="No matches for “{trim}”. Try a city name." trim={query.trim()} /></p>
             )}

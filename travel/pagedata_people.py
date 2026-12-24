@@ -289,6 +289,7 @@ def draft_row(d: dict) -> dict:
         # Saved bookings this may be a change to: the page asks, where the
         # connector's wording of the same question would only puzzle.
         "possible": possible,
+        "possible_why": next((r.get("why", "") for r in d.get("possible_matches") or []), ""),
         "problems": [
             m for key, msgs in problems.items() if not (key == "match" and possible) for m in msgs
         ],

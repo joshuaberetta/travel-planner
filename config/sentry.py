@@ -12,6 +12,22 @@ import logging
 import os
 
 
+def without_query(crumb, _hint=None):
+    """A request the server makes is kept as host and path only: its query
+    holds the place someone typed, and the geocoder's key."""
+    data = crumb.get("data") if isinstance(crumb, dict) else None
+    if isinstance(data, dict):
+        for key in ("http.query", "http.fragment"):
+            data.pop(key, None)
+    return crumb
+
+
+def spans_without_query(event, _hint=None):
+    for span in event.get("spans") or []:
+        without_query(span)
+    return event
+
+
 def init() -> bool:
     dsn = os.environ.get("SENTRY_DSN", "").strip()
     if not dsn:
@@ -30,6 +46,8 @@ def init() -> bool:
         ],
         traces_sample_rate=float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0.1")),
         max_request_body_size="never",
+        before_breadcrumb=without_query,
+        before_send_transaction=spans_without_query,
         data_collection={
             "user_info": False,
             "cookies": {"mode": "off"},

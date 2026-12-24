@@ -10,6 +10,7 @@ interface Draft {
   details: { label: string; value: string }[]; warnings: string[];
   match: { label: string; when: string; reason: string; changes: { field: string; label: string; old: string; new: string }[] } | null;
   possible: { id: number; label: string; when: string }[];
+  possible_why: string;
   problems: string[];
   confirm_url: string; discard_url: string;
 }
@@ -31,7 +32,7 @@ export default function Drafts({ drafts }: { drafts: Draft[] }) {
               {d.place && <><dt>{t("Where")}</dt><dd>{d.place}</dd></>}
               <dt>{t("When")}</dt><dd>{d.when}</dd>
               {d.details.map((x) => <Fragment key={x.label}><dt>{x.label}</dt><dd>{x.value}</dd></Fragment>)}
-              <dt>{t("Saving it")}</dt><dd>{d.match ? t("Updates “{label}”, which is already saved", { label: d.match.label }) : d.possible.length ? t("Your choice: it has the same reference as a saved booking, and may be a change to it or another journey.") : d.kind === "booking" ? t("Adds a new booking") : d.kind === "event" ? t("Adds a new event") : t("Adds a new stay")}</dd>
+              <dt>{t("Saving it")}</dt><dd>{d.match ? t("Updates “{label}”, which is already saved", { label: d.match.label }) : d.possible.length ? (d.possible_why === "journey" ? t("Your choice: it is the same journey at the same time as a saved booking, under another reference. It may be that booking, or a second ticket.") : t("Your choice: it has the same reference as a saved booking, and may be a change to it or another journey.")) : d.kind === "booking" ? t("Adds a new booking") : d.kind === "event" ? t("Adds a new event") : t("Adds a new stay")}</dd>
               {d.warnings.length > 0 && <><dt>{t("Check")}</dt><dd className="warn">{d.warnings.join(" ")}</dd></>}
               {d.source && <><dt>{t("From##where a draft came from")}</dt><dd>{d.source}{d.external_ref && <span className="muted small"> ({d.external_ref})</span>}</dd></>}
               {d.match && (

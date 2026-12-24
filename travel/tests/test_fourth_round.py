@@ -2,12 +2,14 @@
 fewer requests are made per lookup, and smaller points on places, drafts."""
 
 import json
+import logging
+import time
 from datetime import date
 from unittest import mock
 
 import requests
 from django.core.cache import cache
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from travel import geocoding, mcp
@@ -110,7 +112,7 @@ class LookupFailureTests(Base):
         get.return_value = reply(429)
         self.client.force_login(self.mina)
         data = self.client.get(reverse("travel:place_search"), {"q": "Paris"}).json()
-        self.assertEqual(data, {"results": [], "failed": True})
+        self.assertEqual((data["results"], data["failed"], data["long"]), ([], True, False))
         cache.delete(geocoding.DOWN_KEY)
         get.return_value = reply(200, PARIS)
         data = self.client.get(reverse("travel:place_search"), {"q": "Paris"}).json()
@@ -216,3 +218,220 @@ class SmallerTests(Base):
         labels = {c["field"]: c["label"] for c in changes}
         self.assertEqual(labels["starts_at"], "Departs or checks in")
         self.assertNotIn("_", "".join(labels.values()))
+
+
+GA_PARIS = {
+    "features": [
+        {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [2.35, 48.86]},
+            "properties": {
+                "name": "Paris",
+                "city": "Paris",
+                "state": "Ile-de-France",
+                "country": "France",
+                "country_code": "fr",
+                "lon": 2.35,
+                "lat": 48.86,
+                "result_type": "city",
+                "place_id": "51" + "ab" * 60,
+                "datasource": {"sourcename": "openstreetmap"},
+            },
+        }
+    ]
+}
+GA_PARK = {
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {
+                "name": "Koh Phangan Public Park",
+                "country_code": "th",
+                "lon": 100.0,
+                "lat": 9.73,
+                "result_type": "amenity",
+                "category": "leisure.park",
+                "place_id": "park",
+            },
+        }
+    ]
+}
+GA_DISTRICT = {
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {
+                "name": "Ko Pha-ngan",
+                "county": "Ko Pha-ngan District",
+                "country_code": "th",
+                "lon": 100.03,
+                "lat": 9.74,
+                "result_type": "county",
+                "place_id": "district",
+            },
+        }
+    ]
+}
+SECRET = "made-up-key-123"
+
+
+@override_settings(GEOAPIFY_API_KEY=SECRET)
+class GeoapifyTests(Base):
+    """Fifth round: with a key on the server, the lookup asks Geoapify."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def idea(self, place="Paris"):
+        return self.call("save_adventure", title="City break", place=place, dry_run=True)
+
+    @mock.patch("travel.geocoding.requests.get")
+    def test_a_place_is_found_through_geoapify(self, get):
+        get.return_value = reply(200, GA_PARIS)
+        with self.assertLogs("travel", "DEBUG") as logs:
+            logging.getLogger("travel").debug("start")
+            out = self.idea()
+        self.assertEqual(out["adventure"]["places"], ["Paris, FR"])
+        url, kwargs = get.call_args.args[0], get.call_args.kwargs
+        self.assertEqual(url, "https://api.geoapify.com/v1/geocode/search")
+        self.assertEqual(kwargs["params"]["text"], "Paris")
+        self.assertEqual(kwargs["params"]["apiKey"], SECRET)
+        # The key is in the request and nowhere else.
+        self.assertNotIn(SECRET, json.dumps(out) + " ".join(logs.output))
+        self.assertNotIn(SECRET, json.dumps(list(GeocodeCache.objects.values("query", "results"))))
+        self.idea()
+        self.assertEqual(get.call_count, 1)  # cached: one credit per place
+
+    @mock.patch("travel.geocoding.requests.get")
+    def test_without_a_key_it_is_photon_as_before(self, get):
+        get.return_value = reply(200, PARIS)
+        with override_settings(GEOAPIFY_API_KEY=""):
+            self.assertEqual(self.idea()["adventure"]["places"], ["Paris, FR"])
+        self.assertEqual(get.call_args.args[0], "http://geocoder.invalid/api/")
+        self.assertNotIn("apiKey", get.call_args.kwargs["params"])
+
+    @mock.patch("travel.geocoding.requests.get")
+    def test_the_website_search_types_into_autocomplete_and_names_geoapify(self, get):
+        get.return_value = reply(200, GA_PARIS)
+        self.client.force_login(self.mina)
+        resp = self.client.get(reverse("travel:place_search"), {"q": "Paris"})
+        data = resp.json()
+        self.assertEqual(get.call_args.args[0], "https://api.geoapify.com/v1/geocode/autocomplete")
+        self.assertEqual(data["results"][0]["name"], "Paris")
+        self.assertEqual(data["results"][0]["country"], "FR")
+        self.assertLessEqual(len(data["results"][0]["source_id"]), 80)
+        self.assertEqual(data["credit"]["text"], "Powered by Geoapify")
+        self.assertIn("OpenStreetMap", data["credit"]["data"])
+        self.assertNotIn(SECRET, resp.content.decode())
+
+    @mock.patch("travel.geocoding.requests.get")
+    def test_a_refused_key_is_a_failed_lookup_and_is_not_asked_again(self, get):
+        get.return_value = reply(401)
+        self.assertIn("isn't answering", self.idea()["error"])
+        self.idea("Rome")
+        self.assertEqual(get.call_count, 1)
+
+    @mock.patch("travel.geocoding.requests.get")
+    def test_the_days_allowance_is_kept(self, get):
+        get.return_value = reply(200, GA_PARIS)
+        with override_settings(GEOAPIFY_DAILY_LIMIT=2):
+            self.idea("Paris")
+            self.idea("Parys")
+            out = self.idea("Pariss")
+        self.assertEqual(get.call_count, 2)
+        self.assertIn("isn't answering", out["error"])
+        self.assertNotIn("Couldn't find", str(out))
+
+    @mock.patch("travel.geocoding.time.sleep")
+    @mock.patch("travel.geocoding.requests.get")
+    def test_no_more_than_four_requests_in_a_second(self, get, sleep):
+        get.return_value = reply(200, GA_PARIS)
+        with mock.patch("travel.geocoding.time.time", return_value=1_800_000_000.25):
+            for n in range(5):
+                geocoding.search_remote(f"Paris {n}")
+        self.assertEqual(sleep.call_count, 3)  # the fifth waited for the next second
+        self.assertAlmostEqual(sleep.call_args.args[0], 0.75)
+
+    @mock.patch("travel.geocoding.requests.get")
+    def test_only_a_park_has_the_name_so_places_are_asked_for(self, get):
+        def answer(url, params, **_kw):
+            if params.get("type") == "locality":
+                return reply(200, GA_DISTRICT)
+            return reply(200, GA_PARK)
+
+        get.side_effect = answer
+        out = self.call(
+            "plan_stay", place="Koh Phangan", start="2027-01-04", end="2027-01-06", dry_run=True
+        )
+        self.assertEqual(out["item"]["place"]["name"], "Ko Pha-ngan")
+        self.assertLessEqual(get.call_count, 3)
+
+    def test_an_island_is_read_from_the_category_or_the_maps_tags(self):
+        props = GA_PARK["features"][0]["properties"]
+        by_category = {"properties": props | {"name": "Ko Tao", "category": "natural.island"}}
+        by_tag = {
+            "properties": props
+            | {"name": "Ko Tao", "category": "", "datasource": {"raw": {"place": "island"}}}
+        }
+        self.assertEqual(geocoding._from_geoapify_feature(by_category).kind, "island")
+        self.assertEqual(geocoding._from_geoapify_feature(by_tag).kind, "island")
+        self.assertEqual(geocoding._from_geoapify_feature({"properties": props}).kind, "venue")
+
+
+class LongOutageTests(Base):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    @mock.patch("travel.geocoding.requests.get")
+    def test_after_a_while_it_stops_saying_in_a_minute(self, get):
+        get.return_value = reply(503)
+        first = self.call("save_adventure", title="A", place="Paris", dry_run=True)
+        self.assertIn("Try again in a minute", first["fields"]["place"][0])
+        cache.set(geocoding.SINCE_KEY, time.time() - 600)
+        later = self.call("save_adventure", title="A", place="Paris", dry_run=True)
+        text = later["fields"]["place"][0]
+        self.assertIn("may take longer", text)
+        self.assertIn("lat and lng", text)
+        self.assertNotIn("in a minute", text)
+        self.client.force_login(self.mina)
+        data = self.client.get(reverse("travel:place_search"), {"q": "Paris"}).json()
+        self.assertTrue(data["failed"] and data["long"])
+        get.return_value = reply(200, PARIS)  # and one answer ends it
+        self.call("save_adventure", title="A", place="Paris", dry_run=True)
+        self.assertFalse(geocoding.outage_is_long())
+
+    @mock.patch("travel.geocoding.requests.get")
+    def test_lat_and_lng_still_work_while_it_is_down(self, get):
+        get.return_value = reply(503)
+        out = self.call(
+            "plan_stay", place="Quiet Cove", lat=9.7, lng=100.0,
+            start="2027-01-04", end="2027-01-06", dry_run=True,
+        )  # fmt: skip
+        place = out["item"]["place"]
+        self.assertEqual((place["name"], place["lat"], place["lng"]), ("Quiet Cove", 9.7, 100.0))
+        self.assertIn("wasn't answering", " ".join(out["place_check"][0]["why"]))
+
+
+class DraftSentenceTests(Base):
+    def test_the_drafts_page_says_why_a_saved_booking_is_offered(self):
+        flight = SmallerTests.FLIGHT
+        self.call("add_booking", kind="flight", **flight)
+        again = flight | {"reference": "ZZZ999"}
+        self.call("create_drafts", items=[{"kind": "booking", "booking_kind": "flight", **again}])
+        self.client.force_login(self.mina)
+        row = pages.props(self.client, reverse("travel:drafts"))["drafts"][0]
+        self.assertEqual(row["possible_why"], "journey")
+
+
+class ReportingTests(TestCase):
+    def test_error_reports_drop_the_query_of_outgoing_requests(self):
+        from config.sentry import spans_without_query, without_query
+
+        crumb = {"data": {"url": "https://api.geoapify.com/v1/geocode/search", "http.query": "k"}}
+        self.assertNotIn("http.query", without_query(crumb)["data"])
+        event = spans_without_query({"spans": [{"data": {"http.query": "k"}}]})
+        self.assertEqual(event["spans"][0]["data"], {})

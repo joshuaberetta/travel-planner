@@ -300,6 +300,10 @@ GEOCODER_REVERSE_URL = os.environ.get("GEOCODER_REVERSE_URL", "https://photon.ko
 GEOCODER_USER_AGENT = os.environ.get(
     "GEOCODER_USER_AGENT", "travel-planner/0.1 (self-hosted; https://github.com/)"
 )
+# With a Geoapify key the place lookup uses Geoapify instead (free plan: 3,000
+# credits a day, one per request). The limit below stops short of that.
+GEOAPIFY_API_KEY = os.environ.get("GEOAPIFY_API_KEY", "").strip()
+GEOAPIFY_DAILY_LIMIT = int(os.environ.get("GEOAPIFY_DAILY_LIMIT", "2800"))
 GEOCODER_TIMEOUT = float(os.environ.get("GEOCODER_TIMEOUT", "6"))
 # Seconds before the one second try when the geocoder times out or errs.
 GEOCODER_RETRY_PAUSE = float(os.environ.get("GEOCODER_RETRY_PAUSE", "1"))

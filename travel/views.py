@@ -26,6 +26,7 @@ from . import (
     calendar,
     findings,
     forms_json,
+    geocoding,
     journeys,
     known,
     mcp_auth,
@@ -547,7 +548,14 @@ def place_search(request):
     """Places matching what was typed, for the place picker."""
     query = request.GET.get("q", "").strip()
     results, failed = search_checked(query) if query else ([], False)
-    return JsonResponse({"results": [r.as_dict() for r in results], "failed": failed})
+    return JsonResponse(
+        {
+            "results": [r.as_dict() for r in results],
+            "failed": failed,
+            "long": failed and geocoding.outage_is_long(),
+            "credit": geocoding.credit(),
+        }
+    )
 
 
 @login_required

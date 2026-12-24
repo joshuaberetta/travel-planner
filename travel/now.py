@@ -22,7 +22,7 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import access, countries
+from . import access, countries, geocoding
 from .geo import haversine_km
 from .models import Follow, Place, Status, Stay
 from .models_group import Block
@@ -205,22 +205,28 @@ def locate(lat, lng) -> Place:
     best = min(nearby, key=lambda p: haversine_km(lat, lng, p.lat, p.lng), default=None)
     if best and haversine_km(lat, lng, best.lat, best.lng) <= NEAR_KM:
         return _city_place(best.city, best.country, lat, lng)
+    url, params = settings.GEOCODER_REVERSE_URL, {"lat": lat, "lon": lng, "limit": 1, "lang": "en"}
+    if settings.GEOAPIFY_API_KEY:
+        url = geocoding.GEOAPIFY_REVERSE
+        params |= {"type": "city", "format": "geojson", "apiKey": settings.GEOAPIFY_API_KEY}
     try:
         resp = requests.get(
-            settings.GEOCODER_REVERSE_URL,
-            params={"lat": lat, "lon": lng, "limit": 1, "lang": "en"},
+            url,
+            params=params,
             headers={"User-Agent": settings.GEOCODER_USER_AGENT},
             timeout=settings.GEOCODER_TIMEOUT,
         )
         resp.raise_for_status()
         props = (resp.json().get("features") or [{}])[0].get("properties", {})
     except (requests.RequestException, ValueError) as exc:
+        # The name only: the exception's text holds the address asked, key and all.
         log.warning("reverse geocoder failed: %s", type(exc).__name__)
         props = {}
     city = props.get("city") or props.get("name") or props.get("county") or ""
     if not city:
         raise NowError(_("Couldn't tell which city that is. Search for it instead."))
-    return _city_place(city, (props.get("countrycode") or "").upper(), lat, lng)
+    code = props.get("countrycode") or props.get("country_code") or ""
+    return _city_place(city, code.upper(), lat, lng)
 
 
 def export_for(user) -> dict:

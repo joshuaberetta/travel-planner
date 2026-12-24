@@ -1,12 +1,17 @@
-"""Place search: our own Places first, then Photon (OpenStreetMap data).
+"""Place search: our own Places first, then a geocoder (OpenStreetMap data).
 
-Answers from the public geocoder are cached in the database (GeocodeCache),
-so each distinct query reaches the service once. A failure is never cached,
-and is told apart from "no such place" (LookupFailed). Photon's fair-use terms ask
-for a descriptive User-Agent and modest volume; a handful of users typing in a
-search box (debounced) stays well inside that.
+The geocoder is Geoapify when the server has a key for it (GEOAPIFY_API_KEY),
+and the public Photon service otherwise. Answers are cached in the database
+(GeocodeCache), so each distinct query reaches the service once. A failure is
+never cached, and is told apart from "no such place" (LookupFailed).
+
+Geoapify's free plan: 3,000 credits a day, one per request, five requests a
+second, with "Powered by Geoapify" and the data's own attribution shown where
+answers are (`credit`). Photon's fair-use terms ask for a descriptive
+User-Agent and modest volume.
 """
 
+import hashlib
 import logging
 import time
 import unicodedata
@@ -84,6 +89,60 @@ def _from_photon_feature(feature: dict) -> PlaceResult | None:
     )
 
 
+# Geoapify says what level of the address a result is, not what the thing is.
+GEOAPIFY_KINDS = {
+    "city": "city",
+    "county": "county",
+    "state": "state",
+    "country": "country",
+    "district": "district",
+    "suburb": "suburb",
+}
+
+
+def _from_geoapify_feature(feature: dict) -> PlaceResult | None:
+    props = feature.get("properties", {})
+    coords = feature.get("geometry", {}).get("coordinates") or []
+    lat, lng = props.get("lat"), props.get("lon")
+    if lat is None or lng is None:
+        if len(coords) != 2:
+            return None
+        lng, lat = coords
+    level = props.get("result_type") or ""
+    kind = GEOAPIFY_KINDS.get(level, "venue")
+    # An island is no level of an address: it shows in the category, or in
+    # the map data's own tags where the answer carries them.
+    raw = (props.get("datasource") or {}).get("raw") or {}
+    tags = [str(raw.get("place") or ""), str(raw.get("natural") or "")]
+    tags += str(props.get("category") or "").replace(".", " ").split()
+    for tag in tags:
+        if tag in ("island", "islet", "archipelago") or tag in WIDE:
+            kind = tag
+            break
+    name = props.get("name") or (props.get(level) if kind != "venue" else "")
+    name = name or props.get("address_line1") or ""
+    if not name:
+        return None
+    city = name if kind == "city" else props.get("city") or props.get("county") or ""
+    country = (props.get("country_code") or "").upper()[:2]
+    detail = ", ".join(
+        bit for bit in [city, props.get("state"), props.get("country")] if bit and bit != name
+    )
+    ident = str(props.get("place_id") or "")
+    return PlaceResult(
+        kind=kind,
+        name=name[:200],
+        city=city,
+        country=country,
+        lat=float(lat),
+        lng=float(lng),
+        source="geoapify",
+        # Geoapify's ids are longer than the column: a digest is as stable.
+        source_id=hashlib.sha1(ident.encode()).hexdigest() if ident else "",
+        detail=detail,
+    )
+
+
 class LookupFailed(Exception):
     """The geocoder didn't answer (a limit, a timeout, a refusal): not the
     same as answering that there is no such place."""
@@ -92,7 +151,46 @@ class LookupFailed(Exception):
 # Why the geocoder failed during the lookup now running, for whoever asked.
 _TROUBLE: ContextVar[list | None] = ContextVar("geocoder_trouble", default=None)
 DOWN_KEY = "geocoder:down"
-PAUSES = {429: 60, 403: 120}  # how long to leave it alone after a refusal
+SINCE_KEY = "geocoder:failing_since"
+# How long to leave it alone after a refusal: a limit, a block, a key refused.
+PAUSES = {429: 60, 403: 120, 401: 600}
+LONG_OUTAGE = 180  # seconds of failures after which "in a minute" is no longer true
+PER_SECOND = 4  # Geoapify's free plan allows five requests a second
+
+GEOAPIFY_SEARCH = "https://api.geoapify.com/v1/geocode/search"
+GEOAPIFY_TYPING = "https://api.geoapify.com/v1/geocode/autocomplete"
+GEOAPIFY_REVERSE = "https://api.geoapify.com/v1/geocode/reverse"
+CREDITS = {
+    "geoapify": {
+        "text": "Powered by Geoapify",
+        "url": "https://www.geoapify.com/",
+        "data": "© OpenStreetMap contributors",
+        "data_url": "https://www.openstreetmap.org/copyright",
+    },
+    "photon": {
+        "text": "Search by Photon",
+        "url": "https://photon.komoot.io/",
+        "data": "© OpenStreetMap contributors",
+        "data_url": "https://www.openstreetmap.org/copyright",
+    },
+}
+
+
+def provider() -> str:
+    """Geoapify when the server has a key for it; the public Photon service otherwise."""
+    return "geoapify" if settings.GEOAPIFY_API_KEY else "photon"
+
+
+def credit() -> dict:
+    """Who to name, with a link, wherever the lookup's answers are shown."""
+    return CREDITS[provider()]
+
+
+def outage_is_long() -> bool:
+    """The lookup has been failing for long enough that "try again in a
+    minute" would mislead."""
+    since = cache.get(SINCE_KEY)
+    return bool(since) and time.time() - since >= LONG_OUTAGE
 
 
 def _note(reason: str) -> None:
@@ -101,24 +199,56 @@ def _note(reason: str) -> None:
         trouble.append(reason)
 
 
-def _fetch(params: dict) -> list:
+def _allowance() -> None:
+    """Keep inside Geoapify's free plan: a day's credits, and so many a
+    second. Counted per server process unless the cache is shared."""
+    day = f"geocoder:day:{time.strftime('%Y-%m-%d', time.gmtime())}"
+    cache.add(day, 0, 90000)
+    if cache.incr(day) > settings.GEOAPIFY_DAILY_LIMIT:
+        raise LookupFailed("the day's allowance is used")
+    for _try in range(3):
+        now = time.time()
+        second = f"geocoder:second:{int(now)}"
+        cache.add(second, 0, 5)
+        if cache.incr(second) <= PER_SECOND:
+            return
+        time.sleep(1 - now % 1)
+
+
+def _fetch(params: dict, url: str = "") -> list:
     """The geocoder's features for one request. Tried twice when it times out
     or errs; after a refusal it is left alone for a while, so a burst of
     lookups doesn't keep knocking. Raises LookupFailed with the reason."""
+    try:
+        features = _fetch_once_or_twice(params, url or settings.GEOCODER_URL)
+    except LookupFailed:
+        cache.add(SINCE_KEY, time.time(), 6 * 3600)
+        raise
+    cache.delete(SINCE_KEY)
+    return features
+
+
+def _fetch_once_or_twice(params: dict, url: str) -> list:
     down = cache.get(DOWN_KEY)
     if down:
         raise LookupFailed(down)
+    keyed = provider() == "geoapify"
+    if keyed:
+        _allowance()
+        # The key goes in the request only: never in a log, a cache or a message.
+        params = params | {"apiKey": settings.GEOAPIFY_API_KEY}
     reason = ""
     for attempt in (1, 2):
         status = 0
         try:
             resp = requests.get(
-                settings.GEOCODER_URL,
+                url,
                 params=params,
                 headers={"User-Agent": settings.GEOCODER_USER_AGENT},
                 timeout=settings.GEOCODER_TIMEOUT,
             )
         except requests.RequestException as exc:
+            # The name only: the exception's text holds the address asked, key and all.
             reason = type(exc).__name__
         else:
             status = resp.status_code if isinstance(resp.status_code, int) else 200
@@ -130,7 +260,7 @@ def _fetch(params: dict) -> list:
             else:
                 reason = f"status {status}"
         # Not the query or the URL: a place someone typed is part of their plans.
-        log.warning("geocoder failed: %s (try %s)", reason, attempt)
+        log.warning("geocoder (%s) failed: %s (try %s)", provider(), reason, attempt)
         if status in PAUSES:
             try:
                 wait = int(resp.headers.get("Retry-After", ""))
@@ -145,32 +275,51 @@ def _fetch(params: dict) -> list:
     raise LookupFailed(reason)
 
 
-def search_remote(query: str, limit: int = 6, near=None) -> list[PlaceResult]:
-    """Photon's answers for a query. With `near` (lat, lng) the search leans
-    towards that point; those answers are cached apart, by the degree. Only
-    an answer is cached, never a failure; a failure is noted for `find` and
-    `search`, which say that the lookup failed, not that nothing matches."""
+def search_remote(
+    query: str, limit: int = 6, near=None, areas: bool = False, typing: bool = False
+) -> list[PlaceResult]:
+    """The geocoder's answers for a query. With `near` (lat, lng) the search
+    leans towards that point; those answers are cached apart, by the degree.
+    `areas` asks for towns, districts and the like only; `typing` is a search
+    box being typed in. Only an answer is cached, never a failure; a failure
+    is noted for `find` and `search`, which say that the lookup failed, not
+    that nothing matches."""
     key = _normalise(query)
     if len(key) < MIN_QUERY_LENGTH:
         return []
-    params = {"q": query, "limit": max(limit, 6), "lang": "en"}
+    geoapify = provider() == "geoapify"
+    url = ""
+    if geoapify:
+        params = {"text": query, "limit": max(limit, 6), "lang": "en", "format": "geojson"}
+        url = GEOAPIFY_TYPING if typing else GEOAPIFY_SEARCH
+    else:
+        params = {"q": query, "limit": max(limit, 6), "lang": "en"}
+    tail = ""
     if near is not None:
         lat, lng = round(near[0]), round(near[1])
-        key = f"{key[:235]} @{lat},{lng}"
-        params |= {"lat": lat, "lon": lng}
+        tail += f" @{lat},{lng}"
+        params |= {"bias": f"proximity:{lng},{lat}"} if geoapify else {"lat": lat, "lon": lng}
     elif limit > 6:
-        key = f"{key[:245]} #wide"
+        tail += " #wide"
+    if areas:
+        tail += " #areas"
+        params |= {"type": "locality"} if geoapify else {"osm_tag": "place"}
+    if geoapify:
+        # Another service's answers have another shape: kept apart.
+        tail += " ~ga" + ("t" if typing else "")
+    key = f"{key[: 255 - len(tail)]}{tail}"
     cached = GeocodeCache.objects.filter(query=key).first()
     if cached is not None:
         features = cached.results
     else:
         try:
-            features = _fetch(params)
+            features = _fetch(params, url)
         except LookupFailed as exc:
             _note(str(exc))
             return []
         GeocodeCache.objects.update_or_create(query=key, defaults={"results": features})
-    results = [r for r in (_from_photon_feature(f) for f in features) if r]
+    parse = _from_geoapify_feature if geoapify else _from_photon_feature
+    results = [r for r in (parse(f) for f in features) if r]
     return results[:limit]
 
 
@@ -370,13 +519,31 @@ def find(query: str, country: str = "", point=None, near=()) -> Found | None:
     finally:
         _TROUBLE.reset(token)
     if trouble:
+        if found is None and point is not None:
+            # Whoever gives coordinates needs no lookup: their name, at their point.
+            return Found(
+                PlaceResult(
+                    name=name[:200],
+                    city="",
+                    country=country,
+                    lat=float(point[0]),
+                    lng=float(point[1]),
+                    source="manual",
+                ),
+                doubts=[
+                    "The place lookup service wasn't answering, so this was saved under the "
+                    "name and coordinates given, without a town"
+                    + ("." if country else " or country.")
+                ],
+            )
         if found is None:
             # Not "no such place": nobody was there to say.
             raise LookupFailed(trouble[0])
         if found.place.source != "manual":
+            later = "later" if outage_is_long() else "in a minute"
             found.doubts.append(
                 "The place lookup service wasn't answering, so this was chosen from fewer "
-                "answers than usual. Try again in a minute if it looks wrong."
+                f"answers than usual. Try again {later} if it looks wrong."
             )
     return found
 
@@ -425,9 +592,20 @@ def _find(query, name, in_query, country, want, point, near) -> Found | None:
             continue
         asked.add(degree)
         batches.append(search_remote(lean, limit=8, near=spot))
-    if not any(r.kind != "venue" and squash(r.name) == squash(want) for b in batches for r in b):
+
+    def only_venues() -> bool:
+        rows = [r for b in batches for r in b]
+        return any(r.kind == "venue" and squash(want) in squash(r.name) for r in rows) and not any(
+            r.kind != "venue" and squash(r.name) == squash(want) for r in rows
+        )
+
+    # Only venues carry the name (a park called after the island it is on):
+    # look up the town or district they sit in, and then ask for places only.
+    if only_venues():
         for town in _context_names([r for b in batches[1:] for r in b], want):
             batches.append(search_remote(town, limit=8))
+    if only_venues():
+        batches.append(search_remote(lean, limit=8, areas=True))
     if point is not None and not any(
         haversine_km(r.lat, r.lng, point[0], point[1]) <= CLOSE_KM for b in batches for r in b
     ):
@@ -534,7 +712,8 @@ def search_checked(query: str) -> tuple[list[PlaceResult], bool]:
     trouble: list = []
     token = _TROUBLE.set(trouble)
     try:
-        remote = [r for r in search_remote(query) if (r.source, r.source_id) not in seen]
+        found = search_remote(query, typing=True)
+        remote = [r for r in found if (r.source, r.source_id) not in seen]
     finally:
         _TROUBLE.reset(token)
     return local + remote, bool(trouble)
