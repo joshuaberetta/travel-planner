@@ -7,13 +7,26 @@ them), and find duplicate or clashing stays.
 """
 
 from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
 
-from . import access, plan_checks
+from . import access, billing, invites, notify, plan_checks
 from .forms import TravelDetailsForm
-from .mcp import DATE, DRY_RUN, INVALID_PARAMS, WINDOW, RpcError, Tool, _schema, _text, _window
-from .models import Person
+from .mcp import (
+    DATE,
+    DRY_RUN,
+    INVALID_PARAMS,
+    WINDOW,
+    RpcError,
+    Tool,
+    _int,
+    _schema,
+    _text,
+    _window,
+)
+from .models import Follow, FollowLevel, Invite, Person
 from .services import ServiceError, preview
-from .views_people import ContactForm, _next_colour
+from .views_people import ContactForm, _next_colour, find_user
 
 
 def _person_row(user, p) -> dict:
@@ -74,6 +87,185 @@ def _add_contact(user, arguments: dict, channel: str = "mcp") -> dict:
             "action": "create",
             "person": {"id": None if dry else contact.pk, "name": contact.name, "kind": "contact"},
         }
+
+    if arguments.get("dry_run"):
+        return preview(lambda: run(True))
+    with transaction.atomic():
+        return run(False)
+
+
+# --- Who follows whom -----------------------------------------------------------
+
+
+class _Site:
+    """Stands in for a web request where an email needs the site's address."""
+
+    @staticmethod
+    def build_absolute_uri(path: str) -> str:
+        return notify.site_url(path)
+
+
+LEVELS = {
+    FollowLevel.BUSY: "only that the user is away, not where",
+    FollowLevel.LOCATION: "city and dates",
+    FollowLevel.DETAILS: "also titles, events and who they are with",
+    FollowLevel.FULL: "also notes and bookings, never costs",
+}
+
+
+def _who(u) -> dict:
+    return {"name": u.person.name, "username": u.get_username()}
+
+
+def _list_follows(user, arguments: dict, channel: str = "mcp") -> dict:
+    theirs = Follow.objects.filter(followed=user).select_related("follower__person")
+    mine = Follow.objects.filter(follower=user).select_related("followed__person")
+    asked = Follow.Status.REQUESTED
+    return {
+        "requests_waiting": [
+            {"follow_id": f.pk, **_who(f.follower)} for f in theirs if f.status == asked
+        ],
+        "followers": [
+            {"follow_id": f.pk, **_who(f.follower), "sees": f.level}
+            for f in theirs
+            if f.status != asked
+        ],
+        "you_follow": [
+            {
+                "follow_id": f.pk,
+                **_who(f.followed),
+                "status": "waiting for their answer" if f.status == asked else "approved",
+            }
+            for f in mine
+        ],
+        "invites_sent": [
+            {"email": i.email} for i in invites.pending(Invite.objects.filter(inviter=user))
+        ],
+        "levels": {str(k): v for k, v in LEVELS.items()},
+        "hint": (
+            "set_follower_access approves a request or changes what a follower sees; "
+            "remove_follow declines, removes a follower, or unfollows."
+        ),
+    }
+
+
+def _follow_someone(user, arguments: dict, channel: str = "mcp") -> dict:
+    who = _text(arguments, "who").lstrip("@")
+    if not who:
+        raise RpcError(INVALID_PARAMS, "who is required: a username or an email address")
+    if not billing.can_follow_more(user):
+        raise ServiceError(
+            "The free plan follows a limited number of people.",
+            {"__all__": ["Following more people is part of Plus."]},
+        )
+    target = find_user(who)
+    if target == user:
+        raise RpcError(INVALID_PARAMS, "That's the user's own account")
+    # Same answer whether or not the account exists, as in the web app, so this
+    # can't be used to find out who is on here.
+    out = {
+        "saved": "asked",
+        "who": who,
+        "note": (
+            "If they have an account they've been sent the request, and they choose "
+            "what the user sees. An email address with no account gets an invite, "
+            "where invites are on. Nothing shows until they approve."
+        ),
+    }
+    if arguments.get("dry_run"):
+        return {"dry_run": True, "would": f"Ask to follow {who}, by email in the user's name."}
+    if target is not None:
+        follow, created = Follow.objects.get_or_create(follower=user, followed=target)
+        if created:
+            notify.follow_requested(follow, _Site)
+    elif "@" in who:
+        invite, token = invites.create(user, who)
+        if invite is not None:
+            notify.invite(invite, token, _Site)
+    return out
+
+
+def _follower(user, arguments) -> Follow:
+    found = Follow.objects.filter(
+        followed=user, pk=_int(arguments, "follow_id", required=True)
+    ).first()
+    if found is None:
+        raise RpcError(INVALID_PARAMS, "No follower with that follow_id (see list_follows)")
+    return found
+
+
+def _set_access(user, arguments: dict, channel: str = "mcp") -> dict:
+    follow = _follower(user, arguments)
+    level = _text(arguments, "level")
+    if level not in FollowLevel.values:
+        raise RpcError(INVALID_PARAMS, f"level must be one of {', '.join(FollowLevel.values)}")
+    name = follow.follower.person.name
+    new = follow.status == Follow.Status.REQUESTED
+    if arguments.get("dry_run"):
+        verb = "Approve" if new else "Change what"
+        return {"dry_run": True, "would": f"{verb} {name}: they see {LEVELS[level]}."}
+    follow.level = level
+    if new:
+        follow.status = Follow.Status.APPROVED
+        follow.approved_at = timezone.now()
+    follow.save()
+    if new:
+        notify.follow_approved(follow, _Site)
+    return {
+        "saved": "approved" if new else "level",
+        "follower": name,
+        "sees": level,
+        "meaning": LEVELS[level],
+    }
+
+
+def _remove_follow(user, arguments: dict, channel: str = "mcp") -> dict:
+    follow = (
+        Follow.objects.filter(Q(follower=user) | Q(followed=user))
+        .filter(pk=_int(arguments, "follow_id", required=True))
+        .select_related("follower__person", "followed__person")
+        .first()
+    )
+    if follow is None:
+        raise RpcError(INVALID_PARAMS, "No follow with that follow_id (see list_follows)")
+    theirs = follow.followed_id == user.pk
+    other = (follow.follower if theirs else follow.followed).person.name
+    if theirs:
+        would = f"Stop {other} seeing the user's plans. No email is sent."
+    else:
+        would = f"Stop following {other}. No email is sent."
+    if arguments.get("dry_run"):
+        return {"dry_run": True, "would": would}
+    follow.delete()
+    return {"saved": "removed", "who": other, "was": "a follower" if theirs else "followed"}
+
+
+def _update_contact(user, arguments: dict, channel: str = "mcp") -> dict:
+    contact = Person.objects.filter(owner=user, pk=_int(arguments, "id", required=True)).first()
+    if contact is None:
+        raise RpcError(INVALID_PARAMS, "No contact of yours with that id (see list_people)")
+    if arguments.get("delete"):
+        stays, events = contact.stays.count(), contact.events.count()
+        if arguments.get("dry_run"):
+            return {
+                "dry_run": True,
+                "would": f"Delete {contact.name}, with their {stays} stay(s) and "
+                f"{events} event(s). This can't be undone.",
+            }
+        name = contact.name
+        contact.delete()
+        return {"action": "delete", "name": name, "stays_deleted": stays, "events_deleted": events}
+    data = {"name": contact.name, "colour": contact.colour, "notes": contact.notes}
+    given = {k: _text(arguments, k) for k in data if k in arguments}
+    if not given:
+        raise RpcError(INVALID_PARAMS, "Give a name, notes or colour to change, or delete")
+    form = ContactForm(data | given, instance=contact)
+    if not form.is_valid():
+        raise ServiceError("Contact not saved", _errors(form))
+
+    def run(dry):
+        saved = form.save()
+        return {"dry_run": dry, "action": "update", "person": _person_row(user, saved)}
 
     if arguments.get("dry_run"):
         return preview(lambda: run(True))
@@ -240,5 +432,97 @@ TOOLS = [
         input_schema=_schema({**WINDOW, "person_id": {"type": "integer"}}),
         scope="read",
         run=_check_plan,
+    ),
+    Tool(
+        name="list_follows",
+        title="Who follows you, and whom you follow",
+        description=(
+            "Follow requests waiting for the user's answer, their followers with what "
+            "each one sees (busy, location, details or full), the people they follow, "
+            "and invites they sent by email."
+        ),
+        input_schema=_schema({}),
+        scope="read",
+        run=_list_follows,
+    ),
+    Tool(
+        name="follow_someone",
+        title="Ask to follow someone",
+        description=(
+            "Ask to follow a person's plans, by exact username or email address. It "
+            "emails them in the user's name, so only when the user names the person. "
+            "They decide whether to approve and how much to show; nothing is revealed "
+            "about whether an account exists. The free plan follows a limited number."
+        ),
+        input_schema=_schema(
+            {"who": {"type": "string"}, "dry_run": DRY_RUN},
+            ("who",),
+        ),
+        scope="write",
+        read_only=False,
+        run=_follow_someone,
+    ),
+    Tool(
+        name="set_follower_access",
+        title="Approve a follower, or change what they see",
+        description=(
+            "Approve a waiting follow request at a level, or change the level of someone "
+            "who already follows (follow_id from list_follows). Levels: busy (only that "
+            "the user is away), location (city and dates), details (also titles, events "
+            "and companions), full (also notes and bookings, never costs). This decides "
+            "who sees the user's plans: only at the level the user names, never a guess."
+        ),
+        input_schema=_schema(
+            {
+                "follow_id": {"type": "integer"},
+                "level": {"type": "string", "enum": list(FollowLevel.values)},
+                "dry_run": DRY_RUN,
+            },
+            ("follow_id", "level"),
+        ),
+        scope="write",
+        read_only=False,
+        run=_set_access,
+    ),
+    Tool(
+        name="remove_follow",
+        title="Decline, remove or unfollow",
+        description=(
+            "End a follow (follow_id from list_follows): decline a request, remove a "
+            "follower so they no longer see the user's plans, cancel the user's own "
+            "request, or unfollow someone. No email is sent."
+        ),
+        input_schema=_schema(
+            {"follow_id": {"type": "integer"}, "dry_run": DRY_RUN},
+            ("follow_id",),
+        ),
+        scope="write",
+        read_only=False,
+        destructive=True,
+        run=_remove_follow,
+    ),
+    Tool(
+        name="update_contact",
+        title="Change or delete a contact",
+        description=(
+            "Rename a contact (someone without an account, from list_people), change the "
+            "private notes or colour, or delete them. Deleting also deletes the stays and "
+            "events noted for them and can't be undone, so preview with dry_run and ask."
+        ),
+        input_schema=_schema(
+            {
+                "id": {"type": "integer"},
+                "name": {"type": "string"},
+                "notes": {"type": "string"},
+                "colour": {"type": "string", "description": "Like #2563eb"},
+                "delete": {"type": "boolean"},
+                "dry_run": DRY_RUN,
+            },
+            ("id",),
+        ),
+        scope="write",
+        read_only=False,
+        destructive=True,
+        run=_update_contact,
     ),
 ]

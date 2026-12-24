@@ -884,6 +884,22 @@ def save_stop(user, form) -> TripStop:
 
 
 @transaction.atomic
+def change_stop(user, stop, place=None, dates=None, notes=None) -> TripStop:
+    """Change a stop's place, its dates (`dates` is start and end, or two
+    Nones for "not known yet") or its notes. Whatever is None stays."""
+    _need(can_change_stop(user, stop))
+    if place is not None:
+        stop.place = place
+    if dates is not None:
+        stop.start_date, stop.end_date = dates
+    if notes is not None:
+        stop.notes = notes
+    stop.save()
+    note(stop.trip, user, f"changed the stop {stop.place.city or stop.place.name}")
+    return stop
+
+
+@transaction.atomic
 def delete_stop(user, stop):
     _need(
         can_change_stop(user, stop), _("Only the organiser or whoever added a stop can remove it.")

@@ -9,7 +9,17 @@ never overwritten, and choosing is theirs to ask for.
 from . import decide
 from .forms_decide import DecisionForm
 from .geocoding import get_or_create_place
-from .mcp import DRY_RUN, INVALID_PARAMS, RpcError, Tool, _int, _place_or_error, _schema, _text
+from .mcp import (
+    DRY_RUN,
+    INVALID_PARAMS,
+    RpcError,
+    Tool,
+    _date,
+    _int,
+    _place_or_error,
+    _schema,
+    _text,
+)
 from .models_decide import Option, Rating, Weight
 from .pagedata_decide import decision_head, option_row, priority_row
 from .pages import url
@@ -317,6 +327,106 @@ def _update_option(user, arguments: dict, channel: str = "mcp") -> dict:
     return _run(arguments, run)
 
 
+def _nights(arguments) -> int | None:
+    nights = arguments.get("nights")
+    if nights is not None and (not isinstance(nights, int) or not 0 < nights <= 366):
+        raise RpcError(INVALID_PARAMS, "nights must be a whole number of nights")
+    return nights
+
+
+def _change_stops(user, arguments: dict, channel: str = "mcp") -> dict:
+    decision = _decision(user, arguments)
+    option = _option(user, decision, arguments)
+    action = _text(arguments, "action")
+    by = _by(channel)
+    stop = None
+    if action != "add":
+        stop = option.stops.filter(pk=_int(arguments, "stop_id", required=True)).first()
+        if stop is None:
+            raise RpcError(INVALID_PARAMS, "No such stop on this option (see get_decision)")
+    start, end = _date(arguments, "start_date"), _date(arguments, "end_date")
+    pinned = bool(arguments.get("pinned"))
+    if action == "add":
+        found = _place_or_error(_text(arguments, "place"))
+        nights = _nights(arguments)
+
+        def change():
+            place = get_or_create_place(
+                {
+                    "place_id": found.place_id,
+                    "name": found.name,
+                    "city": found.city,
+                    "country": found.country,
+                    "lat": found.lat,
+                    "lng": found.lng,
+                    "source": found.source,
+                    "source_id": found.source_id,
+                }
+            )
+            decide.add_stop(user, option, place, nights, start, end, pinned, by)
+
+    elif action == "change":
+        nights = _nights(arguments) if "nights" in arguments else stop.nights
+        if "start_date" not in arguments and "end_date" not in arguments:
+            start, end = stop.start_date, stop.end_date
+        if "pinned" not in arguments:
+            pinned = stop.pinned
+
+        def change():
+            decide.update_stop(user, stop, nights, start, end, pinned, by)
+
+    elif action == "remove":
+
+        def change():
+            decide.remove_stop(user, stop, by)
+
+    elif action in ("move_up", "move_down"):
+
+        def change():
+            decide.move_stop(user, stop, action.removeprefix("move_"), by)
+
+    else:
+        raise RpcError(INVALID_PARAMS, "action must be add, change, remove, move_up or move_down")
+
+    def run(dry):
+        change()
+        row = option_row(decision, decide.get_option(user, decision, option.pk))
+        row.pop("edit", None)
+        return {
+            "dry_run": dry,
+            "action": action,
+            "option": row,
+            "checks": decide.checks(user, decision, option),
+            "url": url("decision_detail", decision.code),
+        }
+
+    return _run(arguments, run)
+
+
+def _set_state(user, arguments: dict, channel: str = "mcp") -> dict:
+    decision = _decision(user, arguments)
+    action = _text(arguments, "action")
+    by = _by(channel)
+    if action not in ("drop", "pick_up", "undo_choice"):
+        raise RpcError(INVALID_PARAMS, "action must be drop, pick_up or undo_choice")
+
+    def run(dry):
+        out = {"dry_run": dry, "action": action}
+        if action == "drop":
+            decide.drop(user, decision, by)
+        elif action == "pick_up":
+            decide.pick_up(user, decision, by)
+        else:
+            result = decide.undo_choice(user, decision, channel, by)
+            out["stays_removed"] = result["removed"]
+            out["stays_kept_because_changed_since"] = [str(s) for s in result["kept"]]
+        decision.refresh_from_db()
+        out["decision"] = _summary(decision)
+        return out
+
+    return _run(arguments, run)
+
+
 CODE = {"type": "string", "description": "The decision's code, from list_decisions"}
 DAY = {"type": "string", "description": "A date like 2027-08-04"}
 
@@ -516,5 +626,59 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_update_option,
+    ),
+    Tool(
+        name="change_option_stops",
+        title="Change the stops of an option",
+        description=(
+            "Edit an option's route without replacing it: add a stop at the end (place, "
+            "and nights or dates), change one's nights or dates (pinned keeps a stop on "
+            "its start date while the others move around it), remove one, or move one up "
+            "or down. stop_id is from get_decision. Returns the option with its checks "
+            "worked out again. It stays an option: nothing shows on the user's plan."
+        ),
+        input_schema=_schema(
+            {
+                "decision": CODE,
+                "option_id": {"type": "integer"},
+                "action": {
+                    "type": "string",
+                    "enum": ["add", "change", "remove", "move_up", "move_down"],
+                },
+                "stop_id": {"type": "integer"},
+                "place": {"type": "string"},
+                "nights": {"type": "integer"},
+                "start_date": DAY,
+                "end_date": DAY,
+                "pinned": {"type": "boolean"},
+                "dry_run": DRY_RUN,
+            },
+            ("decision", "option_id", "action"),
+        ),
+        scope="write",
+        read_only=False,
+        run=_change_stops,
+    ),
+    Tool(
+        name="set_decision_state",
+        title="Drop, pick up or reopen a decision",
+        description=(
+            "Stop weighing a decision without deleting anything (drop), pick a dropped "
+            "one up again (pick_up), or open a decided one again (undo_choice): the stays "
+            "the choice made are taken off the plan, except any the user has changed "
+            "since, which are kept and named. Only when the user asks."
+        ),
+        input_schema=_schema(
+            {
+                "decision": CODE,
+                "action": {"type": "string", "enum": ["drop", "pick_up", "undo_choice"]},
+                "dry_run": DRY_RUN,
+            },
+            ("decision", "action"),
+        ),
+        scope="write",
+        read_only=False,
+        destructive=True,
+        run=_set_state,
     ),
 ]

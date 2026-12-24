@@ -25,7 +25,7 @@ from .mcp import (
     _schema,
     _window,
 )
-from .models import Booking, Expense
+from .models import Booking, Expense, Stay
 
 BUDGET = "budget"
 
@@ -158,6 +158,27 @@ def _get_trip(user, arguments: dict, channel="mcp", scopes=()) -> dict:
     except services.NotFound:
         raise RpcError(INVALID_PARAMS, "No trip of yours with that id") from None
     return trip_dict(user, trips.trip_summary(user, trip), scopes, detail=True)
+
+
+def _delete_trip(user, arguments: dict, channel="mcp") -> dict:
+    try:
+        trip = trips.get_trip(user, _int(arguments, "id", required=True))
+    except services.NotFound:
+        raise RpcError(INVALID_PARAMS, "No trip of yours with that id") from None
+    if trip.shared:
+        raise services.ServiceError(
+            "That is a group trip.",
+            {"id": ["End it for everyone first (leave_group_trip), or hand it over."]},
+        )
+    stays = Stay.objects.filter(trip=trip).count()
+    if arguments.get("dry_run"):
+        return {
+            "dry_run": True,
+            "would": f"Delete the trip “{trip.title}” and its notes. Its {stays} stay(s) "
+            "stay on the plan, no longer grouped. This can't be undone.",
+        }
+    title = trips.delete_trip(user, trip)
+    return {"action": "delete", "trip": title, "stays_kept": stays}
 
 
 def _save_trip(user, arguments: dict, channel="mcp") -> dict:
@@ -472,6 +493,24 @@ TOOLS = [
         scope="write",
         run=_save_trip,
         read_only=False,
+    ),
+    Tool(
+        name="delete_trip",
+        title="Delete a trip",
+        description=(
+            "Delete one of the user's trips: the grouping and its notes go; its stays, "
+            "bookings and expenses stay on the plan, no longer grouped. A group trip must "
+            "be ended or handed over first. It can't be undone, so preview with dry_run "
+            "and ask."
+        ),
+        input_schema=_schema(
+            {"id": {"type": "integer"}, "dry_run": DRY_RUN},
+            ("id",),
+        ),
+        scope="write",
+        run=_delete_trip,
+        read_only=False,
+        destructive=True,
     ),
     Tool(
         name="list_bookings",

@@ -103,6 +103,14 @@ subscriptions · the Anthropic SDK for the research agent.
   the Drafts inbox, work with trips, and, with the separate money permission,
   bookings and expenses. It can also read your to-do list and place briefs
   and save findings and briefs it researched.
+- It covers the rest of the app too: running a group trip (start one from a
+  trip, edit the route, tasks and ideas, invite, manage members, hand over,
+  leave or end it, share a booking, answer Vee's proposals, shared costs),
+  decisions and their options, who follows you and what each person sees,
+  What's on and meetups, the bucket list, travel history, tips, handoff
+  boards, and ticking off to-do items. Anything other people see, and
+  anything that can't be undone, has a dry run and is described to the
+  assistant as needing your say-so first.
 
 **Accounts, plans and your data**
 
