@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from travel import board as boards
+from travel import services
 from travel.models import Draft
 from travel.models_board import Card, Offer, Party, Via
 
@@ -177,13 +178,14 @@ class ConnectorOfferTests(OfferBase):
     def test_open_threads_lists_every_board_by_trip(self):
         self.offer("Sol Cars", status="quoted", price="180", currency="EUR")
         quiet = self.offer("Ria Rent")
-        Offer.objects.filter(pk=quiet.pk).update(last_contact=timezone.now() - timedelta(days=3))
+        Offer.objects.filter(pk=quiet.pk).update(asked_on=timezone.localdate() - timedelta(days=3))
         other, _token = boards.create(self.josh, "Kyoto dinner", "Ka")
         boards.add_card(other, A, Via.CONNECTOR, "A table for six", "", OWNER, need="restaurant")
         boards.create(self.liam, "Not Josh's", "Ka")
         out = self.data("list_open_threads")
         self.assertEqual((out["open_cards"], out["waiting_on_user"]), (2, 1))
         self.assertEqual((out["offers_open"], out["offers_without_an_answer"]), (2, 1))
+        self.assertEqual(out["offers_quiet"], 1)
         self.assertEqual({g["name"] for g in out["by_trip"]}, {"Japan in April", "Kyoto dinner"})
 
     def test_someone_elses_board_is_not_reachable(self):
@@ -258,3 +260,82 @@ class ThreadsPageTests(OfferBase):
         self.assertIn("threads", menu())
         boards.change(self.board, self.need, OWNER, Via.APP, 1, Card.Status.CANCELLED)
         self.assertNotIn("threads", menu())
+
+
+class WhenThingsHappenedTests(OfferBase):
+    """The days a place was asked and last answered are what the writer says
+    they were, not the moment the offer was written down."""
+
+    def test_an_offer_written_down_later_keeps_its_real_days(self):
+        day = timezone.localdate()
+        asked, heard = day - timedelta(days=4), day - timedelta(days=2)
+        self.client.post(
+            self.url,
+            {
+                "do": "offer",
+                "card": self.need.pk,
+                "vendor": "Sol Cars",
+                "status": "quoted",
+                "price": "180",
+                "currency": "EUR",
+                "asked_on": asked.isoformat(),
+                "last_heard": heard.isoformat(),
+            },
+        )
+        offer = Offer.objects.get()
+        self.assertEqual((offer.asked_on, offer.last_heard), (asked, heard))
+        card = self.data("get_board", {"board": self.board.pk})["cards"][0]
+        self.assertEqual(card["offers"][0]["last_heard"], heard.isoformat())
+        self.assertContains(self.client.get(self.url), f"last heard from {heard.isoformat()}")
+
+    def test_a_place_that_never_answered_has_no_last_heard_and_counts_from_asked(self):
+        asked = timezone.localdate() - timedelta(days=3)
+        out = self.data(
+            "save_board_offer",
+            {
+                "board": self.board.pk,
+                "card": self.need.pk,
+                "vendor": "Ria Rent",
+                "asked_on": asked.isoformat(),
+            },
+        )
+        self.assertIsNone(out["offer"]["last_heard"])
+        self.assertEqual((out["offer"]["no_answer_days"], out["offer"]["quiet"]), (3, True))
+        threads = self.data("list_open_threads")
+        self.assertEqual((threads["offers_without_an_answer"], threads["offers_quiet"]), (1, 1))
+
+    def test_asked_today_counts_as_unanswered_but_not_yet_quiet(self):
+        offer = self.offer("Ria Rent")
+        row = boards.offer_dict(self.board, offer)
+        self.assertEqual((row["no_answer_days"], row["quiet"], row["last_heard"]), (0, False, None))
+        self.assertEqual(self.data("list_open_threads")["offers_without_an_answer"], 1)
+
+    def test_saving_other_details_does_not_move_the_days(self):
+        asked = timezone.localdate() - timedelta(days=3)
+        offer = self.offer("Ria Rent", asked_on=asked.isoformat())
+        boards.update_offer(self.board, offer, G, Via.LINK, offer.version, {"notes": "Rang again"})
+        offer.refresh_from_db()
+        self.assertEqual((offer.asked_on, offer.last_heard), (asked, None))
+
+    def test_an_answer_recorded_later_is_today_unless_the_day_is_given(self):
+        day = timezone.localdate()
+        one = self.offer("Ria Rent", asked_on=(day - timedelta(days=3)).isoformat())
+        boards.update_offer(self.board, one, G, Via.LINK, one.version, {"status": "quoted"})
+        one.refresh_from_db()
+        self.assertEqual(one.last_heard, day)
+        two = self.offer("Sol Cars", asked_on=(day - timedelta(days=3)).isoformat())
+        heard = (day - timedelta(days=1)).isoformat()
+        boards.update_offer(
+            self.board, two, G, Via.LINK, two.version, {"status": "quoted", "last_heard": heard}
+        )
+        two.refresh_from_db()
+        self.assertEqual(two.last_heard.isoformat(), heard)
+
+    def test_days_out_of_order_or_ahead_are_refused(self):
+        day = timezone.localdate()
+        with self.assertRaises(services.ServiceError):
+            self.offer(
+                "A", asked_on=day.isoformat(), last_heard=(day - timedelta(days=1)).isoformat()
+            )
+        with self.assertRaises(services.ServiceError):
+            self.offer("B", asked_on=(day + timedelta(days=5)).isoformat())

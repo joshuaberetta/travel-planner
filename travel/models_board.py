@@ -135,7 +135,11 @@ class Offer(models.Model):
     starts_at = models.CharField(max_length=16, blank=True)
     ends_at = models.CharField(max_length=16, blank=True)
     tz = models.CharField(max_length=64, blank=True)
-    last_contact = models.DateTimeField()
+    # When the place was asked, and when it last answered: the days these
+    # happened, which is often before they are written down here. Never
+    # answered: no last_heard.
+    asked_on = models.DateField()
+    last_heard = models.DateField(null=True, blank=True)
     draft = models.ForeignKey(
         "travel.Draft", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )

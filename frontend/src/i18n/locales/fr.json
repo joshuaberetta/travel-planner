@@ -1578,6 +1578,7 @@
   "one": "et {n} territoire : {places} lieux en tout",
   "other": "et {n} territoires : {places} lieux en tout"
  },
+ "asked {date}": "contacté le {date}",
  "asks about {place}": "question sur {place}",
  "assistant": "assistant",
  "at home": "à la maison",
@@ -1642,7 +1643,7 @@
  "is {km} km away in {place}": "est à {km} km, à {place}",
  "joint": "commun",
  "last change {date}": "dernière modification le {date}",
- "last contact {date}": "dernier contact le {date}",
+ "last heard from {date}": "dernière réponse le {date}",
  "last met {date}": "dernière rencontre : {date}",
  "lived there": "vécu sur place",
  "lives in the same country ({place})": "habite dans le même pays ({place})",

@@ -186,7 +186,8 @@ def _threads(user, arguments: dict, channel: str = "mcp") -> dict:
         "waiting_on_user": sum(1 for n in needs if n["waiting_on"] == Party.OWNER),
         "waiting_on_you": sum(1 for n in needs if n["waiting_on"] == Party.ASSISTANT),
         "offers_open": len(live),
-        "offers_without_an_answer": sum(1 for o in live if o["no_answer_days"] is not None),
+        "offers_without_an_answer": sum(1 for o in live if o["status"] == "asked"),
+        "offers_quiet": sum(1 for o in live if o["quiet"]),
         "by_trip": groups,
         "note": boards.OUTSIDE,
     }
@@ -233,6 +234,17 @@ OFFER_PROPS = {
     "reference": {"type": "string", "maxLength": 60},
     "notes": {"type": "string", "maxLength": boards.COMMENT},
     "dropped_why": {"type": "string", "maxLength": 200},
+    "asked_on": {
+        "type": "string",
+        "description": "The day the place was asked, if not today: 2026-12-22",
+    },
+    "last_heard": {
+        "type": "string",
+        "description": (
+            "The day the place last answered. Leave out if it never has. Give it whenever "
+            "you record an answer that didn't come today."
+        ),
+    },
     "starts_at": {"type": "string", "description": "Local start, e.g. 2027-01-04T15:00"},
     "ends_at": {"type": "string", "description": "Local end"},
     "tz": {"type": "string", "description": "Time zone of those times, e.g. Europe/Lisbon"},
@@ -415,7 +427,9 @@ TOOLS = [
         description=(
             "Record one place that was asked about a card's need (give card and vendor), or "
             "change one already there (give offer and the version you last read): its answer, "
-            "price, a hold, that it is unavailable, or that it was dropped. One offer per "
+            "price, a hold, that it is unavailable, or that it was dropped. Dates are when things "
+            "happened, not when you write them down: give asked_on and last_heard if not today. "
+            "no_answer_days counts from asked_on. One offer per "
             "place asked, kept up to date, so the user sees every thread and where it stands. "
             "Marking one chosen or booked drops the others; choose only at the user's word. "
             + boards.NOTICE

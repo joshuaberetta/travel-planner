@@ -1647,6 +1647,7 @@
   "zero": "إجمالي الأماكن: {places}",
   "other": "و{n} إقليم: إجمالي الأماكن {places}"
  },
+ "asked {date}": "سُئل في {date}",
  "asks about {place}": "سؤال عن {place}",
  "assistant": "المساعد",
  "at home": "في المنزل",
@@ -1723,7 +1724,7 @@
  "is {km} km away in {place}": "على بُعد {km} كم في {place}",
  "joint": "مشتركة",
  "last change {date}": "آخر تغيير في {date}",
- "last contact {date}": "آخر تواصل {date}",
+ "last heard from {date}": "آخر رد في {date}",
  "last met {date}": "آخر لقاء {date}",
  "lived there": "سكن",
  "lives in the same country ({place})": "السكن في البلد نفسه ({place})",
