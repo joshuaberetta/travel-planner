@@ -777,6 +777,16 @@ def near_points(user, start: date | None = None, end: date | None = None) -> lis
     return [(s.place.lat, s.place.lng) for s in rows]
 
 
+def place_object(query: str, country: str = "", point=None, near=()):
+    """The saved Place for a place given as text, and its check (see place_found)."""
+    fields, _label, check = place_found(query, country, point, near)
+    if "place_id" in fields:
+        data = fields
+    else:
+        data = {k.removeprefix("place_"): v for k, v in fields.items()}
+    return geocoding.get_or_create_place(data), check
+
+
 def place_found(
     query: str, country: str = "", point=None, near=()
 ) -> tuple[dict, str, dict | None]:

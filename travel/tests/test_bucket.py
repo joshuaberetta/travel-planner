@@ -146,7 +146,7 @@ class FitsTests(Base):
 
     def test_any_month_and_someone_elses_calendar(self):
         make_stay(self.josh.person, self.morocco, date(2027, 1, 10), date(2027, 6, 1))
-        a = self.adventure()
+        a = self.adventure(days=7)
         self.assertEqual(bucket.fits(self.josh, a, self.TODAY)[0]["start"], date(2027, 6, 1))
         # Liam has nothing planned: his first fit starts two weeks out.
         self.assertEqual(
@@ -571,7 +571,20 @@ class CommunityTests(Base):
         found = pages.props(self.client, self.url + "?q=sahara")["found"]
         self.assertEqual(
             set(found[0]),
-            {"code", "title", "notes", "place", "months", "days", "done", "by", "taken", "mine"},
+            {
+                "code",
+                "title",
+                "notes",
+                "place",
+                "months",
+                "season",
+                "days",
+                "days_max",
+                "done",
+                "by",
+                "taken",
+                "mine",
+            },
         )
         self.assertEqual(found[0]["by"], self.josh.person.name)
 

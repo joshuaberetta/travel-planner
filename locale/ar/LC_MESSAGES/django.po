@@ -894,6 +894,10 @@ msgstr "يبدأ الرابط بـ http:// أو https://."
 msgid "A little history"
 msgstr "لمحة تاريخية"
 
+#: travel/forms_bucket.py
+msgid "A mountain range, a desert, a coast: somewhere with no single pin. “The Alps”, “Patagonia”."
+msgstr "سلسلة جبال، صحراء، ساحل: مكان لا تحدده نقطة واحدة على الخريطة. «جبال الألب»، «باتاغونيا»."
+
 #: travel/forms_group.py
 msgid "A night in the desert, a cooking class…"
 msgstr "ليلة في الصحراء، درس طبخ…"
@@ -1416,6 +1420,10 @@ msgstr "أستراليا"
 #: travel/countries.py
 msgid "Austria"
 msgstr "النمسا"
+
+#: travel/models_bucket.py
+msgid "Autumn"
+msgstr "الخريف"
 
 #: travel/seasons_data.py
 msgid "Autumn colour in Central Park."
@@ -2033,6 +2041,11 @@ msgstr "تعذّرت إضافة هذه. أضِفها يدويًا."
 #, python-format
 msgid "Couldn't find a place called %(query)s."
 msgstr "تعذّر العثور على مكان باسم %(query)s."
+
+#: travel/forms_bucket.py
+#, python-format
+msgid "Couldn't find: %(places)s. Add the country, or check the spelling."
+msgstr "تعذّر العثور على: %(places)s. أضف البلد أو تحقق من الإملاء."
 
 #: travel/billing.py
 msgid "Couldn't reach Paddle. Try again in a minute."
@@ -2786,6 +2799,14 @@ msgstr "طعام وشراب"
 msgid "Food to look for"
 msgstr "أطعمة تستحق البحث عنها"
 
+#: travel/forms_bucket.py
+msgid "For a range, such as 14 to 21 days."
+msgstr "لنطاق، مثل 14 إلى 21 يومًا."
+
+#: travel/forms_bucket.py
+msgid "For a trip across several places: one a line, in order, after the first one above. Add the country to be sure: “Luang Prabang, Laos”."
+msgstr "لرحلة عبر عدة أماكن: مكان في كل سطر، بالترتيب، بعد المكان الأول أعلاه. أضف البلد للتأكد: «لوانغ برابانغ، لاوس»."
+
 #: travel/models.py
 msgid "For an event on its own; an event in a stay goes with the stay's trip."
 msgstr "للحدث المستقل؛ أما الحدث ضمن إقامة فيتبع رحلة تلك الإقامة."
@@ -2978,10 +2999,20 @@ msgstr "إسناد فعالية إلى منظّمها"
 msgid "Give at least one person a part."
 msgstr "يلزم تحديد نصيب لشخص واحد على الأقل."
 
+#: travel/forms_bucket.py
+#, python-format
+msgid "Give at most %(n)s groups."
+msgstr "اذكر %(n)s مجموعات على الأكثر."
+
 #: travel/forms.py
 #, python-format
 msgid "Give at most %(n)s parts."
 msgstr "أدخل %(n)s أجزاء على الأكثر."
+
+#: travel/forms_bucket.py
+#, python-format
+msgid "Give at most %(n)s places."
+msgstr "اذكر %(n)s أماكن على الأكثر."
 
 #: travel/bucket.py
 msgid "Give both dates, or neither."
@@ -2998,6 +3029,10 @@ msgstr "تُكتب التواريخ بالصيغة YYYY-MM-DD."
 #: travel/forms_decide.py
 msgid "Give the date it is fixed from."
 msgstr "يلزم تحديد التاريخ الذي تثبت منه."
+
+#: travel/forms_bucket.py
+msgid "Give the first place above, then the others here."
+msgstr "اذكر المكان الأول أعلاه ثم الأماكن الأخرى هنا."
 
 #: travel/providers.py
 msgid "Give the name of your business."
@@ -3054,6 +3089,10 @@ msgstr "غرينلاند"
 #: travel/countries.py
 msgid "Grenada"
 msgstr "غرينادا"
+
+#: travel/forms_bucket.py travel/models_bucket.py
+msgid "Groups"
+msgstr "المجموعات"
 
 #: travel/countries.py
 msgid "Guadeloupe"
@@ -3323,6 +3362,10 @@ msgstr "عند الموافقة، يمكنك اختيار مقدار ما يرا
 #: templates/legal/privacy.html
 msgid "If you connect an AI assistant or agent, it sees what you allow on the consent page, while connected. You can disconnect it from your profile."
 msgstr "إذا ربطت مساعدًا أو وكيل ذكاء اصطناعي، فإنه يرى ما تسمح به في صفحة الموافقة، ما دام مرتبطًا. ويمكنك إلغاء ربطه من ملفك الشخصي."
+
+#: travel/forms_bucket.py
+msgid "If you know the season but not the months."
+msgstr "إن كنت تعرف الفصل لا الأشهر."
 
 #: templates/legal/privacy.html
 msgid "If you turn on the research agent (Plus), your nationalities, passport expiry month and upcoming places and dates are sent to Anthropic's Claude API, which searches the web for entry rules, advisories and place notes. Names, notes, bookings and other people's plans are not sent. Place briefs it writes are about places, not people, and are shared with everyone going there."
@@ -3631,6 +3674,10 @@ msgstr "اتركه فارغًا إن كان أي وقت من السنة مناس
 #: travel/views_whatson.py
 msgid "Leave empty if it's one day."
 msgstr "اتركه فارغًا إن كان يومًا واحدًا."
+
+#: travel/forms_bucket.py
+msgid "Leave empty if you're not sure yet."
+msgstr "اتركه فارغًا إن لم تكن متأكدًا بعد."
 
 #: travel/forms_group.py
 msgid "Leave empty if you're there for all of it."
@@ -3988,6 +4035,10 @@ msgstr "مونتسرات"
 #: travel/forms_decide.py
 msgid "More nights than the stretch has."
 msgstr "عدد الليالي أكبر مما تتسع له الفترة."
+
+#: travel/forms_bucket.py
+msgid "More places"
+msgstr "أماكن أخرى"
 
 #: travel/countries.py travel/seasons_data.py
 msgid "Morocco"
@@ -4658,6 +4709,14 @@ msgstr "اختياري. الحدث ضمن إقامة يظهر معها ويكو�
 msgid "Optional. Group stays into one journey; only you see trips."
 msgstr "اختياري. لجمع الإقامات في رحلة واحدة؛ لا يرى الرحلات غيرك."
 
+#: travel/forms_bucket.py
+msgid "Or a region"
+msgstr "أو منطقة"
+
+#: travel/forms_bucket.py
+msgid "Or a season"
+msgstr "أو فصل"
+
 #: travel/forms_group.py
 msgid "Or an email address"
 msgstr "أو عنوان بريد إلكتروني"
@@ -4665,6 +4724,10 @@ msgstr "أو عنوان بريد إلكتروني"
 #: travel/forms_group.py
 msgid "Or just a level"
 msgstr "أو مستوى فقط"
+
+#: travel/forms_bucket.py
+msgid "Or up to (days)"
+msgstr "أو حتى (أيام)"
 
 #: travel/views_decide.py
 msgid "Order changed."
@@ -5111,7 +5174,7 @@ msgstr "استرداد آخر دفعة"
 msgid "Refunds"
 msgstr "استرداد الأموال"
 
-#: travel/models_seasons.py
+#: travel/models_bucket.py travel/models_seasons.py
 msgid "Region"
 msgstr "المنطقة"
 
@@ -5449,6 +5512,10 @@ msgstr "اسكتلندا"
 #: travel/seasons_data.py
 msgid "Scottish Highlands"
 msgstr "المرتفعات الاسكتلندية"
+
+#: travel/models_bucket.py
+msgid "Season"
+msgstr "الفصل"
 
 #: templates/travel/email/newsletter.txt
 msgid "Seasons shift and festivals move: check dates before you book."
@@ -5832,6 +5899,10 @@ msgstr "القسمة مع"
 msgid "Sport"
 msgstr "رياضة"
 
+#: travel/models_bucket.py
+msgid "Spring"
+msgstr "الربيع"
+
 #: travel/seasons_data.py
 msgid "Spring and autumn are mild and clear. June is rainy, July and August hot and humid, with typhoons into September."
 msgstr "الربيع والخريف معتدلان وصافيان. يونيو ممطر، ويوليو وأغسطس حاران رطبان، مع أعاصير تستمر حتى سبتمبر."
@@ -5958,6 +6029,10 @@ msgstr "السودان"
 #, python-format
 msgid "Suggested because %(reasons)s."
 msgstr "سبب الاقتراح: %(reasons)s."
+
+#: travel/models_bucket.py
+msgid "Summer"
+msgstr "الصيف"
 
 #: travel/seasons_data.py
 msgid "Summer is December to February. The Great Walks season runs from late October to April."
@@ -6468,6 +6543,10 @@ msgstr "الرابط"
 #: travel/views_bucket.py
 msgid "The link is off. Nobody new can join with it."
 msgstr "الرابط معطّل. لا يمكن لأحد جديد الانضمام به."
+
+#: travel/forms_bucket.py
+msgid "The longer length is shorter than the first one."
+msgstr "المدة الأطول أقصر من الأولى."
 
 #: travel/seasons_data.py
 msgid "The midnight sun, and puffins on the cliffs."
@@ -7581,6 +7660,10 @@ msgstr "الحياة البرية"
 msgid "Wine"
 msgstr "النبيذ"
 
+#: travel/models_bucket.py
+msgid "Winter"
+msgstr "الشتاء"
+
 #: travel/models.py
 msgid "Work"
 msgstr "عمل"
@@ -7887,6 +7970,10 @@ msgstr "ملاحظاتك على هذه الرحلة"
 #: travel/forms_decide.py
 msgid "Your own estimate, in the decision's currency."
 msgstr "تقديرك الخاص، بعملة القرار."
+
+#: travel/forms_bucket.py
+msgid "Your own sections, separated by commas: “Hikes, Europe, With the kids”."
+msgstr "أقسامك الخاصة، مفصولة بفواصل: «مسارات مشي، أوروبا، مع الأطفال»."
 
 #: travel/group.py
 msgid "Your own stays and events (unless a follower could see them anyway)"

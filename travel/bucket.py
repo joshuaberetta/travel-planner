@@ -26,7 +26,7 @@ from django.utils.translation import gettext as _
 
 from . import billing, countries, group, services
 from .models import Follow, FollowLevel, Status, Stay, Trip
-from .models_bucket import Adventure, AdventureInterest, AdventureReport
+from .models_bucket import Adventure, AdventureInterest, AdventurePlace, AdventureReport
 from .models_group import Block, new_token
 
 log = logging.getLogger(__name__)
@@ -34,7 +34,6 @@ log = logging.getLogger(__name__)
 MAX_ADVENTURES = 200
 MAX_PEOPLE = 30  # invited or interested, on one adventure
 HORIZON = 730  # days ahead to look for room
-DEFAULT_DAYS = 7
 SEES = (FollowLevel.LOCATION, FollowLevel.DETAILS, FollowLevel.FULL)
 
 Interest = AdventureInterest.Status
@@ -59,7 +58,7 @@ def mine(user):
     return (
         Adventure.objects.filter(owner=user)
         .select_related("place", "trip")
-        .prefetch_related("interests__user__person")
+        .prefetch_related("interests__user__person", "adventure_places__place")
     )
 
 
@@ -84,7 +83,7 @@ def from_friends(viewer):
         .exclude(owner_id__in=blocked_ids(viewer))
         .exclude(status=Open.DONE)
         .select_related("place", "owner__person")
-        .prefetch_related("interests__user__person")
+        .prefetch_related("interests__user__person", "adventure_places__place")
     )
 
 
@@ -157,7 +156,40 @@ def save(user, form) -> Adventure:
     elif adventure.owner_id != user.pk:
         raise services.NotFound(_("No such adventure."))
     adventure.save()
+    places = getattr(form, "extra_places", None)
+    if places is not None:
+        set_more_places(adventure, places)
     return adventure
+
+
+def set_more_places(adventure, places) -> None:
+    """Make the places after the first exactly these, in this order."""
+    seen, rows = {adventure.place_id}, []
+    for place in places:
+        if place.pk not in seen:
+            seen.add(place.pk)
+            rows.append(AdventurePlace(adventure=adventure, place=place, order=len(rows) + 1))
+    adventure.adventure_places.all().delete()
+    AdventurePlace.objects.bulk_create(rows)
+
+
+def where(adventure) -> str:
+    """Where it is, in words: its places in order, or its region."""
+    names = [p.name for p in adventure.places]
+    if adventure.region and adventure.region not in names:
+        return f"{adventure.region}: {' → '.join(names)}" if names else adventure.region
+    return " → ".join(names)
+
+
+def tags_of(user) -> list[str]:
+    """Every group on the user's own list, most used first."""
+    count: dict[str, int] = {}
+    shown: dict[str, str] = {}
+    for a in Adventure.objects.filter(owner=user).exclude(tags="").only("tags"):
+        for tag in a.tag_list:
+            count[tag.casefold()] = count.get(tag.casefold(), 0) + 1
+            shown.setdefault(tag.casefold(), tag)
+    return [shown[k] for k in sorted(count, key=lambda k: (-count[k], k))]
 
 
 def set_done(user, adventure, done: bool) -> Adventure:
@@ -228,7 +260,7 @@ def community(viewer, q: str = "", month: int = 0) -> list[Adventure]:
         rows = rows.filter(match)
     out = list(rows.order_by("-taken", "-created")[:500])
     if month:
-        out = [a for a in out if not a.month_list or month in a.month_list]
+        out = [a for a in out if not a.good_months or month in a.good_months]
     return out[:COMMUNITY_PAGE]
 
 
@@ -265,15 +297,20 @@ def copy(viewer, code) -> Adventure:
         raise BucketError(
             _("A bucket list holds %(max)s adventures at most.") % {"max": MAX_ADVENTURES}
         )
-    return Adventure.objects.create(
+    made = Adventure.objects.create(
         owner=viewer,
         title=source.title,
         notes=source.notes,
         place=source.place,
+        region=source.region,
         months=source.months,
+        season=source.season,
         days=source.days,
+        days_max=source.days_max,
         copied_from=source,
     )
+    set_more_places(made, source.places[1:])
+    return made
 
 
 def report_shared(viewer, code, reason: str = "") -> None:
@@ -444,7 +481,9 @@ def fits(user, adventure, today: date | None = None, most: int = 3) -> list[dict
         start, end = max(start, date(adventure.year, 1, 1)), min(end, date(adventure.year, 12, 31))
     if end <= start:
         return []
-    need = adventure.days or DEFAULT_DAYS
+    if not adventure.days:
+        return []  # no length, no way to tell which stretch is long enough: see needs_length
+    need = adventure.days
     busy = _busy(user, start, end)
     free, cursor, after = [], start, ""
     for a, b, first, last in busy:
@@ -456,7 +495,7 @@ def fits(user, adventure, today: date | None = None, most: int = 3) -> list[dict
         free.append((cursor, end, after, ""))
     out = []
     for a, b, after, before in free:
-        for s, e in _seasons(adventure.month_list, a, b):
+        for s, e in _seasons(adventure.good_months, a, b):
             if (e - s).days >= need:
                 out.append(
                     {
@@ -468,6 +507,11 @@ def fits(user, adventure, today: date | None = None, most: int = 3) -> list[dict
                     }
                 )
     return out[:most]
+
+
+def needs_length(adventure) -> bool:
+    """No dates are suggested for want of a length, and nothing else."""
+    return not adventure.days and adventure.status == Open.SOMEDAY and not adventure.trip_id
 
 
 # --- Making it a trip ----------------------------------------------------------
@@ -522,7 +566,8 @@ def plan(
     if together:
         group.start(user, trip)
         if adventure.place_id and not trip.stops.exists():
-            group.add_stop(user, trip, adventure.place)
+            for place in adventure.places:
+                group.add_stop(user, trip, place)
         for interest in joiners(adventure):
             try:
                 group.invite_user(user, trip, interest.user)
@@ -545,8 +590,13 @@ def export_for(user) -> dict:
                 "notes": a.notes,
                 "link": a.link,
                 "place": str(a.place) if a.place_id else "",
+                "places": [str(p) for p in a.places],
+                "region": a.region,
                 "months": a.month_list,
+                "season": a.season,
                 "days": a.days,
+                "days_max": a.days_max,
+                "groups": a.tag_list,
                 "year": a.year,
                 "openness": a.openness,
                 "status": a.status,

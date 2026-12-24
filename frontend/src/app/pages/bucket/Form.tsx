@@ -14,10 +14,15 @@ export default function AdventureForm({ heading, form, audience, cancel }: Props
         <FormErrors form={form} />
         <HiddenFields form={form} />
         <Field field={form.fields.title} />
-        <PlacePicker form={form} label={t("Where (a country or region is fine)")} />
+        <PlacePicker form={form} label={t("Where (the first place, if there are several)")} />
+        <Field field={form.fields.more_places} />
+        <Field field={form.fields.region} />
         <Field field={form.fields.notes} />
         <Field field={form.fields.months} />
-        <Fields form={form} names={["days", "year"]} />
+        <Field field={form.fields.season} />
+        <Fields form={form} names={["days", "days_max"]} />
+        <Field field={form.fields.year} />
+        <Field field={form.fields.tags} />
         <Field field={form.fields.link} />
         <Field field={form.fields.openness}>
           {t("Open to friends means the people you let follow you at Location level or above.")}{" "}

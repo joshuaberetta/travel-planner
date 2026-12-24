@@ -6,7 +6,13 @@ export interface Fit { start: string; end: string; label: string; days: number; 
 export interface Card {
   code: string; url: string; title: string; notes: string; link: string;
   place: { name: string; country: string; country_name: string; lat: number; lng: number } | null;
-  months: number[]; days: number | null; year: number | null;
+  /** Every place in order, the first one first; `where` says them (or the region) in words. */
+  places: { name: string; country: string; lat: number; lng: number }[]; region: string; where: string;
+  months: number[]; season: string; days: number | null; days_max: number | null; year: number | null;
+  /** The owner's own groups; empty for anyone else. */
+  tags: string[];
+  /** Why no dates are suggested, when a length is all that's missing. */
+  needs_length: boolean;
   status: "someday" | "planned" | "done"; open: boolean; own: boolean; owner: Who;
   /** The invite link, when the owner has one out. */
   share_url?: string;
@@ -36,11 +42,22 @@ export function Avatar({ who }: { who: Who }) {
 }
 
 /** "About 3 weeks · aiming for 2028", whichever is known. */
-export function length(card: Pick<Card, "days" | "year">): string {
+export function length(card: Pick<Card, "days" | "year"> & { days_max?: number | null }): string {
   const bits = [];
-  if (card.days) bits.push(card.days % 7 === 0 && card.days >= 14 ? tn("about {n} week", "about {n} weeks", card.days / 7) : tn("about {n} day", "about {n} days", card.days));
+  const weeks = (n: number) => n % 7 === 0 && n >= 14;
+  if (card.days && card.days_max) {
+    bits.push(weeks(card.days) && weeks(card.days_max)
+      ? t("{a} to {b} weeks", { a: card.days / 7, b: card.days_max / 7 })
+      : t("{a} to {b} days", { a: card.days, b: card.days_max }));
+  } else if (card.days) bits.push(weeks(card.days) ? tn("about {n} week", "about {n} weeks", card.days / 7) : tn("about {n} day", "about {n} days", card.days));
   if (card.year) bits.push(t("aiming for {year}", { year: card.year }));
   return bits.join(" · ");
+}
+
+/** The months strip, or the season in a word when only that is known. */
+export function When({ card }: { card: Pick<Card, "months" | "season"> }) {
+  if (card.months.length) return <Months months={card.months} />;
+  return card.season ? <p className="bl-season small">{t("Best in {season}", { season: card.season.toLowerCase() })}</p> : null;
 }
 
 /** Where a free stretch sits among the plans: "after Lisbon, before Cape Town". */
