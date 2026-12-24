@@ -1,0 +1,33 @@
+/* Open threads: a need's offers drawn as branches off its line. */
+.th-sum { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin: 0 0 1rem; }
+.th-need.th-yours { border-color: var(--accent); }
+.th-you { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.th-tree { list-style: none; margin: .8rem 0 0; padding: 0 0 0 .5rem; position: relative; }
+/* The need's own line, down the left. */
+.th-tree::before { content: ""; position: absolute; left: .5rem; top: 0; bottom: 0; border-left: 2px solid var(--ink); }
+.th-branch { position: relative; padding: 0 0 .9rem 2.6rem; min-height: 2.6rem; }
+/* The branch: off the line, round the corner, to its node. */
+.th-branch::before { content: ""; position: absolute; left: 0; top: 0; width: 1.5rem; height: .85rem; border-left: 2px solid var(--ink); border-bottom: 2px solid var(--ink); border-bottom-left-radius: .8rem; }
+.th-node { position: absolute; left: 1.5rem; top: .4rem; width: .8rem; height: .8rem; border: 2px solid var(--ink); border-radius: 50%; background: var(--card); box-sizing: border-box; }
+.th-line { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; margin: 0; }
+.th-price { font-weight: 700; font-variant-numeric: tabular-nums; }
+.th-body > p { margin: .1rem 0; }
+.th-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+.th-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin-top: .4rem !important; }
+.th-end { margin-top: .8rem !important; }
+.th-quiet { background: var(--soon-bg); color: var(--soon-ink); }
+.th-list { list-style: none; padding: 0; }
+/* Cut short: a dashed stub that stops. */
+.th-cut { color: var(--muted); }
+.th-cut::before { border-color: var(--muted); border-style: dashed; border-right: 0; border-top: 0; }
+.th-cut .th-node { border-color: var(--muted); border-radius: 2px; transform: rotate(45deg); width: .6rem; height: .6rem; top: .5rem; left: 1.6rem; }
+.th-cut strong { text-decoration: line-through; font-weight: 600; }
+/* Taken: out to its node and back into the line, which carries on in the accent. */
+.th-taken::before, /* ...and back: down from the node and round into the line. */
+.th-taken::after { content: ""; position: absolute; left: 0; top: 1.1rem; width: 1.85rem; height: 1rem; border: 0 solid var(--accent); border-right-width: 3px; border-bottom-width: 3px; border-bottom-right-radius: .8rem; box-sizing: border-box; }
+.th-taken .th-node { background: var(--accent); border-color: var(--accent); }
+.th-merged::before { border-left-color: var(--accent); border-left-width: 3px; }
+.th-fold { position: relative; padding: 0 0 .4rem 1.2rem; }
+.th-fold summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+.th-inner { margin-top: .5rem; padding-left: 0; }
+.th-inner::before { left: 0; border-left-style: dashed; border-left-color: var(--muted); }

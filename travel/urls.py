@@ -95,6 +95,7 @@ urlpatterns = [
     path("push/unsubscribe/", views_pwa.push_unsubscribe, name="push_unsubscribe"),
     path("push/kinds/", views_pwa.push_kinds, name="push_kinds"),
     path("boards/", views_board.boards_view, name="boards"),
+    path("threads/", views_board.threads_view, name="threads"),
     path("b/<str:token>/", views_board.board_link, name="board_link"),
     path("pricing/", views_billing.pricing, name="pricing"),
     path("billing/", views_billing.billing_view, name="billing"),

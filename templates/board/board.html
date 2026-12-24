@@ -18,6 +18,8 @@ label { display: block; font-weight: 600; margin-top: .6rem; } input[type=text],
 button { font: inherit; font-weight: 600; margin-top: .7rem; padding: .45rem .9rem; border: 1.5px solid #1c1a17; border-radius: 6px; background: #1c1a17; color: #fff; cursor: pointer; }
 ul.log, ul.comments { padding-left: 1.1rem; } ul.comments li { margin-bottom: .4rem; }
 fieldset { border: 1px dashed #8a8377; border-radius: 6px; margin: .8rem 0 0; }
+h4 { margin: .8rem 0 .3rem; font-size: 1rem; } ul.offers { padding-left: 1.1rem; } ul.offers li { margin-bottom: .5rem; } ul.offers li.shut { color: #5d574d; }
+details { margin-top: .5rem; } summary { cursor: pointer; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -32,7 +34,48 @@ fieldset { border: 1px dashed #8a8377; border-radius: 6px; margin: .8rem 0 0; }
 <section class="card" id="card-{{ c.id }}">
   <h3>{{ c.title }}</h3>
   <p class="meta"><strong>Status:</strong> {{ c.status_label }}{% if c.picked_by %} by {{ c.picked_by }}{% endif %} · <strong>Waiting on:</strong> {{ c.waiting_on }} · Added by {{ c.author }} on {{ c.created|date:"Y-m-d H:i" }} UTC · Card {{ c.id }}</p>
+  {% if c.need or c.place or c.starts %}<p class="meta"><strong>Looking for:</strong> {{ c.need|default:"something" }}{% if c.place %} in {{ c.place }}{% endif %}{% if c.starts %}, {{ c.starts|date:"Y-m-d" }}{% if c.ends %} to {{ c.ends|date:"Y-m-d" }}{% endif %}{% endif %}</p>{% endif %}
   {% if c.details %}<pre>{{ c.details }}</pre>{% endif %}
+  {% if c.offers %}<h4>Places asked ({{ c.offers|length }})</h4>
+  <ul class="offers">{% for o in c.offers %}<li id="offer-{{ o.id }}" class="{% if not o.open %}shut{% endif %}">
+    <strong>{{ o.vendor }}</strong> · {{ o.status_label }}{% if o.price_text %} · {{ o.price_text }}{% endif %}{% if o.terms %} ({{ o.terms }}){% endif %}
+    <span class="meta"> · by {{ o.channel_label|lower }}{% if o.contact %}, {{ o.contact }}{% endif %}{% if o.valid_until %} · valid until {{ o.valid_until }}{% endif %}{% if o.reference %} · ref {{ o.reference }}{% endif %}{% if o.starts_at %} · {{ o.starts_at }}{% if o.ends_at %} to {{ o.ends_at }}{% endif %} {{ o.tz }}{% endif %} · last contact {{ o.last_contact }} UTC{% if o.no_answer_days %} · no answer for {{ o.no_answer_days }} days{% endif %} · Offer {{ o.id }}</span>
+    {% if o.dropped_why %}<br><span class="meta">Why: {{ o.dropped_why }}</span>{% endif %}
+    {% if o.notes %}<pre>{{ o.notes }}</pre>{% endif %}
+    <details><summary>Update offer {{ o.id }}</summary>
+    <form method="post" action="#offer-{{ o.id }}">
+      <input type="hidden" name="do" value="offer-update"><input type="hidden" name="offer" value="{{ o.id }}"><input type="hidden" name="version" value="{{ o.version }}">
+      <label for="o-status-{{ o.id }}">Status</label>
+      <select id="o-status-{{ o.id }}" name="status">{% for value, label in stages %}<option value="{{ value }}"{% if value == o.status %} selected{% endif %}>{{ label }}</option>{% endfor %}{% if o.status == "chosen" %}<option value="chosen" selected>Chosen</option>{% endif %}</select>
+      <p class="small">Leave a box empty to keep what is there.</p>
+      <label for="o-price-{{ o.id }}">Price (whole amount)</label><input type="text" id="o-price-{{ o.id }}" name="price" inputmode="decimal">
+      <label for="o-cur-{{ o.id }}">Currency (three letters)</label><input type="text" id="o-cur-{{ o.id }}" name="currency" maxlength="3">
+      <label for="o-terms-{{ o.id }}">What the price covers</label><input type="text" id="o-terms-{{ o.id }}" name="terms" maxlength="300">
+      <label for="o-valid-{{ o.id }}">Quote or hold valid until (YYYY-MM-DD)</label><input type="text" id="o-valid-{{ o.id }}" name="valid_until">
+      <label for="o-ref-{{ o.id }}">Their reference</label><input type="text" id="o-ref-{{ o.id }}" name="reference" maxlength="60">
+      <label for="o-start-{{ o.id }}">Starts, local time (YYYY-MM-DDTHH:MM)</label><input type="text" id="o-start-{{ o.id }}" name="starts_at">
+      <label for="o-end-{{ o.id }}">Ends, local time</label><input type="text" id="o-end-{{ o.id }}" name="ends_at">
+      <label for="o-tz-{{ o.id }}">Time zone of those times (e.g. Europe/Lisbon)</label><input type="text" id="o-tz-{{ o.id }}" name="tz">
+      <label for="o-why-{{ o.id }}">If dropped: why</label><input type="text" id="o-why-{{ o.id }}" name="dropped_why" maxlength="200">
+      <label for="o-notes-{{ o.id }}">Notes (replaces the notes above)</label><textarea id="o-notes-{{ o.id }}" name="notes" rows="2" maxlength="2000"></textarea>
+      <button type="submit">Save offer {{ o.id }}</button>
+    </form></details>
+  </li>{% endfor %}</ul>{% endif %}
+  <details><summary>Record a place asked for card {{ c.id }}</summary>
+  <form method="post" action="#card-{{ c.id }}">
+    <input type="hidden" name="do" value="offer"><input type="hidden" name="card" value="{{ c.id }}">
+    <label for="n-vendor-{{ c.id }}">Who was asked</label><input type="text" id="n-vendor-{{ c.id }}" name="vendor" maxlength="120" required>
+    <label for="n-channel-{{ c.id }}">How</label>
+    <select id="n-channel-{{ c.id }}" name="channel">{% for value, label in channels %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+    <label for="n-contact-{{ c.id }}">Number or address (optional)</label><input type="text" id="n-contact-{{ c.id }}" name="contact" maxlength="160">
+    <label for="n-status-{{ c.id }}">Status</label>
+    <select id="n-status-{{ c.id }}" name="status">{% for value, label in stages %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+    <label for="n-price-{{ c.id }}">Price, if quoted (whole amount)</label><input type="text" id="n-price-{{ c.id }}" name="price" inputmode="decimal">
+    <label for="n-cur-{{ c.id }}">Currency (three letters)</label><input type="text" id="n-cur-{{ c.id }}" name="currency" maxlength="3">
+    <label for="n-terms-{{ c.id }}">What the price covers</label><input type="text" id="n-terms-{{ c.id }}" name="terms" maxlength="300">
+    <label for="n-notes-{{ c.id }}">Notes</label><textarea id="n-notes-{{ c.id }}" name="notes" rows="2" maxlength="2000"></textarea>
+    <button type="submit">Record for card {{ c.id }}</button>
+  </form></details>
   {% if c.comments %}<ul class="comments">{% for m in c.comments %}<li><span class="meta">{{ m.author }}, {{ m.created|date:"Y-m-d H:i" }} UTC:</span><pre>{{ m.text }}</pre></li>{% endfor %}</ul>{% endif %}
   <form method="post" action="#card-{{ c.id }}">
     <input type="hidden" name="do" value="update">
@@ -59,6 +102,13 @@ fieldset { border: 1px dashed #8a8377; border-radius: 6px; margin: .8rem 0 0; }
   <input type="text" id="new-title" name="title" maxlength="160" required>
   <label for="new-details">Details</label>
   <textarea id="new-details" name="details" rows="4" maxlength="2000"></textarea>
+  <fieldset><legend>If it is something to find and book (optional)</legend>
+  <label for="new-need">What</label>
+  <select id="new-need" name="need"><option value="">A plain task</option>{% for value, label in needs %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+  <label for="new-place">Where</label><input type="text" id="new-place" name="place" maxlength="120">
+  <label for="new-starts">First day (YYYY-MM-DD)</label><input type="text" id="new-starts" name="starts">
+  <label for="new-ends">Last day (YYYY-MM-DD)</label><input type="text" id="new-ends" name="ends">
+  </fieldset>
   <label for="new-waiting">Waiting on</label>
   <select id="new-waiting" name="waiting_on">{% for value, label in parties %}<option value="{{ value }}"{% if value == "assistant" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
   <button type="submit">Add card</button>
@@ -78,6 +128,7 @@ fieldset { border: 1px dashed #8a8377; border-radius: 6px; margin: .8rem 0 0; }
 
 <h2>Change log</h2>
 <ul class="log small">{% for ch in log %}<li>{{ ch.created|date:"Y-m-d H:i" }} UTC · {{ ch.who }} (by {{ ch.via }}): {{ ch.what }}</li>{% endfor %}</ul>
+<p class="small">Record every place you ask as an offer on its card, and update it when they answer: one offer per place. Mark the ones no longer in play as dropped, with why. Choosing between offers is {{ names.owner }}'s: set the card to need them and say which you would take.</p>
 <p class="small">Comments are only ever added. If a card changed after you loaded this page, a status change is refused: reload and look again.</p>
 </body>
 </html>

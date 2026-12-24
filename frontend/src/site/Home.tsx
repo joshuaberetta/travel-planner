@@ -396,11 +396,38 @@ function Assistant() {
         </div>
       ),
     },
+    {
+      name: "threads", tab: t("Open threads"), title: t("See every place your concierge asked"),
+      body: (
+        <>
+          <p>{t("A concierge asks five car firms, three restaurants and two hotels, across two trips, in one long chat. Vagemo keeps each place asked as its own branch: who answered, what they quoted, who has gone quiet.")}</p>
+          <ul>
+            <li>{t("Branches that go nowhere are cut short and folded away, with the reason kept.")}</li>
+            <li>{t("Choose one and the rest are dropped. It joins your plan as a draft booking for you to confirm.")}</li>
+            <li>{t("Plans changed, or you booked it yourself? One tap closes the lot.")}</li>
+          </ul>
+        </>
+      ),
+      show: (
+        <div className="board branches" role="group" aria-label={t("Example of open threads for one booking")}>
+          <p className="board-head"><b>{t("A car in Faro")}</b><span>{t("4 – 7 May")}</span></p>
+          <p className="board-sides"><span>{t("5 asked")}</span><span>{t("2 in play")}</span><span>{t("3 dropped")}</span></p>
+          <ol>
+            <li className="taken"><b>Sol Cars</b><span className="pill">{t("Chosen")}</span><span className="sum">€180</span><span className="meta">{t("3 days, full cover · held until Friday")}</span></li>
+            <li className="live"><b>Ria Rent</b><span className="pill">{t("Quoted")}</span><span className="sum">€165</span><span className="meta">{t("3 days, excess €900")}</span></li>
+            <li className="cut"><b>Faro Wheels</b><span className="pill">{t("No answer")}</span><span className="meta">{t("Asked by text three days ago")}</span></li>
+            <li className="cut"><b>Algarve Auto</b><span className="pill">{t("Full")}</span></li>
+            <li className="cut"><b>Costa Drive</b><span className="pill">{t("Dropped")}</span><span className="sum">€140</span><span className="meta">{t("Manual only")}</span></li>
+          </ol>
+          <p className="branch-end">{t("Joins your plan as a draft booking")}</p>
+        </div>
+      ),
+    },
   ];
   return (
     <section className="with-ai tint" id="assistant">
       <h2>{t("AI that works inside your plans")}</h2>
-      <p className="lede">{t("Three ways to hand over the legwork: the assistant built into Vagemo, the AI you already use, and a board where your agents pass work to each other.")}</p>
+      <p className="lede">{t("Four ways to hand over the legwork: the assistant built into Vagemo, the AI you already use, a board where your agents pass work to each other, and a view of every thread they have open.")}</p>
       <Tour label={t("AI in Vagemo")} slides={slides} />
     </section>
   );

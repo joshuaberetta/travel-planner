@@ -443,3 +443,18 @@ input[type="email"], input[type="url"] { direction: ltr; } [dir="rtl"] :is(input
   .with-ai .tour-slide { grid-template-columns: minmax(0, 1fr); align-items: start; }
   .with-ai .tour-shot { order: 0; }
 }
+
+/* Open threads: one booking's offers as branches off a line. */
+.branches ol { list-style: none; margin: 0; padding: 0 0 0 .4rem; position: relative; display: grid; gap: .55rem; }
+.branches ol::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: .4rem; border-inline-start: 3px solid var(--accent); }
+.branches li { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .55rem; padding: .1rem 0 .1rem 2.3rem; border: 0; background: none; }
+.branches li::before { content: ""; position: absolute; inset-inline-start: 0; top: 0; width: 1.3rem; height: .8rem; border: 0 solid var(--ink); border-inline-start-width: 2px; border-bottom-width: 2px; border-end-start-radius: .7rem; }
+.branches li::after { content: ""; position: absolute; inset-inline-start: 1.3rem; top: .4rem; width: .7rem; height: .7rem; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 50%; background: var(--card); }
+.branches .sum { font-weight: 700; color: var(--ink); } .branches .meta { flex-basis: 100%; }
+.branches .taken::before { border-color: var(--accent); border-inline-start-width: 3px; border-bottom-width: 3px; }
+.branches .taken::after { background: var(--accent); border-color: var(--accent); }
+.branches .taken .pill { background: var(--accent); border-color: var(--accent); color: var(--card); } .branches .live .pill { background: var(--work); }
+.branches .cut { color: var(--muted); } .branches .cut b { text-decoration: line-through; text-decoration-color: var(--rule); color: var(--muted); font-weight: 600; }
+.branches .cut::before { border-style: dashed; border-color: var(--muted); } .branches .cut::after { border-color: var(--muted); border-radius: 2px; transform: rotate(45deg); width: .55rem; height: .55rem; top: .5rem; inset-inline-start: 1.38rem; }
+.branches .cut .pill { border-color: var(--muted); } .branches .cut .sum { color: var(--muted); font-weight: 400; }
+.branch-end { margin-block-start: .7rem !important; padding-inline-start: 1.2rem; font-size: .9rem; color: var(--accent); font-weight: 600; }

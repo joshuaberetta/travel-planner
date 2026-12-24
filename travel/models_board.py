@@ -49,6 +49,19 @@ class Via(models.TextChoices):
 
 
 class Card(models.Model):
+    class Need(models.TextChoices):
+        """What is being looked for, when the card is one: a need gathers
+        offers from the places asked."""
+
+        LODGING = "lodging", _l("Somewhere to stay")
+        CAR = "car", _l("Car hire")
+        FLIGHT = "flight", _l("Flight")
+        TRAIN = "train", _l("Train")
+        TRANSFER = "transfer", _l("Transfer or taxi")
+        RESTAURANT = "restaurant", _l("Restaurant")
+        ACTIVITY = "activity", _l("Activity or tickets")
+        OTHER = "other", _l("Something else")
+
     class Status(models.TextChoices):
         TODO = "todo", _l("To do")
         PICKED = "picked", _l("Picked up")
@@ -59,6 +72,14 @@ class Card(models.Model):
     board = models.ForeignKey(Board, on_delete=models.CASCADE, related_name="cards")
     title = models.CharField(max_length=160)
     details = models.TextField(blank=True)
+    # A need: what is wanted, where and for when. Empty on a plain task.
+    need = models.CharField(max_length=12, choices=Need.choices, blank=True)
+    place = models.CharField(max_length=120, blank=True)
+    starts = models.DateField(null=True, blank=True)
+    ends = models.DateField(null=True, blank=True)
+    trip = models.ForeignKey(
+        "travel.Trip", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     waiting_on = models.CharField(max_length=10, choices=Party.choices)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.TODO)
     picked_by = models.CharField(max_length=10, choices=Party.choices, blank=True)
@@ -75,6 +96,60 @@ class Card(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class Offer(models.Model):
+    """One place asked about a card's need, and where that stands: what it
+    quoted, whether it answered, and whether it was dropped or chosen."""
+
+    class Status(models.TextChoices):
+        ASKED = "asked", _l("Asked, no answer yet")
+        QUOTED = "quoted", _l("Quoted")
+        HELD = "held", _l("Held for you")
+        UNAVAILABLE = "unavailable", _l("Not available")
+        DROPPED = "dropped", _l("Dropped")
+        CHOSEN = "chosen", _l("Chosen")
+        BOOKED = "booked", _l("Booked")
+
+    class Channel(models.TextChoices):
+        CALL = "call", _l("Phone call")
+        TEXT = "text", _l("Text or chat")
+        EMAIL = "email", _l("Email")
+        WEB = "web", _l("Website")
+        IN_PERSON = "in_person", _l("In person")
+        OTHER = "other", _l("Other")
+
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="offers")
+    vendor = models.CharField(max_length=120)
+    channel = models.CharField(max_length=10, choices=Channel.choices, default=Channel.OTHER)
+    contact = models.CharField(max_length=160, blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.ASKED)
+    price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=3, blank=True)
+    terms = models.CharField(max_length=300, blank=True)
+    valid_until = models.DateField(null=True, blank=True)
+    reference = models.CharField(max_length=60, blank=True)
+    notes = models.TextField(blank=True)
+    dropped_why = models.CharField(max_length=200, blank=True)
+    # The times a booking would have, as the place tells them: local, with its zone.
+    starts_at = models.CharField(max_length=16, blank=True)
+    ends_at = models.CharField(max_length=16, blank=True)
+    tz = models.CharField(max_length=64, blank=True)
+    last_contact = models.DateTimeField()
+    draft = models.ForeignKey(
+        "travel.Draft", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    author = models.CharField(max_length=10, choices=Party.choices)
+    via = models.CharField(max_length=10, choices=Via.choices)
+    version = models.PositiveIntegerField(default=1)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["created"]
+
+    def __str__(self):
+        return self.vendor
 
 
 class CardComment(models.Model):
