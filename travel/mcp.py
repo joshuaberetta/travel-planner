@@ -9,6 +9,7 @@ each POST stands alone, so it runs under the ordinary WSGI server. Tools call
 import json
 import logging
 import time
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -17,8 +18,18 @@ from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
 from django.utils import timezone
 
-from . import access, drafts, plan_checks, present, services
-from .models import Category, Change, DatePrecision, Event, Person, Status, Stay, Visibility
+from . import access, drafts, geocoding, plan_checks, present, services
+from .models import (
+    Booking,
+    Category,
+    Change,
+    DatePrecision,
+    Event,
+    Person,
+    Status,
+    Stay,
+    Visibility,
+)
 
 # Newest first. 2026-07-28 drops the initialize handshake; a client that
 # speaks only that version gets a 400 naming these and can fall back.
@@ -178,21 +189,97 @@ def _with_names(rows: list[dict]) -> list[dict]:
     ]
 
 
-def _place_or_error(query: str):
-    place = services.resolve_place(query)
-    if place is None:
+# The call being answered: who asked and with what, so that a place named in it
+# is looked up with its hints, and what should be checked reaches the answer.
+_CALL: ContextVar = ContextVar("mcp_call", default=None)
+
+PLACE_HINTS = {
+    "country": {
+        "type": "string",
+        "description": "Two-letter country code for the place, when the name alone is unclear",
+    },
+    "lat": {"type": "number", "description": "The place's latitude, if known"},
+    "lng": {"type": "number", "description": "The place's longitude, if known"},
+}
+PLACE_NOTE = (
+    " A place name alone can match the wrong country: give country (two letters) or lat "
+    "and lng when you know them. If the answer has place_check, the match is doubtful: "
+    "show the user what was found and the others before going on."
+)
+
+
+def _hints(given: dict | None = None) -> dict:
+    """Country, coordinates and nearby stays for a place named in this call."""
+    call = _CALL.get() or {}
+    user, arguments = call.get("user"), given if given is not None else call.get("arguments", {})
+    country = arguments.get("country") or ""
+    if not isinstance(country, str) or (country and len(country) != 2):
+        raise RpcError(INVALID_PARAMS, "country must be a two-letter code like TH")
+    lat, lng = arguments.get("lat"), arguments.get("lng")
+    point = None
+    if lat is not None or lng is not None:
+        ok = all(isinstance(v, int | float) and not isinstance(v, bool) for v in (lat, lng))
+        if not ok or not (-90 <= lat <= 90 and -180 <= lng <= 180):
+            raise RpcError(INVALID_PARAMS, "lat and lng must be given together, as numbers")
+        point = (lat, lng)
+    near = []
+    if user is not None:
+        try:
+            start = _date(arguments, "start") or _date(arguments, "start_date")
+            end = _date(arguments, "end") or _date(arguments, "end_date")
+        except RpcError:
+            start = end = None
+        near = services.near_points(user, start, end)
+    return {"country": country, "point": point, "near": near}
+
+
+def _checked(query: str, check: dict | None) -> None:
+    call = _CALL.get()
+    if check and call is not None:
+        call["checks"].append({"asked": query, **check})
+
+
+def _place_or_error(query: str, given: dict | None = None):
+    hints = _hints(given)
+    found = services.find_place(query, **hints)
+    if found is None:
+        where = f" in {hints['country'].upper()}" if hints["country"] else ""
         raise services.ServiceError(
-            "Place not found", {"place": [f"Couldn't find a place called {query!r}."]}
+            "Place not found", {"place": [f"Couldn't find a place called {query!r}{where}."]}
         )
-    return place
+    _checked(query, found.check())
+    return found.place
 
 
-def _search(user, arguments: dict, channel: str = "mcp") -> dict:
+def _search(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
     query = _text(arguments, "query")
     if not query:
         raise RpcError(INVALID_PARAMS, "query is required")
     start, end = _window(arguments)
-    return {"results": _with_names(services.search(user, query, start, end))}
+    out = {"results": _with_names(services.search(user, query, start, end))}
+    q = geocoding.plain(query)
+    if len(q) < 2:
+        return out
+    events = access.with_levels(user, access.visible_events(user).select_related("place"))
+    out["events"] = [
+        d
+        for e in events
+        if e.level >= access.Level.DETAILS
+        and (start is None or e.end_date >= start)
+        and (end is None or e.start_date <= end)
+        and q in geocoding.plain(f"{e.title} {e.place.name if e.place_id else ''}")
+        and (d := present.event_dict(e, e.level))
+    ][:50]
+    if BUDGET in scopes:
+        from .mcp_money import booking_dict
+
+        fields = ("title", "provider", "reference", "origin", "destination", "source", "notes")
+        out["bookings"] = [
+            booking_dict(b)
+            for b in Booking.objects.filter(owner=user)
+            if q in geocoding.plain(" ".join(getattr(b, f) for f in fields))
+        ][:50]
+    return out
 
 
 def _get_item(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
@@ -222,7 +309,7 @@ def _where_is(user, arguments: dict, channel: str = "mcp") -> dict:
     elif name:
         people = list(services.find_people(user, name))
     else:
-        raise RpcError(INVALID_PARAMS, "Give person (a name) or person_id")
+        people = [user.person]
     if not people:
         return {"date": on.isoformat(), "found": False, "people": []}
     if len(people) > 1:
@@ -306,6 +393,7 @@ FORM_NAMES = {
     "paid_by_id": "paid_by",
     "split_with_ids": "split_with",
     "settled_with_ids": "settled_with",
+    "traveller_ids": "people",
 }
 ARG_NAMES = {v: k for k, v in FORM_NAMES.items()}
 STAY_ARGS = (
@@ -318,6 +406,7 @@ STAY_ARGS = (
     "visibility",
     "notes",
     "companion_ids",
+    "no_lodging_needed",
 )
 EVENT_ARGS = ("title", "start", "end", "date_precision", "category", "link", "visibility", "notes")
 
@@ -334,8 +423,10 @@ def _defaults(model, data: dict) -> dict:
     return services.with_model_defaults(model, data)
 
 
-def _place_fields(query: str) -> dict:
-    return services.place_fields(query)[0]
+def _place_fields(query: str, given: dict | None = None) -> dict:
+    fields, _label, check = services.place_found(query, **_hints(given))
+    _checked(query, check)
+    return fields
 
 
 def _person_field(user, arguments: dict) -> dict:
@@ -519,6 +610,18 @@ ITEM_ARGS = {"stay": STAY_ARGS, "event": EVENT_ARGS}
 MAX_DRAFTS = 20
 
 
+def _booking_people(user, arguments: dict, data: dict) -> dict:
+    """Who a booking is for. traveller_ids names everyone (the user's own person
+    id included); companion_ids means the user and these people."""
+    everyone, companions = arguments.get("traveller_ids"), arguments.get("companion_ids")
+    if everyone is None and companions is None:
+        return data
+    ids = everyone if everyone is not None else [user.person.pk, *(companions or [])]
+    if not isinstance(ids, list) or not all(isinstance(i, int) for i in ids):
+        raise RpcError(INVALID_PARAMS, "traveller_ids and companion_ids are lists of person ids")
+    return {**data, "people": list(dict.fromkeys(ids))}
+
+
 def _create_drafts(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
     items = arguments.get("items")
     if not isinstance(items, list) or not items:
@@ -540,12 +643,16 @@ def _create_drafts(user, arguments: dict, channel: str = "mcp", scopes=frozenset
             # "kind" names the draft's kind here; the booking's own is booking_kind.
             data = _amounts(_form_data(item, [a for a in ITEM_ARGS[kind] if a != "kind"]))
             data["kind"] = _text(item, "booking_kind") or "flight"
+            data = _booking_people(user, item, data)
             label = " → ".join(x for x in (data.get("origin"), data.get("destination")) if x)
             item_ref = _text(item, "external_ref") or (
                 f"{ref}#{n}" if ref and len(items) > 1 else ref
             )
             draft = drafts.propose(user, kind, data, label, source, item_ref, channel)
-            out.append(drafts.as_dict(draft))
+            if isinstance(draft, drafts.UpToDate):
+                out.append(drafts.up_to_date_dict(kind, draft, data))
+            else:
+                out.append(drafts.as_dict(draft))
             continue
         data = _form_data(item, ITEM_ARGS[kind]) | _person_field(user, item)
         if kind == "event" and "start_date" in data:
@@ -555,7 +662,8 @@ def _create_drafts(user, arguments: dict, channel: str = "mcp", scopes=frozenset
         label, problems = "", {}
         if _text(item, "place"):
             try:
-                fields, label = services.place_fields(_text(item, "place"))
+                fields, label, check = services.place_found(_text(item, "place"), **_hints(item))
+                _checked(_text(item, "place"), check)
                 data |= fields
             except services.ServiceError as e:
                 problems = e.errors
@@ -566,10 +674,11 @@ def _create_drafts(user, arguments: dict, channel: str = "mcp", scopes=frozenset
             draft.problems = {**problems, **draft.problems}
             draft.save(update_fields=["problems"])
         out.append(drafts.as_dict(draft))
-    return {
-        "drafts": out,
-        "note": "Saved as drafts only. Show them to the user; confirm_draft saves one.",
-    }
+    waiting = [d for d in out if d.get("status") != "up_to_date"]
+    note = "Saved as drafts only. Show them to the user; confirm_draft saves one."
+    if not waiting:
+        note = "Everything here is already saved and up to date. No drafts were made."
+    return {"drafts": out, "note": note}
 
 
 def _list_drafts(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
@@ -590,6 +699,15 @@ def _pending_draft(user, arguments: dict, scopes=frozenset()):
 def _confirm_draft(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
     draft = _pending_draft(user, arguments, scopes)
     overrides = _form_data(arguments, ITEM_ARGS[draft.kind])
+    match_id = _int(arguments, "match_id")
+    if match_id is not None:
+        model = services.LOGGED[draft.kind]
+        try:
+            services.get_editable(user, model, match_id)
+        except services.NotFound:
+            raise RpcError(INVALID_PARAMS, f"No {draft.kind} of yours with id {match_id}") from None
+        draft.match_id, draft.match_reason = match_id, "chosen"
+        draft.save(update_fields=["match_id", "match_reason"])
     if _text(arguments, "place"):
         overrides |= _place_fields(_text(arguments, "place"))
     as_new = bool(arguments.get("as_new"))
@@ -634,7 +752,11 @@ STAY_PROPS = {
     "companion_ids": {
         "type": "array",
         "items": {"type": "integer"},
-        "description": "People travelling with you (ids from where_is or get_overview)",
+        "description": "People travelling with you (ids from list_people or get_overview)",
+    },
+    "no_lodging_needed": {
+        "type": "boolean",
+        "description": "Staying with friends or at home: stops the reminder to book lodging",
     },
 }
 EVENT_PROPS = {
@@ -674,8 +796,11 @@ TOOLS = {
             name="search",
             title="Search trips",
             description=(
-                "Find stays by city, country, person, or (where you may see them) "
-                "title, venue and your own notes. Optional date window."
+                "Find stays by city, country (its name or two-letter code), person, "
+                "or (where you may see them) title, venue, your own notes and "
+                "external_ref. Accents and case don't matter. Also gives matching "
+                "events and, with money access, bookings (title, provider, "
+                "reference, route). Optional date window."
             ),
             input_schema=_schema(
                 {"query": {"type": "string", "description": "Words to look for"}, **WINDOW},
@@ -683,6 +808,7 @@ TOOLS = {
             ),
             scope="read",
             run=_search,
+            pass_scopes=True,
         ),
         Tool(
             name="get_item",
@@ -711,9 +837,11 @@ TOOLS = {
             name="where_is",
             title="Where is someone",
             description=(
-                "Where a person is on a date (default today): you, your contacts, "
-                "or someone you follow. If several people match the name, the "
-                "answer lists them; call again with person_id."
+                "Where a person is on a date (default today): the user when no "
+                "person is given, their contacts, or someone they follow. A stay "
+                "they are a companion on counts (it says who it is with). If "
+                "several people match the name, the answer lists them; call again "
+                "with person_id."
             ),
             input_schema=_schema(
                 {
@@ -738,6 +866,7 @@ TOOLS = {
             input_schema=_schema(
                 {
                     "place": {"type": "string", "description": "A city or venue"},
+                    **PLACE_HINTS,
                     "stay_id": {"type": "integer"},
                     "radius_km": {"type": "integer", "minimum": 1, "maximum": 2000},
                     **WINDOW,
@@ -771,6 +900,7 @@ TOOLS = {
             input_schema=_schema(
                 {
                     "place": {"type": "string", "description": "A city or region"},
+                    **PLACE_HINTS,
                     "country": {"type": "string", "description": "Two-letter code, e.g. KE"},
                 }
             ),
@@ -788,11 +918,12 @@ TOOLS = {
                 "updates the same stay instead of adding another. Use dry_run to "
                 "preview, and ask before saving if the user hasn't confirmed. "
                 "The answer's warnings list a stay this may duplicate or clash "
-                "with: tell the user and fix it."
+                "with: tell the user and fix it." + PLACE_NOTE
             ),
             input_schema=_schema(
                 {
                     "place": {"type": "string"},
+                    **PLACE_HINTS,
                     **WINDOW,
                     **STAY_PROPS,
                     "person_id": {"type": "integer", "description": "Default: you"},
@@ -819,6 +950,7 @@ TOOLS = {
                     **WINDOW,
                     "stay_id": {"type": "integer"},
                     "place": {"type": "string"},
+                    **PLACE_HINTS,
                     **EVENT_PROPS,
                     "person_id": {"type": "integer"},
                     "external_ref": {"type": "string"},
@@ -843,6 +975,7 @@ TOOLS = {
                     "kind": {"type": "string", "enum": ["stay", "event"], "default": "stay"},
                     "id": {"type": "integer"},
                     "place": {"type": "string"},
+                    **PLACE_HINTS,
                     **WINDOW,
                     **STAY_PROPS,
                     "link": EVENT_PROPS["link"],
@@ -922,7 +1055,13 @@ TOOLS = {
                 "the user and confirm the ones they want. With money access, "
                 "bookings too (kind 'booking', with add_booking's fields and the "
                 "booking's own type in booking_kind, e.g. 'flight'): they "
-                "match an existing booking with the same reference and start."
+                "match a saved booking with the same reference and route, so a "
+                "changed time updates it; one that is already saved just so "
+                "comes back as up_to_date with no draft. Each kind uses its own "
+                "fields and ignores the rest: stays take place, start, end, "
+                "companion_ids; events take title, start, end, place, stay_id; "
+                "bookings take add_booking's fields (traveller_ids or "
+                "companion_ids for who it is for) and no place." + PLACE_NOTE
             ),
             input_schema=_schema(
                 {
@@ -934,6 +1073,7 @@ TOOLS = {
                             "properties": {
                                 "kind": {"type": "string", "enum": ["stay", "event", "booking"]},
                                 "place": {"type": "string"},
+                                **PLACE_HINTS,
                                 **WINDOW,
                                 **STAY_PROPS,
                                 "link": EVENT_PROPS["link"],
@@ -968,14 +1108,17 @@ TOOLS = {
             title="Save a draft",
             description=(
                 "Save a draft into the plan once the user agrees. If it matched an "
-                "existing item, that item is updated, unless as_new. Any field "
+                "existing item, that item is updated, unless as_new; match_id "
+                "names the item to update when the draft could not tell. Any field "
                 "given here overrides the draft's. dry_run previews."
             ),
             input_schema=_schema(
                 {
                     "id": {"type": "integer"},
                     "as_new": {"type": "boolean", "default": False},
+                    "match_id": {"type": "integer"},
                     "place": {"type": "string"},
+                    **PLACE_HINTS,
                     **WINDOW,
                     **STAY_PROPS,
                     "dry_run": DRY_RUN,
@@ -1034,11 +1177,15 @@ def _tools_call(user, scopes, params, channel) -> dict:
             "mcp tool=%s user=%s %s ms=%s channel=%s", tool.name, user.pk, outcome, ms, channel
         )
 
+    call = {"user": user, "arguments": arguments, "checks": []}
+    token = _CALL.set(call)
     try:
         if tool.pass_scopes:
             data = tool.run(user, arguments, channel, scopes=frozenset(scopes))
         else:
             data = tool.run(user, arguments, channel)
+        if call["checks"] and isinstance(data, dict):
+            data = {**data, "place_check": call["checks"]}
     except services.ServiceError as e:
         # A problem the assistant can fix and retry: a tool result, not a protocol error.
         done("refused")
@@ -1054,6 +1201,8 @@ def _tools_call(user, scopes, params, channel) -> dict:
         log.exception("mcp tool=%s failed for user=%s", tool.name, user.pk)
         text = json.dumps({"error": "Something went wrong on the server; it has been reported."})
         return {"content": [{"type": "text", "text": text}], "isError": True}
+    finally:
+        _CALL.reset(token)
     done("ok")
     # Round-trip through JSON so dates and other values come out as plain JSON.
     structured = absolute_urls(json.loads(json.dumps(data, cls=DjangoJSONEncoder)))

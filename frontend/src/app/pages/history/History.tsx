@@ -96,8 +96,12 @@ export default function History({ countries, continents, off_map, been, cities, 
     <div className="been">
       <PageHead title={t("Where you've been")}>
         <span className="muted small">{sharing ? t("Shared with people you let follow you") : t("Only you see this")}</span>
+        <a className="button secondary small" href="/been/leaderboard/">{t("Leaderboard")}</a>
         {stats.places > 0 && <ShareCard filename="where-ive-been" build={card} />}
       </PageHead>
+      {been.GB && (
+        <p className="card small">{t("The United Kingdom now counts as four countries. Tick the ones you've been to (England, Scotland, Wales, Northern Ireland) and the old tick goes away.")}</p>
+      )}
 
       <div className="been-top">
         <div className="been-numbers card">

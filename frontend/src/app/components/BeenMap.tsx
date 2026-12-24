@@ -83,6 +83,8 @@ export function BeenMap({ states, names, offMap = {}, words = {}, onPick, label,
     if (still) sel.call(zoomer.current.scaleBy, f); else sel.transition().duration(220).call(zoomer.current.scaleBy, f);
   };
 
+  const wholes = useMemo(() => new Set(world?.whole.values() ?? []), [world]);
+
   const dots = useMemo(() => {
     if (!world) return [];
     const out: { code: string; x: number; y: number }[] = [];
@@ -113,10 +115,14 @@ export function BeenMap({ states, names, offMap = {}, words = {}, onPick, label,
               <path className="grid" d={world.grid} />
               <path className="shore" d={world.land} />
               <g className="lands">
-                {[...world.countries].map(([code, d]) => (
-                  <path key={code} d={d} data-code={names[code] ? code : undefined}
-                    className={`${states[code] ?? ""}${over === code ? " over" : ""}`} />
-                ))}
+                {[...world.countries].filter(([code]) => !wholes.has(code)).map(([code, d]) => {
+                  // A part takes its whole's colour until it has its own: an old "United Kingdom" tick.
+                  const state = states[code] ?? states[world.whole.get(code) ?? ""] ?? "";
+                  return (
+                    <path key={code} d={d} data-code={names[code] ? code : undefined}
+                      className={`${state}${over === code ? " over" : ""}`} />
+                  );
+                })}
               </g>
               <path className="borders" d={world.borders} />
               <path className="coast" d={world.land} />

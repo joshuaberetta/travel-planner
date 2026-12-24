@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -12,7 +12,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from . import billing, forms_json, group, pagedata, services, trips
-from .forms import TIME_ZONES
+from .forms import LEG_KINDS, TIME_ZONES
 from .models import Booking, Stay
 from .pages import render_page, url
 from .views import confirm_delete
@@ -76,6 +76,15 @@ def _form_page(request, form, title, booking=None):
             "time_zones": list(TIME_ZONES),
             "cancel": _back(booking) if booking else url("bookings"),
             "delete_url": url("booking_delete", booking.code) if booking else None,
+            "leg_kinds": [[k, str(dict(Booking.Kind.choices)[k])] for k in LEG_KINDS],
+            # A file is attached once the booking exists.
+            "ticket": {
+                "url": url("booking_ticket", booking.code) if booking.ticket else None,
+                "name": booking.ticket_name,
+                "upload": url("booking_ticket", booking.code),
+            }
+            if booking
+            else None,
         },
         title=title,
         status=422 if form.is_bound else 200,
@@ -126,3 +135,70 @@ def booking_delete(request, pk):
         messages.success(request, _("Deleted “%(label)s”.") % {"label": label})
         return redirect(back)
     return confirm_delete(request, booking, "booking", url("booking_edit", booking.code))
+
+
+TICKET_TYPES = {
+    ".pdf": "application/pdf",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+}
+MAX_TICKET = 10 * 1024 * 1024
+# How each kind of file starts, so a file is what its name says.
+SIGNATURES = {
+    ".pdf": (b"%PDF-",),
+    ".jpg": (b"\xff\xd8\xff",),
+    ".jpeg": (b"\xff\xd8\xff",),
+    ".png": (b"\x89PNG\r\n\x1a\n",),
+    ".webp": (b"RIFF",),
+}
+
+
+@login_required
+@billing.requires("money")
+@require_http_methods(["GET", "POST"])
+def booking_ticket(request, pk):
+    """The ticket or confirmation attached to a booking: the owner opens it
+    (GET), attaches or replaces it, or takes it away (POST)."""
+    booking = _get(request, pk)
+    if request.method == "GET":
+        if not booking.ticket:
+            raise Http404
+        ext = "." + booking.ticket.name.rsplit(".", 1)[-1].lower()
+        response = FileResponse(
+            booking.ticket.open("rb"),
+            content_type=TICKET_TYPES.get(ext, "application/octet-stream"),
+            filename=booking.ticket_name or f"ticket{ext}",
+        )
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        response["Content-Security-Policy"] = "default-src 'none'; sandbox"
+        return response
+    back = redirect("travel:booking_edit", booking.code)
+    upload = request.FILES.get("ticket")
+    if request.POST.get("remove"):
+        if booking.ticket:
+            booking.ticket.delete(save=False)
+        booking.ticket, booking.ticket_name = "", ""
+        booking.save(update_fields=["ticket", "ticket_name", "updated"])
+        messages.success(request, _("Removed the file."))
+        return back
+    if upload is None:
+        messages.error(request, _("Choose a file to attach."))
+        return back
+    ext = "." + upload.name.rsplit(".", 1)[-1].lower() if "." in upload.name else ""
+    if ext not in TICKET_TYPES or not upload.read(12).startswith(SIGNATURES[ext]):
+        messages.error(request, _("A ticket can be a PDF, or a JPEG, PNG or WebP picture."))
+        return back
+    if upload.size > MAX_TICKET:
+        messages.error(request, _("That file is over 10 MB. Try a smaller one."))
+        return back
+    upload.seek(0)
+    if booking.ticket:
+        booking.ticket.delete(save=False)
+    booking.ticket_name = upload.name[-200:]
+    booking.ticket.save(f"ticket{ext}", upload, save=False)
+    booking.save(update_fields=["ticket", "ticket_name", "updated"])
+    messages.success(request, _("Attached “%(name)s”.") % {"name": booking.ticket_name})
+    return back

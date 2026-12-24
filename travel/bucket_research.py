@@ -343,8 +343,10 @@ def use(user, adventure: Adventure) -> bool:
     if months:
         adventure.months = ",".join(str(m) for m in months)
     if days and not adventure.days:
+        longest = row.data.get("days_max") or 0
         adventure.days = days
-    adventure.save(update_fields=["months", "days", "updated"])
+        adventure.days_max = longest if longest > days else None
+    adventure.save(update_fields=["months", "days", "days_max", "updated"])
     return bool(months or days)
 
 

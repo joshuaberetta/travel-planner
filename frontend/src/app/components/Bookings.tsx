@@ -5,6 +5,40 @@ export interface BookingData {
   id: number; kind: string; kind_label: string; icon: string; label: string; reference: string; when: string;
   provider: string; seat: string; link: string; notes: string; cost: string | null;
   edit_url: string | null; track_url: string | null; stay: LinkRef | null; trip: LinkRef | null;
+  name: string; route: string; people: string[]; legs: { icon: string; route: string; when: string }[];
+  cancel_by: string | null; ticket_url: string | null;
+}
+
+interface Part { type: "leg" | "wait"; kind: string; icon?: string; kind_label?: string; route?: string; when?: string; text?: string }
+export interface TravelDay {
+  date: string; day: string; route: string; from: string; to: string; legs_label: string; travellers_label: string;
+  names: string[]; parts: Part[]; warnings: string[];
+}
+
+/** One day's transport as a journey: its legs in order, with the wait between bookings. */
+export function TravelDays({ days }: { days: TravelDay[] }) {
+  return (
+    <>
+      {days.map((d) => (
+        <li key={d.date} className="card travel-day">
+          <div>
+            <strong>{t("Travel day")}</strong>{" "}
+            <span className="muted">{d.day} · {d.from} – {d.to}</span>
+          </div>
+          <div className="small">
+            {d.route && <>{d.route} · </>}{d.legs_label} · {d.travellers_label}
+            {d.names.length > 1 && <span className="muted"> ({d.names.join(", ")})</span>}
+          </div>
+          <ol className="travel-parts small">
+            {d.parts.map((p, i) => p.type === "leg"
+              ? <li key={i}><span aria-hidden="true" title={p.kind_label}>{p.icon}</span> {p.route} <span className="muted">{p.when}</span></li>
+              : <li key={i} className={`wait ${p.kind === "wait" ? "muted" : "error"}`}>{p.text}</li>)}
+          </ol>
+          {d.warnings.map((w) => <p key={w} className="error small">{w}</p>)}
+        </li>
+      ))}
+    </>
+  );
 }
 
 export function Bookings({ list }: { list: BookingData[] }) {
@@ -14,18 +48,32 @@ export function Bookings({ list }: { list: BookingData[] }) {
         <li key={b.id} className="card booking">
           <div className="booking-head">
             <span className="kind" title={b.kind_label} aria-hidden="true">{b.icon}</span>
-            <strong>{b.label}</strong>
+            <strong>{b.name}</strong>
             {b.reference && <code className="ref">{b.reference}</code>}
             <span className="spacer" />
             {b.edit_url && <a href={b.edit_url}>{t("Edit")}</a>}
           </div>
+          {b.route && <div>{b.route}</div>}
+          {b.legs.length > 0 && (
+            <ol className="travel-parts small">
+              {b.legs.map((l, i) => <li key={i}><span aria-hidden="true">{l.icon}</span> {l.route} <span className="muted">{l.when}</span></li>)}
+            </ol>
+          )}
           <div className="small">
             {b.when}
             {b.provider && ` · ${b.provider}`}
             {b.seat && ` · ${b.seat}`}
             {b.cost && <> · {b.cost} {b.track_url && <a className="muted" href={b.track_url} title={t("Split it, mark it for reimbursement, or set a budget")}>{t("track")}</a>}</>}
             {b.link && <> · <Out href={b.link}>{t("Manage")}</Out></>}
+            {b.ticket_url && <> · <a href={b.ticket_url} target="_blank" rel="noreferrer">{t("Ticket")}</a></>}
           </div>
+          {(b.people.length > 0 || b.cancel_by) && (
+            <div className="small muted">
+              {b.people.length > 0 && <T text="For {names}" names={b.people.join(", ")} />}
+              {b.people.length > 0 && b.cancel_by && " · "}
+              {b.cancel_by && <T text="Free cancellation until {when}" when={b.cancel_by} />}
+            </div>
+          )}
           {(b.stay || b.trip) && (
             <div className="small muted">
               {b.stay && <><T text="For <a>{label}</a>" a={<a href={b.stay.url} />} label={b.stay.label} /></>}

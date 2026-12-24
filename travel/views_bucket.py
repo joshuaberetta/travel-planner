@@ -71,8 +71,17 @@ def card(a: Adventure, viewer, with_fits: bool = True) -> dict:
             if place
             else None
         ),
+        "places": [
+            {"name": p.name, "country": p.country, "lat": p.lat, "lng": p.lng} for p in a.places
+        ],
+        "region": a.region,
+        "where": bucket.where(a),
         "months": a.month_list,
+        "season": a.get_season_display() if a.season and not a.month_list else "",
         "days": a.days,
+        "days_max": a.days_max,
+        "tags": a.tag_list if own else [],
+        "needs_length": bucket.needs_length(a) if with_fits and own else "",
         "year": a.year,
         "status": a.status,
         "open": a.openness == Adventure.Openness.FRIENDS,
@@ -143,7 +152,11 @@ def bucket_list(request):
         except bucket.BucketError as exc:
             messages.error(request, str(exc))
         return redirect("travel:bucket")
+    tag = " ".join(request.GET.get("group", "").split())
     own = [card(a, user) for a in bucket.mine(user)]
+    tags = bucket.tags_of(user)
+    if tag:
+        own = [c for c in own if tag.casefold() in [t.casefold() for t in c["tags"]]]
     theirs = [card(a, user, with_fits=False) for a in bucket.from_friends(user)]
     theirs.sort(key=lambda c: (c["answer"] != "invited", c["owner"]["name"].lower()))
     return render_page(
@@ -154,8 +167,11 @@ def bucket_list(request):
             "done": [c for c in own if c["status"] == "done"],
             "friends": [c for c in theirs if c["answer"] != "declined"],
             "audience": bucket.audience(user),
+            "tags": tags,
+            "tag": tag,
             "urls": {
                 "new": url("adventure_create"),
+                "list": url("bucket"),
                 "timeline": url("timeline"),
                 "ideas": url("ideas"),
                 "people": url("people"),
@@ -229,9 +245,11 @@ def bucket_community(request):
                     "code": a.code,
                     "title": a.title,
                     "notes": a.notes,
-                    "place": _where(a.place) if a.place else "",
+                    "place": bucket.where(a) or (_where(a.place) if a.place else ""),
                     "months": a.month_list,
+                    "season": a.get_season_display() if a.season and not a.month_list else "",
                     "days": a.days,
+                    "days_max": a.days_max,
                     "done": a.status == "done",
                     "by": a.owner.person.name,
                     "taken": a.taken,
@@ -556,8 +574,10 @@ def adventure_join(request, token):
             "invitation": {
                 "title": adventure.title,
                 "by": adventure.owner.person.name,
-                "place": _where(place) if place else "",
-                "months": adventure.month_list,
+                "place": bucket.where(adventure)
+                if adventure.region or len(adventure.places) > 1
+                else (_where(place) if place else ""),
+                "months": adventure.good_months,
                 "days": adventure.days,
                 "people": adventure.interests.filter(status="in").count(),
             },

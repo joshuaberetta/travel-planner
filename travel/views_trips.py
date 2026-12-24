@@ -12,6 +12,7 @@ from . import (
     billing,
     forms_json,
     group,
+    journeys,
     money,
     pagedata,
     pagedata_group,
@@ -128,9 +129,19 @@ def trip_detail(request, pk):
     home = user.profile.home_currency
     has_money = billing.has_feature(user, "money")
 
+    booked = list(trips.bookings(user, trip)) if has_money else []
+    days = journeys.travel_days(booked)
+
+    def travel_before(stay) -> list:
+        """Travel days up to the day this stay starts, not shown yet."""
+        taken = [d for d in days if d["date"] <= stay.start_date.isoformat()]
+        del days[: len(taken)]
+        return taken
+
     def leg(item) -> dict:
         stay = item.stay
         return {
+            "travel_before": travel_before(stay),
             "id": stay.pk,
             "label": stay.label,
             "url": url("stay_detail", stay.code),
@@ -171,7 +182,9 @@ def trip_detail(request, pk):
             "add_expense": url("expense_create") + f"?trip={trip.pk}",
             "money": url("money") + f"?trip={trip.pk}",
         },
-        "legs": [leg(item) for item in summary.legs],
+        "legs": (legs := [leg(item) for item in summary.legs]),
+        "travel_after": days if legs else [],
+        "travel_alone": [] if legs else days,
         "loose_events": [
             {
                 "id": e.pk,
@@ -204,9 +217,7 @@ def trip_detail(request, pk):
         },
     }
     if has_money:
-        props["bookings"] = [
-            pagedata.booking_row(b, context=True) for b in trips.bookings(user, trip)
-        ]
+        props["bookings"] = [pagedata.booking_row(b, context=True) for b in booked]
         props["totals"] = pagedata.totals_card(
             money.total(money.rows_for(user, trip=trip), home), home
         )

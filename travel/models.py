@@ -5,6 +5,8 @@ Visibility rules live in `travel.access`, not here, so every view goes through
 the same checks.
 """
 
+import secrets
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
@@ -632,6 +634,13 @@ class Event(DatedItem):
             raise ValidationError({"stay": _("The stay must belong to the same person.")})
 
 
+def ticket_path(instance, filename) -> str:
+    # A random name: the address gives nothing away, and the view that serves
+    # the file checks that it is the owner asking.
+    ext = Path(filename).suffix.lower()[:5]
+    return f"tickets/{secrets.token_urlsafe(16)}{ext}"
+
+
 class Booking(CodeMixin, models.Model):
     """Something booked: a flight, train, bus, car hire, lodging or ticket.
     Private to its owner, like trips: followers never see bookings.
@@ -647,6 +656,8 @@ class Booking(CodeMixin, models.Model):
         FLIGHT = "flight", _l("Flight")
         TRAIN = "train", _l("Train")
         BUS = "bus", _l("Bus or coach")
+        FERRY = "ferry", _l("Ferry or boat")
+        TRANSFER = "transfer", _l("Transfer or taxi")
         CAR = "car", _l("Car hire")
         LODGING = "lodging", _l("Lodging")
         TICKET = "ticket", _l("Ticket")
@@ -691,6 +702,34 @@ class Booking(CodeMixin, models.Model):
     # the reference; never the cost), and who it is for (nobody named: everyone).
     shared_with_group = models.BooleanField(_l("Show to the group trip's members"), default=False)
     travellers = models.ManyToManyField("travel.TripMember", blank=True, related_name="bookings")
+    # Who it is for, among the owner and their contacts (nobody named: the owner).
+    people = models.ManyToManyField(
+        Person, blank=True, related_name="bookings_for", verbose_name=_l("Who it's for")
+    )
+    # A journey in parts on one ticket ("van, then ferry"): a list of
+    # {kind, origin, destination, departs, arrives}, times as local text.
+    legs = models.JSONField(default=list, blank=True)
+    cancel_by = models.DateTimeField(
+        _l("Free cancellation until"),
+        null=True,
+        blank=True,
+        help_text=_l("In the booking's own time zone."),
+    )
+    refund = models.DecimalField(
+        _l("Refund if cancelled by then"),
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text=_l("In the booking's currency. Empty: the full cost."),
+    )
+    ticket = models.FileField(
+        _l("Ticket or confirmation"), upload_to=ticket_path, max_length=200, blank=True
+    )
+    ticket_name = models.CharField(max_length=200, blank=True, editable=False)
+
+    # Kinds that take you from one place to another.
+    TRANSPORT = ("flight", "train", "bus", "ferry", "transfer")
 
     class Meta:
         ordering = ["starts_at", "pk"]
@@ -700,10 +739,27 @@ class Booking(CodeMixin, models.Model):
         return self.label
 
     @property
+    def route(self) -> str:
+        if self.kind == self.Kind.LODGING:
+            return ""
+        return " → ".join(p for p in (self.origin, self.destination) if p)
+
+    @property
+    def name(self) -> str:
+        return self.title or self.provider or self.get_kind_display()
+
+    @property
     def label(self) -> str:
-        route = " → ".join(p for p in (self.origin, self.destination) if p)
-        name = self.title or self.provider or self.get_kind_display()
-        return f"{name} {route}" if route and self.kind != self.Kind.LODGING else name
+        route, name = self.route, self.name
+        # A title that already names the places says it all.
+        said = all(p.casefold() in name.casefold() for p in (self.origin, self.destination) if p)
+        return f"{name} {route}" if route and not said else name
+
+    @property
+    def local_cancel_by(self):
+        if self.cancel_by is None:
+            return None
+        return self.cancel_by.astimezone(ZoneInfo(self.start_tz))
 
     @property
     def local_start(self):

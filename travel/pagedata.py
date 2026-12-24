@@ -8,21 +8,14 @@ than the feed or the connector would.
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import countries, present
+from . import countries, journeys, present
 from .access import Level
 from .dates import format_dates, write
 from .language import amount as show
 from .language import current
 from .pages import url
 
-BOOKING_ICONS = {
-    "flight": "✈︎",
-    "train": "🚆",
-    "bus": "🚌",
-    "car": "🚗",
-    "lodging": "🛏",
-    "ticket": "🎟",
-}
+BOOKING_ICONS = journeys.ICONS
 
 
 def person(p) -> dict:
@@ -131,8 +124,22 @@ def booking_row(b, *, readonly: bool = False, context: bool = False) -> dict:
         "kind_label": b.get_kind_display(),
         "icon": BOOKING_ICONS.get(b.kind, "•"),
         "label": b.label,
+        "name": b.name,
+        "route": b.route,
         "reference": b.reference,
         "when": when,
+        # Who it is for is the owner's business: a follower sees the booking, not the names.
+        "people": [] if readonly else [p.name for p in b.people.all()],
+        "legs": [
+            {
+                "icon": BOOKING_ICONS.get(leg["kind"], "•"),
+                "route": " → ".join(x for x in (leg.get("origin"), leg.get("destination")) if x),
+                "when": " – ".join(x[-5:] for x in (leg.get("departs"), leg.get("arrives")) if x),
+            }
+            for leg in b.legs
+        ],
+        "cancel_by": None,
+        "ticket_url": None,
         "provider": b.provider if b.provider and b.title else "",
         "seat": b.seat,
         "link": b.link,
@@ -145,6 +152,10 @@ def booking_row(b, *, readonly: bool = False, context: bool = False) -> dict:
     }
     if not readonly:
         row["edit_url"] = url("booking_edit", b.code)
+        if b.ticket:
+            row["ticket_url"] = url("booking_ticket", b.code)
+        if b.cancel_by:
+            row["cancel_by"] = write(b.local_cancel_by, "D j M Y, H:i T")
         if b.cost is not None:
             row["cost"] = f"{b.cost} {b.currency}"
             row["track_url"] = url("expense_create") + f"?booking={b.pk}"

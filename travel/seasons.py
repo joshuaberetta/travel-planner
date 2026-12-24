@@ -427,7 +427,12 @@ def gaps(user, today: date | None = None, least: int = 10, within: int = 365) ->
     stays = [s for s in my_stays(user) if s.end_date and s.end_date >= today and s.start_date]
     stays.sort(key=lambda s: s.start_date)
     out = []
-    for a, b in zip(stays, stays[1:], strict=False):
+    # `a` is the stay that covers furthest so far: a week away from a long base
+    # stay leaves no gap, because the base still runs.
+    a = stays[0] if stays else None
+    for b in stays[1:]:
+        if b.end_date <= a.end_date:
+            continue  # inside what `a` already covers
         nights = (b.start_date - a.end_date).days
         if nights >= least and (a.end_date - today).days <= within:
             out.append(
@@ -439,6 +444,7 @@ def gaps(user, today: date | None = None, least: int = 10, within: int = 365) ->
                     "before": b.place.name if b.place_id else "",
                 }
             )
+        a = b
     return out[:4]
 
 

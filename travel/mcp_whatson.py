@@ -14,6 +14,7 @@ from .mcp import (
     DATE,
     DRY_RUN,
     INVALID_PARAMS,
+    PLACE_HINTS,
     RpcError,
     Tool,
     _date,
@@ -208,6 +209,7 @@ TOOLS = [
         input_schema=_schema(
             {
                 "place": {"type": "string", "description": "A city"},
+                **PLACE_HINTS,
                 "stay_id": {"type": "integer"},
                 "start": DATE,
                 "end": DATE,
@@ -231,6 +233,7 @@ TOOLS = [
                 "title": {"type": "string"},
                 "kind": {"type": "string", "enum": KINDS},
                 "place": {"type": "string", "description": "The city, or venue and city"},
+                **PLACE_HINTS,
                 "starts": DATE,
                 "ends": DATE,
                 "time": {"type": "string", "description": "Like 19:30"},

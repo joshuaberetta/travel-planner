@@ -42,6 +42,12 @@ subscriptions · the Anthropic SDK for the research agent.
   who are in) when it firms up. A map of the ones with a place. On paid
   plans the assistant suggests adventures from a sentence and researches
   each one (best months, cost, who to write to), within a monthly allowance.
+- Leaderboard (`/been/leaderboard/`): share of the world's land covered, and
+  countries, continents, capital cities and countries lived in, beside friends
+  who share their history and, as a position only, all travellers (shown once
+  20 people have a history). A story-sized picture of it can be posted. In
+  travel history the United Kingdom counts as England, Scotland, Wales and
+  Northern Ireland, so the world is 198 countries.
 - Change history of web and connector edits on the profile; Claude can undo
   the latest through the connector.
 - Private calendar feed (iCal) to subscribe to from Google, Apple or Outlook;
@@ -96,6 +102,16 @@ subscriptions · the Anthropic SDK for the research agent.
 - Urgent items emailed straight away, the rest in a weekly digest.
 
 **Claude connector (MCP)**
+
+- A place given as a name is matched with care: towns before venues, the
+  country or coordinates given with it (`country`, `lat`, `lng`), and places
+  near the user's neighbouring stays. When the match is doubtful the answer
+  carries `place_check` with what was found and what else it could be.
+- A booking is found again by its reference and route, so a changed time
+  updates it and the same email twice makes no draft. Bookings take who they
+  are for, the parts of a journey on one ticket (`legs`), a free-cancellation
+  deadline and refund; a trip's `travel_days` read a day's transport as one
+  journey, with the wait between bookings and what overlaps.
 
 - Connect Claude (or another MCP app) at `/mcp` with OAuth: it can read your
   plans and what others share with you, plan and change stays and events

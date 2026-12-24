@@ -84,6 +84,9 @@ def stay_dict(stay, level: Level, highlighted: set | frozenset) -> dict | None:
             url=reverse("travel:stay_detail", args=[stay.code]),
         )
     data["editable"] = level == Level.OWNER
+    if level == Level.OWNER and stay.external_ref:
+        # Their own reference for it, so an assistant can tell it is already there.
+        data["external_ref"] = stay.external_ref
     data["overlap"] = level >= Level.LOCATION and stay.pk in highlighted
     return data
 

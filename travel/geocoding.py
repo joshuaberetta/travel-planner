@@ -7,11 +7,14 @@ search box (debounced) stays well inside that.
 """
 
 import logging
-from dataclasses import asdict, dataclass
+import unicodedata
+from dataclasses import asdict, dataclass, field
 
 import requests
 from django.conf import settings
 
+from . import countries
+from .geo import haversine_km
 from .models import GeocodeCache, Place
 
 log = logging.getLogger(__name__)
@@ -35,9 +38,12 @@ class PlaceResult:
     source_id: str = ""
     place_id: int | None = None  # set when it is already a saved Place
     detail: str = ""
+    kind: str = ""  # what OpenStreetMap calls it: city, village, island, hotel...
 
     def as_dict(self):
-        return asdict(self)
+        data = asdict(self)
+        data.pop("kind")
+        return data
 
 
 def _normalise(query: str) -> str:
@@ -60,7 +66,9 @@ def _from_photon_feature(feature: dict) -> PlaceResult | None:
         if bit and bit != props["name"]
     )
     osm = f"{props.get('osm_type', '')}{props.get('osm_id', '')}"
+    kind = props.get("osm_value") or "" if props.get("osm_key") in AREAS else "venue"
     return PlaceResult(
+        kind=kind,
         name=props["name"],
         city=city if city != props["name"] else props["name"],
         country=country,
@@ -72,10 +80,19 @@ def _from_photon_feature(feature: dict) -> PlaceResult | None:
     )
 
 
-def search_remote(query: str, limit: int = 6) -> list[PlaceResult]:
+def search_remote(query: str, limit: int = 6, near=None) -> list[PlaceResult]:
+    """Photon's answers for a query. With `near` (lat, lng) the search leans
+    towards that point; those answers are cached apart, by the degree."""
     key = _normalise(query)
     if len(key) < MIN_QUERY_LENGTH:
         return []
+    params = {"q": query, "limit": max(limit, 6), "lang": "en"}
+    if near is not None:
+        lat, lng = round(near[0]), round(near[1])
+        key = f"{key[:235]} @{lat},{lng}"
+        params |= {"lat": lat, "lon": lng}
+    elif limit > 6:
+        key = f"{key[:245]} #wide"
     cached = GeocodeCache.objects.filter(query=key).first()
     if cached is not None:
         features = cached.results
@@ -83,7 +100,7 @@ def search_remote(query: str, limit: int = 6) -> list[PlaceResult]:
         try:
             resp = requests.get(
                 settings.GEOCODER_URL,
-                params={"q": query, "limit": limit, "lang": "en"},
+                params=params,
                 headers={"User-Agent": settings.GEOCODER_USER_AGENT},
                 timeout=settings.GEOCODER_TIMEOUT,
             )
@@ -119,6 +136,204 @@ def search_local(query: str, limit: int = 5) -> list[PlaceResult]:
         )
         for p in places.distinct()[:limit]
     ]
+
+
+# --- Choosing one place for a name someone typed -------------------------------
+
+# OpenStreetMap keys whose things are areas on the map, not addresses or venues.
+AREAS = {"place", "boundary", "natural"}
+# Natural areas that cover ground, often across borders: one pin, in one country,
+# says too much. Countries and states are not here: the map shows those whole.
+WIDE = {
+    "mountain_range", "desert", "continent", "sea", "ocean", "valley", "plateau",
+    "peninsula", "glacier", "ridge", "strait", "bay", "cape",
+}  # fmt: skip
+# How much a kind of place is what someone means by a bare name: lower is likelier.
+KIND_RANK = {
+    "city": 0,
+    "town": 1,
+    "island": 1,
+    "archipelago": 1,
+    "country": 1,
+    "state": 1,
+    "region": 1,
+    "province": 1,
+    "county": 2,
+    "district": 2,
+    "administrative": 2,
+    "village": 2,
+    "municipality": 2,
+    "islet": 3,
+    "suburb": 3,
+    "borough": 3,
+    "quarter": 3,
+    "neighbourhood": 3,
+    "hamlet": 3,
+    "locality": 3,
+}
+VENUE = 5
+NEAR_KM = 1500  # "around the stays before and after"
+CLOSE_KM = 150  # the same place as a pair of coordinates
+
+
+def plain(text: str) -> str:
+    """Lower case, without accents or punctuation: Mérida and merida are one."""
+    flat = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode()
+    return " ".join("".join(c if c.isalnum() else " " for c in flat.lower()).split())
+
+
+@dataclass
+class Found:
+    """The place chosen for a name, and what else it could have been."""
+
+    place: PlaceResult
+    others: list[PlaceResult] = field(default_factory=list)
+    doubts: list[str] = field(default_factory=list)
+
+    @property
+    def label(self) -> str:
+        return describe(self.place)
+
+    def check(self) -> dict | None:
+        """What to show whoever asked, when the match should be looked at."""
+        if not self.doubts:
+            return None
+        return {
+            "found": self.label,
+            "why": self.doubts,
+            "others": [
+                {"place": describe(o), "country": o.country, "lat": o.lat, "lng": o.lng}
+                for o in self.others
+            ],
+            "hint": (
+                "If this is the wrong place, give the place again with country (two "
+                "letters), or with lat and lng."
+            ),
+        }
+
+
+def describe(r: PlaceResult) -> str:
+    bits = [r.name, r.city if r.city != r.name else "", countries.name(r.country)]
+    return ", ".join(b for b in bits if b)
+
+
+def _split(query: str) -> tuple[str, str]:
+    """ "Mérida, Mexico" is Mérida, in MX. The name alone when no country ends it."""
+    head, comma, tail = query.rpartition(",")
+    code = countries.find(tail) if comma and head.strip() else None
+    return (head.strip(), code) if code else (query.strip(), "")
+
+
+def _local_exact(name: str) -> list[PlaceResult]:
+    want = plain(name)
+    if len(want) < MIN_QUERY_LENGTH:
+        return []
+    first = name.split()[0][:3]
+    rows = Place.objects.filter(name__icontains=first) | Place.objects.filter(city__icontains=first)
+    # Accents differ between what was typed and what was saved, so also by letters.
+    rows = list(rows.distinct()[:200]) or []
+    return [
+        PlaceResult(
+            name=p.name,
+            city=p.city,
+            country=p.country,
+            lat=p.lat,
+            lng=p.lng,
+            source=p.source,
+            source_id=p.source_id,
+            place_id=p.pk,
+            kind="saved",
+        )
+        for p in rows
+        if want in (plain(p.name), plain(p.city))
+    ]
+
+
+def _score(r: PlaceResult, want: str, order: int, near, local: bool) -> float:
+    name = plain(r.name)
+    score = KIND_RANK.get(r.kind, 1 if r.kind == "saved" else VENUE) + order * 0.1
+    if name != want:
+        score += 1 if name.startswith(want) or want.startswith(name) else 3
+    if near:
+        km = min(haversine_km(r.lat, r.lng, lat, lng) for lat, lng in near)
+        score += -3 if km <= NEAR_KM else 1
+    if local:
+        score -= 0.5
+    return score
+
+
+def find(query: str, country: str = "", point=None, near=()) -> Found | None:
+    """One place for a name, chosen with care: towns before venues, the
+    country asked for, and places around `near` (the stays before and after)
+    before the same name on another continent. `point` is (lat, lng) when
+    whoever asks knows them. The answer says when it should be looked at."""
+    name, in_query = _split(query)
+    country = (country or in_query or "").upper()
+    want = plain(name)
+    if len(want) < MIN_QUERY_LENGTH:
+        return None
+    local = _local_exact(name)
+    remote = search_remote(query, limit=8)
+    if in_query and not any(r.country == country for r in remote):
+        remote += search_remote(name, limit=8)
+    if near and not any(
+        haversine_km(r.lat, r.lng, lat, lng) <= NEAR_KM for r in local + remote for lat, lng in near
+    ):
+        remote += search_remote(name, limit=8, near=near[0])
+    seen, rows = set(), []
+    for order, r in enumerate(local + remote):
+        key = (r.source, r.source_id) if r.source_id else (plain(r.name), round(r.lat, 1))
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append((r, order if r.place_id is None else 0))
+    if point is not None:
+        close = [
+            (haversine_km(r.lat, r.lng, point[0], point[1]), r)
+            for r, _ in rows
+            if not country or r.country == country
+        ]
+        close = sorted((km, r) for km, r in close if km <= CLOSE_KM)
+        if close:
+            return Found(close[0][1])
+        if not country:
+            return None
+        made = PlaceResult(name[:200], "", country, float(point[0]), float(point[1]), "manual")
+        return Found(made)
+    if country:
+        there = [(r, order) for r, order in rows if r.country == country]
+        if not there:
+            return None
+        rows = there
+    if not rows:
+        return None
+    scored = sorted(
+        ((_score(r, want, order, near, r.place_id is not None), n, r))
+        for n, (r, order) in enumerate(rows)
+    )
+    best_score, _n, best = scored[0]
+    others = [r for _s, _n, r in scored[1:5]]
+    doubts = []
+    if plain(best.name) != want and want not in plain(best.name):
+        doubts.append(f"The name found, “{best.name}”, is not the name given, “{name}”.")
+    if best.kind == "venue":
+        doubts.append("This is a venue or an address, not a town or an island.")
+    if best.kind in WIDE:
+        doubts.append(
+            f"“{best.name}” is a region or a natural area, not one spot: it would be "
+            f"pinned at a single point{' in ' + best.country if best.country else ''}. "
+            "Name the places in it, or give it as a region where the tool takes one."
+        )
+    if not country:
+        rivals = {
+            r.country
+            for s, _n, r in scored[1:]
+            if r.country and r.country != best.country and s - best_score <= 1.5
+        }
+        if rivals:
+            names = ", ".join(sorted(countries.name(c) for c in rivals))
+            doubts.append(f"Places with this name are also in: {names}.")
+    return Found(best, others, doubts)
 
 
 def search(query: str) -> list[PlaceResult]:

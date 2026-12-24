@@ -58,7 +58,7 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await page.screenshot({ path: `${out}/been.png`, clip: { x: 0, y: 0, width: 1200, height: 620 } });
   // These two sit beside text, so they are taken narrower to stay readable at half the width.
   await page.setViewportSize({ width: 820, height: 900 });
-  for (const [name, path] of [["group", group], ["costs", group + "costs/"], ["ideas", "/ideas/"], ["compare", "/been/with/tomas/"]]) {
+  for (const [name, path] of [["group", group], ["costs", group + "costs/"], ["ideas", "/ideas/"], ["compare", "/been/with/tomas/"], ["leaderboard", "/been/leaderboard/"]]) {
     await open(path);
     // Where next: start at the open stretches, so the suggestions are in the picture.
     if (name === "ideas") await page.evaluate(() => { document.querySelector(".idea-go").style.display = "none"; document.querySelector(".idea-gaps").scrollIntoView(); window.scrollBy(0, -16); });
@@ -137,7 +137,7 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await open("/lines/");
   const lines = await page.locator(".ln-frame").boundingBox();
   await page.screenshot({ path: `${out}/lines-phone.png`, clip: { x: 0, y: lines.y - 8, width: 390, height: 700 }, fullPage: true });
-  for (const [name, path] of [["group", group], ["costs", group + "costs/"], ["ideas", "/ideas/"], ["been", "/been/"], ["compare", "/been/with/tomas/"]]) {
+  for (const [name, path] of [["group", group], ["costs", group + "costs/"], ["ideas", "/ideas/"], ["been", "/been/"], ["compare", "/been/with/tomas/"], ["leaderboard", "/been/leaderboard/"]]) {
     await open(path);
     // Where next: start at the open stretches, so the suggestions are in the picture.
     if (name === "ideas") await page.evaluate(() => { document.querySelector(".idea-go").style.display = "none"; document.querySelector(".idea-gaps").scrollIntoView(); window.scrollBy(0, -16); });

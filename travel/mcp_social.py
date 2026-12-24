@@ -11,7 +11,17 @@ from django.contrib.auth import get_user_model
 
 from . import countries, history, notes, notify, now, tips, together
 from .geocoding import get_or_create_place
-from .mcp import DRY_RUN, INVALID_PARAMS, RpcError, Tool, _int, _place_or_error, _schema, _text
+from .mcp import (
+    DRY_RUN,
+    INVALID_PARAMS,
+    PLACE_HINTS,
+    RpcError,
+    Tool,
+    _int,
+    _place_or_error,
+    _schema,
+    _text,
+)
 from .models import Profile
 from .models_social import Tip, TipRequest
 from .pages import url
@@ -475,12 +485,15 @@ TOOLS = [
             "user is now. show: off (nobody sees), plans (the stay they're in today, "
             "else their home base) or city (a city named here, for `days` days, 7 "
             "unless given, at most 30). note is a short line beside it. Only on the "
-            "user's say-so: it tells other people where they are."
+            "user's say-so: it tells other people where they are. A city name alone "
+            "can match the wrong country, so give country (two letters); if the answer "
+            "has place_check, tell the user what was found before leaving it shown."
         ),
         input_schema=_schema(
             {
                 "show": {"type": "string", "enum": ["off", "plans", "city"]},
                 "city": TEXT,
+                **PLACE_HINTS,
                 "days": {"type": "integer", "minimum": 1, "maximum": now.MAX_DAYS},
                 "note": {"type": "string", "maxLength": 120},
                 "dry_run": DRY_RUN,

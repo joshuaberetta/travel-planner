@@ -103,6 +103,7 @@ class ToolTests(TestCase):
                 "list_group_trips",
                 "get_group_trip",
                 "get_travel_history",
+                "get_leaderboard",
                 "compare_travel_history",
                 "suggest_places",
                 "get_season_notes",

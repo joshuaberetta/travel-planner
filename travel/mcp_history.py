@@ -7,7 +7,7 @@ list is shared stays a choice made in the web app.
 
 from django.contrib.auth import get_user_model
 
-from . import countries, history
+from . import countries, history, leaderboard
 from .geocoding import get_or_create_place
 from .mcp import DRY_RUN, INVALID_PARAMS, RpcError, Tool, _int, _place_or_error, _schema, _text
 from .models_history import VisitedCountry
@@ -52,8 +52,46 @@ def _get(user, arguments: dict, channel: str = "mcp") -> dict:
         "url": url("history"),
         "hint": (
             "Countries from the user's own past stays count by themselves (from_plans). "
-            "The world is 195 countries; territories are listed but not in the percentage. "
+            "The world is 198 countries: the 195, with the United Kingdom counted as "
+            "England, Scotland, Wales and Northern Ireland. Territories are listed but "
+            "not in the percentage. get_leaderboard has the share of the world's land. "
             "Sharing the list is switched on or off in the web app."
+        ),
+    }
+
+
+def _leaderboard(user, arguments: dict, channel: str = "mcp") -> dict:
+    found = leaderboard.board(user)
+    return {
+        "you": {
+            row["key"]: {
+                "value": row["value"],
+                "among_friends": row["friends"],
+                "among_all_travellers": row["all"],
+                "standing": row["tier_label"],
+            }
+            for row in found["metrics"]
+        },
+        "badge": found["badge"]["text"] if found["badge"] else "",
+        "friends": [
+            {
+                "name": row["user"].person.name,
+                "you": row["me"],
+                "world_percent": row["world"],
+                "countries": row["countries"],
+                "continents": row["continents"],
+                "capitals": row["capitals"],
+                "lived": row["lived"],
+            }
+            for row in sorted(found["people"], key=lambda r: (-r["world"], -r["countries"]))
+        ],
+        "travellers_counted": found["field"],
+        "url": url("leaderboard"),
+        "hint": (
+            "world is the share of the world's land (without Antarctica) in the countries "
+            "the user has been to. friends are the user and the people who share their "
+            "history with them. Everyone else is only counted: a position among all "
+            f"travellers is given once there are {leaderboard.MIN_FIELD} of them, never a name."
         ),
     }
 
@@ -78,10 +116,16 @@ def _compare(user, arguments: dict, channel: str = "mcp") -> dict:
     }
 
 
-def _code(text: str) -> str:
-    code = countries.find(text)
+def _code(text: str, whole=False) -> str:
+    code = countries.find_history(text)
     if code is None:
         raise ServiceError("Unknown country", {"countries": [f"Don't know a country {text!r}."]})
+    if not countries.listed(code) and not whole:
+        parts = ", ".join(countries.name(c) for c in countries.SPLIT[code])
+        raise ServiceError(
+            "Which part?",
+            {"countries": [f"{countries.name(code)} is counted as its countries here: {parts}."]},
+        )
     return code
 
 
@@ -100,9 +144,25 @@ def _add(user, arguments: dict, channel: str = "mcp") -> dict:
 
     def run():
         try:
-            codes = [_code(str(c)) for c in listed]
+            given = [(str(c), _code(str(c))) for c in listed]
+            codes = list(dict.fromkeys(code for _name, code in given))
+            # "England" and "Wales" are one entry here: say so instead of listing it twice.
+            merged = {}
+            for name, code in given:
+                if name.strip().casefold() not in (
+                    countries.name(code).casefold(),
+                    code.casefold(),
+                ):
+                    merged.setdefault(countries.name(code), []).append(name.strip())
+            kept = []
             for code in codes:
-                history.describe(user, code, status, year, note if isinstance(note, str) else None)
+                before = VisitedCountry.objects.filter(user=user, country=code).first()
+                was_lived = before is not None and before.status == VisitedCountry.Status.LIVED
+                history.describe(
+                    user, code, status, year, note if isinstance(note, str) else None, lower=False
+                )
+                if was_lived and status == VisitedCountry.Status.VISITED:
+                    kept.append(countries.name(code))
             added = []
             for query in cities:
                 found = _place_or_error(str(query))
@@ -125,6 +185,8 @@ def _add(user, arguments: dict, channel: str = "mcp") -> dict:
         return {
             "dry_run": bool(arguments.get("dry_run")),
             "countries": _names(codes),
+            "counted_as": {name: sorted(set(parts)) for name, parts in merged.items()},
+            "kept_as_lived": sorted(kept),
             "cities": added,
             "numbers": history.stats(history.codes_of(user)),
             "url": url("history"),
@@ -140,7 +202,7 @@ def _remove(user, arguments: dict, channel: str = "mcp") -> dict:
 
     def run():
         if country:
-            code = _code(country)
+            code = _code(country, whole=True)
             if not VisitedCountry.objects.filter(user=user, country=code).exists():
                 why = "isn't on the list"
                 if code in history.codes_of(user):
@@ -181,6 +243,18 @@ TOOLS = [
         input_schema=_schema({}),
         scope="read",
         run=_get,
+    ),
+    Tool(
+        name="get_leaderboard",
+        title="How much of the world the user has covered",
+        description=(
+            "The user's travel standing: share of the world's land covered, and countries, "
+            "continents, capital cities and countries lived in, each with their position "
+            "among friends who share their history and, without names, among all travellers."
+        ),
+        input_schema=_schema({}),
+        scope="read",
+        run=_leaderboard,
     ),
     Tool(
         name="compare_travel_history",

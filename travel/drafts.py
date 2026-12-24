@@ -5,6 +5,7 @@ and proposes items; they land here, matched against what is already in the
 plan, and change nothing until the owner confirms them.
 """
 
+from dataclasses import dataclass
 from datetime import date
 
 from django.db import transaction
@@ -32,9 +33,8 @@ def _point(data: dict):
 def find_match(user, kind: str, data: dict, ref: str):
     """(item, reason) for an existing item this draft probably is."""
     if kind == "booking":
-        start = services.booking_start(data)
-        found = services.find_booking(user, data.get("reference", ""), start)
-        return (found, "reference") if found else (None, "")
+        found, reason, _unclear = services.match_booking(user, data)
+        return found, reason
     model = services.KINDS[kind]
     found = services.find_by_ref(user, model, ref)
     if found is not None:
@@ -74,6 +74,36 @@ def _check(user, kind: str, data: dict, instance) -> dict:
     return services.preview(attempt)
 
 
+@dataclass
+class UpToDate:
+    """A proposal that says only what is already saved: no draft is made."""
+
+    item: object
+    reason: str
+
+
+def up_to_date_dict(kind: str, found: UpToDate, data: dict) -> dict:
+    start, end = _span(found.item)
+    return {
+        "id": None,
+        "kind": kind,
+        "status": "up_to_date",
+        "title": data.get("title", ""),
+        "start": start,
+        "end": end,
+        "match": {
+            "id": found.item.pk,
+            "label": str(found.item),
+            "start": start,
+            "end": end,
+            "reason": found.reason,
+            "would_change": {},
+        },
+        "problems": {},
+        "note": "Already saved and up to date: no draft was made, and there is nothing to confirm.",
+    }
+
+
 def propose(
     user,
     kind: str,
@@ -82,17 +112,40 @@ def propose(
     source: str = "",
     ref: str = "",
     channel: str = "web",
-) -> Draft:
-    """Store a draft (or refresh the pending one with the same reference)."""
+) -> "Draft | UpToDate":
+    """Store a draft (or refresh the pending one with the same reference).
+    A booking that is already saved just so gives UpToDate instead."""
     data = dict(data)
     if kind == "booking":
-        data.setdefault("source", source[:200])
+        if source:
+            data.setdefault("source", source[:200])
     else:
         data.setdefault("person", user.person.pk)
     match, reason = find_match(user, kind, data, ref)
     if match is None:
         data = services.with_model_defaults(services.LOGGED[kind], data)
     problems = _check(user, kind, data, match)
+    if kind == "booking" and match is None:
+        unclear = services.match_booking(user, data)[2]
+        if unclear:
+            ids = ", ".join(str(b.pk) for b in unclear)
+            problems = {
+                **problems,
+                "match": [
+                    f"{len(unclear)} saved bookings have this reference and route (ids {ids}). "
+                    "Ask which one this is and confirm with its id in match_id, or as_new."
+                ],
+            }
+    if kind == "booking" and match is not None and not problems:
+        # Afresh: the dry run above wrote the new values onto `match` in memory.
+        match = type(match).objects.get(pk=match.pk)
+        if not services.would_change(match, data):
+            # The same email again: nothing to review, and no draft to clear away.
+            if ref:
+                Draft.objects.filter(
+                    user=user, kind=kind, external_ref=ref, status=Draft.Status.PENDING
+                ).delete()
+            return UpToDate(match, reason)
     draft = None
     if ref:
         draft = Draft.objects.filter(
@@ -175,10 +228,7 @@ def as_dict(draft: Draft) -> dict:
                 "start": start,
                 "end": end,
                 "reason": draft.match_reason,
-                "would_change": services.diff(
-                    {k: v for k, v in services.snapshot(item).items() if k in d},
-                    {k: v for k, v in d.items() if k in services.snapshot(item)},
-                ),
+                "would_change": services.would_change(item, d),
             }
     return {
         "id": draft.pk,

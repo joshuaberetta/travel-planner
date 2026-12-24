@@ -1,6 +1,7 @@
 import json
 import logging
 from dataclasses import asdict
+from datetime import timedelta
 
 import sentry_sdk
 from allauth.mfa.models import Authenticator
@@ -25,6 +26,7 @@ from . import (
     calendar,
     findings,
     forms_json,
+    journeys,
     known,
     mcp_auth,
     overlaps,
@@ -36,7 +38,7 @@ from . import (
 )
 from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search
-from .models import Event, ShareLevel, Stay
+from .models import Booking, Event, ShareLevel, Stay
 from .pages import render_page, url
 
 client_log = logging.getLogger("travel.browser")
@@ -94,14 +96,52 @@ def plans_feed(request) -> dict:
     """Everything the timeline, lines, map and list draw: all the viewer may
     see. The filters work in the browser, on this."""
     data = services.feed(
-        request.user, access.visible_stays(request.user), access.visible_events(request.user)
+        request.user,
+        access.visible_stays(request.user),
+        access.visible_events(request.user),
+        joint=True,
     )
     data["today"] = pagedata.today()
+    data["events"] += _travel_marks(request.user, data)
     # Undecided stretches are the viewer's own and nobody else's (travel/decide.py).
     from .pagedata_decide import feed_decisions
 
     data["decisions"] = feed_decisions(request.user)
     return data
+
+
+def _travel_marks(user, data: dict) -> list:
+    """The user's own transport bookings as marks on their line (and on the
+    line of anyone else they are for), so a travel day shows on the timeline."""
+    if not billing.has_feature(user, "money") or not getattr(user, "person", None):
+        return []
+    shown = {p["id"] for p in data["people"]}
+    rows = []
+    mine = Booking.objects.filter(owner=user, kind__in=Booking.TRANSPORT)
+    for b in mine.prefetch_related("people"):
+        day = b.local_start.date()
+        who = {p.pk for p in b.people.all()} & shown or {user.person.pk}
+        for n, person in enumerate(sorted(who)):
+            rows.append(
+                {
+                    "id": -(b.pk * 64 + n),
+                    "person": person,
+                    "stay": None,
+                    "title": f"{journeys.ICONS.get(b.kind, '•')} {b.route or b.name} "
+                    f"{b.local_start:%H:%M}",
+                    "place": None,
+                    "start": day.isoformat(),
+                    "end": day.isoformat(),
+                    "end_exclusive": (day + timedelta(days=1)).isoformat(),
+                    "date_precision": "exact",
+                    "dates_label": pagedata.booking_row(b, readonly=True)["when"],
+                    "category": "personal",
+                    "status": "confirmed",
+                    "url": reverse("travel:booking_edit", args=[b.code]),
+                    "booking": True,
+                }
+            )
+    return rows
 
 
 @login_required

@@ -41,7 +41,7 @@ READS = (
     "get_overview", "search", "get_item", "where_is", "who_is_near", "list_overlaps",
     "who_do_i_know", "list_trips", "get_trip", "list_todo", "place_brief", "list_people",
     "get_my_details", "check_plan", "list_decisions", "get_decision", "list_group_trips",
-    "get_group_trip", "get_travel_history", "suggest_places", "get_season_notes",
+    "get_group_trip", "get_travel_history", "get_leaderboard", "suggest_places", "get_season_notes",
     "get_tips", "friends_now", "list_bucket_list",
 )  # fmt: skip
 MONEY_READS = ("list_bookings", "get_budget", "get_group_costs")

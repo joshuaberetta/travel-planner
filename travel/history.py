@@ -58,6 +58,10 @@ def countries_of(user) -> dict[str, Been]:
             been.from_plans = been.from_plans or city["from_plans"]
             if city["name"] not in been.cities:
                 been.cities.append(city["name"])
+    # "United Kingdom", ticked before it was counted as four countries, stands
+    # only until one of the four is known.
+    for whole in set(out) - countries.tidy(out):
+        del out[whole]
     return out
 
 
@@ -75,7 +79,7 @@ def _city(place, pk, from_plans) -> dict:
     return {
         "id": pk,
         "name": place.city or place.name,
-        "country": place.country,
+        "country": countries.part_at(place.country, place.lat, place.lng),
         "lat": place.lat,
         "lng": place.lng,
         "from_plans": from_plans,
@@ -91,7 +95,7 @@ def codes_of(user) -> set[str]:
 
 def stats(codes) -> dict:
     """How much of the world a set of country codes is."""
-    codes = {c for c in codes if c in countries.ALL}
+    codes = countries.tidy(codes)
     sovereign = {c for c in codes if countries.ALL[c].sovereign}
     by = []
     for key, label in countries.CONTINENTS.items():
@@ -121,7 +125,7 @@ def stats(codes) -> dict:
 def compare(mine, theirs) -> dict:
     """Two people's countries side by side: what they share, what each could
     show the other, and how much of the world they cover between them."""
-    mine, theirs = set(mine), set(theirs)
+    mine, theirs = countries.tidy(mine), countries.tidy(theirs)
     both, either = mine & theirs, mine | theirs
     return {
         "both": sorted(both),
@@ -200,7 +204,7 @@ def _check(code: str) -> str:
 def set_countries(user, codes) -> tuple[int, int]:
     """Make the hand-ticked list exactly `codes`. Returns (added, removed).
     Countries that come from plans or cities stay whatever is sent."""
-    wanted = {_check(c) for c in codes}
+    wanted = countries.tidy(_check(c) for c in codes)
     have = set(VisitedCountry.objects.filter(user=user).values_list("country", flat=True))
     VisitedCountry.objects.filter(user=user, country__in=have - wanted).delete()
     VisitedCountry.objects.bulk_create(
@@ -209,14 +213,19 @@ def set_countries(user, codes) -> tuple[int, int]:
     return len(wanted - have), len(have - wanted)
 
 
-def describe(user, code, status=None, year=None, note=None) -> VisitedCountry:
+def describe(user, code, status=None, year=None, note=None, lower=True) -> VisitedCountry:
     """Say more about one country: lived there, the first year, a note."""
     code = _check(code)
     row, _new = VisitedCountry.objects.get_or_create(user=user, country=code)
+    if _new and countries.iso(code) != code:
+        # One of the four is known now: the old "United Kingdom" tick has done its work.
+        VisitedCountry.objects.filter(user=user, country=countries.iso(code)).delete()
     if status is not None:
         if status not in VisitedCountry.Status.values:
             raise HistoryError(_("Pick visited or lived there."))
-        row.status = status
+        # Having lived somewhere outlasts a later "visited": only `lower` takes it back.
+        if lower or _new or status == VisitedCountry.Status.LIVED:
+            row.status = status
     if year is not None:
         year = year or None
         if year and not 1900 <= year <= timezone.localdate().year:
@@ -249,8 +258,8 @@ def import_text(user, text: str) -> tuple[list[str], list[str]]:
             continue
         match = _ENTRY.match(entry)
         name, note = (match.group(1), match.group(2)) if match else (entry, "")
-        code = countries.find(name)
-        if code is None:
+        code = countries.find_history(name)
+        if code is None or not countries.listed(code):
             unknown.append(entry[:60])
             continue
         row, made = VisitedCountry.objects.get_or_create(user=user, country=code)
