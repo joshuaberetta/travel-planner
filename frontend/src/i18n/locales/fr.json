@@ -1191,6 +1191,8 @@
  "The picture couldn't be shared. Try saving it instead.": "L'image n'a pas pu être partagée. Essayez plutôt de l'enregistrer.",
  "The picture is made on your device. Only what's on it is shared, and only where you post it.": "L'image est créée sur votre appareil. Seul ce qui y figure est partagé, et seulement là où vous la publiez.",
  "The picture to share": "L'image à partager",
+ "The place search hasn't been answering for a while and may take longer to come back. Only places you've used before are shown.": "La recherche de lieux ne répond plus depuis un moment et son retour peut prendre plus longtemps. Seuls les lieux que vous avez déjà utilisés sont affichés.",
+ "The place search hasn't been answering for a while and may take longer to come back. That doesn't mean the place isn't there.": "La recherche de lieux ne répond plus depuis un moment et son retour peut prendre plus longtemps. Cela ne veut pas dire que le lieu n’existe pas.",
  "The place search isn't answering right now, so only places you've used before are shown. Try again in a minute.": "La recherche de lieux ne répond pas pour le moment : seuls les lieux que vous avez déjà utilisés sont affichés. Réessayez dans une minute.",
  "The place search isn't answering right now. That doesn't mean the place isn't there: try again in a minute.": "La recherche de lieux ne répond pas pour le moment. Cela ne veut pas dire que le lieu n’existe pas : réessayez dans une minute.",
  "The research agent checks daily, and on demand when plans change": "L’agent de recherche vérifie chaque jour, et à la demande quand vos projets changent",
@@ -1468,6 +1470,7 @@
  "Your budget": "Votre budget",
  "Your choice, and off until you say so. Only ever a city, never an address, and only to people you let follow you at Location level or above.": "C’est vous qui décidez, et c’est désactivé tant que vous ne dites rien. Toujours une ville, jamais une adresse, et uniquement pour les personnes que vous laissez vous suivre au niveau Lieu ou au-dessus.",
  "Your choice: it has the same reference as a saved booking, and may be a change to it or another journey.": "À vous de choisir : la référence est celle d’une réservation enregistrée ; il peut s’agir d’une modification de celle-ci ou d’un autre trajet.",
+ "Your choice: it is the same journey at the same time as a saved booking, under another reference. It may be that booking, or a second ticket.": "À vous de choisir : c’est le même trajet à la même heure qu’une réservation enregistrée, sous une autre référence. Il peut s’agir de cette réservation ou d’un second billet.",
  "Your city is shown to {n} people": {
   "many": "Votre ville est visible par {n} personnes",
   "one": "Votre ville est visible par {n} personne",

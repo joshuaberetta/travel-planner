@@ -560,6 +560,11 @@ msgstr "%(plan)s incluye %(feature)s."
 
 #: travel/services.py
 #, python-format
+msgid "%(query)s could not be looked up: the place lookup service has not been answering for a while, and may take longer to come back. This doesn't mean there is no such place. Give lat and lng with the name to save it without a lookup, or pick a place you have used before."
+msgstr "No se pudo buscar %(query)s: el servicio de búsqueda de lugares lleva un rato sin responder y puede tardar más en volver. Esto no significa que el lugar no exista. Indica lat y lng junto con el nombre para guardarlo sin búsqueda, o elige un lugar que ya hayas usado."
+
+#: travel/services.py
+#, python-format
 msgid "%(query)s could not be looked up: the place lookup service isn't answering right now. This doesn't mean there is no such place. Try again in a minute, or pick a place you have used before."
 msgstr "No se pudo buscar %(query)s: el servicio de búsqueda de lugares no responde ahora mismo. Esto no significa que el lugar no exista. Inténtalo de nuevo en un minuto o elige un lugar que ya hayas usado."
 

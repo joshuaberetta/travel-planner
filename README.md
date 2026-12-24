@@ -451,7 +451,9 @@ one near them (`travel/whereabouts.py`); each person can switch that off.
   pages make no third-party requests; from the server there are place search (Photon) and daily exchange rates for budget totals
   (Frankfurter, ECB reference rates; only a date is sent, and each day is
   fetched once and kept). Set `GEOCODER_USER_AGENT` to include a contact, as
-  Photon's fair-use terms ask. `FX_RATES_URL` points elsewhere if you
+  Photon's fair-use terms ask. With `GEOAPIFY_API_KEY` set, place search uses
+  Geoapify instead (free plan: 3,000 requests a day; `GEOAPIFY_DAILY_LIMIT`
+  stops at 2,800), and the place picker shows "Powered by Geoapify". `FX_RATES_URL` points elsewhere if you
   self-host Frankfurter.
 - Password reset needs SMTP settings in `.env`; without them emails go to the
   `web` log.

@@ -847,18 +847,21 @@ def find_place(query: str, country: str = "", point=None, near=()):
         return geocoding.find(query, country, point, near)
     except geocoding.LookupFailed as exc:
         log.warning("place lookup failed: %s", exc)
+        if geocoding.outage_is_long():
+            text = _(
+                "%(query)s could not be looked up: the place lookup service has not been "
+                "answering for a while, and may take longer to come back. This doesn't mean "
+                "there is no such place. Give lat and lng with the name to save it without a "
+                "lookup, or pick a place you have used before."
+            )
+        else:
+            text = _(
+                "%(query)s could not be looked up: the place lookup service isn't "
+                "answering right now. This doesn't mean there is no such place. "
+                "Try again in a minute, or pick a place you have used before."
+            )
         raise ServiceError(
-            _("The place lookup isn't answering"),
-            {
-                "place": [
-                    _(
-                        "%(query)s could not be looked up: the place lookup service isn't "
-                        "answering right now. This doesn't mean there is no such place. "
-                        "Try again in a minute, or pick a place you have used before."
-                    )
-                    % {"query": repr(query)}
-                ],
-            },
+            _("The place lookup isn't answering"), {"place": [text % {"query": repr(query)}]}
         ) from exc
 
 

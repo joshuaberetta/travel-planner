@@ -1230,6 +1230,8 @@
  "The picture couldn't be shared. Try saving it instead.": "تعذّرت مشاركة الصورة. جرّب حفظها بدلًا من ذلك.",
  "The picture is made on your device. Only what's on it is shared, and only where you post it.": "تُنشأ الصورة على جهازك. لا يُشارَك إلا ما يظهر فيها، وفقط حيث تنشرها.",
  "The picture to share": "الصورة المراد مشاركتها",
+ "The place search hasn't been answering for a while and may take longer to come back. Only places you've used before are shown.": "خدمة البحث عن الأماكن لا تستجيب منذ فترة وقد تستغرق عودتها وقتًا أطول. تظهر فقط الأماكن التي استخدمتها من قبل.",
+ "The place search hasn't been answering for a while and may take longer to come back. That doesn't mean the place isn't there.": "خدمة البحث عن الأماكن لا تستجيب منذ فترة وقد تستغرق عودتها وقتًا أطول. هذا لا يعني أن المكان غير موجود.",
  "The place search isn't answering right now, so only places you've used before are shown. Try again in a minute.": "خدمة البحث عن الأماكن لا تستجيب الآن، لذا تظهر فقط الأماكن التي استخدمتها من قبل. حاول مجددًا بعد دقيقة.",
  "The place search isn't answering right now. That doesn't mean the place isn't there: try again in a minute.": "خدمة البحث عن الأماكن لا تستجيب الآن. هذا لا يعني أن المكان غير موجود: حاول مجددًا بعد دقيقة.",
  "The research agent checks daily, and on demand when plans change": "تحقُّق يومي من وكيل البحث، وعند الطلب إذا تغيرت الخطط",
@@ -1516,6 +1518,7 @@
  "Your budget": "ميزانيتك",
  "Your choice, and off until you say so. Only ever a city, never an address, and only to people you let follow you at Location level or above.": "القرار لك، والخاصية متوقفة إلى أن تفعّلها. مدينة فقط، لا عنوان أبدًا، ولمن تسمح لهم بمتابعتك بمستوى «الموقع» أو أعلى فقط.",
  "Your choice: it has the same reference as a saved booking, and may be a change to it or another journey.": "الخيار لك: له المرجع نفسه لحجز محفوظ، وقد يكون تعديلًا عليه أو رحلة أخرى.",
+ "Your choice: it is the same journey at the same time as a saved booking, under another reference. It may be that booking, or a second ticket.": "الخيار لك: إنها الرحلة نفسها في الوقت نفسه كحجز محفوظ، لكن بمرجع آخر. قد تكون ذلك الحجز أو تذكرة ثانية.",
  "Your city is shown to {n} people": {
   "few": "مدينتك تظهر لـ{n} أشخاص",
   "many": "مدينتك تظهر لـ{n} شخصًا",

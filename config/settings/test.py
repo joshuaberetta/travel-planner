@@ -14,6 +14,7 @@ STORAGES = {
 }
 GEOCODER_URL = "http://geocoder.invalid/api/"
 GEOCODER_RETRY_PAUSE = 0
+GEOAPIFY_API_KEY = ""
 GEOCODER_REVERSE_URL = "http://geocoder.invalid/reverse"
 FX_RATES_URL = "http://rates.invalid"
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
