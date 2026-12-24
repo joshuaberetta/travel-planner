@@ -107,7 +107,16 @@ def _timed(uid, stamp, start: datetime, end: datetime, summary, location="", des
     return lines
 
 
-ICONS = {"flight": "✈", "train": "🚆", "bus": "🚌", "car": "🚗", "lodging": "🛏", "ticket": "🎟"}
+ICONS = {
+    "flight": "✈",
+    "train": "🚆",
+    "bus": "🚌",
+    "car": "🚗",
+    "lodging": "🛏",
+    "ticket": "🎟",
+    "restaurant": "🍽",
+    "experience": "🎓",
+}
 
 
 def _booking_events(b: Booking, host: str, site: str) -> list[str]:

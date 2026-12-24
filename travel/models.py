@@ -642,7 +642,8 @@ def ticket_path(instance, filename) -> str:
 
 
 class Booking(CodeMixin, models.Model):
-    """Something booked: a flight, train, bus, car hire, lodging or ticket.
+    """Something booked: a flight, train, bus, car hire, lodging or ticket,
+    or something to do at a set time during a stay (a table, a class).
     Private to its owner, like trips: followers never see bookings.
 
     Times are stored as instants (UTC) with the time zone they were given in,
@@ -661,6 +662,8 @@ class Booking(CodeMixin, models.Model):
         CAR = "car", _l("Car hire")
         LODGING = "lodging", _l("Lodging")
         TICKET = "ticket", _l("Ticket")
+        RESTAURANT = "restaurant", _l("Restaurant")
+        EXPERIENCE = "experience", _l("Class, tour or activity")
         OTHER = "other", _l("Other")
 
     owner = models.ForeignKey(
@@ -683,6 +686,15 @@ class Booking(CodeMixin, models.Model):
         _l("Time zone at the end"), max_length=64, blank=True, help_text=_l("If different.")
     )
     seat = models.CharField(_l("Seat or room"), max_length=100, blank=True)
+    party_size = models.PositiveSmallIntegerField(
+        _l("How many people"), null=True, blank=True, help_text=_l("For a table or a class.")
+    )
+    phone = models.CharField(
+        _l("Their phone number"),
+        max_length=40,
+        blank=True,
+        help_text=_l("To call if plans change."),
+    )
     cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     currency = models.CharField(max_length=3, blank=True, help_text=_l("e.g. EUR"))
     link = models.URLField(blank=True, help_text=_l("Manage-booking page or the confirmation."))
@@ -730,6 +742,9 @@ class Booking(CodeMixin, models.Model):
 
     # Kinds that take you from one place to another.
     TRANSPORT = ("flight", "train", "bus", "ferry", "transfer")
+    # Kinds that happen at one place during a stay: a table, a class, a show.
+    # They go nowhere, so "to" is where they are and they have no route.
+    PLANS = ("restaurant", "experience", "ticket")
 
     class Meta:
         ordering = ["starts_at", "pk"]
@@ -740,7 +755,7 @@ class Booking(CodeMixin, models.Model):
 
     @property
     def route(self) -> str:
-        if self.kind == self.Kind.LODGING:
+        if self.kind == self.Kind.LODGING or self.kind in self.PLANS:
             return ""
         return " → ".join(p for p in (self.origin, self.destination) if p)
 
@@ -754,6 +769,13 @@ class Booking(CodeMixin, models.Model):
         # A title that already names the places says it all.
         said = all(p.casefold() in name.casefold() for p in (self.origin, self.destination) if p)
         return f"{name} {route}" if route and not said else name
+
+    @property
+    def where(self) -> str:
+        """Where a plan happens, when its name doesn't already say."""
+        if self.kind not in self.PLANS:
+            return ""
+        return self.destination or self.origin
 
     @property
     def local_cancel_by(self):

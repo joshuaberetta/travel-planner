@@ -51,6 +51,9 @@ def booking_dict(b: Booking) -> dict:
         "ends_at": end.isoformat() if end else None,
         "end_tz": b.end_tz or (b.start_tz if end else ""),
         "seat": b.seat,
+        "party_size": b.party_size,
+        "phone": b.phone,
+        "where": b.where,
         "cost": str(b.cost) if b.cost is not None else None,
         "currency": b.currency,
         "link": b.link,
@@ -247,6 +250,8 @@ BOOKING_ARGS = (
     "ends_at",
     "end_tz",
     "seat",
+    "party_size",
+    "phone",
     "cost",
     "currency",
     "link",
@@ -446,7 +451,15 @@ TIME = {
 }
 ZONE = {"type": "string", "description": "IANA time zone, e.g. Europe/Lisbon"}
 BOOKING_PROPS = {
-    "kind": {"type": "string", "enum": [c for c, _ in Booking.Kind.choices]},
+    "kind": {
+        "type": "string",
+        "enum": [c for c, _ in Booking.Kind.choices],
+        "description": (
+            "restaurant: a table. experience: a class, tour or activity at a set time. "
+            "ticket: a show or entry. For these three, put the place's name in title and its "
+            "address in destination; they show on the timeline on their day, inside the stay"
+        ),
+    },
     "title": {"type": "string", "description": "e.g. flight number or hotel name"},
     "provider": {"type": "string"},
     "reference": {"type": "string", "description": "Confirmation code"},
@@ -457,6 +470,8 @@ BOOKING_PROPS = {
     "ends_at": TIME,
     "end_tz": {**ZONE, "description": "If different from start_tz"},
     "seat": {"type": "string", "description": "Seat or room"},
+    "party_size": {"type": "integer", "description": "How many people, for a table or a class"},
+    "phone": {"type": "string", "description": "The place's phone number"},
     "cost": AMOUNT,
     "currency": {"type": "string", "description": "ISO code, e.g. EUR"},
     "link": {"type": "string", "format": "uri"},
@@ -620,8 +635,11 @@ TOOLS = [
             "A saved booking with the same reference and the same route is "
             "updated instead of added again, also when its time has changed "
             "(matched_existing says so); as_new adds another all the same. Give "
-            "id to change one. Kinds ferry and transfer cover boats, vans and "
-            "taxis. Say who it is for with traveller_ids. For bookings read from "
+            "id to change one (id with kind alone changes just its kind). Kinds "
+            "ferry and transfer cover boats, vans and taxis; restaurant is a table "
+            "and experience a class, tour or activity at a set time during a stay: "
+            "link those to the stay with stay_id. Say who it is for with "
+            "traveller_ids. For bookings read from "
             "an email, prefer create_drafts so the user reviews first. dry_run "
             "previews. The answer's warnings name bookings it overlaps or "
             "connects tightly with: tell the user."

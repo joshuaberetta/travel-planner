@@ -1826,6 +1826,10 @@ msgstr "Ville"
 msgid "Claimed"
 msgstr "Remboursement demandé"
 
+#: travel/models.py
+msgid "Class, tour or activity"
+msgstr "Cours, visite ou activité"
+
 #: travel/seasons_data.py
 msgid "Clear, cool days, fewer walkers, and the huts still open."
 msgstr "Des journées claires et fraîches, moins de monde à pied et les refuges encore ouverts."
@@ -2743,6 +2747,10 @@ msgstr "Les plats à goûter"
 msgid "For a range, such as 14 to 21 days."
 msgstr "Pour une fourchette, par exemple 14 à 21 jours."
 
+#: travel/models.py
+msgid "For a table or a class."
+msgstr "Pour une table ou un cours."
+
 #: travel/forms_bucket.py
 msgid "For a trip across several places: one a line, in order, after the first one above. Add the country to be sure: “Luang Prabang, Laos”."
 msgstr "Pour un voyage à travers plusieurs lieux : un par ligne, dans l'ordre, après le premier ci-dessus. Ajoutez le pays pour plus de sûreté : « Luang Prabang, Laos »."
@@ -3226,6 +3234,10 @@ msgstr "Précision des dates"
 #: travel/models_decide.py
 msgid "How long you want to be away, if not the whole stretch."
 msgstr "Combien de temps vous voulez partir, si ce n’est pas toute la période."
+
+#: travel/models.py
+msgid "How many people"
+msgstr "Nombre de personnes"
 
 #: travel/guides.py
 msgid "How the place works"
@@ -5283,7 +5295,7 @@ msgid_plural "Researched and saved %(count)s ratings."
 msgstr[0] "%(count)s évaluation recherchée et enregistrée."
 msgstr[1] "%(count)s évaluations recherchées et enregistrées."
 
-#: travel/models_board.py
+#: travel/models.py travel/models_board.py
 msgid "Restaurant"
 msgstr "Restaurant"
 
@@ -6655,6 +6667,10 @@ msgid "The wildebeest migration crosses the Mara river."
 msgstr "La migration des gnous traverse la rivière Mara."
 
 #: travel/models.py
+msgid "Their phone number"
+msgstr "Leur numéro de téléphone"
+
+#: travel/models.py
 msgid "Their stays as they share them with you. Off by default: your calendar provider would store them too."
 msgstr "Leurs séjours, tels que ces personnes les partagent avec vous. Désactivé par défaut : votre fournisseur d’agenda les conserverait aussi."
 
@@ -6841,6 +6857,10 @@ msgstr "Au"
 msgctxt "place"
 msgid "To"
 msgstr "À"
+
+#: travel/models.py
+msgid "To call if plans change."
+msgstr "Pour appeler si les plans changent."
 
 #: travel/group.py
 msgid "To change the organiser, hand the trip over."

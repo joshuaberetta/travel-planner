@@ -364,7 +364,7 @@ OFFER_FIELDS = (
 QUIET_DAYS = 2  # asked this long ago with no answer: worth a nudge
 BOOKING_KIND = {
     "lodging": "lodging", "car": "car", "flight": "flight", "train": "train",
-    "transfer": "transfer", "activity": "ticket",
+    "transfer": "transfer", "activity": "experience", "restaurant": "restaurant",
 }  # fmt: skip
 
 

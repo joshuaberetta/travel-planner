@@ -28,6 +28,8 @@ BOOKING_ICONS = {
     "car": "🚗",
     "lodging": "🛏",
     "ticket": "🎟",
+    "restaurant": "🍽",
+    "experience": "🎓",
 }
 
 

@@ -148,6 +148,9 @@ def trip_detail(request, pk):
             "dates": pagedata.dates(stay),
             "nights": None if stay.date_precision == "month" else stay.nights,
             "person": "" if stay.person.user_id == user.pk else stay.person.name,
+            "plans": [
+                {**p, "url": url("booking_edit", p["code"])} for p in journeys.plans(booked, stay)
+            ],
             "gap_before": item.gap_before,
             "overlap_before": item.overlap_before,
             "events": [

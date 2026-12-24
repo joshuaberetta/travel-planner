@@ -450,6 +450,8 @@ class BookingForm(forms.ModelForm):
             "ends_at",
             "end_tz",
             "seat",
+            "party_size",
+            "phone",
             "cost",
             "currency",
             "link",

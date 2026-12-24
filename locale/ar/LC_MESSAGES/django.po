@@ -1934,6 +1934,10 @@ msgstr "المدينة"
 msgid "Claimed"
 msgstr "تمت المطالبة"
 
+#: travel/models.py
+msgid "Class, tour or activity"
+msgstr "درس أو جولة أو نشاط"
+
 #: travel/seasons_data.py
 msgid "Clear, cool days, fewer walkers, and the huts still open."
 msgstr "أيام صافية باردة، وعدد أقل من المتنزهين سيرًا، والأكواخ ما زالت مفتوحة."
@@ -2851,6 +2855,10 @@ msgstr "أطعمة تستحق البحث عنها"
 msgid "For a range, such as 14 to 21 days."
 msgstr "لنطاق، مثل 14 إلى 21 يومًا."
 
+#: travel/models.py
+msgid "For a table or a class."
+msgstr "لطاولة أو درس."
+
 #: travel/forms_bucket.py
 msgid "For a trip across several places: one a line, in order, after the first one above. Add the country to be sure: “Luang Prabang, Laos”."
 msgstr "لرحلة عبر عدة أماكن: مكان في كل سطر، بالترتيب، بعد المكان الأول أعلاه. أضف البلد للتأكد: «لوانغ برابانغ، لاوس»."
@@ -3334,6 +3342,10 @@ msgstr "مدى الثبات"
 #: travel/models_decide.py
 msgid "How long you want to be away, if not the whole stretch."
 msgstr "المدة التي تريد قضاءها في السفر، إن لم تكن الفترة كلها."
+
+#: travel/models.py
+msgid "How many people"
+msgstr "عدد الأشخاص"
 
 #: travel/guides.py
 msgid "How the place works"
@@ -5403,7 +5415,7 @@ msgstr[3] "اكتمل البحث وحُفظت %(count)s تقييمات."
 msgstr[4] "اكتمل البحث وحُفظ %(count)s تقييمًا."
 msgstr[5] "اكتمل البحث وحُفظ %(count)s تقييم."
 
-#: travel/models_board.py
+#: travel/models.py travel/models_board.py
 msgid "Restaurant"
 msgstr "مطعم"
 
@@ -6775,6 +6787,10 @@ msgid "The wildebeest migration crosses the Mara river."
 msgstr "تعبر قطعان النو المهاجرة نهر مارا."
 
 #: travel/models.py
+msgid "Their phone number"
+msgstr "رقم هاتفهم"
+
+#: travel/models.py
 msgid "Their stays as they share them with you. Off by default: your calendar provider would store them too."
 msgstr "إقاماتهم كما يشاركونها معك. متوقف افتراضيًا: لأن مزوّد التقويم لديك سيخزّنها أيضًا."
 
@@ -6965,6 +6981,10 @@ msgstr "إلى"
 msgctxt "place"
 msgid "To"
 msgstr "إلى"
+
+#: travel/models.py
+msgid "To call if plans change."
+msgstr "للاتصال إذا تغيّرت الخطط."
 
 #: travel/group.py
 msgid "To change the organiser, hand the trip over."
