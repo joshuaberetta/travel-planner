@@ -2,13 +2,16 @@
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.http import Http404
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_http_methods
 
 from . import countries, starred, tips
+from .models_social import Spot
 from .pages import render_page, url
 
 PLACE_FIELDS = ("title", "city", "kind", "link", "lat", "lng", "recommended_by", "private_note")
@@ -72,6 +75,8 @@ ACTIONS = {
 @require_http_methods(["GET", "POST"])
 def starred_view(request):
     user = request.user
+    own = list(starred.places(user))
+    also = starred.also(user, own) if request.method == "GET" else {}
     if request.method == "POST":
         action = ACTIONS.get(request.POST.get("do", ""))
         if action is None:
@@ -85,7 +90,7 @@ def starred_view(request):
         request,
         "places/Starred",
         {
-            "places": [starred.place_dict(t) for t in starred.places(user)],
+            "places": [starred.place_dict(t, also.get(t.pk, ())) for t in own],
             "lists": [
                 {
                     **starred.list_dict(x),
@@ -107,16 +112,38 @@ def starred_view(request):
 
 
 @never_cache
-@require_GET
+@require_http_methods(["GET", "POST"])
 def shared_view(request, token: str):
-    """A list, for whoever has its link. No account, and not for search engines."""
+    """A list, for whoever has its link. No account, and not for search
+    engines. Someone signed in can save a place from it to their own."""
     data = starred.public(token)
     if data is None:
         raise Http404
+    user = request.user
+    if request.method == "POST":
+        if not user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        try:
+            source = starred.from_link(token, request.POST.get("spot", ""))
+            made = starred.save_from(user, source)[1]
+            messages.success(
+                request, _("Saved to your starred places.") if made else _("You have it already.")
+            )
+        except tips.TipError as exc:
+            messages.error(request, str(exc))
+        return redirect(request.path)
+    viewer = {"signed_in": user.is_authenticated, "saved": [], "login": ""}
+    if user.is_authenticated:
+        have = starred.mine(user)
+        codes = dict(Spot.objects.filter(pk__in=have).values_list("pk", "code"))
+        on_page = {p["spot"] for p in data["places"]}
+        viewer["saved"] = sorted(c for c in codes.values() if c in on_page)
+    else:
+        viewer["login"] = f"{reverse('account_login')}?next={request.path}"
     response = render_page(
         request,
         "places/Shared",
-        {"list": data},
+        {"list": data, "viewer": viewer, "urls": {"starred": url("starred")}},
         title=_("%(name)s: places from %(by)s") % {"name": data["name"], "by": data["by"]},
     )
     response["X-Robots-Tag"] = "noindex, nofollow"

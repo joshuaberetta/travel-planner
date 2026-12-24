@@ -6,7 +6,7 @@ import json
 from django.test import TestCase
 from django.urls import reverse
 
-from travel import mcp, starred, tips
+from travel import history, mcp, starred, tips
 from travel.models_social import PlaceList, Tip
 
 from . import pages
@@ -180,7 +180,7 @@ class ListTests(Base):
             sorted(listed["places"][0]),
             sorted(
                 ["id", "title", "city", "country", "country_name", "kind", "kind_label", "note",
-                 "link", "map_link", "lat", "lng", "been"]
+                 "link", "map_link", "lat", "lng", "been", "spot"]
             ),
         )  # fmt: skip
         self.assertEqual(sorted(listed), ["by", "intro", "name", "places"])
@@ -269,3 +269,141 @@ class ConnectorTests(Base):
         ):
             result = self.call(name, **arguments)
             self.assertTrue(result.get("isError") or "code" in result, (name, result))
+
+
+class SharedSpotTests(Base):
+    """One real place, a star each: saving someone's place keeps theirs theirs."""
+
+    def setUp(self):
+        super().setUp()
+        self.tip = self.beach()
+        self.list = starred.save_list(self.maya, "Naturist spots")
+        starred.change_places(self.maya, self.list.pk, [self.tip.pk])
+        starred.share(self.maya, self.list.pk)
+        self.link = reverse("travel:starred_shared", args=[PlaceList.objects.get().token])
+        self.code = self.tip.spot.code
+
+    def test_every_place_has_a_spot_of_its_own_and_same_names_are_not_merged(self):
+        other = starred.save(
+            self.tomas,
+            {"title": "Playa de Sonabia", "country": "ES", "lat": 43.4128, "lng": -3.3301},
+        )
+        self.assertIsNotNone(self.tip.spot_id)
+        self.assertNotEqual(other.spot_id, self.tip.spot_id)
+        self.assertEqual(starred.also(self.maya, [self.tip]), {})
+
+    def test_saving_from_a_shared_list_copies_the_place_and_nothing_private(self):
+        self.client.force_login(self.tomas)
+        self.client.post(self.link, {"spot": self.code})
+        mine = Tip.objects.get(author=self.tomas)
+        self.assertEqual(mine.spot_id, self.tip.spot_id)
+        self.assertEqual(
+            (mine.title, mine.country, mine.city, mine.kind, mine.link, mine.lat, mine.lng),
+            ("Playa de Sonabia", "ES", "Liendo, Cantabria", "do", MAPS, 43.4128, -3.3301),
+        )
+        self.assertEqual((mine.body, mine.private_note, mine.been), ("", "", False))
+        self.assertEqual(mine.recommended_by, self.maya.person.name)
+        self.assertEqual(mine.lists.count(), 0)
+        # A second tap doesn't make a second one, and the page says they have it.
+        self.client.post(self.link, {"spot": self.code})
+        self.assertEqual(Tip.objects.filter(author=self.tomas).count(), 1)
+        self.assertEqual(pages.props(self.client, self.link)["viewer"]["saved"], [self.code])
+
+    def test_signed_out_cannot_save_and_a_wrong_code_saves_nothing(self):
+        self.client.logout()
+        response = self.client.post(self.link, {"spot": self.code})
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/accounts/login/", response["Location"])
+        self.client.force_login(self.tomas)
+        self.client.post(self.link, {"spot": "nope"})
+        self.assertEqual(Tip.objects.filter(author=self.tomas).count(), 0)
+        # A place that isn't on this list can't be reached through its link.
+        elsewhere = self.beach(title="Somewhere private")
+        self.client.post(self.link, {"spot": elsewhere.spot.code})
+        self.assertEqual(Tip.objects.filter(author=self.tomas).count(), 0)
+
+    def test_the_owner_is_not_told_and_no_count_shows(self):
+        starred.save_from(self.tomas, self.tip)
+        self.assertEqual(starred.also(self.maya, [self.tip]), {})
+        own = pages.props(self.client, reverse("travel:starred"))
+        self.assertEqual(own["places"][0]["also"], [])
+        self.assertNotIn("tomas", json.dumps(own).lower())
+        self.client.logout()
+        for text in (
+            self.client.get(self.link).content.decode(),
+            json.dumps(pages.page(self.client, self.link)),
+        ):
+            self.assertNotIn("tomas", text.lower())
+            self.assertNotIn(
+                "Naturist spots".lower(),
+                text.lower()
+                .replace('"name": "naturist spots"', "")
+                .replace("naturist spots: places from", "")
+                .replace("<h1>naturist spots</h1>", ""),
+            )
+        out = self.ok("list_starred_places")["places"][0]
+        self.assertEqual(out["also_recommended_by"], [])
+
+    def test_a_friend_who_shares_shows_by_name_once_they_have_been(self):
+        mine = starred.save_from(self.tomas, self.tip)[0]
+        share(self.tomas, self.maya)
+        history.set_sharing(self.tomas, True)
+        self.assertEqual(starred.also(self.maya, [self.tip]), {})  # still only a wish of his
+        starred.save(self.tomas, {"been": True}, mine.pk)
+        self.assertEqual(
+            starred.also(self.maya, [self.tip]), {self.tip.pk: [self.tomas.person.name]}
+        )
+        own = pages.props(self.client, reverse("travel:starred"))
+        self.assertEqual(own["places"][0]["also"], [self.tomas.person.name])
+        # He stops sharing, and his name goes again.
+        history.set_sharing(self.tomas, False)
+        self.assertEqual(starred.also(self.maya, [self.tip]), {})
+
+    def test_each_persons_edits_and_removal_leave_the_other_alone(self):
+        mine = starred.save_from(self.tomas, self.tip)[0]
+        starred.save(
+            self.maya, {"title": "Sonabia", "body": "Changed", "lat": 1, "lng": 2}, self.tip.pk
+        )
+        mine.refresh_from_db()
+        self.assertEqual((mine.title, mine.lat, mine.body), ("Playa de Sonabia", 43.4128, ""))
+        starred.save(self.tomas, {"private_note": "Mine alone"}, mine.pk)
+        self.tip.refresh_from_db()
+        self.assertEqual(self.tip.private_note, SECRET)
+        # The shared place froze when the second person saved it.
+        self.assertEqual(mine.spot.name, "Playa de Sonabia")
+        tips.delete_tip(self.maya, self.tip.pk)
+        mine.refresh_from_db()
+        self.assertIsNotNone(mine.spot_id)
+        self.assertEqual(PlaceList.objects.get().places.count(), 0)
+        tips.delete_tip(self.tomas, mine.pk)
+        from travel.models_social import Spot
+
+        self.assertFalse(Spot.objects.filter(code=self.code).exists())
+
+    def test_saving_a_friends_tip_from_the_tips_page_and_the_connector(self):
+        self.client.force_login(self.tomas)
+        self.client.post(reverse("travel:history_friends"), {"do": "tip_save", "id": self.tip.pk})
+        # Tomas can't read Maya's tips, so there is nothing for him to save.
+        self.assertEqual(Tip.objects.filter(author=self.tomas).count(), 0)
+        theirs = starred.save(
+            self.tomas, {"title": "Bar Tomas", "country": "ES", "body": "His words"}
+        )
+        hidden = self.call("save_starred_place", copy_of=theirs.pk)
+        self.assertTrue(hidden.get("isError") or "code" in hidden, hidden)
+        share(self.tomas, self.maya)
+        history.set_sharing(self.tomas, True)
+        out = self.ok("save_starred_place", copy_of=theirs.pk, private_note="Ask for the terrace")
+        self.assertFalse(out["already_starred"])
+        self.assertEqual(out["place"]["note_for_friends"], "")
+        self.assertEqual(out["place"]["private_note"], "Ask for the terrace")
+        self.assertTrue(self.ok("save_starred_place", copy_of=theirs.pk)["already_starred"])
+        row = [t for t in self.ok("get_tips")["tips"] if t["tip_id"] == theirs.pk][0]
+        self.assertTrue(row["starred_by_you"])
+        # The same from the tips page, and his words never came across.
+        Tip.objects.filter(author=self.maya, spot=theirs.spot).delete()
+        self.client.force_login(self.maya)
+        self.client.post(reverse("travel:history_friends"), {"do": "tip_save", "id": theirs.pk})
+        mine = Tip.objects.get(author=self.maya, spot=theirs.spot)
+        self.assertEqual((mine.body, mine.recommended_by), ("", self.tomas.person.name))
+        shown = pages.props(self.client, reverse("travel:history_friends"))["tips"]
+        self.assertTrue([t for t in shown if t["id"] == theirs.pk][0]["saved"])

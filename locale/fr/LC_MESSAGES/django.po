@@ -4369,6 +4369,10 @@ msgstr "Séjour introuvable."
 msgid "No such tip of yours."
 msgstr "Ce conseil ne fait pas partie des vôtres."
 
+#: travel/starred.py
+msgid "No such tip."
+msgstr "Ce conseil n’existe pas."
+
 #: travel/group.py travel/trips.py travel/views_group.py
 msgid "No such trip."
 msgstr "Voyage introuvable."
@@ -5495,6 +5499,10 @@ msgstr "Enregistré"
 msgid "Saved %(name)s."
 msgstr "Contact enregistré : %(name)s."
 
+#: travel/views_social.py travel/views_starred.py
+msgid "Saved to your starred places."
+msgstr "Ajouté à vos lieux favoris."
+
 #: travel/views_sharing.py
 #, python-format
 msgid "Saved who's in “%(name)s”."
@@ -6370,6 +6378,10 @@ msgstr "Cette personne n’est pas dans votre liste."
 #: travel/costs.py
 msgid "That picture is over 10 MB. Try a smaller one."
 msgstr "Cette image dépasse 10 Mo. Essayez-en une plus petite."
+
+#: travel/starred.py
+msgid "That place is no longer on the list."
+msgstr "Ce lieu n’est plus dans la liste."
 
 #: travel/now.py
 msgid "That position didn't come through."
@@ -7909,6 +7921,10 @@ msgstr "Vous retournez dans les lieux que vous aimez : %(city)s, %(n)s fois."
 #: travel/tips.py
 msgid "You have a lot of questions waiting. Give people time to answer first."
 msgstr "Vous avez beaucoup de questions en attente. Laissez d’abord le temps de répondre."
+
+#: travel/views_social.py travel/views_starred.py
+msgid "You have it already."
+msgstr "Vous l’avez déjà."
 
 #: travel/views_group.py
 #, python-format

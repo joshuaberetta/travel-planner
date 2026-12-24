@@ -9,7 +9,7 @@ dry run, and the server's instructions ask the assistant to confirm first.
 
 from django.contrib.auth import get_user_model
 
-from . import countries, history, notes, notify, now, tips, together
+from . import countries, history, notes, notify, now, starred, tips, together
 from .geocoding import get_or_create_place
 from .mcp import (
     DRY_RUN,
@@ -104,9 +104,10 @@ def _question(r: TipRequest, other) -> dict:
     }
 
 
-def _tip_row(t: Tip, user) -> dict:
-    d = tips.tip_dict(t, user)
+def _tip_row(t: Tip, user, have=frozenset()) -> dict:
+    d = tips.tip_dict(t, user, have)
     return {
+        "starred_by_you": d["saved"],
         "tip_id": d["id"],
         "country": d["country_name"],
         "city": d["city"],
@@ -124,10 +125,11 @@ def _get_tips(user, arguments: dict, channel: str = "mcp") -> dict:
     country = _text(arguments, "country")
     code = _code(country) if country else ""
     been = tips.friends_been(user)
+    have = starred.mine(user)
     if code:
         been = [row for row in been if code in row["codes"]]
     return {
-        "tips": [_tip_row(t, user) for t in tips.visible(user, code)[:200]],
+        "tips": [_tip_row(t, user, have) for t in tips.visible(user, code)[:200]],
         "friends_who_have_been": [
             {
                 "name": row["user"].person.name,
@@ -142,7 +144,10 @@ def _get_tips(user, arguments: dict, channel: str = "mcp") -> dict:
         ],
         "questions_for_you": [_question(r, r.asker) for r in tips.inbox(user)],
         "questions_you_asked": [
-            {**_question(r, r.asked), "answers": [_tip_row(t, user) for t in r.tips.all()]}
+            {
+                **_question(r, r.asked),
+                "answers": [_tip_row(t, user, have) for t in r.tips.all()],
+            }
             for r in tips.sent(user)[:50]
         ],
         "you_share_your_history": history.shares(user),

@@ -1,7 +1,7 @@
 /* A list of starred places, for whoever has its link. No account needed. */
 import { useMemo, useState } from "react";
 import { WorldMap } from "@/components/WorldMap";
-import { useShared } from "@/lib/router";
+import { PostButton, useShared } from "@/lib/router";
 import { t, tn } from "../../../i18n";
 import { type Place, PlaceCard, pinsOf } from "./Starred";
 import "../../../styles/social.css";
@@ -9,9 +9,13 @@ import "../../../styles/starred.css";
 
 export const wide = true;
 
-interface Props { list: { name: string; intro: string; by: string; places: Place[] } }
+interface Props {
+  list: { name: string; intro: string; by: string; places: Place[] };
+  viewer: { signed_in: boolean; saved: string[]; login: string };
+  urls: { starred: string };
+}
 
-export default function Shared({ list }: Props) {
+export default function Shared({ list, viewer, urls }: Props) {
   const site = useShared().site;
   const [picked, setPicked] = useState<string | null>(null);
   const pins = useMemo(() => pinsOf(list.places), [list.places]);
@@ -27,8 +31,17 @@ export default function Shared({ list }: Props) {
       )}
       <p className="muted small">{tn("{n} place", "{n} places", list.places.length)}</p>
       <ul className="social-rows st-places">
-        {list.places.map((p) => <PlaceCard key={p.id} place={p} picked={picked === String(p.id)} />)}
+        {list.places.map((p) => (
+          <PlaceCard key={p.id} place={p} picked={picked === String(p.id)}>
+            {viewer.signed_in && p.spot && (viewer.saved.includes(p.spot)
+              ? <p className="small muted">{t("In your starred places")}</p>
+              : <p className="form-actions"><PostButton to="" data={{ spot: p.spot }} className="button secondary small">{t("Save to my places")}</PostButton></p>)}
+          </PlaceCard>
+        ))}
       </ul>
+      {viewer.signed_in
+        ? viewer.saved.length > 0 && <p className="small"><a href={urls.starred}>{t("See your starred places")}</a></p>
+        : <p className="small"><a href={viewer.login}>{t("Sign in to save these to your own places")}</a></p>}
       <p className="muted small">{t("Shared with {site}, a planner for where you and your friends are going.", { site: site.name })}</p>
     </div>
   );

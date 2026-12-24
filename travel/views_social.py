@@ -13,7 +13,7 @@ from django.utils.translation import gettext_lazy as _l
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
 
-from . import countries, forms_json, history, notes, notify, now, tips
+from . import countries, forms_json, history, notes, notify, now, starred, tips
 from . import together as together_service
 from .forms import PlacePickerMixin
 from .geocoding import get_or_create_place
@@ -93,6 +93,15 @@ def _withdraw(request):
         tips.withdraw(request.user, int(pk))
 
 
+def _tip_save(request):
+    pk = request.POST.get("id", "")
+    if pk.isdigit():
+        made = starred.save_from(request.user, starred.from_friend(request.user, int(pk)))[1]
+        messages.success(
+            request, _("Saved to your starred places.") if made else _("You have it already.")
+        )
+
+
 def _tip_delete(request):
     pk = request.POST.get("id", "")
     if pk.isdigit():
@@ -105,6 +114,7 @@ FRIEND_ACTIONS = {
     "decline": _decline,
     "withdraw": _withdraw,
     "tip_delete": _tip_delete,
+    "tip_save": _tip_save,
 }
 
 
@@ -136,6 +146,7 @@ def friends(request):
         return redirect("travel:history_friends")
     been = tips.friends_been(user)
     world = _world()
+    have = starred.mine(user)
     return render_page(
         request,
         "history/Friends",
@@ -154,7 +165,7 @@ def friends(request):
                 for row in been
             ],
             "quiet": history.waiting(user),
-            "tips": [tips.tip_dict(t, user) for t in tips.visible(user)],
+            "tips": [tips.tip_dict(t, user, have) for t in tips.visible(user)],
             "kinds": [[k, str(label)] for k, label in tips.KINDS.items()],
             "inbox": [_question(r, r.asker) for r in tips.inbox(user)],
             "sent": [_question(r, r.asked) for r in tips.sent(user)[:50]],

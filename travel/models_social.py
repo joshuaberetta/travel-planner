@@ -6,6 +6,8 @@ from the companions on stays (see travel.together). Who may see what is
 decided in travel.now and travel.tips only.
 """
 
+import secrets
+
 from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _l
@@ -71,6 +73,31 @@ class TipRequest(models.Model):
         return f"{self.asker} asks {self.asked} about {self.country}"
 
 
+def _spot_code() -> str:
+    return secrets.token_urlsafe(12)
+
+
+class Spot(models.Model):
+    """One real place that people's tips and stars are about. It is what two
+    people share when one saves a place from the other: each keeps a Tip of
+    their own on it, with their own words, notes and lists. A spot is only
+    ever shared by someone saving it from a tip they can see; two places are
+    never matched by name or nearness. Its details are those of the first
+    star and follow that star's edits only while nobody else has saved it."""
+
+    code = models.CharField(max_length=24, unique=True, default=_spot_code, editable=False)
+    name = models.CharField(max_length=120)
+    city = models.CharField(max_length=120, blank=True)
+    country = models.CharField(max_length=2)
+    lat = models.FloatField(null=True, blank=True)
+    lng = models.FloatField(null=True, blank=True)
+    link = models.URLField(blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+
 class Tip(models.Model):
     """One recommendation about a place: somewhere the author has been, or
     (been=False) somewhere they were told about and want to go. Kept in parts
@@ -100,7 +127,11 @@ class Tip(models.Model):
     request = models.ForeignKey(
         TipRequest, null=True, blank=True, on_delete=models.SET_NULL, related_name="tips"
     )
-    # The exact spot, for a pin on a map. Without it the place is only listed.
+    # The real place this is about, shared with whoever saved it from here.
+    spot = models.ForeignKey(
+        Spot, null=True, blank=True, on_delete=models.SET_NULL, related_name="stars"
+    )
+    # Where the pin goes on a map. Without it the place is only listed.
     lat = models.FloatField(null=True, blank=True)
     lng = models.FloatField(null=True, blank=True)
     been = models.BooleanField(default=True)
@@ -111,6 +142,13 @@ class Tip(models.Model):
     class Meta:
         ordering = ["country", "city", "-created"]
         indexes = [models.Index(fields=["country"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["author", "spot"],
+                condition=models.Q(spot__isnull=False),
+                name="one_star_per_person_and_spot",
+            )
+        ]
 
     def __str__(self):
         return f"{self.title} ({self.country})"
