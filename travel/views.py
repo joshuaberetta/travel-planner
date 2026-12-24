@@ -112,13 +112,14 @@ def plans_feed(request) -> dict:
 
 
 def _travel_marks(user, data: dict) -> list:
-    """The user's own transport bookings as marks on their line (and on the
-    line of anyone else they are for), so a travel day shows on the timeline."""
+    """The user's own transport bookings, and what they have booked to do at
+    a set time (a table, a class, a show), as marks on their line (and on the
+    line of anyone else they are for), on the day they happen."""
     if not billing.has_feature(user, "money") or not getattr(user, "person", None):
         return []
     shown = {p["id"] for p in data["people"]}
     rows = []
-    mine = Booking.objects.filter(owner=user, kind__in=Booking.TRANSPORT)
+    mine = Booking.objects.filter(owner=user, kind__in=Booking.TRANSPORT + Booking.PLANS)
     for b in mine.prefetch_related("people"):
         day = b.local_start.date()
         who = {p.pk for p in b.people.all()} & shown or {user.person.pk}
@@ -140,6 +141,7 @@ def _travel_marks(user, data: dict) -> list:
                     "status": "confirmed",
                     "url": reverse("travel:booking_edit", args=[b.code]),
                     "booking": True,
+                    "plan": b.kind in Booking.PLANS,
                 }
             )
     return rows

@@ -30,6 +30,8 @@ CENT = Decimal("0.01")
 BOOKING_CATEGORY = {
     Booking.Kind.LODGING: Expense.Kind.LODGING,
     Booking.Kind.TICKET: Expense.Kind.ACTIVITIES,
+    Booking.Kind.RESTAURANT: Expense.Kind.FOOD,
+    Booking.Kind.EXPERIENCE: Expense.Kind.ACTIVITIES,
     Booking.Kind.OTHER: Expense.Kind.OTHER,
 }
 

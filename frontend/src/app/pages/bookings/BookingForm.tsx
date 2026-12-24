@@ -46,7 +46,7 @@ export default function BookingForm({ heading, form, time_zones, cancel, delete_
         <HiddenFields form={{ ...form, order: form.order.filter((n) => n !== "legs") }} />
         <Fields form={form} names={[
           "kind", "title", "provider", "reference", "origin", "destination", "starts_at", "start_tz", "ends_at", "end_tz",
-          "seat", "link", "cost", "currency", "stay", ...(hasTrips ? ["trip"] : []),
+          "seat", "party_size", "phone", "link", "cost", "currency", "stay", ...(hasTrips ? ["trip"] : []),
         ]} />
         <Legs name={form.fields.legs.html_name} start={form.fields.legs.value as string} kinds={leg_kinds} />
         <Field field={form.fields.people} />

@@ -26,6 +26,8 @@ ICONS = {
     "car": "🚗",
     "lodging": "🛏",
     "ticket": "🎟",
+    "restaurant": "🍽",
+    "experience": "🎓",
 }
 
 
@@ -71,6 +73,39 @@ def _legs(b: Booking) -> list[dict]:
             "booking_id": b.pk,
         }
     ]
+
+
+def plans(bookings, stay=None) -> list[dict]:
+    """What is booked to do at a set time (a table, a class, a show), in time
+    order. With a stay: only what belongs to it, or falls within its dates."""
+    rows = []
+    for b in sorted(bookings, key=lambda b: (b.starts_at, b.pk)):
+        if b.kind not in Booking.PLANS:
+            continue
+        day = b.local_start.date()
+        if stay is not None and b.stay_id != stay.pk:
+            if b.stay_id or not (stay.start_date <= day <= stay.end_date):
+                continue
+        start, end = b.local_start, b.local_end
+        when = write(start, "H:i")
+        if end and end.date() == day:
+            when += " – " + write(end, "H:i")
+        rows.append(
+            {
+                "id": b.pk,
+                "kind": b.kind,
+                "kind_label": b.get_kind_display(),
+                "icon": ICONS.get(b.kind, "•"),
+                "name": b.name,
+                "where": b.where,
+                "date": day.isoformat(),
+                "day": write(day, "D j M"),
+                "when": when,
+                "party_size": b.party_size,
+                "code": b.code,
+            }
+        )
+    return rows
 
 
 def between(a: Booking, b: Booking) -> dict | None:

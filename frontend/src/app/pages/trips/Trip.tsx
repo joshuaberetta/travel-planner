@@ -8,7 +8,9 @@ import { Form } from "@/lib/router";
 import { t, T, tn, route } from "../../../i18n";
 
 interface EventData { id: number; title: string; dates: string; category: string; category_label: string; url?: string; place?: string }
+interface Plan { id: number; icon: string; kind_label: string; name: string; where: string; day: string; when: string; party_size: number | null; url: string }
 interface Leg {
+  plans: Plan[];
   id: number; label: string; url: string; dates: string; nights: number | null; person: string;
   gap_before: number; overlap_before: boolean; events: EventData[]; travel_before: TravelDay[];
 }
@@ -79,6 +81,20 @@ export default function Trip({ trip, urls, legs, travel_after, travel_alone, loo
                     <span className="muted">{leg.dates}{leg.nights !== null && ` · ${tn("{n} night", "{n} nights", leg.nights)}`}</span>
                     {leg.person && <span className="small"> · {leg.person}</span>}
                   </div>
+                  {leg.plans.length > 0 && (
+                    <ul className="plans small">
+                      {leg.plans.map((p) => (
+                        <li key={p.id}>
+                          <span aria-hidden="true">{p.icon}</span>{" "}
+                          <span className="muted">{p.day}, {p.when}</span>{" "}
+                          <a href={p.url}>{p.name}</a>
+                          <span className="sr-only"> ({p.kind_label})</span>
+                          {p.where && <span className="muted"> · {p.where}</span>}
+                          {p.party_size !== null && <span className="muted"> · {t("for {n}", { n: p.party_size })}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   {leg.events.length > 0 && (
                     <ul className="events small">
                       {leg.events.map((e) => (

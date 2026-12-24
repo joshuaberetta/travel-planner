@@ -3,7 +3,7 @@ import { T, t } from "../../i18n";
 
 export interface BookingData {
   id: number; kind: string; kind_label: string; icon: string; label: string; reference: string; when: string;
-  provider: string; seat: string; link: string; notes: string; cost: string | null;
+  provider: string; seat: string; where: string; party_size: number | null; phone: string; link: string; notes: string; cost: string | null;
   edit_url: string | null; track_url: string | null; stay: LinkRef | null; trip: LinkRef | null;
   name: string; route: string; people: string[]; legs: { icon: string; route: string; when: string }[];
   cancel_by: string | null; ticket_url: string | null;
@@ -63,6 +63,9 @@ export function Bookings({ list }: { list: BookingData[] }) {
             {b.when}
             {b.provider && ` · ${b.provider}`}
             {b.seat && ` · ${b.seat}`}
+            {b.where && ` · ${b.where}`}
+            {b.party_size !== null && ` · ${t("for {n}", { n: b.party_size })}`}
+            {b.phone && <> · <a href={`tel:${b.phone.replace(/[^+\d]/g, "")}`}>{b.phone}</a></>}
             {b.cost && <> · {b.cost} {b.track_url && <a className="muted" href={b.track_url} title={t("Split it, mark it for reimbursement, or set a budget")}>{t("track")}</a>}</>}
             {b.link && <> · <Out href={b.link}>{t("Manage")}</Out></>}
             {b.ticket_url && <> · <a href={b.ticket_url} target="_blank" rel="noreferrer">{t("Ticket")}</a></>}
