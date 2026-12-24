@@ -1,6 +1,6 @@
 /* The bucket list: adventures for someday, your own and the ones friends
    have opened or asked you along on. */
-import { around, Avatar, type Card, joining, length, Months } from "@/components/BucketBits";
+import { around, Avatar, type Card, joining, length, When } from "@/components/BucketBits";
 import { Icon } from "@/components/Icon";
 import { Empty, PageHead } from "@/components/bits";
 import { PostButton } from "@/lib/router";
@@ -11,7 +11,8 @@ export const wide = true;
 
 interface Props {
   mine: Card[]; done: Card[]; friends: Card[]; audience: number;
-  urls: { new: string; timeline: string; ideas: string; people: string };
+  tags: string[]; tag: string;
+  urls: { new: string; list: string; timeline: string; ideas: string; people: string };
 }
 
 function People({ card }: { card: Card }) {
@@ -35,14 +36,16 @@ function Mine({ card }: { card: Card }) {
     <div className="card bl-card">
       <h3><a href={card.url}>{card.title}</a></h3>
       <p className="bl-meta">
-        {card.place && <span><Icon name="pin" />{card.place.name}</span>}
+        {card.where && <span><Icon name="pin" />{card.where}</span>}
         {length(card) && <span>{length(card)}</span>}
         <span className={card.open ? "bl-tag open" : "bl-tag"}>{card.open ? t("Open to friends") : t("Only you")}</span>
       </p>
-      <Months months={card.months} />
+      <When card={card} />
+      {card.tags.length > 0 && <p className="bl-meta">{card.tags.map((g) => <span key={g} className="bl-tag">{g}</span>)}</p>}
       <People card={card} />
       {card.trip
         ? <p className="bl-fit planned"><Icon name="case" /><span><T text="Being planned: <a>{trip}</a>" a={<a href={card.trip.url} />} trip={card.trip.title} /></span></p>
+        : card.needs_length ? <p className="bl-fit muted small"><Icon name="calendar" /><span>{t("Add a length to see where it fits")}</span></p>
         : fit && (
           <p className="bl-fit">
             <Icon name="calendar" />
@@ -62,11 +65,11 @@ function Theirs({ card }: { card: Card }) {
       </p>
       <h3><a href={card.url}>{card.title}</a></h3>
       <p className="bl-meta">
-        {card.place && <span><Icon name="pin" />{card.place.name}</span>}
+        {card.where && <span><Icon name="pin" />{card.where}</span>}
         {length(card) && <span>{length(card)}</span>}
         {card.status === "planned" && <span className="bl-tag open">{t("Being planned")}</span>}
       </p>
-      <Months months={card.months} />
+      <When card={card} />
       {others.length > 0 && <p className="small muted">{tn("{names} would join", "{names} would join", others.length, { names: list(others.map((p) => p.name)) })}</p>}
       <div className="bl-actions">
         {card.answer === "in"
@@ -79,7 +82,7 @@ function Theirs({ card }: { card: Card }) {
   );
 }
 
-export default function BucketList({ mine, done, friends, audience, urls }: Props) {
+export default function BucketList({ mine, done, friends, audience, tags, tag, urls }: Props) {
   const open = mine.filter((c) => c.open).length;
 
   return (
@@ -102,8 +105,18 @@ export default function BucketList({ mine, done, friends, audience, urls }: Prop
             </span>
           )}
         </PageHead>
+        {tags.length > 0 && (
+          <nav className="bl-groups" aria-label={t("Groups")}>
+            <a className={tag ? "bl-group" : "bl-group on"} href={urls.list} aria-current={tag ? undefined : "true"}>{t("All")}</a>
+            {tags.map((g) => {
+              const on = g.toLowerCase() === tag.toLowerCase();
+              return <a key={g} className={on ? "bl-group on" : "bl-group"} aria-current={on ? "true" : undefined} href={`${urls.list}?group=${encodeURIComponent(g)}`}>{g}</a>;
+            })}
+          </nav>
+        )}
         {mine.length > 0
           ? <ul className="bl-grid">{mine.map((c) => <li key={c.code}><Mine card={c} /></li>)}</ul>
+          : tag ? <Empty>{t("Nothing in this group that's still to do.")}</Empty>
           : <Empty><T text="Nothing here yet. Start with the one you keep talking about: <a>add an adventure</a>." a={<a href={urls.new} />} /></Empty>}
       </section>
 
@@ -118,7 +131,7 @@ export default function BucketList({ mine, done, friends, audience, urls }: Prop
         <section>
           <PageHead level={2} title={t("Done")} />
           <ul className="bl-done">
-            {done.map((c) => <li key={c.code}><Icon name="tick" /><a href={c.url}>{c.title}</a>{c.place && <span className="muted small"> · {c.place.name}</span>}</li>)}
+            {done.map((c) => <li key={c.code}><Icon name="tick" /><a href={c.url}>{c.title}</a>{c.where && <span className="muted small"> · {c.where}</span>}</li>)}
           </ul>
         </section>
       )}

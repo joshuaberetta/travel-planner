@@ -1,7 +1,7 @@
 /* One adventure: what it is, who would join, where it could fit, and the
    step from an idea to a trip. */
 import { useRef, useState } from "react";
-import { around, type Assistant, Avatar, type Card, joining, length, Months, type Research, Usage, type Who } from "@/components/BucketBits";
+import { around, type Assistant, Avatar, type Card, joining, length, Months, type Research, When, Usage, type Who } from "@/components/BucketBits";
 import { Icon } from "@/components/Icon";
 import { Back, Locked, Out, PageHead, Prose, Sources } from "@/components/bits";
 import { LinkShare } from "@/components/LinkShare";
@@ -122,13 +122,14 @@ export default function Adventure({ adventure: a, audience, invitable, group_tri
       <div className="card">
         {!a.own && <p className="bl-by"><Avatar who={a.owner} /><span className="small">{t("On {name}'s bucket list", { name: a.owner.name })}</span></p>}
         <p className="bl-meta">
-          {a.place && <span><Icon name="pin" />{a.place.name}</span>}
+          {a.where && <span><Icon name="pin" />{a.where}</span>}
           {length(a) && <span>{length(a)}</span>}
           {a.status === "done" && <span className="bl-tag open">{t("Done##adventure")}</span>}
           {a.status === "planned" && <span className="bl-tag open">{t("Being planned")}</span>}
           {a.own && <span className={a.open ? "bl-tag open" : "bl-tag"}>{a.open ? t("Open to friends") : t("Only you")}</span>}
         </p>
-        <Months months={a.months} />
+        <When card={a} />
+        {a.tags.length > 0 && <p className="bl-meta">{a.tags.map((g) => <span key={g} className="bl-tag">{g}</span>)}</p>}
         <Prose text={a.notes} links />
         {a.link && <p className="small"><Out href={a.link}>{a.link}</Out></p>}
         {a.own && a.open && (
@@ -203,7 +204,9 @@ export default function Adventure({ adventure: a, audience, invitable, group_tri
                 </li>
               ))}
             </ul>
-          ) : <p className="muted">{t("No open stretch in the next two years that's long enough in the right months.")}</p>}
+          ) : a.needs_length ? <p className="muted">{t("Say about how long it would take, and open stretches that fit will show here.")} <a href={urls.edit}>{t("Add a length")}</a></p>
+          : !a.days ? <p className="muted">{t("No length has been given for this one yet, so there are no dates to suggest.")}</p>
+          : <p className="muted">{t("No open stretch in the next two years that's long enough in the right months.")}</p>}
           <p className="muted small">
             <T text="Open stretches between your confirmed and tentative stays, on <a>your timeline</a>, that are long enough and fall in a month that suits." a={<a href={urls.timeline} />} />{" "}
             <a href={urls.ideas}>{t("See where else is good then")}</a>

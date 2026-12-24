@@ -8,11 +8,13 @@ assistant to confirm first.
 """
 
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.utils import timezone
 
 from . import bucket, bucket_research, notify, services
 from .forms_bucket import AdventureForm
 from .mcp import DRY_RUN, INVALID_PARAMS, RpcError, Tool, _date, _int, _schema, _text
+from .mcp import _checked as _place_checked
 from .models_bucket import Adventure, AdventureResearch
 from .pages import url
 from .services import ServiceError, preview
@@ -47,8 +49,13 @@ def _row(a: Adventure, user) -> dict:
         "notes": a.notes,
         "link": a.link,
         "place": str(a.place) if a.place_id else "",
+        "places": [str(p) for p in a.places],
+        "region": a.region,
         "best_months": [MONTHS[m - 1] for m in a.month_list],
+        "season": a.season,
         "days": a.days,
+        "days_max": a.days_max,
+        "groups": a.tag_list if own else [],
         "year": a.year,
         "status": a.status,
         "open_to_friends": a.openness == Adventure.Openness.FRIENDS,
@@ -87,6 +94,11 @@ def _row(a: Adventure, user) -> dict:
             }
             for f in bucket.fits(user, a)
         ]
+        if not a.days:
+            row["fits_note"] = (
+                "No length is given, so no dates are suggested. Ask how long it would "
+                "take and save days (and days_max for a range)."
+            )
     return row
 
 
@@ -105,14 +117,20 @@ def _fresh(user, a: Adventure) -> Adventure:
 
 
 def _list(user, arguments: dict, channel: str = "mcp") -> dict:
+    group = " ".join(_text(arguments, "group").split()).casefold()
+    yours = [
+        a for a in bucket.mine(user) if not group or group in [t.casefold() for t in a.tag_list]
+    ]
     return {
-        "yours": [_row(a, user) for a in bucket.mine(user)],
+        "yours": [_row(a, user) for a in yours],
+        "groups": bucket.tags_of(user),
         "from_friends": [_row(a, user) for a in bucket.from_friends(user)],
         "seen_by_when_open": bucket.audience(user),
         "url": url("bucket"),
         "hint": (
             "Adventures have no dates: fits_your_plans lists open stretches in the "
-            "user's own plans that are long enough and in a month that suits. "
+            "user's own plans that are long enough and in a month that suits; an "
+            "adventure with no length gets none. groups are the user's own sections. "
             "your_answer invited means the owner asked the user along and is "
             "waiting. plan_adventure turns one of the user's own into a trip."
         ),
@@ -137,51 +155,174 @@ def _months(arguments: dict) -> list[str] | None:
     return out
 
 
-def _save(user, arguments: dict, channel: str = "mcp") -> dict:
-    instance = _get(user, arguments, mine=True) if arguments.get("id") else None
+SEASONS = [c for c, _label in Adventure.Season.choices]
+MAX_BULK = 50
+
+
+def _names(arguments: dict, key: str, most: int) -> list[str] | None:
+    value = arguments.get(key)
+    if value is None:
+        return None
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise RpcError(INVALID_PARAMS, f"{key} is a list of names")
+    out = [" ".join(v.split()) for v in value if v.strip()]
+    if len(out) > most:
+        raise RpcError(INVALID_PARAMS, f"{key} takes {most} at most")
+    return out
+
+
+def _look_up(name: str):
+    place, check = services.place_object(name)
+    _place_checked(name, check)
+    return place
+
+
+def _prepared(user, arguments: dict, instance=None):
+    """The form data for an adventure given as a tool's arguments, the places
+    after the first (None: leave them), and whether to mark it done."""
     if instance is None and not _text(arguments, "title"):
         raise RpcError(INVALID_PARAMS, "title is required for a new adventure")
     form = AdventureForm(instance=instance)
     data = {k: v for k, v in form.initial.items() if v is not None}
     if instance is not None:
-        for name in ("title", "notes", "link", "days", "year", "openness"):
+        for name in ("title", "notes", "link", "region", "season", "tags", "openness"):
             value = getattr(instance, name)
             if value not in (None, ""):
                 data[name] = value
+        for name in ("days", "days_max", "year"):
+            if getattr(instance, name):
+                data[name] = getattr(instance, name)
     else:
         data["openness"] = Adventure.Openness.PRIVATE
-    for name in ("title", "notes", "link"):
+    for name in ("title", "notes", "link", "region"):
         if name in arguments:
             data[name] = _text(arguments, name)
-    for name in ("days", "year"):
+    for name in ("days", "days_max", "year"):
         if name in arguments:
             data[name] = _int(arguments, name) or ""
+    if "days" in arguments and "days_max" not in arguments:
+        data["days_max"] = ""  # a new single length replaces an old range
+    if arguments.get("length_unknown") is True:
+        data["days"] = data["days_max"] = ""
     months = _months(arguments)
     if months is not None:
         data["months"] = months
+    if "season" in arguments:
+        season = _text(arguments, "season").lower()
+        if season and season not in SEASONS:
+            raise RpcError(INVALID_PARAMS, f"season is one of {', '.join(SEASONS)}")
+        data["season"] = season
+    if arguments.get("when_unknown") is True:
+        data["months"], data["season"] = [], ""
+    groups = _names(arguments, "groups", AdventureForm.MAX_TAGS)
+    if groups is not None:
+        if any("," in g for g in groups):
+            raise RpcError(INVALID_PARAMS, "A group's name has no comma in it")
+        data["tags"] = ", ".join(groups)
     if isinstance(arguments.get("open_to_friends"), bool):
         data["openness"] = (
             Adventure.Openness.FRIENDS
             if arguments["open_to_friends"]
             else Adventure.Openness.PRIVATE
         )
-    if "place" in arguments:
+    names = _names(arguments, "places", AdventureForm.MAX_PLACES)
+    if names is not None and "place" in arguments:
+        raise RpcError(INVALID_PARAMS, "Give place or places, not both")
+    if names is None and "place" in arguments:
+        names = [_text(arguments, "place")] if _text(arguments, "place") else []
+        keep_more = True  # `place` alone changes the first place only
+    else:
+        keep_more = names is None
+    more = None
+    if names is not None:
         for key in [k for k in data if k.startswith("place_")]:
             del data[key]
-        place = _text(arguments, "place")
-        if place:
-            fields, _label = services.place_fields(place)
-            data.update(fields)
+        found = [_look_up(name) for name in names]
+        if found:
+            data["place_id"] = found[0].pk
+        if not keep_more or not found:
+            more = found[1:]
+    data.pop("more_places", None)
     done = arguments.get("done")
+    return data, more, done if isinstance(done, bool) else None
+
+
+def _store(user, instance, data, more, done) -> Adventure:
+    bound = AdventureForm(data, instance=instance)
+    # The places were looked up here, with their checks; None keeps the ones saved.
+    bound.extra_places = more if more is not None else (instance.places[1:] if instance else [])
+    if not bound.is_valid():
+        raise ServiceError("Please fix the fields.", services._errors(bound))
+    saved = bucket.save(user, bound)
+    if done is not None:
+        bucket.set_done(user, saved, done)
+    return saved
+
+
+def _save(user, arguments: dict, channel: str = "mcp") -> dict:
+    instance = _get(user, arguments, mine=True) if arguments.get("id") else None
+    data, more, done = _prepared(user, arguments, instance)
 
     def change():
-        bound = AdventureForm(data, instance=instance)
-        if not bound.is_valid():
-            raise ServiceError("Please fix the fields.", services._errors(bound))
-        saved = bucket.save(user, bound)
-        if isinstance(done, bool):
-            bucket.set_done(user, saved, done)
+        saved = _store(user, instance, data, more, done)
         return {"adventure": _row(_fresh(user, saved), user)}, None
+
+    return _run(arguments, change)
+
+
+def _save_many(user, arguments: dict, channel: str = "mcp") -> dict:
+    """Add several adventures in one call. Each stands alone: one that can't
+    be saved is reported and the rest go in. A title already on the list is
+    left as it is."""
+    items = arguments.get("adventures")
+    if not isinstance(items, list) or not items or not all(isinstance(i, dict) for i in items):
+        raise RpcError(INVALID_PARAMS, "adventures is a list of adventures to add")
+    if len(items) > MAX_BULK:
+        raise RpcError(INVALID_PARAMS, f"Add {MAX_BULK} at most in one call")
+    have = {a.title.casefold() for a in Adventure.objects.filter(owner=user).only("title")}
+
+    def change():
+        added, skipped, failed = [], [], []
+        for n, item in enumerate(items, start=1):
+            title = _text(item, "title")
+            if title and title.casefold() in have:
+                skipped.append({"item": n, "title": title, "why": "Already on the list."})
+                continue
+            try:
+                if item.get("id"):
+                    raise RpcError(INVALID_PARAMS, "id is not taken here: use save_adventure")
+                with transaction.atomic():
+                    saved = _store(user, None, *_prepared(user, item))
+            except (RpcError, ServiceError, bucket.BucketError) as exc:
+                fields = getattr(exc, "errors", None) or {}
+                why = "; ".join(str(m) for msgs in fields.values() for m in msgs) or str(
+                    getattr(exc, "message", exc)
+                )
+                failed.append({"item": n, "title": title, "why": why})
+                continue
+            have.add(saved.title.casefold())
+            a = _fresh(user, saved)
+            added.append(
+                {
+                    "item": n,
+                    "id": a.code,
+                    "title": a.title,
+                    "places": [str(p) for p in a.places],
+                    "region": a.region,
+                    "best_months": [MONTHS[m - 1] for m in a.month_list],
+                    "season": a.season,
+                    "days": a.days,
+                    "days_max": a.days_max,
+                    "groups": a.tag_list,
+                    "url": url("adventure_detail", a.code),
+                }
+            )
+        return {
+            "added": added,
+            "already_there": skipped,
+            "not_added": failed,
+            "counts": {"added": len(added), "already_there": len(skipped), "failed": len(failed)},
+        }, None
 
     return _run(arguments, change)
 
@@ -275,6 +416,24 @@ def _plan(user, arguments: dict, channel: str = "mcp") -> dict:
 
 TEXT = {"type": "string"}
 ID = {"type": "string", "description": "The adventure's id, from list_bucket_list"}
+NAMES = {"type": "array", "items": {"type": "string"}}
+FIELDS = {
+    "title": {"type": "string", "maxLength": 200},
+    "notes": TEXT,
+    "place": TEXT,
+    "places": {**NAMES, "maxItems": AdventureForm.MAX_PLACES},
+    "region": {"type": "string", "maxLength": 120},
+    "link": TEXT,
+    "best_months": {"type": "array", "items": {"type": "string", "enum": MONTHS}},
+    "season": {"type": "string", "enum": [*SEASONS, ""]},
+    "when_unknown": {"type": "boolean"},
+    "days": {"type": "integer", "minimum": 1},
+    "days_max": {"type": "integer", "minimum": 1},
+    "length_unknown": {"type": "boolean"},
+    "groups": {**NAMES, "maxItems": AdventureForm.MAX_TAGS},
+    "year": {"type": "integer"},
+    "open_to_friends": {"type": "boolean"},
+}
 
 TOOLS = [
     Tool(
@@ -286,7 +445,9 @@ TOOLS = [
             "user; and, for each, open stretches in the user's plans where it could "
             "fit. Private unless the user opened one to friends."
         ),
-        input_schema=_schema({}),
+        input_schema=_schema(
+            {"group": {"type": "string", "description": "Only the user's own in this group"}}
+        ),
         scope="read",
         run=_list,
     ),
@@ -295,9 +456,16 @@ TOOLS = [
         title="Add or change an adventure on the bucket list",
         description=(
             "With id it changes one of the user's adventures, giving only what "
-            "changes; without, it adds one (title needed). place is a name to look "
-            "up (a country or region is fine; empty clears it). best_months are the "
-            "months it suits, days about how long, year the year aimed for. "
+            "changes; without, it adds one (title needed). places are names to look "
+            "up, in order, for a trip across several (place takes one and leaves the "
+            "others; an empty one clears them). A mountain range, a desert or a coast "
+            "has no single pin: give it as region, with or without places in it; a "
+            "place that looks like one comes back under place_check. best_months are "
+            "the months it suits, or season when only that is known; when_unknown "
+            "clears both. days is about how long, with days_max for a range (14 to 21); "
+            "length_unknown clears them, and no dates are suggested without a length. "
+            'groups are the user\'s own sections ("Hikes", "Europe"). year is the '
+            "year aimed for. "
             "open_to_friends shows it to the people the user lets follow them at "
             "Location level or above, who can then say they'd join: set it only "
             "when the user asks. done marks it done."
@@ -305,14 +473,7 @@ TOOLS = [
         input_schema=_schema(
             {
                 "id": ID,
-                "title": {"type": "string", "maxLength": 200},
-                "notes": TEXT,
-                "place": TEXT,
-                "link": TEXT,
-                "best_months": {"type": "array", "items": {"type": "string", "enum": MONTHS}},
-                "days": {"type": "integer", "minimum": 1},
-                "year": {"type": "integer"},
-                "open_to_friends": {"type": "boolean"},
+                **FIELDS,
                 "done": {"type": "boolean"},
                 "dry_run": DRY_RUN,
             }
@@ -321,6 +482,32 @@ TOOLS = [
         read_only=False,
         idempotent=True,
         run=_save,
+    ),
+    Tool(
+        name="save_adventures",
+        title="Add several adventures to the bucket list",
+        description=(
+            "Add up to 50 adventures in one call, each with the fields save_adventure "
+            "takes (no id). Run it with dry_run first and show the user what would be "
+            "added: every place found, anything under place_check, and what could "
+            "not be added and why. One that fails does not stop the rest, and a title "
+            "already on the list is left alone."
+        ),
+        input_schema=_schema(
+            {
+                "adventures": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": MAX_BULK,
+                    "items": {"type": "object", "properties": FIELDS, "required": ["title"]},
+                },
+                "dry_run": DRY_RUN,
+            },
+            ("adventures",),
+        ),
+        scope="write",
+        read_only=False,
+        run=_save_many,
     ),
     Tool(
         name="delete_adventure",

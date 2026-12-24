@@ -97,3 +97,10 @@
 .bl-search input, .bl-search select { width: 100%; font: inherit; padding: 0.45rem 0.7rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--raised); color: var(--text); }
 .bl-notes { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; margin: 0; }
 .bl-report { margin-inline-start: auto; }
+
+/* The owner's groups, as a row of filters above their list. */
+.bl-groups { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 var(--space-3, 1rem); }
+.bl-group { display: inline-flex; align-items: center; min-height: 2rem; padding: 0 0.7rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--card); color: var(--text); font-size: 0.88rem; text-decoration: none; }
+.bl-group:hover { border-color: var(--ink); }
+.bl-group.on { border-color: var(--ink); background: var(--ink); color: var(--card); font-weight: 600; }
+.bl-season { margin: 0; color: var(--muted); }

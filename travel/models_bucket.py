@@ -26,6 +26,20 @@ class Adventure(CodeMixin, models.Model):
         PLANNED = "planned", _l("Being planned")
         DONE = "done", pgettext_lazy("adventure", "Done")
 
+    class Season(models.TextChoices):
+        SPRING = "spring", _l("Spring")
+        SUMMER = "summer", _l("Summer")
+        AUTUMN = "autumn", _l("Autumn")
+        WINTER = "winter", _l("Winter")
+
+    # The months of each season north of the equator; six months on to the south.
+    SEASON_MONTHS = {
+        "spring": (3, 4, 5),
+        "summer": (6, 7, 8),
+        "autumn": (9, 10, 11),
+        "winter": (12, 1, 2),
+    }
+
     code = models.CharField(
         max_length=8, unique=True, editable=False, help_text=_l("Short random id used in links.")
     )
@@ -38,9 +52,20 @@ class Adventure(CodeMixin, models.Model):
     place = models.ForeignKey(
         "travel.Place", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    # Further places, in order, for a trip across several: `place` is the first.
+    more_places = models.ManyToManyField(
+        "travel.Place", through="AdventurePlace", related_name="+", blank=True
+    )
+    # A mountain range, a desert, a coast: somewhere with no single pin.
+    region = models.CharField(_l("Region"), max_length=120, blank=True)
     # Months of the year it suits, as numbers: "10,11,12,1".
     months = models.CharField(max_length=40, blank=True)
+    season = models.CharField(_l("Season"), max_length=8, choices=Season.choices, blank=True)
+    # How long: `days` alone is "about", with `days_max` a range. Neither: not sure yet.
     days = models.PositiveSmallIntegerField(null=True, blank=True)
+    days_max = models.PositiveSmallIntegerField(null=True, blank=True)
+    # The owner's own groups, comma-separated: "Hikes, Europe".
+    tags = models.CharField(_l("Groups"), max_length=200, blank=True)
     year = models.PositiveSmallIntegerField(null=True, blank=True)
     openness = models.CharField(max_length=8, choices=Openness.choices, default=Openness.PRIVATE)
     # Set while the owner has an invite link out: whoever opens it can say they'd join.
@@ -87,6 +112,46 @@ class Adventure(CodeMixin, models.Model):
     @property
     def month_list(self) -> list[int]:
         return [int(m) for m in self.months.split(",") if m.isdigit() and 1 <= int(m) <= 12]
+
+    @property
+    def good_months(self) -> list[int]:
+        """The months to look for room in: those given, or the season's where
+        the adventure is (the seasons turn round south of the equator)."""
+        if self.month_list or not self.season:
+            return self.month_list
+        months = self.SEASON_MONTHS[self.season]
+        if self.place_id and self.place.lat is not None and self.place.lat < 0:
+            months = tuple((m + 5) % 12 + 1 for m in months)
+        return list(months)
+
+    @property
+    def tag_list(self) -> list[str]:
+        return [t.strip() for t in self.tags.split(",") if t.strip()]
+
+    @property
+    def places(self) -> list:
+        """Every place, the first one first."""
+        if not self.place_id:
+            return []
+        more = [row.place for row in self.adventure_places.all()]
+        return [self.place, *[p for p in more if p.pk != self.place_id]]
+
+
+class AdventurePlace(models.Model):
+    adventure = models.ForeignKey(
+        Adventure, on_delete=models.CASCADE, related_name="adventure_places"
+    )
+    place = models.ForeignKey("travel.Place", on_delete=models.CASCADE, related_name="+")
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["adventure", "place"], name="adventure_place_once")
+        ]
+
+    def __str__(self):
+        return f"{self.adventure}: {self.place}"
 
 
 class AdventureInterest(models.Model):

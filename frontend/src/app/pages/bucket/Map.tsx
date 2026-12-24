@@ -2,7 +2,7 @@
    friends', with its country filled in. The ones without a place are listed
    below, so nothing goes missing. */
 import { useMemo, useState } from "react";
-import { Avatar, type Card, joining, length, Months } from "@/components/BucketBits";
+import { Avatar, type Card, joining, length, When } from "@/components/BucketBits";
 import { Icon } from "@/components/Icon";
 import { type Pin, WorldMap } from "@/components/WorldMap";
 import { Dot, Empty, PageHead } from "@/components/bits";
@@ -24,7 +24,7 @@ function Picked({ card }: { card: Card }) {
         <span><Icon name="pin" />{card.place!.country_name && card.place!.country_name !== card.place!.name ? t("{city}, {country}", { city: card.place!.name, country: card.place!.country_name }) : card.place!.name}</span>
         {length(card) && <span>{length(card)}</span>}
       </p>
-      <Months months={card.months} />
+      <When card={card} />
       {yes.length > 0 && <p className="small">{tn("{names} would join", "{names} would join", yes.length, { names: list(yes.map((p) => p.name)) })}</p>}
       {card.fits[0] && <p className="small"><T text="Room for it: <b>{dates}</b>" b={<b />} dates={card.fits[0].label} /></p>}
       <p><a className="button secondary small" href={card.url}>{t("Open")}</a></p>
@@ -35,11 +35,11 @@ function Picked({ card }: { card: Card }) {
 export default function BucketMap({ placed, unplaced, urls }: Props) {
   const me = useShared().user!;
   const [picked, setPicked] = useState<string | null>(null);
-  const pins: Pin[] = useMemo(() => placed.map((c) => ({
-    key: c.code, lng: c.place!.lng, lat: c.place!.lat, label: c.title,
-    title: c.own ? c.title : t("{name}: {title}", { name: c.owner.name, title: c.title }),
+  const pins: Pin[] = useMemo(() => placed.flatMap((c) => c.places.map((p, i) => ({
+    key: i ? `${c.code}:${i}` : c.code, lng: p.lng, lat: p.lat, label: c.title,
+    title: c.own ? t("{title}: {place}", { title: c.title, place: p.name }) : t("{name}: {title}", { name: c.owner.name, title: c.title }),
     className: c.own ? "who me" : "who", ring: c.own ? me.colour : c.owner.colour,
-  })), [placed, me.colour]);
+  }))), [placed, me.colour]);
   const card = placed.find((c) => c.code === picked);
   const friends = [...new Map(placed.filter((c) => !c.own).map((c) => [c.owner.username, c.owner])).values()];
 
@@ -50,8 +50,8 @@ export default function BucketMap({ placed, unplaced, urls }: Props) {
       </PageHead>
       {placed.length > 0 ? (
         <div className="social-top">
-          <WorldMap className="social-map bl-bigmap" pins={pins} countries={placed.flatMap((c) => (c.place!.country ? [c.place!.country] : []))}
-            selected={picked} onSelect={setPicked} label={t("World map of the adventures on your bucket list")} />
+          <WorldMap className="social-map bl-bigmap" pins={pins} countries={placed.flatMap((c) => c.places.flatMap((p) => (p.country ? [p.country] : [])))}
+            selected={picked} onSelect={(key) => setPicked(key ? key.split(":")[0] : null)} label={t("World map of the adventures on your bucket list")} />
           <div className="card social-side bl-card">
             {card ? <Picked card={card} /> : (
               <>

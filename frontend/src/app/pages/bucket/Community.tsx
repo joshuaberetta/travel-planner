@@ -2,7 +2,7 @@
    search, browse and copy onto your own list. A copy is yours and private; nothing ties
    it back to the person who shared it. */
 import { useState } from "react";
-import { Months } from "@/components/BucketBits";
+import { length, When } from "@/components/BucketBits";
 import { Icon } from "@/components/Icon";
 import { Empty, PageHead, Prose } from "@/components/bits";
 import { Form, PostButton } from "@/lib/router";
@@ -12,7 +12,7 @@ import "../../../styles/bucket.css";
 export const wide = true;
 
 interface Found {
-  code: string; title: string; notes: string; place: string; months: number[]; days: number | null;
+  code: string; title: string; notes: string; place: string; months: number[]; season: string; days: number | null; days_max: number | null;
   done: boolean; by: string; taken: number; mine: boolean;
 }
 interface Props { q: string; month: number; months: string[]; found: Found[]; sharing: number; urls: { list: string; new: string } }
@@ -25,9 +25,9 @@ function Shared({ a }: { a: Found }) {
       <h3>{a.title}</h3>
       <p className="bl-meta">
         {a.place && <span><Icon name="pin" />{a.place}</span>}
-        {a.days && <span>{tn("about {n} day", "about {n} days", a.days)}</span>}
+        {a.days && <span>{length({ days: a.days, days_max: a.days_max, year: null })}</span>}
       </p>
-      <Months months={a.months} />
+      <When card={a} />
       {a.notes && <Prose text={a.notes} className="prose small bl-notes" />}
       <div className="bl-actions">
         {a.mine

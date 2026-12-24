@@ -142,6 +142,12 @@ def search_local(query: str, limit: int = 5) -> list[PlaceResult]:
 
 # OpenStreetMap keys whose things are areas on the map, not addresses or venues.
 AREAS = {"place", "boundary", "natural"}
+# Natural areas that cover ground, often across borders: one pin, in one country,
+# says too much. Countries and states are not here: the map shows those whole.
+WIDE = {
+    "mountain_range", "desert", "continent", "sea", "ocean", "valley", "plateau",
+    "peninsula", "glacier", "ridge", "strait", "bay", "cape",
+}  # fmt: skip
 # How much a kind of place is what someone means by a bare name: lower is likelier.
 KIND_RANK = {
     "city": 0,
@@ -312,6 +318,12 @@ def find(query: str, country: str = "", point=None, near=()) -> Found | None:
         doubts.append(f"The name found, “{best.name}”, is not the name given, “{name}”.")
     if best.kind == "venue":
         doubts.append("This is a venue or an address, not a town or an island.")
+    if best.kind in WIDE:
+        doubts.append(
+            f"“{best.name}” is a region or a natural area, not one spot: it would be "
+            f"pinned at a single point{' in ' + best.country if best.country else ''}. "
+            "Name the places in it, or give it as a region where the tool takes one."
+        )
     if not country:
         rivals = {
             r.country

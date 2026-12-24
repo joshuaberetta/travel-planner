@@ -802,6 +802,10 @@ msgstr "Un lien commence par http:// ou https://."
 msgid "A little history"
 msgstr "Un peu d’histoire"
 
+#: travel/forms_bucket.py
+msgid "A mountain range, a desert, a coast: somewhere with no single pin. “The Alps”, “Patagonia”."
+msgstr "Une chaîne de montagnes, un désert, une côte : un endroit sans point unique sur la carte. « Les Alpes », « la Patagonie »."
+
 #: travel/forms_group.py
 msgid "A night in the desert, a cooking class…"
 msgstr "Une nuit dans le désert, un cours de cuisine…"
@@ -1316,6 +1320,10 @@ msgstr "Australie"
 #: travel/countries.py
 msgid "Austria"
 msgstr "Autriche"
+
+#: travel/models_bucket.py
+msgid "Autumn"
+msgstr "Automne"
 
 #: travel/seasons_data.py
 msgid "Autumn colour in Central Park."
@@ -1925,6 +1933,11 @@ msgstr "Impossible d’ajouter celle-ci. Ajoutez-la à la main."
 #, python-format
 msgid "Couldn't find a place called %(query)s."
 msgstr "Aucun lieu trouvé pour %(query)s."
+
+#: travel/forms_bucket.py
+#, python-format
+msgid "Couldn't find: %(places)s. Add the country, or check the spelling."
+msgstr "Introuvable : %(places)s. Ajoutez le pays ou vérifiez l'orthographe."
 
 #: travel/billing.py
 msgid "Couldn't reach Paddle. Try again in a minute."
@@ -2678,6 +2691,14 @@ msgstr "Repas et boissons"
 msgid "Food to look for"
 msgstr "Les plats à goûter"
 
+#: travel/forms_bucket.py
+msgid "For a range, such as 14 to 21 days."
+msgstr "Pour une fourchette, par exemple 14 à 21 jours."
+
+#: travel/forms_bucket.py
+msgid "For a trip across several places: one a line, in order, after the first one above. Add the country to be sure: “Luang Prabang, Laos”."
+msgstr "Pour un voyage à travers plusieurs lieux : un par ligne, dans l'ordre, après le premier ci-dessus. Ajoutez le pays pour plus de sûreté : « Luang Prabang, Laos »."
+
 #: travel/models.py
 msgid "For an event on its own; an event in a stay goes with the stay's trip."
 msgstr "Pour un événement isolé ; un événement dans un séjour va avec le voyage du séjour."
@@ -2870,10 +2891,20 @@ msgstr "Attribuer un événement à son organisateur"
 msgid "Give at least one person a part."
 msgstr "Donnez une part à au moins une personne."
 
+#: travel/forms_bucket.py
+#, python-format
+msgid "Give at most %(n)s groups."
+msgstr "Indiquez %(n)s groupes au maximum."
+
 #: travel/forms.py
 #, python-format
 msgid "Give at most %(n)s parts."
 msgstr "Indiquez %(n)s étapes au plus."
+
+#: travel/forms_bucket.py
+#, python-format
+msgid "Give at most %(n)s places."
+msgstr "Indiquez %(n)s lieux au maximum."
 
 #: travel/bucket.py
 msgid "Give both dates, or neither."
@@ -2890,6 +2921,10 @@ msgstr "Indiquez la date au format YYYY-MM-DD."
 #: travel/forms_decide.py
 msgid "Give the date it is fixed from."
 msgstr "Indiquez la date à partir de laquelle elle est fixe."
+
+#: travel/forms_bucket.py
+msgid "Give the first place above, then the others here."
+msgstr "Indiquez le premier lieu ci-dessus, puis les autres ici."
 
 #: travel/providers.py
 msgid "Give the name of your business."
@@ -2946,6 +2981,10 @@ msgstr "Groenland"
 #: travel/countries.py
 msgid "Grenada"
 msgstr "Grenade"
+
+#: travel/forms_bucket.py travel/models_bucket.py
+msgid "Groups"
+msgstr "Groupes"
 
 #: travel/countries.py
 msgid "Guadeloupe"
@@ -3215,6 +3254,10 @@ msgstr "Si vous approuvez, vous choisissez ce que cette personne voit des séjou
 #: templates/legal/privacy.html
 msgid "If you connect an AI assistant or agent, it sees what you allow on the consent page, while connected. You can disconnect it from your profile."
 msgstr "Si vous connectez un assistant ou un agent IA, il voit ce que vous autorisez sur la page de consentement, tant qu’il est connecté. Vous pouvez le déconnecter depuis votre profil."
+
+#: travel/forms_bucket.py
+msgid "If you know the season but not the months."
+msgstr "Si vous connaissez la saison mais pas les mois."
 
 #: templates/legal/privacy.html
 msgid "If you turn on the research agent (Plus), your nationalities, passport expiry month and upcoming places and dates are sent to Anthropic's Claude API, which searches the web for entry rules, advisories and place notes. Names, notes, bookings and other people's plans are not sent. Place briefs it writes are about places, not people, and are shared with everyone going there."
@@ -3523,6 +3566,10 @@ msgstr "Laissez vide si toute l’année convient."
 #: travel/views_whatson.py
 msgid "Leave empty if it's one day."
 msgstr "Laissez vide si c'est un seul jour."
+
+#: travel/forms_bucket.py
+msgid "Leave empty if you're not sure yet."
+msgstr "Laissez vide si vous ne savez pas encore."
 
 #: travel/forms_group.py
 msgid "Leave empty if you're there for all of it."
@@ -3876,6 +3923,10 @@ msgstr "Montserrat"
 #: travel/forms_decide.py
 msgid "More nights than the stretch has."
 msgstr "Plus de nuits que n’en compte la période."
+
+#: travel/forms_bucket.py
+msgid "More places"
+msgstr "Autres lieux"
 
 #: travel/countries.py travel/seasons_data.py
 msgid "Morocco"
@@ -4542,6 +4593,14 @@ msgstr "Facultatif. Un événement dans un séjour s’affiche avec lui et parta
 msgid "Optional. Group stays into one journey; only you see trips."
 msgstr "Facultatif. Regroupez des séjours en un seul périple ; les voyages sont visibles par vous uniquement."
 
+#: travel/forms_bucket.py
+msgid "Or a region"
+msgstr "Ou une région"
+
+#: travel/forms_bucket.py
+msgid "Or a season"
+msgstr "Ou une saison"
+
 #: travel/forms_group.py
 msgid "Or an email address"
 msgstr "Ou une adresse e-mail"
@@ -4549,6 +4608,10 @@ msgstr "Ou une adresse e-mail"
 #: travel/forms_group.py
 msgid "Or just a level"
 msgstr "Ou seulement un niveau"
+
+#: travel/forms_bucket.py
+msgid "Or up to (days)"
+msgstr "Ou jusqu'à (jours)"
 
 #: travel/views_decide.py
 msgid "Order changed."
@@ -4995,7 +5058,7 @@ msgstr "Rembourser le dernier paiement"
 msgid "Refunds"
 msgstr "Remboursements"
 
-#: travel/models_seasons.py
+#: travel/models_bucket.py travel/models_seasons.py
 msgid "Region"
 msgstr "Région"
 
@@ -5329,6 +5392,10 @@ msgstr "Écosse"
 #: travel/seasons_data.py
 msgid "Scottish Highlands"
 msgstr "Highlands écossais"
+
+#: travel/models_bucket.py
+msgid "Season"
+msgstr "Saison"
 
 #: templates/travel/email/newsletter.txt
 msgid "Seasons shift and festivals move: check dates before you book."
@@ -5712,6 +5779,10 @@ msgstr "Partagé avec"
 msgid "Sport"
 msgstr "Sport"
 
+#: travel/models_bucket.py
+msgid "Spring"
+msgstr "Printemps"
+
 #: travel/seasons_data.py
 msgid "Spring and autumn are mild and clear. June is rainy, July and August hot and humid, with typhoons into September."
 msgstr "Le printemps et l’automne sont doux et clairs. Juin est pluvieux, juillet et août chauds et humides, avec des typhons jusqu’en septembre."
@@ -5838,6 +5909,10 @@ msgstr "Soudan"
 #, python-format
 msgid "Suggested because %(reasons)s."
 msgstr "Pourquoi ce lieu : %(reasons)s."
+
+#: travel/models_bucket.py
+msgid "Summer"
+msgstr "Été"
 
 #: travel/seasons_data.py
 msgid "Summer is December to February. The Great Walks season runs from late October to April."
@@ -6348,6 +6423,10 @@ msgstr "Le lien"
 #: travel/views_bucket.py
 msgid "The link is off. Nobody new can join with it."
 msgstr "Le lien est désactivé. Plus personne ne peut s'en servir pour rejoindre."
+
+#: travel/forms_bucket.py
+msgid "The longer length is shorter than the first one."
+msgstr "La durée la plus longue est plus courte que la première."
 
 #: travel/seasons_data.py
 msgid "The midnight sun, and puffins on the cliffs."
@@ -7453,6 +7532,10 @@ msgstr "Faune sauvage"
 msgid "Wine"
 msgstr "Vin"
 
+#: travel/models_bucket.py
+msgid "Winter"
+msgstr "Hiver"
+
 #: travel/models.py
 msgid "Work"
 msgstr "Travail"
@@ -7759,6 +7842,10 @@ msgstr "Vos notes sur ce voyage"
 #: travel/forms_decide.py
 msgid "Your own estimate, in the decision's currency."
 msgstr "Votre propre estimation, dans la devise de la décision."
+
+#: travel/forms_bucket.py
+msgid "Your own sections, separated by commas: “Hikes, Europe, With the kids”."
+msgstr "Vos propres rubriques, séparées par des virgules : « Randonnées, Europe, Avec les enfants »."
 
 #: travel/group.py
 msgid "Your own stays and events (unless a follower could see them anyway)"
