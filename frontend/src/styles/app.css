@@ -558,3 +558,10 @@ ol.travel-parts .wait { padding-inline-start: 1.4rem; font-style: italic; }
 
 /* What is booked to do during a stay: a table, a class, a show. */
 ol.legs .plans { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.2rem; }
+
+/* Stay limits on a stay's page */
+.limit-list { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
+.limit-list .limit > p { margin: 0 0 0.4rem; }
+.limit-list details { margin-top: 0.4rem; }
+.limit-list .inline-form { margin-top: 0.6rem; display: flex; flex-wrap: wrap; gap: 0.6rem 0.75rem; align-items: end; }
+.limit-list .inline-form label { display: grid; gap: 0.25rem; font-weight: 600; margin: 0; }

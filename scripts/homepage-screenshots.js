@@ -90,6 +90,18 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
     await page.screenshot({ path: `${out}/notes${suffix}.png`, clip: { x: 0, y: top, width, height: h } });
   }
 
+  // Stay limits: the last legal day on a long stay's own page, with the form open.
+  for (const [width, suffix] of [[760, ""], [390, "-phone"]]) {
+    await page.setViewportSize({ width, height: 1400 });
+    await open("/stays/");
+    await page.locator("a", { hasText: "Tbilisi base" }).first().click();
+    await page.waitForLoadState("networkidle");
+    await page.addStyleTag({ content: ".dock-button, .dock { display: none !important; }" });
+    await page.locator(".stay-limits summary").first().click();
+    await page.waitForTimeout(300);
+    await page.locator(".stay-limits").screenshot({ path: `${out}/stay-limit${suffix}.png` });
+  }
+
   // Starred places: a list as someone opening its shared link sees it, signed out.
   await page.setViewportSize({ width: 1200, height: 900 });
   await open("/starred/");

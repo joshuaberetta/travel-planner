@@ -1,7 +1,7 @@
 import json
 import logging
 from dataclasses import asdict
-from datetime import timedelta
+from datetime import date, timedelta
 
 import sentry_sdk
 from allauth.mfa.models import Authenticator
@@ -22,6 +22,7 @@ from . import (
     access,
     affiliate,
     agent,
+    agent_rules,
     billing,
     calendar,
     findings,
@@ -36,10 +37,11 @@ from . import (
     services,
     sharing,
     signals,
+    visa,
 )
 from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search_checked
-from .models import Booking, Event, ShareLevel, Stay
+from .models import Booking, Event, ShareLevel, Stay, StayPermit
 from .pages import render_page, url
 
 client_log = logging.getLogger("travel.browser")
@@ -232,6 +234,16 @@ def stay_detail(request, pk):
         props["events"] = [
             pagedata.event_row(e, owner, full=level >= access.Level.FULL, stay=stay) for e in events
         ]
+    # Stay limits are the user's own, for themself and their contacts: never
+    # part of what a follower's level shows.
+    limits = [visa.as_dict(user, pos) for pos in visa.for_stay(user, stay)]
+    if limits:
+        props["limits"] = {
+            "rows": limits,
+            "save": url("stay_limit", stay.code),
+            "details": url("profile"),
+            "bases": [{"value": v, "label": str(label)} for v, label in StayPermit.Basis.choices],
+        }
     if level >= access.Level.FULL:
         props["findings"] = [pagedata.finding_row(f) for f in findings.for_stay(user, stay)]
         props["offers"] = [asdict(o) for o in affiliate.offers(user, stay)]
@@ -245,6 +257,33 @@ def stay_detail(request, pk):
         shared = services.shared_bookings(stay)
         props["bookings"] = [pagedata.booking_row(b, readonly=True) for b in shared] or None
     return render_page(request, "plans/Stay", props, title=props["stay"]["heading"])
+
+
+@login_required
+@require_POST
+def stay_limit(request, pk):
+    """Set, change or clear a traveller's last legal day for this visit."""
+    user = request.user
+    try:
+        stay = services.get_stay(user, pk)
+    except services.NotFound as exc:
+        raise Http404 from exc
+    raw = request.POST.get("last_day", "").strip()
+    try:
+        day = date.fromisoformat(raw) if raw and "clear" not in request.POST else None
+        who = visa.traveller(user, request.POST.get("person") or None)
+        visa.save_permit(
+            user, stay, who, day, request.POST.get("basis", ""), request.POST.get("note", "")
+        )
+        agent_rules.sync(user)
+        messages.success(
+            request,
+            _("Saved. Reminders run from this day.") if day else _("Cleared: not checked again."),
+        )
+    except ValueError as exc:  # a date that isn't one, or the service's own refusal
+        text = str(exc) if isinstance(exc, visa.VisaError) else _("Enter the date as a date.")
+        messages.error(request, text)
+    return redirect("travel:stay_detail", pk=stay.code)
 
 
 def _form_view(request, form, kind, title, success, cancel):

@@ -100,6 +100,7 @@ class InTheirLanguageTests(TestCase):
 
     def test_a_finding_is_the_same_one_in_any_language(self):
         self.ana.profile.nationalities = "CO"
+        self.ana.profile.passport_expiry = date(2036, 1, 1)
         self.ana.profile.save()
         make_stay(self.ana.person, make_place(), date(2027, 1, 1), date(2027, 5, 30))
         self.assertEqual(agent_rules.sync(self.ana, date(2026, 12, 1)), 1)

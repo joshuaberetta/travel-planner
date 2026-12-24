@@ -112,6 +112,7 @@ class ToolTests(TestCase):
                 "friends_now",
                 "get_travel_notes",
                 "list_starred_places",
+                "list_stay_limits",
                 "list_bucket_list",
                 "list_boards",
                 "get_board",

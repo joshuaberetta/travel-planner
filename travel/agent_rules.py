@@ -11,25 +11,14 @@ from django.db.models import Q
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
-from . import findings, present
+from . import findings, present, visa
 from .dates import day_month, format_dates, short_date
 from .language import ENGLISH, speaking
 from .models import Finding, Status, Stay
 
-# Countries applying the Schengen rules in full (Bulgaria and Romania since
-# January 2025). Cyprus and Ireland are EU but not Schengen.
-SCHENGEN = frozenset(
-    "AT BE BG CH CZ DE DK EE ES FI FR GR HR HU IS IT LI LT LU LV MT NL NO PL PT RO SE SI SK".split()
-)
-# Citizens of these move freely in Schengen: the 90/180 rule doesn't apply.
-FREE_MOVEMENT = frozenset(
-    "AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK "
-    "IS LI NO CH".split()
-)
-SCHENGEN_SOURCE = {
-    "title": "Schengen Borders Code, Article 6 (EUR-Lex)",
-    "url": "https://eur-lex.europa.eu/eli/reg/2016/399/oj",
-}
+# The rule itself, with its source, is kept with the other stay limits.
+SCHENGEN, FREE_MOVEMENT = visa.SCHENGEN, visa.FREE_MOVEMENT
+SCHENGEN_SOURCE = visa.BY_ZONE["schengen"].source
 WINDOW, LIMIT, WARN_AT = 180, 90, 80
 PASSPORT_MONTHS = 6
 RULES = Finding.Source.RULES
@@ -53,6 +42,15 @@ def schengen(user, today: date, nationalities) -> list[dict]:
     if FREE_MOVEMENT & set(nationalities):
         return []
     stays = [s for s in my_stays(user, today - timedelta(WINDOW)) if s.place.country in SCHENGEN]
+    # A visit with a last legal day of its own isn't under the general rule.
+    person = user.person
+    entered = {
+        s.pk
+        for v in visa.visits(person, visa.stays_of(user, person))
+        if visa.permit_for(user, v)
+        for s in v.stays
+    }
+    stays = [s for s in stays if s.pk not in entered]
     if not any(s.end_date >= today for s in stays):
         return []
     present_on: dict[date, Stay] = {}
@@ -180,11 +178,16 @@ def passport(user, today: date, nationalities, expiry: date | None) -> list[dict
 
 
 def check(user, today: date | None = None) -> list[dict]:
+    """`today` fixes the date for every place; without it each stay limit is
+    reckoned in its own place's calendar."""
+    fixed = today is not None
     today = today or timezone.localdate()
     profile = user.profile
     nationalities = profile.nationality_codes
-    return schengen(user, today, nationalities) + passport(
-        user, today, nationalities, profile.passport_expiry
+    return (
+        schengen(user, today, nationalities)
+        + passport(user, today, nationalities, profile.passport_expiry)
+        + visa.findings(user, today if fixed else None)
     )
 
 

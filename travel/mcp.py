@@ -1405,6 +1405,11 @@ from . import mcp_starred  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_starred.TOOLS})
 
+# Stay limits: last legal days and where each traveller stands.
+from . import mcp_visa  # noqa: E402
+
+TOOLS.update({t.name: t for t in mcp_visa.TOOLS})
+
 from . import mcp_bucket  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_bucket.TOOLS})

@@ -30,6 +30,7 @@ from travel import (
     now,
     starred,
     tips,
+    visa,
     whatson,
 )
 from travel.models import (
@@ -585,6 +586,10 @@ class Command(BaseCommand):
         profile.passport_expiry = d(9, 1)
         profile.home_currency = "EUR"
         profile.save()
+        # A last legal day, as read from the stamp, on the long stay's page.
+        base = Stay.objects.filter(person=maya.person, title="Tbilisi base").first()
+        if base:
+            visa.save_permit(maya, base, maya.person, d(8, 10), note="Stamped on arrival")
 
         costs.seed_demo(group.seed_demo())  # "Morocco in March", with a few shared costs
         decide.seed_demo(maya, 2027)  # "August and September: where?"

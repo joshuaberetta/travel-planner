@@ -5,7 +5,7 @@ import { Logo } from "../logo";
 
 /** Added to the address of every picture and the video. They keep their names when retaken, and browsers
     and caches hold on to them for a long time: raise this whenever site/img is retaken. */
-const SHOTS = "?v=8";
+const SHOTS = "?v=9";
 import { LANGUAGES, language, T, t } from "../i18n";
 
 const APP = "https://app.vagemo.com";
@@ -447,6 +447,9 @@ function Features() {
     { name: "trip", tab: t("Trips"), title: t("Bookings and budgets with the trip"), size: [1440, 1135], phone: [780, 1443],
       body: <p>{t("Group stays into a trip and keep its flights, trains, lodging and spending together, in any currency. Share a cost and see who owes whom.")}</p>,
       alt: t("A trip's flight, flat and train bookings, with its budget and spending") },
+    { name: "stay-limit", tab: t("Stay limits"), title: t("Don't overstay by accident"), size: [1456, 742], phone: [716, 1092], bare: true,
+      body: <p>{t("Enter the last legal day from your passport stamp or visa, for you and whoever travels with you. Vagemo reminds you before it, warns when a stay or a booked flight runs past it, and counts rolling limits such as 90 days in any 180 across your stays. Without that day it says “not checked”, never “fine”.")}</p>,
+      alt: t("A stay's page with the last legal day entered, the days left, and the form to change or extend it") },
   ];
   return (
     <section id="features">

@@ -20,7 +20,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import access, billing, follow_link, forms_json, invites, known, notify
+from . import access, billing, countries, follow_link, forms_json, invites, known, notify
 from . import pagedata_people as data
 from .models import PALETTE, Follow, FollowLevel, Invite, KnownPlace, Person
 from .pages import render_page, url
@@ -322,12 +322,19 @@ def invite_accept(request, token):
 class ContactForm(forms.ModelForm):
     class Meta:
         model = Person
-        fields = ["name", "colour", "notes"]
+        fields = ["name", "colour", "notes", "nationalities"]
         widgets = {
             "colour": forms.TextInput(attrs={"type": "color"}),
             "notes": forms.Textarea(attrs={"rows": 3}),
         }
         help_texts = {"notes": _l("Only you see these.")}
+
+    def clean_nationalities(self):
+        raw = self.cleaned_data["nationalities"].replace(",", " ").upper().split()
+        bad = [c for c in raw if len(c) != 2 or countries.iso(c) != c or c not in countries.ALL]
+        if bad:
+            raise forms.ValidationError(_("Use two-letter country codes, e.g. ZA, GB."))
+        return ", ".join(dict.fromkeys(raw))
 
     def clean_colour(self):
         value = self.cleaned_data["colour"]
