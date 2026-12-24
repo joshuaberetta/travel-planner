@@ -90,6 +90,21 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
     await page.screenshot({ path: `${out}/notes${suffix}.png`, clip: { x: 0, y: top, width, height: h } });
   }
 
+  // Starred places: a list as someone opening its shared link sees it, signed out.
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await open("/starred/");
+  await page.selectOption(".st-filters select", { index: 1 });
+  const shared = await page.locator(".st-list input").first().inputValue();
+  for (const width of [820, 390]) {
+    const [h, suffix] = width === 390 ? [700, "-phone"] : [760, ""];
+    const guest = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 2 });
+    await guest.goto(shared);
+    await guest.waitForLoadState("networkidle");
+    await guest.waitForTimeout(900);
+    await guest.screenshot({ path: `${out}/starred${suffix}.png`, clip: { x: 0, y: 0, width, height: h } });
+    await guest.close();
+  }
+
   // The bucket list: the adventures, one of them from who's in, and the same
   // one from where it could fit down to making it a trip.
   for (const width of [820, 390]) {

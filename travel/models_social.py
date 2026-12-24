@@ -72,10 +72,13 @@ class TipRequest(models.Model):
 
 
 class Tip(models.Model):
-    """One recommendation about a place, by someone who has been there. Kept
-    in parts (where, what kind, the name of the thing, why) so suggestions
-    can draw on it. Seen by the people who may see the author's travel
-    history, and by whoever asked for it."""
+    """One recommendation about a place: somewhere the author has been, or
+    (been=False) somewhere they were told about and want to go. Kept in parts
+    (where, what kind, the name of the thing, why) so suggestions can draw on
+    it. One they have been to is seen by the people who may see their travel
+    history, and by whoever asked for it; one they haven't is theirs alone.
+    Either can be put on a list and shared by link (PlaceList). The private
+    note and who recommended it never leave the author."""
 
     class Kind(models.TextChoices):
         EAT = "eat", _l("Eat and drink")
@@ -97,6 +100,12 @@ class Tip(models.Model):
     request = models.ForeignKey(
         TipRequest, null=True, blank=True, on_delete=models.SET_NULL, related_name="tips"
     )
+    # The exact spot, for a pin on a map. Without it the place is only listed.
+    lat = models.FloatField(null=True, blank=True)
+    lng = models.FloatField(null=True, blank=True)
+    been = models.BooleanField(default=True)
+    recommended_by = models.CharField(max_length=120, blank=True)
+    private_note = models.TextField(max_length=1000, blank=True)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -105,6 +114,32 @@ class Tip(models.Model):
 
     def __str__(self):
         return f"{self.title} ({self.country})"
+
+
+class PlaceList(models.Model):
+    """A named list of someone's starred places, such as "Cape Town". Private
+    until its owner makes a link for it; whoever has the link reads the list
+    without an account (travel.starred.public). The link can be replaced or
+    switched off."""
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="place_lists"
+    )
+    name = models.CharField(max_length=80)
+    intro = models.CharField(max_length=300, blank=True)
+    places = models.ManyToManyField(Tip, blank=True, related_name="lists")
+    token = models.CharField(max_length=64, null=True, blank=True, unique=True, editable=False)
+    shared_at = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "name"], name="place_list_name_per_owner")
+        ]
+
+    def __str__(self):
+        return self.name
 
 
 class NoteRecipient(models.Model):

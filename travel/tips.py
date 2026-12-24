@@ -132,8 +132,41 @@ def withdraw(user, pk):
     TipRequest.objects.filter(pk=pk, asker=user, status=TipRequest.Status.OPEN).delete()
 
 
+def _extras(values: dict) -> dict:
+    """The parts that make a tip a starred place, checked: the spot on the
+    map, whether the author has been, who told them, and a note to self."""
+    out = {}
+    if "lat" in values or "lng" in values:
+        lat, lng = values.get("lat"), values.get("lng")
+        if lat in ("", None) and lng in ("", None):
+            out["lat"] = out["lng"] = None
+        else:
+            try:
+                lat, lng = float(lat), float(lng)
+            except (TypeError, ValueError):
+                raise TipError(_("Give both a latitude and a longitude, as numbers.")) from None
+            if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+                raise TipError(_("That latitude and longitude aren't on the map."))
+            out["lat"], out["lng"] = round(lat, 6), round(lng, 6)
+    if "been" in values:
+        out["been"] = bool(values["been"])
+    if "recommended_by" in values:
+        out["recommended_by"] = " ".join(str(values["recommended_by"] or "").split())[:120]
+    if "private_note" in values:
+        out["private_note"] = str(values["private_note"] or "").strip()[:1000]
+    return out
+
+
 def add_tip(
-    author, country="", title="", body="", kind=Tip.Kind.DO, city="", link="", request=None
+    author,
+    country="",
+    title="",
+    body="",
+    kind=Tip.Kind.DO,
+    city="",
+    link="",
+    request=None,
+    **extras,
 ) -> Tip:
     """Write a tip. With `request` (a question put to the author) it is the
     answer: the country comes from the question, which is then answered."""
@@ -160,6 +193,7 @@ def add_tip(
         body=(body or "").strip()[:1000],
         link=link[:200],
         request=request,
+        **_extras(extras),
     )
     if request is not None and request.status != TipRequest.Status.ANSWERED:
         request.status, request.answered_at = TipRequest.Status.ANSWERED, timezone.now()
@@ -172,10 +206,15 @@ def delete_tip(user, pk) -> bool:
 
 
 def visible(viewer, country: str = ""):
-    """Tips the viewer may read, their own included."""
-    qs = Tip.objects.filter(
-        Q(author=viewer) | Q(author_id__in=_sharing_ids(viewer)) | Q(request__asker=viewer)
-    ).exclude(author_id__in=_blocked_ids(viewer))
+    """Tips the viewer may read, their own included. Somewhere another
+    person hasn't been yet is their own wish, not a tip: it isn't shown."""
+    qs = (
+        Tip.objects.filter(
+            Q(author=viewer) | Q(author_id__in=_sharing_ids(viewer)) | Q(request__asker=viewer)
+        )
+        .exclude(author_id__in=_blocked_ids(viewer))
+        .exclude(~Q(author=viewer), been=False)
+    )
     if country:
         qs = qs.filter(country=country.upper())
     return qs.select_related("author__person").distinct()
@@ -198,6 +237,9 @@ def tip_dict(tip, viewer) -> dict:
         "mine": tip.author_id == viewer.pk,
         "request": tip.request_id,
         "date": tip.created.date().isoformat(),
+        "lat": tip.lat,
+        "lng": tip.lng,
+        "been": tip.been,
     }
 
 
@@ -225,6 +267,12 @@ def export_for(user) -> dict:
                 "title": t.title,
                 "text": t.body,
                 "link": t.link,
+                "lat": t.lat,
+                "lng": t.lng,
+                "been": t.been,
+                "recommended_by": t.recommended_by,
+                "private_note": t.private_note,
+                "lists": [x.name for x in t.lists.all()],
                 "written": t.created.isoformat(),
             }
             for t in Tip.objects.filter(author=user)
@@ -255,7 +303,8 @@ def export_for(user) -> dict:
 
 
 def edit_tip(user, pk, **changes) -> Tip:
-    """Change one's own tip: any of title, body, kind, city, link."""
+    """Change one's own tip: any of title, body, kind, city, link, country,
+    and what makes it a starred place (see _extras)."""
     tip = Tip.objects.filter(pk=pk, author=user).first()
     if tip is None:
         raise TipError(_("No such tip of yours."))
@@ -270,5 +319,9 @@ def edit_tip(user, pk, **changes) -> Tip:
             setattr(tip, key, (changes[key] or "").strip()[:most])
     if not tip.title:
         raise TipError(_("Give the tip a name: the place or the thing."))
+    if changes.get("country"):
+        tip.country = _country(changes["country"])
+    for key, value in _extras(changes).items():
+        setattr(tip, key, value)
     tip.save()
     return tip

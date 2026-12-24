@@ -1,0 +1,22 @@
+/* Starred places: the owner's page and the page a shared link opens. */
+.starred { display: grid; gap: 1rem; }
+.starred > * { margin: 0; }
+.st-filters { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: end; }
+.st-filters label { display: grid; gap: 0.2rem; font-size: 0.85rem; }
+.social-map.st-map { aspect-ratio: 2.2; min-height: 16rem; }
+@media (max-width: 600px) { .social-map.st-map { aspect-ratio: 1.2; min-height: 0; } }
+.st-places { list-style: none; padding: 0; display: grid; gap: 0.7rem; }
+.st-place { padding: 0.8rem 1rem; border: 1.5px solid var(--edge); border-radius: var(--radius); background: var(--card); display: grid; gap: 0.35rem; }
+.st-place > * { margin: 0; }
+.st-place.picked { border-color: var(--accent); box-shadow: 3px 3px 0 var(--accent); }
+.st-place .tip-head { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: baseline; }
+.st-links { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; }
+.st-want { border-style: dashed; }
+.st-private { color: var(--muted); }
+.st-been { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; border: 0; padding: 0; margin: 0; }
+.st-been legend { padding: 0; font-size: 0.85rem; }
+.st-list { display: grid; gap: 0.6rem; }
+.st-list > * { margin: 0; }
+.st-add > summary { cursor: pointer; font-weight: 600; }
+.st-add > form { margin-top: 0.6rem; }
+.st-shared h1 { margin: 0; }
