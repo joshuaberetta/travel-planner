@@ -255,6 +255,12 @@ td.actions { display: table-cell; }
 td.actions > * { margin-inline-end: 0.5rem; }
 
 /* Forms */
+/* Every field in a page starts from the same look, whether or not it sits in
+   a .form: a filter, a picker beside a button, a field in a card. :where keeps
+   this weightless, so any rule for a particular field still wins. */
+:where(main) :where(select, textarea, input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]):not([type=hidden])) {
+  font: inherit; padding: 0.5rem 0.7rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background-color: var(--card); color: var(--ink); max-width: 100%; }
+:where(main) :where(select, textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])):focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent); }
 .form .field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.9rem; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 1rem; }
 .form label { font-weight: 600; font-size: 0.9rem; }
