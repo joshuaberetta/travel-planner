@@ -231,6 +231,12 @@ def as_dict(draft: Draft) -> dict:
                 "reason": draft.match_reason,
                 "would_change": services.would_change(item, d),
             }
+    possible = []
+    if draft.kind == "booking" and match is None and "match" in (draft.problems or {}):
+        # It may change one of these: the reference is theirs, the route unclear.
+        for b in services.match_booking(draft.user, d)[2]:
+            start, end = _span(b)
+            possible.append({"id": b.pk, "label": str(b), "start": start, "end": end})
     return {
         "id": draft.pk,
         "kind": draft.kind,
@@ -243,6 +249,7 @@ def as_dict(draft: Draft) -> dict:
         "source": draft.source,
         "external_ref": draft.external_ref,
         "match": match,
+        "possible_matches": possible,
         "problems": draft.problems,
         "warnings": draft.warnings,
         "item_id": draft.item_id,

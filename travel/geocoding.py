@@ -8,7 +8,7 @@ search box (debounced) stays well inside that.
 
 import logging
 import unicodedata
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 
 import requests
 from django.conf import settings
@@ -173,6 +173,8 @@ KIND_RANK = {
 }
 VENUE = 5
 NEAR_KM = 1500  # "around the stays before and after"
+BESIDE_KM = 500  # the next stop on the same journey
+APART_KM = 100  # two places of one name further apart than this are two places
 CLOSE_KM = 150  # the same place as a pair of coordinates
 
 
@@ -190,6 +192,11 @@ FAR_KM = 3000  # further than this from every stay around it: worth a look
 def fold(text: str) -> str:
     """`plain`, with words that are spelt two ways brought to one."""
     return " ".join(SAME_WORD.get(w, w) for w in plain(text).split())
+
+
+def squash(text: str) -> str:
+    """`fold` without the spaces: "Koh Phangan" and "Ko Pha-ngan" are one."""
+    return fold(text).replace(" ", "")
 
 
 def respelt(name: str) -> str:
@@ -220,7 +227,13 @@ class Found:
             "found": self.label,
             "why": self.doubts,
             "others": [
-                {"place": describe(o), "country": o.country, "lat": o.lat, "lng": o.lng}
+                {
+                    "place": describe(o),
+                    "in": o.detail,
+                    "country": o.country,
+                    "lat": o.lat,
+                    "lng": o.lng,
+                }
                 for o in self.others
             ],
             "hint": (
@@ -267,16 +280,17 @@ def _local_exact(name: str) -> list[PlaceResult]:
     ]
 
 
-def _score(r: PlaceResult, want: str, order: int, near, local: bool) -> float:
-    name = fold(r.name)
-    score = KIND_RANK.get(r.kind, 1 if r.kind == "saved" else VENUE) + order * 0.1
-    if name != want:
+def _score(r: PlaceResult, want: str, order: int, near) -> float:
+    """Lower is likelier. A place saved before is weighed like any other: it
+    was once somebody's match for the name, which doesn't make it this one."""
+    score = KIND_RANK.get(r.kind, 2 if r.kind == "saved" else VENUE) + min(order, 7) * 0.1
+    if squash(r.name) != squash(want):
+        name = fold(r.name)
         score += 1 if name.startswith(want) or want.startswith(name) else 3
     if near:
         km = min(haversine_km(r.lat, r.lng, lat, lng) for lat, lng in near)
-        score += -3 if km <= NEAR_KM else 1
-    if local:
-        score -= 0.5
+        # Within a band, the nearer of two wins: a little, so kind still counts.
+        score += (-3 if km <= BESIDE_KM else -1.5 if km <= NEAR_KM else 1) + min(km, 2000) / 1000
     return score
 
 
@@ -290,30 +304,36 @@ def find(query: str, country: str = "", point=None, near=()) -> Found | None:
     want = fold(name)
     if len(plain(name)) < MIN_QUERY_LENGTH:
         return None
-    local = _local_exact(name)
-    remote = search_remote(query, limit=8)
-    if in_query and not any(r.country == country for r in remote):
-        remote += search_remote(name, limit=8)
+    # Each search keeps its own order: the third answer to the second spelling
+    # is as good a guess as the third answer to the first.
+    batches = [_local_exact(name), search_remote(query, limit=8)]
+    if in_query and not any(r.country == country for r in batches[1]):
+        batches.append(search_remote(name, limit=8))
     other = respelt(name)
     if other:
-        remote += search_remote(other, limit=8)
-    if near and not any(
-        haversine_km(r.lat, r.lng, lat, lng) <= NEAR_KM for r in local + remote for lat, lng in near
-    ):
-        remote += search_remote(name, limit=8, near=near[0])
+        batches.append(search_remote(other, limit=8))
+    for spot in near[:2]:
+        # Asked again leaning towards the stays around it: the island a ferry
+        # away is far down the list of everything in the world with its name.
+        batches.append(search_remote(name, limit=8, near=spot))
         if other:
-            remote += search_remote(other, limit=8, near=near[0])
+            batches.append(search_remote(other, limit=8, near=spot))
     if point is not None and not any(
-        haversine_km(r.lat, r.lng, point[0], point[1]) <= CLOSE_KM for r in local + remote
+        haversine_km(r.lat, r.lng, point[0], point[1]) <= CLOSE_KM for b in batches for r in b
     ):
-        remote += search_remote(name, limit=8, near=point)
+        batches.append(search_remote(name, limit=8, near=point))
+    kinds = {(r.source, r.source_id): r.kind for b in batches[1:] for r in b if r.source_id}
     seen, rows = set(), []
-    for order, r in enumerate(local + remote):
-        key = (r.source, r.source_id) if r.source_id else (plain(r.name), round(r.lat, 1))
-        if key in seen:
-            continue
-        seen.add(key)
-        rows.append((r, order if r.place_id is None else 0))
+    for batch in batches:
+        for order, r in enumerate(batch):
+            key = (r.source, r.source_id) if r.source_id else (plain(r.name), round(r.lat, 1))
+            if key in seen:
+                continue
+            seen.add(key)
+            if r.place_id is not None:
+                # A saved place the geocoder also knows is judged as what it is.
+                r = replace(r, kind=kinds.get((r.source, r.source_id), "saved"))
+            rows.append((r, order))
     if point is not None:
         close = [
             (haversine_km(r.lat, r.lng, point[0], point[1]), r)
@@ -346,14 +366,11 @@ def find(query: str, country: str = "", point=None, near=()) -> Found | None:
         rows = there
     if not rows:
         return None
-    scored = sorted(
-        ((_score(r, want, order, near, r.place_id is not None), n, r))
-        for n, (r, order) in enumerate(rows)
-    )
+    scored = sorted(((_score(r, want, order, near)), n, r) for n, (r, order) in enumerate(rows))
     best_score, _n, best = scored[0]
     others = [r for _s, _n, r in scored[1:5]]
     doubts = []
-    if fold(best.name) != want and want not in fold(best.name):
+    if squash(best.name) != squash(want) and want not in fold(best.name):
         doubts.append(f"The name found, “{best.name}”, is not the name given, “{name}”.")
     if best.kind == "venue":
         doubts.append("This is a venue or an address, not a town or an island.")
@@ -369,15 +386,29 @@ def find(query: str, country: str = "", point=None, near=()) -> Found | None:
             doubts.append(
                 f"This is about {round(km, -2):,.0f} km from the stays before and after it."
             )
-    if not country:
-        rivals = {
-            r.country
-            for s, _n, r in scored[1:]
-            if r.country and r.country != best.country and s - best_score <= 1.5
-        }
-        if rivals:
-            names = ", ".join(sorted(countries.name(c) for c in rivals))
-            doubts.append(f"Places with this name are also in: {names}.")
+    # Another place of the same name, somewhere else: always said, however sure
+    # the choice looks. With a country given, only the ones in that country.
+    twins = [
+        r
+        for _s, _n, r in scored[1:]
+        if squash(r.name) == squash(want)
+        and r.kind != "venue"
+        and haversine_km(r.lat, r.lng, best.lat, best.lng) > APART_KM
+    ]
+    abroad = sorted({r.country for r in twins if r.country and r.country != best.country})
+    if abroad:
+        names = ", ".join(sorted(countries.name(c) for c in abroad))
+        doubts.append(f"Places with this name are also in: {names}.")
+    at_home = [r for r in twins if r.country == best.country]
+    if at_home:
+        where = countries.name(best.country) if best.country else "the same country"
+        doubts.append(
+            f"{where} has {len(at_home) + 1} places with this name: this one is "
+            f"{describe(best)}{' (' + best.detail + ')' if best.detail else ''}; "
+            "others has the rest, with lat and lng to give if one of them is meant."
+        )
+    if twins:
+        others = twins[:4] + [r for r in others if r not in twins][: 4 - len(twins[:4])]
     return Found(best, others, doubts)
 
 

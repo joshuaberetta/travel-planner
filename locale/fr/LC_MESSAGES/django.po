@@ -5052,6 +5052,10 @@ msgstr "Enregistrez les paiements que vous avez vous-même faits ou reçus."
 msgid "Reference"
 msgstr "Référence"
 
+#: travel/pagedata_people.py
+msgid "Refund if cancelled"
+msgstr "Remboursement en cas d’annulation"
+
 #: travel/models.py
 msgid "Refund if cancelled by then"
 msgstr "Remboursement en cas d'annulation avant cette date"
@@ -7980,6 +7984,10 @@ msgstr "a modifié une dépense : %(what)s"
 #, python-format
 msgid "changed the stop %(where)s"
 msgstr "a modifié l’étape %(where)s"
+
+#: travel/pagedata_people.py
+msgid "chosen"
+msgstr "choisi"
 
 #: travel/leaderboard.py
 msgid "continents visited"

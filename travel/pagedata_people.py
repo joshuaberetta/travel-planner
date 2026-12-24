@@ -129,26 +129,58 @@ def known_trip(stay, matches, actions) -> dict:
     }
 
 
-def _draft_when(d: dict) -> str:
-    """A draft's dates as a person reads them: "Sat 5 Feb 2028, 12:00" for a
-    booking (on the clock of its own time zone), a date range for the rest."""
-    from datetime import date, datetime
+def _clock(text, zone: str = ""):
+    """A time written as text, on the clock of its zone where that is known."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
 
+    try:
+        at = datetime.fromisoformat(str(text or ""))
+    except ValueError:
+        return None
+    try:
+        return at.replace(tzinfo=ZoneInfo(zone)) if zone and at.tzinfo is None else at
+    except (KeyError, ValueError):
+        return at
+
+
+def _times(start, end) -> str:
+    """ "Sat 5 Feb 2028, 12:00 WET → 15:00 EST": each end on its own clock,
+    with its zone's short name, as a booking's card has it."""
     from .dates import write
+    from .language import current
+
+    def one(at, fmt):
+        return write(at, fmt + (" T" if at.tzinfo else ""))
+
+    if start is None:
+        return "?"
+    out = one(start, "D j M Y, H:i")
+    if end is not None:
+        arrow = " ← " if current() == "ar" else " → "
+        out += arrow + one(end, "H:i" if end.date() == start.date() else "D j M, H:i")
+    return out
+
+
+def _saved_when(kind: str, item) -> str:
+    """When a saved stay, event or booking is, as its own page says it."""
+    if kind == "booking":
+        return _times(item.local_start, item.local_end)
+    precision = getattr(item, "date_precision", "exact")
+    return format_dates(item.start_date, item.end_date, precision)
+
+
+def _draft_when(d: dict) -> str:
+    """A draft's dates as a person reads them: a booking's times each on the
+    clock where it happens, a date range for the rest."""
+    from datetime import date
 
     fields = d["fields"]
     if d["kind"] == "booking":
-        out, first = [], None
-        for name in ("starts_at", "ends_at"):
-            try:
-                at = datetime.fromisoformat(str(fields.get(name) or ""))
-            except ValueError:
-                continue
-            same_day = first is not None and at.date() == first.date()
-            first = first or at
-            out.append(write(at, "H:i" if same_day else "D j M Y, H:i"))
         zone = str(fields.get("start_tz") or "")
-        return " – ".join(out) + (f" ({zone})" if out and zone else "") if out else "?"
+        start = _clock(fields.get("starts_at"), zone)
+        end = _clock(fields.get("ends_at"), str(fields.get("end_tz") or "") or zone)
+        return _times(start, end)
     try:
         start = date.fromisoformat(str(d["start"]))
         end = date.fromisoformat(str(d["end"] or d["start"]))
@@ -179,6 +211,11 @@ def _draft_details(d: dict) -> list[dict]:
         add(_("Travellers"), ", ".join(names[int(i)] for i in ids if int(i) in names))
         if fields.get("cost") not in (None, ""):
             add(_("Cost"), f"{fields['cost']} {fields.get('currency') or ''}".strip())
+        if fields.get("refund") not in (None, ""):
+            add(
+                _("Refund if cancelled"),
+                f"{fields['refund']} {fields.get('currency') or ''}".strip(),
+            )
         for n, leg in enumerate(fields.get("legs") or [], start=1):
             if not isinstance(leg, dict):
                 continue
@@ -203,7 +240,22 @@ def _draft_details(d: dict) -> list[dict]:
 
 def draft_row(d: dict) -> dict:
     """A draft (travel.drafts.as_dict) as the inbox shows it."""
-    match = d["match"]
+    from . import services
+
+    match, fields = d["match"], d["fields"]
+    model = services.LOGGED[d["kind"]]
+    saved = model.objects.filter(pk=match["id"]).first() if match else None
+    zones = {"starts_at": str(fields.get("start_tz") or getattr(saved, "start_tz", "") or "")}
+    zones["cancel_by"] = zones["starts_at"]
+    zones["ends_at"] = (
+        str(fields.get("end_tz") or getattr(saved, "end_tz", "") or "") or zones["starts_at"]
+    )
+    possible = [
+        {"id": row["id"], "label": row["label"], "when": _saved_when(d["kind"], item)}
+        for row in d.get("possible_matches") or []
+        if (item := model.objects.filter(pk=row["id"]).first()) is not None
+    ]
+    problems = d["problems"] or {}
     return {
         "id": d["id"],
         "kind": d["kind"],
@@ -217,21 +269,51 @@ def draft_row(d: dict) -> dict:
         "match": match
         and {
             "label": match["label"],
-            "start": match["start"],
-            "end": match["end"],
+            "when": _saved_when(d["kind"], saved) if saved else "",
             "reason": _("same reference")
             if match["reason"] in ("external_ref", "reference", "reference_route")
+            else _("chosen")
+            if match["reason"] == "chosen"
             else _("same dates and place"),
             "changes": [
-                {"field": field, "old": _shown(pair[0]), "new": _shown(pair[1])}
+                {
+                    "field": field,
+                    "old": _shown(pair[0], zones.get(field, "")),
+                    "new": _shown(pair[1], zones.get(field, "")),
+                }
                 for field, pair in match["would_change"].items()
             ],
         },
-        "problems": [m for msgs in (d["problems"] or {}).values() for m in msgs],
+        # Saved bookings this may be a change to: the page asks, where the
+        # connector's wording of the same question would only puzzle.
+        "possible": possible,
+        "problems": [
+            m for key, msgs in problems.items() if not (key == "match" and possible) for m in msgs
+        ],
         "confirm_url": url("draft_confirm", d["id"]),
         "discard_url": url("draft_discard", d["id"]),
     }
 
 
-def _shown(value) -> str:
-    return "–" if value in (None, "", []) else str(value)
+def _shown(value, zone: str = "") -> str:
+    """A changed value as a person reads it: times on the clock of their zone."""
+    import re
+    from datetime import date
+    from zoneinfo import ZoneInfo
+
+    from .dates import write
+
+    if value in (None, "", []):
+        return "–"
+    text = str(value)
+    if re.fullmatch(r"\d{4}-\d\d-\d\d", text):
+        return write(date.fromisoformat(text), "D j M Y")
+    if re.match(r"\d{4}-\d\d-\d\dT\d\d:\d\d", text):
+        at = _clock(text)
+        if at is not None:
+            try:
+                at = at.astimezone(ZoneInfo(zone)) if zone and at.tzinfo else at
+            except (KeyError, ValueError):
+                pass
+            return write(at, "D j M Y, H:i" + (" T" if at.tzinfo else ""))
+    return text
