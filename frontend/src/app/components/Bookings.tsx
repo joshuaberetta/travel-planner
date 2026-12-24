@@ -3,7 +3,7 @@ import { T, t } from "../../i18n";
 
 export interface BookingData {
   id: number; kind: string; kind_label: string; icon: string; label: string; reference: string; when: string;
-  provider: string; seat: string; where: string; party_size: number | null; phone: string; link: string; notes: string; cost: string | null;
+  provider: string; seat: string; where: string; party_size: number | null; phone: string; stay_times: string[]; link: string; notes: string; cost: string | null;
   edit_url: string | null; track_url: string | null; stay: LinkRef | null; trip: LinkRef | null;
   name: string; route: string; people: string[]; legs: { icon: string; route: string; when: string }[];
   cancel_by: string | null; ticket_url: string | null;
@@ -70,6 +70,7 @@ export function Bookings({ list }: { list: BookingData[] }) {
             {b.link && <> · <Out href={b.link}>{t("Manage")}</Out></>}
             {b.ticket_url && <> · <a href={b.ticket_url} target="_blank" rel="noreferrer">{t("Ticket")}</a></>}
           </div>
+          {b.stay_times.length > 0 && <div className="small muted">{b.stay_times.join(" · ")}</div>}
           {(b.people.length > 0 || b.cancel_by) && (
             <div className="small muted">
               {b.people.length > 0 && <T text="For {names}" names={b.people.join(", ")} />}

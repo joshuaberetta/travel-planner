@@ -970,6 +970,10 @@ msgstr "إحدى الإقامات مبدئية أو فكرة أو تواريخه
 msgid "A ticket can be a PDF, or a JPEG, PNG or WebP picture."
 msgstr "التذكرة يمكن أن تكون ملف PDF أو صورة JPEG أو PNG أو WebP."
 
+#: travel/flex.py
+msgid "A time like 12:00."
+msgstr "وقت مثل 12:00."
+
 #: travel/models_whatson.py
 msgid "A traveller"
 msgstr "مسافر"
@@ -2509,6 +2513,18 @@ msgstr "كل نصيب"
 msgid "Each part needs a kind, and where from and to."
 msgstr "كل جزء يحتاج إلى نوع ومكان الانطلاق والوصول."
 
+#: travel/flex.py travel/forms.py
+msgid "Early check-in"
+msgstr "تسجيل وصول مبكر"
+
+#: travel/flex.py
+msgid "Early check-in fee"
+msgstr "رسوم الوصول المبكر"
+
+#: travel/flex.py
+msgid "Early check-in from"
+msgstr "الوصول المبكر ابتداءً من"
+
 #: travel/models_seasons.py
 msgid "Easy on the budget"
 msgstr "مناسب للميزانية"
@@ -3447,6 +3463,10 @@ msgstr "مهم"
 msgid "In person"
 msgstr "حضوريًا"
 
+#: travel/flex.py
+msgid "In the booking's currency. 0 if it is free."
+msgstr "بعملة الحجز. 0 إذا كان مجانيًا."
+
 #: travel/models.py
 msgid "In the booking's currency. Empty: the full cost."
 msgstr "بعملة الحجز. فارغ: التكلفة الكاملة."
@@ -3719,6 +3739,18 @@ msgstr "آخر تحديث: 21 ديسمبر 2026."
 msgid "Last updated: 22 December 2026."
 msgstr "آخر تحديث: 22 ديسمبر 2026."
 
+#: travel/flex.py travel/forms.py
+msgid "Late checkout"
+msgstr "مغادرة متأخرة"
+
+#: travel/flex.py
+msgid "Late checkout fee"
+msgstr "رسوم المغادرة المتأخرة"
+
+#: travel/flex.py
+msgid "Late checkout until"
+msgstr "المغادرة المتأخرة حتى"
+
 #: travel/countries.py
 msgid "Latvia"
 msgstr "لاتفيا"
@@ -3861,6 +3893,10 @@ msgstr "ليتوانيا"
 #: travel/models_history.py
 msgid "Lived there"
 msgstr "سكن"
+
+#: travel/flex.py
+msgid "Local time, like 12:00."
+msgstr "بالتوقيت المحلي، مثل 12:00."
 
 #: travel/models.py
 msgid "Location"
@@ -4298,6 +4334,10 @@ msgstr "ليالي السفر"
 msgid "Niue"
 msgstr "نيوي"
 
+#: travel/flex.py
+msgid "No"
+msgstr "لا"
+
 #: travel/forms.py
 msgid "No booking"
 msgstr "بلا حجز"
@@ -4488,6 +4528,10 @@ msgstr "النرويج"
 msgid "Norwegian fjords"
 msgstr "المضايق النرويجية"
 
+#: travel/forms.py
+msgid "Not asked yet"
+msgstr "لم يُسأل بعد"
+
 #: travel/models_board.py
 msgid "Not available"
 msgstr "غير متاح"
@@ -4602,6 +4646,10 @@ msgstr "في الرحلة الجماعية، يرى الأعضاء الآخرو�
 #: travel/models.py
 msgid "On a group trip: members can call the assistant in the feed."
 msgstr "في الرحلة الجماعية: يستطيع الأعضاء استدعاء المساعد في الموجز."
+
+#: travel/flex.py
+msgid "On request, not promised"
+msgstr "عند الطلب، دون ضمان"
 
 #: templates/travel/email/group_invite.txt
 msgid "On the trip you'll see its route, tasks, ideas and messages, and bookings people choose to share (never what they cost). Nothing in your own account is shared by joining."
@@ -7847,6 +7895,10 @@ msgstr "كتابة دليل جزء من Plus وMax."
 msgid "Yemen"
 msgstr "اليمن"
 
+#: travel/flex.py
+msgid "Yes"
+msgstr "نعم"
+
 #: travel/nav.py
 msgid "You"
 msgstr "أنت"
@@ -8321,10 +8373,19 @@ msgstr "إنجاز مهمة: %(task)s"
 msgid "following more people"
 msgstr "متابعة عدد أكبر من الأشخاص"
 
+#: travel/flex.py
+msgid "free"
+msgstr "مجانًا"
+
 #: travel/pagedata_group.py
 #, python-format
 msgid "from %(date)s"
 msgstr "من %(date)s"
+
+#: travel/flex.py
+#, python-format
+msgid "from %(time)s"
+msgstr "من %(time)s"
 
 #: travel/group_assistant.py
 #, python-format
@@ -8381,6 +8442,10 @@ msgstr "لا تواريخ بعد"
 #: travel/group_assistant.py
 msgid "no due date"
 msgstr "بلا موعد"
+
+#: travel/flex.py
+msgid "not asked yet"
+msgstr "لم يُسأل بعد"
 
 #: travel/known.py
 msgid "not this trip"
@@ -8516,6 +8581,11 @@ msgstr "رحلة"
 #, python-format
 msgid "until %(date)s"
 msgstr "حتى %(date)s"
+
+#: travel/flex.py
+#, python-format
+msgid "until %(time)s"
+msgstr "حتى %(time)s"
 
 #: travel/views.py
 #, python-format

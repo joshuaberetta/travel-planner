@@ -8,7 +8,7 @@ from django.db.models import Q
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
-from . import access, countries, overlaps
+from . import access, countries, flex, overlaps
 from .currencies import CURRENCIES
 from .dates import day_month, short_date
 from .geocoding import get_or_create_place
@@ -425,7 +425,15 @@ def clean_legs(value) -> list[dict]:
     return out
 
 
+def _asked(label):
+    return forms.ChoiceField(
+        label=label, required=False, choices=[("", _l("Not asked yet")), *flex.Answer.choices]
+    )
+
+
 class BookingForm(forms.ModelForm):
+    early_checkin = _asked(_l("Early check-in"))
+    late_checkout = _asked(_l("Late checkout"))
     starts_at = LocalDateTimeField(label=_l("Departs or checks in"))
     ends_at = LocalDateTimeField(label=_l("Arrives or checks out"), required=False)
     cancel_by = LocalDateTimeField(
@@ -452,6 +460,7 @@ class BookingForm(forms.ModelForm):
             "seat",
             "party_size",
             "phone",
+            *flex.FIELDS,
             "cost",
             "currency",
             "link",

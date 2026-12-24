@@ -9,7 +9,7 @@ import "../../../styles/threads.css";
 interface Offer {
   id: number; version: number; vendor: string; channel: string; contact: string; status: string;
   price_text: string; terms: string; valid_until: string | null; reference: string; notes: string;
-  dropped_why: string; starts_at: string; tz: string; asked_on: string; last_heard: string | null; no_answer_days: number | null; quiet: boolean;
+  dropped_why: string; starts_at: string; ends_at: string; tz: string; stay_times: string[]; asked_on: string; last_heard: string | null; no_answer_days: number | null; quiet: boolean;
   draft_id: number | null;
 }
 interface Need {
@@ -57,6 +57,11 @@ function Branch({ o, n, shut }: { o: Offer; n: Need; shut: boolean }) {
           {[o.terms, how(o.channel), o.contact, o.valid_until && t("valid until {date}", { date: day(o.valid_until) }), o.reference && t("ref {ref}", { ref: o.reference }),
             t("asked {date}", { date: day(o.asked_on) }), o.last_heard && t("last heard from {date}", { date: day(o.last_heard) })].filter(Boolean).join(" · ")}
         </p>
+        {(o.starts_at || o.stay_times.length > 0) && (
+          <p className="muted small">
+            {[o.starts_at && [o.starts_at.replace("T", " "), o.ends_at.replace("T", " ")].filter(Boolean).join(" – "), ...o.stay_times].filter(Boolean).join(" · ")}
+          </p>
+        )}
         {o.dropped_why && <p className="muted small">{o.dropped_why}</p>}
         {o.notes && <p className="small th-notes">{o.notes}</p>}
         {!shut && kind === "live" && (
