@@ -100,8 +100,11 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
     const guest = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 2 });
     await guest.goto(shared);
     await guest.waitForLoadState("networkidle");
+    // The list alone, like the other pictures: no top bar or footer.
+    await guest.addStyleTag({ content: ".topbar, .site-footer { display: none !important; }" });
     await guest.waitForTimeout(900);
-    await guest.screenshot({ path: `${out}/starred${suffix}.png`, clip: { x: 0, y: 0, width, height: h } });
+    const top = (await guest.locator(".st-shared").boundingBox()).y - 16;
+    await guest.screenshot({ path: `${out}/starred${suffix}.png`, clip: { x: 0, y: Math.max(0, top), width, height: h } });
     await guest.close();
   }
 
