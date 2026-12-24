@@ -558,6 +558,11 @@ msgstr "%(places)s lieux ne tiennent pas en %(nights)s nuits : donnez une pério
 msgid "%(plan)s includes %(feature)s."
 msgstr "%(plan)s comprend %(feature)s."
 
+#: travel/services.py
+#, python-format
+msgid "%(query)s could not be looked up: the place lookup service isn't answering right now. This doesn't mean there is no such place. Try again in a minute, or pick a place you have used before."
+msgstr "%(query)s n’a pas pu être recherché : le service de recherche de lieux ne répond pas pour le moment. Cela ne veut pas dire que ce lieu n’existe pas. Réessayez dans une minute, ou choisissez un lieu déjà utilisé."
+
 #: templates/travel/email/newsletter.txt
 #, python-format
 msgid "%(site)s keeps your trips, your friends' and the year ahead on one map:"
@@ -2639,6 +2644,10 @@ msgstr "Correct, avec des inconvénients"
 msgid "Finland"
 msgstr "Finlande"
 
+#: travel/pagedata_people.py
+msgid "First day"
+msgstr "Premier jour"
+
 #: travel/models_history.py
 msgid "First time there"
 msgstr "Première fois sur place"
@@ -3531,7 +3540,7 @@ msgstr "Laos"
 msgid "Larch trees turn gold in the second half of the month."
 msgstr "Les mélèzes virent à l’or dans la seconde moitié du mois."
 
-#: travel/models_whatson.py
+#: travel/models_whatson.py travel/pagedata_people.py
 msgid "Last day"
 msgstr "Dernier jour"
 
@@ -4712,6 +4721,10 @@ msgstr "Papouasie-Nouvelle-Guinée"
 msgid "Paraguay"
 msgstr "Paraguay"
 
+#: travel/pagedata_people.py
+msgid "Parts of the journey"
+msgstr "Étapes du trajet"
+
 #: travel/models.py
 msgid "Passport countries as two-letter codes, e.g. “ZA, GB”."
 msgstr "Pays des passeports, en codes à deux lettres, p. ex. « ZA, GB »."
@@ -4880,6 +4893,10 @@ msgstr "Reprise de la décision"
 #: travel/countries.py
 msgid "Pitcairn Islands"
 msgstr "Îles Pitcairn"
+
+#: travel/pagedata_people.py
+msgid "Place"
+msgstr "Lieu"
 
 #: travel/views_known.py
 msgid "Place added."
@@ -6496,6 +6513,10 @@ msgstr "Les cols vers la Touchétie et la Svanétie sont ouverts."
 msgid "The percentages add up to %(total)s, not 100."
 msgstr "Le total des pourcentages est de %(total)s, et non de 100."
 
+#: travel/services.py
+msgid "The place lookup isn't answering"
+msgstr "La recherche de lieux ne répond pas"
+
 #: travel/forms_decide.py
 msgid "The question"
 msgstr "La question"
@@ -6725,9 +6746,13 @@ msgstr "Heure"
 msgid "Time zone"
 msgstr "Fuseau horaire"
 
-#: travel/models.py
+#: travel/models.py travel/pagedata_people.py
 msgid "Time zone at the end"
 msgstr "Fuseau horaire à la fin"
+
+#: travel/pagedata_people.py
+msgid "Time zone at the start"
+msgstr "Fuseau horaire au départ"
 
 #: travel/nav.py travel/views.py
 msgid "Timeline"

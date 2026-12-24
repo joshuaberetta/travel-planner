@@ -6,6 +6,7 @@ page's data, so anything a follower must not see is left out here.
 
 from django.utils.timesince import timeuntil
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
 
 from . import countries
 from .access import Level
@@ -278,6 +279,7 @@ def draft_row(d: dict) -> dict:
             "changes": [
                 {
                     "field": field,
+                    "label": _field_label(model, field),
                     "old": _shown(pair[0], zones.get(field, "")),
                     "new": _shown(pair[1], zones.get(field, "")),
                 }
@@ -293,6 +295,32 @@ def draft_row(d: dict) -> dict:
         "confirm_url": url("draft_confirm", d["id"]),
         "discard_url": url("draft_discard", d["id"]),
     }
+
+
+# Fields whose own label on the form says less than these do in a list of changes.
+FIELD_LABELS = {
+    "start_tz": _l("Time zone at the start"),
+    "end_tz": _l("Time zone at the end"),
+    "legs": _l("Parts of the journey"),
+    "people": _l("Travellers"),
+    "companions": _l("With"),
+    "cancel_by": _l("Cancel by"),
+    "refund": _l("Refund if cancelled"),
+    "place": _l("Place"),
+    "start_date": _l("First day"),
+    "end_date": _l("Last day"),
+}
+
+
+def _field_label(model, field: str) -> str:
+    """A field's name as the forms say it, not as the database does."""
+    if field in FIELD_LABELS:
+        return str(FIELD_LABELS[field])
+    try:
+        label = str(model._meta.get_field(field).verbose_name)
+    except Exception:  # noqa: BLE001 - a key that is no field: say it as it is
+        label = field.replace("_", " ")
+    return label[:1].upper() + label[1:]
 
 
 def _shown(value, zone: str = "") -> str:

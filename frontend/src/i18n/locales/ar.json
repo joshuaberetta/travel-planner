@@ -1230,6 +1230,8 @@
  "The picture couldn't be shared. Try saving it instead.": "تعذّرت مشاركة الصورة. جرّب حفظها بدلًا من ذلك.",
  "The picture is made on your device. Only what's on it is shared, and only where you post it.": "تُنشأ الصورة على جهازك. لا يُشارَك إلا ما يظهر فيها، وفقط حيث تنشرها.",
  "The picture to share": "الصورة المراد مشاركتها",
+ "The place search isn't answering right now, so only places you've used before are shown. Try again in a minute.": "خدمة البحث عن الأماكن لا تستجيب الآن، لذا تظهر فقط الأماكن التي استخدمتها من قبل. حاول مجددًا بعد دقيقة.",
+ "The place search isn't answering right now. That doesn't mean the place isn't there: try again in a minute.": "خدمة البحث عن الأماكن لا تستجيب الآن. هذا لا يعني أن المكان غير موجود: حاول مجددًا بعد دقيقة.",
  "The research agent checks daily, and on demand when plans change": "تحقُّق يومي من وكيل البحث، وعند الطلب إذا تغيرت الخطط",
  "The research agent looks up entry rules, documents and advisories for each upcoming trip, with sources, and writes place briefs. It's part of <a>Plus</a>.": "يبحث وكيل البحث عن قواعد الدخول والوثائق وتحذيرات السفر لكل رحلة قادمة، مع المصادر، ويكتب نبذات عن الأماكن. وهو جزء من <a>Plus</a>.",
  "The research agent, weekly: entry rules, advisories and place briefs for your trips, with sources": "وكيل البحث، أسبوعيًا: قواعد الدخول وتحذيرات السفر ونبذات الأماكن لرحلاتك، مع المصادر",

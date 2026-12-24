@@ -646,6 +646,11 @@ msgstr "‏%(places)s أماكن لا تتّسع لها %(nights)s ليالٍ: �
 msgid "%(plan)s includes %(feature)s."
 msgstr "تشمل باقة %(plan)s ما يلي: %(feature)s."
 
+#: travel/services.py
+#, python-format
+msgid "%(query)s could not be looked up: the place lookup service isn't answering right now. This doesn't mean there is no such place. Try again in a minute, or pick a place you have used before."
+msgstr "تعذّر البحث عن %(query)s: خدمة البحث عن الأماكن لا تستجيب الآن. هذا لا يعني أن المكان غير موجود. حاول مجددًا بعد دقيقة، أو اختر مكانًا استخدمته من قبل."
+
 #: templates/travel/email/newsletter.txt
 #, python-format
 msgid "%(site)s keeps your trips, your friends' and the year ahead on one map:"
@@ -2747,6 +2752,10 @@ msgstr "مقبول، مع بعض العيوب"
 msgid "Finland"
 msgstr "فنلندا"
 
+#: travel/pagedata_people.py
+msgid "First day"
+msgstr "اليوم الأول"
+
 #: travel/models_history.py
 msgid "First time there"
 msgstr "أول مرة هناك"
@@ -3639,7 +3648,7 @@ msgstr "لاوس"
 msgid "Larch trees turn gold in the second half of the month."
 msgstr "تكتسي أشجار اللاركس بالذهبي في النصف الثاني من الشهر."
 
-#: travel/models_whatson.py
+#: travel/models_whatson.py travel/pagedata_people.py
 msgid "Last day"
 msgstr "آخر يوم"
 
@@ -4828,6 +4837,10 @@ msgstr "بابوا غينيا الجديدة"
 msgid "Paraguay"
 msgstr "باراغواي"
 
+#: travel/pagedata_people.py
+msgid "Parts of the journey"
+msgstr "مراحل الرحلة"
+
 #: travel/models.py
 msgid "Passport countries as two-letter codes, e.g. “ZA, GB”."
 msgstr "بلدان جوازات السفر كرموز من حرفين، مثل «ZA, GB»."
@@ -4996,6 +5009,10 @@ msgstr "استئناف القرار"
 #: travel/countries.py
 msgid "Pitcairn Islands"
 msgstr "جزر بيتكيرن"
+
+#: travel/pagedata_people.py
+msgid "Place"
+msgstr "المكان"
 
 #: travel/views_known.py
 msgid "Place added."
@@ -6616,6 +6633,10 @@ msgstr "الممرات الجبلية إلى توشيتي وسفانيتي مف�
 msgid "The percentages add up to %(total)s, not 100."
 msgstr "مجموع النسب المئوية %(total)s، وليس 100."
 
+#: travel/services.py
+msgid "The place lookup isn't answering"
+msgstr "خدمة البحث عن الأماكن لا تستجيب"
+
 #: travel/forms_decide.py
 msgid "The question"
 msgstr "السؤال"
@@ -6849,9 +6870,13 @@ msgstr "الوقت"
 msgid "Time zone"
 msgstr "المنطقة الزمنية"
 
-#: travel/models.py
+#: travel/models.py travel/pagedata_people.py
 msgid "Time zone at the end"
 msgstr "المنطقة الزمنية عند النهاية"
+
+#: travel/pagedata_people.py
+msgid "Time zone at the start"
+msgstr "المنطقة الزمنية عند البداية"
 
 #: travel/nav.py travel/views.py
 msgid "Timeline"
