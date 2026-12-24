@@ -13,7 +13,7 @@ Writes take a `channel` ("web", "mcp:<client>", "import") so the audit log
 import logging
 import re
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -443,12 +443,13 @@ def _stop(text: str) -> tuple[str, str]:
 
 def same_stop(a: str, b: str) -> bool | None:
     """Whether two wordings name the same end of a route; None when it can't
-    be told (a code against a name, or one of them empty)."""
+    be told (a code against a name, two different names, or one of them empty)."""
     (code_a, name_a), (code_b, name_b) = _stop(a), _stop(b)
     if code_a and code_b:
         return code_a == code_b
-    if name_a and name_b:
-        return name_a == name_b
+    if name_a and name_b and name_a == name_b:
+        return True
+    # Two different wordings are not two places: "Lissabon Airport" is Lisbon.
     return None
 
 
@@ -491,8 +492,9 @@ def match_booking(user, data: dict) -> tuple[Booking | None, str, list[Booking]]
     for b in rows:
         ends = (same_stop(b.origin, origin), same_stop(b.destination, destination))
         theirs = flight_numbers(b.title)
-        if False in ends:
-            continue  # another leg on the same reference
+        crossed = (same_stop(b.origin, destination), same_stop(b.destination, origin))
+        if False in ends or True in crossed:
+            continue  # another leg on the same reference: the way back, or onwards
         if ends == (True, True):
             same.append(b)
         elif numbers and theirs:
@@ -827,15 +829,27 @@ def resolve_place(query: str, country: str = "", point=None, near=()):
     return found.place if found else None
 
 
+NEAR_DAYS = 14  # a stay further off in time than this says little about where they are
+
+
 def near_points(user, start: date | None = None, end: date | None = None) -> list[tuple]:
-    """Where the user's own plans put them around some dates: the stay before,
-    any during, and the stay after. Today's when no dates are given."""
+    """Where the user's own plans put them around some dates: any stay during
+    them, and the stays ending or starting within two weeks, the nearest in
+    time first. Today's when no dates are given."""
     start = start or timezone.localdate()
     end = end or start
     mine = Stay.objects.filter(person__user=user).select_related("place")
-    rows = list(mine.filter(start_date__lte=end, end_date__gte=start)[:3])
-    rows += list(mine.filter(end_date__lt=start).order_by("-end_date")[:1])
-    rows += list(mine.filter(start_date__gt=end).order_by("start_date")[:1])
+    window = mine.filter(
+        start_date__lte=end + timedelta(days=NEAR_DAYS),
+        end_date__gte=start - timedelta(days=NEAR_DAYS),
+    )
+
+    def gap(s):
+        if s.start_date <= end and s.end_date >= start:
+            return 0
+        return (start - s.end_date).days if s.end_date < start else (s.start_date - end).days
+
+    rows = sorted(window[:20], key=lambda s: (gap(s), s.start_date))[:4]
     return [(s.place.lat, s.place.lng) for s in rows]
 
 

@@ -406,6 +406,7 @@ function Tip({ x, y, item }: { x: number; y: number; item: FeedStay | FeedEvent 
 
 /* --- Phones: time runs down, a column per person --- */
 
+const LABEL = 38;   // px: room for a mark's label on two lines
 const BUNCH = 30;   // px: marks closer than this down the column can't both be read
 
 /** Items in order of where they sit, grouped where they would overlap. */
@@ -493,8 +494,10 @@ function Down({ feed, today, blocks = [] }: Props) {
             });
             const at = (e: FeedEvent) => {
               const here = y(utc(e.start));
-              const head = heads.find((h) => here >= h.top - 8 && here < h.top + h.text);
-              return head ? head.top + head.text : here;
+              const head = heads.find((h) => here > h.top - LABEL && here < h.top + h.text);
+              if (!head) return here;
+              // Just before the stay starts: clear above its name, where two lines of label fit.
+              return here < head.top ? head.top - LABEL : head.top + head.text;
             };
             return (
               <div key={p.id} className="jr-col" style={{ "--col": index } as CSSProperties} role="list" aria-label={`${p.name}: ${tn("{n} stay", "{n} stays", stays.length)}`}>

@@ -29,6 +29,15 @@ def _get(request, pk):
 @require_POST
 def draft_confirm(request, pk):
     draft = _get(request, pk)
+    chosen = request.POST.get("match_id", "")
+    if chosen.isdigit():
+        # One of the saved items the draft said it might be: theirs to change, or nothing.
+        try:
+            services.get_editable(request.user, services.LOGGED[draft.kind], int(chosen))
+        except services.NotFound as exc:
+            raise Http404 from exc
+        draft.match_id, draft.match_reason = int(chosen), "chosen"
+        draft.save(update_fields=["match_id", "match_reason"])
     try:
         obj = drafts.confirm(
             request.user, draft, as_new=request.POST.get("as_new") == "1", channel="web"

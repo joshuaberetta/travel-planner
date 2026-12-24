@@ -317,6 +317,7 @@
  "Copy this option": "نسخ هذا الخيار",
  "Cost": "التكلفة",
  "Costs": "التكاليف",
+ "Could be": "قد يكون",
  "Couldn't copy. Select the link and copy it yourself.": "تعذّر النسخ. حدّد الرابط وانسخه بنفسك.",
  "Couldn't get a position. Search for your city instead.": "تعذّر تحديد الموقع. ابحث عن مدينتك بدلًا من ذلك.",
  "Couldn't reach the server. Check your connection and try again.": "تعذّر الوصول إلى الخادم. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.",
@@ -1512,6 +1513,7 @@
  "You: {city}": "أنت: {city}",
  "Your budget": "ميزانيتك",
  "Your choice, and off until you say so. Only ever a city, never an address, and only to people you let follow you at Location level or above.": "القرار لك، والخاصية متوقفة إلى أن تفعّلها. مدينة فقط، لا عنوان أبدًا، ولمن تسمح لهم بمتابعتك بمستوى «الموقع» أو أعلى فقط.",
+ "Your choice: it has the same reference as a saved booking, and may be a change to it or another journey.": "الخيار لك: له المرجع نفسه لحجز محفوظ، وقد يكون تعديلًا عليه أو رحلة أخرى.",
  "Your city is shown to {n} people": {
   "few": "مدينتك تظهر لـ{n} أشخاص",
   "many": "مدينتك تظهر لـ{n} شخصًا",

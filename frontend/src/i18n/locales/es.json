@@ -308,6 +308,7 @@
  "Copy this option": "Copiar esta opción",
  "Cost": "Gasto",
  "Costs": "Gastos",
+ "Could be": "Podría ser",
  "Couldn't copy. Select the link and copy it yourself.": "No se pudo copiar. Selecciona el enlace y cópialo tú.",
  "Couldn't get a position. Search for your city instead.": "No se pudo obtener la posición. Busca tu ciudad.",
  "Couldn't reach the server. Check your connection and try again.": "No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
@@ -1464,6 +1465,7 @@
  "You: {city}": "Tú: {city}",
  "Your budget": "Tu presupuesto",
  "Your choice, and off until you say so. Only ever a city, never an address, and only to people you let follow you at Location level or above.": "Tú decides, y está desactivado hasta que digas lo contrario. Solo una ciudad, nunca una dirección, y solo para las personas a las que dejas seguirte con nivel Ubicación o superior.",
+ "Your choice: it has the same reference as a saved booking, and may be a change to it or another journey.": "Tú eliges: tiene la misma referencia que una reserva guardada; puede ser un cambio de esa reserva u otro trayecto.",
  "Your city is shown to {n} people": {
   "many": "Tu ciudad la ven {n} personas",
   "one": "Tu ciudad la ve {n} persona",

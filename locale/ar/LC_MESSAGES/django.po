@@ -5168,6 +5168,10 @@ msgstr "لا يمكنك تسجيل سوى الدفعات التي دفعتها �
 msgid "Reference"
 msgstr "المرجع"
 
+#: travel/pagedata_people.py
+msgid "Refund if cancelled"
+msgstr "المبلغ المسترد عند الإلغاء"
+
 #: travel/models.py
 msgid "Refund if cancelled by then"
 msgstr "المبلغ المسترد إذا أُلغي قبل ذلك"
@@ -8108,6 +8112,10 @@ msgstr "تعديل تكلفة: %(what)s"
 #, python-format
 msgid "changed the stop %(where)s"
 msgstr "تعديل المحطة %(where)s"
+
+#: travel/pagedata_people.py
+msgid "chosen"
+msgstr "تم اختياره"
 
 #: travel/leaderboard.py
 msgid "continents visited"

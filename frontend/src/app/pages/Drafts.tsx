@@ -8,7 +8,8 @@ import { t, route } from "../../i18n";
 interface Draft {
   id: number; kind: string; heading: string; place: string; when: string; source: string; external_ref: string;
   details: { label: string; value: string }[]; warnings: string[];
-  match: { label: string; start: string; end: string; reason: string; changes: { field: string; old: string; new: string }[] } | null;
+  match: { label: string; when: string; reason: string; changes: { field: string; old: string; new: string }[] } | null;
+  possible: { id: number; label: string; when: string }[];
   problems: string[];
   confirm_url: string; discard_url: string;
 }
@@ -30,25 +31,34 @@ export default function Drafts({ drafts }: { drafts: Draft[] }) {
               {d.place && <><dt>{t("Where")}</dt><dd>{d.place}</dd></>}
               <dt>{t("When")}</dt><dd>{d.when}</dd>
               {d.details.map((x) => <Fragment key={x.label}><dt>{x.label}</dt><dd>{x.value}</dd></Fragment>)}
-              <dt>{t("Saving it")}</dt><dd>{d.match ? t("Updates “{label}”, which is already saved", { label: d.match.label }) : d.kind === "booking" ? t("Adds a new booking") : d.kind === "event" ? t("Adds a new event") : t("Adds a new stay")}</dd>
+              <dt>{t("Saving it")}</dt><dd>{d.match ? t("Updates “{label}”, which is already saved", { label: d.match.label }) : d.possible.length ? t("Your choice: it has the same reference as a saved booking, and may be a change to it or another journey.") : d.kind === "booking" ? t("Adds a new booking") : d.kind === "event" ? t("Adds a new event") : t("Adds a new stay")}</dd>
               {d.warnings.length > 0 && <><dt>{t("Check")}</dt><dd className="warn">{d.warnings.join(" ")}</dd></>}
               {d.source && <><dt>{t("From##where a draft came from")}</dt><dd>{d.source}{d.external_ref && <span className="muted small"> ({d.external_ref})</span>}</dd></>}
               {d.match && (
                 <>
                   <dt>{t("Matches")}</dt>
                   <dd>
-                    “{d.match.label}”, {d.match.start} – {d.match.end} <span className="muted small">({d.match.reason})</span>
+                    “{d.match.label}”, {d.match.when} <span className="muted small">({d.match.reason})</span>
                     {d.match.changes.length
                       ? <ul className="small">{d.match.changes.map((c) => <li key={c.field}>{c.field}: {route([String(c.old), String(c.new)])}</li>)}</ul>
                       : <div className="small muted">{t("No changes.")}</div>}
                   </dd>
                 </>
               )}
+              {d.possible.length > 0 && (
+                <>
+                  <dt>{t("Could be")}</dt>
+                  <dd>{d.possible.map((p) => <div key={p.id}>“{p.label}”, {p.when}</div>)}</dd>
+                </>
+              )}
               {blocked && <><dt>{t("Problems")}</dt><dd className="error">{d.problems.join(" ")}</dd></>}
             </dl>
             <div className="form-actions">
-              <PostButton to={d.confirm_url} className="button" disabled={blocked}>{d.match ? t("Update “{label}”", { label: d.match.label }) : t("Save")}</PostButton>
-              {d.match && <PostButton to={d.confirm_url} data={{ as_new: "1" }} className="button secondary" disabled={blocked}>{t("Save as new")}</PostButton>}
+              {d.possible.map((p) => (
+                <PostButton key={p.id} to={d.confirm_url} data={{ match_id: String(p.id) }} className="button" disabled={blocked}>{t("Update “{label}”", { label: p.label })}</PostButton>
+              ))}
+              {d.possible.length === 0 && <PostButton to={d.confirm_url} className="button" disabled={blocked}>{d.match ? t("Update “{label}”", { label: d.match.label }) : t("Save")}</PostButton>}
+              {(d.match || d.possible.length > 0) && <PostButton to={d.confirm_url} data={{ as_new: "1" }} className="button secondary" disabled={blocked}>{t("Save as new")}</PostButton>}
               <PostButton to={d.discard_url} className="button secondary">{t("Discard")}</PostButton>
             </div>
           </section>
