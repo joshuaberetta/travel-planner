@@ -73,7 +73,10 @@ class GeocodingTests(TestCase):
         self.assertEqual(results[0]["name"], "Tbilisi old town")
         self.assertTrue(results[0]["place_id"])  # shown as "saved" in the picker
         self.assertIn("R2058", [r["source_id"] for r in results[1:]])
-        self.assertEqual(self.client.get(reverse("travel:place_search")).json(), {"results": []})
+        self.assertEqual(
+            self.client.get(reverse("travel:place_search")).json(),
+            {"results": [], "failed": False},
+        )
 
     def test_get_or_create_place_dedupes_by_proximity(self):
         p = make_place("Geneva", 46.2044, 6.1432, "CH")

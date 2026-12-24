@@ -8,7 +8,7 @@ import { t, route } from "../../i18n";
 interface Draft {
   id: number; kind: string; heading: string; place: string; when: string; source: string; external_ref: string;
   details: { label: string; value: string }[]; warnings: string[];
-  match: { label: string; when: string; reason: string; changes: { field: string; old: string; new: string }[] } | null;
+  match: { label: string; when: string; reason: string; changes: { field: string; label: string; old: string; new: string }[] } | null;
   possible: { id: number; label: string; when: string }[];
   problems: string[];
   confirm_url: string; discard_url: string;
@@ -40,7 +40,7 @@ export default function Drafts({ drafts }: { drafts: Draft[] }) {
                   <dd>
                     “{d.match.label}”, {d.match.when} <span className="muted small">({d.match.reason})</span>
                     {d.match.changes.length
-                      ? <ul className="small">{d.match.changes.map((c) => <li key={c.field}>{c.field}: {route([String(c.old), String(c.new)])}</li>)}</ul>
+                      ? <ul className="small">{d.match.changes.map((c) => <li key={c.field}>{c.label}: {route([String(c.old), String(c.new)])}</li>)}</ul>
                       : <div className="small muted">{t("No changes.")}</div>}
                   </dd>
                 </>

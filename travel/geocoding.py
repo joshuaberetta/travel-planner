@@ -1,17 +1,21 @@
 """Place search: our own Places first, then Photon (OpenStreetMap data).
 
 Answers from the public geocoder are cached in the database (GeocodeCache),
-so each distinct query reaches the service once. Photon's fair-use terms ask
+so each distinct query reaches the service once. A failure is never cached,
+and is told apart from "no such place" (LookupFailed). Photon's fair-use terms ask
 for a descriptive User-Agent and modest volume; a handful of users typing in a
 search box (debounced) stays well inside that.
 """
 
 import logging
+import time
 import unicodedata
+from contextvars import ContextVar
 from dataclasses import asdict, dataclass, field, replace
 
 import requests
 from django.conf import settings
+from django.core.cache import cache
 
 from . import countries
 from .geo import haversine_km
@@ -80,9 +84,72 @@ def _from_photon_feature(feature: dict) -> PlaceResult | None:
     )
 
 
+class LookupFailed(Exception):
+    """The geocoder didn't answer (a limit, a timeout, a refusal): not the
+    same as answering that there is no such place."""
+
+
+# Why the geocoder failed during the lookup now running, for whoever asked.
+_TROUBLE: ContextVar[list | None] = ContextVar("geocoder_trouble", default=None)
+DOWN_KEY = "geocoder:down"
+PAUSES = {429: 60, 403: 120}  # how long to leave it alone after a refusal
+
+
+def _note(reason: str) -> None:
+    trouble = _TROUBLE.get()
+    if trouble is not None:
+        trouble.append(reason)
+
+
+def _fetch(params: dict) -> list:
+    """The geocoder's features for one request. Tried twice when it times out
+    or errs; after a refusal it is left alone for a while, so a burst of
+    lookups doesn't keep knocking. Raises LookupFailed with the reason."""
+    down = cache.get(DOWN_KEY)
+    if down:
+        raise LookupFailed(down)
+    reason = ""
+    for attempt in (1, 2):
+        status = 0
+        try:
+            resp = requests.get(
+                settings.GEOCODER_URL,
+                params=params,
+                headers={"User-Agent": settings.GEOCODER_USER_AGENT},
+                timeout=settings.GEOCODER_TIMEOUT,
+            )
+        except requests.RequestException as exc:
+            reason = type(exc).__name__
+        else:
+            status = resp.status_code if isinstance(resp.status_code, int) else 200
+            if status == 200:
+                try:
+                    return resp.json().get("features", [])
+                except ValueError:
+                    reason = "an answer that can't be read"
+            else:
+                reason = f"status {status}"
+        # Not the query or the URL: a place someone typed is part of their plans.
+        log.warning("geocoder failed: %s (try %s)", reason, attempt)
+        if status in PAUSES:
+            try:
+                wait = int(resp.headers.get("Retry-After", ""))
+            except (TypeError, ValueError):
+                wait = PAUSES[status]
+            cache.set(DOWN_KEY, reason, min(max(wait, 10), 600))
+            break
+        if 400 <= status < 500:
+            break  # asking again won't change it
+        if attempt == 1:
+            time.sleep(settings.GEOCODER_RETRY_PAUSE)
+    raise LookupFailed(reason)
+
+
 def search_remote(query: str, limit: int = 6, near=None) -> list[PlaceResult]:
     """Photon's answers for a query. With `near` (lat, lng) the search leans
-    towards that point; those answers are cached apart, by the degree."""
+    towards that point; those answers are cached apart, by the degree. Only
+    an answer is cached, never a failure; a failure is noted for `find` and
+    `search`, which say that the lookup failed, not that nothing matches."""
     key = _normalise(query)
     if len(key) < MIN_QUERY_LENGTH:
         return []
@@ -98,17 +165,9 @@ def search_remote(query: str, limit: int = 6, near=None) -> list[PlaceResult]:
         features = cached.results
     else:
         try:
-            resp = requests.get(
-                settings.GEOCODER_URL,
-                params=params,
-                headers={"User-Agent": settings.GEOCODER_USER_AGENT},
-                timeout=settings.GEOCODER_TIMEOUT,
-            )
-            resp.raise_for_status()
-            features = resp.json().get("features", [])
-        except (requests.RequestException, ValueError) as exc:
-            # Not the query or the URL: a place someone typed is part of their plans.
-            log.warning("geocoder failed: %s", type(exc).__name__)
+            features = _fetch(params)
+        except LookupFailed as exc:
+            _note(str(exc))
             return []
         GeocodeCache.objects.update_or_create(query=key, defaults={"results": features})
     results = [r for r in (_from_photon_feature(f) for f in features) if r]
@@ -304,6 +363,37 @@ def find(query: str, country: str = "", point=None, near=()) -> Found | None:
     want = fold(name)
     if len(plain(name)) < MIN_QUERY_LENGTH:
         return None
+    trouble: list = []
+    token = _TROUBLE.set(trouble)
+    try:
+        found = _find(query, name, in_query, country, want, point, near)
+    finally:
+        _TROUBLE.reset(token)
+    if trouble:
+        if found is None:
+            # Not "no such place": nobody was there to say.
+            raise LookupFailed(trouble[0])
+        if found.place.source != "manual":
+            found.doubts.append(
+                "The place lookup service wasn't answering, so this was chosen from fewer "
+                "answers than usual. Try again in a minute if it looks wrong."
+            )
+    return found
+
+
+def _context_names(rows, want: str) -> list[str]:
+    """Names of the town or district that venues called after the place sit
+    in, where that is the place asked for in another spelling: a park named
+    "Koh Phangan Public Park" is in "Ko Pha-ngan"."""
+    out = []
+    for r in rows:
+        town = " ".join(w for w in r.city.split() if w.lower() not in {"district", "province"})
+        if r.kind == "venue" and town and squash(town) == squash(want) and town not in out:
+            out.append(town)
+    return out[:1]
+
+
+def _find(query, name, in_query, country, want, point, near) -> Found | None:
     # Each search keeps its own order: the third answer to the second spelling
     # is as good a guess as the third answer to the first.
     batches = [_local_exact(name), search_remote(query, limit=8)]
@@ -312,12 +402,32 @@ def find(query: str, country: str = "", point=None, near=()) -> Found | None:
     other = respelt(name)
     if other:
         batches.append(search_remote(other, limit=8))
+
+    def settled() -> bool:
+        """A town or an island of this name right by a stay: no need to ask more."""
+        return any(
+            r.kind != "venue"
+            and squash(r.name) == squash(want)
+            and any(haversine_km(r.lat, r.lng, lat, lng) <= BESIDE_KM / 2 for lat, lng in near)
+            for b in batches
+            for r in b
+        )
+
+    # Asked again leaning towards the stays around it (the island a ferry away
+    # is far down the list of everything in the world with its name), in the
+    # spelling maps use, and only while that could still change the answer:
+    # every request counts against the public geocoder's fair use.
+    lean = other if other and other.lower().startswith("ko ") else name
+    asked = set()
     for spot in near[:2]:
-        # Asked again leaning towards the stays around it: the island a ferry
-        # away is far down the list of everything in the world with its name.
-        batches.append(search_remote(name, limit=8, near=spot))
-        if other:
-            batches.append(search_remote(other, limit=8, near=spot))
+        degree = (round(spot[0]), round(spot[1]))
+        if degree in asked or settled():
+            continue
+        asked.add(degree)
+        batches.append(search_remote(lean, limit=8, near=spot))
+    if not any(r.kind != "venue" and squash(r.name) == squash(want) for b in batches for r in b):
+        for town in _context_names([r for b in batches[1:] for r in b], want):
+            batches.append(search_remote(town, limit=8))
     if point is not None and not any(
         haversine_km(r.lat, r.lng, point[0], point[1]) <= CLOSE_KM for b in batches for r in b
     ):
@@ -413,10 +523,21 @@ def find(query: str, country: str = "", point=None, near=()) -> Found | None:
 
 
 def search(query: str) -> list[PlaceResult]:
+    return search_checked(query)[0]
+
+
+def search_checked(query: str) -> tuple[list[PlaceResult], bool]:
+    """Places for what was typed, saved ones first, and whether the lookup
+    service failed (so "nothing found" isn't said when nobody answered)."""
     local = search_local(query)
     seen = {(r.source, r.source_id) for r in local if r.source_id}
-    remote = [r for r in search_remote(query) if (r.source, r.source_id) not in seen]
-    return local + remote
+    trouble: list = []
+    token = _TROUBLE.set(trouble)
+    try:
+        remote = [r for r in search_remote(query) if (r.source, r.source_id) not in seen]
+    finally:
+        _TROUBLE.reset(token)
+    return local + remote, bool(trouble)
 
 
 def get_or_create_place(data: dict) -> Place:

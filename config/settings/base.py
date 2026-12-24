@@ -301,6 +301,8 @@ GEOCODER_USER_AGENT = os.environ.get(
     "GEOCODER_USER_AGENT", "travel-planner/0.1 (self-hosted; https://github.com/)"
 )
 GEOCODER_TIMEOUT = float(os.environ.get("GEOCODER_TIMEOUT", "6"))
+# Seconds before the one second try when the geocoder times out or errs.
+GEOCODER_RETRY_PAUSE = float(os.environ.get("GEOCODER_RETRY_PAUSE", "1"))
 
 # Exchange rates for budget totals: daily ECB reference rates via
 # Frankfurter (free, no key). Each day is fetched once and kept.

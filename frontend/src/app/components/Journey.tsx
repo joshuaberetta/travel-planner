@@ -549,10 +549,11 @@ function Down({ feed, today, blocks = [] }: Props) {
                       </details>
                     );
                   }
-                  const inner = <><i aria-hidden="true" />{e.title}</>;
+                  // Two lines at most: a long name would run down over the stay below it.
+                  const inner = <><i aria-hidden="true" /><span className="jr-mark-text">{e.title}</span></>;
                   return e.url
-                    ? <a key={e.id} role="listitem" href={e.url} className={`jr-mark cat-${e.category}`} style={style} aria-label={`${e.title}, ${e.dates_label}`}>{inner}</a>
-                    : <span key={e.id} role="listitem" className={`jr-mark cat-${e.category}`} style={style}>{inner}</span>;
+                    ? <a key={e.id} role="listitem" href={e.url} className={`jr-mark cat-${e.category}`} style={style} title={e.title} aria-label={`${e.title}, ${e.dates_label}`}>{inner}</a>
+                    : <span key={e.id} role="listitem" className={`jr-mark cat-${e.category}`} style={style} title={e.title}>{inner}</span>;
                 })}
               </div>
             );

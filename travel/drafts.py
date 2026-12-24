@@ -137,6 +137,18 @@ def propose(
                     "and confirm with its id in match_id, or as_new for another leg."
                 ],
             }
+        else:
+            alike = services.similar_bookings(user, data)
+            if alike:
+                ids = ", ".join(str(b.pk) for b in alike)
+                problems = {
+                    **problems,
+                    "match": [
+                        f"Saved booking(s) with id {ids} are the same journey at the same time "
+                        "under another reference. Ask whether this is the same booking, and "
+                        "confirm with its id in match_id, or as_new if it is a second ticket."
+                    ],
+                }
     if kind == "booking" and match is not None and not problems:
         # Afresh: the dry run above wrote the new values onto `match` in memory.
         match = type(match).objects.get(pk=match.pk)
@@ -234,7 +246,8 @@ def as_dict(draft: Draft) -> dict:
     possible = []
     if draft.kind == "booking" and match is None and "match" in (draft.problems or {}):
         # It may change one of these: the reference is theirs, the route unclear.
-        for b in services.match_booking(draft.user, d)[2]:
+        rows = services.match_booking(draft.user, d)[2] or services.similar_bookings(draft.user, d)
+        for b in rows:
             start, end = _span(b)
             possible.append({"id": b.pk, "label": str(b), "start": start, "end": end})
     return {

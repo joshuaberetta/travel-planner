@@ -509,6 +509,28 @@ def match_booking(user, data: dict) -> tuple[Booking | None, str, list[Booking]]
     return None, "", same or maybe
 
 
+def similar_bookings(user, data: dict) -> list[Booking]:
+    """Saved bookings that look like this one under another reference: the
+    same kind at the same instant, with a flight number in common or the same
+    route. One trip is often booked by two people, or re-issued."""
+    start = booking_start(data)
+    if start is None:
+        return []
+    key = reference_key(data.get("reference"))
+    numbers = flight_numbers(data.get("title") or "", data.get("notes") or "")
+    origin, destination = data.get("origin") or "", data.get("destination") or ""
+    out = []
+    for b in Booking.objects.filter(owner_id=user.pk, starts_at=start):
+        if key and reference_key(b.reference) == key:
+            continue  # match_booking's to decide
+        if data.get("kind") and b.kind != data["kind"]:
+            continue
+        route = (same_stop(b.origin, origin), same_stop(b.destination, destination))
+        if numbers & flight_numbers(b.title, b.notes) or route == (True, True):
+            out.append(b)
+    return out
+
+
 def find_booking(user, reference: str, starts_at):
     """The user's booking with this reference starting at this instant."""
     reference = (reference or "").strip()
@@ -821,7 +843,23 @@ def find_place(query: str, country: str = "", point=None, near=()):
     """The place for a free-text name, with what else it could be (a
     geocoding.Found), or None if nothing matches. `near` is the coordinates
     of the stays around it, which decide between two places of one name."""
-    return geocoding.find(query, country, point, near)
+    try:
+        return geocoding.find(query, country, point, near)
+    except geocoding.LookupFailed as exc:
+        log.warning("place lookup failed: %s", exc)
+        raise ServiceError(
+            _("The place lookup isn't answering"),
+            {
+                "place": [
+                    _(
+                        "%(query)s could not be looked up: the place lookup service isn't "
+                        "answering right now. This doesn't mean there is no such place. "
+                        "Try again in a minute, or pick a place you have used before."
+                    )
+                    % {"query": repr(query)}
+                ],
+            },
+        ) from exc
 
 
 def resolve_place(query: str, country: str = "", point=None, near=()):

@@ -117,7 +117,7 @@ export function PlacePicker({ form, label = t("Place") }: { form: DjangoForm; la
   const [display, setDisplay] = useState(form.place?.display ?? "");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Found[] | null>(null);
-  const [state, setState] = useState<"idle" | "searching" | "failed">("idle");
+  const [state, setState] = useState<"idle" | "searching" | "failed" | "down">("idle");
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -129,8 +129,10 @@ export function PlacePicker({ form, label = t("Place") }: { form: DjangoForm; la
       try {
         const r = await fetch(`/places/search/?q=${encodeURIComponent(q)}`, { signal: stop.signal, credentials: "same-origin" });
         if (!r.ok) throw new Error(String(r.status));
-        setResults(((await r.json()) as { results: Found[] }).results);
-        setState("idle");
+        const found = (await r.json()) as { results: Found[]; failed?: boolean };
+        setResults(found.results);
+        // The lookup service not answering is not "no matches": say which.
+        setState(found.failed ? "down" : "idle");
       } catch (err) {
         if ((err as Error).name !== "AbortError") setState("failed");
       }
@@ -183,6 +185,7 @@ export function PlacePicker({ form, label = t("Place") }: { form: DjangoForm; la
                 ))}
               </ul>
             )}
+            {state === "down" && <p className="error small">{results?.length ? t("The place search isn't answering right now, so only places you've used before are shown. Try again in a minute.") : t("The place search isn't answering right now. That doesn't mean the place isn't there: try again in a minute.")}</p>}
             {results && results.length === 0 && state === "idle" && (
               <p className="muted small"><T text="No matches for “{trim}”. Try a city name." trim={query.trim()} /></p>
             )}

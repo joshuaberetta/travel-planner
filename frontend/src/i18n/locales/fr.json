@@ -1191,6 +1191,8 @@
  "The picture couldn't be shared. Try saving it instead.": "L'image n'a pas pu être partagée. Essayez plutôt de l'enregistrer.",
  "The picture is made on your device. Only what's on it is shared, and only where you post it.": "L'image est créée sur votre appareil. Seul ce qui y figure est partagé, et seulement là où vous la publiez.",
  "The picture to share": "L'image à partager",
+ "The place search isn't answering right now, so only places you've used before are shown. Try again in a minute.": "La recherche de lieux ne répond pas pour le moment : seuls les lieux que vous avez déjà utilisés sont affichés. Réessayez dans une minute.",
+ "The place search isn't answering right now. That doesn't mean the place isn't there: try again in a minute.": "La recherche de lieux ne répond pas pour le moment. Cela ne veut pas dire que le lieu n’existe pas : réessayez dans une minute.",
  "The research agent checks daily, and on demand when plans change": "L’agent de recherche vérifie chaque jour, et à la demande quand vos projets changent",
  "The research agent looks up entry rules, documents and advisories for each upcoming trip, with sources, and writes place briefs. It's part of <a>Plus</a>.": "L’agent de recherche consulte les règles d’entrée, les documents et les conseils aux voyageurs pour chaque voyage à venir, avec les sources, et rédige des fiches pratiques. Il fait partie de <a>Plus</a>.",
  "The research agent, weekly: entry rules, advisories and place briefs for your trips, with sources": "L’agent de recherche, chaque semaine : règles d’entrée, conseils aux voyageurs et fiches pratiques pour vos voyages, avec les sources",

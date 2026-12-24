@@ -37,7 +37,7 @@ from . import (
     signals,
 )
 from .forms import FilterForm, HomeBaseForm, ProfileForm
-from .geocoding import get_or_create_place, search
+from .geocoding import get_or_create_place, search_checked
 from .models import Booking, Event, ShareLevel, Stay
 from .pages import render_page, url
 
@@ -546,7 +546,8 @@ def app_disconnect(request, pk):
 def place_search(request):
     """Places matching what was typed, for the place picker."""
     query = request.GET.get("q", "").strip()
-    return JsonResponse({"results": [r.as_dict() for r in search(query)] if query else []})
+    results, failed = search_checked(query) if query else ([], False)
+    return JsonResponse({"results": [r.as_dict() for r in results], "failed": failed})
 
 
 @login_required
