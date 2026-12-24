@@ -519,3 +519,14 @@ input[type="email"], input[type="url"], input[type="tel"], .copy-field, code { d
 [dir="rtl"] :is(input[type="email"], input[type="url"], input[type="tel"]) { text-align: right; }
 [dir="rtl"] :is(.jr-text *, .jr-block *, .jr-mark *, .jr-together, .jr-month span, .jr-axis span, .ln-name, .ln text) { unicode-bidi: plaintext; text-align: left; }
 :lang(ar) .jr-down .jr-month span { font-size: 0.78rem; }
+
+/* A travel day in an itinerary: its legs in order, with the waits between bookings. */
+.travel-day { border-inline-start: 3px solid var(--accent); }
+ol.travel-parts { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; gap: 0.2rem; }
+ol.travel-parts .wait { padding-inline-start: 1.4rem; font-style: italic; }
+.legs-edit { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0 0 1rem; display: grid; gap: 0.5rem; }
+.legs-edit legend { font-weight: 600; padding: 0 0.3rem; }
+.legs-edit p { margin: 0; }
+.leg-row { display: grid; grid-template-columns: 9rem 1fr 1fr; gap: 0.4rem; align-items: center; padding-bottom: 0.5rem; border-bottom: 1px dashed var(--line); }
+.leg-row > * { min-width: 0; }
+@media (max-width: 640px) { .leg-row { grid-template-columns: 1fr 1fr; } }

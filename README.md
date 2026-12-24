@@ -97,6 +97,16 @@ subscriptions · the Anthropic SDK for the research agent.
 
 **Claude connector (MCP)**
 
+- A place given as a name is matched with care: towns before venues, the
+  country or coordinates given with it (`country`, `lat`, `lng`), and places
+  near the user's neighbouring stays. When the match is doubtful the answer
+  carries `place_check` with what was found and what else it could be.
+- A booking is found again by its reference and route, so a changed time
+  updates it and the same email twice makes no draft. Bookings take who they
+  are for, the parts of a journey on one ticket (`legs`), a free-cancellation
+  deadline and refund; a trip's `travel_days` read a day's transport as one
+  journey, with the wait between bookings and what overlaps.
+
 - Connect Claude (or another MCP app) at `/mcp` with OAuth: it can read your
   plans and what others share with you, plan and change stays and events
   (with dry runs and undo), turn booking emails into drafts you confirm in

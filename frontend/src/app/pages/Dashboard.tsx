@@ -14,6 +14,7 @@ interface Props {
   on?: { id: number; title: string; kind: string; city: string; starts: string; venue: string; by: string }[]; on_url: string;
   next_stay: { label: string; url: string; where: string; dates: string; days: number } | null;
   actions: Action[];
+  name_hint?: string;
   bookings: BookingData[] | null;
   trip_budgets: TripBudget[];
   totals: TotalsData | null;
@@ -21,7 +22,7 @@ interface Props {
 
 const away = (days: number) => (days < 0 ? t("overdue") : days === 0 ? t("today") : days === 1 ? t("tomorrow") : tn("in {n} day", "in {n} days", days));
 
-export default function Dashboard({ home, year, has_money, todo, todo_count, on, on_url, next_stay, actions, bookings, trip_budgets, totals }: Props) {
+export default function Dashboard({ home, year, has_money, todo, todo_count, on, on_url, next_stay, actions, name_hint, bookings, trip_budgets, totals }: Props) {
   return (
     <>
       <PageHead title={t("Dashboard")} />
@@ -65,6 +66,8 @@ export default function Dashboard({ home, year, has_money, todo, todo_count, on,
           <Findings list={todo} />
         </>
       )}
+
+      {name_hint && <p className="card small"><a href="/profile/">{name_hint}</a></p>}
 
       <h2>{t("Next actions")}</h2>
       {actions.length ? (

@@ -19,6 +19,7 @@ LABELS = [
     noop("Home airports"),
     noop("Interests"),
     noop("Kind"),
+    noop("Legs"),
     noop("Link"),
     noop("Nationalities"),
     noop("Notes"),

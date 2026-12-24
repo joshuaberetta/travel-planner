@@ -22,10 +22,16 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import access, codes, overlaps, present
-from .forms import BookingForm, EventForm, ExpenseForm, LocalDateTimeField, StayForm
+from . import access, codes, countries, geocoding, overlaps, plan_checks, present
+from .forms import (
+    BookingForm,
+    EventForm,
+    ExpenseForm,
+    LocalDateTimeField,
+    StayForm,
+    clean_legs,
+)
 from .geo import haversine_km
-from .geocoding import search_local, search_remote
 from .known import ORDER, known_people
 from .models import Booking, Change, Event, Expense, KnownPlace, Overlap, Person, Stay, Trip
 
@@ -387,18 +393,58 @@ def save_item(kind: str, user, data: dict, instance=None, channel="web", ref=Non
     return _saver(LOGGED[kind])(user, data, instance, channel, ref)
 
 
-def booking_start(data: dict):
-    """The instant a booking's data starts at (or None if it can't tell)."""
+def booking_instant(data: dict, name: str = "starts_at"):
+    """The instant one of a booking's times stands for (or None if it can't
+    tell). A time without an offset is on the clock of its own time zone."""
     try:
-        value = LocalDateTimeField().clean(data.get("starts_at"))
+        value = LocalDateTimeField().clean(data.get(name))
     except ValidationError:
         return None
     if value is not None and value.tzinfo is None:
+        zone = data.get("end_tz") if name == "ends_at" else None
         try:
-            value = value.replace(tzinfo=ZoneInfo(str(data.get("start_tz") or "")))
+            value = value.replace(tzinfo=ZoneInfo(str(zone or data.get("start_tz") or "")))
         except (ValueError, ZoneInfoNotFoundError):
             return None
     return value
+
+
+def booking_start(data: dict):
+    return booking_instant(data, "starts_at")
+
+
+def _same_text(a: str, b: str) -> bool:
+    return geocoding.plain(a) == geocoding.plain(b)
+
+
+def match_booking(user, data: dict) -> tuple[Booking | None, str, list[Booking]]:
+    """(booking, reason, unclear) for the saved booking this data is about.
+    Same reference and start: that one. Same reference and route with another
+    time: that one too (the time changed), since one reference can cover
+    several legs. `unclear` lists the bookings it could be when it can't tell."""
+    reference = (data.get("reference") or "").strip()
+    if not reference:
+        return None, "", []
+    mine = Booking.objects.filter(owner_id=user.pk, reference__iexact=reference)
+    start = booking_start(data)
+    if start is not None:
+        exact = mine.filter(starts_at=start).first()
+        if exact is not None:
+            return exact, "reference", []
+    origin, destination = data.get("origin") or "", data.get("destination") or ""
+    kind = data.get("kind") or ""
+    rows = [b for b in mine if not kind or b.kind == kind]
+    if origin or destination:
+        same = [
+            b
+            for b in rows
+            if _same_text(b.origin, origin) and _same_text(b.destination, destination)
+        ]
+    else:
+        same = rows if len(rows) == 1 and not (rows[0].origin or rows[0].destination) else []
+    if len(same) == 1:
+        return same[0], "reference_route", []
+    return None, "", same
 
 
 def find_booking(user, reference: str, starts_at):
@@ -409,6 +455,50 @@ def find_booking(user, reference: str, starts_at):
     return Booking.objects.filter(
         owner_id=user.pk, reference__iexact=reference, starts_at=starts_at
     ).first()
+
+
+BOOKING_TIMES = ("starts_at", "ends_at", "cancel_by")
+
+
+def comparable(model, data: dict) -> dict:
+    """Plain data in the form a snapshot has it, so that the same time, amount
+    or list written another way is not a difference."""
+    out = dict(data)
+    if model is Booking:
+        for name in BOOKING_TIMES:
+            if out.get(name):
+                instant = booking_instant(out, name)
+                if instant is not None:
+                    out[name] = instant.astimezone(UTC).isoformat()
+        for name in ("cost", "refund"):
+            if out.get(name) not in (None, ""):
+                try:
+                    out[name] = str(Decimal(str(out[name])).quantize(Decimal("0.01")))
+                except ArithmeticError:
+                    pass
+        if isinstance(out.get("currency"), str):
+            out["currency"] = out["currency"].strip().upper()
+        if "legs" in out:
+            try:
+                out["legs"] = clean_legs(out["legs"])
+            except ValidationError:
+                pass
+    for name, value in out.items():
+        if isinstance(value, list) and all(isinstance(v, int) for v in value):
+            out[name] = sorted(value)
+    return out
+
+
+def would_change(item, data: dict) -> dict:
+    """What saving this data over a saved item would change."""
+    before = snapshot(item)
+    after = comparable(type(item), data)
+    if isinstance(item, Booking) and not after.get("end_tz") and "end_tz" in after:
+        after["end_tz"] = before.get("end_tz", "")
+    return diff(
+        {k: v for k, v in before.items() if k in after},
+        {k: v for k, v in after.items() if k in before},
+    )
 
 
 def _saver(model):
@@ -458,15 +548,50 @@ def stays_between(user, start: date | None = None, end: date | None = None, peop
     return qs.order_by("start_date", "end_date")
 
 
-def feed(user, stays, events) -> dict:
+def feed(user, stays, events, joint: bool = False) -> dict:
     """The map and timeline data for already filtered stays and events,
-    trimmed to what the user may see."""
-    stays = access.with_levels(user, stays.order_by("person_id", "start_date"))
+    trimmed to what the user may see. A stay's companions (seen from Details
+    level) are named on it; with `joint`, each of them the user may see also
+    gets a row of their own for it, so a shared stay shows on both lines."""
+    stays = access.with_levels(
+        user, stays.order_by("person_id", "start_date").prefetch_related("companions")
+    )
     events = access.with_levels(user, events)
     highlighted = overlaps.highlighted_stay_ids(user)
-    stay_rows = [d for d in (present.stay_dict(s, s.level, highlighted) for s in stays) if d]
+    visible = {p.pk: p for p in access.visible_people(user)} if joint else {}
+    stay_rows, people = [], {s.person for s in stays} | {e.person for e in events if e.level}
+    for s in stays:
+        row = present.stay_dict(s, s.level, highlighted)
+        if not row:
+            continue
+        stay_rows.append(row)
+        if s.level < access.Level.DETAILS:
+            continue
+        companions = list(s.companions.all())
+        row["companions"] = [{"id": c.pk, "name": c.name} for c in companions]
+        for n, c in enumerate(companions):
+            # Entered for them as well already: one row is enough.
+            twice = any(
+                o.person_id == c.pk
+                and o.start_date <= s.end_date
+                and o.end_date >= s.start_date
+                and plan_checks.same_place(o.place, s.place)
+                for o in stays
+            )
+            if c.pk in visible and not twice:
+                # Its own id, so the pages can tell the rows apart; `joint_of` is the stay.
+                stay_rows.append(
+                    {
+                        **row,
+                        "id": -(s.pk * 64 + n),
+                        "person": c.pk,
+                        "joint_of": s.pk,
+                        "editable": False,
+                        "overlap": False,
+                    }
+                )
+                people.add(visible[c.pk])
     event_rows = [d for d in (present.event_dict(e, e.level) for e in events) if d]
-    people = {s.person for s in stays} | {e.person for e in events if e.level}
     return {
         "me": getattr(user, "person", None) and user.person.pk,
         "people": [
@@ -499,18 +624,25 @@ def search(user, query: str, start: date | None = None, end: date | None = None)
         return []
     stays = access.with_levels(user, stays_between(user, start, end))
     highlighted = overlaps.highlighted_stay_ids(user)
-    q = query.lower()
+    # Without accents or case, so "Montréal" finds "Montreal"; a country by its
+    # name or its code, and a code only as a code ("PT" is not in "September").
+    q = geocoding.plain(query)
+    country = countries.find(query)
     results = []
     for s in stays:
         if s.level < access.Level.LOCATION:
             continue
         place = s.place
-        haystack = [place.city, place.country, s.person.name]
+        haystack = [place.city, s.person.name]
         if s.level >= access.Level.DETAILS:
             haystack += [place.name, s.title]
         if s.level >= access.Level.FULL:
             haystack.append(s.notes)
-        if any(q in (h or "").lower() for h in haystack):
+        if s.level == access.Level.OWNER:
+            haystack.append(s.external_ref)
+        in_country = bool(country) and place.country == country
+        text = len(q) > 2 or not country
+        if in_country or (text and q and any(q in geocoding.plain(h or "") for h in haystack)):
             results.append(present.stay_dict(s, s.level, highlighted))
     return results
 
@@ -526,10 +658,24 @@ def where_is(user, person: Person, on: date) -> Whereabouts:
     if not access.visible_people(user).filter(pk=person.pk).exists():
         raise NotFound(_("No such person."))
     stays = access.with_levels(
-        user, access.visible_stays(user).filter(person=person, start_date__lte=on, end_date__gte=on)
+        user,
+        access.visible_stays(user)
+        .filter(Q(person=person) | Q(companions=person))
+        .filter(start_date__lte=on, end_date__gte=on)
+        .distinct(),
     )
     highlighted = overlaps.highlighted_stay_ids(user)
-    rows = [d for d in (present.stay_dict(s, s.level, highlighted) for s in stays) if d]
+    rows = []
+    for s in stays:
+        # Someone else's stay they are a companion on: named only where companions show.
+        joint = s.person_id != person.pk
+        if joint and s.level < access.Level.DETAILS:
+            continue
+        row = present.stay_dict(s, s.level, highlighted)
+        if row and joint:
+            row["with"] = {"id": s.person_id, "name": s.person.name}
+        if row:
+            rows.append(row)
     return Whereabouts(person, rows)
 
 
@@ -560,9 +706,11 @@ def stay_detail(user, pk) -> dict:
         data["events"] = [event_dict_for(user, e) for e in events if e.level]
     if stay.level >= access.Level.FULL:
         data["notes"] = stay.notes
-    if stay.level == access.Level.FULL:
+    if stay.level >= access.Level.FULL:
         data["bookings"] = [shared_booking_dict(b) for b in shared_bookings(stay)]
     if stay.level == access.Level.OWNER:
+        data["external_ref"] = stay.external_ref
+        data["no_lodging_needed"] = stay.no_lodging_needed
         data["visibility"] = stay.visibility
         data["trip"] = {"id": stay.trip_id, "title": stay.trip.title} if stay.trip_id else None
     return data
@@ -605,26 +753,51 @@ def event_detail(user, pk) -> dict:
     return data
 
 
-def resolve_place(query: str):
-    """A place for a free-text name: one already saved first, else the
-    geocoder (cached). None if nothing matches."""
-    results = search_local(query, limit=1) or search_remote(query, limit=1)
-    return results[0] if results else None
+def find_place(query: str, country: str = "", point=None, near=()):
+    """The place for a free-text name, with what else it could be (a
+    geocoding.Found), or None if nothing matches. `near` is the coordinates
+    of the stays around it, which decide between two places of one name."""
+    return geocoding.find(query, country, point, near)
 
 
-def place_fields(query: str) -> tuple[dict, str]:
-    """Form fields and a label for a place given as text. Raises
-    ServiceError when nothing matches."""
-    place = resolve_place(query)
-    if place is None:
+def resolve_place(query: str, country: str = "", point=None, near=()):
+    found = find_place(query, country, point, near)
+    return found.place if found else None
+
+
+def near_points(user, start: date | None = None, end: date | None = None) -> list[tuple]:
+    """Where the user's own plans put them around some dates: the stay before,
+    any during, and the stay after. Today's when no dates are given."""
+    start = start or timezone.localdate()
+    end = end or start
+    mine = Stay.objects.filter(person__user=user).select_related("place")
+    rows = list(mine.filter(start_date__lte=end, end_date__gte=start)[:3])
+    rows += list(mine.filter(end_date__lt=start).order_by("-end_date")[:1])
+    rows += list(mine.filter(start_date__gt=end).order_by("start_date")[:1])
+    return [(s.place.lat, s.place.lng) for s in rows]
+
+
+def place_found(
+    query: str, country: str = "", point=None, near=()
+) -> tuple[dict, str, dict | None]:
+    """Form fields, a label and (when the match should be looked at) a check
+    for a place given as text. Raises ServiceError when nothing matches."""
+    found = find_place(query, country, point, near)
+    if found is None:
+        where = _(" in %(country)s") % {"country": country.upper()} if country else ""
         raise ServiceError(
             _("Place not found"),
-            {"place": [_("Couldn't find a place called %(query)s.") % {"query": repr(query)}]},
+            {
+                "place": [
+                    _("Couldn't find a place called %(query)s.") % {"query": repr(query)} + where
+                ]
+            },
         )
+    place = found.place
     city = place.city if place.city != place.name else ""
     label = ", ".join(b for b in [place.name, city, place.country] if b)
     if place.place_id:
-        return {"place_id": place.place_id}, label
+        return {"place_id": place.place_id}, label, found.check()
     fields = {
         "place_name": place.name,
         "place_city": place.city,
@@ -634,6 +807,11 @@ def place_fields(query: str) -> tuple[dict, str]:
         "place_source": place.source,
         "place_source_id": place.source_id,
     }
+    return fields, label, found.check()
+
+
+def place_fields(query: str) -> tuple[dict, str]:
+    fields, label, _check = place_found(query)
     return fields, label
 
 

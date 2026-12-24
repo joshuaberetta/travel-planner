@@ -55,6 +55,7 @@ def dashboard_view(request):
         for spot, h in whatson.soon(user, today)
     ]
     props["on_url"] = url("whats_on")
+    props["name_hint"] = dashboard.name_hint(user)
     actions = dashboard.actions(user)
     if has_money:
         props["bookings"] = [

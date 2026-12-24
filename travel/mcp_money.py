@@ -9,9 +9,10 @@ from datetime import date
 from decimal import Decimal
 
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 
-from . import money, services, trips
+from . import journeys, money, services, trips
 from .forms import TripForm
 from .mcp import (
     DATE,
@@ -19,6 +20,7 @@ from .mcp import (
     INVALID_PARAMS,
     RpcError,
     Tool,
+    _booking_people,
     _form_data,
     _int,
     _run_write,
@@ -34,7 +36,7 @@ BUDGET = "budget"
 
 
 def booking_dict(b: Booking) -> dict:
-    end = b.local_end
+    end, cancel = b.local_end, b.local_cancel_by
     return {
         "id": b.pk,
         "kind": b.kind,
@@ -56,6 +58,13 @@ def booking_dict(b: Booking) -> dict:
         "trip_id": b.trip_id,
         "stay_id": b.stay_id,
         "notes": b.notes,
+        "route": b.route,
+        "travellers": [{"id": p.pk, "name": p.name} for p in b.people.all()] if b.pk else [],
+        "legs": b.legs,
+        "cancel_by": cancel.isoformat() if cancel else None,
+        "refund": str(b.refund) if b.refund is not None else None,
+        "has_ticket": bool(b.ticket),
+        "url": reverse("travel:booking_edit", args=[b.code]) if b.pk else None,
     }
 
 
@@ -130,7 +139,10 @@ def trip_dict(user, summary: trips.Summary, scopes=(), detail=False) -> dict:
         ]
         if BUDGET in scopes:
             trip = summary.trip
-            data["bookings"] = [booking_dict(b) for b in trips.bookings(user, trip)]
+            booked = list(trips.bookings(user, trip))
+            data["bookings"] = [booking_dict(b) for b in booked]
+            # The transport read as journeys: legs in order, waits, and what clashes.
+            data["travel_days"] = journeys.travel_days(booked)
             rows = money.rows_for(user, trip=trip)
             data["budget"] = totals_dict(money.total(rows, user.profile.home_currency))
     return data
@@ -242,6 +254,9 @@ BOOKING_ARGS = (
     "trip_id",
     "stay_id",
     "notes",
+    "legs",
+    "cancel_by",
+    "refund",
 )
 EXPENSE_ARGS = (
     "description",
@@ -263,7 +278,7 @@ EXPENSE_ARGS = (
 
 
 def _amounts(data: dict) -> dict:
-    for key in ("cost", "planned", "actual"):
+    for key in ("cost", "planned", "actual", "refund"):
         if isinstance(data.get(key), int | float):
             data[key] = str(data[key])
     return data
@@ -284,7 +299,7 @@ def _saved(obj, dry: bool, matched: bool = False) -> dict:
     change = obj.change
     created = change is not None and change.action == "create"
     as_dict = booking_dict if isinstance(obj, Booking) else expense_dict
-    return {
+    out = {
         "dry_run": dry,
         "action": change.action if change else "unchanged",
         "matched_existing": matched,
@@ -294,6 +309,9 @@ def _saved(obj, dry: bool, matched: bool = False) -> dict:
         "changes": services.diff(change.before, change.after) if change else {},
         "change_id": None if dry or change is None else change.pk,
     }
+    if isinstance(obj, Booking):
+        out["warnings"] = journeys.clashes(obj)
+    return out
 
 
 def _add_booking(user, arguments: dict, channel="mcp") -> dict:
@@ -303,9 +321,22 @@ def _add_booking(user, arguments: dict, channel="mcp") -> dict:
     if existing is None:
         if "starts_at" not in data or "start_tz" not in data:
             raise RpcError(INVALID_PARAMS, "starts_at and start_tz are required for a new booking")
-        found = services.find_booking(user, data.get("reference", ""), services.booking_start(data))
-        if found is not None:
+        found, _reason, unclear = services.match_booking(user, data)
+        if found is not None and not arguments.get("as_new"):
             existing, matched = found, True
+        elif unclear and not arguments.get("as_new"):
+            ids = ", ".join(str(b.pk) for b in unclear)
+            raise services.ServiceError(
+                "Which booking is this?",
+                {
+                    "reference": [
+                        f"{len(unclear)} saved bookings have this reference and route (ids "
+                        f"{ids}). Give id to change one of them, or as_new: true to add another."
+                    ]
+                },
+            )
+    data = _booking_people(user, arguments, data)
+    if existing is None:
         data.setdefault("source", channel.removeprefix("mcp:"))
 
     def run(dry):
@@ -330,6 +361,18 @@ def _add_expense(user, arguments: dict, channel="mcp") -> dict:
     existing = _owned(user, Expense, arguments)
     data = _amounts(_form_data(arguments, EXPENSE_ARGS))
     if existing is None:
+        booking = Booking.objects.filter(owner=user, pk=data.get("booking")).first()
+        if booking is not None:
+            # An expense for a booking is about that booking: its day, kind, trip and stay.
+            data.setdefault("date", booking.local_start.date().isoformat())
+            data.setdefault(
+                "category", money.BOOKING_CATEGORY.get(booking.kind, Expense.Kind.TRANSPORT)
+            )
+            data.setdefault("currency", booking.currency or user.profile.home_currency)
+            if booking.trip_id:
+                data.setdefault("trip", booking.trip_id)
+            if booking.stay_id:
+                data.setdefault("stay", booking.stay_id)
         data.setdefault("currency", user.profile.home_currency)
         data.setdefault("paid_by", user.person.pk)
         data.setdefault("date", timezone.localdate().isoformat())
@@ -419,6 +462,44 @@ BOOKING_PROPS = {
     "trip_id": {"type": "integer"},
     "stay_id": {"type": "integer"},
     "notes": {"type": "string"},
+    "traveller_ids": {
+        "type": "array",
+        "items": {"type": "integer"},
+        "description": (
+            "Everyone it is for, as person ids from list_people (the user's own included). "
+            "Left out: the user alone"
+        ),
+    },
+    "companion_ids": {
+        "type": "array",
+        "items": {"type": "integer"},
+        "description": "Shorthand: the user and these people",
+    },
+    "legs": {
+        "type": "array",
+        "description": (
+            "The parts of a journey sold as one ticket (a van, then a ferry), in order. "
+            "Separate tickets are separate bookings"
+        ),
+        "items": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "enum": ["flight", "train", "bus", "ferry", "transfer", "car", "other"],
+                },
+                "origin": {"type": "string"},
+                "destination": {"type": "string"},
+                "departs": {"type": "string", "description": "Local time, 08:30"},
+                "arrives": {"type": "string", "description": "Local time, 09:15"},
+            },
+        },
+    },
+    "cancel_by": {
+        **TIME,
+        "description": "Free cancellation until this local time (in start_tz)",
+    },
+    "refund": {**AMOUNT, "description": "What comes back if cancelled by then (default: all)"},
 }
 EXPENSE_PROPS = {
     "description": {"type": "string"},
@@ -534,12 +615,23 @@ TOOLS = [
         description=(
             "Save a booking. Times are local where they happen, with their time "
             "zone (a flight: start_tz where it departs, end_tz where it lands). "
-            "The same reference at the same start time updates the existing "
-            "booking instead of adding another. Give id to change one. For "
-            "bookings read from an email, prefer create_drafts so the user "
-            "reviews first. dry_run previews."
+            "A saved booking with the same reference and the same route is "
+            "updated instead of added again, also when its time has changed "
+            "(matched_existing says so); as_new adds another all the same. Give "
+            "id to change one. Kinds ferry and transfer cover boats, vans and "
+            "taxis. Say who it is for with traveller_ids. For bookings read from "
+            "an email, prefer create_drafts so the user reviews first. dry_run "
+            "previews. The answer's warnings name bookings it overlaps or "
+            "connects tightly with: tell the user."
         ),
-        input_schema=_schema({"id": {"type": "integer"}, **BOOKING_PROPS, "dry_run": DRY_RUN}),
+        input_schema=_schema(
+            {
+                "id": {"type": "integer"},
+                **BOOKING_PROPS,
+                "as_new": {"type": "boolean", "default": False},
+                "dry_run": DRY_RUN,
+            }
+        ),
         scope=BUDGET,
         run=_add_booking,
         read_only=False,

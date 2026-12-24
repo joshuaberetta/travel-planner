@@ -186,7 +186,19 @@ class MoneyToolTests(TestCase):
         b = Booking.objects.get()
         self.assertEqual((b.source, b.cost), ("Email from TAP", Decimal("189.50")))
         # The same email again matches the saved booking.
+        # The same email again matches the saved booking, and has nothing to review.
         again = self.ok("create_drafts", items=items, source="Email from TAP", external_ref="m1")
         self.assertEqual(again["drafts"][0]["match"]["id"], b.pk)
-        self.assertEqual(Draft.objects.filter(status="pending").count(), 1)
+        self.assertEqual(again["drafts"][0]["status"], "up_to_date")
+        self.assertEqual(again["drafts"][0]["match"]["would_change"], {})
+        self.assertEqual(Draft.objects.filter(status="pending").count(), 0)
+        # A new time on the same reference and route is the same flight, changed.
+        later = [{**items[0], "starts_at": f"{self.d}T10:50"}]
+        moved = self.ok("create_drafts", items=later, source="Email from TAP", external_ref="m2")
+        match = moved["drafts"][0]["match"]
+        self.assertEqual((match["id"], match["reason"]), (b.pk, "reference_route"))
+        self.assertEqual(list(match["would_change"]), ["starts_at"])
+        self.ok("confirm_draft", id=moved["drafts"][0]["id"])
+        self.assertEqual(Booking.objects.count(), 1)
+        self.assertEqual(Booking.objects.get().local_start.strftime("%H:%M"), "10:50")
         self.assertTrue(Change.objects.filter(kind="booking", channel="mcp:Claude").exists())

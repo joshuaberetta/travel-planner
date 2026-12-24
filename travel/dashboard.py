@@ -22,6 +22,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
 from . import money, trips
+from .dates import write
 from .geo import haversine_km
 from .language import amount as show
 from .models import Booking, DatePrecision, Expense, Status, Stay
@@ -31,11 +32,12 @@ CONFIRM_DAYS = 30  # tentative stays starting this soon
 CHASE_DAYS = 30  # claims older than this
 HOME_KM = 50  # stays this close to home don't need lodging
 BOOKING_DAYS = 30  # upcoming bookings shown
+CANCEL_DAYS = 14  # a free-cancellation deadline shows this far ahead
 
 
 @dataclass
 class Action:
-    kind: str  # lodging | confirm | claim | chase | over_budget
+    kind: str  # lodging | confirm | cancel | claim | chase | over_budget
     text: str
     url: str
     when: date | None = None
@@ -74,6 +76,14 @@ def _lodging_offer(user, stay):
     return (found[0].text, found[0].url) if found else None
 
 
+def name_hint(user) -> str:
+    """Words for someone whose shown name is still their username: nobody chose it."""
+    person = getattr(user, "person", None)
+    if person is None or person.name != user.get_username():
+        return ""
+    return _("Choose the name people see (now your username, %(name)s)") % {"name": person.name}
+
+
 def actions(user) -> list[Action]:
     today = timezone.localdate()
     out = []
@@ -107,6 +117,25 @@ def actions(user) -> list[Action]:
                 _("Confirm or drop %(label)s") % {"label": stay.label},
                 reverse("travel:stay_edit", args=[stay.code]),
                 stay.start_date,
+            )
+        )
+    now = timezone.now()
+    closing = Booking.objects.filter(
+        owner=user,
+        cancel_by__gte=now,
+        cancel_by__lte=now + timedelta(days=CANCEL_DAYS),
+        starts_at__gte=now,
+    ).order_by("cancel_by")
+    for b in closing:
+        back = b.refund if b.refund is not None else b.cost
+        out.append(
+            Action(
+                "cancel",
+                _("Free cancellation of “%(booking)s” ends %(when)s")
+                % {"booking": b.label, "when": write(b.local_cancel_by, "D j M, H:i")},
+                reverse("travel:booking_edit", args=[b.code]),
+                b.local_cancel_by.date(),
+                amount=f"{show(back)} {b.currency}" if back is not None else "",
             )
         )
     home = user.profile.home_currency

@@ -100,9 +100,25 @@ def _add(user, arguments: dict, channel: str = "mcp") -> dict:
 
     def run():
         try:
-            codes = [_code(str(c)) for c in listed]
+            given = [(str(c), _code(str(c))) for c in listed]
+            codes = list(dict.fromkeys(code for _name, code in given))
+            # "England" and "Wales" are one entry here: say so instead of listing it twice.
+            merged = {}
+            for name, code in given:
+                if name.strip().casefold() not in (
+                    countries.name(code).casefold(),
+                    code.casefold(),
+                ):
+                    merged.setdefault(countries.name(code), []).append(name.strip())
+            kept = []
             for code in codes:
-                history.describe(user, code, status, year, note if isinstance(note, str) else None)
+                before = VisitedCountry.objects.filter(user=user, country=code).first()
+                was_lived = before is not None and before.status == VisitedCountry.Status.LIVED
+                history.describe(
+                    user, code, status, year, note if isinstance(note, str) else None, lower=False
+                )
+                if was_lived and status == VisitedCountry.Status.VISITED:
+                    kept.append(countries.name(code))
             added = []
             for query in cities:
                 found = _place_or_error(str(query))
@@ -125,6 +141,8 @@ def _add(user, arguments: dict, channel: str = "mcp") -> dict:
         return {
             "dry_run": bool(arguments.get("dry_run")),
             "countries": _names(codes),
+            "counted_as": {name: sorted(set(parts)) for name, parts in merged.items()},
+            "kept_as_lived": sorted(kept),
             "cities": added,
             "numbers": history.stats(history.codes_of(user)),
             "url": url("history"),

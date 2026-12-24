@@ -54,6 +54,7 @@ urlpatterns = [
     path("bookings/new/", views_bookings.booking_create, name="booking_create"),
     path("bookings/<code:pk>/edit/", views_bookings.booking_edit, name="booking_edit"),
     path("bookings/<code:pk>/delete/", views_bookings.booking_delete, name="booking_delete"),
+    path("bookings/<code:pk>/ticket/", views_bookings.booking_ticket, name="booking_ticket"),
     path("money/", views_money.money_overview, name="money"),
     path("money/settle/<int:person_pk>/", views_money.settle, name="settle"),
     path("money/new/", views_money.expense_create, name="expense_create"),

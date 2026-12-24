@@ -12,6 +12,7 @@ from .geocoding import get_or_create_place
 from .mcp import (
     DRY_RUN,
     INVALID_PARAMS,
+    PLACE_HINTS,
     RpcError,
     Tool,
     _date,
@@ -126,7 +127,7 @@ def _add_option(user, arguments: dict, channel: str = "mcp") -> dict:
         nights = s.get("nights")
         if nights is not None and (not isinstance(nights, int) or not 0 < nights <= 366):
             raise RpcError(INVALID_PARAMS, "nights must be a whole number of nights")
-        places.append((_place_or_error(str(s["place"])), nights))
+        places.append((_place_or_error(str(s["place"]), s), nights))
     cost = arguments.get("cost")
     by = _by(channel)
 
@@ -478,6 +479,7 @@ TOOLS = [
                         "type": "object",
                         "properties": {
                             "place": {"type": "string", "description": "City or place name"},
+                            **PLACE_HINTS,
                             "nights": {"type": "integer"},
                         },
                         "required": ["place"],
@@ -647,6 +649,7 @@ TOOLS = [
                 },
                 "stop_id": {"type": "integer"},
                 "place": {"type": "string"},
+                **PLACE_HINTS,
                 "nights": {"type": "integer"},
                 "start_date": DAY,
                 "end_date": DAY,

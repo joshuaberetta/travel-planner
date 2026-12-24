@@ -14,6 +14,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
+#: travel/services.py
+#, python-format
+msgid " in %(country)s"
+msgstr " في %(country)s"
+
 #: travel/views.py
 #, python-format
 msgid "%(action)s %(kind)s “%(label)s”"
@@ -72,6 +77,17 @@ msgstr[2] "صديقان قريبان منك (%(country)s)"
 msgstr[3] "%(count)s أصدقاء قريبون منك (%(country)s)"
 msgstr[4] "%(count)s صديقًا قريبون منك (%(country)s)"
 msgstr[5] "%(count)s صديق قريبون منك (%(country)s)"
+
+#: travel/journeys.py
+#, python-format
+msgid "%(count)s leg"
+msgid_plural "%(count)s legs"
+msgstr[0] "%(count)s جزء"
+msgstr[1] "%(count)s جزء"
+msgstr[2] "جزءان"
+msgstr[3] "%(count)s أجزاء"
+msgstr[4] "%(count)s جزءًا"
+msgstr[5] "%(count)s جزء"
 
 #: travel/decide.py
 #, python-format
@@ -161,6 +177,17 @@ msgstr[3] "%(count)s نصائح من الأصدقاء"
 msgstr[4] "%(count)s نصيحة من الأصدقاء"
 msgstr[5] "%(count)s نصيحة من الأصدقاء"
 
+#: travel/journeys.py
+#, python-format
+msgid "%(count)s traveller"
+msgid_plural "%(count)s travellers"
+msgstr[0] "%(count)s مسافر"
+msgstr[1] "%(count)s مسافر"
+msgstr[2] "مسافران"
+msgstr[3] "%(count)s مسافرين"
+msgstr[4] "%(count)s مسافرًا"
+msgstr[5] "%(count)s مسافر"
+
 #: travel/notify.py
 #, python-format
 msgid "%(count)s urgent thing before your trips"
@@ -224,6 +251,16 @@ msgstr[5] "%(first)s و%(second)s (بفارق %(count)s يوم)"
 msgid "%(first)s to %(last)s: where?"
 msgstr "من %(first)s إلى %(last)s: إلى أين؟"
 
+#: travel/journeys.py
+#, python-format
+msgid "%(hours)s h"
+msgstr "%(hours)s س"
+
+#: travel/journeys.py
+#, python-format
+msgid "%(hours)s h %(minutes)s min"
+msgstr "%(hours)s س %(minutes)s د"
+
 #: travel/calendar.py
 #, python-format
 msgid "%(icon)s Check in: %(label)s%(ref)s"
@@ -263,6 +300,11 @@ msgstr "الحد الأقصى للخيارات هو %(max)s."
 #, python-format
 msgid "%(max)s stops is the most."
 msgstr "الحد الأقصى للمحطات هو %(max)s."
+
+#: travel/journeys.py
+#, python-format
+msgid "%(minutes)s min"
+msgstr "%(minutes)s د"
 
 #: travel/dates.py
 #, python-format
@@ -635,6 +677,16 @@ msgstr[3] "عدد الإقامات السابقة %(stays)s في %(count)s بل�
 msgstr[4] "عدد الإقامات السابقة %(stays)s في %(count)s بلدًا، بمعدل نحو %(rate)s في السنة."
 msgstr[5] "عدد الإقامات السابقة %(stays)s في %(count)s بلد، بمعدل نحو %(rate)s في السنة."
 
+#: travel/journeys.py
+#, python-format
+msgid "%(time)s wait"
+msgstr "انتظار %(time)s"
+
+#: travel/journeys.py
+#, python-format
+msgid "%(time)s wait in %(place)s"
+msgstr "انتظار %(time)s في %(place)s"
+
 #: travel/decide.py
 #, python-format
 msgid "%(title)s (variant)"
@@ -849,6 +901,11 @@ msgstr "يُرسل إشعار عند موعد انطلاق رحلة حجزتها
 msgid "A part can't be less than zero."
 msgstr "لا يمكن أن يكون النصيب أقل من صفر."
 
+#: travel/forms.py
+#, python-format
+msgid "A part's kind must be one of: %(kinds)s."
+msgstr "نوع الجزء يجب أن يكون واحدًا من: %(kinds)s."
+
 #: travel/costs.py
 msgid "A payment can't be changed; delete it and record it again."
 msgstr "لا يمكن تعديل دفعة؛ يلزم حذفها وتسجيلها من جديد."
@@ -865,6 +922,10 @@ msgstr "دعوة شخصية"
 msgid "A place guide"
 msgstr "دليل مكان"
 
+#: travel/forms.py
+msgid "A refund is between nothing and the full cost."
+msgstr "المبلغ المسترد يكون بين صفر والتكلفة الكاملة."
+
 #: travel/models_decide.py
 msgid "A rough total."
 msgstr "إجمالي تقريبي."
@@ -880,6 +941,10 @@ msgstr "بلد صغير بعاصمة جميلة وأنهار زمردية، وج
 #: travel/models.py
 msgid "A stay is tentative, an idea, or has rough dates."
 msgstr "إحدى الإقامات مبدئية أو فكرة أو تواريخها تقريبية."
+
+#: travel/views_bookings.py
+msgid "A ticket can be a PDF, or a JPEG, PNG or WebP picture."
+msgstr "التذكرة يمكن أن تكون ملف PDF أو صورة JPEG أو PNG أو WebP."
 
 #: travel/models_whatson.py
 msgid "A traveller"
@@ -1334,6 +1399,11 @@ msgstr "مشغول كحد أقصى"
 msgid "At most Location"
 msgstr "الموقع كحد أقصى"
 
+#: travel/views_bookings.py
+#, python-format
+msgid "Attached “%(name)s”."
+msgstr "تم إرفاق «%(name)s»."
+
 #: travel/countries.py
 msgid "Australia"
 msgstr "أستراليا"
@@ -1747,6 +1817,10 @@ msgstr "تشيلي"
 msgid "China"
 msgstr "الصين"
 
+#: travel/views_bookings.py
+msgid "Choose a file to attach."
+msgstr "اختر ملفًا لإرفاقه."
+
 #: travel/costs.py
 msgid "Choose at least one person to split it with."
 msgstr "يلزم اختيار شخص واحد على الأقل للتقسيم معه."
@@ -1758,6 +1832,11 @@ msgstr "يلزم اختيار مكان واحد على الأقل."
 #: travel/whatson.py
 msgid "Choose days from today on, within a year."
 msgstr "اختر أيامًا من اليوم فصاعدًا، خلال سنة."
+
+#: travel/dashboard.py
+#, python-format
+msgid "Choose the name people see (now your username, %(name)s)"
+msgstr "اختر الاسم الذي يراه الآخرون (حاليًا اسم المستخدم، %(name)s)"
 
 #: travel/whatson.py
 msgid "Choose the place from the list."
@@ -2348,6 +2427,10 @@ msgstr "الوصول المتوقع: %(time)s يوم %(day)s (%(zone)s)"
 msgid "Each part"
 msgstr "كل نصيب"
 
+#: travel/forms.py
+msgid "Each part needs a kind, and where from and to."
+msgstr "كل جزء يحتاج إلى نوع ومكان الانطلاق والوصول."
+
 #: travel/models_seasons.py
 msgid "Easy on the budget"
 msgstr "مناسب للميزانية"
@@ -2580,6 +2663,10 @@ msgstr "جزر فارو"
 msgid "Feature an event"
 msgstr "إبراز فعالية"
 
+#: travel/models.py
+msgid "Ferry or boat"
+msgstr "عبّارة أو قارب"
+
 #: travel/models_whatson.py
 msgid "Festivals"
 msgstr "مهرجانات"
@@ -2727,6 +2814,15 @@ msgstr "حصون وقصور وبلدات صحراوية بالوردي والأ�
 msgid "France"
 msgstr "فرنسا"
 
+#: travel/dashboard.py
+#, python-format
+msgid "Free cancellation of “%(booking)s” ends %(when)s"
+msgstr "الإلغاء المجاني لـ«%(booking)s» ينتهي في %(when)s"
+
+#: travel/forms.py travel/models.py
+msgid "Free cancellation until"
+msgstr "إلغاء مجاني حتى"
+
 #: templates/legal/terms.html
 msgid "Free is free. Plus is a subscription, monthly or yearly, sold by our reseller Paddle (Paddle.com Market Ltd), who is the merchant of record and handles payment, tax and invoices. Paddle's <a href=\"https://www.paddle.com/legal/checkout-buyer-terms\" rel=\"noopener\">buyer terms</a> apply to the purchase."
 msgstr "الباقة المجانية مجانية. أما Plus فاشتراك شهري أو سنوي، يبيعه البائع الوسيط لنا Paddle ‏(Paddle.com Market Ltd)، وهو التاجر المسجّل (merchant of record) ويتولى الدفع والضرائب والفواتير. وتسري على الشراء <a href=\"https://www.paddle.com/legal/checkout-buyer-terms\" rel=\"noopener\">شروط المشتري</a> الخاصة بـPaddle."
@@ -2841,6 +2937,10 @@ msgstr "يلزم إدخال ميزانية أو تكلفة فعلية أو كل�
 msgid "Give a first day too."
 msgstr "يلزم تحديد اليوم الأول أيضًا."
 
+#: travel/forms.py
+msgid "Give a part's times as 08:30, or with the date as 2027-01-03T08:30."
+msgstr "اكتب أوقات الجزء بالشكل 08:30، أو مع التاريخ: 2027-01-03T08:30."
+
 #: travel/group.py
 msgid "Give an email address."
 msgstr "يلزم إدخال عنوان بريد إلكتروني."
@@ -2852,6 +2952,11 @@ msgstr "إسناد فعالية إلى منظّمها"
 #: travel/costs.py
 msgid "Give at least one person a part."
 msgstr "يلزم تحديد نصيب لشخص واحد على الأقل."
+
+#: travel/forms.py
+#, python-format
+msgid "Give at most %(n)s parts."
+msgstr "أدخل %(n)s أجزاء على الأكثر."
 
 #: travel/bucket.py
 msgid "Give both dates, or neither."
@@ -3207,6 +3312,18 @@ msgid "Important"
 msgstr "مهم"
 
 #: travel/models.py
+msgid "In the booking's currency. Empty: the full cost."
+msgstr "بعملة الحجز. فارغ: التكلفة الكاملة."
+
+#: travel/models.py
+msgid "In the booking's own time zone."
+msgstr "بالمنطقة الزمنية للحجز."
+
+#: travel/forms.py
+msgid "In the booking's own time zone. It shows on your dashboard before it passes."
+msgstr "بالمنطقة الزمنية للحجز. يظهر في لوحتك قبل انقضائه."
+
+#: travel/models.py
 msgid "Include my bookings"
 msgstr "تضمين حجوزاتي"
 
@@ -3534,6 +3651,10 @@ msgstr[5] "تُرك %(count)s تقييم من تقييماتك كما هي."
 #: templates/legal/privacy.html
 msgid "Legal bases"
 msgstr "الأسس القانونية"
+
+#: travel/forms_json.py
+msgid "Legs"
+msgstr "الأجزاء"
 
 #: travel/seasons_data.py
 msgid "Lemon groves in flower and the paths above the coast at their best."
@@ -4174,6 +4295,10 @@ msgstr "لا أحد يرى مكانك الآن."
 msgid "Nobody ticked means everyone on the trip."
 msgstr "عدم تحديد أحد يعني كل من في الرحلة."
 
+#: travel/forms.py
+msgid "Nobody ticked means it is for you."
+msgstr "عدم اختيار أحد يعني أنه لك."
+
 #: travel/forms_group.py
 msgid "Nobody to pick yet: people you follow, or who follow you, show here."
 msgstr "لا أحد لاختياره بعد: يظهر هنا من تتابعهم ومن يتابعك."
@@ -4337,6 +4462,11 @@ msgstr "شخص واحد لكل حساب. وأنت المسؤول عما يُفع
 #: travel/models.py
 msgid "One stay lists the other person as a companion."
 msgstr "إحدى الإقامات تذكر الشخص الآخر كمرافق."
+
+#: travel/journeys.py
+#, python-format
+msgid "Only %(time)s between “%(a)s” and “%(b)s”."
+msgstr "%(time)s فقط بين «%(a)s» و«%(b)s»."
 
 #: travel/forms_group.py
 msgid "Only each stay's place and dates are copied. Your stays themselves stay yours."
@@ -4928,6 +5058,10 @@ msgstr "لا يمكنك تسجيل سوى الدفعات التي دفعتها �
 msgid "Reference"
 msgstr "المرجع"
 
+#: travel/models.py
+msgid "Refund if cancelled by then"
+msgstr "المبلغ المسترد إذا أُلغي قبل ذلك"
+
 #: travel/models_whatson.py
 msgid "Refund or change a subscription"
 msgstr "استرداد مبلغ أو تغيير اشتراك"
@@ -4990,6 +5124,10 @@ msgstr "هل تريد إزالة هذه المهمة لدى الجميع؟"
 #, python-format
 msgid "Removed %(place)s from “%(title)s”"
 msgstr "إزالة %(place)s من «%(title)s»"
+
+#: travel/views_bookings.py
+msgid "Removed the file."
+msgstr "تمت إزالة الملف."
 
 #: travel/said.py
 #, python-format
@@ -5954,6 +6092,10 @@ msgstr "لم ينجح ذلك."
 msgid "That doesn't look like an email address."
 msgstr "هذا لا يبدو عنوان بريد إلكتروني."
 
+#: travel/views_bookings.py
+msgid "That file is over 10 MB. Try a smaller one."
+msgstr "هذا الملف أكبر من 10 ميغابايت. جرّب ملفًا أصغر."
+
 #: travel/costs.py
 msgid "That file isn't a picture we can read. Use a JPEG, PNG or WebP."
 msgstr "هذا الملف ليس صورة يمكننا قراءتها. الصيغ المقبولة JPEG أو PNG أو WebP."
@@ -5977,6 +6119,10 @@ msgstr "لم تعد هذه الدعوة متاحة."
 #: travel/group_assistant.py
 msgid "That is already undone."
 msgstr "تم التراجع عن ذلك بالفعل."
+
+#: travel/forms.py
+msgid "That is more than five years. Check the year."
+msgstr "هذه أكثر من خمس سنوات. تحقق من السنة."
 
 #: travel/group_assistant.py
 msgid "That is no longer on the trip."
@@ -6294,6 +6440,10 @@ msgstr "شمس منتصف الليل، وطيور البفن على الجروف
 msgid "The name of the place or thing."
 msgstr "اسم المكان أو الشيء."
 
+#: travel/forms.py
+msgid "The name people see on your stays, events and group trips, such as your first name. Your username stays as it is: it is for signing in and for being found."
+msgstr "الاسم الذي يراه الآخرون في إقاماتك وفعالياتك ورحلاتك الجماعية، مثل اسمك الأول. اسم المستخدم يبقى كما هو: يُستخدم لتسجيل الدخول وللعثور عليك."
+
 #: travel/seasons_data.py
 msgid "The north, centre and south have different seasons. March and April suit all three; the centre floods from September to November."
 msgstr "للشمال والوسط والجنوب مواسم مختلفة. مارس وأبريل يناسبان الثلاثة؛ ويتعرض الوسط للفيضانات من سبتمبر إلى نوفمبر."
@@ -6548,6 +6698,10 @@ msgstr "يلزم تحديد هذا المربع لمشاركة الرحلة."
 msgid "Ticket"
 msgstr "تذكرة"
 
+#: travel/models.py
+msgid "Ticket or confirmation"
+msgstr "التذكرة أو التأكيد"
+
 #: travel/models_whatson.py
 msgid "Time"
 msgstr "الوقت"
@@ -6671,6 +6825,10 @@ msgstr "جولات أو إرشاد أو أنشطة"
 #: travel/models.py
 msgid "Train"
 msgstr "قطار"
+
+#: travel/models.py
+msgid "Transfer or taxi"
+msgstr "نقل أو سيارة أجرة"
 
 #: travel/models.py
 msgid "Transport"
@@ -7300,6 +7458,10 @@ msgstr "من في الرحلة، والمحطات التي ينضم إليها �
 #: travel/forms.py
 msgid "Who it is for"
 msgstr "لمن الحجز"
+
+#: travel/models.py
+msgid "Who it's for"
+msgstr "لمن هو"
 
 #: templates/legal/privacy.html
 msgid "Who processes it for us"
@@ -8072,6 +8234,11 @@ msgstr "خطتك (بما فيها الإقامات المبدئية والأفك
 #: travel/countries.py
 msgid "Åland"
 msgstr "جزر آلاند"
+
+#: travel/journeys.py
+#, python-format
+msgid "“%(a)s” has not ended when “%(b)s” starts."
+msgstr "«%(a)s» لم ينتهِ عند بدء «%(b)s»."
 
 #: travel/said.py
 #, python-format

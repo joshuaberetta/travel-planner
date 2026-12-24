@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { Bookings, type BookingData } from "@/components/Bookings";
+import { Bookings, type BookingData, TravelDays, type TravelDay } from "@/components/Bookings";
 import { Back, PageHead, Prose } from "@/components/bits";
 import { Icon } from "@/components/Icon";
 import "../../../styles/group.css";
@@ -10,12 +10,14 @@ import { t, T, tn, route } from "../../../i18n";
 interface EventData { id: number; title: string; dates: string; category: string; category_label: string; url?: string; place?: string }
 interface Leg {
   id: number; label: string; url: string; dates: string; nights: number | null; person: string;
-  gap_before: number; overlap_before: boolean; events: EventData[];
+  gap_before: number; overlap_before: boolean; events: EventData[]; travel_before: TravelDay[];
 }
 interface Props {
   trip: { id: number; title: string; notes: string; dates: string; stays: number; nights: number; approximate: boolean; places: string[]; countries: string[] };
   urls: { edit: string; delete: string; add_event: string; add_booking: string; add_expense: string; money: string };
   legs: Leg[];
+  travel_after: TravelDay[];
+  travel_alone: TravelDay[];
   loose_events: EventData[];
   candidates: { id: number; label: string; dates: string; person: string; picked: boolean }[];
   bookings: BookingData[] | null;
@@ -23,7 +25,7 @@ interface Props {
   group?: { shared: boolean; url: string; members: number; plus: boolean };
 }
 
-export default function Trip({ trip, urls, legs, loose_events, candidates, bookings, totals, group }: Props) {
+export default function Trip({ trip, urls, legs, travel_after, travel_alone, loose_events, candidates, bookings, totals, group }: Props) {
   return (
     <>
       <Back href="/trips/">{t("All trips")}</Back>
@@ -70,6 +72,7 @@ export default function Trip({ trip, urls, legs, loose_events, candidates, booki
               <Fragment key={leg.id}>
                 {leg.gap_before > 0 && <li className="gap muted small">{tn("{n} day with nothing planned", "{n} days with nothing planned", leg.gap_before)}</li>}
                 {leg.overlap_before && <li className="gap error small">{t("Overlaps the stay before")}</li>}
+                <TravelDays days={leg.travel_before} />
                 <li className="card leg">
                   <div>
                     <strong><a href={leg.url}>{leg.label}</a></strong>{" "}
@@ -86,7 +89,14 @@ export default function Trip({ trip, urls, legs, loose_events, candidates, booki
                 </li>
               </Fragment>
             ))}
+            <TravelDays days={travel_after} />
           </ol>
+        </>
+      )}
+      {travel_alone.length > 0 && (
+        <>
+          <h2>{t("Itinerary")}</h2>
+          <ol className="legs"><TravelDays days={travel_alone} /></ol>
         </>
       )}
 

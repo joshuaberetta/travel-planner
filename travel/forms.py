@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from zoneinfo import ZoneInfo, available_timezones
 
@@ -8,6 +9,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
 from . import access, overlaps
+from .currencies import CURRENCIES
 from .dates import day_month, short_date
 from .geocoding import get_or_create_place
 from .models import (
@@ -140,6 +142,9 @@ class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
         companions = cleaned.get("companions")
         if companions and cleaned.get("person") in companions:
             cleaned["companions"] = companions.exclude(pk=cleaned["person"].pk)
+        start, end = cleaned.get("start_date"), cleaned.get("end_date")
+        if start and end and (end - start).days > MAX_STAY_DAYS:
+            self.add_error("end_date", _("That is more than five years. Check the year."))
         return cleaned
 
     def _post_clean(self):
@@ -213,7 +218,14 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
 
 
 class ProfileForm(forms.Form):
-    name = forms.CharField(max_length=120, label=_l("Display name"))
+    name = forms.CharField(
+        max_length=120,
+        label=_l("Display name"),
+        help_text=_l(
+            "The name people see on your stays, events and group trips, such as your first "
+            "name. Your username stays as it is: it is for signing in and for being found."
+        ),
+    )
     colour = forms.CharField(
         max_length=7, widget=forms.TextInput(attrs={"type": "color"}), label=_l("Colour")
     )
@@ -375,9 +387,54 @@ def _zone(name: str):
     return name
 
 
+MAX_STAY_DAYS = 5 * 366
+LEG_KINDS = ("flight", "train", "bus", "ferry", "transfer", "car", "other")
+LEG_TIME = re.compile(r"^(\d{4}-\d{2}-\d{2}T)?([01]\d|2[0-3]):[0-5]\d$")
+MAX_LEGS = 10
+
+
+def clean_legs(value) -> list[dict]:
+    """The parts of a journey on one ticket, as plain rows. Times are wall-clock
+    text ("08:30", or with the date: "2027-01-03T08:30")."""
+    if value in (None, ""):
+        return []
+    if not isinstance(value, list) or len(value) > MAX_LEGS:
+        raise forms.ValidationError(_("Give at most %(n)s parts.") % {"n": MAX_LEGS})
+    out = []
+    for leg in value:
+        if not isinstance(leg, dict):
+            raise forms.ValidationError(_("Each part needs a kind, and where from and to."))
+        kind = str(leg.get("kind") or "other").strip().lower()
+        if kind not in LEG_KINDS:
+            raise forms.ValidationError(
+                _("A part's kind must be one of: %(kinds)s.") % {"kinds": ", ".join(LEG_KINDS)}
+            )
+        row = {"kind": kind}
+        for key in ("origin", "destination"):
+            row[key] = str(leg.get(key) or "").strip()[:200]
+        for key in ("departs", "arrives"):
+            text = str(leg.get(key) or "").strip()[:16]
+            if text and not LEG_TIME.match(text):
+                raise forms.ValidationError(
+                    _("Give a part's times as 08:30, or with the date as 2027-01-03T08:30.")
+                )
+            row[key] = text
+        if not (row["origin"] or row["destination"]):
+            raise forms.ValidationError(_("Each part needs a kind, and where from and to."))
+        out.append(row)
+    return out
+
+
 class BookingForm(forms.ModelForm):
     starts_at = LocalDateTimeField(label=_l("Departs or checks in"))
     ends_at = LocalDateTimeField(label=_l("Arrives or checks out"), required=False)
+    cancel_by = LocalDateTimeField(
+        label=_l("Free cancellation until"),
+        required=False,
+        help_text=_l(
+            "In the booking's own time zone. It shows on your dashboard before it passes."
+        ),
+    )
 
     class Meta:
         model = Booking
@@ -402,10 +459,16 @@ class BookingForm(forms.ModelForm):
             "notes",
             "shared_with_group",
             "travellers",
+            "people",
+            "legs",
+            "cancel_by",
+            "refund",
         ]
         widgets = {
             "notes": forms.Textarea(attrs={"rows": 3}),
             "travellers": forms.CheckboxSelectMultiple,
+            "people": forms.CheckboxSelectMultiple,
+            "legs": forms.HiddenInput,
             "start_tz": forms.TextInput(attrs={"list": "time-zones", "autocomplete": "off"}),
             "end_tz": forms.TextInput(attrs={"list": "time-zones", "autocomplete": "off"}),
         }
@@ -445,6 +508,10 @@ class BookingForm(forms.ModelForm):
             .select_related("place")
             .order_by("-start_date")
         )
+        who = self.fields["people"]
+        who.queryset = access.visible_people(user)
+        who.help_text = _("Nobody ticked means it is for you.")
+        self.fields["legs"].required = False
         self.fields["stay"].empty_label = _("No stay")
         self.fields["stay"].label_from_instance = lambda s: (
             f"{s.label} ({short_date(s.start_date)})"
@@ -455,6 +522,8 @@ class BookingForm(forms.ModelForm):
             self.initial["starts_at"] = b.local_start.replace(tzinfo=None)
             if b.ends_at:
                 self.initial["ends_at"] = b.local_end.replace(tzinfo=None)
+            if b.cancel_by:
+                self.initial["cancel_by"] = b.local_cancel_by.replace(tzinfo=None)
         elif not self.initial.get("start_tz"):
             last = Booking.objects.filter(owner=user).order_by("-created").first()
             self.initial["start_tz"] = (
@@ -470,14 +539,25 @@ class BookingForm(forms.ModelForm):
 
     def clean_currency(self):
         value = (self.cleaned_data.get("currency") or "").strip().upper()
-        if value and not (len(value) == 3 and value.isalpha()):
+        if value and value not in CURRENCIES:
             raise forms.ValidationError(_("Use the three-letter code, e.g. EUR."))
         return value
+
+    def clean_legs(self):
+        return clean_legs(self.cleaned_data.get("legs"))
 
     def clean(self):
         cleaned = super().clean()
         start, end = cleaned.get("starts_at"), cleaned.get("ends_at")
         start_tz = cleaned.get("start_tz")
+        cancel = cleaned.get("cancel_by")
+        if start_tz and cancel and cancel.tzinfo is None:
+            cleaned["cancel_by"] = cancel.replace(tzinfo=ZoneInfo(start_tz))
+        cost, refund = cleaned.get("cost"), cleaned.get("refund")
+        if cost is not None and cost < 0:
+            self.add_error("cost", _("Use a positive amount (refunds: lower the amount)."))
+        if refund is not None and (refund < 0 or (cost is not None and refund > cost)):
+            self.add_error("refund", _("A refund is between nothing and the full cost."))
         if start_tz and start and start.tzinfo is None:
             start = cleaned["starts_at"] = start.replace(tzinfo=ZoneInfo(start_tz))
         end_tz = cleaned.get("end_tz") or start_tz
@@ -560,7 +640,7 @@ class ExpenseForm(forms.ModelForm):
 
     def clean_currency(self):
         value = (self.cleaned_data.get("currency") or "").strip().upper()
-        if not (len(value) == 3 and value.isalpha()):
+        if value not in CURRENCIES:
             raise forms.ValidationError(_("Use the three-letter code, e.g. EUR."))
         return value
 

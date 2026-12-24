@@ -34,6 +34,8 @@ def _suggest(user, arguments: dict, channel: str = "mcp") -> dict:
         except NotFound:
             raise RpcError(INVALID_PARAMS, "No such decision") from None
         start, end = start or decision.start_date, end or decision.end_date
+    if start and end and end < start:
+        raise RpcError(INVALID_PARAMS, "end is before start")
     if not (start and end):
         return {
             "gaps": seasons.gaps(user),
@@ -103,7 +105,7 @@ def _weigh(user, arguments: dict, channel: str = "mcp") -> dict:
     return {
         "decision": decision_head(decision),
         "options": [o.title for o in decision.options.all()],
-        "hint": "Nothing is planned yet: these are options to compare. rate_option "
+        "hint": "Nothing is planned yet: these are options to compare. save_rating "
         "records how each does on the user's priorities; choosing is the user's.",
     }
 

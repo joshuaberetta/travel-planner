@@ -16,6 +16,7 @@ from .geocoding import get_or_create_place
 from .mcp import (
     DRY_RUN,
     INVALID_PARAMS,
+    PLACE_HINTS,
     RpcError,
     Tool,
     _date,
@@ -622,6 +623,7 @@ TOOLS = [
             {
                 "code": TRIP,
                 "place": {"type": "string"},
+                **PLACE_HINTS,
                 "start_date": DAY,
                 "end_date": DAY,
                 "notes": {"type": "string"},
@@ -698,6 +700,7 @@ TOOLS = [
                 "title": {"type": "string"},
                 "notes": {"type": "string"},
                 "place": {"type": "string"},
+                **PLACE_HINTS,
                 "dry_run": DRY_RUN,
             },
             ("code",),
@@ -806,6 +809,7 @@ TOOLS = [
                     "default": "change",
                 },
                 "place": {"type": "string"},
+                **PLACE_HINTS,
                 "start_date": DAY,
                 "end_date": DAY,
                 "notes": {"type": "string"},

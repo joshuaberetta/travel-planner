@@ -9,7 +9,7 @@ from django.dispatch import receiver
 
 from . import invites, notify, overlaps
 from .language import current
-from .models import PALETTE, Follow, Person, Profile, Stay
+from .models import PALETTE, Booking, Follow, Person, Profile, Stay
 from .models_costs import TripReceipt
 
 log = logging.getLogger(__name__)
@@ -133,3 +133,20 @@ def delete_receipt_file(sender, instance, **kwargs):
     the trip or the account being deleted)."""
     if instance.image:
         instance.image.delete(save=False)
+
+
+@receiver(post_delete, sender=Booking)
+def delete_ticket_file(sender, instance, **kwargs):
+    """A deleted booking takes its ticket file with it."""
+    if not instance.ticket:
+        return
+    storage, name = instance.ticket.storage, instance.ticket.name
+
+    def remove():
+        try:
+            storage.delete(name)
+        except OSError:
+            log.warning("could not delete a ticket file")
+
+    # Only once the delete is final: a preview deletes and rolls back.
+    transaction.on_commit(remove)

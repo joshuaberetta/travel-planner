@@ -209,14 +209,16 @@ def set_countries(user, codes) -> tuple[int, int]:
     return len(wanted - have), len(have - wanted)
 
 
-def describe(user, code, status=None, year=None, note=None) -> VisitedCountry:
+def describe(user, code, status=None, year=None, note=None, lower=True) -> VisitedCountry:
     """Say more about one country: lived there, the first year, a note."""
     code = _check(code)
     row, _new = VisitedCountry.objects.get_or_create(user=user, country=code)
     if status is not None:
         if status not in VisitedCountry.Status.values:
             raise HistoryError(_("Pick visited or lived there."))
-        row.status = status
+        # Having lived somewhere outlasts a later "visited": only `lower` takes it back.
+        if lower or _new or status == VisitedCountry.Status.LIVED:
+            row.status = status
     if year is not None:
         year = year or None
         if year and not 1900 <= year <= timezone.localdate().year:
