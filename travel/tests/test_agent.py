@@ -76,6 +76,8 @@ class Base(TestCase):
         self.josh.save()
         p = self.josh.profile
         p.nationalities = "ZA"
+        # Far off, so the only findings are the ones each test is about.
+        p.passport_expiry = self.today + timedelta(days=3650)
         p.save()
 
     def stay(self, place, start_in, nights, **kw):
@@ -476,10 +478,13 @@ class ConnectorTests(Base):
             due="2027-01-05",
         )
         self.assertFalse(r.get("isError"), r)
-        f = Finding.objects.get(user=self.josh)
+        f = Finding.objects.get(user=self.josh, source="connector")
         self.assertEqual((f.key, f.source, f.country), ("connector:ge-entry", "connector", "GE"))
         data = self.call("list_todo", scopes=("read",))["structuredContent"]
-        self.assertEqual(data["findings"][0]["title"], "Visa-free 1 year")
+        titles = [f["title"] for f in data["findings"]]
+        self.assertIn("Visa-free 1 year", titles)
+        # What an assistant found is kept, and the stay limit still isn't called checked.
+        self.assertIn("Stay limit not checked: 31 days in Georgia", titles)
         self.assertEqual(data["traveller"]["nationalities"], ["ZA"])
         self.assertEqual(data["upcoming_stays"][0]["id"], self.stay_.pk)
         eve = make_user("eve")

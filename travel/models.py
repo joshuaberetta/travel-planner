@@ -112,6 +112,14 @@ class Person(models.Model):
     name = models.CharField(max_length=120)
     colour = models.CharField(max_length=7, default=PALETTE[0])
     notes = models.TextField(blank=True)
+    # A contact's passports, for the stay-limit checks. Only their owner ever
+    # sees them. Someone with an account keeps theirs on their own profile.
+    nationalities = models.CharField(
+        _l("Nationalities"),
+        max_length=40,
+        blank=True,
+        help_text=_l("Two-letter country codes, e.g. “ZA, GB”. Only you see this."),
+    )
 
     class Meta:
         ordering = ["name"]
@@ -128,6 +136,10 @@ class Person(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def nationality_codes(self) -> list[str]:
+        return [c for c in self.nationalities.replace(",", " ").upper().split() if len(c) == 2]
 
     @property
     def is_contact(self) -> bool:
@@ -1460,6 +1472,7 @@ from .models_social import (  # noqa: E402,F401
     TipRequest,
     TravelNote,
 )
+from .models_visa import StayPermit  # noqa: E402, F401
 from .models_whatson import (  # noqa: E402,F401
     AffiliateClick,
     BusinessWeek,

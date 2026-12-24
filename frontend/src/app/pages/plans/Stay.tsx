@@ -4,6 +4,7 @@ import { Back, DeleteButton, Out, PageHead, type LinkRef, type PersonRef, Prose,
 import { Findings, type FindingData } from "@/components/Finding";
 import { Briefs, type Brief, KnownMatches, type KnownMatch } from "@/components/Known";
 import { WorldMap } from "@/components/WorldMap";
+import { Form } from "@/lib/router";
 import { t, T, tn } from "../../../i18n";
 
 interface StayData {
@@ -16,7 +17,14 @@ interface EventData {
   id: number; title: string; link: string; dates: string; place: string; category: string; category_label: string;
   notes: string; edit_url: string | null; delete_url: string | null;
 }
+interface Limit {
+  person_id: number; name: string; you: boolean; where: string; status: string; reason: string; message: string;
+  last_legal_day: string | null; basis?: string; note?: string; extended_from?: string | null; days_left?: number; days_past?: number;
+  onward?: { booking_id: number; leaves: string } | null;
+}
+interface Limits { rows: Limit[]; save: string; details: string; bases: { value: string; label: string }[] }
 interface Props {
+  limits?: Limits;
   stay: StayData;
   editable: boolean;
   urls: { edit: string; delete: string; add_event: string; add_booking: string; guide: string } | null;
@@ -28,7 +36,53 @@ interface Props {
   offers?: { kind: string; text: string; partner: string; url: string }[];
 }
 
-export default function Stay({ stay, editable, urls, events, findings, briefs, bookings, known, offers }: Props) {
+/** How long each traveller may stay: the day they typed in, or plainly "not checked". Only the user sees it. */
+function StayLimits({ limits }: { limits: Limits }) {
+  return (
+    <section className="stay-limits">
+      <h2>{t("How long you can stay")}</h2>
+      <p className="muted small">{t("Enter the last legal day from the passport stamp or visa. It beats any general rule, and reminders run from it. Only you see this; never enter a passport number.")}</p>
+      <ul className="limit-list">
+        {limits.rows.map((row) => (
+          <li key={row.person_id} className={`card limit limit-${row.status}`}>
+            <p>
+              <strong>{row.you ? t("You") : row.name}</strong>{" "}
+              <span className={`pill ${row.status === "not_checked" ? "kind" : ""}`}>
+                {row.status === "entered" ? t("Last legal day entered") : row.status === "not_checked" ? t("Not checked") : row.status === "general_rule" ? t("General rule only") : t("No limit looked for")}
+              </span>
+            </p>
+            <p>{row.message}</p>
+            {row.status === "entered" && (
+              <p className="small muted">
+                {(row.days_left ?? 0) >= 0 ? tn("{n} day left", "{n} days left", row.days_left ?? 0) : t("Past the last legal day")}
+                {row.extended_from && <> · {t("Extended from {day}", { day: row.extended_from })}</>}
+                {" · "}{row.onward ? t("Booked travel out: {day}", { day: row.onward.leaves }) : t("No travel out booked")}
+              </p>
+            )}
+            {row.reason === "no_nationality" && row.you && <p className="small"><a href={limits.details}>{t("Add your nationality and passport expiry")}</a></p>}
+            <details open={row.status === "not_checked"}>
+              <summary>{row.last_legal_day ? t("Change or extend") : t("Enter the last legal day")}</summary>
+              <Form action={limits.save} className="inline-form">
+                <input type="hidden" name="person" value={row.person_id} />
+                <label>{t("Last legal day")}<input type="date" name="last_day" defaultValue={row.last_legal_day ?? ""} required /></label>
+                <label>{t("From")}
+                  <select name="basis" defaultValue={row.basis ?? "stamp"}>
+                    {limits.bases.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
+                  </select>
+                </label>
+                <label>{t("Note")}<input name="note" maxLength={120} defaultValue={row.note ?? ""} placeholder={t("e.g. tourist stamp")} /></label>
+                <button className="button small">{t("Save")}</button>
+                {row.last_legal_day && <button className="button secondary small" name="clear" value="1" formNoValidate>{t("Clear")}</button>}
+              </Form>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default function Stay({ stay, editable, urls, events, findings, briefs, bookings, known, offers, limits }: Props) {
   return (
     <>
       <Back href="/stays/">{t("All stays")}</Back>
@@ -70,6 +124,8 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
             ring: stay.person.colour, className: stay.category ? `cat-${stay.category}` : "",
           }]} />
       </div>
+
+      {limits && <StayLimits limits={limits} />}
 
       {findings.length > 0 && (
         <>

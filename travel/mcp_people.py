@@ -43,6 +43,8 @@ def _person_row(user, p) -> dict:
     row = {"id": p.pk, "name": p.name, "kind": kind}
     if kind == "contact" and p.notes:
         row["notes"] = p.notes
+    if kind == "contact":  # the user's own note of it: never anyone else's to see
+        row["nationalities"] = p.nationality_codes
     return row
 
 
@@ -61,6 +63,12 @@ def _errors(form) -> dict:
     return {k: [str(m) for m in v] for k, v in form.errors.items()}
 
 
+def _codes(arguments: dict) -> str:
+    """nationalities as the form wants them: a list or text of two-letter codes."""
+    given = arguments.get("nationalities") or ""
+    return ", ".join(str(c) for c in given) if isinstance(given, list) else str(given)
+
+
 def _add_contact(user, arguments: dict, channel: str = "mcp") -> dict:
     name = _text(arguments, "name")
     if not name:
@@ -77,6 +85,7 @@ def _add_contact(user, arguments: dict, channel: str = "mcp") -> dict:
             "name": name,
             "colour": _text(arguments, "colour") or _next_colour(user),
             "notes": _text(arguments, "notes"),
+            "nationalities": _codes(arguments),
         }
     )
     if not form.is_valid():
@@ -272,10 +281,19 @@ def _update_contact(user, arguments: dict, channel: str = "mcp") -> dict:
         name = contact.name
         contact.delete()
         return {"action": "delete", "name": name, "stays_deleted": stays, "events_deleted": events}
-    data = {"name": contact.name, "colour": contact.colour, "notes": contact.notes}
-    given = {k: _text(arguments, k) for k in data if k in arguments}
+    data = {
+        "name": contact.name,
+        "colour": contact.colour,
+        "notes": contact.notes,
+        "nationalities": contact.nationalities,
+    }
+    given = {k: _text(arguments, k) for k in data if k in arguments and k != "nationalities"}
+    if "nationalities" in arguments:
+        given["nationalities"] = _codes(arguments)
     if not given:
-        raise RpcError(INVALID_PARAMS, "Give a name, notes or colour to change, or delete")
+        raise RpcError(
+            INVALID_PARAMS, "Give a name, notes, colour or nationalities to change, or delete"
+        )
     form = ContactForm(data | given, instance=contact)
     if not form.is_valid():
         raise ServiceError("Contact not saved", _errors(form))
@@ -290,6 +308,14 @@ def _update_contact(user, arguments: dict, channel: str = "mcp") -> dict:
         return run(False)
 
 
+NATIONALITIES = {
+    "type": "array",
+    "items": {"type": "string"},
+    "description": (
+        "Two-letter country codes of their passports, for the stay-limit checks. Only the "
+        "user sees it. Never a passport number"
+    ),
+}
 DETAIL_FIELDS = ("nationalities", "passport_expiry", "home_airports", "interests", "travel_style")
 
 
@@ -388,6 +414,7 @@ TOOLS = [
             {
                 "name": {"type": "string"},
                 "notes": {"type": "string", "description": "Private to you"},
+                "nationalities": NATIONALITIES,
                 "colour": {"type": "string", "description": "e.g. #2563eb; default picked"},
                 "dry_run": DRY_RUN,
             },
@@ -532,6 +559,7 @@ TOOLS = [
                 "id": {"type": "integer"},
                 "name": {"type": "string"},
                 "notes": {"type": "string"},
+                "nationalities": NATIONALITIES,
                 "colour": {"type": "string", "description": "Like #2563eb"},
                 "delete": {"type": "boolean"},
                 "dry_run": DRY_RUN,

@@ -22,6 +22,7 @@ from .models import (
     ReachOut,
     ShareOverride,
     Stay,
+    StayPermit,
     Subscription,
     Trip,
 )
@@ -84,6 +85,7 @@ def export(user) -> dict:
         "change_history": _rows(Change.objects.filter(user=user)),
         "subscription": _rows(Subscription.objects.filter(user=user)),
         "to_do": _rows(Finding.objects.filter(user=user)),
+        "stay_limits": _rows(StayPermit.objects.filter(owner=user)),
         "research_runs": _rows(AgentRun.objects.filter(user=user)),
         "group_trips": group.export_for(user),
         "undecided_plans": decide.export_for(user),
