@@ -1,11 +1,13 @@
 /* Drafts: stays and events proposed from outside (emails read by your AI assistant, for
    example). Nothing is in the plan until it is saved here. */
+import { Fragment } from "react";
 import { PageHead } from "@/components/bits";
 import { PostButton } from "@/lib/router";
 import { t, route } from "../../i18n";
 
 interface Draft {
-  id: number; kind: string; heading: string; place: string; start: string; end: string; source: string; external_ref: string;
+  id: number; kind: string; heading: string; place: string; when: string; source: string; external_ref: string;
+  details: { label: string; value: string }[]; warnings: string[];
   match: { label: string; start: string; end: string; reason: string; changes: { field: string; old: string; new: string }[] } | null;
   problems: string[];
   confirm_url: string; discard_url: string;
@@ -26,7 +28,10 @@ export default function Drafts({ drafts }: { drafts: Draft[] }) {
             </div>
             <dl className="facts">
               {d.place && <><dt>{t("Where")}</dt><dd>{d.place}</dd></>}
-              <dt>{t("When")}</dt><dd>{d.start} – {d.end}</dd>
+              <dt>{t("When")}</dt><dd>{d.when}</dd>
+              {d.details.map((x) => <Fragment key={x.label}><dt>{x.label}</dt><dd>{x.value}</dd></Fragment>)}
+              <dt>{t("Saving it")}</dt><dd>{d.match ? t("Updates “{label}”, which is already saved", { label: d.match.label }) : d.kind === "booking" ? t("Adds a new booking") : d.kind === "event" ? t("Adds a new event") : t("Adds a new stay")}</dd>
+              {d.warnings.length > 0 && <><dt>{t("Check")}</dt><dd className="warn">{d.warnings.join(" ")}</dd></>}
               {d.source && <><dt>{t("From##where a draft came from")}</dt><dd>{d.source}{d.external_ref && <span className="muted small"> ({d.external_ref})</span>}</dd></>}
               {d.match && (
                 <>

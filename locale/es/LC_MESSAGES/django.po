@@ -548,6 +548,11 @@ msgstr "Se añadió %(place)s a «%(title)s» desde entonces."
 msgid "%(place)s was removed from “%(title)s” since."
 msgstr "Se quitó %(place)s de «%(title)s» desde entonces."
 
+#: travel/bucket.py
+#, python-format
+msgid "%(places)s places don't fit in %(nights)s nights: give a longer stretch."
+msgstr "%(places)s lugares no caben en %(nights)s noches: indica un periodo más largo."
+
 #: travel/billing.py
 #, python-format
 msgid "%(plan)s includes %(feature)s."
@@ -1645,6 +1650,10 @@ msgstr "Cancelar"
 msgid "Cancel a subscription"
 msgstr "Cancelar una suscripción"
 
+#: travel/pagedata_people.py
+msgid "Cancel by"
+msgstr "Cancelar antes del"
+
 #: travel/models.py travel/models_board.py
 msgid "Cancelled"
 msgstr "Cancelada"
@@ -1908,7 +1917,7 @@ msgstr "Copiada como «%(title)s». Cámbiala para probar una variante."
 msgid "Copied “%(title)s” as “%(copy)s”"
 msgstr "Se copió «%(title)s» como «%(copy)s»"
 
-#: travel/costs.py travel/forms_json.py
+#: travel/costs.py travel/forms_json.py travel/pagedata_people.py
 msgid "Cost"
 msgstr "Gasto"
 
@@ -3612,6 +3621,11 @@ msgid_plural "Left %(count)s of your own as they were."
 msgstr[0] "Se dejó %(count)s valoración tuya como estaba."
 msgstr[1] "Se dejaron %(count)s valoraciones tuyas como estaban."
 
+#: travel/pagedata_people.py
+#, python-format
+msgid "Leg %(n)s"
+msgstr "Tramo %(n)s"
+
 #: templates/legal/privacy.html
 msgid "Legal bases"
 msgstr "Bases jurídicas"
@@ -4345,7 +4359,7 @@ msgid "Not this trip"
 msgstr "En este viaje no"
 
 #: travel/costs.py travel/forms_bucket.py travel/forms_decide.py
-#: travel/forms_json.py
+#: travel/forms_json.py travel/pagedata_people.py
 msgid "Notes"
 msgstr "Notas"
 
@@ -5034,7 +5048,7 @@ msgstr "Los recibos pueden ser imágenes JPEG, PNG o WebP."
 msgid "Record payments you made or received yourself."
 msgstr "Registra pagos que hayas hecho o recibido tú."
 
-#: templates/pwa/offline.html
+#: templates/pwa/offline.html travel/pagedata_people.py
 msgid "Reference"
 msgstr "Referencia"
 
@@ -5401,7 +5415,7 @@ msgstr "Estación"
 msgid "Seasons shift and festivals move: check dates before you book."
 msgstr "Las temporadas varían y los festivales cambian de fecha: comprueba las fechas antes de reservar."
 
-#: templates/pwa/offline.html travel/models.py
+#: templates/pwa/offline.html travel/models.py travel/pagedata_people.py
 msgid "Seat or room"
 msgstr "Asiento o habitación"
 
@@ -5827,7 +5841,7 @@ msgstr "Notas iniciales"
 msgid "Starting a group trip is part of Plus."
 msgstr "Crear un viaje en grupo forma parte de Plus."
 
-#: travel/forms_json.py
+#: travel/forms_json.py travel/pagedata_people.py
 msgid "Status"
 msgstr "Estado"
 
@@ -6640,6 +6654,11 @@ msgid "This needs doing soon:"
 msgstr "Esto hay que hacerlo pronto:"
 
 #: travel/bucket.py
+#, python-format
+msgid "This one has a region and no place, and a stay needs a place: name a place in %(region)s to put it on dates, or make the trip without dates."
+msgstr "Esta tiene una región pero ningún lugar, y una estancia necesita un lugar: indica un lugar en %(region)s para ponerle fechas, o crea el viaje sin fechas."
+
+#: travel/bucket.py
 msgid "This one is a trip already."
 msgstr "Esta ya es un viaje."
 
@@ -6875,7 +6894,7 @@ msgstr "Avisos de los días de viaje"
 msgid "Travelled together"
 msgstr "Viajes en compañía"
 
-#: travel/forms_json.py
+#: travel/forms_json.py travel/pagedata_people.py
 msgid "Travellers"
 msgstr "Viajeros y viajeras"
 
@@ -7535,6 +7554,10 @@ msgstr "Vino"
 #: travel/models_bucket.py
 msgid "Winter"
 msgstr "Invierno"
+
+#: travel/pagedata_people.py
+msgid "With"
+msgstr "Con"
 
 #: travel/models.py
 msgid "Work"

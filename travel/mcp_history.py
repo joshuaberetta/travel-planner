@@ -201,6 +201,7 @@ def _remove(user, arguments: dict, channel: str = "mcp") -> dict:
         raise RpcError(INVALID_PARAMS, "Give a country or a city, one of them")
 
     def run():
+        note = ""
         if country:
             code = _code(country, whole=True)
             if not VisitedCountry.objects.filter(user=user, country=code).exists():
@@ -210,6 +211,12 @@ def _remove(user, arguments: dict, channel: str = "mcp") -> dict:
                 raise ServiceError("Not removed", {"country": [f"{countries.name(code)} {why}."]})
             history.remove(user, code)
             gone = countries.name(code)
+            if code in history.codes_of(user):
+                note = (
+                    f"The tick is gone, but {gone} is still counted: a past stay or an "
+                    "added city there keeps it on the list. Remove the city too if the "
+                    "user has not been."
+                )
         else:
             mine = [
                 c
@@ -223,6 +230,7 @@ def _remove(user, arguments: dict, channel: str = "mcp") -> dict:
         return {
             "dry_run": bool(arguments.get("dry_run")),
             "removed": gone,
+            **({"note": note} if note else {}),
             "numbers": history.stats(history.codes_of(user)),
         }
 

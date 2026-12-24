@@ -87,6 +87,10 @@ export interface FeedStay {
   url: string | null;
   editable: boolean;
   overlap: boolean;
+  /** Who else is on it, from Details level up. */
+  companions?: { id: number; name: string }[];
+  /** On a companion's copy of a joint stay: the id of the stay itself. */
+  joint_of?: number;
 }
 
 export interface FeedEvent {

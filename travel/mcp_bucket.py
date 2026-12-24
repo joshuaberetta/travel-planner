@@ -11,7 +11,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
-from . import bucket, bucket_research, notify, services
+from . import bucket, bucket_research, geocoding, notify, services
 from .forms_bucket import AdventureForm
 from .mcp import DRY_RUN, INVALID_PARAMS, RpcError, Tool, _date, _int, _schema, _text
 from .mcp import _checked as _place_checked
@@ -79,7 +79,12 @@ def _row(a: Adventure, user) -> dict:
         }
     if own:
         if a.trip_id:
-            row["trip"] = {"id": a.trip.code, "title": a.trip.title, "group": a.trip.shared}
+            row["trip"] = {
+                "id": a.trip.pk,
+                "code": a.trip.code,
+                "title": a.trip.title,
+                "group": a.trip.shared,
+            }
     else:
         row["by"] = {"name": a.owner.person.name, "username": a.owner.username}
         row["your_answer"] = bucket.my_answer(a, user) or "none"
@@ -171,7 +176,30 @@ def _names(arguments: dict, key: str, most: int) -> list[str] | None:
     return out
 
 
+TOWNS = {"city", "town", "village", "municipality", "saved", "island", "country", "state"}
+
+
 def _look_up(name: str):
+    """The saved place for a name, or None when the name is a region: a
+    mountain range or a desert has no one spot, and "the Alps" looked up as a
+    place lands on whatever shares the name."""
+    found = services.find_place(name)
+    the = name.lower().startswith("the ")
+    wide = found is not None and found.place.kind in geocoding.WIDE
+    if wide or (the and (found is None or found.place.kind not in TOWNS)):
+        _place_checked(
+            name,
+            {
+                "found": "",
+                "saved_as": "region",
+                "why": [
+                    f"“{name}” is an area, not one spot, so it is kept as the region with "
+                    "no pin. Add places in it with places if the user names some."
+                ],
+                "others": [],
+            },
+        )
+        return None
     place, check = services.place_object(name)
     _place_checked(name, check)
     return place
@@ -237,7 +265,11 @@ def _prepared(user, arguments: dict, instance=None):
     if names is not None:
         for key in [k for k in data if k.startswith("place_")]:
             del data[key]
-        found = [_look_up(name) for name in names]
+        looked = [(name, _look_up(name)) for name in names]
+        found = [place for _name, place in looked if place is not None]
+        areas = [name for name, place in looked if place is None]
+        if areas and not data.get("region"):
+            data["region"] = ", ".join(areas)[:120]
         if found:
             data["place_id"] = found[0].pk
         if not keep_more or not found:
@@ -263,9 +295,23 @@ def _save(user, arguments: dict, channel: str = "mcp") -> dict:
     instance = _get(user, arguments, mine=True) if arguments.get("id") else None
     data, more, done = _prepared(user, arguments, instance)
 
+    title = str(data.get("title") or "")
+    twin = (
+        instance is None
+        and Adventure.objects.filter(owner=user, title__iexact=title)
+        .values_list("code", flat=True)
+        .first()
+    )
+
     def change():
         saved = _store(user, instance, data, more, done)
-        return {"adventure": _row(_fresh(user, saved), user)}, None
+        out = {"adventure": _row(_fresh(user, saved), user)}
+        if twin:
+            out["warnings"] = [
+                f"Another adventure is already called {title!r} (id {twin}). If this is "
+                "the same one, delete this and change that one instead."
+            ]
+        return out, None
 
     return _run(arguments, change)
 
@@ -395,11 +441,22 @@ def _plan(user, arguments: dict, channel: str = "mcp") -> dict:
         trip, invited = bucket.plan(user, a, start, end, together, channel)
         return {
             "trip": {
-                "id": trip.code,
+                "id": trip.pk,
+                "code": trip.code,
                 "title": trip.title,
                 "group": trip.shared,
                 "url": url("group_trip" if trip.shared else "trip_detail", trip.code),
             },
+            "stays": [
+                {
+                    "id": getattr(s, "pk", None),
+                    "place": str(s.place),
+                    "start": s.start_date.isoformat(),
+                    "end": s.end_date.isoformat(),
+                    "nights": (s.end_date - s.start_date).days,
+                }
+                for s in trip.planned_stays
+            ],
             "invited": [u.username for u in invited],
             "adventure": _row(_fresh(user, a), user),
         }, None
@@ -585,9 +642,12 @@ TOOLS = [
         title="Turn an adventure into a trip",
         description=(
             "Make a trip from one of the user's adventures once it firms up. With "
-            "start and end (and a place on the adventure) the trip gets a first, "
-            "tentative stay on those dates: fits_your_plans in list_bucket_list has "
-            "stretches that suit. With group_trip it becomes a group trip and "
+            "start and end the trip gets a tentative stay for each of the adventure's "
+            "places, in order, with the nights shared out evenly (stays, with their "
+            "ids, come back; change them with update_item). An adventure with only a "
+            "region needs a place first. fits_your_plans in list_bucket_list has "
+            "stretches that suit. trip.id works in get_trip and delete_trip. With "
+            "group_trip it becomes a group trip and "
             "everyone who said they'd join is invited by email: confirm first."
         ),
         input_schema=_schema(

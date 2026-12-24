@@ -129,6 +129,9 @@
  "Added by a traveller": "Ajouté par un voyageur",
  "Added the idea “{label}”": "Idée « {label} » ajoutée",
  "Added the task “{label}”": "Tâche « {label} » ajoutée",
+ "Adds a new booking": "Ajoute une nouvelle réservation",
+ "Adds a new event": "Ajoute un nouvel événement",
+ "Adds a new stay": "Ajoute un nouveau séjour",
  "Adds up": "Le compte est bon",
  "Adds up to 100%": "Le total fait 100 %",
  "Adds {places} as stops, with their dates only. Your stays themselves stay yours.": "Ajoute {places} comme étapes, avec leurs dates seulement. Vos séjours eux-mêmes restent à vous.",
@@ -254,6 +257,7 @@
  "Change to {label}": "Passer à {label}",
  "Change {description}": "Modifier {description}",
  "Changed": "Modifié",
+ "Check": "À vérifier",
  "Checked {checked}:": "Vérifié ({checked}) :",
  "Choose": "Choisir",
  "Choose a person": "Choisir une personne",
@@ -997,6 +1001,7 @@
  "Save tip": "Enregistrer le conseil",
  "Save weights": "Enregistrer l’importance",
  "Saved to your downloads. Add it to your story or a chat from there.": "Enregistrée dans vos téléchargements. Ajoutez-la à votre story ou à une conversation depuis là.",
+ "Saving it": "À l’enregistrement",
  "Say": "À dire",
  "Say about how long it would take, and open stretches that fit will show here.": "Indiquez à peu près combien de temps il faudrait, et les périodes libres qui conviennent s'afficheront ici.",
  "Say what you want": "Dites ce que vous voulez",
@@ -1290,6 +1295,7 @@
  "Until {date}": "Jusqu’au {date}",
  "Upcoming": "À venir",
  "Update “{label}”": "Mettre à jour « {label} »",
+ "Updates “{label}”, which is already saved": "Met à jour « {label} », déjà enregistré",
  "Use my approximate location": "Utiliser ma position approximative",
  "Use these dates": "Utiliser ces dates",
  "Use these months": "Utiliser ces mois",
@@ -1927,6 +1933,11 @@
   "many": "{n} tâches faites",
   "one": "{n} tâche faite",
   "other": "{n} tâches faites"
+ },
+ "{n} things here": {
+  "many": "{n} éléments ici",
+  "one": "{n} élément ici",
+  "other": "{n} éléments ici"
  },
  "{n} things so far. “Must have” outranks everything else.": {
   "many": "{n} critères pour l’instant. « Indispensable » passe avant tout le reste.",

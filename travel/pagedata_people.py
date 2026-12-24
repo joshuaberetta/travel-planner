@@ -129,6 +129,78 @@ def known_trip(stay, matches, actions) -> dict:
     }
 
 
+def _draft_when(d: dict) -> str:
+    """A draft's dates as a person reads them: "Sat 5 Feb 2028, 12:00" for a
+    booking (on the clock of its own time zone), a date range for the rest."""
+    from datetime import date, datetime
+
+    from .dates import write
+
+    fields = d["fields"]
+    if d["kind"] == "booking":
+        out, first = [], None
+        for name in ("starts_at", "ends_at"):
+            try:
+                at = datetime.fromisoformat(str(fields.get(name) or ""))
+            except ValueError:
+                continue
+            same_day = first is not None and at.date() == first.date()
+            first = first or at
+            out.append(write(at, "H:i" if same_day else "D j M Y, H:i"))
+        zone = str(fields.get("start_tz") or "")
+        return " – ".join(out) + (f" ({zone})" if out and zone else "") if out else "?"
+    try:
+        start = date.fromisoformat(str(d["start"]))
+        end = date.fromisoformat(str(d["end"] or d["start"]))
+    except ValueError:
+        return f"{d['start'] or '?'} – {d['end'] or '?'}"
+    return format_dates(start, end, fields.get("date_precision") or "exact")
+
+
+def _draft_details(d: dict) -> list[dict]:
+    """What else a draft would save, as label and value: who travels, the
+    cost, each leg, the last day to cancel."""
+    from datetime import datetime
+
+    from .dates import write
+    from .models import Person
+
+    fields, out = d["fields"], []
+
+    def add(label, value):
+        if value not in (None, "", []):
+            out.append({"label": label, "value": str(value)})
+
+    if d["kind"] == "booking":
+        add(_("Reference"), fields.get("reference"))
+        add(_("With"), fields.get("provider"))
+        ids = [i for i in fields.get("people") or [] if str(i).isdigit()]
+        names = dict(Person.objects.filter(pk__in=ids).values_list("pk", "name"))
+        add(_("Travellers"), ", ".join(names[int(i)] for i in ids if int(i) in names))
+        if fields.get("cost") not in (None, ""):
+            add(_("Cost"), f"{fields['cost']} {fields.get('currency') or ''}".strip())
+        for n, leg in enumerate(fields.get("legs") or [], start=1):
+            if not isinstance(leg, dict):
+                continue
+            route = " → ".join(x for x in (leg.get("origin"), leg.get("destination")) if x)
+            times = " – ".join(str(x)[-5:] for x in (leg.get("departs"), leg.get("arrives")) if x)
+            add(_("Leg %(n)s") % {"n": n}, ", ".join(x for x in (route, times) if x))
+        if fields.get("cancel_by"):
+            try:
+                by = write(datetime.fromisoformat(str(fields["cancel_by"])), "D j M Y, H:i")
+            except ValueError:
+                by = str(fields["cancel_by"])
+            add(_("Cancel by"), by)
+        add(_("Seat or room"), fields.get("seat"))
+    else:
+        ids = [i for i in fields.get("companions") or [] if str(i).isdigit()]
+        names = Person.objects.filter(pk__in=ids).values_list("name", flat=True)
+        add(_("With"), ", ".join(names))
+        add(_("Status"), fields.get("status") if fields.get("status") != "confirmed" else "")
+    add(_("Notes"), fields.get("notes"))
+    return out
+
+
 def draft_row(d: dict) -> dict:
     """A draft (travel.drafts.as_dict) as the inbox shows it."""
     match = d["match"]
@@ -137,8 +209,9 @@ def draft_row(d: dict) -> dict:
         "kind": d["kind"],
         "heading": d["title"] or d["place"] or _("Untitled"),
         "place": d["place"],
-        "start": d["start"] or "?",
-        "end": d["end"] or "?",
+        "when": _draft_when(d),
+        "details": _draft_details(d),
+        "warnings": d.get("warnings") or [],
         "source": d["source"],
         "external_ref": d["external_ref"],
         "match": match
@@ -147,7 +220,7 @@ def draft_row(d: dict) -> dict:
             "start": match["start"],
             "end": match["end"],
             "reason": _("same reference")
-            if match["reason"] == "external_ref"
+            if match["reason"] in ("external_ref", "reference", "reference_route")
             else _("same dates and place"),
             "changes": [
                 {"field": field, "old": _shown(pair[0]), "new": _shown(pair[1])}

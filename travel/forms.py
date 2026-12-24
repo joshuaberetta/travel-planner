@@ -8,7 +8,7 @@ from django.db.models import Q
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
-from . import access, overlaps
+from . import access, countries, overlaps
 from .currencies import CURRENCIES
 from .dates import day_month, short_date
 from .geocoding import get_or_create_place
@@ -672,7 +672,8 @@ class TravelDetailsForm(forms.ModelForm):
 
     def clean_nationalities(self):
         raw = self.cleaned_data["nationalities"].replace(",", " ").upper().split()
-        bad = [c for c in raw if len(c) != 2 or not c.isalpha()]
+        # A passport is a state's: GB, never England, and never a code nobody uses.
+        bad = [c for c in raw if len(c) != 2 or countries.iso(c) != c or c not in countries.ALL]
         if bad:
             raise forms.ValidationError(_("Use two-letter country codes, e.g. ZA, GB."))
         return ", ".join(dict.fromkeys(raw))

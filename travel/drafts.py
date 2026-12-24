@@ -132,8 +132,9 @@ def propose(
             problems = {
                 **problems,
                 "match": [
-                    f"{len(unclear)} saved bookings have this reference and route (ids {ids}). "
-                    "Ask which one this is and confirm with its id in match_id, or as_new."
+                    f"This reference is already on saved booking(s) with id {ids}, and the route "
+                    "can't be told apart from here. Ask whether this changes one of them, "
+                    "and confirm with its id in match_id, or as_new for another leg."
                 ],
             }
     if kind == "booking" and match is not None and not problems:
@@ -243,5 +244,6 @@ def as_dict(draft: Draft) -> dict:
         "external_ref": draft.external_ref,
         "match": match,
         "problems": draft.problems,
+        "warnings": draft.warnings,
         "item_id": draft.item_id,
     }

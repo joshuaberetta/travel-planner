@@ -138,6 +138,9 @@
  "Added by a traveller": "أضافه مسافر",
  "Added the idea “{label}”": "أُضيفت الفكرة «{label}»",
  "Added the task “{label}”": "أُضيفت المهمة «{label}»",
+ "Adds a new booking": "يضيف حجزًا جديدًا",
+ "Adds a new event": "يضيف حدثًا جديدًا",
+ "Adds a new stay": "يضيف إقامة جديدة",
  "Adds up": "المجموع مطابق",
  "Adds up to 100%": "المجموع 100%",
  "Adds {places} as stops, with their dates only. Your stays themselves stay yours.": "تُضاف {places} كمحطات بتواريخها فقط. أما إقاماتك نفسها فتبقى لك.",
@@ -263,6 +266,7 @@
  "Change to {label}": "التغيير إلى {label}",
  "Change {description}": "تعديل {description}",
  "Changed": "عُدّل",
+ "Check": "للتحقق",
  "Checked {checked}:": "تاريخ التحقق {checked}:",
  "Choose": "اختيار",
  "Choose a person": "اختر شخصًا",
@@ -1021,6 +1025,7 @@
  "Save tip": "حفظ النصيحة",
  "Save weights": "حفظ الأوزان",
  "Saved to your downloads. Add it to your story or a chat from there.": "حُفظت في التنزيلات. أضفها إلى قصتك أو إلى محادثة من هناك.",
+ "Saving it": "عند الحفظ",
  "Say": "قل",
  "Say about how long it would take, and open stretches that fit will show here.": "اذكر المدة التقريبية اللازمة، وستظهر هنا الفترات الفارغة المناسبة.",
  "Say what you want": "وصف ما تريد",
@@ -1335,6 +1340,7 @@
  "Until {date}": "حتى {date}",
  "Upcoming": "القادمة",
  "Update “{label}”": "تحديث «{label}»",
+ "Updates “{label}”, which is already saved": "يحدّث «{label}» المحفوظ مسبقًا",
  "Use my approximate location": "استخدام موقعي التقريبي",
  "Use these dates": "استخدام هذه التواريخ",
  "Use these months": "استخدم هذه الأشهر",
@@ -2140,6 +2146,14 @@
   "two": "مهمتان منجزتان",
   "zero": "لا مهام منجزة",
   "other": "{n} مهمة منجزة"
+ },
+ "{n} things here": {
+  "few": "{n} عناصر هنا",
+  "many": "{n} عنصرًا هنا",
+  "one": "عنصر واحد هنا",
+  "two": "عنصران هنا",
+  "zero": "لا عناصر هنا",
+  "other": "{n} عنصر هنا"
  },
  "{n} things so far. “Must have” outranks everything else.": {
   "few": "{n} أمور حتى الآن. ما «لا غنى عنه» يتقدم على كل ما سواه.",

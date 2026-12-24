@@ -6,6 +6,7 @@ each POST stands alone, so it runs under the ordinary WSGI server. Tools call
 `travel.services`, so they see exactly what the signed-in user may see.
 """
 
+import difflib
 import json
 import logging
 import time
@@ -459,6 +460,19 @@ def _result(user, obj, dry_run: bool, matched: bool = False) -> dict:
     }
     if kind == "stay":
         result["warnings"] = plan_checks.issues_for_stay(obj)
+    elif obj.stay_id and (obj.start_date > obj.stay.end_date or obj.end_date < obj.stay.start_date):
+        stay = obj.stay
+        result["warnings"] = [
+            {
+                "kind": "outside_stay",
+                "message": (
+                    f"This event is on {obj.start_date.isoformat()}, outside the stay it is "
+                    f"attached to ({stay.label}, {stay.start_date.isoformat()} to "
+                    f"{stay.end_date.isoformat()}). Check the date, or attach it to "
+                    "another stay."
+                ),
+            }
+        ]
     return result
 
 
@@ -659,7 +673,7 @@ def _create_drafts(user, arguments: dict, channel: str = "mcp", scopes=frozenset
             data.setdefault("end_date", data["start_date"])
         if kind == "event" and item.get("stay_id") is not None:
             data["stay"] = _int(item, "stay_id")
-        label, problems = "", {}
+        label, problems, check = "", {}, None
         if _text(item, "place"):
             try:
                 fields, label, check = services.place_found(_text(item, "place"), **_hints(item))
@@ -670,12 +684,24 @@ def _create_drafts(user, arguments: dict, channel: str = "mcp", scopes=frozenset
         # One reference per item: an email with a flight and a hotel gives two.
         item_ref = _text(item, "external_ref") or (f"{ref}#{n}" if ref and len(items) > 1 else ref)
         draft = drafts.propose(user, kind, data, label, source, item_ref, channel)
+        if check and not isinstance(draft, drafts.UpToDate):
+            # Kept on the draft, so the Drafts page can say it where it is saved.
+            draft.warnings = [
+                f"{_text(item, 'place')!r} was read as {check['found']}. " + " ".join(check["why"])
+            ]
+            draft.save(update_fields=["warnings"])
         if problems:
             draft.problems = {**problems, **draft.problems}
             draft.save(update_fields=["problems"])
         out.append(drafts.as_dict(draft))
     waiting = [d for d in out if d.get("status") != "up_to_date"]
     note = "Saved as drafts only. Show them to the user; confirm_draft saves one."
+    stuck = [d["id"] for d in waiting if d.get("problems")]
+    if stuck:
+        note += (
+            f" {len(stuck)} of them (id {', '.join(map(str, stuck))}) can't be saved as "
+            "they are: see problems on each, and send them again corrected."
+        )
     if not waiting:
         note = "Everything here is already saved and up to date. No drafts were made."
     return {"drafts": out, "note": note}
@@ -1161,6 +1187,47 @@ def _tools_list(user, scopes, params, channel) -> dict:
     return {"tools": [t.describe() for t in TOOLS.values() if t.scope in scopes]}
 
 
+# Other words for a field that an assistant reaches for.
+_WHO = ("traveller_ids", "companion_ids", "person_id")
+MEANT = {
+    "travellers": _WHO,
+    "travelers": _WHO,
+    "passengers": _WHO,
+    "people": _WHO,
+    "companions": _WHO,
+    "with": _WHO,
+    "price": ("cost",),
+    "amount": ("cost",),
+    "confirmation": ("reference",),
+    "booking_reference": ("reference",),
+    "from": ("origin",),
+    "to": ("destination",),
+    "start_date": ("start", "starts_at"),
+    "end_date": ("end", "ends_at"),
+    "name": ("title", "place"),
+}
+
+
+def _unknown_fields(schema: dict, value, path: str = "") -> dict:
+    """Fields in a tool's arguments that its schema doesn't have, by where
+    they are ("items[1].passengers"), each with what it may have meant."""
+    out = {}
+    props = schema.get("properties")
+    if isinstance(value, dict) and isinstance(props, dict):
+        for key, inner in value.items():
+            if key not in props:
+                meant = [m for m in MEANT.get(str(key).lower(), ()) if m in props]
+                close = meant or difflib.get_close_matches(str(key), list(props), n=3, cutoff=0.6)
+                hint = f"Did you mean {', '.join(close)}?" if close else "Not a field here."
+                out[f"{path}{key}"] = [hint]
+            else:
+                out |= _unknown_fields(props[key], inner, f"{path}{key}.")
+    elif isinstance(value, list) and isinstance(schema.get("items"), dict):
+        for n, inner in enumerate(value, start=1):
+            out |= _unknown_fields(schema["items"], inner, f"{path.rstrip('.')}[{n}].")
+    return out
+
+
 def _tools_call(user, scopes, params, channel) -> dict:
     tool = TOOLS.get(params.get("name"))
     if tool is None or tool.scope not in scopes:
@@ -1170,6 +1237,21 @@ def _tools_call(user, scopes, params, channel) -> dict:
         raise RpcError(INVALID_PARAMS, "arguments must be an object")
     sentry_sdk.set_tag("mcp.tool", tool.name)
     started = time.monotonic()
+    unknown = _unknown_fields(tool.input_schema, arguments)
+    if unknown:
+        # Said, never dropped: an assistant holding an older list of this tool's
+        # fields would otherwise believe it saved something it didn't.
+        log.info("mcp tool=%s user=%s unknown-fields channel=%s", tool.name, user.pk, channel)
+        text = json.dumps(
+            {
+                "error": "Nothing was done: this tool doesn't take "
+                + ", ".join(sorted(unknown))
+                + ". List the tools again if these came from an older list.",
+                "fields": unknown,
+            },
+            ensure_ascii=False,
+        )
+        return {"content": [{"type": "text", "text": text}], "isError": True}
 
     def done(outcome):
         ms = round((time.monotonic() - started) * 1000)

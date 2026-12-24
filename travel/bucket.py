@@ -481,6 +481,8 @@ def fits(user, adventure, today: date | None = None, most: int = 3) -> list[dict
         start, end = max(start, date(adventure.year, 1, 1)), min(end, date(adventure.year, 12, 31))
     if end <= start:
         return []
+    if adventure.trip_id:
+        return []  # already a trip: its dates are the trip's to decide
     if not adventure.days:
         return []  # no length, no way to tell which stretch is long enough: see needs_length
     need = adventure.days
@@ -543,25 +545,48 @@ def plan(
     if start and end < start:
         raise BucketError(_("The end is before the start."))
     if start and not adventure.place_id:
+        if adventure.region:
+            raise BucketError(
+                _(
+                    "This one has a region and no place, and a stay needs a place: name "
+                    "a place in %(region)s to put it on dates, or make the trip without dates."
+                )
+                % {"region": adventure.region}
+            )
         raise BucketError(_("Give the adventure a place before putting it on dates."))
     if together and not billing.has_feature(user, "group_trips"):
         raise BucketError(_("Starting a group trip is part of Plus."))
     trip = Trip.objects.create(owner=user, title=adventure.title, notes=adventure.notes)
+    trip.planned_stays = []
     if start:
-        data = services.with_model_defaults(
-            Stay,
-            {
-                "person": user.person.pk,
-                "place_id": adventure.place_id,
-                "title": adventure.title,
-                "start_date": start,
-                "end_date": end,
-                "date_precision": "about",
-                "status": Status.TENTATIVE,
-                "trip": trip.pk,
-            },
-        )
-        services.save_stay(user, data, channel=channel)
+        # One tentative stay for each place, in order, the nights shared out
+        # evenly (the first places get the odd ones).
+        places = adventure.places
+        nights = (end - start).days
+        if nights < len(places) - 1:
+            raise BucketError(
+                _("%(places)s places don't fit in %(nights)s nights: give a longer stretch.")
+                % {"places": len(places), "nights": nights}
+            )
+        each, extra = divmod(nights, len(places))
+        day = start
+        for n, place in enumerate(places):
+            until = end if n == len(places) - 1 else day + timedelta(days=each + (n < extra))
+            data = services.with_model_defaults(
+                Stay,
+                {
+                    "person": user.person.pk,
+                    "place_id": place.pk,
+                    "title": adventure.title,
+                    "start_date": day,
+                    "end_date": until,
+                    "date_precision": "about",
+                    "status": Status.TENTATIVE,
+                    "trip": trip.pk,
+                },
+            )
+            trip.planned_stays.append(services.save_stay(user, data, channel=channel))
+            day = until
     invited = []
     if together:
         group.start(user, trip)

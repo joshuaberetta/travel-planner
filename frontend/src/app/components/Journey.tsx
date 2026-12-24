@@ -406,6 +406,20 @@ function Tip({ x, y, item }: { x: number; y: number; item: FeedStay | FeedEvent 
 
 /* --- Phones: time runs down, a column per person --- */
 
+const BUNCH = 30;   // px: marks closer than this down the column can't both be read
+
+/** Items in order of where they sit, grouped where they would overlap. */
+export function bunches<T>(items: T[], at: (item: T) => number, gap = BUNCH): T[][] {
+  const out: T[][] = [];
+  let last = -Infinity;
+  for (const item of [...items].sort((a, b) => at(a) - at(b))) {
+    if (out.length && at(item) - last < gap) out[out.length - 1].push(item);
+    else out.push([item]);
+    last = at(item);
+  }
+  return out;
+}
+
 const SCALES = [3, 6, 11];   // px per day
 
 function Down({ feed, today, blocks = [] }: Props) {
@@ -472,6 +486,16 @@ function Down({ feed, today, blocks = [] }: Props) {
             const until = (s: FeedStay) => Math.max(utc(s.start) + DAY, utc(s.end));
             const side = lanes(stays, (s) => utc(s.start), until);
             const events = feed.events.filter((e) => e.person === p.id);
+            // A mark on a stay's first days would sit on the stay's name: it goes just under it.
+            const heads = stays.map((s) => {
+              const top = y(utc(s.start)), height = Math.max(22, y(until(s)) - top - 2);
+              return { top, text: height > 62 ? 58 : height > 44 ? 40 : 21 };
+            });
+            const at = (e: FeedEvent) => {
+              const here = y(utc(e.start));
+              const head = heads.find((h) => here >= h.top - 8 && here < h.top + h.text);
+              return head ? head.top + head.text : here;
+            };
             return (
               <div key={p.id} className="jr-col" style={{ "--col": index } as CSSProperties} role="list" aria-label={`${p.name}: ${tn("{n} stay", "{n} stays", stays.length)}`}>
                 {blocks.filter((b) => b.person === p.id).map((b) => (
@@ -503,8 +527,25 @@ function Down({ feed, today, blocks = [] }: Props) {
                     ? <a key={s.id} role="listitem" href={s.url} className={cls} style={style} aria-label={label}>{text}</a>
                     : <span key={s.id} role="listitem" className={cls} style={style} aria-label={label}>{text}</span>;
                 })}
-                {events.map((e) => {
-                  const style: CSSProperties = { top: y(utc(e.start)) };
+                {bunches(events, at).map((bunch) => {
+                  const e = bunch[0];
+                  const style: CSSProperties = { top: at(e) };
+                  if (bunch.length > 1) {
+                    // Marks a few pixels apart would sit on top of each other: one label that opens them.
+                    return (
+                      <details key={e.id} role="listitem" className={`jr-mark jr-bunch cat-${e.category}`} style={style}>
+                        <summary><i aria-hidden="true" />{tn("{n} thing here", "{n} things here", bunch.length)}</summary>
+                        <ul>
+                          {bunch.map((one) => (
+                            <li key={one.id} className={`cat-${one.category}`}>
+                              {one.url ? <a href={one.url}>{one.title}</a> : <span>{one.title}</span>}
+                              <small>{one.dates_label}</small>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    );
+                  }
                   const inner = <><i aria-hidden="true" />{e.title}</>;
                   return e.url
                     ? <a key={e.id} role="listitem" href={e.url} className={`jr-mark cat-${e.category}`} style={style} aria-label={`${e.title}, ${e.dates_label}`}>{inner}</a>

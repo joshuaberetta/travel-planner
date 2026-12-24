@@ -129,6 +129,9 @@
  "Added by a traveller": "Añadido por un viajero",
  "Added the idea “{label}”": "Se añadió la idea «{label}»",
  "Added the task “{label}”": "Se añadió la tarea «{label}»",
+ "Adds a new booking": "Añade una reserva nueva",
+ "Adds a new event": "Añade un evento nuevo",
+ "Adds a new stay": "Añade una estancia nueva",
  "Adds up": "La suma cuadra",
  "Adds up to 100%": "Suma el 100 %",
  "Adds {places} as stops, with their dates only. Your stays themselves stay yours.": "Añade {places} como paradas, solo con sus fechas. Las estancias en sí siguen siendo tuyas.",
@@ -254,6 +257,7 @@
  "Change to {label}": "Cambiar a {label}",
  "Change {description}": "Cambiar {description}",
  "Changed": "Cambiado",
+ "Check": "Revisar",
  "Checked {checked}:": "Comprobado el {checked}:",
  "Choose": "Elegir",
  "Choose a person": "Elige una persona",
@@ -997,6 +1001,7 @@
  "Save tip": "Guardar consejo",
  "Save weights": "Guardar importancia",
  "Saved to your downloads. Add it to your story or a chat from there.": "Guardada en tus descargas. Añádela a tu historia o a un chat desde allí.",
+ "Saving it": "Al guardarlo",
  "Say": "Di",
  "Say about how long it would take, and open stretches that fit will show here.": "Indica más o menos cuánto tiempo haría falta y aquí aparecerán los huecos libres que encajen.",
  "Say what you want": "Di lo que quieres",
@@ -1290,6 +1295,7 @@
  "Until {date}": "Hasta el {date}",
  "Upcoming": "Lo próximo",
  "Update “{label}”": "Actualizar «{label}»",
+ "Updates “{label}”, which is already saved": "Actualiza «{label}», que ya está guardado",
  "Use my approximate location": "Usar mi ubicación aproximada",
  "Use these dates": "Usar estas fechas",
  "Use these months": "Usar estos meses",
@@ -1927,6 +1933,11 @@
   "many": "{n} tareas hechas",
   "one": "{n} tarea hecha",
   "other": "{n} tareas hechas"
+ },
+ "{n} things here": {
+  "many": "{n} elementos aquí",
+  "one": "{n} elemento aquí",
+  "other": "{n} elementos aquí"
  },
  "{n} things so far. “Must have” outranks everything else.": {
   "many": "{n} cosas por ahora. «Imprescindible» pesa más que todo lo demás.",
