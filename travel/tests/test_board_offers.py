@@ -1,0 +1,260 @@
+"""Offers on a handoff board: each place asked about a need, where it stands,
+and what happens to the rest when one is taken or the plan changes."""
+
+from datetime import timedelta
+
+from django.urls import reverse
+from django.utils import timezone
+
+from travel import board as boards
+from travel.models import Draft
+from travel.models_board import Card, Offer, Party, Via
+
+from . import pages
+from .test_board import Base
+
+A, G, OWNER = Party.ASSISTANT, Party.GUEST, Party.OWNER
+
+
+class OfferBase(Base):
+    def setUp(self):
+        super().setUp()
+        self.need = boards.add_card(
+            self.board, A, Via.CONNECTOR, "A car in Faro", "Automatic, 3 days.", G,
+            need="car", place="Faro", starts="2027-05-04", ends="2027-05-07",
+        )  # fmt: skip
+
+    def offer(self, vendor, **data):
+        return boards.add_offer(self.board, self.need, G, Via.LINK, {"vendor": vendor, **data})
+
+
+class LinkOfferTests(OfferBase):
+    def test_the_outside_agent_records_each_place_asked_and_its_answer(self):
+        self.client.post(
+            self.url,
+            {"do": "offer", "card": self.need.pk, "vendor": "Sol Cars", "channel": "call"},
+        )
+        offer = Offer.objects.get()
+        self.assertEqual((offer.vendor, offer.status, offer.via), ("Sol Cars", "asked", Via.LINK))
+        response = self.client.post(
+            self.url,
+            {
+                "do": "offer-update",
+                "offer": offer.pk,
+                "version": offer.version,
+                "status": "quoted",
+                "price": "180",
+                "currency": "eur",
+                "terms": "3 days, full cover",
+            },
+        )
+        self.assertContains(response, f"Offer {offer.pk} from Sol Cars saved.")
+        self.assertContains(response, "180 EUR")
+        self.assertContains(response, "Looking for:</strong> Car hire in Faro")
+        offer.refresh_from_db()
+        self.assertEqual(
+            (offer.status, str(offer.price), offer.currency), ("quoted", "180.00", "EUR")
+        )
+        # An empty box on the page keeps what was there.
+        self.client.post(
+            self.url,
+            {"do": "offer-update", "offer": offer.pk, "version": offer.version, "status": "held"},
+        )
+        offer.refresh_from_db()
+        self.assertEqual((offer.status, offer.terms), ("held", "3 days, full cover"))
+
+    def test_a_stale_page_changes_nothing(self):
+        offer = self.offer("Sol Cars")
+        seen = offer.version
+        boards.update_offer(self.board, offer, A, Via.CONNECTOR, seen, {"price": 150})
+        response = self.client.post(
+            self.url,
+            {"do": "offer-update", "offer": offer.pk, "version": seen, "status": "held"},
+        )
+        self.assertEqual(response.status_code, 409)
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, "asked")
+
+    def test_choosing_is_not_the_outside_agents(self):
+        offer = self.offer("Sol Cars", status="quoted", price="180", currency="EUR")
+        response = self.client.post(
+            self.url,
+            {"do": "offer-update", "offer": offer.pk, "version": offer.version, "status": "chosen"},
+        )
+        self.assertContains(response, "Choosing between offers is the owner", status_code=409)
+        offer.refresh_from_db()
+        self.assertEqual(offer.status, "quoted")
+
+    def test_a_card_number_in_an_offer_is_refused(self):
+        response = self.client.post(
+            self.url,
+            {
+                "do": "offer",
+                "card": self.need.pk,
+                "vendor": "Sol Cars",
+                "notes": "pay with 4111 1111 1111 1111",
+            },
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertFalse(Offer.objects.exists())
+
+
+class ConnectorOfferTests(OfferBase):
+    def test_offers_come_back_on_the_card_marked_as_the_outside_partys(self):
+        self.offer("Sol Cars", status="quoted", price="180", currency="EUR")
+        mine = self.data(
+            "save_board_offer",
+            {
+                "board": self.board.pk,
+                "card": self.need.pk,
+                "vendor": "Ria Rent",
+                "channel": "email",
+            },
+        )
+        self.assertEqual(mine["offer"]["status"], "asked")
+        card = self.data("get_board", {"board": self.board.pk})["cards"][0]
+        self.assertEqual(card["need"]["kind"], "car")
+        self.assertEqual(card["offers_open"], 2)
+        by = {o["vendor"]: o for o in card["offers"]}
+        self.assertTrue(by["Sol Cars"]["written_by"]["outside_party"])
+        self.assertNotIn("outside_party", by["Ria Rent"]["written_by"])
+        self.assertEqual(by["Sol Cars"]["price_text"], "180 EUR")
+
+    def test_choosing_drops_the_rest_hands_the_card_on_and_drafts_a_booking(self):
+        sol = self.offer(
+            "Sol Cars", status="quoted", price="180", currency="EUR", reference="Q-77",
+            starts_at="2027-05-04T10:00", ends_at="2027-05-07T10:00", tz="Europe/Lisbon",
+        )  # fmt: skip
+        ria = self.offer("Ria Rent")
+        full = self.offer("Algarve Auto", status="unavailable")
+        out = self.data(
+            "choose_board_offer",
+            {"board": self.board.pk, "offer": sol.pk, "version": sol.version},
+            scopes=("read", "write", "budget"),
+        )
+        self.assertEqual(out["offer"]["status"], "chosen")
+        ria.refresh_from_db(), full.refresh_from_db(), self.need.refresh_from_db()
+        self.assertEqual((ria.status, ria.dropped_why), ("dropped", "Sol Cars was taken instead"))
+        self.assertEqual(full.status, "unavailable")  # it was never in play
+        self.assertEqual((self.need.status, self.need.waiting_on), ("todo", G))
+        draft = Draft.objects.get(user=self.josh)
+        self.assertEqual(out["offer"]["draft_id"], draft.pk)
+        self.assertEqual(draft.status, Draft.Status.PENDING)  # for the owner to confirm
+        self.assertEqual(draft.data["kind"], "car")
+        self.assertEqual((draft.data["cost"], draft.data["currency"]), ("180.00", "EUR"))
+        self.assertEqual(draft.data["reference"], "Q-77")
+        # Asking twice changes nothing more.
+        self.data(
+            "choose_board_offer", {"board": self.board.pk, "offer": sol.pk, "version": sol.version}
+        )
+        self.assertEqual(Draft.objects.count(), 1)
+
+    def test_without_times_no_draft_is_made_and_the_answer_says_so(self):
+        sol = self.offer("Sol Cars", status="quoted", price="180", currency="EUR")
+        out = self.data(
+            "choose_board_offer", {"board": self.board.pk, "offer": sol.pk, "version": sol.version}
+        )
+        self.assertIn("No draft booking was made", out["note"])
+        self.assertFalse(Draft.objects.exists())
+
+    def test_when_the_plan_changes_every_open_offer_goes_with_the_card(self):
+        self.offer("Sol Cars", status="quoted", price="180", currency="EUR")
+        self.offer("Ria Rent")
+        self.data(
+            "change_board_card",
+            {
+                "board": self.board.pk,
+                "card": self.need.pk,
+                "version": self.need.version,
+                "status": "cancelled",
+            },
+        )
+        self.assertEqual(set(Offer.objects.values_list("status", flat=True)), {"dropped"})
+        self.assertEqual(
+            set(Offer.objects.values_list("dropped_why", flat=True)), {"The card was cancelled"}
+        )
+
+    def test_open_threads_lists_every_board_by_trip(self):
+        self.offer("Sol Cars", status="quoted", price="180", currency="EUR")
+        quiet = self.offer("Ria Rent")
+        Offer.objects.filter(pk=quiet.pk).update(last_contact=timezone.now() - timedelta(days=3))
+        other, _token = boards.create(self.josh, "Kyoto dinner", "Ka")
+        boards.add_card(other, A, Via.CONNECTOR, "A table for six", "", OWNER, need="restaurant")
+        boards.create(self.liam, "Not Josh's", "Ka")
+        out = self.data("list_open_threads")
+        self.assertEqual((out["open_cards"], out["waiting_on_user"]), (2, 1))
+        self.assertEqual((out["offers_open"], out["offers_without_an_answer"]), (2, 1))
+        self.assertEqual({g["name"] for g in out["by_trip"]}, {"Japan in April", "Kyoto dinner"})
+
+    def test_someone_elses_board_is_not_reachable(self):
+        sol = self.offer("Sol Cars")
+        result = self.call(
+            "choose_board_offer",
+            {"board": self.board.pk, "offer": sol.pk, "version": sol.version},
+            user=self.liam,
+        )
+        self.assertTrue(result["isError"])
+
+
+class ThreadsPageTests(OfferBase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.josh)
+        self.page = reverse("travel:threads")
+
+    def test_the_page_shows_each_need_with_its_offers(self):
+        self.offer("Sol Cars", status="quoted", price="180", currency="EUR")
+        self.offer("Ria Rent", status="dropped", dropped_why="No automatics")
+        props = pages.props(self.client, self.page)
+        need = props["groups"][0]["needs"][0]
+        self.assertEqual(
+            (need["title"], need["need"], need["place"]), ("A car in Faro", "car", "Faro")
+        )
+        self.assertEqual([o["status"] for o in need["offers"]], ["quoted", "dropped"])
+
+    def test_the_owner_chooses_drops_and_brings_back(self):
+        sol = self.offer("Sol Cars", status="quoted", price="180", currency="EUR")
+        ria = self.offer("Ria Rent")
+        post = {"board": self.board.pk, "offer": ria.pk, "version": ria.version}
+        self.client.post(self.page, {"do": "drop", **post})
+        ria.refresh_from_db()
+        self.assertEqual(ria.status, "dropped")
+        self.client.post(self.page, {"do": "reopen", **post, "version": ria.version})
+        ria.refresh_from_db()
+        self.assertEqual(ria.status, "asked")
+        self.client.post(
+            self.page,
+            {"do": "choose", "board": self.board.pk, "offer": sol.pk, "version": sol.version},
+        )
+        sol.refresh_from_db(), ria.refresh_from_db()
+        self.assertEqual((sol.status, ria.status), ("chosen", "dropped"))
+
+    def test_settled_another_way_closes_the_need_and_drops_what_was_open(self):
+        sol = self.offer("Sol Cars", status="quoted", price="180", currency="EUR")
+        self.client.post(
+            self.page,
+            {"do": "done", "board": self.board.pk, "card": self.need.pk, "version": 1},
+        )
+        sol.refresh_from_db(), self.need.refresh_from_db()
+        self.assertEqual(self.need.status, Card.Status.DONE)
+        self.assertEqual((sol.status, sol.dropped_why), ("dropped", "It was settled another way"))
+        self.assertEqual(pages.props(self.client, self.page)["groups"], [])
+
+    def test_another_users_board_is_a_404(self):
+        sol = self.offer("Sol Cars")
+        self.client.force_login(self.liam)
+        response = self.client.post(
+            self.page,
+            {"do": "choose", "board": self.board.pk, "offer": sol.pk, "version": sol.version},
+        )
+        self.assertEqual(response.status_code, 404)
+        sol.refresh_from_db()
+        self.assertEqual(sol.status, "asked")
+
+    def test_the_menu_shows_open_threads_only_while_something_is_open(self):
+        def menu():
+            return [i["key"] for i in pages.page(self.client, "/")["shared"]["nav"]["items"]]
+
+        self.assertIn("threads", menu())
+        boards.change(self.board, self.need, OWNER, Via.APP, 1, Card.Status.CANCELLED)
+        self.assertNotIn("threads", menu())

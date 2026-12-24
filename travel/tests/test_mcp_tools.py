@@ -114,6 +114,7 @@ class ToolTests(TestCase):
                 "list_bucket_list",
                 "list_boards",
                 "get_board",
+                "list_open_threads",
                 "whats_on",
             ],
         )

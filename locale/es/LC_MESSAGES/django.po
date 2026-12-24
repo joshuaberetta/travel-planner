@@ -902,6 +902,10 @@ msgstr "Activa"
 msgid "Activities"
 msgstr "Actividades"
 
+#: travel/models_board.py
+msgid "Activity or tickets"
+msgstr "Actividad o entradas"
+
 #: travel/group_assistant.py
 #, python-format
 msgid "Add %(place)s to the route (%(when)s)"
@@ -1302,6 +1306,10 @@ msgstr "Investigación solicitada. Se ejecuta en menos de una hora; los hallazgo
 msgid "Asked to follow %(name)s."
 msgstr "Solicitud enviada para seguir a %(name)s."
 
+#: travel/models_board.py
+msgid "Asked, no answer yet"
+msgstr "Consultado, sin respuesta aún"
+
 #: travel/views_whatson.py
 msgid "Asked. We'll get back to you by email."
 msgstr "Solicitado. Te responderemos por correo."
@@ -1474,6 +1482,10 @@ msgstr "Caribe neerlandés"
 #: travel/forms_group.py
 msgid "Book the riad, check visas…"
 msgstr "Reservar el riad, comprobar los visados…"
+
+#: travel/models_board.py
+msgid "Booked"
+msgstr "Reservado"
 
 #: travel/forms_json.py
 msgid "Booking"
@@ -1681,7 +1693,7 @@ msgstr "Ciudad del Cabo y el Cabo Occidental"
 msgid "Capital cities"
 msgstr "Capitales"
 
-#: travel/models.py
+#: travel/models.py travel/models_board.py
 msgid "Car hire"
 msgstr "Alquiler de coche"
 
@@ -1779,9 +1791,17 @@ msgstr "Elige el lugar de la lista."
 msgid "Chose “%(title)s”"
 msgstr "Se eligió «%(title)s»"
 
-#: travel/models_decide.py
+#: travel/models_board.py travel/models_decide.py
 msgid "Chosen"
 msgstr "Elegida"
+
+#: travel/views_board.py
+msgid "Chosen. A draft booking is waiting for you in Drafts."
+msgstr "Elegida. Un borrador de reserva te espera en Borradores."
+
+#: travel/views_board.py
+msgid "Chosen. The others were dropped."
+msgstr "Elegida. Las demás se descartaron."
 
 #: travel/views_decide.py
 #, python-format
@@ -2302,7 +2322,8 @@ msgstr "Borrador, aún sin revisar. Pregúntanos si algo no está claro."
 msgid "Drafts"
 msgstr "Borradores"
 
-#: travel/models_decide.py travel/models_group.py travel/said.py
+#: travel/models_board.py travel/models_decide.py travel/models_group.py
+#: travel/said.py
 msgid "Dropped"
 msgstr "Descartado"
 
@@ -2460,6 +2481,10 @@ msgstr "Egipto y el Nilo"
 #: travel/countries.py
 msgid "El Salvador"
 msgstr "El Salvador"
+
+#: travel/models_board.py
+msgid "Email"
+msgstr "Correo"
 
 #: travel/models.py
 msgid "Email me a few tips in my first weeks"
@@ -2669,7 +2694,7 @@ msgstr "Los puntos fijos que lo rodean, y cualquier otra cosa."
 msgid "Fjords, glaciers and long-distance walks, with a road trip between them."
 msgstr "Fiordos, glaciares y rutas a pie de larga distancia, con un viaje por carretera entre ellos."
 
-#: travel/models.py
+#: travel/models.py travel/models_board.py
 msgid "Flight"
 msgstr "Vuelo"
 
@@ -3081,6 +3106,10 @@ msgstr "Salud"
 msgid "Heather still out, and the red deer rut begins."
 msgstr "El brezo sigue en flor y empieza la berrea del ciervo rojo."
 
+#: travel/models_board.py
+msgid "Held for you"
+msgstr "Reservado provisionalmente"
+
 #: travel/views_seasons.py
 msgid "Here they are, side by side. Add more, or rate them."
 msgstr "Aquí están, uno al lado del otro. Añade más o valóralos."
@@ -3293,6 +3322,10 @@ msgstr "Si no esperabas este correo, puedes ignorarlo."
 #: travel/models_decide.py
 msgid "Important"
 msgstr "Importante"
+
+#: travel/models_board.py
+msgid "In person"
+msgstr "En persona"
 
 #: travel/models.py
 msgid "In the booking's currency. Empty: the full cost."
@@ -4331,6 +4364,10 @@ msgstr "Noruega"
 msgid "Norwegian fjords"
 msgstr "Fiordos noruegos"
 
+#: travel/models_board.py
+msgid "Not available"
+msgstr "No disponible"
+
 #: travel/decide.py
 msgid "Not decided."
 msgstr "Sin decidir."
@@ -4596,6 +4633,10 @@ msgstr[1] "Abierta de nuevo. Se quitaron las %(count)s estancias que creó la el
 msgid "Open the invitation to see who is going and join. It works once. If you don't have an account yet, the link lets you make one, and joining is free:"
 msgstr "Abre la invitación para ver quién va y unirte. Funciona una vez. Si aún no tienes cuenta, el enlace te permite crear una, y unirse es gratis:"
 
+#: travel/nav.py travel/views_board.py
+msgid "Open threads"
+msgstr "Hilos abiertos"
+
 #: travel/models_bucket.py
 msgid "Open to friends: they can say they'd join"
 msgstr "Abierta a mis amistades: pueden decir que se apuntan"
@@ -4653,7 +4694,8 @@ msgstr "Organizado por"
 msgid "Organiser"
 msgstr "Organización"
 
-#: travel/models.py travel/models_whatson.py travel/pagedata_people.py
+#: travel/models.py travel/models_board.py travel/models_whatson.py
+#: travel/pagedata_people.py
 msgid "Other"
 msgstr "Otro"
 
@@ -4841,6 +4883,10 @@ msgstr "Petra, el desierto de Wadi Rum y un baño flotando en el mar Muerto."
 #: travel/countries.py
 msgid "Philippines"
 msgstr "Filipinas"
+
+#: travel/models_board.py
+msgid "Phone call"
+msgstr "Llamada"
 
 #: travel/forms_group.py
 msgid "Pick a level to share."
@@ -5033,6 +5079,10 @@ msgstr "Preguntas: consulta la <a href=\"%(contact)s\">página de contacto</a>."
 #: travel/models_seasons.py
 msgid "Quiet"
 msgstr "Tranquilo"
+
+#: travel/models_board.py
+msgid "Quoted"
+msgstr "Con presupuesto"
 
 #: travel/seasons_data.py
 msgid "Rajasthan"
@@ -5232,6 +5282,10 @@ msgid "Researched and saved %(count)s rating."
 msgid_plural "Researched and saved %(count)s ratings."
 msgstr[0] "Se investigó y se guardó %(count)s valoración."
 msgstr[1] "Se investigaron y se guardaron %(count)s valoraciones."
+
+#: travel/models_board.py
+msgid "Restaurant"
+msgstr "Restaurante"
 
 #: travel/models_whatson.py
 msgid "Restore a suspended account"
@@ -5734,7 +5788,7 @@ msgstr "El enlace de seguimiento de alguien"
 msgid "Someone, hopefully you, left this address on the %(site)s homepage to hear when sign-up opens, plus a short weekly note on where to go next."
 msgstr "Alguien, esperamos que tú, dejó esta dirección en la página de inicio de %(site)s para saber cuándo se abre el registro y recibir una breve nota semanal sobre adónde ir."
 
-#: travel/models.py travel/models_whatson.py
+#: travel/models.py travel/models_board.py travel/models_whatson.py
 msgid "Something else"
 msgstr "Otra cosa"
 
@@ -5754,7 +5808,7 @@ msgstr "Algo salió mal. Inténtalo de nuevo."
 msgid "Something went wrong. Try again in a minute."
 msgstr "Algo ha fallado. Vuelve a intentarlo en un minuto."
 
-#: travel/models.py travel/models_whatson.py
+#: travel/models.py travel/models_board.py travel/models_whatson.py
 msgid "Somewhere to stay"
 msgstr "Alojamiento"
 
@@ -6087,6 +6141,10 @@ msgstr "Términos"
 #: templates/legal/terms.html
 msgid "Terms of service"
 msgstr "Términos del servicio"
+
+#: travel/models_board.py
+msgid "Text or chat"
+msgstr "Mensaje o chat"
 
 #: travel/countries.py travel/seasons_data.py
 msgid "Thailand"
@@ -6879,11 +6937,11 @@ msgstr "Primer cuarto"
 msgid "Tours, guides or activities"
 msgstr "Recorridos, guías o actividades"
 
-#: travel/models.py
+#: travel/models.py travel/models_board.py
 msgid "Train"
 msgstr "Tren"
 
-#: travel/models.py
+#: travel/models.py travel/models_board.py
 msgid "Transfer or taxi"
 msgstr "Traslado o taxi"
 
@@ -7218,6 +7276,10 @@ msgstr "En espera"
 msgid "Waiting for review"
 msgstr "Pendiente de revisión"
 
+#: travel/pages.py
+msgid "Waiting on you"
+msgstr "Esperando por ti"
+
 #: travel/countries.py
 msgid "Wales"
 msgstr "Gales"
@@ -7302,7 +7364,7 @@ msgstr "Vamos a estar cerca de %(place)s, %(dates)s"
 msgid "Weak"
 msgstr "Débil"
 
-#: travel/models_whatson.py
+#: travel/models_board.py travel/models_whatson.py
 msgid "Website"
 msgstr "Sitio web"
 

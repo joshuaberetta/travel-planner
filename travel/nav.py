@@ -87,6 +87,7 @@ SECTIONS = [
         "people",
     ),
     ("drafts", _l("Drafts"), "inbox", "drafts", [], ("draft_",), "drafts"),
+    ("threads", _l("Open threads"), "branch", "threads", [], (), "drafts"),
 ]
 MONEY_PAGES = {"money", "bookings"}
 
@@ -107,6 +108,8 @@ def build(current: str, has_money: bool, badges: dict) -> dict:
         count, title = badges.get(key, (0, ""))
         if key == "drafts" and not count and current != "drafts":
             continue
+        if key == "threads" and not badges.get("threads_any", (0,))[0] and current != "threads":
+            continue  # only while a handoff board has something open
         views = [v for v in views if has_money or v[1] not in MONEY_PAGES]
         names = {url, *(v[1] for v in views)}
         by_name = not owner and bool(prefixes) and current.startswith(prefixes)

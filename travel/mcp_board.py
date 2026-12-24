@@ -6,7 +6,8 @@ at the link comes back marked `outside_party`.
 
 from . import board as boards
 from .mcp import Tool, _int, _schema, _text
-from .models_board import Board, Card, Party, Via
+from .models import Trip
+from .models_board import Board, Card, Offer, Party, Via
 from .services import ServiceError
 
 PARTY = {
@@ -38,7 +39,18 @@ def _card(board: Board, c: Card, full: bool = True) -> dict:
         "created": c.created.isoformat(timespec="minutes"),
         "updated": c.updated.isoformat(timespec="minutes"),
     }
+    if c.need or c.place or c.starts:
+        row["need"] = {
+            "kind": c.need or None,
+            "place": c.place,
+            "starts": c.starts.isoformat() if c.starts else None,
+            "ends": c.ends.isoformat() if c.ends else None,
+            "trip": {"id": c.trip_id, "title": c.trip.title} if c.trip_id else None,
+        }
+    found = boards.offers(c)
+    row["offers_open"] = sum(1 for o in found if o.status in boards.LIVE)
     if full:
+        row["offers"] = [_offer(board, o) for o in found]
         row["details"] = c.details
         row["comments"] = [
             {
@@ -48,6 +60,12 @@ def _card(board: Board, c: Card, full: bool = True) -> dict:
             }
             for m in c.comments.all()
         ]
+    return row
+
+
+def _offer(board: Board, o: Offer) -> dict:
+    row = boards.offer_dict(board, o)
+    row["written_by"] = _who(board, o.author, o.via)
     return row
 
 
@@ -104,8 +122,74 @@ def _add(user, arguments: dict, channel: str = "mcp") -> dict:
         _text(arguments, "title"),
         _text(arguments, "details"),
         _text(arguments, "waiting_on"),
+        need=_text(arguments, "need"),
+        place=_text(arguments, "place"),
+        starts=arguments.get("starts"),
+        ends=arguments.get("ends"),
+        trip=_trip(user, arguments),
     )
     return {"card": _card(b, card)}
+
+
+def _trip(user, arguments: dict):
+    pk = _int(arguments, "trip")
+    if pk is None:
+        return None
+    trip = Trip.objects.filter(pk=pk, owner=user).first()
+    if trip is None:
+        raise ServiceError("No such trip", {"trip": ["That isn't one of the user's trips."]})
+    return trip
+
+
+def _save_offer(user, arguments: dict, channel: str = "mcp") -> dict:
+    b = _board(user, arguments)
+    data = {k: arguments[k] for k in boards.OFFER_FIELDS if k in arguments}
+    if arguments.get("offer") is not None:
+        offer = boards.offer_of(b, _int(arguments, "offer"))
+        offer = boards.update_offer(
+            b, offer, Party.ASSISTANT, Via.CONNECTOR, _int(arguments, "version"), data
+        )
+    else:
+        card = boards.card_of(b, _int(arguments, "card", required=True))
+        offer = boards.add_offer(b, card, Party.ASSISTANT, Via.CONNECTOR, data)
+    return _after(b, offer)
+
+
+def _after(b: Board, offer: Offer) -> dict:
+    card = boards.card_of(b, offer.card_id)
+    out = {"offer": _offer(b, offer), "card": _card(b, card)}
+    if offer.status in boards.SETTLED:
+        out["note"] = "The other open offers on this card were dropped. " + (
+            f"Draft booking {offer.draft_id} waits for the user's review (list_drafts)."
+            if offer.draft_id
+            else "No draft booking was made: the offer needs starts_at and tz for one. "
+            "Add them, or use create_drafts once it is booked."
+        )
+    return out
+
+
+def _choose(user, arguments: dict, channel: str = "mcp") -> dict:
+    b = _board(user, arguments)
+    offer = boards.offer_of(b, _int(arguments, "offer", required=True))
+    offer = boards.choose(
+        b, offer, Party.ASSISTANT, Via.CONNECTOR, _int(arguments, "version", required=True)
+    )
+    return _after(b, offer)
+
+
+def _threads(user, arguments: dict, channel: str = "mcp") -> dict:
+    groups = boards.threads(user)
+    needs = [n for g in groups for n in g["needs"]]
+    live = [o for n in needs for o in n["offers"] if o["status"] in boards.LIVE]
+    return {
+        "open_cards": len(needs),
+        "waiting_on_user": sum(1 for n in needs if n["waiting_on"] == Party.OWNER),
+        "waiting_on_you": sum(1 for n in needs if n["waiting_on"] == Party.ASSISTANT),
+        "offers_open": len(live),
+        "offers_without_an_answer": sum(1 for o in live if o["no_answer_days"] is not None),
+        "by_trip": groups,
+        "note": boards.OUTSIDE,
+    }
 
 
 def _comment(user, arguments: dict, channel: str = "mcp") -> dict:
@@ -130,6 +214,29 @@ def _change(user, arguments: dict, channel: str = "mcp") -> dict:
     return {"card": _card(b, card)}
 
 
+OFFER_PROPS = {
+    "vendor": {"type": "string", "maxLength": 120, "description": "Who was asked"},
+    "channel": {"type": "string", "enum": list(Offer.Channel.values)},
+    "contact": {"type": "string", "maxLength": 160, "description": "A number or address"},
+    "status": {
+        "type": "string",
+        "enum": list(Offer.Status.values),
+        "description": (
+            "asked (no answer yet), quoted, held (kept for the user for now), unavailable, "
+            "dropped (no longer considered; say why in dropped_why), chosen, booked"
+        ),
+    },
+    "price": {"type": ["number", "string"], "description": "The whole price quoted"},
+    "currency": {"type": "string", "description": "Three letters, e.g. EUR"},
+    "terms": {"type": "string", "maxLength": 300, "description": "What the price covers"},
+    "valid_until": {"type": "string", "description": "Date the quote or hold lapses"},
+    "reference": {"type": "string", "maxLength": 60},
+    "notes": {"type": "string", "maxLength": boards.COMMENT},
+    "dropped_why": {"type": "string", "maxLength": 200},
+    "starts_at": {"type": "string", "description": "Local start, e.g. 2027-01-04T15:00"},
+    "ends_at": {"type": "string", "description": "Local end"},
+    "tz": {"type": "string", "description": "Time zone of those times, e.g. Europe/Lisbon"},
+}
 BOARD = {"type": "integer", "description": "The board's id, from list_boards"}
 CARD = {"type": "integer", "description": "The card's id, from get_board"}
 
@@ -241,6 +348,18 @@ TOOLS = [
                 "title": {"type": "string", "maxLength": boards.TITLE},
                 "details": {"type": "string", "maxLength": boards.DETAILS},
                 "waiting_on": PARTY,
+                "need": {
+                    "type": "string",
+                    "enum": list(Card.Need.values),
+                    "description": (
+                        "Set when the card is something to find and book (a car, a table, "
+                        "a room): the places asked are then recorded on it as offers."
+                    ),
+                },
+                "place": {"type": "string", "maxLength": 120, "description": "Where it is for"},
+                "starts": {"type": "string", "description": "First day it is for"},
+                "ends": {"type": "string", "description": "Last day it is for"},
+                "trip": {"type": "integer", "description": "One of the user's trips, by id"},
             },
             ("board", "title", "waiting_on"),
         ),
@@ -289,6 +408,66 @@ TOOLS = [
         run=_change,
         read_only=False,
         idempotent=True,
+    ),
+    Tool(
+        name="save_board_offer",
+        title="Record a place asked, or what it answered",
+        description=(
+            "Record one place that was asked about a card's need (give card and vendor), or "
+            "change one already there (give offer and the version you last read): its answer, "
+            "price, a hold, that it is unavailable, or that it was dropped. One offer per "
+            "place asked, kept up to date, so the user sees every thread and where it stands. "
+            "Marking one chosen or booked drops the others; choose only at the user's word. "
+            + boards.NOTICE
+        ),
+        input_schema=_schema(
+            {
+                "board": BOARD,
+                "card": CARD,
+                "offer": {"type": "integer", "description": "To change one: its id"},
+                "version": {"type": "integer", "description": "The offer's version, to change"},
+                **OFFER_PROPS,
+            },
+            ("board",),
+        ),
+        scope="write",
+        run=_save_offer,
+        read_only=False,
+    ),
+    Tool(
+        name="choose_board_offer",
+        title="Take one offer and drop the rest",
+        description=(
+            "Mark the offer the user has decided on. The other open offers on its card are "
+            "dropped, the card passes to the outside agent to book, and a draft booking is "
+            "made for the user's review when the offer has starts_at and tz. Only when the "
+            "user has said which one. This books and pays for nothing."
+        ),
+        input_schema=_schema(
+            {
+                "board": BOARD,
+                "offer": {"type": "integer", "description": "The offer's id, from get_board"},
+                "version": {"type": "integer", "description": "The offer's version"},
+            },
+            ("board", "offer", "version"),
+        ),
+        scope="write",
+        run=_choose,
+        read_only=False,
+        idempotent=True,
+    ),
+    Tool(
+        name="list_open_threads",
+        title="Everything still open across handoff boards",
+        description=(
+            "Every open card on all the user's boards, grouped by trip, with the offers on "
+            "each: who was asked, what they quoted, who hasn't answered, and whether a card "
+            "waits on you, the user or the outside agent. Start here when the user asks "
+            "where things stand."
+        ),
+        input_schema=_schema({}),
+        scope="read",
+        run=_threads,
     ),
     Tool(
         name="create_board",

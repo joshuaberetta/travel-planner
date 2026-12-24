@@ -21,6 +21,7 @@ from django.utils.translation import gettext as _
 from . import assets, billing, bucket, nav, office, overlaps, tips
 from .language import current
 from .models import Draft, Finding, Follow
+from .models_board import Card
 
 HEADER = "X-Page"
 
@@ -93,6 +94,9 @@ def navigation(request) -> dict:
     urgent = Finding.objects.filter(
         user=user, state=Finding.State.OPEN, urgency=Finding.Urgency.URGENT
     ).count()
+    open_cards = Card.objects.filter(
+        board__owner=user, board__closed_at=None, status__in=("todo", "picked", "needs_owner")
+    )
     badges = {
         "todo": (urgent, _("Urgent")),
         "overlaps": (overlaps.new_count(user), _("New overlaps")),
@@ -106,6 +110,8 @@ def navigation(request) -> dict:
             Draft.objects.filter(user=user, status=Draft.Status.PENDING).count(),
             _("Waiting for review"),
         ),
+        "threads": (open_cards.filter(waiting_on="owner").count(), _("Waiting on you")),
+        "threads_any": (open_cards.count(), ""),
     }
     match = getattr(request, "resolver_match", None)
     current = match.url_name or "" if match and match.app_name == "travel" else ""
