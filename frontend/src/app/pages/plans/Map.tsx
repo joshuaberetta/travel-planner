@@ -17,7 +17,7 @@ import { type Arc, type MapHandle, type Mover, type Pin, WorldMap } from "@/comp
 import { DAY, utc } from "@/lib/time";
 import { arcPoint } from "@/lib/world";
 import type { FeedStay } from "@/types";
-import { categoryWord, monthName, statusWord, t, T, tn } from "../../../i18n";
+import { categoryWord, list as names, monthName, statusWord, t, T, tn } from "../../../i18n";
 
 export const wide = true;
 
@@ -88,7 +88,9 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
   const { pins, arcs } = useMemo(() => {
     const places = new Map<string, Placed[]>();
     for (const s of stays) places.set(placeKey(s), [...(places.get(placeKey(s)) ?? []), s]);
-    const pins: Pin[] = [...places.entries()].map(([key, here]) => {
+    const pins: Pin[] = [...places.entries()].map(([key, all]) => {
+      // A joint stay is one stay with two people, not two: count it once.
+      const here = all.some((s) => !s.joint_of) ? all.filter((s) => !s.joint_of) : all;
       const category = only(here.map((s) => s.category));
       const status = (["confirmed", "tentative", "idea"] as const).find((x) => here.some((s) => s.status === x)) ?? "confirmed";
       const who = only(here.map((s) => s.person));
@@ -302,7 +304,7 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
         {stays.length > 0 && (
           <aside ref={panel} className="map-list" aria-label={t("Stays in date order")} hidden={!listOpen}>
             <ol ref={list}>
-              {stays.map((s, i) => {
+              {stays.filter((s) => !s.joint_of || !stays.some((o) => o.id === s.joint_of)).map((s, i) => {
                 const year = +s.start.slice(0, 4);
                 const head = !years.has(year);
                 years.add(year);
@@ -319,7 +321,7 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
                         <strong>{s.place.name}{s.place.country && s.place.name !== s.place.country ? <small> {s.place.country}</small> : null}</strong>
                         <span>{s.dates_label}</span>
                         <span className="muted">
-                          {feed.people.length > 1 && <>{who?.name} · </>}
+                          {(feed.people.length > 1 || !!s.companions?.length) && <>{names([who?.name ?? "", ...(s.companions ?? []).map((c) => c.name)].filter(Boolean))} · </>}
                           {s.category !== "hidden" && categoryWord(s.category)}{s.status && s.status !== "confirmed" ? ` · ${statusWord(s.status)}` : ""}
                           {s.overlap && <em className="hot"> · {t("overlap")}</em>}
                         </span>

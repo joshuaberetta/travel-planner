@@ -1059,6 +1059,8 @@ class Draft(models.Model):
     match_id = models.PositiveBigIntegerField(null=True, blank=True)
     match_reason = models.CharField(max_length=20, blank=True)
     problems = models.JSONField(default=dict, blank=True)
+    # Things to look at before saving that don't stop it: a doubtful place match.
+    warnings = models.JSONField(default=list, blank=True)
     channel = models.CharField(max_length=80, default="web")
     created = models.DateTimeField(auto_now_add=True)
     decided_at = models.DateTimeField(null=True, blank=True)

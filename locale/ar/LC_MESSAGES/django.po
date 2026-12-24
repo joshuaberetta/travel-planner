@@ -636,6 +636,11 @@ msgstr "أُضيفت %(place)s إلى «%(title)s» منذ ذلك الحين."
 msgid "%(place)s was removed from “%(title)s” since."
 msgstr "أُزيلت %(place)s من «%(title)s» منذ ذلك الحين."
 
+#: travel/bucket.py
+#, python-format
+msgid "%(places)s places don't fit in %(nights)s nights: give a longer stretch."
+msgstr "‏%(places)s أماكن لا تتّسع لها %(nights)s ليالٍ: اختر مدة أطول."
+
 #: travel/billing.py
 #, python-format
 msgid "%(plan)s includes %(feature)s."
@@ -1749,6 +1754,10 @@ msgstr "إلغاء"
 msgid "Cancel a subscription"
 msgstr "إلغاء اشتراك"
 
+#: travel/pagedata_people.py
+msgid "Cancel by"
+msgstr "الإلغاء حتى"
+
 #: travel/models.py travel/models_board.py
 msgid "Cancelled"
 msgstr "ملغى"
@@ -2016,7 +2025,7 @@ msgstr "تم النسخ باسم «%(title)s». يمكن تغييره لتجرب
 msgid "Copied “%(title)s” as “%(copy)s”"
 msgstr "نسخ «%(title)s» باسم «%(copy)s»"
 
-#: travel/costs.py travel/forms_json.py
+#: travel/costs.py travel/forms_json.py travel/pagedata_people.py
 msgid "Cost"
 msgstr "التكلفة"
 
@@ -3724,6 +3733,11 @@ msgstr[3] "تُركت %(count)s تقييمات من تقييماتك كما هي
 msgstr[4] "تُرك %(count)s تقييمًا من تقييماتك كما هي."
 msgstr[5] "تُرك %(count)s تقييم من تقييماتك كما هي."
 
+#: travel/pagedata_people.py
+#, python-format
+msgid "Leg %(n)s"
+msgstr "المرحلة %(n)s"
+
 #: templates/legal/privacy.html
 msgid "Legal bases"
 msgstr "الأسس القانونية"
@@ -4457,7 +4471,7 @@ msgid "Not this trip"
 msgstr "ليس في هذه الرحلة"
 
 #: travel/costs.py travel/forms_bucket.py travel/forms_decide.py
-#: travel/forms_json.py
+#: travel/forms_json.py travel/pagedata_people.py
 msgid "Notes"
 msgstr "الملاحظات"
 
@@ -5150,7 +5164,7 @@ msgstr "يمكن أن تكون الإيصالات صورًا بصيغة JPEG أ�
 msgid "Record payments you made or received yourself."
 msgstr "لا يمكنك تسجيل سوى الدفعات التي دفعتها أو استلمتها بنفسك."
 
-#: templates/pwa/offline.html
+#: templates/pwa/offline.html travel/pagedata_people.py
 msgid "Reference"
 msgstr "المرجع"
 
@@ -5521,7 +5535,7 @@ msgstr "الفصل"
 msgid "Seasons shift and festivals move: check dates before you book."
 msgstr "تتبدل المواسم وتتغير مواعيد المهرجانات: يلزم التحقق من التواريخ قبل الحجز."
 
-#: templates/pwa/offline.html travel/models.py
+#: templates/pwa/offline.html travel/models.py travel/pagedata_people.py
 msgid "Seat or room"
 msgstr "المقعد أو الغرفة"
 
@@ -5947,7 +5961,7 @@ msgstr "ملاحظات أولية"
 msgid "Starting a group trip is part of Plus."
 msgstr "بدء رحلة جماعية جزء من Plus."
 
-#: travel/forms_json.py
+#: travel/forms_json.py travel/pagedata_people.py
 msgid "Status"
 msgstr "الحالة"
 
@@ -6760,6 +6774,11 @@ msgid "This needs doing soon:"
 msgstr "هذا يلزم إنجازه قريبًا:"
 
 #: travel/bucket.py
+#, python-format
+msgid "This one has a region and no place, and a stay needs a place: name a place in %(region)s to put it on dates, or make the trip without dates."
+msgstr "لهذه منطقة بلا مكان محدّد، والإقامة تحتاج إلى مكان: اذكر مكانًا في %(region)s لتحديد تواريخ لها، أو أنشئ الرحلة بلا تواريخ."
+
+#: travel/bucket.py
 msgid "This one is a trip already."
 msgstr "هذه أصبحت رحلة بالفعل."
 
@@ -7003,7 +7022,7 @@ msgstr "إشعارات أيام السفر"
 msgid "Travelled together"
 msgstr "سفر مشترك"
 
-#: travel/forms_json.py
+#: travel/forms_json.py travel/pagedata_people.py
 msgid "Travellers"
 msgstr "المسافرون"
 
@@ -7663,6 +7682,10 @@ msgstr "النبيذ"
 #: travel/models_bucket.py
 msgid "Winter"
 msgstr "الشتاء"
+
+#: travel/pagedata_people.py
+msgid "With"
+msgstr "مع"
 
 #: travel/models.py
 msgid "Work"

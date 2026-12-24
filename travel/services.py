@@ -11,6 +11,7 @@ Writes take a `channel` ("web", "mcp:<client>", "import") so the audit log
 """
 
 import logging
+import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -417,34 +418,93 @@ def _same_text(a: str, b: str) -> bool:
     return geocoding.plain(a) == geocoding.plain(b)
 
 
+def reference_key(reference: str) -> str:
+    """A booking reference as it is compared: "#testab", "TEST AB" and "TESTAB" are one."""
+    return "".join(c for c in (reference or "").upper() if c.isalnum())
+
+
+_CODE = re.compile(r"\b[A-Z]{3}\b")
+_FLIGHT = re.compile(r"\b([A-Z][A-Z0-9]|[A-Z0-9][A-Z])\s?(\d{1,4})\b")
+
+
+def _stop(text: str) -> tuple[str, str]:
+    """(airport or station code, name) of one end of a route: "Lisbon (LIS)"
+    is ("LIS", "lisbon"), "LIS" is ("LIS", "") and "Lisbon" is ("", "lisbon")."""
+    text = (text or "").strip()
+    inside = re.search(r"\(([A-Za-z]{3})\)", text)
+    if inside:
+        return inside.group(1).upper(), geocoding.plain(
+            text[: inside.start()] + text[inside.end() :]
+        )
+    if _CODE.fullmatch(text):
+        return text, ""
+    return "", geocoding.plain(text)
+
+
+def same_stop(a: str, b: str) -> bool | None:
+    """Whether two wordings name the same end of a route; None when it can't
+    be told (a code against a name, or one of them empty)."""
+    (code_a, name_a), (code_b, name_b) = _stop(a), _stop(b)
+    if code_a and code_b:
+        return code_a == code_b
+    if name_a and name_b:
+        return name_a == name_b
+    return None
+
+
+def flight_numbers(*texts: str) -> set[str]:
+    """Flight numbers written in a title or a note: "TP 259" and "TP259" are one."""
+    found = set()
+    for text in texts:
+        for carrier, number in _FLIGHT.findall((text or "").upper()):
+            if not (carrier + number).isdigit():
+                found.add(f"{carrier}{int(number)}")
+    return found
+
+
 def match_booking(user, data: dict) -> tuple[Booking | None, str, list[Booking]]:
     """(booking, reason, unclear) for the saved booking this data is about.
-    Same reference and start: that one. Same reference and route with another
-    time: that one too (the time changed), since one reference can cover
-    several legs. `unclear` lists the bookings it could be when it can't tell."""
-    reference = (data.get("reference") or "").strip()
-    if not reference:
+    The reference is compared without case, spaces or "#". Same reference and
+    start: that one. Same reference and route with another time: that one too
+    (the time changed); the route is compared by airport codes where both have
+    them, so "Lisbon (LIS)" and "LIS" are one, and a return leg or a
+    connection on the same reference stays its own booking. `unclear` lists
+    the bookings it could be when it can't tell."""
+    key = reference_key(data.get("reference"))
+    if not key:
         return None, "", []
-    mine = Booking.objects.filter(owner_id=user.pk, reference__iexact=reference)
+    kind = data.get("kind") or ""
+    mine = [
+        b
+        for b in Booking.objects.filter(owner_id=user.pk).exclude(reference="")
+        if reference_key(b.reference) == key
+    ]
     start = booking_start(data)
     if start is not None:
-        exact = mine.filter(starts_at=start).first()
-        if exact is not None:
-            return exact, "reference", []
-    origin, destination = data.get("origin") or "", data.get("destination") or ""
-    kind = data.get("kind") or ""
+        exact = [b for b in mine if b.starts_at == start]
+        if exact:
+            return exact[0], "reference", []
     rows = [b for b in mine if not kind or b.kind == kind]
-    if origin or destination:
-        same = [
-            b
-            for b in rows
-            if _same_text(b.origin, origin) and _same_text(b.destination, destination)
-        ]
-    else:
-        same = rows if len(rows) == 1 and not (rows[0].origin or rows[0].destination) else []
+    origin, destination = data.get("origin") or "", data.get("destination") or ""
+    numbers = flight_numbers(data.get("title") or "")
+    same, maybe = [], []
+    for b in rows:
+        ends = (same_stop(b.origin, origin), same_stop(b.destination, destination))
+        theirs = flight_numbers(b.title)
+        if False in ends:
+            continue  # another leg on the same reference
+        if ends == (True, True):
+            same.append(b)
+        elif numbers and theirs:
+            if numbers & theirs:
+                same.append(b)
+        elif not (origin or destination) and not (b.origin or b.destination):
+            same.append(b)
+        else:
+            maybe.append(b)
     if len(same) == 1:
         return same[0], "reference_route", []
-    return None, "", same
+    return None, "", same or maybe
 
 
 def find_booking(user, reference: str, starts_at):
@@ -452,9 +512,11 @@ def find_booking(user, reference: str, starts_at):
     reference = (reference or "").strip()
     if not reference or starts_at is None:
         return None
-    return Booking.objects.filter(
-        owner_id=user.pk, reference__iexact=reference, starts_at=starts_at
-    ).first()
+    key = reference_key(reference)
+    for b in Booking.objects.filter(owner_id=user.pk, starts_at=starts_at).exclude(reference=""):
+        if reference_key(b.reference) == key:
+            return b
+    return None
 
 
 BOOKING_TIMES = ("starts_at", "ends_at", "cancel_by")

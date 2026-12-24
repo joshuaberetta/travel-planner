@@ -317,21 +317,21 @@ def _saved(obj, dry: bool, matched: bool = False) -> dict:
 def _add_booking(user, arguments: dict, channel="mcp") -> dict:
     existing = _owned(user, Booking, arguments)
     data = _amounts(_form_data(arguments, BOOKING_ARGS))
-    matched = False
     if existing is None:
         if "starts_at" not in data or "start_tz" not in data:
             raise RpcError(INVALID_PARAMS, "starts_at and start_tz are required for a new booking")
         found, _reason, unclear = services.match_booking(user, data)
         if found is not None and not arguments.get("as_new"):
-            existing, matched = found, True
+            existing = found
         elif unclear and not arguments.get("as_new"):
             ids = ", ".join(str(b.pk) for b in unclear)
             raise services.ServiceError(
                 "Which booking is this?",
                 {
                     "reference": [
-                        f"{len(unclear)} saved bookings have this reference and route (ids "
-                        f"{ids}). Give id to change one of them, or as_new: true to add another."
+                        f"This reference is already on saved booking(s) with id {ids}, and the "
+                        "route can't be told apart from here. Give id to change one of "
+                        "them, or as_new: true to add another leg."
                     ]
                 },
             )
@@ -340,7 +340,9 @@ def _add_booking(user, arguments: dict, channel="mcp") -> dict:
         data.setdefault("source", channel.removeprefix("mcp:"))
 
     def run(dry):
-        return _saved(services.save_booking(user, data, existing, channel), dry, matched)
+        return _saved(
+            services.save_booking(user, data, existing, channel), dry, existing is not None
+        )
 
     return _run_write(arguments, run)
 

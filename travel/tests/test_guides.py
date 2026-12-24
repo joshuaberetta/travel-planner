@@ -190,6 +190,8 @@ class ConnectorTests(Base):
         data, _failed = self.call("get_place_guide", **key)
         self.assertIsNone(data["guide"])
         chapter = {k: v for k, v in GUIDE.items() if k not in ("season", "trips")}
+        # The connector names a field it doesn't know instead of dropping it.
+        chapter["phrases"] = GUIDE["phrases"][:1]
         thin = {**chapter, "how": "thin", "food": "thin", "areas": "thin"}
         _data, failed = self.call("save_place_guide", **key, **thin)
         self.assertTrue(failed)

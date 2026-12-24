@@ -45,6 +45,9 @@ def _brief_dict(b: PlaceBrief) -> dict:
 def _list_todo(user, arguments: dict, channel: str = "mcp") -> dict:
     agent_rules.sync(user)
     p = user.profile
+    today = timezone.localdate()
+    horizon = today + timedelta(days=settings.AGENT_HORIZON_DAYS)
+    later = [s for s in agent.my_stays(user, today) if s.start_date > horizon]
     rows = Finding.objects.filter(user=user).select_related("stay")
     if not arguments.get("include_closed"):
         rows = findings.open_for(user)
@@ -69,6 +72,18 @@ def _list_todo(user, arguments: dict, channel: str = "mcp") -> dict:
             }
             for s in agent.upcoming(user)
         ],
+        # Said, so a list that stops is not read as "nothing after this".
+        "covers_until": horizon,
+        "later_stays": {
+            "count": len(later),
+            "first_start": later[0].start_date if later else None,
+            "note": (
+                f"The to-do list looks {settings.AGENT_HORIZON_DAYS} days ahead. "
+                f"{len(later)} later stay(s) are not listed here yet; get_overview has them."
+            )
+            if later
+            else "",
+        },
         "note": (
             "Not legal or medical advice: the traveller must confirm entry, visa "
             "and health rules with the official source."

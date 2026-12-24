@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FeedStay } from "../types";
-import { meetings, nights } from "./Journey";
+import { bunches, meetings, nights } from "./Journey";
 
 const stay = (id: number, person: number, start: string, end: string, lat: number, lng: number, overlap = true): FeedStay => ({
   id, person, level: "full", start, end, end_exclusive: end, date_precision: "exact", dates_label: "", title: "", category: "personal",
@@ -24,5 +24,12 @@ describe("timeline", () => {
     ]);
     expect(found.map((m) => [m.a, m.b, m.place])).toEqual([[1, 2, "Lisbon"]]);
     expect(new Date(found[0].start).toISOString().slice(0, 10)).toBe("2027-01-28");
+  });
+
+  it("groups marks that would sit on top of each other", () => {
+    // A van and a flight on one day, then something three weeks on.
+    const at = [100, 104, 330, 331, 345, 500];
+    expect(bunches(at, (n) => n).map((b) => b.length)).toEqual([2, 3, 1]);
+    expect(bunches([500, 100], (n) => n)).toEqual([[100], [500]]);
   });
 });

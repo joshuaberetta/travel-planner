@@ -6,6 +6,10 @@ you), keep the user's name and travel details current (the to-do list needs
 them), and find duplicate or clashing stays.
 """
 
+import re
+
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -159,6 +163,19 @@ def _follow_someone(user, arguments: dict, channel: str = "mcp") -> dict:
             {"__all__": ["Following more people is part of Plus."]},
         )
     target = find_user(who)
+    if target is None:
+        # A username that isn't one reads the same as one that is, so nobody can
+        # tell who is on here. But text that is neither can't be anyone.
+        try:
+            if "@" in who:
+                validate_email(who)
+            elif not re.fullmatch(r"[\w.+-]{1,150}", who):
+                raise ValidationError("")
+        except ValidationError:
+            raise ServiceError(
+                "Not asked",
+                {"who": [f"{who!r} is not a username or an email address."]},
+            ) from None
     if target == user:
         raise RpcError(INVALID_PARAMS, "That's the user's own account")
     # Same answer whether or not the account exists, as in the web app, so this
@@ -301,10 +318,11 @@ def _update_my_details(user, arguments: dict, channel: str = "mcp") -> dict:
     name = _text(arguments, "name")
     if not given and not name:
         raise RpcError(INVALID_PARAMS, "Nothing to change: give at least one field")
+    # Before the form: checking it writes the new values onto the profile in memory.
+    before = _my_details(user)
     form = TravelDetailsForm(data, instance=profile)
     if not form.is_valid():
         raise ServiceError("Details not saved", _errors(form))
-    before = _my_details(user)
 
     def run(dry):
         form.save()

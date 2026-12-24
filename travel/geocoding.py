@@ -182,6 +182,24 @@ def plain(text: str) -> str:
     return " ".join("".join(c if c.isalnum() else " " for c in flat.lower()).split())
 
 
+# Words spelt two ways for the same thing: a Thai island is Ko or Koh.
+SAME_WORD = {"koh": "ko", "saint": "st", "mount": "mt"}
+FAR_KM = 3000  # further than this from every stay around it: worth a look
+
+
+def fold(text: str) -> str:
+    """`plain`, with words that are spelt two ways brought to one."""
+    return " ".join(SAME_WORD.get(w, w) for w in plain(text).split())
+
+
+def respelt(name: str) -> str:
+    """The name's other common spelling ("Koh Chang" -> "Ko Chang"), or ""."""
+    swap = {"koh": "Ko", "ko": "Koh"}
+    words = name.split()
+    out = [swap.get(w.lower(), w) for w in words]
+    return " ".join(out) if out != words else ""
+
+
 @dataclass
 class Found:
     """The place chosen for a name, and what else it could have been."""
@@ -225,10 +243,10 @@ def _split(query: str) -> tuple[str, str]:
 
 
 def _local_exact(name: str) -> list[PlaceResult]:
-    want = plain(name)
+    want = fold(name)
     if len(want) < MIN_QUERY_LENGTH:
         return []
-    first = name.split()[0][:3]
+    first = name.split()[0][:2]
     rows = Place.objects.filter(name__icontains=first) | Place.objects.filter(city__icontains=first)
     # Accents differ between what was typed and what was saved, so also by letters.
     rows = list(rows.distinct()[:200]) or []
@@ -245,12 +263,12 @@ def _local_exact(name: str) -> list[PlaceResult]:
             kind="saved",
         )
         for p in rows
-        if want in (plain(p.name), plain(p.city))
+        if want in (fold(p.name), fold(p.city))
     ]
 
 
 def _score(r: PlaceResult, want: str, order: int, near, local: bool) -> float:
-    name = plain(r.name)
+    name = fold(r.name)
     score = KIND_RANK.get(r.kind, 1 if r.kind == "saved" else VENUE) + order * 0.1
     if name != want:
         score += 1 if name.startswith(want) or want.startswith(name) else 3
@@ -269,17 +287,26 @@ def find(query: str, country: str = "", point=None, near=()) -> Found | None:
     whoever asks knows them. The answer says when it should be looked at."""
     name, in_query = _split(query)
     country = (country or in_query or "").upper()
-    want = plain(name)
-    if len(want) < MIN_QUERY_LENGTH:
+    want = fold(name)
+    if len(plain(name)) < MIN_QUERY_LENGTH:
         return None
     local = _local_exact(name)
     remote = search_remote(query, limit=8)
     if in_query and not any(r.country == country for r in remote):
         remote += search_remote(name, limit=8)
+    other = respelt(name)
+    if other:
+        remote += search_remote(other, limit=8)
     if near and not any(
         haversine_km(r.lat, r.lng, lat, lng) <= NEAR_KM for r in local + remote for lat, lng in near
     ):
         remote += search_remote(name, limit=8, near=near[0])
+        if other:
+            remote += search_remote(other, limit=8, near=near[0])
+    if point is not None and not any(
+        haversine_km(r.lat, r.lng, point[0], point[1]) <= CLOSE_KM for r in local + remote
+    ):
+        remote += search_remote(name, limit=8, near=point)
     seen, rows = set(), []
     for order, r in enumerate(local + remote):
         key = (r.source, r.source_id) if r.source_id else (plain(r.name), round(r.lat, 1))
@@ -293,13 +320,25 @@ def find(query: str, country: str = "", point=None, near=()) -> Found | None:
             for r, _ in rows
             if not country or r.country == country
         ]
-        close = sorted((km, r) for km, r in close if km <= CLOSE_KM)
-        if close:
-            return Found(close[0][1])
-        if not country:
+        close = sorted(((km, n, r) for n, (km, r) in enumerate(close) if km <= CLOSE_KM))
+        named = [r for _km, _n, r in close if fold(r.name) == want]
+        if named:
+            return Found(named[0])
+        if not close and not country:
             return None
-        made = PlaceResult(name[:200], "", country, float(point[0]), float(point[1]), "manual")
-        return Found(made)
+        # Whoever gives coordinates knows the spot: keep their name for it, at
+        # their point, and take only the country (and town) from what is nearby.
+        beside = close[0][2] if close else None
+        return Found(
+            PlaceResult(
+                name=name[:200],
+                city=(beside.city if beside and beside.city != beside.name else ""),
+                country=country or beside.country,
+                lat=float(point[0]),
+                lng=float(point[1]),
+                source="manual",
+            )
+        )
     if country:
         there = [(r, order) for r, order in rows if r.country == country]
         if not there:
@@ -314,7 +353,7 @@ def find(query: str, country: str = "", point=None, near=()) -> Found | None:
     best_score, _n, best = scored[0]
     others = [r for _s, _n, r in scored[1:5]]
     doubts = []
-    if plain(best.name) != want and want not in plain(best.name):
+    if fold(best.name) != want and want not in fold(best.name):
         doubts.append(f"The name found, “{best.name}”, is not the name given, “{name}”.")
     if best.kind == "venue":
         doubts.append("This is a venue or an address, not a town or an island.")
@@ -324,6 +363,12 @@ def find(query: str, country: str = "", point=None, near=()) -> Found | None:
             f"pinned at a single point{' in ' + best.country if best.country else ''}. "
             "Name the places in it, or give it as a region where the tool takes one."
         )
+    if near:
+        km = min(haversine_km(best.lat, best.lng, lat, lng) for lat, lng in near)
+        if km > FAR_KM:
+            doubts.append(
+                f"This is about {round(km, -2):,.0f} km from the stays before and after it."
+            )
     if not country:
         rivals = {
             r.country
