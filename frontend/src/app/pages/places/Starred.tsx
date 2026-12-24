@@ -6,7 +6,7 @@ import { Icon } from "@/components/Icon";
 import { type Pin, WorldMap } from "@/components/WorldMap";
 import { Empty, Out, PageHead, Prose } from "@/components/bits";
 import { Form, PostButton } from "@/lib/router";
-import { t, T, tn } from "../../../i18n";
+import { list as joined, t, T, tn } from "../../../i18n";
 import "../../../styles/social.css";
 import "../../../styles/starred.css";
 
@@ -15,7 +15,7 @@ export const wide = true;
 export interface Place {
   id: number; title: string; city: string; country: string; country_name: string; kind: string; kind_label: string;
   note: string; link: string; map_link: string; lat: number | null; lng: number | null; been: boolean;
-  recommended_by?: string; private_note?: string; lists?: number[];
+  recommended_by?: string; private_note?: string; lists?: number[]; spot?: string; also?: string[];
 }
 interface List { id: number; name: string; intro: string; count: number; shared: boolean; link: string }
 interface Props {
@@ -178,6 +178,7 @@ export default function Starred({ places, lists, kinds, countries, urls }: Props
                 {(p.recommended_by || p.private_note) && (
                   <p className="small st-private"><span className="tag">{t("Only you")}</span> {[p.recommended_by && t("Recommended by {name}", { name: p.recommended_by }), p.private_note].filter(Boolean).join(" · ")}</p>
                 )}
+                {(p.also?.length ?? 0) > 0 && <p className="small muted">{t("Also recommended by {names}", { names: joined(p.also!) })}</p>}
                 {(p.lists?.length ?? 0) > 0 && <p className="small muted">{t("On: {lists}", { lists: lists.filter((l) => p.lists!.includes(l.id)).map((l) => l.name).join(", ") })}</p>}
                 <p className="form-actions">
                   <button type="button" className="link" aria-expanded={editing === p.id} onClick={() => setEditing(editing === p.id ? null : p.id)}>{t("Edit")}</button>

@@ -4481,6 +4481,10 @@ msgstr "تعذّر العثور على هذه الإقامة."
 msgid "No such tip of yours."
 msgstr "لا توجد لديك نصيحة كهذه."
 
+#: travel/starred.py
+msgid "No such tip."
+msgstr "لا توجد نصيحة كهذه."
+
 #: travel/group.py travel/trips.py travel/views_group.py
 msgid "No such trip."
 msgstr "تعذّر العثور على هذه الرحلة."
@@ -5615,6 +5619,10 @@ msgstr "محفوظة"
 msgid "Saved %(name)s."
 msgstr "تم حفظ %(name)s."
 
+#: travel/views_social.py travel/views_starred.py
+msgid "Saved to your starred places."
+msgstr "تم الحفظ في أماكنك المميزة."
+
 #: travel/views_sharing.py
 #, python-format
 msgid "Saved who's in “%(name)s”."
@@ -6490,6 +6498,10 @@ msgstr "هذا الشخص ليس في قائمتك."
 #: travel/costs.py
 msgid "That picture is over 10 MB. Try a smaller one."
 msgstr "حجم هذه الصورة أكبر من 10 ميغابايت. يُرجى تجربة صورة أصغر."
+
+#: travel/starred.py
+msgid "That place is no longer on the list."
+msgstr "لم يعد هذا المكان في القائمة."
 
 #: travel/now.py
 msgid "That position didn't come through."
@@ -8037,6 +8049,10 @@ msgstr "تعود إلى الأماكن التي تحبها: عدد زيارات�
 #: travel/tips.py
 msgid "You have a lot of questions waiting. Give people time to answer first."
 msgstr "لديك أسئلة كثيرة بانتظار الرد. امنح الآخرين وقتًا للإجابة أولًا."
+
+#: travel/views_social.py travel/views_starred.py
+msgid "You have it already."
+msgstr "لديك هذا المكان بالفعل."
 
 #: travel/views_group.py
 #, python-format

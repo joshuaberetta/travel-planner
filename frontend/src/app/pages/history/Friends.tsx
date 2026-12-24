@@ -15,7 +15,7 @@ interface Who { name: string; username: string; colour: string }
 interface Friend extends Who { codes: string[]; cities: { name: string; country: string }[]; compare: string }
 interface Tip {
   id: number; country: string; country_name: string; city: string; kind: string; kind_label: string; title: string; body: string; link: string;
-  by: string; username: string; colour: string; mine: boolean; request: number | null; date: string;
+  by: string; username: string; colour: string; mine: boolean; request: number | null; date: string; saved?: boolean;
 }
 interface Question { id: number; who: Who; country: string; country_name: string; city: string; message: string; status: "open" | "answered" | "declined"; date: string }
 interface Props {
@@ -34,6 +34,9 @@ function TipCard({ tip }: { tip: Tip }) {
         <span className="tag">{tip.kind_label}</span>
         <span className="muted small">{place(tip.city, tip.country_name)} · {tip.mine ? t("you") : tip.by}</span>
         {tip.mine && <PostButton to="" data={{ do: "tip_delete", id: tip.id }} confirm={t("Remove this tip?")} className="link danger">{t("Remove")}</PostButton>}
+        {!tip.mine && (tip.saved
+          ? <span className="muted small">{t("In your starred places")}</span>
+          : <PostButton to="" data={{ do: "tip_save", id: tip.id }} className="link">{t("Save to my places")}</PostButton>)}
       </span>
       <Prose text={tip.body} links />
     </li>

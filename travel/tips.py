@@ -11,6 +11,7 @@ history (travel.history.can_see) while that holds; and the person whose
 question it answers. Nobody else, and never someone either side has blocked.
 """
 
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -18,7 +19,7 @@ from django.utils.translation import gettext as _
 from . import countries, history
 from .models import Follow, Profile
 from .models_group import Block
-from .models_social import Tip, TipRequest
+from .models_social import Spot, Tip, TipRequest
 
 MAX_OPEN = 20  # questions one person can have waiting
 MAX_TIPS = 500
@@ -184,7 +185,9 @@ def add_tip(
         raise TipError(_("A link starts with http:// or https://."))
     if Tip.objects.filter(author=author).count() >= MAX_TIPS:
         raise TipError(_("That's a lot of tips. Remove one before adding more."))
-    tip = Tip.objects.create(
+    spot = extras.pop("spot", None)
+    tip = Tip(
+        spot=spot,
         author=author,
         country=country,
         city=city.strip()[:120],
@@ -195,14 +198,38 @@ def add_tip(
         request=request,
         **_extras(extras),
     )
+    with transaction.atomic():
+        if tip.spot is None:
+            tip.spot = Spot.objects.create(**_spot_details(tip))
+        tip.save()
     if request is not None and request.status != TipRequest.Status.ANSWERED:
         request.status, request.answered_at = TipRequest.Status.ANSWERED, timezone.now()
         request.save(update_fields=["status", "answered_at"])
     return tip
 
 
+def _spot_details(tip) -> dict:
+    return {
+        "name": tip.title,
+        "city": tip.city,
+        "country": tip.country,
+        "lat": tip.lat,
+        "lng": tip.lng,
+        "link": tip.link,
+    }
+
+
 def delete_tip(user, pk) -> bool:
-    return bool(Tip.objects.filter(pk=pk, author=user).delete()[0])
+    """Remove one's own tip. The place it was about goes too once nobody
+    else has it; anyone who saved it keeps theirs untouched."""
+    tip = Tip.objects.filter(pk=pk, author=user).first()
+    if tip is None:
+        return False
+    spot_id = tip.spot_id
+    tip.delete()
+    if spot_id and not Tip.objects.filter(spot_id=spot_id).exists():
+        Spot.objects.filter(pk=spot_id).delete()
+    return True
 
 
 def visible(viewer, country: str = ""):
@@ -220,8 +247,10 @@ def visible(viewer, country: str = ""):
     return qs.select_related("author__person").distinct()
 
 
-def tip_dict(tip, viewer) -> dict:
+def tip_dict(tip, viewer, starred=frozenset()) -> dict:
+    """`starred`: the ids of the places the viewer has starred themselves."""
     return {
+        "saved": tip.author_id != viewer.pk and tip.spot_id in starred,
         "id": tip.pk,
         "country": tip.country,
         "country_name": countries.name(tip.country),
@@ -324,4 +353,8 @@ def edit_tip(user, pk, **changes) -> Tip:
     for key, value in _extras(changes).items():
         setattr(tip, key, value)
     tip.save()
+    # The shared place follows its first star's edits until someone else has
+    # saved it; after that each person's copy changes alone.
+    if tip.spot_id and not Tip.objects.filter(spot_id=tip.spot_id).exclude(pk=tip.pk).exists():
+        Spot.objects.filter(pk=tip.spot_id).update(**_spot_details(tip))
     return tip

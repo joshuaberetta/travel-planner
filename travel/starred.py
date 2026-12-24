@@ -18,7 +18,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from . import countries, tips
-from .models_social import PlaceList, Tip
+from .models_social import PlaceList, Spot, Tip
 from .tips import TipError
 
 MAX_LISTS = 50
@@ -75,13 +75,85 @@ def save(user, data: dict, pk=None) -> Tip:
     return tip
 
 
+def mine(user) -> set[int]:
+    """The ids of the places the user has starred: for "you have this"."""
+    return set(
+        Tip.objects.filter(author=user, spot__isnull=False).values_list("spot_id", flat=True)
+    )
+
+
+def from_friend(user, pk) -> Tip:
+    """Someone else's tip the user may read, to save for themselves."""
+    found = tips.visible(user).exclude(author=user).filter(pk=pk).first()
+    if found is None:
+        raise TipError(_("No such tip."))
+    return found
+
+
+def from_link(token: str, code: str) -> Tip:
+    """A place on a list shared by link, by the code the page gives it."""
+    found = None
+    if token and len(token) >= 20 and code:
+        found = Tip.objects.filter(lists__token=token, spot__code=code).first()
+    if found is None:
+        raise TipError(_("That place is no longer on the list."))
+    return found
+
+
+def save_from(user, source: Tip) -> tuple[Tip, bool]:
+    """Star for yourself a place someone else has, in one go. What comes
+    across is the place: its name, where it is, its kind and link. Their
+    words, private note and who told them stay theirs. It starts as
+    somewhere you want to go, with their name as who recommended it, which
+    only you see. Having it already is not an error: (yours, False)."""
+    if source.author_id == user.pk:
+        return source, False
+    if source.spot_id:
+        have = Tip.objects.filter(author=user, spot_id=source.spot_id).first()
+        if have is not None:
+            return have, False
+    with transaction.atomic():
+        if source.spot_id is None:  # from before places were shared
+            source.spot = Spot.objects.create(**tips._spot_details(source))
+            source.save(update_fields=["spot"])
+        made = tips.add_tip(
+            user,
+            country=source.country,
+            title=source.title,
+            kind=source.kind,
+            city=source.city,
+            link=source.link,
+            lat=source.lat,
+            lng=source.lng,
+            been=False,
+            recommended_by=source.author.person.name,
+            spot=source.spot,
+        )
+    return made, True
+
+
+def also(user, own) -> dict[int, list[str]]:
+    """For the user's places: the friends who recommend the same one, by
+    place. Only tips the user may already read count, so starring a place
+    tells nobody anything; there is no count of the rest."""
+    spots = {t.spot_id: t.pk for t in own if t.spot_id}
+    out: dict[int, list[str]] = {}
+    if not spots:
+        return out
+    theirs = tips.visible(user).exclude(author=user).filter(spot_id__in=spots)
+    for tip in theirs.select_related("author__person"):
+        out.setdefault(spots[tip.spot_id], []).append(tip.author.person.name)
+    return {pk: sorted(set(names)) for pk, names in out.items()}
+
+
 def places(user):
     return Tip.objects.filter(author=user).prefetch_related("lists").order_by("-created")
 
 
-def place_dict(tip: Tip) -> dict:
-    """A starred place as its owner sees it."""
+def place_dict(tip: Tip, also=()) -> dict:
+    """A starred place as its owner sees it. `also`: friends who recommend it."""
     return {
+        "also": list(also),
         "id": tip.pk,
         "title": tip.title,
         "city": tip.city,
@@ -206,6 +278,7 @@ def public(token: str) -> dict | None:
         "places": [
             {
                 "id": n,
+                "spot": tip.spot.code if tip.spot_id else "",
                 "title": tip.title,
                 "city": tip.city,
                 "country": tip.country,
@@ -219,6 +292,8 @@ def public(token: str) -> dict | None:
                 "lng": tip.lng,
                 "been": tip.been,
             }
-            for n, tip in enumerate(found.places.order_by("city", "title"), 1)
+            for n, tip in enumerate(
+                found.places.select_related("spot").order_by("city", "title"), 1
+            )
         ],
     }

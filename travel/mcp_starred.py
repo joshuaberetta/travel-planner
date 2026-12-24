@@ -9,9 +9,12 @@ from .models_social import Tip
 from .pages import url
 
 
-def _row(tip: Tip) -> dict:
-    d = starred.place_dict(tip)
+def _row(tip: Tip, also=()) -> dict:
+    d = starred.place_dict(tip, also)
     return {
+        # Friends whose tip on this same place the user may read. Nobody is
+        # told that the user has it.
+        "also_recommended_by": d["also"],
         "place_id": d["id"],
         "title": d["title"],
         "city": d["city"],
@@ -53,8 +56,10 @@ def _list_places(user, arguments: dict, channel: str = "mcp") -> dict:
         rows = rows.filter(kind=_text(arguments, "kind"))
     if isinstance(arguments.get("been"), bool):
         rows = rows.filter(been=arguments["been"])
+    rows = list(rows[:500])
+    also = starred.also(user, rows)
     return {
-        "places": [_row(t) for t in rows[:500]],
+        "places": [_row(t, also.get(t.pk, ())) for t in rows],
         "lists": [_list_row(x) for x in starred.lists(user)],
         "url": url("starred"),
     }
@@ -76,11 +81,22 @@ def _save_place(user, arguments: dict, channel: str = "mcp") -> dict:
     if isinstance(arguments.get("list_ids"), list):
         data["lists"] = [int(x) for x in arguments["list_ids"]]
 
+    copy_of = _int(arguments, "copy_of")
+
     def change():
-        if place_id is None and "country" not in data:
-            raise starred.TipError("Say which country the place is in.")
         for pk in data.get("lists", []):
             starred.get_list(user, pk)
+        if copy_of is not None:
+            if place_id is not None:
+                raise starred.TipError("Give copy_of or place_id, not both.")
+            # Their place, the user's own star: only what the user said goes on top.
+            made, new = starred.save_from(user, starred.from_friend(user, copy_of))
+            own = {k: v for k, v in data.items() if k in COPY_KEEPS}
+            tip = starred.save(user, own, made.pk) if own else made
+            tip = starred.places(user).get(pk=tip.pk)
+            return {"place": _row(tip), "already_starred": not new, "url": url("starred")}, None
+        if place_id is None and "country" not in data:
+            raise starred.TipError("Say which country the place is in.")
         tip = starred.save(user, data, place_id)
         tip = starred.places(user).get(pk=tip.pk)
         return {"place": _row(tip), "url": url("starred")}, None
@@ -134,7 +150,14 @@ def _share_list(user, arguments: dict, channel: str = "mcp") -> dict:
     return _run(arguments, change)
 
 
+# What the user may add to a place saved from a friend's tip, in the same call.
+COPY_KEEPS = ("body", "been", "private_note", "recommended_by", "lists", "kind")
+
 PLACE_PROPS = {
+    "copy_of": {
+        "type": "integer",
+        "description": "A friend's tip_id from get_tips: star that same place for the user",
+    },
     "title": {"type": "string", "maxLength": 120, "description": "The place's name"},
     "country": TEXT,
     "city": TEXT,
@@ -191,6 +214,9 @@ TOOLS = [
             "is on, so write only what the user said. recommended_by and private_note stay "
             "with the user. Give lat and lng when you know the spot; a map link that carries "
             "coordinates fills them in; without them the place is listed but not pinned. "
+            "With copy_of (a friend's tip_id from get_tips) it stars that same place for "
+            "the user: only the place's name, where it is, kind and link come across, "
+            "never the friend's words, and the friend isn't told. "
             "remove_tip with the same id removes it."
         ),
         input_schema=_schema({"place_id": ID, **PLACE_PROPS, "dry_run": DRY_RUN}),
