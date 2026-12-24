@@ -10,7 +10,7 @@ app's own (travel.group); nothing here widens it.
 
 from django.contrib.auth import get_user_model
 
-from . import group, pagedata_group, services
+from . import group, group_assistant, pagedata_group, services, trips
 from .forms_group import IdeaForm, TaskForm
 from .geocoding import get_or_create_place
 from .mcp import (
@@ -24,6 +24,8 @@ from .mcp import (
     _schema,
     _text,
 )
+from .models import Booking
+from .models_assistant import TripProposal
 from .models_group import TripIdea, TripMember, TripMessage, TripStop, TripTask
 
 
@@ -67,10 +69,29 @@ def _get(user, arguments: dict, channel: str = "mcp") -> dict:
         TripMember.Role.MEMBER: "takes part",
         TripMember.Role.VIEWER: "reads only",
     }
+    if group.can_manage(user, trip):
+        data["invitations_waiting"] = [
+            {
+                "to": m.user.get_username() if m.user_id else m.email or "a link",
+                "role": m.role,
+                "invitation_id": m.pk,
+            }
+            for m in group.pending(trip)
+        ]
+    data["usernames"] = {
+        m.user.get_username(): m.user.person.name
+        for m in group.joined(trip).select_related("user__person")
+    }
+    data["proposals_waiting"] = [
+        {"id": p.pk, "summary": p.summary}
+        for p in TripProposal.objects.filter(ask__trip=trip, status=TripProposal.Status.OPEN)
+    ]
     data["hint"] = (
-        "Ids here go to add_group_stop, save_group_task, save_group_idea, "
-        "join_group_stop and post_group_message. Shared costs are in "
-        "get_group_costs; private budgets are never shown."
+        "Ids here go to add_group_stop, change_group_stop, save_group_task, "
+        "save_group_idea, join_group_stop and post_group_message; usernames go to "
+        "manage_group_member. proposals_waiting are changes the trip's built-in "
+        "assistant suggested: answer_group_proposal approves or declines one. "
+        "Shared costs are in get_group_costs; private budgets are never shown."
     )
     return data
 
@@ -173,6 +194,15 @@ def _save_task(user, arguments: dict, channel: str = "mcp") -> dict:
         if name and (who is None or not group.participants(trip).filter(user=who).exists()):
             raise RpcError(INVALID_PARAMS, "assignee must be the username of someone on the trip")
         data["task-assignee"], changed = who.pk if who else "", True
+    if arguments.get("delete"):
+        if task is None:
+            raise RpcError(INVALID_PARAMS, "delete needs a task_id")
+
+        def run_delete():
+            group.delete_task(user, task)
+            return {"deleted": "task", "id": task.pk, "title": task.title}
+
+        return _do(arguments, f"Delete the task “{task.title}” from “{trip.title}”.", run_delete)
     if task is None and not data["task-title"]:
         raise RpcError(INVALID_PARAMS, "title is required for a new task")
 
@@ -213,9 +243,12 @@ def _save_idea(user, arguments: dict, channel: str = "mcp") -> dict:
     trip = _trip(user, arguments)
     if arguments.get("idea_id"):
         idea = _one(TripIdea, trip, arguments, "idea_id")
+        decision = _text(arguments, "decision")
+        if decision:
+            return _decide_idea(user, arguments, trip, idea, decision)
         vote = arguments.get("vote")
         if not isinstance(vote, bool):
-            raise RpcError(INVALID_PARAMS, "With idea_id, give vote: true or false")
+            raise RpcError(INVALID_PARAMS, "With idea_id, give vote (true or false) or decision")
 
         def run_vote():
             group.vote(user, idea, vote)
@@ -242,6 +275,244 @@ def _save_idea(user, arguments: dict, channel: str = "mcp") -> dict:
         return {"saved": "idea", "id": idea.pk, "url": _url(trip, "ideas")}
 
     return _do(arguments, f"Suggest “{title}” on “{trip.title}”.", run)
+
+
+def _decide_idea(user, arguments, trip, idea, decision: str) -> dict:
+    if decision not in ("accept", "drop", "reopen"):
+        raise RpcError(INVALID_PARAMS, "decision must be accept, drop or reopen")
+
+    def run():
+        out = {"saved": "idea", "id": idea.pk, "decision": decision, "url": _url(trip, "ideas")}
+        if decision == "accept":
+            stop = group.accept_idea(user, idea)
+            out["stop"] = {"id": stop.pk, "place": str(stop.place)}
+        elif decision == "drop":
+            group.drop_idea(user, idea)
+        else:
+            group.reopen_idea(user, idea)
+        return out
+
+    would = {
+        "accept": f"Add “{idea.title}” to the route of “{trip.title}” as a stop.",
+        "drop": f"Drop the idea “{idea.title}”.",
+        "reopen": f"Open the idea “{idea.title}” for votes again.",
+    }
+    return _do(arguments, would[decision], run)
+
+
+def _start(user, arguments: dict, channel: str = "mcp") -> dict:
+    try:
+        trip = trips.get_trip(user, _int(arguments, "trip_id", required=True))
+    except services.NotFound:
+        raise RpcError(INVALID_PARAMS, "No trip of yours with that id (see list_trips)") from None
+    copy = arguments.get("copy_stays", True) is not False
+
+    def run():
+        group.start(user, trip, copy)
+        return {
+            "saved": "group trip",
+            "code": trip.code,
+            "stops": trip.stops.count(),
+            "url": _url(trip),
+            "next": "invite_to_group_trip brings the others in; nobody sees it until they accept.",
+        }
+
+    if trip.shared:
+        return {"saved": "unchanged", "code": trip.code, "url": _url(trip)}
+    return _do(
+        arguments,
+        f"Make “{trip.title}” a group trip. Members will see its route, tasks, ideas and "
+        "feed, never the user's notes, costs or other plans.",
+        run,
+    )
+
+
+def _change_stop(user, arguments: dict, channel: str = "mcp") -> dict:
+    trip = _trip(user, arguments)
+    stop = _one(TripStop, trip, arguments, "stop_id")
+    action = _text(arguments, "action") or "change"
+    where = stop.place.city or stop.place.name
+    if action in ("move_up", "move_down"):
+
+        def run_move():
+            group.move_stop(user, stop, action.removeprefix("move_"))
+            order = [str(s.place) for s in trip.stops.all()]
+            return {"saved": "route", "order": order, "url": _url(trip)}
+
+        return _do(arguments, f"Move {where} one place {action[5:]} the route.", run_move)
+    if action == "delete":
+
+        def run_delete():
+            group.delete_stop(user, stop)
+            return {"deleted": "stop", "id": stop.pk, "place": where, "url": _url(trip)}
+
+        return _do(arguments, f"Take {where} off the route of “{trip.title}”.", run_delete)
+    if action != "change":
+        raise RpcError(INVALID_PARAMS, "action must be change, move_up, move_down or delete")
+    query = _text(arguments, "place")
+    dates = None
+    if "start_date" in arguments or "end_date" in arguments:
+        start, end = _date(arguments, "start_date"), _date(arguments, "end_date")
+        if (start is None) != (end is None) or (start and end < start):
+            raise RpcError(INVALID_PARAMS, "Give both dates, in order, or both empty")
+        dates = (start, end)
+    notes = _text(arguments, "notes") if "notes" in arguments else None
+    if not query and dates is None and notes is None:
+        raise RpcError(INVALID_PARAMS, "Give a place, dates or notes to change")
+
+    def run():
+        saved = group.change_stop(user, stop, _place(query) if query else None, dates, notes)
+        return {
+            "saved": "stop",
+            "id": saved.pk,
+            "place": str(saved.place),
+            "dates": group.stop_dates(saved),
+            "url": _url(trip),
+        }
+
+    return _do(arguments, f"Change the stop {where} on “{trip.title}”.", run)
+
+
+def _member(trip, arguments) -> TripMember:
+    name = _text(arguments, "username").lstrip("@")
+    rows = TripMember.objects.filter(trip=trip).exclude(status=TripMember.Status.LEFT)
+    if arguments.get("invitation_id"):
+        found = rows.filter(pk=_int(arguments, "invitation_id")).first()
+    elif name:
+        found = rows.filter(user__username__iexact=name).first()
+    else:
+        raise RpcError(INVALID_PARAMS, "Give a username, or an invitation_id from get_group_trip")
+    if found is None:
+        raise RpcError(INVALID_PARAMS, "Nobody like that on this trip")
+    return found
+
+
+def _manage_member(user, arguments: dict, channel: str = "mcp") -> dict:
+    trip = _trip(user, arguments)
+    member = _member(trip, arguments)
+    action = _text(arguments, "action")
+    who = member.user.person.name if member.user_id else member.email or "that invitation"
+    actions = {
+        "remove": (
+            f"Remove {who} from “{trip.title}”. They lose access at once.",
+            lambda: group.remove(user, trip, member),
+        ),
+        "make_member": (
+            f"Let {who} take part in “{trip.title}”.",
+            lambda: group.set_role(user, trip, member, TripMember.Role.MEMBER),
+        ),
+        "make_viewer": (
+            f"Make {who} view-only on “{trip.title}”.",
+            lambda: group.set_role(user, trip, member, TripMember.Role.VIEWER),
+        ),
+        "cancel_invitation": (
+            f"Cancel the invitation to {who}.",
+            lambda: group.cancel_invitation(user, member),
+        ),
+        "hand_over": (
+            f"Hand “{trip.title}” over to {who}: they become its organiser and owner, and "
+            "the user stays on as a member. Only they can hand it back.",
+            lambda: group.hand_over(user, trip, member),
+        ),
+    }
+    if action not in actions:
+        raise RpcError(INVALID_PARAMS, f"action must be one of {', '.join(actions)}")
+    would, fn = actions[action]
+
+    def run():
+        fn()
+        return {"saved": action, "who": who, "url": _url(trip, "people")}
+
+    return _do(arguments, would, run)
+
+
+def _leave(user, arguments: dict, channel: str = "mcp") -> dict:
+    trip = _trip(user, arguments)
+    end = bool(arguments.get("end_for_everyone"))
+
+    def run():
+        if end:
+            group.stop_sharing(user, trip)
+            return {"saved": "ended", "trip": trip.title}
+        group.leave(user, trip)
+        return {"saved": "left", "trip": trip.title}
+
+    would = (
+        f"End “{trip.title}” as a group trip: every member loses access at once. It stays "
+        "the user's own trip, and what was written comes back if it is shared again."
+        if end
+        else f"Take the user off “{trip.title}”. Their own stays and bookings stay theirs."
+    )
+    return _do(arguments, would, run)
+
+
+def _share_booking(user, arguments: dict, channel: str = "mcp") -> dict:
+    trip = _trip(user, arguments)
+    booking = Booking.objects.filter(
+        owner=user, pk=_int(arguments, "booking_id", required=True)
+    ).first()
+    if booking is None:
+        raise RpcError(INVALID_PARAMS, "No booking of yours with that id (see list_bookings)")
+    share = arguments.get("share", True) is not False
+    names = arguments.get("for_usernames") or []
+    if not isinstance(names, list):
+        raise RpcError(INVALID_PARAMS, "for_usernames must be a list of usernames")
+    wanted = {str(n).lstrip("@").lower() for n in names}
+    members = [
+        m for m in group.participants(trip).select_related("user")
+        if m.user.get_username().lower() in wanted
+    ]  # fmt: skip
+    if len(members) != len(wanted):
+        raise RpcError(INVALID_PARAMS, "for_usernames must be people travelling on this trip")
+
+    def run():
+        if share:
+            group.share_booking(user, trip, booking, [m.pk for m in members])
+        else:
+            group.unshare_booking(user, trip, booking)
+        return {
+            "saved": "shared" if share else "hidden again",
+            "booking": booking.label,
+            "url": _url(trip, "bookings"),
+        }
+
+    would = (
+        f"Show “{booking.label}” to everyone on “{trip.title}”: when, where and the "
+        "reference, never the cost."
+        if share
+        else f"Hide “{booking.label}” from “{trip.title}” again."
+    )
+    return _do(arguments, would, run)
+
+
+def _proposal(user, arguments: dict, channel: str = "mcp") -> dict:
+    trip = _trip(user, arguments)
+    approve = arguments.get("approve")
+    if not isinstance(approve, bool):
+        raise RpcError(INVALID_PARAMS, "approve must be true or false")
+    found = TripProposal.objects.filter(
+        ask__trip=trip, pk=_int(arguments, "proposal_id", required=True)
+    ).first()
+    if found is None:
+        raise RpcError(INVALID_PARAMS, "No such proposal on this trip")
+
+    def run():
+        group_assistant.decide(user, found, approve)
+        return {"saved": "approved" if approve else "declined", "proposal": found.summary}
+
+    verb = "Approve, and make the change in the user's name" if approve else "Decline"
+    return _do(arguments, f"{verb}: {found.summary}", run)
+
+
+def _delete_message(user, arguments: dict, channel: str = "mcp") -> dict:
+    trip = _trip(user, arguments)
+    message = _one(TripMessage, trip, arguments, "message_id")
+
+    def run():
+        group.delete_message(user, message)
+        return {"deleted": "message", "id": message.pk, "url": _url(trip, "feed")}
+
+    return _do(arguments, f"Delete a message from the feed of “{trip.title}”.", run)
 
 
 def _join_stop(user, arguments: dict, channel: str = "mcp") -> dict:
@@ -367,7 +638,8 @@ TOOLS = [
         title="Add, change or tick a group trip task",
         description=(
             "Add a task to a group trip (title, and optionally who by username, a due "
-            "date, notes), or with task_id change one or tick it off (done)." + ROLES
+            "date, notes), or with task_id change one, tick it off (done) or delete it "
+            "(delete; the organiser or whoever added it)." + ROLES
         ),
         input_schema=_schema(
             {
@@ -378,6 +650,7 @@ TOOLS = [
                 "due": DAY,
                 "notes": {"type": "string"},
                 "done": {"type": "boolean"},
+                "delete": {"type": "boolean"},
                 "dry_run": DRY_RUN,
             },
             ("code",),
@@ -412,13 +685,16 @@ TOOLS = [
         title="Suggest or vote on a group trip idea",
         description=(
             "Suggest an idea for a group trip (title, notes, optionally a place), or "
-            "with idea_id vote for it or withdraw the vote." + ROLES
+            "with idea_id vote for it or withdraw the vote. decision settles one: "
+            "accept (organiser: an idea with a place becomes a stop), drop (organiser, or "
+            "the user's own idea) or reopen (organiser)." + ROLES
         ),
         input_schema=_schema(
             {
                 "code": TRIP,
                 "idea_id": {"type": "integer"},
                 "vote": {"type": "boolean"},
+                "decision": {"type": "string", "enum": ["accept", "drop", "reopen"]},
                 "title": {"type": "string"},
                 "notes": {"type": "string"},
                 "place": {"type": "string"},
@@ -488,5 +764,175 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_answer,
+    ),
+    Tool(
+        name="start_group_trip",
+        title="Turn a trip into a group trip",
+        description=(
+            "Make one of the user's own trips (trip_id from list_trips; make one with "
+            "save_trip first) a group trip they organise. With copy_stays their stays in "
+            "it become the first stops: place and dates only. Members will see the route, "
+            "tasks, ideas and feed, never the user's notes, costs or other plans. Nobody "
+            "is told until they are invited. Starting one needs the Plus plan."
+        ),
+        input_schema=_schema(
+            {
+                "trip_id": {"type": "integer"},
+                "copy_stays": {"type": "boolean", "default": True},
+                "dry_run": DRY_RUN,
+            },
+            ("trip_id",),
+        ),
+        scope="write",
+        read_only=False,
+        run=_start,
+    ),
+    Tool(
+        name="change_group_stop",
+        title="Change, move or remove a stop on a group trip",
+        description=(
+            "Change a stop's place, dates or notes (action change, the default; empty "
+            "dates mean not known yet), move it one place up or down the route "
+            "(organiser), or take it off the route (delete). Changing or removing is for "
+            "the organiser or whoever added the stop. Other members see it straight away."
+        ),
+        input_schema=_schema(
+            {
+                "code": TRIP,
+                "stop_id": {"type": "integer"},
+                "action": {
+                    "type": "string",
+                    "enum": ["change", "move_up", "move_down", "delete"],
+                    "default": "change",
+                },
+                "place": {"type": "string"},
+                "start_date": DAY,
+                "end_date": DAY,
+                "notes": {"type": "string"},
+                "dry_run": DRY_RUN,
+            },
+            ("code", "stop_id"),
+        ),
+        scope="write",
+        read_only=False,
+        destructive=True,
+        run=_change_stop,
+    ),
+    Tool(
+        name="manage_group_member",
+        title="Manage who is on a group trip",
+        description=(
+            "As the trip's organiser: remove someone, make them a member or view-only, "
+            "cancel an invitation not yet accepted (invitation_id from get_group_trip, or "
+            "their username), or hand the whole trip over to another member, who becomes "
+            "its organiser and owner. Removing and handing over can't be undone from "
+            "here, so only when the user asks for exactly that."
+        ),
+        input_schema=_schema(
+            {
+                "code": TRIP,
+                "username": {"type": "string"},
+                "invitation_id": {"type": "integer"},
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "remove",
+                        "make_member",
+                        "make_viewer",
+                        "cancel_invitation",
+                        "hand_over",
+                    ],
+                },
+                "dry_run": DRY_RUN,
+            },
+            ("code", "action"),
+        ),
+        scope="write",
+        read_only=False,
+        destructive=True,
+        run=_manage_member,
+    ),
+    Tool(
+        name="leave_group_trip",
+        title="Leave or end a group trip",
+        description=(
+            "Take the user off a group trip they joined; their own stays and bookings "
+            "stay theirs. An organiser can't leave: they hand the trip over first "
+            "(manage_group_member) or, with end_for_everyone, make it private again, "
+            "which removes every member's access at once. Only when the user asks."
+        ),
+        input_schema=_schema(
+            {
+                "code": TRIP,
+                "end_for_everyone": {"type": "boolean", "default": False},
+                "dry_run": DRY_RUN,
+            },
+            ("code",),
+        ),
+        scope="write",
+        read_only=False,
+        destructive=True,
+        run=_leave,
+    ),
+    Tool(
+        name="share_group_booking",
+        title="Show a booking to a group trip",
+        description=(
+            "Show one of the user's own bookings (booking_id from list_bookings) to a "
+            "group trip, optionally saying who it is for (for_usernames; nobody named "
+            "means everyone). Members see when, where and the reference, never the cost. "
+            "share false hides it again."
+        ),
+        input_schema=_schema(
+            {
+                "code": TRIP,
+                "booking_id": {"type": "integer"},
+                "share": {"type": "boolean", "default": True},
+                "for_usernames": {"type": "array", "items": {"type": "string"}},
+                "dry_run": DRY_RUN,
+            },
+            ("code", "booking_id"),
+        ),
+        scope="budget",
+        read_only=False,
+        run=_share_booking,
+    ),
+    Tool(
+        name="answer_group_proposal",
+        title="Approve or decline a proposed change to a group trip",
+        description=(
+            "The trip's built-in assistant proposes changes to the route for a member to "
+            "approve (proposals_waiting in get_group_trip). Approving makes the change in "
+            "the user's name, at their role; declining leaves the trip as it is. Only on "
+            "the user's say-so."
+        ),
+        input_schema=_schema(
+            {
+                "code": TRIP,
+                "proposal_id": {"type": "integer"},
+                "approve": {"type": "boolean"},
+                "dry_run": DRY_RUN,
+            },
+            ("code", "proposal_id", "approve"),
+        ),
+        scope="write",
+        read_only=False,
+        run=_proposal,
+    ),
+    Tool(
+        name="delete_group_message",
+        title="Delete a message from a group trip's feed",
+        description=(
+            "Delete one of the user's own messages from a group trip's feed (message_id "
+            "from get_group_trip); an organiser can delete anyone's."
+        ),
+        input_schema=_schema(
+            {"code": TRIP, "message_id": {"type": "integer"}, "dry_run": DRY_RUN},
+            ("code", "message_id"),
+        ),
+        scope="write",
+        read_only=False,
+        destructive=True,
+        run=_delete_message,
     ),
 ]

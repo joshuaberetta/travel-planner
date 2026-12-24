@@ -76,6 +76,25 @@ def _list_todo(user, arguments: dict, channel: str = "mcp") -> dict:
     }
 
 
+STATES = {
+    "done": Finding.State.DONE,
+    "dismiss": Finding.State.DISMISSED,
+    "reopen": Finding.State.OPEN,
+}
+
+
+def _close_todo(user, arguments: dict, channel: str = "mcp") -> dict:
+    action = arguments.get("action")
+    if action not in STATES:
+        raise services.ServiceError("Unknown action", {"action": "Use done, dismiss or reopen."})
+    finding = Finding.objects.filter(user=user, pk=arguments.get("id") or 0).first()
+    if finding is None:
+        raise services.ServiceError("No such item", {"id": "Not on your to-do list."})
+    finding.state = STATES[action]
+    finding.save(update_fields=["state", "updated"])
+    return {"saved": finding.state, "finding": findings.as_dict(finding)}
+
+
 def _save_finding(user, arguments: dict, channel: str = "mcp") -> dict:
     kind = arguments.get("kind", Finding.Kind.OTHER)
     if kind not in Finding.Kind.values:
@@ -367,5 +386,26 @@ TOOLS = [
         scope="write",
         run=_save_place_brief,
         read_only=False,
+    ),
+    Tool(
+        name="close_todo",
+        title="Tick off, dismiss or reopen a to-do item",
+        description=(
+            "Mark an item on the user's to-do list (id from list_todo) as done when they "
+            "say they have dealt with it, dismiss one that doesn't apply to them, or "
+            "reopen one. Only on the user's word: an entry rule isn't done because you "
+            "read about it."
+        ),
+        input_schema=_schema(
+            {
+                "id": {"type": "integer"},
+                "action": {"type": "string", "enum": ["done", "dismiss", "reopen"]},
+            },
+            ("id", "action"),
+        ),
+        scope="write",
+        read_only=False,
+        idempotent=True,
+        run=_close_todo,
     ),
 ]

@@ -97,6 +97,7 @@ class ToolTests(TestCase):
                 "list_people",
                 "get_my_details",
                 "check_plan",
+                "list_follows",
                 "list_decisions",
                 "get_decision",
                 "list_group_trips",
@@ -112,6 +113,7 @@ class ToolTests(TestCase):
                 "list_bucket_list",
                 "list_boards",
                 "get_board",
+                "whats_on",
             ],
         )
         for tool in reply["result"]["tools"]:

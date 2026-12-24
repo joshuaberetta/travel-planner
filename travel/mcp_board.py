@@ -7,6 +7,7 @@ at the link comes back marked `outside_party`.
 from . import board as boards
 from .mcp import Tool, _int, _schema, _text
 from .models_board import Board, Card, Party, Via
+from .services import ServiceError
 
 PARTY = {
     "type": "string",
@@ -173,6 +174,28 @@ def _replace(user, arguments: dict, channel: str = "mcp") -> dict:
     return _linked(board, token)
 
 
+def _set_state(user, arguments: dict, channel: str = "mcp") -> dict:
+    board = _board(user, arguments)
+    state = _text(arguments, "state")
+    if state not in ("paused", "on", "closed"):
+        raise ServiceError("Unknown state", {"state": ["Use paused, on or closed."]})
+    if board.closed_at:
+        raise ServiceError("Closed", {"board": ["That board is closed for good."]})
+    if state == "closed":
+        boards.close(board)
+    else:
+        boards.pause(board, state == "paused")
+    return {
+        "board": {"id": board.pk, "name": board.name},
+        "link": boards.link_state(board),
+        "note": (
+            "Closed for good: the link is dead and the board is read-only."
+            if state == "closed"
+            else "A paused link refuses the outside agent until it is switched back on."
+        ),
+    }
+
+
 TOOLS = [
     Tool(
         name="list_boards",
@@ -301,6 +324,24 @@ TOOLS = [
         input_schema=_schema({"board": BOARD, "days": DAYS}, ("board",)),
         scope="write",
         run=_replace,
+        read_only=False,
+        destructive=True,
+    ),
+    Tool(
+        name="set_board_state",
+        title="Pause, resume or close a board",
+        description=(
+            "Pause a board's link so the outside agent can't read or write for now, switch "
+            "it back on, or close the board for good when the job is finished: the link dies "
+            "and the board becomes read-only. Closing can't be undone, so only when the user "
+            "asks."
+        ),
+        input_schema=_schema(
+            {"board": BOARD, "state": {"type": "string", "enum": ["paused", "on", "closed"]}},
+            ("board", "state"),
+        ),
+        scope="write",
+        run=_set_state,
         read_only=False,
         destructive=True,
     ),
