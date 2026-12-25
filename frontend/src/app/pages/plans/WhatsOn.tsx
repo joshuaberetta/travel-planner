@@ -107,6 +107,8 @@ export default function WhatsOn({ places, kinds, liked, urls, provider }: Props)
 
       {places.map((p) => {
         const rows = p.events.filter((e) => !only || e.kind === only);
+        // The long explanation once, on the first empty place; a short line after.
+        const firstEmpty = places.find((q) => !q.events.length);
         return (
           <section key={`${p.city}${p.dates}`} className="on-place">
             <div className="on-place-head">
@@ -115,7 +117,7 @@ export default function WhatsOn({ places, kinds, liked, urls, provider }: Props)
             </div>
             {rows.length > 0
               ? <ul className="on-list">{rows.map((e) => <li key={e.id}><Card e={e} kind={label[e.kind] ?? ""} /></li>)}</ul>
-              : <p className="on-note muted">{only ? t("None of that kind here.") : t("Nothing found here yet. Places are looked up a few at a time, the soonest stays first, and again as the days get near. Know of something? Add it.")}</p>}
+              : <p className="on-note muted">{only ? t("None of that kind here.") : p === firstEmpty ? t("Nothing found here yet. Places are looked up a few at a time, the soonest stays first, and again as the days get near. Know of something? Add it.") : t("Nothing found here yet.")}</p>}
           </section>
         );
       })}

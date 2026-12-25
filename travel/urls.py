@@ -66,6 +66,7 @@ urlpatterns = [
     path("events/<code:pk>/delete/", views.event_delete, name="event_delete"),
     path("places/search/", views.place_search, name="place_search"),
     path("profile/", views.profile, name="profile"),
+    path("profile/changes/<int:pk>/undo/", views.change_undo, name="change_undo"),
     path("calendar/<str:token>.ics", views.calendar_feed, name="calendar_feed"),
     path("profile/calendar/", views.calendar_settings, name="calendar_settings"),
     path("drafts/", views_drafts.draft_list, name="drafts"),
@@ -133,6 +134,11 @@ urlpatterns = [
     path("people/invites/<int:pk>/cancel/", views_people.invite_cancel, name="invite_cancel"),
     path("invite/<str:token>/", views_people.invite_accept, name="invite_accept"),
     path("people/<int:person_pk>/known/", views_known.known_edit, name="known_edit"),
+    path(
+        "people/known-places/<int:pk>/edit/",
+        views_known.known_place_edit,
+        name="known_place_edit",
+    ),
     path(
         "people/known-places/<int:pk>/delete/",
         views_known.known_place_delete,

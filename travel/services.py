@@ -992,7 +992,8 @@ def list_overlaps(user, include_past: bool = False) -> list[dict]:
         out.append(
             {
                 "kind": o.kind,
-                "kind_label": o.get_kind_display(),
+                # At Location level the distance is rounded, so the wording stays as coarse.
+                "kind_label": o.get_kind_display() if coarse_km else overlaps.kind_text(o),
                 "start": o.start_date.isoformat(),
                 "end": o.end_date.isoformat(),
                 "distance_km": km,

@@ -109,6 +109,8 @@ class Row:
     is_work: bool
     claim: str = ""
     share: Decimal = Decimal(1)  # your part of it (split equally)
+    # On a booking counted in full: who else is on its stay. Nothing was split.
+    others: int = 0
     expense: Expense | None = None
     booking: Booking | None = None
     trip_id: int | None = None
@@ -129,6 +131,7 @@ class Totals:
     work: Decimal = Decimal(0)
     personal: Decimal = Decimal(0)
     owed: Decimal = Decimal(0)  # reimbursable or claimed, not yet paid back
+    upcoming: Decimal = Decimal(0)  # of `actual`: booked or paid for days still to come
     not_converted: int = 0
     by_category: dict = field(default_factory=lambda: defaultdict(lambda: [Decimal(0)] * 2))
     by_month: dict = field(default_factory=lambda: defaultdict(lambda: [Decimal(0)] * 2))
@@ -173,6 +176,7 @@ def booking_rows(user, bookings) -> list[Row]:
         bookings.filter(owner=user, cost__isnull=False)
         .exclude(expenses__isnull=False)
         .select_related("stay")
+        .prefetch_related("stay__companions")
     )
     return [
         Row(
@@ -184,6 +188,7 @@ def booking_rows(user, bookings) -> list[Row]:
             actual=b.cost,
             is_work=bool(b.stay_id and b.stay.category == "work"),
             booking=b,
+            others=len(b.stay.companions.all()) if b.stay_id else 0,
             trip_id=b.trip_id or (b.stay.trip_id if b.stay_id else None),
         )
         for b in bookings
@@ -215,6 +220,7 @@ def _money(value: Decimal) -> Decimal:
 def total(rows: list[Row], currency: str) -> Totals:
     """Convert each row to `currency` (your share) and add them up."""
     t = Totals(currency=currency)
+    today = timezone.localdate()
     memo = {}
     for r in rows:
         planned = convert(r.planned, r.currency, currency, r.date, memo)
@@ -228,6 +234,8 @@ def total(rows: list[Row], currency: str) -> Totals:
         p, a = r.planned_home or Decimal(0), r.actual_home or Decimal(0)
         t.planned += p
         t.actual += a
+        if r.date > today:
+            t.upcoming += a
         if r.is_work:
             t.work += a
         else:

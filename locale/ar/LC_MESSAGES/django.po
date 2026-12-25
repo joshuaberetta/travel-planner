@@ -1102,8 +1102,8 @@ msgstr "أُضيف %(name)s، لكن تعذّر إرسال رسالة السؤا
 
 #: travel/views_people.py
 #, python-format
-msgid "Added %(name)s. You can now add stays for them."
-msgstr "تمت إضافة %(name)s. يمكنك الآن إضافة إقامات لجهة الاتصال هذه."
+msgid "Added %(name)s. Say where they're based below, or add stays for them."
+msgstr "تمت إضافة %(name)s. اذكر أدناه مكان إقامته، أو أضف له إقامات."
 
 #: travel/said.py
 #, python-format
@@ -2007,6 +2007,14 @@ msgstr "مُسح: عاد غير مُتحقَّق منه."
 #: travel/seasons_data.py
 msgid "Cliffside villages, Pompeii and the best pizza there is."
 msgstr "قرى على حواف الجرف، وبومبيي، وأفضل بيتزا على الإطلاق."
+
+#: travel/overlaps.py
+msgid "Close by, a few days apart"
+msgstr "على مقربة، بفارق أيام قليلة"
+
+#: travel/overlaps.py
+msgid "Close by, same time"
+msgstr "على مقربة، في الوقت نفسه"
 
 #: travel/agent_rules.py
 #, python-format
@@ -3307,7 +3315,7 @@ msgstr "غيانا"
 msgid "Haiti"
 msgstr "هايتي"
 
-#: travel/views_board.py
+#: travel/nav.py travel/views_board.py
 msgid "Handoff boards"
 msgstr "لوحات التسليم"
 
@@ -5302,6 +5310,10 @@ msgstr "يلزم اختيار منطقة زمنية من القائمة، مثل
 msgid "Pick at most %(n)s things to research at a time."
 msgstr "الحد الأقصى لما يُبحث فيه في المرة الواحدة هو %(n)s."
 
+#: travel/forms_json.py
+msgid "Pick each passport. Only you see this."
+msgstr "اختر كل جواز سفر. أنت وحدك ترى هذا."
+
 #: travel/decide.py
 msgid "Pick one of the weights."
 msgstr "يلزم اختيار أحد الأوزان."
@@ -5353,6 +5365,10 @@ msgstr "تعذّر العثور على المكان"
 #: travel/views_known.py
 msgid "Place removed."
 msgstr "تمت إزالة المكان."
+
+#: travel/views_known.py
+msgid "Place saved."
+msgstr "تم حفظ المكان."
 
 #: travel/models.py
 msgid "Places they serve."
@@ -7607,6 +7623,11 @@ msgstr "يلزم التراجع عن الاختيار أولًا، ثم استع
 msgid "Undo the choice first."
 msgstr "يلزم التراجع عن الاختيار أولًا."
 
+#: travel/views.py
+#, python-format
+msgid "Undone: %(what)s"
+msgstr "تم التراجع: %(what)s"
+
 #: travel/countries.py
 msgid "United Arab Emirates"
 msgstr "الإمارات"
@@ -8617,6 +8638,11 @@ msgstr "إضافة «%(idea)s» إلى المسار"
 msgid "and ends"
 msgstr "وتنتهي في"
 
+#: travel/known.py
+#, python-format
+msgid "around %(dates)s"
+msgstr "حوالي %(dates)s"
+
 #: travel/pagedata.py
 msgid "away for part of it"
 msgstr "غائب لجزء من المدة"
@@ -8924,6 +8950,11 @@ msgstr "التكاليف المشتركة في الرحلات الجماعية"
 #: travel/known.py
 msgid "snooze a week"
 msgstr "تأجيل أسبوعًا"
+
+#: travel/known.py
+#, python-format
+msgid "some time in %(month)s"
+msgstr "في وقت ما خلال %(month)s"
 
 #: travel/said.py
 msgid "started the group trip"

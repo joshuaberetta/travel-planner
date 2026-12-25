@@ -1,3 +1,4 @@
+import { useState } from "react";
 /* Open threads: every open card on your handoff boards, by trip. A card that is a need shows
    the places asked as branches off its line: open ones run on, dropped ones are cut short,
    and the one taken joins the line again. */
@@ -76,6 +77,9 @@ function Branch({ o, n, shut }: { o: Offer; n: Need; shut: boolean }) {
   );
 }
 
+/** Places shown on a card before the rest fold away. */
+const SHOWN = 3;
+
 function NeedCard({ n }: { n: Need }) {
   const live = n.offers.filter((o) => LIVE.includes(o.status)), taken = n.offers.filter((o) => TAKEN.includes(o.status));
   const cut = n.offers.filter((o) => !LIVE.includes(o.status) && !TAKEN.includes(o.status));
@@ -94,7 +98,15 @@ function NeedCard({ n }: { n: Need }) {
       {n.offers.length > 0 && (
         <ul className={`th-tree${taken.length ? " th-merged" : ""}`} aria-label={t("Places asked")}>
           {taken.map((o) => <Branch key={o.id} o={o} n={n} shut />)}
-          {live.map((o) => <Branch key={o.id} o={o} n={n} shut={false} />)}
+          {live.slice(0, SHOWN).map((o) => <Branch key={o.id} o={o} n={n} shut={false} />)}
+          {live.length > SHOWN && (
+            <li className="th-fold">
+              <details>
+                <summary>{tn("{n} more still open", "{n} more still open", live.length - SHOWN)}</summary>
+                <ul className="th-tree th-inner">{live.slice(SHOWN).map((o) => <Branch key={o.id} o={o} n={n} shut={false} />)}</ul>
+              </details>
+            </li>
+          )}
           {cut.length > 0 && (
             <li className="th-fold">
               <details>
@@ -117,6 +129,8 @@ function NeedCard({ n }: { n: Need }) {
 export default function Threads({ groups, has_boards, boards_url }: Props) {
   const needs = groups.flatMap((g) => g.needs);
   const live = needs.flatMap((n) => n.offers).filter((o) => LIVE.includes(o.status));
+  const yours = needs.filter((n) => n.waiting_on === "owner").length;
+  const [mine, setMine] = useState(false);
   return (
     <>
       <PageHead title={t("Open threads")} />
@@ -126,17 +140,27 @@ export default function Threads({ groups, has_boards, boards_url }: Props) {
       )}
       {needs.length > 0 && (
         <p className="th-sum">
-          <span><strong>{needs.filter((n) => n.waiting_on === "owner").length}</strong> {t("waiting on you")}</span>
+          <span><strong>{yours}</strong> {t("waiting on you")}</span>
           <span><strong>{live.length}</strong> {t("places still in play")}</span>
           <span><strong>{live.filter((o) => o.status === "asked").length}</strong> {t("haven't answered")}</span>
         </p>
       )}
-      {groups.map((g) => (
-        <section key={g.key}>
-          <h2>{g.name}</h2>
-          <ul className="pv-list th-list">{g.needs.map((n) => <NeedCard key={n.id} n={n} />)}</ul>
-        </section>
-      ))}
+      {yours > 0 && yours < needs.length && (
+        <div className="chips" role="group" aria-label={t("Show only")}>
+          <button type="button" className={`chip${mine ? "" : " on"}`} aria-pressed={!mine} onClick={() => setMine(false)}>{t("Everything")} ({needs.length})</button>
+          <button type="button" className={`chip${mine ? " on" : ""}`} aria-pressed={mine} onClick={() => setMine(true)}>{t("Waiting on you")} ({yours})</button>
+        </div>
+      )}
+      {groups.map((g) => {
+        const shown = g.needs.filter((n) => !mine || n.waiting_on === "owner");
+        if (!shown.length) return null;
+        return (
+          <section key={g.key}>
+            <h2>{g.name}</h2>
+            <ul className="pv-list th-list">{shown.map((n) => <NeedCard key={n.id} n={n} />)}</ul>
+          </section>
+        );
+      })}
       {needs.length > 0 && <p className="muted small">{t("Choosing books and pays for nothing: it tells whoever is booking which one to take, and drops the rest. When the offer has its times, a draft booking waits for you in Drafts.")} <a href={boards_url}>{t("Handoff boards")}</a></p>}
     </>
   );

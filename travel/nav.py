@@ -88,7 +88,15 @@ SECTIONS = [
         "people",
     ),
     ("drafts", _l("Drafts"), "inbox", "drafts", [], ("draft_",), "drafts"),
-    ("threads", _l("Open threads"), "branch", "threads", [], (), "drafts"),
+    (
+        "threads",
+        _l("Open threads"),
+        "branch",
+        "threads",
+        [(_l("Open threads"), "threads"), (_l("Handoff boards"), "boards")],
+        ("board",),
+        "drafts",
+    ),
 ]
 MONEY_PAGES = {"money", "bookings"}
 
@@ -109,8 +117,13 @@ def build(current: str, has_money: bool, badges: dict) -> dict:
         count, title = badges.get(key, (0, ""))
         if key == "drafts" and not count and current != "drafts":
             continue
-        if key == "threads" and not badges.get("threads_any", (0,))[0] and current != "threads":
-            continue  # only while a handoff board has something open
+        if (
+            key == "threads"
+            and not badges.get("threads_any", (0,))[0]
+            and not badges.get("boards_any", (0,))[0]
+            and owner != "threads"
+        ):
+            continue  # only for someone with a handoff board, or on those pages
         views = [v for v in views if has_money or v[1] not in MONEY_PAGES]
         if not settings.AGENT_ENABLED:  # guides are written by the server's agent
             views = [v for v in views if v[1] != "guides"]

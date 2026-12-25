@@ -11,7 +11,7 @@ interface FollowRow {
   id: number; person: PersonRef; username: string; level: string; level_name: string; known_url: string;
   remove_url: string; approve_url: string; level_url: string; follow_back_url: string | null;
 }
-interface Contact extends PersonRef { stays: number; linked: string; add_stay_url: string; edit_url: string; known_url: string; delete_url: string }
+interface Contact extends PersonRef { stays: number; based: string; linked: string; add_stay_url: string; edit_url: string; known_url: string; delete_url: string }
 interface Props {
   requests: FollowRow[]; followers: FollowRow[]; following: FollowRow[];
   pending: { id: number; name: string; url: string }[];
@@ -55,50 +55,6 @@ export default function People({ requests, followers, following, pending, invite
           </ul>
         </section>
       )}
-
-      <section className="card">
-        <h2>{t("Follow someone")}</h2>
-        <Form action={urls.follow} className="inline-form" key={pending.length + invites.length}>
-          <input type="text" name="who" maxLength={254} required aria-label={t("Username or email")}
-            placeholder={t("e.g. shantara or name@example.com")} autoCapitalize="none" autoCorrect="off" />
-          <button type="submit" className="button">{t("Send request")}</button>
-        </Form>
-        <p className="muted small">
-          {t("They'll get an email and choose what you see.")}
-          {invites_enabled && ` ${t("Not on here yet? Enter their email address and they'll get an invite to join.")}`}
-        </p>
-        {pending.length > 0 && (
-          <p className="small">{t("Waiting for:")}{" "}
-            {pending.map((f, i) => (
-              <Fragment key={f.id}>{i > 0 && ", "}{f.name} <PostButton to={f.url} className="link small">{t("cancel")}</PostButton></Fragment>
-            ))}
-          </p>
-        )}
-        {invites.length > 0 && (
-          <p className="small">{t("Invited:")}{" "}
-            {invites.map((v, i) => (
-              <Fragment key={v.id}>{i > 0 && ", "}{v.email} <span className="muted">({v.sent})</span> <PostButton to={v.url} className="link small">{t("cancel")}</PostButton></Fragment>
-            ))}
-          </p>
-        )}
-      </section>
-
-      <section className="card">
-        <h2>{t("Your follow link")}</h2>
-        {link ? (
-          <>
-            <LinkShare label={t("Post it anywhere: a story, a bio, a chat")} url={link} title={t("Follow my travels")} text={t("Follow my travels on Vagemo:")}>
-              <PostButton to={urls.link} data={{ do: "off" }} className="link muted">{t("Turn the link off")}</PostButton>
-            </LinkShare>
-            <p className="muted small">{t("Whoever opens it sees your name and can ask to follow you; someone new makes a free account first. Nobody sees anything until you approve them here and choose what they see.")}</p>
-          </>
-        ) : (
-          <>
-            <p className="muted">{t("One link for your story, your bio or a chat. People who open it can ask to follow you, and you approve each one.")}</p>
-            <PostButton to={urls.link} data={{ do: "on" }} className="button secondary"><Icon name="share" />{t("Make my follow link")}</PostButton>
-          </>
-        )}
-      </section>
 
       <div className="two-col">
         <section className="card">
@@ -148,7 +104,7 @@ export default function People({ requests, followers, following, pending, invite
             {contacts.map((c) => (
               <li key={c.id}>
                 <span><Dot colour={c.colour} /><strong>{c.name}</strong></span>
-                <span className="muted small">{tn("{n} stay", "{n} stays", c.stays)}</span>
+                <span className="muted small">{[c.based, c.stays > 0 || !c.based ? tn("{n} stay", "{n} stays", c.stays) : ""].filter(Boolean).join(" · ")}</span>
                 {c.linked && <span className="pill" title={t("Your private notes on someone who has an account. Only you see them.")}>{t("your private notes")}</span>}
                 <a className="small" href={c.add_stay_url}>{t("+ Stay")}</a>
                 <a className="small" href={c.edit_url}>{t("Edit")}</a>
@@ -172,6 +128,50 @@ export default function People({ requests, followers, following, pending, invite
             ))}
           </p>
         )) : <p className="muted">{t("Nobody yet.")}</p>}
+      </section>
+
+      <section className="card">
+        <h2>{t("Follow someone")}</h2>
+        <Form action={urls.follow} className="inline-form" key={pending.length + invites.length}>
+          <input type="text" name="who" maxLength={254} required aria-label={t("Username or email")}
+            placeholder={t("e.g. shantara or name@example.com")} autoCapitalize="none" autoCorrect="off" />
+          <button type="submit" className="button">{t("Send request")}</button>
+        </Form>
+        <p className="muted small">
+          {t("They'll get an email and choose what you see.")}
+          {invites_enabled && ` ${t("Not on here yet? Enter their email address and they'll get an invite to join.")}`}
+        </p>
+        {pending.length > 0 && (
+          <p className="small">{t("Waiting for:")}{" "}
+            {pending.map((f, i) => (
+              <Fragment key={f.id}>{i > 0 && ", "}{f.name} <PostButton to={f.url} className="link small">{t("cancel")}</PostButton></Fragment>
+            ))}
+          </p>
+        )}
+        {invites.length > 0 && (
+          <p className="small">{t("Invited:")}{" "}
+            {invites.map((v, i) => (
+              <Fragment key={v.id}>{i > 0 && ", "}{v.email} <span className="muted">({v.sent})</span> <PostButton to={v.url} className="link small">{t("cancel")}</PostButton></Fragment>
+            ))}
+          </p>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>{t("Your follow link")}</h2>
+        {link ? (
+          <>
+            <LinkShare label={t("Post it anywhere: a story, a bio, a chat")} url={link} title={t("Follow my travels")} text={t("Follow my travels on Vagemo:")}>
+              <PostButton to={urls.link} data={{ do: "off" }} className="link muted">{t("Turn the link off")}</PostButton>
+            </LinkShare>
+            <p className="muted small">{t("Whoever opens it sees your name and can ask to follow you; someone new makes a free account first. Nobody sees anything until you approve them here and choose what they see.")}</p>
+          </>
+        ) : (
+          <>
+            <p className="muted">{t("One link for your story, your bio or a chat. People who open it can ask to follow you, and you approve each one.")}</p>
+            <PostButton to={urls.link} data={{ do: "on" }} className="button secondary"><Icon name="share" />{t("Make my follow link")}</PostButton>
+          </>
+        )}
       </section>
 
       <p className="muted small">{t("Followers only see stays you mark “People I let follow me”. Notes are never shared.")}</p>

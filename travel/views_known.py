@@ -113,6 +113,10 @@ def known_edit(request, person_pk):
                     "note": kp.note,
                     "dates": data.known_place_dates(kp),
                     "delete_url": url("known_place_delete", kp.pk),
+                    "edit_url": url("known_place_edit", kp.pk),
+                    "scope": kp.scope,
+                    "from_date": kp.from_date.isoformat() if kp.from_date else "",
+                    "until_date": kp.until_date.isoformat() if kp.until_date else "",
                 }
                 for kp in record.places.select_related("place")
             ],
@@ -121,6 +125,39 @@ def known_edit(request, person_pk):
         title=_("%(name)s: where they're based") % {"name": person.name},
         status=422 if request.method == "POST" else 200,
     )
+
+
+class KnownPlaceEditForm(forms.ModelForm):
+    """Change a base where it stands: its dates, note and reach. Another
+    place is another base."""
+
+    class Meta:
+        model = KnownPlace
+        fields = ["scope", "from_date", "until_date", "note"]
+
+    def clean(self):
+        cleaned = super().clean()
+        start, end = cleaned.get("from_date"), cleaned.get("until_date")
+        if start and end and end < start:
+            self.add_error("until_date", _("This is before the day they moved there."))
+        return cleaned
+
+
+@login_required
+@require_POST
+def known_place_edit(request, pk):
+    kp = get_object_or_404(KnownPlace, pk=pk, known__owner=request.user)
+    before = mcp_bases.base_dict(kp)
+    form = KnownPlaceEditForm(request.POST, instance=kp)
+    if form.is_valid():
+        kp = form.save()
+        mcp_bases.log(
+            request.user, "web", Change.Action.UPDATE, kp, before, mcp_bases.base_dict(kp)
+        )
+        messages.success(request, _("Place saved."))
+    else:
+        messages.error(request, " ".join(sum(form.errors.values(), [])))
+    return redirect("travel:known_edit", person_pk=kp.known.person_id)
 
 
 @login_required

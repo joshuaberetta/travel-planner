@@ -9,7 +9,7 @@ interface Props {
   home: DjangoForm;
   has_mfa: boolean;
   apps: { name: string; disconnect_url: string }[];
-  changes: { id: number; text: string; undone: boolean; how: string; ago: string }[];
+  changes: { id: number; text: string; undone: boolean; undo: string; how: string; ago: string }[];
   calendar: { url: string; following: boolean; bookings: boolean; settings_url: string };
   mcp_url: string;
   push: PushState | null;
@@ -101,13 +101,13 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
 
       {changes.length > 0 && (
         <>
-          <h2>{t("Recent changes")}</h2>
+          <h2 id="changes">{t("Recent changes")}</h2>
           <div className="card">
             <ul className="plain small">
               {changes.map((c) => (
                 <li key={c.id}>
                   <span>{c.text}{c.undone && <span className="muted">{" "}{t("(undone)")}</span>}</span>
-                  <span className="muted"><T text="{how}, {ago} ago" how={c.how} ago={c.ago} /></span>
+                  <span className="muted"><T text="{how}, {ago} ago" how={c.how} ago={c.ago} />{c.undo && <>{" · "}<PostButton to={c.undo} className="link">{t("Undo")}</PostButton></>}</span>
                 </li>
               ))}
             </ul>

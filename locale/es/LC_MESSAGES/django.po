@@ -1010,8 +1010,8 @@ msgstr "Se añadió a %(name)s, pero no se pudo enviar el correo con la pregunta
 
 #: travel/views_people.py
 #, python-format
-msgid "Added %(name)s. You can now add stays for them."
-msgstr "Se añadió a %(name)s. Ya puedes añadir estancias para esa persona."
+msgid "Added %(name)s. Say where they're based below, or add stays for them."
+msgstr "Se añadió a %(name)s. Indica abajo dónde vive, o añádele estancias."
 
 #: travel/said.py
 #, python-format
@@ -1903,6 +1903,14 @@ msgstr "Borrado: vuelve a estar sin comprobar."
 #: travel/seasons_data.py
 msgid "Cliffside villages, Pompeii and the best pizza there is."
 msgstr "Pueblos sobre acantilados, Pompeya y la mejor pizza que existe."
+
+#: travel/overlaps.py
+msgid "Close by, a few days apart"
+msgstr "Cerca, con pocos días de diferencia"
+
+#: travel/overlaps.py
+msgid "Close by, same time"
+msgstr "Cerca, al mismo tiempo"
 
 #: travel/agent_rules.py
 #, python-format
@@ -3203,7 +3211,7 @@ msgstr "Guyana"
 msgid "Haiti"
 msgstr "Haití"
 
-#: travel/views_board.py
+#: travel/nav.py travel/views_board.py
 msgid "Handoff boards"
 msgstr "Tableros de relevo"
 
@@ -5190,6 +5198,10 @@ msgstr "Elige una zona horaria de la lista, p. ej. Europe/Lisbon."
 msgid "Pick at most %(n)s things to research at a time."
 msgstr "Elige como máximo %(n)s cosas para investigar cada vez."
 
+#: travel/forms_json.py
+msgid "Pick each passport. Only you see this."
+msgstr "Elige cada pasaporte. Solo tú lo ves."
+
 #: travel/decide.py
 msgid "Pick one of the weights."
 msgstr "Elige uno de los grados de importancia."
@@ -5241,6 +5253,10 @@ msgstr "Lugar no encontrado"
 #: travel/views_known.py
 msgid "Place removed."
 msgstr "Lugar quitado."
+
+#: travel/views_known.py
+msgid "Place saved."
+msgstr "Lugar guardado."
 
 #: travel/models.py
 msgid "Places they serve."
@@ -7483,6 +7499,11 @@ msgstr "Primero deshaz la elección y luego recupera esta."
 msgid "Undo the choice first."
 msgstr "Primero deshaz la elección."
 
+#: travel/views.py
+#, python-format
+msgid "Undone: %(what)s"
+msgstr "Deshecho: %(what)s"
+
 #: travel/countries.py
 msgid "United Arab Emirates"
 msgstr "Emiratos Árabes Unidos"
@@ -8493,6 +8514,11 @@ msgstr "añadió «%(idea)s» a la ruta"
 msgid "and ends"
 msgstr "y termina"
 
+#: travel/known.py
+#, python-format
+msgid "around %(dates)s"
+msgstr "alrededor del %(dates)s"
+
 #: travel/pagedata.py
 msgid "away for part of it"
 msgstr "fuera parte del tiempo"
@@ -8800,6 +8826,11 @@ msgstr "gastos compartidos en viajes en grupo"
 #: travel/known.py
 msgid "snooze a week"
 msgstr "posponer una semana"
+
+#: travel/known.py
+#, python-format
+msgid "some time in %(month)s"
+msgstr "en algún momento de %(month)s"
 
 #: travel/said.py
 msgid "started the group trip"

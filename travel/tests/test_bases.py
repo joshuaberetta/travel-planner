@@ -358,6 +358,78 @@ class FeedbackTests(Base):
         self.assertEqual(_next_colour(self.ana), spare)
 
 
+class RemainingFindingsTests(Base):
+    def test_a_base_is_edited_where_it_stands(self):
+        url = reverse("travel:known_place_edit", args=[self.base.pk])
+        self.client.post(
+            url, {"scope": "country", "from_date": "2027-01-05", "until_date": "", "note": "flat"}
+        )
+        self.base.refresh_from_db()
+        self.assertEqual(
+            (self.base.scope, str(self.base.from_date), self.base.note),
+            ("country", "2027-01-05", "flat"),
+        )
+        self.assertEqual(Change.objects.filter(kind="base").latest("pk").action, "update")
+        # An end before the start is refused, and someone else's base is not found.
+        self.client.post(
+            url,
+            {"scope": "city", "from_date": "2027-03-01", "until_date": "2027-02-01", "note": ""},
+        )
+        self.base.refresh_from_db()
+        self.assertEqual(self.base.scope, "country")
+        self.client.force_login(make_user("eve"))
+        self.assertEqual(self.client.post(url, {"scope": "city"}).status_code, 404)
+
+    def test_a_deleted_stay_is_put_back_from_the_profile(self):
+        self.client.post(reverse("travel:stay_delete", args=[self.visit.code]))
+        self.assertFalse(Stay.objects.filter(person=self.ana.person).exists())
+        [row] = pages.props(self.client, reverse("travel:profile"))["changes"]
+        self.client.post(row["undo"])
+        self.assertEqual(Stay.objects.get(person=self.ana.person).title, "Porto")
+        rows = pages.props(self.client, reverse("travel:profile"))["changes"]
+        self.assertEqual([r["undo"] for r in rows], ["", ""])  # undone, and the undoing itself
+        # Nobody else can undo it.
+        change = Change.objects.filter(user=self.ana).first()
+        self.client.force_login(make_user("eve"))
+        undo = reverse("travel:change_undo", args=[change.pk])
+        self.assertEqual(self.client.post(undo).status_code, 404)
+
+    def test_a_draft_writes_rough_dates_in_words(self):
+        self.visit.date_precision = "about"
+        self.visit.save()
+        self.assertIn("around 10", known.draft(self.matches()[0]))
+        self.assertNotIn("~", known.draft(self.matches()[0]))
+        self.visit.date_precision = "month"
+        self.visit.save()
+        text = known.draft(self.matches()[0])
+        self.assertIn("some time in May 2027", text)
+        self.assertNotIn("TBC", text)
+
+    def test_whoever_the_stay_is_for_is_not_also_a_companion(self):
+        from travel.forms import StayForm
+
+        me = self.ana.person
+        form = StayForm(
+            {
+                "person": me.pk,
+                "start_date": "2027-08-01",
+                "end_date": "2027-08-05",
+                "category": "personal",
+                "status": "confirmed",
+                "visibility": "private",
+                "companions": [me.pk, self.mira.pk],
+                "place_id": self.porto.pk,
+                "place_name": "Porto",
+                "place_country": "PT",
+                "place_lat": "41.15",
+                "place_lng": "-8.61",
+            },
+            user=self.ana,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(list(form.cleaned_data["companions"]), [self.mira])
+
+
 class VisitingTests(Base):
     """A contact has no account; the pages that list overlaps must cope."""
 
@@ -509,3 +581,55 @@ class PageTests(Base):
             self.client.get(reverse("travel:known_edit", args=[self.mira.pk])).status_code, 404
         )
         self.assertFalse(ReachOut.objects.exists())
+
+
+class LastFindingsTests(Base):
+    def test_bases_are_on_the_map_for_their_owner_alone(self):
+        left = timezone.localdate() - timedelta(days=3)
+        KnownPlace.objects.create(known=self.record, place=self.lyon, until_date=left)
+        bases = pages.props(self.client, reverse("travel:map"))["bases"]
+        self.assertEqual([(b["name"], b["where"]) for b in bases], [("Mira Okafor", "Porto, PT")])
+        self.client.force_login(make_user("eve"))
+        self.assertEqual(pages.props(self.client, reverse("travel:map"))["bases"], [])
+
+    def test_a_drive_apart_is_close_by_not_the_same_place(self):
+        friend = make_user("ben")
+        follow(self.ana, friend)
+        make_stay(friend.person, self.braga, start=day(1), end=day(3), visibility="friends")
+        make_stay(friend.person, self.porto, start=day(4), end=day(5), visibility="friends")
+        self.ana.profile.overlap_radius_km = 60
+        self.ana.profile.save()
+        rows = self.call("list_overlaps")["overlaps"]
+        labels = {r["theirs"]["place"]["name"]: r["kind_label"] for r in rows}
+        self.assertEqual(labels, {"Braga": "Close by, same time", "Porto": "Same place, same time"})
+
+    def test_nationalities_are_picked_by_country(self):
+        form = pages.props(self.client, reverse("travel:contact_edit", args=[self.mira.pk]))["form"]
+        field = form["fields"]["nationalities"]
+        self.assertEqual(field["picker"], "countries")
+        self.assertIn(["PT", "Portugal"], field["choices"])
+        self.assertNotIn("GB-ENG", [c[0] for c in field["choices"]])
+
+    def test_boards_are_in_the_menu_once_you_have_one(self):
+        from travel.models_board import Board
+
+        def keys():
+            nav = pages.page(self.client, reverse("travel:stay_list"))["shared"]["nav"]
+            return [i["key"] for i in nav["items"]]
+
+        self.assertNotIn("threads", keys())
+        Board.objects.create(owner=self.ana, name="Spring")
+        self.assertIn("threads", keys())
+
+    def test_the_contact_page_shows_and_keeps_nationalities(self):
+        self.mira.nationalities = "PT"
+        self.mira.save()
+        url = reverse("travel:contact_edit", args=[self.mira.pk])
+        field = pages.props(self.client, url)["form"]["fields"]["nationalities"]
+        self.assertEqual(field["value"], "PT")
+        self.client.post(
+            url,
+            {"name": "Mira Okafor", "colour": "#2563eb", "notes": "", "nationalities": "PT, BR"},
+        )
+        self.mira.refresh_from_db()
+        self.assertEqual(self.mira.nationalities, "PT, BR")

@@ -8,7 +8,7 @@ interface Props {
   person: PersonRef;
   form: FormData_;
   place_form: DjangoForm;
-  places: { id: number; label: string; note: string; dates: string; delete_url: string }[];
+  places: { id: number; label: string; note: string; dates: string; delete_url: string; edit_url: string; scope: string; from_date: string; until_date: string }[];
   back: string;
 }
 
@@ -30,6 +30,21 @@ export default function Known({ person, form, place_form, places, back }: Props)
                 {p.dates && <span className="muted small">{p.dates}</span>}
                 {p.note && <span className="muted small">{p.note}</span>}
                 <PostButton to={p.delete_url} className="link danger small" aria-label={t("Remove {label}", { label: p.label })}>{t("remove")}</PostButton>
+                <details className="base-edit">
+                  <summary className="small">{t("Change dates or note")}</summary>
+                  <Form action={p.edit_url} className="form inline-form" keepScroll>
+                    <label>{t("Counts for")}
+                      <select name="scope" defaultValue={p.scope}>
+                        <option value="city">{t("This city and around")}</option>
+                        <option value="country">{t("Anywhere in the country")}</option>
+                      </select>
+                    </label>
+                    <label>{t("Based there from")}<input type="date" name="from_date" defaultValue={p.from_date} /></label>
+                    <label>{t("Until")}<input type="date" name="until_date" defaultValue={p.until_date} /></label>
+                    <label>{t("Note")}<input type="text" name="note" maxLength={120} defaultValue={p.note} /></label>
+                    <button type="submit" className="button secondary">{t("Save")}</button>
+                  </Form>
+                </details>
               </li>
             ))}
           </ul>

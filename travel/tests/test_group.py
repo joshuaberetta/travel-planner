@@ -1134,9 +1134,14 @@ class ConnectorAndExportTests(Base):
     def test_list_and_get_at_my_role(self):
         make_stop(self.trip, self.marrakesh)
         booking = make_booking(
-            self.maya, self.trip, reference="AB12", cost=300, currency="EUR", shared_with_group=True
+            self.maya,
+            self.trip,
+            reference="AB12",
+            cost=30019,
+            currency="EUR",
+            shared_with_group=True,
         )
-        TripMember.objects.filter(user=self.maya).update(budget_amount=2000, budget_currency="EUR")
+        TripMember.objects.filter(user=self.maya).update(budget_amount=20017, budget_currency="EUR")
         listed = self.call(self.vera, "list_group_trips")["group_trips"]
         self.assertEqual([(t["title"], t["your_role"]) for t in listed], [("Morocco", "viewer")])
         data = self.call(self.vera, "get_group_trip", code=self.trip.code)
@@ -1144,8 +1149,8 @@ class ConnectorAndExportTests(Base):
         self.assertEqual(data["route"][0]["place"], str(self.marrakesh))
         self.assertEqual(data["shared_bookings"][0]["reference"], "AB12")
         text = json.dumps(data, default=str)
-        self.assertNotIn("300", text)
-        self.assertNotIn("2000", text)
+        self.assertNotIn("30019", text)
+        self.assertNotIn("20017", text)
         self.assertIsNone(data["invited"])  # who is invited is the organiser's business
         self.assertIsNotNone(booking)
 

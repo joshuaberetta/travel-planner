@@ -1,6 +1,8 @@
 /* The bucket list: adventures for someday, your own and the ones friends
    have opened or asked you along on. */
 import { around, Avatar, type Card, joining, length, When } from "@/components/BucketBits";
+import { useState } from "react";
+import { finds } from "@/components/filters";
 import { Icon } from "@/components/Icon";
 import { Empty, PageHead } from "@/components/bits";
 import { PostButton } from "@/lib/router";
@@ -84,6 +86,8 @@ function Theirs({ card }: { card: Card }) {
 
 export default function BucketList({ mine, done, friends, audience, tags, tag, urls }: Props) {
   const open = mine.filter((c) => c.open).length;
+  const [q, setQ] = useState("");
+  const found = mine.filter((c) => finds(q, `${c.title} ${c.where} ${c.region} ${c.notes} ${c.places.map((p) => p.name).join(" ")}`));
 
   return (
     <div className="bucket">
@@ -114,8 +118,14 @@ export default function BucketList({ mine, done, friends, audience, tags, tag, u
             })}
           </nav>
         )}
-        {mine.length > 0
-          ? <ul className="bl-grid">{mine.map((c) => <li key={c.code}><Mine card={c} /></li>)}</ul>
+        {mine.length > 6 && (
+          <input type="search" className="bl-search" value={q} onChange={(ev) => setQ(ev.target.value)}
+            placeholder={t("Search your list…")} aria-label={t("Search your list by title, place or notes")} />
+        )}
+        {mine.length > 0 && found.length === 0
+          ? <Empty>{t("Nothing on your list matches that.")}</Empty>
+          : mine.length > 0
+          ? <ul className="bl-grid">{found.map((c) => <li key={c.code}><Mine card={c} /></li>)}</ul>
           : tag ? <Empty>{t("Nothing in this group that's still to do.")}</Empty>
           : <Empty><T text="Nothing here yet. Start with the one you keep talking about: <a>add an adventure</a>." a={<a href={urls.new} />} /></Empty>}
       </section>

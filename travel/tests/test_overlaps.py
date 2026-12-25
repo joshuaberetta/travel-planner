@@ -216,3 +216,26 @@ class NearbyReachTests(TestCase):
         make_stay(friend.person, london, start=d(5), end=d(7), visibility="friends")
         found = [f for f in overlaps.find_overlaps(me, today=TODAY) if f.my_stay == mine]
         self.assertEqual([(f.their_stay, f.kind) for f in found], [(close, Overlap.Kind.NEARBY)])
+
+
+class PrivateRecordTests(TestCase):
+    """A noted stay and the person's own stay for the same days are one overlap."""
+
+    def test_their_own_stay_wins_over_the_note_of_it(self):
+        me, friend = make_user("ana"), make_user("ben")
+        follow(me, friend)
+        record = make_contact(me, "Ben (notes)")
+        record.linked_user = friend
+        record.save()
+        ghent = make_place("Ghent", 51.05, 3.72, "BE")
+        make_stay(me.person, ghent, start=d(1), end=d(10))
+        noted = make_stay(record, ghent, start=d(2), end=d(5))
+        later = make_stay(record, ghent, start=d(8), end=d(9))  # only in the notes
+        own = make_stay(friend.person, ghent, start=d(3), end=d(5), visibility="friends")
+        theirs = [f.their_stay for f in overlaps.find_overlaps(me, today=TODAY)]
+        self.assertEqual(theirs, [own, later])
+        self.assertNotIn(noted, theirs)
+        # Without the link they are two people, and both show.
+        record.linked_user = None
+        record.save()
+        self.assertEqual(len(overlaps.find_overlaps(me, today=TODAY)), 3)

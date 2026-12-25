@@ -21,7 +21,7 @@ from django.utils.translation import gettext as _
 from . import assets, billing, bucket, nav, office, overlaps, tips
 from .language import current
 from .models import Draft, Finding, Follow
-from .models_board import Card
+from .models_board import Board, Card
 
 HEADER = "X-Page"
 
@@ -112,6 +112,7 @@ def navigation(request) -> dict:
         ),
         "threads": (open_cards.filter(waiting_on="owner").count(), _("Waiting on you")),
         "threads_any": (open_cards.count(), ""),
+        "boards_any": (int(Board.objects.filter(owner=user, closed_at=None).exists()), ""),
     }
     match = getattr(request, "resolver_match", None)
     current = match.url_name or "" if match and match.app_name == "travel" else ""

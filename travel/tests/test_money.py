@@ -196,3 +196,33 @@ class MoneyTests(TestCase):
         self.josh.profile.save()
         form = pages.props(self.client, reverse("travel:expense_create"))["form"]
         self.assertEqual(form["fields"]["currency"]["value"], "USD")
+
+
+class WhatIsStillToComeTests(TestCase):
+    """A booking for later is in "spent", and the page says how much of it is."""
+
+    def test_upcoming_and_unsplit_bookings_are_said(self):
+        from travel import money
+
+        from .factories import make_booking, make_contact, make_place, make_stay, make_user
+
+        user = make_user("noor")
+        today = timezone.localdate()
+        stay = make_stay(
+            user.person,
+            make_place(),
+            start=today + timedelta(days=30),
+            end=today + timedelta(days=35),
+        )
+        stay.companions.add(make_contact(user, "Sami"))
+        make_booking(user, stay=stay, cost=Decimal("40019"), currency=user.profile.home_currency)
+        make_booking(
+            user,
+            cost=Decimal("10007"),
+            currency=user.profile.home_currency,
+            starts_at=timezone.now() - timedelta(days=3),
+        )
+        rows = money.rows_for(user)
+        totals = money.total(rows, user.profile.home_currency)
+        self.assertEqual((totals.actual, totals.upcoming), (Decimal("50026"), Decimal("40019")))
+        self.assertEqual(sorted(r.others for r in rows), [0, 1])

@@ -37,7 +37,8 @@ def money_overview(request):
             trip = trips.get_trip(user, _int(request.GET["trip"]))
         except services.NotFound as exc:
             raise Http404 from exc
-    this_year = timezone.localdate().year
+    today = timezone.localdate()
+    this_year = today.year
     year = _int(request.GET.get("year")) or this_year
     claim = request.GET.get("claim")
     if claim not in (Expense.Claim.REIMBURSABLE, Expense.Claim.CLAIMED):
@@ -70,6 +71,8 @@ def money_overview(request):
             "is_work": r.is_work,
             "claim": r.expense.get_claim_display() if r.claim and r.expense else "",
             "from_booking": bool(r.booking),
+            "upcoming": r.date > today,
+            "people": r.others + 1 if r.others else 0,
             "category": r.category_label,
             "planned": f"{amount(r.planned)} {r.currency}" if r.planned is not None else "",
             "actual": f"{amount(r.actual)} {r.currency}" if r.actual is not None else "",

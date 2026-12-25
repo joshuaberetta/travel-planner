@@ -116,6 +116,20 @@ def field(bound) -> dict:
     }
     if hasattr(bound.field, "choices"):
         data["choices"] = _choices(bound.field)
+    if bound.field.widget.attrs.get("data-picker") == "countries":
+        # Passports: picked by name, posted as the codes the form checks.
+        from . import countries
+
+        data["picker"] = "countries"
+        data["choices"] = sorted(
+            (
+                [c.code, str(countries.name(c.code))]
+                for c in countries.ALL.values()
+                if c.sovereign and countries.iso(c.code) == c.code
+            ),
+            key=lambda row: row[1],
+        )
+        data["help"] = _("Pick each passport. Only you see this.")
     return data
 
 

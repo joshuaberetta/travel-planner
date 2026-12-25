@@ -716,7 +716,15 @@ def search_checked(query: str) -> tuple[list[PlaceResult], bool]:
         remote = [r for r in found if (r.source, r.source_id) not in seen]
     finally:
         _TROUBLE.reset(token)
-    return local + remote, bool(trouble)
+    # The same town can come back twice (a saved copy, or as town and as
+    # district): two rows that read the same and sit together are one.
+    shown, rows = set(), []
+    for r in local + remote:
+        key = (r.name.casefold(), (r.detail or "").casefold(), round(r.lat, 1), round(r.lng, 1))
+        if key not in shown:
+            shown.add(key)
+            rows.append(r)
+    return rows, bool(trouble)
 
 
 def get_or_create_place(data: dict) -> Place:

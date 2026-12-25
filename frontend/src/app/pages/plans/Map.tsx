@@ -14,6 +14,7 @@ import { DecideSwitch } from "@/components/DecideSwitch";
 import type { PlansFeed } from "@/components/DecideTypes";
 import { itinerary } from "@/components/LinesLayout";
 import { type Arc, type MapHandle, type Mover, type Pin, WorldMap } from "@/components/WorldMap";
+import { visit } from "@/lib/router";
 import { DAY, utc } from "@/lib/time";
 import { arcPoint } from "@/lib/world";
 import type { FeedStay } from "@/types";
@@ -22,6 +23,8 @@ import { categoryWord, list as names, monthName, statusWord, t, T, tn } from "..
 export const wide = true;
 
 type Placed = FeedStay & { place: NonNullable<FeedStay["place"]> };
+// The town, as the list and timeline say it, rather than the venue's own name.
+const named = (s: Placed) => s.place.city || s.place.name;
 const placeKey = (s: Placed) => `${s.place.lat},${s.place.lng}`;
 const only = <T,>(list: T[]) => (new Set(list).size === 1 ? list[0] : null);
 const phone = () => matchMedia("(max-width: 760px)").matches;
@@ -29,7 +32,11 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sayDay = (ms: number) => { const d = new Date(ms); return `${d.getUTCDate()} ${monthName(d.getUTCMonth())} ${d.getUTCFullYear()}`; };
 const TRAVEL = 3 * DAY;   // how long a marker takes over a journey, when there is that long between stays
 
-export default function MapPage({ feed }: { feed: PlansFeed }) {
+/** Where someone you know is based, from your private notes. */
+interface Base { id: number; name: string; where: string; lat: number; lng: number; colour: string; url: string }
+
+export default function MapPage({ feed, bases = [] }: { feed: PlansFeed; bases?: Base[] }) {
+  const [withBases, setWithBases] = useState(true);
   const [filters, setFilters] = useFilters();
   const shown = useMemo(() => filterFeed(feed, filters), [feed, filters]);
   const people = useMemo(() => new Map(feed.people.map((p) => [p.id, p])), [feed.people]);
@@ -95,8 +102,8 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
       const status = (["confirmed", "tentative", "idea"] as const).find((x) => here.some((s) => s.status === x)) ?? "confirmed";
       const who = only(here.map((s) => s.person));
       return {
-        key, lng: here[0].place.lng, lat: here[0].place.lat, label: here[0].place.name, count: here.length,
-        title: `${here[0].place.name}: ${tn("{n} stay", "{n} stays", here.length)}`,
+        key, lng: here[0].place.lng, lat: here[0].place.lat, label: named(here[0]), count: here.length,
+        title: `${named(here[0])}: ${tn("{n} stay", "{n} stays", here.length)}`,
         className: `status-${status} ${category ? `cat-${category}` : "cat-mixed"}${here.some((s) => nowStays.has(s.id)) ? " now" : ""}`,
         ring: who === null ? null : people.get(who)?.colour,
         halo: here.some((s) => s.overlap),
@@ -130,8 +137,20 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
         arcs.push({ key: `option-${option.id}-${i}`, from: [a.lng, a.lat], to: [b.lng, b.lat], colour, tentative: true, active: true });
       }
     }
+    if (withBases && !(deciding && option)) {
+      const spots = new Map<string, Base[]>();
+      for (const b of bases) spots.set(`${b.lat.toFixed(1)},${b.lng.toFixed(1)}`, [...(spots.get(`${b.lat.toFixed(1)},${b.lng.toFixed(1)}`) ?? []), b]);
+      for (const here of spots.values()) {
+        pins.push({
+          key: `base:${here[0].id}`, lng: here[0].lng, lat: here[0].lat, aside: true,
+          label: here.length > 1 ? `${here[0].name} +${here.length - 1}` : here[0].name,
+          title: t("{names}: based in {where}", { names: here.map((b) => b.name).join(", "), where: here[0].where }),
+          className: "base", ring: here.length === 1 ? here[0].colour : null,
+        });
+      }
+    }
     return { pins, arcs };
-  }, [stays, people, selected, nowStays, deciding, option, feed.stays]);
+  }, [stays, people, selected, nowStays, deciding, option, feed.stays, bases, withBases]);
 
   // Bring the option in focus into view, with the stays either side of it.
   useEffect(() => {
@@ -160,6 +179,7 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
   // A pin stands for a place: pick its next stay, or its last one if all are past.
   const selectPin = (key: string | null) => {
     if (key === null) { select(null, "map"); return; }
+    if (key.startsWith("base:")) { const b = bases.find((x) => `base:${x.id}` === key); if (b) visit(b.url); return; }
     const here = stays.filter((s) => placeKey(s) === key);
     if (current && placeKey(current) === key && here.length > 1) {
       select(here[(here.indexOf(current) + 1) % here.length].id, "map");  // tap again for the next stay here
@@ -258,6 +278,9 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
         <WorldMap ref={map} pins={pins} arcs={arcs} movers={movers} countries={[...stays.map((s) => s.place.country), ...(option?.stops.map((s) => s.place.country) ?? [])]} inset={inset ?? undefined} hold={inset === null}
           selected={current ? placeKey(current) : null} onSelect={selectPin} label={t("Map of stays")}>
           <div className="map-controls">
+            {bases.length > 0 && (
+              <button type="button" aria-pressed={withBases} aria-label={t("Where people are based")} title={t("Where people are based (only you see this)")} onClick={() => setWithBases(!withBases)}><Icon name="home" /></button>
+            )}
             <button type="button" aria-label={t("Zoom in")} title={t("Zoom in")} onClick={() => map.current?.zoomBy(1.8)}><Icon name="plus" /></button>
             <button type="button" aria-label={t("Zoom out")} title={t("Zoom out")} onClick={() => map.current?.zoomBy(1 / 1.8)}><Icon name="minus" /></button>
             <button type="button" aria-label={t("Show all stays")} title={t("Show all stays")} onClick={() => { select(null); map.current?.fit(true); }}><Icon name="fit" /></button>
@@ -296,7 +319,7 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
             <div className="map-note">
               <p><strong>{feed.stays.length ? t("No stays match these filters.") : t("Nothing on the map yet.")}</strong></p>
               {feed.stays.length
-                ? <button type="button" className="button secondary small" onClick={() => setFilters({ person: [], category: [], status: [], start: "", end: "", overlapping: false })}>{t("Clear filters")}</button>
+                ? <button type="button" className="button secondary small" onClick={() => setFilters({ person: [], category: [], status: [], start: "", end: "", overlapping: false, q: "" })}>{t("Clear filters")}</button>
                 : <a className="button small" href="/stays/new/">{t("Add your first stay")}</a>}
             </div>
           )}

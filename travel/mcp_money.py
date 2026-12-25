@@ -102,6 +102,8 @@ def totals_dict(t: money.Totals) -> dict:
         "currency": t.currency,
         "budget": _money(t.planned),
         "spent": _money(t.actual),
+        # Part of "spent": booked or paid for dates still to come.
+        "spent_upcoming": _money(t.upcoming),
         "left": _money(t.remaining),
         "over_budget": t.over_budget,
         "work": _money(t.work),

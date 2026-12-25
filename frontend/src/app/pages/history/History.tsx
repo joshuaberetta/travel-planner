@@ -110,11 +110,15 @@ export default function History({ countries, continents, off_map, been, cities, 
           <p className="been-big"><strong>{stats.continents}</strong><span>{tn("continent", "continents", stats.continents)}</span></p>
           {stats.territories > 0 && <p className="muted small been-also">{tn("and {n} territory: {places} places in all", "and {n} territories: {places} places in all", stats.territories, { places: stats.places })}</p>}
           <ul className="been-bars">
-            {stats.by_continent.filter((r) => r.total).map((r) => (
+            {/* A continent with no countries of its own (Antarctica) still
+                counts above once visited, so it has a row here too. */}
+            {stats.by_continent.filter((r) => r.total || r.places).map((r) => (
               <li key={r.key}>
                 <span>{r.name}</span>
-                <span className="been-bar" role="img" aria-label={t("{been} of {total} countries", { been: r.been, total: r.total })}><i style={{ width: `${(100 * r.been) / r.total}%` }} /></span>
-                <span className="muted small">{r.been}/{r.total}</span>
+                {r.total
+                  ? <span className="been-bar" role="img" aria-label={t("{been} of {total} countries", { been: r.been, total: r.total })}><i style={{ width: `${(100 * r.been) / r.total}%` }} /></span>
+                  : <span className="been-bar full" role="img" aria-label={t("visited")}><i style={{ width: "100%" }} /></span>}
+                <span className="muted small">{r.total ? `${r.been}/${r.total}` : t("visited")}</span>
               </li>
             ))}
           </ul>
@@ -158,9 +162,11 @@ export default function History({ countries, continents, off_map, been, cities, 
           const rows = shown.filter((c) => c.continent === key);
           if (!rows.length) return null;
           const all = countries.filter((c) => c.continent === key);
+          const total = stats.by_continent.find((r) => r.key === key)?.total ?? 0;
           return (
             <div className="been-continent" key={key}>
-              <h3>{label} <span className="muted small">{all.filter((c) => isBeen(c.code)).length} {t("of {total}", { total: all.length })}</span></h3>
+              {/* Countries only, as in the bars above; territories are listed but not counted. */}
+              <h3>{label}{total > 0 && <span className="muted small">{" "}{all.filter((c) => c.sovereign && isBeen(c.code)).length} {t("of {total}", { total })}</span>}</h3>
               <div className="been-chips">
                 {rows.map((c) => (
                   <button type="button" key={c.code} aria-pressed={isBeen(c.code)} onClick={() => toggle(c.code)}

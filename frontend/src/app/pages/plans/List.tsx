@@ -57,10 +57,10 @@ function ByYear({ rows }: { rows: StayRow[] }) {
 export default function List({ stays, events, people, today }: Props) {
   const [filters, setFilters] = useFilters();
   const shown = useMemo(
-    () => stays.filter((s) => passes(filters, { person: s.person.id, start: s.start, end: s.end, category: s.category, status: s.status, overlap: s.overlap })),
+    () => stays.filter((s) => passes(filters, { person: s.person.id, start: s.start, end: s.end, category: s.category, status: s.status, overlap: s.overlap, text: `${s.title} ${s.where ?? ""} ${s.country} ${s.events.map((e) => e.title).join(" ")}` })),
     [stays, filters]);
   const loose = useMemo(
-    () => events.filter((e) => !filters.overlapping && passes({ ...filters, status: [] }, { person: e.person.id, start: e.start, end: e.end, category: e.category })),
+    () => events.filter((e) => !filters.overlapping && passes({ ...filters, status: [] }, { person: e.person.id, start: e.start, end: e.end, category: e.category, text: `${e.title} ${e.place}` })),
     [events, filters]);
   // Looking at a set of dates means looking at all of it; otherwise what's over is folded away.
   const dated = !!(filters.start || filters.end);

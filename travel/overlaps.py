@@ -17,6 +17,7 @@ from datetime import date, timedelta
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from . import access
 from .geo import distance_km
@@ -94,6 +95,22 @@ def compare(mine, theirs, radius_km: int) -> Found | None:
     )
 
 
+# Under this, two places read as one: the same town, or its next-door suburb.
+SAME_PLACE_KM = 15
+
+
+def kind_text(overlap) -> str:
+    """The overlap's kind in words. Within the viewer's "same place" reach but
+    a drive apart, it is "close by", not "same place"."""
+    km = overlap.distance_km
+    if km is not None and km > SAME_PLACE_KM:
+        if overlap.kind == Overlap.Kind.OVERLAP:
+            return _("Close by, same time")
+        if overlap.kind == Overlap.Kind.NEAR_DATES:
+            return _("Close by, a few days apart")
+    return overlap.get_kind_display()
+
+
 def find_overlaps(viewer, today: date | None = None) -> list[Found]:
     """Overlaps between the viewer's own stays and the stays they may see
     (Location level or above) of people they follow, or of their own
@@ -129,8 +146,30 @@ def find_overlaps(viewer, today: date | None = None) -> list[Found]:
             hit = compare(m, t, radius)
             if hit is not None:
                 found.append(hit)
+    found = _one_per_person(found)
     found.sort(key=lambda f: (f.start_date, f.their_stay.person.name))
     return found
+
+
+def _one_per_person(found: list[Found]) -> list[Found]:
+    """A contact can be the viewer's private record of someone they follow.
+    When a stay noted there and that person's own stay both cross the same
+    stay of the viewer's on the same days, it is one meeting: theirs is kept,
+    as the one they entered themselves."""
+    own = {}  # (my stay, their account) -> the spans of their own stays
+    for f in found:
+        person = f.their_stay.person
+        if person.user_id:
+            own.setdefault((f.my_stay.pk, person.user_id), []).append(f.their_stay)
+    kept = []
+    for f in found:
+        person = f.their_stay.person
+        noted = f.their_stay
+        same = own.get((f.my_stay.pk, person.linked_user_id), []) if person.owner_id else []
+        if any(s.start_date <= noted.end_date and s.end_date >= noted.start_date for s in same):
+            continue
+        kept.append(f)
+    return kept
 
 
 _MATERIAL = ("kind", "start_date", "end_date", "possible")

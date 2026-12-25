@@ -21,6 +21,8 @@ export interface Pin {
   ring?: string | null;
   count?: number;
   halo?: boolean;
+  /** Drawn, but left out when the map fits itself to its pins. */
+  aside?: boolean;
 }
 
 export interface Arc { key: string; from: LngLat; to: LngLat; colour: string; tentative?: boolean; active?: boolean }
@@ -134,7 +136,9 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
   handle.current = {
     fit(animate = false, keys) {
       const { inset: pad = {}, size: [w, h] } = live.current;
-      const shown = keys ? placed.filter((p) => keys.includes(p.key)) : placed;
+      // Side pins (where friends are based) are drawn but don't decide the view, unless they are all there is.
+      const main = placed.some((p) => !p.aside) ? placed.filter((p) => !p.aside) : placed;
+      const shown = keys ? placed.filter((p) => keys.includes(p.key)) : main;
       if (!shown.length || !w) return;
       const xs = shown.map((p) => p.x), ys = shown.map((p) => p.y);
       const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];

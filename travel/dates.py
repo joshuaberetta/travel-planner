@@ -57,6 +57,11 @@ def format_dates(start, end, precision="exact") -> str:
     return one_piece(f"~{exact}" if precision == "about" else exact)
 
 
+def months(start, end) -> str:
+    """'Jun 2027' or 'Oct–Dec 2027', with no "(TBC)"."""
+    return one_piece(_months(start, end))
+
+
 def _months(start, end) -> str:
     if (start.year, start.month) == (end.year, end.month):
         return month_year(start)

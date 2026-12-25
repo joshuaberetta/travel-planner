@@ -16,6 +16,8 @@ export interface Filters {
   start: string;
   end: string;
   overlapping: boolean;
+  /** Words to find in a stay's title or place. */
+  q: string;
 }
 
 const CATEGORIES: [string, string][] = [["work", msg("Work")], ["personal", msg("Personal")], ["joint", msg("Joint")]];
@@ -32,6 +34,7 @@ export function readFilters(search: string): Filters {
     start: date("start"),
     end: date("end"),
     overlapping: q.has("overlapping"),
+    q: (q.get("q") ?? "").slice(0, 80),
   };
 }
 
@@ -43,14 +46,23 @@ export function writeFilters(f: Filters): string {
   if (f.start) q.set("start", f.start);
   if (f.end) q.set("end", f.end);
   if (f.overlapping) q.set("overlapping", "on");
+  if (f.q.trim()) q.set("q", f.q.trim());
   const text = q.toString();
   return text ? `?${text}` : "";
 }
 
 export const countFilters = (f: Filters) =>
-  f.person.length + f.category.length + f.status.length + (f.start || f.end ? 1 : 0) + (f.overlapping ? 1 : 0);
+  f.person.length + f.category.length + f.status.length + (f.start || f.end ? 1 : 0) + (f.overlapping ? 1 : 0) + (f.q.trim() ? 1 : 0);
 
-interface Dated { person: number; start: string; end: string; category?: string; status?: string | null }
+interface Dated { person: number; start: string; end: string; category?: string; status?: string | null; text?: string }
+
+const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Every word typed is somewhere in the text, whatever the accents or case. */
+export const finds = (q: string, text: string) => {
+  const hay = plain(text);
+  return plain(q).split(/\s+/).filter(Boolean).every((word) => hay.includes(word));
+};
 
 /** Whether a stay passes. A filter never matches what the viewer's level hides:
     a stay shown only as "Away" has no category or status to match. */
@@ -61,11 +73,15 @@ export function passes(f: Filters, s: Dated & { overlap?: boolean }): boolean {
   if (f.overlapping && !s.overlap) return false;
   if (f.start && s.end < f.start) return false;
   if (f.end && s.start > f.end) return false;
+  if (f.q.trim() && !finds(f.q, s.text ?? "")) return false;
   return true;
 }
 
+const placeText = (p: { name: string; city: string; country: string } | null) => (p ? `${p.name} ${p.city} ${p.country}` : "");
+
 export function filterFeed(feed: Feed, f: Filters): Feed {
-  const stays = feed.stays.filter((s) => passes(f, s));
+  const stays = feed.stays.filter((s) => passes(f, { ...s, text: `${s.title} ${placeText(s.place)}` }));
+  const found = new Set(stays.map((s) => s.id));
   const overlapping = new Set(feed.stays.filter((s) => s.overlap).map((s) => s.id));
   const events = feed.events.filter((e) => {
     if (f.person.length && !f.person.includes(e.person)) return false;
@@ -75,6 +91,8 @@ export function filterFeed(feed: Feed, f: Filters): Feed {
     if (f.overlapping && !(e.stay !== null && overlapping.has(e.stay))) return false;
     if (f.start && e.end < f.start) return false;
     if (f.end && e.start > f.end) return false;
+    // An event is found by its own words, or by its stay's.
+    if (f.q.trim() && !finds(f.q, e.title) && !(e.stay !== null && found.has(e.stay))) return false;
     return true;
   });
   // People left out by name lose their column or row too, so the rest get the room.
@@ -162,6 +180,8 @@ export function FilterBar({ people, filters, onChange, shown, total }: {
           onClick={() => setDates(!dates)}>
           <Icon name="calendar" />{dateLabel}
         </button>
+        <input type="search" className="filter-search" value={filters.q} placeholder={t("Search stays…")} aria-label={t("Search stays by title or place")}
+          onChange={(ev) => set({ q: ev.target.value })} />
         {active > 0 && (
           <button type="button" className="chip clear" onClick={() => { onChange(readFilters("")); setDates(false); }}>
             <Icon name="close" />{t("Clear")}
