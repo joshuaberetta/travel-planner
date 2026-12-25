@@ -22,6 +22,28 @@ def receipt_path(instance, filename) -> str:
     return f"receipts/{instance.cost.trip.code}/{secrets.token_urlsafe(16)}.jpg"
 
 
+class PotLabel(models.Model):
+    """A trip label in a shared pot ("Lisbon in March"): a name and, if known,
+    dates. Trips are private to each person, so a pot keeps its own labels,
+    which all its members see."""
+
+    trip = models.ForeignKey("travel.Trip", on_delete=models.CASCADE, related_name="labels")
+    name = models.CharField(max_length=80)
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-start_date", "name", "pk"]
+        constraints = [models.UniqueConstraint(fields=["trip", "name"], name="one_label_per_name")]
+
+    def __str__(self):
+        return self.name
+
+
 class TripCost(models.Model):
     """One thing paid for on a group trip, or a payment between two members
     to settle up (`is_payment`: from `paid_by` to the one member with a share)."""
@@ -45,6 +67,9 @@ class TripCost(models.Model):
     )
     split = models.CharField(max_length=8, choices=Split.choices, default=Split.EQUAL)
     is_payment = models.BooleanField(default=False)
+    label = models.ForeignKey(
+        PotLabel, null=True, blank=True, on_delete=models.SET_NULL, related_name="costs"
+    )
     notes = models.TextField(blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"

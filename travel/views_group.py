@@ -26,6 +26,7 @@ from . import (
     group,
     group_assistant,
     pagedata_group,
+    pots,
     services,
     trips,
 )
@@ -388,6 +389,8 @@ def _run(request, fn, *args):
 def group_trip(request, code):
     trip = _trip(request, code)
     here = url("group_trip", trip.code)
+    if trip.pot and request.method == "GET":
+        return redirect(url("group_costs", trip.code))
     if request.method == "GET":
         if request.GET.get("tab") == "feed":
             group.mark_seen(request.user, trip)
@@ -618,7 +621,11 @@ def join(request, token):
             return redirect("travel:trips")
         if request.POST.get("assistant_ok") == "1":
             group_assistant.set_agreed(request.user, joined.trip, True)
-        messages.success(request, _("You're on “%(trip)s”.") % {"trip": trip})
+        messages.success(
+            request,
+            (_("You're in “%(trip)s”.") if trip.pot else _("You're on “%(trip)s”."))
+            % {"trip": trip},
+        )
         return redirect("travel:group_trip", trip.code)
     return render_page(
         request,
@@ -630,8 +637,11 @@ def join(request, token):
                 "role": member.role,
                 "role_label": member.get_role_display(),
                 "members": group.joined(trip).count(),
-                "sees": group.MEMBERS_SEE,
-                "assistant": trip.assistant_on and group_assistant.available(trip),
+                "sees": pots.MEMBERS_SEE if trip.pot else group.MEMBERS_SEE,
+                "pot": trip.pot,
+                "assistant": (
+                    not trip.pot and trip.assistant_on and group_assistant.available(trip)
+                ),
             },
             "guest": {
                 "signup": f"{reverse('account_signup')}?{urlencode({'next': here})}",

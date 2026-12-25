@@ -153,7 +153,7 @@ def things(user) -> list[dict]:
     """What the person can attach to a question: their coming stays and
     their trips."""
     stays = my_stays(user, timezone.localdate())[:30]
-    trips = Trip.objects.filter(owner=user).order_by("-pk")[:20]
+    trips = Trip.objects.filter(owner=user, pot=False).order_by("-pk")[:20]
     return [_stay_thing(s) for s in stays] + [_trip_thing(t) for t in trips]
 
 
@@ -165,7 +165,7 @@ def thing(user, kind: str, pk=None, code: str = "") -> dict | None:
         stay = my_stays(user).filter(**by).first()
         return _stay_thing(stay) if stay else None
     if kind == "trip":
-        trip = Trip.objects.filter(owner=user, **by).first()
+        trip = Trip.objects.filter(owner=user, pot=False, **by).first()
         return _trip_thing(trip) if trip else None
     return None
 

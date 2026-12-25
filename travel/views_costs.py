@@ -8,11 +8,13 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import redirect
+from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods
 
-from . import costs, group, pagedata
+from . import costs, group, pagedata, pots
+from .dates import format_dates
 from .language import amount
 from .models import Expense
 from .models_costs import MAX_RECEIPTS, TripCost, TripReceipt
@@ -51,6 +53,7 @@ def _cost_row(cost, known, user) -> dict:
             {"id": r.pk, "url": url("group_receipt", cost.trip.code, r.pk)}
             for r in cost.receipts.all()
         ],
+        "label": cost.label.name if cost.label_id else "",
         "can_change": costs.can_change(user, cost),
         "edit_url": (
             url("group_cost_edit", cost.trip.code, cost.pk) if not cost.is_payment else None
@@ -83,6 +86,7 @@ def _form(trip, user, cost=None, posted=None) -> dict:
                 for s in cost.shares.all()
             },
             "notes": cost.notes,
+            "label": cost.label_id or "",
         }
     else:
         last = TripCost.objects.filter(trip=trip, is_payment=False).first()
@@ -98,6 +102,7 @@ def _form(trip, user, cost=None, posted=None) -> dict:
             "split": TripCost.Split.EQUAL,
             "parts": {pk: "" for pk in people},
             "notes": "",
+            "label": getattr(pots.label_for(trip, date.today()), "pk", "") if trip.pot else "",
         }
     return {
         "values": {**values, "parts": {str(k): v for k, v in values["parts"].items()}},
@@ -106,6 +111,7 @@ def _form(trip, user, cost=None, posted=None) -> dict:
             for m in people.values()
         ],
         "splits": SPLITS,
+        "labels": [[label.pk, label.name] for label in pots.labels(trip)] if trip.pot else None,
         "categories": [[v, label] for v, label in Expense.Kind.choices],
         "max_receipts": MAX_RECEIPTS,
     }
@@ -130,6 +136,64 @@ def _posted(request) -> dict:
         "split": post.get("split", ""),
         "parts": parts,
         "notes": post.get("notes", ""),
+        **({"label": post.get("label", "")} if "label" in post else {}),
+    }
+
+
+def _money_by(by: dict) -> list:
+    return [{"amount": _money(v), "currency": c} for c, v in by.items()]
+
+
+def _pot_props(request, trip, rows) -> dict:
+    """What a pot's page adds: spending this month, this year and by trip
+    label, the labels, and the group trips whose costs could be moved in."""
+    today = timezone.localdate()
+    totals = pots.totals(rows)
+    counts: dict = {}
+    for c in rows:
+        if not c.is_payment:
+            counts[c.label_id] = counts.get(c.label_id, 0) + 1
+    names = {label.name: label for label in pots.labels(trip)}
+    by_label = [
+        {
+            "name": name or _("No trip"),
+            "dates": (
+                format_dates(names[name].start_date, names[name].end_date)
+                if name and names[name].start_date and names[name].end_date
+                else ""
+            ),
+            "spent": _money_by(by),
+        }
+        for name, by in sorted(totals["by_label"].items(), key=lambda x: (x[0] == "", x[0]))
+    ]
+    can_post = group.can_post(request.user, trip)
+    return {
+        "month": _money_by(totals["by_month"].get(today.strftime("%Y-%m"), {})),
+        "year": _money_by(totals["by_year"].get(str(today.year), {})),
+        "year_name": today.year,
+        "by_label": by_label,
+        "labels": [
+            {
+                "id": label.pk,
+                "name": label.name,
+                "start": label.start_date.isoformat() if label.start_date else "",
+                "end": label.end_date.isoformat() if label.end_date else "",
+            }
+            for label in names.values()
+        ],
+        "can_label": can_post,
+        "people": [costs.name(m) for m in costs.people(trip)],
+        "waiting": group.pending(trip).count(),
+        "move_from": (
+            [
+                {"code": t.code, "title": t.title}
+                for t in group.my_trips(request.user)
+                if group.can_manage(request.user, t) and t.costs.exists()
+            ]
+            if costs.can_add(request.user, trip)
+            else []
+        ),
+        "urls": {"people": url("group_people", trip.code), "money": url("money")},
     }
 
 
@@ -153,6 +217,7 @@ def _page_props(request, trip, form=None, errors=()) -> dict:
     here = url("group_costs", trip.code)
     return {
         "trip": {"code": trip.code, "title": trip.title},
+        "pot": _pot_props(request, trip, rows) if trip.pot else None,
         "can_add": can_add,
         "locked": not costs.enabled(trip),
         "can_post": group.can_post(user, trip),
@@ -258,6 +323,20 @@ def group_costs(request, code):
                 post.get("currency"),
             )
             messages.success(request, _("Payment recorded."))
+        elif do == "label" and trip.pot:
+            post = request.POST
+            label = pots.save_label(
+                request.user, trip, post.get("name"), post.get("start"), post.get("end")
+            )
+            messages.success(request, _("Added the label “%(name)s”.") % {"name": label.name})
+        elif do == "move" and trip.pot:
+            source = _trip(request, request.POST.get("from", ""))
+            moved = pots.move_costs(request.user, source, trip)
+            messages.success(
+                request,
+                _("Moved %(n)s costs here, under “%(label)s”.")
+                % {"n": moved["costs"], "label": moved["label"]},
+            )
         else:
             raise Http404
     except group.Denied as exc:
@@ -353,3 +432,20 @@ def group_costs_export(request, code, kind):
         raise Http404
     response["Content-Disposition"] = f'attachment; filename="{name}.{kind}"'
     return response
+
+
+@login_required
+@require_http_methods(["POST"])
+def pot_new(request):
+    """Start a shared pot, then go and invite the others."""
+    try:
+        pot = pots.create(request.user, request.POST.get("name", ""))
+    except group.Denied as exc:
+        raise PermissionDenied(str(exc)) from exc
+    except group.GroupError as exc:
+        messages.error(request, str(exc))
+        return redirect(url("money"))
+    messages.success(
+        request, _("Started “%(name)s”. Invite who you share it with.") % {"name": pot}
+    )
+    return redirect(url("group_people", pot.code))

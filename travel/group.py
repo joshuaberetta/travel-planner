@@ -197,7 +197,9 @@ def pending(trip):
 def my_trips(user):
     """Group trips the user is on, newest first."""
     return (
-        Trip.objects.filter(shared=True, members__user=user, members__status=Status.JOINED)
+        Trip.objects.filter(
+            shared=True, pot=False, members__user=user, members__status=Status.JOINED
+        )
         .distinct()
         .order_by("-updated")
     )
@@ -687,12 +689,17 @@ def join_url(member) -> str:
 def _invite_email(member, to: str) -> bool:
     name = notify.display_name(member.invited_by)
     # By email alone, their language isn't known: the inviter's is the best guess.
+    pot = member.trip.pot
     with speaking(member.user) if member.user_id else nullcontext():
         return _email(
             to,
-            _("%(name)s invited you to plan %(title)s")
+            (
+                _("%(name)s invited you to share costs in %(title)s")
+                if pot
+                else _("%(name)s invited you to plan %(title)s")
+            )
             % {"name": name, "title": member.trip.title},
-            "travel/email/group_invite.txt",
+            "travel/email/pot_invite.txt" if pot else "travel/email/group_invite.txt",
             {
                 "name": name,
                 "trip": member.trip,

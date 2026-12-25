@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import billing, forms_json, money, pagedata, services, trips
+from . import billing, costs, forms_json, money, pagedata, pots, services, trips
 from .dates import write
 from .models import Booking, Expense, Stay, Trip
 from .pages import render_page, url
@@ -58,7 +58,7 @@ def money_overview(request):
     )
     years |= {b.local_start.year for b in Booking.objects.filter(owner=user, cost__isnull=False)}
     years |= {this_year, year}
-    titles = dict(Trip.objects.filter(owner=user).values_list("pk", "title"))
+    titles = dict(Trip.objects.filter(owner=user, pot=False).values_list("pk", "title"))
     owed, owed_missing = money.balances(user, home)
     amount = pagedata.amount
 
@@ -115,6 +115,23 @@ def money_overview(request):
             "work": amount(totals.work),
             "personal": amount(totals.personal),
             "add_url": url("expense_create") + (f"?trip={trip.pk}" if trip else ""),
+            "pots": (
+                {
+                    "list": [
+                        {
+                            "title": p.title,
+                            "url": url("group_costs", p.code),
+                            "people": [costs.name(m) for m in costs.people(p)],
+                        }
+                        for p in pots.my_pots(user)
+                    ],
+                    "can_start": pots.can_start(user),
+                    "new_url": url("pot_new"),
+                    "pricing": url("pricing"),
+                }
+                if plain
+                else None
+            ),
             "balances": [
                 {
                     "person": b.person.name,
@@ -188,7 +205,10 @@ def _form_page(request, form, title, expense=None):
 def _initial(request) -> dict:
     """Prefill from ?trip=, ?stay= or ?booking=."""
     user, get, initial = request.user, request.GET, {}
-    if _int(get.get("trip")) and Trip.objects.filter(owner=user, pk=_int(get["trip"])).exists():
+    if (
+        _int(get.get("trip"))
+        and Trip.objects.filter(owner=user, pot=False, pk=_int(get["trip"])).exists()
+    ):
         initial["trip"] = _int(get["trip"])
     if _int(get.get("stay")):
         try:

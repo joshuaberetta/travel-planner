@@ -339,6 +339,11 @@ msgstr "%(name)s en %(place)s"
 msgid "%(name)s invited you to plan %(title)s"
 msgstr "%(name)s te invitó a planear %(title)s"
 
+#: travel/group.py
+#, python-format
+msgid "%(name)s invited you to share costs in %(title)s"
+msgstr "%(name)s te invita a compartir gastos en %(title)s"
+
 #: travel/notify.py
 #, python-format
 msgid "%(name)s invited you to share travel plans"
@@ -463,6 +468,11 @@ msgstr "%(name)s vio que has estado en %(where)s y te pregunta:"
 #, python-format
 msgid "%(name)s sent this themselves, from Vagemo."
 msgstr "%(name)s ha enviado este aviso desde Vagemo."
+
+#: templates/travel/email/pot_invite.txt
+#, python-format
+msgid "%(name)s started a shared pot, \"%(trip)s\", on %(site)s and invited you to it: one list of what you spend together, split as you go, with who owes whom."
+msgstr "%(name)s ha creado un bote común, «%(trip)s», en %(site)s y te invita: una sola lista de lo que gastáis juntos, repartida sobre la marcha, con quién debe a quién."
 
 #: templates/travel/email/invite.txt
 #, python-format
@@ -667,6 +677,11 @@ msgstr "%(what)s tiene que ser alguien que participe en este viaje."
 #, python-format
 msgid "%(what)s needs a number."
 msgstr "%(what)s debe ser un número."
+
+#: travel/pots.py
+#, python-format
+msgid "%(what)s: a date like 2027-03-06."
+msgstr "%(what)s: una fecha como 2027-03-06."
 
 #: templates/travel/email/findings.txt
 #, python-format
@@ -899,6 +914,10 @@ msgstr "Un reembolso está entre cero y el coste total."
 msgid "A rough total."
 msgstr "Un total aproximado."
 
+#: travel/models.py
+msgid "A shared pot (travel.pots): people who share what they spend, all year, with no route or dates. Never listed among anyone's trips."
+msgstr "Un bote común (travel.pots): personas que comparten lo que gastan todo el año, sin ruta ni fechas. Nunca aparece entre los viajes de nadie."
+
 #: travel/seasons_data.py
 msgid "A short, bright summer. Mountain roads and trails are clear from June to September."
 msgstr "Un verano corto y luminoso. Las carreteras de montaña y los senderos están despejados de junio a septiembre."
@@ -1031,6 +1050,11 @@ msgstr "Se añadió a %(name)s. Indica abajo dónde vive, o añádele estancias.
 #, python-format
 msgid "Added %(place)s to “%(title)s”"
 msgstr "Se añadió %(place)s a «%(title)s»"
+
+#: travel/views_costs.py
+#, python-format
+msgid "Added the label “%(name)s”."
+msgstr "Etiqueta «%(name)s» añadida."
 
 #: travel/said.py
 #, python-format
@@ -1836,6 +1860,10 @@ msgstr "China"
 #: travel/views_bookings.py
 msgid "Choose a file to attach."
 msgstr "Elige un archivo para adjuntar."
+
+#: travel/pots.py
+msgid "Choose a group trip to move from, and a pot to move to."
+msgstr "Elige un viaje en grupo de origen y un bote de destino."
 
 #: travel/costs.py
 msgid "Choose at least one person to split it with."
@@ -2726,6 +2754,10 @@ msgstr "Europa"
 msgid "Events are looked up for the days of your stay in %(city)s."
 msgstr "Se buscan eventos para los días de tu estancia en %(city)s."
 
+#: travel/pots.py
+msgid "Every cost in it: what it was for, who paid and how it is split"
+msgstr "Cada gasto: para qué fue, quién pagó y cómo se reparte"
+
 #: travel/costs.py
 msgid "Everyone it's split with"
 msgstr "Cada persona del reparto"
@@ -2967,7 +2999,7 @@ msgstr "Amistades"
 msgid "Friends arriving near you"
 msgstr "Amigos que llegan cerca de ti"
 
-#: travel/forms.py travel/forms_group.py
+#: travel/forms.py travel/forms_group.py travel/pots.py
 msgid "From"
 msgstr "Desde"
 
@@ -3121,6 +3153,10 @@ msgstr "Indica la fecha desde la que es fija."
 msgid "Give the first place above, then the others here."
 msgstr "Indica el primer lugar arriba y los demás aquí."
 
+#: travel/pots.py
+msgid "Give the label a name."
+msgstr "Ponle un nombre a la etiqueta."
+
 #: travel/starred.py
 msgid "Give the list a name."
 msgstr "Ponle un nombre a la lista."
@@ -3128,6 +3164,10 @@ msgstr "Ponle un nombre a la lista."
 #: travel/providers.py
 msgid "Give the name of your business."
 msgstr "Indica el nombre de tu negocio."
+
+#: travel/pots.py
+msgid "Give the pot a name."
+msgstr "Ponle un nombre al bote."
 
 #: travel/tips.py
 msgid "Give the tip a name: the place or the thing."
@@ -3300,6 +3340,7 @@ msgstr "Hola, %(to_name)s:"
 
 #: templates/travel/email/group_invite.txt templates/travel/email/invite.txt
 #: templates/travel/email/newsletter_confirm.txt
+#: templates/travel/email/pot_invite.txt
 msgid "Hi,"
 msgstr "Hola:"
 
@@ -3485,6 +3526,7 @@ msgid "If you turn on the research agent (Plus), your nationalities, passport ex
 msgstr "Si activas el agente de investigación (Plus), tus nacionalidades, el mes de vencimiento de tu pasaporte y tus próximos lugares y fechas se envían a la API de Claude, de Anthropic, que busca en la web normas de entrada, avisos y notas sobre lugares. No se envían los nombres, las notas, las reservas ni los planes de otras personas. Las fichas de lugares que escribe tratan de lugares, no de personas, y se comparten con todas las personas que van allí."
 
 #: templates/travel/email/group_invite.txt templates/travel/email/invite.txt
+#: templates/travel/email/pot_invite.txt
 msgid "If you weren't expecting this, you can ignore it."
 msgstr "Si no esperabas este correo, puedes ignorarlo."
 
@@ -3511,6 +3553,10 @@ msgstr "En la zona horaria de la reserva."
 #: travel/forms.py
 msgid "In the booking's own time zone. It shows on your dashboard before it passes."
 msgstr "En la zona horaria de la reserva. Aparece en tu panel antes de que venza."
+
+#: templates/travel/email/pot_invite.txt
+msgid "In the pot you'll see every cost in it, who paid and who owes whom. Nothing in your own account is shared by joining: your own budget, spending and bookings stay private."
+msgstr "En el bote verás cada gasto, quién pagó y quién debe a quién. Unirte no comparte nada de tu cuenta: tu presupuesto, tus gastos y tus reservas siguen siendo privados."
 
 #: travel/models.py
 msgid "Include my bookings"
@@ -4252,6 +4298,11 @@ msgstr "Montañas"
 msgid "Move %(place)s to %(when)s"
 msgstr "Mover %(place)s: %(when)s"
 
+#: travel/views_costs.py
+#, python-format
+msgid "Moved %(n)s costs here, under “%(label)s”."
+msgstr "%(n)s gastos movidos aquí, bajo «%(label)s»."
+
 #: travel/said.py
 #, python-format
 msgid "Moved %(place)s after %(other)s in “%(title)s”"
@@ -4443,6 +4494,11 @@ msgstr "Sin correos cuando alguien a quien sigues está cerca."
 msgid "No emails when someone you follow reaches another country."
 msgstr "Sin correos cuando alguien a quien sigues llega a otro país."
 
+#: travel/pots.py
+#, python-format
+msgid "No label “%(name)s” in this pot. They are: %(names)s."
+msgstr "No hay etiqueta «%(name)s» en este bote. Hay: %(names)s."
+
 #: travel/models_group.py
 msgid "No limit"
 msgstr "Sin límite"
@@ -4561,6 +4617,10 @@ msgstr "No tienes ese consejo."
 msgid "No such tip."
 msgstr "No existe ese consejo."
 
+#: travel/costs.py
+msgid "No such trip label in this pot."
+msgstr "No existe esa etiqueta de viaje en este bote."
+
 #: travel/group.py travel/trips.py travel/views_group.py
 msgid "No such trip."
 msgstr "Ese viaje no existe."
@@ -4574,7 +4634,7 @@ msgstr "Esa versión no existe."
 msgid "No travel booked out of %(where)s before %(day)s"
 msgstr "Sin salida reservada de %(where)s antes del %(day)s"
 
-#: travel/forms.py travel/views_money.py
+#: travel/forms.py travel/views_costs.py travel/views_money.py
 msgid "No trip"
 msgstr "Sin viaje"
 
@@ -4653,6 +4713,11 @@ msgstr "Sin comprobar: introduce el último día legal según el sello o el visa
 #: travel/decide.py
 msgid "Not decided."
 msgstr "Sin decidir."
+
+#: travel/pots.py
+#, python-format
+msgid "Not in the pot yet: %(names)s. Everyone on the trip's costs has to be."
+msgstr "Aún no están en el bote: %(names)s. Todas las personas de los gastos del viaje deben estar."
 
 #: travel/decide.py
 msgid "Not on this decision."
@@ -4907,6 +4972,10 @@ msgstr "Solo quien lo añadió, o quien organiza, puede hacer eso."
 msgid "Only the person whose adventure it is can ask for research."
 msgstr "Solo la persona dueña de la aventura puede pedir una investigación."
 
+#: travel/pots.py
+msgid "Only the trip's organiser can move its costs."
+msgstr "Solo quien organiza el viaje puede mover sus gastos."
+
 #: travel/group.py
 msgid "Only the trip's owner can share it."
 msgstr "Solo la persona a quien pertenece el viaje puede compartirlo."
@@ -4934,6 +5003,10 @@ msgid "Open again. Removed the stay the choice made."
 msgid_plural "Open again. Removed the %(count)s stays the choice made."
 msgstr[0] "Abierta de nuevo. Se quitó la estancia que creó la elección."
 msgstr[1] "Abierta de nuevo. Se quitaron las %(count)s estancias que creó la elección."
+
+#: templates/travel/email/pot_invite.txt
+msgid "Open the invitation to join. It works once. If you don't have an account yet, the link lets you make one, and joining is free:"
+msgstr "Abre la invitación para unirte. Funciona una sola vez. Si aún no tienes cuenta, el enlace te permite crear una, y unirse es gratis:"
 
 #: templates/travel/email/group_invite.txt
 msgid "Open the invitation to see who is going and join. It works once. If you don't have an account yet, the link lets you make one, and joining is free:"
@@ -5961,6 +6034,10 @@ msgstr "Los gastos compartidos forman parte de Plus, y quien organiza este viaje
 msgid "Shared equally with these people; totals count your share."
 msgstr "Repartido a partes iguales con estas personas; los totales cuentan tu parte."
 
+#: travel/pots.py
+msgid "Shared pots are part of Plus."
+msgstr "Los botes comunes forman parte de Plus."
+
 #: travel/nav.py travel/views_sharing.py
 msgid "Sharing"
 msgstr "Compartir"
@@ -6248,6 +6325,11 @@ msgstr "Inicio"
 #: travel/said.py
 msgid "Started from suggestions"
 msgstr "Inicio a partir de sugerencias"
+
+#: travel/views_costs.py
+#, python-format
+msgid "Started “%(name)s”. Invite who you share it with."
+msgstr "«%(name)s» creado. Invita a quien lo comparte contigo."
 
 #: travel/views_decide.py
 msgid "Started. Now add the options you are weighing."
@@ -6678,6 +6760,10 @@ msgstr "Esa propuesta ya está decidida."
 msgid "That took too long and was stopped. Ask again."
 msgstr "Tardó demasiado y se detuvo. Vuelve a preguntar."
 
+#: travel/pots.py
+msgid "That trip has no costs to move."
+msgstr "Ese viaje no tiene gastos que mover."
+
 #: travel/history.py
 msgid "That year doesn't look right."
 msgstr "Ese año no parece correcto."
@@ -6885,6 +6971,10 @@ msgstr "El contacto de esta persona en la cuenta de quien invita: sus planes pas
 msgid "The item changed again since; undo the later change first."
 msgstr "El elemento volvió a cambiar después; deshaz primero el cambio más reciente."
 
+#: travel/pots.py
+msgid "The label ends before it starts."
+msgstr "La etiqueta termina antes de empezar."
+
 #: travel/seasons_data.py
 msgid "The lakes thaw in June and trails are clear from July to mid-September. Ski season is December to March."
 msgstr "Los lagos se deshielan en junio y los senderos están despejados de julio a mediados de septiembre. La temporada de esquí va de diciembre a marzo."
@@ -6980,6 +7070,14 @@ msgstr "Los porcentajes suman %(total)s, no 100."
 #: travel/services.py
 msgid "The place lookup isn't answering"
 msgstr "La búsqueda de lugares no responde"
+
+#: travel/pots.py
+msgid "The pot's name and who is in it"
+msgstr "El nombre del bote y quién está en él"
+
+#: travel/pots.py
+msgid "The pot's trip labels"
+msgstr "Las etiquetas de viaje del bote"
 
 #: travel/forms_decide.py
 msgid "The question"
@@ -7184,6 +7282,10 @@ msgstr "Esta ya no está por decidir."
 #: templates/404.html
 msgid "This page doesn't exist, or it isn't shared with you."
 msgstr "Esta página no existe o no está compartida contigo."
+
+#: travel/pots.py
+msgid "This pot already has a label with that name."
+msgstr "Este bote ya tiene una etiqueta con ese nombre."
 
 #: travel/guides.py
 msgid "This stay's place has no city to write a guide about."
@@ -7566,7 +7668,7 @@ msgstr "Aplicación sin nombre"
 msgid "Unsubscribe"
 msgstr "Cancelar la suscripción"
 
-#: travel/forms_group.py travel/models.py travel/views_known.py
+#: travel/forms_group.py travel/models.py travel/pots.py travel/views_known.py
 msgid "Until"
 msgstr "Hasta"
 
@@ -8051,6 +8153,10 @@ msgstr "Para quién es"
 msgid "Who it's for"
 msgstr "Para quién"
 
+#: travel/pots.py
+msgid "Who owes whom, and payments marked as made"
+msgstr "Quién debe a quién, y los pagos marcados como hechos"
+
 #: templates/legal/privacy.html
 msgid "Who processes it for us"
 msgstr "Quién lo trata por nosotros"
@@ -8230,9 +8336,17 @@ msgstr "Puedes unirte con un enlace de invitación de alguien que ya lo use. Los
 msgid "You can only ask people about places on a list they share with you."
 msgstr "Solo puedes preguntar a alguien por lugares de una lista que comparte contigo."
 
+#: travel/pots.py
+msgid "You can't add costs to that pot."
+msgstr "No puedes añadir gastos a ese bote."
+
 #: travel/costs.py
 msgid "You can't add costs to this trip."
 msgstr "No puedes añadir gastos a este viaje."
+
+#: travel/pots.py
+msgid "You can't add labels to this pot."
+msgstr "No puedes añadir etiquetas a este bote."
 
 #: travel/group.py
 msgid "You can't block yourself."
@@ -8357,6 +8471,11 @@ msgstr "Estás en: %(country)s. Estas personas también, o no están lejos:"
 #, python-format
 msgid "You're in for “%(title)s”."
 msgstr "Te has apuntado a «%(title)s»."
+
+#: travel/views_group.py
+#, python-format
+msgid "You're in “%(trip)s”."
+msgstr "Estás en «%(trip)s»."
 
 #: templates/pwa/offline.html
 #, python-format
@@ -8775,6 +8894,10 @@ msgstr "aún sin fechas"
 #: travel/group_assistant.py
 msgid "no due date"
 msgstr "sin fecha límite"
+
+#: travel/pots.py
+msgid "none yet"
+msgstr "ninguna todavía"
 
 #: travel/flex.py
 msgid "not asked yet"

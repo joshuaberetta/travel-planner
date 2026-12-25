@@ -137,7 +137,7 @@ def _trip(user, arguments: dict):
     pk = _int(arguments, "trip")
     if pk is None:
         return None
-    trip = Trip.objects.filter(pk=pk, owner=user).first()
+    trip = Trip.objects.filter(pk=pk, owner=user, pot=False).first()
     if trip is None:
         raise ServiceError("No such trip", {"trip": ["That isn't one of the user's trips."]})
     return trip

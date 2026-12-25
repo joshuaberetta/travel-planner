@@ -74,7 +74,11 @@ def everyone(trip) -> dict:
 
 
 def costs(trip):
-    return TripCost.objects.filter(trip=trip).prefetch_related("shares", "receipts")
+    return (
+        TripCost.objects.filter(trip=trip)
+        .select_related("label")
+        .prefetch_related("shares", "receipts")
+    )
 
 
 def get_cost(user, trip, pk) -> TripCost:
@@ -217,6 +221,18 @@ def _day(value) -> Date:
         raise CostError(_("Give the date as YYYY-MM-DD.")) from None
 
 
+def _label(trip, value):
+    """One of this pot's trip labels, by id; nothing for none."""
+    if value in (None, "", 0, "0"):
+        return None
+    from .models_costs import PotLabel
+
+    try:
+        return PotLabel.objects.get(trip=trip, pk=int(getattr(value, "pk", value)))
+    except (PotLabel.DoesNotExist, TypeError, ValueError):
+        raise CostError(_("No such trip label in this pot.")) from None
+
+
 def _member(trip, value, what: str, allowed: dict):
     try:
         return allowed[int(value)]
@@ -269,6 +285,8 @@ def save_cost(user, trip, data: dict, cost: TripCost | None = None) -> TripCost:
         "split": mode,
         "notes": str(data.get("notes") or "").strip()[:2000],
     }
+    if "label" in data:
+        fields["label"] = _label(trip, data["label"])
     new = cost is None
     if new:
         cost = TripCost.objects.create(trip=trip, created_by=user, **fields)
@@ -505,6 +523,7 @@ def cost_dict(cost, known: dict) -> dict:
         ],
         "receipts": len(cost.receipts.all()),
         "notes": cost.notes,
+        **({"label": cost.label.name} if cost.label_id else {}),
     }
 
 

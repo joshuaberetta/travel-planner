@@ -47,7 +47,7 @@ class Summary:
 def get_trip(user, pk) -> Trip:
     if not user.is_authenticated:
         raise services.NotFound(_("No such trip."))
-    trip = Trip.objects.filter(owner=user, **services.by_ref(pk)).first()
+    trip = Trip.objects.filter(owner=user, pot=False, **services.by_ref(pk)).first()
     if trip is None:
         raise services.NotFound(_("No such trip."))
     return trip
@@ -113,7 +113,7 @@ def trip_summary(user, trip: Trip) -> Summary:
 def list_trips(user) -> tuple[list[Summary], list[Summary]]:
     """(upcoming, past). Upcoming runs soonest first and includes trips with
     no stays yet; past runs most recent first."""
-    trips = list(Trip.objects.filter(owner=user))
+    trips = list(Trip.objects.filter(owner=user, pot=False))
     by_trip = {t.pk: [] for t in trips}
     loose = {t.pk: [] for t in trips}
     for stay in _stays(user, trips):

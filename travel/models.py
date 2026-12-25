@@ -538,6 +538,13 @@ class Trip(CodeMixin, models.Model):
         default=True,
         help_text=_l("On a group trip: members can call the assistant in the feed."),
     )
+    pot = models.BooleanField(
+        default=False,
+        help_text=_l(
+            "A shared pot (travel.pots): people who share what they spend, all year, "
+            "with no route or dates. Never listed among anyone's trips."
+        ),
+    )
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 

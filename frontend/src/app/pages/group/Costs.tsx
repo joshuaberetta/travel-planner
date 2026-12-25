@@ -3,16 +3,26 @@
 import { CostForm, type CostFormData } from "@/components/CostForm";
 import { Back, Empty, Locked } from "@/components/bits";
 import { Icon } from "@/components/Icon";
-import { PostButton } from "@/lib/router";
+import { Form, PostButton } from "@/lib/router";
 import "../../../styles/group.css";
-import { T, t } from "../../../i18n";
+import { T, t, tn } from "../../../i18n";
 
 export interface CostRow {
   id: number; payment: boolean; description: string; amount: string; currency: string; date: string;
   category: string; paid_by: string; paid_by_you: boolean; split: string; notes: string;
   parts: { name: string; you: boolean; amount: string }[];
   receipts: { id: number; url: string }[];
-  can_change: boolean; edit_url: string | null;
+  can_change: boolean; edit_url: string | null; label?: string;
+}
+type Sum = { amount: string; currency: string }[];
+/** What a shared pot's page adds to a group trip's costs. */
+interface Pot {
+  month: Sum; year: Sum; year_name: number;
+  by_label: { name: string; dates: string; spent: Sum }[];
+  labels: { id: number; name: string; start: string; end: string }[];
+  can_label: boolean; people: string[]; waiting: number;
+  move_from: { code: string; title: string }[];
+  urls: { people: string; money: string };
 }
 interface Balance {
   currency: string;
@@ -21,6 +31,7 @@ interface Balance {
 }
 interface Props {
   trip: { code: string; title: string };
+  pot: Pot | null;
   can_add: boolean; locked: boolean; can_post: boolean;
   spent: { amount: string; currency: string }[];
   balances: Balance[];
@@ -39,23 +50,90 @@ export function Receipts({ list }: { list: CostRow["receipts"] }) {
   );
 }
 
-export default function Costs({ trip, locked, can_post, spent, balances, costs, form, errors, urls }: Props) {
+function Amounts({ list }: { list: Sum }) {
+  if (!list.length) return <span className="muted">{t("Nothing yet")}</span>;
+  return <>{list.map((s) => <b key={s.currency}>{s.amount} <small>{s.currency}</small></b>)}</>;
+}
+
+/** A pot's spending: this month, this year and by trip label, then its labels. */
+function PotTotals({ pot, self }: { pot: Pot; self: string }) {
+  return (
+    <>
+      <section className="card pot-totals" aria-label={t("What you've spent together")}>
+        <p><span className="muted small">{t("This month")}</span><Amounts list={pot.month} /></p>
+        <p><span className="muted small">{t("This year ({year})", { year: pot.year_name })}</span><Amounts list={pot.year} /></p>
+      </section>
+      {pot.by_label.length > 0 && (
+        <section className="g-section" aria-labelledby="by-trip">
+          <h2 id="by-trip">{t("By trip")}</h2>
+          <ul className="card pot-labels">
+            {pot.by_label.map((l) => (
+              <li key={l.name}><span>{l.name}{l.dates && <small className="muted">{" "}{l.dates}</small>}</span><span><Amounts list={l.spent} /></span></li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {pot.can_label && (
+        <details className="card g-fold">
+          <summary><T text="<span>+</span> Add a trip label" span={<span className="g-plus" aria-hidden="true" />} /></summary>
+          <p className="muted small">{t("A name, and dates if you know them, such as “Lisbon in March”. Everyone in the pot sees it, and a cost on those days takes it unless you say otherwise.")}</p>
+          {pot.labels.length > 0 && <p className="small">{t("So far:")}{" "}{pot.labels.map((l) => l.name).join(", ")}</p>}
+          <Form action={self} className="form pot-label-form">
+            <input type="hidden" name="do" value="label" />
+            <p><label htmlFor="label-name">{t("Name")}</label><input id="label-name" name="name" maxLength={80} required /></p>
+            <p><label htmlFor="label-start">{t("From")}</label><input id="label-start" name="start" type="date" /></p>
+            <p><label htmlFor="label-end">{t("Until")}</label><input id="label-end" name="end" type="date" /></p>
+            <p><button className="button secondary" type="submit">{t("Add label")}</button></p>
+          </Form>
+        </details>
+      )}
+      {pot.move_from.length > 0 && (
+        <details className="card g-fold">
+          <summary>{t("Move a group trip's costs here")}</summary>
+          <p className="muted small">{t("Every cost and payment of the trip moves into this pot, under a label named after the trip. Who paid and each person's part stay as they are. Everyone on those costs has to be in this pot.")}</p>
+          <ul className="pot-move">
+            {pot.move_from.map((m) => (
+              <li key={m.code}>
+                <span>{m.title}</span>
+                <PostButton className="button secondary small" to={self} data={{ do: "move", from: m.code }}
+                  confirm={t("Move all costs of “{trip}” into this pot?", { trip: m.title })}>{t("Move here")}</PostButton>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
+  );
+}
+
+export default function Costs({ trip, pot, locked, can_post, spent, balances, costs, form, errors, urls }: Props) {
   return (
     <div className="narrow group-trip costs">
-      <Back href={urls.trip}>{trip.title}</Back>
+      {pot ? <Back href={pot.urls.money}>{t("Money")}</Back> : <Back href={urls.trip}>{trip.title}</Back>}
       <header className="g-section-head">
-        <h1>{t("Shared costs")}</h1>
+        <h1>{pot ? trip.title : t("Shared costs")}</h1>
         {costs.length > 0 && (
           <span className="cost-export small">
             <a href={urls.csv} download>{t("CSV")}</a> <a href={urls.xlsx} download>{t("Excel")}</a>
           </span>
         )}
       </header>
-      <p className="muted">{t("Who paid for what, and who owes whom. Everyone on the trip sees this; your own budget and spending stay private.")}</p>
+      {pot ? (
+        <>
+          <p className="muted">{t("What you spend together, all year: who paid for what, and who owes whom. Everyone in the pot sees this; your own budget and spending stay private.")}</p>
+          <p className="pot-people small">
+            <span>{pot.people.join(", ")}</span>
+            {pot.waiting > 0 && <span className="muted">{" · "}{tn("{n} invited", "{n} invited", pot.waiting)}</span>}
+            {" · "}<a href={pot.urls.people}>{t("People and invitations")}</a>
+          </p>
+        </>
+      ) : <p className="muted">{t("Who paid for what, and who owes whom. Everyone on the trip sees this; your own budget and spending stay private.")}</p>}
 
       {locked && can_post && <Locked>{t("Shared costs are part of Plus, and this trip's organiser isn't on it. What is here stays readable.")}</Locked>}
 
-      {spent.length > 0 && (
+      {pot && <PotTotals pot={pot} self={urls.self} />}
+
+      {spent.length > 0 && !pot && (
         <p className="cost-spent">
           <span className="muted small">{t("Spent so far")}</span>
           {spent.map((s) => <b key={s.currency}>{s.amount} <small>{s.currency}</small></b>)}
@@ -110,7 +188,7 @@ export default function Costs({ trip, locked, can_post, spent, balances, costs, 
                 <div className="cost-main">
                   <div className="cost-title"><b>{c.description}</b><span className="cost-amount">{c.amount} <small>{c.currency}</small></span></div>
                   <div className="small muted">
-                    {c.date}{!c.payment && <> · {c.paid_by_you ? t("You paid") : t("{name} paid", { name: c.paid_by })} · {c.split.toLowerCase()}{c.category && ` · ${c.category}`}</>}
+                    {c.date}{!c.payment && <> · {c.paid_by_you ? t("You paid") : t("{name} paid", { name: c.paid_by })} · {c.split.toLowerCase()}{c.category && ` · ${c.category}`}{c.label && ` · ${c.label}`}</>}
                   </div>
                   {!c.payment && (
                     <ul className="cost-parts small">
