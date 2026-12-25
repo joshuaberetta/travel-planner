@@ -153,7 +153,7 @@ def actions(user) -> list[Action]:
                 )
                 % {"count": len(to_claim)},
                 reverse("travel:money") + "?claim=reimbursable",
-                amount=f"{show(t.actual)} {home}",
+                amount=f"{show(t.owed)} {home}",
             )
         )
     stale = claims.filter(
@@ -171,7 +171,7 @@ def actions(user) -> list[Action]:
                 )
                 % {"count": len(stale), "days": CHASE_DAYS},
                 reverse("travel:money") + "?claim=claimed",
-                amount=f"{show(t.actual)} {home}",
+                amount=f"{show(t.owed)} {home}",
             )
         )
     for b in money.balances(user, home)[0]:

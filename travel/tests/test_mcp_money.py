@@ -133,7 +133,8 @@ class MoneyToolTests(TestCase):
             date=str(self.d),
         )
         out = self.ok("get_budget", year=self.d.year)
-        self.assertEqual(out["totals"]["spent"], "444.50")  # flight counted once
+        # The flight is owed back by work: counted once, there, and not as spending.
+        self.assertEqual(out["totals"]["spent"], "255.00")
         self.assertEqual(out["totals"]["owed_back"], "189.50")
         self.assertEqual(Expense.objects.get(description="Hotel").currency, "EUR")
 

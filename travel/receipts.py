@@ -1,0 +1,90 @@
+"""Receipts on your own expenses: photos and PDFs, for the owner alone.
+
+A photo is decoded and saved again as a JPEG, which drops anything that
+isn't the picture (where it was taken, the camera) and anything posing as
+one. A PDF is kept as it is and only ever sent back as a download.
+"""
+
+import io
+
+from django.core.files.base import ContentFile
+from django.utils.translation import gettext as _
+
+from .models import Expense, ExpenseReceipt
+from .services import NotFound, ServiceError
+
+MAX_RECEIPTS = 6
+MAX_BYTES = 10 * 1024 * 1024
+MAX_SIDE = 2000
+PICTURES = ("JPEG", "PNG", "WEBP", "MPO")
+
+
+class ReceiptError(ServiceError):
+    pass
+
+
+def _expense(user, expense) -> Expense:
+    if expense.owner_id != user.pk:
+        raise NotFound(_("No such expense."))
+    return expense
+
+
+def add(user, expense, name: str, data: bytes) -> ExpenseReceipt:
+    """Attach a photo or a PDF to one of the user's own expenses."""
+    from PIL import Image, ImageOps, UnidentifiedImageError
+
+    _expense(user, expense)
+    if expense.receipts.count() >= MAX_RECEIPTS:
+        raise ReceiptError(
+            _("An expense can have %(max)s receipts at most.") % {"max": MAX_RECEIPTS}
+        )
+    if not data:
+        raise ReceiptError(_("That file is empty."))
+    if len(data) > MAX_BYTES:
+        raise ReceiptError(_("That file is over 10 MB. Try a smaller one."))
+    name = (str(name or "").strip() or "receipt")[-200:]
+    if data.startswith(b"%PDF-"):
+        ext, body = ".pdf", data
+        if not name.lower().endswith(".pdf"):
+            name = f"{name}.pdf"[-200:]
+    else:
+        try:
+            with Image.open(io.BytesIO(data)) as opened:
+                if opened.format not in PICTURES:
+                    raise ReceiptError(_("A receipt can be a PDF, or a JPEG, PNG or WebP picture."))
+                picture = ImageOps.exif_transpose(opened).convert("RGB")
+        except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+            raise ReceiptError(
+                _("A receipt can be a PDF, or a JPEG, PNG or WebP picture.")
+            ) from None
+        picture.thumbnail((MAX_SIDE, MAX_SIDE))
+        out = io.BytesIO()
+        picture.save(out, "JPEG", quality=82, optimize=True)
+        ext, body = ".jpg", out.getvalue()
+        name = (name.rsplit(".", 1)[0] if "." in name else name) + ".jpg"
+    receipt = ExpenseReceipt(expense=expense, name=name, size=len(body))
+    receipt.file.save(f"receipt{ext}", ContentFile(body), save=True)
+    return receipt
+
+
+def get(user, pk) -> ExpenseReceipt:
+    try:
+        return ExpenseReceipt.objects.select_related("expense").get(pk=int(pk), expense__owner=user)
+    except (ExpenseReceipt.DoesNotExist, TypeError, ValueError):
+        raise NotFound(_("No such receipt.")) from None
+
+
+def remove(user, pk) -> str:
+    receipt = get(user, pk)
+    name = receipt.name
+    receipt.delete()  # the file goes with it (see signals)
+    return name
+
+
+def media_type(receipt) -> str:
+    return "application/pdf" if receipt.file.name.lower().endswith(".pdf") else "image/jpeg"
+
+
+def read(receipt) -> bytes:
+    with receipt.file.open("rb") as f:
+        return f.read()

@@ -618,17 +618,27 @@ class ExpenseForm(forms.ModelForm):
             "booking",
             "settled_with",
             "notes",
+            "purpose",
+            "work_event",
+            "attendees",
+            "charged",
+            "charged_currency",
+            "rate",
         ]
         widgets = {
             "date": DATE_WIDGET,
             "notes": forms.Textarea(attrs={"rows": 2}),
+            "attendees": forms.Textarea(attrs={"rows": 2}),
             "split_with": forms.CheckboxSelectMultiple,
             "settled_with": forms.CheckboxSelectMultiple,
         }
         help_texts = {
             "planned": _l("What you expect to spend. Leave empty if you only track spending."),
             "actual": _l("What it cost. Leave empty while it's only a budget."),
-            "is_work": _l("Counts as work spending in the totals."),
+            "is_work": _l(
+                "A work cost. If it is paid back, say so under Reimbursement: it then "
+                "shows as owed back, not as your spending."
+            ),
         }
 
     def __init__(self, *args, user, **kwargs):
@@ -663,8 +673,20 @@ class ExpenseForm(forms.ModelForm):
             raise forms.ValidationError(_("Use the three-letter code, e.g. EUR."))
         return value
 
+    def clean_charged_currency(self):
+        value = (self.cleaned_data.get("charged_currency") or "").strip().upper()
+        if value and value not in CURRENCIES:
+            raise forms.ValidationError(_("Use the three-letter code, e.g. EUR."))
+        return value
+
     def clean(self):
         cleaned = super().clean()
+        if cleaned.get("charged") is not None and not cleaned.get("charged_currency"):
+            # What a card was charged is in the home currency unless said.
+            profile = getattr(self.user, "profile", None)
+            cleaned["charged_currency"] = profile.home_currency if profile else "EUR"
+        if cleaned.get("charged") is None:
+            cleaned["charged_currency"] = ""
         if cleaned.get("planned") is None and cleaned.get("actual") is None:
             raise forms.ValidationError(_("Give a budget, what it cost, or both."))
         for name in ("planned", "actual"):

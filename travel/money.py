@@ -163,6 +163,10 @@ def convert(amount: Decimal, source: str, target: str, day: date, memo=None) -> 
 # --- Rows and totals -------------------------------------------------------------
 
 
+PERSONAL, SHARED, WORK = "personal", "shared", "work"
+KINDS = (PERSONAL, SHARED, WORK)
+
+
 @dataclass
 class Row:
     """One line in the totals: an expense, or a booking's cost."""
@@ -182,6 +186,9 @@ class Row:
     booking: Booking | None = None
     # Your part of a cost in a shared pot: (pot's title, pot's code, cost id).
     pot: tuple | None = None
+    # What the card was charged, when known: (amount, currency). Counted
+    # instead of a rate.
+    charged: tuple | None = None
     trip_id: int | None = None
     planned_home: Decimal | None = None
     actual_home: Decimal | None = None
@@ -191,15 +198,33 @@ class Row:
     def category_label(self) -> str:
         return Expense.Kind(self.category).label
 
+    @property
+    def kind(self) -> str:
+        """Only yours, shared in a pot, or for work."""
+        return SHARED if self.pot else WORK if self.is_work else PERSONAL
+
+    @property
+    def comes_back(self) -> bool:
+        """An employer pays it back, or has: not your own spending."""
+        return bool(self.claim)
+
+    @property
+    def owed_back(self) -> bool:
+        return self.claim in (Expense.Claim.REIMBURSABLE, Expense.Claim.CLAIMED)
+
 
 @dataclass
 class Totals:
     currency: str
     planned: Decimal = Decimal(0)
     actual: Decimal = Decimal(0)
+    # `actual` split three ways: only yours, your share in pots, and work
+    # costs that stay yours. Money that comes back is in none of them.
     work: Decimal = Decimal(0)
     personal: Decimal = Decimal(0)
+    shared: Decimal = Decimal(0)
     owed: Decimal = Decimal(0)  # reimbursable or claimed, not yet paid back
+    paid_back: Decimal = Decimal(0)  # reimbursed
     upcoming: Decimal = Decimal(0)  # of `actual`: booked or paid for days still to come
     not_converted: int = 0
     by_category: dict = field(default_factory=lambda: defaultdict(lambda: [Decimal(0)] * 2))
@@ -220,7 +245,11 @@ class Totals:
 
 
 def expense_rows(expenses) -> list[Row]:
-    expenses = expenses.select_related("stay", "booking").annotate(n_split=Count("split_with"))
+    expenses = (
+        expenses.select_related("stay", "booking")
+        .prefetch_related("receipts")
+        .annotate(n_split=Count("split_with"))
+    )
     return [
         Row(
             description=e.description,
@@ -232,6 +261,7 @@ def expense_rows(expenses) -> list[Row]:
             is_work=e.is_work,
             claim=e.claim,
             share=Decimal(1) / (1 + e.n_split),
+            charged=(e.charged, e.charged_currency) if e.charged and e.charged_currency else None,
             expense=e,
             trip_id=e.trip_id or (e.stay.trip_id if e.stay_id else None),
         )
@@ -312,6 +342,11 @@ def pot_rows(user, trip=None) -> list[Row]:
     return rows
 
 
+def of_kind(rows: list[Row], kind: str | None) -> list[Row]:
+    """Only the rows of one kind (personal, shared or work); all for none."""
+    return [r for r in rows if r.kind == kind] if kind in KINDS else rows
+
+
 def rows_for(user, start: date | None = None, end: date | None = None, trip=None) -> list[Row]:
     expenses = Expense.objects.filter(owner=user)
     bookings = Booking.objects.filter(owner=user)
@@ -341,6 +376,9 @@ def total(rows: list[Row], currency: str) -> Totals:
     for r in rows:
         planned = convert(r.planned, r.currency, currency, r.date, memo)
         actual = convert(r.actual, r.currency, currency, r.date, memo)
+        if r.charged and r.actual is not None:
+            # What the card was charged is known: count that, not a rate.
+            actual = convert(r.charged[0], r.charged[1], currency, r.date, memo)
         if (r.planned is not None and planned is None) or (r.actual is not None and actual is None):
             r.converted = False
             t.not_converted += 1
@@ -348,16 +386,24 @@ def total(rows: list[Row], currency: str) -> Totals:
         r.planned_home = _money(planned * r.share) if planned is not None else None
         r.actual_home = _money(actual * r.share) if actual is not None else None
         p, a = r.planned_home or Decimal(0), r.actual_home or Decimal(0)
+        if r.comes_back:
+            # An employer pays this back, or has: it is owed to you (or was),
+            # and no part of your budget, your spending or their breakdowns.
+            if r.owed_back:
+                t.owed += a
+            else:
+                t.paid_back += a
+            continue
         t.planned += p
         t.actual += a
         if r.date > today:
             t.upcoming += a
-        if r.is_work:
+        if r.kind == WORK:
             t.work += a
+        elif r.kind == SHARED:
+            t.shared += a
         else:
             t.personal += a
-        if r.claim in (Expense.Claim.REIMBURSABLE, Expense.Claim.CLAIMED):
-            t.owed += a
         for bucket, key in (
             (t.by_category, r.category),
             (t.by_month, r.date.replace(day=1)),

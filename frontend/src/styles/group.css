@@ -294,3 +294,6 @@
 .pot-changes { list-style: none; margin: 0.6rem 0 0; padding: 0; }
 .pot-changes li { padding: 0.25rem 0; }
 .pot-totals .pot-note { flex-basis: 100%; margin: 0.4rem 0 0; }
+.cost-mine { margin-top: 0.5rem; }
+.cost-mine summary { cursor: pointer; color: var(--muted); }
+.cost-mine .button-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }

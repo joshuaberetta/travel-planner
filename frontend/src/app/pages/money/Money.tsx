@@ -5,13 +5,19 @@ import { t, T, tn, back } from "../../../i18n";
 
 interface Pair { label: string; planned: string; actual: string; url: string | null }
 interface Row {
-  key: string; date: string; description: string; is_work: boolean; claim: string; from_booking: boolean; pot: { title: string; url: string } | null; upcoming: boolean; people: number; category: string;
+  key: string; date: string; description: string; is_work: boolean; kind: "personal" | "shared" | "work"; comes_back: boolean; no_receipt: boolean; receipts: number; kind_url: string | null; claim: string; from_booking: boolean; pot: { title: string; url: string } | null; upcoming: boolean; people: number; category: string;
   planned: string; actual: string; converted: boolean; share: string;
   edit_url: string | null; booking_url: string | null; track_url: string | null;
 }
 interface Props {
   trip: { id: number; title: string; url: string } | null;
-  claim: string; year: number; years: number[]; home: string; totals: TotalsData; work: string; personal: string; add_url: string;
+  claim: string; year: number; years: number[]; home: string; totals: TotalsData; add_url: string;
+  /** The kind shown ("" for all), and each kind's spending in the whole year or trip. */
+  kind: string; kinds: { key: string; label: string; spent: string; url: string }[];
+  owed_back: {
+    total: string; paid_back: string; mark_url: string; back: string;
+    items: { id: number; date: string; description: string; amount: string; claimed: boolean; status: string; details: string; receipts: number; edit_url: string }[];
+  };
   balances: { person: string; owes_you: boolean; size: string; items: number; settle_url: string }[];
   balances_missing: number;
   /** Shared pots you're in; absent on a trip's or a claim's page. */
@@ -54,7 +60,49 @@ export default function Money(p: Props) {
             {p.years.map((y) => <a key={y} href={`/money/?year=${y}`} aria-current={y === p.year ? "page" : undefined}>{y}</a>)}
           </nav>
         )}
+      {p.kinds.length > 0 && (
+        <nav className="kind-tabs" aria-label={t("Kind of expense")}>
+          {p.kinds.map((k) => (
+            <a key={k.key} href={k.url} aria-current={k.key === p.kind ? "page" : undefined}>
+              <span>{k.label}</span><b>{k.spent} {p.home}</b>
+            </a>
+          ))}
+        </nav>
+      )}
       <MoneySummary totals={p.totals} />
+      {p.owed_back.items.length > 0 && (
+        <section className="owed-back" aria-labelledby="owed-back">
+          <h2 id="owed-back">{t("Owed back by work")}</h2>
+          <p className="muted small">
+            <T text="{total} {home} to come back to you. It is not counted as your spending, and only you see it." total={p.owed_back.total} home={p.home} />
+            {p.owed_back.paid_back && <> <T text="Already paid back here: {amount} {home}." amount={p.owed_back.paid_back} home={p.home} /></>}
+          </p>
+          <Form action={p.owed_back.mark_url} className="form">
+            <input type="hidden" name="next" value={p.owed_back.back} />
+            <ul className="owed-list">
+              {p.owed_back.items.map((o) => (
+                <li key={o.id} className="card">
+                  <label className="owed-pick">
+                    <input type="checkbox" name="ids" value={o.id} />
+                    <span>
+                      <b>{o.description}</b> <span className="muted small">{o.date}</span>
+                      {o.details && <span className="muted small owed-details">{o.details}</span>}
+                    </span>
+                  </label>
+                  <span className="amount">{o.amount}</span>
+                  <span className={o.claimed ? "pill" : "pill cat-work"}>{o.claimed ? t("Claimed") : t("Not claimed yet")}</span>
+                  <span className={o.receipts ? "muted small" : "small error"}>{o.receipts ? tn("{n} receipt", "{n} receipts", o.receipts) : t("No receipt")}</span>
+                  <a className="small" href={o.edit_url}>{t("Edit")}</a>
+                </li>
+              ))}
+            </ul>
+            <div className="form-actions">
+              <button type="submit" name="status" value="claimed" className="button secondary small">{t("Mark ticked as claimed")}</button>
+              <button type="submit" name="status" value="reimbursed" className="button secondary small">{t("Mark ticked as paid back")}</button>
+            </div>
+          </Form>
+        </section>
+      )}
 
       {p.balances.length > 0 && (
         <>
@@ -106,7 +154,6 @@ export default function Money(p: Props) {
           <div className="money-grid">
             <div>
               <Breakdown title={t("By category")} rows={p.categories} />
-              <p className="small muted"><T text="Spent on work: {work} · personal: {personal} {home}" work={p.work} personal={p.personal} home={p.home} /></p>
             </div>
             {plain && <Breakdown title={t("By month")} rows={p.months} />}
             {plain && <Breakdown title={t("By trip")} rows={p.by_trip} />}
@@ -119,12 +166,14 @@ export default function Money(p: Props) {
               </thead>
               <tbody>
                 {p.rows.map((r) => (
-                  <tr key={r.key} className={r.converted ? undefined : "muted"}>
+                  <tr key={r.key} className={r.converted ? undefined : "muted"} data-kind={r.kind}>
                     <td className="nowrap">{r.date}</td>
                     <td>
                       {r.description}
-                      {r.is_work && <> <span className="pill cat-work">{t("Work")}</span></>}
+                      {r.kind === "work" && <> <span className="pill cat-work">{t("Work")}</span></>}
+                      {r.kind === "shared" && <> <span className="pill">{t("Shared")}</span></>}
                       {r.claim && <> <span className="small muted">{r.claim}</span></>}
+                      {r.no_receipt && <> <span className="small error">{t("No receipt")}</span></>}
                       {r.from_booking && <> <span className="small muted">{t("(booking)")}</span></>}
                       {r.pot && <> <span className="small muted">{t("your share in {pot}", { pot: r.pot.title })}</span></>}
                       {r.upcoming && <> <span className="pill">{t("to come")}</span></>}
@@ -133,7 +182,7 @@ export default function Money(p: Props) {
                     <td>{r.category}</td>
                     <td className="nowrap">{r.planned}</td>
                     <td className="nowrap">{r.actual}</td>
-                    <td className="nowrap">{r.converted ? r.share : t("no rate")}</td>
+                    <td className="nowrap">{!r.converted ? t("no rate") : r.comes_back ? <span className="muted" title={t("Paid back by work: not counted as your spending")}>({r.share})</span> : r.share}</td>
                     <td className="nowrap">
                       {r.pot ? <a href={r.pot.url}>{t("Pot")}</a> : r.edit_url ? <a href={r.edit_url}>{t("Edit")}</a> : (
                         <span className="money-links">

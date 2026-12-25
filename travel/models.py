@@ -899,6 +899,40 @@ class Expense(CodeMixin, models.Model):
         help_text=_l("People you've squared up with for this one."),
     )
     notes = models.TextField(blank=True)
+    # What a claim asks for, all optional. The amount and currency above are
+    # what was paid where it was paid.
+    purpose = models.CharField(
+        _l("Business purpose"),
+        max_length=300,
+        blank=True,
+        help_text=_l("Why it was a work cost, as a claim would say it."),
+    )
+    work_event = models.CharField(
+        _l("Work trip or event"),
+        max_length=200,
+        blank=True,
+        help_text=_l("The name the claim goes under, such as a conference or a visit."),
+    )
+    attendees = models.TextField(
+        _l("Who was there"), blank=True, help_text=_l("For a meal: the people it was for.")
+    )
+    charged = models.DecimalField(
+        _l("Card charged"),
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text=_l("What your card was charged, if in another currency."),
+    )
+    charged_currency = models.CharField(_l("Charged in"), max_length=3, blank=True)
+    rate = models.DecimalField(
+        _l("Exchange rate"),
+        max_digits=18,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        help_text=_l("The charged currency per one of the currency paid in."),
+    )
     external_ref = models.CharField(
         max_length=200,
         blank=True,
@@ -916,6 +950,30 @@ class Expense(CodeMixin, models.Model):
 
     def __str__(self):
         return self.description
+
+
+def expense_receipt_path(instance, filename) -> str:
+    # A random name: the address gives nothing away, and the view that serves
+    # the file checks that it is the owner asking.
+    ext = Path(filename).suffix.lower()[:5]
+    return f"expense-receipts/{secrets.token_urlsafe(16)}{ext}"
+
+
+class ExpenseReceipt(models.Model):
+    """A receipt for one of your own expenses: a photo or a PDF. Only ever
+    served to the expense's owner."""
+
+    expense = models.ForeignKey(Expense, on_delete=models.CASCADE, related_name="receipts")
+    file = models.FileField(upload_to=expense_receipt_path, max_length=200)
+    name = models.CharField(max_length=200)
+    size = models.PositiveIntegerField(default=0)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["pk"]
+
+    def __str__(self):
+        return self.name
 
 
 class ExchangeRate(models.Model):

@@ -1,12 +1,17 @@
 import { Field, Fields, FormErrors, type DjangoForm, HiddenFields } from "@/components/Form";
 import { FormActions } from "@/components/Money";
-import { Form } from "@/lib/router";
+import { Form, PostButton } from "@/lib/router";
+import { t, tn } from "../../../i18n";
 
-interface Props { heading: string; form: DjangoForm; cancel: string; delete_url: string | null }
+interface Receipts { upload: string; max: number; is_work: boolean; list: { id: number; name: string; url: string }[] }
+interface Kind { now: "personal" | "work"; url: string; pots: { code: string; title: string }[] }
+interface Props { heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null }
 
-export default function ExpenseForm({ heading, form, cancel, delete_url }: Props) {
+export default function ExpenseForm({ heading, form, cancel, delete_url, receipts, kind }: Props) {
   const f = form.fields;
   const some = (name: string, min: number) => (f[name]?.choices?.length ?? 0) >= min;
+  const claimFilled = ["purpose", "work_event", "attendees", "charged", "rate"].some((n) => f[n]?.value || f[n]?.errors?.length);
+  const left = receipts ? receipts.max - receipts.list.length : 0;
   return (
     <div className="narrow">
       <h1>{heading}</h1>
@@ -20,8 +25,61 @@ export default function ExpenseForm({ heading, form, cancel, delete_url }: Props
         ]} />
         {some("split_with", 1) && <><Field field={f.split_with} /><Field field={f.settled_with} /></>}
         <Field field={f.notes} />
+        <details className="fold claim-details" open={claimFilled || undefined}>
+          <summary>{t("Details for a work claim")}</summary>
+          <p className="muted small">{t("All optional. Vagemo only keeps them for you: it doesn't make or send the claim.")}</p>
+          <Field field={f.purpose} />
+          <Field field={f.work_event} />
+          <Field field={f.attendees} />
+          <Fields form={form} names={["charged", "charged_currency", "rate"]} />
+        </details>
         <FormActions cancel={cancel} deleteUrl={delete_url} />
       </Form>
+      {receipts && (
+        <section className="card form" aria-labelledby="receipts">
+          <h2 id="receipts">{t("Receipts")}</h2>
+          {receipts.list.length === 0
+            ? <p className={receipts.is_work ? "small error" : "muted small"}>{receipts.is_work ? t("No receipt yet. A claim usually needs one.") : t("No receipt attached.")}</p>
+            : (
+              <ul className="receipt-files">
+                {receipts.list.map((r) => (
+                  <li key={r.id}>
+                    <a href={r.url} target="_blank" rel="noreferrer">{r.name}</a>
+                    <PostButton className="link" to={receipts.upload} data={{ remove: r.id }} confirm={t("Remove “{name}”?", { name: r.name })}>{t("Remove")}</PostButton>
+                  </li>
+                ))}
+              </ul>
+            )}
+          {left > 0 ? (
+            <Form action={receipts.upload} encType="multipart/form-data" native>
+              <p className="muted small">{t("Photos or PDFs, up to 10 MB each. Only you can open them. A photo is kept without its location.")}</p>
+              <input type="file" name="receipts" accept="application/pdf,image/jpeg,image/png,image/webp" multiple={left > 1} required aria-label={t("Receipt files")} />
+              <div className="form-actions"><button type="submit" className="button secondary">{t("Attach")}</button></div>
+            </Form>
+          ) : <p className="muted small">{tn("An expense holds {n} receipt at most.", "An expense holds {n} receipts at most.", receipts.max)}</p>}
+        </section>
+      )}
+      {kind && (
+        <section className="card form" aria-labelledby="kind">
+          <h2 id="kind">{t("What kind of expense")}</h2>
+          <p className="muted small">
+            {kind.now === "work"
+              ? t("Now: work. Only you see it. If it is paid back, it shows as owed back and not as your spending.")
+              : t("Now: only yours. It counts in your own spending.")}
+          </p>
+          <div className="kind-moves">
+            {kind.now === "work"
+              ? <PostButton className="button secondary small" to={kind.url} data={{ kind: "personal" }}>{t("Make it only mine")}</PostButton>
+              : <PostButton className="button secondary small" to={kind.url} data={{ kind: "work" }}>{t("Make it a work expense")}</PostButton>}
+            {kind.pots.map((pot) => (
+              <PostButton key={pot.code} className="button secondary small" to={kind.url} data={{ kind: "shared", pot: pot.code }}
+                confirm={t("Move it into “{pot}”, split equally? Everyone in that pot will see it.", { pot: pot.title })}>
+                {t("Share it in {pot}", { pot: pot.title })}
+              </PostButton>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
