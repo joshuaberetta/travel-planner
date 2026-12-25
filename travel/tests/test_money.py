@@ -181,7 +181,7 @@ class MoneyTests(TestCase):
             pages.props(self.client, reverse("travel:money") + "?year=2026")["rows"], []
         )
         page = self.client.get(reverse("travel:stay_detail", args=[self.stay.code]))
-        self.assertNotContains(page, "255")
+        self.assertFalse(pages.mentions(page, "255"))
 
     def test_delete_and_undo_keeps_split(self):
         liam = make_contact(self.josh)

@@ -81,7 +81,7 @@ def healthz(request):
 
 @require_POST
 def client_error(request):
-    """A script error in someone's browser (static/js/errors.js), logged as an
+    """A script error in someone's browser (frontend/src/app/lib/errors.ts), logged as an
     error so it reaches Sentry. Signed-in pages only; CSRF-checked."""
     if not request.user.is_authenticated:
         return HttpResponse(status=204)

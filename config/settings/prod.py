@@ -27,7 +27,7 @@ SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 # Thirty days by default; a year (31536000) is the usual end state.
 SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "2592000"))
-# Covers only *.travel.joshuaberetta.com, not the parent domain.
+# Covers only subdomains of the app's own host, not the parent domain.
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 # Preloading is a one-way door for a whole domain; not wanted here.
 # W008: http redirect URIs are allowed, but only loopback ones for Claude

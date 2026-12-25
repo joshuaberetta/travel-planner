@@ -450,4 +450,4 @@ CSP_MODE = os.environ.get("CSP_MODE", "enforce").strip().lower()
 if CSP_MODE not in {"enforce", "report", "off"}:
     raise ImproperlyConfigured("CSP_MODE must be 'enforce', 'report' or 'off'.")
 
-SENTRY_ENABLED = sentry.init()
+sentry.init()

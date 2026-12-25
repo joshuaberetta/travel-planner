@@ -17,3 +17,5 @@ media
 !.env.example
 frontend/tsconfig.tsbuildinfo
 site
+**/__pycache__
+**/*.pyc

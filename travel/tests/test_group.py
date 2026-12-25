@@ -884,7 +884,7 @@ class PrivacyTests(Base):
         # Two private amounts: no range, or tomas could work out who set what.
         self.assertIsNone(budgets["range"])
         self.assertEqual(budgets["shared"], [])
-        self.assertNotIn("801", pages.text(pages.props(self.client, self.url)))
+        self.assertFalse(pages.mentions(pages.props(self.client, self.url), "801"))
         budget(self.tomas, 1200)
         budgets = pages.props(self.client, self.url)["budgets"]
         self.assertEqual(budgets["range"]["low"], "801")
@@ -1190,7 +1190,7 @@ class ConnectorAndExportTests(Base):
         self.client.force_login(self.tomas)
         props = pages.props(self.client, reverse("travel:group_trip", args=[trip.code]))
         self.assertEqual(len(props["stops"]), 3)
-        self.assertNotIn("640", pages.text(props))
+        self.assertFalse(pages.mentions(props, "640"))
 
 
 class AccountDataTests(TestCase):

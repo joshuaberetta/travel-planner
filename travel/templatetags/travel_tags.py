@@ -1,7 +1,7 @@
 from django import template
 from django.utils.translation import gettext as _
 
-from travel import access, countries, dates
+from travel import countries, dates
 
 register = template.Library()
 
@@ -11,31 +11,9 @@ def date_range(obj) -> str:
     return dates.format_dates(obj.start_date, obj.end_date, getattr(obj, "date_precision", "exact"))
 
 
-@register.filter
-def editable_by(obj, user) -> bool:
-    return access.can_edit(user, obj)
-
-
 register.filter("short_date", dates.short_date)
 register.filter("month_year", dates.month_year)
 register.filter("country_name", countries.name)
-
-
-BOOKING_ICONS = {
-    "flight": "✈︎",
-    "train": "🚆",
-    "bus": "🚌",
-    "car": "🚗",
-    "lodging": "🛏",
-    "ticket": "🎟",
-    "restaurant": "🍽",
-    "experience": "🎓",
-}
-
-
-@register.filter
-def booking_icon(kind: str) -> str:
-    return BOOKING_ICONS.get(kind, "•")
 
 
 @register.simple_tag

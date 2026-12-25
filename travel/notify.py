@@ -133,11 +133,6 @@ def read_unsubscribe_token(token: str) -> tuple[int, str] | None:
     return (user_id, kind) if kind in UNSUBSCRIBE_KINDS else None
 
 
-def user_id_from_unsubscribe_token(token: str) -> int | None:
-    found = read_unsubscribe_token(token)
-    return found[0] if found else None
-
-
 def home_url(language: str = "", then: str = "") -> str:
     """The homepage in a language: /fr/ for French, / for English."""
     short = language_of(language).split("-")[0]

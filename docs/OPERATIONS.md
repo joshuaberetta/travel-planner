@@ -72,7 +72,7 @@ until cancelled.
 
 Cron, on the server, Monday 07:10:
 
-    10 7 * * 1  cd /srv/app && python manage.py business_report
+    10 7 * * 1  root cd /opt/travel && docker compose exec -T web python manage.py business_report >> /var/log/travel-jobs.log 2>&1
 
 ## The agents
 

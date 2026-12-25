@@ -10,7 +10,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from travel import agent, billing, bucket_research, mcp
+from travel import agent, billing, bucket_research, mcp, services
 from travel.models import AgentAllowance, AgentRun, Subscription
 from travel.models_bucket import Adventure, AdventureResearch, IdeaRequest
 
@@ -263,7 +263,9 @@ class IdeasTests(Base):
         with self.assertRaises(bucket_research.ResearchError):
             bucket_research.add_option(self.josh, idea, 0)
         # A place nobody can find: on the list all the same, off the map.
-        with mock.patch("travel.services.resolve_place", return_value=None):
+        with mock.patch(
+            "travel.services.place_fields", side_effect=services.ServiceError("not found")
+        ):
             self.assertIsNone(bucket_research.add_option(self.josh, idea, 1).place)
         with self.assertRaises(bucket_research.ResearchError):
             bucket_research.add_option(self.liam, idea, 0)

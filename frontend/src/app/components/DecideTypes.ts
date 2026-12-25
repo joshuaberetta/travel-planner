@@ -40,8 +40,6 @@ export interface Version { number: number; summary: string; by: string; when: st
 export const WEIGHT_WORDS: Record<Weight, string> = { must: msg("Must have"), important: msg("Important"), nice: msg("Nice to have"), skip: msg("Skip") };
 export const RATING_WORDS: Record<Rating, string> = { strong: msg("Strong"), fine: msg("Fine"), weak: msg("Weak"), unknown: msg("Not known") };
 /** A mark for each rating, so it never rests on colour alone. */
-export const RATING_MARKS: Record<Rating, string> = { strong: "●", fine: "◐", weak: "○", unknown: "?" };
-
 /** "4 Aug" from 2027-08-04. */
 export const shortDay = (iso: string) => `${+iso.slice(8, 10)} ${monthName(+iso.slice(5, 7) - 1)}`;
 export const shortSpan = (start: string, end: string) => {

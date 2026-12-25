@@ -421,10 +421,6 @@ def booking_start(data: dict):
     return booking_instant(data, "starts_at")
 
 
-def _same_text(a: str, b: str) -> bool:
-    return geocoding.plain(a) == geocoding.plain(b)
-
-
 def reference_key(reference: str) -> str:
     """A booking reference as it is compared: "#testab", "TEST AB" and "TESTAB" are one."""
     return "".join(c for c in (reference or "").upper() if c.isalnum())
@@ -536,18 +532,6 @@ def similar_bookings(user, data: dict) -> list[Booking]:
         if numbers & flight_numbers(b.title, b.notes) or route == (True, True):
             out.append(b)
     return out
-
-
-def find_booking(user, reference: str, starts_at):
-    """The user's booking with this reference starting at this instant."""
-    reference = (reference or "").strip()
-    if not reference or starts_at is None:
-        return None
-    key = reference_key(reference)
-    for b in Booking.objects.filter(owner_id=user.pk, starts_at=starts_at).exclude(reference=""):
-        if reference_key(b.reference) == key:
-            return b
-    return None
 
 
 BOOKING_TIMES = ("starts_at", "ends_at", "cancel_by")
@@ -870,11 +854,6 @@ def find_place(query: str, country: str = "", point=None, near=()):
         raise ServiceError(
             _("The place lookup isn't answering"), {"place": [text % {"query": repr(query)}]}
         ) from exc
-
-
-def resolve_place(query: str, country: str = "", point=None, near=()):
-    found = find_place(query, country, point, near)
-    return found.place if found else None
 
 
 NEAR_DAYS = 14  # a stay further off in time than this says little about where they are

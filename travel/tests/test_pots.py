@@ -7,6 +7,7 @@ from decimal import Decimal as D
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from travel import costs, group, mcp, pots, trips
 from travel.models import Trip
@@ -225,7 +226,7 @@ class StartTests(Base):
         self.assertEqual(pots.my_pots(self.robin).count(), 1)
 
     def test_the_page_shows_this_month_this_year_and_by_trip(self):
-        today = date.today()
+        today = timezone.localdate()
         pots.save_label(self.alex, self.pot, "Lisbon", today, today)
         self.cost(self.alex, description="Tram", amount=10, date=today.isoformat())
         self.cost(self.alex, description="Gift", amount=5, date=today.isoformat(), label="")
@@ -341,7 +342,7 @@ class QuickEntryTests(Base):
     def test_an_amount_and_a_few_words_are_enough(self):
         from .factories import make_place, make_stay
 
-        today = date.today()
+        today = timezone.localdate()
         make_stay(self.alex.person, make_place("Kyoto", 35.0, 135.7, "JP"), today, today)
         self.assertEqual(self.alex.profile.home_currency, "EUR")
         reply = self.quick(self.alex, amount=3000, description="dinner")

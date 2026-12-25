@@ -4682,10 +4682,6 @@ msgstr "Modification introuvable."
 msgid "No such cost in this pot."
 msgstr "Aucun coût de ce genre dans ce pot."
 
-#: travel/costs.py
-msgid "No such cost on this trip."
-msgstr "Dépense introuvable dans ce voyage."
-
 #: travel/decide.py
 msgid "No such decision."
 msgstr "Décision introuvable."

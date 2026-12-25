@@ -130,7 +130,7 @@ class DashboardTests(TestCase):
         share(self.josh, eve)
         self.client.force_login(eve)
         page = self.client.get(reverse("travel:dashboard"))
-        self.assertNotContains(page, "ZZ9")
+        self.assertFalse(pages.mentions(page, "ZZ9"))
         props = pages.props(self.client, reverse("travel:dashboard"))
         self.assertEqual(props["actions"], [])
         self.assertEqual(props["bookings"], [])

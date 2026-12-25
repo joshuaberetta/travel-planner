@@ -8,3 +8,10 @@ media/
 .ruff_cache/
 node_modules/
 frontend/dist/
+.env.*
+!.env.example
+*.sqlite3
+docker-compose.override.yml
+frontend/tsconfig.tsbuildinfo
+.coverage
+htmlcov/
