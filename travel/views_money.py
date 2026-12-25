@@ -5,14 +5,15 @@ from datetime import date
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models.functions import ExtractYear
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import billing, costs, forms_json, money, pagedata, pots, services, trips
+from . import billing, costs, forms_json, money, pagedata, pots, receipts, services, trips, work
 from .dates import write
 from .models import Booking, Expense, Stay, Trip
 from .pages import render_page, url
@@ -49,7 +50,13 @@ def money_overview(request):
         rows = money.rows_for(user, trip=trip)
     else:
         rows = money.rows_for(user, date(year, 1, 1), date(year, 12, 31))
-    totals = money.total(rows, home)
+    # Totals of everything first, for the three kinds; then the one asked for.
+    all_totals = money.total(rows, home)
+    kind = request.GET.get("kind")
+    kind = kind if kind in money.KINDS and not claim else ""
+    here = url("money") + (f"?trip={trip.pk}" if trip else f"?year={year}")
+    rows = money.of_kind(rows, kind)
+    totals = money.total(rows, home) if kind else all_totals
     years = set(
         Expense.objects.filter(owner=user)
         .annotate(y=ExtractYear("date"))
@@ -72,7 +79,12 @@ def money_overview(request):
             "date": write(r.date, "j M"),
             "description": r.description,
             "is_work": r.is_work,
+            "kind": r.kind,
+            "comes_back": r.comes_back,
             "claim": r.expense.get_claim_display() if r.claim and r.expense else "",
+            "no_receipt": bool(r.expense and r.is_work and not r.expense.receipts.all()),
+            "receipts": len(r.expense.receipts.all()) if r.expense else 0,
+            "kind_url": url("expense_kind", r.expense.code) if r.expense else None,
             "from_booking": bool(r.booking),
             "upcoming": r.date > today,
             "people": r.others + 1 if r.others else 0,
@@ -115,8 +127,50 @@ def money_overview(request):
             "years": sorted(years),
             "home": home,
             "totals": pagedata.totals_card(totals, home),
-            "work": amount(totals.work),
-            "personal": amount(totals.personal),
+            "kind": kind,
+            "kinds": (
+                [
+                    {"key": "", "label": _("All"), "spent": amount(all_totals.actual), "url": here},
+                    *(
+                        {
+                            "key": key,
+                            "label": label,
+                            "spent": amount(getattr(all_totals, key)),
+                            "url": f"{here}&kind={key}",
+                        }
+                        for key, label in (
+                            (money.PERSONAL, _("Only mine")),
+                            (money.SHARED, _("Shared")),
+                            (money.WORK, _("Work")),
+                        )
+                    ),
+                ]
+                if not claim
+                else []
+            ),
+            "owed_back": {
+                "total": amount(all_totals.owed),
+                "paid_back": amount(all_totals.paid_back) if all_totals.paid_back else "",
+                "mark_url": url("work_mark"),
+                "back": request.get_full_path(),
+                "items": [
+                    {
+                        "id": r.expense.pk,
+                        "date": write(r.date, "j M"),
+                        "description": r.description,
+                        "amount": f"{amount(r.actual)} {r.currency}",
+                        "claimed": r.claim == Expense.Claim.CLAIMED,
+                        "status": r.expense.get_claim_display(),
+                        "details": " · ".join(
+                            x for x in (r.expense.work_event, r.expense.purpose) if x
+                        ),
+                        "receipts": len(r.expense.receipts.all()),
+                        "edit_url": url("expense_edit", r.expense.code),
+                    }
+                    for r in rows
+                    if r.owed_back and r.expense
+                ],
+            },
             "add_url": url("expense_create") + (f"?trip={trip.pk}" if trip else ""),
             "pots": (
                 {
@@ -168,6 +222,12 @@ def money_overview(request):
     )
 
 
+def _next(request) -> str:
+    """Where a form asked to go back to, if that is a page of ours."""
+    back = request.POST.get("next") or ""
+    return back if back.startswith("/") and not back.startswith("//") else ""
+
+
 def _get(request, pk):
     try:
         return services.get_editable(request.user, Expense, pk)
@@ -199,6 +259,30 @@ def _form_page(request, form, title, expense=None):
             "form": forms_json.describe(form),
             "cancel": _back(expense) if expense else url("money"),
             "delete_url": url("expense_delete", expense.code) if expense else None,
+            "receipts": (
+                {
+                    "upload": url("expense_receipts", expense.code),
+                    "max": receipts.MAX_RECEIPTS,
+                    "is_work": expense.is_work,
+                    "list": [
+                        {"id": r.pk, "name": r.name, "url": url("expense_receipt", r.pk)}
+                        for r in expense.receipts.all()
+                    ],
+                }
+                if expense
+                else None
+            ),
+            "kind": (
+                {
+                    "now": money.WORK if expense.is_work else money.PERSONAL,
+                    "url": url("expense_kind", expense.code),
+                    "pots": [{"code": p.code, "title": p.title} for p in pots.my_pots(request.user)]
+                    if expense.actual is not None
+                    else [],
+                }
+                if expense
+                else None
+            ),
         },
         title=title,
         status=422 if form.is_bound else 200,
@@ -287,3 +371,124 @@ def settle(request, person_pk):
         services.save_expense(request.user, {"settled_with": settled}, expense, channel="web")
     messages.success(request, _("Settled up with %(name)s.") % {"name": balance.person.name})
     return redirect("travel:money")
+
+
+@login_required
+@billing.requires("money")
+@require_POST
+def expense_kind(request, pk):
+    """One step between the three kinds: only yours, work, or shared in a pot."""
+    expense = _get(request, pk)
+    kind = request.POST.get("kind")
+    try:
+        if kind == money.SHARED:
+            pot = pots.get_pot(request.user, request.POST.get("pot") or "")
+            work.to_pot(request.user, expense, pot, channel="web")
+            messages.success(
+                request,
+                _("Moved “%(what)s” into “%(pot)s”, split equally. Everyone there sees it now.")
+                % {"what": expense.description, "pot": pot.title},
+            )
+            return redirect("travel:group_costs", pot.code)
+        if kind not in (money.WORK, money.PERSONAL):
+            raise Http404
+        work.set_work(request.user, expense, kind == money.WORK, channel="web")
+    except (services.ServiceError, costs.CostError) as exc:
+        messages.error(request, str(exc))
+        return redirect("travel:expense_edit", expense.code)
+    messages.success(
+        request,
+        _("“%(what)s” is a work expense now: owed back, and out of your spending.")
+        % {"what": expense.description}
+        if kind == money.WORK
+        else _("“%(what)s” is only yours now, and counts in your spending.")
+        % {"what": expense.description},
+    )
+    return redirect(_next(request) or _back(expense))
+
+
+@login_required
+@billing.requires("money")
+@require_POST
+def work_mark(request):
+    """Mark several work expenses as claimed or reimbursed at once."""
+    status = request.POST.get("status")
+    back = _next(request) or reverse("travel:money")
+    if status not in (Expense.Claim.CLAIMED, Expense.Claim.REIMBURSED):
+        raise Http404
+    ids = [_int(v) for v in request.POST.getlist("ids")]
+    chosen = list(Expense.objects.filter(owner=request.user, pk__in=[i for i in ids if i]))
+    if not chosen:
+        messages.error(request, _("Tick the expenses to mark first."))
+        return redirect(back)
+    try:
+        changed = work.mark(request.user, chosen, status, channel="web")
+    except services.ServiceError as exc:
+        messages.error(request, str(exc))
+        return redirect(back)
+    messages.success(
+        request,
+        ngettext(
+            "Marked %(count)s expense as %(status)s.",
+            "Marked %(count)s expenses as %(status)s.",
+            len(changed),
+        )
+        % {"count": len(changed), "status": Expense.Claim(status).label.lower()},
+    )
+    return redirect(back)
+
+
+@login_required
+@billing.requires("money")
+@require_POST
+def expense_receipts(request, pk):
+    """Attach receipts to one of your own expenses, or take one away."""
+    expense = _get(request, pk)
+    back = redirect("travel:expense_edit", expense.code)
+    try:
+        if request.POST.get("remove"):
+            name = receipts.remove(request.user, request.POST["remove"])
+            messages.success(request, _("Removed “%(name)s”.") % {"name": name})
+            return back
+        uploads = request.FILES.getlist("receipts")
+        if not uploads:
+            messages.error(request, _("Choose a file to attach."))
+            return back
+        for upload in uploads:
+            if upload.size > receipts.MAX_BYTES:
+                raise receipts.ReceiptError(_("That file is over 10 MB. Try a smaller one."))
+            receipts.add(request.user, expense, upload.name, upload.read())
+    except services.ServiceError as exc:
+        messages.error(request, str(exc))
+        return back
+    messages.success(
+        request,
+        ngettext("Attached %(count)s receipt.", "Attached %(count)s receipts.", len(uploads))
+        % {"count": len(uploads)},
+    )
+    return back
+
+
+@login_required
+@billing.requires("money")
+def expense_receipt(request, pk):
+    """A receipt's file, for the expense's owner only."""
+    try:
+        receipt = receipts.get(request.user, pk)
+    except services.NotFound as exc:
+        raise Http404 from exc
+    kind = receipts.media_type(receipt)
+    try:
+        response = FileResponse(
+            receipt.file.open("rb"),
+            content_type=kind,
+            # A PDF is only ever handed over as a download, never shown in the page.
+            as_attachment=kind == "application/pdf",
+            filename=receipt.name,
+        )
+    except FileNotFoundError as exc:
+        raise Http404 from exc
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    return response

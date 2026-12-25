@@ -57,6 +57,9 @@ def _cost_row(cost, known, user) -> dict:
         ],
         "label": cost.label.name if cost.label_id else "",
         "can_change": costs.can_change(user, cost),
+        "mine": bool(
+            cost.trip.pot and not cost.is_payment and known[cost.paid_by_id].user_id == user.pk
+        ),
         "edit_url": (
             url("group_cost_edit", cost.trip.code, cost.pk) if not cost.is_payment else None
         ),
@@ -385,6 +388,31 @@ def group_costs(request, code):
             messages.success(
                 request, _("The balance and totals are now in %(code)s.") % {"code": code}
             )
+        elif do == "mine" and trip.pot:
+            # Not a shared cost after all: whoever paid keeps it as their own.
+            from . import money, services, work
+
+            kind = money.WORK if request.POST.get("kind") == money.WORK else money.PERSONAL
+            cost = costs.costs(trip).filter(pk=request.POST.get("id") or 0).first()
+            try:
+                work.from_pot(request.user, trip, cost, kind, channel="web")
+            except services.ServiceError as exc:
+                messages.error(request, str(exc))
+            else:
+                messages.success(
+                    request,
+                    _(
+                        "“%(title)s” is out of the pot and in your own money as a work "
+                        "expense. The others no longer see it."
+                    )
+                    % {"title": cost.description}
+                    if kind == money.WORK
+                    else _(
+                        "“%(title)s” is out of the pot and in your own money. The others "
+                        "no longer see it."
+                    )
+                    % {"title": cost.description},
+                )
         elif do == "restore" and trip.pot:
             cost = costs.restore_cost(request.user, trip, request.POST.get("id"))
             messages.success(request, _("Put “%(title)s” back.") % {"title": cost.description})

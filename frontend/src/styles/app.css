@@ -628,6 +628,24 @@ ol.legs .plans { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid
 #by-place { scroll-margin-top: 7rem; }
 
 /* Money: the shared pots you're in, and starting one. */
+.kind-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin: 0 0 1rem; }
+.kind-tabs a { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.55rem 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); color: inherit; text-decoration: none; min-width: 0; }
+.kind-tabs a span { font-size: 0.85rem; color: var(--muted); }
+.kind-tabs a b { overflow-wrap: anywhere; }
+.kind-tabs a[aria-current="page"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+@media (max-width: 560px) { .kind-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.owed-back { margin: 1.5rem 0 2rem; }
+.owed-list { list-style: none; margin: 0 0 0.8rem; padding: 0; display: grid; gap: 0.5rem; }
+.owed-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; }
+.owed-pick { display: flex; align-items: flex-start; gap: 0.6rem; flex: 1 1 14rem; min-width: 0; margin: 0; font-weight: normal; }
+.owed-pick input { margin-top: 0.25rem; flex: none; }
+.owed-details { display: block; overflow-wrap: anywhere; }
+.claim-details { margin: 0.5rem 0 1rem; }
+.claim-details summary { cursor: pointer; font-weight: 600; }
+.receipt-files { list-style: none; margin: 0 0 0.8rem; padding: 0; display: grid; gap: 0.4rem; }
+.receipt-files li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; }
+.receipt-files a { overflow-wrap: anywhere; min-width: 0; }
+.kind-moves { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .money-pots { margin: 2rem 0; }
 .money-pots .actions-list li { justify-content: space-between; }
 .pot-new { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.8rem; }

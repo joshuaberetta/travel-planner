@@ -28,6 +28,7 @@ from .mcp import (
     _window,
 )
 from .models import Booking, Expense, Stay
+from .pages import url
 
 BUDGET = "budget"
 
@@ -90,7 +91,35 @@ def expense_dict(e: Expense) -> dict:
         "booking_id": e.booking_id,
         "settled_with_ids": sorted(p.pk for p in e.settled_with.all()),
         "notes": e.notes,
+        "expense_kind": money.WORK if e.is_work else money.PERSONAL,
+        **work_details(e),
     }
+
+
+def work_details(e: Expense) -> dict:
+    """What a claim asks for, and the receipts: only what is filled in, plus
+    a plain word when a work expense has no receipt."""
+    out = {
+        "purpose": e.purpose,
+        "work_event": e.work_event,
+        "attendees": e.attendees,
+        "charged": f"{Decimal(str(e.charged)):.2f} {e.charged_currency}" if e.charged else "",
+        "rate": f"{Decimal(str(e.rate)).normalize():f}" if e.rate else "",
+    }
+    out = {k: v for k, v in out.items() if v}
+    receipts = (
+        [
+            {"id": r.pk, "name": r.name, "size": r.size, "url": url("expense_receipt", r.pk)}
+            for r in e.receipts.all()
+        ]
+        if e.pk
+        else []
+    )
+    if receipts:
+        out["receipts"] = receipts
+    elif e.is_work:
+        out["receipt"] = "none attached"
+    return out
 
 
 def _money(value):
@@ -106,9 +135,14 @@ def totals_dict(t: money.Totals) -> dict:
         "spent_upcoming": _money(t.upcoming),
         "left": _money(t.remaining),
         "over_budget": t.over_budget,
-        "work": _money(t.work),
+        # "spent" is these three: only yours, your share in shared pots, and
+        # work costs that stay yours. Money that comes back is in none of them.
         "personal": _money(t.personal),
+        "shared": _money(t.shared),
+        "work": _money(t.work),
+        # Work costs an employer pays back: owed until reimbursed. Not spending.
         "owed_back": _money(t.owed),
+        "paid_back": _money(t.paid_back),
         "not_converted": t.not_converted,
         "by_category": {
             k: {"budget": _money(v[0]), "spent": _money(v[1])} for k, v in t.by_category.items()
@@ -283,11 +317,17 @@ EXPENSE_ARGS = (
     "booking_id",
     "settled_with_ids",
     "notes",
+    "purpose",
+    "work_event",
+    "attendees",
+    "charged",
+    "charged_currency",
+    "rate",
 )
 
 
 def _amounts(data: dict) -> dict:
-    for key in ("cost", "planned", "actual", "refund"):
+    for key in ("cost", "planned", "actual", "refund", "charged", "rate"):
         if isinstance(data.get(key), int | float):
             data[key] = str(data[key])
     return data
@@ -376,7 +416,23 @@ def _add_expense(user, arguments: dict, channel="mcp") -> dict:
         # The same reference twice is the same expense: update it, don't add another.
         existing = Expense.objects.filter(owner=user, external_ref=ref).order_by("pk").first()
         matched = existing is not None
+    if "charged_amount" in arguments:
+        arguments = {**arguments, "charged": arguments["charged_amount"]}
+    if arguments.get("expense_kind") in (money.WORK, money.PERSONAL):
+        # One step between only yours and work; a pot is set_expense_kind's.
+        arguments = {**arguments, "is_work": arguments["expense_kind"] == money.WORK}
+    elif arguments.get("expense_kind"):
+        raise RpcError(
+            INVALID_PARAMS,
+            "expense_kind is personal or work here. To share an expense in a pot use "
+            "set_expense_kind.",
+        )
     data = _amounts(_form_data(arguments, EXPENSE_ARGS))
+    if data.get("is_work") is False and "claim" not in data and existing is not None:
+        data["claim"] = ""  # no longer work: nothing to claim
+    if data.get("is_work") and "claim" not in data and (existing is None or not existing.is_work):
+        # A work expense is paid back unless said otherwise: not your own spending.
+        data["claim"] = Expense.Claim.REIMBURSABLE
     if existing is None:
         booking = Booking.objects.filter(owner=user, pk=data.get("booking")).first()
         if booking is not None:
@@ -419,9 +475,14 @@ def _get_budget(user, arguments: dict, channel="mcp") -> dict:
         year = _int(arguments, "year") or timezone.localdate().year
         start, end = start or date(year, 1, 1), end or date(year, 12, 31)
         rows, scope = money.rows_for(user, start, end), {"start": start, "end": end}
+    kind = arguments.get("kind")
+    if kind and kind not in money.KINDS:
+        raise RpcError(INVALID_PARAMS, "kind is personal, shared or work")
+    rows = money.of_kind(rows, kind)
     totals = money.total(rows, home)
     return {
         **scope,
+        **({"kind": kind} if kind else {}),
         "totals": totals_dict(totals),
         "items": [
             {
@@ -434,8 +495,15 @@ def _get_budget(user, arguments: dict, channel="mcp") -> dict:
                 "your_share_in_home_currency": _money(
                     r.actual_home if r.actual_home is not None else r.planned_home
                 ),
+                "expense_kind": r.kind,
                 "is_work": r.is_work,
                 "claim": r.claim,
+                **({"owed_back": True} if r.owed_back else {}),
+                **(
+                    {"receipt": "none attached"}
+                    if r.expense and r.is_work and not r.expense.receipts.all()
+                    else {}
+                ),
                 "expense_id": r.expense.pk if r.expense else None,
                 "booking_id": r.booking.pk if r.booking else None,
                 **(
@@ -566,8 +634,29 @@ EXPENSE_PROPS = {
     "planned": {**AMOUNT, "description": "Budget: what you expect to spend"},
     "actual": {**AMOUNT, "description": "What it cost"},
     "currency": {"type": "string", "description": "Default: your home currency"},
+    "expense_kind": {
+        "type": "string",
+        "enum": ["personal", "work"],
+        "description": "Only the user's own, or a work cost. The same as is_work. An "
+        "expense shared in a pot is a pot cost (save_group_cost, set_expense_kind).",
+    },
     "is_work": {"type": "boolean"},
-    "claim": {"type": "string", "enum": [c for c, _ in Expense.Claim.choices]},
+    "claim": {
+        "type": "string",
+        "enum": [c for c, _ in Expense.Claim.choices],
+        "description": "For a work cost: reimbursable (the default for a new work "
+        "expense), claimed, reimbursed, or empty when it is not paid back. Anything "
+        "paid back is shown as owed back, outside the spending totals.",
+    },
+    "purpose": {"type": "string", "description": "Business purpose, as a claim would say it"},
+    "work_event": {"type": "string", "description": "The work trip or event it belongs to"},
+    "attendees": {"type": "string", "description": "For a meal: who it was for"},
+    "charged_amount": {
+        **AMOUNT,
+        "description": "What the card was charged, when paid in another currency",
+    },
+    "charged_currency": {"type": "string", "description": "Default: your home currency"},
+    "rate": {**AMOUNT, "description": "The charged currency per one of the currency paid in"},
     "paid_by_id": {"type": "integer", "description": "Default: you"},
     "split_with_ids": {
         "type": "array",
@@ -718,7 +807,10 @@ TOOLS = [
         description=(
             "Totals in the user's home currency (their share, at each day's ECB "
             "rate) and the items behind them: for a trip (trip_id), a year, or "
-            "start/end. Includes work vs personal and what's owed back."
+            "start/end. Every item is one of three kinds: personal (only the "
+            "user's), shared (their share of a cost in a shared pot) or work; kind "
+            "narrows to one. A work cost that is paid back is not spending: it is "
+            "in owed_back until reimbursed, and outside spent and the breakdowns."
         ),
         input_schema=_schema(
             {
@@ -726,6 +818,7 @@ TOOLS = [
                 "year": {"type": "integer"},
                 "start": DATE,
                 "end": DATE,
+                "kind": {"type": "string", "enum": ["personal", "shared", "work"]},
             }
         ),
         scope=BUDGET,

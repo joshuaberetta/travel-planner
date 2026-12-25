@@ -12,7 +12,7 @@ export interface CostRow {
   category: string; paid_by: string; paid_by_you: boolean; split: string; notes: string;
   parts: { name: string; you: boolean; amount: string }[];
   receipts: { id: number; url: string }[];
-  can_change: boolean; edit_url: string | null; label?: string;
+  can_change: boolean; mine?: boolean; edit_url: string | null; label?: string;
 }
 type Sum = { amount: string; currency: string }[];
 /** What a shared pot's page adds to a group trip's costs. */
@@ -239,6 +239,16 @@ export default function Costs({ trip, pot, locked, can_post, spent, balances, co
                   )}
                   {c.notes && <p className="small cost-notes">{c.notes}</p>}
                   <Receipts list={c.receipts} />
+                  {c.mine && (
+                    <details className="fold small cost-mine">
+                      <summary>{t("Not a shared cost?")}</summary>
+                      <p className="muted">{t("Take it out of the pot and keep it in your own money. The others will no longer see it, and the balance forgets it.")}</p>
+                      <div className="button-row">
+                        <PostButton className="button secondary small" to={urls.self} data={{ do: "mine", id: c.id, kind: "personal" }}>{t("Only mine")}</PostButton>
+                        <PostButton className="button secondary small" to={urls.self} data={{ do: "mine", id: c.id, kind: "work" }}>{t("Work expense")}</PostButton>
+                      </div>
+                    </details>
+                  )}
                 </div>
                 {c.can_change && (
                   <div className="cost-actions">

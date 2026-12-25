@@ -9,7 +9,7 @@ from django.dispatch import receiver
 
 from . import invites, notify, overlaps
 from .language import current
-from .models import PALETTE, Booking, Follow, Person, Profile, Stay
+from .models import PALETTE, Booking, ExpenseReceipt, Follow, Person, Profile, Stay
 from .models_costs import TripReceipt
 
 log = logging.getLogger(__name__)
@@ -133,6 +133,14 @@ def delete_receipt_file(sender, instance, **kwargs):
     the trip or the account being deleted)."""
     if instance.image:
         instance.image.delete(save=False)
+
+
+@receiver(post_delete, sender=ExpenseReceipt)
+def delete_expense_receipt_file(sender, instance, **kwargs):
+    """A receipt's file goes with its row, however the row went (the expense
+    or the account being deleted)."""
+    if instance.file:
+        instance.file.delete(save=False)
 
 
 @receiver(post_delete, sender=Booking)

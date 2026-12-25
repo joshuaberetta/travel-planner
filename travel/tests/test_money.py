@@ -121,7 +121,9 @@ class MoneyTests(TestCase):
             description="Taxi",
         )
         t = money.total(money.rows_for(self.josh), "EUR")
-        self.assertEqual((t.work, t.personal, t.owed), (Decimal(160), Decimal(40), Decimal(100)))
+        # What an employer pays back, or has, is not your own spending.
+        self.assertEqual((t.actual, t.work, t.personal), (Decimal(40), Decimal(0), Decimal(40)))
+        self.assertEqual((t.owed, t.paid_back), (Decimal(100), Decimal(60)))
 
     def test_over_budget(self):
         self.add(currency="EUR", planned="100", actual="130")

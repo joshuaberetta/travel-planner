@@ -906,6 +906,10 @@ msgstr "Une invitation personnelle"
 msgid "A place guide"
 msgstr "Un guide de lieu"
 
+#: travel/receipts.py
+msgid "A receipt can be a PDF, or a JPEG, PNG or WebP picture."
+msgstr "Un reçu peut être un PDF, ou une image JPEG, PNG ou WebP."
+
 #: travel/forms.py
 msgid "A refund is between nothing and the full cost."
 msgstr "Un remboursement se situe entre zéro et le coût total."
@@ -941,6 +945,10 @@ msgstr "Une heure comme 12:00."
 #: travel/models_whatson.py
 msgid "A traveller"
 msgstr "Un voyageur"
+
+#: travel/forms.py
+msgid "A work cost. If it is paid back, say so under Reimbursement: it then shows as owed back, not as your spending."
+msgstr "Un coût professionnel. S'il est remboursé, indiquez-le sous Remboursement : il apparaît alors comme dû, et non dans vos dépenses."
 
 #: travel/forms_decide.py
 msgid "A year at most. Split a longer stretch in two."
@@ -1140,6 +1148,10 @@ msgstr "Albanie"
 msgid "Algeria"
 msgstr "Algérie"
 
+#: travel/views_money.py
+msgid "All"
+msgstr "Tout"
+
 #: travel/views.py
 msgid "All stays"
 msgstr "Tous les séjours"
@@ -1208,6 +1220,11 @@ msgstr "Le lien d'une aventure"
 #: travel/whatson.py
 msgid "An event needs a link to where people can read about it."
 msgstr "Un événement a besoin d'un lien où l'on peut en lire plus."
+
+#: travel/receipts.py
+#, python-format
+msgid "An expense can have %(max)s receipts at most."
+msgstr "Une dépense peut avoir %(max)s reçus au maximum."
 
 #: templates/travel/email/findings.txt
 #, python-format
@@ -1412,6 +1429,13 @@ msgstr "Au plus Absence"
 #: travel/models.py
 msgid "At most Location"
 msgstr "Au plus Lieu"
+
+#: travel/views_money.py
+#, python-format
+msgid "Attached %(count)s receipt."
+msgid_plural "Attached %(count)s receipts."
+msgstr[0] "%(count)s reçu joint."
+msgstr[1] "%(count)s reçus joints."
 
 #: travel/views_bookings.py
 #, python-format
@@ -1668,6 +1692,10 @@ msgid "Business name"
 msgstr "Nom de l'entreprise"
 
 #: travel/models.py
+msgid "Business purpose"
+msgstr "Motif professionnel"
+
+#: travel/models.py
 msgid "Busy"
 msgstr "Absence"
 
@@ -1798,6 +1826,10 @@ msgstr "Capitales"
 msgid "Car hire"
 msgstr "Location de voiture"
 
+#: travel/models.py
+msgid "Card charged"
+msgstr "Montant débité sur la carte"
+
 #: travel/costs.py travel/forms_json.py
 msgid "Category"
 msgstr "Catégorie"
@@ -1850,6 +1882,10 @@ msgstr "Modification de la question ou de ses limites"
 msgid "Changes"
 msgstr "Modifications"
 
+#: travel/models.py
+msgid "Charged in"
+msgstr "Débité en"
+
 #: travel/seasons_data.py
 msgid "Cherry blossom, moving north through the month."
 msgstr "Les cerisiers en fleurs, qui remontent vers le nord au fil du mois."
@@ -1862,7 +1898,7 @@ msgstr "Chili"
 msgid "China"
 msgstr "Chine"
 
-#: travel/views_bookings.py
+#: travel/views_bookings.py travel/views_money.py
 msgid "Choose a file to attach."
 msgstr "Choisissez un fichier à joindre."
 
@@ -2150,10 +2186,6 @@ msgstr "Pays où vous avez vécu"
 #: travel/models_seasons.py
 msgid "Country"
 msgstr "Pays"
-
-#: travel/forms.py
-msgid "Counts as work spending in the totals."
-msgstr "Compte comme dépense professionnelle dans les totaux."
 
 #: travel/views_known.py
 msgid "Counts for"
@@ -2788,6 +2820,10 @@ msgstr "Tout ce qui se passe : %(url)s"
 msgid "Exact dates"
 msgstr "Exactes"
 
+#: travel/models.py
+msgid "Exchange rate"
+msgstr "Taux de change"
+
 #: travel/models_seasons.py
 msgid "Expensive"
 msgstr "Cher"
@@ -2913,6 +2949,10 @@ msgstr "Repas et boissons"
 #: travel/guides.py
 msgid "Food to look for"
 msgstr "Les plats à goûter"
+
+#: travel/models.py
+msgid "For a meal: the people it was for."
+msgstr "Pour un repas : les personnes concernées."
 
 #: travel/forms_bucket.py
 msgid "For a range, such as 14 to 21 days."
@@ -3657,6 +3697,14 @@ msgstr "Israël"
 msgid "Istanbul"
 msgstr "Istanbul"
 
+#: travel/work.py
+msgid "It has receipts, which only you see. Remove them first, then add them in the pot if the others should see them."
+msgstr "Elle a des reçus, que vous seul voyez. Retirez-les d'abord, puis ajoutez-les dans le pot si les autres doivent les voir."
+
+#: travel/work.py
+msgid "It is only a budget so far. Say what it cost first."
+msgstr "Ce n'est encore qu'un budget. Indiquez d'abord ce que cela a coûté."
+
 #: travel/whatson.py
 msgid "It needs a title, a kind and a day."
 msgstr "Il faut un titre, un type et un jour."
@@ -4145,6 +4193,13 @@ msgstr "Cartes et recherche de lieux : services fondés sur OpenStreetMap, qui 
 msgid "March to May"
 msgstr "Mars à mai"
 
+#: travel/views_money.py
+#, python-format
+msgid "Marked %(count)s expense as %(status)s."
+msgid_plural "Marked %(count)s expenses as %(status)s."
+msgstr[0] "%(count)s dépense marquée : %(status)s."
+msgstr[1] "%(count)s dépenses marquées : %(status)s."
+
 #: travel/models_whatson.py
 msgid "Markets"
 msgstr "Marchés"
@@ -4329,6 +4384,11 @@ msgstr "Déplacement de l’étape %(place)s après %(other)s dans « %(title)
 #, python-format
 msgid "Moved %(place)s before %(other)s in “%(title)s”"
 msgstr "Déplacement de l’étape %(place)s avant %(other)s dans « %(title)s »"
+
+#: travel/views_money.py
+#, python-format
+msgid "Moved “%(what)s” into “%(pot)s”, split equally. Everyone there sees it now."
+msgstr "« %(what)s » déplacée dans « %(pot)s », partagée à parts égales. Tous ses membres la voient désormais."
 
 #: travel/countries.py
 msgid "Mozambique"
@@ -4582,6 +4642,10 @@ msgstr "Catégorie introuvable."
 msgid "No such change."
 msgstr "Modification introuvable."
 
+#: travel/work.py
+msgid "No such cost in this pot."
+msgstr "Aucun coût de ce genre dans ce pot."
+
 #: travel/costs.py
 msgid "No such cost on this trip."
 msgstr "Dépense introuvable dans ce voyage."
@@ -4602,7 +4666,7 @@ msgstr "Aucun brouillon de ce type en attente de relecture."
 msgid "No such event."
 msgstr "Événement introuvable."
 
-#: travel/services.py
+#: travel/receipts.py travel/services.py
 msgid "No such expense."
 msgstr "Dépense introuvable."
 
@@ -4629,6 +4693,10 @@ msgstr "Critère introuvable."
 #: travel/tips.py
 msgid "No such question."
 msgstr "Cette question n’existe pas."
+
+#: travel/receipts.py
+msgid "No such receipt."
+msgstr "Ce reçu n'existe pas."
 
 #: travel/services.py
 msgid "No such stay."
@@ -4785,6 +4853,11 @@ msgstr "Ces étapes ne sont pas celles de cette option."
 msgid "Not this trip"
 msgstr "Pas ce voyage"
 
+#: travel/work.py
+#, python-format
+msgid "Not work expenses: %(names)s."
+msgstr "Ce ne sont pas des dépenses professionnelles : %(names)s."
+
 #: travel/views_known.py
 msgid "Note"
 msgstr "Note"
@@ -4925,6 +4998,10 @@ msgstr "Moi uniquement"
 msgid "Only me, and anyone I invite"
 msgstr "Moi seulement, et les personnes que j’invite"
 
+#: travel/views_money.py
+msgid "Only mine"
+msgstr "Rien qu'à moi"
+
 #: travel/forms.py
 msgid "Only overlaps with friends"
 msgstr "Seulement les croisements avec des proches"
@@ -5012,6 +5089,10 @@ msgstr "Seule la personne à qui appartient le voyage peut le partager."
 #: travel/group_assistant.py
 msgid "Only whoever asked, or the organiser, can undo that."
 msgstr "Seules la personne qui l’a demandé et celle qui organise peuvent annuler cela."
+
+#: travel/work.py
+msgid "Only whoever paid it can take it out of the pot as their own."
+msgstr "Seule la personne qui l'a payé peut le sortir du pot pour le garder à elle."
 
 #: travel/views_people.py
 msgid "Only you see these."
@@ -5639,6 +5720,11 @@ msgstr "Retrait de l’option « %(title)s »"
 msgid "Removed “%(label)s” from what matters"
 msgstr "Retrait de « %(label)s » de ce qui compte"
 
+#: travel/views_money.py
+#, python-format
+msgid "Removed “%(name)s”."
+msgstr "« %(name)s » retiré."
+
 #: travel/views_decide.py
 #, python-format
 msgid "Removed “%(title)s”."
@@ -6064,6 +6150,10 @@ msgstr "Partager le niveau"
 #: travel/models_bucket.py
 msgid "Share with the community"
 msgstr "Partager avec la communauté"
+
+#: travel/views_money.py
+msgid "Shared"
+msgstr "Partagé"
 
 #: travel/costs.py
 msgid "Shared costs are part of Plus, and this trip's organiser isn't on it."
@@ -6671,7 +6761,11 @@ msgstr "Cela n’a pas fonctionné."
 msgid "That doesn't look like an email address."
 msgstr "Cela ne ressemble pas à une adresse e-mail."
 
-#: travel/views_bookings.py
+#: travel/receipts.py
+msgid "That file is empty."
+msgstr "Ce fichier est vide."
+
+#: travel/receipts.py travel/views_bookings.py travel/views_money.py
 msgid "That file is over 10 MB. Try a smaller one."
 msgstr "Ce fichier dépasse 10 Mo. Essayez-en un plus petit."
 
@@ -6988,6 +7082,10 @@ msgstr "Le solde et les totaux sont désormais en %(code)s."
 msgid "The best time"
 msgstr "La meilleure période"
 
+#: travel/models.py
+msgid "The charged currency per one of the currency paid in."
+msgstr "La devise débitée pour une unité de la devise de paiement."
+
 #: travel/seasons_data.py
 msgid "The city lit up for the holidays, and at its busiest."
 msgstr "La ville illuminée pour les fêtes, et au plus fort de l’affluence."
@@ -7085,6 +7183,10 @@ msgstr "Le nom du lieu ou de la chose."
 #: travel/forms.py
 msgid "The name people see on your stays, events and group trips, such as your first name. Your username stays as it is: it is for signing in and for being found."
 msgstr "Le nom que les autres voient sur vos séjours, événements et voyages de groupe, par exemple votre prénom. Votre nom d'utilisateur ne change pas : il sert à vous connecter et à vous trouver."
+
+#: travel/models.py
+msgid "The name the claim goes under, such as a conference or a visit."
+msgstr "Le nom sous lequel la demande est faite, comme une conférence ou une visite."
 
 #: travel/seasons_data.py
 msgid "The north, centre and south have different seasons. March and April suit all three; the centre floods from September to November."
@@ -7374,6 +7476,10 @@ msgstr[1] "Cette semaine : %(count)s nouveaux croisements"
 #: travel/decide_research.py
 msgid "Tick at least one thing to research."
 msgstr "Cochez au moins un critère à rechercher."
+
+#: travel/views_money.py
+msgid "Tick the expenses to mark first."
+msgstr "Cochez d'abord les dépenses à marquer."
 
 #: travel/forms_group.py
 msgid "Tick this to share the trip."
@@ -8064,6 +8170,10 @@ msgstr "Ce que vous pensez dépenser. Laissez vide si vous suivez seulement les 
 msgid "What you mean by it, in your own words."
 msgstr "Ce que vous entendez par là, avec vos propres mots."
 
+#: travel/models.py
+msgid "What your card was charged, if in another currency."
+msgstr "Ce qui a été débité sur votre carte, si c'est dans une autre devise."
+
 #: templates/travel/email/day_before.txt
 msgid "What's booked:"
 msgstr "Ce qui est réservé :"
@@ -8242,6 +8352,10 @@ msgstr "Qui voit mes lieux visités"
 msgid "Who uses the link"
 msgstr "Qui utilise le lien"
 
+#: travel/models.py
+msgid "Who was there"
+msgstr "Qui était présent"
+
 #: travel/pagedata_group.py
 msgid "Whoever opens the link"
 msgstr "Quiconque ouvre le lien"
@@ -8266,6 +8380,10 @@ msgstr "Pourquoi en %(month)s : %(reasons)s."
 #: travel/models_seasons.py
 msgid "Why go, in a sentence or two."
 msgstr "Pourquoi y aller, en une phrase ou deux."
+
+#: travel/models.py
+msgid "Why it was a work cost, as a claim would say it."
+msgstr "Pourquoi c'était un coût professionnel, comme le dirait une demande de remboursement."
 
 #: travel/models_decide.py
 msgid "Why it was chosen or set aside."
@@ -8295,9 +8413,13 @@ msgstr "Hiver"
 msgid "With"
 msgstr "Avec"
 
-#: travel/models.py
+#: travel/models.py travel/views_money.py
 msgid "Work"
 msgstr "Travail"
+
+#: travel/models.py
+msgid "Work trip or event"
+msgstr "Déplacement ou événement professionnel"
 
 #: travel/models_guides.py
 msgid "Working"
@@ -9204,6 +9326,16 @@ msgstr "« %(label)s » est désormais : %(weight)s"
 msgid "“%(title)s” is now called “%(new)s”."
 msgstr "« %(title)s » s’appelle maintenant « %(new)s »."
 
+#: travel/views_costs.py
+#, python-format
+msgid "“%(title)s” is out of the pot and in your own money as a work expense. The others no longer see it."
+msgstr "« %(title)s » est sorti du pot et figure dans votre argent comme dépense professionnelle. Les autres ne le voient plus."
+
+#: travel/views_costs.py
+#, python-format
+msgid "“%(title)s” is out of the pot and in your own money. The others no longer see it."
+msgstr "« %(title)s » est sorti du pot et figure dans votre argent. Les autres ne le voient plus."
+
 #: travel/decide.py
 #, python-format
 msgid "“%(title)s” was %(was)s, now %(now)s."
@@ -9223,6 +9355,16 @@ msgstr "« %(title)s » a été retirée depuis."
 #, python-format
 msgid "“%(trip)s” is private again. Nobody else can open it."
 msgstr "« %(trip)s » est à nouveau privé. Personne d’autre ne peut l’ouvrir."
+
+#: travel/views_money.py
+#, python-format
+msgid "“%(what)s” is a work expense now: owed back, and out of your spending."
+msgstr "« %(what)s » est maintenant une dépense professionnelle : à vous rembourser, et hors de vos dépenses."
+
+#: travel/views_money.py
+#, python-format
+msgid "“%(what)s” is only yours now, and counts in your spending."
+msgstr "« %(what)s » n'est plus qu'à vous, et compte dans vos dépenses."
 
 #: travel/views_whatson.py
 msgid "“Coffee and a walk on Saturday”, “Fête de la Musique”."

@@ -1,0 +1,384 @@
+"""Work expenses through the connector: receipts on the user's own expenses,
+what is not yet claimed, marking several at once, and moving an expense
+between the three kinds (only theirs, shared in a pot, work).
+
+Everything here is the user's own and private: a pot's members never see a
+work expense, and it touches no pot's totals or balance.
+"""
+
+import base64
+import binascii
+
+from django.db import transaction
+from django.db.models import Q
+
+from . import costs, group, money, pots, receipts, services, work
+from .mcp import DATE, DRY_RUN, INVALID_PARAMS, RpcError, Tool, _date, _int, _schema, _text
+from .mcp_money import BUDGET, _money, expense_dict
+from .models import Expense
+from .pages import url
+
+Claim = Expense.Claim
+# What a caller says -> the stored claim values it means.
+STATUS = {
+    "unclaimed": (Claim.REIMBURSABLE,),
+    "claimed": (Claim.CLAIMED,),
+    "owed": (Claim.REIMBURSABLE, Claim.CLAIMED),
+    "reimbursed": (Claim.REIMBURSED,),
+    "not_reimbursable": (Claim.NONE,),
+    "all": tuple(c for c, _label in Claim.choices),
+}
+MARK = {
+    "unclaimed": Claim.REIMBURSABLE,
+    "claimed": Claim.CLAIMED,
+    "reimbursed": Claim.REIMBURSED,
+    "not_reimbursable": Claim.NONE,
+}
+READ_LIMIT = 4 * 1024 * 1024  # a file sent back whole, as text, has to stay small
+
+
+def _run(fn):
+    try:
+        return fn()
+    except (services.ServiceError, group.GroupError) as exc:
+        raise RpcError(INVALID_PARAMS, str(exc)) from exc
+
+
+def _own(user, pk) -> Expense:
+    try:
+        return Expense.objects.prefetch_related("receipts").get(owner=user, pk=int(pk))
+    except (Expense.DoesNotExist, TypeError, ValueError):
+        raise RpcError(INVALID_PARAMS, f"No expense of yours with id {pk}") from None
+
+
+# --- Receipts -----------------------------------------------------------------------
+
+
+def _add_receipt(user, arguments: dict, channel: str = "mcp") -> dict:
+    expense = _own(user, _int(arguments, "expense_id", required=True))
+    try:
+        data = base64.b64decode(_text(arguments, "content_base64"), validate=True)
+    except (binascii.Error, ValueError):
+        raise RpcError(INVALID_PARAMS, "content_base64 is the file's bytes in base64") from None
+    name = _text(arguments, "filename") or "receipt"
+    if arguments.get("dry_run"):
+        with transaction.atomic():
+            made = _run(lambda: receipts.add(user, expense, name, data))
+            would = f"attach “{made.name}” to “{expense.description}”"
+            made.delete()
+            transaction.set_rollback(True)
+        return {"dry_run": True, "would": would}
+    made = _run(lambda: receipts.add(user, expense, name, data))
+    return {
+        "attached": {"id": made.pk, "name": made.name, "size": made.size},
+        "expense_id": expense.pk,
+        "receipts": expense.receipts.count(),
+        "note": "Only the user sees it. A photo is kept as a JPEG without its location data.",
+    }
+
+
+def _get_receipt(user, arguments: dict, channel: str = "mcp") -> dict:
+    receipt = _run(lambda: receipts.get(user, _int(arguments, "receipt_id", required=True)))
+    out = {
+        "id": receipt.pk,
+        "expense_id": receipt.expense_id,
+        "name": receipt.name,
+        "media_type": receipts.media_type(receipt),
+        "size": receipt.size,
+        "url": url("expense_receipt", receipt.pk),
+    }
+    if receipt.size > READ_LIMIT:
+        out["note"] = "Too large to send here: the user can open it at url, signed in."
+        return out
+    out["content_base64"] = base64.b64encode(receipts.read(receipt)).decode()
+    return out
+
+
+def _remove_receipt(user, arguments: dict, channel: str = "mcp") -> dict:
+    receipt = _run(lambda: receipts.get(user, _int(arguments, "receipt_id", required=True)))
+    if arguments.get("dry_run"):
+        return {"dry_run": True, "would": f"remove “{receipt.name}”"}
+    return {"removed": _run(lambda: receipts.remove(user, receipt.pk))}
+
+
+# --- What to claim --------------------------------------------------------------------
+
+
+def _work(user, arguments: dict):
+    status = _text(arguments, "status") or "unclaimed"
+    if status not in STATUS:
+        raise RpcError(INVALID_PARAMS, f"status is one of: {', '.join(STATUS)}")
+    found = Expense.objects.filter(owner=user, is_work=True, claim__in=STATUS[status])
+    start, end = _date(arguments, "start"), _date(arguments, "end")
+    if start:
+        found = found.filter(date__gte=start)
+    if end:
+        found = found.filter(date__lte=end)
+    trip_id = _int(arguments, "trip_id")
+    if trip_id is not None:
+        found = found.filter(Q(trip_id=trip_id) | Q(stay__trip_id=trip_id))
+    event = _text(arguments, "work_event")
+    if event:
+        found = found.filter(work_event__iexact=event)
+    return status, found.prefetch_related("receipts", "split_with", "settled_with").order_by(
+        "date", "pk"
+    )
+
+
+def _list_work(user, arguments: dict, channel: str = "mcp") -> dict:
+    status, found = _work(user, arguments)
+    home = user.profile.home_currency
+    rows = money.expense_rows(found)
+    totals = money.total(rows, home)
+    by_event: dict = {}
+    for e in found:
+        by_event.setdefault(e.work_event or "(no trip or event)", []).append(e.pk)
+    return {
+        "status": status,
+        "count": len(rows),
+        "home_currency": home,
+        "owed_back": _money(totals.owed),
+        "paid_back": _money(totals.paid_back),
+        "not_converted": totals.not_converted,
+        "without_receipt": [e.pk for e in found if not e.receipts.all()],
+        "by_work_event": by_event,
+        "expenses": [
+            {
+                **expense_dict(r.expense),
+                "in_home_currency": _money(r.actual_home) if r.converted else None,
+            }
+            for r in rows
+        ],
+        "hint": "unclaimed is what still has to go on a claim; owed is unclaimed and "
+        "claimed together. These are the user's own and no pot member sees them. "
+        "get_expense_receipt returns a receipt's file. Vagemo keeps track only: it "
+        "doesn't make or send the employer's claim.",
+    }
+
+
+def _mark_work(user, arguments: dict, channel: str = "mcp") -> dict:
+    ids = arguments.get("expense_ids")
+    if not isinstance(ids, list) or not ids:
+        raise RpcError(INVALID_PARAMS, "expense_ids is a list of expense ids")
+    status = _text(arguments, "status")
+    if status not in MARK:
+        raise RpcError(INVALID_PARAMS, f"status is one of: {', '.join(MARK)}")
+    chosen = [_own(user, pk) for pk in dict.fromkeys(ids)]
+    with transaction.atomic():
+        changed = _run(lambda: work.mark(user, chosen, MARK[status], channel))
+        if arguments.get("dry_run"):
+            transaction.set_rollback(True)
+            return {
+                "dry_run": True,
+                "would": f"mark {len(changed)} of {len(chosen)} as {status}",
+                "expenses": [e.description for e in changed],
+            }
+    return {
+        "marked": status,
+        "changed": [e.pk for e in changed],
+        "already": [e.pk for e in chosen if e not in changed],
+        "note": "Each change is in the change log and can be undone there."
+        if changed
+        else "Nothing to change.",
+    }
+
+
+# --- One step between the three kinds -------------------------------------------------
+
+
+def _try(arguments: dict, fn, would: str):
+    """Run `fn`, or with dry_run make the same checks and keep nothing."""
+    with transaction.atomic():
+        done = _run(fn)
+        if arguments.get("dry_run"):
+            transaction.set_rollback(True)
+            return None, {"dry_run": True, "would": would}
+    return done, None
+
+
+def _set_kind(user, arguments: dict, channel: str = "mcp") -> dict:
+    kind = _text(arguments, "kind")
+    if kind not in money.KINDS:
+        raise RpcError(INVALID_PARAMS, "kind is personal, shared or work")
+    expense_id = _int(arguments, "expense_id")
+    if expense_id is None:
+        if kind == money.SHARED:
+            raise RpcError(INVALID_PARAMS, "A pot cost is already shared")
+        if arguments.get("cost_id") is None or not arguments.get("code"):
+            raise RpcError(
+                INVALID_PARAMS, "Give expense_id, or code and cost_id for a cost in a pot"
+            )
+        pot = _run(lambda: pots.get_pot(user, _text(arguments, "code")))
+        cost = costs.costs(pot).filter(pk=_int(arguments, "cost_id", required=True)).first()
+        saved, preview = _try(
+            arguments,
+            lambda: work.from_pot(user, pot, cost, kind, channel),
+            f"take cost {arguments['cost_id']} out of “{pot.title}” and keep it as the "
+            f"user's own {kind} expense",
+        )
+        return preview or {
+            "expense_kind": kind,
+            "expense": expense_dict(saved),
+            "note": "It is out of the pot's list, totals and balance, and the other members "
+            "no longer see it. restore_group_cost puts it back in the pot.",
+        }
+    expense = _own(user, expense_id)
+    if kind == money.SHARED:
+        if not arguments.get("code"):
+            raise RpcError(INVALID_PARAMS, "code is required: the pot to share it in")
+        pot = _run(lambda: pots.get_pot(user, _text(arguments, "code")))
+        cost, preview = _try(
+            arguments,
+            lambda: work.to_pot(user, expense, pot, channel),
+            f"move “{expense.description}” into “{pot.title}”, split equally, and take it "
+            "out of the user's own expenses",
+        )
+        if preview:
+            return preview
+        fresh = costs.costs(pot).get(pk=cost.pk)
+        return {
+            "expense_kind": money.SHARED,
+            "pot": pot.title,
+            "cost": costs.cost_dict(fresh, costs.everyone(pot)),
+            "note": "Everyone in the pot now sees it, split equally; change the split with "
+            "save_group_cost. It is no longer one of the user's own expenses.",
+        }
+    is_work = kind == money.WORK
+    if expense.is_work == is_work:
+        return {
+            "expense_kind": kind,
+            "expense": expense_dict(expense),
+            "note": "It already was.",
+        }
+    saved, preview = _try(
+        arguments,
+        lambda: work.set_work(user, expense, is_work, channel),
+        f"make “{expense.description}” a {kind} expense",
+    )
+    return preview or {
+        "expense_kind": kind,
+        "expense": expense_dict(saved),
+        "note": (
+            "A work expense is taken as paid back by the employer: it shows as owed "
+            "back, outside the spending totals. Set claim to empty if it isn't."
+            if is_work
+            else "It counts in the user's own spending again."
+        ),
+    }
+
+
+EXPENSE_ID = {"type": "integer", "description": "One of the user's own expenses"}
+TOOLS = [
+    Tool(
+        name="add_expense_receipt",
+        title="Attach a receipt to an expense",
+        description=(
+            "Attach a photo or a PDF of a receipt to one of the user's own expenses "
+            "(not a pot cost). Send the file's bytes in base64. Only the user sees it."
+        ),
+        input_schema=_schema(
+            {
+                "expense_id": EXPENSE_ID,
+                "filename": {"type": "string"},
+                "content_base64": {
+                    "type": "string",
+                    "description": "A PDF, or a JPEG, PNG or WebP picture, up to 10 MB",
+                },
+                "dry_run": DRY_RUN,
+            },
+            ("expense_id", "content_base64"),
+        ),
+        scope=BUDGET,
+        read_only=False,
+        run=_add_receipt,
+    ),
+    Tool(
+        name="get_expense_receipt",
+        title="Read a receipt",
+        description=(
+            "A receipt attached to one of the user's own expenses, by its id from "
+            "list_work_expenses or get_item: the file in base64, with its name and type."
+        ),
+        input_schema=_schema({"receipt_id": {"type": "integer"}}, ("receipt_id",)),
+        scope=BUDGET,
+        run=_get_receipt,
+    ),
+    Tool(
+        name="remove_expense_receipt",
+        title="Remove a receipt",
+        description="Take a receipt off one of the user's own expenses. The file is deleted.",
+        input_schema=_schema(
+            {"receipt_id": {"type": "integer"}, "dry_run": DRY_RUN}, ("receipt_id",)
+        ),
+        scope=BUDGET,
+        read_only=False,
+        run=_remove_receipt,
+    ),
+    Tool(
+        name="list_work_expenses",
+        title="Work expenses to claim",
+        description=(
+            "The user's work expenses by status, unclaimed unless said: each with what "
+            "a claim asks for (purpose, work trip or event, attendees, amount and "
+            "currency paid, what the card was charged, rate), its receipts, and a "
+            "plain word when a receipt is missing. Narrow by dates, a trip or a work "
+            "event. For filling in an employer's claim; Vagemo only keeps track."
+        ),
+        input_schema=_schema(
+            {
+                "status": {"type": "string", "enum": list(STATUS)},
+                "start": DATE,
+                "end": DATE,
+                "trip_id": {"type": "integer"},
+                "work_event": {"type": "string"},
+            }
+        ),
+        scope=BUDGET,
+        run=_list_work,
+    ),
+    Tool(
+        name="mark_work_expenses",
+        title="Mark work expenses as claimed or reimbursed",
+        description=(
+            "Set the status of several work expenses in one go: claimed once they are "
+            "on a claim, reimbursed once the money is back (then no longer owed). "
+            "Only when the user says the claim was sent or the money arrived."
+        ),
+        input_schema=_schema(
+            {
+                "expense_ids": {"type": "array", "items": {"type": "integer"}},
+                "status": {"type": "string", "enum": list(MARK)},
+                "dry_run": DRY_RUN,
+            },
+            ("expense_ids", "status"),
+        ),
+        scope=BUDGET,
+        read_only=False,
+        run=_mark_work,
+    ),
+    Tool(
+        name="set_expense_kind",
+        title="Make an expense personal, shared or work",
+        description=(
+            "Change what kind an expense is, in one step. personal or work: on one of "
+            "the user's own expenses (expense_id), or on a pot cost the user paid "
+            "(code and cost_id), which then leaves the pot and becomes their own. "
+            "shared: move one of their own expenses (expense_id) into a pot (code), "
+            "split equally; everyone in that pot then sees it, so only when the user "
+            "asks."
+        ),
+        input_schema=_schema(
+            {
+                "kind": {"type": "string", "enum": list(money.KINDS)},
+                "expense_id": EXPENSE_ID,
+                "code": {"type": "string", "description": "A pot's code, from list_pots"},
+                "cost_id": {"type": "integer", "description": "A cost in that pot"},
+                "dry_run": DRY_RUN,
+            },
+            ("kind",),
+        ),
+        scope=BUDGET,
+        read_only=False,
+        run=_set_kind,
+    ),
+]
