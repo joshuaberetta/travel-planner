@@ -188,6 +188,11 @@ msgstr[1] "%(first)s et %(second)s (à %(count)s jours d’écart)"
 msgid "%(first)s to %(last)s: where?"
 msgstr "%(first)s à %(last)s : où aller ?"
 
+#: travel/views_costs.py
+#, python-format
+msgid "%(from)s owes %(to)s %(amount)s %(currency)s"
+msgstr "%(from)s doit %(amount)s %(currency)s à %(to)s"
+
 #: travel/journeys.py
 #, python-format
 msgid "%(hours)s h"
@@ -5981,7 +5986,7 @@ msgstr "Enregistré : « %(obj)s »."
 #: travel/views_bookings.py travel/views_money.py
 #, python-format
 msgid "Saved “%(saved)s”."
-msgstr "Réservation enregistrée : « %(saved)s »."
+msgstr "Enregistré : « %(saved)s »."
 
 #: travel/views_costs.py
 #, python-format
@@ -6180,8 +6185,8 @@ msgid "Shared costs are part of Plus, and this trip's organiser isn't on it."
 msgstr "Les dépenses communes font partie de Plus, et l’organisation de ce voyage n’a pas cette formule."
 
 #: travel/models.py
-msgid "Shared equally with these people; totals count your share."
-msgstr "Partagé à parts égales avec ces personnes ; les totaux comptent votre part."
+msgid "Shared equally with these people; totals count your share. Only you see this: for a list you both see, use a shared pot."
+msgstr "Partagé à parts égales avec ces personnes ; les totaux comptent votre part. Vous seul le voyez : pour une liste visible par vous deux, utilisez un pot commun."
 
 #: travel/pots.py
 msgid "Shared pots are part of Plus."
@@ -8996,8 +9001,8 @@ msgid "e.g. EUR"
 msgstr "p. ex. EUR"
 
 #: travel/views_people.py
-msgid "e.g. shantara or name@example.com"
-msgstr "p. ex. shantara ou nom@example.com"
+msgid "e.g. their-username or name@example.com"
+msgstr "p. ex. leur-identifiant ou nom@example.com"
 
 #: travel/models.py
 msgid "e.g. usually there Dec-Feb"

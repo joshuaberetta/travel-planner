@@ -7,8 +7,10 @@ export interface ChartData {
 }
 
 const KINDS = ["personal", "shared", "work"] as const;
-const money = (n: number) => n.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const short = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}K` : n.toLocaleString("en", { maximumFractionDigits: 0 }));
+// Figures in the reader's language: 1,234.50 or 1 234,50.
+const lang = () => document.documentElement.lang || "en";
+const money = (n: number) => n.toLocaleString(lang(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const short = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}K` : n.toLocaleString(lang(), { maximumFractionDigits: 0 }));
 
 /** A round number at or above `n`, so the axis ends on a clean tick. */
 function ceiling(n: number): number {

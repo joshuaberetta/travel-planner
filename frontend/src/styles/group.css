@@ -299,3 +299,7 @@
 .cost-mine .button-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .cost-amount { text-align: end; }
 .cost-in-pot { display: block; font-weight: 400; letter-spacing: 0; }
+
+/* Recording a payment: the amount can be part of what is owed. */
+.cost-pay { display: inline-flex; gap: 0.4rem; align-items: center; margin: 0; }
+.cost-pay input[type="number"] { width: 6.5rem; padding: 0.3rem 0.45rem; border: 1.5px solid var(--line); border-radius: 0.45rem; background: var(--raised); color: var(--ink); font: inherit; }

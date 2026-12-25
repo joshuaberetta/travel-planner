@@ -13,7 +13,20 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import billing, costs, forms_json, money, pagedata, pots, receipts, services, trips, work
+from . import (
+    billing,
+    costs,
+    forms_json,
+    group,
+    money,
+    pagedata,
+    pagedata_group,
+    pots,
+    receipts,
+    services,
+    trips,
+    work,
+)
 from .dates import write
 from .models import Booking, Expense, Stay, Trip
 from .pages import render_page, url
@@ -75,7 +88,11 @@ def money_overview(request):
             "key": (
                 f"p{r.pot[2]}" if r.pot else f"e{r.expense.pk}" if r.expense else f"b{r.booking.pk}"
             ),
-            "pot": ({"title": r.pot[0], "url": url("group_costs", r.pot[1])} if r.pot else None),
+            "pot": (
+                {"title": r.pot[0], "url": url("group_costs", r.pot[1]) if r.pot[1] else ""}
+                if r.pot
+                else None
+            ),
             "date": write(r.date, "j M"),
             "description": r.description,
             "is_work": r.is_work,
@@ -191,6 +208,9 @@ def money_overview(request):
                             "people": [costs.name(m) for m in costs.people(p)],
                         }
                         for p in pots.my_pots(user)
+                    ],
+                    "invitations": [
+                        pagedata_group.invitation(m) for m in group.invitations(user) if m.trip.pot
                     ],
                     "can_start": pots.can_start(user),
                     "new_url": url("pot_new"),
@@ -346,7 +366,7 @@ def _form_page(request, form, title, expense=None):
 
 def _initial(request) -> dict:
     """Prefill from ?trip=, ?stay= or ?booking=."""
-    user, get, initial = request.user, request.GET, {}
+    user, get, initial = request.user, request.GET, {"date": timezone.localdate()}
     if (
         _int(get.get("trip"))
         and Trip.objects.filter(owner=user, pot=False, pk=_int(get["trip"])).exists()

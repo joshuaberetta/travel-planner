@@ -10,13 +10,15 @@ from datetime import UTC, date, datetime
 from decimal import Decimal as D
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 from PIL import Image
 
-from travel import costs, money
-from travel.models import Change, Expense, ExpenseReceipt
+from travel import costs, group, money, pots, views_costs
+from travel.models import Change, Expense, ExpenseReceipt, Follow, Person
 from travel.models_costs import TripCost
 
 from . import pages
@@ -786,3 +788,94 @@ class SecondRoundTests(WorkBase):
             content_base64=base64.b64encode(PDF).decode(),
         )
         self.assertEqual(attached["receipts"], 1)
+
+
+class ThirdRoundTests(WorkBase):
+    """Findings from testing with the made-up test accounts."""
+
+    def cost(self, user, amount, currency):
+        members = {m.user_id: m for m in costs.people(self.pot)}
+        return costs.save_cost(
+            user,
+            self.pot,
+            {
+                "description": "Dinner",
+                "amount": amount,
+                "currency": currency,
+                "date": date(2026, 3, 7),
+                "category": "food",
+                "paid_by": members[user.pk].pk,
+                "split": costs.Split.EQUAL,
+                "parts": {m.pk: None for m in members.values()},
+            },
+        )
+
+    def test_an_expense_split_with_someone_counts_as_shared(self):
+        friend = Person.objects.create(owner=self.alex, name="Sam")
+        one = Expense.objects.create(
+            owner=self.alex,
+            description="Taxi",
+            actual=D("40"),
+            currency="EUR",
+            date=date(2026, 3, 7),
+        )
+        one.split_with.add(friend)
+        (row,) = money.expense_rows(Expense.objects.filter(pk=one.pk))
+        self.assertEqual((row.kind, row.share), (money.SHARED, D("0.5")))
+        self.assertIn("Only you see", str(Expense._meta.get_field("split_with").help_text))
+
+    def test_a_pot_s_new_cost_starts_in_your_own_last_currency_there_else_the_pot_s(self):
+        self.cost(self.robin, "30", "USD")
+        self.client.force_login(self.alex)
+        here = reverse("travel:group_costs", args=[self.pot.code])
+        self.assertEqual(
+            pages.props(self.client, here)["form"]["values"]["currency"], pots.currency(self.pot)
+        )
+        self.cost(self.alex, "9", "GEL")
+        self.assertEqual(pages.props(self.client, here)["form"]["values"]["currency"], "GEL")
+
+    def test_an_ended_pot_leaves_no_dead_link_and_names_what_is_owed_first(self):
+        self.cost(self.alex, "40", "EUR")
+        self.client.force_login(self.alex)
+        people = pages.props(self.client, reverse("travel:group_people", args=[self.pot.code]))
+        (debt,) = people["trip"]["debts"]
+        self.assertIn("20.00", debt)
+        self.assertIn("owes", debt)
+        group.stop_sharing(self.alex, self.pot)
+        self.client.force_login(self.robin)
+        rows = pages.props(self.client, reverse("travel:money") + "?year=2026")["rows"]
+        (mine,) = [r for r in rows if r["pot"]]
+        self.assertEqual(mine["pot"]["url"], "")  # still counted, no link to a page that is gone
+
+    def test_a_new_expense_starts_on_today_and_a_new_booking_in_your_currency(self):
+        self.client.force_login(self.alex)
+        form = pages.props(self.client, reverse("travel:expense_create"))["form"]
+        self.assertEqual(form["fields"]["date"]["value"], timezone.localdate().isoformat())
+        booking = pages.props(self.client, reverse("travel:booking_create"))["form"]
+        self.assertEqual(booking["fields"]["currency"]["value"], self.alex.profile.home_currency)
+
+    def test_a_pot_invitation_shows_on_money(self):
+        sam = get_user_model().objects.create_user("kit", "kit@example.com", "pw-for-tests-1")
+        Follow.objects.create(follower=sam, followed=self.alex, status=Follow.Status.APPROVED)
+        group.invite_user(self.alex, self.pot, sam)
+        self.client.force_login(sam)
+        (invitation,) = pages.props(self.client, reverse("travel:money"))["pots"]["invitations"]
+        self.assertEqual(invitation["trip"], self.pot.title)
+        self.assertTrue(invitation["pot"])
+
+    def test_part_of_what_is_owed_can_be_recorded_as_paid(self):
+        self.cost(self.alex, "40", "EUR")
+        members = {m.user_id: m for m in costs.people(self.pot)}
+        self.client.force_login(self.robin)
+        self.client.post(
+            reverse("travel:group_costs", args=[self.pot.code]),
+            {
+                "do": "payment",
+                "from": members[self.robin.pk].pk,
+                "to": members[self.alex.pk].pk,
+                "amount": "5.00",
+                "currency": "EUR",
+            },
+        )
+        (debt,) = views_costs.open_debts(self.pot)
+        self.assertIn("15.00", debt)

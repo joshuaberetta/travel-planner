@@ -57,7 +57,7 @@ export default function Join({ invitation: i, guest }: Props) {
               </label>
             )}
             <div className="form-actions">
-              <button type="submit" name="answer" value="accept" className="button">{t("Join the trip")}</button>
+              <button type="submit" name="answer" value="accept" className="button">{i.pot ? t("Join the pot") : t("Join the trip")}</button>
               <button type="submit" name="answer" value="decline" className="link muted">{t("No thanks")}</button>
             </div>
           </Form>

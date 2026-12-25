@@ -7,7 +7,7 @@ export default function Bookings({ upcoming, past }: { upcoming: BookingData[]; 
     <>
       <PageHead title={t("Bookings")}><a className="button" href="/bookings/new/">{t("+ Booking")}</a></PageHead>
       <p className="muted">
-        {t("Flights, trains, buses, car hire, lodging and tickets, with their references and times where they happen. Only you see bookings.")}
+        {t("Flights, trains, buses, car hire, lodging and tickets, with their references and times where they happen. Only you see bookings, and followers you gave Full.")}
       </p>
       <h2>{t("Upcoming")}</h2>
       {upcoming.length ? <BookingList list={upcoming} />

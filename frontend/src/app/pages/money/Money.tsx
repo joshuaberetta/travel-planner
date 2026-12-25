@@ -24,7 +24,7 @@ interface Props {
   balances: { person: string; owes_you: boolean; size: string; items: number; settle_url: string }[];
   balances_missing: number;
   /** Shared pots you're in; absent on a trip's or a claim's page. */
-  pots?: { list: { title: string; url: string; people: string[] }[]; can_start: boolean; new_url: string; pricing: string } | null;
+  pots?: { list: { title: string; url: string; people: string[] }[]; invitations?: { trip: string; by: string; url: string }[]; can_start: boolean; new_url: string; pricing: string } | null;
   rows: Row[]; categories: Pair[]; months: Pair[]; by_trip: Pair[];
 }
 
@@ -138,6 +138,12 @@ export default function Money(p: Props) {
         <section className="money-pots" aria-labelledby="pots">
           <h2 id="pots">{t("Shared pots")}</h2>
           <p className="muted small">{t("For what you spend with someone all year, on a trip or not: one list you both see, split as you go, with who owes whom. Each person adds from their own account.")}</p>
+          {(p.pots.invitations ?? []).map((i) => (
+            <p key={i.url} className="card">
+              {i.by ? t("{by} invited you to the pot “{trip}”.", { by: i.by, trip: i.trip }) : t("You're invited to the pot “{trip}”.", { trip: i.trip })}{" "}
+              <a className="button small" href={i.url}>{t("Join the pot")}</a>
+            </p>
+          ))}
           {p.pots.list.length > 0 && (
             <ul className="actions-list">
               {p.pots.list.map((pot) => (
@@ -194,7 +200,7 @@ export default function Money(p: Props) {
                     <td className="nowrap">{r.actual}</td>
                     <td className="nowrap">{!r.converted ? t("no rate") : r.comes_back ? <span className="muted" title={t("Paid back by work: not counted as your spending")}>({r.share})</span> : r.share}</td>
                     <td className="nowrap">
-                      {r.pot ? <a href={r.pot.url}>{t("Pot")}</a> : r.edit_url ? <a href={r.edit_url}>{t("Edit")}</a> : (
+                      {r.pot ? (r.pot.url ? <a href={r.pot.url}>{t("Pot")}</a> : <span className="muted small">{t("Pot ended")}</span>) : r.edit_url ? <a href={r.edit_url}>{t("Edit")}</a> : (
                         <span className="money-links">
                           <a href={r.booking_url!}>{t("Booking")}</a>
                           <a href={r.track_url!} title={t("Split it, mark it for reimbursement, or set a budget")}>{t("Track")}</a>

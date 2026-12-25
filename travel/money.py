@@ -200,8 +200,10 @@ class Row:
 
     @property
     def kind(self) -> str:
-        """Only yours, shared in a pot, or for work."""
-        return SHARED if self.pot else WORK if self.is_work else PERSONAL
+        """Only yours, shared (in a pot, or split with someone), or for work."""
+        if self.pot:
+            return SHARED
+        return WORK if self.is_work else SHARED if self.share < 1 else PERSONAL
 
     @property
     def comes_back(self) -> bool:
@@ -335,7 +337,8 @@ def pot_rows(user, trip=None) -> list[Row]:
                 planned=None,
                 actual=amount,
                 is_work=False,
-                pot=(c.trip.title, c.trip.code, c.pk),
+                # A pot that has ended still counts as what you spent; it has no page.
+                pot=(c.trip.title, c.trip.code if c.trip.shared else "", c.pk),
                 trip_id=(b.trip_id or (b.stay.trip_id if b.stay_id else None)) if b else None,
             )
         )

@@ -57,7 +57,7 @@ export function CostForm({ form, action, errors, submit, receiptsLeft, extra }: 
     : t("{given} of {total}: {gap} too much", { given: money(given), total: money(total), gap: money(given - total) }) : t("Adds up"); }
   else if (mode === "shares") { off = given <= 0; hint = off ? t("Give each person a number of shares, such as 2 and 1.") : tn("{n} share in all", "{n} shares in all", +given.toFixed(2)); }
   else hint = total ? t("{amount} {currency} each", { amount: money(total / chosen.length), currency }) : "";
-  const unit = mode === "percent" ? "%" : mode === "amount" ? currency : mode === "shares" ? "shares" : "";
+  const unit = mode === "percent" ? "%" : mode === "amount" ? currency : mode === "shares" ? t("shares") : "";
 
   return (
     <Form action={action} className="form cost-form" encType="multipart/form-data">
