@@ -131,43 +131,122 @@ def _add_months(d: date, months: int) -> date:
     raise ValueError(d)
 
 
-def passport(user, today: date, nationalities, expiry: date | None) -> list[dict]:
-    if not expiry:
+def passport(user, today: date, passports) -> list[dict]:
+    """One warning, for the first stay whose passport question isn't settled.
+    `passports`: (country code, expiry or None) for each one held. A stay in
+    the traveller's own country asks nothing. Where they hold a passport of
+    the area (free movement), six months beyond the stay isn't asked: only
+    that it lasts the stay. Elsewhere the longest-lived passport decides, and
+    when one is too short and another is fine, that is said, not warned."""
+    from . import countries
+    from .visa import FREE_MOVEMENT
+
+    held = {code for code, _day in passports}
+    dated = [(code, day) for code, day in passports if day]
+    if not dated:
         return []
+
+    def named(code):
+        return countries.name(code)
+
     for stay in my_stays(user, today):
         country = stay.place.country
-        if not country or country in nationalities:
-            continue
-        needed = _add_months(stay.end_date, PASSPORT_MONTHS)
-        if expiry >= needed:
+        if not country or country in held:
             continue
         where = present.place_label(stay.place)
-        expired_during = expiry < stay.end_date
-        return [
-            {
-                "key": "rules:passport-validity",
-                "kind": Finding.Kind.DOCUMENT,
-                "urgency": Finding.Urgency.URGENT if expired_during else Finding.Urgency.SOON,
-                "title": (
-                    _("Passport expires before you leave %(place)s")
-                    if expired_during
-                    else _("Passport may be too short for %(place)s")
-                )
-                % {"place": where},
-                "detail": _(
-                    "Your passport expires on %(expiry)s. %(stay)s (%(dates)s) ends on %(end)s, "
-                    "and many countries want a passport valid %(months)s months beyond your stay "
-                    "(to %(needed)s), and some airlines check it at boarding. Renewing can take "
-                    "weeks: check the destination's rule and your passport office's current times."
-                )
-                % {
-                    "expiry": short_date(expiry),
+        needed = _add_months(stay.end_date, PASSPORT_MONTHS)
+        local = [(c, d) for c, d in passports if country in FREE_MOVEMENT and c in FREE_MOVEMENT]
+        if local:
+            # A passport of the area: no six months asked, but it must last the stay.
+            if any(d is None or d >= stay.end_date for _c, d in local):
+                continue
+            code, expiry = max(local, key=lambda p: p[1])
+            title = _("Passport expires before you leave %(place)s") % {"place": where}
+            detail = _(
+                "Your passport of %(country)s expires on %(expiry)s. %(stay)s (%(dates)s) "
+                "ends on %(end)s. No six months beyond the stay are asked of a passport of "
+                "this area, but it has to be valid while you are there. Renewing can take "
+                "weeks: check your passport office's current times."
+            ) % {
+                "country": named(code),
+                "expiry": short_date(expiry),
+                "stay": stay.label,
+                "dates": format_dates(stay.start_date, stay.end_date),
+                "end": short_date(stay.end_date),
+            }
+            urgency = Finding.Urgency.URGENT
+        else:
+            code, expiry = max(dated, key=lambda p: p[1])
+            short = [(c, d) for c, d in dated if d < needed]
+            if not short:
+                continue
+            listed = ", ".join(
+                _("%(country)s (expires %(expiry)s)")
+                % {"country": named(c), "expiry": short_date(d)}
+                for c, d in short
+            )
+            if expiry >= needed:
+                # One is too short, another is fine: which to travel on.
+                title = _("For %(place)s, travel on your passport of %(country)s") % {
+                    "place": where,
+                    "country": named(code),
+                }
+                detail = _(
+                    "%(stay)s (%(dates)s) ends on %(end)s, and many countries want a passport "
+                    "valid %(months)s months beyond your stay (to %(needed)s). Too short for "
+                    "that: %(short)s. Fine: %(country)s (expires %(expiry)s). Check that the "
+                    "passport you book and enter with is that one, and what it needs there."
+                ) % {
                     "stay": stay.label,
                     "dates": format_dates(stay.start_date, stay.end_date),
                     "end": short_date(stay.end_date),
                     "months": PASSPORT_MONTHS,
                     "needed": short_date(needed),
-                },
+                    "short": listed,
+                    "country": named(code),
+                    "expiry": short_date(expiry),
+                }
+                urgency = Finding.Urgency.INFO
+            else:
+                expired_during = expiry < stay.end_date
+                title = (
+                    _("Passport expires before you leave %(place)s")
+                    if expired_during
+                    else _("Passport may be too short for %(place)s")
+                ) % {"place": where}
+                detail = (
+                    _(
+                        "Your passport expires on %(expiry)s. %(stay)s (%(dates)s) ends on "
+                        "%(end)s, and many countries want a passport valid %(months)s months "
+                        "beyond your stay (to %(needed)s), and some airlines check it at "
+                        "boarding. Renewing can take weeks: check the destination's rule and "
+                        "your passport office's current times."
+                    )
+                    if len(dated) == 1
+                    else _(
+                        "None of your passports lasts long enough: %(short)s. %(stay)s "
+                        "(%(dates)s) ends on %(end)s, and many countries want a passport valid "
+                        "%(months)s months beyond your stay (to %(needed)s), and some airlines "
+                        "check it at boarding. Renewing can take weeks: check the "
+                        "destination's rule and your passport office's current times."
+                    )
+                ) % {
+                    "expiry": short_date(expiry),
+                    "short": listed,
+                    "stay": stay.label,
+                    "dates": format_dates(stay.start_date, stay.end_date),
+                    "end": short_date(stay.end_date),
+                    "months": PASSPORT_MONTHS,
+                    "needed": short_date(needed),
+                }
+                urgency = Finding.Urgency.URGENT if expired_during else Finding.Urgency.SOON
+        return [
+            {
+                "key": "rules:passport-validity",
+                "kind": Finding.Kind.DOCUMENT,
+                "urgency": urgency,
+                "title": title,
+                "detail": detail,
                 "country": country,
                 "stay": stay,
                 "due": max(today, stay.start_date - timedelta(days=60)),
@@ -186,7 +265,7 @@ def check(user, today: date | None = None) -> list[dict]:
     nationalities = profile.nationality_codes
     return (
         schengen(user, today, nationalities)
-        + passport(user, today, nationalities, profile.passport_expiry)
+        + passport(user, today, profile.passports())
         + visa.findings(user, today if fixed else None)
     )
 

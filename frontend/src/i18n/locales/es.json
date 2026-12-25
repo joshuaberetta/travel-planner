@@ -55,6 +55,7 @@
  "A before-trip to-do list: Schengen days and passport validity": "Una lista de pendientes antes de cada viaje: días Schengen y validez del pasaporte",
  "A better order?": "¿Un orden mejor?",
  "A board is a shared list of cards between your AI assistant, an outside agent such as a booking concierge, and you. Your assistant reads and writes it through the connector. The outside agent uses a secret link that needs no account.": "Un tablero es una lista de tarjetas compartida entre tu asistente de IA, un agente externo como un servicio de conserjería, y tú. Tu asistente lo lee y escribe en él mediante el conector. El agente externo usa un enlace secreto que no necesita cuenta.",
+ "A date for each passport": "Una fecha para cada pasaporte",
  "A day-by-day plan built around local guides, family-run stays and small operators we've checked, in the right season.": "Un plan día a día basado en guías locales, alojamientos familiares y pequeños operadores que hemos comprobado, en la temporada adecuada.",
  "A friend is here too": "Aquí también hay una amistad",
  "A friend plans to be here or close by at the same time": "Un amigo planea estar aquí o cerca al mismo tiempo",
@@ -1003,6 +1004,7 @@
  "Open<span> {title}</span>": "Abrir<span> {title}</span>",
  "Option in focus": "Opción destacada",
  "Optional, and only ever for you: where you lived, the first year you went, a note.": "Opcional, y siempre solo para ti: dónde viviste, el primer año que fuiste, una nota.",
+ "Optional. A passport without its own date uses the one above. Dates only: never a passport number.": "Opcional. Un pasaporte sin fecha propia usa la de arriba. Solo fechas: nunca un número de pasaporte.",
  "Optional: give them a copy of the {n} stays you noted, as private plans of theirs. Dates, places and titles only, never your notes. They will find them in their account.": {
   "many": "Opcional: darles una copia de las {n} estancias que anotaste, como planes privados suyos. Solo fechas, lugares y títulos, nunca tus notas. Las encontrarán en su cuenta.",
   "one": "Opcional: darles una copia de la estancia que anotaste, como plan privado suyo. Solo fechas, lugares y títulos, nunca tus notas. La encontrarán en su cuenta.",

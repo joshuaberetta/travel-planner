@@ -513,3 +513,76 @@ class ConnectorTests(Base):
         PlaceBrief.objects.update(checked_at=timezone.now() - timedelta(days=200))
         data = self.call("place_brief", scopes=("read",), country="GE", city="Tbilisi")
         self.assertTrue(data["structuredContent"]["briefs"][0]["stale"])
+
+
+class SeveralPassportsTests(Base):
+    """A date for each passport, and no six months asked of a passport of the
+    area. Made-up traveller and dates."""
+
+    def details(self, nationalities, **dates):
+        p = self.josh.profile
+        p.nationalities = nationalities
+        p.passport_expiry = None
+        p.passport_expiries = {c: d.isoformat() for c, d in dates.items()}
+        p.save()
+
+    def finding(self):
+        agent_rules.sync(self.josh)
+        return Finding.objects.filter(key="rules:passport-validity").first()
+
+    def test_a_passport_of_the_area_is_not_asked_for_six_months(self):
+        s = self.stay(make_place("Sevilla", 37.4, -6.0, "ES"), 30, 30)
+        self.details(
+            "IT, ZA", IT=s.end_date + timedelta(days=150), ZA=s.end_date + timedelta(days=2500)
+        )
+        self.assertIsNone(self.finding())
+        # Still warned when it runs out before the stay ends.
+        self.details("IT", IT=s.end_date - timedelta(days=3))
+        f = self.finding()
+        self.assertEqual(f.urgency, Finding.Urgency.URGENT)
+        self.assertIn("Italy", f.detail)
+        self.assertNotIn("many countries want", f.detail)
+
+    def test_outside_the_area_the_short_passport_and_the_fine_one_are_named(self):
+        s = self.stay(make_place("Tbilisi", 41.7, 44.8, "GE"), 30, 30)
+        self.details(
+            "IT, ZA", IT=s.end_date + timedelta(days=150), ZA=s.end_date + timedelta(days=2500)
+        )
+        f = self.finding()
+        self.assertEqual(f.urgency, Finding.Urgency.INFO)
+        self.assertIn("South Africa", f.title)
+        self.assertIn("Italy (expires", f.detail)
+        # Both too short: a warning that names both.
+        self.details(
+            "IT, ZA", IT=s.end_date + timedelta(days=150), ZA=s.end_date + timedelta(days=90)
+        )
+        f = self.finding()
+        self.assertEqual(f.urgency, Finding.Urgency.SOON)
+        self.assertIn("None of your passports", f.detail)
+
+    def test_the_form_keeps_a_date_for_each_passport_and_only_those_held(self):
+        self.client.force_login(self.josh)
+        here = reverse("travel:todo_details")
+        data = {
+            "nationalities": "IT, ZA",
+            "agent_emails": "off",
+            "expiry_IT": "2031-05-01",
+            "expiry_ZA": "2033-02-01",
+        }
+        self.client.post(here, data)
+        p = Profile.objects.get(user=self.josh)
+        self.assertEqual(p.passport_expiries, {"IT": "2031-05-01", "ZA": "2033-02-01"})
+        self.assertEqual([c for c, d in p.passports() if d], ["IT", "ZA"])
+        self.client.post(here, {"nationalities": "ZA", "agent_emails": "off", "expiry_ZA": ""})
+        self.assertEqual(Profile.objects.get(user=self.josh).passport_expiries, {})
+        reply = self.client.post(
+            here, {"nationalities": "ZA", "agent_emails": "off", "expiry_ZA": "soon"}
+        )
+        self.assertEqual(reply.status_code, 422)
+
+    def test_one_date_for_all_still_works(self):
+        s = self.stay(make_place("Tbilisi", 41.7, 44.8, "GE"), 30, 30)
+        p = self.josh.profile
+        p.nationalities, p.passport_expiry = "IT, ZA", s.end_date + timedelta(days=60)
+        p.save()
+        self.assertEqual(self.finding().urgency, Finding.Urgency.SOON)

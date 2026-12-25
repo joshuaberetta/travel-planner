@@ -56,6 +56,10 @@ def _list_todo(user, arguments: dict, channel: str = "mcp") -> dict:
         "traveller": {
             "nationalities": p.nationality_codes,
             "passport_expiry": p.passport_expiry.strftime("%Y-%m") if p.passport_expiry else None,
+            "passports": [
+                {"country": c, "expires": d.strftime("%Y-%m") if d else None}
+                for c, d in p.passports()
+            ],
             "home_airports": p.home_airports,
             "interests": p.interests,
             "travel_style": p.travel_style,

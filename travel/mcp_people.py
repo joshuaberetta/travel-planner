@@ -411,6 +411,9 @@ def _my_details(user) -> dict:
         "username": user.get_username(),
         "nationalities": p.nationality_codes,
         "passport_expiry": p.passport_expiry.isoformat() if p.passport_expiry else None,
+        "passports": [
+            {"country": c, "expires": d.isoformat() if d else None} for c, d in p.passports()
+        ],
         "home_airports": p.home_airports,
         "interests": p.interests,
         "travel_style": p.travel_style,
@@ -426,6 +429,13 @@ def _update_my_details(user, arguments: dict, channel: str = "mcp") -> dict:
     if isinstance(given.get("nationalities"), list):
         given["nationalities"] = ", ".join(given["nationalities"])
     data |= given
+    each = arguments.get("passport_expiries")
+    if each is not None:
+        if not isinstance(each, dict):
+            raise RpcError(INVALID_PARAMS, "passport_expiries is an object: {'IT': '2030-01-31'}")
+        for code, day in each.items():
+            data[f"expiry_{str(code).strip().upper()}"] = str(day or "")
+        given["passport_expiries"] = each
     name = _text(arguments, "name")
     if not given and not name:
         raise RpcError(INVALID_PARAMS, "Nothing to change: give at least one field")
@@ -556,7 +566,18 @@ TOOLS = [
                     "items": {"type": "string"},
                     "description": "Two-letter country codes, e.g. ['ZA', 'GB']",
                 },
-                "passport_expiry": {**DATE, "description": "YYYY-MM-DD"},
+                "passport_expiry": {
+                    **DATE,
+                    "description": "YYYY-MM-DD. Used for any passport without its own date",
+                },
+                "passport_expiries": {
+                    "type": "object",
+                    "description": (
+                        "For someone with several passports: a date for each, by country "
+                        "code, e.g. {'IT': '2027-07-31', 'ZA': '2033-12-01'}. null or '' "
+                        "clears one. Dates only: never a passport number"
+                    ),
+                },
                 "home_airports": {"type": "string", "description": "e.g. 'CPT, LIS'"},
                 "interests": {"type": "string"},
                 "travel_style": {"type": "string"},

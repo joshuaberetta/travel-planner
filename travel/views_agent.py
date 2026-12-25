@@ -1,5 +1,7 @@
 """The to-do list page: findings, travel details and the research agent."""
 
+from datetime import date
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect
@@ -13,6 +15,7 @@ from . import (
     agent,
     agent_rules,
     billing,
+    countries,
     findings,
     forms_json,
     pagedata,
@@ -104,6 +107,15 @@ def _details_page(request, form):
         "todo/Details",
         {
             "form": forms_json.describe(form),
+            # A date for each passport, offered once there are two or more.
+            "passports": [
+                {"code": c, "name": countries.name(c), "expires": d.isoformat() if d else ""}
+                for c, d in (
+                    (c, user.profile.passport_expiries.get(c))
+                    for c in user.profile.nationality_codes
+                )
+                for d in [date.fromisoformat(d) if d else None]
+            ],
             "runs": [_run_row(r) for r in AgentRun.objects.filter(user=user)[:5]],
             "blocked": agent.blocked(user) or "",
             "agent_on": agent.configured(),

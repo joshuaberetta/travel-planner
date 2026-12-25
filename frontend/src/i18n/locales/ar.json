@@ -64,6 +64,7 @@
  "A before-trip to-do list: Schengen days and passport validity": "قائمة مهام قبل السفر: أيام شنغن وصلاحية جواز السفر",
  "A better order?": "ترتيب أفضل؟",
  "A board is a shared list of cards between your AI assistant, an outside agent such as a booking concierge, and you. Your assistant reads and writes it through the connector. The outside agent uses a secret link that needs no account.": "اللوحة قائمة بطاقات مشتركة بين مساعدك الذكي ووكيل خارجي مثل خدمة كونسيرج للحجوزات وبينك. يقرأها مساعدك ويكتب فيها عبر الموصّل. أما الوكيل الخارجي فيستخدم رابطًا سريًا لا يحتاج إلى حساب.",
+ "A date for each passport": "تاريخ لكل جواز سفر",
  "A day-by-day plan built around local guides, family-run stays and small operators we've checked, in the right season.": "خطة يومًا بيوم مبنية على مرشدين محليين وأماكن إقامة عائلية ومشغّلين صغار تحققنا منهم، في الموسم المناسب.",
  "A friend is here too": "أحد الأصدقاء هنا أيضًا",
  "A friend plans to be here or close by at the same time": "صديق يخطط ليكون هنا أو على مقربة في الوقت نفسه",
@@ -1030,6 +1031,7 @@
  "Open<span> {title}</span>": "فتح<span> {title}</span>",
  "Option in focus": "الخيار المعروض",
  "Optional, and only ever for you: where you lived, the first year you went, a note.": "اختياري، ولك وحدك دائمًا: أين سكنت، وأول سنة زرته فيها، وملاحظة.",
+ "Optional. A passport without its own date uses the one above. Dates only: never a passport number.": "اختياري. الجواز الذي لا تاريخ له يستخدم التاريخ أعلاه. تواريخ فقط: لا رقم جواز أبدًا.",
  "Optional: give them a copy of the {n} stays you noted, as private plans of theirs. Dates, places and titles only, never your notes. They will find them in their account.": {
   "few": "اختياري: أعطهم نسخة من الإقامات التي دوّنتها ({n}) كخطط خاصة بهم. التواريخ والأماكن والعناوين فقط، دون ملاحظاتك. سيجدونها في حسابهم.",
   "many": "اختياري: أعطهم نسخة من الإقامات التي دوّنتها ({n}) كخطط خاصة بهم. التواريخ والأماكن والعناوين فقط، دون ملاحظاتك. سيجدونها في حسابهم.",
