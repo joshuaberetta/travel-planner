@@ -3359,6 +3359,11 @@ msgstr "مرحبًا %(name)s،"
 msgid "Hi %(name)s, I'll be in %(place)s %(dates)s. Are you around? "
 msgstr "مرحبًا %(name)s، سأكون في %(place)s %(dates)s. هل ستكون هناك؟ "
 
+#: travel/known.py
+#, python-format
+msgid "Hi %(name)s, I'll be near %(place)s %(dates)s. Are you around? "
+msgstr "مرحبًا %(name)s، سأكون قرب %(place)s %(dates)s. هل ستكون هناك؟ "
+
 #: templates/travel/email/note_arrived.txt templates/travel/email/note_ask.txt
 #: templates/travel/email/note_leaving.txt
 #, python-format

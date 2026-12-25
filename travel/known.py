@@ -185,12 +185,19 @@ def draft(match: Match, ask_to_stay: bool = False) -> str:
     """A message for the owner to copy and send themselves. Nothing is sent
     from here."""
     stay = match.stay
+    place = stay.place.city or stay.place.name
     values = {
         "name": match.known.person.name.split()[0],
-        "place": stay.place.city or stay.place.name,
+        "place": place,
         "dates": format_dates(stay.start_date, stay.end_date, stay.date_precision),
     }
-    text = _("Hi %(name)s, I'll be in %(place)s %(dates)s. Are you around? ") % values
+    # Staying in a small place near their city: name the city they know.
+    theirs = match.place.place.city or match.place.place.name
+    if match.where != "country" and match.place.scope == KnownPlace.Scope.CITY and theirs != place:
+        values["place"] = theirs
+        text = _("Hi %(name)s, I'll be near %(place)s %(dates)s. Are you around? ") % values
+    else:
+        text = _("Hi %(name)s, I'll be in %(place)s %(dates)s. Are you around? ") % values
     if ask_to_stay:
         return text + _("Would there be any chance I could stay with you for a night or two?")
     return text + _("It would be great to meet up.")

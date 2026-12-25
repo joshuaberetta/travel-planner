@@ -6,9 +6,10 @@ from datetime import date, timedelta
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from travel import known, mcp
-from travel.models import KnownPerson, KnownPlace, ReachOut, Stay, Trip
+from travel.models import Change, KnownPerson, KnownPlace, ReachOut, Stay, Trip
 
 from . import pages
 from .factories import follow, make_contact, make_place, make_stay, make_user
@@ -251,6 +252,62 @@ class ConnectorTests(Base):
         self.assertFalse(KnownPlace.objects.filter(pk=self.base.pk).exists())
 
 
+class FeedbackTests(Base):
+    def test_list_overlaps_says_who_is_based_there(self):
+        soon = make_stay(
+            self.ana.person,
+            self.porto,
+            start=timezone.localdate() + timedelta(days=5),
+            end=timezone.localdate() + timedelta(days=8),
+        )
+        out = self.call("list_overlaps")
+        [stop] = [s for s in out["based_there"] if s["stay_id"] == soon.pk]
+        self.assertEqual(stop["people"][0]["person"]["name"], "Mira Okafor")
+        self.assertIn("overlaps", out)
+
+    def test_the_draft_names_the_city_they_know(self):
+        village = make_stay(self.ana.person, self.braga, start=day(20), end=day(22))
+        self.ana.profile.overlap_radius_km = 60
+        self.ana.profile.save()
+        [m] = self.matches(village)
+        self.assertIn("I'll be near Porto", known.draft(m))
+        [m] = self.matches()
+        self.assertIn("I'll be in Porto", known.draft(m))
+
+    def test_a_country_wide_base_keeps_the_users_own_place(self):
+        self.base.scope = "country"
+        self.base.save()
+        village = make_stay(self.ana.person, self.braga, start=day(20), end=day(22))
+        [m] = self.matches(village)
+        self.assertIn("I'll be in Braga", known.draft(m))
+
+    def test_bases_show_in_the_change_history(self):
+        sam = make_contact(self.ana, "Sam Idowu")
+        saved = self.call("save_home_base", person_id=sam.pk, place="Lyon", country="FR")
+        base_id = saved["base"]["base_id"]
+        self.call("save_home_base", person_id=sam.pk, base_id=base_id, until="2027-12-31")
+        self.call("remove_home_base", base_id=base_id)
+        rows = [c for c in self.call("list_changes")["changes"] if c["kind"] == "base"]
+        self.assertEqual([c["action"] for c in rows], ["delete", "update", "create"])
+        self.assertEqual(rows[0]["label"], "Sam Idowu: Lyon, FR")
+        self.assertEqual(rows[1]["changes"]["until"], [None, "2027-12-31"])
+
+    def test_a_preview_leaves_no_trace_in_the_history(self):
+        self.call("save_home_base", person_id=self.mira.pk, place="Lyon", dry_run=True)
+        self.assertFalse(Change.objects.filter(kind="base").exists())
+
+    def test_undo_leaves_bases_alone(self):
+        self.call("save_home_base", person_id=self.mira.pk, place="Lyon", country="FR")
+        out = self.call("undo_last_change")
+        self.assertIn("No change to undo", str(out))
+        self.assertEqual(KnownPlace.objects.filter(known=self.record).count(), 2)
+
+    def test_the_web_history_lists_only_what_it_can_undo(self):
+        self.call("save_home_base", person_id=self.mira.pk, place="Lyon", country="FR")
+        data = pages.props(self.client, reverse("travel:profile"))
+        self.assertEqual(data["changes"], [])
+
+
 class ConvertTests(Base):
     def setUp(self):
         super().setUp()
@@ -272,9 +329,7 @@ class ConvertTests(Base):
         out = self.call("convert_base_stays", dry_run=False)
         self.assertFalse(out["dry_run"])
         kp = KnownPlace.objects.get(known__person=self.sam)
-        self.assertEqual(
-            (kp.place, kp.from_date, kp.until_date), (self.lyon, date(2026, 1, 1), None)
-        )
+        self.assertEqual((kp.place, kp.from_date, kp.until_date), (self.lyon, None, None))
         self.assertFalse(Stay.objects.filter(pk=self.stand_in.pk).exists())
         self.assertTrue(Stay.objects.filter(pk=self.real.pk).exists())
 
@@ -285,6 +340,30 @@ class ConvertTests(Base):
         self.assertEqual(
             KnownPlace.objects.get(known__person=self.sam).until_date, date(2030, 1, 1)
         )
+
+    def test_made_up_dates_are_dropped_unless_kept(self):
+        [row] = self.call("convert_base_stays")["would_convert"]
+        self.assertEqual(row["becomes_base"], {"place": "Lyon, FR", "from": None, "until": None})
+        self.assertEqual(row["stay_dates"], ["2026-01-01", "2030-01-01"])
+        [row] = self.call("convert_base_stays", keep_start_dates=True)["would_convert"]
+        self.assertEqual(row["becomes_base"]["from"], "2026-01-01")
+
+    def test_someone_who_already_has_that_base_gets_no_second_one(self):
+        record = KnownPerson.objects.create(owner=self.ana, person=self.sam)
+        had = KnownPlace.objects.create(known=record, place=self.lyon)
+        [row] = self.call("convert_base_stays")["would_convert"]
+        self.assertIsNone(row["becomes_base"])
+        self.assertEqual(row["bases_they_already_have"][0]["base_id"], had.pk)
+        self.call("convert_base_stays", dry_run=False)
+        self.assertEqual(list(KnownPlace.objects.filter(known=record)), [had])
+        self.assertFalse(Stay.objects.filter(pk=self.stand_in.pk).exists())
+
+    def test_a_base_elsewhere_is_flagged(self):
+        record = KnownPerson.objects.create(owner=self.ana, person=self.sam)
+        KnownPlace.objects.create(known=record, place=self.porto)
+        [row] = self.call("convert_base_stays")["would_convert"]
+        self.assertEqual(row["becomes_base"]["place"], "Lyon, FR")
+        self.assertIn("second base", row["result"])
 
     def test_only_stays_noted_for_contacts(self):
         out = self.call("convert_base_stays", stay_ids=[self.visit.pk], dry_run=False)
