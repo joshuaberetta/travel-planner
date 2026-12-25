@@ -1,31 +1,85 @@
-"""Contacts: people without an account whose plans you keep yourself
-(Person with an owner). Their stays count for your overlaps like anyone
-else's, and are never shown to anyone but you.
+"""Contacts: people whose plans and details you keep yourself (Person with an
+owner). Their stays count for your overlaps like anyone else's, and are never
+shown to anyone but you.
 
-When you invite a contact and they sign up, hand_over() gives them a copy of
-the plans you kept for them (dates, places, titles; not your notes), so their
-timeline starts filled in, then links your records to their account: stays
-that list them as a companion, your notes on them, shared expenses. The
-contact itself goes. You see their plans again once they approve your
-follow request, at the level they choose.
+A contact can be linked to an account: when someone you invited signs up, or
+to someone you already follow. Linking changes nothing about who sees what.
+The contact stays yours alone, with everything on it: the stays you noted
+("they told me they'd be in Spain until the 4th"), where they are based, and
+your notes. The account's person is never shown any of it, or that it exists.
+What they enter themselves reaches you through following, at the level they
+choose, as for anyone.
+
+Giving them a copy of the plans you kept is a separate step you choose:
+share_plans() copies dates, places and titles to their account as private
+stays of theirs. Never your notes.
 """
 
 from django.db import transaction
+from django.utils import timezone
+from django.utils.translation import gettext as _
 
-from .models import Event, Expense, KnownPerson, Person, Stay, Visibility
+from . import access
+from .models import Event, Person, Stay, Visibility
 
 STAY_FIELDS = ("title", "start_date", "end_date", "date_precision", "category", "status")
 EVENT_FIELDS = ("title", "start_date", "end_date", "date_precision", "category", "link")
+
+
+class LinkError(Exception):
+    pass
 
 
 def _copy(obj, fields, **extra):
     return {f: getattr(obj, f) for f in fields} | extra
 
 
+def link(contact: Person, user) -> None:
+    """Mark a contact as the owner's private record of this account."""
+    if contact.owner_id is None:
+        raise LinkError(_("Only a contact can be linked."))
+    if user.pk == contact.owner_id:
+        raise LinkError(_("That is your own account."))
+    taken = Person.objects.filter(owner=contact.owner, linked_user=user).exclude(pk=contact.pk)
+    if taken.exists():
+        raise LinkError(_("Another contact of yours is already linked to that account."))
+    contact.linked_user = user
+    contact.save(update_fields=["linked_user"])
+
+
+def link_to_followed(contact: Person, person: Person) -> None:
+    """Link to someone the owner already follows."""
+    if person.user_id is None or person.user_id not in access.followed_levels(contact.owner):
+        raise LinkError(_("Link a contact to someone you follow."))
+    link(contact, person.user)
+
+
+def unlink(contact: Person) -> None:
+    contact.linked_user = None
+    contact.save(update_fields=["linked_user"])
+
+
+def linkable(owner) -> list[Person]:
+    """Followed people not yet linked to one of the owner's contacts."""
+    taken = set(
+        Person.objects.filter(owner=owner, linked_user__isnull=False).values_list(
+            "linked_user_id", flat=True
+        )
+    )
+    followed = Person.objects.filter(user_id__in=list(access.followed_levels(owner)))
+    return [p for p in followed.order_by("name") if p.user_id not in taken]
+
+
 @transaction.atomic
-def hand_over(contact: Person, user) -> int:
-    """Give a contact's plans to the account they signed up with. Returns the
-    number of stays copied."""
+def share_plans(contact: Person) -> int:
+    """Give the linked account a copy of the plans kept for them: dates,
+    places and titles, as private stays of theirs. Returns the number of stays
+    copied. Once only, so a second press makes no second copy."""
+    user = contact.linked_user
+    if user is None:
+        raise LinkError(_("Link this contact to an account first."))
+    if contact.plans_shared_at:
+        raise LinkError(_("You already gave them a copy."))
     person = user.person
     copied = {}
     for stay in Stay.objects.filter(person=contact).select_related("place"):
@@ -43,18 +97,6 @@ def hand_over(contact: Person, user) -> int:
             visibility=Visibility.PRIVATE,
             **_copy(event, EVENT_FIELDS),
         )
-    for stay in Stay.objects.filter(companions=contact):
-        stay.companions.remove(contact)
-        stay.companions.add(person)
-    owner_known = KnownPerson.objects.filter(owner=contact.owner, person=contact)
-    if KnownPerson.objects.filter(owner=contact.owner, person=person).exists():
-        owner_known.delete()
-    else:
-        owner_known.update(person=person)
-    Expense.objects.filter(paid_by=contact).update(paid_by=person)
-    for field in ("split_with", "settled_with"):
-        for expense in Expense.objects.filter(**{field: contact}):
-            getattr(expense, field).remove(contact)
-            getattr(expense, field).add(person)
-    contact.delete()
+    contact.plans_shared_at = timezone.now()
+    contact.save(update_fields=["plans_shared_at"])
     return len(copied)

@@ -444,10 +444,12 @@ class PrivacyTests(Base):
 
     def test_when_a_contact_joins_their_passport_details_do_not_follow(self):
         ben_user = make_user("ben")
-        contacts.hand_over(self.ben, ben_user)
+        contacts.link(self.ben, ben_user)
+        contacts.share_plans(self.ben)
         self.assertEqual(ben_user.profile.nationalities, "")
         self.assertFalse(StayPermit.objects.filter(person=ben_user.person).exists())
-        self.assertEqual(StayPermit.objects.count(), 1)  # the user's own stays
+        # What the user entered for Ben stays on the user's private record.
+        self.assertEqual(StayPermit.objects.exclude(person=self.ben).count(), 1)
 
 
 class ConnectorTests(Base):

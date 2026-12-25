@@ -54,7 +54,6 @@ def invite(invite, token, request):
             "name": name,
             "url": url,
             "days": settings.INVITE_DAYS,
-            "stays": invite.contact.stays.count() if invite.contact_id else 0,
         },
     )
     try:

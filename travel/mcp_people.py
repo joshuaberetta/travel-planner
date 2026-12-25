@@ -15,7 +15,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from . import access, billing, invites, notify, plan_checks, present
+from . import access, billing, contacts, invites, notify, plan_checks, present
 from .forms import TravelDetailsForm
 from .geocoding import get_or_create_place
 from .mcp import (
@@ -49,6 +49,18 @@ def _person_row(user, p, known=None) -> dict:
         row["notes"] = p.notes
     if kind == "contact":  # the user's own note of it: never anyone else's to see
         row["nationalities"] = p.nationality_codes
+    if kind == "contact" and p.linked_user_id:
+        # The user's private record of someone with an account. That person
+        # is never shown it; their own entries come under their own id.
+        row["linked_account"] = {
+            "person_id": p.linked_user.person.pk,
+            "name": p.linked_user.person.name,
+            "plans_copy_given": bool(p.plans_shared_at),
+        }
+    if kind == "followed":
+        record = Person.objects.filter(owner=user, linked_user_id=p.user_id).first()
+        if record:  # what they told the user goes there, not here
+            row["private_record"] = {"contact_id": record.pk, "name": record.name}
     if known and p.pk in known:  # the user's private notes on them
         row |= known[p.pk]
     return row
@@ -83,7 +95,19 @@ def _add_contact(user, arguments: dict, channel: str = "mcp") -> dict:
     name = _text(arguments, "name")
     if not name:
         raise RpcError(INVALID_PARAMS, "name is required")
-    same = access.visible_people(user).filter(name__iexact=name).first()
+    target = None
+    if arguments.get("link_to_person_id"):
+        target = Person.objects.filter(pk=_int(arguments, "link_to_person_id")).first()
+        if target is None or target.user_id not in access.followed_levels(user):
+            raise RpcError(INVALID_PARAMS, "link_to_person_id must be someone the user follows")
+        record = Person.objects.filter(owner=user, linked_user_id=target.user_id).first()
+        if record is not None:
+            return {
+                "action": "unchanged",
+                "person": _person_row(user, record),
+                "note": "The user already keeps a private record of them; use its id.",
+            }
+    same = None if target else access.visible_people(user).filter(name__iexact=name).first()
     if same is not None:
         return {
             "action": "unchanged",
@@ -107,12 +131,15 @@ def _add_contact(user, arguments: dict, channel: str = "mcp") -> dict:
     def run(dry):
         contact = form.save(commit=False)
         contact.owner = user
+        contact.linked_user = target.user if target else None
         contact.save()
         out = {
             "dry_run": dry,
             "action": "create",
             "person": {"id": None if dry else contact.pk, "name": contact.name, "kind": "contact"},
         }
+        if target:
+            out["person"]["linked_account"] = {"person_id": target.pk, "name": target.name}
         if place is not None:
             record = KnownPerson.objects.create(owner=user, person=contact)
             kp = KnownPlace.objects.create(known=record, place=get_or_create_place(asdict(place)))
@@ -301,6 +328,9 @@ def _update_contact(user, arguments: dict, channel: str = "mcp") -> dict:
         name = contact.name
         contact.delete()
         return {"action": "delete", "name": name, "stays_deleted": stays, "events_deleted": events}
+    linking = [k for k in ("link_to_person_id", "unlink", "give_plans_copy") if arguments.get(k)]
+    if linking:
+        return _link(user, contact, arguments, linking)
     data = {
         "name": contact.name,
         "colour": contact.colour,
@@ -312,7 +342,8 @@ def _update_contact(user, arguments: dict, channel: str = "mcp") -> dict:
         given["nationalities"] = _codes(arguments)
     if not given:
         raise RpcError(
-            INVALID_PARAMS, "Give a name, notes, colour or nationalities to change, or delete"
+            INVALID_PARAMS,
+            "Give a name, notes, colour or nationalities to change, a link to make, or delete",
         )
     form = ContactForm(data | given, instance=contact)
     if not form.is_valid():
@@ -326,6 +357,35 @@ def _update_contact(user, arguments: dict, channel: str = "mcp") -> dict:
         return preview(lambda: run(True))
     with transaction.atomic():
         return run(False)
+
+
+def _link(user, contact, arguments, linking) -> dict:
+    """Link a contact to an account, unlink it, or give the account a copy of
+    the plans kept on it. One at a time."""
+    if len(linking) > 1:
+        raise RpcError(INVALID_PARAMS, "One of link_to_person_id, unlink, give_plans_copy")
+
+    def run(dry):
+        if linking == ["link_to_person_id"]:
+            person = Person.objects.filter(pk=_int(arguments, "link_to_person_id")).first()
+            if person is None:
+                raise contacts.LinkError("No such person (see list_people)")
+            contacts.link_to_followed(contact, person)
+            done = {"action": "link"}
+        elif linking == ["unlink"]:
+            contacts.unlink(contact)
+            done = {"action": "unlink"}
+        else:
+            done = {"action": "give_plans_copy", "stays_copied": contacts.share_plans(contact)}
+        return {"dry_run": dry, **done, "person": _person_row(user, contact)}
+
+    try:
+        if arguments.get("dry_run"):
+            return preview(lambda: run(True))
+        with transaction.atomic():
+            return run(False)
+    except contacts.LinkError as exc:
+        raise ServiceError(str(exc)) from exc
 
 
 NATIONALITIES = {
@@ -413,9 +473,13 @@ TOOLS = [
         name="list_people",
         title="People on your timeline",
         description=(
-            "You, your contacts (people without an account whom you track) and "
-            "people you follow, with ids for companion_ids and person_id, and the "
-            "user's private notes on each: where they are based, how to reach them."
+            "You, your contacts (people you track yourself) and people you follow, with ids "
+            "for companion_ids and person_id, and the user's private notes on each: where "
+            "they are based, how to reach them. A contact with linked_account is the "
+            "user's private record of someone who has an account; that followed person's "
+            "row names it as private_record. What they entered themselves is under their "
+            "own id; what they told the user, and the user's own notes, are on the "
+            "contact, and are never shown to them."
         ),
         input_schema=_schema({}),
         scope="read",
@@ -425,11 +489,14 @@ TOOLS = [
         name="add_contact",
         title="Add a contact",
         description=(
-            "Add someone without an account (a partner, a friend) so stays can "
+            "Add someone the user tracks themselves (a partner, a friend) so stays can "
             "list them as companions (companion_ids) or be planned for them "
             "(person_id), e.g. plans they told you about. Only you see them; "
             "their stays count in list_overlaps. If the name is already on your "
-            "timeline, returns that person instead. dry_run previews."
+            "timeline, returns that person instead. To keep a private record of someone "
+            "the user follows (things they told the user, the user's own notes; never "
+            "shown to them), give link_to_person_id: the contact is made and linked to "
+            "their account. dry_run previews."
         ),
         input_schema=_schema(
             {
@@ -442,6 +509,11 @@ TOOLS = [
                 },
                 **PLACE_HINTS,
                 "colour": {"type": "string", "description": "e.g. #2563eb; default picked"},
+                "link_to_person_id": {
+                    "type": "integer",
+                    "description": "A followed person's id, to make this the user's private "
+                    "record of them",
+                },
                 "dry_run": DRY_RUN,
             },
             ("name",),
@@ -576,10 +648,16 @@ TOOLS = [
         name="update_contact",
         title="Change or delete a contact",
         description=(
-            "Rename a contact (someone without an account, from list_people), change the "
-            "private notes or colour, or delete them. Where they are based is "
-            "save_home_base. Deleting also deletes the stays and "
-            "events noted for them and can't be undone, so preview with dry_run and ask."
+            "Rename a contact (from list_people), change the private notes or colour, or "
+            "delete them. Where they are based is save_home_base. A contact can be the "
+            "user's private record of someone who has an account: link_to_person_id links "
+            "it to someone they follow, unlink undoes that. Linking shows that person "
+            "nothing: the contact's notes, bases and noted stays stay the user's alone, so "
+            "stays they were told about still go on the contact. give_plans_copy copies the "
+            "noted stays (dates, places, titles; never notes) into that person's account as "
+            "their private plans: they will see them, it can't be taken back, so only when "
+            "the user asks. Deleting also deletes the stays and events noted for them and "
+            "can't be undone, so preview with dry_run and ask."
         ),
         input_schema=_schema(
             {
@@ -588,6 +666,13 @@ TOOLS = [
                 "notes": {"type": "string"},
                 "nationalities": NATIONALITIES,
                 "colour": {"type": "string", "description": "Like #2563eb"},
+                "link_to_person_id": {
+                    "type": "integer",
+                    "description": "A followed person's id: this contact becomes the user's "
+                    "private record of them",
+                },
+                "unlink": {"type": "boolean"},
+                "give_plans_copy": {"type": "boolean"},
                 "delete": {"type": "boolean"},
                 "dry_run": DRY_RUN,
             },

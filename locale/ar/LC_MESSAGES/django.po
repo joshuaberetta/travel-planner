@@ -404,17 +404,6 @@ msgstr "وصول %(name)s"
 msgid "%(name)s has arrived in %(place)s"
 msgstr "وصول %(name)s إلى %(place)s"
 
-#: templates/travel/email/invite.txt
-#, python-format
-msgid "%(name)s has noted %(stays)s of your plans (dates and places you told them). It will be waiting in your account, private to you, to keep, change or delete."
-msgid_plural "%(name)s has noted %(stays)s of your plans (dates and places you told them). They'll be waiting in your account, private to you, to keep, change or delete."
-msgstr[0] "لا خطط مسجلة لك لدى %(name)s."
-msgstr[1] "لدى %(name)s خطة واحدة مسجلة من خططك (التواريخ والأماكن التي ذكرتها لهذا الشخص). ستكون في انتظارك في حسابك، خاصة بك، للاحتفاظ بها أو تغييرها أو حذفها."
-msgstr[2] "لدى %(name)s خطتان مسجلتان من خططك (التواريخ والأماكن التي ذكرتها لهذا الشخص). ستكونان في انتظارك في حسابك، خاصتين بك، للاحتفاظ بهما أو تغييرهما أو حذفهما."
-msgstr[3] "لدى %(name)s %(stays)s خطط مسجلة من خططك (التواريخ والأماكن التي ذكرتها لهذا الشخص). ستكون في انتظارك في حسابك، خاصة بك، للاحتفاظ بها أو تغييرها أو حذفها."
-msgstr[4] "لدى %(name)s %(stays)s خطة مسجلة من خططك (التواريخ والأماكن التي ذكرتها لهذا الشخص). ستكون في انتظارك في حسابك، خاصة بك، للاحتفاظ بها أو تغييرها أو حذفها."
-msgstr[5] "لدى %(name)s %(stays)s خطة مسجلة من خططك (التواريخ والأماكن التي ذكرتها لهذا الشخص). ستكون في انتظارك في حسابك، خاصة بك، للاحتفاظ بها أو تغييرها أو حذفها."
-
 #: templates/travel/email/adventure_invited.txt
 #, python-format
 msgid "%(name)s has “%(title)s” on their bucket list and asks if you'd join."
@@ -1300,6 +1289,10 @@ msgstr "أنغولا"
 msgid "Anguilla"
 msgstr "أنغويلا"
 
+#: travel/contacts.py
+msgid "Another contact of yours is already linked to that account."
+msgstr "جهة اتصال أخرى لديك مرتبطة بهذا الحساب بالفعل."
+
 #: travel/guides.py
 msgid "Another guide is still being written. Try again in a minute."
 msgstr "ما زال دليل آخر قيد الكتابة. حاول مجددًا بعد دقيقة."
@@ -1941,6 +1934,10 @@ msgstr "يلزم اختيار مكان واحد على الأقل."
 #: travel/whatson.py
 msgid "Choose days from today on, within a year."
 msgstr "اختر أيامًا من اليوم فصاعدًا، خلال سنة."
+
+#: travel/views_people.py
+msgid "Choose someone you follow."
+msgstr "اختر شخصًا تتابعه."
 
 #: travel/dashboard.py
 #, python-format
@@ -3102,6 +3099,11 @@ msgstr "الغابون"
 msgid "Gambia"
 msgstr "غامبيا"
 
+#: travel/views_people.py
+#, python-format
+msgid "Gave them a copy of %(count)s stays, as private plans of theirs."
+msgstr "أُعطيت لهم نسخة من %(count)s إقامات كخطط خاصة بهم."
+
 #: travel/countries.py travel/seasons_data.py
 msgid "Georgia"
 msgstr "جورجيا"
@@ -3634,8 +3636,8 @@ msgstr "مدعو"
 
 #: travel/views_people.py
 #, python-format
-msgid "Invited %(name)s. When they sign up, the plans you noted for them go to their account and this contact is linked to them."
-msgstr "تمت دعوة %(name)s. عند إنشاء الحساب، تنتقل إليه الخطط التي سجّلتها لهذا الشخص وتُربط به جهة الاتصال هذه."
+msgid "Invited %(name)s. When they sign up, this contact is linked to their account. What you keep here stays private to you."
+msgstr "تمت دعوة %(name)s. عند التسجيل ستُربط جهة الاتصال هذه بحسابه. ما تحتفظ به هنا يبقى خاصًا بك."
 
 #: travel/views_group.py
 #, python-format
@@ -4014,9 +4016,22 @@ msgstr "الخطوط"
 msgid "Link"
 msgstr "ربط"
 
+#: travel/contacts.py
+msgid "Link a contact to someone you follow."
+msgstr "اربط جهة الاتصال بشخص تتابعه."
+
 #: travel/views_group.py
 msgid "Link made. Copy it below and send it yourself; it works once."
 msgstr "تم إنشاء الرابط. يمكن نسخه أدناه وإرساله بنفسك؛ ويعمل مرة واحدة."
+
+#: travel/contacts.py
+msgid "Link this contact to an account first."
+msgstr "اربط جهة الاتصال هذه بحساب أولًا."
+
+#: travel/views_people.py
+#, python-format
+msgid "Linked to %(name)s's account. What you keep here stays private to you."
+msgstr "تم الربط بحساب %(name)s. ما تحتفظ به هنا يبقى خاصًا بك."
 
 #: travel/seasons_data.py
 msgid "Lisbon and central Portugal"
@@ -4865,6 +4880,10 @@ msgstr "إحدى الإقامات تذكر الشخص الآخر كمرافق."
 #, python-format
 msgid "Only %(time)s between “%(a)s” and “%(b)s”."
 msgstr "%(time)s فقط بين «%(a)s» و«%(b)s»."
+
+#: travel/contacts.py
+msgid "Only a contact can be linked."
+msgstr "لا يمكن ربط إلا جهة اتصال."
 
 #: travel/forms_group.py
 msgid "Only each stay's place and dates are copied. Your stays themselves stay yours."
@@ -6636,6 +6655,10 @@ msgstr "لم يعد ذلك ضمن الرحلة."
 msgid "That is too long. Keep it under 2,000 characters."
 msgstr "هذا طويل جدًا. اجعله أقل من 2000 حرف."
 
+#: travel/contacts.py
+msgid "That is your own account."
+msgstr "هذا حسابك أنت."
+
 #: travel/history.py travel/tips.py
 msgid "That isn't a country or territory we know."
 msgstr "هذا ليس بلدًا أو إقليمًا نعرفه."
@@ -7608,6 +7631,10 @@ msgstr "تقييم غير معروف."
 msgid "Unknown weight."
 msgstr "وزن غير معروف."
 
+#: travel/views_people.py
+msgid "Unlinked. Your notes are as they were."
+msgstr "أُلغي الربط. ملاحظاتك كما كانت."
+
 #: travel/views.py
 msgid "Unnamed app"
 msgstr "تطبيق بلا اسم"
@@ -8229,6 +8256,10 @@ msgstr "نعم، عرض ذلك"
 #: travel/nav.py
 msgid "You"
 msgstr "أنت"
+
+#: travel/contacts.py
+msgid "You already gave them a copy."
+msgstr "سبق أن أعطيتهم نسخة."
 
 #: travel/views_sharing.py
 msgid "You already have a group with that name."

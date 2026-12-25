@@ -324,13 +324,6 @@ msgstr "%(name)s vient d’arriver"
 msgid "%(name)s has arrived in %(place)s"
 msgstr "%(name)s vient d’arriver à %(place)s"
 
-#: templates/travel/email/invite.txt
-#, python-format
-msgid "%(name)s has noted %(stays)s of your plans (dates and places you told them). It will be waiting in your account, private to you, to keep, change or delete."
-msgid_plural "%(name)s has noted %(stays)s of your plans (dates and places you told them). They'll be waiting in your account, private to you, to keep, change or delete."
-msgstr[0] "%(name)s a noté %(stays)s de vos projets (des dates et des lieux que vous lui aviez indiqués). Vous le trouverez dans votre compte, visible par vous uniquement, à garder, modifier ou supprimer."
-msgstr[1] "%(name)s a noté %(stays)s de vos projets (des dates et des lieux que vous lui aviez indiqués). Vous les trouverez dans votre compte, visibles par vous uniquement, à garder, modifier ou supprimer."
-
 #: templates/travel/email/adventure_invited.txt
 #, python-format
 msgid "%(name)s has “%(title)s” on their bucket list and asks if you'd join."
@@ -1200,6 +1193,10 @@ msgstr "Angola"
 msgid "Anguilla"
 msgstr "Anguilla"
 
+#: travel/contacts.py
+msgid "Another contact of yours is already linked to that account."
+msgstr "Un autre de vos contacts est déjà lié à ce compte."
+
 #: travel/guides.py
 msgid "Another guide is still being written. Try again in a minute."
 msgstr "Un autre guide est encore en cours de rédaction. Réessayez dans une minute."
@@ -1837,6 +1834,10 @@ msgstr "Choisissez au moins un lieu."
 #: travel/whatson.py
 msgid "Choose days from today on, within a year."
 msgstr "Choisissez des jours à partir d'aujourd'hui, dans l'année qui vient."
+
+#: travel/views_people.py
+msgid "Choose someone you follow."
+msgstr "Choisissez une personne que vous suivez."
 
 #: travel/dashboard.py
 #, python-format
@@ -2994,6 +2995,11 @@ msgstr "Gabon"
 msgid "Gambia"
 msgstr "Gambie"
 
+#: travel/views_people.py
+#, python-format
+msgid "Gave them a copy of %(count)s stays, as private plans of theirs."
+msgstr "Une copie de %(count)s séjours leur a été donnée, comme projets privés à eux."
+
 #: travel/countries.py travel/seasons_data.py
 msgid "Georgia"
 msgstr "Géorgie"
@@ -3526,8 +3532,8 @@ msgstr "Invitation envoyée"
 
 #: travel/views_people.py
 #, python-format
-msgid "Invited %(name)s. When they sign up, the plans you noted for them go to their account and this contact is linked to them."
-msgstr "Invitation envoyée à %(name)s. À l’inscription, les projets que vous aviez notés pour cette personne passent sur son compte et ce contact y est lié."
+msgid "Invited %(name)s. When they sign up, this contact is linked to their account. What you keep here stays private to you."
+msgstr "%(name)s a été invité(e). À son inscription, ce contact sera lié à son compte. Ce que vous gardez ici reste privé, pour vous seul."
 
 #: travel/views_group.py
 #, python-format
@@ -3902,9 +3908,22 @@ msgstr "Lignes"
 msgid "Link"
 msgstr "Associer"
 
+#: travel/contacts.py
+msgid "Link a contact to someone you follow."
+msgstr "Liez un contact à une personne que vous suivez."
+
 #: travel/views_group.py
 msgid "Link made. Copy it below and send it yourself; it works once."
 msgstr "Lien créé. Copiez-le ci-dessous et envoyez-le vous-même ; il ne fonctionne qu’une fois."
+
+#: travel/contacts.py
+msgid "Link this contact to an account first."
+msgstr "Liez d'abord ce contact à un compte."
+
+#: travel/views_people.py
+#, python-format
+msgid "Linked to %(name)s's account. What you keep here stays private to you."
+msgstr "Lié au compte de %(name)s. Ce que vous gardez ici reste privé, pour vous seul."
 
 #: travel/seasons_data.py
 msgid "Lisbon and central Portugal"
@@ -4753,6 +4772,10 @@ msgstr "Un séjour indique l’autre personne parmi celles qui en font partie."
 #, python-format
 msgid "Only %(time)s between “%(a)s” and “%(b)s”."
 msgstr "Seulement %(time)s entre « %(a)s » et « %(b)s »."
+
+#: travel/contacts.py
+msgid "Only a contact can be linked."
+msgstr "Seul un contact peut être lié."
 
 #: travel/forms_group.py
 msgid "Only each stay's place and dates are copied. Your stays themselves stay yours."
@@ -6516,6 +6539,10 @@ msgstr "Cet élément ne fait plus partie du voyage."
 msgid "That is too long. Keep it under 2,000 characters."
 msgstr "C'est trop long. Restez sous 2 000 caractères."
 
+#: travel/contacts.py
+msgid "That is your own account."
+msgstr "C'est votre propre compte."
+
 #: travel/history.py travel/tips.py
 msgid "That isn't a country or territory we know."
 msgstr "Nous ne connaissons pas de pays ou de territoire de ce nom."
@@ -7480,6 +7507,10 @@ msgstr "Évaluation inconnue."
 msgid "Unknown weight."
 msgstr "Niveau d’importance inconnu."
 
+#: travel/views_people.py
+msgid "Unlinked. Your notes are as they were."
+msgstr "Lien retiré. Vos notes sont inchangées."
+
 #: travel/views.py
 msgid "Unnamed app"
 msgstr "Appli sans nom"
@@ -8101,6 +8132,10 @@ msgstr "Oui, c’est proposé"
 #: travel/nav.py
 msgid "You"
 msgstr "Vous"
+
+#: travel/contacts.py
+msgid "You already gave them a copy."
+msgstr "Vous leur avez déjà donné une copie."
 
 #: travel/views_sharing.py
 msgid "You already have a group with that name."

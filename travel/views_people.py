@@ -20,7 +20,17 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import access, billing, countries, follow_link, forms_json, invites, known, notify
+from . import (
+    access,
+    billing,
+    contacts,
+    countries,
+    follow_link,
+    forms_json,
+    invites,
+    known,
+    notify,
+)
 from . import pagedata_people as data
 from .models import PALETTE, Follow, FollowLevel, Invite, KnownPlace, Person
 from .pages import render_page, url
@@ -377,6 +387,21 @@ def _contact_page(request, form, contact):
             "name": contact.name,
             "stays": contact.stays.count(),
         }
+    linked = None
+    if contact:
+        account = contact.linked_user
+        linked = {
+            "url": url("contact_link", contact.pk),
+            "name": contact.name,
+            "account": account.person.name if account else "",
+            "stays": contact.stays.count(),
+            "shared": bool(contact.plans_shared_at),
+            "choices": []
+            if account
+            else [{"id": p.pk, "name": p.name} for p in contacts.linkable(request.user)],
+        }
+        if account:
+            invite = None  # already has an account
     return render_page(
         request,
         "people/Contact",
@@ -384,6 +409,7 @@ def _contact_page(request, form, contact):
             "heading": title,
             "form": forms_json.describe(form),
             "invite": invite,
+            "linked": linked,
             "cancel": url("people"),
         },
         title=title,
@@ -400,6 +426,39 @@ def contact_edit(request, pk):
         messages.success(request, _("Saved %(name)s.") % {"name": contact.name})
         return redirect("travel:people")
     return _contact_page(request, form, contact)
+
+
+@login_required
+@require_POST
+def contact_link(request, pk):
+    """Link a contact to an account, unlink it, or give the account a copy of
+    the plans kept on it. Each only at the owner's own press."""
+    contact = _my_contact(request, pk)
+    action = request.POST.get("action")
+    try:
+        if action == "link":
+            person = Person.objects.filter(pk=request.POST.get("person") or 0).first()
+            if person is None:
+                raise contacts.LinkError(_("Choose someone you follow."))
+            contacts.link_to_followed(contact, person)
+            messages.success(
+                request,
+                _("Linked to %(name)s's account. What you keep here stays private to you.")
+                % {"name": person.name},
+            )
+        elif action == "unlink":
+            contacts.unlink(contact)
+            messages.success(request, _("Unlinked. Your notes are as they were."))
+        elif action == "share":
+            copied = contacts.share_plans(contact)
+            messages.success(
+                request,
+                _("Gave them a copy of %(count)s stays, as private plans of theirs.")
+                % {"count": copied},
+            )
+    except contacts.LinkError as exc:
+        messages.error(request, str(exc))
+    return redirect("travel:contact_edit", pk=contact.pk)
 
 
 @login_required
@@ -424,8 +483,8 @@ def contact_invite(request, pk):
     messages.success(
         request,
         _(
-            "Invited %(name)s. When they sign up, the plans you noted for them go to their "
-            "account and this contact is linked to them."
+            "Invited %(name)s. When they sign up, this contact is linked to their account. "
+            "What you keep here stays private to you."
         )
         % {"name": contact.name},
     )

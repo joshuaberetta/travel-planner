@@ -109,6 +109,19 @@ class Person(models.Model):
         related_name="contacts",
         help_text=_l("For contacts without an account: the user who tracks them."),
     )
+    # A contact can be the owner's private record of someone who has an
+    # account: what they told the owner, and the owner's own notes. It stays
+    # the owner's alone; the account's person never sees it. If the account
+    # goes, the record is a plain contact again.
+    linked_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="linked_contacts",
+    )
+    # When the owner chose to give them a copy of the plans kept for them.
+    plans_shared_at = models.DateTimeField(null=True, blank=True)
     name = models.CharField(max_length=120)
     colour = models.CharField(max_length=7, default=PALETTE[0])
     notes = models.TextField(blank=True)

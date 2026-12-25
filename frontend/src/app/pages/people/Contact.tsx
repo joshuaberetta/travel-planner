@@ -7,11 +7,12 @@ interface Props {
   heading: string;
   form: FormData_;
   invite: { url: string; name: string; stays: number } | null;
+  linked: { url: string; name: string; account: string; stays: number; shared: boolean; choices: { id: number; name: string }[] } | null;
   cancel: string;
 }
 
 /** Add or edit a contact: someone without an account whose plans you keep. */
-export default function Contact({ heading, form, invite, cancel }: Props) {
+export default function Contact({ heading, form, invite, linked, cancel }: Props) {
   return (
     <>
       <h1>{heading}</h1>
@@ -24,11 +25,48 @@ export default function Contact({ heading, form, invite, cancel }: Props) {
           <a href={cancel}>{t("Cancel")}</a>
         </div>
       </Form>
+      {linked && linked.account && (
+        <div className="card narrow form">
+          <h2><T text="Linked to {account}'s account" account={linked.account} /></h2>
+          <p className="muted small">
+            {t("This is your private record of them: your notes, where they are based, and stays they told you about. Only you see it. They are not shown any of it, or that it exists. What they enter themselves reaches you through following, at the level they choose.")}
+          </p>
+          {linked.shared
+            ? <p className="muted small">{t("You gave them a copy of the stays you noted.")}</p>
+            : linked.stays > 0 && (
+              <Form action={linked.url}>
+                <input type="hidden" name="action" value="share" />
+                <p className="small">{tn("Optional: give them a copy of the {n} stay you noted, as a private plan of theirs. Dates, places and titles only, never your notes. They will find it in their account.", "Optional: give them a copy of the {n} stays you noted, as private plans of theirs. Dates, places and titles only, never your notes. They will find them in their account.", linked.stays)}</p>
+                <div className="form-actions"><button type="submit" className="button secondary">{t("Give them a copy")}</button></div>
+              </Form>
+            )}
+          <Form action={linked.url}>
+            <input type="hidden" name="action" value="unlink" />
+            <div className="form-actions"><button type="submit" className="link">{t("Unlink")}</button></div>
+          </Form>
+        </div>
+      )}
+      {linked && !linked.account && linked.choices.length > 0 && (
+        <Form action={linked.url} className="card narrow form">
+          <h2>{t("Link to an account")}</h2>
+          <p className="muted small">
+            {t("If they already use the app and you follow them, link this contact to their account. Nothing changes for them and nothing here is shown to them: it stays your private record.")}
+          </p>
+          <input type="hidden" name="action" value="link" />
+          <div className="field">
+            <label htmlFor="link-person">{t("Their account")}</label>
+            <select id="link-person" name="person" required>
+              {linked.choices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+          <div className="form-actions"><button type="submit" className="button secondary">{t("Link")}</button></div>
+        </Form>
+      )}
       {invite && (
         <Form action={invite.url} className="card narrow form">
           <h2><T text="Invite {name}" name={invite.name} /></h2>
           <p className="muted small">
-            <T text="When they sign up, they get a private copy of the {stays} you noted for them (dates, places and titles, not your notes), and this contact is linked to their account: your stays with them, your notes on them and shared expenses move over. You'll see their plans again once they approve your follow request." stays={tn("{n} stay", "{n} stays", invite.stays)} />
+            {t("When they sign up, this contact is linked to their account and you ask to follow them. Everything you keep here stays private to you: they are not shown your notes, the stays you noted, or that you kept any. You can give them a copy of those stays later if you choose.")}
           </p>
           <div className="field">
             <label htmlFor="invite-email">{t("Their email")}</label>
