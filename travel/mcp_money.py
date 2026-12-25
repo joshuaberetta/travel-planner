@@ -438,6 +438,11 @@ def _get_budget(user, arguments: dict, channel="mcp") -> dict:
                 "claim": r.claim,
                 "expense_id": r.expense.pk if r.expense else None,
                 "booking_id": r.booking.pk if r.booking else None,
+                **(
+                    {"shared_pot": {"title": r.pot[0], "code": r.pot[1], "cost_id": r.pot[2]}}
+                    if r.pot
+                    else {}
+                ),
                 "converted": r.converted,
             }
             for r in rows

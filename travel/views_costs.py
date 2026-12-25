@@ -193,6 +193,19 @@ def _pot_props(request, trip, rows) -> dict:
             if costs.can_add(request.user, trip)
             else []
         ),
+        "bookings": (
+            [
+                {
+                    "id": b.pk,
+                    "label": b.label,
+                    "price": f"{_money(b.cost)} {b.currency}",
+                    "date": pagedata.day(b.local_start.date(), "j M Y"),
+                }
+                for b in costs.bookings_to_add(request.user)
+            ]
+            if costs.can_add(request.user, trip)
+            else []
+        ),
         "removed": (
             [
                 {
@@ -358,6 +371,25 @@ def group_costs(request, code):
                 request.user, trip, post.get("name"), post.get("start"), post.get("end")
             )
             messages.success(request, _("Added the label “%(name)s”.") % {"name": label.name})
+        elif do == "booking" and trip.pot:
+            booking = costs.own_booking(request.user, trip, request.POST.get("id"))
+            cost = costs.save_cost(
+                request.user,
+                trip,
+                {
+                    **costs.booking_fields(booking),
+                    "booking": booking,
+                    "label": pots.label_for(trip, booking.local_start.date()),
+                    "paid_by": group.membership(request.user, trip).pk,
+                    "split": "equal",
+                    "parts": {m.pk: None for m in costs.people(trip)},
+                },
+            )
+            messages.success(
+                request,
+                _("Added “%(title)s”, split equally. Your own budget now counts your share.")
+                % {"title": cost.description},
+            )
         elif do == "move" and trip.pot:
             source = _trip(request, request.POST.get("from", ""))
             moved = pots.move_costs(request.user, source, trip)

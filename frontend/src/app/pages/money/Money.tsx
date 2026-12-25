@@ -5,7 +5,7 @@ import { t, T, tn, back } from "../../../i18n";
 
 interface Pair { label: string; planned: string; actual: string; url: string | null }
 interface Row {
-  key: string; date: string; description: string; is_work: boolean; claim: string; from_booking: boolean; upcoming: boolean; people: number; category: string;
+  key: string; date: string; description: string; is_work: boolean; claim: string; from_booking: boolean; pot: { title: string; url: string } | null; upcoming: boolean; people: number; category: string;
   planned: string; actual: string; converted: boolean; share: string;
   edit_url: string | null; booking_url: string | null; track_url: string | null;
 }
@@ -126,6 +126,7 @@ export default function Money(p: Props) {
                       {r.is_work && <> <span className="pill cat-work">{t("Work")}</span></>}
                       {r.claim && <> <span className="small muted">{r.claim}</span></>}
                       {r.from_booking && <> <span className="small muted">{t("(booking)")}</span></>}
+                      {r.pot && <> <span className="small muted">{t("your share in {pot}", { pot: r.pot.title })}</span></>}
                       {r.upcoming && <> <span className="pill">{t("to come")}</span></>}
                       {r.people > 1 && r.track_url && <> <span className="small muted"><T text="for {count} people, counted in full: <a>split it</a>" count={r.people} a={<a href={r.track_url} />} /></span></>}
                     </td>
@@ -134,7 +135,7 @@ export default function Money(p: Props) {
                     <td className="nowrap">{r.actual}</td>
                     <td className="nowrap">{r.converted ? r.share : t("no rate")}</td>
                     <td className="nowrap">
-                      {r.edit_url ? <a href={r.edit_url}>{t("Edit")}</a> : (
+                      {r.pot ? <a href={r.pot.url}>{t("Pot")}</a> : r.edit_url ? <a href={r.edit_url}>{t("Edit")}</a> : (
                         <span className="money-links">
                           <a href={r.booking_url!}>{t("Booking")}</a>
                           <a href={r.track_url!} title={t("Split it, mark it for reimbursement, or set a budget")}>{t("Track")}</a>

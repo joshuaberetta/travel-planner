@@ -71,6 +71,12 @@ class TripCost(models.Model):
         PotLabel, null=True, blank=True, on_delete=models.SET_NULL, related_name="costs"
     )
     notes = models.TextField(blank=True)
+    # In a pot: the member's own saved booking this cost is the price of. The
+    # booking stays private; its price then counts in their budget as their
+    # share of this cost, not in full.
+    booking = models.ForeignKey(
+        "travel.Booking", null=True, blank=True, on_delete=models.SET_NULL, related_name="pot_costs"
+    )
     external_ref = models.CharField(
         max_length=200,
         blank=True,
