@@ -23,6 +23,7 @@ from django.core.cache import cache
 from django.db.models import Count, Exists, OuterRef, Q
 from django.utils import timezone
 
+from .currencies import CURRENCIES
 from .models import Booking, ExchangeRate, Expense
 
 log = logging.getLogger(__name__)
@@ -82,15 +83,81 @@ def rates_on(day: date, memo: dict | None = None) -> dict | None:
     return result
 
 
-def convert(amount: Decimal, source: str, target: str, day: date, memo=None) -> Decimal | None:
+def _fetch_second(day: date) -> dict | None:
+    """{currency: per euro} for `day` from the second source, for the
+    currencies the first doesn't publish. Off unless FX_SECOND_URL is set:
+    a URL with {date} in it, answering {"eur": {"usd": 1.07, ...}}."""
+    template = getattr(settings, "FX_SECOND_URL", "")
+    if not template:
+        return None
+    key = f"fx2-{day}"
+    known = cache.get(key)
+    if known is not None:
+        return known or None
+    try:
+        resp = requests.get(template.format(date=day.isoformat()), timeout=settings.FX_TIMEOUT)
+        resp.raise_for_status()
+        rates = {
+            k.upper(): Decimal(str(v))
+            for k, v in resp.json()["eur"].items()
+            if k.upper() in CURRENCIES and v
+        }
+    except (requests.RequestException, ValueError, KeyError, TypeError, ArithmeticError) as exc:
+        log.warning("Second-source exchange rates for %s unavailable: %s", day, exc)
+        rates = {}
+    cache.set(key, rates, 3600)  # ask once an hour at most, found or not
+    return rates or None
+
+
+def rate_on(currency: str, day: date, memo: dict | None = None) -> tuple[Decimal | None, bool]:
+    """(per euro, approximate) for one currency on `day`. The day's own rate
+    when there is one, from the first source or else the second; failing
+    that the nearest earlier day's, marked approximate. (None, False) when
+    there is no rate at all: never a guess."""
+    if currency == "EUR":
+        return Decimal(1), False
+    day = min(day, timezone.localdate())
+    key = (currency, day)
+    if memo is not None and key in memo:
+        return memo[key]
+    rates_on(day, memo)  # fetches the day from the first source, once
+    row = ExchangeRate.objects.filter(date=day, currency=currency).first()
+    found = (row.per_euro, False) if row else None
+    if found is None:
+        second = _fetch_second(day)
+        if second and currency in second:
+            ExchangeRate.objects.bulk_create(
+                [ExchangeRate(date=day, currency=currency, per_euro=second[currency])],
+                ignore_conflicts=True,
+            )
+            found = (second[currency], False)
+    if found is None:
+        earlier = (
+            ExchangeRate.objects.filter(currency=currency, date__lt=day).order_by("-date").first()
+        )
+        found = (earlier.per_euro, True) if earlier else (None, False)
+    if memo is not None:
+        memo[key] = found
+    return found
+
+
+def convert_marked(
+    amount: Decimal, source: str, target: str, day: date, memo=None
+) -> tuple[Decimal | None, bool]:
+    """(amount in `target`, approximate). (None, False) with no rate."""
     if amount is None:
-        return None
+        return None, False
     if source == target:
-        return amount
-    rates = rates_on(day, memo)
-    if not rates or source not in rates or target not in rates:
-        return None
-    return amount / rates[source] * rates[target]
+        return amount, False
+    a, rough_a = rate_on(source, day, memo)
+    b, rough_b = rate_on(target, day, memo)
+    if not a or not b:
+        return None, False
+    return amount / a * b, rough_a or rough_b
+
+
+def convert(amount: Decimal, source: str, target: str, day: date, memo=None) -> Decimal | None:
+    return convert_marked(amount, source, target, day, memo)[0]
 
 
 # --- Rows and totals -------------------------------------------------------------
@@ -225,14 +292,18 @@ def pot_rows(user, trip=None) -> list[Row]:
     for s in shares:
         c = s.cost
         b = c.booking if c.booking_id and c.booking.owner_id == user.pk else None
+        code, amount = c.currency, s.amount
+        if c.charged and c.charged_currency and c.amount:
+            # What the card was charged is known: count that, not a rate.
+            code, amount = c.charged_currency, _money(s.amount * c.charged / c.amount)
         rows.append(
             Row(
                 description=c.description,
                 category=c.category,
                 date=c.date,
-                currency=c.currency,
+                currency=code,
                 planned=None,
-                actual=s.amount,
+                actual=amount,
                 is_work=False,
                 pot=(c.trip.title, c.trip.code, c.pk),
                 trip_id=(b.trip_id or (b.stay.trip_id if b.stay_id else None)) if b else None,

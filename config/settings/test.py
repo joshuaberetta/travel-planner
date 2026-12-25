@@ -17,6 +17,7 @@ GEOCODER_RETRY_PAUSE = 0
 GEOAPIFY_API_KEY = ""
 GEOCODER_REVERSE_URL = "http://geocoder.invalid/reverse"
 FX_RATES_URL = "http://rates.invalid"
+FX_SECOND_URL = ""
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 MCP_ENABLED = True
 OAUTH2_PROVIDER = {**OAUTH2_PROVIDER, "DCR_ENABLED": True}  # noqa: F405

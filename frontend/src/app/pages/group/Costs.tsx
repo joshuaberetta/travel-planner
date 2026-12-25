@@ -22,6 +22,8 @@ interface Pot {
   labels: { id: number; name: string; start: string; end: string }[];
   can_label: boolean; people: string[]; waiting: number;
   move_from: { code: string; title: string }[];
+  currency: string; currencies: string[]; rough: boolean;
+  left_out: { id: number; description: string; amount: string }[];
   bookings: { id: number; label: string; price: string; date: string }[];
   removed: { id: number; description: string; amount: string; currency: string; by: string }[];
   changes: { who: string; what: string; when: string }[];
@@ -65,6 +67,13 @@ function PotTotals({ pot, self }: { pot: Pot; self: string }) {
       <section className="card pot-totals" aria-label={t("What you've spent together")}>
         <p><span className="muted small">{t("This month")}</span><Amounts list={pot.month} /></p>
         <p><span className="muted small">{t("This year ({year})", { year: pot.year_name })}</span><Amounts list={pot.year} /></p>
+        {pot.rough && <p className="small muted pot-note">{t("Some costs in other currencies are counted at an earlier day's rate, so these figures are approximate.")}</p>}
+        {pot.left_out.length > 0 && (
+          <p className="small pot-note">
+            {t("Not counted here or in the balance, as there is no rate for them:")}{" "}
+            {pot.left_out.map((c) => `${c.description} (${c.amount})`).join(", ")}
+          </p>
+        )}
       </section>
       {pot.by_label.length > 0 && (
         <section className="g-section" aria-labelledby="by-trip">
@@ -87,6 +96,22 @@ function PotTotals({ pot, self }: { pot: Pot; self: string }) {
             <p><label htmlFor="label-start">{t("From")}</label><input id="label-start" name="start" type="date" /></p>
             <p><label htmlFor="label-end">{t("Until")}</label><input id="label-end" name="end" type="date" /></p>
             <p><button className="button secondary" type="submit">{t("Add label")}</button></p>
+          </Form>
+        </details>
+      )}
+      {pot.can_label && (
+        <details className="card g-fold">
+          <summary>{t("Counted in {currency}", { currency: pot.currency })}</summary>
+          <p className="muted small">{t("The balance and totals are in one currency. Each cost keeps the amount and currency it was entered in.")}</p>
+          <Form action={self} className="form pot-label-form">
+            <input type="hidden" name="do" value="currency" />
+            <p>
+              <label htmlFor="pot-currency">{t("Currency")}</label>
+              <select id="pot-currency" name="currency" defaultValue={pot.currency}>
+                {pot.currencies.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </p>
+            <p><button className="button secondary" type="submit">{t("Change")}</button></p>
           </Form>
         </details>
       )}
