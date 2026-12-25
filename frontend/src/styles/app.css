@@ -590,3 +590,5 @@ ol.legs .plans { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid
 @media (max-width: 760px) {
   html { scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
 }
+
+.filter-search { flex: 1 1 9rem; min-width: 8rem; max-width: 16rem; padding: 0.3rem 0.7rem; border-radius: 999px; font-size: 0.9rem; }

@@ -298,7 +298,7 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
             <div className="map-note">
               <p><strong>{feed.stays.length ? t("No stays match these filters.") : t("Nothing on the map yet.")}</strong></p>
               {feed.stays.length
-                ? <button type="button" className="button secondary small" onClick={() => setFilters({ person: [], category: [], status: [], start: "", end: "", overlapping: false })}>{t("Clear filters")}</button>
+                ? <button type="button" className="button secondary small" onClick={() => setFilters({ person: [], category: [], status: [], start: "", end: "", overlapping: false, q: "" })}>{t("Clear filters")}</button>
                 : <a className="button small" href="/stays/new/">{t("Add your first stay")}</a>}
             </div>
           )}

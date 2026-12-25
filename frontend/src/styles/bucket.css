@@ -104,3 +104,5 @@
 .bl-group:hover { border-color: var(--ink); }
 .bl-group.on { border-color: var(--ink); background: var(--ink); color: var(--card); font-weight: 600; }
 .bl-season { margin: 0; color: var(--muted); }
+
+.bl-search { display: block; width: min(100%, 22rem); margin-block: 0 1rem; padding: 0.45rem 0.8rem; border-radius: 999px; }
