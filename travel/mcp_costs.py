@@ -7,7 +7,7 @@ Money needs the budget scope, like the user's own bookings and spending.
 
 from decimal import Decimal
 
-from . import costs, group, pots, services
+from . import costs, group, pots, services, wall
 from .mcp import DRY_RUN, INVALID_PARAMS, RpcError, Tool, _date, _int, _schema, _text
 from .mcp_group import DAY, ROLES, TRIP, _trip
 from .mcp_money import BUDGET
@@ -524,6 +524,8 @@ def _create_pot(user, arguments: dict, channel: str = "mcp") -> dict:
     for who in invite:
         text = str(who or "").strip().lstrip("@")
         target = get_user_model().objects.filter(username__iexact=text).first()
+        if target is not None and not wall.same_side(user, target):
+            target = None  # as if nobody by that name: the two sides never meet
         people.append((text, target))
     if arguments.get("dry_run"):
         return {

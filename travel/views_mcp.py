@@ -11,7 +11,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from oauth2_provider.oauth2_backends import get_oauthlib_core
 
-from . import billing, mcp, mcp_auth, office
+from . import billing, mcp, mcp_auth, office, wall
 
 
 def _origin_allowed(origin: str) -> bool:
@@ -68,6 +68,8 @@ def endpoint(request):
         scopes.discard("budget")
     if not office.allowed(user):
         scopes.discard("office")
+    if wall.is_test(user) and (user.is_staff or user.is_superuser):
+        return _rpc_error(403, mcp.INVALID_REQUEST, "This account is suspended.")
     channel = f"mcp:{token.application.name or 'app'}" if token.application else "mcp"
 
     if request.method != "POST":
@@ -93,10 +95,14 @@ def endpoint(request):
     if isinstance(body, list):  # batches, allowed by 2025-03-26 only
         if not body:
             return _rpc_error(400, mcp.INVALID_REQUEST, "Empty batch")
-        replies = [r for r in (mcp.handle(m, user, scopes, channel) for m in body) if r is not None]
+        with wall.acting(user):
+            replies = [
+                r for r in (mcp.handle(m, user, scopes, channel) for m in body) if r is not None
+            ]
         return JsonResponse(replies, safe=False) if replies else HttpResponse(status=202)
 
-    reply = mcp.handle(body, user, scopes, channel)
+    with wall.acting(user):
+        reply = mcp.handle(body, user, scopes, channel)
     if reply is None:
         return HttpResponse(status=202)
     return JsonResponse(reply)

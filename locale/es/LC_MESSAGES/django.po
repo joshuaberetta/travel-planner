@@ -934,6 +934,10 @@ msgstr "Un país pequeño con una capital bonita, ríos esmeralda y los Alpes Ju
 msgid "A stay is tentative, an idea, or has rough dates."
 msgstr "Una estancia es provisional, es una idea o tiene fechas aproximadas."
 
+#: travel/group.py
+msgid "A test account can't make a link for others to join."
+msgstr "Una cuenta de prueba no puede crear un enlace para que otros se unan."
+
 #: travel/views_bookings.py
 msgid "A ticket can be a PDF, or a JPEG, PNG or WebP picture."
 msgstr "Un billete puede ser un PDF o una imagen JPEG, PNG o WebP."
@@ -4634,6 +4638,10 @@ msgstr "No hay paradas."
 msgid "No such %(thing)s."
 msgstr "No existe: %(thing)s."
 
+#: travel/contacts.py
+msgid "No such account."
+msgstr "No existe esa cuenta."
+
 #: travel/bucket.py
 msgid "No such adventure."
 msgstr "Esa aventura no existe."
@@ -5786,6 +5794,10 @@ msgid "Research for a decision"
 msgstr "Investigación para una decisión"
 
 #: travel/agent.py
+msgid "Research is off for test accounts."
+msgstr "La investigación está desactivada para las cuentas de prueba."
+
+#: travel/agent.py
 msgid "Research is paused for everyone until the 1st."
 msgstr "La investigación está en pausa para todos hasta el día 1."
 
@@ -6719,6 +6731,10 @@ msgstr "Términos"
 #: templates/legal/terms.html
 msgid "Terms of service"
 msgstr "Términos del servicio"
+
+#: travel/notes.py
+msgid "Test accounts can't send travel notes."
+msgstr "Las cuentas de prueba no pueden enviar notas de viaje."
 
 #: travel/models_board.py
 msgid "Text or chat"

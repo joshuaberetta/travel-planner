@@ -25,7 +25,7 @@ from django.db.models import F, Sum
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import billing, findings
+from . import billing, findings, wall
 from .agent_rules import my_stays
 from .models import AgentAllowance, AgentRun, Finding, PlaceBrief
 
@@ -277,6 +277,8 @@ def blocked(user) -> str:
 def over_limit(user) -> str:
     """The limits on spending, for every kind of research: the person's own
     (paused, or the month's budget and any extra used up) and the server's."""
+    if wall.is_test(user):
+        return _("Research is off for test accounts.")  # made-up people spend nothing
     own = allowance(user)
     if own is not None and own.paused:
         return _("Research is paused on your account.")

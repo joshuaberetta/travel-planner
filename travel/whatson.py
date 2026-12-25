@@ -23,11 +23,10 @@ from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import countries
+from . import countries, wall
 from .agent_rules import my_stays
 from .geo import haversine_km
 from .models import Follow, Stay
-from .models_group import Block
 from .models_whatson import Happening, HappeningGoing, HappeningReport, HappeningSearch
 from .services import NotFound, ServiceError
 
@@ -56,10 +55,7 @@ def _short(value, most: int) -> str:
 
 
 def _blocked(user) -> set[int]:
-    pairs = Block.objects.filter(Q(blocker=user) | Q(blocked=user)).values_list(
-        "blocker_id", "blocked_id"
-    )
-    return {x for pair in pairs for x in pair} - {user.pk}
+    return wall.unreachable_ids(user)
 
 
 def friends(user) -> set[int]:
@@ -313,7 +309,8 @@ def wanted(today: date | None = None, limit: int = 5) -> list[Target]:
     today = today or timezone.localdate()
     horizon = today + timedelta(days=settings.EVENTS_HORIZON_DAYS)
     stays = (
-        Stay.objects.filter(end_date__gte=today, start_date__lte=horizon)
+        # Only real people's plans start a search: it costs, and all see what it finds.
+        Stay.objects.filter(wall.real("person__user"), end_date__gte=today, start_date__lte=horizon)
         .exclude(place__country="")
         .select_related("place")
         .order_by("start_date")

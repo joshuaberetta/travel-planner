@@ -15,6 +15,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from . import wall
 from .models import Happening, HappeningReport, NewsletterSubscriber, Proposal, Subscription
 from .models_bucket import Adventure, AdventureReport
 from .services import NotFound, ServiceError
@@ -45,6 +46,7 @@ def allowed(user) -> bool:
     return bool(
         user.is_authenticated
         and user.is_active
+        and not wall.is_test(user)  # a made-up account runs nothing, whatever its flags
         and (user.is_superuser or (user.is_staff and user.has_perm("travel.change_proposal")))
     )
 

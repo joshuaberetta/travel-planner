@@ -17,7 +17,7 @@ from statistics import median
 from django.conf import settings
 from django.utils import timezone
 
-from . import countries
+from . import countries, wall
 from .models import DemandWeek, Stay
 
 MONTHS = 6
@@ -42,6 +42,7 @@ def demand(now=None, months: int = MONTHS, least: int | None = None) -> dict:
     span = _months(today, months)
     stays = (
         Stay.objects.filter(
+            wall.real("person__user"),
             person__user__isnull=False,
             person__user__is_active=True,
             end_date__gte=today,

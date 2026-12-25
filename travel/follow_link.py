@@ -5,7 +5,7 @@ chooses what that follower sees, as for any other request."""
 
 from django.utils.translation import gettext as _
 
-from . import billing
+from . import billing, wall
 from .models import Follow, Profile
 from .models_group import Block, new_token
 
@@ -43,10 +43,16 @@ def owner(token: str):
 
 
 def from_session(request):
-    return owner(request.session.get(SESSION_KEY, ""))
+    found = owner(request.session.get(SESSION_KEY, ""))
+    # A made-up account's link never brings in someone new: they would be real.
+    return None if wall.is_test(found) else found
 
 
 def blocked(user, other) -> bool:
+    """These two can't follow each other: one blocked the other, or one is a
+    made-up test account and the other a real person (a visitor is real)."""
+    if not wall.same_side(user, other):
+        return True
     return Block.objects.filter(blocker=user, blocked=other).exists() or (
         Block.objects.filter(blocker=other, blocked=user).exists()
     )

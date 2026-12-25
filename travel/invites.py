@@ -10,7 +10,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.utils import timezone
 
-from . import contacts
+from . import contacts, wall
 from .models import Follow, Invite
 
 log = logging.getLogger(__name__)
@@ -41,6 +41,8 @@ def create(inviter, email, contact=None) -> tuple[Invite | None, str | None]:
     if contact is not None and contact.owner_id != inviter.pk:
         return None, None
     email = email.strip().lower()
+    if wall.is_test(inviter) or wall.test_address(email):
+        return None, None  # made-up accounts never write to, or bring in, real people
     mine = pending(Invite.objects.filter(inviter=inviter))
     if not invites_enabled() or mine.filter(email=email).exists():
         return None, None
@@ -74,7 +76,7 @@ def accept(invite: Invite, user) -> Follow | None:
     invite.accepted_at = timezone.now()
     invite.accepted_by = user
     invite.save(update_fields=["accepted_at", "accepted_by"])
-    if invite.inviter_id == user.pk:
+    if invite.inviter_id == user.pk or not wall.same_side(invite.inviter, user):
         return None
     log.info("invite accepted id=%s user=%s", invite.pk, user.pk)
     contact = invite.contact

@@ -537,9 +537,9 @@ def adventure_join(request, token):
     is and who is asking; saying "I'd join" needs an account, and someone
     without one comes back here once they have made it."""
     here = reverse("travel:adventure_join", args=[token])
-    adventure = bucket.by_link(token)
     user = request.user
     guest = not user.is_authenticated
+    adventure = bucket.link_for(None if guest else user, token)
     if adventure is None or (not guest and adventure.owner_id in bucket.blocked_ids(user)):
         return render_page(
             request, "bucket/Join", {"invitation": None}, title=_("Invitation"), status=404

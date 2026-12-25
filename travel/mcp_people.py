@@ -15,7 +15,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from . import access, billing, contacts, invites, notify, plan_checks, present
+from . import access, billing, contacts, invites, notify, plan_checks, present, wall
 from .forms import TravelDetailsForm
 from .geocoding import get_or_create_place
 from .mcp import (
@@ -219,6 +219,8 @@ def _follow_someone(user, arguments: dict, channel: str = "mcp") -> dict:
             {"__all__": ["Following more people is part of Plus."]},
         )
     target = find_user(who)
+    if target is not None and not wall.same_side(user, target):
+        target = None  # as if nobody by that name: the two sides never meet
     if target is None:
         # A username that isn't one reads the same as one that is, so nobody can
         # tell who is on here. But text that is neither can't be anyone.

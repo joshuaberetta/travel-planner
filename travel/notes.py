@@ -23,7 +23,7 @@ from django.db import IntegrityError, transaction
 from django.utils import formats, timezone
 from django.utils.translation import gettext as _
 
-from . import dates, findings, notify, now, whatson
+from . import dates, findings, notify, now, wall, whatson
 from .language import speaking
 from .models import Booking, PlaceBrief, Status, Stay
 from .models_social import NoteRecipient, TravelNote
@@ -75,6 +75,9 @@ def add(user, name: str, email: str) -> NoteRecipient:
         raise NoteError(_("That doesn't look like an email address.")) from None
     if email == (user.email or "").lower():
         raise NoteError(_("That's your own address."))
+    if wall.is_test(user) or wall.test_address(email):
+        # A made-up account never writes to an address, which could be anyone's.
+        raise NoteError(_("Test accounts can't send travel notes."))
     if people(user).filter(email=email).exists():
         raise NoteError(_("%(email)s is already on your list.") % {"email": email})
     if people(user).count() >= MOST:

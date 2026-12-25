@@ -17,7 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import countries, tips
+from . import countries, tips, wall
 from .models_social import PlaceList, Spot, Tip
 from .tips import TipError
 
@@ -94,7 +94,7 @@ def from_link(token: str, code: str) -> Tip:
     """A place on a list shared by link, by the code the page gives it."""
     found = None
     if token and len(token) >= 20 and code:
-        found = Tip.objects.filter(lists__token=token, spot__code=code).first()
+        found = Tip.objects.filter(wall.real("author"), lists__token=token, spot__code=code).first()
     if found is None:
         raise TipError(_("That place is no longer on the list."))
     return found
@@ -269,8 +269,8 @@ def public(token: str) -> dict | None:
     if not token or len(token) < 20:
         return None
     found = PlaceList.objects.filter(token=token).select_related("owner__person").first()
-    if found is None:
-        return None
+    if found is None or wall.is_test(found.owner):
+        return None  # anyone may open a link, so a made-up account's goes nowhere
     return {
         "name": found.name,
         "intro": found.intro,
