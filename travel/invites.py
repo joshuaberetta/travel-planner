@@ -10,7 +10,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.utils import timezone
 
-from . import contacts, wall
+from . import contacts, limits, wall
 from .models import Follow, Invite
 
 log = logging.getLogger(__name__)
@@ -47,6 +47,8 @@ def create(inviter, email, contact=None) -> tuple[Invite | None, str | None]:
     if not invites_enabled() or mine.filter(email=email).exists():
         return None, None
     if mine.count() >= settings.INVITE_MAX_PENDING:
+        return None, None
+    if not limits.mail_allowed(inviter, email):
         return None, None
     token = secrets.token_urlsafe(24)
     invite = Invite.objects.create(

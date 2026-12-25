@@ -25,3 +25,5 @@ OAUTH2_PROVIDER = {**OAUTH2_PROVIDER, "DCR_ENABLED": True}  # noqa: F405
 import tempfile  # noqa: E402
 
 MEDIA_ROOT = tempfile.mkdtemp(prefix="travel-test-media-")
+
+TEST_RUNNER = "config.testing.Runner"

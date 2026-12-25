@@ -32,6 +32,7 @@ from . import (
     geocoding,
     journeys,
     known,
+    limits,
     mcp_auth,
     overlaps,
     pagedata,
@@ -696,6 +697,11 @@ def app_disconnect(request, pk):
 def place_search(request):
     """Places matching what was typed, for the place picker."""
     query = request.GET.get("q", "").strip()
+    if query and not limits.search_allowed(request.user):
+        # One account can't use up the lookups everyone shares.
+        return JsonResponse(
+            {"results": [], "failed": True, "long": False, "credit": ""}, status=429
+        )
     results, failed = search_checked(query) if query else ([], False)
     return JsonResponse(
         {

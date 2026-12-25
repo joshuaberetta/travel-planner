@@ -119,3 +119,54 @@ def make_stay_private(owner, named):
     )
     stay.companions.add(named.person)
     return stay
+
+
+class CeilingsTests(TestCase):
+    """What one account can make the site send or look up for it."""
+
+    def setUp(self):
+        from django.core.cache import cache
+
+        from .factories import make_user
+
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.ana = make_user("ana")
+
+    def test_mail_to_outside_addresses_has_a_daily_ceiling(self):
+        from travel import limits
+
+        for n in range(limits.MAIL_A_DAY):
+            self.assertTrue(limits.mail_allowed(self.ana, f"p{n}@example.com"))
+        self.assertFalse(limits.mail_allowed(self.ana, "one-more@example.com"))
+
+    def test_the_same_address_is_written_to_a_few_times_a_day_at_most(self):
+        from django.core import mail
+
+        from travel import group, limits, pots
+
+        pot = pots.create(self.ana, "Flat https://evil.example/x share")
+        for _n in range(limits.MAIL_TO_ONE_A_DAY):
+            group.invite_email(self.ana, pot, "kit@example.com")
+        with self.assertRaises(group.GroupError):
+            group.invite_email(self.ana, pot, "kit@example.com")
+        self.assertEqual(len(mail.outbox), limits.MAIL_TO_ONE_A_DAY)
+        # A web address in the title is not sent on as a link.
+        sent = mail.outbox[0]
+        self.assertNotIn("evil.example", sent.subject + sent.body)
+        self.assertNotIn("evil.example", str(sent.alternatives))
+
+    def test_place_searches_have_an_hourly_ceiling(self):
+        from unittest import mock
+
+        from travel import limits
+
+        self.client.force_login(self.ana)
+        with (
+            mock.patch.object(limits, "SEARCHES_AN_HOUR", 2),
+            mock.patch("travel.views.search_checked", return_value=([], False)),
+        ):
+            url = "/places/search/?q=Porto"
+            codes = [self.client.get(url).status_code for _ in range(3)]
+        self.assertEqual(codes[-1], 429)
+        self.assertEqual(codes[0], 200)

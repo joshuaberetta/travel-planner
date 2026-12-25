@@ -31,7 +31,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
-from . import billing, notify, services, wall
+from . import billing, limits, notify, services, wall
 from .language import amount, speaking
 from .mail import send_mail
 from .models import Booking, Event, Expense, Follow, Place, Stay, Trip
@@ -646,6 +646,8 @@ def invite_email(user, trip, email: str, as_role: str = Role.MEMBER) -> TripMemb
         # and nobody real invites a made-up one.
         raise GroupError(_("You can't invite that person."))
     _room(trip)
+    if not limits.mail_allowed(user, email):
+        raise GroupError(_("That's a lot of invitations for one day. Try again tomorrow."))
     member = TripMember.objects.filter(
         trip=trip, user__isnull=True, email__iexact=email, status=Status.INVITED
     ).first()
@@ -702,7 +704,10 @@ def join_url(member) -> str:
 
 
 def _invite_email(member, to: str) -> bool:
-    name = notify.display_name(member.invited_by)
+    # Names and titles are the inviter's words, sent to someone who didn't ask:
+    # no web address in them becomes a link in the site's own email.
+    name = limits.no_addresses(notify.display_name(member.invited_by))
+    title = limits.no_addresses(member.trip.title)
     # By email alone, their language isn't known: the inviter's is the best guess.
     pot = member.trip.pot
     with speaking(member.user) if member.user_id else nullcontext():
@@ -713,11 +718,11 @@ def _invite_email(member, to: str) -> bool:
                 if pot
                 else _("%(name)s invited you to plan %(title)s")
             )
-            % {"name": name, "title": member.trip.title},
+            % {"name": name, "title": title},
             "travel/email/pot_invite.txt" if pot else "travel/email/group_invite.txt",
             {
                 "name": name,
-                "trip": member.trip,
+                "trip": {"title": title},
                 "role": member.get_role_display(),
                 "view_only": member.role == Role.VIEWER,
                 "url": join_url(member),
