@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from travel import costs, group, mcp, pots, trips
-from travel.models import Trip
+from travel.models import Expense, Trip
 
 from . import pages
 from .factories import follow, make_group_trip, make_user
@@ -808,3 +808,156 @@ class OneCurrencyTests(Base):
             charged_amount=2,
         )
         self.assertTrue(self.failed(charged))
+
+
+class AlreadyEnteredTests(Base):
+    """The website asks before the same expense is there twice."""
+
+    def own(self, user, **more):
+        self.client.force_login(user)
+        data = {
+            "description": "Dinner",
+            "category": "food",
+            "date": "2027-03-07",
+            "actual": "42.50",
+            "currency": "EUR",
+            "paid_by": user.person.pk,
+            **more,
+        }
+        return pages.post_page(self.client, reverse("travel:expense_create"), data)
+
+    def pot_cost(self, user, amount="42.50", payer=None, **more):
+        self.client.force_login(user)
+        payer = payer or self.m[user.username]
+        data = {
+            "do": "add",
+            "description": "Dinner",
+            "amount": amount,
+            "currency": "EUR",
+            "date": "2027-03-07",
+            "category": "food",
+            "paid_by": payer.pk,
+            "split": "equal",
+            **{f"in_{m.pk}": "on" for m in self.m.values()},
+            **more,
+        }
+        return pages.post_page(
+            self.client, reverse("travel:group_costs", args=[self.pot.code]), data
+        )
+
+    def asked(self, response) -> list:
+        self.assertEqual(response.status_code, 422)
+        return response.json()["props"]["duplicate"]
+
+    def test_twice_as_an_own_expense(self):
+        self.assertEqual(self.own(self.alex).status_code, 302)
+        [line] = self.asked(self.own(self.alex))
+        self.assertIn("in your own expenses", line)
+        self.assertEqual(Expense.objects.filter(owner=self.alex).count(), 1)
+        self.assertEqual(self.own(self.alex, confirm_duplicate="1").status_code, 302)
+        self.assertEqual(Expense.objects.filter(owner=self.alex).count(), 2)
+
+    def test_an_own_expense_then_the_same_in_the_pot(self):
+        self.own(self.alex)
+        [line] = self.asked(self.pot_cost(self.alex))
+        self.assertIn("in your own expenses", line)
+        self.assertEqual(costs.costs(self.pot).count(), 0)
+
+    def test_twice_in_one_pot_and_by_two_people(self):
+        self.assertEqual(self.pot_cost(self.robin, amount="60").status_code, 302)
+        # Alex enters the dinner Robin paid for and already entered.
+        [line] = self.asked(self.pot_cost(self.alex, amount="60", payer=self.m["robin"]))
+        self.assertIn("Alex and Robin", line)
+        self.assertEqual(costs.costs(self.pot).count(), 1)
+        self.assertEqual(self.net()["alex"], D("-30.00"))
+        self.pot_cost(self.alex, amount="60", payer=self.m["robin"], confirm_duplicate="1")
+        self.assertEqual(costs.costs(self.pot).count(), 2)
+
+    def test_nobody_is_shown_another_persons_own_expense(self):
+        self.own(self.robin)
+        self.assertEqual(self.pot_cost(self.alex).status_code, 302)
+        self.assertEqual(self.own(self.sam).status_code, 302)
+
+
+class PartPaymentTests(Base):
+    def test_a_part_payment_leaves_the_rest_and_keeps_the_total(self):
+        self.cost(self.robin, amount=60, description="Dinner", paid_by="robin")
+        spent = costs.totals(self.pot)
+        self.assertEqual(self.net(), {"alex": D("-30.00"), "robin": D("30.00")})
+        costs.record_payment(
+            self.alex, self.pot, self.m["alex"].pk, self.m["robin"].pk, "12.50", "EUR"
+        )
+        self.assertEqual(self.net(), {"alex": D("-17.50"), "robin": D("17.50")})
+        self.assertEqual(costs.totals(self.pot), spent)
+
+
+class EndedPotTests(Base):
+    def test_money_still_says_what_is_owed_after_a_pot_ends(self):
+        self.cost(self.robin, amount=120, description="Dinner", paid_by="robin")
+        group.stop_sharing(self.alex, self.pot)
+        self.client.force_login(self.alex)
+        [ended] = pages.props(self.client, reverse("travel:money"))["pots"]["ended"]
+        self.assertEqual(ended["title"], "Alex and Robin")
+        self.assertEqual(ended["lines"], ["You owe robin 60.00 EUR"])
+        self.client.force_login(self.robin)
+        [ended] = pages.props(self.client, reverse("travel:money"))["pots"]["ended"]
+        self.assertEqual(ended["lines"], ["alex owes you 60.00 EUR"])
+        # Someone who was never in it sees nothing of it.
+        self.client.force_login(self.sam)
+        self.assertEqual(pages.props(self.client, reverse("travel:money"))["pots"]["ended"], [])
+
+    def test_a_settled_pot_says_nothing_once_ended(self):
+        self.cost(self.robin, amount=120, description="Dinner", paid_by="robin")
+        costs.record_payment(
+            self.alex, self.pot, self.m["alex"].pk, self.m["robin"].pk, "60", "EUR"
+        )
+        group.stop_sharing(self.alex, self.pot)
+        self.client.force_login(self.alex)
+        self.assertEqual(pages.props(self.client, reverse("travel:money"))["pots"]["ended"], [])
+
+
+class SmallThingsTests(Base):
+    def test_a_cost_left_on_other_is_filed_by_its_words(self):
+        self.client.force_login(self.alex)
+        people = {f"in_{m.pk}": "on" for m in self.m.values()}
+        for words, kind in (("Groceries", "groceries"), ("dinner", "food"), ("Thing", "other")):
+            pages.post_page(
+                self.client,
+                reverse("travel:group_costs", args=[self.pot.code]),
+                {
+                    "do": "add",
+                    "description": words,
+                    "amount": str(10 + len(words)),
+                    "currency": "EUR",
+                    "date": "2027-03-07",
+                    "category": "other",
+                    "paid_by": self.m["alex"].pk,
+                    "split": "equal",
+                    **people,
+                },
+            )
+            self.assertEqual(costs.costs(self.pot).get(description=words).category, kind)
+        response = pages.post_page(
+            self.client,
+            reverse("travel:expense_create"),
+            {
+                "description": "Dinner by the river",
+                "category": "other",
+                "date": "2027-03-09",
+                "actual": "31",
+                "currency": "EUR",
+                "paid_by": self.alex.person.pk,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Expense.objects.get(owner=self.alex).category, "food")
+
+    def test_a_booking_added_from_a_stay_starts_on_that_places_clock(self):
+        from .factories import make_place, make_stay
+
+        stay = make_stay(self.alex.person, make_place("Lisbon", 38.72, -9.14, "PT"))
+        self.client.force_login(self.alex)
+        form = pages.props(self.client, reverse("travel:booking_create") + f"?stay={stay.pk}")[
+            "form"
+        ]
+        self.assertEqual(form["fields"]["start_tz"]["value"], "Europe/Lisbon")

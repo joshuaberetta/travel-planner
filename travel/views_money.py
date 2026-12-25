@@ -19,6 +19,7 @@ from . import (
     costs,
     forms_json,
     group,
+    lookalike,
     money,
     pagedata,
     pagedata_group,
@@ -32,6 +33,7 @@ from .dates import write
 from .models import Booking, Expense, Stay, Trip
 from .pages import render_page, url
 from .views import confirm_delete
+from .views_costs import ended_debts
 
 
 def _int(value):
@@ -213,6 +215,7 @@ def money_overview(request):
                     "invitations": [
                         pagedata_group.invitation(m) for m in group.invitations(user) if m.trip.pot
                     ],
+                    "ended": ended_debts(user),
                     "can_start": pots.can_start(user),
                     "new_url": url("pot_new"),
                     "pricing": url("pricing"),
@@ -319,8 +322,22 @@ def _back(expense):
 
 
 def _form_page(request, form, title, expense=None):
+    same = []
     if request.method == "POST":
+        if expense is None and not request.POST.get("confirm_duplicate") and form.is_valid():
+            # Entered already? Ask before there are two.
+            data = form.cleaned_data
+            if data.get("actual") is not None:
+                same = lookalike.lines(
+                    request.user,
+                    data["actual"],
+                    data.get("currency"),
+                    data.get("date"),
+                    booking=data.get("booking"),
+                )
         try:
+            if same:
+                raise services.ServiceError("looks entered already")
             saved = services.save_form(request.user, form, channel="web")
         except services.ServiceError:
             pass  # the form shows its errors
@@ -332,6 +349,7 @@ def _form_page(request, form, title, expense=None):
         "money/ExpenseForm",
         {
             "heading": title,
+            "duplicate": same,
             "form": forms_json.describe(form),
             "cancel": _back(expense) if expense else url("money"),
             "delete_url": url("expense_delete", expense.code) if expense else None,
@@ -408,7 +426,11 @@ def _initial(request) -> dict:
 @billing.requires("money")
 @require_http_methods(["GET", "POST"])
 def expense_create(request):
-    form = services.expense_form(request.user, request.POST or None, initial=_initial(request))
+    data = request.POST.copy() if request.method == "POST" else None
+    if data is not None and data.get("category") in ("", Expense.Kind.OTHER):
+        # Left on "Other": file it by its words ("dinner", "groceries").
+        data["category"] = pots.guess_category(data.get("description")) or Expense.Kind.OTHER
+    form = services.expense_form(request.user, data, initial=_initial(request))
     return _form_page(request, form, _("New budget line or expense"))
 
 

@@ -266,6 +266,11 @@ msgstr "من %(first)s إلى %(last)s: إلى أين؟"
 msgid "%(from)s owes %(to)s %(amount)s %(currency)s"
 msgstr "%(from)s مدين لـ %(to)s بمبلغ %(amount)s %(currency)s"
 
+#: travel/views_costs.py
+#, python-format
+msgid "%(from)s owes you %(amount)s %(currency)s"
+msgstr "%(from)s مدين لك بـ %(amount)s %(currency)s"
+
 #: travel/journeys.py
 #, python-format
 msgid "%(hours)s h"
@@ -4187,7 +4192,7 @@ msgstr "الخطوط"
 
 #: travel/forms_bucket.py travel/forms_json.py travel/models_whatson.py
 msgid "Link"
-msgstr "ربط"
+msgstr "الرابط"
 
 #: travel/contacts.py
 msgid "Link a contact to someone you follow."
@@ -8830,6 +8835,11 @@ msgstr "أنت من ينظّم هذه الرحلة. يلزم تسليمها إل
 msgid "You owe %(name)s"
 msgstr "مستحق عليك لـ%(name)s"
 
+#: travel/views_costs.py
+#, python-format
+msgid "You owe %(to)s %(amount)s %(currency)s"
+msgstr "أنت مدين لـ %(to)s بـ %(amount)s %(currency)s"
+
 #: travel/guides.py
 msgid "You plan around events: conferences, weddings, courses."
 msgstr "تخطط أسفارك حول الأحداث: مؤتمرات وحفلات زفاف ودورات."
@@ -9080,6 +9090,10 @@ msgstr "وتنتهي في"
 msgid "around %(dates)s"
 msgstr "حوالي %(dates)s"
 
+#: travel/lookalike.py
+msgid "as a booking's price"
+msgstr "كسعر لحجز"
+
 #: travel/pagedata.py
 msgid "away for part of it"
 msgstr "غائب لجزء من المدة"
@@ -9264,6 +9278,15 @@ msgstr "إلغاء إسنادها"
 #, python-format
 msgid "handed the trip over to %(name)s"
 msgstr "تسليم الرحلة إلى %(name)s"
+
+#: travel/lookalike.py
+msgid "in your own expenses"
+msgstr "في مصروفاتك الخاصة"
+
+#: travel/lookalike.py
+#, python-format
+msgid "in “%(pot)s”"
+msgstr "في «%(pot)s»"
 
 #: travel/costs.py
 msgid "is owed"
@@ -9587,6 +9610,11 @@ msgstr "صارت «%(what)s» نفقة عمل: مستحقة لك، وخارج إ
 #, python-format
 msgid "“%(what)s” is only yours now, and counts in your spending."
 msgstr "صارت «%(what)s» لك وحدك، وتُحسب في إنفاقك."
+
+#: travel/lookalike.py
+#, python-format
+msgid "“%(what)s”, %(date)s, %(where)s"
+msgstr "«%(what)s»، %(date)s، %(where)s"
 
 #: travel/views_whatson.py
 msgid "“Coffee and a walk on Saturday”, “Fête de la Musique”."

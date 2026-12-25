@@ -24,7 +24,7 @@ interface Props {
   balances: { person: string; owes_you: boolean; size: string; items: number; settle_url: string }[];
   balances_missing: number;
   /** Shared pots you're in; absent on a trip's or a claim's page. */
-  pots?: { list: { title: string; url: string; people: string[] }[]; invitations?: { trip: string; by: string; url: string }[]; can_start: boolean; new_url: string; pricing: string } | null;
+  pots?: { list: { title: string; url: string; people: string[] }[]; invitations?: { trip: string; by: string; url: string }[]; ended?: { title: string; lines: string[] }[]; can_start: boolean; new_url: string; pricing: string } | null;
   rows: Row[]; categories: Pair[]; months: Pair[]; by_trip: Pair[];
 }
 
@@ -142,6 +142,12 @@ export default function Money(p: Props) {
             <p key={i.url} className="card">
               {i.by ? t("{by} invited you to the pot “{trip}”.", { by: i.by, trip: i.trip }) : t("You're invited to the pot “{trip}”.", { trip: i.trip })}{" "}
               <a className="button small" href={i.url}>{t("Join the pot")}</a>
+            </p>
+          ))}
+          {(p.pots.ended ?? []).map((pot) => (
+            <p key={pot.title} className="card pot-ended">
+              <b>{pot.title}</b> <span className="muted small">{t("Pot ended")}</span><br />
+              {pot.lines.join("; ")}
             </p>
           ))}
           {p.pots.list.length > 0 && (

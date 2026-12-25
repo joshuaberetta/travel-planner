@@ -3,7 +3,7 @@
    server does the real sums; what each person pays is previewed here. */
 import { CurrencySelect } from "@/components/CurrencySelect";
 import { useMemo, useState } from "react";
-import { FormErrors } from "@/components/Form";
+import { AlreadyEntered, FormErrors } from "@/components/Form";
 import { Form } from "@/lib/router";
 import { number, T, t, tn } from "../../i18n";
 
@@ -24,8 +24,8 @@ export interface CostFormData {
 const num = (text: string) => { const n = Number(String(text).replace(",", ".")); return Number.isFinite(n) ? n : 0; };
 const money = (n: number) => number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function CostForm({ form, action, errors, submit, receiptsLeft, extra }: {
-  form: CostFormData; action: string; errors: string[]; submit: string; receiptsLeft: number; extra?: Record<string, string>;
+export function CostForm({ form, action, errors, submit, receiptsLeft, extra, duplicate }: {
+  form: CostFormData; action: string; errors: string[]; submit: string; receiptsLeft: number; extra?: Record<string, string>; duplicate?: string[];
 }) {
   const v = form.values;
   const [amount, setAmount] = useState(v.amount);
@@ -63,6 +63,7 @@ export function CostForm({ form, action, errors, submit, receiptsLeft, extra }: 
     <Form action={action} className="form cost-form" encType="multipart/form-data">
       {Object.entries(extra ?? {}).map(([k, val]) => <input key={k} type="hidden" name={k} value={val} />)}
       {errors.length > 0 && <FormErrors form={{ errors }} />}
+      <AlreadyEntered items={duplicate} />
       <p className="cost-what">
         <label htmlFor="cost-description">{t("What was it for?")}</label>
         <input id="cost-description" name="description" defaultValue={v.description} maxLength={200} required />

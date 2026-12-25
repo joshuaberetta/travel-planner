@@ -13,7 +13,7 @@ from django.utils.text import slugify
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods
 
-from . import costs, group, pagedata, pots
+from . import costs, group, lookalike, pagedata, pots
 from .currencies import CURRENCIES
 from .dates import format_dates
 from .language import amount
@@ -361,12 +361,28 @@ def group_costs(request, code):
     try:
         if do == "add":
             posted = _posted(request)
+            if posted["category"] in ("", Expense.Kind.OTHER):
+                # Left on "Other": file it by its words, as a quick entry is.
+                posted["category"] = pots.guess_category(posted["description"]) or "other"
+            same = (
+                []
+                if request.POST.get("confirm_duplicate")
+                else lookalike.lines(
+                    request.user, posted["amount"], posted["currency"], posted["date"], trip
+                )
+            )
             try:
+                if same:
+                    raise costs.CostError("")  # ask first: nothing is saved
                 cost = costs.save_cost(request.user, trip, posted)
             except costs.CostError as exc:
                 props = _page_props(
-                    request, trip, _form(trip, request.user, posted=posted), [str(exc)]
+                    request,
+                    trip,
+                    _form(trip, request.user, posted=posted),
+                    [str(exc)] if str(exc) else [],
                 )
+                props["duplicate"] = same
                 return render_page(
                     request,
                     "group/Costs",
@@ -597,3 +613,39 @@ def open_debts(trip) -> list[str]:
         for currency, by in net.items()
         for a, b, v in costs.settle(by)
     ]
+
+
+def ended_debts(user) -> list[dict]:
+    """What this person still owes or is owed in pots that have ended. Ending
+    a pot takes its page away from everyone, so without this the balance was
+    nowhere. Only their own lines: nobody sees what two others owe each other."""
+    from .models import Trip
+
+    ended = Trip.objects.filter(
+        pot=True, shared=False, members__user=user, members__status=pots.Status.JOINED
+    ).distinct()
+    out = []
+    for trip in ended:
+        rows = list(costs.costs(trip))
+        if not rows:
+            continue
+        known = costs.everyone(trip)
+        me = next((pk for pk, m in known.items() if m.user_id == user.pk), None)
+        net = pots.balances(trip, rows, pots.count(trip, rows))
+        lines = []
+        for currency, by in net.items():
+            for a, b, v in costs.settle(by):
+                money_ = {"amount": _money(v), "currency": currency}
+                if a == me:
+                    lines.append(
+                        _("You owe %(to)s %(amount)s %(currency)s")
+                        % {"to": costs.name(known[b]), **money_}
+                    )
+                elif b == me:
+                    lines.append(
+                        _("%(from)s owes you %(amount)s %(currency)s")
+                        % {"from": costs.name(known[a]), **money_}
+                    )
+        if lines:
+            out.append({"title": trip.title, "lines": lines})
+    return out

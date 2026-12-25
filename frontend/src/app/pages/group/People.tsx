@@ -138,6 +138,9 @@ export default function People({ trip, me, members, pending, pending_count, room
               : others.length === 0
                 ? t("You organise this trip. To leave it, hand it over to someone first (nobody else has joined yet), or end the group trip.")
                 : t("You organise this trip. To leave it, hand it over to someone first, or end the group trip.")}</p>
+            {trip.pot && (trip.debts?.length ?? 0) > 0 && (
+              <p className="small"><b>{t("Still owed:")}</b> {trip.debts!.join("; ")}. {t("Settle that before ending the pot, or note it.")}</p>
+            )}
             <PostButton to={urls.trip} data={{ do: "stop_sharing" }} className="button secondary small"
               confirm={trip.pot
                 ? (trip.debts?.length

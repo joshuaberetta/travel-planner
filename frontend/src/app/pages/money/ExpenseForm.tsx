@@ -1,4 +1,4 @@
-import { Field, Fields, FormErrors, type DjangoForm, HiddenFields } from "@/components/Form";
+import { AlreadyEntered, Field, Fields, FormErrors, type DjangoForm, HiddenFields } from "@/components/Form";
 import { FormActions } from "@/components/Money";
 import { Form, PostButton } from "@/lib/router";
 import { useState } from "react";
@@ -6,9 +6,9 @@ import { t, tn } from "../../../i18n";
 
 interface Receipts { upload: string; max: number; is_work: boolean; list: { id: number; name: string; url: string }[] }
 interface Kind { now: "personal" | "work"; url: string; pots: { code: string; title: string }[] }
-interface Props { heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null; work_for_names?: string[] }
+interface Props { heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null; work_for_names?: string[]; duplicate?: string[] }
 
-export default function ExpenseForm({ heading, form, cancel, delete_url, receipts, kind, work_for_names }: Props) {
+export default function ExpenseForm({ heading, form, cancel, delete_url, receipts, kind, work_for_names, duplicate }: Props) {
   const f = form.fields;
   const some = (name: string, min: number) => (f[name]?.choices?.length ?? 0) >= min;
   const claimFilled = ["purpose", "work_event", "attendees", "charged", "rate"].some((n) => f[n]?.value || f[n]?.errors?.length);
@@ -28,6 +28,7 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
       <h1>{heading}</h1>
       <Form className="card form" onChange={onWork}>
         <FormErrors form={form} />
+        <AlreadyEntered items={duplicate} />
         <HiddenFields form={form} />
         <Field field={f.description} />
         <Fields form={form} names={[

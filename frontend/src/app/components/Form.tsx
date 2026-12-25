@@ -12,6 +12,20 @@ export function FormErrors({ form }: { form: Pick<FormData_, "errors"> }) {
   return <div className="error box" role="alert">{form.errors.map((e) => <p key={e}>{e}</p>)}</div>;
 }
 
+/** Shown when what was sent looks like an expense already entered: nothing was
+ *  saved, and sending the form again (it now carries the go-ahead) keeps both. */
+export function AlreadyEntered({ items }: { items?: string[] }) {
+  if (!items?.length) return null;
+  return (
+    <div className="error box" role="alert">
+      <input type="hidden" name="confirm_duplicate" value="1" />
+      <p><strong>{t("This looks like one already entered:")}</strong></p>
+      <ul>{items.map((line) => <li key={line}>{line}</li>)}</ul>
+      <p>{t("Nothing was saved. If it is another expense, save again to keep both.")}</p>
+    </div>
+  );
+}
+
 /** One field: label, control, help and errors. `children` replaces the help text. */
 export function Field({ field, label, children }: { field: FieldData | undefined; label?: string; children?: ReactNode }) {
   const id = useId();
