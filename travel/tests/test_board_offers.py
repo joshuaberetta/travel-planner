@@ -214,6 +214,11 @@ class ThreadsPageTests(OfferBase):
         need = pages.props(self.client, self.page)["groups"][0]["needs"][0]
         self.assertTrue(need["settled"])
         self.assertEqual(self.badge(), 0)
+        # The connector counts as the website does.
+        said = self.data("list_open_threads", {})
+        self.assertEqual((said["waiting_on_user"], said["only_to_mark_as_done"]), (0, 1))
+        [listed] = self.data("list_boards", {})["boards"]
+        self.assertEqual(listed["waiting_on_owner"], 0)
         boards_page = pages.props(self.client, reverse("travel:boards"))
         self.assertEqual(boards_page["boards"][0]["needs_you"], 0)
 

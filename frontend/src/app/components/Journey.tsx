@@ -481,7 +481,7 @@ function Down({ feed, today, blocks = [] }: Props) {
             if (col < 0 || !friend) return null;
             return (
               <div key={`${m.key}-${person}`} className="jr-meet" aria-hidden="true" style={{ top: y(m.start), height: y(m.end) - y(m.start), "--col": col } as CSSProperties}>
-                <span>{friend.is_me ? t("With you") : t("With {name}", { name: friend.name })}</span>
+                <span>{m.close ? (friend.is_me ? t("Near you") : t("Near {name}", { name: friend.name })) : friend.is_me ? t("With you") : t("With {name}", { name: friend.name })}</span>
               </div>
             );
           }))}

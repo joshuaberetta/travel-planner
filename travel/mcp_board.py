@@ -88,7 +88,9 @@ def _list(user, arguments: dict, channel: str = "mcp") -> dict:
                 "last_change": b.updated.isoformat(timespec="minutes"),
                 "open_cards": len(open_cards),
                 "waiting_on_you": sum(1 for c in open_cards if c.waiting_on == Party.ASSISTANT),
-                "waiting_on_owner": sum(1 for c in open_cards if c.waiting_on == Party.OWNER),
+                "waiting_on_owner": sum(
+                    1 for c in open_cards if c.waiting_on == Party.OWNER and not boards.settled(c)
+                ),
             }
         )
     return {"boards": rows}
@@ -183,7 +185,11 @@ def _threads(user, arguments: dict, channel: str = "mcp") -> dict:
     live = [o for n in needs for o in n["offers"] if o["status"] in boards.LIVE]
     return {
         "open_cards": len(needs),
-        "waiting_on_user": sum(1 for n in needs if n["waiting_on"] == Party.OWNER),
+        # As on the website: a card that only needs closing waits for no answer.
+        "waiting_on_user": sum(
+            1 for n in needs if n["waiting_on"] == Party.OWNER and not n["settled"]
+        ),
+        "only_to_mark_as_done": sum(1 for n in needs if n["settled"]),
         "waiting_on_you": sum(1 for n in needs if n["waiting_on"] == Party.ASSISTANT),
         "offers_open": len(live),
         "offers_without_an_answer": sum(1 for o in live if o["status"] == "asked"),

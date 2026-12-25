@@ -719,6 +719,8 @@
  "My travel map": "Mi mapa de viajes",
  "Name": "Nombre",
  "Near the sea": "Cerca del mar",
+ "Near you": "Cerca de ti",
+ "Near {name}": "Cerca de {name}",
  "Neither of you has been to {places} yet.": "Ninguna de las dos personas ha estado aún en {places}.",
  "New board": "Nuevo tablero",
  "New conversation": "Nueva conversación",

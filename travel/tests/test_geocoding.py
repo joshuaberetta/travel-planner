@@ -128,6 +128,14 @@ class OnePlaceOnceTests(TestCase):
         )
         self.assertEqual([r.source_id for r in rows], ["a"])
 
+    def test_a_city_and_the_province_named_after_it_read_the_same_and_are_one_row(self):
+        # The province's middle is some 35 km from the city: past the town rule.
+        rows = self.search(
+            self.found("Leuven", 50.88, 4.70, ident="a"),
+            self.found("Leuven", 51.10, 5.05, kind="state", ident="b"),
+        )
+        self.assertEqual([r.source_id for r in rows], ["a"])
+
     def test_a_town_of_the_same_name_elsewhere_is_another_place(self):
         rows = self.search(
             self.found("Leuven", 50.88, 4.70, ident="a"), self.found("Leuven", 52.4, 5.9, ident="b")
