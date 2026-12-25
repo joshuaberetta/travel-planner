@@ -6,6 +6,7 @@ import base64
 import io
 import shutil
 import tempfile
+from datetime import UTC, date, datetime
 from decimal import Decimal as D
 from unittest.mock import patch
 
@@ -14,10 +15,12 @@ from django.test import override_settings
 from django.urls import reverse
 from PIL import Image
 
-from travel import money
+from travel import costs, money
 from travel.models import Change, Expense, ExpenseReceipt
+from travel.models_costs import TripCost
 
 from . import pages
+from .factories import make_booking, make_place, make_stay
 from .test_pots import Base
 
 PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
@@ -391,7 +394,13 @@ class ClaimDetailTests(WorkBase):
 
     def test_marking_several_at_once_is_logged_and_checked(self):
         ids = [
-            self.expense(self.alex, description=name, actual=10, expense_kind="work")["id"]
+            self.expense(
+                self.alex,
+                description=name,
+                actual=10,
+                expense_kind="work",
+                confirm_duplicate=True,  # three of the same amount on one day, and meant
+            )["id"]
             for name in ("Train", "Hotel", "Taxi")
         ]
         own = self.expense(self.alex, description="Haircut", actual=25)["id"]
@@ -584,3 +593,138 @@ class ChartTests(WorkBase):
         )
         only = pages.props(self.client, reverse("travel:money") + "?year=2026&kind=work")["charts"]
         self.assertEqual(only["categories"], [{"label": "Shopping", "value": 7.0}])
+
+
+class QuickEntryTests(WorkBase):
+    """add_expense takes a few words, like the pot's quick entry."""
+
+    def test_what_is_not_said_is_filled_in_and_listed(self):
+        make_stay(
+            self.alex.person,
+            make_place(name="Bangkok", country="TH"),
+            date(2026, 3, 1),
+            date(2026, 3, 20),
+        )
+        reply = self.call(
+            self.alex, "add_expense", description="dinner", actual=600, date="2026-03-07"
+        )
+        item = reply["item"]
+        self.assertEqual((item["currency"], item["category"]), ("THB", "food"))
+        self.assertEqual(
+            reply["filled_in"],
+            [
+                "THB, the currency where you are staying (TH)",
+                "the category eating out, from the words",
+            ],
+        )
+        # With no stay that day, the home currency; said things are left alone.
+        away = self.call(self.alex, "add_expense", description="thing", actual=5, date="2026-06-01")
+        self.assertEqual((away["item"]["currency"], away["item"]["category"]), ("EUR", "other"))
+        said = self.call(
+            self.alex,
+            "add_expense",
+            description="dinner",
+            actual=7,
+            currency="USD",
+            category="groceries",
+            date="2026-03-08",
+        )
+        self.assertNotIn("filled_in", said)
+
+    def test_the_same_expense_twice_is_asked_about(self):
+        first = self.expense(self.alex, description="Work meal", actual=75, expense_kind="work")
+        again = self.call(
+            self.alex,
+            "add_expense",
+            description="Meal",
+            actual=75,
+            currency="EUR",
+            date="2026-03-08",
+            expense_kind="work",
+        )
+        self.assertFalse(again["saved"])
+        self.assertEqual(again["possible_duplicate"][0]["expense_id"], first["id"])
+        self.assertEqual(Expense.objects.filter(owner=self.alex).count(), 1)
+        sure = self.call(
+            self.alex,
+            "add_expense",
+            description="Meal",
+            actual=75,
+            currency="EUR",
+            date="2026-03-08",
+            confirm_duplicate=True,
+        )
+        self.assertEqual(sure["action"], "create")
+        # Three days on it is another expense, and changing one never asks.
+        self.expense(self.alex, description="Meal", actual=75, date="2026-03-12")
+        self.expense(self.alex, id=first["id"], description="Work lunch")
+        # Someone else's same amount is nobody's duplicate.
+        self.expense(self.robin, description="Meal", actual=75, date="2026-03-08")
+
+    def test_a_booking_typed_into_the_pot_is_asked_about(self):
+        booking = make_booking(
+            self.alex,
+            title="Harbour hotel",
+            kind="lodging",
+            cost=200,
+            currency="EUR",
+            starts_at=datetime(2026, 3, 6, 15, 0, tzinfo=UTC),
+        )
+        typed = self.call(
+            self.alex,
+            "save_group_cost",
+            code=self.pot.code,
+            description="Hotel",
+            amount=200,
+            currency="EUR",
+            date="2026-03-06",
+        )
+        self.assertFalse(typed["saved"])
+        self.assertEqual(typed["possible_duplicate"][0]["booking_id"], booking.pk)
+        self.assertIn("booking_id", typed["note"])
+        self.assertEqual(self.pot.costs.count(), 0)
+        linked = self.call(self.alex, "save_group_cost", code=self.pot.code, booking_id=booking.pk)
+        self.assertFalse(self.failed(linked), linked)
+        self.assertEqual(self.pot.costs.count(), 1)
+        # And the other way round: a pot cost, then typed as an own expense.
+        own = self.call(
+            self.alex,
+            "add_expense",
+            description="Hotel",
+            actual=200,
+            currency="EUR",
+            date="2026-03-06",
+        )
+        self.assertFalse(own["saved"])
+        self.assertIn("pot", own["possible_duplicate"][0]["where"])
+
+
+class OutOfThePotTests(WorkBase):
+    def test_a_cost_taken_out_cannot_be_put_back_a_second_time(self):
+        cost = self.cost(self.alex, description="Printer ink", amount=40, date="2026-03-06")
+        self.call(
+            self.alex,
+            "set_expense_kind",
+            code=self.pot.code,
+            cost_id=cost["id"],
+            kind="work",
+        )
+        self.assertEqual(
+            Expense.objects.filter(owner=self.alex, description="Printer ink").count(), 1
+        )
+        self.assertEqual(TripCost.objects.filter(trip=self.pot).count(), 0)
+        self.assertEqual(list(costs.removed(self.pot)), [])
+        with self.assertRaises(costs.CostError):
+            costs.restore_cost(self.alex, self.pot, cost["id"])
+        # A cost someone simply removes can still be put back.
+        other = self.cost(self.alex, description="Bread", amount=4, date="2026-03-06")
+        costs.delete_cost(self.alex, TripCost.objects.get(pk=other["id"]))
+        self.assertEqual(len(costs.removed(self.pot)), 1)
+
+    def test_the_work_tab_says_what_is_owed_back(self):
+        self.expense(self.alex, description="Train", actual=30, expense_kind="work")
+        self.client.force_login(self.alex)
+        kinds = pages.props(self.client, reverse("travel:money") + "?year=2026")["kinds"]
+        work_tab = next(k for k in kinds if k["key"] == "work")
+        self.assertEqual((work_tab["spent"], work_tab["owed"]), ("0.00", "30.00"))
+        self.assertEqual(next(k for k in kinds if k["key"] == "personal")["owed"], "")

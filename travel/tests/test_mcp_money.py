@@ -121,6 +121,7 @@ class MoneyToolTests(TestCase):
             date=str(self.d),
             planned=300,
             actual="255",
+            currency="EUR",  # said, or it would be the stay's own currency
             stay_id=self.stay.pk,
         )
         self.ok(

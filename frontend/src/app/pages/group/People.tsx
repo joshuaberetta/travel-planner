@@ -9,7 +9,7 @@ import "../../../styles/group.css";
 import { t, T, tn } from "../../../i18n";
 
 interface Props {
-  trip: { code: string; title: string };
+  trip: { code: string; title: string; pot?: boolean };
   me: { member: number; role: Member["role"]; can_manage: boolean; owner: boolean };
   members: Member[];
   pending: { id: number; name: string; role_label: string; by_email: boolean; link: string | null }[] | null;
@@ -43,7 +43,7 @@ export default function People({ trip, me, members, pending, pending_count, room
   return (
     <div className="narrow group-trip">
       <Back href={urls.trip}>{trip.title}</Back>
-      <h1>{t("People on this trip")}</h1>
+      <h1>{trip.pot ? t("People in this pot") : t("People on this trip")}</h1>
       <ul className="g-members card">
         {members.map((m) => (
           <li key={m.id}>
@@ -112,33 +112,45 @@ export default function People({ trip, me, members, pending, pending_count, room
               <Field field={form.fields.email} />
               <Field field={form.fields.role} />
               <div className="form-actions"><button type="submit" className="button">{t("Send invitation")}</button></div>
-              <p className="muted small"><T text="Joining is free. Up to {max} people, invitations included. They see the route, tasks, ideas, the feed and shared bookings, nothing else of yours." max={max} /></p>
+              <p className="muted small">{trip.pot
+                ? <T text="Joining is free. Up to {max} people, invitations included. They see the pot's costs, who paid and who owes whom, nothing else of yours." max={max} />
+                : <T text="Joining is free. Up to {max} people, invitations included. They see the route, tasks, ideas, the feed and shared bookings, nothing else of yours." max={max} />}</p>
               <p className="small">
                 <T text="Not sure of their address, or they're not on here yet? <button>Make a link to send yourself</button>. Anyone you give it to can make a free account and join. Each link works once."
                   button={<PostButton to={urls.trip} data={{ do: "member_link" }} className="link">{null}</PostButton>} />
               </p>
             </Form>
-          ) : <p className="empty"><T text="This trip is full: {max} people at most, invitations included." max={max} /></p>}
+          ) : <p className="empty">{trip.pot
+            ? <T text="This pot is full: {max} people at most, invitations included." max={max} />
+            : <T text="This trip is full: {max} people at most, invitations included." max={max} />}</p>}
         </>
       )}
 
       <h2>{t("You")}</h2>
       <div className="card g-you">
-        <p><T text="<a>Your part of the trip</a>: which days you join, your budget, and emails." a={<a href={urls.me} />} /></p>
+        <p>{trip.pot
+          ? <T text="<a>Your own settings for this pot</a>." a={<a href={urls.me} />} />
+          : <T text="<a>Your part of the trip</a>: which days you join, your budget, and emails." a={<a href={urls.me} />} />}</p>
         {me.owner ? (
           <>
-            <p className="muted small">{others.length === 0
-              ? t("You organise this trip. To leave it, hand it over to someone first (nobody else has joined yet), or end the group trip.")
-              : t("You organise this trip. To leave it, hand it over to someone first, or end the group trip.")}</p>
+            <p className="muted small">{trip.pot
+              ? t("You started this pot. To leave it, hand it over to someone first, or end it for everyone.")
+              : others.length === 0
+                ? t("You organise this trip. To leave it, hand it over to someone first (nobody else has joined yet), or end the group trip.")
+                : t("You organise this trip. To leave it, hand it over to someone first, or end the group trip.")}</p>
             <PostButton to={urls.trip} data={{ do: "stop_sharing" }} className="button secondary small"
-              confirm={t("Make “{title}” private again? Everyone else loses access at once. What was written is kept and comes back if you share it again.", { title: trip.title })}>
-              {t("End the group trip")}
+              confirm={trip.pot
+                ? t("End “{title}” for everyone? The others lose access at once. Its costs are kept and come back if you share it again.", { title: trip.title })
+                : t("Make “{title}” private again? Everyone else loses access at once. What was written is kept and comes back if you share it again.", { title: trip.title })}>
+              {trip.pot ? t("End the pot") : t("End the group trip")}
             </PostButton>
           </>
         ) : (
           <PostButton to={urls.trip} data={{ do: "leave" }} className="button secondary small"
-            confirm={t("Leave “{title}”? Your own bookings and stays go with you; what you wrote in the feed stays.", { title: trip.title })}>
-            {t("Leave this trip")}
+            confirm={trip.pot
+              ? t("Leave “{title}”? The costs you added and your share of the others stay in the pot.", { title: trip.title })
+              : t("Leave “{title}”? Your own bookings and stays go with you; what you wrote in the feed stays.", { title: trip.title })}>
+            {trip.pot ? t("Leave this pot") : t("Leave this trip")}
           </PostButton>
         )}
       </div>

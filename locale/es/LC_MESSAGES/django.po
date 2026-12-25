@@ -9271,6 +9271,11 @@ msgstr "allí desde el %(day)s"
 msgid "there until %(day)s"
 msgstr "allí hasta el %(day)s"
 
+#: travel/said.py
+#, python-format
+msgid "took a cost out of the pot: %(what)s"
+msgstr "sacó un gasto del bote: %(what)s"
+
 #: travel/views.py
 msgid "trip"
 msgstr "viaje"

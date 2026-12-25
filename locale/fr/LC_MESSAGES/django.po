@@ -9271,6 +9271,11 @@ msgstr "sur place à partir du %(day)s"
 msgid "there until %(day)s"
 msgstr "sur place jusqu'au %(day)s"
 
+#: travel/said.py
+#, python-format
+msgid "took a cost out of the pot: %(what)s"
+msgstr "a retiré une dépense du pot : %(what)s"
+
 #: travel/views.py
 msgid "trip"
 msgstr "voyage"

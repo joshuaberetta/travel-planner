@@ -214,15 +214,23 @@ def _save(user, arguments: dict, channel: str = "mcp") -> dict:
     if cost is None and trip.pot and not arguments.get("confirm_duplicate"):
         known = costs.everyone(trip)
         same = [costs.cost_dict(c, known) for c in costs.duplicates(trip, amount, code, day)]
+        if not same and booking is None:
+            from .mcp_money import _same_expense
+
+            # Entered elsewhere first: the user's own expenses, another pot, a booking.
+            same = _same_expense(
+                user, {"actual": amount, "currency": code, "date": day, "booking": None}
+            )
     if same:
         return {
             "saved": False,
             **({"dry_run": True} if arguments.get("dry_run") else {}),
             "possible_duplicate": same,
-            "note": "Nothing was saved: the same amount and currency is already in the pot "
-            "within a day of this one. Ask the user. If it is the same expense, leave it or "
-            "change that one with cost_id; if it is another, send this again with "
-            "confirm_duplicate true.",
+            "note": "Nothing was saved: the same amount and currency is already recorded "
+            "within a day of this one, in this pot or elsewhere of the user's (each says "
+            "where). Ask the user. If it is the same expense, leave it or change that one "
+            "with cost_id; a booking's price goes in the pot with booking_id, so it counts "
+            "once; if it is another expense, send this again with confirm_duplicate true.",
         }
     if arguments.get("dry_run"):
         label = data.get("label")

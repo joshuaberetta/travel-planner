@@ -9,7 +9,7 @@ import { T, t, tn } from "../../../i18n";
 
 export interface CostRow {
   id: number; payment: boolean; description: string; amount: string; currency: string; date: string;
-  category: string; paid_by: string; paid_by_you: boolean; split: string; notes: string;
+  category: string; paid_by: string; paid_by_you: boolean; in_pot?: string; rough?: boolean; no_rate?: boolean; split: string; notes: string;
   parts: { name: string; you: boolean; amount: string }[];
   receipts: { id: number; url: string }[];
   can_change: boolean; mine?: boolean; edit_url: string | null; label?: string;
@@ -217,7 +217,7 @@ export default function Costs({ trip, pot, locked, can_post, spent, balances, co
       {form && (
         <details className="card g-fold" open={errors.length > 0 || costs.length === 0}>
           <summary><T text="<span>+</span> Add a cost" span={<span className="g-plus" aria-hidden="true" />} /></summary>
-          <CostForm form={form} action={urls.self} errors={errors} submit={t("Add cost")} receiptsLeft={form.max_receipts} extra={{ do: "add" }} />
+          <CostForm key={`${costs.length}:${costs[0]?.id ?? 0}`} form={form} action={urls.self} errors={errors} submit={t("Add cost")} receiptsLeft={form.max_receipts} extra={{ do: "add" }} />
         </details>
       )}
 
@@ -228,7 +228,9 @@ export default function Costs({ trip, pot, locked, can_post, spent, balances, co
             {costs.map((c) => (
               <li key={c.id} className={`card cost${c.payment ? " payment" : ""}`}>
                 <div className="cost-main">
-                  <div className="cost-title"><b>{c.description}</b><span className="cost-amount">{c.amount} <small>{c.currency}</small></span></div>
+                  <div className="cost-title"><b>{c.description}</b><span className="cost-amount">{c.amount} <small>{c.currency}</small>
+                    {c.in_pot && <small className="muted cost-in-pot">{c.rough ? t("about {amount}", { amount: c.in_pot }) : c.in_pot}</small>}
+                    {c.no_rate && <small className="muted cost-in-pot">{t("no rate yet")}</small>}</span></div>
                   <div className="small muted">
                     {c.date}{!c.payment && <> · {c.paid_by_you ? t("You paid") : t("{name} paid", { name: c.paid_by })} · {c.split.toLowerCase()}{c.category && ` · ${c.category}`}{c.label && ` · ${c.label}`}</>}
                   </div>
