@@ -693,6 +693,11 @@ msgstr "يدير %(site_name)s: %(legal_operator)s."
 
 #: travel/pagedata_people.py
 #, python-format
+msgid "%(start)s to %(end)s"
+msgstr "%(start)s إلى %(end)s"
+
+#: travel/pagedata_people.py
+#, python-format
 msgid "%(start)s → %(end)s (%(time)s apart)"
 msgstr "%(start)s ← %(end)s (بفارق %(time)s)"
 
@@ -1545,6 +1550,10 @@ msgstr "بنغلاديش"
 msgid "Barbados"
 msgstr "بربادوس"
 
+#: travel/models.py travel/views_known.py
+msgid "Based there from"
+msgstr "يقيم هناك منذ"
+
 #: travel/seasons.py
 msgid "Beaches"
 msgstr "الشواطئ"
@@ -2136,6 +2145,10 @@ msgstr "التكاليف"
 #, python-format
 msgid "Costs · %(trip)s"
 msgstr "التكاليف · %(trip)s"
+
+#: travel/models.py
+msgid "Could you stay with them?"
+msgstr "هل يمكنك الإقامة عنده؟"
 
 #: travel/bucket_research.py
 msgid "Couldn't add that one. Add it by hand instead."
@@ -3341,6 +3354,11 @@ msgstr "ها هي جنبًا إلى جنب. يمكن إضافة المزيد أ�
 msgid "Hi %(name)s,"
 msgstr "مرحبًا %(name)s،"
 
+#: travel/known.py
+#, python-format
+msgid "Hi %(name)s, I'll be in %(place)s %(dates)s. Are you around? "
+msgstr "مرحبًا %(name)s، سأكون في %(place)s %(dates)s. هل ستكون هناك؟ "
+
 #: templates/travel/email/note_arrived.txt templates/travel/email/note_ask.txt
 #: templates/travel/email/note_leaving.txt
 #, python-format
@@ -3665,6 +3683,10 @@ msgstr "تم اختياره."
 msgid "It will act as you, <strong>%(name)s</strong>, and can:"
 msgstr "سيتصرف باسمك، <strong>%(name)s</strong>، ويمكنه:"
 
+#: travel/known.py
+msgid "It would be great to meet up."
+msgstr "سيكون رائعًا أن نلتقي."
+
 #: travel/bucket.py
 msgid "It's your own adventure."
 msgstr "هذه مغامرتك أنت."
@@ -3859,6 +3881,14 @@ msgstr "لاتفيا"
 #: travel/views_history.py
 msgid "Leaderboard"
 msgstr "لوحة الصدارة"
+
+#: travel/models.py travel/views_known.py
+msgid "Leave blank if always."
+msgstr "اتركه فارغًا إن كان دائمًا."
+
+#: travel/models.py travel/views_known.py
+msgid "Leave blank if still there."
+msgstr "اتركه فارغًا إن كان ما زال هناك."
 
 #: travel/models.py
 msgid "Leave blank to use your default."
@@ -4133,6 +4163,10 @@ msgstr "موريتانيا"
 #: travel/countries.py
 msgid "Mauritius"
 msgstr "موريشيوس"
+
+#: travel/models.py
+msgid "Maybe: worth asking"
+msgstr "ربما: يستحق السؤال"
 
 #: travel/countries.py
 msgid "Mayotte"
@@ -4697,6 +4731,10 @@ msgstr "غير قابل للاسترداد"
 
 #: travel/models_group.py
 msgid "Not said"
+msgstr "غير محدد"
+
+#: travel/models.py
+msgid "Not set"
 msgstr "غير محدد"
 
 #: travel/services.py
@@ -7160,6 +7198,10 @@ msgstr "أصبحت هذه رحلة جماعية. يمكنك الآن دعوة ا
 msgid "This is a group trip: its route, tasks, ideas and feed go for everyone on it. Your stays stay in your plan."
 msgstr "هذه رحلة جماعية: يختفي مسارها ومهامها وأفكارها وموجزها لدى كل من فيها. وتبقى إقاماتك في خطتك."
 
+#: travel/views_known.py
+msgid "This is before the day they moved there."
+msgstr "هذا قبل يوم انتقاله إلى هناك."
+
 #: travel/visa.py
 msgid "This is the day you entered from the stamp or visa. If it has been extended, change it on the stay and the reminders start again."
 msgstr "هذا هو اليوم الذي أدخلته من الختم أو التأشيرة. إذا مُدِّد، غيّره في الإقامة فتبدأ التذكيرات من جديد."
@@ -7277,6 +7319,10 @@ msgctxt "place"
 msgid "To"
 msgstr "إلى"
 
+#: travel/pagedata.py
+msgid "To ask to stay"
+msgstr "لطلب الإقامة"
+
 #: travel/models.py
 msgid "To call if plans change."
 msgstr "للاتصال إذا تغيّرت الخطط."
@@ -7297,6 +7343,10 @@ msgstr "مهامي"
 #: templates/travel/email/invite_accepted.txt
 msgid "To let them see your plans, follow back or approve them when they ask:"
 msgstr "لإتاحة رؤية خططك لهذا الشخص، يمكن رد المتابعة أو الموافقة على طلبه عند وصوله:"
+
+#: travel/pagedata.py
+msgid "To meet up"
+msgstr "للقاء"
 
 #: templates/travel/email/newsletter.txt travel/notify.py
 #, python-format
@@ -7561,7 +7611,7 @@ msgstr "تطبيق بلا اسم"
 msgid "Unsubscribe"
 msgstr "إلغاء الاشتراك في الرسائل"
 
-#: travel/forms_group.py
+#: travel/forms_group.py travel/models.py travel/views_known.py
 msgid "Until"
 msgstr "حتى"
 
@@ -8131,6 +8181,10 @@ msgstr "العالم المُغطّى"
 msgid "Would join"
 msgstr "يرغب في الانضمام"
 
+#: travel/known.py
+msgid "Would there be any chance I could stay with you for a night or two?"
+msgstr "هل يمكن أن أقيم عندك ليلة أو ليلتين؟"
+
 #: travel/assistant.py
 msgid "Write a question first."
 msgstr "اكتب سؤالًا أولًا."
@@ -8162,6 +8216,10 @@ msgstr "اليمن"
 #: travel/flex.py
 msgid "Yes"
 msgstr "نعم"
+
+#: travel/models.py
+msgid "Yes, they've offered"
+msgstr "نعم، عرض ذلك"
 
 #: travel/nav.py
 msgid "You"
@@ -8434,6 +8492,10 @@ msgstr "ملاحظاتك على هذه الرحلة"
 msgid "Your own estimate, in the decision's currency."
 msgstr "تقديرك الخاص، بعملة القرار."
 
+#: travel/models.py
+msgid "Your own note. Never guessed, never shown to them."
+msgstr "ملاحظتك الخاصة. لا تُخمَّن أبدًا ولا تُعرض عليه."
+
 #: travel/forms_bucket.py
 msgid "Your own sections, separated by commas: “Hikes, Europe, With the kids”."
 msgstr "أقسامك الخاصة، مفصولة بفواصل: «مسارات مشي، أوروبا، مع الأطفال»."
@@ -8518,6 +8580,24 @@ msgstr "إضافة «%(idea)s» إلى المسار"
 #: travel/models_decide.py
 msgid "and ends"
 msgstr "وتنتهي في"
+
+#: travel/pagedata.py
+msgid "away for part of it"
+msgstr "غائب لجزء من المدة"
+
+#: travel/pagedata.py
+#, python-format
+msgid "away for part of it, in %(place)s"
+msgstr "غائب لجزء من المدة، في %(place)s"
+
+#: travel/pagedata.py
+msgid "away then"
+msgstr "غائب حينها"
+
+#: travel/pagedata.py
+#, python-format
+msgid "away then, in %(place)s"
+msgstr "غائب حينها، في %(place)s"
 
 #: travel/views.py
 msgid "booking"
@@ -8653,6 +8733,11 @@ msgstr "مجانًا"
 #, python-format
 msgid "from %(date)s"
 msgstr "من %(date)s"
+
+#: travel/pagedata_people.py
+#, python-format
+msgid "from %(start)s"
+msgstr "منذ %(start)s"
 
 #: travel/flex.py
 #, python-format
@@ -8857,6 +8942,11 @@ msgstr "رحلة"
 #, python-format
 msgid "until %(date)s"
 msgstr "حتى %(date)s"
+
+#: travel/pagedata_people.py
+#, python-format
+msgid "until %(end)s"
+msgstr "حتى %(end)s"
 
 #: travel/flex.py
 #, python-format

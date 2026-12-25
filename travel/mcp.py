@@ -329,13 +329,25 @@ def _where_is(user, arguments: dict, channel: str = "mcp") -> dict:
             "hint": "Several people match; call again with person_id.",
         }
     found = services.where_is(user, people[0], on)
-    return {
+    out = {
         "date": on.isoformat(),
         "found": True,
         "person": {"id": found.person.pk, "name": found.person.name},
         "stays": found.stays,
         "note": "" if found.stays else "No stay you can see on this date.",
     }
+    if found.person.user_id != user.pk:
+        from . import known, mcp_bases
+
+        bases = [mcp_bases.base_dict(kp) for kp in known.base_on(user, found.person, on)]
+        if bases:
+            out["based"] = bases
+            if not found.stays:
+                out["note"] = (
+                    "No travel noted on this date, so probably at their base "
+                    "(the user's own note of where they live)."
+                )
+    return out
 
 
 def _who_is_near(user, arguments: dict, channel: str = "mcp") -> dict:
@@ -383,9 +395,19 @@ def _who_do_i_know(user, arguments: dict, channel: str = "mcp") -> dict:
         raise RpcError(INVALID_PARAMS, "Give place (a name) or country (two letters)")
     if country and len(country) != 2:
         raise RpcError(INVALID_PARAMS, "country must be a two-letter code like KE")
-    place = _place_or_error(query) if query else None
+    place = _place_or_error(query, arguments) if query else None
     label = ", ".join(b for b in [place.name, place.country] if b) if place else country.upper()
-    return {"where": label, "people": services.who_do_i_know(user, place, country)}
+    start, end = _date(arguments, "start"), _date(arguments, "end")
+    if (start is None) != (end is None):
+        raise RpcError(INVALID_PARAMS, "Give both start and end, or neither")
+    if start and end < start:
+        raise RpcError(INVALID_PARAMS, "end is before start")
+    return {
+        "where": label,
+        "start": start.isoformat() if start else None,
+        "end": end.isoformat() if end else None,
+        "people": services.who_do_i_know(user, place, country, start, end),
+    }
 
 
 # --- Writes (scope "write") ---------------------------------------------------
@@ -890,7 +912,8 @@ TOOLS = {
             name="who_is_near",
             title="Who is near a place",
             description=(
-                "People you follow with a stay near a place (by name) or near one "
+                "People you follow, and contacts you noted stays for, with a stay near a place "
+                "(by name) or near one "
                 "of the stays you can see (stay_id), overlapping the dates. With "
                 "stay_id the dates default to that stay's; with a place, the next "
                 "30 days. Radius defaults to your overlap radius. Distances to "
@@ -926,15 +949,19 @@ TOOLS = {
             name="who_do_i_know",
             title="People I know in a place",
             description=(
-                "Your private list of people you know by place (not people who "
-                "follow you): who you know in or near a place, or in a country. "
-                "'here' is within your overlap radius, 'nearby' within 300 km."
+                "Who is based in or near a place, or in a country, from the user's "
+                "private notes on where their contacts and the people they follow live "
+                "(save_home_base adds to it). Works for a loose idea with no dates. With "
+                "start and end, only bases that hold then, and away_then says when their "
+                "own travel takes them elsewhere. 'here' is within your overlap radius, "
+                "'nearby' within 300 km. could_stay_with_them is the user's own note."
             ),
             input_schema=_schema(
                 {
                     "place": {"type": "string", "description": "A city or region"},
                     **PLACE_HINTS,
                     "country": {"type": "string", "description": "Two-letter code, e.g. KE"},
+                    **WINDOW,
                 }
             ),
             scope="read",
@@ -1409,6 +1436,10 @@ TOOLS.update({t.name: t for t in mcp_starred.TOOLS})
 from . import mcp_visa  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_visa.TOOLS})
+
+from . import mcp_bases  # noqa: E402
+
+TOOLS.update({t.name: t for t in mcp_bases.TOOLS})
 
 from . import mcp_bucket  # noqa: E402
 

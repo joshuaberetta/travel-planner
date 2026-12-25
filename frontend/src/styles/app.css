@@ -347,6 +347,10 @@ ul.known-matches li { padding: .5rem 0; border-top: 1px solid var(--line); }
 ul.known-matches li:first-child { border-top: 0; }
 ul.known-matches li.status-skipped, ul.known-matches li.status-met { opacity: .6; }
 .pill.tag { background: var(--soon-bg); color: var(--soon-ink); margin-inline-start: .25rem; }
+.pill.away, .pill.host { margin-inline-start: .25rem; }
+.reach-draft { margin-top: .35rem; }
+.reach-draft .draft { margin-top: .5rem; }
+.reach-draft .copy-row { margin: .25rem 0 0; }
 form.add-place { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 1rem; }
 .button:disabled, button.button:disabled { opacity: .45; cursor: not-allowed; }
 .copy-field { width: 100%; font-family: ui-monospace, monospace; font-size: .85rem; }

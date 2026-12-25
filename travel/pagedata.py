@@ -224,10 +224,30 @@ def known_match_row(m, actions) -> dict:
     else:
         where = _("same country")
     reach = m.reach
+    from . import known
+
+    away = ""
+    if m.away:
+        if m.away_in:
+            values = {"place": m.away_in}
+            away = (
+                _("away then, in %(place)s") % values
+                if m.away == "all"
+                else _("away for part of it, in %(place)s") % values
+            )
+        else:
+            away = _("away then") if m.away == "all" else _("away for part of it")
+    host = m.known.can_host
     return {
         "id": m.known.pk,
         "person": person(m.known.person),
         "where": where,
+        "away": away,
+        "host": m.known.get_can_host_display() if host else "",
+        "drafts": [
+            {"label": _("To meet up"), "text": known.draft(m)},
+            *([{"label": _("To ask to stay"), "text": known.draft(m, True)}] if host else []),
+        ],
         "note": m.place.note,
         "last_met": day(m.known.last_met, "M Y"),
         "tags": m.known.tag_list,

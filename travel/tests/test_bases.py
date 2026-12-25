@@ -1,0 +1,351 @@
+"""Where people are based: dates on a base, being away from it, who is along
+a route, the could-stay mark, and the connector tools. All private to the
+user who noted it."""
+
+from datetime import date, timedelta
+
+from django.test import TestCase
+from django.urls import reverse
+
+from travel import known, mcp
+from travel.models import KnownPerson, KnownPlace, ReachOut, Stay, Trip
+
+from . import pages
+from .factories import follow, make_contact, make_place, make_stay, make_user
+
+START = date(2027, 5, 10)
+
+
+def day(n: int) -> date:
+    return START + timedelta(days=n)
+
+
+class Base(TestCase):
+    def setUp(self):
+        self.ana = make_user("ana")
+        self.porto = make_place("Porto", 41.15, -8.61, "PT")
+        self.braga = make_place("Braga", 41.55, -8.42, "PT")  # ~47 km
+        self.lyon = make_place("Lyon", 45.76, 4.84, "FR")
+        self.visit = make_stay(self.ana.person, self.porto, start=day(0), end=day(6), title="Porto")
+        self.mira = make_contact(self.ana, "Mira Okafor")
+        self.record = KnownPerson.objects.create(owner=self.ana, person=self.mira)
+        self.base = KnownPlace.objects.create(known=self.record, place=self.porto)
+        self.client.force_login(self.ana)
+
+    def matches(self, stay=None):
+        stay = stay or self.visit
+        return known.matches_for_stays(self.ana, [stay]).get(stay.pk, [])
+
+    def call(self, tool, user=None, **arguments):
+        reply = mcp.handle(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": tool, "arguments": arguments},
+            },
+            user or self.ana,
+            {"read", "write"},
+            "mcp:Claude",
+        )
+        result = reply.get("error") or reply["result"]
+        return result.get("structuredContent", result)
+
+
+class BaseDatesTests(Base):
+    def test_a_base_with_no_dates_always_holds(self):
+        [m] = self.matches()
+        self.assertEqual((m.where, m.away), ("here", ""))
+
+    def test_a_base_they_have_left_is_no_match(self):
+        self.base.until_date = day(-1)
+        self.base.save()
+        self.assertEqual(self.matches(), [])
+
+    def test_a_base_they_have_not_moved_to_yet_is_no_match(self):
+        self.base.from_date = day(7)
+        self.base.save()
+        self.assertEqual(self.matches(), [])
+
+    def test_a_base_that_starts_during_the_visit_matches(self):
+        self.base.from_date = day(6)
+        self.base.save()
+        self.assertEqual(len(self.matches()), 1)
+
+    def test_a_past_base_and_the_next_one_each_hold_in_their_own_time(self):
+        self.base.until_date = day(-1)
+        self.base.save()
+        KnownPlace.objects.create(known=self.record, place=self.lyon, from_date=day(0))
+        self.assertEqual(self.matches(), [])
+        there = make_stay(self.ana.person, self.lyon, start=day(20), end=day(22))
+        [m] = self.matches(there)
+        self.assertEqual(m.place.place, self.lyon)
+
+
+class AwayTests(Base):
+    def test_away_for_all_of_it(self):
+        make_stay(self.mira, self.lyon, start=day(-2), end=day(9))
+        [m] = self.matches()
+        self.assertEqual((m.away, m.away_in), ("all", "Lyon"))
+
+    def test_away_for_part_of_it(self):
+        make_stay(self.mira, self.lyon, start=day(3), end=day(9))
+        [m] = self.matches()
+        self.assertEqual((m.away, m.away_in), ("part", "Lyon"))
+
+    def test_a_trip_near_home_is_not_away(self):
+        make_stay(self.mira, self.braga, start=day(0), end=day(6))
+        self.assertEqual(self.matches()[0].away, "")
+
+    def test_an_idea_of_theirs_is_not_being_away(self):
+        make_stay(self.mira, self.lyon, start=day(-2), end=day(9), status="idea")
+        self.assertEqual(self.matches()[0].away, "")
+
+    def test_no_reminder_for_someone_away_the_whole_time(self):
+        self.ana.profile.reach_out_weeks = 60
+        self.ana.profile.save()
+        today = day(-20)
+        self.assertEqual(len(known.due(self.ana, today)), 1)
+        make_stay(self.mira, self.lyon, start=day(-2), end=day(9))
+        self.assertEqual(known.due(self.ana, today), [])
+
+    def test_a_followed_persons_hidden_trip_is_not_given_away(self):
+        tomas = make_user("tomas")
+        follow(self.ana, tomas, level="busy")
+        record = KnownPerson.objects.create(owner=self.ana, person=tomas.person)
+        KnownPlace.objects.create(known=record, place=self.porto)
+        make_stay(tomas.person, self.lyon, start=day(-2), end=day(9), visibility="friends")
+        mine = {m.known.person_id: m for m in self.matches()}
+        self.assertEqual(mine[tomas.person.pk].away, "")
+
+
+class ConnectorTests(Base):
+    def test_save_a_base_and_read_it_back(self):
+        sam = make_contact(self.ana, "Sam Idowu")
+        saved = self.call(
+            "save_home_base",
+            person_id=sam.pk,
+            place="Lyon",
+            country="FR",
+            **{"from": "2026-09-01"},
+            note="Moved for work",
+        )
+        self.assertEqual(saved.get("action"), "create", saved)
+        self.assertEqual(saved["base"]["from"], "2026-09-01")
+        rows = {p["name"]: p for p in self.call("list_people")["people"]}
+        self.assertEqual(rows["Sam Idowu"]["bases"][0]["place"], "Lyon, FR")
+        changed = self.call(
+            "save_home_base", person_id=sam.pk, base_id=saved["base"]["base_id"], until="2027-12-31"
+        )
+        self.assertEqual(changed["action"], "update")
+        self.assertEqual(changed["base"]["until"], "2027-12-31")
+        self.assertEqual(changed["base"]["from"], "2026-09-01")
+
+    def test_dry_run_saves_nothing(self):
+        sam = make_contact(self.ana, "Sam Idowu")
+        out = self.call("save_home_base", person_id=sam.pk, place="Lyon", dry_run=True)
+        self.assertTrue(out["dry_run"], out)
+        self.assertFalse(KnownPlace.objects.filter(known__person=sam).exists())
+
+    def test_until_before_from_is_refused(self):
+        out = self.call(
+            "save_home_base",
+            person_id=self.mira.pk,
+            place="Lyon",
+            **{"from": "2027-02-01"},
+            until="2027-01-01",
+        )
+        self.assertIn("until is before from", str(out))
+
+    def test_nobody_else_can_read_or_set_it(self):
+        other = make_user("other")
+        out = self.call("save_home_base", other, person_id=self.mira.pk, place="Lyon")
+        self.assertIn("person_id must be", str(out))
+        out = self.call("remove_home_base", other, base_id=self.base.pk)
+        self.assertIn("No base", str(out))
+        self.assertTrue(KnownPlace.objects.filter(pk=self.base.pk).exists())
+        self.assertEqual(self.call("who_do_i_know", other, country="PT")["people"], [])
+        self.assertNotIn("Mira", str(self.call("list_people", other)))
+
+    def test_a_follower_never_sees_the_notes_on_them_or_on_others(self):
+        tomas = make_user("tomas")
+        follow(tomas, self.ana, level="full")
+        for row in self.call("list_people", tomas)["people"]:
+            self.assertNotIn("bases", row)
+        self.assertEqual(self.call("who_do_i_know", tomas, place="Porto")["people"], [])
+
+    def test_who_do_i_know_with_and_without_dates(self):
+        [row] = self.call("who_do_i_know", place="Porto")["people"]
+        self.assertEqual(row["person"]["name"], "Mira Okafor")
+        self.assertNotIn("away_then", row)
+        make_stay(self.mira, self.lyon, start=day(-2), end=day(9))
+        [row] = self.call(
+            "who_do_i_know", place="Porto", start=day(0).isoformat(), end=day(6).isoformat()
+        )["people"]
+        self.assertEqual((row["away_then"], row["away_in"]), ("all", "Lyon"))
+        self.base.until_date = day(-5)
+        self.base.save()
+        out = self.call(
+            "who_do_i_know", place="Porto", start=day(0).isoformat(), end=day(6).isoformat()
+        )
+        self.assertEqual(out["people"], [])
+
+    def test_who_is_along_a_trip(self):
+        trip = Trip.objects.create(owner=self.ana, title="North loop")
+        self.visit.trip = trip
+        self.visit.save()
+        idea = make_stay(
+            self.ana.person, self.lyon, start=day(10), end=day(12), status="idea", trip=trip
+        )
+        sam = make_contact(self.ana, "Sam Idowu")
+        make_stay(sam, self.porto, start=day(2), end=day(3), title="Conference")
+        out = self.call("who_is_along", trip_id=trip.pk)
+        first, second = out["stops"]
+        self.assertEqual(first["based_there"][0]["person"]["name"], "Mira Okafor")
+        self.assertIn("Porto", first["based_there"][0]["message_draft"])
+        self.assertEqual(
+            [r["person"]["name"] for r in first["travelling_there_too"]], ["Sam Idowu"]
+        )
+        self.assertEqual((second["stay_id"], second["based_there"]), (idea.pk, []))
+
+    def test_who_is_along_only_takes_the_users_own_stays(self):
+        theirs = make_stay(self.mira, self.lyon, start=day(0), end=day(1))
+        self.assertIn(
+            "stays of the user's own", str(self.call("who_is_along", stay_ids=[theirs.pk]))
+        )
+
+    def test_where_is_falls_back_to_the_base(self):
+        out = self.call("where_is", person_id=self.mira.pk, date=day(1).isoformat())
+        self.assertEqual(out["stays"], [])
+        self.assertEqual(out["based"][0]["place"], "Porto, PT")
+        self.assertIn("probably at their base", out["note"])
+
+    def test_could_stay_is_only_what_the_user_said(self):
+        rows = {p["name"]: p for p in self.call("list_people")["people"]}
+        self.assertIsNone(rows["Mira Okafor"]["could_stay_with_them"])
+        out = self.call("save_person_notes", person_id=self.mira.pk, could_stay_with_them="maybe")
+        self.assertIn("must be yes, ask or null", str(out))
+        out = self.call(
+            "save_person_notes",
+            person_id=self.mira.pk,
+            could_stay_with_them="ask",
+            reach_out="mira@example.org",
+            tags=["climbing", "host"],
+        )
+        self.assertEqual(out["notes"]["could_stay_with_them"], "ask")
+        self.assertEqual(out["notes"]["tags"], ["climbing", "host"])
+        out = self.call("save_person_notes", person_id=self.mira.pk, could_stay_with_them=None)
+        self.assertIsNone(out["notes"]["could_stay_with_them"])
+        self.assertEqual(out["notes"]["reach_out"], "mira@example.org")
+
+    def test_add_a_contact_with_where_they_live(self):
+        out = self.call("add_contact", name="Noor Haddad", based_in="Lyon", country="FR")
+        kp = KnownPlace.objects.get(known__person_id=out["person"]["id"])
+        self.assertEqual((kp.place, kp.known.owner), (self.lyon, self.ana))
+
+    def test_remove_a_base(self):
+        out = self.call("remove_home_base", base_id=self.base.pk, dry_run=True)
+        self.assertTrue(KnownPlace.objects.filter(pk=self.base.pk).exists())
+        self.assertEqual(out["would"], "remove")
+        self.call("remove_home_base", base_id=self.base.pk)
+        self.assertFalse(KnownPlace.objects.filter(pk=self.base.pk).exists())
+
+
+class ConvertTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.sam = make_contact(self.ana, "Sam Idowu")
+        self.stand_in = make_stay(
+            self.sam, self.lyon, start=date(2026, 1, 1), end=date(2030, 1, 1), title="Sam's base"
+        )
+        self.real = make_stay(self.sam, self.porto, start=day(2), end=day(3), title="Conference")
+
+    def test_it_previews_first(self):
+        out = self.call("convert_base_stays")
+        self.assertTrue(out["dry_run"])
+        [row] = out["would_convert"]
+        self.assertEqual((row["stay_id"], row["becomes_base"]["until"]), (self.stand_in.pk, None))
+        self.assertTrue(Stay.objects.filter(pk=self.stand_in.pk).exists())
+        self.assertFalse(KnownPlace.objects.filter(known__person=self.sam).exists())
+
+    def test_convert_drops_the_made_up_end(self):
+        out = self.call("convert_base_stays", dry_run=False)
+        self.assertFalse(out["dry_run"])
+        kp = KnownPlace.objects.get(known__person=self.sam)
+        self.assertEqual(
+            (kp.place, kp.from_date, kp.until_date), (self.lyon, date(2026, 1, 1), None)
+        )
+        self.assertFalse(Stay.objects.filter(pk=self.stand_in.pk).exists())
+        self.assertTrue(Stay.objects.filter(pk=self.real.pk).exists())
+
+    def test_a_real_end_can_be_kept(self):
+        self.call(
+            "convert_base_stays", stay_ids=[self.stand_in.pk], keep_end_dates=True, dry_run=False
+        )
+        self.assertEqual(
+            KnownPlace.objects.get(known__person=self.sam).until_date, date(2030, 1, 1)
+        )
+
+    def test_only_stays_noted_for_contacts(self):
+        out = self.call("convert_base_stays", stay_ids=[self.visit.pk], dry_run=False)
+        self.assertIn("noted for the user's contacts", str(out))
+        self.assertTrue(Stay.objects.filter(pk=self.visit.pk).exists())
+
+
+class PageTests(Base):
+    def test_add_a_base_with_dates(self):
+        url = reverse("travel:known_edit", args=[self.mira.pk])
+        self.client.post(
+            url,
+            {
+                "add_place": "1",
+                "kp-place_name": "Lyon",
+                "kp-place_lat": "45.76",
+                "kp-place_lng": "4.84",
+                "kp-place_country": "FR",
+                "kp-scope": "city",
+                "kp-from_date": "2027-09-01",
+                "kp-until_date": "2028-06-30",
+            },
+        )
+        kp = KnownPlace.objects.get(known=self.record, place__name="Lyon")
+        self.assertEqual((kp.from_date, kp.until_date), (date(2027, 9, 1), date(2028, 6, 30)))
+        rows = pages.props(self.client, url)["places"]
+        self.assertEqual(rows[-1]["dates"], "Sep 2027 to Jun 2028")
+
+    def test_the_stay_page_says_who_is_away_and_drafts_a_message(self):
+        make_stay(self.mira, self.lyon, start=day(3), end=day(9))
+        url = reverse("travel:stay_detail", args=[self.visit.code])
+        [row] = pages.props(self.client, url)["known"]
+        self.assertEqual(row["away"], "away for part of it, in Lyon")
+        self.assertEqual(row["host"], "")
+        [draft] = row["drafts"]
+        self.assertIn("Hi Mira, I'll be in Porto", draft["text"])
+
+    def test_asking_to_stay_is_offered_only_when_the_user_marked_it(self):
+        self.record.can_host = "yes"
+        self.record.save()
+        url = reverse("travel:stay_detail", args=[self.visit.code])
+        [row] = pages.props(self.client, url)["known"]
+        self.assertEqual(row["host"], "Yes, they've offered")
+        self.assertEqual(len(row["drafts"]), 2)
+        self.assertIn("stay with you", row["drafts"][1]["text"])
+
+    def test_the_could_stay_mark_is_saved_from_the_notes_form(self):
+        url = reverse("travel:known_edit", args=[self.mira.pk])
+        self.client.post(url, {"k-can_host": "ask", "k-how_known": "School"})
+        self.record.refresh_from_db()
+        self.assertEqual((self.record.can_host, self.record.how_known), ("ask", "School"))
+
+    def test_a_follower_of_mine_sees_none_of_it(self):
+        tomas = make_user("tomas")
+        follow(tomas, self.ana, level="full")
+        self.visit.visibility = "friends"
+        self.visit.save()
+        self.client.force_login(tomas)
+        url = reverse("travel:stay_detail", args=[self.visit.code])
+        self.assertIsNone(pages.props(self.client, url)["known"])
+        self.assertEqual(
+            self.client.get(reverse("travel:known_edit", args=[self.mira.pk])).status_code, 404
+        )
+        self.assertFalse(ReachOut.objects.exists())

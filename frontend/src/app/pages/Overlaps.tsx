@@ -24,6 +24,7 @@ export default function Overlaps({ friends, together, known_trips, urls }: Props
         <T text="When you and people you follow are in the same place at the same time, or nearly. Only uses what they let you see. Distance is set on your <a>profile</a>." a={<a href={urls.profile} />} />
       </p>
 
+      {friends.length > 0 && known_trips.length > 0 && <h2>{t("Travelling there too")}</h2>}
       {friends.map((f) => {
         const months = [...new Set(f.overlaps.map((o) => o.month))];
         return (
@@ -68,8 +69,8 @@ export default function Overlaps({ friends, together, known_trips, urls }: Props
 
       {known_trips.length > 0 && (
         <>
-          <h2>{t("People you know where you're going")}</h2>
-          <p className="muted small">{t("From your private notes on where people are based. Only you see this.")}</p>
+          <h2>{t("Based where you're going")}</h2>
+          <p className="muted small">{t("From your private notes on where people live, with a note when their own travel takes them away then. Only you see this.")}</p>
           {known_trips.map((trip) => (
             <section className="card" key={trip.stay.url}>
               <h3><a href={trip.stay.url}>{trip.stay.label}</a> <span className="muted small">{trip.stay.dates}</span></h3>

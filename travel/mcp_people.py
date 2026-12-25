@@ -7,6 +7,7 @@ them), and find duplicate or clashing stays.
 """
 
 import re
+from dataclasses import asdict
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
@@ -14,26 +15,29 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from . import access, billing, invites, notify, plan_checks
+from . import access, billing, invites, notify, plan_checks, present
 from .forms import TravelDetailsForm
+from .geocoding import get_or_create_place
 from .mcp import (
     DATE,
     DRY_RUN,
     INVALID_PARAMS,
+    PLACE_HINTS,
     WINDOW,
     RpcError,
     Tool,
     _int,
+    _place_or_error,
     _schema,
     _text,
     _window,
 )
-from .models import Follow, FollowLevel, Invite, Person
+from .models import Follow, FollowLevel, Invite, KnownPerson, KnownPlace, Person
 from .services import ServiceError, preview
 from .views_people import ContactForm, _next_colour, find_user
 
 
-def _person_row(user, p) -> dict:
+def _person_row(user, p, known=None) -> dict:
     if p.user_id == user.pk:
         kind = "you"
     elif p.owner_id == user.pk:
@@ -45,16 +49,22 @@ def _person_row(user, p) -> dict:
         row["notes"] = p.notes
     if kind == "contact":  # the user's own note of it: never anyone else's to see
         row["nationalities"] = p.nationality_codes
+    if known and p.pk in known:  # the user's private notes on them
+        row |= known[p.pk]
     return row
 
 
 def _list_people(user, arguments: dict, channel: str = "mcp") -> dict:
-    people = access.visible_people(user).order_by("name")
+    from . import mcp_bases
+
+    people = list(access.visible_people(user).order_by("name"))
+    known = mcp_bases.about(user, people)
     return {
-        "people": [_person_row(user, p) for p in people],
+        "people": [_person_row(user, p, known) for p in people],
         "hint": (
             "Use these ids as companion_ids on plan_stay, or person_id to plan "
-            "for a contact. 'contact' means no account: only you see them."
+            "for a contact. 'contact' means no account: only you see them. bases is "
+            "where the user noted they live (save_home_base); their travel is in stays."
         ),
     }
 
@@ -91,15 +101,25 @@ def _add_contact(user, arguments: dict, channel: str = "mcp") -> dict:
     if not form.is_valid():
         raise ServiceError("Contact not saved", _errors(form))
 
+    based = _text(arguments, "based_in")
+    place = _place_or_error(based, arguments) if based else None
+
     def run(dry):
         contact = form.save(commit=False)
         contact.owner = user
         contact.save()
-        return {
+        out = {
             "dry_run": dry,
             "action": "create",
             "person": {"id": None if dry else contact.pk, "name": contact.name, "kind": "contact"},
         }
+        if place is not None:
+            record = KnownPerson.objects.create(owner=user, person=contact)
+            kp = KnownPlace.objects.create(known=record, place=get_or_create_place(asdict(place)))
+            out["person"]["bases"] = [
+                {"base_id": None if dry else kp.pk, "place": present.place_label(kp.place)}
+            ]
+        return out
 
     if arguments.get("dry_run"):
         return preview(lambda: run(True))
@@ -394,7 +414,8 @@ TOOLS = [
         title="People on your timeline",
         description=(
             "You, your contacts (people without an account whom you track) and "
-            "people you follow, with ids for companion_ids and person_id."
+            "people you follow, with ids for companion_ids and person_id, and the "
+            "user's private notes on each: where they are based, how to reach them."
         ),
         input_schema=_schema({}),
         scope="read",
@@ -415,6 +436,11 @@ TOOLS = [
                 "name": {"type": "string"},
                 "notes": {"type": "string", "description": "Private to you"},
                 "nationalities": NATIONALITIES,
+                "based_in": {
+                    "type": "string",
+                    "description": "The city they live in, if the user said; private to the user",
+                },
+                **PLACE_HINTS,
                 "colour": {"type": "string", "description": "e.g. #2563eb; default picked"},
                 "dry_run": DRY_RUN,
             },
@@ -551,7 +577,8 @@ TOOLS = [
         title="Change or delete a contact",
         description=(
             "Rename a contact (someone without an account, from list_people), change the "
-            "private notes or colour, or delete them. Deleting also deletes the stays and "
+            "private notes or colour, or delete them. Where they are based is "
+            "save_home_base. Deleting also deletes the stays and "
             "events noted for them and can't be undone, so preview with dry_run and ask."
         ),
         input_schema=_schema(
