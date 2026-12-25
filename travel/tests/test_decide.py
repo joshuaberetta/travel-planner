@@ -165,6 +165,11 @@ class CheckTests(Base):
         far = self.option("Colombia", [(self.bogota, 30)])
         self.assertIsNone(decide.checks(self.josh, self.decision, far)["schengen"])
 
+    def test_schengen_is_not_counted_without_a_nationality(self):
+        self.josh.profile.nationalities = ""
+        self.josh.profile.save()
+        self.assertIsNone(decide.checks(self.josh, self.decision, self.italy)["schengen"])
+
     def test_schengen_not_counted_for_free_movers(self):
         self.josh.profile.nationalities = "PT"
         self.josh.profile.save()

@@ -326,6 +326,9 @@ def _update_contact(user, arguments: dict, channel: str = "mcp") -> dict:
                 f"{events} event(s). This can't be undone.",
             }
         name = contact.name
+        from . import mcp_bases  # here, so the two modules never import each other at load
+
+        mcp_bases.log_contact_deleted(user, channel, contact)
         contact.delete()
         return {"action": "delete", "name": name, "stays_deleted": stays, "events_deleted": events}
     linking = [k for k in ("link_to_person_id", "unlink", "give_plans_copy") if arguments.get(k)]

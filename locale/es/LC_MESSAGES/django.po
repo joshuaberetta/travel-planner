@@ -389,6 +389,11 @@ msgstr "%(name)s también está en: %(country)s"
 msgid "%(name)s is near you, in %(country)s"
 msgstr "%(name)s está cerca de ti: %(country)s"
 
+#: travel/views_known.py
+#, python-format
+msgid "%(name)s is on this stay with you now."
+msgstr "%(name)s está ahora contigo en esta estancia."
+
 #: templates/travel/email/group_invite.txt
 #, python-format
 msgid "%(name)s is planning a trip, \"%(trip)s\", on %(site)s and invited you to follow along (view only)."
@@ -3195,6 +3200,10 @@ msgstr "Guatemala"
 #: travel/countries.py
 msgid "Guernsey"
 msgstr "Guernesey"
+
+#: travel/board.py
+msgid "Guest"
+msgstr "Invitado"
 
 #: travel/views_guides.py
 msgid "Guide"
@@ -7097,6 +7106,10 @@ msgstr "Recibirá un enlace. Funciona una vez, para quien lo abra con la sesión
 msgid "They have already joined."
 msgstr "Esa persona ya se ha unido."
 
+#: travel/known.py
+msgid "They're coming with me"
+msgstr "Viene conmigo"
+
 #: templates/travel/email/findings.txt
 msgid "Things to check or do before your trips:"
 msgstr "Cosas que comprobar o hacer antes de tus viajes:"
@@ -8587,6 +8600,10 @@ msgstr "cambió la parada %(where)s"
 #: travel/pagedata_people.py
 msgid "chosen"
 msgstr "elegido"
+
+#: travel/views.py
+msgid "contact"
+msgstr "contacto"
 
 #: travel/leaderboard.py
 msgid "continents visited"

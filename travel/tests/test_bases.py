@@ -633,3 +633,64 @@ class LastFindingsTests(Base):
         )
         self.mira.refresh_from_db()
         self.assertEqual(self.mira.nationalities, "PT, BR")
+
+
+class PicksTests(Base):
+    """Choices made after the re-test: a friend who comes along, Undo, new stays."""
+
+    def post(self, name, *args, **data):
+        return self.client.post(reverse(f"travel:{name}", args=args), data)
+
+    def test_they_are_coming_with_me_puts_them_on_the_stay_and_ends_the_reminder(self):
+        [row] = pages.props(self.client, reverse("travel:stay_detail", args=[self.visit.code]))[
+            "known"
+        ]
+        self.assertEqual(row["actions"][0]["action"], "along")
+        self.post("reach_out_action", self.visit.code, self.record.pk, action="along")
+        self.assertEqual(list(self.visit.companions.all()), [self.mira])
+        self.assertEqual(self.matches(), [])
+        self.assertFalse(ReachOut.objects.exists())
+        # Saved as a change to the stay, so it shows in the history and can be undone.
+        change = Change.objects.get(user=self.ana, kind="stay", item_id=self.visit.pk)
+        self.assertEqual(change.action, Change.Action.UPDATE)
+
+    def test_someone_elses_record_cannot_be_put_on_my_stay(self):
+        other = make_user("otto")
+        theirs = KnownPerson.objects.create(owner=other, person=make_contact(other, "Pia Lund"))
+        reply = self.post("reach_out_action", self.visit.code, theirs.pk, action="along")
+        self.assertEqual(reply.status_code, 404)
+        self.assertFalse(self.visit.companions.exists())
+
+    def test_a_deleted_contact_and_their_base_are_in_the_history(self):
+        pk, base = self.mira.pk, self.base.pk
+        self.post("contact_delete", pk)
+        rows = {(c.kind, c.item_id): c for c in Change.objects.filter(user=self.ana)}
+        self.assertEqual(rows[("contact", pk)].label, "Mira Okafor")
+        self.assertEqual(rows[("base", base)].action, Change.Action.DELETE)
+        texts = [c["text"] for c in pages.props(self.client, reverse("travel:profile"))["changes"]]
+        self.assertIn("Deleted contact “Mira Okafor”", texts)
+        # Listed, not undone from there.
+        changes = pages.props(self.client, reverse("travel:profile"))["changes"]
+        self.assertTrue(all(not c["undo"] for c in changes))
+
+    def test_the_connector_logs_a_deleted_contact_too(self):
+        self.call("update_contact", id=self.mira.pk, delete=True)
+        self.assertTrue(Change.objects.filter(user=self.ana, kind="contact").exists())
+        self.assertTrue(Change.objects.filter(user=self.ana, kind="base").exists())
+
+    def test_a_restored_stay_has_its_old_address(self):
+        code = self.visit.code
+        self.post("stay_delete", code)
+        self.assertFalse(Stay.objects.filter(code=code).exists())
+        gone = Change.objects.get(user=self.ana, kind="stay", action=Change.Action.DELETE)
+        self.post("change_undo", gone.pk)
+        back = Stay.objects.get(code=code)
+        self.assertEqual((back.place, back.start_date), (self.porto, day(0)))
+        page = self.client.get(reverse("travel:stay_detail", args=[code]))
+        self.assertEqual(page.status_code, 200)
+
+    def test_a_new_stay_on_the_web_starts_as_tentative_and_saved_ones_keep_theirs(self):
+        form = pages.props(self.client, reverse("travel:stay_create"))["form"]
+        self.assertEqual(form["fields"]["status"]["value"], "tentative")
+        form = pages.props(self.client, reverse("travel:stay_edit", args=[self.visit.code]))["form"]
+        self.assertEqual(form["fields"]["status"]["value"], "confirmed")

@@ -581,7 +581,8 @@ def schengen_days(ctx: _Context, hypothetical) -> dict | None:
     Schengen area in any 180-day window that touches the option's dates.
     None when the rule doesn't apply or the option stays outside the area.
     Read-only: the real findings on the to-do list are not touched."""
-    if agent_rules.FREE_MOVEMENT & set(ctx.nationalities):
+    # Without a nationality nobody can say the rule applies: not checked, never a count.
+    if not ctx.nationalities or agent_rules.FREE_MOVEMENT & set(ctx.nationalities):
         return None
     if not any(s.place.country in agent_rules.SCHENGEN for s in hypothetical):
         return None

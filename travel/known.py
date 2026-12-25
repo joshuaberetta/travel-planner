@@ -18,7 +18,12 @@ ORDER = {"here": 0, "nearby": 1, "country": 2}
 # A stay this close to someone's city is "near" it in a message to them;
 # further off, the message names where the owner is really staying.
 DRAFT_NEAR_KM = 50
-ACTIONS = [("snooze", _l("snooze a week")), ("skip", _l("not this trip")), ("met", _l("met them"))]
+ACTIONS = [
+    ("along", _l("They're coming with me")),
+    ("snooze", _l("snooze a week")),
+    ("skip", _l("not this trip")),
+    ("met", _l("met them")),
+]
 
 
 @dataclass
@@ -137,10 +142,18 @@ def matches_for_stays(owner, stays) -> dict[int, list[Match]]:
         min(s.start_date for s in stays),
         max(s.end_date for s in stays),
     )
+    # Whoever comes along on a stay is with the owner already: nobody to reach out to.
+    with_owner: dict[int, set[int]] = {}
+    for stay_id, person_id in Stay.companions.through.objects.filter(
+        stay__in=[s.pk for s in stays if s.pk]
+    ).values_list("stay_id", "person_id"):
+        with_owner.setdefault(stay_id, set()).add(person_id)
     result = {}
     for stay in stays:
         best: dict[int, Match] = {}
         for kp in places:
+            if kp.known.person_id in with_owner.get(stay.pk, ()):
+                continue
             # A base they have left, or not yet moved to, is no base then.
             if not kp.covers(stay.start_date, stay.end_date):
                 continue

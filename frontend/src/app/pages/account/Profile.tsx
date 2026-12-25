@@ -107,7 +107,7 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
               {changes.map((c) => (
                 <li key={c.id}>
                   <span>{c.text}{c.undone && <span className="muted">{" "}{t("(undone)")}</span>}</span>
-                  <span className="muted"><T text="{how}, {ago} ago" how={c.how} ago={c.ago} />{c.undo && <>{" · "}<PostButton to={c.undo} className="link">{t("Undo")}</PostButton></>}</span>
+                  <span className="muted"><T text="{how}, {ago} ago" how={c.how} ago={c.ago} />{c.undo && <>{" · "}<PostButton to={c.undo} className="link" confirm={t("Undo this? {what}", { what: c.text })}>{t("Undo")}</PostButton></>}</span>
                 </li>
               ))}
             </ul>

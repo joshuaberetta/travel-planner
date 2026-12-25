@@ -82,7 +82,7 @@ export function Facts({ checks: c, decision, hasNationality, compact }: { checks
       value: <><T text="{days} of {limit} in any 180" days={c.schengen.days} limit={c.schengen.limit} />{c.schengen.over ? ` · ${t("over the limit")}` : c.schengen.close ? ` · ${t("close to the limit")}` : ""}</>,
     });
   } else if (!hasNationality && !compact) {
-    rows.push({ key: "schengen", label: t("Schengen days"), value: <span className="muted"><T text="Add your nationality in <a>travel details</a> to count them" a={<a href="/todo/details/" />} /></span> });
+    rows.push({ key: "schengen", label: t("Schengen days"), value: <span className="muted"><T text="Not checked: add your nationality in <a>travel details</a>" a={<a href="/todo/details/" />} /></span> });
   }
   rows.push({
     key: "people", label: t("People"), flag: c.people.length ? "good" : undefined,

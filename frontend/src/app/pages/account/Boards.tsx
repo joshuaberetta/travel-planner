@@ -79,7 +79,7 @@ export default function Boards({ boards, days }: Props) {
           <label htmlFor="bd-name">{t("Name")}</label>
           <input id="bd-name" name="name" required maxLength={80} placeholder={t("e.g. Japan in April")} />
           <label htmlFor="bd-guest">{t("Who uses the link")}</label>
-          <input id="bd-guest" name="guest" maxLength={40} defaultValue="Ka" />
+          <input id="bd-guest" name="guest" maxLength={40} placeholder={t("Their name, or leave blank for “Guest”")} />
           <label htmlFor="bd-days">{t("The link works for")}</label>
           <Days days={days} />
           <div><button type="submit" className="button">{t("Make the board and its link")}</button></div>

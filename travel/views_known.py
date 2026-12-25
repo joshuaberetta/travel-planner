@@ -14,7 +14,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_POST
 
-from . import access, forms_json, known, mcp_bases, pagedata
+from . import access, forms_json, known, mcp_bases, pagedata, services
 from . import pagedata_people as data
 from .forms import PlacePickerMixin
 from .geocoding import get_or_create_place
@@ -206,11 +206,28 @@ def reach_out_action(request, stay_pk, known_pk):
             "snooze_until": today + timedelta(days=7),
             "reminded_at": None,
         }
+    elif action == "along":
+        # They travel with the user: on the stay as a companion, so no reminder to reach out.
+        person = access.visible_people(request.user).filter(pk=record.person_id).first()
+        if person is None:
+            raise Http404
+        with_me = sorted({*stay.companions.values_list("pk", flat=True), person.pk})
+        try:
+            services.save_stay(request.user, {"companions": with_me}, stay, "web", "")
+        except services.ServiceError as exc:
+            messages.error(request, "; ".join(sum(exc.errors.values(), [])) or str(exc))
+        else:
+            messages.success(
+                request,
+                _("%(name)s is on this stay with you now.") % {"name": person.name},
+            )
+        fields = None
     elif action == "undo":
         fields = {"status": ReachOut.Status.PENDING, "snooze_until": None}
     else:
         raise Http404
-    ReachOut.objects.update_or_create(known=record, stay=stay, defaults=fields)
+    if fields is not None:
+        ReachOut.objects.update_or_create(known=record, stay=stay, defaults=fields)
     nxt = request.POST.get("next", "")
     if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
         return redirect(nxt)

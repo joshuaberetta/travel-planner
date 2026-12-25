@@ -28,6 +28,7 @@ from django.db import transaction
 from django.db.models import F
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from . import flex
 from .models_board import Board, BoardChange, Card, CardComment, Offer, Party, Via
@@ -92,7 +93,7 @@ def name_of(board: Board, party: str) -> str:
     if party == Party.ASSISTANT:
         return board.assistant_name
     if party == Party.GUEST:
-        return board.guest_name
+        return board.guest_name or _("Guest")
     return board.owner.person.name if hasattr(board.owner, "person") else board.owner.get_username()
 
 
@@ -137,7 +138,7 @@ def create(
         raise ServiceError("Give the board a name.")
     if Board.objects.filter(owner=user, closed_at=None).count() >= MOST_BOARDS:
         raise ServiceError("That's a lot of boards. Close one first.")
-    guest = " ".join(str(guest_name or "").split())[:40] or "Ka"
+    guest = " ".join(str(guest_name or "").split())[:40] or _("Guest")
     board = Board.objects.create(owner=user, name=name, guest_name=guest, trip=trip)
     return board, new_link(board, days, author, via)
 

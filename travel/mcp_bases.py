@@ -73,6 +73,24 @@ def log(user, channel, action, kp, before=None, after=None, pk=None):
     )
 
 
+def log_contact_deleted(user, channel, contact):
+    """A contact about to be deleted, and each base that goes with them, in
+    the change history. Listed there, not undone from it."""
+    for kp in KnownPlace.objects.filter(known__owner=user, known__person=contact).select_related(
+        "known__person", "place"
+    ):
+        log(user, channel, Change.Action.DELETE, kp, base_dict(kp))
+    Change.objects.create(
+        user=user,
+        channel=channel[:80],
+        action=Change.Action.DELETE,
+        kind="contact",
+        item_id=contact.pk,
+        label=contact.name[:300],
+        before={"name": contact.name, "stays": contact.stays.count()},
+    )
+
+
 def _person(user, arguments):
     pk = _int(arguments, "person_id", required=True)
     person = access.visible_people(user).exclude(user=user).filter(pk=pk).first()

@@ -134,6 +134,13 @@ class LinkTests(Base):
             self.client.get(reverse("travel:board_link", args=["x" * 43])).status_code, 404
         )
 
+    def test_the_name_of_whoever_uses_the_link_starts_blank(self):
+        self.assertEqual(Board._meta.get_field("guest_name").default, "")
+        board, _token = boards.create(self.josh, "Oslo in June", "")
+        self.assertEqual((board.guest_name, boards.name_of(board, "guest")), ("Guest", "Guest"))
+        # A board made before keeps its name.
+        self.assertEqual(self.board.guest_name, "Ka")
+
     def test_limits(self):
         card = self.card()
         long = self.client.post(

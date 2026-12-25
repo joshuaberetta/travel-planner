@@ -503,6 +503,9 @@ def contact_delete(request, pk):
     contact = _my_contact(request, pk)
     if request.method == "POST":
         name = contact.name
+        from . import mcp_bases  # here: it imports the connector's modules
+
+        mcp_bases.log_contact_deleted(request.user, "web", contact)
         contact.delete()
         messages.success(request, _("Deleted %(name)s.") % {"name": name})
         return redirect("travel:people")
