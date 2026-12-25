@@ -52,6 +52,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "travel.wall.Wall",
     "travel.language.Language",
     "travel.campaign.Campaign",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -195,6 +196,9 @@ elif EMAIL_PROVIDER == "console":
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 else:
     raise ValueError(f"Unknown EMAIL_PROVIDER {EMAIL_PROVIDER!r}")
+# All mail passes the wall around made-up test accounts first (travel/wall.py).
+WALLED_EMAIL_BACKEND = EMAIL_BACKEND
+EMAIL_BACKEND = "travel.wall.Mail"
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")

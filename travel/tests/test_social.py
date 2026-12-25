@@ -1,6 +1,7 @@
 """Travelling with friends: places been together, tips and questions, and the
 city someone shows they're in. Mostly: who may see what."""
 
+import re
 from datetime import timedelta
 from unittest import mock
 from urllib.parse import quote
@@ -489,8 +490,11 @@ class TravelNoteTests(Base):
         self.assertIn("(Tokyo time)", message.body)
         self.assertIn("times that were booked", message.body)
         self.assertIn("List-Unsubscribe", message.extra_headers)
+        # Links aside: the one to stop the notes holds a random token, which
+        # can happen to spell any of these.
+        said = re.sub(r"https?://\S+", "", message.body)
         for private in ("SECRET1", "34A", "420"):
-            self.assertNotIn(private, message.body)
+            self.assertNotIn(private, said)
         self.assertEqual(list(notes.due()), [])
         self.assertIsNone(notes.send_leaving(booking))
         self.assertEqual(len(mail.outbox), 1)

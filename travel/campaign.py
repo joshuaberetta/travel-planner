@@ -16,6 +16,7 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
+from . import wall
 from .models import Follow, NewsletterSubscriber, Profile, Subscription
 
 SESSION_KEY = "travel_campaign"
@@ -76,7 +77,7 @@ def funnel(now=None, days: int = DAYS) -> list[dict]:
     now = now or timezone.now()
     users = (
         get_user_model()
-        .objects.filter(is_active=True, date_joined__gte=now - timedelta(days=days))
+        .objects.filter(wall.real(), is_active=True, date_joined__gte=now - timedelta(days=days))
         .select_related("profile")
     )
     ids = [u.pk for u in users]

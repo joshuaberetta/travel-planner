@@ -38,6 +38,7 @@ from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
+from . import wall
 from .language import ENGLISH, current
 from .language import amount as show
 from .models import BillingEvent, Subscription
@@ -82,7 +83,7 @@ def plan(user) -> str:
     """The plan the account has now: "free", "plus" or "max"."""
     if not user or not user.is_authenticated:
         return FREE
-    if user.is_staff:
+    if user.is_staff and not wall.is_test(user):
         return MAX
     profile = getattr(user, "profile", None)
     if profile is not None and profile.complimentary:
@@ -146,8 +147,9 @@ def requires(feature: str):
 def checkout_ref(user) -> str:
     """Passed to Paddle.js as custom data and returned on every webhook, so a
     subscription can be matched to the account. Signed, so it can't be
-    pointed at someone else's account."""
-    return signing.dumps(user.pk, salt=SALT)
+    pointed at someone else's account. None for a made-up test account,
+    which never pays."""
+    return "" if wall.is_test(user) else signing.dumps(user.pk, salt=SALT)
 
 
 def user_id_from_ref(ref) -> int | None:

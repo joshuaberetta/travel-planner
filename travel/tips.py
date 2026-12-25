@@ -16,7 +16,7 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import countries, history
+from . import countries, history, wall
 from .models import Follow, Profile
 from .models_group import Block
 from .models_social import Spot, Tip, TipRequest
@@ -31,14 +31,13 @@ class TipError(Exception):
 
 
 def _blocked(a, b) -> bool:
+    if not wall.same_side(a, b):
+        return True
     return Block.objects.filter(Q(blocker=a, blocked=b) | Q(blocker=b, blocked=a)).exists()
 
 
 def _blocked_ids(user) -> set[int]:
-    rows = Block.objects.filter(Q(blocker=user) | Q(blocked=user)).values_list(
-        "blocker_id", "blocked_id"
-    )
-    return {x for pair in rows for x in pair} - {user.pk}
+    return wall.unreachable_ids(user)
 
 
 def _sharing_ids(viewer) -> list[int]:

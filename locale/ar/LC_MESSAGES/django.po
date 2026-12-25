@@ -1022,6 +1022,10 @@ msgstr "بلد صغير بعاصمة جميلة وأنهار زمردية، وج
 msgid "A stay is tentative, an idea, or has rough dates."
 msgstr "إحدى الإقامات مبدئية أو فكرة أو تواريخها تقريبية."
 
+#: travel/group.py
+msgid "A test account can't make a link for others to join."
+msgstr "لا يمكن لحساب تجريبي إنشاء رابط لينضم الآخرون."
+
 #: travel/views_bookings.py
 msgid "A ticket can be a PDF, or a JPEG, PNG or WebP picture."
 msgstr "التذكرة يمكن أن تكون ملف PDF أو صورة JPEG أو PNG أو WebP."
@@ -4750,6 +4754,10 @@ msgstr "لا محطات."
 msgid "No such %(thing)s."
 msgstr "تعذّر العثور على العنصر المطلوب: %(thing)s."
 
+#: travel/contacts.py
+msgid "No such account."
+msgstr "لا يوجد حساب كهذا."
+
 #: travel/bucket.py
 msgid "No such adventure."
 msgstr "تعذّر العثور على هذه المغامرة."
@@ -5906,6 +5914,10 @@ msgid "Research for a decision"
 msgstr "بحث خاص بقرار"
 
 #: travel/agent.py
+msgid "Research is off for test accounts."
+msgstr "البحث متوقف للحسابات التجريبية."
+
+#: travel/agent.py
 msgid "Research is paused for everyone until the 1st."
 msgstr "البحث متوقف للجميع حتى اليوم الأول من الشهر."
 
@@ -6843,6 +6855,10 @@ msgstr "الشروط"
 #: templates/legal/terms.html
 msgid "Terms of service"
 msgstr "شروط الخدمة"
+
+#: travel/notes.py
+msgid "Test accounts can't send travel notes."
+msgstr "لا يمكن للحسابات التجريبية إرسال ملاحظات السفر."
 
 #: travel/models_board.py
 msgid "Text or chat"

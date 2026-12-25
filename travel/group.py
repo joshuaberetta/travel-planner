@@ -31,7 +31,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
-from . import billing, notify, services
+from . import billing, notify, services, wall
 from .language import amount, speaking
 from .mail import send_mail
 from .models import Booking, Event, Expense, Follow, Place, Stay, Trip
@@ -220,6 +220,7 @@ def invitations(user):
     blocked = Block.objects.filter(blocker=user).values_list("blocked_id", flat=True)
     return (
         TripMember.objects.filter(status=Status.INVITED, trip__shared=True)
+        .filter(wall.side(user, "trip__owner"))
         .filter(Q(user=user) | Q(user__isnull=True, email__in=mine))
         .exclude(invited_by__in=blocked)
         .select_related("trip", "invited_by__person")
@@ -595,7 +596,12 @@ def invitable(user, trip):
         .values_list("user_id", flat=True)
     )
     ids -= set(Block.objects.filter(blocked=user).values_list("blocker_id", flat=True))
-    return get_user_model().objects.filter(pk__in=ids).select_related("person").order_by("username")
+    return (
+        get_user_model()
+        .objects.filter(wall.side(user), pk__in=ids)
+        .select_related("person")
+        .order_by("username")
+    )
 
 
 def _check_role(value: str) -> str:
@@ -635,6 +641,10 @@ def invite_email(user, trip, email: str, as_role: str = Role.MEMBER) -> TripMemb
     email = (email or "").strip().lower()
     if not email:
         raise GroupError(_("Give an email address."))
+    if wall.is_test(user) or wall.test_address(email):
+        # A made-up account never writes to an address, which could be anyone's;
+        # and nobody real invites a made-up one.
+        raise GroupError(_("You can't invite that person."))
     _room(trip)
     member = TripMember.objects.filter(
         trip=trip, user__isnull=True, email__iexact=email, status=Status.INVITED
@@ -654,6 +664,7 @@ def invite_link(user, trip, as_role: str = Role.MEMBER) -> TripMember:
     ones, and whoever opens it can make an account to join."""
     _need(can_manage(user, trip), _("Only the organiser can invite people."))
     _check_role(as_role)
+    _need(not wall.is_test(user), _("A test account can't make a link for others to join."))
     _room(trip)
     return TripMember.objects.create(
         trip=trip, role=as_role, status=Status.INVITED, invited_by=user, token=new_token()
@@ -670,7 +681,11 @@ def open_invitation(token: str) -> TripMember | None:
         return None
     return (
         TripMember.objects.filter(
-            token=token, status=Status.INVITED, trip__shared=True, user__isnull=True
+            wall.real("trip__owner"),  # a visitor is a real person
+            token=token,
+            status=Status.INVITED,
+            trip__shared=True,
+            user__isnull=True,
         )
         .select_related("trip", "invited_by__person")
         .first()
@@ -721,6 +736,8 @@ def find_invitation(user, token: str) -> TripMember | None:
     )
     if member is None or (member.user_id and member.user_id != user.pk):
         return None
+    if not wall.same_side(user, member.trip.owner):
+        return None  # a trip stays on one side of the wall
     if (
         member.invited_by_id
         and Block.objects.filter(blocker=user, blocked_id=member.invited_by_id).exists()

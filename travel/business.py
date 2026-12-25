@@ -13,7 +13,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Sum
 from django.utils import timezone
 
-from . import campaign
+from . import campaign, wall
 from .models import (
     Adventure,
     AffiliateClick,
@@ -42,7 +42,8 @@ def _share(part: int, whole: int) -> float | None:
 def metrics(now=None) -> dict:
     now = now or timezone.now()
     week, fortnight, month = (now - timedelta(days=d) for d in (7, 14, 30))
-    users = get_user_model().objects.filter(is_active=True)
+    # Made-up test accounts are in none of these figures (see wall.py).
+    users = get_user_model().objects.filter(wall.real(), is_active=True)
     new = users.filter(date_joined__gte=week)
     recent = users.filter(date_joined__gte=month)
     # Activation is judged on accounts a week old, so each had its seven days.
@@ -50,14 +51,18 @@ def metrics(now=None) -> dict:
     started = cohort.filter(person__stays__isnull=False) | cohort.filter(adventures__isnull=False)
     older = users.filter(date_joined__lt=month)
     active = users.filter(last_login__gte=month).count()
-    paying = Subscription.objects.filter(status__in=PAYING).count()
+    paying = Subscription.objects.filter(wall.real("user"), status__in=PAYING).count()
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    cost = AgentRun.objects.filter(started__gte=month_start).aggregate(s=Sum("cost_usd"))["s"]
+    cost = AgentRun.objects.filter(wall.real("user"), started__gte=month_start).aggregate(
+        s=Sum("cost_usd")
+    )["s"]
     cost = cost or Decimal(0)
     via = dict.fromkeys(Profile.Via.values, 0)
     for how in Profile.objects.filter(user__in=recent).values_list("joined_via", flat=True):
         via[how] = via.get(how, 0) + 1
-    people = Happening.objects.filter(by=Happening.By.PERSON, created__gte=month)
+    people = Happening.objects.filter(
+        wall.real("added_by"), by=Happening.By.PERSON, created__gte=month
+    )
     return {
         "as_of": now.date().isoformat(),
         "accounts": users.count(),
@@ -78,19 +83,27 @@ def metrics(now=None) -> dict:
         "past_due": Subscription.objects.filter(status=Subscription.Status.PAST_DUE).count(),
         "research_usd_month": float(round(cost, 2)),
         "research_usd_per_payer": float(round(cost / paying, 2)) if paying else None,
-        "stays_month": Stay.objects.filter(created__gte=month).count(),
-        "adventures_month": Adventure.objects.filter(created__gte=month).count(),
-        "follows_month": Follow.objects.filter(created__gte=month).count(),
+        "stays_month": Stay.objects.filter(wall.real("person__user"), created__gte=month).count(),
+        "adventures_month": Adventure.objects.filter(
+            wall.real("owner"), created__gte=month
+        ).count(),
+        "follows_month": Follow.objects.filter(wall.real("follower"), created__gte=month).count(),
         "meetups_month": people.filter(kind=Happening.Kind.MEETUP).count(),
-        "meetup_joins_month": HappeningGoing.objects.filter(created__gte=month).count(),
+        "meetup_joins_month": HappeningGoing.objects.filter(
+            wall.real("user"), created__gte=month
+        ).count(),
         "events_added_month": people.exclude(kind=Happening.Kind.MEETUP).count(),
         "events_organiser_month": people.exclude(organiser="").count(),
         "events_found_month": Happening.objects.filter(
             by=Happening.By.AGENT, created__gte=month
         ).count(),
         "featured_now": Happening.objects.filter(featured_until__gte=now.date()).count(),
-        "partner_clicks_month": AffiliateClick.objects.filter(created__gte=month).count(),
-        "partner_clickers_month": AffiliateClick.objects.filter(created__gte=month)
+        "partner_clicks_month": AffiliateClick.objects.filter(
+            wall.real("user"), created__gte=month
+        ).count(),
+        "partner_clickers_month": AffiliateClick.objects.filter(
+            wall.real("user"), created__gte=month
+        )
         .values("user")
         .distinct()
         .count(),

@@ -19,7 +19,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
-from . import capitals, countries, history
+from . import capitals, countries, history, wall
 from .areas import KM2
 from .models import Status, Stay
 from .models_history import VisitedCity, VisitedCountry
@@ -158,7 +158,9 @@ def board(user) -> dict:
     """What the page and an assistant show: the person's numbers, where each
     puts them, and the people they can see, ranked."""
     mine = score(user)
-    field = everyone()
+    # Made-up accounts and real people are ranked apart, each among their own.
+    apart = wall.other_side_ids(user)
+    field = {u: s for u, s in everyone().items() if u not in apart}
     field[user.pk] = mine  # their own is fresh, whatever the cache holds
     people = [(user, mine)] + [(row["user"], score(row["user"])) for row in history.friends(user)]
     people = [(u, s) for u, s in people if s.any or u.pk == user.pk]

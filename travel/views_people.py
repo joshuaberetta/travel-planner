@@ -30,6 +30,7 @@ from . import (
     invites,
     known,
     notify,
+    wall,
 )
 from . import pagedata_people as data
 from .models import PALETTE, Follow, FollowLevel, Invite, KnownPerson, KnownPlace, Person
@@ -137,6 +138,8 @@ def follow_request(request):
     form = FollowRequestForm(request.POST)
     if form.is_valid():
         target = find_user(form.cleaned_data["who"])
+        if target is not None and not wall.same_side(request.user, target):
+            target = None  # as if nobody by that name: the two sides never meet
         if target == request.user:
             messages.error(request, _("That's you."))
             return redirect("travel:people")
@@ -266,7 +269,7 @@ def follow_join(request, token):
     other = follow_link.owner(token)
     user = request.user
     guest = not user.is_authenticated
-    if other is None or (not guest and follow_link.blocked(user, other)):
+    if other is None or follow_link.blocked(None if guest else user, other):
         return render_page(
             request, "people/FollowLink", {"who": None}, title=_("Follow"), status=404
         )

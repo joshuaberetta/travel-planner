@@ -19,7 +19,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import access
+from . import access, wall
 from .models import Event, Person, Stay, Visibility
 
 STAY_FIELDS = ("title", "start_date", "end_date", "date_precision", "category", "status")
@@ -40,6 +40,8 @@ def link(contact: Person, user) -> None:
         raise LinkError(_("Only a contact can be linked."))
     if user.pk == contact.owner_id:
         raise LinkError(_("That is your own account."))
+    if not wall.same_side(contact.owner, user):
+        raise LinkError(_("No such account."))
     taken = Person.objects.filter(owner=contact.owner, linked_user=user).exclude(pk=contact.pk)
     if taken.exists():
         raise LinkError(_("Another contact of yours is already linked to that account."))

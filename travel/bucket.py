@@ -24,10 +24,10 @@ from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import billing, countries, group, services
+from . import billing, countries, group, services, wall
 from .models import Follow, FollowLevel, Status, Stay, Trip
 from .models_bucket import Adventure, AdventureInterest, AdventurePlace, AdventureReport
-from .models_group import Block, new_token
+from .models_group import new_token
 
 log = logging.getLogger(__name__)
 
@@ -45,10 +45,7 @@ class BucketError(Exception):
 
 
 def blocked_ids(user) -> set[int]:
-    rows = Block.objects.filter(Q(blocker=user) | Q(blocked=user)).values_list(
-        "blocker_id", "blocked_id"
-    )
-    return {x for pair in rows for x in pair} - {user.pk}
+    return wall.unreachable_ids(user)
 
 
 # --- Who sees what -------------------------------------------------------------
@@ -363,7 +360,16 @@ def by_link(token: str) -> Adventure | None:
 
 def from_session(request) -> Adventure | None:
     """The adventure whose link this visitor opened before signing up or in."""
-    return by_link(request.session.get(SESSION_KEY, ""))
+    found = by_link(request.session.get(SESSION_KEY, ""))
+    # A made-up account's link never brings in someone new: they would be real.
+    return None if found is None or wall.is_test(found.owner) else found
+
+
+def link_for(viewer, token: str) -> Adventure | None:
+    """The adventure behind a link, if this person (or visitor) may open it:
+    never across the wall between made-up accounts and real people."""
+    found = by_link(token)
+    return found if found is not None and wall.same_side(viewer, found.owner) else None
 
 
 @transaction.atomic

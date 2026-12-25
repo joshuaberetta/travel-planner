@@ -259,6 +259,11 @@ class Profile(models.Model):
         help_text=_l("Budgets and spending are totalled in this currency."),
     )
 
+    # A made-up person for trying the site out (see wall.py). Kept apart from
+    # real people everywhere: never found, followed, invited, mailed or counted
+    # with them. Set only by the test set's own code, never from a form.
+    is_test = models.BooleanField(default=False, editable=False, db_index=True)
+
     complimentary = models.BooleanField(
         _l("Plus for free"),
         default=False,
@@ -429,6 +434,15 @@ class Follow(models.Model):
 
     def __str__(self):
         return f"{self.follower} → {self.followed} ({self.status}, {self.level})"
+
+    def save(self, *args, **kwargs):
+        from . import wall
+
+        # The last line of defence: whatever asked, a made-up account and a
+        # real person are never joined by a follow.
+        if not wall.same_side(self.follower, self.followed):
+            raise wall.Apart("A follow can't join a test account and a real person.")
+        super().save(*args, **kwargs)
 
     @property
     def is_approved(self) -> bool:

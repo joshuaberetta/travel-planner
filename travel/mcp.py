@@ -19,7 +19,7 @@ from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
 from django.utils import timezone
 
-from . import access, drafts, geocoding, plan_checks, present, services
+from . import access, drafts, geocoding, plan_checks, present, services, wall
 from .models import (
     Booking,
     Category,
@@ -1234,8 +1234,22 @@ def _initialize(user, scopes, params, channel) -> dict:
     }
 
 
+# What a made-up test account may not do through the connector: write notes that
+# everyone reads (place briefs and guides, season notes).
+NOT_FOR_TEST_ACCOUNTS = {"save_place_brief", "save_place_guide", "save_season_notes"}
+
+
+def _hidden(user) -> set:
+    return NOT_FOR_TEST_ACCOUNTS if wall.is_test(user) else set()
+
+
 def _tools_list(user, scopes, params, channel) -> dict:
-    return {"tools": [t.describe() for t in TOOLS.values() if t.scope in scopes]}
+    hidden = _hidden(user)
+    return {
+        "tools": [
+            t.describe() for t in TOOLS.values() if t.scope in scopes and t.name not in hidden
+        ]
+    }
 
 
 # Other words for a field that an assistant reaches for.
@@ -1281,7 +1295,7 @@ def _unknown_fields(schema: dict, value, path: str = "") -> dict:
 
 def _tools_call(user, scopes, params, channel) -> dict:
     tool = TOOLS.get(params.get("name"))
-    if tool is None or tool.scope not in scopes:
+    if tool is None or tool.scope not in scopes or tool.name in _hidden(user):
         raise RpcError(INVALID_PARAMS, f"Unknown tool: {params.get('name')}")
     arguments = params.get("arguments") or {}
     if not isinstance(arguments, dict):
