@@ -14,7 +14,7 @@ from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 
-from travel import access, invites, mcp
+from travel import access, drafts, invites, mcp
 from travel.models import Event, Expense, Follow, KnownPerson, Person, Stay
 
 from .factories import follow, make_contact, make_place, make_stay, make_user
@@ -115,16 +115,32 @@ class ContactInviteTests(TestCase):
         self.assertIsNone(page["invite"])
         link = reverse("travel:contact_link", args=[self.liam.pk])
         self.client.post(link, {"action": "share"})
-        [stay] = Stay.objects.filter(person=user.person)
+        # Nothing goes into their plan by itself: it waits for them to review.
+        self.assertFalse(Stay.objects.filter(person=user.person).exists())
+        self.assertFalse(Event.objects.filter(person=user.person).exists())
+        waiting = list(drafts.pending(user))
+        self.assertEqual(sorted(d.kind for d in waiting), ["event", "stay"])
+        self.assertTrue(all(d.source.startswith("From ") and not d.problems for d in waiting))
+        self.assertNotIn("link", next(d for d in waiting if d.kind == "event").data)
+        offered = next(d for d in waiting if d.kind == "stay")
+        stay = drafts.confirm(user, offered)
         self.assertEqual(
             (stay.place, stay.start_date, stay.notes, stay.visibility),
             (self.cardiff, date(2027, 7, 1), "", "private"),
         )
-        self.assertEqual(Event.objects.get(person=user.person).stay, stay)
         # Josh's own record is untouched, and a second press makes no second copy.
         self.assertEqual(Stay.objects.get(person=self.liam).notes, "my guess")
         self.client.post(link, {"action": "share"})
         self.assertEqual(Stay.objects.filter(person=user.person).count(), 1)
+        self.assertEqual(len(list(drafts.pending(user))), 1)
+
+    def test_an_invitation_passed_on_links_nobody_else_to_the_contact(self):
+        # The link reaches someone it was not written for, who is signed in.
+        invite = invites.create(self.josh, "liam@example.com", contact=self.liam)[0]
+        other = make_user("other")
+        invites.accept(invite, other)
+        self.liam.refresh_from_db()
+        self.assertIsNone(self.liam.linked_user)
 
     def test_a_contact_can_be_linked_to_someone_already_followed(self):
         mia = make_user("mia")

@@ -144,7 +144,7 @@ def booking_row(b, *, readonly: bool = False, context: bool = False) -> dict:
         "seat": b.seat,
         "where": b.where,
         "party_size": b.party_size,
-        "stay_times": flex.lines(b, b.currency) if b.kind == "lodging" else [],
+        "stay_times": flex.lines(b, b.currency, fees=not readonly) if b.kind == "lodging" else [],
         "phone": "" if readonly else b.phone,
         "link": b.link,
         "notes": b.notes,

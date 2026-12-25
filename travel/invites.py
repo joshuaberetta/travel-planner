@@ -71,6 +71,20 @@ def from_session(request) -> Invite | None:
     return pending().filter(pk=pk).first()
 
 
+def _is_theirs(invite, user) -> bool:
+    """The invitation went to an address of this account. The link can be
+    opened by anyone it is passed to; only the person it was written for is
+    tied to the inviter's record of them."""
+    from allauth.account.models import EmailAddress
+
+    sent_to = (invite.email or "").strip().lower()
+    if not sent_to:
+        return False
+    return (user.email or "").strip().lower() == sent_to or (
+        EmailAddress.objects.filter(user=user, email__iexact=sent_to).exists()
+    )
+
+
 def accept(invite: Invite, user) -> Follow | None:
     """Mark the invite used and put the inviter's follow request in place."""
     invite.accepted_at = timezone.now()
@@ -80,7 +94,7 @@ def accept(invite: Invite, user) -> Follow | None:
         return None
     log.info("invite accepted id=%s user=%s", invite.pk, user.pk)
     contact = invite.contact
-    if contact is not None and contact.owner_id == invite.inviter_id:
+    if contact is not None and contact.owner_id == invite.inviter_id and _is_theirs(invite, user):
         # The contact stays the inviter's private record; nothing on it is
         # shown or given to the new account unless the inviter chooses to.
         contacts.link(contact, user)

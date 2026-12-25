@@ -104,8 +104,9 @@ def values(obj) -> dict:
     return out
 
 
-def lines(obj, currency: str = "") -> list[str]:
-    """Both as sentences: "Early check-in: yes, from 12:00, 20 EUR"."""
+def lines(obj, currency: str = "", fees: bool = True) -> list[str]:
+    """Both as sentences: "Early check-in: yes, from 12:00, 20 EUR". Without
+    `fees` for someone else's booking: what it cost stays the owner's."""
     out = []
     for part, label, when in (
         ("early_checkin", _("Early check-in"), _("from %(time)s")),
@@ -116,7 +117,7 @@ def lines(obj, currency: str = "") -> list[str]:
         bits = [said]
         if time:
             bits.append(when % {"time": time})
-        if fee is not None:
+        if fees and fee is not None:
             bits.append(_("free") if fee == 0 else f"{fee.normalize():f} {currency}".strip())
         out.append(f"{label}: {', '.join(bits)}")
     return out

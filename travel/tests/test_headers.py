@@ -72,3 +72,50 @@ class QuietLogsTests(TestCase):
         # A route that isn't known keeps no path at all.
         event = {"transaction": "generic WSGI request", "request": {"url": "https://x.test/a/b"}}
         self.assertEqual(without_address(event)["request"]["url"], "https://x.test/[path not kept]")
+
+
+class SmallLeaksTests(TestCase):
+    """Findings of the access review, each closed. Made-up people and places."""
+
+    def setUp(self):
+        from .factories import follow, make_place, make_stay, make_user
+
+        self.ana, self.bo = make_user("ana"), make_user("bo")
+        self.place = make_place("Porto", 41.15, -8.61, "PT")
+        self.stay = make_stay(
+            self.ana.person, self.place, start="2031-03-01", end="2031-03-09", visibility="friends"
+        )
+        self.follow = follow(self.bo, self.ana)
+
+    def test_a_follower_never_sees_what_an_early_check_in_cost(self):
+        from decimal import Decimal
+
+        from travel import flex
+
+        from .factories import make_booking
+
+        b = make_booking(self.ana, kind="lodging", stay=self.stay)
+        b.early_checkin, b.early_checkin_fee = "yes", Decimal("20")
+        self.assertIn("20", " ".join(flex.lines(b, "EUR")))
+        self.assertNotIn("20", " ".join(flex.lines(b, "EUR", fees=False)))
+
+    def test_being_named_on_a_stay_does_not_show_it(self):
+        from travel import visa
+
+        cy = make_stay_private(self.bo, self.ana)
+        self.assertNotIn(cy.pk, [s.pk for s in visa.stays_of(self.ana, self.ana.person)])
+        self.assertIn(self.stay.pk, [s.pk for s in visa.stays_of(self.ana, self.ana.person)])
+
+
+def make_stay_private(owner, named):
+    from .factories import make_place, make_stay
+
+    stay = make_stay(
+        owner.person,
+        make_place("Hue", 16.46, 107.59, "VN"),
+        start="2031-05-01",
+        end="2031-05-09",
+        visibility="private",
+    )
+    stay.companions.add(named.person)
+    return stay

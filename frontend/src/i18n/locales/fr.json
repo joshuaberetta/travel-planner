@@ -1005,10 +1005,10 @@
  "Option in focus": "Option mise en avant",
  "Optional, and only ever for you: where you lived, the first year you went, a note.": "Facultatif, et toujours pour vous uniquement : où vous avez vécu, l’année de votre première visite, une note.",
  "Optional. A passport without its own date uses the one above. Dates only: never a passport number.": "Facultatif. Un passeport sans date propre utilise celle ci-dessus. Des dates seulement : jamais de numéro de passeport.",
- "Optional: give them a copy of the {n} stays you noted, as private plans of theirs. Dates, places and titles only, never your notes. They will find them in their account.": {
-  "many": "Facultatif : leur donner une copie des {n} séjours que vous avez notés, comme projets privés à eux. Dates, lieux et titres seulement, jamais vos notes. Ils les trouveront dans leur compte.",
-  "one": "Facultatif : leur donner une copie du séjour que vous avez noté, comme projet privé à eux. Dates, lieux et titres seulement, jamais vos notes. Ils le trouveront dans leur compte.",
-  "other": "Facultatif : leur donner une copie des {n} séjours que vous avez notés, comme projets privés à eux. Dates, lieux et titres seulement, jamais vos notes. Ils les trouveront dans leur compte."
+ "Optional: offer them a copy of the {n} stays you noted. Dates, places and titles only, never your notes. They wait in their account for them to keep or discard.": {
+  "many": "Facultatif : proposez-leur une copie des {n} séjours que vous avez notés. Dates, lieux et titres seulement, jamais vos notes. Ils attendent dans leur compte qu'ils les gardent ou les écartent.",
+  "one": "Facultatif : proposez-leur une copie du séjour ({n}) que vous avez noté. Dates, lieux et titres seulement, jamais vos notes. Il attend dans leur compte qu'ils le gardent ou l'écartent.",
+  "other": "Facultatif : proposez-leur une copie des {n} séjours que vous avez notés. Dates, lieux et titres seulement, jamais vos notes. Ils attendent dans leur compte qu'ils les gardent ou les écartent."
  },
  "Or in your own words": "Ou avec vos propres mots",
  "Other": "Autre",
@@ -1670,13 +1670,13 @@
  "You don't get {name}'s travel-day notes.": "Vous ne recevez pas les mots de voyage de {name}.",
  "You follow": "Vous suivez",
  "You follow {name}. Their plans are on your timeline, as much as they chose to show you.": "Vous suivez {name}. Ses projets sont dans votre chronologie, dans la mesure de ce qu'il ou elle a choisi de vous montrer.",
- "You gave them a copy of the stays you noted.": "Vous leur avez donné une copie des séjours que vous aviez notés.",
  "You get {name}'s travel-day notes: a short email when they set off and when they've arrived.": "Vous recevez les mots de voyage de {name} : un court e-mail au départ et à l’arrivée.",
  "You have a subscription ({subscription}). Cancel it first, so you aren't charged again:": "Vous avez un abonnement ({subscription}). Résiliez-le d’abord, pour éviter un nouveau prélèvement :",
  "You have no handoff boards yet.": "Vous n’avez pas encore de tableau de passation.",
  "You have no upcoming bookings that aren't in another trip.": "Vous n’avez aucune réservation à venir qui ne soit pas déjà dans un autre voyage.",
  "You have used {percent}% of this month's AI allowance.": "Vous avez utilisé {percent} % de votre quota d'IA ce mois-ci.",
  "You keep yours to yourself, so you are on nobody else's board.": "Vous gardez le vôtre pour vous : vous n’apparaissez donc dans le classement de personne.",
+ "You offered them a copy of the stays you noted. They keep or discard each one.": "Vous leur avez proposé une copie des séjours que vous avez notés. Ils gardent ou écartent chacun.",
  "You organise": "Vous organisez",
  "You organise this trip. To leave it, hand it over to someone first (nobody else has joined yet), or end the group trip.": "Vous organisez ce voyage. Pour le quitter, confiez-le d’abord à quelqu’un (personne d’autre ne l’a encore rejoint) ou mettez fin au voyage de groupe.",
  "You organise this trip. To leave it, hand it over to someone first, or end the group trip.": "Vous organisez ce voyage. Pour le quitter, confiez-le d’abord à quelqu’un ou mettez fin au voyage de groupe.",

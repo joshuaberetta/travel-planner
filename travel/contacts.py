@@ -11,8 +11,8 @@ What they enter themselves reaches you through following, at the level they
 choose, as for anyone.
 
 Giving them a copy of the plans you kept is a separate step you choose:
-share_plans() copies dates, places and titles to their account as private
-stays of theirs. Never your notes.
+share_plans() offers dates, places and titles to their account, where each
+waits for them to keep or discard. Never your notes.
 """
 
 from django.db import transaction
@@ -72,33 +72,48 @@ def linkable(owner) -> list[Person]:
     return [p for p in followed.order_by("name") if p.user_id not in taken]
 
 
+MOST_COPIED = 60  # stays and events in one copy
+
+
 @transaction.atomic
 def share_plans(contact: Person) -> int:
-    """Give the linked account a copy of the plans kept for them: dates,
-    places and titles, as private stays of theirs. Returns the number of stays
-    copied. Once only, so a second press makes no second copy."""
+    """Offer the linked account a copy of the plans kept for them: dates,
+    places and titles. Nothing goes into their plan by itself: each stay and
+    event waits among their items to review, named as coming from this
+    person, and they keep or discard it. Returns the number of stays
+    offered. Once only, so a second press makes no second copy."""
+    from . import drafts, notify
+
     user = contact.linked_user
     if user is None:
         raise LinkError(_("Link this contact to an account first."))
     if contact.plans_shared_at:
         raise LinkError(_("You already gave them a copy."))
-    person = user.person
-    copied = {}
-    for stay in Stay.objects.filter(person=contact).select_related("place"):
-        copied[stay.pk] = Stay.objects.create(
-            person=person,
-            place=stay.place,
-            visibility=Visibility.PRIVATE,
-            **_copy(stay, STAY_FIELDS),
+    if not wall.same_side(contact.owner, user):
+        raise LinkError(_("No such account."))
+    stays = list(Stay.objects.filter(person=contact).select_related("place")[:MOST_COPIED])
+    events = list(
+        Event.objects.filter(person=contact).select_related("place")[: MOST_COPIED - len(stays)]
+    )
+    source = _("From %(name)s") % {"name": notify.display_name(contact.owner)}
+
+    def data(item, fields):
+        out = {f: getattr(item, f) for f in fields}
+        for key in ("start_date", "end_date"):
+            out[key] = out[key].isoformat() if out[key] else ""
+        if item.place_id:
+            out["place_id"] = item.place_id
+        return out | {"visibility": Visibility.PRIVATE}
+
+    for stay in stays:
+        drafts.propose(
+            user, "stay", data(stay, STAY_FIELDS), str(stay.place), source, channel="friend"
         )
-    for event in Event.objects.filter(person=contact):
-        Event.objects.create(
-            person=person,
-            stay=copied.get(event.stay_id),
-            place=event.place,
-            visibility=Visibility.PRIVATE,
-            **_copy(event, EVENT_FIELDS),
-        )
+    for event in events:
+        # Without its link: an address from someone else isn't put on their plan.
+        fields = [f for f in EVENT_FIELDS if f != "link"]
+        label = str(event.place) if event.place_id else ""
+        drafts.propose(user, "event", data(event, fields), label, source, channel="friend")
     contact.plans_shared_at = timezone.now()
     contact.save(update_fields=["plans_shared_at"])
-    return len(copied)
+    return len(stays)

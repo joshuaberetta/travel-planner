@@ -32,11 +32,11 @@ export default function Contact({ heading, form, invite, linked, cancel }: Props
             {t("This is your private record of them: your notes, where they are based, and stays they told you about. Only you see it. They are not shown any of it, or that it exists. What they enter themselves reaches you through following, at the level they choose.")}
           </p>
           {linked.shared
-            ? <p className="muted small">{t("You gave them a copy of the stays you noted.")}</p>
+            ? <p className="muted small">{t("You offered them a copy of the stays you noted. They keep or discard each one.")}</p>
             : linked.stays > 0 && (
               <Form action={linked.url}>
                 <input type="hidden" name="action" value="share" />
-                <p className="small">{tn("Optional: give them a copy of the {n} stay you noted, as a private plan of theirs. Dates, places and titles only, never your notes. They will find it in their account.", "Optional: give them a copy of the {n} stays you noted, as private plans of theirs. Dates, places and titles only, never your notes. They will find them in their account.", linked.stays)}</p>
+                <p className="small">{tn("Optional: offer them a copy of the {n} stay you noted. Dates, places and titles only, never your notes. It waits in their account for them to keep or discard.", "Optional: offer them a copy of the {n} stays you noted. Dates, places and titles only, never your notes. They wait in their account for them to keep or discard.", linked.stays)}</p>
                 <div className="form-actions"><button type="submit" className="button secondary">{t("Give them a copy")}</button></div>
               </Form>
             )}
