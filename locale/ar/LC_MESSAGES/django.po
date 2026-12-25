@@ -9403,6 +9403,11 @@ msgstr "هناك ابتداءً من %(day)s"
 msgid "there until %(day)s"
 msgstr "هناك حتى %(day)s"
 
+#: travel/said.py
+#, python-format
+msgid "took a cost out of the pot: %(what)s"
+msgstr "أخرج تكلفة من الصندوق: %(what)s"
+
 #: travel/views.py
 msgid "trip"
 msgstr "رحلة"

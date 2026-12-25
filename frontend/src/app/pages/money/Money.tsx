@@ -14,7 +14,7 @@ interface Props {
   trip: { id: number; title: string; url: string } | null;
   claim: string; year: number; years: number[]; home: string; totals: TotalsData; add_url: string;
   /** The kind shown ("" for all), and each kind's spending in the whole year or trip. */
-  kind: string; kinds: { key: string; label: string; spent: string; url: string }[];
+  kind: string; kinds: { key: string; label: string; spent: string; owed?: string; url: string }[];
   charts: ChartData;
   owed_back: {
     by: { name: string; total: string }[];
@@ -68,6 +68,7 @@ export default function Money(p: Props) {
           {p.kinds.map((k) => (
             <a key={k.key} href={k.url} aria-current={k.key === p.kind ? "page" : undefined}>
               <span>{k.label}</span><b>{k.spent} {p.home}</b>
+              {k.owed && <small>{t("{amount} {home} owed back", { amount: k.owed, home: p.home })}</small>}
             </a>
           ))}
         </nav>

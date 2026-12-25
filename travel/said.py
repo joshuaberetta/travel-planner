@@ -29,6 +29,7 @@ SENTENCES = [
     noop("removed a cost: %(what)s"),
     noop("put back a payment: %(what)s"),
     noop("put back a cost: %(what)s"),
+    noop("took a cost out of the pot: %(what)s"),
     noop("started the group trip"),
     noop("joined the trip"),
     noop("left the trip"),

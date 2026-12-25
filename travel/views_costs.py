@@ -30,6 +30,19 @@ def _money(value) -> str:
     return amount(value)
 
 
+def _in_pot(cost, counted) -> dict:
+    """What a cost in another currency comes to in the pot's own, for its row."""
+    if counted is None or cost.currency == counted.currency:
+        return {}
+    value = counted.of(cost, cost.amount)
+    if value is None:
+        return {"no_rate": True}
+    return {
+        "in_pot": f"{amount(value)} {counted.currency}",
+        "rough": cost.pk in counted.rough,
+    }
+
+
 def _cost_row(cost, known, user) -> dict:
     return {
         "id": cost.pk,
@@ -308,7 +321,7 @@ def _page_props(request, trip, form=None, errors=()) -> dict:
             }
             for currency, by in net.items()
         ],
-        "costs": [_cost_row(c, known, user) for c in rows],
+        "costs": [{**_cost_row(c, known, user), **_in_pot(c, counted)} for c in rows],
         "form": (form or _form(trip, user)) if can_add else None,
         "errors": list(errors),
         "urls": {

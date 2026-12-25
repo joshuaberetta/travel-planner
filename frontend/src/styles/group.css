@@ -297,3 +297,5 @@
 .cost-mine { margin-top: 0.5rem; }
 .cost-mine summary { cursor: pointer; color: var(--muted); }
 .cost-mine .button-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.cost-amount { text-align: end; }
+.cost-in-pot { display: block; font-weight: 400; letter-spacing: 0; }

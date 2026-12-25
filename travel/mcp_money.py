@@ -442,6 +442,7 @@ def _add_expense(user, arguments: dict, channel="mcp") -> dict:
     if data.get("is_work") and "claim" not in data and (existing is None or not existing.is_work):
         # A work expense is paid back unless said otherwise: not your own spending.
         data["claim"] = Expense.Claim.REIMBURSABLE
+    filled = []  # what was not said and filled in, for the answer
     if existing is None:
         booking = Booking.objects.filter(owner=user, pk=data.get("booking")).first()
         if booking is not None:
@@ -455,19 +456,115 @@ def _add_expense(user, arguments: dict, channel="mcp") -> dict:
                 data.setdefault("trip", booking.trip_id)
             if booking.stay_id:
                 data.setdefault("stay", booking.stay_id)
-        data.setdefault("currency", user.profile.home_currency)
+        from . import pots
+
+        if "date" not in data:
+            data["date"] = timezone.localdate().isoformat()
+            filled.append("today's date")
+        if not data.get("currency"):
+            # Not said: what people pay in where the user is staying that day.
+            day = _day_of(data["date"])
+            currency, country = pots.currency_on(user, day) if day else ("", "")
+            if currency:
+                filled.append(f"{currency}, the currency where you are staying ({country})")
+            else:
+                currency = user.profile.home_currency
+                filled.append(f"{currency}, your home currency")
+            data["currency"] = currency
+        if not data.get("category"):
+            guess = pots.guess_category(data.get("description"))
+            data["category"] = guess or Expense.Kind.OTHER
+            label = dict(Expense.Kind.choices)[data["category"]]
+            filled.append(
+                f"the category {str(label).lower()}"
+                + (", from the words" if guess else ", as nothing said which")
+            )
         data.setdefault("paid_by", user.person.pk)
-        data.setdefault("date", timezone.localdate().isoformat())
-        data.setdefault("category", Expense.Kind.OTHER)
+        same = [] if arguments.get("confirm_duplicate") else _same_expense(user, data)
+        if same:
+            return {
+                "saved": False,
+                **({"dry_run": True} if arguments.get("dry_run") else {}),
+                "possible_duplicate": same,
+                "note": "Nothing was saved: the same amount and currency is already recorded "
+                "within a day of this one. Ask the user. If it is the same expense, leave it "
+                "(for a booking's price, link it with booking_id instead of a second entry); "
+                "if it is another, send this again with confirm_duplicate true.",
+            }
 
     def run(dry):
         saved = services.save_expense(user, data, existing, channel)
         if ref and saved.external_ref != ref:
             saved.external_ref = ref
             saved.save(update_fields=["external_ref"])
-        return _saved(saved, dry, matched)
+        return {**_saved(saved, dry, matched), **({"filled_in": filled} if filled else {})}
 
     return _run_write(arguments, run)
+
+
+def _day_of(value):
+    try:
+        return value if isinstance(value, date) else date.fromisoformat(str(value))
+    except ValueError:
+        return None
+
+
+def _same_expense(user, data: dict) -> list:
+    """What already looks like this new expense: the same amount and currency
+    within a day, among the user's own expenses, the pot costs they paid and
+    their bookings' prices. Wherever it was entered first."""
+    from datetime import timedelta
+    from decimal import Decimal, InvalidOperation
+
+    from .models_costs import TripCost
+
+    day = _day_of(data.get("date"))
+    try:
+        amount = Decimal(str(data.get("actual") if data.get("actual") is not None else ""))
+    except InvalidOperation:
+        return []
+    if day is None:
+        return []
+    code = str(data.get("currency") or "").upper()
+    near = (day - timedelta(days=1), day + timedelta(days=1))
+    found = [
+        {
+            "where": "your own expenses",
+            "expense_id": e.pk,
+            "description": e.description,
+            "date": e.date.isoformat(),
+        }
+        for e in Expense.objects.filter(owner=user, actual=amount, currency=code, date__range=near)
+    ]
+    found += [
+        {
+            "where": f"the pot “{c.trip.title}”",
+            "cost_id": c.pk,
+            "description": c.description,
+            "date": c.date.isoformat(),
+        }
+        for c in TripCost.objects.filter(
+            trip__pot=True,
+            deleted_at__isnull=True,
+            is_payment=False,
+            paid_by__user=user,
+            amount=amount,
+            currency=code,
+            date__range=near,
+        ).select_related("trip")
+    ]
+    if not data.get("booking"):
+        for b in Booking.objects.filter(owner=user, cost=amount, currency=code):
+            if near[0] <= b.local_start.date() <= near[1]:
+                found.append(
+                    {
+                        "where": "your bookings",
+                        "booking_id": b.pk,
+                        "description": b.title,
+                        "date": b.local_start.date().isoformat(),
+                    }
+                )
+    return found
 
 
 def _get_budget(user, arguments: dict, channel="mcp") -> dict:
@@ -810,9 +907,25 @@ TOOLS = [
             "Save a budget line (planned), an expense (actual) or both. Give id "
             "to change one. Booking costs already count as spending, so link "
             "with booking_id instead of entering a booking's cost twice. "
-            "dry_run previews."
+            "A quick entry is enough (“600 for dinner”): what is not said is filled in "
+            "and listed in filled_in: today's date, the currency where the user is "
+            "staying that day (else their home currency) and a category from the words. "
+            "Nothing is saved when the same amount and currency is already there within "
+            "a day (their expenses, pot costs they paid, a booking's price): the answer "
+            "lists them in possible_duplicate; ask, then send again with "
+            "confirm_duplicate true if it is another expense. dry_run previews."
         ),
-        input_schema=_schema({"id": {"type": "integer"}, **EXPENSE_PROPS, "dry_run": DRY_RUN}),
+        input_schema=_schema(
+            {
+                "id": {"type": "integer"},
+                **EXPENSE_PROPS,
+                "confirm_duplicate": {
+                    "type": "boolean",
+                    "description": "Save although one like it is already there",
+                },
+                "dry_run": DRY_RUN,
+            }
+        ),
         scope=BUDGET,
         run=_add_expense,
         read_only=False,

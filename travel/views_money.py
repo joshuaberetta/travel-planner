@@ -137,6 +137,12 @@ def money_overview(request):
                             "key": key,
                             "label": label,
                             "spent": amount(getattr(all_totals, key)),
+                            # Work that is paid back isn't spending: say what is owed.
+                            "owed": (
+                                amount(all_totals.owed)
+                                if key == money.WORK and all_totals.owed
+                                else ""
+                            ),
                             "url": f"{here}&kind={key}",
                         }
                         for key, label in (

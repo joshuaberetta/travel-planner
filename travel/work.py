@@ -10,7 +10,7 @@ from django.db import transaction
 from django.db.models import Count
 from django.utils.translation import gettext as _
 
-from . import costs, group, money, services
+from . import costs, group, money, receipts, services
 from .models import Expense
 
 Claim = Expense.Claim
@@ -123,6 +123,20 @@ def from_pot(user, pot, cost, kind: str, channel="web", work_for="") -> Expense:
     }
     if cost.charged and cost.charged_currency:
         data |= {"charged": str(cost.charged), "charged_currency": cost.charged_currency}
+    what = f"{cost.description}, {cost.amount:,.2f} {cost.currency}"
     with transaction.atomic():
-        costs.delete_cost(user, cost)
-        return services.save_expense(user, data, None, channel)
+        expense = services.save_expense(user, data, None, channel)
+        for receipt in cost.receipts.all():
+            # Its receipts go along, then out of the pot with it.
+            with receipt.image.open("rb") as f:
+                body = f.read()
+            try:
+                receipts.add(user, expense, receipt.image.name.rsplit("/", 1)[-1], body)
+            except receipts.ReceiptError:
+                pass  # one that no longer reads: the expense still moves
+            receipt.delete()
+        # Gone from the pot for good, not kept under Removed: "Put back" would
+        # have it in both places.
+        cost.delete()
+        group.note(pot, user, f"took a cost out of the pot: {what}")
+        return expense

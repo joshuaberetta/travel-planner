@@ -401,7 +401,7 @@ def people_page(request, trip, form=None) -> dict:
     blocked = group.blocked_ids(user)
     waiting = list(group.pending(trip))
     return {
-        "trip": {"code": trip.code, "title": trip.title},
+        "trip": {"code": trip.code, "title": trip.title, "pot": trip.pot},
         "me": {
             "member": me.pk,
             "role": me.role,

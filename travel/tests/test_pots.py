@@ -470,7 +470,13 @@ class QuickEntryTests(Base):
                 self.alex, amount=len(category), currency="EUR", description="x", category=category
             )
             self.assertEqual(saved["saved"]["category"], category)
-            own = self.call(self.alex, "add_expense", description="y", actual=3, category=category)
+            own = self.call(
+                self.alex,
+                "add_expense",
+                description="y",
+                actual=len(category) + 0.5,
+                category=category,
+            )
             self.assertEqual(own["item"]["category"], category)
 
     def test_a_group_trip_keeps_its_own_rules(self):
