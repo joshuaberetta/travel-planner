@@ -170,3 +170,40 @@ class CeilingsTests(TestCase):
             codes = [self.client.get(url).status_code for _ in range(3)]
         self.assertEqual(codes[-1], 429)
         self.assertEqual(codes[0], 200)
+
+
+class SharedPlacesTests(TestCase):
+    """Places are one list for everyone. Search must not show what others used."""
+
+    def setUp(self):
+        from .factories import make_place, make_stay, make_user
+
+        self.ana, self.bo = make_user("ana"), make_user("bo")
+        self.town = make_place("Porto", 41.15, -8.61, "PT")
+        self.flat = make_place("14 Rua das Flores", 41.14, -8.61, "PT")
+        self.flat.city = "Porto"
+        self.flat.save()
+        make_stay(self.bo.person, self.flat, start="2031-03-01", end="2031-03-09")
+        make_stay(self.ana.person, self.town, start="2031-04-01", end="2031-04-03")
+
+    def search(self, user, q):
+        from unittest import mock
+
+        self.client.force_login(user)
+        with mock.patch("travel.geocoding.search_remote", return_value=[]):
+            return self.client.get("/places/search/", {"q": q}).json()["results"]
+
+    def test_a_town_does_not_list_addresses_others_saved_in_it(self):
+        rows = self.search(self.ana, "Porto")
+        self.assertEqual([r["name"] for r in rows], ["Porto"])
+        self.assertTrue(rows[0]["mine"])
+
+    def test_saved_is_said_only_of_your_own_places(self):
+        self.assertEqual(self.search(self.ana, "14 Rua das Flores"), [])
+        [row] = self.search(self.bo, "14 Rua das Flores")
+        self.assertTrue(row["mine"])
+        self.assertFalse(self.search(self.bo, "Porto")[-1]["mine"])
+
+    def test_a_few_letters_do_not_list_what_others_saved(self):
+        self.assertEqual(self.search(self.ana, "Rua"), [])
+        self.assertEqual([r["name"] for r in self.search(self.bo, "Rua")], ["14 Rua das Flores"])

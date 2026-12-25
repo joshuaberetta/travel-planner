@@ -21,6 +21,7 @@ from dataclasses import asdict, dataclass, field, replace
 import requests
 from django.conf import settings
 from django.core.cache import cache
+from django.db.models import F, Q
 
 from . import countries
 from .geo import haversine_km
@@ -323,13 +324,32 @@ def search_remote(
     return results[:limit]
 
 
-def search_local(query: str, limit: int = 5) -> list[PlaceResult]:
+def used_place_ids(user, among=None) -> set[int]:
+    """Places in this person's own plans, or those they keep for a contact."""
+    from .models import Stay
+
+    stays = Stay.objects.filter(Q(person__user=user) | Q(person__owner=user))
+    if among is not None:
+        stays = stays.filter(place_id__in=list(among))
+    return set(stays.values_list("place_id", flat=True))
+
+
+def search_local(query: str, limit: int = 5, user=None) -> list[PlaceResult]:
+    """Saved places matching what was typed. Places are one list shared by
+    everyone, and some are an address or a venue that one person used, so a
+    search shows a person their own, and of the rest only towns and countries
+    (a place that is its own town), found by name. Nobody can list what
+    others have saved by typing a few letters."""
     query = query.strip()
     if len(query) < MIN_QUERY_LENGTH:
         return []
-    places = Place.objects.filter(name__icontains=query) | Place.objects.filter(
-        city__icontains=query
-    )
+    towns = Place.objects.filter(name__icontains=query).filter(Q(city="") | Q(city=F("name")))
+    places = towns
+    if user is not None:
+        own = Place.objects.filter(pk__in=used_place_ids(user)).filter(
+            Q(name__icontains=query) | Q(city__icontains=query)
+        )
+        places = own | towns
     return [
         PlaceResult(
             name=p.name,
@@ -488,7 +508,9 @@ def _local_exact(name: str) -> list[PlaceResult]:
             kind="saved",
         )
         for p in rows
-        if want in (fold(p.name), fold(p.city))
+        # By its own name only. Places are shared by everyone, and some are an
+        # address or a venue one person used: typing a town must not list those.
+        if want == fold(p.name)
     ]
 
 
@@ -708,10 +730,10 @@ def search(query: str) -> list[PlaceResult]:
     return search_checked(query)[0]
 
 
-def search_checked(query: str) -> tuple[list[PlaceResult], bool]:
+def search_checked(query: str, user=None) -> tuple[list[PlaceResult], bool]:
     """Places for what was typed, saved ones first, and whether the lookup
     service failed (so "nothing found" isn't said when nobody answered)."""
-    local = search_local(query)
+    local = search_local(query, user=user)
     seen = {(r.source, r.source_id) for r in local if r.source_id}
     trouble: list = []
     token = _TROUBLE.set(trouble)
