@@ -3251,6 +3251,11 @@ msgstr "Hola, %(name)s:"
 msgid "Hi %(name)s, I'll be in %(place)s %(dates)s. Are you around? "
 msgstr "Hola %(name)s, estaré en %(place)s %(dates)s. ¿Andarás por ahí? "
 
+#: travel/known.py
+#, python-format
+msgid "Hi %(name)s, I'll be near %(place)s %(dates)s. Are you around? "
+msgstr "Hola %(name)s, estaré cerca de %(place)s %(dates)s. ¿Andarás por ahí? "
+
 #: templates/travel/email/note_arrived.txt templates/travel/email/note_ask.txt
 #: templates/travel/email/note_leaving.txt
 #, python-format

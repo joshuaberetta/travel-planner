@@ -386,7 +386,12 @@ def _who_is_near(user, arguments: dict, channel: str = "mcp") -> dict:
 
 
 def _list_overlaps(user, arguments: dict, channel: str = "mcp") -> dict:
-    return {"overlaps": services.list_overlaps(user, bool(arguments.get("include_past")))}
+    from . import mcp_bases
+
+    return {
+        "overlaps": services.list_overlaps(user, bool(arguments.get("include_past"))),
+        "based_there": mcp_bases.based_where_going(user),
+    }
 
 
 def _who_do_i_know(user, arguments: dict, channel: str = "mcp") -> dict:
@@ -629,7 +634,7 @@ def _change_dict(c) -> dict:
 
 def _list_changes(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
     limit = min(max(_int(arguments, "limit") or 10, 1), 50)
-    changes = services.recent_changes(user, limit, _kinds(scopes))
+    changes = services.recent_changes(user, limit, (*_kinds(scopes), "base"))
     return {"changes": [_change_dict(c) for c in changes]}
 
 
@@ -939,7 +944,9 @@ TOOLS = {
                 "time, a few days apart, or nearby. 'together' means you are "
                 "already listed as travelling together; 'possible' means one "
                 "side is tentative or has rough dates. Upcoming only unless "
-                "include_past."
+                "include_past. based_there is separate: who lives at each upcoming "
+                "stay of yours, from your private notes, with away_then when their "
+                "own travel takes them elsewhere."
             ),
             input_schema=_schema({"include_past": {"type": "boolean", "default": False}}),
             scope="read",
@@ -1080,7 +1087,9 @@ TOOLS = {
             title="Recent changes",
             description=(
                 "Your latest changes to stays and events, newest first, with what "
-                "changed and where from (web, or the app that made it)."
+                "changed and where from (web, or the app that made it). Bases noted "
+                "for people (kind base) are listed too; those are put back with "
+                "save_home_base or remove_home_base, not undo_last_change."
             ),
             input_schema=_schema({"limit": {"type": "integer", "minimum": 1, "maximum": 50}}),
             scope="read",

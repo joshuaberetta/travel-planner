@@ -548,7 +548,7 @@ def profile(request):
                     else _("via %(app)s") % {"app": c.channel[4:]},
                     "ago": timesince(c.created),
                 }
-                for c in services.recent_changes(request.user, 10)
+                for c in services.recent_changes(request.user, 10, tuple(services.LOGGED))
             ],
             "calendar": {
                 "url": (

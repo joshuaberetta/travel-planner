@@ -7,6 +7,7 @@ from dataclasses import asdict
 from django.db import transaction
 
 from . import access, known, present, services
+from .geo import distance_km
 from .geocoding import get_or_create_place
 from .mcp import (
     DATE,
@@ -21,7 +22,7 @@ from .mcp import (
     _schema,
     _text,
 )
-from .models import KnownPerson, KnownPlace, Stay, Trip
+from .models import Change, KnownPerson, KnownPlace, Stay, Trip
 from .services import preview
 
 HOST = {"yes": "they have offered", "ask": "worth asking", "": "not set"}
@@ -56,6 +57,20 @@ def about(user, people) -> dict[int, dict]:
     for k in records:
         out[k.person_id] = {"bases": [base_dict(kp) for kp in k.places.all()], **notes_dict(k)}
     return out
+
+
+def _log(user, channel, action, kp, before=None, after=None, pk=None):
+    """Bases in the change history. Listed there, not undone from it."""
+    Change.objects.create(
+        user=user,
+        channel=channel[:80],
+        action=action,
+        kind="base",
+        item_id=pk or kp.pk,
+        label=f"{kp.known.person.name}: {present.place_label(kp.place)}"[:300],
+        before=before,
+        after=after,
+    )
 
 
 def _person(user, arguments):
@@ -97,6 +112,7 @@ def _save_base(user, arguments: dict, channel: str = "mcp") -> dict:
     def run(dry):
         record, _new = KnownPerson.objects.get_or_create(owner=user, person=person)
         kp = existing or KnownPlace(known=record)
+        before = base_dict(kp) if existing else None
         kp.scope = scope
         if found is not None:
             kp.place = get_or_create_place(asdict(found))
@@ -109,6 +125,8 @@ def _save_base(user, arguments: dict, channel: str = "mcp") -> dict:
         if kp.from_date and kp.until_date and kp.until_date < kp.from_date:
             raise RpcError(INVALID_PARAMS, "until is before from")
         kp.save()
+        action = Change.Action.UPDATE if existing else Change.Action.CREATE
+        _log(user, channel, action, kp, before, base_dict(kp))
         return {
             "dry_run": dry,
             "action": "update" if existing else "create",
@@ -134,7 +152,9 @@ def _remove_base(user, arguments: dict, channel: str = "mcp") -> dict:
     out = {"person": kp.known.person.name, "base": base_dict(kp)}
     if arguments.get("dry_run"):
         return {"dry_run": True, "would": "remove", **out}
-    kp.delete()
+    with transaction.atomic():
+        _log(user, channel, Change.Action.DELETE, kp, out["base"])
+        kp.delete()
     return {"action": "remove", **out}
 
 
@@ -193,6 +213,22 @@ def match_dict(m: known.Match) -> dict:
     }
     row["message_draft"] = known.draft(m)
     return row
+
+
+def based_where_going(user) -> list[dict]:
+    """For list_overlaps: who is based at each upcoming stay of the user's."""
+    out = []
+    for stay, matches in known.along(user, [m[0].stay for m in known.upcoming(user).values()]):
+        out.append(
+            {
+                "stay_id": stay.pk,
+                "place": present.place_label(stay.place),
+                "start": stay.start_date.isoformat(),
+                "end": stay.end_date.isoformat(),
+                "people": [match_dict(m) for m in matches],
+            }
+        )
+    return out
 
 
 def _mine(user, arguments) -> tuple[str, list[Stay]]:
@@ -265,42 +301,72 @@ def _convert(user, arguments: dict, channel: str = "mcp") -> dict:
             raise RpcError(
                 INVALID_PARAMS, "stay_ids must all be stays noted for the user's contacts"
             )
+    keep_start = bool(arguments.get("keep_start_dates"))
     keep_end = bool(arguments.get("keep_end_dates"))
     dry = arguments.get("dry_run", True) is not False
+    has = {}
+    for kp in KnownPlace.objects.filter(
+        known__owner=user, known__person__in={s.person_id for s in found}
+    ).select_related("place"):
+        has.setdefault(kp.known.person_id, []).append(kp)
     rows = []
     with transaction.atomic():
         for stay in found:
+            existing = has.get(stay.person_id, [])
+            same = next(
+                (
+                    kp
+                    for kp in existing
+                    if kp.scope == KnownPlace.Scope.CITY
+                    and distance_km(kp.place, stay.place) <= user.profile.overlap_radius_km
+                ),
+                None,
+            )
+            start = stay.start_date if keep_start else None
+            end = stay.end_date if keep_end else None
             row = {
                 "stay_id": stay.pk,
                 "title": stay.title,
+                "stay_dates": [stay.start_date.isoformat(), stay.end_date.isoformat()],
                 "person": {"id": stay.person_id, "name": stay.person.name},
-                "becomes_base": {
-                    "place": present.place_label(stay.place),
-                    "from": stay.start_date.isoformat(),
-                    "until": stay.end_date.isoformat() if keep_end else None,
-                },
+                "bases_they_already_have": [base_dict(kp) for kp in existing],
                 "events_on_the_stay": stay.events.count(),
             }
+            if same is not None:
+                row["becomes_base"] = None
+                row["result"] = "stay deleted; the base they already have there is kept as it is"
+            else:
+                row["becomes_base"] = {
+                    "place": present.place_label(stay.place),
+                    "from": start.isoformat() if start else None,
+                    "until": end.isoformat() if end else None,
+                }
+                if existing:
+                    row["result"] = "a second base, beside the one they already have elsewhere"
             rows.append(row)
             if dry:
                 continue
-            record, _new = KnownPerson.objects.get_or_create(owner=user, person=stay.person)
-            kp = KnownPlace.objects.create(
-                known=record,
-                place=stay.place,
-                from_date=stay.start_date,
-                until_date=stay.end_date if keep_end else None,
-                note=stay.notes[:120] if stay.notes else "",
-            )
-            row["base_id"] = kp.pk
+            if same is None:
+                record, _new = KnownPerson.objects.get_or_create(owner=user, person=stay.person)
+                kp = KnownPlace.objects.create(
+                    known=record,
+                    place=stay.place,
+                    from_date=start,
+                    until_date=end,
+                    note=stay.notes[:120] if stay.notes else "",
+                )
+                row["base_id"] = kp.pk
+                has.setdefault(stay.person_id, []).append(kp)
+                _log(user, channel, Change.Action.CREATE, kp, None, base_dict(kp))
             stay.delete()
     return {
         "dry_run": dry,
         "converted" if not dry else "would_convert": rows,
         "note": (
-            "Each stay is deleted and a base takes its place; the stay's end date is "
-            "dropped unless keep_end_dates, as a made-up end would end the base. "
-            "Nothing changes until dry_run is false: show the user the list first."
+            "Each stay is deleted and a base takes its place. The stay's dates are dropped "
+            "unless keep_start_dates or keep_end_dates, as a made-up date would wrongly "
+            "limit the base. Where the person already has a base in that place, no second "
+            "one is made. Nothing changes until dry_run is false: show the user the list first."
         ),
     }
 
@@ -414,6 +480,10 @@ TOOLS = [
         input_schema=_schema(
             {
                 "stay_ids": {"type": "array", "items": {"type": "integer"}},
+                "keep_start_dates": {
+                    "type": "boolean",
+                    "description": "Keep each stay's start as the base's from (default: drop it)",
+                },
                 "keep_end_dates": {
                     "type": "boolean",
                     "description": "Keep each stay's end as the base's until (default: drop it)",
