@@ -116,6 +116,7 @@
  "Add an event": "أضف فعالية",
  "Add an option": "إضافة خيار",
  "Add and choose its stops": "إضافة واختيار المحطات",
+ "Add another…": "أضف آخر…",
  "Add as an option": "إضافة كخيار",
  "Add city": "إضافة المدينة",
  "Add cost": "إضافة التكلفة",
@@ -292,6 +293,7 @@
  "Check": "للتحقق",
  "Checked {checked}:": "تاريخ التحقق {checked}:",
  "Choose": "اختيار",
+ "Choose a country…": "اختر بلدًا…",
  "Choose a person": "اختر شخصًا",
  "Choose at least one person.": "يجب اختيار شخص واحد على الأقل.",
  "Choose how much each person sees of the stays you mark for followers. Approving does not let you see their plans.": "يمكنك اختيار مقدار ما يراه كل شخص من الإقامات التي تخصصها للمتابعين. الموافقة لا تتيح لك رؤية خططهم.",
@@ -1551,6 +1553,8 @@
  "Where it could fit": "أين يمكن أن تندرج",
  "Where it could fit in your plans": "أين يمكن أن تندرج في خططك",
  "Where next": "الوجهة التالية",
+ "Where people are based": "أين يقيم معارفك",
+ "Where people are based (only you see this)": "أين يقيم معارفك (أنت وحدك ترى هذا)",
  "Where they're based": "أين يسكنون",
  "Where to meet (a café, a square, a trailhead)": "أين نلتقي (مقهى، ساحة، بداية مسار)",
  "Where we went in {year}": "أين ذهبنا في {year}",
@@ -1809,6 +1813,7 @@
  "for good": "دائمًا",
  "for {name}": "لـ {name}",
  "for {n}": "لـ {n}",
+ "for {n} people, counted in full: <a>split it</a>": "لـ {n} أشخاص، محسوب كاملًا: <a>قسّمه</a>",
  "for {people}": "لأجل {people}",
  "from <a>your travel details</a> and priorities": "من <a>تفاصيل سفرك</a> وأولوياتك",
  "from your plans": "من خططك",
@@ -1920,6 +1925,7 @@
  "the years": "السنوات",
  "this stay": "هذه الإقامة",
  "time to reach out": "حان وقت التواصل",
+ "to come": "قادم",
  "to {date}": "حتى {date}",
  "to {name}": "إلى {name}",
  "to {n} people": {
@@ -1951,6 +1957,7 @@
  "you · {name}": "أنت · {name}",
  "you've been to this country": "زرت هذا البلد",
  "your private notes": "ملاحظاتك الخاصة",
+ "{amount} of it for dates still to come": "منها {amount} لتواريخ قادمة",
  "{amount} paid once a year": "{amount} تُدفع مرة في السنة",
  "{amount} {currency} each": "{amount} {currency} لكل شخص",
  "{a} to {b}": "{a} إلى {b}",
@@ -1998,6 +2005,7 @@
   "zero": "{names} يرغبون في الانضمام",
   "other": "{names} يرغبون في الانضمام"
  },
+ "{names}: based in {where}": "{names}: يقيم في {where}",
  "{name} (you)": "{name} (أنت)",
  "{name} and me": "{name} وأنا",
  "{name} asks if you'd join": "{name} يسألك إن كنت ستنضم",
@@ -2184,6 +2192,14 @@
   "two": "شخصان مدعوان آخران.",
   "zero": "لا مدعوين آخرين.",
   "other": "{n} مدعو آخر."
+ },
+ "{n} more still open": {
+  "few": "{n} أخرى ما زالت مفتوحة",
+  "many": "{n} أخرى ما زالت مفتوحة",
+  "one": "{n} آخر ما زال مفتوحًا",
+  "two": "{n} آخران ما زالا مفتوحين",
+  "zero": "{n} أخرى ما زالت مفتوحة",
+  "other": "{n} أخرى ما زالت مفتوحة"
  },
  "{n} need you": {
   "few": "{n} بانتظارك",

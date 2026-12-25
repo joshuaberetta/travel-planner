@@ -339,6 +339,7 @@ class ContactForm(forms.ModelForm):
         widgets = {
             "colour": forms.TextInput(attrs={"type": "color"}),
             "notes": forms.Textarea(attrs={"rows": 3}),
+            "nationalities": forms.TextInput(attrs={"data-picker": "countries"}),
         }
         help_texts = {"notes": _l("Only you see these.")}
 

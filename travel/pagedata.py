@@ -337,6 +337,7 @@ def totals_card(totals, home: str) -> dict:
         "over": amount(totals.over),
         "remaining": amount(totals.remaining),
         "owed": amount(totals.owed) if totals.owed else "",
+        "upcoming": amount(totals.upcoming) if totals.upcoming else "",
         "not_converted": totals.not_converted,
     }
 

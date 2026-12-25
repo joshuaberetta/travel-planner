@@ -1904,6 +1904,14 @@ msgstr "Borrado: vuelve a estar sin comprobar."
 msgid "Cliffside villages, Pompeii and the best pizza there is."
 msgstr "Pueblos sobre acantilados, Pompeya y la mejor pizza que existe."
 
+#: travel/overlaps.py
+msgid "Close by, a few days apart"
+msgstr "Cerca, con pocos días de diferencia"
+
+#: travel/overlaps.py
+msgid "Close by, same time"
+msgstr "Cerca, al mismo tiempo"
+
 #: travel/agent_rules.py
 #, python-format
 msgid "Close to the Schengen limit: %(days)s of 90 days"
@@ -3203,7 +3211,7 @@ msgstr "Guyana"
 msgid "Haiti"
 msgstr "Haití"
 
-#: travel/views_board.py
+#: travel/nav.py travel/views_board.py
 msgid "Handoff boards"
 msgstr "Tableros de relevo"
 
@@ -5189,6 +5197,10 @@ msgstr "Elige una zona horaria de la lista, p. ej. Europe/Lisbon."
 #, python-format
 msgid "Pick at most %(n)s things to research at a time."
 msgstr "Elige como máximo %(n)s cosas para investigar cada vez."
+
+#: travel/forms_json.py
+msgid "Pick each passport. Only you see this."
+msgstr "Elige cada pasaporte. Solo tú lo ves."
 
 #: travel/decide.py
 msgid "Pick one of the weights."

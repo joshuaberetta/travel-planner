@@ -5,7 +5,7 @@ changes materially (overlaps.sync clears notified_at)."""
 from django.utils import timezone
 from django.utils.translation import ngettext
 
-from . import access, findings, known, notify, present
+from . import access, findings, known, notify, overlaps, present
 from .dates import day_month, format_dates
 from .language import to_reader
 from .models import Finding, Overlap, Profile
@@ -33,7 +33,9 @@ def describe(user, overlap, levels) -> dict | None:
         when = format_dates(overlap.start_date, overlap.end_date)
     return {
         "friend": theirs.person.name,
-        "kind": overlap.get_kind_display(),
+        "kind": overlaps.kind_text(overlap)
+        if level >= access.Level.DETAILS
+        else overlap.get_kind_display(),
         "place": present.place_label(theirs.place),
         "title": theirs.label if level >= access.Level.DETAILS else "",
         "when": when,

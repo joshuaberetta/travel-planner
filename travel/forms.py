@@ -683,7 +683,10 @@ class TravelDetailsForm(forms.ModelForm):
             "agent_research",
             "agent_emails",
         ]
-        widgets = {"passport_expiry": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+        widgets = {
+            "passport_expiry": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "nationalities": forms.TextInput(attrs={"data-picker": "countries"}),
+        }
 
     def clean_nationalities(self):
         raw = self.cleaned_data["nationalities"].replace(",", " ").upper().split()

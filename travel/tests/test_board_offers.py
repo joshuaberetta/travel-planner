@@ -253,12 +253,17 @@ class ThreadsPageTests(OfferBase):
         sol.refresh_from_db()
         self.assertEqual(sol.status, "asked")
 
-    def test_the_menu_shows_open_threads_only_while_something_is_open(self):
+    def test_the_menu_shows_boards_while_you_have_one(self):
         def menu():
             return [i["key"] for i in pages.page(self.client, "/")["shared"]["nav"]["items"]]
 
         self.assertIn("threads", menu())
+        # With nothing open the boards are still a click away...
         boards.change(self.board, self.need, OWNER, Via.APP, 1, Card.Status.CANCELLED)
+        self.assertIn("threads", menu())
+        # ...until the last board is closed.
+        self.board.closed_at = timezone.now()
+        self.board.save()
         self.assertNotIn("threads", menu())
 
 

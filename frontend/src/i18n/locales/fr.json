@@ -107,6 +107,7 @@
  "Add an event": "Ajouter un événement",
  "Add an option": "Ajouter une option",
  "Add and choose its stops": "Ajouter et choisir ses étapes",
+ "Add another…": "En ajouter un autre…",
  "Add as an option": "Ajouter comme option",
  "Add city": "Ajouter la ville",
  "Add cost": "Ajouter la dépense",
@@ -283,6 +284,7 @@
  "Check": "À vérifier",
  "Checked {checked}:": "Vérifié ({checked}) :",
  "Choose": "Choisir",
+ "Choose a country…": "Choisir un pays…",
  "Choose a person": "Choisir une personne",
  "Choose at least one person.": "Choisissez au moins une personne.",
  "Choose how much each person sees of the stays you mark for followers. Approving does not let you see their plans.": "Choisissez ce que chaque personne voit des séjours que vous ouvrez à celles qui vous suivent. Approuver une demande ne vous donne pas accès à ses projets.",
@@ -1500,6 +1502,8 @@
  "Where it could fit": "Où elle pourrait trouver sa place",
  "Where it could fit in your plans": "Où elle pourrait trouver sa place dans vos projets",
  "Where next": "Où aller ensuite",
+ "Where people are based": "Où vivent vos proches",
+ "Where people are based (only you see this)": "Où vivent vos proches (vous seul le voyez)",
  "Where they're based": "Où vit cette personne",
  "Where to meet (a café, a square, a trailhead)": "Où se retrouver (un café, une place, un départ de sentier)",
  "Where we went in {year}": "Nos voyages de {year}",
@@ -1728,6 +1732,7 @@
  "for good": "pour toujours",
  "for {name}": "pour {name}",
  "for {n}": "pour {n}",
+ "for {n} people, counted in full: <a>split it</a>": "pour {n} personnes, compté en entier : <a>le partager</a>",
  "for {people}": "pour {people}",
  "from <a>your travel details</a> and priorities": "d’après <a>vos informations de voyage</a> et vos critères",
  "from your plans": "de vos projets",
@@ -1824,6 +1829,7 @@
  "the years": "les années",
  "this stay": "ce séjour",
  "time to reach out": "c'est le moment d'écrire",
+ "to come": "à venir",
  "to {date}": "jusqu'au {date}",
  "to {name}": "à {name}",
  "to {n} people": {
@@ -1852,6 +1858,7 @@
  "you · {name}": "vous · {name}",
  "you've been to this country": "vous avez déjà visité ce pays",
  "your private notes": "vos notes privées",
+ "{amount} of it for dates still to come": "dont {amount} pour des dates à venir",
  "{amount} paid once a year": "{amount} en un paiement par an",
  "{amount} {currency} each": "{amount} {currency} par personne",
  "{a} to {b}": "{a} à {b}",
@@ -1893,6 +1900,7 @@
   "one": "{names} viendrait",
   "other": "{names} viendraient"
  },
+ "{names}: based in {where}": "{names} : vit à {where}",
  "{name} (you)": "{name} (vous)",
  "{name} and me": "{name} et moi",
  "{name} asks if you'd join": "{name} vous propose de venir",
@@ -2013,6 +2021,11 @@
   "many": "{n} autres personnes invitées.",
   "one": "{n} autre personne invitée.",
   "other": "{n} autres personnes invitées."
+ },
+ "{n} more still open": {
+  "many": "{n} autres encore ouverts",
+  "one": "{n} autre encore ouvert",
+  "other": "{n} autres encore ouverts"
  },
  "{n} need you": {
   "many": "{n} vous attendent",

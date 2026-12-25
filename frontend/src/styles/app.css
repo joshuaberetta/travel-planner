@@ -592,3 +592,6 @@ ol.legs .plans { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid
 }
 
 .filter-search { flex: 1 1 9rem; min-width: 8rem; max-width: 16rem; padding: 0.3rem 0.7rem; border-radius: 999px; font-size: 0.9rem; }
+
+.country-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.country-picker select { flex: 1 1 11rem; width: auto; }

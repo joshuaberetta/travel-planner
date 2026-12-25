@@ -12,6 +12,7 @@ from django.db import transaction
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.timesince import timesince
 from django.utils.translation import gettext as _
@@ -43,7 +44,7 @@ from . import (
 from . import pagedata_people as people_data
 from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search_checked
-from .models import Booking, Change, Event, Overlap, ShareLevel, Stay, StayPermit
+from .models import Booking, Change, Event, KnownPlace, Overlap, ShareLevel, Stay, StayPermit
 from .pages import render_page, url
 
 client_log = logging.getLogger("travel.browser")
@@ -160,7 +161,36 @@ def timeline(request):
 
 @login_required
 def map_view(request):
-    return render_page(request, "plans/Map", {"feed": plans_feed(request)}, title=_("Map"))
+    return render_page(
+        request,
+        "plans/Map",
+        {"feed": plans_feed(request), "bases": _bases(request.user)},
+        title=_("Map"),
+    )
+
+
+def _bases(user) -> list:
+    """Where the people the user knows are based now, from their private
+    notes: only ever sent to the user themself."""
+    today = timezone.localdate()
+    places = (
+        KnownPlace.objects.filter(known__in=known.known_people(user), scope=KnownPlace.Scope.CITY)
+        .exclude(until_date__lt=today)
+        .exclude(from_date__gt=today)
+        .select_related("known__person", "place")
+    )
+    return [
+        {
+            "id": kp.pk,
+            "name": kp.known.person.name,
+            "where": people_data.known_place_label(kp),
+            "lat": kp.place.lat,
+            "lng": kp.place.lng,
+            "colour": kp.known.person.colour,
+            "url": url("known_edit", kp.known.person_id),
+        }
+        for kp in places
+    ]
 
 
 @login_required

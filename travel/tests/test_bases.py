@@ -581,3 +581,55 @@ class PageTests(Base):
             self.client.get(reverse("travel:known_edit", args=[self.mira.pk])).status_code, 404
         )
         self.assertFalse(ReachOut.objects.exists())
+
+
+class LastFindingsTests(Base):
+    def test_bases_are_on_the_map_for_their_owner_alone(self):
+        left = timezone.localdate() - timedelta(days=3)
+        KnownPlace.objects.create(known=self.record, place=self.lyon, until_date=left)
+        bases = pages.props(self.client, reverse("travel:map"))["bases"]
+        self.assertEqual([(b["name"], b["where"]) for b in bases], [("Mira Okafor", "Porto, PT")])
+        self.client.force_login(make_user("eve"))
+        self.assertEqual(pages.props(self.client, reverse("travel:map"))["bases"], [])
+
+    def test_a_drive_apart_is_close_by_not_the_same_place(self):
+        friend = make_user("ben")
+        follow(self.ana, friend)
+        make_stay(friend.person, self.braga, start=day(1), end=day(3), visibility="friends")
+        make_stay(friend.person, self.porto, start=day(4), end=day(5), visibility="friends")
+        self.ana.profile.overlap_radius_km = 60
+        self.ana.profile.save()
+        rows = self.call("list_overlaps")["overlaps"]
+        labels = {r["theirs"]["place"]["name"]: r["kind_label"] for r in rows}
+        self.assertEqual(labels, {"Braga": "Close by, same time", "Porto": "Same place, same time"})
+
+    def test_nationalities_are_picked_by_country(self):
+        form = pages.props(self.client, reverse("travel:contact_edit", args=[self.mira.pk]))["form"]
+        field = form["fields"]["nationalities"]
+        self.assertEqual(field["picker"], "countries")
+        self.assertIn(["PT", "Portugal"], field["choices"])
+        self.assertNotIn("GB-ENG", [c[0] for c in field["choices"]])
+
+    def test_boards_are_in_the_menu_once_you_have_one(self):
+        from travel.models_board import Board
+
+        def keys():
+            nav = pages.page(self.client, reverse("travel:stay_list"))["shared"]["nav"]
+            return [i["key"] for i in nav["items"]]
+
+        self.assertNotIn("threads", keys())
+        Board.objects.create(owner=self.ana, name="Spring")
+        self.assertIn("threads", keys())
+
+    def test_the_contact_page_shows_and_keeps_nationalities(self):
+        self.mira.nationalities = "PT"
+        self.mira.save()
+        url = reverse("travel:contact_edit", args=[self.mira.pk])
+        field = pages.props(self.client, url)["form"]["fields"]["nationalities"]
+        self.assertEqual(field["value"], "PT")
+        self.client.post(
+            url,
+            {"name": "Mira Okafor", "colour": "#2563eb", "notes": "", "nationalities": "PT, BR"},
+        )
+        self.mira.refresh_from_db()
+        self.assertEqual(self.mira.nationalities, "PT, BR")

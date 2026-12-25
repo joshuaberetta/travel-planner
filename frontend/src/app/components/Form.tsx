@@ -14,21 +14,25 @@ export function FormErrors({ form }: { form: Pick<FormData_, "errors"> }) {
 /** One field: label, control, help and errors. `children` replaces the help text. */
 export function Field({ field, label, children }: { field: FieldData | undefined; label?: string; children?: ReactNode }) {
   const id = useId();
+  const [changed, setChanged] = useState(false);
   if (!field) return null;
   if (field.type === "hidden") return <input type="hidden" name={field.html_name} defaultValue={String(field.value ?? "")} />;
   const describe = field.help || field.errors.length ? `${id}-help` : undefined;
   const text = label ?? field.label;
   const many = field.type === "checkboxes" || field.type === "radio";
-  const classes = `field${field.errors.length ? " has-error" : ""}${many || field.type === "checkbox" ? " checks" : ""}`;
+  // The server's complaint is about what was sent: once the field is changed it no longer applies.
+  const errors = changed ? [] : field.errors;
+  const fix = errors.length ? () => setChanged(true) : undefined;
+  const classes = `field${errors.length ? " has-error" : ""}${many || field.type === "checkbox" ? " checks" : ""}`;
   const notes = (
     <span id={describe}>
       {(children || field.help) && <small className="muted">{children ?? field.help}</small>}
-      {field.errors.map((e) => <small key={e} className="error">{e}</small>)}
+      {errors.map((e) => <small key={e} className="error">{e}</small>)}
     </span>
   );
   if (field.type === "checkbox") {
     return (
-      <div className={classes}>
+      <div className={classes} onChange={fix}>
         <label className="check" htmlFor={id}>
           <input type="checkbox" id={id} name={field.html_name} defaultChecked={field.value === true} aria-describedby={describe} /> {text}
         </label>
@@ -39,7 +43,7 @@ export function Field({ field, label, children }: { field: FieldData | undefined
   if (many) {
     const picked = new Set(Array.isArray(field.value) ? field.value : [String(field.value ?? "")]);
     return (
-      <fieldset className={classes}>
+      <fieldset className={classes} onChange={fix}>
         <legend>{text}{field.required && " *"}</legend>
         <div>
           {field.choices!.map(([value, name]) => (
@@ -54,9 +58,11 @@ export function Field({ field, label, children }: { field: FieldData | undefined
     );
   }
   return (
-    <div className={classes}>
+    <div className={classes} onChange={fix}>
       <label htmlFor={id}>{text}{field.required && " *"}</label>
-      <Control field={field} id={id} describedBy={describe} />
+      {field.picker === "countries" && field.choices
+        ? <CountryPicker field={field} id={id} describedBy={describe} onPick={fix} />
+        : <Control field={field} id={id} describedBy={describe} invalid={errors.length > 0} />}
       {notes}
     </div>
   );
@@ -67,10 +73,32 @@ const INPUT: Partial<Record<FieldData["type"], string>> = {
   password: "password", colour: "color",
 };
 
-function Control({ field, id, describedBy }: { field: FieldData; id: string; describedBy?: string }) {
+/** Countries picked by name and posted as their two-letter codes, e.g. "ZA, GB". */
+function CountryPicker({ field, id, describedBy, onPick }: { field: FieldData; id: string; describedBy?: string; onPick?: () => void }) {
+  const names = new Map(field.choices);
+  const [codes, setCodes] = useState(() => String(field.value ?? "").replace(/,/g, " ").toUpperCase().split(/\s+/).filter(Boolean));
+  const set = (next: string[]) => { setCodes(next); onPick?.(); };
+  return (
+    <div className="country-picker">
+      <input type="hidden" name={field.html_name} value={codes.join(", ")} />
+      {codes.map((code) => (
+        <button type="button" key={code} className="chip on" onClick={() => set(codes.filter((c) => c !== code))}
+          aria-label={t("Remove {name}", { name: names.get(code) ?? code })}>
+          {names.get(code) ?? code} <span aria-hidden="true">×</span>
+        </button>
+      ))}
+      <select id={id} value="" aria-describedby={describedBy} onChange={(ev) => { if (ev.target.value) set([...codes, ev.target.value]); }}>
+        <option value="">{codes.length ? t("Add another…") : t("Choose a country…")}</option>
+        {field.choices!.filter(([code]) => !codes.includes(code)).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+      </select>
+    </div>
+  );
+}
+
+function Control({ field, id, describedBy, invalid }: { field: FieldData; id: string; describedBy?: string; invalid: boolean }) {
   const common = {
     id, name: field.html_name, required: field.required, "aria-describedby": describedBy,
-    "aria-invalid": field.errors.length ? true : undefined,
+    "aria-invalid": invalid ? true : undefined,
   } as const;
   const { rows, maxlength, ...attrs } = field.attrs as Record<string, string | number | undefined>;
   if (field.type === "textarea") {

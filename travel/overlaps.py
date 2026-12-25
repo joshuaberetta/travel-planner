@@ -17,6 +17,7 @@ from datetime import date, timedelta
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from . import access
 from .geo import distance_km
@@ -92,6 +93,22 @@ def compare(mine, theirs, radius_km: int) -> Found | None:
         possible=_is_rough(mine) or _is_rough(theirs),
         together=together,
     )
+
+
+# Under this, two places read as one: the same town, or its next-door suburb.
+SAME_PLACE_KM = 15
+
+
+def kind_text(overlap) -> str:
+    """The overlap's kind in words. Within the viewer's "same place" reach but
+    a drive apart, it is "close by", not "same place"."""
+    km = overlap.distance_km
+    if km is not None and km > SAME_PLACE_KM:
+        if overlap.kind == Overlap.Kind.OVERLAP:
+            return _("Close by, same time")
+        if overlap.kind == Overlap.Kind.NEAR_DATES:
+            return _("Close by, a few days apart")
+    return overlap.get_kind_display()
 
 
 def find_overlaps(viewer, today: date | None = None) -> list[Found]:

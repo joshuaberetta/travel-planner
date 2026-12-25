@@ -19,7 +19,7 @@ export default function Contact({ heading, form, invite, linked, cancel }: Props
       <Form className="card narrow form">
         <FormErrors form={form} />
         <HiddenFields form={form} />
-        <Fields form={form} names={["name", "colour", "notes"]} grid={false} />
+        <Fields form={form} names={["name", "colour", "notes", "nationalities"]} grid={false} />
         <div className="form-actions">
           <button type="submit" className="button">{t("Save")}</button>
           <a href={cancel}>{t("Cancel")}</a>

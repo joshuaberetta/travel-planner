@@ -163,3 +163,6 @@
 .idea-list > .card { margin-top: 0; }
 .idea-dates input { width: 11rem; max-width: 100%; padding: 0.5rem 0.7rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--card); color: var(--ink); font: inherit; color-scheme: light; }
 :root[data-theme="dark"] .idea-dates input { color-scheme: dark; }
+/* Where someone you know is based: a small hollow pin, plainly not a stay. */
+.map .pin.base .fill { fill: var(--card); stroke-dasharray: 2 3; }
+.map .pin.base { opacity: 0.85; }
