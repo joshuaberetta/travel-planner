@@ -86,14 +86,6 @@ def costs(trip):
     )
 
 
-def get_cost(user, trip, pk) -> TripCost:
-    _need(group.can_view(user, trip))
-    try:
-        return costs(trip).get(pk=int(pk))
-    except (TripCost.DoesNotExist, TypeError, ValueError):
-        raise CostError(_("No such cost on this trip.")) from None
-
-
 def balances(trip, rows=None) -> dict:
     """Per currency, each member's balance: above zero they are owed money,
     below zero they owe. A currency where everyone is square is left out."""

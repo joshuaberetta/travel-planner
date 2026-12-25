@@ -1,7 +1,6 @@
 """Shared costs on a group trip: the page, the form, receipts and exports.
 Who may do what is decided in travel/costs.py."""
 
-from datetime import date
 from decimal import Decimal
 
 from django.contrib import messages
@@ -110,6 +109,7 @@ def _form(trip, user, cost=None, posted=None) -> dict:
         # What this person last paid in here, else the pot's or their own currency:
         # never what someone else happened to use last.
         last = costs.costs(trip).filter(is_payment=False, created_by=user).first()
+        today = timezone.localdate()
         values = {
             "description": "",
             "amount": "",
@@ -118,13 +118,13 @@ def _form(trip, user, cost=None, posted=None) -> dict:
             else (pots.currency(trip) if trip.pot else "")
             or getattr(user.profile, "home_currency", "")
             or "EUR",
-            "date": date.today().isoformat(),
+            "date": today.isoformat(),
             "category": Expense.Kind.OTHER,
             "paid_by": me,
             "split": TripCost.Split.EQUAL,
             "parts": {pk: "" for pk in people},
             "notes": "",
-            "label": getattr(pots.label_for(trip, date.today()), "pk", "") if trip.pot else "",
+            "label": getattr(pots.label_for(trip, today), "pk", "") if trip.pot else "",
         }
     return {
         "values": {**values, "parts": {str(k): v for k, v in values["parts"].items()}},

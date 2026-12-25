@@ -154,10 +154,6 @@ class Person(models.Model):
     def nationality_codes(self) -> list[str]:
         return [c for c in self.nationalities.replace(",", " ").upper().split() if len(c) == 2]
 
-    @property
-    def is_contact(self) -> bool:
-        return self.user_id is None
-
 
 class Profile(models.Model):
     """Per-user settings. Display name and colour are on the user's Person."""
@@ -464,10 +460,6 @@ class Follow(models.Model):
         if not wall.same_side(self.follower, self.followed):
             raise wall.Apart("A follow can't join a test account and a real person.")
         super().save(*args, **kwargs)
-
-    @property
-    def is_approved(self) -> bool:
-        return self.status == self.Status.APPROVED
 
     @property
     def level_name(self) -> str:

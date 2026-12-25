@@ -1,11 +1,12 @@
-# Travel planner
+# Vagemo
 
-A small, self-hosted travel planner for a handful of people: stays and events
-on a map and a timeline, marked work / personal / joint, private by default.
-Runs at **travel.joshuaberetta.com**; a public trial as **Vagemo** is built
-but off until configured. See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for the
-plan and [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md) for what is done, milestone
-by milestone.
+A travel planner: stays and events on a map and a timeline, marked work /
+personal / joint, private by default, with sharing by level, group trips,
+shared costs and a connector for AI assistants. The app runs at
+**app.vagemo.com** and the landing site at **vagemo.com**. See
+[docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for the plan,
+[docs/NEXT_TASKS.md](docs/NEXT_TASKS.md) for what is done, milestone by
+milestone, and [docs/SECURITY.md](docs/SECURITY.md) for how it is kept safe.
 
 Django 5 · a React, TypeScript and Vite front end (`frontend/`) · a drawn Equal
 Earth map (d3-geo) · django-allauth (with two-factor login) · Postgres in
@@ -142,53 +143,11 @@ subscriptions · the Anthropic SDK for the research agent.
 ## Next steps
 
 The roadmap is in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md#roadmap) and the
-task list in [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md). Built so far:
-milestones A to G (A2 deploy and A6 uptime check are Josh's). Still to come:
+task list in [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md).
 
-- **Going live**: deploy, then the email domain, backups bucket, Paddle
-  (sandbox, then live), the vagemo.com domain and a legal read-through.
-- **The travel agent, continued**: flight price watching, official advisory
-  and disaster feeds (e.g. GDACS), accommodation suggestions, quiet hours and
-  per-trip opt-out.
-- **Later**: a weekly newsletter for the free plan, CSV import, PWA, country
-  count, a light journal and links to other travel apps; research into a
-  reverse marketplace and a concierge that phones places for you; a gear
-  exchange between travellers (planned, milestone U).
+## The name
 
-## Name ideas
-
-**Chosen: Vagemo** ("wanderlust"), spelled with an *e*. The domain will be
-vagemo.com (not bought yet).
-
-The app runs at travel.joshuaberetta.com for now. Candidates for its own name
-and domain, in Esperanto. Not yet checked for availability. Esperanto's
-accented letters (ĉ ĝ ĥ ĵ ŝ ŭ) are awkward in domains, so the shortlist avoids
-them; where a word has one, the usual fallbacks are dropping the accent
-(vojago) or the "x" convention (vojagxo).
-
-**Shortlist**
-
-| Name | Meaning | Why |
-|---|---|---|
-| **Vagemo** | wanderlust (*vag-* wander, *-em-* inclination) | Closest to "wanderlust"; short, no accents, easy to say |
-| **Kunvoje** | together on the way | Fits the overlap and meet-up feature, and sharing with Shantara and friends |
-| **Survoje** | on the way, en route | Everyday word, friendly, no accents |
-| **Mondvaganto** | world wanderer | "World traveller", distinctive, so more likely free |
-| **Kien** | where to? | Very short; likely taken as .com, maybe free on .app or .io |
-
-**Also possible**
-
-- *Vojaĝemo* (love of travel), *Vojaĝanto* (traveller), *Vojaĝo* (journey):
-  the most literal, but they have ĝ.
-- *Vagado* (wandering), *Vaganto* (wanderer), *Migremo* (urge to roam).
-- *Kunvojaĝanto* (travel companion): long, but says what the overlap feature does.
-- *Ĉirkaŭmonde* (around the world), *Tutmonde* (worldwide).
-- *Horizonto* (horizon), *Kompaso* (compass), *Valizo* (suitcase), *Itinero*
-  (itinerary): more like ordinary words, so more likely taken.
-
-Suggested order to check: vagemo, kunvoje, survoje, mondvaganto, each on .com,
-.app and .io, plus a subdomain of joshuaberetta.com as a fallback
-(e.g. vagemo.joshuaberetta.com).
+**Vagemo** is Esperanto for "wanderlust" (*vag-* wander, *-em-* inclination).
 
 ## Run locally
 
@@ -277,7 +236,8 @@ one person's activity with
 `docker compose logs web --since 24h | grep "user=42"`. To test Sentry:
 `docker compose exec web python manage.py shell -c "import logging; logging.getLogger('travel').error('Sentry test')"`.
 
-**Backups**: all data is in Postgres. `deploy/backup.sh` dumps it, keeps 7
+**Backups**: the data is in Postgres, and uploaded receipts are on the `media`
+volume. `deploy/backup.sh` saves both, keeps 7
 days locally and, with the `BACKUP_S3_*` settings, copies each dump to
 S3-compatible storage such as DigitalOcean Spaces (add a 30-day lifecycle rule
 on the bucket). Nightly cron on the droplet:
@@ -447,7 +407,7 @@ one near them (`travel/whereabouts.py`); each person can switch that off.
 ## Notes
 
 - No secrets in the repository: `.env` is git-ignored.
-- Frontend libraries are vendored in `static/vendor/` (see its README), so the
+- Frontend libraries are npm dependencies bundled by Vite, so the
   pages make no third-party requests; from the server there are place search (Photon) and daily exchange rates for budget totals
   (Frankfurter, ECB reference rates; only a date is sent, and each day is
   fetched once and kept). Set `GEOCODER_USER_AGENT` to include a contact, as
@@ -455,8 +415,8 @@ one near them (`travel/whereabouts.py`); each person can switch that off.
   Geoapify instead (free plan: 3,000 requests a day; `GEOAPIFY_DAILY_LIMIT`
   stops at 2,800), and the place picker shows "Powered by Geoapify". `FX_RATES_URL` points elsewhere if you
   self-host Frankfurter.
-- Password reset needs SMTP settings in `.env`; without them emails go to the
-  `web` log.
+- Password reset needs an email provider in `.env` (`EMAIL_PROVIDER`); without
+  one, emails go to the `web` log.
 
 ## Licence
 

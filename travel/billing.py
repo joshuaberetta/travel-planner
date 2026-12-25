@@ -94,11 +94,6 @@ def plan(user) -> str:
     return plan_of_price(sub.price_id)
 
 
-def is_plus(user) -> bool:
-    """Plus or better."""
-    return RANK[plan(user)] >= RANK[PLUS]
-
-
 def needed_plan(feature: str) -> str:
     if feature not in FEATURES:
         raise ValueError(f"Unknown feature {feature!r}")

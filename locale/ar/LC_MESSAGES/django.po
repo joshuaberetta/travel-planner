@@ -4798,10 +4798,6 @@ msgstr "تعذّر العثور على هذا التغيير."
 msgid "No such cost in this pot."
 msgstr "لا توجد تكلفة كهذه في هذا الصندوق."
 
-#: travel/costs.py
-msgid "No such cost on this trip."
-msgstr "تعذّر العثور على هذه التكلفة في هذه الرحلة."
-
 #: travel/decide.py
 msgid "No such decision."
 msgstr "تعذّر العثور على هذا القرار."

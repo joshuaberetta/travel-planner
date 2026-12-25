@@ -1,10 +1,13 @@
 import re
+from datetime import timedelta
+from unittest import mock
 
 from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from travel import invites
 from travel.models import Follow, Invite
@@ -117,7 +120,8 @@ class InviteTests(TestCase):
         self.assertEqual(self.client.get("/invite/nonsense/").status_code, 404)
         self.client.force_login(self.josh)
         link = self.invite()
-        with self.settings(INVITE_DAYS=0):
+        later = timezone.now() + timedelta(minutes=1)
+        with self.settings(INVITE_DAYS=0), mock.patch("django.utils.timezone.now", lambda: later):
             self.client.logout()
             self.assertEqual(self.client.get(link).status_code, 404)
 

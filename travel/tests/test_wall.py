@@ -1,7 +1,7 @@
 """The wall between made-up test accounts and real people: neither finds,
 follows, invites, sees, mails or is counted with the other."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
@@ -9,6 +9,7 @@ from django.core import mail
 from django.http import HttpResponse
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from travel import (
     agent,
@@ -225,8 +226,8 @@ class MoneyAndCountsTests(WallBase):
             Stay.objects.create(
                 person=user.person,
                 place=place,
-                start_date=date.today(),
-                end_date=date.today() + timedelta(days=3),
+                start_date=timezone.localdate(),
+                end_date=timezone.localdate() + timedelta(days=3),
             )
         Follow.objects.create(follower=self.ana, followed=self.bo)
         after = business.metrics()

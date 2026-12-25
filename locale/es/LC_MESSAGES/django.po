@@ -4682,10 +4682,6 @@ msgstr "Ese cambio no existe."
 msgid "No such cost in this pot."
 msgstr "No existe ese gasto en este bote."
 
-#: travel/costs.py
-msgid "No such cost on this trip."
-msgstr "Ese gasto no existe en este viaje."
-
 #: travel/decide.py
 msgid "No such decision."
 msgstr "Esa decisión no existe."

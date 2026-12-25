@@ -347,10 +347,6 @@ class FilterForm(forms.Form):
             events = events.filter(start_date__lte=data["end"])
         return stays, events
 
-    @property
-    def is_filtered(self) -> bool:
-        return self.is_valid() and any(self.cleaned_data.values())
-
 
 class TripForm(forms.ModelForm):
     class Meta:

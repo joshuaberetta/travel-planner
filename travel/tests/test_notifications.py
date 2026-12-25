@@ -124,8 +124,8 @@ class OverlapEmailTests(TestCase):
     def test_bad_unsubscribe_token(self):
         self.assertEqual(self.client.post("/notifications/unsubscribe/forged/").status_code, 404)
         other = notify.unsubscribe_token(self.anna)
-        self.assertEqual(notify.user_id_from_unsubscribe_token(other), self.anna.pk)
-        self.assertIsNone(notify.user_id_from_unsubscribe_token(other[:-2] + "xx"))
+        self.assertEqual(notify.read_unsubscribe_token(other)[0], self.anna.pk)
+        self.assertIsNone(notify.read_unsubscribe_token(other[:-2] + "xx"))
 
     def test_lost_access_before_sending(self):
         self.set_pref("immediate")

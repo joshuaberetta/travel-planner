@@ -349,6 +349,7 @@ class OwnerTests(Base):
         self.client.post(url, {"do": "link", "id": self.board.pk, "days": "30"})
         self.assertEqual(self.client.get(self.url).status_code, 404)
         self.client.post(url, {"do": "close", "id": self.board.pk})
-        self.assertEqual(pages.props(self.client, url)["boards"][-1]["state"], "closed")
+        rows = pages.props(self.client, url)["boards"]
+        self.assertEqual(next(r for r in rows if r["id"] == self.board.pk)["state"], "closed")
         self.client.force_login(self.liam)
         self.assertEqual(self.client.post(url, {"do": "close", "id": new["id"]}).status_code, 404)

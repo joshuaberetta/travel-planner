@@ -135,8 +135,23 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 */10 * * * * root cd $APP_DIR && docker compose exec -T web python manage.py send_travel_notes >> /var/log/travel-jobs.log 2>&1
 15 3 * * * root cd $APP_DIR && deploy/backup.sh >> /var/log/travel-backup.log 2>&1
 20 3 * * * root cd $APP_DIR && docker compose exec -T web python manage.py cleartokens >> /var/log/travel-jobs.log 2>&1
+# First of the month: prove the newest backup restores, in a throwaway database.
+30 4 1 * * root cd $APP_DIR && deploy/restore-check.sh >> /var/log/travel-backup.log 2>&1
 EOF
 chmod 644 /etc/cron.d/travel
+
+say "Log rotation"
+cat > /etc/logrotate.d/travel <<'ROTATE'
+/var/log/travel-*.log {
+	weekly
+	rotate 8
+	compress
+	missingok
+	notifempty
+	copytruncate
+}
+ROTATE
+chmod 644 /etc/logrotate.d/travel
 
 say "Deploys from GitHub Actions"
 install -o root -g root -m 755 deploy/travel-deploy.sh /usr/local/sbin/travel-deploy
