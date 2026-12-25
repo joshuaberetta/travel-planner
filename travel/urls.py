@@ -147,6 +147,7 @@ urlpatterns = [
     path("people/contacts/<int:pk>/edit/", views_people.contact_edit, name="contact_edit"),
     path("people/contacts/<int:pk>/delete/", views_people.contact_delete, name="contact_delete"),
     path("people/contacts/<int:pk>/invite/", views_people.contact_invite, name="contact_invite"),
+    path("people/contacts/<int:pk>/link/", views_people.contact_link, name="contact_link"),
     path("people/follows/<int:pk>/remove/", views_people.follow_remove, name="follow_remove"),
     path("data.json", views.data_json, name="data_json"),
 ]

@@ -11,7 +11,7 @@ interface FollowRow {
   id: number; person: PersonRef; username: string; level: string; level_name: string; known_url: string;
   remove_url: string; approve_url: string; level_url: string; follow_back_url: string | null;
 }
-interface Contact extends PersonRef { stays: number; add_stay_url: string; edit_url: string; known_url: string; delete_url: string }
+interface Contact extends PersonRef { stays: number; linked: string; add_stay_url: string; edit_url: string; known_url: string; delete_url: string }
 interface Props {
   requests: FollowRow[]; followers: FollowRow[]; following: FollowRow[];
   pending: { id: number; name: string; url: string }[];
@@ -149,6 +149,7 @@ export default function People({ requests, followers, following, pending, invite
               <li key={c.id}>
                 <span><Dot colour={c.colour} /><strong>{c.name}</strong></span>
                 <span className="muted small">{tn("{n} stay", "{n} stays", c.stays)}</span>
+                {c.linked && <span className="pill" title={t("Your private notes on someone who has an account. Only you see them.")}>{t("your private notes")}</span>}
                 <a className="small" href={c.add_stay_url}>{t("+ Stay")}</a>
                 <a className="small" href={c.edit_url}>{t("Edit")}</a>
                 <a className="small" href={c.known_url}>{t("Where they're based")}</a>

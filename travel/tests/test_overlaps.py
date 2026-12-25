@@ -31,7 +31,7 @@ class OverlapTests(TestCase):
         self.bxl = make_place("Brussels", 50.85, 4.35, "BE")
         self.leuven = make_place("Leuven", 50.88, 4.70, "BE")  # ~25 km
         self.antwerp = make_place("Antwerp", 51.22, 4.40, "BE")  # ~41 km
-        self.lux = make_place("Luxembourg", 49.61, 6.13, "LU")  # ~187 km
+        self.lux = make_place("Liège", 50.63, 5.57, "BE")  # ~90 km
         self.lisbon = make_place("Lisbon", 38.72, -9.14, "PT")
         follow(self.josh, self.anna, "location")
 
@@ -201,3 +201,18 @@ class SeedOverlapTests(TestCase):
         call_command("check_overlaps", stdout=StringIO())
         self.assertTrue(Overlap.objects.filter(viewer=josh).exists())
         self.assertTrue(Overlap.objects.filter(viewer__username="shantara").exists())
+
+
+class NearbyReachTests(TestCase):
+    def test_nearby_stops_at_150_km(self):
+        self.assertEqual(overlaps.NEARBY_KM, 150)
+        me, friend = make_user("ana"), make_user("ben")
+        follow(me, friend)
+        ghent = make_place("Ghent", 51.05, 3.72, "BE")
+        mine = make_stay(me.person, ghent, start=d(1), end=d(10))
+        rotterdam = make_place("Rotterdam", 51.92, 4.48, "NL")  # ~110 km
+        london = make_place("London", 51.51, -0.13, "GB")  # ~270 km
+        close = make_stay(friend.person, rotterdam, start=d(2), end=d(4), visibility="friends")
+        make_stay(friend.person, london, start=d(5), end=d(7), visibility="friends")
+        found = [f for f in overlaps.find_overlaps(me, today=TODAY) if f.my_stay == mine]
+        self.assertEqual([(f.their_stay, f.kind) for f in found], [(close, Overlap.Kind.NEARBY)])

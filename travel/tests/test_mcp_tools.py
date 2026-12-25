@@ -23,7 +23,7 @@ class ToolTests(TestCase):
         self.eve, self.bob, self.carol = make_user("eve"), make_user("bob"), make_user("carol")
         self.lisbon = make_place("Lisbon", 38.72, -9.14, "PT")
         self.cascais = make_place("Cascais", 38.70, -9.42, "PT")  # ~25 km
-        self.porto = make_place("Porto", 41.15, -8.61, "PT")  # ~275 km
+        self.porto = make_place("Leiria", 39.74, -8.81, "PT")  # ~120 km
         self.trip = make_stay(
             self.josh.person,
             self.lisbon,
@@ -180,7 +180,7 @@ class ToolTests(TestCase):
         wide = self.data("who_is_near", stay_id=self.trip.pk, radius_km=400)
         self.assertEqual(
             [(p["person"]["name"], p["distance_km"]) for p in wide["people"]],
-            [("eve", 20), ("bob", 274)],
+            [("eve", 20), ("bob", 117)],
         )
         self.assertEqual(
             self.call("who_is_near", stay_id=self.trip.pk, radius_km=0)["code"], -32602
@@ -188,9 +188,9 @@ class ToolTests(TestCase):
         self.assertEqual(self.call("who_is_near")["code"], -32602)
 
     def test_who_is_near_a_place_name(self):
-        near = self.data("who_is_near", place="Porto", radius_km=10, **self.window)
+        near = self.data("who_is_near", place="Leiria", radius_km=10, **self.window)
         self.assertEqual([p["person"]["name"] for p in near["people"]], ["bob"])
-        self.assertEqual(near["near"], "Porto, PT")
+        self.assertEqual(near["near"], "Leiria, PT")
 
     def test_unknown_place_is_a_tool_error(self):
         # Not saved locally, and the test geocoder is unreachable.
@@ -215,12 +215,15 @@ class ToolTests(TestCase):
         self.assertTrue(self.data("get_item", id=self.eve_stay.pk)["overlap"])
         [found] = self.data("search", query="Web Summit")["results"]
         self.assertTrue(found["overlap"])
-        near = self.data("who_is_near", place="Porto", radius_km=10, **self.window)
-        self.assertTrue(near["people"][0]["overlap"])
+        near = self.data("who_is_near", place="Leiria", radius_km=10, **self.window)
+        # Someone only nearby (up to 150 km off) is listed, not flagged as here.
+        self.assertFalse(near["people"][0]["overlap"])
         there = services.where_is(self.josh, self.eve.person, self.eve_stay.start_date)
         self.assertTrue(there.stays[0]["overlap"])
         for row in self.data("list_overlaps")["overlaps"]:
-            self.assertTrue(row["mine"]["overlap"] and row["theirs"]["overlap"])
+            flagged = row["kind"] != "nearby"
+            self.assertEqual(row["theirs"]["overlap"], flagged)
+            self.assertTrue(row["mine"]["overlap"])
 
     def test_overlap_flag_leaves_out_trips_together(self):
         self.bob_stay.delete()

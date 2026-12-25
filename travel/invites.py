@@ -79,7 +79,9 @@ def accept(invite: Invite, user) -> Follow | None:
     log.info("invite accepted id=%s user=%s", invite.pk, user.pk)
     contact = invite.contact
     if contact is not None and contact.owner_id == invite.inviter_id:
-        copied = contacts.hand_over(contact, user)
-        log.info("contact handed over invite=%s user=%s stays=%s", invite.pk, user.pk, copied)
+        # The contact stays the inviter's private record; nothing on it is
+        # shown or given to the new account unless the inviter chooses to.
+        contacts.link(contact, user)
+        log.info("contact linked invite=%s user=%s", invite.pk, user.pk)
     follow, _new = Follow.objects.get_or_create(follower=invite.inviter, followed=user)
     return follow

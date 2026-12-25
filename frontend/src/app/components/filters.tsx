@@ -77,7 +77,9 @@ export function filterFeed(feed: Feed, f: Filters): Feed {
     if (f.end && e.start > f.end) return false;
     return true;
   });
-  return { ...feed, stays, events };
+  // People left out by name lose their column or row too, so the rest get the room.
+  const people = f.person.length ? feed.people.filter((p) => f.person.includes(p.id)) : feed.people;
+  return { ...feed, people, stays, events };
 }
 
 export function useFilters() {

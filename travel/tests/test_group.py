@@ -795,7 +795,7 @@ class PrivacyTests(Base):
             self.trip,
             title="PRIVATE-FLIGHT",
             reference="PRIV1",
-            cost=555,
+            cost=55501,
             currency="EUR",
         )
         self.shared = make_booking(
@@ -804,7 +804,7 @@ class PrivacyTests(Base):
             title="Riad Zellij",
             kind="lodging",
             reference="RDZ-1",
-            cost=Decimal("641.50"),
+            cost=Decimal("64102.50"),
             currency="EUR",
             link="https://example.com/manage/SECRET-LINK",
             notes="BOOKING-NOTES",
@@ -815,7 +815,7 @@ class PrivacyTests(Base):
             trip=self.trip,
             description="EXPENSE-LINE",
             date=date(2027, 3, 6),
-            planned=Decimal("777"),
+            planned=Decimal("77703"),
             currency="EUR",
         )
 
@@ -831,12 +831,12 @@ class PrivacyTests(Base):
                 "STAY-NOTES",
                 "PRIVATE-FLIGHT",
                 "PRIV1",
-                "555",
-                "641",
+                "55501",
+                "64102",
                 "SECRET-LINK",
                 "BOOKING-NOTES",
                 "EXPENSE-LINE",
-                "777",
+                "77703",
             ):
                 self.assertNotIn(hidden, text, f"{user}: {hidden}")
 

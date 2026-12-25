@@ -40,7 +40,11 @@ INSTRUCTIONS = (
     "Trips for the signed-in user and the people they follow. Each person "
     "chooses how much others see: busy only, location, details, or full (also "
     "notes and bookings, never costs). "
-    "Never guess what is hidden. Trips, bookings and money are the user's "
+    "Never guess what is hidden. A contact is the user's own private record of "
+    "someone, also when that person has an account (linked_account in list_people): "
+    "what they told the user and the user's notes go on the contact and are never "
+    "shown to them or copied to them, unless the user asks to give them a copy. "
+    "Trips, bookings and money are the user's "
     "own and private; bookings and money need the budget scope. "
     "list_todo has what to do before upcoming trips; place_brief has shared "
     "notes on places. Group trips (list_group_trips) are planned with other "
@@ -961,7 +965,7 @@ TOOLS = {
                 "(save_home_base adds to it). Works for a loose idea with no dates. With "
                 "start and end, only bases that hold then, and away_then says when their "
                 "own travel takes them elsewhere. 'here' is within your overlap radius, "
-                "'nearby' within 300 km. could_stay_with_them is the user's own note."
+                "'nearby' within 150 km. could_stay_with_them is the user's own note."
             ),
             input_schema=_schema(
                 {

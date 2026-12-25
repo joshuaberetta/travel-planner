@@ -33,15 +33,17 @@ from . import (
     mcp_auth,
     overlaps,
     pagedata,
+    present,
     push,
     services,
     sharing,
     signals,
     visa,
 )
+from . import pagedata_people as people_data
 from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search_checked
-from .models import Booking, Event, ShareLevel, Stay, StayPermit
+from .models import Booking, Event, Overlap, ShareLevel, Stay, StayPermit
 from .pages import render_page, url
 
 client_log = logging.getLogger("travel.browser")
@@ -202,6 +204,31 @@ def plans_people(user) -> list:
     ]
 
 
+def _visiting(user, stay) -> list[dict]:
+    """Friends whose own travel crosses this stay of the user's: the same
+    rows as the Overlaps page, for this one stay."""
+    overlaps.sync(user)
+    levels = access.grants(user)
+    rows = (
+        Overlap.objects.filter(viewer=user, my_stay=stay, together=False)
+        .select_related("their_stay__place", "their_stay__person")
+        .order_by("start_date")
+    )
+    out = []
+    for o in rows:
+        theirs = o.their_stay
+        level = access.level_for(user, theirs, levels)
+        if level < access.Level.LOCATION:
+            continue
+        o.level, o.is_new = level, False
+        o.their_label = (
+            theirs.label if level >= access.Level.DETAILS else present.place_label(theirs.place)
+        )
+        row = people_data.overlap_row(o) | {"km": o.distance_km or None}
+        out.append({"person": pagedata.person(theirs.person), **row})
+    return out
+
+
 @login_required
 def stay_detail(request, pk):
     user = request.user
@@ -219,7 +246,8 @@ def stay_detail(request, pk):
             "delete": url("stay_delete", stay.code),
             "add_event": url("event_create") + f"?stay={stay.pk}",
             "add_booking": url("booking_create") + f"?stay={stay.pk}",
-            "guide": url("stay_guide", stay.code),
+            # Offered only where the server can write one.
+            "guide": url("stay_guide", stay.code) if agent.configured() else "",
         }
         if owner
         else None,
@@ -228,6 +256,7 @@ def stay_detail(request, pk):
         "briefs": [],
         "bookings": None,
         "known": None,
+        "visiting": None,
     }
     if level >= access.Level.DETAILS:
         events = access.visible_events(user).filter(stay=stay).select_related("place", "person")
@@ -241,7 +270,7 @@ def stay_detail(request, pk):
         props["limits"] = {
             "rows": limits,
             "save": url("stay_limit", stay.code),
-            "details": url("profile"),
+            "details": url("todo_details"),
             "bases": [{"value": v, "label": str(label)} for v, label in StayPermit.Basis.choices],
         }
     if level >= access.Level.FULL:
@@ -251,6 +280,7 @@ def stay_detail(request, pk):
         props["briefs"] = [pagedata.brief_row(b) for b in agent.briefs_for(stay.place)]
         matches = known.matches_for_stays(user, [stay]).get(stay.pk, [])
         props["known"] = [pagedata.known_match_row(m, known.ACTIONS) for m in matches]
+        props["visiting"] = _visiting(user, stay)
         if billing.has_feature(user, "money"):
             props["bookings"] = [pagedata.booking_row(b) for b in stay.bookings.filter(owner=user)]
     elif level == access.Level.FULL:
@@ -436,7 +466,7 @@ def change_text(change) -> str:
     """One line of the log of recent changes: Added stay “Lisbon”."""
     return _("%(action)s %(kind)s “%(label)s”") % {
         "action": change.get_action_display(),
-        "kind": KINDS.get(change.kind, change.kind),
+        "kind": _("base") if change.kind == "base" else KINDS.get(change.kind, change.kind),
         "label": change.label,
     }
 
@@ -548,7 +578,7 @@ def profile(request):
                     else _("via %(app)s") % {"app": c.channel[4:]},
                     "ago": timesince(c.created),
                 }
-                for c in services.recent_changes(request.user, 10, tuple(services.LOGGED))
+                for c in services.recent_changes(request.user, 10)
             ],
             "calendar": {
                 "url": (

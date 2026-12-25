@@ -65,7 +65,12 @@ def overlap_list(request):
         person = theirs.person
         entry = friends.setdefault(person.pk, {"person": pagedata.person(person), "overlaps": []})
         entry["overlaps"].append(data.overlap_row(o))
-        if "reach_out" not in entry:
+        if "reach_out" not in entry and person.user is None:
+            # A contact has no account: how to reach them is in the user's own notes.
+            note = known.known_people(me).filter(person=person).first()
+            entry["reach_out"] = note.reach_out if note else ""
+            entry["mailto"] = ""
+        elif "reach_out" not in entry:
             prof = person.user.profile
             entry["reach_out"] = prof.reach_out
             entry["mailto"] = (

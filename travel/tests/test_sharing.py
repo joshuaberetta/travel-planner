@@ -145,7 +145,7 @@ class SharingTests(TestCase):
             reference="CA-991",
             starts_at=datetime.combine(self.d, datetime.min.time(), tzinfo=UTC),
             start_tz="Europe/Lisbon",
-            cost="412.00",
+            cost="73915.00",
             currency="EUR",
         )
 
@@ -157,7 +157,7 @@ class SharingTests(TestCase):
         page = self.client.get(reverse("travel:stay_detail", args=[self.stay.code]))
         self.assertContains(page, "key under the mat")
         self.assertContains(page, "CA-991")
-        self.assertNotContains(page, "412")
+        self.assertNotContains(page, "73915")
         data = props(self.client, reverse("travel:stay_detail", args=[self.stay.code]))
         self.assertFalse(data["editable"])
         self.assertIsNone(data["urls"])

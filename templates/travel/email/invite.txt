@@ -5,9 +5,7 @@
 {% blocktranslate trimmed %}Create your account here (the link works once, for {{ days }} days):{% endblocktranslate %}
 {{ url }}
 
-{% if stays %}{% blocktranslate trimmed count stays=stays %}{{ name }} has noted {{ stays }} of your plans (dates and places you told them). It will be waiting in your account, private to you, to keep, change or delete.{% plural %}{{ name }} has noted {{ stays }} of your plans (dates and places you told them). They'll be waiting in your account, private to you, to keep, change or delete.{% endblocktranslate %}
-
-{% endif %}{% blocktranslate trimmed %}Once you're in, you choose how much {{ name }} sees, if anything. Nothing you add is shared unless you say so.{% endblocktranslate %}
+{% blocktranslate trimmed %}Once you're in, you choose how much {{ name }} sees, if anything. Nothing you add is shared unless you say so.{% endblocktranslate %}
 
 {% blocktranslate trimmed %}If you weren't expecting this, you can ignore it.{% endblocktranslate %}
 {% endautoescape %}

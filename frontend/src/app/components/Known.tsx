@@ -7,7 +7,7 @@ import { T, t } from "../../i18n";
 export interface KnownMatch {
   id: number; person: PersonRef; where: string; note: string; last_met: string; tags: string[]; reach_out: string;
   away: string; host: string; drafts: { label: string; text: string }[];
-  status: string; status_label: string; snoozed: string; remind: string;
+  status: string; status_label: string; snoozed: string; remind: string; remind_due: boolean;
   actions: { action: string; label: string }[]; action_url: string; notes_url: string;
   stay: LinkRef & { start: string };
 }
@@ -34,7 +34,7 @@ export function KnownMatches({ list }: { list: KnownMatch[] }) {
             {m.reach_out && <>{t("Reach out:")}{" "}<Linked text={m.reach_out} /> · </>}
             {m.status === "pending" ? (
               <>
-                <span className="muted">{m.snoozed ? t("snoozed to {snoozed}", { snoozed: m.snoozed }) : t("reminder {remind}", { remind: m.remind })}</span> ·{" "}
+                <span className="muted">{m.snoozed ? t("snoozed to {snoozed}", { snoozed: m.snoozed }) : m.remind_due ? t("time to reach out") : t("reminder {remind}", { remind: m.remind })}</span> ·{" "}
                 {m.actions.map((a, i) => <Fragment key={a.action}>{i > 0 && " · "}{act(m, a.action, a.label)}</Fragment>)}
               </>
             ) : (

@@ -112,6 +112,8 @@ def build(current: str, has_money: bool, badges: dict) -> dict:
         if key == "threads" and not badges.get("threads_any", (0,))[0] and current != "threads":
             continue  # only while a handoff board has something open
         views = [v for v in views if has_money or v[1] not in MONEY_PAGES]
+        if not settings.AGENT_ENABLED:  # guides are written by the server's agent
+            views = [v for v in views if v[1] != "guides"]
         names = {url, *(v[1] for v in views)}
         by_name = not owner and bool(prefixes) and current.startswith(prefixes)
         items.append(
