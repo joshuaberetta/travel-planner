@@ -15,7 +15,7 @@ interface Offer {
 }
 interface Need {
   id: number; version: number; board: number; board_name: string; title: string; need: string; place: string;
-  starts: string | null; ends: string | null; status: string; waiting_on: string; waiting_name: string;
+  starts: string | null; ends: string | null; status: string; waiting_on: string; waiting_name: string; settled: boolean;
   offers: Offer[];
 }
 interface Props { groups: { key: string; name: string; needs: Need[] }[]; has_boards: boolean; boards_url: string; drafts_url: string }
@@ -60,7 +60,7 @@ function Branch({ o, n, shut }: { o: Offer; n: Need; shut: boolean }) {
         </p>
         {(o.starts_at || o.stay_times.length > 0) && (
           <p className="muted small">
-            {[o.starts_at && [o.starts_at.replace("T", " "), o.ends_at.replace("T", " ")].filter(Boolean).join(" – "), ...o.stay_times].filter(Boolean).join(" · ")}
+            {[o.starts_at && [o.starts_at, o.ends_at].filter(Boolean).map(moment).join(" – "), ...o.stay_times].filter(Boolean).join(" · ")}
           </p>
         )}
         {o.dropped_why && <p className="muted small">{o.dropped_why}</p>}
@@ -77,6 +77,12 @@ function Branch({ o, n, shut }: { o: Offer; n: Need; shut: boolean }) {
   );
 }
 
+/** A local date and time as text ("2027-03-08T10:00") the way dates read elsewhere: 8 Mar 2027, 10:00. */
+const moment = (text: string) => {
+  const [date, time] = text.split(/[T ]/);
+  return time ? `${day(date)}, ${time.slice(0, 5)}` : day(date);
+};
+
 /** Places shown on a card before the rest fold away. */
 const SHOWN = 3;
 
@@ -85,7 +91,7 @@ function NeedCard({ n }: { n: Need }) {
   const cut = n.offers.filter((o) => !LIVE.includes(o.status) && !TAKEN.includes(o.status));
   const when = n.starts ? (n.ends && n.ends !== n.starts ? `${day(n.starts)} – ${day(n.ends)}` : day(n.starts)) : "";
   // Everything taken is booked and nothing is left open: there is no choice to wait for.
-  const settled = n.waiting_on === "owner" && live.length === 0 && taken.length > 0 && taken.every((o) => o.status === "booked");
+  const settled = n.settled;
   const card = { board: n.board, card: n.id, version: n.version };
   return (
     <li className={`card th-need${n.waiting_on === "owner" ? " th-yours" : ""}`}>
@@ -133,7 +139,9 @@ function NeedCard({ n }: { n: Need }) {
 export default function Threads({ groups, has_boards, boards_url }: Props) {
   const needs = groups.flatMap((g) => g.needs);
   const live = needs.flatMap((n) => n.offers).filter((o) => LIVE.includes(o.status));
-  const yours = needs.filter((n) => n.waiting_on === "owner").length;
+  // A card that only needs closing waits for no answer.
+  const yours = needs.filter((n) => n.waiting_on === "owner" && !n.settled).length;
+  const closing = needs.filter((n) => n.settled).length;
   const [mine, setMine] = useState(false);
   return (
     <>
@@ -145,6 +153,7 @@ export default function Threads({ groups, has_boards, boards_url }: Props) {
       {needs.length > 0 && (
         <p className="th-sum">
           <span><strong>{yours}</strong> {t("waiting on you")}</span>
+          {closing > 0 && <span><strong>{closing}</strong> {t("only to mark as done")}</span>}
           <span><strong>{live.length}</strong> {t("places still in play")}</span>
           <span><strong>{live.filter((o) => o.status === "asked").length}</strong> {t("haven't answered")}</span>
         </p>
@@ -156,7 +165,7 @@ export default function Threads({ groups, has_boards, boards_url }: Props) {
         </div>
       )}
       {groups.map((g) => {
-        const shown = g.needs.filter((n) => !mine || n.waiting_on === "owner");
+        const shown = g.needs.filter((n) => !mine || (n.waiting_on === "owner" && !n.settled));
         if (!shown.length) return null;
         return (
           <section key={g.key}>

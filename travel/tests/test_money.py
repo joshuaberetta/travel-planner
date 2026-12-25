@@ -226,3 +226,31 @@ class WhatIsStillToComeTests(TestCase):
         totals = money.total(rows, user.profile.home_currency)
         self.assertEqual((totals.actual, totals.upcoming), (Decimal("50026"), Decimal("40019")))
         self.assertEqual(sorted(r.others for r in rows), [0, 1])
+
+
+class EndedBookingsTests(TestCase):
+    def test_a_booking_that_has_ended_is_no_longer_upcoming(self):
+        from .factories import make_booking, make_user
+
+        user = make_user("nora")
+        now, hours = timezone.now(), lambda n: timedelta(hours=n)
+        for kind, title, start, end in (
+            ("lodging", "Room, ended at noon", -72, -2),
+            ("restaurant", "Dinner last night", -18, None),
+            ("lodging", "Room, still in it", -24, 5),
+            ("restaurant", "Lunch, at the table", -1, None),
+        ):
+            make_booking(
+                user,
+                kind=kind,
+                title=title,
+                starts_at=now + hours(start),
+                ends_at=now + hours(end) if end else None,
+            )
+        self.client.force_login(user)
+        props = pages.props(self.client, reverse("travel:bookings"))
+        self.assertEqual(
+            sorted(b["name"] for b in props["upcoming"]),
+            ["Lunch, at the table", "Room, still in it"],
+        )
+        self.assertEqual(len(props["past"]), 2)

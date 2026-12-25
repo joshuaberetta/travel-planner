@@ -151,7 +151,7 @@ export default function Ideas(p: Props) {
               );
             })}
           </ul>
-          <div className="idea-go">
+          <div className={`idea-go${picked.size ? " on" : ""}`}>
             <span className="muted small">{picked.size ? t("{size} chosen.", { size: picked.size }) : t("Choose up to {room}.", { room })}{" "}{t("Nothing is planned or booked: they become options to compare.")}</span>
             <button type="submit" className="button" disabled={!picked.size}>{p.decision ? t("Add to the decision") : t("Compare these")}</button>
           </div>

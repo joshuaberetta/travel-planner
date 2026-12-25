@@ -46,7 +46,10 @@ function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
-export interface Meeting { key: string; a: number; b: number; start: number; end: number; place: string }
+export interface Meeting { key: string; a: number; b: number; start: number; end: number; place: string; close: boolean }
+
+/** Past this the two are close by, not in the same place (as on the Overlaps page). */
+const SAME_PLACE_KM = 15;
 
 /** Stretches when two people are in the same place: both stays are marked as
     overlapping, their dates cross and their places are close. */
@@ -57,8 +60,9 @@ export function meetings(stays: FeedStay[]): Meeting[] {
     const a = hot[i], b = hot[j];
     if (a.person === b.person) continue;
     const start = Math.max(utc(a.start), utc(b.start)), end = Math.min(utc(a.end_exclusive), utc(b.end_exclusive));
-    if (end <= start || km(a.place!, b.place!) > 150) continue;
-    out.push({ key: `${a.id}-${b.id}`, a: a.person, b: b.person, start, end, place: where(a) || where(b) });
+    const apart = km(a.place!, b.place!);
+    if (end <= start || apart > 150) continue;
+    out.push({ key: `${a.id}-${b.id}`, a: a.person, b: b.person, start, end, place: where(a) || where(b), close: apart > SAME_PLACE_KM });
   }
   return out;
 }
@@ -312,7 +316,7 @@ function Across({ feed, today, blocks = [] }: Props) {
                   <div className="jr-meet" style={{ ...box, top: upper.top + 4, height: upper.height - 8 }} />
                   <div className="jr-meet" style={{ ...box, top: lower.top + 4, height: lower.height - 8 }} />
                   <i className="jr-link" style={{ left: mid, top: gapTop - 4, height: gapBottom - gapTop + 8 }} />
-                  <span className="jr-together" style={{ left: mid, top: gapTop }}>{right - left > 150 && m.place ? t("Together in {place}", { place: m.place }) : t("Together")}</span>
+                  <span className="jr-together" style={{ left: mid, top: gapTop }}>{m.close ? t("Close by") : right - left > 150 && m.place ? t("Together in {place}", { place: m.place }) : t("Together")}</span>
                 </div>
               );
             })}

@@ -141,11 +141,9 @@ export default function MapPage({ feed, bases = [] }: { feed: PlansFeed; bases?:
       const spots = new Map<string, Base[]>();
       for (const b of bases) spots.set(`${b.lat.toFixed(1)},${b.lng.toFixed(1)}`, [...(spots.get(`${b.lat.toFixed(1)},${b.lng.toFixed(1)}`) ?? []), b]);
       for (const here of spots.values()) {
-        // In a town with a stay of its own the stay's pin and number come first:
-        // the base sits just beside it instead of on top.
-        const taken = pins.some((p) => Math.abs(p.lat - here[0].lat) < 0.15 && Math.abs(p.lng - here[0].lng) < 0.15);
+        // Where it would cover a stay's pin the map itself moves it aside.
         pins.push({
-          key: `base:${here[0].id}`, lng: here[0].lng + (taken ? 0.6 : 0), lat: here[0].lat + (taken ? 0.45 : 0), aside: true,
+          key: `base:${here[0].id}`, lng: here[0].lng, lat: here[0].lat, aside: true,
           label: here.length > 1 ? `${here[0].name} +${here.length - 1}` : here[0].name,
           title: t("{names}: based in {where}", { names: here.map((b) => b.name).join(", "), where: here[0].where }),
           className: "base", ring: here.length === 1 ? here[0].colour : null,

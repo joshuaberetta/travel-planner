@@ -8443,6 +8443,10 @@ msgstr "Votre liste : %(url)s"
 msgid "Your meetup is up. You'll see here who's in."
 msgstr "Votre rencontre est en ligne. Vous verrez ici qui vient."
 
+#: travel/views_people.py
+msgid "Your notes on them, and where they are based, go too."
+msgstr "Vos notes à leur sujet, et leur lieu de résidence, disparaissent aussi."
+
 #: travel/group.py
 msgid "Your notes on this trip"
 msgstr "Vos notes sur ce voyage"

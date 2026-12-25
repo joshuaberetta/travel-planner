@@ -8567,6 +8567,10 @@ msgstr "قائمتك: %(url)s"
 msgid "Your meetup is up. You'll see here who's in."
 msgstr "لقاؤك منشور. سترى هنا من سيأتي."
 
+#: travel/views_people.py
+msgid "Your notes on them, and where they are based, go too."
+msgstr "ملاحظاتك عنهم ومكان إقامتهم تُحذف أيضًا."
+
 #: travel/group.py
 msgid "Your notes on this trip"
 msgstr "ملاحظاتك على هذه الرحلة"

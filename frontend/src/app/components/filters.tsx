@@ -97,8 +97,8 @@ export function filterFeed(feed: Feed, f: Filters): Feed {
   });
   // People left out by name lose their column or row too, so the rest get the room.
   let people = f.person.length ? feed.people.filter((p) => f.person.includes(p.id)) : feed.people;
-  // A search is for the stays it finds: whoever has none of them gives up their row.
-  if (f.q.trim()) {
+  // A search, or "overlaps only", is for the stays it finds: whoever has none of them gives up their row.
+  if (f.q.trim() || f.overlapping) {
     const has = new Set([...stays.map((s) => s.person), ...events.map((e) => e.person)]);
     people = people.filter((p) => has.has(p.id));
   }

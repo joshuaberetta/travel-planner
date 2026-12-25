@@ -69,7 +69,9 @@ export default function List({ stays, events, people, today }: Props) {
   return (
     <>
       <PageHead title={t("Stays")}><a className="button" href="/stays/new/">{t("+ Add a stay")}</a></PageHead>
-      <FilterBar people={people} filters={filters} onChange={setFilters} shown={shown.length} total={stays.length} />
+      {/* Only people with something of their own here: a name that could match nothing is no filter. */}
+      <FilterBar people={people.filter((p) => stays.some((s) => s.person.id === p.id) || events.some((e) => e.person.id === p.id))}
+        filters={filters} onChange={setFilters} shown={shown.length} total={stays.length} />
       {shown.length === 0 && (
         <p className="empty">
           {stays.length ? t("No stays match these filters.") : <><T text="No stays yet. <a>Add one</a>." a={<a href="/stays/new/" />} /></>}
