@@ -39,10 +39,15 @@ def _back(booking):
 @billing.requires("money")
 def booking_list(request):
     mine = Booking.objects.filter(owner=request.user).select_related("stay", "trip")
-    since = timezone.now() - timedelta(days=1)
-    upcoming = [b for b in mine if (b.ends_at or b.starts_at) >= since]
+    # Over once it has ended; with no end given, a few hours after it began.
+    now = timezone.now()
+
+    def over(b):
+        return (b.ends_at or b.starts_at + timedelta(hours=4)) < now
+
+    upcoming = [b for b in mine if not over(b)]
     past = sorted(
-        (b for b in mine if (b.ends_at or b.starts_at) < since),
+        (b for b in mine if over(b)),
         key=lambda b: b.starts_at,
         reverse=True,
     )

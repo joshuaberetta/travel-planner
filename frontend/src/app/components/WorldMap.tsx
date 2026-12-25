@@ -231,10 +231,18 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
   // Screen positions, and which names fit without running into a pin or another name.
   const drawn = useMemo(() => {
     const at = placed.map((p) => {
-      const r = ((p.count ?? 1) > 1 ? 10 : 7) - (small ? 1 : 0) + (p.key === selected ? 2 : 0);
+      const r = p.aside ? 5 : ((p.count ?? 1) > 1 ? 10 : 7) - (small ? 1 : 0) + (p.key === selected ? 2 : 0);
       const [sx, sy] = zoomed.apply([p.x, p.y]);
       return { ...p, r, sx, sy, wide: p.label.length * 7 + 4, side: "" as "" | "start" | "end" };
     });
+    // A side pin (a friend's base) never covers a main one: on the screen it
+    // steps to the lower right of the pin it would hide, whatever the zoom.
+    const main = at.filter((p) => !p.aside);
+    for (const p of at) {
+      if (!p.aside) continue;
+      const under = main.find((q) => Math.hypot(q.sx - p.sx, q.sy - p.sy) < q.r + p.r + 2);
+      if (under) { const away = under.r + p.r + 3; p.sx = under.sx + away * 0.8; p.sy = under.sy + away * 0.6; }
+    }
     const boxes = at.map((p) => [p.sx - p.r, p.sy - p.r, p.sx + p.r, p.sy + p.r]);
     const free = (b: number[]) => boxes.every((o) => b[0] > o[2] || b[2] < o[0] || b[1] > o[3] || b[3] < o[1]);
     // The picked place gets its name first, then places with more stays.
@@ -248,7 +256,8 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
         if (x > 4 && x + p.wide < w - 4 && (p.key === selected || free(box))) { p.side = side; boxes.push(box); break; }
       }
     }
-    return at;
+    // Side pins are drawn first, so a main pin and its number stay on top and take the tap.
+    return [...at.filter((p) => p.aside), ...main];
   }, [placed, zoomed, selected, small, w, h]);
 
   const pick = (key: string | null) => onSelect?.(key);
@@ -278,7 +287,7 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
               <circle className="fill" r={p.r} style={p.ring ? { stroke: p.ring } : undefined} />
               {(p.count ?? 1) > 1 && <text className="count" dy="0.35em">{p.count}</text>}
               {p.side && <text className="name" dy="0.35em" textAnchor={p.side} x={p.side === "start" ? p.r + 5 : -p.r - 5}>{p.label}</text>}
-              {interactive && <circle className="hit" r={20} />}
+              {interactive && <circle className="hit" r={p.aside ? 12 : 20} />}
             </g>
           ))}
         </g>

@@ -18,7 +18,7 @@ from django.urls import reverse
 from django.utils.cache import patch_vary_headers
 from django.utils.translation import gettext as _
 
-from . import assets, billing, bucket, nav, office, overlaps, tips
+from . import assets, billing, board, bucket, nav, office, overlaps, tips
 from .language import current
 from .models import Draft, Finding, Follow
 from .models_board import Board, Card
@@ -110,7 +110,15 @@ def navigation(request) -> dict:
             Draft.objects.filter(user=user, status=Draft.Status.PENDING).count(),
             _("Waiting for review"),
         ),
-        "threads": (open_cards.filter(waiting_on="owner").count(), _("Waiting on you")),
+        # A card that only needs closing waits for no answer: not counted.
+        "threads": (
+            sum(
+                1
+                for c in open_cards.filter(waiting_on="owner").prefetch_related("offers")
+                if not board.settled(c)
+            ),
+            _("Waiting on you"),
+        ),
         "threads_any": (open_cards.count(), ""),
         "boards_any": (int(Board.objects.filter(owner=user, closed_at=None).exists()), ""),
     }

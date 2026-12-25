@@ -107,10 +107,26 @@ class OnePlaceOnceTests(TestCase):
     def test_two_venues_of_one_name_stay_apart_unless_on_the_same_spot(self):
         rows = self.search(
             self.found("Café Luna", 50.88, 4.70, "venue", "Leuven, Belgium", "a"),
-            self.found("Café Luna", 50.90, 4.72, "venue", "Leuven, Belgium", "b"),
+            self.found("Café Luna", 50.95, 4.80, "venue", "Leuven, Belgium", "b"),
             self.found("Café Luna", 50.8801, 4.7001, "venue", "Leuven, Belgium", "c"),
         )
         self.assertEqual([r.source_id for r in rows], ["a", "b"])
+
+    def test_a_town_and_whatever_carries_its_name_there_are_one_row(self):
+        # Its station or district comes back under the town's own name: still one row,
+        # the saved copy first even though it reads "Belgium" and the found one more.
+        saved = make_place("Leuven", 50.879, 4.701, "BE")
+        rows = self.search(
+            self.found("Leuven", 50.881, 4.716, "venue", "Flemish Brabant, Belgium", "a"),
+            self.found("Leuven", 50.90, 4.75, "administrative", "Flemish Brabant, Belgium", "b"),
+        )
+        self.assertEqual([r.place_id for r in rows], [saved.pk])
+        saved.delete()
+        rows = self.search(
+            self.found("Leuven", 50.881, 4.716, "venue", "Flemish Brabant, Belgium", "a"),
+            self.found("Leuven", 50.90, 4.75, "administrative", "Flemish Brabant, Belgium", "b"),
+        )
+        self.assertEqual([r.source_id for r in rows], ["a"])
 
     def test_a_town_of_the_same_name_elsewhere_is_another_place(self):
         rows = self.search(

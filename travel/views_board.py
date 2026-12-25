@@ -287,7 +287,9 @@ def boards_view(request):
                 "expires": b.expires_at.date().isoformat() if b.expires_at else "",
                 "updated": timezone.localtime(b.updated).isoformat(timespec="minutes"),
                 "open": len(open_cards),
-                "needs_you": sum(1 for c in open_cards if c.waiting_on == Party.OWNER),
+                "needs_you": sum(
+                    1 for c in open_cards if c.waiting_on == Party.OWNER and not boards.settled(c)
+                ),
                 "new_link": boards.link_url(fresh[1]) if fresh and fresh[0] == b.pk else "",
             }
         )

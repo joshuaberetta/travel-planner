@@ -109,10 +109,10 @@ export default function Money(p: Props) {
                     <td className="nowrap">{r.converted ? r.share : t("no rate")}</td>
                     <td className="nowrap">
                       {r.edit_url ? <a href={r.edit_url}>{t("Edit")}</a> : (
-                        <>
-                          <a href={r.booking_url!}>{t("Booking")}</a> ·{" "}
+                        <span className="money-links">
+                          <a href={r.booking_url!}>{t("Booking")}</a>
                           <a href={r.track_url!} title={t("Split it, mark it for reimbursement, or set a budget")}>{t("Track")}</a>
-                        </>
+                        </span>
                       )}
                     </td>
                   </tr>

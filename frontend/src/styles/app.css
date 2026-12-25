@@ -167,6 +167,8 @@ form.inline { display: inline; margin: 0; }
   .side-head, .sidebar .add, .side-foot { flex: none; }
   .side-nav { flex: 1 1 auto; min-height: 0; }
   html:not(.side-small) .side-nav { overflow-y: auto; align-content: start; }
+  /* Only where it scrolls: a folded menu's hover names reach outside it. */
+  html:not(.side-small) .side-nav { overflow-x: hidden; scrollbar-width: thin; }
   .side-small .side-nav { display: flex; flex-direction: column; }
   .side-small .side-nav a { flex: 0 1 2.6rem; min-height: 1.75rem; }
   @media (max-height: 900px) {
@@ -175,7 +177,7 @@ form.inline { display: inline; margin: 0; }
     .side-foot a, .side-foot button, .side-foot .language { min-height: 2.1rem; }
     .side-foot .avatar { width: 1.6rem; height: 1.6rem; font-size: 0.75rem; }
   }
-  @media (max-height: 700px) { .side-small .side-nav { overflow-y: auto; } .side-small .side-nav a { flex: none; } }
+  @media (max-height: 700px) { .side-small .side-nav { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; } .side-small .side-nav a { flex: none; } }
 }
 
 /* Tabs: the views inside a section */
@@ -615,3 +617,12 @@ ol.legs .plans { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid
 @media (max-width: 760px) { .row-links { flex-basis: 100%; gap: 0.5rem 1.2rem; } .row-links a { padding-block: 0.35rem; } }
 /* Money's items on a phone: what it is, what it cost, your share and the links fit without scrolling sideways. */
 @media (max-width: 760px) { table.money.items :is(th, td):nth-child(3), table.money.items :is(th, td):nth-child(4) { display: none; } }
+.money-links { display: inline-flex; gap: 0.7rem; }
+/* On a phone the two links stack, so the last column is one word wide and nothing is cut off. */
+@media (max-width: 760px) {
+  .money-links { flex-direction: column; gap: 0.3rem; }
+  table.money.items th, table.money.items td { padding-inline: 0.4rem; }
+  table.money.items td:first-child { white-space: normal; }
+}
+/* A link to a part of a page lands below the bars at the top, not under them. */
+#by-place { scroll-margin-top: 7rem; }

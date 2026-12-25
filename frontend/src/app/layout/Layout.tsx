@@ -15,6 +15,11 @@ const PLANS = /^\/(map\/|stays\/|lines\/)?$/;
 export function Layout({ children, wide }: { children: ReactNode; wide?: boolean }) {
   const shared = useShared();
   useEffect(() => { document.body.classList.toggle("app", !!shared.user); }, [shared.user]);
+  // A menu too long for the window scrolls to the page you are on.
+  const { page: shown } = useRouter();
+  useEffect(() => {
+    document.querySelector('.side-nav [aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, [shown.url]);
   return (
     <>
       <div id="route-status" className="sr" role="status" aria-live="polite" />

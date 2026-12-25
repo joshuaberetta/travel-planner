@@ -629,6 +629,17 @@ def is_quiet(offer: Offer, today=None) -> bool:
     return days is not None and days >= QUIET_DAYS
 
 
+def settled(card: Card) -> bool:
+    """Waiting on the owner only to be closed: nothing is left open and every
+    place taken is booked. No choice is waited for."""
+    if card.waiting_on != Party.OWNER:
+        return False
+    states = [o.status for o in card.offers.all()]
+    taken = [s for s in states if s in (Stage.CHOSEN, Stage.BOOKED)]
+    live = any(s in (Stage.ASKED, Stage.QUOTED, Stage.HELD) for s in states)
+    return bool(taken) and not live and all(s == Stage.BOOKED for s in taken)
+
+
 def offers(card: Card) -> list[Offer]:
     """Open offers first (held, quoted, asked), then the one taken, then the rest."""
     order = {
@@ -724,6 +735,7 @@ def threads(user) -> list[dict]:
                     "status": c.status,
                     "waiting_on": c.waiting_on,
                     "waiting_name": name_of(b, c.waiting_on),
+                    "settled": settled(c),
                     "updated": c.updated.isoformat(timespec="minutes"),
                     "offers": [offer_dict(b, o, now) for o in rows],
                 }

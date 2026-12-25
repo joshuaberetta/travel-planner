@@ -204,6 +204,23 @@ class ThreadsPageTests(OfferBase):
         self.client.force_login(self.josh)
         self.page = reverse("travel:threads")
 
+    def test_a_card_that_only_needs_closing_is_not_counted_as_waiting(self):
+        o = self.offer("Sol Cars", status="quoted", price="180", currency="EUR")
+        Card.objects.filter(pk=self.need.pk).update(waiting_on="owner")
+        need = pages.props(self.client, self.page)["groups"][0]["needs"][0]
+        self.assertFalse(need["settled"])
+        self.assertEqual(self.badge(), 1)
+        Offer.objects.filter(pk=o.pk).update(status="booked")
+        need = pages.props(self.client, self.page)["groups"][0]["needs"][0]
+        self.assertTrue(need["settled"])
+        self.assertEqual(self.badge(), 0)
+        boards_page = pages.props(self.client, reverse("travel:boards"))
+        self.assertEqual(boards_page["boards"][0]["needs_you"], 0)
+
+    def badge(self):
+        items = pages.page(self.client, self.page)["shared"]["nav"]["items"]
+        return next(i["count"] for i in items if i["key"] == "threads")
+
     def test_the_page_shows_each_need_with_its_offers(self):
         self.offer("Sol Cars", status="quoted", price="180", currency="EUR")
         self.offer("Ria Rent", status="dropped", dropped_why="No automatics")

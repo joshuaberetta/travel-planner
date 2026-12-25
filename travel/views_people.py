@@ -32,7 +32,7 @@ from . import (
     notify,
 )
 from . import pagedata_people as data
-from .models import PALETTE, Follow, FollowLevel, Invite, KnownPlace, Person
+from .models import PALETTE, Follow, FollowLevel, Invite, KnownPerson, KnownPlace, Person
 from .pages import render_page, url
 from .views import _next
 
@@ -516,6 +516,9 @@ def contact_delete(request, pk):
             "stays": stays,
             "events": events,
         }
+    if KnownPerson.objects.filter(owner=request.user, person=contact).exists():
+        notes = _("Your notes on them, and where they are based, go too.")
+        warning = f"{warning} {notes}".strip()
     from .views import confirm_delete  # here, so the two modules never import each other at load
 
     return confirm_delete(request, contact, "contact", url("people"), warning)
