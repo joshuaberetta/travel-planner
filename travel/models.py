@@ -297,8 +297,11 @@ class Profile(models.Model):
     passport_expiry = models.DateField(
         null=True,
         blank=True,
-        help_text=_l("Of the passport you travel on most. No passport numbers here."),
+        help_text=_l("Used for any passport without its own date. No passport numbers here."),
     )
+    # {"IT": "2027-07-31"}: a date for one passport, where someone holds several.
+    # Dates only, by country: never a passport number.
+    passport_expiries = models.JSONField(default=dict, blank=True)
     home_airports = models.CharField(max_length=60, blank=True, help_text=_l("e.g. “CPT, LIS”."))
     interests = models.CharField(
         max_length=200,
@@ -379,6 +382,24 @@ class Profile(models.Model):
     @property
     def nationality_codes(self) -> list[str]:
         return [c for c in self.nationalities.replace(",", " ").upper().split() if len(c) == 2]
+
+    def passports(self) -> list[tuple]:
+        """(country code, expiry or None) for each passport held: its own date,
+        else the one date given for all."""
+        from datetime import date
+
+        out = []
+        for code in self.nationality_codes:
+            try:
+                own = date.fromisoformat(str((self.passport_expiries or {}).get(code) or ""))
+            except ValueError:
+                own = None
+            out.append((code, own or self.passport_expiry))
+        return out
+
+    @property
+    def passport_dates_known(self) -> bool:
+        return any(day for _code, day in self.passports()) or bool(self.passport_expiry)
 
 
 class FollowLevel(models.TextChoices):

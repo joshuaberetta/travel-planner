@@ -288,7 +288,13 @@ class PreviewTests(Base):
 
     def test_details_changes_are_listed_both_ways(self):
         dry = self.call("update_my_details", nationalities=["PT"], dry_run=True)
-        self.assertEqual(dry["changes"], {"nationalities": [[], ["PT"]]})
+        self.assertEqual(
+            dry["changes"],
+            {
+                "nationalities": [[], ["PT"]],
+                "passports": [[], [{"country": "PT", "expires": None}]],
+            },
+        )
         self.mina.profile.refresh_from_db()
         self.assertEqual(self.mina.profile.nationalities, "")
         real = self.call("update_my_details", nationalities=["PT"])

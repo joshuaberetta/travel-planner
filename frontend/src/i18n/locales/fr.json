@@ -55,6 +55,7 @@
  "A before-trip to-do list: Schengen days and passport validity": "Une liste à faire avant le départ : jours Schengen et validité du passeport",
  "A better order?": "Un meilleur ordre ?",
  "A board is a shared list of cards between your AI assistant, an outside agent such as a booking concierge, and you. Your assistant reads and writes it through the connector. The outside agent uses a secret link that needs no account.": "Un tableau est une liste de cartes partagée entre votre assistant IA, un agent extérieur comme un service de conciergerie, et vous. Votre assistant le lit et y écrit via le connecteur. L'agent extérieur utilise un lien secret qui ne demande aucun compte.",
+ "A date for each passport": "Une date pour chaque passeport",
  "A day-by-day plan built around local guides, family-run stays and small operators we've checked, in the right season.": "Un programme au jour le jour, construit autour de guides locaux, d’hébergements familiaux et de petits opérateurs que nous avons vérifiés, à la bonne saison.",
  "A friend is here too": "Quelqu’un que vous suivez est là aussi",
  "A friend plans to be here or close by at the same time": "Un ami prévoit d'être ici ou tout près au même moment",
@@ -1003,6 +1004,7 @@
  "Open<span> {title}</span>": "Ouvrir<span> {title}</span>",
  "Option in focus": "Option mise en avant",
  "Optional, and only ever for you: where you lived, the first year you went, a note.": "Facultatif, et toujours pour vous uniquement : où vous avez vécu, l’année de votre première visite, une note.",
+ "Optional. A passport without its own date uses the one above. Dates only: never a passport number.": "Facultatif. Un passeport sans date propre utilise celle ci-dessus. Des dates seulement : jamais de numéro de passeport.",
  "Optional: give them a copy of the {n} stays you noted, as private plans of theirs. Dates, places and titles only, never your notes. They will find them in their account.": {
   "many": "Facultatif : leur donner une copie des {n} séjours que vous avez notés, comme projets privés à eux. Dates, lieux et titres seulement, jamais vos notes. Ils les trouveront dans leur compte.",
   "one": "Facultatif : leur donner une copie du séjour que vous avez noté, comme projet privé à eux. Dates, lieux et titres seulement, jamais vos notes. Ils le trouveront dans leur compte.",

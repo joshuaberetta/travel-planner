@@ -731,7 +731,7 @@ def _details(user, rows) -> list[dict]:
             # A contact is checked only once the user gives them a nationality:
             # asking for each one buried the list.
             continue
-        no_passport = mine and not user.profile.passport_expiry
+        no_passport = mine and not user.profile.passport_dates_known
         if pos["reason"] != "no_nationality" and not no_passport:
             continue
         asked.add(person.pk)

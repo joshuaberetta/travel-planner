@@ -1,5 +1,5 @@
 import re
-from datetime import datetime
+from datetime import date, datetime
 from zoneinfo import ZoneInfo, available_timezones
 
 from django import forms
@@ -738,6 +738,37 @@ class TravelDetailsForm(forms.ModelForm):
         if bad:
             raise forms.ValidationError(_("Use two-letter country codes, e.g. ZA, GB."))
         return ", ".join(dict.fromkeys(raw))
+
+    def clean(self):
+        """A date for each passport, sent as expiry_<code>: kept only for the
+        nationalities given, and left as it was where the field isn't sent."""
+        cleaned = super().clean()
+        codes = (cleaned.get("nationalities") or "").replace(",", " ").split()
+        kept = {
+            c: d for c, d in (self.instance.passport_expiries or {}).items() if c in codes and d
+        }
+        for code in codes:
+            name = f"expiry_{code}"
+            if name not in self.data:
+                continue
+            raw = str(self.data.get(name) or "").strip()
+            if not raw:
+                kept.pop(code, None)
+                continue
+            try:
+                kept[code] = date.fromisoformat(raw).isoformat()
+            except ValueError:
+                self.add_error(
+                    None,
+                    _("The passport date for %(code)s isn't a date (year-month-day).")
+                    % {"code": code},
+                )
+        self.passport_expiries = kept
+        return cleaned
+
+    def save(self, commit=True):
+        self.instance.passport_expiries = getattr(self, "passport_expiries", {})
+        return super().save(commit)
 
     def clean_home_airports(self):
         raw = self.cleaned_data["home_airports"].replace(",", " ").upper().split()

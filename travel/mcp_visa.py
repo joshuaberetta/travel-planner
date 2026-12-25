@@ -18,7 +18,7 @@ def _list(user, arguments: dict, channel: str = "mcp") -> dict:
         "stay_limits": rows,
         "your_details": {
             "nationalities": profile.nationality_codes,
-            "passport_expiry_known": bool(profile.passport_expiry),
+            "passport_expiry_known": profile.passport_dates_known,
         },
         "note": (
             "status not_checked means nobody has checked: never tell the user a stay is "

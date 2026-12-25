@@ -354,7 +354,15 @@ def _stay_line(s) -> str:
 def build_prompt(user, stays, wanted, today: date) -> str:
     p = user.profile
     nat = ", ".join(p.nationality_codes) or "not given (ask them to add it; say so once)"
-    expiry = p.passport_expiry.strftime("%b %Y") if p.passport_expiry else "not given"
+    dated = [(c, d) for c, d in p.passports() if d]
+    if len({d for _c, d in dated}) > 1:  # each passport has its own date
+        expiry = ", ".join(f"{c} {d:%b %Y}" for c, d in dated)
+    else:
+        expiry = (
+            p.passport_expiry.strftime("%b %Y")
+            if p.passport_expiry
+            else (dated[0][1].strftime("%b %Y") if dated else "not given")
+        )
     current = Finding.objects.filter(user=user).exclude(source=Finding.Source.RULES)
     lines = [
         f"Today: {today:%-d %b %Y}.",

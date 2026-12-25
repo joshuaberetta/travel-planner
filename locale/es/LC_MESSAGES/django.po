@@ -161,6 +161,11 @@ msgstr "%(country)s (cualquier lugar)"
 msgid "%(country)s (country)"
 msgstr "%(country)s (país)"
 
+#: travel/agent_rules.py
+#, python-format
+msgid "%(country)s (expires %(expiry)s)"
+msgstr "%(country)s (caduca el %(expiry)s)"
+
 #: travel/pagedata_people.py
 #, python-format
 msgid "%(distance_km)s km apart"
@@ -630,6 +635,11 @@ msgstr "%(start)s a %(end)s"
 #, python-format
 msgid "%(start)s → %(end)s (%(time)s apart)"
 msgstr "%(start)s → %(end)s (%(time)s de diferencia)"
+
+#: travel/agent_rules.py
+#, python-format
+msgid "%(stay)s (%(dates)s) ends on %(end)s, and many countries want a passport valid %(months)s months beyond your stay (to %(needed)s). Too short for that: %(short)s. Fine: %(country)s (expires %(expiry)s). Check that the passport you book and enter with is that one, and what it needs there."
+msgstr "%(stay)s (%(dates)s) termina el %(end)s, y muchos países piden un pasaporte válido %(months)s meses después de tu estancia (hasta el %(needed)s). Demasiado corto para eso: %(short)s. Suficiente: %(country)s (caduca el %(expiry)s). Comprueba que reservas y entras con ese pasaporte, y qué necesita allí."
 
 #: travel/guides.py
 #, python-format
@@ -2963,6 +2973,11 @@ msgstr "Comida y bebida"
 msgid "Food to look for"
 msgstr "Qué comer"
 
+#: travel/agent_rules.py
+#, python-format
+msgid "For %(place)s, travel on your passport of %(country)s"
+msgstr "Para %(place)s, viaja con tu pasaporte de %(country)s"
+
 #: travel/models.py
 msgid "For a meal: the people it was for."
 msgstr "Para una comida: las personas para quienes fue."
@@ -4772,6 +4787,11 @@ msgstr "Si no marcas a nadie, es para ti."
 msgid "Nobody to pick yet: people you follow, or who follow you, show here."
 msgstr "Aún no hay nadie a quien elegir: aquí aparecen las personas a las que sigues o que te siguen."
 
+#: travel/agent_rules.py
+#, python-format
+msgid "None of your passports lasts long enough: %(short)s. %(stay)s (%(dates)s) ends on %(end)s, and many countries want a passport valid %(months)s months beyond your stay (to %(needed)s), and some airlines check it at boarding. Renewing can take weeks: check the destination's rule and your passport office's current times."
+msgstr "Ninguno de tus pasaportes dura lo suficiente: %(short)s. %(stay)s (%(dates)s) termina el %(end)s, y muchos países piden un pasaporte válido %(months)s meses después de tu estancia (hasta el %(needed)s), y algunas aerolíneas lo comprueban al embarcar. Renovarlo puede llevar semanas: consulta la norma del destino y los plazos actuales de tu oficina de pasaportes."
+
 #: travel/countries.py
 msgid "Norfolk Island"
 msgstr "Isla Norfolk"
@@ -4932,10 +4952,6 @@ msgstr "Oceanía"
 #: travel/seasons_data.py
 msgid "October and November have the clearest skies. March and April are warmer and hazier. The monsoon runs from June to September."
 msgstr "Octubre y noviembre tienen los cielos más despejados. Marzo y abril son más cálidos y con más bruma. El monzón va de junio a septiembre."
-
-#: travel/models.py
-msgid "Of the passport you travel on most. No passport numbers here."
-msgstr "Del pasaporte con el que más viajas. Aquí no pongas números de pasaporte."
 
 #: travel/models.py
 msgid "Off"
@@ -7254,6 +7270,11 @@ msgstr "El propietario"
 msgid "The passes to Tusheti and Svaneti are open."
 msgstr "Los puertos de montaña hacia Tusheti y Svaneti están abiertos."
 
+#: travel/forms.py
+#, python-format
+msgid "The passport date for %(code)s isn't a date (year-month-day)."
+msgstr "La fecha del pasaporte de %(code)s no es una fecha (año-mes-día)."
+
 #: travel/costs.py
 #, python-format
 msgid "The percentages add up to %(total)s, not 100."
@@ -7929,6 +7950,10 @@ msgstr "Usa códigos de aeropuerto de tres letras, p. ej. CPT, LIS."
 #: travel/forms.py travel/views_people.py
 msgid "Use two-letter country codes, e.g. ZA, GB."
 msgstr "Usa códigos de país de dos letras, p. ej. ZA, GB."
+
+#: travel/models.py
+msgid "Used for any passport without its own date. No passport numbers here."
+msgstr "Se usa para cualquier pasaporte sin fecha propia. Aquí no van números de pasaporte."
 
 #: travel/forms.py
 msgid "Used only when the event is not part of a stay."
@@ -8832,6 +8857,11 @@ msgstr "Tu parte de %(trip)s"
 #, python-format
 msgid "Your passport expires on %(expiry)s. %(stay)s (%(dates)s) ends on %(end)s, and many countries want a passport valid %(months)s months beyond your stay (to %(needed)s), and some airlines check it at boarding. Renewing can take weeks: check the destination's rule and your passport office's current times."
 msgstr "Tu pasaporte vence el %(expiry)s. %(stay)s (%(dates)s) termina el %(end)s, y muchos países exigen que el pasaporte sea válido %(months)s meses más allá de tu estancia (hasta el %(needed)s), y algunas aerolíneas lo comprueban al embarcar. Renovarlo puede llevar semanas: comprueba la norma del destino y los plazos actuales de tu oficina de pasaportes."
+
+#: travel/agent_rules.py
+#, python-format
+msgid "Your passport of %(country)s expires on %(expiry)s. %(stay)s (%(dates)s) ends on %(end)s. No six months beyond the stay are asked of a passport of this area, but it has to be valid while you are there. Renewing can take weeks: check your passport office's current times."
+msgstr "Tu pasaporte de %(country)s caduca el %(expiry)s. %(stay)s (%(dates)s) termina el %(end)s. A un pasaporte de esta zona no se le piden seis meses más allá de la estancia, pero debe ser válido mientras estés allí. Renovarlo puede llevar semanas: consulta los plazos actuales de tu oficina de pasaportes."
 
 #: travel/views_billing.py
 msgid "Your plan"

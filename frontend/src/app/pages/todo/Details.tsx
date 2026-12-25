@@ -7,12 +7,12 @@ import { t, T, tn } from "../../../i18n";
 
 interface Run { id: number; started: string; status: string; ok: boolean; findings: number; briefs: number; cost: string; error: string }
 interface Props {
-  form: DjangoForm; runs: Run[]; blocked: string; agent_on: boolean; has_agent: boolean; research_on: boolean;
+  form: DjangoForm; passports?: { code: string; name: string; expires: string }[]; runs: Run[]; blocked: string; agent_on: boolean; has_agent: boolean; research_on: boolean;
   spent: string; budget: string;
   matters?: { priorities: Priority[]; suggested: string[]; weights: [string, string][] };
 }
 
-export default function Details({ form, runs, blocked, agent_on, has_agent, research_on, spent, budget, matters }: Props) {
+export default function Details({ form, passports = [], runs, blocked, agent_on, has_agent, research_on, spent, budget, matters }: Props) {
   return (
     <>
       <Back href="/todo/">{t("To do")}</Back>
@@ -24,7 +24,20 @@ export default function Details({ form, runs, blocked, agent_on, has_agent, rese
         <p className="muted small">
           {t("Private: never shown to followers or in your calendar feed. With research on, your nationalities, passport expiry month and upcoming places and dates go to the research model (Anthropic's Claude); names, notes, bookings and other people's plans never do.")}
         </p>
-        <Fields form={form} names={["nationalities", "passport_expiry", "home_airports", "interests"]} />
+        <Fields form={form} names={["nationalities", "passport_expiry"]} />
+        {passports.length > 1 && (
+          <fieldset className="passport-dates">
+            <legend>{t("A date for each passport")}</legend>
+            <p className="muted small">{t("Optional. A passport without its own date uses the one above. Dates only: never a passport number.")}</p>
+            {passports.map((x) => (
+              <label key={x.code}>
+                <span>{x.name}</span>
+                <input type="date" name={`expiry_${x.code}`} defaultValue={x.expires} />
+              </label>
+            ))}
+          </fieldset>
+        )}
+        <Fields form={form} names={["home_airports", "interests"]} />
         <Fields form={form} names={agent_on ? ["travel_style", "agent_emails", "agent_research"] : ["travel_style", "agent_emails"]} />
         <div className="form-actions"><button type="submit" className="button">{t("Save")}</button></div>
       </Form>
