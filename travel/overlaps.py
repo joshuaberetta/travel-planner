@@ -23,7 +23,7 @@ from .geo import distance_km
 from .models import DatePrecision, Overlap, Status, Stay
 
 NEAR_MISS_DAYS = 3
-NEARBY_KM = 300
+NEARBY_KM = 150
 
 
 @dataclass(frozen=True)

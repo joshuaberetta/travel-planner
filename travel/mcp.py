@@ -961,7 +961,7 @@ TOOLS = {
                 "(save_home_base adds to it). Works for a loose idea with no dates. With "
                 "start and end, only bases that hold then, and away_then says when their "
                 "own travel takes them elsewhere. 'here' is within your overlap radius, "
-                "'nearby' within 300 km. could_stay_with_them is the user's own note."
+                "'nearby' within 150 km. could_stay_with_them is the user's own note."
             ),
             input_schema=_schema(
                 {
