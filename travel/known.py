@@ -15,6 +15,9 @@ from .models import KnownPerson, KnownPlace, ReachOut, Status, Stay
 from .overlaps import NEARBY_KM
 
 ORDER = {"here": 0, "nearby": 1, "country": 2}
+# A stay this close to someone's city is "near" it in a message to them;
+# further off, the message names where the owner is really staying.
+DRAFT_NEAR_KM = 50
 ACTIONS = [("snooze", _l("snooze a week")), ("skip", _l("not this trip")), ("met", _l("met them"))]
 
 
@@ -193,7 +196,8 @@ def draft(match: Match, ask_to_stay: bool = False) -> str:
     }
     # Staying in a small place near their city: name the city they know.
     theirs = match.place.place.city or match.place.place.name
-    if match.where != "country" and match.place.scope == KnownPlace.Scope.CITY and theirs != place:
+    close = match.distance_km is not None and match.distance_km <= DRAFT_NEAR_KM
+    if close and match.place.scope == KnownPlace.Scope.CITY and theirs != place:
         values["place"] = theirs
         text = _("Hi %(name)s, I'll be near %(place)s %(dates)s. Are you around? ") % values
     else:

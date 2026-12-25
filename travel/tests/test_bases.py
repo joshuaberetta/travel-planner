@@ -274,6 +274,15 @@ class FeedbackTests(Base):
         [m] = self.matches()
         self.assertIn("I'll be in Porto", known.draft(m))
 
+    def test_further_off_the_draft_names_where_the_user_really_is(self):
+        vigo = make_place("Vigo", 42.24, -8.72, "ES")  # ~120 km from Porto
+        far = make_stay(self.ana.person, vigo, start=day(20), end=day(22))
+        for radius in (60, 200):  # "nearby", then "here" on a wide radius
+            self.ana.profile.overlap_radius_km = radius
+            self.ana.profile.save()
+            [m] = self.matches(far)
+            self.assertIn("I'll be in Vigo", known.draft(m))
+
     def test_a_country_wide_base_keeps_the_users_own_place(self):
         self.base.scope = "country"
         self.base.save()
