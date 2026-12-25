@@ -1,6 +1,7 @@
 import { Field, Fields, FormErrors, type DjangoForm, HiddenFields } from "@/components/Form";
 import { FormActions } from "@/components/Money";
 import { Form, PostButton } from "@/lib/router";
+import { useState } from "react";
 import { t, tn } from "../../../i18n";
 
 interface Receipts { upload: string; max: number; is_work: boolean; list: { id: number; name: string; url: string }[] }
@@ -12,15 +13,25 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
   const some = (name: string, min: number) => (f[name]?.choices?.length ?? 0) >= min;
   const claimFilled = ["purpose", "work_event", "attendees", "charged", "rate"].some((n) => f[n]?.value || f[n]?.errors?.length);
   const left = receipts ? receipts.max - receipts.list.length : 0;
+  // "Work for" shows once Work is ticked, and ticking it starts on reimbursable, as elsewhere.
+  const [work, setWork] = useState(Boolean(f.is_work?.value));
+  const onWork = (e: React.FormEvent<HTMLFormElement>) => {
+    const box = e.target as HTMLInputElement;
+    if (box.name !== "is_work") return;
+    setWork(box.checked);
+    const claim = e.currentTarget.querySelector<HTMLSelectElement>('select[name="claim"]');
+    if (claim && box.checked && !claim.value) claim.value = "reimbursable";
+    if (claim && !box.checked) claim.value = "";
+  };
   return (
     <div className="narrow">
       <h1>{heading}</h1>
-      <Form className="card form">
+      <Form className="card form" onChange={onWork}>
         <FormErrors form={form} />
         <HiddenFields form={form} />
         <Field field={f.description} />
         <Fields form={form} names={[
-          "category", "date", "planned", "actual", "currency", "paid_by", "is_work", "work_for", "claim",
+          "category", "date", "planned", "actual", "currency", "paid_by", "is_work", ...(work ? ["work_for"] : []), "claim",
           ...(some("trip", 2) ? ["trip"] : []), "stay", ...(some("booking", 2) ? ["booking"] : []),
         ]} />
         {some("split_with", 1) && <><Field field={f.split_with} /><Field field={f.settled_with} /></>}

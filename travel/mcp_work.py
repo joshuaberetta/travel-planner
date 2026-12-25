@@ -16,7 +16,7 @@ from django.db.models import Q
 from . import costs, group, money, pots, receipts, services, work
 from .mcp import DATE, DRY_RUN, INVALID_PARAMS, RpcError, Tool, _date, _int, _schema, _text
 from .mcp_money import BUDGET, _money, expense_dict
-from .models import Expense
+from .models import Expense, ExpenseReceipt
 from .pages import url
 
 Claim = Expense.Claim
@@ -73,7 +73,7 @@ def _add_receipt(user, arguments: dict, channel: str = "mcp") -> dict:
     return {
         "attached": {"id": made.pk, "name": made.name, "size": made.size},
         "expense_id": expense.pk,
-        "receipts": expense.receipts.count(),
+        "receipts": ExpenseReceipt.objects.filter(expense=expense).count(),
         "note": "Only the user sees it. A photo is kept as a JPEG without its location data.",
     }
 
@@ -235,7 +235,8 @@ def _set_kind(user, arguments: dict, channel: str = "mcp") -> dict:
             "expense_kind": kind,
             "expense": expense_dict(saved),
             "note": "It is out of the pot's list, totals and balance, and the other members "
-            "no longer see it. restore_group_cost puts it back in the pot.",
+            "no longer see it. It is not kept under the pot's removed costs: to share it "
+            "again, send set_expense_kind with kind shared and the pot's code.",
         }
     expense = _own(user, expense_id)
     if kind == money.SHARED:

@@ -4377,6 +4377,10 @@ msgid "Member"
 msgstr "عضو"
 
 #: travel/forms_group.py
+msgid "Member: can add and change costs"
+msgstr "عضو: يمكنه إضافة التكاليف وتعديلها"
+
+#: travel/forms_group.py
 msgid "Member: can add to the route, tasks, ideas and the feed"
 msgstr "عضو: يمكنه الإضافة إلى المسار والمهام والأفكار والموجز"
 
@@ -7361,6 +7365,11 @@ msgstr "مجموع النسب المئوية %(total)s، وليس 100."
 #: travel/services.py
 msgid "The place lookup isn't answering"
 msgstr "خدمة البحث عن الأماكن لا تستجيب"
+
+#: travel/views_group.py
+#, python-format
+msgid "The pot “%(trip)s” has ended. Nobody else can open it."
+msgstr "انتهى الصندوق «%(trip)s». لا يستطيع أحد غيرك فتحه."
 
 #: travel/pots.py
 msgid "The pot's name and who is in it"

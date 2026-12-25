@@ -141,10 +141,13 @@ form.inline { display: inline; margin: 0; }
 .avatar { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-inline-start: -0.2rem; border-radius: 50%; background: color-mix(in srgb, var(--c, var(--neutral)) 55%, #faf6ec); color: #1f1b16; box-shadow: 0 0 0 1.5px var(--edge); font-size: 0.82rem; font-weight: 700; text-decoration: none; }
 
 /* Your name at the foot opens the account menu: profile, language, theme, sign out */
-.account { position: relative; }
+.account { position: relative; min-width: 0; }
 .account-menu { position: absolute; inset-inline: 0; bottom: calc(100% + 0.45rem); z-index: 5; display: grid; gap: 0.15rem; min-width: 13.5rem; padding: 0.35rem;
   background: var(--raised); color: var(--text); border: 1.5px solid var(--edge); border-radius: var(--radius); box-shadow: var(--shadow-hover); }
 .account-menu[hidden] { display: none; }
+.account-button .label { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.account-button .label, .account-button .label small { text-overflow: ellipsis; white-space: nowrap; }
+.account-button .label small { display: block; overflow: hidden; }
 .account-arrow { flex: none; opacity: .6; transform: rotate(-90deg); transition: transform .15s; }
 .account.open .account-arrow { transform: rotate(90deg); }
 .account.open .account-button { background: color-mix(in srgb, var(--side-on) 10%, transparent); }
@@ -228,7 +231,8 @@ form.inline { display: inline; margin: 0; }
   .sheet-close { display: block; }
   .side-nav a, .side-foot a, .side-foot button { min-height: 3rem; font-size: 1.02rem; }
   .scrim { display: block; position: fixed; inset: 0; z-index: 35; background: rgba(31, 27, 22, .42); opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
-  /* In the phone's sheet the account menu opens in place, above the name. */
+  /* In the phone's sheet the account menu opens in place, above the name. The name is kept
+     where it was (see Layout), so a second tap closes the menu instead of landing in it. */
   .account-menu { position: static; margin-bottom: 0.4rem; box-shadow: none; }
   .sheet-open .sidebar { transform: none; visibility: visible; transition-delay: 0s; }
   .sheet-open .scrim { opacity: 1; visibility: visible; transition-delay: 0s; }

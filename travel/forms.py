@@ -687,6 +687,12 @@ class ExpenseForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         cleaned["work_for"] = " ".join((cleaned.get("work_for") or "").split())
+        was_work = bool(self.instance.pk and self.instance.is_work)
+        if cleaned["work_for"] and not cleaned.get("is_work") and not was_work:
+            # Saying who it is for says it is work: the name is never dropped.
+            # Taken as paid back, as a work expense is elsewhere, unless said.
+            cleaned["is_work"] = True
+            cleaned["claim"] = cleaned.get("claim") or Expense.Claim.REIMBURSABLE
         if not cleaned.get("is_work"):
             cleaned["work_for"] = ""  # who it is for only means something for work
         if cleaned.get("charged") is not None and not cleaned.get("charged_currency"):

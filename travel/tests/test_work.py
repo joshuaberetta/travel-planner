@@ -728,3 +728,61 @@ class OutOfThePotTests(WorkBase):
         work_tab = next(k for k in kinds if k["key"] == "work")
         self.assertEqual((work_tab["spent"], work_tab["owed"]), ("0.00", "30.00"))
         self.assertEqual(next(k for k in kinds if k["key"] == "personal")["owed"], "")
+
+
+class SecondRoundTests(WorkBase):
+    """Findings from testing the work name, the pot's end and the tools' words."""
+
+    def post(self, **changes):
+        page = reverse("travel:expense_create")
+        fields = pages.props(self.client, page)["form"]["fields"]
+        data = {k: f["value"] for k, f in fields.items() if f["value"] not in (None, False, [])}
+        data |= {"description": "Cable", "actual": "33", "date": "2026-03-07", **changes}
+        self.client.post(page, data)
+        return Expense.objects.filter(owner=self.alex).order_by("-pk").first()
+
+    def test_a_name_without_the_tick_is_a_work_expense_and_keeps_the_name(self):
+        self.client.force_login(self.alex)
+        saved = self.post(work_for="Northwind Ltd")
+        self.assertEqual(
+            (saved.is_work, saved.work_for, saved.claim), (True, "Northwind Ltd", "reimbursable")
+        )
+        # Ticked, and said not to be paid back: left as said.
+        own = self.post(is_work="on", claim="", description="Pens", actual="4")
+        self.assertEqual((own.is_work, own.claim), (True, ""))
+
+    def test_ending_a_pot_goes_to_money_and_says_so(self):
+        self.client.force_login(self.alex)
+        reply = self.client.post(
+            reverse("travel:group_trip", args=[self.pot.code]), {"do": "stop_sharing"}
+        )
+        self.assertRedirects(reply, reverse("travel:money"), fetch_redirect_response=False)
+        page = pages.page(self.client, reverse("travel:money"))
+        self.assertIn("has ended", str(page["shared"]["messages"]))
+
+    def test_the_pot_invitation_speaks_of_costs(self):
+        self.client.force_login(self.alex)
+        people = pages.props(self.client, reverse("travel:group_people", args=[self.pot.code]))
+        labels = str(people["form"]["fields"]["role"]["choices"])
+        self.assertIn("costs", labels)
+        self.assertNotIn("route", labels)
+
+    def test_the_tools_say_what_they_did(self):
+        made = self.call(
+            self.alex,
+            "add_expense",
+            description="Train",
+            actual=30,
+            currency="EUR",
+            date="2026-03-07",
+            expense_kind="work",
+        )
+        self.assertTrue(any(line.startswith("reimbursable") for line in made["filled_in"]))
+        attached = self.call(
+            self.alex,
+            "add_expense_receipt",
+            expense_id=made["id"],
+            filename="ticket.pdf",
+            content_base64=base64.b64encode(PDF).decode(),
+        )
+        self.assertEqual(attached["receipts"], 1)

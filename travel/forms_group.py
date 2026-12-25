@@ -149,6 +149,11 @@ class InviteForm(forms.Form):
 
     def __init__(self, *args, user, trip, **kwargs):
         super().__init__(*args, **kwargs)
+        if trip.pot:
+            self.fields["role"].choices = [
+                (TripMember.Role.MEMBER, _("Member: can add and change costs")),
+                (TripMember.Role.VIEWER, _("View only: can read everything members see")),
+            ]
         self.people = {str(u.pk): u for u in group.invitable(user, trip)}
         self.fields["who"].choices = [("", _("Pick a person"))] + [
             (pk, f"{u.person.name} (@{u.get_username()})") for pk, u in self.people.items()
