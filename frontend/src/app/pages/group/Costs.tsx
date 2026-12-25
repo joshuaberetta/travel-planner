@@ -198,12 +198,19 @@ export default function Costs({ trip, pot, locked, can_post, spent, balances, co
               <h4>{t("To settle up")}</h4>
               <ul className="cost-settle">
                 {b.settle.map((s) => (
-                  <li key={`${s.from_id}-${s.to_id}`}>
+                  <li key={`${s.from_id}-${s.to_id}-${s.value}`}>
                     <span><T text="<b>{from}</b> pays <b2>{to}</b2> {amount} {currency}" b={<b />} from={s.from} b2={<b />} to={s.to} amount={s.amount} currency={b.currency} /></span>
                     {s.can_record && (
-                      <PostButton className="button secondary small" to={urls.self}
-                        data={{ do: "payment", from: s.from_id, to: s.to_id, amount: s.value, currency: b.currency }}
-                        confirm={t("Record that {from} paid {to} {amount} {currency}?", { from: s.from, to: s.to, amount: s.amount, currency: b.currency })}>{t("Mark as paid")}</PostButton>
+                      <Form action={urls.self} className="cost-pay" keepScroll>
+                        <input type="hidden" name="do" value="payment" />
+                        <input type="hidden" name="from" value={s.from_id} />
+                        <input type="hidden" name="to" value={s.to_id} />
+                        <input type="hidden" name="currency" value={b.currency} />
+                        {/* The whole amount, or the part that was paid. */}
+                        <input type="number" name="amount" defaultValue={s.value} min="0.01" max={s.value} step="0.01" required
+                          aria-label={t("Amount paid, in {currency}", { currency: b.currency })} />
+                        <button type="submit" className="button secondary small">{t("Mark as paid")}</button>
+                      </Form>
                     )}
                   </li>
                 ))}

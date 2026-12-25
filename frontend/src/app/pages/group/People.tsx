@@ -9,7 +9,7 @@ import "../../../styles/group.css";
 import { t, T, tn } from "../../../i18n";
 
 interface Props {
-  trip: { code: string; title: string; pot?: boolean };
+  trip: { code: string; title: string; pot?: boolean; debts?: string[] };
   me: { member: number; role: Member["role"]; can_manage: boolean; owner: boolean };
   members: Member[];
   pending: { id: number; name: string; role_label: string; by_email: boolean; link: string | null }[] | null;
@@ -140,7 +140,9 @@ export default function People({ trip, me, members, pending, pending_count, room
                 : t("You organise this trip. To leave it, hand it over to someone first, or end the group trip.")}</p>
             <PostButton to={urls.trip} data={{ do: "stop_sharing" }} className="button secondary small"
               confirm={trip.pot
-                ? t("End “{title}” for everyone? The others lose access at once. Its costs are kept and come back if you share it again.", { title: trip.title })
+                ? (trip.debts?.length
+                  ? t("End “{title}” for everyone? Still owed: {debts}. Settle that first, or note it: the balance is not shown after the pot ends. The others lose access at once.", { title: trip.title, debts: trip.debts.join("; ") })
+                  : t("End “{title}” for everyone? Nobody owes anything. The others lose access at once. Its costs are kept and come back if you share it again.", { title: trip.title }))
                 : t("Make “{title}” private again? Everyone else loses access at once. What was written is kept and comes back if you share it again.", { title: trip.title })}>
               {trip.pot ? t("End the pot") : t("End the group trip")}
             </PostButton>

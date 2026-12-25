@@ -42,7 +42,9 @@ class FollowRequestForm(forms.Form):
     who = forms.CharField(
         max_length=254,
         label=_l("Username or email"),
-        widget=forms.TextInput(attrs={"placeholder": _l("e.g. shantara or name@example.com")}),
+        widget=forms.TextInput(
+            attrs={"placeholder": _l("e.g. their-username or name@example.com")}
+        ),
     )
 
 

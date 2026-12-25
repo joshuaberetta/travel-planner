@@ -119,6 +119,10 @@ class PeopleTests(Base):
         self.assertEqual(trip.members.filter(status="joined").count(), 3)
         self.assertEqual(trip.members.filter(status="invited").count(), 1)
         self.assertGreaterEqual(Stay.objects.filter(person__user__in=people.values()).count(), 6)
+        # Shared with followers, so overlaps between them show.
+        self.assertFalse(
+            Stay.objects.filter(person__user__in=people.values(), visibility="private").exists()
+        )
         # Building it wrote to nobody.
         self.assertEqual([m for m in mail.outbox if not wall.test_address(m.to[0])], [])
 

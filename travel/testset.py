@@ -20,7 +20,17 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import costs, group, history, notify, office, pots, wall
-from .models import Expense, Follow, FollowLevel, Place, Stay, TestSignIn, TestSwitch, Trip
+from .models import (
+    Expense,
+    Follow,
+    FollowLevel,
+    Place,
+    Stay,
+    TestSignIn,
+    TestSwitch,
+    Trip,
+    Visibility,
+)
 from .models_group import TripStop
 from .services import ServiceError
 
@@ -219,6 +229,7 @@ def _build() -> None:
             start_date=today + timedelta(days=start),
             end_date=today + timedelta(days=end),
             title=title,
+            visibility=Visibility.FRIENDS,  # so followers see them, and overlaps show
         )
     for username, codes in BEEN.items():
         history.set_countries(who[username], codes.split())

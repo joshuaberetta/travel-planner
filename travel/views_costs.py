@@ -107,13 +107,17 @@ def _form(trip, user, cost=None, posted=None) -> dict:
             "label": cost.label_id or "",
         }
     else:
-        last = costs.costs(trip).filter(is_payment=False).first()
+        # What this person last paid in here, else the pot's or their own currency:
+        # never what someone else happened to use last.
+        last = costs.costs(trip).filter(is_payment=False, created_by=user).first()
         values = {
             "description": "",
             "amount": "",
             "currency": last.currency
             if last
-            else getattr(user.profile, "home_currency", "") or "EUR",
+            else (pots.currency(trip) if trip.pot else "")
+            or getattr(user.profile, "home_currency", "")
+            or "EUR",
             "date": date.today().isoformat(),
             "category": Expense.Kind.OTHER,
             "paid_by": me,
@@ -574,3 +578,22 @@ def pot_new(request):
         request, _("Started “%(name)s”. Invite who you share it with.") % {"name": pot}
     )
     return redirect(url("group_people", pot.code))
+
+
+def open_debts(trip) -> list[str]:
+    """Who still owes whom in a pot, in words: named before a pot is ended,
+    since ending it takes the balance off everyone's page."""
+    rows = list(costs.costs(trip))
+    known = costs.everyone(trip)
+    net = pots.balances(trip, rows, pots.count(trip, rows))
+    return [
+        _("%(from)s owes %(to)s %(amount)s %(currency)s")
+        % {
+            "from": costs.name(known[a]),
+            "to": costs.name(known[b]),
+            "amount": _money(v),
+            "currency": currency,
+        }
+        for currency, by in net.items()
+        for a, b, v in costs.settle(by)
+    ]

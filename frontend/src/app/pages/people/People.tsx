@@ -136,7 +136,7 @@ export default function People({ requests, followers, following, pending, invite
         <h2>{t("Follow someone")}</h2>
         <Form action={urls.follow} className="inline-form" key={pending.length + invites.length}>
           <input type="text" name="who" maxLength={254} required aria-label={t("Username or email")}
-            placeholder={t("e.g. shantara or name@example.com")} autoCapitalize="none" autoCorrect="off" />
+            placeholder={t("e.g. their-username or name@example.com")} autoCapitalize="none" autoCorrect="off" />
           <button type="submit" className="button">{t("Send request")}</button>
         </Form>
         <p className="muted small">
@@ -176,7 +176,7 @@ export default function People({ requests, followers, following, pending, invite
         )}
       </section>
 
-      <p className="muted small">{t("Followers only see stays you mark “People I let follow me”. Notes are never shared.")}</p>
+      <p className="muted small">{t("Followers only see stays you mark “People I let follow me”. Notes and bookings are shown only to followers you gave Full.")}</p>
     </>
   );
 }

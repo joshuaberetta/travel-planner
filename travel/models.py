@@ -902,7 +902,10 @@ class Expense(CodeMixin, models.Model):
         Person,
         blank=True,
         related_name="+",
-        help_text=_l("Shared equally with these people; totals count your share."),
+        help_text=_l(
+            "Shared equally with these people; totals count your share. Only you see "
+            "this: for a list you both see, use a shared pot."
+        ),
     )
     trip = models.ForeignKey(
         Trip, null=True, blank=True, on_delete=models.SET_NULL, related_name="expenses"

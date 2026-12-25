@@ -92,6 +92,7 @@ def card(trip, user) -> dict:
 def invitation(member) -> dict:
     return {
         "trip": member.trip.title,
+        "pot": member.trip.pot,
         "by": _name(member.invited_by) if member.invited_by_id else "",
         "role_label": member.get_role_display(),
         "url": url("group_join", member.token),
@@ -400,8 +401,13 @@ def people_page(request, trip, form=None) -> dict:
     organiser = me.role == Role.ORGANISER
     blocked = group.blocked_ids(user)
     waiting = list(group.pending(trip))
+    debts = []
+    if trip.pot and trip.owner_id == user.pk:
+        from . import views_costs
+
+        debts = views_costs.open_debts(trip)  # named before the pot is ended
     return {
-        "trip": {"code": trip.code, "title": trip.title, "pot": trip.pot},
+        "trip": {"code": trip.code, "title": trip.title, "pot": trip.pot, "debts": debts},
         "me": {
             "member": me.pk,
             "role": me.role,

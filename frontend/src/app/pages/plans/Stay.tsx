@@ -161,7 +161,7 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
       {bookings && (editable ? (
         <>
           <PageHead level={2} title={t("Bookings")}>{urls && <a className="button secondary small" href={urls.add_booking}>{t("+ Booking")}</a>}</PageHead>
-          {bookings.length ? <Bookings list={bookings} /> : <p className="muted">{t("Nothing booked for this stay yet. Only you see bookings.")}</p>}
+          {bookings.length ? <Bookings list={bookings} /> : <p className="muted">{t("Nothing booked for this stay yet. Only you see bookings, and followers you gave Full.")}</p>}
         </>
       ) : (
         <><h2>{t("Bookings")}</h2><Bookings list={bookings} /></>

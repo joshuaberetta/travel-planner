@@ -494,6 +494,9 @@ class BookingForm(forms.ModelForm):
             if name.endswith("_time"):
                 self.fields[name].widget.attrs["type"] = "time"  # picked, not typed
         self.user = user
+        if not self.instance.pk and not self.initial.get("currency"):
+            # A new booking starts in the currency its owner counts in, not on none.
+            self.initial["currency"] = user.profile.home_currency
         # Your own trips, and group trips you take part in (travel/group.py).
         self.fields["trip"].queryset = (
             Trip.objects.filter(pot=False)
