@@ -48,13 +48,24 @@ TYPES = [
     (forms.CheckboxInput, "checkbox"),
     (forms.Textarea, "textarea"),
     (forms.DateTimeInput, "datetime"),
+    (forms.TimeInput, "time"),
     (forms.DateInput, "date"),
     (forms.NumberInput, "number"),
     (forms.EmailInput, "email"),
     (forms.URLInput, "url"),
     (forms.PasswordInput, "password"),
 ]
-INPUT_TYPES = {"color": "colour", "date": "date", "datetime-local": "datetime", "search": "text"}
+INPUT_TYPES = {
+    "color": "colour",
+    "date": "date",
+    "datetime-local": "datetime",
+    "time": "time",
+    "search": "text",
+}
+
+
+# Every form field that holds a currency code, whichever form it is on.
+CURRENCY_FIELDS = {"currency", "home_currency", "charged_currency", "budget_currency"}
 
 
 def _type(widget) -> str:
@@ -85,6 +96,8 @@ def _value(bound, kind):
     value = widget.format_value(raw)
     if kind in ("checkboxes", "multiselect"):
         return [str(v) for v in (value or [])]
+    if kind == "time":
+        return str(value or "")[:5]  # hours and minutes: what a time picker takes
     if isinstance(value, list):  # a select's value comes as a list
         return str(value[0]) if value else ""
     return "" if value is None else str(value)
@@ -116,6 +129,14 @@ def field(bound) -> dict:
     }
     if hasattr(bound.field, "choices"):
         data["choices"] = _choices(bound.field)
+    if bound.name in CURRENCY_FIELDS:
+        # Chosen from the list, never typed: the page adds the names, and puts
+        # the user's own currencies first.
+        from .currencies import CURRENCIES
+
+        data["picker"] = "currency"
+        data["choices"] = [[code, code] for code in sorted(CURRENCIES)]
+        data["attrs"] = {}
     if bound.field.widget.attrs.get("data-picker") == "countries":
         # Passports: picked by name, posted as the codes the form checks.
         from . import countries

@@ -1,5 +1,6 @@
 /* Django forms, drawn by React. The server describes each field
    (travel/forms_json.py); values are posted back as an ordinary form. */
+import { CurrencySelect } from "./CurrencySelect";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { FieldData, FormData_ } from "../types";
 import { T, t } from "../../i18n";
@@ -69,7 +70,7 @@ export function Field({ field, label, children }: { field: FieldData | undefined
 }
 
 const INPUT: Partial<Record<FieldData["type"], string>> = {
-  text: "text", number: "number", date: "date", datetime: "datetime-local", email: "email", url: "url",
+  text: "text", number: "number", date: "date", datetime: "datetime-local", time: "time", email: "email", url: "url",
   password: "password", colour: "color",
 };
 
@@ -103,6 +104,9 @@ function Control({ field, id, describedBy, invalid }: { field: FieldData; id: st
   const { rows, maxlength, ...attrs } = field.attrs as Record<string, string | number | undefined>;
   if (field.type === "textarea") {
     return <textarea {...common} rows={Number(rows) || 3} maxLength={maxlength as number | undefined} defaultValue={String(field.value ?? "")} />;
+  }
+  if (field.picker === "currency") {
+    return <CurrencySelect {...common} optional={!field.required} defaultValue={String(field.value ?? "")} />;
   }
   if (field.type === "select" || field.type === "multiselect") {
     return (
