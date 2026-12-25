@@ -294,6 +294,8 @@ def save_cost(user, trip, data: dict, cost: TripCost | None = None) -> TripCost:
         fields["label"] = _label(trip, data["label"])
     if data.get("external_ref"):
         fields["external_ref"] = str(data["external_ref"]).strip()[:200]
+    if "booking" in data:
+        fields["booking"] = data["booking"]
     new = cost is None
     was = None if new else f"{cost.amount:,.2f} {cost.currency}"
     if new:
@@ -391,6 +393,12 @@ def restore_cost(user, trip, pk) -> TripCost:
         cost = TripCost.objects.get(trip=trip, pk=int(pk), deleted_at__isnull=False)
     except (TripCost.DoesNotExist, TypeError, ValueError):
         raise CostError(_("No removed cost like that to put back.")) from None
+    if cost.booking_id:
+        # Its booking may have gone into a pot again meanwhile: one cost per booking.
+        again = TripCost.objects.filter(
+            booking_id=cost.booking_id, trip__pot=True, deleted_at__isnull=True
+        )
+        _need(not again.exists(), _("Its booking is in a pot again. Remove that cost first."))
     cost.deleted_at = cost.deleted_by = None
     cost.save(update_fields=["deleted_at", "deleted_by", "updated"])
     kind = "payment" if cost.is_payment else "cost"
@@ -433,6 +441,59 @@ def duplicates(trip, amount: Decimal, currency: str, day: Date, exclude=None) ->
     if exclude is not None:
         found = found.exclude(pk=exclude.pk)
     return list(found)
+
+
+def own_booking(user, trip, pk, cost=None):
+    """The user's own saved booking with a price, to put in a pot: its price
+    is then shared there, and counts in their budget as their share."""
+    from .models import Booking
+
+    _need(trip.pot, _("Only a shared pot takes a booking."))
+    try:
+        booking = Booking.objects.get(owner=user, pk=int(pk))
+    except (Booking.DoesNotExist, TypeError, ValueError):
+        raise CostError(_("No booking of yours like that.")) from None
+    _need(
+        booking.cost is not None and bool(booking.currency),
+        _("That booking has no price yet. Add its cost and currency first."),
+    )
+    already = TripCost.objects.filter(
+        booking=booking, trip__pot=True, deleted_at__isnull=True
+    ).exclude(pk=cost.pk if cost else None)
+    there = already.select_related("trip").first()
+    if there is not None:
+        raise CostError(
+            _("That booking is already in “%(pot)s”. Change that cost, or remove it first.")
+            % {"pot": there.trip.title}
+        )
+    return booking
+
+
+def booking_fields(booking) -> dict:
+    """What a pot cost takes from a booking when nothing else is said."""
+    from . import money
+
+    return {
+        "description": booking.label,
+        "amount": booking.cost,
+        "currency": booking.currency,
+        "date": booking.local_start.date(),
+        "category": money.BOOKING_CATEGORY.get(booking.kind, "transport"),
+    }
+
+
+def bookings_to_add(user, limit: int = 12) -> list:
+    """The user's bookings with a price that are in no pot and have no
+    expense of their own, the latest first."""
+    from .models import Booking
+
+    return list(
+        Booking.objects.filter(owner=user, cost__isnull=False)
+        .exclude(currency="")
+        .exclude(expenses__isnull=False)
+        .exclude(pot_costs__in=TripCost.objects.filter(trip__pot=True, deleted_at__isnull=True))
+        .order_by("-starts_at")[:limit]
+    )
 
 
 def by_ref(trip, ref: str) -> TripCost | None:

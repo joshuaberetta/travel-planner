@@ -110,6 +110,15 @@ def _save(user, arguments: dict, channel: str = "mcp") -> dict:
                 raise RpcError(INVALID_PARAMS, "parts is a list of {who, value}")
             parts[_member(trip, part.get("who"), "parts", allowed).pk] = part.get("value")
 
+    booking = None
+    if arguments.get("booking_id") is not None:
+        # A saved booking of the user's: nothing is retyped, and its price then
+        # counts in their own budget as their share, not in full.
+        booking = _run(lambda: costs.own_booking(user, trip, arguments["booking_id"], cost))
+        if cost is None:
+            arguments = {**costs.booking_fields(booking), **arguments}
+            filled.append("the description, amount, currency, date and category of the booking")
+
     def pick(key, old):
         return arguments[key] if key in arguments else old
 
@@ -154,6 +163,8 @@ def _save(user, arguments: dict, channel: str = "mcp") -> dict:
     }
     if ref:
         data["external_ref"] = ref
+    if booking is not None:
+        data["booking"] = booking
     amount = _run(lambda: costs._amount(data["amount"]))
     if arguments.get("only_for"):
         if mode != "equal":
@@ -217,6 +228,16 @@ def _save(user, arguments: dict, channel: str = "mcp") -> dict:
         **({"filled_in": filled} if filled else {}),
         **({"updated_by_reference": True} if matched else {}),
         "url": _link(trip),
+        **(
+            {
+                "booking_id": booking.pk,
+                "your_budget": "This booking's price now counts in your own budget as your "
+                "share of this cost, not in full. Removing the cost from the pot puts the "
+                "full price back.",
+            }
+            if booking is not None
+            else {}
+        ),
         "note": (
             "Everyone in the pot sees this, and any of them can change or remove it."
             if trip.pot
@@ -510,7 +531,8 @@ TOOLS = [
             "is staying in that day, a category from the words) and the answer says what "
             "was filled in; tell the user in one line. In a pot any member can change any "
             "cost, and a cost that looks like one already there is not saved until the "
-            "user confirms." + ROLES
+            "user confirms. Each member's own budget (get_budget) counts their share of "
+            "a pot's costs once." + ROLES
         ),
         input_schema=_schema(
             {
@@ -537,6 +559,14 @@ TOOLS = [
                     "type": "string",
                     "description": "In a pot: a trip label by name or id, or empty for none. "
                     "Left out, a new cost takes the label whose dates hold its day.",
+                },
+                "booking_id": {
+                    "type": "integer",
+                    "description": "In a pot: one of the user's own saved bookings (from "
+                    "list_bookings). Its description, price, currency, date and category "
+                    "are used, so nothing is retyped; the members see the cost, not the "
+                    "booking. The price then counts in the user's own budget as their "
+                    "share only.",
                 },
                 "only_for": {
                     "type": "array",

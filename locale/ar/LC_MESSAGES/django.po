@@ -1177,6 +1177,11 @@ msgstr "إضافة «%(label)s» إلى ما يهمّ"
 msgid "Added “%(label)s” to your own plan. Only you see it for now."
 msgstr "تمت إضافة «%(label)s» إلى خطتك. لا يراها غيرك حاليًا."
 
+#: travel/views_costs.py
+#, python-format
+msgid "Added “%(title)s”, split equally. Your own budget now counts your share."
+msgstr "تمت إضافة «%(title)s» بالتساوي. ميزانيتك تحتسب الآن حصتك."
+
 #: travel/views_bucket.py travel/views_costs.py
 #, python-format
 msgid "Added “%(title)s”."
@@ -3786,6 +3791,10 @@ msgstr "هذه مغامرتك أنت."
 msgid "Italy"
 msgstr "إيطاليا"
 
+#: travel/costs.py
+msgid "Its booking is in a pot again. Remove that cost first."
+msgstr "حجزها موجود في صندوق مرة أخرى. أزل تلك التكلفة أولاً."
+
 #: travel/views_decide.py
 msgid "Its options, ratings and history go with it. Stays already made from it are kept."
 msgstr "تُحذف معه خياراته وتقييماته وسجله. ويُحتفظ بالإقامات الناتجة عنه."
@@ -4594,6 +4603,10 @@ msgstr "لا"
 msgid "No booking"
 msgstr "بلا حجز"
 
+#: travel/costs.py
+msgid "No booking of yours like that."
+msgstr "لا يوجد حجز لك كهذا."
+
 #: travel/views_social.py
 msgid "No email the day before a trip."
 msgstr "لا رسالة في اليوم السابق للرحلة."
@@ -4995,6 +5008,10 @@ msgstr "%(time)s فقط بين «%(a)s» و«%(b)s»."
 #: travel/contacts.py
 msgid "Only a contact can be linked."
 msgstr "لا يمكن ربط إلا جهة اتصال."
+
+#: travel/costs.py
+msgid "Only a shared pot takes a booking."
+msgstr "الصندوق المشترك فقط يقبل حجزاً."
 
 #: travel/forms_group.py
 msgid "Only each stay's place and dates are copied. Your stays themselves stay yours."
@@ -6740,6 +6757,15 @@ msgstr "شكرًا. سننظر في الأمر."
 #: travel/costs.py
 msgid "That amount is too large."
 msgstr "هذا المبلغ كبير جدًا."
+
+#: travel/costs.py
+msgid "That booking has no price yet. Add its cost and currency first."
+msgstr "هذا الحجز ليس له سعر بعد. أضف تكلفته وعملته أولاً."
+
+#: travel/costs.py
+#, python-format
+msgid "That booking is already in “%(pot)s”. Change that cost, or remove it first."
+msgstr "هذا الحجز موجود بالفعل في «%(pot)s». عدّل تلك التكلفة أو أزلها أولاً."
 
 #: travel/group.py
 msgid "That booking is in another trip of yours. Take it out of that one first."

@@ -20,7 +20,7 @@ from decimal import ROUND_HALF_UP, Decimal
 import requests
 from django.conf import settings
 from django.core.cache import cache
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.utils import timezone
 
 from .models import Booking, ExchangeRate, Expense
@@ -113,6 +113,8 @@ class Row:
     others: int = 0
     expense: Expense | None = None
     booking: Booking | None = None
+    # Your part of a cost in a shared pot: (pot's title, pot's code, cost id).
+    pot: tuple | None = None
     trip_id: int | None = None
     planned_home: Decimal | None = None
     actual_home: Decimal | None = None
@@ -175,6 +177,8 @@ def booking_rows(user, bookings) -> list[Row]:
     bookings = (
         bookings.filter(owner=user, cost__isnull=False)
         .exclude(expenses__isnull=False)
+        # In a shared pot: counted there, as your share (see `pot_rows`).
+        .exclude(Exists(_in_pot().filter(booking=OuterRef("pk"))))
         .select_related("stay")
         .prefetch_related("stay__companions")
     )
@@ -196,13 +200,54 @@ def booking_rows(user, bookings) -> list[Row]:
     ]
 
 
+def _in_pot():
+    """Costs that count in a shared pot: not payments, not removed."""
+    from .models_costs import TripCost
+
+    return TripCost.objects.filter(trip__pot=True, is_payment=False, deleted_at__isnull=True)
+
+
+def pot_rows(user, trip=None) -> list[Row]:
+    """Your share of each cost in the shared pots you are in: each counts
+    once, as what it cost you, whoever paid. For one trip: only the costs
+    that are the price of a booking of yours on that trip."""
+    from .models_costs import TripCostShare
+
+    shares = TripCostShare.objects.filter(
+        member__user=user, cost__in=_in_pot(), amount__gt=0
+    ).select_related("cost__trip", "cost__booking__stay")
+    if trip is not None:
+        shares = shares.filter(
+            Q(cost__booking__trip=trip) | Q(cost__booking__stay__trip=trip),
+            cost__booking__owner=user,
+        )
+    rows = []
+    for s in shares:
+        c = s.cost
+        b = c.booking if c.booking_id and c.booking.owner_id == user.pk else None
+        rows.append(
+            Row(
+                description=c.description,
+                category=c.category,
+                date=c.date,
+                currency=c.currency,
+                planned=None,
+                actual=s.amount,
+                is_work=False,
+                pot=(c.trip.title, c.trip.code, c.pk),
+                trip_id=(b.trip_id or (b.stay.trip_id if b.stay_id else None)) if b else None,
+            )
+        )
+    return rows
+
+
 def rows_for(user, start: date | None = None, end: date | None = None, trip=None) -> list[Row]:
     expenses = Expense.objects.filter(owner=user)
     bookings = Booking.objects.filter(owner=user)
     if trip is not None:
         expenses = expenses.filter(models_q_trip(trip))
         bookings = bookings.filter(models_q_trip(trip))
-    rows = expense_rows(expenses) + booking_rows(user, bookings)
+    rows = expense_rows(expenses) + booking_rows(user, bookings) + pot_rows(user, trip)
     rows = [
         r for r in rows if (start is None or r.date >= start) and (end is None or r.date <= end)
     ]

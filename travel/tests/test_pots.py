@@ -2,7 +2,7 @@
 payments that are never spending, who sees what, and moving a group trip's
 costs in. Every name, place and amount here is made up."""
 
-from datetime import date
+from datetime import UTC, date
 from decimal import Decimal as D
 
 from django.test import TestCase
@@ -508,3 +508,131 @@ class QuickEntryTests(Base):
         self.assertNotIn("possible_duplicate", again)
         costs.delete_cost(self.alex, cost)
         self.assertFalse(type(cost).objects.filter(pk=cost.pk).exists())
+
+
+class CountedOnceTests(Base):
+    """A member's own budget counts their share of a pot's costs, once."""
+
+    YEAR = {"start": "2027-01-01", "end": "2027-12-31"}
+
+    def spent(self, user) -> str:
+        return self.call(user, "get_budget", **self.YEAR)["totals"]["spent"]
+
+    def booking(self, owner, **kw):
+        from datetime import datetime
+
+        from .factories import make_booking
+
+        kw.setdefault("starts_at", datetime(2027, 6, 10, 15, 0, tzinfo=UTC))
+        kw.setdefault("cost", D("200.00"))
+        kw.setdefault("currency", "EUR")
+        return make_booking(owner, kind="lodging", title="Harbour rooms", **kw)
+
+    def test_a_shared_booking_counts_as_each_ones_share(self):
+        booking = self.booking(self.alex)
+        self.assertEqual(self.spent(self.alex), "200.00")
+        reply = self.call(self.alex, "save_group_cost", code=self.pot.code, booking_id=booking.pk)
+        saved = reply["saved"]
+        # Nothing was retyped.
+        self.assertEqual(
+            (saved["amount"], saved["currency"], saved["date"], saved["category"]),
+            ("200.00", "EUR", "2027-06-10", "lodging"),
+        )
+        self.assertIn("your share", reply["your_budget"])
+        self.assertEqual(self.spent(self.alex), "100.00")
+        self.assertEqual(self.spent(self.robin), "100.00")
+        self.assertEqual(self.spent(self.sam), "0.00")
+        self.assertEqual(self.net(), {"alex": D("100.00"), "robin": D("-100.00")})
+        # In the budget it reads as a share in the pot, and Robin gets no booking.
+        mine = self.call(self.alex, "get_budget", **self.YEAR)["items"]
+        self.assertEqual([i["shared_pot"]["title"] for i in mine], ["Alex and Robin"])
+        theirs = self.call(self.robin, "get_budget", **self.YEAR)["items"]
+        self.assertEqual([(i["booking_id"], i["spent"]) for i in theirs], [(None, "100.00")])
+        self.assertNotIn("booking", str(self.call(self.robin, "get_pot", code=self.pot.code)))
+        # Taking it out of the pot puts the full price back; putting it back halves it again.
+        self.call(self.robin, "delete_group_cost", code=self.pot.code, cost_id=saved["id"])
+        self.assertEqual((self.spent(self.alex), self.spent(self.robin)), ("200.00", "0.00"))
+        self.call(self.alex, "restore_group_cost", code=self.pot.code, cost_id=saved["id"])
+        self.assertEqual((self.spent(self.alex), self.spent(self.robin)), ("100.00", "100.00"))
+
+    def test_any_pot_cost_counts_as_ones_share_whoever_paid(self):
+        add = {"code": self.pot.code, "currency": "EUR", "date": "2027-03-07"}
+        self.call(self.robin, "save_group_cost", description="Hotel", amount=90, **add)
+        self.call(
+            self.alex,
+            "save_group_cost",
+            description="Ferry",
+            amount=30,
+            parts=[{"who": "robin"}],
+            **add,
+        )
+        self.assertEqual((self.spent(self.alex), self.spent(self.robin)), ("45.00", "75.00"))
+        # Paying each other back is not spending.
+        self.call(
+            self.alex,
+            "record_group_payment",
+            code=self.pot.code,
+            **{
+                "from": "alex",
+                "to": "robin",
+                "amount": 15,
+                "currency": "EUR",
+                "date": "2027-03-08",
+            },
+        )
+        self.assertEqual((self.spent(self.alex), self.spent(self.robin)), ("45.00", "75.00"))
+        # A group trip's costs still count in nobody's budget.
+        trip = make_group_trip(self.alex, title="Sicily", members=[self.robin])
+        self.call(
+            self.alex,
+            "save_group_cost",
+            code=trip.code,
+            description="Car",
+            amount=60,
+            **{k: v for k, v in add.items() if k != "code"},
+        )
+        self.assertEqual((self.spent(self.alex), self.spent(self.robin)), ("45.00", "75.00"))
+
+    def test_only_ones_own_priced_booking_once(self):
+        booking = self.booking(self.alex)
+        theirs = self.call(self.robin, "save_group_cost", code=self.pot.code, booking_id=booking.pk)
+        self.assertTrue(self.failed(theirs))
+        unpriced = self.booking(self.alex, cost=None)
+        none = self.call(self.alex, "save_group_cost", code=self.pot.code, booking_id=unpriced.pk)
+        self.assertTrue(self.failed(none))
+        dry = self.call(
+            self.alex, "save_group_cost", code=self.pot.code, booking_id=booking.pk, dry_run=True
+        )
+        self.assertEqual((dry["dry_run"], self.pot.costs.count()), (True, 0))
+        self.call(self.alex, "save_group_cost", code=self.pot.code, booking_id=booking.pk)
+        for dry_run in (True, False):
+            twice = self.call(
+                self.alex,
+                "save_group_cost",
+                code=self.pot.code,
+                booking_id=booking.pk,
+                confirm_duplicate=True,
+                dry_run=dry_run,
+            )
+            self.assertTrue(self.failed(twice))
+        self.assertEqual(self.pot.costs.count(), 1)
+        trip = make_group_trip(self.alex, title="Sicily", members=[self.robin])
+        other = self.booking(self.alex)
+        on_trip = self.call(self.alex, "save_group_cost", code=trip.code, booking_id=other.pk)
+        self.assertTrue(self.failed(on_trip))
+
+    def test_on_the_pages(self):
+        booking = self.booking(self.alex)
+        self.client.force_login(self.alex)
+        here = reverse("travel:group_costs", args=[self.pot.code])
+        offered = pages.props(self.client, here)["pot"]["bookings"]
+        self.assertEqual([(b["id"], b["price"]) for b in offered], [(booking.pk, "200.00 EUR")])
+        self.client.post(here, {"do": "booking", "id": booking.pk})
+        self.assertEqual(pages.props(self.client, here)["pot"]["bookings"], [])
+        rows = pages.props(self.client, reverse("travel:money") + "?year=2027")["rows"]
+        self.assertEqual(
+            [(r["pot"]["title"], r["actual"]) for r in rows], [("Alex and Robin", "100.00 EUR")]
+        )
+        # Robin is offered none of Alex's bookings.
+        self.client.force_login(self.robin)
+        self.assertEqual(pages.props(self.client, here)["pot"]["bookings"], [])

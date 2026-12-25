@@ -1085,6 +1085,11 @@ msgstr "Se añadió «%(label)s» a lo que importa"
 msgid "Added “%(label)s” to your own plan. Only you see it for now."
 msgstr "Se añadió «%(label)s» a tu propio plan. Por ahora solo la ves tú."
 
+#: travel/views_costs.py
+#, python-format
+msgid "Added “%(title)s”, split equally. Your own budget now counts your share."
+msgstr "Se ha añadido «%(title)s», a partes iguales. Tu presupuesto cuenta ahora tu parte."
+
 #: travel/views_bucket.py travel/views_costs.py
 #, python-format
 msgid "Added “%(title)s”."
@@ -3682,6 +3687,10 @@ msgstr "Es tu propia aventura."
 msgid "Italy"
 msgstr "Italia"
 
+#: travel/costs.py
+msgid "Its booking is in a pot again. Remove that cost first."
+msgstr "Su reserva vuelve a estar en un bote. Retira antes ese gasto."
+
 #: travel/views_decide.py
 msgid "Its options, ratings and history go with it. Stays already made from it are kept."
 msgstr "Se eliminan también sus opciones, valoraciones e historial. Las estancias ya creadas a partir de ella se conservan."
@@ -4486,6 +4495,10 @@ msgstr "No"
 msgid "No booking"
 msgstr "Sin reserva"
 
+#: travel/costs.py
+msgid "No booking of yours like that."
+msgstr "No tienes ninguna reserva así."
+
 #: travel/views_social.py
 msgid "No email the day before a trip."
 msgstr "Sin correo la víspera de un viaje."
@@ -4887,6 +4900,10 @@ msgstr "Solo %(time)s entre «%(a)s» y «%(b)s»."
 #: travel/contacts.py
 msgid "Only a contact can be linked."
 msgstr "Solo se puede vincular un contacto."
+
+#: travel/costs.py
+msgid "Only a shared pot takes a booking."
+msgstr "Solo un bote común admite una reserva."
 
 #: travel/forms_group.py
 msgid "Only each stay's place and dates are copied. Your stays themselves stay yours."
@@ -6624,6 +6641,15 @@ msgstr "Gracias. Le echaremos un vistazo."
 #: travel/costs.py
 msgid "That amount is too large."
 msgstr "Ese importe es demasiado alto."
+
+#: travel/costs.py
+msgid "That booking has no price yet. Add its cost and currency first."
+msgstr "Esa reserva aún no tiene precio. Añade antes su coste y su moneda."
+
+#: travel/costs.py
+#, python-format
+msgid "That booking is already in “%(pot)s”. Change that cost, or remove it first."
+msgstr "Esa reserva ya está en «%(pot)s». Cambia ese gasto o retíralo antes."
 
 #: travel/group.py
 msgid "That booking is in another trip of yours. Take it out of that one first."

@@ -22,6 +22,7 @@ interface Pot {
   labels: { id: number; name: string; start: string; end: string }[];
   can_label: boolean; people: string[]; waiting: number;
   move_from: { code: string; title: string }[];
+  bookings: { id: number; label: string; price: string; date: string }[];
   removed: { id: number; description: string; amount: string; currency: string; by: string }[];
   changes: { who: string; what: string; when: string }[];
   urls: { people: string; money: string };
@@ -87,6 +88,20 @@ function PotTotals({ pot, self }: { pot: Pot; self: string }) {
             <p><label htmlFor="label-end">{t("Until")}</label><input id="label-end" name="end" type="date" /></p>
             <p><button className="button secondary" type="submit">{t("Add label")}</button></p>
           </Form>
+        </details>
+      )}
+      {pot.bookings.length > 0 && (
+        <details className="card g-fold">
+          <summary>{t("Add one of your bookings")}</summary>
+          <p className="small muted">{t("Its price is split equally here, and your own budget then counts only your share. The others see the cost, not your booking.")}</p>
+          <ul className="pot-move">
+            {pot.bookings.map((b) => (
+              <li key={b.id}>
+                <span>{b.label} <span className="muted">{b.date} · {b.price}</span></span>
+                <PostButton className="button secondary small" to={self} data={{ do: "booking", id: b.id }}>{t("Add")}</PostButton>
+              </li>
+            ))}
+          </ul>
         </details>
       )}
       {pot.move_from.length > 0 && (

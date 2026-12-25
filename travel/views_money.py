@@ -65,7 +65,10 @@ def money_overview(request):
     def row(r) -> dict:
         home_value = r.actual_home if r.actual_home is not None else r.planned_home
         return {
-            "key": f"e{r.expense.pk}" if r.expense else f"b{r.booking.pk}",
+            "key": (
+                f"p{r.pot[2]}" if r.pot else f"e{r.expense.pk}" if r.expense else f"b{r.booking.pk}"
+            ),
+            "pot": ({"title": r.pot[0], "url": url("group_costs", r.pot[1])} if r.pot else None),
             "date": write(r.date, "j M"),
             "description": r.description,
             "is_work": r.is_work,
