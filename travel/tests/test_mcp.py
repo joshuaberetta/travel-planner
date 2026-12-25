@@ -8,6 +8,7 @@ import secrets
 from datetime import date, timedelta
 from urllib.parse import parse_qs, urlsplit
 
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from oauth2_provider.models import RefreshToken
@@ -262,6 +263,16 @@ class ConnectorFlow(TestCase):
         ]
         r = self.client.post("/mcp", json.dumps(batch), content_type="application/json", **auth)
         self.assertEqual(len(r.json()), 1)
+        # A batch has an end, and each call in it counts towards the hour.
+        many = [{"jsonrpc": "2.0", "id": n, "method": "ping"} for n in range(21)]
+        r = self.client.post("/mcp", json.dumps(many), content_type="application/json", **auth)
+        self.assertEqual(r.status_code, 400)
+        with self.settings(MCP_CALLS_AN_HOUR=5):
+            cache.clear()
+            six = json.dumps(many[:6])
+            r = self.client.post("/mcp", six, content_type="application/json", **auth)
+            self.assertEqual(r.status_code, 429)
+        cache.clear()
         # Tokens in the URL are refused.
         r = self.client.post(f"/mcp?access_token={access}", "{}", content_type="application/json")
         self.assertEqual(r.status_code, 401)

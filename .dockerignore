@@ -11,3 +11,9 @@ docs
 node_modules
 frontend/node_modules
 frontend/dist
+media
+*.sqlite3
+.env.*
+!.env.example
+frontend/tsconfig.tsbuildinfo
+site

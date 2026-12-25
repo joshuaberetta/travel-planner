@@ -9,13 +9,25 @@
 #   BACKUP_S3_ENDPOINT   e.g. https://fra1.digitaloceanspaces.com
 #   BACKUP_S3_KEY / BACKUP_S3_SECRET  access key for that bucket only
 # Without them, backups are kept locally only (BACKUP_DIR).
+#   BACKUP_PING_URL      optional: an address fetched after each good backup, such
+#                        as a check at healthchecks.io, which emails you when a
+#                        night is missed. A failed backup tells it so at once.
 # Set a lifecycle rule on the bucket to delete objects after 30 days.
 set -eu
+umask 077  # dumps hold everyone's data: readable by root only
 
 cd "$(dirname "$0")/.."
 . deploy/env.sh
 load_env POSTGRES_USER POSTGRES_DB BACKUP_DIR BACKUP_KEEP_LOCAL_DAYS \
-  BACKUP_S3_BUCKET BACKUP_S3_ENDPOINT BACKUP_S3_KEY BACKUP_S3_SECRET BACKUP_S3_REGION
+  BACKUP_S3_BUCKET BACKUP_S3_ENDPOINT BACKUP_S3_KEY BACKUP_S3_SECRET BACKUP_S3_REGION \
+  BACKUP_PING_URL
+
+tell() {  # "" after a good backup, "/fail" after a bad one
+  [ -n "${BACKUP_PING_URL:-}" ] || return 0
+  curl -fsS -m 10 --retry 3 "$BACKUP_PING_URL$1" > /dev/null 2>&1 || true
+}
+DONE=""
+trap '[ -n "$DONE" ] || tell /fail' EXIT
 
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/travel}"
 KEEP_LOCAL_DAYS="${BACKUP_KEEP_LOCAL_DAYS:-7}"
@@ -54,3 +66,6 @@ fi
 done
 
 find "$BACKUP_DIR" \( -name 'travel-*.sql.gz' -o -name 'travel-media-*.tar.gz' \) -mtime +"$KEEP_LOCAL_DAYS" -delete
+
+DONE=1
+tell ""

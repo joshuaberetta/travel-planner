@@ -96,6 +96,9 @@ else
 # travel-planner: $DOMAIN
 $DOMAIN {
 	encode zstd gzip
+	request_body {
+		max_size 35MB
+	}
 	reverse_proxy 127.0.0.1:$APP_PORT
 	header -Server
 }
@@ -106,6 +109,9 @@ $HOME_DOMAIN {
 	file_server
 	header -Server
 	header X-Content-Type-Options nosniff
+	header Strict-Transport-Security "max-age=2592000"
+	header Referrer-Policy strict-origin-when-cross-origin
+	header X-Frame-Options DENY
 }
 
 www.$HOME_DOMAIN {

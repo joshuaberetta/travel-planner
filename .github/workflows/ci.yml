@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
 
+# Jobs read the code and nothing else; the deploy job asks for none at all.
+permissions:
+  contents: read
+
 jobs:
   lint:
     runs-on: ubuntu-latest

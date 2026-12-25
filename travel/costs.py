@@ -20,7 +20,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import billing, group, notify
+from . import billing, group, notify, receipts
 from .language import amount as show
 from .models_costs import MAX_RECEIPTS, TripCost, TripCostShare, TripReceipt
 from .models_group import TripMember
@@ -524,6 +524,9 @@ def add_receipt(user, cost, upload) -> TripReceipt:
         with Image.open(upload) as opened:
             if opened.format not in ("JPEG", "PNG", "WEBP", "MPO"):
                 raise CostError(_("Receipts can be JPEG, PNG or WebP pictures."))
+            if opened.width * opened.height > receipts.MAX_PIXELS:
+                # A small file can unpack to gigabytes: refused before it is decoded.
+                raise CostError(_("That picture is too large. Try a smaller one."))
             picture = ImageOps.exif_transpose(opened).convert("RGB")
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         raise CostError(

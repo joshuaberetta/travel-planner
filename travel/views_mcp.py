@@ -30,15 +30,20 @@ def _rpc_error(status, code, message, data=None):
     return JsonResponse(mcp._error(None, code, message, data), status=status)
 
 
-def _too_many(user) -> bool:
+MOST_IN_A_BATCH = 20
+
+
+def _too_many(user, calls: int = 1) -> bool:
     """A ceiling on calls per account an hour, far above what a conversation makes."""
     most = settings.MCP_CALLS_AN_HOUR
     if not most:
         return False
     key = f"mcp:calls:{user.pk}"
     cache.add(key, 0, 3600)
+    if calls < 1:
+        return False
     try:
-        return cache.incr(key) > most
+        return cache.incr(key, calls) > most
     except ValueError:
         return False
 
@@ -95,6 +100,13 @@ def endpoint(request):
     if isinstance(body, list):  # batches, allowed by 2025-03-26 only
         if not body:
             return _rpc_error(400, mcp.INVALID_REQUEST, "Empty batch")
+        if len(body) > MOST_IN_A_BATCH:
+            return _rpc_error(
+                400, mcp.INVALID_REQUEST, f"A batch holds {MOST_IN_A_BATCH} calls at most"
+            )
+        # Each call in a batch counts towards the hour, not the batch as one.
+        if _too_many(user, len(body) - 1):
+            return _rpc_error(429, mcp.INVALID_REQUEST, "Too many calls this hour; try again later")
         with wall.acting(user):
             replies = [
                 r for r in (mcp.handle(m, user, scopes, channel) for m in body) if r is not None

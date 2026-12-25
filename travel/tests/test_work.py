@@ -879,3 +879,22 @@ class ThirdRoundTests(WorkBase):
         )
         (debt,) = views_costs.open_debts(self.pot)
         self.assertIn("15.00", debt)
+
+
+class HugePictureTests(WorkBase):
+    def test_a_picture_that_would_unpack_to_gigabytes_is_refused_unread(self):
+        from travel import receipts
+
+        out = io.BytesIO()
+        Image.new("1", (9000, 9000)).save(out, "PNG")  # a few kilobytes on disk
+        self.assertLess(len(out.getvalue()), 200_000)
+        one = Expense.objects.create(
+            owner=self.alex,
+            description="Taxi",
+            actual=D("4"),
+            currency="EUR",
+            date=date(2026, 3, 7),
+        )
+        with self.assertRaises(receipts.ReceiptError):
+            receipts.add(self.alex, one, "big.png", out.getvalue())
+        self.assertFalse(ExpenseReceipt.objects.exists())
