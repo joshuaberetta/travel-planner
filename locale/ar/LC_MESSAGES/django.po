@@ -469,6 +469,11 @@ msgstr "%(name)s أيضًا في: %(country)s"
 msgid "%(name)s is near you, in %(country)s"
 msgstr "%(name)s قريب منك: %(country)s"
 
+#: travel/views_known.py
+#, python-format
+msgid "%(name)s is on this stay with you now."
+msgstr "%(name)s معك الآن في هذه الإقامة."
+
 #: templates/travel/email/group_invite.txt
 #, python-format
 msgid "%(name)s is planning a trip, \"%(trip)s\", on %(site)s and invited you to follow along (view only)."
@@ -3299,6 +3304,10 @@ msgstr "غواتيمالا"
 #: travel/countries.py
 msgid "Guernsey"
 msgstr "غيرنزي"
+
+#: travel/board.py
+msgid "Guest"
+msgstr "ضيف"
 
 #: travel/views_guides.py
 msgid "Guide"
@@ -7213,6 +7222,10 @@ msgstr "سيحصلون على رابط. يعمل مرة واحدة، لمن يف
 msgid "They have already joined."
 msgstr "انضم هذا الشخص بالفعل."
 
+#: travel/known.py
+msgid "They're coming with me"
+msgstr "سيأتي معي"
+
 #: templates/travel/email/findings.txt
 msgid "Things to check or do before your trips:"
 msgstr "أمور يلزم التحقق منها أو إنجازها قبل رحلاتك:"
@@ -8711,6 +8724,10 @@ msgstr "تعديل المحطة %(where)s"
 #: travel/pagedata_people.py
 msgid "chosen"
 msgstr "تم اختياره"
+
+#: travel/views.py
+msgid "contact"
+msgstr "جهة الاتصال"
 
 #: travel/leaderboard.py
 msgid "continents visited"

@@ -519,7 +519,7 @@ TOOLS = [
                 "guest_name": {
                     "type": "string",
                     "maxLength": 40,
-                    "description": "What to call whoever uses the link. Default Ka.",
+                    "description": "What to call whoever uses the link. Default Guest.",
                 },
                 "days": DAYS,
             },

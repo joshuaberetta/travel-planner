@@ -44,7 +44,17 @@ from . import (
 from . import pagedata_people as people_data
 from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search_checked
-from .models import Booking, Change, Event, KnownPlace, Overlap, ShareLevel, Stay, StayPermit
+from .models import (
+    Booking,
+    Change,
+    Event,
+    KnownPlace,
+    Overlap,
+    ShareLevel,
+    Status,
+    Stay,
+    StayPermit,
+)
 from .pages import render_page, url
 
 client_log = logging.getLogger("travel.browser")
@@ -384,7 +394,8 @@ def _get_editable(request, model, pk):
 @login_required
 @require_http_methods(["GET", "POST"])
 def stay_create(request):
-    initial = {}
+    # A new stay is a plan until its owner says it is settled.
+    initial = {"status": Status.TENTATIVE}
     if request.GET.get("start"):
         initial["start_date"] = request.GET["start"]
         initial["end_date"] = request.GET["start"]
@@ -489,6 +500,7 @@ KINDS = {
     "booking": _l("booking"),
     "expense": _l("expense"),
     "trip": _l("trip"),
+    "contact": _l("contact"),
 }
 
 

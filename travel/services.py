@@ -199,6 +199,8 @@ def delete(user, obj, channel: str = "web") -> str:
         raise NotFound(_("No such item."))
     label = str(obj)
     before = snapshot(obj)
+    if getattr(obj, "code", ""):
+        before["code"] = obj.code  # so an undo gives it its old address back
     if isinstance(obj, Stay):
         before["events"] = [snapshot(e) for e in obj.events.all()]
         # Bookings and expenses outlive the stay, unlinked; an undo links them back.
@@ -354,7 +356,7 @@ def undo(user, change: Change, channel: str = "web") -> dict:
             delete(user, current, channel)
             result = {"undone": "create", "deleted": change.label}
         else:
-            skip = ("events", "external_ref", "linked")
+            skip = ("events", "external_ref", "linked", "code")
             data = {k: v for k, v in change.before.items() if k not in skip}
             if data.get("trip") and not _may_use_trip(user, data["trip"]):
                 data["trip"] = None  # the trip is gone, or no longer theirs to add to
@@ -370,6 +372,11 @@ def undo(user, change: Change, channel: str = "web") -> dict:
                 obj = _saver(model)(user, data, current, channel, ref)
             else:  # delete: make it again, with its events
                 obj = _saver(model)(user, data, None, channel, ref)
+                code = change.before.get("code")
+                if code and not model.objects.filter(code=code).exists():
+                    # Its old address, so links to it work again.
+                    model.objects.filter(pk=obj.pk).update(code=code)
+                    obj.code = code
                 for event in change.before.get("events", []):
                     event = {**event, "stay": obj.pk}
                     save_event(user, event, None, channel, event.pop("external_ref", ""))

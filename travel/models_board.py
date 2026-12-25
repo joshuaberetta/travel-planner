@@ -22,7 +22,7 @@ class Board(models.Model):
     )
     # What each side is called on the cards.
     assistant_name = models.CharField(max_length=40, default="Claude")
-    guest_name = models.CharField(_l("Who uses the link"), max_length=40, default="Ka")
+    guest_name = models.CharField(_l("Who uses the link"), max_length=40, blank=True, default="")
     # SHA-256 of the link's secret; the secret itself is shown once and not kept.
     token_hash = models.CharField(max_length=64, unique=True, null=True, blank=True)
     expires_at = models.DateTimeField(null=True, blank=True)
