@@ -8,7 +8,7 @@ from django.utils.timesince import timeuntil
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
-from . import countries
+from . import countries, overlaps
 from .access import Level
 from .dates import format_dates
 from .pagedata import dates, day, known_match_row, person, stay_ref
@@ -111,7 +111,7 @@ def overlap_row(o) -> dict:
     return {
         "id": o.pk,
         "kind": o.kind,
-        "kind_label": o.get_kind_display(),
+        "kind_label": overlaps.kind_text(o),
         "possible": o.possible,
         "new": o.is_new,
         "month": day(o.start_date, "F Y"),

@@ -96,9 +96,17 @@ export function filterFeed(feed: Feed, f: Filters): Feed {
     return true;
   });
   // People left out by name lose their column or row too, so the rest get the room.
-  const people = f.person.length ? feed.people.filter((p) => f.person.includes(p.id)) : feed.people;
+  let people = f.person.length ? feed.people.filter((p) => f.person.includes(p.id)) : feed.people;
+  // A search is for the stays it finds: whoever has none of them gives up their row.
+  if (f.q.trim()) {
+    const has = new Set([...stays.map((s) => s.person), ...events.map((e) => e.person)]);
+    people = people.filter((p) => has.has(p.id));
+  }
   return { ...feed, people, stays, events };
 }
+
+/** Stays as a person counts them: a joint stay once, not once per person on it. */
+export const countStays = (stays: { joint_of?: number }[]) => stays.filter((s) => !s.joint_of).length;
 
 export function useFilters() {
   const [filters, setFilters] = useState(() => readFilters(location.search));
@@ -151,6 +159,14 @@ export function FilterBar({ people, filters, onChange, shown, total }: {
   return (
     <section className="filterbar" aria-label={t("Filters")}>
       <div className="chips" role="group" aria-label={t("Show only")}>
+        {/* First here, so a phone's sideways strip starts with them; wide screens show them last. */}
+        <input type="search" className="filter-search" value={filters.q} placeholder={t("Search stays…")} aria-label={t("Search stays by title or place")}
+          onChange={(ev) => set({ q: ev.target.value })} />
+        {active > 0 && (
+          <button type="button" className="chip clear" onClick={() => { onChange(readFilters("")); setDates(false); }}>
+            <Icon name="close" />{t("Clear")}
+          </button>
+        )}
         {people.length > 1 && (
           <>
             {people.map((p) => (
@@ -180,13 +196,6 @@ export function FilterBar({ people, filters, onChange, shown, total }: {
           onClick={() => setDates(!dates)}>
           <Icon name="calendar" />{dateLabel}
         </button>
-        <input type="search" className="filter-search" value={filters.q} placeholder={t("Search stays…")} aria-label={t("Search stays by title or place")}
-          onChange={(ev) => set({ q: ev.target.value })} />
-        {active > 0 && (
-          <button type="button" className="chip clear" onClick={() => { onChange(readFilters("")); setDates(false); }}>
-            <Icon name="close" />{t("Clear")}
-          </button>
-        )}
       </div>
       {dates && (
         <div className="filter-dates" id="filter-dates">

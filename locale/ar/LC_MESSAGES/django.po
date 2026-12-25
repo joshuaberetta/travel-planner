@@ -635,6 +635,11 @@ msgstr "دفعة من %(payer)s إلى %(receiver)s"
 msgid "%(place)s was added to “%(title)s” since."
 msgstr "أُضيفت %(place)s إلى «%(title)s» منذ ذلك الحين."
 
+#: travel/views_known.py
+#, python-format
+msgid "%(place)s was not changed. %(why)s"
+msgstr "لم يتغيّر %(place)s. %(why)s"
+
 #: travel/decide.py
 #, python-format
 msgid "%(place)s was removed from “%(title)s” since."
@@ -894,6 +899,10 @@ msgstr "بضع رسائل قصيرة في أسابيعك الأولى. ولا ش
 #: travel/forms_decide.py
 msgid "A fixed stop stays where it is when orders are compared."
 msgstr "تبقى المحطة الثابتة في مكانها عند مقارنة الترتيبات."
+
+#: travel/forms.py
+msgid "A friend's stay this close to yours counts as an overlap."
+msgstr "إقامة صديق بهذا القرب من إقامتك تُحسب تقاطعًا."
 
 #: travel/guides.py
 msgid "A good share of it is for work."
@@ -2211,6 +2220,10 @@ msgstr "البلد"
 #: travel/forms.py
 msgid "Counts as work spending in the totals."
 msgstr "يُحسب ضمن إنفاق العمل في المجاميع."
+
+#: travel/views_known.py
+msgid "Counts for"
+msgstr "يشمل"
 
 #: templates/travel/email/invite.txt
 #, python-format
@@ -4781,6 +4794,10 @@ msgstr "ليست من محطات هذا الخيار."
 msgid "Not this trip"
 msgstr "ليس في هذه الرحلة"
 
+#: travel/views_known.py
+msgid "Note"
+msgstr "ملاحظة"
+
 #: travel/costs.py travel/forms_bucket.py travel/forms_decide.py
 #: travel/forms_json.py travel/pagedata_people.py
 msgid "Notes"
@@ -6393,10 +6410,6 @@ msgstr "الإقامات"
 #: travel/models.py
 msgid "Stays this close count as the same place."
 msgstr "الإقامات القريبة بهذا القدر تُعد في المكان نفسه."
-
-#: travel/forms.py
-msgid "Stays this close to a friend's count as the same place."
-msgstr "الإقامات القريبة بهذا القدر من إقامة أحد الأصدقاء تُعد في المكان نفسه."
 
 #: travel/seasons_data.py
 msgid "Steep-sided fjords, mountain railways and ferries that are the scenery."

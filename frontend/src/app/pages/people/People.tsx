@@ -56,6 +56,45 @@ export default function People({ requests, followers, following, pending, invite
         </section>
       )}
 
+      <section className="card">
+        <div className="card-head">
+          <h2>{t("Contacts")}</h2>
+          <a className="button small" href={urls.add_contact}>{t("+ Add contact")}</a>
+        </div>
+        <p className="muted small">{t("People without an account whose plans you keep yourself, such as a partner who isn't on here yet. Only you see them.")}</p>
+        {contacts.length ? (
+          <ul className="people">
+            {contacts.map((c) => (
+              <li key={c.id}>
+                <span><Dot colour={c.colour} /><strong>{c.name}</strong></span>
+                <span className="muted small">{[c.based, c.stays > 0 ? tn("{n} stay", "{n} stays", c.stays) : c.based ? "" : t("no stays yet")].filter(Boolean).join(" · ")}</span>
+                {c.linked && <span className="pill" title={t("Your private notes on someone who has an account. Only you see them.")}>{t("your private notes")}</span>}
+                <span className="row-links">
+                  <a className="small" href={c.add_stay_url}>{t("+ Stay")}</a>
+                  <a className="small" href={c.edit_url}>{t("Edit")}</a>
+                  <a className="small" href={c.known_url}>{t("Where they're based")}</a>
+                  <a className="small danger" href={c.delete_url}>{t("Delete")}</a>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="muted">{t("None yet.")}</p>}
+      </section>
+
+      <section className="card" id="by-place">
+        <h2>{t("People I know, by place")}</h2>
+        <p className="muted small">
+          <T text="Private: where friends and colleagues are based, so you get a reminder to reach out before a trip near them (set how early on your <a>profile</a>). Add places from a contact or someone you follow. Only you see this." a={<a href={urls.profile} />} />
+        </p>
+        {known.length ? known.map((c) => (
+          <p key={c.country}><strong>{c.country}</strong>:{" "}
+            {c.people.map((p, i) => (
+              <Fragment key={p.url + p.where}>{i > 0 && ", "}<a href={p.url}>{p.name}</a> <span className="muted small">({p.where}{p.dates && `, ${p.dates}`})</span></Fragment>
+            ))}
+          </p>
+        )) : <p className="muted">{t("Nobody yet.")}</p>}
+      </section>
+
       <div className="two-col">
         <section className="card">
           <h2>{t("You follow")}</h2>
@@ -92,43 +131,6 @@ export default function People({ requests, followers, following, pending, invite
           ) : <p className="muted">{t("Nobody yet.")}</p>}
         </section>
       </div>
-
-      <section className="card">
-        <div className="card-head">
-          <h2>{t("Contacts")}</h2>
-          <a className="button small" href={urls.add_contact}>{t("+ Add contact")}</a>
-        </div>
-        <p className="muted small">{t("People without an account whose plans you keep yourself, such as a partner who isn't on here yet. Only you see them.")}</p>
-        {contacts.length ? (
-          <ul className="people">
-            {contacts.map((c) => (
-              <li key={c.id}>
-                <span><Dot colour={c.colour} /><strong>{c.name}</strong></span>
-                <span className="muted small">{[c.based, c.stays > 0 || !c.based ? tn("{n} stay", "{n} stays", c.stays) : ""].filter(Boolean).join(" · ")}</span>
-                {c.linked && <span className="pill" title={t("Your private notes on someone who has an account. Only you see them.")}>{t("your private notes")}</span>}
-                <a className="small" href={c.add_stay_url}>{t("+ Stay")}</a>
-                <a className="small" href={c.edit_url}>{t("Edit")}</a>
-                <a className="small" href={c.known_url}>{t("Where they're based")}</a>
-                <a className="small danger" href={c.delete_url}>{t("Delete")}</a>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="muted">{t("None yet.")}</p>}
-      </section>
-
-      <section className="card">
-        <h2>{t("People I know, by place")}</h2>
-        <p className="muted small">
-          <T text="Private: where friends and colleagues are based, so you get a reminder to reach out before a trip near them (set how early on your <a>profile</a>). Add places from a contact or someone you follow. Only you see this." a={<a href={urls.profile} />} />
-        </p>
-        {known.length ? known.map((c) => (
-          <p key={c.country}><strong>{c.country}</strong>:{" "}
-            {c.people.map((p, i) => (
-              <Fragment key={p.url + p.where}>{i > 0 && ", "}<a href={p.url}>{p.name}</a> <span className="muted small">({p.where}{p.dates && `, ${p.dates}`})</span></Fragment>
-            ))}
-          </p>
-        )) : <p className="muted">{t("Nobody yet.")}</p>}
-      </section>
 
       <section className="card">
         <h2>{t("Follow someone")}</h2>

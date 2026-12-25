@@ -80,3 +80,40 @@ class GeocodingTests(TestCase):
         p = make_place("Geneva", 46.2044, 6.1432, "CH")
         again = geocoding.get_or_create_place({"name": "geneva", "lat": 46.205, "lng": 6.143})
         self.assertEqual(again, p)
+
+
+class OnePlaceOnceTests(TestCase):
+    """The list a person picks from shows a town once, whoever it came from."""
+
+    def found(self, name, lat, lng, kind="city", detail="Belgium", ident="x"):
+        return geocoding.PlaceResult(
+            name=name, city=name if kind != "venue" else "Leuven", country="BE",
+            lat=lat, lng=lng, source="photon", source_id=ident, kind=kind, detail=detail,
+        )  # fmt: skip
+
+    def search(self, *remote):
+        with mock.patch.object(geocoding, "search_remote", return_value=list(remote)):
+            return geocoding.search_checked("leuven")[0]
+
+    def test_a_saved_town_and_its_found_copies_are_one_row(self):
+        saved = make_place("Leuven", 50.879, 4.701, "BE")
+        rows = self.search(
+            self.found("Leuven", 50.88, 4.70, ident="a"),
+            self.found("Leuven", 50.95, 4.76, kind="county", detail="Flanders, Belgium", ident="b"),
+        )
+        self.assertEqual([(r.name, r.place_id) for r in rows], [("Leuven", saved.pk)])
+        self.assertEqual(rows[0].detail, "Belgium")
+
+    def test_two_venues_of_one_name_stay_apart_unless_on_the_same_spot(self):
+        rows = self.search(
+            self.found("Café Luna", 50.88, 4.70, "venue", "Leuven, Belgium", "a"),
+            self.found("Café Luna", 50.90, 4.72, "venue", "Leuven, Belgium", "b"),
+            self.found("Café Luna", 50.8801, 4.7001, "venue", "Leuven, Belgium", "c"),
+        )
+        self.assertEqual([r.source_id for r in rows], ["a", "b"])
+
+    def test_a_town_of_the_same_name_elsewhere_is_another_place(self):
+        rows = self.search(
+            self.found("Leuven", 50.88, 4.70, ident="a"), self.found("Leuven", 52.4, 5.9, ident="b")
+        )
+        self.assertEqual(len(rows), 2)

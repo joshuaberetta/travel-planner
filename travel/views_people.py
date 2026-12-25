@@ -83,7 +83,8 @@ def people(request):
     )
     contacts = (
         Person.objects.filter(owner=me)
-        .annotate(stay_count=Count("stays", distinct=True))
+        # Their own stays and the ones they come along on.
+        .annotate(stay_count=Count("stays", distinct=True) + Count("joint_stays", distinct=True))
         .order_by("name")
     )
     based: dict[int, str] = {}

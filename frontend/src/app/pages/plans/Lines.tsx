@@ -1,7 +1,7 @@
 /* Travel lines: everyone's plans as lines through places, and each undecided
    stretch as branches to choose between. */
 import { useMemo, useState } from "react";
-import { FilterBar, filterFeed, useFilters } from "@/components/filters";
+import { countStays, FilterBar, filterFeed, useFilters } from "@/components/filters";
 import type { PlansFeed } from "@/components/DecideTypes";
 import { DecideSwitch } from "@/components/DecideSwitch";
 import { LinesView } from "@/components/LinesView";
@@ -24,7 +24,7 @@ export default function LinesPage({ feed }: { feed: PlansFeed }) {
   return (
     <>
       <h1 className="sr">{t("Travel lines")}</h1>
-      <FilterBar people={feed.people} filters={filters} onChange={setFilters} shown={shown.stays.length} total={feed.stays.length} />
+      <FilterBar people={feed.people} filters={filters} onChange={setFilters} shown={countStays(shown.stays)} total={countStays(feed.stays)} />
       {undecided.map((d) => (
         <DecideSwitch key={d.code} decision={d} options={d.options.filter((o) => o.status === "open" && o.stops.length)}
           value={focus[d.code]} onChange={(id) => setFocus({ ...focus, [d.code]: id })} />

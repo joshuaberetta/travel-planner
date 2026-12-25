@@ -8,7 +8,7 @@ interface Overlap {
   id: number; kind: string; kind_label: string; possible: boolean; new: boolean; month: string; when: string; distance: string;
   mine: LinkRef & { dates: string }; theirs: LinkRef & { dates: string };
 }
-interface Friend { person: PersonRef; overlaps: Overlap[]; reach_out?: string; mailto?: string }
+interface Friend { person: PersonRef; overlaps: Overlap[]; reach_out?: string; mailto?: string; contact?: boolean }
 interface Props {
   friends: Friend[];
   together: { id: number; person: PersonRef; label: string; dates: string }[];
@@ -21,7 +21,7 @@ export default function Overlaps({ friends, together, known_trips, urls }: Props
     <>
       <PageHead title={t("Overlaps")}><a className="button secondary" href={urls.timeline}>{t("Show on timeline")}</a></PageHead>
       <p className="muted">
-        <T text="When you and people you follow are in the same place at the same time, or nearly. Only uses what they let you see. Distance is set on your <a>profile</a>." a={<a href={urls.profile} />} />
+        <T text="When you and people you follow, or contacts whose plans you keep, are in the same place at the same time, or nearly. For people you follow it only uses what they let you see. Distance is set on your <a>profile</a>." a={<a href={urls.profile} />} />
       </p>
 
       {friends.length > 0 && known_trips.length > 0 && <h2>{t("Travelling there too")}</h2>}
@@ -34,7 +34,7 @@ export default function Overlaps({ friends, together, known_trips, urls }: Props
               <div className="reach">
                 {f.mailto && <a className="button small" href={f.mailto} data-native>{t("Email")}</a>}
                 {f.reach_out && <span className="small">{t("Reach out:")}{" "}<Linked text={f.reach_out} /></span>}
-                {!f.mailto && !f.reach_out && <span className="muted small">{t("No contact details shared")}</span>}
+                {!f.mailto && !f.reach_out && <span className="muted small">{f.contact ? t("No way to reach them noted yet") : t("No contact details shared")}</span>}
               </div>
             </div>
             {months.map((month) => (

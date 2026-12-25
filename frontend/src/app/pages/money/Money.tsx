@@ -101,7 +101,7 @@ export default function Money(p: Props) {
                       {r.claim && <> <span className="small muted">{r.claim}</span></>}
                       {r.from_booking && <> <span className="small muted">{t("(booking)")}</span></>}
                       {r.upcoming && <> <span className="pill">{t("to come")}</span></>}
-                      {r.people > 1 && r.track_url && <> <span className="small muted"><T text="for {n} people, counted in full: <a>split it</a>" n={r.people} a={<a href={r.track_url} />} /></span></>}
+                      {r.people > 1 && r.track_url && <> <span className="small muted"><T text="for {count} people, counted in full: <a>split it</a>" count={r.people} a={<a href={r.track_url} />} /></span></>}
                     </td>
                     <td>{r.category}</td>
                     <td className="nowrap">{r.planned}</td>
