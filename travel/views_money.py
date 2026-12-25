@@ -82,6 +82,7 @@ def money_overview(request):
             "kind": r.kind,
             "comes_back": r.comes_back,
             "claim": r.expense.get_claim_display() if r.claim and r.expense else "",
+            "work_for": r.expense.work_for if r.expense else "",
             "no_receipt": bool(r.expense and r.is_work and not r.expense.receipts.all()),
             "receipts": len(r.expense.receipts.all()) if r.expense else 0,
             "kind_url": url("expense_kind", r.expense.code) if r.expense else None,
@@ -148,7 +149,9 @@ def money_overview(request):
                 if not claim
                 else []
             ),
+            "charts": _charts(rows, year if plain else None),
             "owed_back": {
+                "by": _owed_by(rows),
                 "total": amount(all_totals.owed),
                 "paid_back": amount(all_totals.paid_back) if all_totals.paid_back else "",
                 "mark_url": url("work_mark"),
@@ -161,6 +164,7 @@ def money_overview(request):
                         "amount": f"{amount(r.actual)} {r.currency}",
                         "claimed": r.claim == Expense.Claim.CLAIMED,
                         "status": r.expense.get_claim_display(),
+                        "work_for": r.expense.work_for,
                         "details": " · ".join(
                             x for x in (r.expense.work_event, r.expense.purpose) if x
                         ),
@@ -222,6 +226,50 @@ def money_overview(request):
     )
 
 
+def _owed_by(rows) -> list:
+    """What is owed back, per employer, client or business: only worth
+    showing when there is more than one."""
+    sums: dict = {}
+    for r in rows:
+        if r.owed_back and r.expense and r.converted:
+            name = r.expense.work_for
+            sums[name] = sums.get(name, 0) + (r.actual_home or 0)
+    if len(sums) < 2:
+        return []
+    ordered = sorted(sums.items(), key=lambda kv: (kv[0] == "", -kv[1]))
+    return [{"name": name, "total": pagedata.amount(total)} for name, total in ordered]
+
+
+def _charts(rows, year) -> dict:
+    """Numbers for the page's two charts: spending per month split by kind,
+    and per category. Money that comes back is not spending, so not here."""
+    months: dict = {}
+    if year:
+        months = {date(year, m, 1): dict.fromkeys(money.KINDS, 0.0) for m in range(1, 13)}
+    categories: dict = {}
+    for r in rows:
+        if r.comes_back or not r.converted or not r.actual_home:
+            continue
+        month = months.setdefault(r.date.replace(day=1), dict.fromkeys(money.KINDS, 0.0))
+        month[r.kind] += float(r.actual_home)
+        categories[r.category] = categories.get(r.category, 0.0) + float(r.actual_home)
+    labels = dict(Expense.Kind.choices)
+    return {
+        "months": [
+            {
+                "label": write(m, "M"),
+                "name": write(m, "F Y"),
+                **{k: round(v, 2) for k, v in s.items()},
+            }
+            for m, s in sorted(months.items())
+        ],
+        "categories": [
+            {"label": str(labels[key]), "value": round(value, 2)}
+            for key, value in sorted(categories.items(), key=lambda kv: -kv[1])
+        ],
+    }
+
+
 def _next(request) -> str:
     """Where a form asked to go back to, if that is a page of ours."""
     back = request.POST.get("next") or ""
@@ -259,6 +307,7 @@ def _form_page(request, form, title, expense=None):
             "form": forms_json.describe(form),
             "cancel": _back(expense) if expense else url("money"),
             "delete_url": url("expense_delete", expense.code) if expense else None,
+            "work_for_names": work.names(request.user),
             "receipts": (
                 {
                     "upload": url("expense_receipts", expense.code),

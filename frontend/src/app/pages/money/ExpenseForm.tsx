@@ -5,9 +5,9 @@ import { t, tn } from "../../../i18n";
 
 interface Receipts { upload: string; max: number; is_work: boolean; list: { id: number; name: string; url: string }[] }
 interface Kind { now: "personal" | "work"; url: string; pots: { code: string; title: string }[] }
-interface Props { heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null }
+interface Props { heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null; work_for_names?: string[] }
 
-export default function ExpenseForm({ heading, form, cancel, delete_url, receipts, kind }: Props) {
+export default function ExpenseForm({ heading, form, cancel, delete_url, receipts, kind, work_for_names }: Props) {
   const f = form.fields;
   const some = (name: string, min: number) => (f[name]?.choices?.length ?? 0) >= min;
   const claimFilled = ["purpose", "work_event", "attendees", "charged", "rate"].some((n) => f[n]?.value || f[n]?.errors?.length);
@@ -20,7 +20,7 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
         <HiddenFields form={form} />
         <Field field={f.description} />
         <Fields form={form} names={[
-          "category", "date", "planned", "actual", "currency", "paid_by", "is_work", "claim",
+          "category", "date", "planned", "actual", "currency", "paid_by", "is_work", "work_for", "claim",
           ...(some("trip", 2) ? ["trip"] : []), "stay", ...(some("booking", 2) ? ["booking"] : []),
         ]} />
         {some("split_with", 1) && <><Field field={f.split_with} /><Field field={f.settled_with} /></>}
@@ -33,6 +33,7 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
           <Field field={f.attendees} />
           <Fields form={form} names={["charged", "charged_currency", "rate"]} />
         </details>
+        <datalist id="work-for-names">{(work_for_names ?? []).map((n) => <option key={n} value={n} />)}</datalist>
         <FormActions cancel={cancel} deleteUrl={delete_url} />
       </Form>
       {receipts && (

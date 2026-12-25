@@ -7,6 +7,7 @@ spending: it is owed back until reimbursed (see money.total).
 """
 
 from django.db import transaction
+from django.db.models import Count
 from django.utils.translation import gettext as _
 
 from . import costs, group, money, services
@@ -19,13 +20,34 @@ class WorkError(services.ServiceError):
     pass
 
 
-def set_work(user, expense, work: bool, channel="web") -> Expense:
+def names(user) -> list[str]:
+    """Who the user's work expenses have been for, the most used first."""
+    found = (
+        Expense.objects.filter(owner=user, is_work=True)
+        .exclude(work_for="")
+        .values("work_for")
+        .annotate(n=Count("pk"))
+        .order_by("-n", "work_for")
+    )
+    return [f["work_for"] for f in found]
+
+
+def name_for(user, given) -> str:
+    """`given` as the user already writes it, so one name isn't kept in two
+    spellings ("acme" finds "Acme"); a new name is kept as typed."""
+    given = " ".join(str(given or "").split())[:80]
+    return next((n for n in names(user) if n.casefold() == given.casefold()), given)
+
+
+def set_work(user, expense, work: bool, channel="web", work_for=None) -> Expense:
     """Make one of your own expenses a work one, or only yours again."""
-    if expense.is_work == work:
-        return expense
-    # A work expense is taken as paid back unless said otherwise.
-    data = {"is_work": work, "claim": Claim.REIMBURSABLE if work else ""}
-    return services.save_expense(user, data, expense, channel)
+    data = {}
+    if expense.is_work != work:
+        # A work expense is taken as paid back unless said otherwise.
+        data = {"is_work": work, "claim": Claim.REIMBURSABLE if work else ""}
+    if work and work_for is not None and name_for(user, work_for) != expense.work_for:
+        data["work_for"] = name_for(user, work_for)
+    return services.save_expense(user, data, expense, channel) if data else expense
 
 
 def mark(user, expenses, claim: str, channel="web") -> list:
@@ -78,7 +100,7 @@ def to_pot(user, expense, pot, channel="web"):
     return cost
 
 
-def from_pot(user, pot, cost, kind: str, channel="web") -> Expense:
+def from_pot(user, pot, cost, kind: str, channel="web", work_for="") -> Expense:
     """Take a pot cost you paid out of the pot, as your own personal or work
     expense. The others no longer see it, and the pot's balance forgets it."""
     me = group.membership(user, pot)
@@ -97,6 +119,7 @@ def from_pot(user, pot, cost, kind: str, channel="web") -> Expense:
         "paid_by": user.person.pk,
         "is_work": work,
         "claim": Claim.REIMBURSABLE if work else "",
+        "work_for": name_for(user, work_for) if work else "",
     }
     if cost.charged and cost.charged_currency:
         data |= {"charged": str(cost.charged), "charged_currency": cost.charged_currency}

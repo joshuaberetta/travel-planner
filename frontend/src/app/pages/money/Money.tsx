@@ -1,11 +1,12 @@
 import { PageHead } from "@/components/bits";
 import { MoneySummary, type TotalsData } from "@/components/Money";
+import { MoneyCharts, type ChartData } from "@/components/MoneyCharts";
 import { Form, PostButton } from "@/lib/router";
 import { t, T, tn, back } from "../../../i18n";
 
 interface Pair { label: string; planned: string; actual: string; url: string | null }
 interface Row {
-  key: string; date: string; description: string; is_work: boolean; kind: "personal" | "shared" | "work"; comes_back: boolean; no_receipt: boolean; receipts: number; kind_url: string | null; claim: string; from_booking: boolean; pot: { title: string; url: string } | null; upcoming: boolean; people: number; category: string;
+  key: string; date: string; description: string; is_work: boolean; kind: "personal" | "shared" | "work"; comes_back: boolean; no_receipt: boolean; receipts: number; kind_url: string | null; work_for: string; claim: string; from_booking: boolean; pot: { title: string; url: string } | null; upcoming: boolean; people: number; category: string;
   planned: string; actual: string; converted: boolean; share: string;
   edit_url: string | null; booking_url: string | null; track_url: string | null;
 }
@@ -14,9 +15,11 @@ interface Props {
   claim: string; year: number; years: number[]; home: string; totals: TotalsData; add_url: string;
   /** The kind shown ("" for all), and each kind's spending in the whole year or trip. */
   kind: string; kinds: { key: string; label: string; spent: string; url: string }[];
+  charts: ChartData;
   owed_back: {
+    by: { name: string; total: string }[];
     total: string; paid_back: string; mark_url: string; back: string;
-    items: { id: number; date: string; description: string; amount: string; claimed: boolean; status: string; details: string; receipts: number; edit_url: string }[];
+    items: { id: number; date: string; description: string; amount: string; claimed: boolean; status: string; work_for: string; details: string; receipts: number; edit_url: string }[];
   };
   balances: { person: string; owes_you: boolean; size: string; items: number; settle_url: string }[];
   balances_missing: number;
@@ -77,6 +80,11 @@ export default function Money(p: Props) {
             <T text="{total} {home} to come back to you. It is not counted as your spending, and only you see it." total={p.owed_back.total} home={p.home} />
             {p.owed_back.paid_back && <> <T text="Already paid back here: {amount} {home}." amount={p.owed_back.paid_back} home={p.home} /></>}
           </p>
+          {p.owed_back.by.length > 0 && (
+            <ul className="owed-by">
+              {p.owed_back.by.map((b) => <li key={b.name}>{b.name || t("Not said who for")}: <b>{b.total} {p.home}</b></li>)}
+            </ul>
+          )}
           <Form action={p.owed_back.mark_url} className="form">
             <input type="hidden" name="next" value={p.owed_back.back} />
             <ul className="owed-list">
@@ -86,7 +94,7 @@ export default function Money(p: Props) {
                     <input type="checkbox" name="ids" value={o.id} />
                     <span>
                       <b>{o.description}</b> <span className="muted small">{o.date}</span>
-                      {o.details && <span className="muted small owed-details">{o.details}</span>}
+                      {(o.work_for || o.details) && <span className="muted small owed-details">{[o.work_for, o.details].filter(Boolean).join(" · ")}</span>}
                     </span>
                   </label>
                   <span className="amount">{o.amount}</span>
@@ -151,6 +159,7 @@ export default function Money(p: Props) {
 
       {p.rows.length ? (
         <>
+          <MoneyCharts charts={p.charts} home={p.home} />
           <div className="money-grid">
             <div>
               <Breakdown title={t("By category")} rows={p.categories} />
@@ -170,7 +179,7 @@ export default function Money(p: Props) {
                     <td className="nowrap">{r.date}</td>
                     <td>
                       {r.description}
-                      {r.kind === "work" && <> <span className="pill cat-work">{t("Work")}</span></>}
+                      {r.kind === "work" && <> <span className="pill cat-work">{r.work_for || t("Work")}</span></>}
                       {r.kind === "shared" && <> <span className="pill">{t("Shared")}</span></>}
                       {r.claim && <> <span className="small muted">{r.claim}</span></>}
                       {r.no_receipt && <> <span className="small error">{t("No receipt")}</span></>}

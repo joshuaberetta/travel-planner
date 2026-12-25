@@ -7106,6 +7106,10 @@ msgstr "Las fechas del periodo han cambiado."
 msgid "The day before a trip"
 msgstr "El día antes de un viaje"
 
+#: travel/models.py
+msgid "The employer, client or business it is for. Yours to name."
+msgstr "El empleador, cliente o negocio al que corresponde. Tú eliges el nombre."
+
 #: travel/bucket.py travel/decide.py travel/forms_decide.py travel/seasons.py
 msgid "The end is before the start."
 msgstr "El final es anterior al inicio."
@@ -8416,6 +8420,10 @@ msgstr "Con"
 #: travel/models.py travel/views_money.py
 msgid "Work"
 msgstr "Trabajo"
+
+#: travel/models.py
+msgid "Work for"
+msgstr "Trabajo para"
 
 #: travel/models.py
 msgid "Work trip or event"

@@ -870,6 +870,14 @@ class Expense(CodeMixin, models.Model):
     )
     currency = models.CharField(max_length=3)
     is_work = models.BooleanField(_l("Work"), default=False)
+    # Work can be more than one thing: an employer, a client, a business of
+    # your own. A name you choose; the ones you have used are offered again.
+    work_for = models.CharField(
+        _l("Work for"),
+        max_length=80,
+        blank=True,
+        help_text=_l("The employer, client or business it is for. Yours to name."),
+    )
     claim = models.CharField(
         _l("Reimbursement"), max_length=12, choices=Claim.choices, blank=True, default=Claim.NONE
     )

@@ -8,6 +8,7 @@ work expense, and it touches no pot's totals or balance.
 
 import base64
 import binascii
+from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import Q
@@ -117,6 +118,9 @@ def _work(user, arguments: dict):
     trip_id = _int(arguments, "trip_id")
     if trip_id is not None:
         found = found.filter(Q(trip_id=trip_id) | Q(stay__trip_id=trip_id))
+    who = _text(arguments, "work_for")
+    if who:
+        found = found.filter(work_for__iexact=who)
     event = _text(arguments, "work_event")
     if event:
         found = found.filter(work_event__iexact=event)
@@ -133,6 +137,15 @@ def _list_work(user, arguments: dict, channel: str = "mcp") -> dict:
     by_event: dict = {}
     for e in found:
         by_event.setdefault(e.work_event or "(no trip or event)", []).append(e.pk)
+    by_who: dict = {}
+    for r in rows:
+        group = by_who.setdefault(
+            r.expense.work_for or "(not said)", {"count": 0, "in_home_currency": Decimal(0)}
+        )
+        group["count"] += 1
+        group["in_home_currency"] += r.actual_home or Decimal(0)
+    for group in by_who.values():
+        group["in_home_currency"] = _money(group["in_home_currency"])
     return {
         "status": status,
         "count": len(rows),
@@ -141,6 +154,8 @@ def _list_work(user, arguments: dict, channel: str = "mcp") -> dict:
         "paid_back": _money(totals.paid_back),
         "not_converted": totals.not_converted,
         "without_receipt": [e.pk for e in found if not e.receipts.all()],
+        "by_work_for": by_who,
+        "work_for_names": work.names(user),
         "by_work_event": by_event,
         "expenses": [
             {
@@ -212,7 +227,7 @@ def _set_kind(user, arguments: dict, channel: str = "mcp") -> dict:
         cost = costs.costs(pot).filter(pk=_int(arguments, "cost_id", required=True)).first()
         saved, preview = _try(
             arguments,
-            lambda: work.from_pot(user, pot, cost, kind, channel),
+            lambda: work.from_pot(user, pot, cost, kind, channel, _text(arguments, "work_for")),
             f"take cost {arguments['cost_id']} out of “{pot.title}” and keep it as the "
             f"user's own {kind} expense",
         )
@@ -244,7 +259,8 @@ def _set_kind(user, arguments: dict, channel: str = "mcp") -> dict:
             "save_group_cost. It is no longer one of the user's own expenses.",
         }
     is_work = kind == money.WORK
-    if expense.is_work == is_work:
+    who = _text(arguments, "work_for") if is_work and "work_for" in arguments else None
+    if expense.is_work == is_work and (who is None or work.name_for(user, who) == expense.work_for):
         return {
             "expense_kind": kind,
             "expense": expense_dict(expense),
@@ -252,7 +268,7 @@ def _set_kind(user, arguments: dict, channel: str = "mcp") -> dict:
         }
     saved, preview = _try(
         arguments,
-        lambda: work.set_work(user, expense, is_work, channel),
+        lambda: work.set_work(user, expense, is_work, channel, who),
         f"make “{expense.description}” a {kind} expense",
     )
     return preview or {
@@ -321,8 +337,10 @@ TOOLS = [
             "The user's work expenses by status, unclaimed unless said: each with what "
             "a claim asks for (purpose, work trip or event, attendees, amount and "
             "currency paid, what the card was charged, rate), its receipts, and a "
-            "plain word when a receipt is missing. Narrow by dates, a trip or a work "
-            "event. For filling in an employer's claim; Vagemo only keeps track."
+            "plain word when a receipt is missing. Narrow by dates, a trip, a work event "
+            "or who it is for (work_for: an employer, a client, a business of the "
+            "user's); totals come per name. For filling in an employer's claim; Vagemo "
+            "only keeps track."
         ),
         input_schema=_schema(
             {
@@ -330,6 +348,10 @@ TOOLS = [
                 "start": DATE,
                 "end": DATE,
                 "trip_id": {"type": "integer"},
+                "work_for": {
+                    "type": "string",
+                    "description": "Only those for this employer, client or business",
+                },
                 "work_event": {"type": "string"},
             }
         ),
@@ -373,6 +395,10 @@ TOOLS = [
                 "expense_id": EXPENSE_ID,
                 "code": {"type": "string", "description": "A pot's code, from list_pots"},
                 "cost_id": {"type": "integer", "description": "A cost in that pot"},
+                "work_for": {
+                    "type": "string",
+                    "description": "With kind work: the employer, client or business",
+                },
                 "dry_run": DRY_RUN,
             },
             ("kind",),
