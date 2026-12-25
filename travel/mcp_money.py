@@ -100,6 +100,7 @@ def work_details(e: Expense) -> dict:
     """What a claim asks for, and the receipts: only what is filled in, plus
     a plain word when a work expense has no receipt."""
     out = {
+        "work_for": e.work_for,
         "purpose": e.purpose,
         "work_event": e.work_event,
         "attendees": e.attendees,
@@ -309,6 +310,7 @@ EXPENSE_ARGS = (
     "actual",
     "currency",
     "is_work",
+    "work_for",
     "claim",
     "paid_by_id",
     "split_with_ids",
@@ -427,6 +429,13 @@ def _add_expense(user, arguments: dict, channel="mcp") -> dict:
             "expense_kind is personal or work here. To share an expense in a pot use "
             "set_expense_kind.",
         )
+    if arguments.get("work_for"):
+        from . import work
+
+        # The name as the user already writes it, so it isn't kept twice.
+        arguments = {**arguments, "work_for": work.name_for(user, arguments["work_for"])}
+        if "is_work" not in arguments and (existing is None or not existing.is_work):
+            arguments["is_work"] = True  # saying who it is for says it is work
     data = _amounts(_form_data(arguments, EXPENSE_ARGS))
     if data.get("is_work") is False and "claim" not in data and existing is not None:
         data["claim"] = ""  # no longer work: nothing to claim
@@ -499,6 +508,7 @@ def _get_budget(user, arguments: dict, channel="mcp") -> dict:
                 "is_work": r.is_work,
                 "claim": r.claim,
                 **({"owed_back": True} if r.owed_back else {}),
+                **({"work_for": r.expense.work_for} if r.expense and r.expense.work_for else {}),
                 **(
                     {"receipt": "none attached"}
                     if r.expense and r.is_work and not r.expense.receipts.all()
@@ -647,6 +657,12 @@ EXPENSE_PROPS = {
         "description": "For a work cost: reimbursable (the default for a new work "
         "expense), claimed, reimbursed, or empty when it is not paid back. Anything "
         "paid back is shown as owed back, outside the spending totals.",
+    },
+    "work_for": {
+        "type": "string",
+        "description": "Who a work cost is for: the employer, client or business, as the "
+        "user names it. list_work_expenses gives the names in use; reuse one of those "
+        "when it is the same, and ask before starting a new name.",
     },
     "purpose": {"type": "string", "description": "Business purpose, as a claim would say it"},
     "work_event": {"type": "string", "description": "The work trip or event it belongs to"},

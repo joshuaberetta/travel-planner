@@ -610,6 +610,7 @@ class ExpenseForm(forms.ModelForm):
             "actual",
             "currency",
             "is_work",
+            "work_for",
             "claim",
             "paid_by",
             "split_with",
@@ -629,6 +630,7 @@ class ExpenseForm(forms.ModelForm):
             "date": DATE_WIDGET,
             "notes": forms.Textarea(attrs={"rows": 2}),
             "attendees": forms.Textarea(attrs={"rows": 2}),
+            "work_for": forms.TextInput(attrs={"list": "work-for-names", "autocomplete": "off"}),
             "split_with": forms.CheckboxSelectMultiple,
             "settled_with": forms.CheckboxSelectMultiple,
         }
@@ -681,6 +683,9 @@ class ExpenseForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        cleaned["work_for"] = " ".join((cleaned.get("work_for") or "").split())
+        if not cleaned.get("is_work"):
+            cleaned["work_for"] = ""  # who it is for only means something for work
         if cleaned.get("charged") is not None and not cleaned.get("charged_currency"):
             # What a card was charged is in the home currency unless said.
             profile = getattr(self.user, "profile", None)

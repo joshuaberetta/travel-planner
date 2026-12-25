@@ -484,3 +484,103 @@ class PageTests(WorkBase):
         mine = Expense.objects.get()
         self.assertEqual((mine.owner, mine.is_work, mine.claim), (self.alex, True, "reimbursable"))
         self.assertEqual(self.net(), {})
+
+
+class WorkForTests(WorkBase):
+    """Work can be more than one thing: an employer, a client, a business."""
+
+    def test_a_name_per_expense_reused_as_first_written(self):
+        first = self.expense(self.alex, description="Train", actual=30, work_for="Northwind Ltd")
+        # Saying who it is for says it is work; the name is kept as first written.
+        self.assertEqual(
+            (first["is_work"], first["claim"], first["work_for"]),
+            (True, "reimbursable", "Northwind Ltd"),
+        )
+        again = self.expense(self.alex, description="Taxi", actual=12, work_for="  northwind ltd ")
+        self.assertEqual(again["work_for"], "Northwind Ltd")
+        self.expense(self.alex, description="Paper", actual=8, work_for="Studio Lark")
+        self.expense(self.alex, description="Tram", actual=3, expense_kind="work")
+        listed = self.call(self.alex, "list_work_expenses")
+        self.assertEqual(listed["work_for_names"], ["Northwind Ltd", "Studio Lark"])
+        self.assertEqual(
+            listed["by_work_for"],
+            {
+                "Northwind Ltd": {"count": 2, "in_home_currency": "42.00"},
+                "Studio Lark": {"count": 1, "in_home_currency": "8.00"},
+                "(not said)": {"count": 1, "in_home_currency": "3.00"},
+            },
+        )
+        only = self.call(self.alex, "list_work_expenses", work_for="studio lark")
+        self.assertEqual([e["description"] for e in only["expenses"]], ["Paper"])
+        # Nobody else learns the names.
+        self.assertEqual(self.call(self.robin, "list_work_expenses")["work_for_names"], [])
+        self.assertNotIn("Northwind", str(self.call(self.robin, "get_pot", code=self.pot.code)))
+
+    def test_older_work_expenses_keep_working_and_personal_ones_hold_no_name(self):
+        old = self.expense(self.alex, description="Tram", actual=3, expense_kind="work")
+        self.assertNotIn("work_for", old)
+        self.assertEqual(self.budget(self.alex)["totals"]["owed_back"], "3.00")
+        named = self.call(
+            self.alex, "set_expense_kind", expense_id=old["id"], kind="work", work_for="Studio Lark"
+        )
+        self.assertEqual(named["expense"]["work_for"], "Studio Lark")
+        back = self.call(self.alex, "set_expense_kind", expense_id=old["id"], kind="personal")
+        self.assertNotIn("work_for", back["expense"])
+        self.assertEqual(Expense.objects.get(pk=old["id"]).work_for, "")
+
+    def test_the_page_offers_the_names_and_sums_what_each_owes(self):
+        self.expense(self.alex, description="Train", actual=30, work_for="Northwind Ltd")
+        hotel = self.expense(self.alex, description="Hotel", actual=80, work_for="Studio Lark")
+        self.client.force_login(self.alex)
+        props = pages.props(self.client, reverse("travel:money") + "?year=2026")
+        self.assertEqual(
+            props["owed_back"]["by"],
+            [
+                {"name": "Studio Lark", "total": "80.00"},
+                {"name": "Northwind Ltd", "total": "30.00"},
+            ],
+        )
+        code = Expense.objects.get(pk=hotel["id"]).code
+        edit = pages.props(self.client, reverse("travel:expense_edit", args=[code]))
+        self.assertEqual(edit["work_for_names"], ["Northwind Ltd", "Studio Lark"])
+        self.assertEqual(edit["form"]["fields"]["work_for"]["value"], "Studio Lark")
+        self.client.force_login(self.robin)
+        new = pages.props(self.client, reverse("travel:expense_create"))
+        self.assertEqual(new["work_for_names"], [])
+
+
+class ChartTests(WorkBase):
+    def test_spending_by_month_and_category_leaves_out_what_comes_back(self):
+        self.cost(
+            self.alex, description="Groceries", amount=60, date="2026-03-06", category="groceries"
+        )
+        self.expense(self.alex, description="Haircut", actual=25, category="health")
+        self.expense(
+            self.alex,
+            description="Notebook",
+            actual=7,
+            expense_kind="work",
+            claim="",
+            category="shopping",
+            date="2026-05-02",
+        )
+        self.expense(
+            self.alex, description="Taxi", actual=18, expense_kind="work", category="transport"
+        )
+        self.client.force_login(self.alex)
+        charts = pages.props(self.client, reverse("travel:money") + "?year=2026")["charts"]
+        self.assertEqual(len(charts["months"]), 12)
+        by = {m["name"]: m for m in charts["months"]}
+        march, may = by["March 2026"], by["May 2026"]
+        self.assertEqual((march["personal"], march["shared"], march["work"]), (25.0, 30.0, 0.0))
+        self.assertEqual((may["personal"], may["shared"], may["work"]), (0.0, 0.0, 7.0))
+        self.assertEqual(
+            charts["categories"],
+            [
+                {"label": "Groceries", "value": 30.0},
+                {"label": "Health", "value": 25.0},
+                {"label": "Shopping", "value": 7.0},
+            ],
+        )
+        only = pages.props(self.client, reverse("travel:money") + "?year=2026&kind=work")["charts"]
+        self.assertEqual(only["categories"], [{"label": "Shopping", "value": 7.0}])

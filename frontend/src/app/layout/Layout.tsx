@@ -112,8 +112,11 @@ function Menu() {
   const { page } = useRouter();
   const [small, setSmall] = useState(root.classList.contains("side-small"));
   const [sheet, setSheet] = useState(false);
+  const [open, setOpen] = useState(false);
   const side = useRef<HTMLElement>(null);
   const more = useRef<HTMLButtonElement>(null);
+  const account = useRef<HTMLDivElement>(null);
+  const accountButton = useRef<HTMLButtonElement>(null);
   const by = (key: string) => nav.items.find((i) => i.key === key);
   const current = (i: { active: boolean; exact: boolean }) => (i.active ? (i.exact ? "page" : "true") : undefined);
 
@@ -124,9 +127,20 @@ function Menu() {
     if (sheet) side.current?.focus();
   }, [sheet]);
   // Choosing something in the sheet closes it; so does Escape, or the screen getting wide.
-  useEffect(() => { setSheet(false); }, [page.url]);
+  useEffect(() => { setSheet(false); setOpen(false); }, [page.url]);
+  // The account menu closes on a click anywhere else, and on Escape (focus back on its button).
   useEffect(() => {
-    const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") close(); };
+    if (!open) return;
+    const onDown = (ev: PointerEvent) => { if (!account.current?.contains(ev.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", onDown);
+    account.current?.querySelector<HTMLElement>(".account-menu")?.scrollIntoView({ block: "nearest" });
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [open]);
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      if (open) { setOpen(false); accountButton.current?.focus(); } else close();
+    };
     const phone = matchMedia("(max-width: 760px)");
     const onWide = () => setSheet(false);
     document.addEventListener("keydown", onKey);
@@ -170,20 +184,30 @@ function Menu() {
           ))}
         </nav>
         <div className="side-foot">
-          <a href="/profile/" data-tip={t("Profile and settings")} aria-current={nav.page === "profile" ? "page" : undefined}>
-            <Avatar user={user} aria-hidden="true" />
-            <span className="label">{user.name}<small>{t("Profile and settings")}</small></span>
-          </a>
-          <LanguagePicker />
-          <button type="button" data-tip={t("Light, sepia or dark")} onClick={toggleTheme}>
-            <Icon name="page" className="when-light" /><Icon name="moon" className="when-sepia" /><Icon name="sun" className="when-dark" />
-            <span className="label"><span className="when-light">{t("Sepia mode")}</span><span className="when-sepia">{t("Dark mode")}</span><span className="when-dark">{t("Light mode")}</span></span>
-          </button>
-          {user.office && <a href="/office/" data-tip="Back office" aria-current={page.url.startsWith("/office") || page.url.startsWith("/business") ? "page" : undefined}><Icon name="inbox" /><span className="label">Back office</span></a>}
-          {user.staff && <a href="/admin/" data-tip={t("Admin")}><Icon name="shield" /><span className="label">{t("Admin")}</span></a>}
-          <Form action="/accounts/logout/" native>
-            <button type="submit" data-tip={t("Sign out")}><Icon name="out" /><span className="label">{t("Sign out")}</span></button>
-          </Form>
+          <div className={open ? "account open" : "account"} ref={account}>
+            {/* Everything about you and this device, behind your name: the menu above stays short. */}
+            <div className="account-menu" id="account-menu" role="group" aria-label={t("Your account")} hidden={!open}>
+              <a href="/profile/" aria-current={nav.page === "profile" ? "page" : undefined}>
+                <Icon name="people" /><span className="label">{t("Profile and settings")}</span>
+              </a>
+              <LanguagePicker />
+              <button type="button" onClick={toggleTheme}>
+                <Icon name="page" className="when-light" /><Icon name="moon" className="when-sepia" /><Icon name="sun" className="when-dark" />
+                <span className="label"><span className="when-light">{t("Sepia mode")}</span><span className="when-sepia">{t("Dark mode")}</span><span className="when-dark">{t("Light mode")}</span></span>
+              </button>
+              {user.office && <a href="/office/" aria-current={page.url.startsWith("/office") || page.url.startsWith("/business") ? "page" : undefined}><Icon name="inbox" /><span className="label">Back office</span></a>}
+              {user.staff && <a href="/admin/"><Icon name="shield" /><span className="label">{t("Admin")}</span></a>}
+              <Form action="/accounts/logout/" native>
+                <button type="submit"><Icon name="out" /><span className="label">{t("Sign out")}</span></button>
+              </Form>
+            </div>
+            <button type="button" className="account-button" ref={accountButton} aria-expanded={open} aria-controls="account-menu"
+              data-tip={user.name} onClick={() => setOpen(!open)}>
+              <Avatar user={user} aria-hidden="true" />
+              <span className="label">{user.name}<small>{t("Account, language and more")}</small></span>
+              <Icon name="chevron" className="account-arrow" />
+            </button>
+          </div>
         </div>
       </aside>
       <div className="scrim" onClick={close} />
