@@ -1,0 +1,11 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed %}Hi,{% endblocktranslate %}
+
+{% blocktranslate trimmed with trip=trip.title %}{{ name }} started a shared pot, "{{ trip }}", on {{ site }} and invited you to it: one list of what you spend together, split as you go, with who owes whom.{% endblocktranslate %}
+
+{% blocktranslate trimmed %}Open the invitation to join. It works once. If you don't have an account yet, the link lets you make one, and joining is free:{% endblocktranslate %}
+{{ url }}
+
+{% blocktranslate trimmed %}In the pot you'll see every cost in it, who paid and who owes whom. Nothing in your own account is shared by joining: your own budget, spending and bookings stay private.{% endblocktranslate %}
+
+{% blocktranslate trimmed %}If you weren't expecting this, you can ignore it.{% endblocktranslate %}
+{% endautoescape %}

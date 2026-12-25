@@ -112,7 +112,7 @@ def expense_form(user, data=None, instance=None, initial=None) -> ExpenseForm:
 
 def _may_use_trip(user, trip_id) -> bool:
     """Their own trip, or a group trip they take part in."""
-    trip = Trip.objects.filter(pk=trip_id).first()
+    trip = Trip.objects.filter(pk=trip_id, pot=False).first()
     if trip is None:
         return False
     if trip.owner_id == user.pk:

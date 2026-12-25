@@ -129,7 +129,7 @@ class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
         self.fields["date_precision"].required = False
         self.fields["person"].empty_label = None
         self.fields["companions"].queryset = access.visible_people(user)
-        self.fields["trip"].queryset = Trip.objects.filter(owner=user)
+        self.fields["trip"].queryset = Trip.objects.filter(owner=user, pot=False)
         self.fields["trip"].empty_label = _("No trip")
         self.fields["title"].help_text = _("Optional, e.g. the conference or reason.")
         if not self.instance.pk and not self.initial.get("person"):
@@ -201,7 +201,7 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
         self.fields["stay"].label_from_instance = lambda s: (
             f"{s.person} · {s.label} ({day_month(s.start_date)} – {short_date(s.end_date)})"
         )
-        self.fields["trip"].queryset = Trip.objects.filter(owner=user)
+        self.fields["trip"].queryset = Trip.objects.filter(owner=user, pot=False)
         self.fields["trip"].empty_label = _("No trip")
         if not self.instance.pk and not self.initial.get("person"):
             self.initial["person"] = getattr(user, "person", None)
@@ -492,15 +492,19 @@ class BookingForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.user = user
         # Your own trips, and group trips you take part in (travel/group.py).
-        self.fields["trip"].queryset = Trip.objects.filter(
-            Q(owner=user)
-            | Q(
-                shared=True,
-                members__user=user,
-                members__status="joined",
-                members__role__in=["organiser", "member"],
+        self.fields["trip"].queryset = (
+            Trip.objects.filter(pot=False)
+            .filter(
+                Q(owner=user)
+                | Q(
+                    shared=True,
+                    members__user=user,
+                    members__status="joined",
+                    members__role__in=["organiser", "member"],
+                )
             )
-        ).distinct()
+            .distinct()
+        )
         self.fields["trip"].empty_label = _("No trip")
         # Sharing with a group trip: only offered once the booking is on one.
         trip = self.instance.trip if self.instance.trip_id else None
@@ -635,7 +639,7 @@ class ExpenseForm(forms.ModelForm):
         self.fields["paid_by"].empty_label = "—"
         self.fields["split_with"].queryset = people.exclude(user=user)
         self.fields["settled_with"].queryset = people.exclude(user=user)
-        self.fields["trip"].queryset = Trip.objects.filter(owner=user)
+        self.fields["trip"].queryset = Trip.objects.filter(owner=user, pot=False)
         self.fields["trip"].empty_label = _("No trip")
         self.fields["stay"].queryset = (
             Stay.objects.filter(person__in=access.editable_people(user))

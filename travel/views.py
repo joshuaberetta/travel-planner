@@ -455,7 +455,7 @@ def event_create(request):
         )
     trip_id = request.GET.get("trip")
     if trip_id and trip_id.isdigit():
-        trip = request.user.trips.filter(pk=trip_id).first()
+        trip = request.user.trips.filter(pk=trip_id, pot=False).first()
         if trip:
             initial["trip"] = trip
     form = services.event_form(request.user, request.POST or None, initial=initial)

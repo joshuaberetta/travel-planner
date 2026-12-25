@@ -12,6 +12,7 @@ urlpatterns = [
     path("trips/<str:code>/group/me/", views_group.me, name="group_me"),
     path("trips/<str:code>/group/stops/<int:pk>/", views_group.stop_edit, name="group_stop_edit"),
     path("trips/<str:code>/group/tasks/<int:pk>/", views_group.task_edit, name="group_task_edit"),
+    path("money/pots/new/", views_costs.pot_new, name="pot_new"),
     path("trips/<str:code>/group/costs/", views_costs.group_costs, name="group_costs"),
     path(
         "trips/<str:code>/group/costs/export.<str:kind>",

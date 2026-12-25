@@ -10,7 +10,10 @@ export interface CostFormData {
   values: {
     description: string; amount: string; currency: string; date: string; category: string;
     paid_by: number | null; split: string; parts: Record<string, string>; notes: string;
+    label?: number | string;
   };
+  /** A shared pot's trip labels; none on a group trip. */
+  labels?: [number, string][] | null;
   people: { id: number; name: string; you: boolean }[];
   splits: [string, string][];
   categories: [string, string][];
@@ -79,6 +82,13 @@ export function CostForm({ form, action, errors, submit, receiptsLeft, extra }: 
           <select id="cost-category" name="category" defaultValue={v.category}>
             {form.categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></p>
+        {form.labels && (
+          <p><label htmlFor="cost-label">{t("Trip")}</label>
+            <select id="cost-label" name="label" defaultValue={v.label ?? ""}>
+              <option value="">{t("No trip")}</option>
+              {form.labels.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select></p>
+        )}
       </div>
 
       <fieldset className="cost-split">

@@ -1,6 +1,6 @@
 import { PageHead } from "@/components/bits";
 import { MoneySummary, type TotalsData } from "@/components/Money";
-import { PostButton } from "@/lib/router";
+import { Form, PostButton } from "@/lib/router";
 import { t, T, tn, back } from "../../../i18n";
 
 interface Pair { label: string; planned: string; actual: string; url: string | null }
@@ -14,6 +14,8 @@ interface Props {
   claim: string; year: number; years: number[]; home: string; totals: TotalsData; work: string; personal: string; add_url: string;
   balances: { person: string; owes_you: boolean; size: string; items: number; settle_url: string }[];
   balances_missing: number;
+  /** Shared pots you're in; absent on a trip's or a claim's page. */
+  pots?: { list: { title: string; url: string; people: string[] }[]; can_start: boolean; new_url: string; pricing: string } | null;
   rows: Row[]; categories: Pair[]; months: Pair[]; by_trip: Pair[];
 }
 
@@ -73,6 +75,30 @@ export default function Money(p: Props) {
       )}
       {p.balances_missing > 0 && (
         <p className="small error">{tn("{n} shared item left out: no exchange rate available right now.", "{n} shared items left out: no exchange rate available right now.", p.balances_missing)}</p>
+      )}
+
+      {p.pots && (
+        <section className="money-pots" aria-labelledby="pots">
+          <h2 id="pots">{t("Shared pots")}</h2>
+          <p className="muted small">{t("For what you spend with someone all year, on a trip or not: one list you both see, split as you go, with who owes whom. Each person adds from their own account.")}</p>
+          {p.pots.list.length > 0 && (
+            <ul className="actions-list">
+              {p.pots.list.map((pot) => (
+                <li key={pot.url} className="card">
+                  <a href={pot.url}><b>{pot.title}</b></a>
+                  <span className="muted small">{pot.people.join(", ")}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {p.pots.can_start ? (
+            <Form action={p.pots.new_url} className="form pot-new">
+              <label htmlFor="pot-name" className="sr">{t("Name of a new pot")}</label>
+              <input id="pot-name" name="name" maxLength={200} placeholder={t("Name, such as “Alex and Robin”")} required />
+              <button className="button secondary" type="submit">{t("Start a pot")}</button>
+            </Form>
+          ) : <p className="small"><T text="Shared pots are part of Plus. <a>See the plans</a>" a={<a href={p.pots.pricing} />} /></p>}
+        </section>
       )}
 
       {p.rows.length ? (

@@ -1,0 +1,340 @@
+"""Shared pots: a pot of two accounts, what each owes, labels and totals,
+payments that are never spending, who sees what, and moving a group trip's
+costs in. Every name, place and amount here is made up."""
+
+from datetime import date
+from decimal import Decimal as D
+
+from django.test import TestCase
+from django.urls import reverse
+
+from travel import costs, group, mcp, pots, trips
+from travel.models import Trip
+
+from . import pages
+from .factories import follow, make_group_trip, make_user
+
+
+class Base(TestCase):
+    def setUp(self):
+        self.alex, self.robin, self.sam = make_user("alex"), make_user("robin"), make_user("sam")
+        follow(self.alex, self.robin)
+        self.pot = pots.create(self.alex, "Alex and Robin")
+        group.accept(self.robin, group.invite_user(self.alex, self.pot, self.robin))
+        self.m = {m.user.username: m for m in group.joined(self.pot)}
+
+    def call(self, user, tool, scopes=("read", "write", "budget"), **arguments):
+        reply = mcp.handle(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": tool, "arguments": arguments},
+            },
+            user,
+            set(scopes),
+        )
+        if "error" in reply:
+            return reply["error"]
+        result = reply["result"]
+        return {"error": result} if result.get("isError") else result["structuredContent"]
+
+    def failed(self, reply) -> bool:
+        return bool(reply.get("code") or reply.get("error"))
+
+    def net(self, currency="EUR") -> dict:
+        names = {m.pk: name for name, m in self.m.items()}
+        return {names[k]: v for k, v in costs.balances(self.pot).get(currency, {}).items()}
+
+    def cost(self, user, **arguments):
+        arguments.setdefault("currency", "EUR")
+        arguments.setdefault("date", "2027-03-07")
+        reply = self.call(user, "save_group_cost", code=self.pot.code, **arguments)
+        self.assertFalse(self.failed(reply), reply)
+        return reply["saved"]
+
+
+class BalanceTests(Base):
+    def test_the_four_checks_from_the_request(self):
+        code = self.pot.code
+        # Robin pays 90.00 for a hotel, split equally: both see it, Alex owes 45.00.
+        self.cost(self.robin, description="Hotel in Lisbon", amount=90, category="lodging")
+        for user in (self.alex, self.robin):
+            seen = self.call(user, "get_pot", code=code)
+            self.assertEqual([c["description"] for c in seen["costs"]], ["Hotel in Lisbon"])
+        self.assertEqual(self.net(), {"robin": D("45.00"), "alex": D("-45.00")})
+        # Alex pays 30.00 for something only for Robin: Robin owes Alex 30.00 more.
+        self.cost(self.alex, description="Robin's ferry", amount=30, parts=[{"who": "robin"}])
+        self.assertEqual(self.net(), {"robin": D("15.00"), "alex": D("-15.00")})
+        # Alex pays Robin 15.00 back: the balance moves by 15.00, the year's spending doesn't.
+        before = self.call(self.alex, "get_pot", code=code)["by_year"]
+        paid = self.call(
+            self.alex,
+            "record_group_payment",
+            **{"code": code, "from": "alex", "to": "robin", "amount": 15, "currency": "EUR"},
+        )
+        self.assertFalse(self.failed(paid), paid)
+        self.assertEqual(self.net(), {})
+        after = self.call(self.alex, "get_pot", code=code)
+        self.assertEqual(after["by_year"], before)
+        self.assertEqual(after["by_year"], {"2027": {"EUR": "120.00"}})
+        self.assertEqual(after["spent"], {"EUR": "120.00"})
+
+    def test_something_only_for_whoever_paid_owes_nobody_anything(self):
+        self.cost(self.alex, description="Alex's haircut", amount=25, parts=[{"who": "alex"}])
+        self.assertEqual(self.net(), {})
+        self.assertEqual(
+            self.call(self.robin, "get_pot", code=self.pot.code)["spent"]["EUR"], "25.00"
+        )
+
+    def test_either_can_log_what_the_other_paid(self):
+        saved = self.cost(self.alex, description="Groceries", amount=40, paid_by="robin")
+        self.assertEqual(saved["paid_by"], "robin")
+        self.assertEqual(self.net(), {"robin": D("20.00"), "alex": D("-20.00")})
+
+
+class LabelTests(Base):
+    def test_a_label_or_none_and_totals_by_label_month_year_and_category(self):
+        code = self.pot.code
+        label = self.call(
+            self.alex,
+            "save_pot_label",
+            code=code,
+            name="Lisbon",
+            start="2027-03-01",
+            end="2027-03-10",
+        )["saved"]
+        self.cost(self.alex, description="Tram", amount=10, label="Lisbon", category="transport")
+        # No label given: the one whose dates hold the day.
+        self.assertEqual(self.cost(self.robin, description="Dinner", amount=60)["label"], "Lisbon")
+        # No label at all: counts in the month and the year, and in no trip.
+        plain = self.cost(self.robin, description="Phone plan", amount=20, date="2027-04-02")
+        self.assertNotIn("label", plain)
+        seen = self.call(self.robin, "get_pot", code=code)
+        self.assertEqual(
+            seen["by_label"], {"(no trip)": {"EUR": "20.00"}, "Lisbon": {"EUR": "70.00"}}
+        )
+        self.assertEqual(
+            seen["by_month"], {"2027-03": {"EUR": "70.00"}, "2027-04": {"EUR": "20.00"}}
+        )
+        self.assertEqual(seen["by_year"], {"2027": {"EUR": "90.00"}})
+        self.assertEqual(seen["by_category"]["transport"], {"EUR": "10.00"})
+        # Between two dates, and by label: the totals follow, the balance stays whole.
+        april = self.call(self.robin, "get_pot", code=code, start="2027-04-01", end="2027-04-30")
+        self.assertEqual((april["spent"], len(april["costs"])), ({"EUR": "20.00"}, 1))
+        self.assertEqual(april["balances"], seen["balances"])
+        only = self.call(self.alex, "get_pot", code=code, label=str(label["id"]))
+        self.assertEqual(only["spent"], {"EUR": "70.00"})
+        # An explicit empty label means none, also on a day a label covers.
+        none = self.cost(self.alex, description="Gift", amount=5, label="")
+        self.assertNotIn("label", none)
+
+    def test_an_unknown_label_names_the_ones_there_are(self):
+        pots.save_label(self.alex, self.pot, "Porto")
+        reply = self.call(
+            self.alex,
+            "save_group_cost",
+            code=self.pot.code,
+            description="Taxi",
+            amount=9,
+            currency="EUR",
+            label="Oporto",
+        )
+        self.assertTrue(self.failed(reply))
+        self.assertIn("Porto", str(reply))
+        self.assertEqual(self.pot.costs.count(), 0)
+
+    def test_a_label_name_is_used_once_and_dates_run_forwards(self):
+        pots.save_label(self.alex, self.pot, "Porto")
+        with self.assertRaises(pots.PotError):
+            pots.save_label(self.robin, self.pot, "porto")
+        with self.assertRaises(pots.PotError):
+            pots.save_label(self.robin, self.pot, "Faro", "2027-05-09", "2027-05-01")
+
+    def test_a_dry_run_makes_the_same_checks_and_saves_nothing(self):
+        args = {"code": self.pot.code, "description": "Taxi", "amount": 9, "currency": "EUR"}
+        bad = self.call(self.alex, "save_group_cost", dry_run=True, label="Nowhere", **args)
+        self.assertTrue(self.failed(bad))
+        good = self.call(self.alex, "save_group_cost", dry_run=True, **args)
+        self.assertEqual([p["amount"] for p in good["parts"]], ["4.50", "4.50"])
+        self.assertEqual(self.pot.costs.count(), 0)
+
+
+class PrivacyTests(Base):
+    def test_a_third_account_sees_nothing(self):
+        self.cost(self.alex, description="Dinner", amount=60)
+        code = self.pot.code
+        self.assertEqual(self.call(self.sam, "list_pots")["pots"], [])
+        for tool, extra in (
+            ("get_pot", {}),
+            ("get_group_costs", {}),
+            ("save_pot_label", {"name": "Mine"}),
+            ("save_group_cost", {"description": "x", "amount": 1, "currency": "EUR"}),
+        ):
+            self.assertTrue(self.failed(self.call(self.sam, tool, code=code, **extra)), tool)
+        self.client.force_login(self.sam)
+        self.assertEqual(
+            self.client.get(reverse("travel:group_costs", args=[code])).status_code, 404
+        )
+        self.assertEqual(self.pot.costs.count(), 1)
+
+    def test_money_needs_the_budget_scope(self):
+        reply = self.call(self.alex, "list_pots", scopes=("read", "write"))
+        self.assertTrue(self.failed(reply))
+
+    def test_a_pot_is_nobodys_trip(self):
+        mine = Trip.objects.create(owner=self.alex, title="Azores")
+        self.assertEqual(
+            [s.trip.title for part in trips.list_trips(self.alex) for s in part], ["Azores"]
+        )
+        self.assertEqual(list(group.my_trips(self.alex)), [])
+        self.assertEqual([p.title for p in pots.my_pots(self.robin)], ["Alex and Robin"])
+        listed = self.call(self.alex, "list_trips")
+        self.assertIn(mine.title, str(listed))
+        self.assertNotIn("Alex and Robin", str(listed))
+        self.assertNotIn("Alex and Robin", str(self.call(self.alex, "list_group_trips")))
+        self.assertEqual(self.call(self.alex, "list_pots")["pots"][0]["name"], "Alex and Robin")
+
+    def test_what_is_private_stays_private(self):
+        from travel.models import Expense
+
+        Expense.objects.create(
+            owner=self.alex,
+            description="Secret gift",
+            date=date(2027, 3, 7),
+            actual=80,
+            currency="EUR",
+        )
+        self.cost(self.alex, description="Dinner", amount=60)
+        seen = self.call(self.robin, "get_pot", code=self.pot.code)
+        self.assertNotIn("Secret gift", str(seen))
+        self.assertNotIn("Secret gift", str(self.call(self.robin, "get_budget", year=2027)))
+
+
+class StartTests(Base):
+    def test_starting_and_inviting_through_the_connector(self):
+        follow(self.robin, self.sam)
+        dry = self.call(self.robin, "create_pot", name="Flat", invite=["sam"], dry_run=True)
+        self.assertIn("sam", dry["would"])
+        self.assertEqual(pots.my_pots(self.robin).count(), 1)
+        made = self.call(self.robin, "create_pot", name="Flat", invite=["sam"])
+        flat = pots.get_pot(self.robin, made["code"])
+        self.assertEqual([m.user.username for m in group.pending(flat)], ["sam"])
+        # Not in until they accept: no costs, and not in the split.
+        self.assertTrue(self.failed(self.call(self.sam, "get_pot", code=flat.code)))
+        group.accept(self.sam, group.pending(flat).get())
+        self.assertEqual(len(self.call(self.sam, "get_pot", code=flat.code)["people"]), 2)
+
+    def test_a_stranger_cannot_be_invited_and_nothing_is_started(self):
+        reply = self.call(self.robin, "create_pot", name="Flat", invite=["sam"])
+        self.assertTrue(self.failed(reply))
+        self.assertEqual(pots.my_pots(self.robin).count(), 1)
+
+    def test_the_page_shows_this_month_this_year_and_by_trip(self):
+        today = date.today()
+        pots.save_label(self.alex, self.pot, "Lisbon", today, today)
+        self.cost(self.alex, description="Tram", amount=10, date=today.isoformat())
+        self.cost(self.alex, description="Gift", amount=5, date=today.isoformat(), label="")
+        self.client.force_login(self.robin)
+        props = pages.props(self.client, reverse("travel:group_costs", args=[self.pot.code]))
+        pot = props["pot"]
+        self.assertEqual(pot["month"], [{"amount": "15.00", "currency": "EUR"}])
+        self.assertEqual(pot["year"], [{"amount": "15.00", "currency": "EUR"}])
+        self.assertEqual([b["name"] for b in pot["by_label"]], ["Lisbon", "No trip"])
+        self.assertEqual(props["form"]["labels"][0][1], "Lisbon")
+        # The trip page of a pot is its costs; Money lists the pot.
+        trip_page = self.client.get(reverse("travel:group_trip", args=[self.pot.code]))
+        self.assertRedirects(trip_page, reverse("travel:group_costs", args=[self.pot.code]))
+        money = pages.props(self.client, reverse("travel:money"))
+        self.assertEqual([p["title"] for p in money["pots"]["list"]], ["Alex and Robin"])
+
+    def test_starting_one_on_the_page_and_adding_a_cost_with_a_label(self):
+        self.client.force_login(self.alex)
+        made = self.client.post(reverse("travel:pot_new"), {"name": "Road trip"})
+        pot = pots.my_pots(self.alex).get(title="Road trip")
+        self.assertRedirects(made, reverse("travel:group_people", args=[pot.code]))
+        here = reverse("travel:group_costs", args=[pot.code])
+        self.client.post(here, {"do": "label", "name": "Coast", "start": "", "end": ""})
+        label = pots.labels(pot).get()
+        me = group.joined(pot).get()
+        self.client.post(
+            here,
+            {
+                "do": "add",
+                "description": "Fuel",
+                "amount": "50",
+                "currency": "EUR",
+                "date": "2027-06-01",
+                "category": "transport",
+                "paid_by": me.pk,
+                "split": "equal",
+                f"in_{me.pk}": "on",
+                "label": label.pk,
+            },
+        )
+        self.assertEqual(pot.costs.get().label, label)
+
+
+class MoveTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.trip = make_group_trip(self.alex, title="Sicily", members=[self.robin])
+        t = {m.user.username: m for m in group.joined(self.trip)}
+        for payer, amount, parts in (
+            ("alex", "90.00", ("alex", "robin")),
+            ("robin", "30.00", ("alex",)),
+        ):
+            costs.save_cost(
+                self.alex,
+                self.trip,
+                {
+                    "description": "Stay",
+                    "amount": amount,
+                    "currency": "EUR",
+                    "date": date(2027, 5, 2),
+                    "paid_by": t[payer].pk,
+                    "split": "equal",
+                    "parts": {t[k].pk: None for k in parts},
+                },
+            )
+        costs.record_payment(self.robin, self.trip, t["robin"].pk, t["alex"].pk, "5", "EUR")
+        self.t = t
+
+    def trip_net(self) -> dict:
+        names = {m.pk: name for name, m in self.t.items()}
+        return {names[k]: v for k, v in costs.balances(self.trip).get("EUR", {}).items()}
+
+    def test_the_balances_move_over_unchanged_under_a_label(self):
+        before = self.trip_net()
+        self.assertEqual(before, {"alex": D("10.00"), "robin": D("-10.00")})
+        dry = self.call(
+            self.alex,
+            "move_costs_to_pot",
+            from_code=self.trip.code,
+            pot_code=self.pot.code,
+            dry_run=True,
+        )
+        self.assertIn("3 costs", dry["would"])
+        self.assertEqual(self.pot.costs.count(), 0)
+        moved = self.call(
+            self.alex, "move_costs_to_pot", from_code=self.trip.code, pot_code=self.pot.code
+        )
+        self.assertFalse(self.failed(moved), moved)
+        self.assertEqual(self.net(), before)
+        self.assertEqual(self.trip_net(), {})
+        seen = self.call(self.robin, "get_pot", code=self.pot.code)
+        self.assertEqual(seen["by_label"], {"Sicily": {"EUR": "120.00"}})
+
+    def test_only_the_organiser_moves_and_everyone_has_to_be_in_the_pot(self):
+        reply = self.call(
+            self.robin, "move_costs_to_pot", from_code=self.trip.code, pot_code=self.pot.code
+        )
+        self.assertTrue(self.failed(reply))
+        follow(self.alex, self.sam)
+        solo = pots.create(self.alex, "Just me")
+        reply = self.call(
+            self.alex, "move_costs_to_pot", from_code=self.trip.code, pot_code=solo.code
+        )
+        self.assertTrue(self.failed(reply))
+        self.assertIn("robin", str(reply))
+        self.assertEqual(self.trip.costs.count(), 3)

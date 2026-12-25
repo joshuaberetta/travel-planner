@@ -5,7 +5,7 @@ import "../../../styles/group.css";
 import { t, tn } from "../../../i18n";
 
 interface Props {
-  invitation: { trip: string; by: string; role: string; role_label: string; members: number; sees: string[]; assistant: boolean } | null;
+  invitation: { trip: string; by: string; role: string; role_label: string; members: number; sees: string[]; assistant: boolean; pot?: boolean } | null;
   /** Set for someone who isn't signed in: where to make an account or sign in, coming back here after. */
   guest?: { signup: string; login: string; can_sign_up: boolean } | null;
 }
@@ -26,13 +26,15 @@ export default function Join({ invitation: i, guest }: Props) {
         <span className="g-invite-mark"><Icon name="people" /></span>
         <h1>{i.by ? t("{by} invited you to “{trip}”", { by: i.by, trip: i.trip }) : t("You're invited to “{trip}”", { trip: i.trip })}</h1>
         <p className="muted">
-          {i.role === "viewer" ? t("As view-only: you can follow along, not change things.") : t("As a member: you can add to the route, tasks, ideas and the feed.")}{" "}
-          {tn("{n} person is on it so far.", "{n} people are on it so far.", i.members)}
+          {i.pot ? t("A shared pot: one list of what you spend together, split as you go.")
+            : i.role === "viewer" ? t("As view-only: you can follow along, not change things.") : t("As a member: you can add to the route, tasks, ideas and the feed.")}{" "}
+          {i.pot ? tn("{n} person is in it so far.", "{n} people are in it so far.", i.members) : tn("{n} person is on it so far.", "{n} people are on it so far.", i.members)}
         </p>
-        <h2>{t("On the trip you'll see")}</h2>
+        <h2>{i.pot ? t("In the pot you'll see") : t("On the trip you'll see")}</h2>
         <ul>{i.sees.map((s) => <li key={s}>{s}</li>)}</ul>
         <p className="small muted">
-          {t("Joining shares nothing from your own account. The others see your name, what you add to the trip, and bookings or a budget only if you choose to show them. You can leave whenever you like.")}
+          {i.pot ? t("Joining shares nothing from your own account: your own budget, spending and bookings stay private. The others see your name and what you add to the pot. You can leave whenever you like.")
+            : t("Joining shares nothing from your own account. The others see your name, what you add to the trip, and bookings or a budget only if you choose to show them. You can leave whenever you like.")}
         </p>
         {guest ? (
           <>

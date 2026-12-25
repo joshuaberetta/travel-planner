@@ -253,7 +253,7 @@ def _mine(user, arguments) -> tuple[str, list[Stay]]:
     trip_id, ids = arguments.get("trip_id"), arguments.get("stay_ids")
     stays = Stay.objects.filter(person__user=user).select_related("place", "person")
     if trip_id is not None:
-        trip = Trip.objects.filter(owner=user, **services.by_ref(trip_id)).first()
+        trip = Trip.objects.filter(owner=user, pot=False, **services.by_ref(trip_id)).first()
         if trip is None:
             raise RpcError(INVALID_PARAMS, f"No trip of yours with id {trip_id}")
         return trip.title, list(stays.filter(trip=trip))
