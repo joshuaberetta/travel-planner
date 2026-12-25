@@ -125,10 +125,11 @@ def client_error(request):
 def plans_feed(request) -> dict:
     """Everything the timeline, lines, map and list draw: all the viewer may
     see. The filters work in the browser, on this."""
+    g = access.grants(request.user)  # worked out once for both
     data = services.feed(
         request.user,
-        access.visible_stays(request.user),
-        access.visible_events(request.user),
+        access.visible_stays(request.user, g),
+        access.visible_events(request.user, g),
         joint=True,
     )
     data["today"] = pagedata.today()

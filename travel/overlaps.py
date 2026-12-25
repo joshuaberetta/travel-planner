@@ -204,13 +204,16 @@ def sync(viewer, today: date | None = None) -> tuple[list[Overlap], list[Overlap
             )
             continue
         material = any(getattr(row, name) != fields[name] for name in _MATERIAL)
+        # Opening the page runs this: write only what is different.
+        differs = any(getattr(row, name) != value for name, value in fields.items())
         for name, value in fields.items():
             setattr(row, name, value)
         if material:
             row.changed = now
             row.notified_at = None
             changed.append(row)
-        row.save()
+        if differs or material:
+            row.save()
     return new, changed
 
 

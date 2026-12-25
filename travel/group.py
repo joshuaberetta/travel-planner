@@ -476,7 +476,8 @@ def _email(to: str, subject: str, template: str, context: dict) -> bool:
             [to],
         )
     except Exception:  # noqa: BLE001 - email trouble must not block the action
-        log.exception("Could not send %r", subject)
+        # The subject holds people's names and trip titles: the template says enough.
+        log.exception("Could not send a group email (%s)", template)
         return False
     return True
 
