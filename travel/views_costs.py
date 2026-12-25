@@ -89,7 +89,7 @@ def _form(trip, user, cost=None, posted=None) -> dict:
             "label": cost.label_id or "",
         }
     else:
-        last = TripCost.objects.filter(trip=trip, is_payment=False).first()
+        last = costs.costs(trip).filter(is_payment=False).first()
         values = {
             "description": "",
             "amount": "",
@@ -193,6 +193,24 @@ def _pot_props(request, trip, rows) -> dict:
             if costs.can_add(request.user, trip)
             else []
         ),
+        "removed": (
+            [
+                {
+                    "id": c.pk,
+                    "description": c.description,
+                    "amount": _money(c.amount),
+                    "currency": c.currency,
+                    "by": costs.notify.display_name(c.deleted_by) if c.deleted_by_id else "",
+                }
+                for c in costs.removed(trip, 5)
+            ]
+            if costs.can_add(request.user, trip)
+            else []
+        ),
+        "changes": [
+            {"who": c["who"], "what": c["what"], "when": pagedata.day(c["when"].date(), "j M")}
+            for c in costs.changes(trip, 12)
+        ],
         "urls": {"people": url("group_people", trip.code), "money": url("money")},
     }
 
@@ -311,7 +329,15 @@ def group_costs(request, code):
         elif do == "delete":
             cost = _cost(trip, request.POST.get("id"))
             costs.delete_cost(request.user, cost)
-            messages.success(request, _("Deleted “%(title)s”.") % {"title": cost.description})
+            messages.success(
+                request,
+                (
+                    _("Removed “%(title)s”. You can put it back below.")
+                    if trip.pot
+                    else _("Deleted “%(title)s”.")
+                )
+                % {"title": cost.description},
+            )
         elif do == "payment":
             post = request.POST
             costs.record_payment(
@@ -323,6 +349,9 @@ def group_costs(request, code):
                 post.get("currency"),
             )
             messages.success(request, _("Payment recorded."))
+        elif do == "restore" and trip.pot:
+            cost = costs.restore_cost(request.user, trip, request.POST.get("id"))
+            messages.success(request, _("Put “%(title)s” back.") % {"title": cost.description})
         elif do == "label" and trip.pot:
             post = request.POST
             label = pots.save_label(

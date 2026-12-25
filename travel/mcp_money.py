@@ -370,6 +370,12 @@ def _list_bookings(user, arguments: dict, channel="mcp") -> dict:
 
 def _add_expense(user, arguments: dict, channel="mcp") -> dict:
     existing = _owned(user, Expense, arguments)
+    ref = str(arguments.get("external_ref") or "").strip()[:200]
+    matched = False
+    if existing is None and ref:
+        # The same reference twice is the same expense: update it, don't add another.
+        existing = Expense.objects.filter(owner=user, external_ref=ref).order_by("pk").first()
+        matched = existing is not None
     data = _amounts(_form_data(arguments, EXPENSE_ARGS))
     if existing is None:
         booking = Booking.objects.filter(owner=user, pk=data.get("booking")).first()
@@ -390,7 +396,11 @@ def _add_expense(user, arguments: dict, channel="mcp") -> dict:
         data.setdefault("category", Expense.Kind.OTHER)
 
     def run(dry):
-        return _saved(services.save_expense(user, data, existing, channel), dry)
+        saved = services.save_expense(user, data, existing, channel)
+        if ref and saved.external_ref != ref:
+            saved.external_ref = ref
+            saved.save(update_fields=["external_ref"])
+        return _saved(saved, dry, matched)
 
     return _run_write(arguments, run)
 
@@ -540,6 +550,11 @@ BOOKING_PROPS = {
     "refund": {**AMOUNT, "description": "What comes back if cancelled by then (default: all)"},
 }
 EXPENSE_PROPS = {
+    "external_ref": {
+        "type": "string",
+        "description": "Where it came from, such as an email's message id. The same "
+        "reference again updates that expense instead of adding another.",
+    },
     "description": {"type": "string"},
     "category": {"type": "string", "enum": [c for c, _ in Expense.Kind.choices]},
     "date": {**DATE, "description": "When paid, or the day it's for (default today)"},

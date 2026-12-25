@@ -154,6 +154,61 @@ def label_for(pot, day: date) -> PotLabel | None:
     return min(found, key=lambda x: (x.end_date - x.start_date, x.pk)) if found else None
 
 
+# --- Defaults for a quick entry ---------------------------------------------------
+
+
+def currency_on(user, day: date) -> tuple[str, str]:
+    """(currency, country code) of where the user is staying on `day`, from
+    their own stays: what they pay in there, not their home currency.
+    ("", "") when they have no stay that day or the country isn't known."""
+    from .country_currency import of_country
+    from .models import Stay
+
+    stays = (
+        Stay.objects.filter(person__user=user, start_date__lte=day, end_date__gte=day)
+        .select_related("place")
+        .order_by("-start_date", "-pk")
+    )
+    for stay in stays:
+        currency = of_country(stay.place.country)
+        if currency:
+            return currency, stay.place.country
+    return "", ""
+
+
+# A few plain words are enough to file an entry. First match wins, so the
+# narrower words come first ("supermarket" before "market").
+WORDS = (
+    ("groceries", "grocer supermarket market bakery butcher"),
+    ("health", "pharmacy chemist doctor dentist clinic hospital medicine physio optician"),
+    (
+        "food",
+        "dinner lunch breakfast brunch restaurant cafe café coffee bar drinks pizza meal "
+        "takeaway snack",
+    ),
+    ("lodging", "hotel hostel airbnb apartment rent room guesthouse"),
+    (
+        "transport",
+        "taxi train bus metro flight ferry fuel petrol parking toll tram car bike ticket uber",
+    ),
+    ("insurance", "insurance"),
+    ("fees", "visa fee atm bank"),
+    ("activities", "museum tour concert cinema show class entry spa gym"),
+    ("shopping", "shop shopping clothes shoes gift souvenir book"),
+)
+
+
+def guess_category(text: str) -> str:
+    """A category from the words of a description, or "" when none fits."""
+    words = set("".join(c if c.isalpha() else " " for c in str(text or "").casefold()).split())
+    for category, known in WORDS:
+        if words & set(known.split()) or any(
+            w.startswith(k) for w in words for k in known.split() if len(k) > 5
+        ):
+            return category
+    return ""
+
+
 # --- Totals -------------------------------------------------------------------
 
 

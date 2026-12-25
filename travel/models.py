@@ -839,10 +839,13 @@ class Expense(CodeMixin, models.Model):
     class Kind(models.TextChoices):
         TRANSPORT = "transport", _l("Transport")
         LODGING = "lodging", _l("Lodging")
-        FOOD = "food", _l("Food and drink")
+        FOOD = "food", _l("Eating out")
+        GROCERIES = "groceries", _l("Groceries")
         FEES = "fees", _l("Visas and fees")
         INSURANCE = "insurance", _l("Insurance")
         ACTIVITIES = "activities", _l("Activities")
+        HEALTH = "health", _l("Health")
+        SHOPPING = "shopping", _l("Shopping")
         OTHER = "other", _l("Other")
 
     class Claim(models.TextChoices):
@@ -894,6 +897,14 @@ class Expense(CodeMixin, models.Model):
         help_text=_l("People you've squared up with for this one."),
     )
     notes = models.TextField(blank=True)
+    external_ref = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text=_l(
+            "Where it came from, such as an email's message id: the same reference "
+            "updates this expense instead of adding another."
+        ),
+    )
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
