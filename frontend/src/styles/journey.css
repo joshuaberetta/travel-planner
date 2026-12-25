@@ -85,6 +85,7 @@ a.jr-block:hover { background-color: color-mix(in srgb, var(--accent) 8%, transp
 /* Days with a friend: a ring round that part of the column, in front of the cards, and who it is. */
 .jr-down .jr-meet { --w: calc((100% - var(--gutter)) / var(--people)); inset-inline-start: calc(var(--gutter) + var(--col) * var(--w)); width: var(--w); z-index: 5; border-radius: 6px; background: color-mix(in srgb, var(--glow) 16%, transparent); box-shadow: inset 0 0 0 2.5px var(--glow), 0 0 0 1.5px var(--card); }
 .jr-down .jr-meet span { position: absolute; inset-inline-end: 6px; bottom: 0; transform: translateY(50%); max-width: calc(100% - 12px); box-shadow: 0 0 0 1.5px var(--card); padding: 0.05rem 0.4rem; border-radius: 6px; background: var(--glow); color: var(--on-glow); font-size: 0.66rem; font-weight: 650; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jr-down .jr-meet.lead span { bottom: auto; top: 0; transform: translateY(-50%); }
 .jr-down .jr-stay.inner { box-shadow: 0 0 0 2px var(--card), 0 6px 14px -8px rgba(31, 27, 22, .45); }
 .jr-down .jr-mark { inset-inline-start: auto; inset-inline-end: 2px; max-width: 80%; z-index: 3; height: auto; padding-block: 1px; padding-inline: 3px 5px; border-radius: 6px; background: var(--card); font-size: 0.7rem; white-space: normal; line-height: 1.2; }
 .jr-down .jr-mark { align-items: flex-start; } .jr-down .jr-mark > i { margin-top: 3px; }

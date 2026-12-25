@@ -479,8 +479,12 @@ function Down({ feed, today, blocks = [] }: Props) {
           {together.flatMap((m) => [[m.a, m.b], [m.b, m.a]].map(([person, other]) => {
             const col = column(person), friend = feed.people.find((p) => p.id === other);
             if (col < 0 || !friend) return null;
+            // The label hangs on the band's lower edge. When another band starts where this
+            // one ends (with a friend one day, near them the next), its label would land on
+            // this one: so this one's goes on the upper edge instead.
+            const followed = together.some((o) => o !== m && o.start === m.end && (o.a === person || o.b === person));
             return (
-              <div key={`${m.key}-${person}`} className="jr-meet" aria-hidden="true" style={{ top: y(m.start), height: y(m.end) - y(m.start), "--col": col } as CSSProperties}>
+              <div key={`${m.key}-${person}`} className={`jr-meet${followed ? " lead" : ""}`} aria-hidden="true" style={{ top: y(m.start), height: y(m.end) - y(m.start), "--col": col } as CSSProperties}>
                 <span>{m.close ? (friend.is_me ? t("Near you") : t("Near {name}", { name: friend.name })) : friend.is_me ? t("With you") : t("With {name}", { name: friend.name })}</span>
               </div>
             );
