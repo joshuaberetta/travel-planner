@@ -77,15 +77,13 @@ class BalanceTests(Base):
         self.assertEqual(self.net(), {})
         after = self.call(self.alex, "get_pot", code=code)
         self.assertEqual(after["by_year"], before)
-        self.assertEqual(after["by_year"], {"2027": {"EUR": "120.00"}})
-        self.assertEqual(after["spent"], {"EUR": "120.00"})
+        self.assertEqual(after["by_year"], {"2027": "120.00"})
+        self.assertEqual((after["spent"], after["currency"]), ("120.00", "EUR"))
 
     def test_something_only_for_whoever_paid_owes_nobody_anything(self):
         self.cost(self.alex, description="Alex's haircut", amount=25, parts=[{"who": "alex"}])
         self.assertEqual(self.net(), {})
-        self.assertEqual(
-            self.call(self.robin, "get_pot", code=self.pot.code)["spent"]["EUR"], "25.00"
-        )
+        self.assertEqual(self.call(self.robin, "get_pot", code=self.pot.code)["spent"], "25.00")
 
     def test_either_can_log_what_the_other_paid(self):
         saved = self.cost(self.alex, description="Groceries", amount=40, paid_by="robin")
@@ -111,20 +109,16 @@ class LabelTests(Base):
         plain = self.cost(self.robin, description="Phone plan", amount=20, date="2027-04-02")
         self.assertNotIn("label", plain)
         seen = self.call(self.robin, "get_pot", code=code)
-        self.assertEqual(
-            seen["by_label"], {"(no trip)": {"EUR": "20.00"}, "Lisbon": {"EUR": "70.00"}}
-        )
-        self.assertEqual(
-            seen["by_month"], {"2027-03": {"EUR": "70.00"}, "2027-04": {"EUR": "20.00"}}
-        )
-        self.assertEqual(seen["by_year"], {"2027": {"EUR": "90.00"}})
-        self.assertEqual(seen["by_category"]["transport"], {"EUR": "10.00"})
+        self.assertEqual(seen["by_label"], {"(no trip)": "20.00", "Lisbon": "70.00"})
+        self.assertEqual(seen["by_month"], {"2027-03": "70.00", "2027-04": "20.00"})
+        self.assertEqual(seen["by_year"], {"2027": "90.00"})
+        self.assertEqual(seen["by_category"]["transport"], "10.00")
         # Between two dates, and by label: the totals follow, the balance stays whole.
         april = self.call(self.robin, "get_pot", code=code, start="2027-04-01", end="2027-04-30")
-        self.assertEqual((april["spent"], len(april["costs"])), ({"EUR": "20.00"}, 1))
+        self.assertEqual((april["spent"], len(april["costs"])), ("20.00", 1))
         self.assertEqual(april["balances"], seen["balances"])
         only = self.call(self.alex, "get_pot", code=code, label=str(label["id"]))
-        self.assertEqual(only["spent"], {"EUR": "70.00"})
+        self.assertEqual(only["spent"], "70.00")
         # An explicit empty label means none, also on a day a label covers.
         none = self.cost(self.alex, description="Gift", amount=5, label="")
         self.assertNotIn("label", none)
@@ -323,7 +317,7 @@ class MoveTests(Base):
         self.assertEqual(self.net(), before)
         self.assertEqual(self.trip_net(), {})
         seen = self.call(self.robin, "get_pot", code=self.pot.code)
-        self.assertEqual(seen["by_label"], {"Sicily": {"EUR": "120.00"}})
+        self.assertEqual(seen["by_label"], {"Sicily": "120.00"})
 
     def test_only_the_organiser_moves_and_everyone_has_to_be_in_the_pot(self):
         reply = self.call(
@@ -400,7 +394,7 @@ class QuickEntryTests(Base):
         gone = self.call(self.robin, "delete_group_cost", code=self.pot.code, cost_id=made["id"])
         self.assertIn("restore_group_cost", gone["note"])
         seen = self.call(self.alex, "get_pot", code=self.pot.code)
-        self.assertEqual((seen["costs"], seen["spent"], seen["balances"]), ([], {}, []))
+        self.assertEqual((seen["costs"], seen["spent"], seen["balances"]), ([], "0.00", []))
         self.assertEqual([r["removed_by"] for r in seen["removed"]], ["robin"])
         back = self.call(self.robin, "restore_group_cost", code=self.pot.code, cost_id=made["id"])
         self.assertEqual(back["restored"]["amount"], "45.00")
@@ -636,3 +630,174 @@ class CountedOnceTests(Base):
         # Robin is offered none of Alex's bookings.
         self.client.force_login(self.robin)
         self.assertEqual(pages.props(self.client, here)["pot"]["bookings"], [])
+
+
+class OneCurrencyTests(Base):
+    """A pot's balance and totals are in one currency; each cost keeps its own."""
+
+    RATES = {"USD": D("1.25"), "JPY": D("160")}  # per euro, made up
+
+    def setUp(self):
+        super().setUp()
+        from unittest import mock
+
+        from .. import money
+
+        def fetch(day):
+            # No rates on the 9th, as on a day the source skips.
+            return None if day == date(2026, 3, 9) else dict(self.RATES)
+
+        patcher = mock.patch.object(money, "_fetch", side_effect=fetch)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.call(self.alex, "set_pot_currency", code=self.pot.code, currency="USD")
+        self.add = {"code": self.pot.code, "date": "2026-03-07"}
+
+    def cost(self, user, **arguments):
+        return self.call(user, "save_group_cost", **{**self.add, **arguments})
+
+    def pot_now(self, user=None):
+        return self.call(user or self.alex, "get_pot", code=self.pot.code)
+
+    def test_euro_yen_and_lari_show_one_balance_in_the_pots_currency(self):
+        self.cost(self.alex, description="Hotel", amount=80, currency="EUR")  # 100.00 USD
+        self.cost(self.robin, description="Sushi", amount=3200, currency="JPY")  # 25.00 USD
+        lari = self.cost(
+            self.alex, description="Taxi", amount=50, currency="GEL", charged_amount=18
+        )
+        self.assertEqual(lari["in_pot_currency"], "18.00 USD")
+        self.assertEqual(lari["saved"]["charged"], "18.00 USD")
+        seen = self.pot_now()
+        self.assertEqual((seen["currency"], seen["spent"]), ("USD", "143.00"))
+        # Each cost keeps what was entered.
+        self.assertEqual(
+            seen["spent_as_entered"], {"EUR": "80.00", "GEL": "50.00", "JPY": "3200.00"}
+        )
+        kept = {c["description"]: (c["amount"], c["currency"]) for c in seen["costs"]}
+        self.assertEqual(kept["Taxi"], ("50.00", "GEL"))
+        # One balance: Alex paid 118.00 of 143.00, so is owed 46.50.
+        self.assertEqual(
+            [(b["who"], b["balance"], b["currency"]) for b in seen["balances"]],
+            [("alex", "46.50", "USD"), ("robin", "-46.50", "USD")],
+        )
+        self.assertEqual(
+            [(s["from"], s["to"], s["amount"], s["currency"]) for s in seen["to_settle"]],
+            [("robin", "alex", "46.50", "USD")],
+        )
+        self.assertEqual((seen["approximate"], seen["left_out"]), (False, []))
+        # The page says the same.
+        self.client.force_login(self.robin)
+        page = pages.props(self.client, reverse("travel:group_costs", args=[self.pot.code]))
+        self.assertEqual([b["currency"] for b in page["balances"]], ["USD"])
+        self.assertEqual(page["balances"][0]["settle"][0]["amount"], "46.50")
+        self.assertEqual(page["pot"]["currency"], "USD")
+
+    def test_a_cost_with_no_rate_is_saved_and_said_to_be_left_out(self):
+        self.cost(self.alex, description="Hotel", amount=80, currency="EUR")
+        for dry in (True, False):
+            lari = self.cost(self.alex, description="Taxi", amount=50, currency="GEL", dry_run=dry)
+            self.assertFalse(self.failed(lari))
+        self.assertIn("no rate for GEL", lari["no_rate"])
+        seen = self.pot_now(self.robin)
+        # Nothing breaks: the total and the balance show, and say what they leave out.
+        self.assertEqual(seen["spent"], "100.00")
+        self.assertEqual([b["balance"] for b in seen["balances"]], ["50.00", "-50.00"])
+        self.assertEqual(
+            [(c["description"], c["amount"], c["currency"]) for c in seen["left_out"]],
+            [("Taxi", "50.00", "GEL")],
+        )
+        self.assertTrue(next(c for c in seen["costs"] if c["description"] == "Taxi")["left_out"])
+        self.client.force_login(self.robin)
+        page = pages.props(self.client, reverse("travel:group_costs", args=[self.pot.code]))
+        self.assertEqual([c["description"] for c in page["pot"]["left_out"]], ["Taxi"])
+        # Giving a rate once is enough: this cost counts, and so does the next
+        # one in lari, with no question, marked approximate.
+        self.cost(self.alex, cost_id=lari["saved"]["id"], rate=0.4)
+        again = self.cost(self.robin, description="Bread", amount=10, currency="GEL")
+        self.assertEqual((again["in_pot_currency"], again["approximate"]), ("4.00 USD", True))
+        self.assertNotIn("no_rate", again)
+        seen = self.pot_now()
+        self.assertEqual(
+            (seen["spent"], seen["left_out"], seen["approximate"]), ("124.00", [], True)
+        )
+
+    def test_a_day_with_no_rate_uses_the_nearest_earlier_one_marked_approximate(self):
+        self.cost(self.alex, description="Hotel", amount=80, currency="EUR")
+        late = self.cost(
+            self.alex, description="Train", amount=40, currency="EUR", date="2026-03-09"
+        )
+        self.assertEqual((late["in_pot_currency"], late["approximate"]), ("50.00 USD", True))
+        seen = self.pot_now()
+        self.assertEqual((seen["spent"], seen["approximate"]), ("150.00", True))
+        rough = {c["description"]: c.get("approximate", False) for c in seen["costs"]}
+        self.assertEqual(rough, {"Hotel": False, "Train": True})
+
+    def test_a_second_source_fills_in_what_the_first_does_not_publish(self):
+        from unittest import mock
+
+        from django.test import override_settings
+
+        from .. import money
+
+        reply = mock.Mock()
+        reply.json.return_value = {"date": "2026-03-07", "eur": {"gel": 3.125, "btc": 0.00002}}
+        with (
+            override_settings(FX_SECOND_URL="https://rates.example/{date}/eur.json"),
+            mock.patch.object(money.requests, "get", return_value=reply) as get,
+        ):
+            lari = self.cost(self.alex, description="Taxi", amount=50, currency="GEL")
+            self.cost(self.alex, description="Bread", amount=10, currency="GEL")
+        self.assertEqual(get.call_args.args[0], "https://rates.example/2026-03-07/eur.json")
+        self.assertEqual(get.call_count, 1)  # asked once for the day
+        # 50 GEL / 3.125 * 1.25 = 20.00 USD, at the day's own rate.
+        self.assertEqual(lari["in_pot_currency"], "20.00 USD")
+        self.assertNotIn("approximate", lari)
+        self.assertEqual(self.pot_now()["spent"], "24.00")
+
+    def test_the_currency_can_change_and_only_members_change_it(self):
+        self.cost(self.alex, description="Hotel", amount=80, currency="EUR")
+        self.assertEqual(self.pot_now()["spent"], "100.00")
+        dry = self.call(
+            self.robin, "set_pot_currency", code=self.pot.code, currency="EUR", dry_run=True
+        )
+        self.assertEqual((dry["dry_run"], self.pot_now()["currency"]), (True, "USD"))
+        self.call(self.robin, "set_pot_currency", code=self.pot.code, currency="EUR")
+        seen = self.pot_now()
+        self.assertEqual((seen["currency"], seen["spent"]), ("EUR", "80.00"))
+        for bad in (
+            self.call(self.sam, "set_pot_currency", code=self.pot.code, currency="USD"),
+            self.call(self.alex, "set_pot_currency", code=self.pot.code, currency="ZZZ"),
+        ):
+            self.assertTrue(self.failed(bad))
+        self.client.force_login(self.alex)
+        here = reverse("travel:group_costs", args=[self.pot.code])
+        self.client.post(here, {"do": "currency", "currency": "JPY"})
+        self.assertEqual(self.pot_now()["currency"], "JPY")
+        # A new pot starts in its maker's home currency.
+        self.assertEqual(pots.currency(pots.create(self.alex, "Another")), "EUR")
+
+    def test_a_group_trip_stays_per_currency(self):
+        trip = make_group_trip(self.alex, title="Sicily", members=[self.robin])
+        for amount, currency in ((80, "EUR"), (3200, "JPY")):
+            self.call(
+                self.alex,
+                "save_group_cost",
+                code=trip.code,
+                description="x",
+                amount=amount,
+                currency=currency,
+                date="2026-03-07",
+            )
+        seen = self.call(self.alex, "get_group_costs", code=trip.code)
+        self.assertEqual(seen["spent"], {"EUR": "80.00", "JPY": "3200.00"})
+        self.assertEqual(sorted({b["currency"] for b in seen["balances"]}), ["EUR", "JPY"])
+        charged = self.call(
+            self.alex,
+            "save_group_cost",
+            code=trip.code,
+            description="y",
+            amount=5,
+            currency="GEL",
+            charged_amount=2,
+        )
+        self.assertTrue(self.failed(charged))

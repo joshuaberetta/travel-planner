@@ -545,6 +545,8 @@ class Trip(CodeMixin, models.Model):
             "with no route or dates. Never listed among anyone's trips."
         ),
     )
+    # A pot's one currency for its balance and totals; each cost keeps its own.
+    pot_currency = models.CharField(max_length=3, blank=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 

@@ -7095,6 +7095,11 @@ msgstr "صفحة المساعد"
 msgid "The assistant works on a group trip when its organiser is on Plus or Max."
 msgstr "يعمل المساعد في الرحلة الجماعية عندما يكون منظّمها مشتركًا في Plus أو Max."
 
+#: travel/views_costs.py
+#, python-format
+msgid "The balance and totals are now in %(code)s."
+msgstr "الرصيد والمجاميع الآن بعملة %(code)s."
+
 #: travel/models_seasons.py
 msgid "The best time"
 msgstr "أفضل وقت"
@@ -7885,6 +7890,10 @@ msgstr "يُستخدم لون بصيغة مثل ‎#2563eb."
 msgid "Use a positive amount (refunds: lower the amount)."
 msgstr "يُستخدم مبلغ موجب (للمبالغ المستردة: يُخفَّض المبلغ)."
 
+#: travel/pots.py
+msgid "Use a three-letter currency code, e.g. EUR."
+msgstr "استخدم رمز عملة من ثلاثة أحرف، مثل EUR."
+
 #: travel/forms.py travel/forms_group.py
 msgid "Use the three-letter code, e.g. EUR."
 msgstr "يُستخدم الرمز المكوّن من ثلاثة أحرف، مثل EUR."
@@ -8535,6 +8544,10 @@ msgstr "لا يمكنك إضافة تسميات إلى هذا الصندوق."
 #: travel/group.py
 msgid "You can't block yourself."
 msgstr "لا يمكنك حظر نفسك."
+
+#: travel/pots.py
+msgid "You can't change this pot."
+msgstr "لا يمكنك تعديل هذا الصندوق."
 
 #: travel/costs.py travel/group.py
 msgid "You can't do that on this trip."

@@ -312,6 +312,10 @@ GEOCODER_RETRY_PAUSE = float(os.environ.get("GEOCODER_RETRY_PAUSE", "1"))
 # Frankfurter (free, no key). Each day is fetched once and kept.
 FX_RATES_URL = os.environ.get("FX_RATES_URL", "https://api.frankfurter.dev/v1")
 FX_TIMEOUT = float(os.environ.get("FX_TIMEOUT", "6"))
+# A second source of daily rates, for the currencies the first doesn't publish
+# (the ECB lists about thirty). Off when empty. A URL with {date} (YYYY-MM-DD)
+# in it that answers {"eur": {"usd": 1.07, "gel": 2.75, ...}}, per euro.
+FX_SECOND_URL = os.environ.get("FX_SECOND_URL", "")
 
 # One line per record on stdout (docker compose logs web). App events are
 # logged by "travel.*" loggers as "what happened key=value ...", with ids,

@@ -293,3 +293,4 @@
 .pot-move.card { padding: 0.4rem 1rem; }
 .pot-changes { list-style: none; margin: 0.6rem 0 0; padding: 0; }
 .pot-changes li { padding: 0.25rem 0; }
+.pot-totals .pot-note { flex-basis: 100%; margin: 0.4rem 0 0; }

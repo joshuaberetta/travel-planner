@@ -71,6 +71,10 @@ class TripCost(models.Model):
         PotLabel, null=True, blank=True, on_delete=models.SET_NULL, related_name="costs"
     )
     notes = models.TextField(blank=True)
+    # What the card was charged, when it is known ("50 GEL, card charged 18.00
+    # USD"): used instead of a rate to count this cost in the pot's currency.
+    charged = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    charged_currency = models.CharField(max_length=3, blank=True)
     # In a pot: the member's own saved booking this cost is the price of. The
     # booking stays private; its price then counts in their budget as their
     # share of this cost, not in full.

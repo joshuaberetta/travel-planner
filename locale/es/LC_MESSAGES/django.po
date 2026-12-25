@@ -6979,6 +6979,11 @@ msgstr "La página del asistente"
 msgid "The assistant works on a group trip when its organiser is on Plus or Max."
 msgstr "El asistente funciona en un viaje en grupo cuando quien lo organiza tiene Plus o Max."
 
+#: travel/views_costs.py
+#, python-format
+msgid "The balance and totals are now in %(code)s."
+msgstr "El saldo y los totales están ahora en %(code)s."
+
 #: travel/models_seasons.py
 msgid "The best time"
 msgstr "La mejor época"
@@ -7761,6 +7766,10 @@ msgstr "Usa un color como #2563eb."
 msgid "Use a positive amount (refunds: lower the amount)."
 msgstr "Usa un importe positivo (reembolsos: reduce el importe)."
 
+#: travel/pots.py
+msgid "Use a three-letter currency code, e.g. EUR."
+msgstr "Usa un código de moneda de tres letras, por ejemplo EUR."
+
 #: travel/forms.py travel/forms_group.py
 msgid "Use the three-letter code, e.g. EUR."
 msgstr "Usa el código de tres letras, p. ej. EUR."
@@ -8411,6 +8420,10 @@ msgstr "No puedes añadir etiquetas a este bote."
 #: travel/group.py
 msgid "You can't block yourself."
 msgstr "No puedes bloquearte a ti."
+
+#: travel/pots.py
+msgid "You can't change this pot."
+msgstr "No puedes cambiar este bote."
 
 #: travel/costs.py travel/group.py
 msgid "You can't do that on this trip."

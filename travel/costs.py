@@ -296,6 +296,8 @@ def save_cost(user, trip, data: dict, cost: TripCost | None = None) -> TripCost:
         fields["external_ref"] = str(data["external_ref"]).strip()[:200]
     if "booking" in data:
         fields["booking"] = data["booking"]
+    if "charged" in data:
+        fields["charged"], fields["charged_currency"] = data["charged"] or (None, "")
     new = cost is None
     was = None if new else f"{cost.amount:,.2f} {cost.currency}"
     if new:
@@ -660,6 +662,11 @@ def cost_dict(cost, known: dict) -> dict:
         "currency": cost.currency,
         "date": cost.date.isoformat(),
         "category": "" if cost.is_payment else cost.category,
+        **(
+            {"charged": f"{cost.charged} {cost.charged_currency}"}
+            if cost.charged and cost.charged_currency
+            else {}
+        ),
         "paid_by": name(known[cost.paid_by_id]),
         "split": "" if cost.is_payment else cost.split,
         "parts": [
@@ -678,6 +685,10 @@ def summary(user, trip) -> dict:
     rows = list(costs(trip))
     known = everyone(trip)
     net = balances(trip, rows)
+    if trip.pot:
+        from . import pots  # a pot has one balance, in its own currency
+
+        net = pots.balances(trip, rows)
     return {
         "enabled": enabled(trip),
         "can_add": can_add(user, trip),

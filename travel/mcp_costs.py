@@ -5,6 +5,8 @@ payment between two members. Receipts are pictures and are added in the app.
 Money needs the budget scope, like the user's own bookings and spending.
 """
 
+from decimal import Decimal
+
 from . import costs, group, pots, services
 from .mcp import DRY_RUN, INVALID_PARAMS, RpcError, Tool, _date, _int, _schema, _text
 from .mcp_group import DAY, ROLES, TRIP, _trip
@@ -47,6 +49,24 @@ def _member(trip, who: str, what: str, allowed=None):
             return m
     names = ", ".join(m.user.username for m in people)
     raise RpcError(INVALID_PARAMS, f"{what}: no traveller {who!r} on this trip. They are: {names}")
+
+
+def _charged(trip, arguments: dict, amount):
+    """(amount, currency) the card was charged, from charged_amount (in
+    charged_currency, or the pot's) or from rate (the pot's currency per one
+    of the cost's). None when neither is given."""
+    paid, rate = arguments.get("charged_amount"), arguments.get("rate")
+    if paid is None and rate is None:
+        return None
+    if not trip.pot:
+        raise RpcError(INVALID_PARAMS, "charged_amount and rate are for a shared pot")
+    if paid is not None and rate is not None:
+        raise RpcError(INVALID_PARAMS, "Give charged_amount or rate, not both")
+    code = _text(arguments, "charged_currency") or pots.currency(trip)
+    if paid is not None:
+        return _run(lambda: costs._amount(paid)), _run(lambda: pots._code(code))
+    value = _run(lambda: costs._amount(rate))
+    return (amount * value).quantize(pots.CENT), pots.currency(trip)
 
 
 def _only_for(trip, given, allowed, amount, sharers: dict) -> dict:
@@ -166,6 +186,9 @@ def _save(user, arguments: dict, channel: str = "mcp") -> dict:
     if booking is not None:
         data["booking"] = booking
     amount = _run(lambda: costs._amount(data["amount"]))
+    charged = _charged(trip, arguments, amount)
+    if charged is not None:
+        data["charged"] = charged
     if arguments.get("only_for"):
         if mode != "equal":
             raise RpcError(INVALID_PARAMS, "only_for goes with an equal split of the rest")
@@ -213,6 +236,23 @@ def _save(user, arguments: dict, channel: str = "mcp") -> dict:
     saved = _run(lambda: costs.save_cost(user, trip, data, cost))
     fresh = costs.costs(trip).get(pk=saved.pk)
     shown = costs.cost_dict(fresh, costs.everyone(trip))
+    rate_note = {}
+    if trip.pot:
+        counted = pots.count(trip, list(costs.costs(trip)))
+        value = counted.of(fresh, fresh.amount)
+        if value is None:
+            rate_note = {
+                "no_rate": f"Saved. There is no rate for {fresh.currency}, so it is left out of "
+                f"the pot's balance and totals (which say so) until one is known. Ask the "
+                f"user what the card was charged (charged_amount, in {counted.currency} "
+                "unless charged_currency says otherwise) or for a rate, and send it with "
+                "this cost_id. Later costs in this currency then use that rate."
+            }
+        elif fresh.currency != counted.currency:
+            rate_note = {
+                "in_pot_currency": f"{value:,.2f} {counted.currency}",
+                **({"approximate": True} if fresh.pk in counted.rough else {}),
+            }
     line = (
         f"{'Updated' if cost else 'Saved'}: {fresh.description}, {fresh.amount:,.2f} "
         f"{fresh.currency}, {fresh.get_category_display().lower()}, {fresh.date.isoformat()}, "
@@ -225,6 +265,7 @@ def _save(user, arguments: dict, channel: str = "mcp") -> dict:
     return {
         "saved": shown,
         "summary": line,
+        **rate_note,
         **({"filled_in": filled} if filled else {}),
         **({"updated_by_reference": True} if matched else {}),
         "url": _link(trip),
@@ -384,7 +425,24 @@ def _get_pot(user, arguments: dict, channel: str = "mcp") -> dict:
     rows = pots.spending(pot, start, end, label, every)
     known = costs.everyone(pot)
     whole = _run(lambda: costs.summary(user, pot))
-    totals = pots.totals(rows)
+    counted = pots.count(pot, every)
+    totals = pots.totals(rows, counted)
+    entered = pots.totals(rows)
+
+    def one(by: dict) -> str:
+        return str(by.get(counted.currency, Decimal("0.00")))
+
+    def shown(c) -> dict:
+        out = costs.cost_dict(c, known)
+        value = counted.of(c, c.amount)
+        if value is None:
+            out["left_out"] = True
+        elif c.currency != counted.currency:
+            out["in_pot_currency"] = str(value)
+            if c.pk in counted.rough:
+                out["approximate"] = True
+        return out
+
     return {
         "pot": pot.title,
         "code": pot.code,
@@ -396,14 +454,18 @@ def _get_pot(user, arguments: dict, channel: str = "mcp") -> dict:
             "end": end.isoformat() if end else None,
             "label": label.name if label else None,
         },
-        "spent": _amounts(totals["spent"]),
-        "by_label": {k or "(no trip)": _amounts(v) for k, v in totals["by_label"].items()},
-        "by_month": {k: _amounts(v) for k, v in totals["by_month"].items()},
-        "by_year": {k: _amounts(v) for k, v in totals["by_year"].items()},
-        "by_category": {k: _amounts(v) for k, v in totals["by_category"].items()},
+        "currency": counted.currency,
+        "spent": one(totals["spent"]),
+        "spent_as_entered": _amounts(entered["spent"]),
+        "by_label": {k or "(no trip)": one(v) for k, v in totals["by_label"].items()},
+        "by_month": {k: one(v) for k, v in totals["by_month"].items()},
+        "by_year": {k: one(v) for k, v in totals["by_year"].items()},
+        "by_category": {k: one(v) for k, v in totals["by_category"].items()},
+        "approximate": bool(counted.rough),
+        "left_out": [{**c, "date": c["date"].isoformat()} for c in pots.left_out(counted)],
         "balances": whole["balances"],
         "to_settle": whole["to_settle"],
-        "costs": [costs.cost_dict(c, known) for c in rows],
+        "costs": [shown(c) for c in rows],
         "removed": [
             {
                 **costs.cost_dict(c, known),
@@ -417,8 +479,29 @@ def _get_pot(user, arguments: dict, channel: str = "mcp") -> dict:
         ],
         "hint": "spent and the by_ totals cover the costs shown (start, end and label narrow "
         "them) and never count a payment between members. balances and to_settle are for the "
-        "whole pot, whatever is shown: above zero is owed money, below zero owes. Amounts "
-        "are per currency and not converted.",
+        "whole pot, whatever is shown: above zero is owed money, below zero owes. Every "
+        "total and the balance are in the pot's one currency (currency); each cost keeps "
+        "the amount and currency it was entered in. approximate means a cost was counted "
+        "at an earlier day's rate. A cost in left_out has no rate and counts in no total "
+        "and no balance: say so when you give a figure, and offer to add what the card "
+        "was charged.",
+    }
+
+
+def _set_currency(user, arguments: dict, channel: str = "mcp") -> dict:
+    pot = _pot(user, arguments)
+    code = _run(lambda: pots._code(arguments.get("currency")))
+    if not costs.can_add(user, pot):
+        _run(lambda: pots.set_currency(user, pot, code))  # says why not
+    was = pots.currency(pot)
+    if arguments.get("dry_run"):
+        return {"dry_run": True, "would": f"count the pot in {code} (now {was})"}
+    _run(lambda: pots.set_currency(user, pot, code))
+    return {
+        "currency": code,
+        "was": was,
+        "note": "Only what the balance and totals are counted in changed; each cost keeps "
+        "the amount and currency it was entered in.",
     }
 
 
@@ -442,7 +525,7 @@ def _create_pot(user, arguments: dict, channel: str = "mcp") -> dict:
         }
 
     def run():
-        pot = pots.create(user, name)
+        pot = pots.create(user, name, _text(arguments, "currency"))
         for text, target in people:
             if target is None:
                 raise group.GroupError(f"No account “{text}” to invite.")
@@ -560,6 +643,19 @@ TOOLS = [
                     "description": "In a pot: a trip label by name or id, or empty for none. "
                     "Left out, a new cost takes the label whose dates hold its day.",
                 },
+                "charged_amount": {
+                    "type": "number",
+                    "description": "In a pot: what the card was charged for a cost in "
+                    'another currency ("50 GEL, card charged 18.00"), in the pot\'s '
+                    "currency unless charged_currency says otherwise. Used instead of a "
+                    "rate; needed only for a currency with no published rate.",
+                },
+                "charged_currency": {"type": "string"},
+                "rate": {
+                    "type": "number",
+                    "description": "In a pot, instead of charged_amount: the pot's "
+                    "currency per one of the cost's currency.",
+                },
                 "booking_id": {
                     "type": "integer",
                     "description": "In a pot: one of the user's own saved bookings (from "
@@ -612,6 +708,22 @@ TOOLS = [
         read_only=False,
         destructive=True,
         run=_delete,
+    ),
+    Tool(
+        name="set_pot_currency",
+        title="Choose the currency a pot is counted in",
+        description=(
+            "Set the one currency of a shared pot's balance and totals. Nothing stored "
+            "on a cost changes. Everyone in the pot sees the new figures, so only when "
+            "the user asks."
+        ),
+        input_schema=_schema(
+            {"code": POT, "currency": {"type": "string"}, "dry_run": DRY_RUN},
+            ("code", "currency"),
+        ),
+        scope=BUDGET,
+        read_only=False,
+        run=_set_currency,
     ),
     Tool(
         name="restore_group_cost",
@@ -698,6 +810,11 @@ TOOLS = [
             {
                 "name": {"type": "string"},
                 "invite": {"type": "array", "items": {"type": "string"}},
+                "currency": {
+                    "type": "string",
+                    "description": "The one currency of the pot's balance and totals "
+                    "(default: the user's home currency). Each cost keeps its own.",
+                },
                 "dry_run": DRY_RUN,
             },
             ("name",),

@@ -2,6 +2,7 @@
 Who may do what is decided in travel/costs.py."""
 
 from datetime import date
+from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -14,6 +15,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods
 
 from . import costs, group, pagedata, pots
+from .currencies import CURRENCIES
 from .dates import format_dates
 from .language import amount
 from .models import Expense
@@ -144,11 +146,11 @@ def _money_by(by: dict) -> list:
     return [{"amount": _money(v), "currency": c} for c, v in by.items()]
 
 
-def _pot_props(request, trip, rows) -> dict:
+def _pot_props(request, trip, rows, counted) -> dict:
     """What a pot's page adds: spending this month, this year and by trip
     label, the labels, and the group trips whose costs could be moved in."""
     today = timezone.localdate()
-    totals = pots.totals(rows)
+    totals = pots.totals(rows, counted)
     counts: dict = {}
     for c in rows:
         if not c.is_payment:
@@ -171,6 +173,17 @@ def _pot_props(request, trip, rows) -> dict:
         "month": _money_by(totals["by_month"].get(today.strftime("%Y-%m"), {})),
         "year": _money_by(totals["by_year"].get(str(today.year), {})),
         "year_name": today.year,
+        "currency": counted.currency,
+        "currencies": sorted(CURRENCIES),
+        "rough": bool(counted.rough),
+        "left_out": [
+            {
+                "id": c["id"],
+                "description": c["description"],
+                "amount": f"{_money(Decimal(c['amount']))} {c['currency']}",
+            }
+            for c in pots.left_out(counted)
+        ],
         "by_label": by_label,
         "labels": [
             {
@@ -244,17 +257,22 @@ def _page_props(request, trip, form=None, errors=()) -> dict:
     rows = list(costs.costs(trip))
     known = costs.everyone(trip)
     net = costs.balances(trip, rows)
+    spent = costs.totals(trip, rows)
+    counted = None
+    if trip.pot:
+        # One balance and one total, in the pot's currency.
+        counted = pots.count(trip, rows)
+        net = pots.balances(trip, rows, counted)
+        spent = pots.totals(rows, counted)["spent"]
     can_add = costs.can_add(user, trip)
     here = url("group_costs", trip.code)
     return {
         "trip": {"code": trip.code, "title": trip.title},
-        "pot": _pot_props(request, trip, rows) if trip.pot else None,
+        "pot": _pot_props(request, trip, rows, counted) if trip.pot else None,
         "can_add": can_add,
         "locked": not costs.enabled(trip),
         "can_post": group.can_post(user, trip),
-        "spent": [
-            {"amount": _money(v), "currency": c} for c, v in costs.totals(trip, rows).items()
-        ],
+        "spent": [{"amount": _money(v), "currency": c} for c, v in spent.items()],
         "balances": [
             {
                 "currency": currency,
@@ -362,6 +380,11 @@ def group_costs(request, code):
                 post.get("currency"),
             )
             messages.success(request, _("Payment recorded."))
+        elif do == "currency" and trip.pot:
+            code = pots.set_currency(request.user, trip, request.POST.get("currency"))
+            messages.success(
+                request, _("The balance and totals are now in %(code)s.") % {"code": code}
+            )
         elif do == "restore" and trip.pot:
             cost = costs.restore_cost(request.user, trip, request.POST.get("id"))
             messages.success(request, _("Put “%(title)s” back.") % {"title": cost.description})

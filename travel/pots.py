@@ -12,20 +12,23 @@ dates) that all members see. A pot never shows among anyone's trips.
 """
 
 from collections import defaultdict
+from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
-from . import billing, costs, group
+from . import billing, costs, group, money
+from .currencies import CURRENCIES
 from .models import Trip
 from .models_costs import PotLabel, TripCost, TripCostShare
 from .models_group import TripMember
 
 Role, Status = TripMember.Role, TripMember.Status
+CENT = Decimal("0.01")
 
 
 MEMBERS_SEE = [
@@ -66,7 +69,7 @@ def can_start(user) -> bool:
 
 
 @transaction.atomic
-def create(user, name: str) -> Trip:
+def create(user, name: str, currency: str = "") -> Trip:
     """A new pot with the user in it. Others are invited as on a group trip
     and join when they accept."""
     name = str(name or "").strip()[:200]
@@ -74,13 +77,139 @@ def create(user, name: str) -> Trip:
         raise PotError(_("Give the pot a name."))
     if not can_start(user):
         raise group.Denied(_("Shared pots are part of Plus."))
-    pot = Trip.objects.create(owner=user, title=name, shared=True, pot=True)
+    pot = Trip.objects.create(
+        owner=user,
+        title=name,
+        shared=True,
+        pot=True,
+        pot_currency=_code(currency) if currency else user.profile.home_currency,
+    )
     now = timezone.now()
     TripMember.objects.create(
         trip=pot, user=user, role=Role.ORGANISER, status=Status.JOINED, joined_at=now, seen_at=now
     )
     group.note(pot, user, "started the pot")
     return pot
+
+
+# --- One currency ---------------------------------------------------------------
+
+
+def _code(value) -> str:
+    code = str(value or "").strip().upper()
+    if code not in CURRENCIES:
+        raise PotError(_("Use a three-letter currency code, e.g. EUR."))
+    return code
+
+
+def currency(pot) -> str:
+    """The one currency of the pot's balance and totals. A pot from before
+    it had one uses its organiser's home currency."""
+    return pot.pot_currency or pot.owner.profile.home_currency
+
+
+def set_currency(user, pot, value) -> str:
+    """Change the pot's currency: nothing stored on a cost changes, only what
+    the balance and totals are counted in. Any member who can add costs can."""
+    if not costs.can_add(user, pot):
+        raise group.Denied(_("You can't change this pot."))
+    code = _code(value)
+    if code != currency(pot):
+        pot.pot_currency = code
+        pot.save(update_fields=["pot_currency"])
+        group.note(pot, user, f"set the pot's currency to {code}")
+    return code
+
+
+@dataclass
+class Counted:
+    """A pot's costs in its one currency. `factor[cost.pk]` turns an amount
+    of that cost into the pot's currency; a cost with no way to convert it
+    is in `left_out` and counts nowhere, and one counted at another day's
+    rate (or a member's earlier one) is in `rough`."""
+
+    currency: str
+    factor: dict = field(default_factory=dict)
+    rough: set = field(default_factory=set)
+    left_out: list = field(default_factory=list)
+
+    def of(self, cost, amount: Decimal) -> Decimal | None:
+        f = self.factor.get(cost.pk)
+        return None if f is None else (amount * f).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def count(pot, rows) -> Counted:
+    """Work out how each cost counts in the pot's currency, in this order:
+    its own currency if that is the pot's; what the card was charged; the
+    day's rate, or the nearest earlier one (approximate); the rate another
+    cost of the same currency in this pot was charged at (approximate).
+    With none of these the cost is left out, never guessed."""
+    out = Counted(currency(pot))
+    memo: dict = {}
+    charged_at: dict = {}  # currency -> [(date, factor)] from costs with a charged amount
+    pending = []
+    for c in rows:
+        if c.currency == out.currency:
+            out.factor[c.pk] = Decimal(1)
+            continue
+        if c.charged and c.charged_currency and c.amount:
+            value, rough = money.convert_marked(
+                c.charged, c.charged_currency, out.currency, c.date, memo
+            )
+            if value is not None:
+                out.factor[c.pk] = value / c.amount
+                charged_at.setdefault(c.currency, []).append((c.date, value / c.amount))
+                if rough:
+                    out.rough.add(c.pk)
+                continue
+        value, rough = money.convert_marked(c.amount, c.currency, out.currency, c.date, memo)
+        if value is not None and c.amount:
+            out.factor[c.pk] = value / c.amount
+            if rough:
+                out.rough.add(c.pk)
+            continue
+        pending.append(c)
+    for c in pending:
+        known = sorted(charged_at.get(c.currency, []), key=lambda x: abs((x[0] - c.date).days))
+        if known:
+            out.factor[c.pk] = known[0][1]
+            out.rough.add(c.pk)
+        else:
+            out.left_out.append(c)
+    return out
+
+
+def balances(pot, rows, counted: Counted | None = None) -> dict:
+    """{currency: {member: balance}} in the pot's one currency, the shape of
+    costs.balances: above zero is owed money, below zero owes. A cost that
+    is left out moves nobody's balance."""
+    counted = counted or count(pot, rows)
+    net: dict = defaultdict(Decimal)
+    for c in rows:
+        total = counted.of(c, c.amount)
+        if total is None:
+            continue
+        net[c.paid_by_id] += total
+        parts = [(s.member_id, counted.of(c, s.amount)) for s in c.shares.all()]
+        # Rounding each part must not leave a cent nobody owes.
+        drift = total - sum(v for _m, v in parts)
+        for i, (member, value) in enumerate(parts):
+            net[member] -= value + (drift if i == 0 else 0)
+    by = {m: v for m, v in net.items() if v}
+    return {counted.currency: by} if by else {}
+
+
+def left_out(counted: Counted) -> list:
+    return [
+        {
+            "id": c.pk,
+            "description": c.description,
+            "amount": str(c.amount),
+            "currency": c.currency,
+            "date": c.date,
+        }
+        for c in counted.left_out
+    ]
 
 
 # --- Labels -------------------------------------------------------------------
@@ -225,9 +354,11 @@ def spending(pot, start: date | None = None, end: date | None = None, label=None
     ]
 
 
-def totals(rows) -> dict:
-    """What was spent, per currency: in all, and by label, month, year and
-    category. A payment between members is never spending."""
+def totals(rows, counted: Counted | None = None) -> dict:
+    """What was spent: in all, and by label, month, year and category. A
+    payment between members is never spending. With `counted`, everything is
+    in the pot's one currency and a cost with no rate is left out; without,
+    per currency as entered."""
     out = {
         key: defaultdict(lambda: defaultdict(Decimal))
         for key in ("label", "month", "year", "category")
@@ -236,11 +367,16 @@ def totals(rows) -> dict:
     for c in rows:
         if c.is_payment:
             continue
-        spent[c.currency] += c.amount
-        out["label"][c.label.name if c.label_id else ""][c.currency] += c.amount
-        out["month"][c.date.strftime("%Y-%m")][c.currency] += c.amount
-        out["year"][str(c.date.year)][c.currency] += c.amount
-        out["category"][c.category][c.currency] += c.amount
+        code, amount = c.currency, c.amount
+        if counted is not None:
+            code, amount = counted.currency, counted.of(c, c.amount)
+            if amount is None:
+                continue
+        spent[code] += amount
+        out["label"][c.label.name if c.label_id else ""][code] += amount
+        out["month"][c.date.strftime("%Y-%m")][code] += amount
+        out["year"][str(c.date.year)][code] += amount
+        out["category"][c.category][code] += amount
     return {
         "spent": dict(sorted(spent.items())),
         **{
