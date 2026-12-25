@@ -28,6 +28,30 @@ def spans_without_query(event, _hint=None):
     return event
 
 
+def without_address(event, _hint=None):
+    """The address of the request is kept as its route ("/b/{token}/"), never
+    as it was typed: links here carry their secret in the path, and a search
+    carries what someone looked for in its query."""
+    request = event.get("request")
+    if isinstance(request, dict):
+        request.pop("query_string", None)
+        url = str(request.get("url") or "")
+        if url:
+            host = "/".join(url.split("/", 3)[:3])
+            route = str(event.get("transaction") or "")
+            request["url"] = host + (route if route.startswith("/") else "/[path not kept]")
+        headers = request.get("headers")
+        if isinstance(headers, dict):
+            for name in list(headers):
+                if name.lower() in {"referer", "authorization", "cookie", "x-csrftoken"}:
+                    headers.pop(name)
+    return event
+
+
+def transaction_without_address(event, hint=None):
+    return without_address(spans_without_query(event, hint), hint)
+
+
 def init() -> bool:
     dsn = os.environ.get("SENTRY_DSN", "").strip()
     if not dsn:
@@ -47,7 +71,8 @@ def init() -> bool:
         traces_sample_rate=float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0.1")),
         max_request_body_size="never",
         before_breadcrumb=without_query,
-        before_send_transaction=spans_without_query,
+        before_send=without_address,
+        before_send_transaction=transaction_without_address,
         data_collection={
             "user_info": False,
             "cookies": {"mode": "off"},

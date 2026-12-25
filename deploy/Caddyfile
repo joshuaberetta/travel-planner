@@ -3,6 +3,10 @@
 # DNS for $DOMAIN must point at this server, and ports 80 and 443 must be open.
 {$DOMAIN} {
 	encode zstd gzip
+	# Three receipts of 10 MB is the most a form sends; more is refused here.
+	request_body {
+		max_size 35MB
+	}
 	reverse_proxy web:8000
 	header {
 		-Server

@@ -8,6 +8,7 @@ from allauth.mfa.models import Authenticator
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
 from django.db import transaction
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
@@ -58,6 +59,7 @@ from .models import (
 from .pages import render_page, url
 
 client_log = logging.getLogger("travel.browser")
+CLIENT_ERRORS_AN_HOUR = 30
 
 
 def _filtered(request):
@@ -89,8 +91,19 @@ def client_error(request):
     if not isinstance(data, dict):
         return HttpResponse(status=400)
 
-    def text(key, limit):
-        return str(data.get(key) or "")[:limit]
+    # A ceiling per person an hour: a page stuck in a loop, or someone filling the log.
+    key = f"client-error-{request.user.pk}"
+    cache.add(key, 0, 3600)
+    try:
+        if cache.incr(key) > CLIENT_ERRORS_AN_HOUR:
+            return HttpResponse(status=204)
+    except ValueError:  # expired in between
+        pass
+
+    def text(key, limit, lines=False):
+        said = str(data.get(key) or "")[:limit]
+        # What a browser sends can't start a line of its own in the log.
+        return said if lines else " ".join(said.split())
 
     # One Sentry issue per distinct error, not one for every browser error.
     with sentry_sdk.new_scope() as scope:
@@ -103,7 +116,7 @@ def client_error(request):
             text("path", 300),
             request.user.pk,
             request.headers.get("User-Agent", "")[:200],
-            text("stack", 2000),
+            text("stack", 2000, lines=True).replace("\r", "").replace("\n", "\n    "),
         )
     return HttpResponse(status=204)
 

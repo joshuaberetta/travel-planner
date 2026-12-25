@@ -16,6 +16,7 @@ from .services import NotFound, ServiceError
 MAX_RECEIPTS = 6
 MAX_BYTES = 10 * 1024 * 1024
 MAX_SIDE = 2000
+MAX_PIXELS = 40_000_000  # a phone photo is 12 to 50 million; beyond this is refused unread
 PICTURES = ("JPEG", "PNG", "WEBP", "MPO")
 
 
@@ -52,6 +53,9 @@ def add(user, expense, name: str, data: bytes) -> ExpenseReceipt:
             with Image.open(io.BytesIO(data)) as opened:
                 if opened.format not in PICTURES:
                     raise ReceiptError(_("A receipt can be a PDF, or a JPEG, PNG or WebP picture."))
+                if opened.width * opened.height > MAX_PIXELS:
+                    # A small file can unpack to gigabytes: refused before it is decoded.
+                    raise ReceiptError(_("That picture is too large. Try a smaller one."))
                 picture = ImageOps.exif_transpose(opened).convert("RGB")
         except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
             raise ReceiptError(

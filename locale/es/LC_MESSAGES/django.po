@@ -6926,6 +6926,10 @@ msgstr "Esa persona no está en tu lista."
 msgid "That picture is over 10 MB. Try a smaller one."
 msgstr "Esa imagen supera los 10 MB. Prueba con una más pequeña."
 
+#: travel/costs.py travel/receipts.py
+msgid "That picture is too large. Try a smaller one."
+msgstr "Esa imagen es demasiado grande. Prueba con una más pequeña."
+
 #: travel/starred.py
 msgid "That place is no longer on the list."
 msgstr "Ese sitio ya no está en la lista."

@@ -47,6 +47,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "travel.middleware.Headers",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -444,4 +445,9 @@ ASSISTANT_TRIP_MONTHLY_USD = float(os.environ.get("ASSISTANT_TRIP_MONTHLY_USD", 
 AGENT_HORIZON_DAYS = int(os.environ.get("AGENT_HORIZON_DAYS", "270"))  # stays this far ahead
 
 # --- Error reporting (Sentry). Off unless SENTRY_DSN is set; see config/sentry.py.
+# What pages may load, told to the browser (travel.middleware.Headers).
+CSP_MODE = os.environ.get("CSP_MODE", "enforce").strip().lower()
+if CSP_MODE not in {"enforce", "report", "off"}:
+    raise ImproperlyConfigured("CSP_MODE must be 'enforce', 'report' or 'off'.")
+
 SENTRY_ENABLED = sentry.init()

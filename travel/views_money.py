@@ -9,6 +9,7 @@ from django.http import FileResponse, Http404
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods, require_POST
@@ -299,7 +300,8 @@ def _charts(rows, year) -> dict:
 def _next(request) -> str:
     """Where a form asked to go back to, if that is a page of ours."""
     back = request.POST.get("next") or ""
-    return back if back.startswith("/") and not back.startswith("//") else ""
+    safe = back.startswith("/") and url_has_allowed_host_and_scheme(back, allowed_hosts=None)
+    return back if safe else ""
 
 
 def _get(request, pk):
