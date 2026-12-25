@@ -439,9 +439,11 @@ def _add_expense(user, arguments: dict, channel="mcp") -> dict:
     data = _amounts(_form_data(arguments, EXPENSE_ARGS))
     if data.get("is_work") is False and "claim" not in data and existing is not None:
         data["claim"] = ""  # no longer work: nothing to claim
+    reimbursable = False
     if data.get("is_work") and "claim" not in data and (existing is None or not existing.is_work):
         # A work expense is paid back unless said otherwise: not your own spending.
         data["claim"] = Expense.Claim.REIMBURSABLE
+        reimbursable = True
     filled = []  # what was not said and filled in, for the answer
     if existing is None:
         booking = Booking.objects.filter(owner=user, pk=data.get("booking")).first()
@@ -480,6 +482,8 @@ def _add_expense(user, arguments: dict, channel="mcp") -> dict:
                 + (", from the words" if guess else ", as nothing said which")
             )
         data.setdefault("paid_by", user.person.pk)
+        if reimbursable:
+            filled.append("reimbursable, as work expenses are paid back unless said otherwise")
         same = [] if arguments.get("confirm_duplicate") else _same_expense(user, data)
         if same:
             return {

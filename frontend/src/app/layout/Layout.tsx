@@ -133,7 +133,8 @@ function Menu() {
     if (!open) return;
     const onDown = (ev: PointerEvent) => { if (!account.current?.contains(ev.target as Node)) setOpen(false); };
     document.addEventListener("pointerdown", onDown);
-    account.current?.querySelector<HTMLElement>(".account-menu")?.scrollIntoView({ block: "nearest" });
+    // Where the menu takes room (the phone's sheet), keep the name where the finger is.
+    accountButton.current?.scrollIntoView({ block: "end" });
     return () => document.removeEventListener("pointerdown", onDown);
   }, [open]);
   useEffect(() => {

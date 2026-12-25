@@ -402,7 +402,15 @@ def group_trip(request, code):
             return redirect("travel:trips")
         return redirect(url("group_people", trip.code))
     if do == "stop_sharing":
+        was_pot = trip.pot
         if _run(request, lambda r: group.stop_sharing(r.user, trip) or True):
+            if was_pot:
+                # A pot has no trip page to go back to: back to Money, and said plainly.
+                messages.success(
+                    request,
+                    _("The pot “%(trip)s” has ended. Nobody else can open it.") % {"trip": trip},
+                )
+                return redirect("travel:money")
             messages.success(
                 request, _("“%(trip)s” is private again. Nobody else can open it.") % {"trip": trip}
             )
