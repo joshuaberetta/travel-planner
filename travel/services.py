@@ -1007,16 +1007,31 @@ def list_overlaps(user, include_past: bool = False) -> list[dict]:
     return out
 
 
-def who_do_i_know(user, place=None, country: str = "") -> list[dict]:
+def who_do_i_know(
+    user, place=None, country: str = "", start: date | None = None, end: date | None = None
+) -> list[dict]:
     """The user's private "people I know" list, filtered to a place (within
-    their overlap radius, or nearby) or a country. Owner-only data."""
+    their overlap radius, or nearby) or a country. With dates, only bases
+    that hold then, and whether their own travel takes them away.
+    Owner-only data."""
+    from . import known
+
     radius = user.profile.overlap_radius_km
     country = country.strip().upper()
     out = {}
-    places = KnownPlace.objects.filter(known__in=known_people(user)).select_related(
-        "known__person", "place"
+    places = list(
+        KnownPlace.objects.filter(known__in=known_people(user)).select_related(
+            "known__person", "place"
+        )
+    )
+    theirs = (
+        known.travels(user, {kp.known.person_id for kp in places}, start, end)
+        if start and end
+        else {}
     )
     for kp in places:
+        if start and end and not kp.covers(start, end):
+            continue
         where, km = None, None
         if place is not None and kp.scope == KnownPlace.Scope.CITY:
             km = round(haversine_km(place.lat, place.lng, kp.place.lat, kp.place.lng))
@@ -1036,12 +1051,19 @@ def who_do_i_know(user, place=None, country: str = "") -> list[dict]:
             "distance_km": km,
             "place": present.place_label(kp.place),
             "note": kp.note,
+            "from": kp.from_date.isoformat() if kp.from_date else None,
+            "until": kp.until_date.isoformat() if kp.until_date else None,
             "how_known": k.how_known,
             "reach_out": k.reach_out,
             "tags": k.tag_list,
             "last_met": k.last_met.isoformat() if k.last_met else None,
+            "could_stay_with_them": k.can_host or None,
             "muted": k.muted,
         }
+        if start and end:
+            gone, gone_to = known.away(kp, theirs.get(k.person_id, []), start, end)
+            out[k.pk]["away_then"] = gone or None
+            out[k.pk]["away_in"] = gone_to or None
     return sorted(
         out.values(), key=lambda r: (ORDER[r["where"]], r["distance_km"] or 0, r["person"]["name"])
     )

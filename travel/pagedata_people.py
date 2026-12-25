@@ -54,6 +54,16 @@ def known_place_label(kp, *, short=False) -> str:
     return name if short or not place.country else f"{name}, {place.country}"
 
 
+def known_place_dates(kp) -> str:
+    """'from Mar 2026', 'until Jan 2027', or both; empty when always."""
+    start, end = day(kp.from_date, "M Y"), day(kp.until_date, "M Y")
+    if start and end:
+        return _("%(start)s to %(end)s") % {"start": start, "end": end}
+    if start:
+        return _("from %(start)s") % {"start": start}
+    return _("until %(end)s") % {"end": end} if end else ""
+
+
 def known_by_country(known_places) -> list:
     """[{country, people: [{name, where, url}]}], in the order given."""
     groups: dict[str, list] = {}
@@ -62,6 +72,7 @@ def known_by_country(known_places) -> list:
             {
                 "name": kp.known.person.name,
                 "where": known_place_label(kp, short=True),
+                "dates": known_place_dates(kp),
                 "url": url("known_edit", kp.known.person_id),
             }
         )

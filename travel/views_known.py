@@ -11,6 +11,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_POST
 
 from . import access, forms_json, known, pagedata
@@ -24,17 +25,32 @@ from .pages import render_page, url
 class KnownPersonForm(forms.ModelForm):
     class Meta:
         model = KnownPerson
-        fields = ["how_known", "reach_out", "tags", "last_met", "lead_weeks", "muted"]
+        fields = ["how_known", "reach_out", "tags", "last_met", "can_host", "lead_weeks", "muted"]
         widgets = {"last_met": forms.DateInput(attrs={"type": "date"})}
 
 
 class KnownPlaceForm(PlacePickerMixin, forms.Form):
     scope = forms.ChoiceField(choices=KnownPlace.Scope.choices, initial=KnownPlace.Scope.CITY)
     note = forms.CharField(max_length=120, required=False)
+    from_date = forms.DateField(
+        label=_l("Based there from"),
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}),
+        help_text=_l("Leave blank if always."),
+    )
+    until_date = forms.DateField(
+        label=_l("Until"),
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}),
+        help_text=_l("Leave blank if still there."),
+    )
 
     def clean(self):
         cleaned = super().clean()
         cleaned["place_data"] = self.clean_place(cleaned)
+        start, end = cleaned.get("from_date"), cleaned.get("until_date")
+        if start and end and end < start:
+            self.add_error("until_date", _("This is before the day they moved there."))
         return cleaned
 
 
@@ -59,6 +75,8 @@ def known_edit(request, person_pk):
                     place=get_or_create_place(place_form.cleaned_data["place_data"]),
                     scope=place_form.cleaned_data["scope"],
                     note=place_form.cleaned_data["note"],
+                    from_date=place_form.cleaned_data["from_date"],
+                    until_date=place_form.cleaned_data["until_date"],
                 )
                 messages.success(request, _("Place added."))
                 return redirect("travel:known_edit", person_pk=person.pk)
@@ -85,6 +103,7 @@ def known_edit(request, person_pk):
                     "id": kp.pk,
                     "label": data.known_place_label(kp),
                     "note": kp.note,
+                    "dates": data.known_place_dates(kp),
                     "delete_url": url("known_place_delete", kp.pk),
                 }
                 for kp in record.places.select_related("place")

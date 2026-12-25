@@ -8,7 +8,7 @@ interface Props {
   person: PersonRef;
   form: FormData_;
   place_form: DjangoForm;
-  places: { id: number; label: string; note: string; delete_url: string }[];
+  places: { id: number; label: string; note: string; dates: string; delete_url: string }[];
   back: string;
 }
 
@@ -27,6 +27,7 @@ export default function Known({ person, form, place_form, places, back }: Props)
             {places.map((p) => (
               <li key={p.id}>
                 <strong>{p.label}</strong>
+                {p.dates && <span className="muted small">{p.dates}</span>}
                 {p.note && <span className="muted small">{p.note}</span>}
                 <PostButton to={p.delete_url} className="link danger small" aria-label={t("Remove {label}", { label: p.label })}>{t("remove")}</PostButton>
               </li>
@@ -37,7 +38,7 @@ export default function Known({ person, form, place_form, places, back }: Props)
         <Form className="form add-place" key={places.length} keepScroll>
           <input type="hidden" name="add_place" value="1" />
           <PlacePicker form={place_form} label={t("Add a place")} />
-          <Fields form={place_form} names={["scope", "note"]} />
+          <Fields form={place_form} names={["scope", "from_date", "until_date", "note"]} />
           <FormErrors form={place_form} />
           <button type="submit" className="button secondary">{t("Add place")}</button>
         </Form>
@@ -47,7 +48,7 @@ export default function Known({ person, form, place_form, places, back }: Props)
         <h2>{t("Notes")}</h2>
         <FormErrors form={form} />
         <HiddenFields form={form} />
-        <Fields form={form} names={["how_known", "reach_out", "tags", "last_met", "lead_weeks"]} />
+        <Fields form={form} names={["how_known", "reach_out", "tags", "last_met", "can_host", "lead_weeks"]} />
         <Field field={form.fields.muted} />
         <div className="form-actions">
           <button type="submit" className="button">{t("Save")}</button>

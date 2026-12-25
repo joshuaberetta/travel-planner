@@ -19,7 +19,7 @@ interface Props {
   invites_enabled: boolean; link: string;
   levels: [string, string][];
   contacts: Contact[];
-  known: { country: string; people: { name: string; where: string; url: string }[] }[];
+  known: { country: string; people: { name: string; where: string; dates: string; url: string }[] }[];
   urls: { follow: string; link: string; add_contact: string; sharing: string; profile: string };
 }
 
@@ -167,7 +167,7 @@ export default function People({ requests, followers, following, pending, invite
         {known.length ? known.map((c) => (
           <p key={c.country}><strong>{c.country}</strong>:{" "}
             {c.people.map((p, i) => (
-              <Fragment key={p.url + p.where}>{i > 0 && ", "}<a href={p.url}>{p.name}</a> <span className="muted small">({p.where})</span></Fragment>
+              <Fragment key={p.url + p.where}>{i > 0 && ", "}<a href={p.url}>{p.name}</a> <span className="muted small">({p.where}{p.dates && `, ${p.dates}`})</span></Fragment>
             ))}
           </p>
         )) : <p className="muted">{t("Nobody yet.")}</p>}

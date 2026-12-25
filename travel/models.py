@@ -983,6 +983,19 @@ class KnownPerson(models.Model):
     )
     muted = models.BooleanField(default=False, help_text=_l("No reminders or suggestions."))
 
+    class Host(models.TextChoices):
+        UNSET = "", _l("Not set")
+        YES = "yes", _l("Yes, they've offered")
+        ASK = "ask", _l("Maybe: worth asking")
+
+    can_host = models.CharField(
+        _l("Could you stay with them?"),
+        max_length=5,
+        blank=True,
+        choices=Host.choices,
+        help_text=_l("Your own note. Never guessed, never shown to them."),
+    )
+
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["owner", "person"], name="known_person_unique")
@@ -1008,9 +1021,21 @@ class KnownPlace(models.Model):
     place = models.ForeignKey(Place, on_delete=models.PROTECT, related_name="+")
     scope = models.CharField(max_length=10, choices=Scope.choices, default=Scope.CITY)
     note = models.CharField(max_length=120, blank=True, help_text=_l("e.g. usually there Dec-Feb"))
+    from_date = models.DateField(
+        _l("Based there from"), null=True, blank=True, help_text=_l("Leave blank if always.")
+    )
+    until_date = models.DateField(
+        _l("Until"), null=True, blank=True, help_text=_l("Leave blank if still there.")
+    )
 
     def __str__(self):
         return f"{self.known.person} in {self.place}"
+
+    def covers(self, start, end) -> bool:
+        """Whether they are based here on any day from start to end."""
+        if self.from_date and self.from_date > end:
+            return False
+        return not (self.until_date and self.until_date < start)
 
 
 class ReachOut(models.Model):

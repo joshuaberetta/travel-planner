@@ -5,11 +5,13 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
 from . import access
+from .dates import format_dates
 from .geo import distance_km
-from .models import KnownPerson, KnownPlace, ReachOut, Stay
+from .models import KnownPerson, KnownPlace, ReachOut, Status, Stay
 from .overlaps import NEARBY_KM
 
 ORDER = {"here": 0, "nearby": 1, "country": 2}
@@ -24,6 +26,10 @@ class Match:
     where: str  # here | nearby | country
     distance_km: int | None
     reach: ReachOut | None = None
+    # "" | "part" | "all": whether their own travel takes them away from this
+    # base while the owner is there, as far as the owner can see.
+    away: str = ""
+    away_in: str = ""  # where they are instead, if one place
 
     @property
     def lead_weeks(self) -> int:
@@ -59,6 +65,49 @@ def _compare(stay, kp: KnownPlace, radius_km: int):
     return None
 
 
+def travels(owner, people, start: date, end: date) -> dict[int, list[Stay]]:
+    """{person id: their stays from start to end that the owner may see with
+    the place}: a contact's as the owner noted them, a followed person's from
+    Location level up. Ideas don't count as being anywhere."""
+    stays = (
+        access.visible_stays(owner)
+        .filter(person__in=people, start_date__lte=end, end_date__gte=start)
+        .exclude(status=Status.IDEA)
+        .select_related("place")
+    )
+    out: dict[int, list[Stay]] = {}
+    for s in access.with_levels(owner, stays):
+        if s.level >= access.Level.LOCATION:
+            out.setdefault(s.person_id, []).append(s)
+    return out
+
+
+def _elsewhere(stay, kp: KnownPlace) -> bool:
+    """Whether a stay of theirs is away from this base."""
+    if kp.scope == KnownPlace.Scope.COUNTRY:
+        return stay.place.country != kp.place.country
+    return distance_km(stay.place, kp.place) > NEARBY_KM
+
+
+def away(kp: KnownPlace, theirs, start: date, end: date) -> tuple[str, str]:
+    """("" | "part" | "all", where) for the days from start to end that this
+    base covers."""
+    start = max(start, kp.from_date) if kp.from_date else start
+    end = min(end, kp.until_date) if kp.until_date else end
+    gone = [s for s in theirs if _elsewhere(s, kp) and s.start_date <= end and s.end_date >= start]
+    if not gone:
+        return "", ""
+    days = set()
+    for s in gone:
+        day = max(s.start_date, start)
+        while day <= min(s.end_date, end):
+            days.add(day)
+            day += timedelta(days=1)
+    places = {s.place.city or s.place.name for s in gone}
+    where = places.pop() if len(places) == 1 else ""
+    return ("all" if len(days) >= (end - start).days + 1 else "part"), where
+
+
 def _sort_key(m: Match):
     return (ORDER[m.where], m.distance_km or 0, m.known.person.name)
 
@@ -79,22 +128,72 @@ def matches_for_stays(owner, stays) -> dict[int, list[Match]]:
         (r.known_id, r.stay_id): r
         for r in ReachOut.objects.filter(stay__in=stays, known__owner=owner)
     }
+    theirs = travels(
+        owner,
+        {kp.known.person_id for kp in places},
+        min(s.start_date for s in stays),
+        max(s.end_date for s in stays),
+    )
     result = {}
     for stay in stays:
         best: dict[int, Match] = {}
         for kp in places:
+            # A base they have left, or not yet moved to, is no base then.
+            if not kp.covers(stay.start_date, stay.end_date):
+                continue
             hit = _compare(stay, kp, radius)
             if hit is None:
                 continue
             where, km = hit
             current = best.get(kp.known_id)
             if current is None or ORDER[where] < ORDER[current.where]:
+                gone, gone_to = away(
+                    kp, theirs.get(kp.known.person_id, []), stay.start_date, stay.end_date
+                )
                 best[kp.known_id] = Match(
-                    kp.known, kp, stay, where, km, reaches.get((kp.known_id, stay.pk))
+                    kp.known,
+                    kp,
+                    stay,
+                    where,
+                    km,
+                    reaches.get((kp.known_id, stay.pk)),
+                    gone,
+                    gone_to,
                 )
         if best:
             result[stay.pk] = sorted(best.values(), key=_sort_key)
     return result
+
+
+def along(owner, stays) -> list[tuple[Stay, list[Match]]]:
+    """Who is based at each stop of a route, in the order travelled. Works for
+    ideas and past stays too."""
+    stays = sorted(stays, key=lambda s: (s.start_date, s.end_date))
+    found = matches_for_stays(owner, stays)
+    return [(s, found.get(s.pk, [])) for s in stays]
+
+
+def base_on(owner, person, day: date) -> list[KnownPlace]:
+    """Where the owner has noted this person as based on a day."""
+    places = KnownPlace.objects.filter(
+        known__owner=owner, known__person=person, known__in=known_people(owner)
+    ).select_related("place")
+    return [kp for kp in places if kp.covers(day, day)]
+
+
+def draft(match: Match, ask_to_stay: bool = False) -> str:
+    """A message for the owner to copy and send themselves. Nothing is sent
+    from here."""
+    stay = match.stay
+    values = {
+        "name": match.known.person.name.split()[0],
+        "place": stay.place.city or stay.place.name,
+        "dates": format_dates(stay.start_date, stay.end_date, stay.date_precision),
+    }
+    text = _("Hi %(name)s, I'll be in %(place)s %(dates)s. Are you around? ") % values
+    if ask_to_stay:
+        return text + _("Would there be any chance I could stay with you for a night or two?")
+    return text + _("It would be great to meet up.")
 
 
 def upcoming(owner, today: date | None = None) -> dict[int, list[Match]]:
@@ -112,7 +211,7 @@ def due(owner, today: date | None = None) -> list[Match]:
     out = []
     for matches in upcoming(owner, today).values():
         for m in matches:
-            if m.lead_weeks == 0 or m.stay.start_date < today:
+            if m.lead_weeks == 0 or m.stay.start_date < today or m.away == "all":
                 continue
             r = m.reach
             if r and (r.status != ReachOut.Status.PENDING or r.reminded_at):
