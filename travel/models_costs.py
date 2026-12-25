@@ -71,8 +71,22 @@ class TripCost(models.Model):
         PotLabel, null=True, blank=True, on_delete=models.SET_NULL, related_name="costs"
     )
     notes = models.TextField(blank=True)
+    external_ref = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text=_l(
+            "Where it came from, such as an email's message id: the same reference "
+            "updates this cost instead of adding another."
+        ),
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    # In a pot, removing a cost can be undone: it is kept, out of every list,
+    # total and balance, until it is put back.
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    deleted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)

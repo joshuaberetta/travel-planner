@@ -17,6 +17,7 @@ from decimal import ROUND_DOWN, Decimal, InvalidOperation
 
 from django.core.files.base import ContentFile
 from django.db import transaction
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from . import billing, group, notify
@@ -48,6 +49,10 @@ def can_add(user, trip) -> bool:
 def can_change(user, cost) -> bool:
     if not can_add(user, cost.trip):
         return False
+    if cost.trip.pot:
+        # A pot is kept by all its members: any of them fixes any entry, and
+        # the pot shows who changed what (see `changes`).
+        return True
     return cost.created_by_id == user.pk or group.can_manage(user, cost.trip)
 
 
@@ -75,7 +80,7 @@ def everyone(trip) -> dict:
 
 def costs(trip):
     return (
-        TripCost.objects.filter(trip=trip)
+        TripCost.objects.filter(trip=trip, deleted_at__isnull=True)
         .select_related("label")
         .prefetch_related("shares", "receipts")
     )
@@ -287,7 +292,10 @@ def save_cost(user, trip, data: dict, cost: TripCost | None = None) -> TripCost:
     }
     if "label" in data:
         fields["label"] = _label(trip, data["label"])
+    if data.get("external_ref"):
+        fields["external_ref"] = str(data["external_ref"]).strip()[:200]
     new = cost is None
+    was = None if new else f"{cost.amount:,.2f} {cost.currency}"
     if new:
         cost = TripCost.objects.create(trip=trip, created_by=user, **fields)
     else:
@@ -305,6 +313,8 @@ def save_cost(user, trip, data: dict, cost: TripCost | None = None) -> TripCost:
         for m, value in owed.items()
     )
     what = f"{cost.description}, {cost.amount:,.2f} {cost.currency}"
+    if not new and was != f"{cost.amount:,.2f} {cost.currency}":
+        what += f" (was {was})"
     group.note(trip, user, f"added a cost: {what}" if new else f"changed a cost: {what}")
     return cost
 
@@ -350,10 +360,84 @@ def delete_cost(user, cost):
         can_change(user, cost), _("Only the person who added it, or an organiser, can delete it.")
     )
     what = f"{cost.description}, {cost.amount:,.2f} {cost.currency}"
+    kind = "payment" if cost.is_payment else "cost"
+    if cost.trip.pot:
+        # Kept, so it can be put back (`restore_cost`): out of every list and total.
+        cost.deleted_at, cost.deleted_by = timezone.now(), user
+        cost.save(update_fields=["deleted_at", "deleted_by", "updated"])
+        group.note(cost.trip, user, f"removed a {kind}: {what}")
+        return
     for receipt in cost.receipts.all():
         receipt.delete()  # one by one, so each file goes too (see signals)
     cost.delete()
-    group.note(cost.trip, user, f"deleted a {'payment' if cost.is_payment else 'cost'}: {what}")
+    group.note(cost.trip, user, f"deleted a {kind}: {what}")
+
+
+def removed(trip, limit: int = 10):
+    """A pot's removed costs that can still be put back, the latest first."""
+    return (
+        TripCost.objects.filter(trip=trip, deleted_at__isnull=False)
+        .select_related("label", "deleted_by__person")
+        .prefetch_related("shares", "receipts")
+        .order_by("-deleted_at")[:limit]
+    )
+
+
+@transaction.atomic
+def restore_cost(user, trip, pk) -> TripCost:
+    """Put a removed cost back as it was. Any member who can add costs can."""
+    _need(can_add(user, trip), _why_not(user, trip))
+    try:
+        cost = TripCost.objects.get(trip=trip, pk=int(pk), deleted_at__isnull=False)
+    except (TripCost.DoesNotExist, TypeError, ValueError):
+        raise CostError(_("No removed cost like that to put back.")) from None
+    cost.deleted_at = cost.deleted_by = None
+    cost.save(update_fields=["deleted_at", "deleted_by", "updated"])
+    kind = "payment" if cost.is_payment else "cost"
+    what = f"{cost.description}, {cost.amount:,.2f} {cost.currency}"
+    group.note(trip, user, f"put back a {kind}: {what}")
+    return cost
+
+
+def changes(trip, limit: int = 20) -> list:
+    """Who changed what, the latest first: the change notes of the feed."""
+    from .models_group import TripMessage
+
+    notes = (
+        TripMessage.objects.filter(trip=trip, kind=TripMessage.Kind.CHANGE)
+        .select_related("author__person")
+        .order_by("-created", "-pk")[:limit]
+    )
+    return [
+        {
+            "who": notify.display_name(n.author) if n.author_id else _("Someone who left"),
+            "what": n.body,
+            "when": n.created,
+        }
+        for n in notes
+    ]
+
+
+def duplicates(trip, amount: Decimal, currency: str, day: Date, exclude=None) -> list:
+    """Costs that look like the same one: the same amount and currency within
+    a day of `day`, whoever added them."""
+    from datetime import timedelta
+
+    found = costs(trip).filter(
+        is_payment=False,
+        amount=amount,
+        currency=currency,
+        date__gte=day - timedelta(days=1),
+        date__lte=day + timedelta(days=1),
+    )
+    if exclude is not None:
+        found = found.exclude(pk=exclude.pk)
+    return list(found)
+
+
+def by_ref(trip, ref: str) -> TripCost | None:
+    ref = str(ref or "").strip()[:200]
+    return costs(trip).filter(external_ref=ref).first() if ref else None
 
 
 # --- Receipts -----------------------------------------------------------------
@@ -581,7 +665,13 @@ def export_for(user) -> list:
     out = []
     for cost in rows:
         known = everyone(cost.trip)
-        out.append({"trip": cost.trip.title, **cost_dict(cost, known)})
+        out.append(
+            {
+                "trip": cost.trip.title,
+                **cost_dict(cost, known),
+                **({"removed": True} if cost.deleted_at else {}),
+            }
+        )
     return out
 
 

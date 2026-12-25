@@ -2671,6 +2671,10 @@ msgstr "سهل بلا سيارة"
 msgid "Eat and drink"
 msgstr "الأكل والشرب"
 
+#: travel/models.py
+msgid "Eating out"
+msgstr "تناول الطعام في الخارج"
+
 #: travel/countries.py
 msgid "Ecuador"
 msgstr "الإكوادور"
@@ -3001,7 +3005,7 @@ msgstr "يرى المتابعون الإقامات غير المؤكدة بهذ�
 msgid "Food"
 msgstr "الطعام"
 
-#: travel/models.py travel/models_whatson.py
+#: travel/models_whatson.py
 msgid "Food and drink"
 msgstr "طعام وشراب"
 
@@ -3324,6 +3328,10 @@ msgstr "غرينلاند"
 #: travel/countries.py
 msgid "Grenada"
 msgstr "غرينادا"
+
+#: travel/models.py
+msgid "Groceries"
+msgstr "البقالة"
 
 #: travel/forms_bucket.py travel/models_bucket.py
 msgid "Groups"
@@ -4628,6 +4636,10 @@ msgstr "لا يُرسل أي إشعار تلقائيًا."
 msgid "No reminders or suggestions."
 msgstr "لا تذكيرات ولا اقتراحات."
 
+#: travel/costs.py
+msgid "No removed cost like that to put back."
+msgstr "لا توجد تكلفة محذوفة كهذه لإعادتها."
+
 #: travel/models.py
 msgid "No research at all for this person."
 msgstr "لا بحث إطلاقًا لهذا الشخص."
@@ -5566,6 +5578,11 @@ msgstr "بورتوريكو"
 msgid "Put the idea “%(idea)s” on the route"
 msgstr "وضع الفكرة «%(idea)s» على المسار"
 
+#: travel/views_costs.py
+#, python-format
+msgid "Put “%(title)s” back."
+msgstr "تمت إعادة «%(title)s»."
+
 #: travel/countries.py
 msgid "Qatar"
 msgstr "قطر"
@@ -5721,6 +5738,11 @@ msgstr "إزالة «%(label)s» مما يهمّ"
 #, python-format
 msgid "Removed “%(title)s”."
 msgstr "تمت إزالة «%(title)s»."
+
+#: travel/views_costs.py
+#, python-format
+msgid "Removed “%(title)s”. You can put it back below."
+msgstr "تمت إزالة «%(title)s». يمكنك إعادتها من الأسفل."
 
 #: travel/views_sharing.py
 msgid "Renamed."
@@ -6157,6 +6179,10 @@ msgstr "الصناديق المشتركة جزء من Plus."
 #: travel/nav.py travel/views_sharing.py
 msgid "Sharing"
 msgstr "المشاركة"
+
+#: travel/models.py
+msgid "Shopping"
+msgstr "التسوق"
 
 #: travel/models.py travel/models_bucket.py travel/models_decide.py
 msgid "Short random id used in links."
@@ -8201,6 +8227,14 @@ msgstr "الأماكن التي زارها أصدقاؤك"
 msgid "Where it came from"
 msgstr "المصدر"
 
+#: travel/models_costs.py
+msgid "Where it came from, such as an email's message id: the same reference updates this cost instead of adding another."
+msgstr "من أين جاءت، مثل معرّف رسالة بريد إلكتروني: المرجع نفسه يحدّث هذه التكلفة بدلاً من إضافة أخرى."
+
+#: travel/models.py
+msgid "Where it came from, such as an email's message id: the same reference updates this expense instead of adding another."
+msgstr "من أين جاء، مثل معرّف رسالة بريد إلكتروني: المرجع نفسه يحدّث هذا المصروف بدلاً من إضافة آخر."
+
 #: travel/models.py
 msgid "Where it came from: an email, the site…"
 msgstr "المصدر: رسالة بريد، الموقع…"
@@ -9051,6 +9085,16 @@ msgstr "الأسعار في أعلى مستوياتها"
 msgid "prices lower than usual"
 msgstr "الأسعار أقل من المعتاد"
 
+#: travel/said.py
+#, python-format
+msgid "put back a cost: %(what)s"
+msgstr "أعاد تكلفة: %(what)s"
+
+#: travel/said.py
+#, python-format
+msgid "put back a payment: %(what)s"
+msgstr "أعاد دفعة: %(what)s"
+
 #: travel/seasons.py
 msgid "quiet then"
 msgstr "هادئ حينها"
@@ -9068,6 +9112,16 @@ msgstr "تسجيل دفعة: %(what)s"
 #, python-format
 msgid "removed %(name)s from the trip"
 msgstr "إزالة %(name)s من الرحلة"
+
+#: travel/said.py
+#, python-format
+msgid "removed a cost: %(what)s"
+msgstr "أزال تكلفة: %(what)s"
+
+#: travel/said.py
+#, python-format
+msgid "removed a payment: %(what)s"
+msgstr "أزال دفعة: %(what)s"
 
 #: travel/said.py
 #, python-format

@@ -290,3 +290,6 @@
 .pot-labels li + li, .pot-move li + li { border-top: 1px solid var(--line); }
 .pot-labels li > span:last-child { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; font-variant-numeric: tabular-nums; }
 .pot-label-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0 1rem; align-items: end; }
+.pot-move.card { padding: 0.4rem 1rem; }
+.pot-changes { list-style: none; margin: 0.6rem 0 0; padding: 0; }
+.pot-changes li { padding: 0.25rem 0; }

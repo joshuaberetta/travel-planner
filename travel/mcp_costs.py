@@ -49,6 +49,25 @@ def _member(trip, who: str, what: str, allowed=None):
     raise RpcError(INVALID_PARAMS, f"{what}: no traveller {who!r} on this trip. They are: {names}")
 
 
+def _only_for(trip, given, allowed, amount, sharers: dict) -> dict:
+    """One entry where part is for one member only: that part is theirs, and
+    the rest is split equally between `sharers`. Returns amounts per member."""
+    if not isinstance(given, list) or not all(isinstance(x, dict) for x in given):
+        raise RpcError(INVALID_PARAMS, "only_for is a list of {who, amount}")
+    own: dict = {}
+    for part in given:
+        member = _member(trip, part.get("who"), "only_for", allowed).pk
+        value = _run(lambda part=part: costs._amount(part.get("amount")))
+        own[member] = own.get(member, 0) + value
+    rest = amount - sum(own.values())
+    if rest < 0:
+        raise RpcError(INVALID_PARAMS, "only_for adds up to more than the amount")
+    out = _run(lambda: costs.split(rest, "equal", sharers)) if rest else {}
+    for member, value in own.items():
+        out[member] = out.get(member, 0) + value
+    return {m: str(v) for m, v in out.items()}
+
+
 def _save(user, arguments: dict, channel: str = "mcp") -> dict:
     trip = _trip(user, arguments)
     cost = None
@@ -56,6 +75,12 @@ def _save(user, arguments: dict, channel: str = "mcp") -> dict:
         cost = costs.costs(trip).filter(pk=_int(arguments, "cost_id", required=True)).first()
         if cost is None:
             raise RpcError(INVALID_PARAMS, "No such cost on this trip")
+    ref = _text(arguments, "external_ref")
+    matched = False
+    if cost is None and ref:
+        # The same reference twice is the same expense: update it, don't add another.
+        cost = costs.by_ref(trip, ref)
+        matched = cost is not None
     allowed = costs.people(trip)
     if cost is not None:
         known = costs.everyone(trip)
@@ -65,6 +90,7 @@ def _save(user, arguments: dict, channel: str = "mcp") -> dict:
             for pk in {cost.paid_by_id, *(s.member_id for s in cost.shares.all())}
             if pk not in have
         ]
+    filled = []  # what was not said and filled in, for the answer
     mode = _text(arguments, "split") or (cost.split if cost else "equal")
     given = arguments.get("parts")
     if given is None and cost is not None and "split" not in arguments:
@@ -73,6 +99,8 @@ def _save(user, arguments: dict, channel: str = "mcp") -> dict:
         if mode != "equal":
             raise RpcError(INVALID_PARAMS, "parts is required unless the split is equal")
         parts = {m.pk: None for m in costs.people(trip)}
+        if cost is None and not arguments.get("only_for"):
+            filled.append("split equally between everyone")
     else:
         if not isinstance(given, list):
             raise RpcError(INVALID_PARAMS, "parts is a list of {who, value}")
@@ -85,13 +113,36 @@ def _save(user, arguments: dict, channel: str = "mcp") -> dict:
     def pick(key, old):
         return arguments[key] if key in arguments else old
 
+    day = _run(lambda: costs._day(pick("date", cost.date if cost else None)))
+    if cost is None and "date" not in arguments:
+        filled.append("today's date")
+    description = pick("description", cost.description if cost else "")
+    currency = pick("currency", cost.currency if cost else "")
+    if not currency and cost is None and trip.pot:
+        # Not said: what people pay in where the user is staying that day.
+        currency, country = pots.currency_on(user, day)
+        if currency:
+            filled.append(f"{currency}, the currency where you are staying ({country})")
+        else:
+            last = costs.costs(trip).filter(is_payment=False).first()
+            currency = last.currency if last else user.profile.home_currency
+            filled.append(
+                f"{currency}, as on the last cost" if last else f"{currency}, your home currency"
+            )
+    category = pick("category", cost.category if cost else "")
+    if not category and cost is None:
+        category = pots.guess_category(description)
+        if category:
+            filled.append(f"category {category}, from the words")
     payer = arguments.get("paid_by")
+    if not payer and cost is None:
+        filled.append("paid by you")
     data = {
-        "description": pick("description", cost.description if cost else ""),
+        "description": description,
         "amount": pick("amount", cost.amount if cost else None),
-        "currency": pick("currency", cost.currency if cost else ""),
-        "date": pick("date", cost.date if cost else None),
-        "category": pick("category", cost.category if cost else ""),
+        "currency": currency,
+        "date": day,
+        "category": category,
         "notes": pick("notes", cost.notes if cost else ""),
         "split": mode,
         "parts": parts,
@@ -101,32 +152,76 @@ def _save(user, arguments: dict, channel: str = "mcp") -> dict:
             else (cost.paid_by_id if cost else _me(user, trip, allowed))
         ),
     }
+    if ref:
+        data["external_ref"] = ref
+    amount = _run(lambda: costs._amount(data["amount"]))
+    if arguments.get("only_for"):
+        if mode != "equal":
+            raise RpcError(INVALID_PARAMS, "only_for goes with an equal split of the rest")
+        data["parts"] = parts = _only_for(trip, arguments["only_for"], allowed, amount, parts)
+        data["split"] = mode = "amount"
     if trip.pot:
         if "label" in arguments:
             data["label"] = _run(lambda: pots.find_label(trip, arguments.get("label")))
         elif cost is None:
             # No label given: the one whose dates hold the day, if any.
-            day = _run(lambda: costs._day(data["date"]))
             data["label"] = pots.label_for(trip, day)
+            if data["label"]:
+                filled.append(f"the label “{data['label'].name}”, whose dates hold that day")
     elif arguments.get("label"):
         raise RpcError(INVALID_PARAMS, "label is for a shared pot; a group trip has none")
+    names = {m.pk: costs.name(m) for m in allowed}
+    # The same checks whether or not anything is saved.
+    code = _run(lambda: costs._currency(data["currency"]))
+    owed = _run(lambda: costs.split(amount, mode, parts))
+    if not str(description or "").strip():
+        raise RpcError(INVALID_PARAMS, "description is required: a few words on what it was for")
+    same = []
+    if cost is None and trip.pot and not arguments.get("confirm_duplicate"):
+        known = costs.everyone(trip)
+        same = [costs.cost_dict(c, known) for c in costs.duplicates(trip, amount, code, day)]
+    if same:
+        return {
+            "saved": False,
+            **({"dry_run": True} if arguments.get("dry_run") else {}),
+            "possible_duplicate": same,
+            "note": "Nothing was saved: the same amount and currency is already in the pot "
+            "within a day of this one. Ask the user. If it is the same expense, leave it or "
+            "change that one with cost_id; if it is another, send this again with "
+            "confirm_duplicate true.",
+        }
     if arguments.get("dry_run"):
-        amount = _run(lambda: costs._amount(data["amount"]))
-        owed = _run(lambda: costs.split(amount, mode, parts))
-        names = {m.pk: costs.name(m) for m in allowed}
         label = data.get("label")
         return {
             "dry_run": True,
             "would": f"{'change' if cost else 'add'} “{data['description']}”",
             "parts": [{"who": names[m], "amount": str(v)} for m, v in owed.items()],
             **({"label": label.name if label else None} if trip.pot else {}),
+            **({"filled_in": filled} if filled else {}),
         }
     saved = _run(lambda: costs.save_cost(user, trip, data, cost))
     fresh = costs.costs(trip).get(pk=saved.pk)
+    shown = costs.cost_dict(fresh, costs.everyone(trip))
+    line = (
+        f"{'Updated' if cost else 'Saved'}: {fresh.description}, {fresh.amount:,.2f} "
+        f"{fresh.currency}, {fresh.get_category_display().lower()}, {fresh.date.isoformat()}, "
+        f"paid by {shown['paid_by']}, "
+        + "; ".join(f"{p['who']} {p['amount']}" for p in shown["parts"])
+        + (f", label {fresh.label.name}" if fresh.label_id else "")
+        + (f". Filled in: {'; '.join(filled)}" if filled else "")
+        + "."
+    )
     return {
-        "saved": costs.cost_dict(fresh, costs.everyone(trip)),
+        "saved": shown,
+        "summary": line,
+        **({"filled_in": filled} if filled else {}),
+        **({"updated_by_reference": True} if matched else {}),
         "url": _link(trip),
-        "note": "Everyone on the trip sees this. A receipt photo can be added in the app.",
+        "note": (
+            "Everyone in the pot sees this, and any of them can change or remove it."
+            if trip.pot
+            else "Everyone on the trip sees this. A receipt photo can be added in the app."
+        ),
     }
 
 
@@ -143,10 +238,38 @@ def _delete(user, arguments: dict, channel: str = "mcp") -> dict:
     if cost is None:
         raise RpcError(INVALID_PARAMS, "No such cost on this trip")
     what = f"{cost.description}, {cost.amount} {cost.currency}"
+    if not costs.can_change(user, cost):
+        _run(lambda: costs.delete_cost(user, cost))  # says why not, deletes nothing
     if arguments.get("dry_run"):
-        return {"dry_run": True, "would": f"delete “{what}” and its receipts"}
+        return {
+            "dry_run": True,
+            "would": f"remove “{what}” (it can be put back)"
+            if trip.pot
+            else f"delete “{what}” and its receipts",
+        }
     _run(lambda: costs.delete_cost(user, cost))
+    if trip.pot:
+        return {
+            "removed": what,
+            "cost_id": cost.pk,
+            "note": "It is out of the list, the totals and the balance. restore_group_cost "
+            "with this cost_id puts it back.",
+        }
     return {"deleted": what, "note": "This can't be undone; add it again if it was a mistake."}
+
+
+def _restore(user, arguments: dict, channel: str = "mcp") -> dict:
+    pot = _pot(user, arguments)
+    pk = _int(arguments, "cost_id", required=True)
+    if arguments.get("dry_run"):
+        gone = costs.removed(pot, 200)
+        found = next((c for c in gone if c.pk == pk), None)
+        if found is None:
+            raise RpcError(INVALID_PARAMS, "No removed cost like that to put back")
+        return {"dry_run": True, "would": f"put back “{found.description}”"}
+    cost = _run(lambda: costs.restore_cost(user, pot, pk))
+    fresh = costs.costs(pot).get(pk=cost.pk)
+    return {"restored": costs.cost_dict(fresh, costs.everyone(pot)), "url": _link(pot)}
 
 
 def _pay(user, arguments: dict, channel: str = "mcp") -> dict:
@@ -260,6 +383,17 @@ def _get_pot(user, arguments: dict, channel: str = "mcp") -> dict:
         "balances": whole["balances"],
         "to_settle": whole["to_settle"],
         "costs": [costs.cost_dict(c, known) for c in rows],
+        "removed": [
+            {
+                **costs.cost_dict(c, known),
+                "removed_by": costs.notify.display_name(c.deleted_by) if c.deleted_by_id else None,
+            }
+            for c in costs.removed(pot)
+        ],
+        "changes": [
+            {"who": c["who"], "what": c["what"], "when": c["when"].isoformat(timespec="minutes")}
+            for c in costs.changes(pot)
+        ],
         "hint": "spent and the by_ totals cover the costs shown (start, end and label narrow "
         "them) and never count a payment between members. balances and to_settle are for the "
         "whole pot, whatever is shown: above zero is owed money, below zero owes. Amounts "
@@ -370,7 +504,13 @@ TOOLS = [
             "to see what each person would pay. Only the person who added a cost, or "
             "an organiser, can change it. A shared pot takes costs the same way, with "
             "the pot's code: for something that is for one person only, put only them in "
-            "parts (if they also paid, nobody owes anything)." + ROLES
+            "parts (if they also paid, nobody owes anything). In a pot an amount and a "
+            "few words are enough: the rest is filled in (today, paid by the user, split "
+            "equally, the label whose dates match, the currency of the country the user "
+            "is staying in that day, a category from the words) and the answer says what "
+            "was filled in; tell the user in one line. In a pot any member can change any "
+            "cost, and a cost that looks like one already there is not saved until the "
+            "user confirms." + ROLES
         ),
         input_schema=_schema(
             {
@@ -398,6 +538,26 @@ TOOLS = [
                     "description": "In a pot: a trip label by name or id, or empty for none. "
                     "Left out, a new cost takes the label whose dates hold its day.",
                 },
+                "only_for": {
+                    "type": "array",
+                    "description": "One receipt, part of it for one person only: who and how "
+                    "much of the amount is only theirs. The rest is split equally.",
+                    "items": {
+                        "type": "object",
+                        "properties": {"who": {"type": "string"}, "amount": {"type": "number"}},
+                        "required": ["who", "amount"],
+                    },
+                },
+                "external_ref": {
+                    "type": "string",
+                    "description": "Where it came from, such as an email's message id. The "
+                    "same reference again updates that cost instead of adding another.",
+                },
+                "confirm_duplicate": {
+                    "type": "boolean",
+                    "description": "In a pot: save although the same amount and currency is "
+                    "already there within a day. Only after the user says it is another expense.",
+                },
                 "dry_run": DRY_RUN,
             },
             ("code",),
@@ -411,7 +571,9 @@ TOOLS = [
         title="Delete a shared cost or payment",
         description=(
             "Delete a cost or a recorded payment from a group trip, with its receipts. "
-            "It changes everyone's balance and can't be undone, so confirm first." + ROLES
+            "It changes everyone's balance and can't be undone, so confirm first. In a "
+            "shared pot any member can remove any cost, and it can be put back with "
+            "restore_group_cost." + ROLES
         ),
         input_schema=_schema(
             {"code": TRIP, "cost_id": {"type": "integer"}, "dry_run": DRY_RUN}, ("code", "cost_id")
@@ -420,6 +582,20 @@ TOOLS = [
         read_only=False,
         destructive=True,
         run=_delete,
+    ),
+    Tool(
+        name="restore_group_cost",
+        title="Put back a cost removed from a pot",
+        description=(
+            "Undo delete_group_cost in a shared pot: the cost or payment comes back as "
+            "it was. get_pot lists what was removed, and by whom."
+        ),
+        input_schema=_schema(
+            {"code": POT, "cost_id": {"type": "integer"}, "dry_run": DRY_RUN}, ("code", "cost_id")
+        ),
+        scope=BUDGET,
+        read_only=False,
+        run=_restore,
     ),
     Tool(
         name="record_group_payment",

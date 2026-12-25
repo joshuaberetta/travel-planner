@@ -22,6 +22,8 @@ interface Pot {
   labels: { id: number; name: string; start: string; end: string }[];
   can_label: boolean; people: string[]; waiting: number;
   move_from: { code: string; title: string }[];
+  removed: { id: number; description: string; amount: string; currency: string; by: string }[];
+  changes: { who: string; what: string; when: string }[];
   urls: { people: string; money: string };
 }
 interface Balance {
@@ -201,7 +203,7 @@ export default function Costs({ trip, pot, locked, can_post, spent, balances, co
                 {c.can_change && (
                   <div className="cost-actions">
                     {c.edit_url && <a className="icon-button" href={c.edit_url} aria-label={t("Change {description}", { description: c.description })}><Icon name="edit" /></a>}
-                    <PostButton className="icon-button" to={urls.self} data={{ do: "delete", id: c.id }} confirm={t("Delete “{description}”?", { description: c.description })} aria-label={t("Delete {description}", { description: c.description })}><Icon name="trash" /></PostButton>
+                    <PostButton className="icon-button" to={urls.self} data={{ do: "delete", id: c.id }} confirm={pot ? t("Remove “{description}”? It can be put back.", { description: c.description }) : t("Delete “{description}”?", { description: c.description })} aria-label={t("Delete {description}", { description: c.description })}><Icon name="trash" /></PostButton>
                   </div>
                 )}
               </li>
@@ -209,6 +211,27 @@ export default function Costs({ trip, pot, locked, can_post, spent, balances, co
           </ul>
         )}
       </section>
+      {pot && pot.removed.length > 0 && (
+        <section className="g-section" aria-labelledby="removed">
+          <h2 id="removed">{t("Removed")}</h2>
+          <ul className="card pot-move">
+            {pot.removed.map((c) => (
+              <li key={c.id}>
+                <span>{c.description} <span className="muted">{c.amount} {c.currency}{c.by && <>{" · "}{t("removed by {name}", { name: c.by })}</>}</span></span>
+                <PostButton className="button secondary small" to={urls.self} data={{ do: "restore", id: c.id }}>{t("Put back")}</PostButton>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {pot && pot.changes.length > 0 && (
+        <details className="card g-fold">
+          <summary>{t("Who changed what")}</summary>
+          <ul className="pot-changes small">
+            {pot.changes.map((c, i) => <li key={i}><span className="muted">{c.when}</span> <b>{c.who}</b> {c.what}</li>)}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

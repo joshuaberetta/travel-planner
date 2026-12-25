@@ -338,3 +338,173 @@ class MoveTests(Base):
         self.assertTrue(self.failed(reply))
         self.assertIn("robin", str(reply))
         self.assertEqual(self.trip.costs.count(), 3)
+
+
+class QuickEntryTests(Base):
+    def quick(self, user, **arguments):
+        return self.call(user, "save_group_cost", code=self.pot.code, **arguments)
+
+    def test_an_amount_and_a_few_words_are_enough(self):
+        from .factories import make_place, make_stay
+
+        today = date.today()
+        make_stay(self.alex.person, make_place("Kyoto", 35.0, 135.7, "JP"), today, today)
+        self.assertEqual(self.alex.profile.home_currency, "EUR")
+        reply = self.quick(self.alex, amount=3000, description="dinner")
+        saved = reply["saved"]
+        self.assertEqual(
+            (saved["amount"], saved["currency"], saved["category"], saved["date"]),
+            ("3000.00", "JPY", "food", today.isoformat()),
+        )
+        self.assertEqual(saved["paid_by"], "alex")
+        self.assertEqual([p["amount"] for p in saved["parts"]], ["1500.00", "1500.00"])
+        # One line on what was saved, naming what was filled in.
+        self.assertIn("3,000.00 JPY", reply["summary"])
+        for word in ("JPY, the currency where you are staying", "paid by you", "today"):
+            self.assertIn(word, reply["summary"])
+        # Robin has no stay that day: the pot's last currency, said as such.
+        other = self.quick(self.robin, amount=12, description="Sunscreen at the pharmacy")
+        self.assertEqual(
+            (other["saved"]["currency"], other["saved"]["category"]), ("JPY", "health")
+        )
+        self.assertIn("as on the last cost", other["summary"])
+
+    def test_one_receipt_with_a_part_for_one_person_is_one_entry(self):
+        reply = self.quick(
+            self.alex,
+            amount=80,
+            currency="EUR",
+            description="Shop",
+            only_for=[{"who": "robin", "amount": 20}],
+        )
+        self.assertEqual(self.pot.costs.count(), 1)
+        self.assertEqual(
+            {p["who"]: p["amount"] for p in reply["saved"]["parts"]},
+            {"alex": "30.00", "robin": "50.00"},
+        )
+        self.assertEqual(self.net(), {"alex": D("50.00"), "robin": D("-50.00")})
+        over = self.quick(
+            self.alex,
+            amount=10,
+            currency="EUR",
+            description="x",
+            only_for=[{"who": "robin", "amount": 20}],
+        )
+        self.assertTrue(self.failed(over))
+
+    def test_anyone_fixes_and_removes_and_it_can_be_undone_and_is_seen(self):
+        made = self.quick(self.alex, amount=40, currency="EUR", description="Tapas")["saved"]
+        fixed = self.quick(self.robin, cost_id=made["id"], amount=45)
+        self.assertEqual(fixed["saved"]["amount"], "45.00")
+        self.assertEqual(self.net(), {"alex": D("22.50"), "robin": D("-22.50")})
+        gone = self.call(self.robin, "delete_group_cost", code=self.pot.code, cost_id=made["id"])
+        self.assertIn("restore_group_cost", gone["note"])
+        seen = self.call(self.alex, "get_pot", code=self.pot.code)
+        self.assertEqual((seen["costs"], seen["spent"], seen["balances"]), ([], {}, []))
+        self.assertEqual([r["removed_by"] for r in seen["removed"]], ["robin"])
+        back = self.call(self.robin, "restore_group_cost", code=self.pot.code, cost_id=made["id"])
+        self.assertEqual(back["restored"]["amount"], "45.00")
+        self.assertEqual(self.net(), {"alex": D("22.50"), "robin": D("-22.50")})
+        # Alex sees each change and who made it.
+        changes = self.call(self.alex, "get_pot", code=self.pot.code)["changes"]
+        said = [(c["who"], c["what"].split(":")[0]) for c in changes][:4]
+        self.assertEqual(
+            said,
+            [
+                ("robin", "put back a cost"),
+                ("robin", "removed a cost"),
+                ("robin", "changed a cost"),
+                ("alex", "added a cost"),
+            ],
+        )
+        self.assertIn("(was 40.00 EUR)", changes[2]["what"])
+        # On the page too, with a way back.
+        self.call(self.robin, "delete_group_cost", code=self.pot.code, cost_id=made["id"])
+        self.client.force_login(self.alex)
+        here = reverse("travel:group_costs", args=[self.pot.code])
+        pot = pages.props(self.client, here)["pot"]
+        self.assertEqual(
+            [(r["description"], r["by"]) for r in pot["removed"]], [("Tapas", "robin")]
+        )
+        self.client.post(here, {"do": "restore", "id": made["id"]})
+        self.assertEqual(self.pot.costs.filter(deleted_at__isnull=True).count(), 1)
+
+    def test_the_same_reference_twice_is_one_expense(self):
+        args = {"currency": "EUR", "description": "Train", "external_ref": "<msg-1@mail.example>"}
+        first = self.quick(self.alex, amount=30, **args)
+        again = self.quick(self.alex, amount=32, **args)
+        self.assertTrue(again["updated_by_reference"])
+        self.assertEqual(again["saved"]["id"], first["saved"]["id"])
+        self.assertEqual([str(c.amount) for c in self.pot.costs.all()], ["32.00"])
+        # A private expense too.
+        own = {"description": "Visa", "actual": 50, "external_ref": "<msg-2@mail.example>"}
+        self.call(self.alex, "add_expense", **own)
+        twice = self.call(self.alex, "add_expense", **{**own, "actual": 55})
+        self.assertTrue(twice["matched_existing"])
+        self.assertEqual([str(e.actual) for e in self.alex.expenses.all()], ["55.00"])
+
+    def test_a_likely_duplicate_is_not_saved_until_the_user_confirms(self):
+        args = {"amount": 18, "currency": "EUR", "date": "2027-03-07"}
+        self.quick(self.alex, description="Lunch", **args)
+        # The other member logs the same amount the next day: a warning, nothing saved.
+        for dry in (True, False):
+            reply = self.quick(
+                self.robin, description="Lunch out", dry_run=dry, **{**args, "date": "2027-03-08"}
+            )
+            self.assertIs(reply["saved"], False)
+            self.assertEqual([c["description"] for c in reply["possible_duplicate"]], ["Lunch"])
+        self.assertEqual(self.pot.costs.count(), 1)
+        sure = self.quick(self.robin, description="Lunch out", confirm_duplicate=True, **args)
+        self.assertEqual(sure["saved"]["description"], "Lunch out")
+        self.assertEqual(self.pot.costs.count(), 2)
+        # Two days apart, or another amount, is not a duplicate.
+        far = self.quick(self.robin, description="Lunch", **{**args, "date": "2027-03-11"})
+        self.assertNotIn("possible_duplicate", far)
+
+    def test_a_dry_run_makes_the_same_checks(self):
+        bad = self.quick(self.alex, amount=5, currency="EURO", description="x", dry_run=True)
+        self.assertTrue(self.failed(bad))
+        none = self.quick(self.alex, amount=5, currency="EUR", dry_run=True)
+        self.assertTrue(self.failed(none))
+        good = self.quick(self.alex, amount=5, description="coffee", currency="EUR", dry_run=True)
+        self.assertEqual((good["dry_run"], self.pot.costs.count()), (True, 0))
+        self.assertIn("category food, from the words", good["filled_in"])
+
+    def test_the_three_new_categories_everywhere(self):
+        for category in ("groceries", "health", "shopping"):
+            saved = self.quick(
+                self.alex, amount=len(category), currency="EUR", description="x", category=category
+            )
+            self.assertEqual(saved["saved"]["category"], category)
+            own = self.call(self.alex, "add_expense", description="y", actual=3, category=category)
+            self.assertEqual(own["item"]["category"], category)
+
+    def test_a_group_trip_keeps_its_own_rules(self):
+        trip = make_group_trip(self.alex, title="Sicily", members=[self.robin])
+        t = {m.user.username: m for m in group.joined(trip)}
+        cost = costs.save_cost(
+            self.alex,
+            trip,
+            {
+                "description": "Stay",
+                "amount": "90",
+                "currency": "EUR",
+                "date": date(2027, 5, 2),
+                "paid_by": t["alex"].pk,
+                "split": "equal",
+                "parts": {t["alex"].pk: None, t["robin"].pk: None},
+            },
+        )
+        self.assertFalse(costs.can_change(self.robin, cost))
+        again = self.call(
+            self.robin,
+            "save_group_cost",
+            code=trip.code,
+            description="Stay",
+            amount=90,
+            currency="EUR",
+            date="2027-05-02",
+        )
+        self.assertNotIn("possible_duplicate", again)
+        costs.delete_cost(self.alex, cost)
+        self.assertFalse(type(cost).objects.filter(pk=cost.pk).exists())
