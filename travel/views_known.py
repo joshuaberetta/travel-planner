@@ -30,7 +30,9 @@ class KnownPersonForm(forms.ModelForm):
 
 
 class KnownPlaceForm(PlacePickerMixin, forms.Form):
-    scope = forms.ChoiceField(choices=KnownPlace.Scope.choices, initial=KnownPlace.Scope.CITY)
+    scope = forms.ChoiceField(
+        label=_l("Counts for"), choices=KnownPlace.Scope.choices, initial=KnownPlace.Scope.CITY
+    )
     note = forms.CharField(max_length=120, required=False)
     from_date = forms.DateField(
         label=_l("Based there from"),
@@ -134,6 +136,7 @@ class KnownPlaceEditForm(forms.ModelForm):
     class Meta:
         model = KnownPlace
         fields = ["scope", "from_date", "until_date", "note"]
+        labels = {"scope": _l("Counts for"), "note": _l("Note")}
 
     def clean(self):
         cleaned = super().clean()
@@ -156,7 +159,20 @@ def known_place_edit(request, pk):
         )
         messages.success(request, _("Place saved."))
     else:
-        messages.error(request, " ".join(sum(form.errors.values(), [])))
+        # Said with the place and the field, since the form itself is folded away again.
+        messages.error(
+            request,
+            _("%(place)s was not changed. %(why)s")
+            % {
+                "place": kp.place.city or kp.place.name,
+                "why": " ".join(
+                    f"{form.fields[name].label}: {' '.join(errors)}"
+                    if name in form.fields
+                    else " ".join(errors)
+                    for name, errors in form.errors.items()
+                ),
+            },
+        )
     return redirect("travel:known_edit", person_pk=kp.known.person_id)
 
 

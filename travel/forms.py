@@ -237,7 +237,7 @@ class ProfileForm(forms.Form):
         min_value=1,
         max_value=500,
         label=_l("Overlap distance (km)"),
-        help_text=_l("Stays this close to a friend's count as the same place."),
+        help_text=_l("A friend's stay this close to yours counts as an overlap."),
     )
     reach_out = forms.CharField(
         max_length=200,

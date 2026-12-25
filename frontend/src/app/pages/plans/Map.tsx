@@ -8,7 +8,7 @@
    (?decide=<code>&option=<id>): that option's route is drawn dotted, joined to
    the fixed stays either side of it. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FilterBar, filterFeed, useFilters } from "@/components/filters";
+import { countStays, FilterBar, filterFeed, useFilters } from "@/components/filters";
 import { Icon } from "@/components/Icon";
 import { DecideSwitch } from "@/components/DecideSwitch";
 import type { PlansFeed } from "@/components/DecideTypes";
@@ -141,8 +141,11 @@ export default function MapPage({ feed, bases = [] }: { feed: PlansFeed; bases?:
       const spots = new Map<string, Base[]>();
       for (const b of bases) spots.set(`${b.lat.toFixed(1)},${b.lng.toFixed(1)}`, [...(spots.get(`${b.lat.toFixed(1)},${b.lng.toFixed(1)}`) ?? []), b]);
       for (const here of spots.values()) {
+        // In a town with a stay of its own the stay's pin and number come first:
+        // the base sits just beside it instead of on top.
+        const taken = pins.some((p) => Math.abs(p.lat - here[0].lat) < 0.15 && Math.abs(p.lng - here[0].lng) < 0.15);
         pins.push({
-          key: `base:${here[0].id}`, lng: here[0].lng, lat: here[0].lat, aside: true,
+          key: `base:${here[0].id}`, lng: here[0].lng + (taken ? 0.6 : 0), lat: here[0].lat + (taken ? 0.45 : 0), aside: true,
           label: here.length > 1 ? `${here[0].name} +${here.length - 1}` : here[0].name,
           title: t("{names}: based in {where}", { names: here.map((b) => b.name).join(", "), where: here[0].where }),
           className: "base", ring: here.length === 1 ? here[0].colour : null,
@@ -179,7 +182,14 @@ export default function MapPage({ feed, bases = [] }: { feed: PlansFeed; bases?:
   // A pin stands for a place: pick its next stay, or its last one if all are past.
   const selectPin = (key: string | null) => {
     if (key === null) { select(null, "map"); return; }
-    if (key.startsWith("base:")) { const b = bases.find((x) => `base:${x.id}` === key); if (b) visit(b.url); return; }
+    if (key.startsWith("base:")) {
+      const b = bases.find((x) => `base:${x.id}` === key);
+      if (!b) return;
+      // One pin can stand for several people: then the list of everyone by place, not the first one's page.
+      const here = bases.filter((x) => x.lat.toFixed(1) === b.lat.toFixed(1) && x.lng.toFixed(1) === b.lng.toFixed(1));
+      visit(here.length > 1 ? "/people/#by-place" : b.url);
+      return;
+    }
     const here = stays.filter((s) => placeKey(s) === key);
     if (current && placeKey(current) === key && here.length > 1) {
       select(here[(here.indexOf(current) + 1) % here.length].id, "map");  // tap again for the next stay here
@@ -273,7 +283,7 @@ export default function MapPage({ feed, bases = [] }: { feed: PlansFeed; bases?:
   return (
     <>
       <h1 className="sr">{t("Map")}</h1>
-      <FilterBar people={feed.people} filters={filters} onChange={setFilters} shown={shown.stays.length} total={feed.stays.length} />
+      <FilterBar people={feed.people} filters={filters} onChange={setFilters} shown={countStays(shown.stays)} total={countStays(feed.stays)} />
       <div className={`mapview${listOpen && stays.length ? " with-list" : ""}${day !== null ? " scrubbing" : ""}${deciding && option ? " deciding" : ""}`}>
         <WorldMap ref={map} pins={pins} arcs={arcs} movers={movers} countries={[...stays.map((s) => s.place.country), ...(option?.stops.map((s) => s.place.country) ?? [])]} inset={inset ?? undefined} hold={inset === null}
           selected={current ? placeKey(current) : null} onSelect={selectPin} label={t("Map of stays")}>

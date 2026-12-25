@@ -3,6 +3,7 @@ from io import StringIO
 
 from django.core.management import call_command
 from django.test import TestCase
+from django.urls import reverse
 
 from travel import overlaps
 from travel.geo import haversine_km
@@ -239,3 +240,19 @@ class PrivateRecordTests(TestCase):
         record.linked_user = None
         record.save()
         self.assertEqual(len(overlaps.find_overlaps(me, today=TODAY)), 3)
+
+
+class OverlapsPageWordingTests(TestCase):
+    def test_the_page_says_close_by_and_knows_a_contact(self):
+        from . import pages
+
+        me = make_user("ana")
+        me.profile.overlap_radius_km = 60
+        me.profile.save()
+        contact = make_contact(me, "Rui Castro")
+        make_stay(me.person, make_place("Porto", 41.15, -8.61, "PT"), start=d(1), end=d(6))
+        make_stay(contact, make_place("Braga", 41.55, -8.42, "PT"), start=d(2), end=d(4))
+        self.client.force_login(me)
+        [friend] = pages.props(self.client, reverse("travel:overlaps"))["friends"]
+        self.assertTrue(friend["contact"])
+        self.assertEqual(friend["overlaps"][0]["kind_label"], "Close by, same time")

@@ -84,6 +84,8 @@ function NeedCard({ n }: { n: Need }) {
   const live = n.offers.filter((o) => LIVE.includes(o.status)), taken = n.offers.filter((o) => TAKEN.includes(o.status));
   const cut = n.offers.filter((o) => !LIVE.includes(o.status) && !TAKEN.includes(o.status));
   const when = n.starts ? (n.ends && n.ends !== n.starts ? `${day(n.starts)} – ${day(n.ends)}` : day(n.starts)) : "";
+  // Everything taken is booked and nothing is left open: there is no choice to wait for.
+  const settled = n.waiting_on === "owner" && live.length === 0 && taken.length > 0 && taken.every((o) => o.status === "booked");
   const card = { board: n.board, card: n.id, version: n.version };
   return (
     <li className={`card th-need${n.waiting_on === "owner" ? " th-yours" : ""}`}>
@@ -92,8 +94,10 @@ function NeedCard({ n }: { n: Need }) {
         {[what(n.need), n.place, when, n.board_name].filter(Boolean).join(" · ")}
       </p>
       <p className="small">
-        <span className={`tag${n.waiting_on === "owner" ? " th-you" : ""}`}>{n.waiting_on === "owner" ? t("Waiting on you") : t("Waiting on {name}", { name: n.waiting_name })}</span>{" "}
-        {n.offers.length > 0 && <span className="muted">{tn("{n} still open", "{n} still open", live.length)} · {tn("{n} dropped", "{n} dropped", cut.length)}{taken.length > 0 && ` · ${t("one taken")}`}</span>}
+        {settled
+          ? <span className="tag">{t("Settled: mark it as done")}</span>
+          : <span className={`tag${n.waiting_on === "owner" ? " th-you" : ""}`}>{n.waiting_on === "owner" ? t("Waiting on you") : t("Waiting on {name}", { name: n.waiting_name })}</span>}{" "}
+        {n.offers.length > 0 && <span className="muted">{tn("{n} still open", "{n} still open", live.length)} · {tn("{n} dropped", "{n} dropped", cut.length)}{taken.length > 0 && ` · ${tn("{n} taken", "{n} taken", taken.length)}`}</span>}
       </p>
       {n.offers.length > 0 && (
         <ul className={`th-tree${taken.length ? " th-merged" : ""}`} aria-label={t("Places asked")}>

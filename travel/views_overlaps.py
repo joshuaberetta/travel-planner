@@ -70,6 +70,7 @@ def overlap_list(request):
             note = known.known_people(me).filter(person=person).first()
             entry["reach_out"] = note.reach_out if note else ""
             entry["mailto"] = ""
+            entry["contact"] = True
         elif "reach_out" not in entry:
             prof = person.user.profile
             entry["reach_out"] = prof.reach_out

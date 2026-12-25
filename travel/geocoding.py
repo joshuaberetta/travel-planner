@@ -340,7 +340,11 @@ def search_local(query: str, limit: int = 5) -> list[PlaceResult]:
             source=p.source,
             source_id=p.source_id,
             place_id=p.pk,
-            detail=", ".join(b for b in [p.city, p.country] if b and b != p.name),
+            detail=", ".join(
+                b
+                for b in [p.city, str(countries.name(p.country)) if p.country else ""]
+                if b and b != p.name
+            ),
         )
         for p in places.distinct()[:limit]
     ]
@@ -718,13 +722,36 @@ def search_checked(query: str) -> tuple[list[PlaceResult], bool]:
         _TROUBLE.reset(token)
     # The same town can come back twice (a saved copy, or as town and as
     # district): two rows that read the same and sit together are one.
-    shown, rows = set(), []
+    rows: list[PlaceResult] = []
     for r in local + remote:
-        key = (r.name.casefold(), (r.detail or "").casefold(), round(r.lat, 1), round(r.lng, 1))
-        if key not in shown:
-            shown.add(key)
+        if not any(_same_place(r, kept) for kept in rows):
             rows.append(r)
     return rows, bool(trouble)
+
+
+# A town's centre differs by source (the town, its district, its saved copy).
+SAME_TOWN_KM = 25
+SAME_VENUE_KM = 1
+
+
+def _is_town(r: PlaceResult) -> bool:
+    if r.place_id:  # a saved place has no kind: a town is its own city
+        return not r.city or r.city.casefold() == r.name.casefold()
+    return r.kind != "venue"
+
+
+def _same_place(a: PlaceResult, b: PlaceResult) -> bool:
+    """Whether two results are one place to the person reading the list: two
+    towns of one name in one country close together, or two venues that read
+    the same on the same spot."""
+    if a.name.casefold() != b.name.casefold() or (
+        a.country and b.country and a.country != b.country
+    ):
+        return False
+    km = haversine_km(a.lat, a.lng, b.lat, b.lng)
+    if _is_town(a) and _is_town(b):
+        return km <= SAME_TOWN_KM
+    return (a.detail or "").casefold() == (b.detail or "").casefold() and km <= SAME_VENUE_KM
 
 
 def get_or_create_place(data: dict) -> Place:

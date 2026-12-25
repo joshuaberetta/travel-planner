@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Field, Fields, FormErrors, GroupLevels, type DjangoForm, type GroupLevel, HiddenFields, PlacePicker } from "@/components/Form";
 import { Form } from "@/lib/router";
 import { t } from "../../../i18n";
@@ -18,6 +19,8 @@ const hasChoices = (form: DjangoForm, name: string, min: number) => (form.fields
 export default function ItemForm({ kind, heading, form, groups, group_levels, cancel }: Props) {
   const f = form.fields;
   const editing = Boolean(f.start_date?.value);
+  const [who, setWho] = useState(String(f.person?.value ?? ""));
+  const others = (f.companions?.choices ?? []).filter(([id]) => id !== who);
   return (
     <>
       <h1>{heading}</h1>
@@ -26,10 +29,13 @@ export default function ItemForm({ kind, heading, form, groups, group_levels, ca
         <HiddenFields form={form} />
         {kind === "stay" ? (
           <>
-            <Fields form={form} names={["person", "title"]} />
+            <div onChange={(ev) => { const el = ev.target as unknown as HTMLSelectElement; if (el.name === f.person?.html_name) setWho(el.value); }}>
+              <Fields form={form} names={["person", "title"]} />
+            </div>
             <PlacePicker form={form} />
             <Fields form={form} names={["start_date", "end_date", "date_precision"]} />
-            {hasChoices(form, "companions", 1) && <Field field={f.companions} />}
+            {/* Whoever the stay is for is on it already: only the others can come along. */}
+            {others.length > 0 && <Field key={who} field={{ ...f.companions, choices: others }} />}
             {/* The rest have sensible defaults: out of the way for a new stay,
                 open when editing or when one of them has an error. */}
             <details className="more-options" open={editing || MORE.some((n) => f[n]?.errors.length)}>

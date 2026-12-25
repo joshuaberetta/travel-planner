@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { FilterBar, filterFeed, useFilters } from "@/components/filters";
+import { countStays, FilterBar, filterFeed, useFilters } from "@/components/filters";
 import { Journey } from "@/components/Journey";
 import type { PlansFeed } from "@/components/DecideTypes";
 import { T, t } from "../../../i18n";
@@ -31,7 +31,7 @@ export default function TimelinePage({ feed }: { feed: PlansFeed }) {
   return (
     <>
       <h1 className="sr">{t("Timeline")}</h1>
-      <FilterBar people={feed.people} filters={filters} onChange={setFilters} shown={shown.stays.length} total={feed.stays.length} />
+      <FilterBar people={feed.people} filters={filters} onChange={setFilters} shown={countStays(shown.stays)} total={countStays(feed.stays)} />
       {narrowed && filters.person.length > 0 && (
         <p className="muted small">
           {t("Showing {shown} of {total} people to fit this screen.", { shown: filters.person.length, total: feed.people.length })}{" "}

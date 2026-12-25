@@ -27,12 +27,12 @@ function Table({ rows }: { rows: StayRow[] }) {
           {rows.map((s) => (
             <tr key={s.id} className={`${s.status ? `status-${s.status}` : ""}${s.overlap ? " has-overlap" : ""}`}>
               <td className="nowrap dates">{s.dates}{s.nights !== null && <><br /><span className="muted small">{s.about && "~"}{tn("{n} night", "{n} nights", s.nights)}</span></>}</td>
-              <td className="nowrap who"><Who person={s.person} />{s.companions.map((c) => <span key={c}><br /><span className="muted small">+ {c}</span></span>)}</td>
+              <td className="nowrap who"><Who person={s.person} />{s.companions.map((c) => <span key={c}><br />{" "}<span className="muted small">+ {c}</span></span>)}</td>
               <td className="where">{s.where ? <>{s.where}{s.country && <> <span className="muted">{s.country}</span></>}</> : <span className="muted">—</span>}</td>
               <td className="what">
                 {seesDetails(s) ? <a href={s.url!}>{s.title || s.where || "—"}</a>
                   : s.url ? <a href={s.url}>{t("View")}</a> : <span className="muted">{t("Away")}</span>}
-                {s.overlap && <span className="pill overlap-pill" title={t("A friend plans to be here at the same time")}>{t("overlap")}</span>}
+                {s.overlap && <span className="pill overlap-pill" title={t("A friend plans to be here or close by at the same time")}>{t("overlap")}</span>}
                 {s.events.map((e) => <span key={e.title + e.dates}><br /><span className="muted small">◆ {e.title} ({e.dates})</span></span>)}
               </td>
               <td className="cat">{seesDetails(s) ? <span className={`pill cat-${s.category}`}>{s.category_label}</span> : <span className="muted">—</span>}</td>
