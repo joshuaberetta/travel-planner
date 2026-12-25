@@ -703,10 +703,14 @@ def place_search(request):
         return JsonResponse(
             {"results": [], "failed": True, "long": False, "credit": ""}, status=429
         )
-    results, failed = search_checked(query) if query else ([], False)
+    results, failed = search_checked(query, request.user) if query else ([], False)
+    # "Saved" is said only of places in this person's own plans: the shared
+    # list of places must not tell anyone what somebody else has used.
+    ids = [r.place_id for r in results if r.place_id]
+    mine = geocoding.used_place_ids(request.user, ids)
     return JsonResponse(
         {
-            "results": [r.as_dict() for r in results],
+            "results": [{**r.as_dict(), "mine": r.place_id in mine} for r in results],
             "failed": failed,
             "long": failed and geocoding.outage_is_long(),
             "credit": geocoding.credit(),

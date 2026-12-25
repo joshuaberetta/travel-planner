@@ -136,7 +136,7 @@ export function HiddenFields({ form }: { form: FormData_ }) {
 
 interface Credit { text: string; url: string; data: string; data_url: string }
 interface Found {
-  place_id: number | null; name: string; city: string; country: string; lat: number; lng: number;
+  place_id: number | null; mine?: boolean; name: string; city: string; country: string; lat: number; lng: number;
   source: string; source_id: string; detail: string;
 }
 const PLACE_KEYS = ["id", "name", "city", "country", "lat", "lng", "source", "source_id"] as const;
@@ -217,7 +217,7 @@ export function PlacePicker({ form, label = t("Place") }: { form: DjangoForm; la
                     <button type="button" onClick={() => pick(r)}>
                       <strong>{r.name}</strong>
                       {r.detail && <span className="muted">{r.detail}</span>}
-                      {r.place_id && <span className="tag">{t("saved")}</span>}
+                      {r.mine && <span className="tag">{t("saved")}</span>}
                     </button>
                   </li>
                 ))}
