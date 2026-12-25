@@ -679,10 +679,11 @@ TOOLS = [
             "user's private record of someone who has an account: link_to_person_id links "
             "it to someone they follow, unlink undoes that. Linking shows that person "
             "nothing: the contact's notes, bases and noted stays stay the user's alone, so "
-            "stays they were told about still go on the contact. give_plans_copy copies the "
-            "noted stays (dates, places, titles; never notes) into that person's account as "
-            "their private plans: they will see them, it can't be taken back, so only when "
-            "the user asks. Deleting also deletes the stays and events noted for them and "
+            "stays they were told about still go on the contact. give_plans_copy offers the "
+            "noted stays (dates, places, titles; never notes) to that person's account, where "
+            "each waits for them to keep or discard: they will see the offer and who it is "
+            "from, it can't be taken back, so only when the user asks. Deleting also deletes "
+            "the stays and events noted for them and "
             "can't be undone, so preview with dry_run and ask."
         ),
         input_schema=_schema(

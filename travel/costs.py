@@ -333,7 +333,14 @@ def _why_not(user, trip) -> str:
 def record_payment(user, trip, payer_id, receiver_id, amount, currency, day=None) -> TripCost:
     """One member paid another back. Either of the two, or an organiser, records it."""
     _need(can_add(user, trip), _why_not(user, trip))
-    known = everyone(trip)
+    # Someone only invited has paid nothing and is owed nothing; someone who
+    # left can still settle what the costs say.
+    took_part = (
+        {m.pk for m in people(trip)}
+        | set(TripCost.objects.filter(trip=trip).values_list("paid_by_id", flat=True))
+        | set(TripCostShare.objects.filter(cost__trip=trip).values_list("member_id", flat=True))
+    )
+    known = {pk: m for pk, m in everyone(trip).items() if pk in took_part}
     payer = _member(trip, payer_id, _("Whoever paid"), known)
     receiver = _member(trip, receiver_id, _("Whoever was paid"), known)
     if payer.pk == receiver.pk:

@@ -185,6 +185,17 @@ def stays_of(user, person, since: date | None = None):
     qs = Stay.objects.filter(Q(person=person) | Q(companions=person)).exclude(status=Status.IDEA)
     if person.user_id != user.pk:
         qs = qs.filter(Q(person__owner=user) | Q(person=user.person))
+    else:
+        # Their own, and stays of others they are on that they may see at
+        # Details or above: being named on a stay doesn't show it by itself.
+        from . import access
+
+        seen = [
+            s.pk
+            for s in access.with_levels(user, access.visible_stays(user).filter(companions=person))
+            if s.level >= access.Level.DETAILS
+        ]
+        qs = qs.filter(Q(person=person) | Q(pk__in=seen))
     if since:
         qs = qs.filter(end_date__gte=since)
     return qs.distinct().select_related("place").order_by("start_date", "end_date")

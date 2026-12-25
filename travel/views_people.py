@@ -465,7 +465,7 @@ def contact_link(request, pk):
             copied = contacts.share_plans(contact)
             messages.success(
                 request,
-                _("Gave them a copy of %(count)s stays, as private plans of theirs.")
+                _("Offered them a copy of %(count)s stays. They keep or discard each one.")
                 % {"count": copied},
             )
     except contacts.LinkError as exc:

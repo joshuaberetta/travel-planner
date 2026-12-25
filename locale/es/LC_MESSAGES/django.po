@@ -3085,6 +3085,11 @@ msgctxt "place"
 msgid "From"
 msgstr "Desde"
 
+#: travel/contacts.py
+#, python-format
+msgid "From %(name)s"
+msgstr "De %(name)s"
+
 #: templates/travel/email/note_leaving.txt
 #, python-format
 msgid "From %(origin)s to %(destination)s"
@@ -3129,11 +3134,6 @@ msgstr "Gabón"
 #: travel/countries.py
 msgid "Gambia"
 msgstr "Gambia"
-
-#: travel/views_people.py
-#, python-format
-msgid "Gave them a copy of %(count)s stays, as private plans of theirs."
-msgstr "Se les dio una copia de %(count)s estancias, como planes privados suyos."
 
 #: travel/countries.py travel/seasons_data.py
 msgid "Georgia"
@@ -4956,6 +4956,11 @@ msgstr "Octubre y noviembre tienen los cielos más despejados. Marzo y abril son
 #: travel/models.py
 msgid "Off"
 msgstr "Desactivado"
+
+#: travel/views_people.py
+#, python-format
+msgid "Offered them a copy of %(count)s stays. They keep or discard each one."
+msgstr "Les ofreciste una copia de %(count)s estancias. Ellos conservan o descartan cada una."
 
 #: travel/countries.py
 msgid "Oman"

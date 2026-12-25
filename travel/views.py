@@ -312,9 +312,14 @@ def stay_detail(request, pk):
         "visiting": None,
     }
     if level >= access.Level.DETAILS:
-        events = access.visible_events(user).filter(stay=stay).select_related("place", "person")
+        # Each event at its own level, which can be lower than the stay's.
+        events = access.with_levels(
+            user, access.visible_events(user).filter(stay=stay).select_related("place", "person")
+        )
         props["events"] = [
-            pagedata.event_row(e, owner, full=level >= access.Level.FULL, stay=stay) for e in events
+            pagedata.event_row(e, owner, full=e.level >= access.Level.FULL, stay=stay)
+            for e in events
+            if e.level >= access.Level.DETAILS
         ]
     # Stay limits are the user's own, for themself and their contacts: never
     # part of what a follower's level shows.

@@ -1005,10 +1005,10 @@
  "Option in focus": "Opción destacada",
  "Optional, and only ever for you: where you lived, the first year you went, a note.": "Opcional, y siempre solo para ti: dónde viviste, el primer año que fuiste, una nota.",
  "Optional. A passport without its own date uses the one above. Dates only: never a passport number.": "Opcional. Un pasaporte sin fecha propia usa la de arriba. Solo fechas: nunca un número de pasaporte.",
- "Optional: give them a copy of the {n} stays you noted, as private plans of theirs. Dates, places and titles only, never your notes. They will find them in their account.": {
-  "many": "Opcional: darles una copia de las {n} estancias que anotaste, como planes privados suyos. Solo fechas, lugares y títulos, nunca tus notas. Las encontrarán en su cuenta.",
-  "one": "Opcional: darles una copia de la estancia que anotaste, como plan privado suyo. Solo fechas, lugares y títulos, nunca tus notas. La encontrarán en su cuenta.",
-  "other": "Opcional: darles una copia de las {n} estancias que anotaste, como planes privados suyos. Solo fechas, lugares y títulos, nunca tus notas. Las encontrarán en su cuenta."
+ "Optional: offer them a copy of the {n} stays you noted. Dates, places and titles only, never your notes. They wait in their account for them to keep or discard.": {
+  "many": "Opcional: ofréceles una copia de las {n} estancias que anotaste. Solo fechas, lugares y títulos, nunca tus notas. Esperan en su cuenta a que las conserven o las descarten.",
+  "one": "Opcional: ofréceles una copia de la estancia ({n}) que anotaste. Solo fechas, lugares y títulos, nunca tus notas. Espera en su cuenta a que la conserven o la descarten.",
+  "other": "Opcional: ofréceles una copia de las {n} estancias que anotaste. Solo fechas, lugares y títulos, nunca tus notas. Esperan en su cuenta a que las conserven o las descarten."
  },
  "Or in your own words": "O con tus propias palabras",
  "Other": "Otro",
@@ -1670,13 +1670,13 @@
  "You don't get {name}'s travel-day notes.": "No recibes los avisos de viaje de {name}.",
  "You follow": "Sigues a",
  "You follow {name}. Their plans are on your timeline, as much as they chose to show you.": "Sigues a {name}. Sus planes están en tu cronología, tanto como haya decidido mostrarte.",
- "You gave them a copy of the stays you noted.": "Les diste una copia de las estancias que anotaste.",
  "You get {name}'s travel-day notes: a short email when they set off and when they've arrived.": "Recibes los avisos de viaje de {name}: un correo breve a la salida y a la llegada.",
  "You have a subscription ({subscription}). Cancel it first, so you aren't charged again:": "Tienes una suscripción ({subscription}). Cancélala primero para que no se te vuelva a cobrar:",
  "You have no handoff boards yet.": "Aún no tienes tableros de traspaso.",
  "You have no upcoming bookings that aren't in another trip.": "No tienes próximas reservas que no estén ya en otro viaje.",
  "You have used {percent}% of this month's AI allowance.": "Has usado el {percent} % de tu cupo de IA de este mes.",
  "You keep yours to yourself, so you are on nobody else's board.": "Tú no compartes el tuyo, así que no apareces en la clasificación de nadie.",
+ "You offered them a copy of the stays you noted. They keep or discard each one.": "Les ofreciste una copia de las estancias que anotaste. Ellos conservan o descartan cada una.",
  "You organise": "Organizas tú",
  "You organise this trip. To leave it, hand it over to someone first (nobody else has joined yet), or end the group trip.": "Este viaje lo organizas tú. Para salir, traspásalo antes a otra persona (aún no se ha unido nadie más) o termina el viaje en grupo.",
  "You organise this trip. To leave it, hand it over to someone first, or end the group trip.": "Este viaje lo organizas tú. Para salir, traspásalo antes a otra persona o termina el viaje en grupo.",
