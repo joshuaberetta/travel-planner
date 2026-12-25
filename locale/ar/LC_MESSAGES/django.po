@@ -7100,9 +7100,17 @@ msgstr "هذا كثير مما هو قادم. انتظر حتى يمضي بعض�
 msgid "That's a lot of cities. Remove one before adding more."
 msgstr "هذا عدد كبير من المدن. يلزم إزالة واحدة قبل إضافة المزيد."
 
+#: travel/group.py
+msgid "That's a lot of invitations for one day. Try again tomorrow."
+msgstr "هذه دعوات كثيرة ليوم واحد. حاول مجددًا غدًا."
+
 #: travel/starred.py
 msgid "That's a lot of lists. Remove one first."
 msgstr "هذه قوائم كثيرة. احذف واحدة أولًا."
+
+#: travel/notes.py
+msgid "That's a lot of requests for one day. Try again tomorrow."
+msgstr "هذه طلبات كثيرة ليوم واحد. حاول مجددًا غدًا."
 
 #: travel/tips.py
 msgid "That's a lot of tips. Remove one before adding more."

@@ -6976,9 +6976,17 @@ msgstr "Ya son muchos por venir. Espera a que pasen algunos."
 msgid "That's a lot of cities. Remove one before adding more."
 msgstr "Son muchas ciudades. Quita una antes de añadir más."
 
+#: travel/group.py
+msgid "That's a lot of invitations for one day. Try again tomorrow."
+msgstr "Son muchas invitaciones para un día. Inténtalo de nuevo mañana."
+
 #: travel/starred.py
 msgid "That's a lot of lists. Remove one first."
 msgstr "Son muchas listas. Elimina una primero."
+
+#: travel/notes.py
+msgid "That's a lot of requests for one day. Try again tomorrow."
+msgstr "Son muchas solicitudes para un día. Inténtalo de nuevo mañana."
 
 #: travel/tips.py
 msgid "That's a lot of tips. Remove one before adding more."

@@ -6976,9 +6976,17 @@ msgstr "Cela en fait déjà beaucoup à venir. Attendez que certains soient pass
 msgid "That's a lot of cities. Remove one before adding more."
 msgstr "Cela fait beaucoup de villes. Retirez-en une avant d’en ajouter."
 
+#: travel/group.py
+msgid "That's a lot of invitations for one day. Try again tomorrow."
+msgstr "Cela fait beaucoup d'invitations pour une journée. Réessayez demain."
+
 #: travel/starred.py
 msgid "That's a lot of lists. Remove one first."
 msgstr "Cela fait beaucoup de listes. Supprimez-en une d’abord."
+
+#: travel/notes.py
+msgid "That's a lot of requests for one day. Try again tomorrow."
+msgstr "Cela fait beaucoup de demandes pour une journée. Réessayez demain."
 
 #: travel/tips.py
 msgid "That's a lot of tips. Remove one before adding more."
