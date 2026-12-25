@@ -49,6 +49,15 @@ def render_page(request, component: str, props: dict | None = None, *, title="",
     return response
 
 
+def _currencies(user) -> list:
+    """The user's own currencies, for the top of every currency list: their
+    home currency, then the ones on their latest expenses."""
+    from .models import Expense
+
+    latest = Expense.objects.filter(owner=user).order_by("-pk").values_list("currency", flat=True)
+    return list(dict.fromkeys([user.profile.home_currency, *latest[:40]]))[:6]
+
+
 def shared(request) -> dict:
     """What every page gets: the site, who is signed in, the menu, and any
     messages waiting to be shown (reading them here marks them as shown)."""
@@ -82,6 +91,7 @@ def shared(request) -> dict:
             "has_money": billing.has_feature(user, "money"),
             "plan": billing.plan(user),
             "assistant": assistant.usable(user),
+            "currencies": _currencies(user),
         }
         data["about"] = assistant.about(request)
         data["nav"] = navigation(request)

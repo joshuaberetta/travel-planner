@@ -1,5 +1,6 @@
 /* A group trip's shared costs: what was spent, who owes whom, and the list.
    Every member sees this page; members and organisers add to it. */
+import { CurrencySelect } from "@/components/CurrencySelect";
 import { CostForm, type CostFormData } from "@/components/CostForm";
 import { Back, Empty, Locked } from "@/components/bits";
 import { Icon } from "@/components/Icon";
@@ -107,9 +108,7 @@ function PotTotals({ pot, self }: { pot: Pot; self: string }) {
             <input type="hidden" name="do" value="currency" />
             <p>
               <label htmlFor="pot-currency">{t("Currency")}</label>
-              <select id="pot-currency" name="currency" defaultValue={pot.currency}>
-                {pot.currencies.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
+              <CurrencySelect id="pot-currency" name="currency" codes={pot.currencies} defaultValue={pot.currency} />
             </p>
             <p><button className="button secondary" type="submit">{t("Change")}</button></p>
           </Form>

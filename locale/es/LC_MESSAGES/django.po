@@ -1898,6 +1898,10 @@ msgstr "Chile"
 msgid "China"
 msgstr "China"
 
+#: travel/forms.py
+msgid "Choose a currency from the list."
+msgstr "Elige una moneda de la lista."
+
 #: travel/views_bookings.py travel/views_money.py
 msgid "Choose a file to attach."
 msgstr "Elige un archivo para adjuntar."

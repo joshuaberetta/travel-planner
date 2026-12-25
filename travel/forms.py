@@ -272,8 +272,8 @@ class ProfileForm(forms.Form):
 
     def clean_home_currency(self):
         value = self.cleaned_data["home_currency"].strip().upper()
-        if not (len(value) == 3 and value.isalpha()):
-            raise forms.ValidationError(_("Use the three-letter code, e.g. EUR."))
+        if value not in CURRENCIES:
+            raise forms.ValidationError(_("Choose a currency from the list."))
         return value
 
     def clean_colour(self):
@@ -490,6 +490,9 @@ class BookingForm(forms.ModelForm):
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
+        for name in flex.FIELDS:
+            if name.endswith("_time"):
+                self.fields[name].widget.attrs["type"] = "time"  # picked, not typed
         self.user = user
         # Your own trips, and group trips you take part in (travel/group.py).
         self.fields["trip"].queryset = (

@@ -2002,6 +2002,10 @@ msgstr "تشيلي"
 msgid "China"
 msgstr "الصين"
 
+#: travel/forms.py
+msgid "Choose a currency from the list."
+msgstr "اختر عملة من القائمة."
+
 #: travel/views_bookings.py travel/views_money.py
 msgid "Choose a file to attach."
 msgstr "اختر ملفًا لإرفاقه."

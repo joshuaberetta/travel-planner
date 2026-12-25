@@ -1,6 +1,7 @@
 /* The form for a shared cost on a group trip: what, how much, who paid, and
    how it is split (equally, by shares, by percentage or by amount). The
    server does the real sums; what each person pays is previewed here. */
+import { CurrencySelect } from "@/components/CurrencySelect";
 import { useMemo, useState } from "react";
 import { FormErrors } from "@/components/Form";
 import { Form } from "@/lib/router";
@@ -70,7 +71,7 @@ export function CostForm({ form, action, errors, submit, receiptsLeft, extra }: 
         <p><label htmlFor="cost-amount">{t("Amount")}</label>
           <input id="cost-amount" name="amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required /></p>
         <p><label htmlFor="cost-currency">{t("Currency")}</label>
-          <input id="cost-currency" name="currency" value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} maxLength={3} size={4} autoCapitalize="characters" required /></p>
+          <CurrencySelect id="cost-currency" name="currency" value={currency} onChange={(e) => setCurrency(e.target.value)} required /></p>
         <p><label htmlFor="cost-date">{t("Date")}</label>
           <input id="cost-date" name="date" type="date" defaultValue={v.date} required /></p>
         <p><label htmlFor="cost-paid">{t("Paid by")}</label>

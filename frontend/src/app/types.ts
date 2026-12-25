@@ -19,7 +19,7 @@ export interface Shared {
   site: { name: string; contact_email: string; signup_open: boolean; billing: boolean; agent: boolean };
   csrf: string;
   messages: { level: string; text: string }[];
-  user: { name: string; colour: string; person: number; staff: boolean; office: boolean; has_money: boolean; plan: "free" | "plus" | "max"; assistant: boolean } | null;
+  user: { name: string; colour: string; person: number; staff: boolean; office: boolean; has_money: boolean; plan: "free" | "plus" | "max"; assistant: boolean; currencies: string[] } | null;
   /** What this page is about, when the assistant can be asked about it. */
   about?: { kind: string; id: number; label: string } | null;
   nav: { items: NavItem[]; tabs: { label: string; url: string; current: boolean }[]; page: string } | null;
@@ -42,13 +42,13 @@ export interface FieldData {
   label: string;
   help: string;
   type:
-    | "text" | "textarea" | "number" | "date" | "datetime" | "email" | "url" | "password"
+    | "text" | "textarea" | "number" | "date" | "datetime" | "time" | "email" | "url" | "password"
     | "checkbox" | "select" | "multiselect" | "checkboxes" | "radio" | "colour" | "hidden";
   required: boolean;
   value: string | string[] | boolean | null;
   choices?: [string, string][];
   /** A text field better filled by picking: `choices` are what to pick from. */
-  picker?: "countries";
+  picker?: "countries" | "currency";
   errors: string[];
   attrs: Record<string, string | number | boolean>;
 }
