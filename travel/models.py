@@ -1610,6 +1610,7 @@ from .models_social import (  # noqa: E402,F401
     TipRequest,
     TravelNote,
 )
+from .models_testset import TestSignIn, TestSwitch  # noqa: E402, F401
 from .models_visa import StayPermit  # noqa: E402, F401
 from .models_whatson import (  # noqa: E402,F401
     AffiliateClick,

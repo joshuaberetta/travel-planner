@@ -371,7 +371,8 @@ def accounts(q: str) -> list[dict]:
     found = (
         get_user_model()
         .objects.filter(
-            Q(username__icontains=q) | Q(email__icontains=q) | Q(person__name__icontains=q)
+            wall.real(),  # the made-up ones have their own part of the page
+            Q(username__icontains=q) | Q(email__icontains=q) | Q(person__name__icontains=q),
         )
         .select_related("profile", "person")
         .order_by("-date_joined")

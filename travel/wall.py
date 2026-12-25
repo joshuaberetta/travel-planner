@@ -109,8 +109,11 @@ class Wall:
         user = getattr(request, "user", None)
         if not is_test(user):
             return self.get_response(request)
-        if user.is_staff or user.is_superuser:
-            logout(request)  # never: a made-up account runs nothing
+        from . import testset
+
+        if user.is_staff or user.is_superuser or not testset.is_on():
+            # Never one with rights over the site; and switched off means out.
+            logout(request)
             return redirect("/")
         path = request.path
         if path.startswith(self.CLOSED) and not path.startswith(self.OPEN):

@@ -26,7 +26,7 @@ from travel import (
     pots,
     wall,
 )
-from travel.models import Follow, Person, Place, Stay, VisitedCountry
+from travel.models import Follow, Person, Place, Stay, TestSwitch, VisitedCountry
 
 User = get_user_model()
 LOCMEM = "django.core.mail.backends.locmem.EmailBackend"
@@ -60,6 +60,9 @@ class WallBase(TestCase):
         self.sam = person("sam")  # real
         self.ana = person("test-ana", test=True)
         self.bo = person("test-bo", test=True)
+        # Switched on: while it is off a test account is signed out at once
+        # (test_testset), and there would be nothing to keep apart.
+        TestSwitch.objects.create(pk=1, on=True)
 
 
 class SidesTests(WallBase):
