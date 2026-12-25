@@ -272,6 +272,7 @@ def for_page(user, decision: Decision) -> dict:
                 last.kept,
             ) % {"count": last.kept}
     return {
+        "available": agent.configured(),
         "working": busy,
         "blocked": "" if busy else blocked(user, decision),
         "priorities": [{"id": p.pk, "label": p.label, "note": p.note} for p in askable(decision)],

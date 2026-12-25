@@ -8605,6 +8605,10 @@ msgid "away then, in %(place)s"
 msgstr "غائب حينها، في %(place)s"
 
 #: travel/views.py
+msgid "base"
+msgstr "مقر الإقامة"
+
+#: travel/views.py
 msgid "booking"
 msgstr "حجز"
 
@@ -8938,6 +8942,16 @@ msgstr "المشغّل المذكور في صفحة التواصل"
 #: travel/billing.py
 msgid "the research agent"
 msgstr "وكيل البحث"
+
+#: travel/pagedata.py
+#, python-format
+msgid "there from %(day)s"
+msgstr "هناك ابتداءً من %(day)s"
+
+#: travel/pagedata.py
+#, python-format
+msgid "there until %(day)s"
+msgstr "هناك حتى %(day)s"
 
 #: travel/views.py
 msgid "trip"

@@ -373,8 +373,24 @@ class RollingWindowTests(Base):
         stay = self.stay(self.paris, start=10, days=95)
         stay.companions.add(cara)
         self.sync()
-        self.assertIn("Cara: add their nationality", self.found(f"visa:details:{cara.pk}").title)
-        self.assertIn("Cara: Stay limit not checked", self.found("visa:unchecked").title)
+        # Not checked, and not nagged about either: a contact is opted in by
+        # giving them a nationality.
+        [row] = [r for r in visa.for_stay(self.ana, stay) if r["person"].pk == cara.pk]
+        self.assertEqual(row["status"], visa.NOT_CHECKED)
+        self.assertIsNone(self.found(f"visa:details:{cara.pk}"))
+        self.assertIsNone(self.found(f"visa:unchecked:{cara.pk}"))
+
+    def test_with_no_nationality_there_is_one_item_not_one_per_stay(self):
+        profile = self.ana.profile
+        profile.nationalities = ""
+        profile.save()
+        self.stay(self.paris, start=10, days=40)
+        self.stay(make_place("Tbilisi", 41.71, 44.79, "GE"), start=60, days=40)
+        self.sync()
+        titles = [f.title for f in Finding.objects.filter(user=self.ana, key__startswith="visa:")]
+        self.assertEqual(
+            titles, ["Add your nationality and passport expiry: nothing is checked until then"]
+        )
 
 
 class PrivacyTests(Base):

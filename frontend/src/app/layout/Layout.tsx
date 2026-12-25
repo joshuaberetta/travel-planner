@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Logo } from "../../logo";
 import { here } from "../components/bits";
 import { Icon } from "../components/Icon";
@@ -47,20 +47,23 @@ function Messages() {
   const { page } = useRouter();
   const [list, setList] = useState<(Shared["messages"][number] & { id: number })[]>([]);
   const next = useRef(0);
-  useEffect(() => {
-    const fresh = [...page.shared.messages, ...takeNotes()].map((m) => ({ ...m, id: next.current++ }));
+  // Timers outlive a move to the next page, so a note never stays for good.
+  const fade = useCallback((ids: Set<number>) => {
+    if (ids.size) setTimeout(() => setList((old) => old.filter((m) => !ids.has(m.id))), 6000);
+  }, []);
+  // Only the newest notes show: older ones go, except errors not yet dismissed.
+  const show = useCallback((notes: Shared["messages"]) => {
+    const fresh = notes.map((m) => ({ ...m, id: next.current++ }));
     if (!fresh.length) return;
-    setList((old) => [...old, ...fresh].slice(-4));
-    const ids = new Set(fresh.filter((m) => m.level !== "error").map((m) => m.id));
-    const timer = setTimeout(() => setList((old) => old.filter((m) => !ids.has(m.id))), 6000);
-    return () => clearTimeout(timer);
-  }, [page]);
+    setList((old) => [...old.filter((m) => m.level === "error"), ...fresh].slice(-3));
+    fade(new Set(fresh.filter((m) => m.level !== "error").map((m) => m.id)));
+  }, [fade]);
+  useEffect(() => { show([...page.shared.messages, ...takeNotes()]); }, [page, show]);
   // Messages raised in the browser arrive without a new page.
   const { busy } = useRouter();
   useEffect(() => {
-    const notes = takeNotes();
-    if (notes.length) setList((old) => [...old, ...notes.map((m) => ({ ...m, id: next.current++ }))].slice(-4));
-  }, [busy]);
+    show(takeNotes());
+  }, [busy, show]);
   if (!list.length) return null;
   return (
     <div className="messages" aria-live="polite">

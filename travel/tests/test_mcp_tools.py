@@ -216,11 +216,14 @@ class ToolTests(TestCase):
         [found] = self.data("search", query="Web Summit")["results"]
         self.assertTrue(found["overlap"])
         near = self.data("who_is_near", place="Porto", radius_km=10, **self.window)
-        self.assertTrue(near["people"][0]["overlap"])
+        # Someone only nearby (up to 300 km off) is listed, not flagged as here.
+        self.assertFalse(near["people"][0]["overlap"])
         there = services.where_is(self.josh, self.eve.person, self.eve_stay.start_date)
         self.assertTrue(there.stays[0]["overlap"])
         for row in self.data("list_overlaps")["overlaps"]:
-            self.assertTrue(row["mine"]["overlap"] and row["theirs"]["overlap"])
+            flagged = row["kind"] != "nearby"
+            self.assertEqual(row["theirs"]["overlap"], flagged)
+            self.assertTrue(row["mine"]["overlap"])
 
     def test_overlap_flag_leaves_out_trips_together(self):
         self.bob_stay.delete()

@@ -697,7 +697,9 @@ def _general(user, pos) -> list[dict]:
 def _unchecked(user, pos) -> list[dict]:
     """A long visit nobody has checked: said plainly, never as "fine"."""
     visit, person = pos["visit"], pos["person"]
-    if visit.days < LONG_VISIT or pos["reason"] == "no_country":
+    if visit.days < LONG_VISIT or pos["reason"] in ("no_country", "no_nationality"):
+        # With no nationality the one "add your nationality" item says that
+        # nothing is checked; repeating it for every stay adds nothing.
         return []
     return [
         _finding(
@@ -725,6 +727,10 @@ def _details(user, rows) -> list[dict]:
         if person.pk in asked or pos["status"] == ENTERED or not pos["visit"].country:
             continue
         mine = person.user_id == user.pk
+        if not mine:
+            # A contact is checked only once the user gives them a nationality:
+            # asking for each one buried the list.
+            continue
         no_passport = mine and not user.profile.passport_expiry
         if pos["reason"] != "no_nationality" and not no_passport:
             continue

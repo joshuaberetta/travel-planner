@@ -14,11 +14,11 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_POST
 
-from . import access, forms_json, known, pagedata
+from . import access, forms_json, known, mcp_bases, pagedata
 from . import pagedata_people as data
 from .forms import PlacePickerMixin
 from .geocoding import get_or_create_place
-from .models import KnownPerson, KnownPlace, ReachOut, Stay
+from .models import Change, KnownPerson, KnownPlace, ReachOut, Stay
 from .pages import render_page, url
 
 
@@ -70,13 +70,21 @@ def known_edit(request, person_pk):
     if request.method == "POST":
         if "add_place" in request.POST:
             if place_form.is_valid() and place_form.cleaned_data["place_data"]:
-                KnownPlace.objects.create(
+                added = KnownPlace.objects.create(
                     known=record,
                     place=get_or_create_place(place_form.cleaned_data["place_data"]),
                     scope=place_form.cleaned_data["scope"],
                     note=place_form.cleaned_data["note"],
                     from_date=place_form.cleaned_data["from_date"],
                     until_date=place_form.cleaned_data["until_date"],
+                )
+                mcp_bases.log(
+                    request.user,
+                    "web",
+                    Change.Action.CREATE,
+                    added,
+                    None,
+                    mcp_bases.base_dict(added),
                 )
                 messages.success(request, _("Place added."))
                 return redirect("travel:known_edit", person_pk=person.pk)
@@ -120,6 +128,7 @@ def known_edit(request, person_pk):
 def known_place_delete(request, pk):
     kp = get_object_or_404(KnownPlace, pk=pk, known__owner=request.user)
     person_pk = kp.known.person_id
+    mcp_bases.log(request.user, "web", Change.Action.DELETE, kp, mcp_bases.base_dict(kp))
     kp.delete()
     messages.success(request, _("Place removed."))
     return redirect("travel:known_edit", person_pk=person_pk)

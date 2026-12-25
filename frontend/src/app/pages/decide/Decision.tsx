@@ -17,7 +17,7 @@ interface Props {
   research: Research;
 }
 interface Research {
-  working: boolean; blocked: string; priorities: { id: number; label: string; note: string }[];
+  available: boolean; working: boolean; blocked: string; priorities: { id: number; label: string; note: string }[];
   most: number; options: number; last: string; summary: string; failed: string;
 }
 
@@ -124,7 +124,7 @@ export default function DecisionPage(props: Props) {
         <p className="muted small"><T text="This decision's own copy of <a>your list</a>: change it here without changing the list." a={<a href="/todo/details/#matters" />} /></p>
       </Priorities>
 
-      {open && <ResearchCard research={props.research} action={`${decision.url}research/`} />}
+      {open && props.research.available && <ResearchCard research={props.research} action={`${decision.url}research/`} />}
 
       <section className="card" aria-labelledby="history-h">
         <h2 id="history-h">{t("History")}</h2>

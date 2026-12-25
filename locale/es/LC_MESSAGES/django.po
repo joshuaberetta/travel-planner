@@ -8477,6 +8477,10 @@ msgid "away then, in %(place)s"
 msgstr "fuera en esas fechas, en %(place)s"
 
 #: travel/views.py
+msgid "base"
+msgstr "base"
+
+#: travel/views.py
 msgid "booking"
 msgstr "reserva"
 
@@ -8810,6 +8814,16 @@ msgstr "la persona o entidad responsable indicada en la página de contacto"
 #: travel/billing.py
 msgid "the research agent"
 msgstr "el agente de investigación"
+
+#: travel/pagedata.py
+#, python-format
+msgid "there from %(day)s"
+msgstr "allí desde el %(day)s"
+
+#: travel/pagedata.py
+#, python-format
+msgid "there until %(day)s"
+msgstr "allí hasta el %(day)s"
 
 #: travel/views.py
 msgid "trip"

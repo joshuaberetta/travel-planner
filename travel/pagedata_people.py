@@ -55,8 +55,8 @@ def known_place_label(kp, *, short=False) -> str:
 
 
 def known_place_dates(kp) -> str:
-    """'from Mar 2026', 'until Jan 2027', or both; empty when always."""
-    start, end = day(kp.from_date, "M Y"), day(kp.until_date, "M Y")
+    """'from 1 Mar 2026', 'until 12 Jan 2027', or both; empty when always."""
+    start, end = day(kp.from_date), day(kp.until_date)
     if start and end:
         return _("%(start)s to %(end)s") % {"start": start, "end": end}
     if start:

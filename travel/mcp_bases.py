@@ -59,7 +59,7 @@ def about(user, people) -> dict[int, dict]:
     return out
 
 
-def _log(user, channel, action, kp, before=None, after=None, pk=None):
+def log(user, channel, action, kp, before=None, after=None, pk=None):
     """Bases in the change history. Listed there, not undone from it."""
     Change.objects.create(
         user=user,
@@ -126,7 +126,7 @@ def _save_base(user, arguments: dict, channel: str = "mcp") -> dict:
             raise RpcError(INVALID_PARAMS, "until is before from")
         kp.save()
         action = Change.Action.UPDATE if existing else Change.Action.CREATE
-        _log(user, channel, action, kp, before, base_dict(kp))
+        log(user, channel, action, kp, before, base_dict(kp))
         return {
             "dry_run": dry,
             "action": "update" if existing else "create",
@@ -153,7 +153,7 @@ def _remove_base(user, arguments: dict, channel: str = "mcp") -> dict:
     if arguments.get("dry_run"):
         return {"dry_run": True, "would": "remove", **out}
     with transaction.atomic():
-        _log(user, channel, Change.Action.DELETE, kp, out["base"])
+        log(user, channel, Change.Action.DELETE, kp, out["base"])
         kp.delete()
     return {"action": "remove", **out}
 
@@ -357,7 +357,7 @@ def _convert(user, arguments: dict, channel: str = "mcp") -> dict:
                 )
                 row["base_id"] = kp.pk
                 has.setdefault(stay.person_id, []).append(kp)
-                _log(user, channel, Change.Action.CREATE, kp, None, base_dict(kp))
+                log(user, channel, Change.Action.CREATE, kp, None, base_dict(kp))
             stay.delete()
     return {
         "dry_run": dry,

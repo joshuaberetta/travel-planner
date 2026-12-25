@@ -344,9 +344,10 @@ class ContactForm(forms.ModelForm):
 
 
 def _next_colour(user):
-    """The first palette colour not used by anyone on your timeline."""
-    used = set(access.visible_people(user).values_list("colour", flat=True))
-    return next((c for c in PALETTE if c not in used), PALETTE[len(used) % len(PALETTE)])
+    """The first palette colour used by the fewest people on your timeline."""
+    used = [c.lower() for c in access.visible_people(user).values_list("colour", flat=True)]
+    # Once every colour is taken, the one fewest people have.
+    return min(PALETTE, key=lambda c: used.count(c.lower()))
 
 
 def _my_contact(request, pk):

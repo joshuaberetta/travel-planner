@@ -1,6 +1,6 @@
 import "../../../styles/whatson.css";
 import { Bookings, type BookingData } from "@/components/Bookings";
-import { Back, DeleteButton, Out, PageHead, type LinkRef, type PersonRef, Prose, Who } from "@/components/bits";
+import { Back, DeleteButton, Dot, Out, PageHead, type LinkRef, type PersonRef, Prose, Who } from "@/components/bits";
 import { Findings, type FindingData } from "@/components/Finding";
 import { Briefs, type Brief, KnownMatches, type KnownMatch } from "@/components/Known";
 import { WorldMap } from "@/components/WorldMap";
@@ -33,6 +33,7 @@ interface Props {
   briefs: Brief[];
   bookings: BookingData[] | null;
   known: KnownMatch[] | null;
+  visiting: { id: number; person: PersonRef; when: string; kind: string; km: number | null; kind_label: string; distance: string; theirs: { label: string; url: string; dates: string } }[] | null;
   offers?: { kind: string; text: string; partner: string; url: string }[];
 }
 
@@ -82,7 +83,7 @@ function StayLimits({ limits }: { limits: Limits }) {
   );
 }
 
-export default function Stay({ stay, editable, urls, events, findings, briefs, bookings, known, offers, limits }: Props) {
+export default function Stay({ stay, editable, urls, events, findings, briefs, bookings, known, visiting, offers, limits }: Props) {
   return (
     <>
       <Back href="/stays/">{t("All stays")}</Back>
@@ -91,7 +92,7 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
           <>
             <a className="button secondary" href={urls.edit}>{t("Edit")}</a>
             <a className="button secondary" href={urls.add_event}>{t("+ Event")}</a>
-            <a className="button secondary" href={urls.guide}>{t("Place guide")}</a>
+            {urls.guide && <a className="button secondary" href={urls.guide}>{t("Place guide")}</a>}
             <a className="button danger" href={urls.delete}>{t("Delete")}</a>
           </>
         )}
@@ -176,9 +177,24 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
 
       {briefs.length > 0 && <><h2>{t("About this place")}</h2><Briefs list={briefs} /></>}
 
+      {visiting && visiting.length > 0 && (
+        <>
+          <h2>{t("Travelling here too")}</h2>
+          <ul className="known-matches">
+            {visiting.map((v) => (
+              <li key={v.id}>
+                <Dot colour={v.person.colour} /><strong>{v.person.name}</strong>{" "}
+                <span className="muted small">{v.when} · {v.kind === "overlap" && !v.km ? v.kind_label.toLowerCase() : `${v.kind_label.toLowerCase()} · ${v.distance}`}</span>
+                <div className="small"><a href={v.theirs.url}>{v.theirs.label}</a> <span className="muted">{v.theirs.dates}</span></div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
       {known && (
         <>
-          <h2>{t("People you know near here")}</h2>
+          <h2>{t("Based near here")}</h2>
           {known.length ? <KnownMatches list={known} />
             : <p className="muted"><T text="Nobody yet. Add where friends and colleagues are based from the <a>People</a> page; only you see it." a={<a href="/people/" />} /></p>}
         </>

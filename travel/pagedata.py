@@ -238,6 +238,16 @@ def known_match_row(m, actions) -> dict:
         else:
             away = _("away then") if m.away == "all" else _("away for part of it")
     host = m.known.can_host
+    # A base that starts or ends while the owner is there: say when.
+    base, stay, note = m.place, m.stay, m.place.note
+    if base.until_date and base.until_date < stay.end_date:
+        until = _("there until %(day)s") % {"day": day(base.until_date, "j M")}
+        note = f"{until} · {note}" if note else until
+    if base.from_date and base.from_date > stay.start_date:
+        since = _("there from %(day)s") % {"day": day(base.from_date, "j M")}
+        note = f"{since} · {note}" if note else since
+    today = timezone.localdate()
+    remind = m.remind_on
     return {
         "id": m.known.pk,
         "person": person(m.known.person),
@@ -248,14 +258,15 @@ def known_match_row(m, actions) -> dict:
             {"label": _("To meet up"), "text": known.draft(m)},
             *([{"label": _("To ask to stay"), "text": known.draft(m, True)}] if host else []),
         ],
-        "note": m.place.note,
+        "note": note,
         "last_met": day(m.known.last_met, "M Y"),
         "tags": m.known.tag_list,
         "reach_out": m.known.reach_out,
         "status": m.status,
         "status_label": reach.get_status_display() if reach else "",
         "snoozed": day(reach.snooze_until, "j M") if reach and reach.snooze_until else "",
-        "remind": day(m.remind_on, "j M"),
+        "remind": day(remind, "j M" if remind.year == today.year else "j M Y"),
+        "remind_due": remind <= today,
         "actions": [{"action": a, "label": label} for a, label in actions],
         "action_url": url("reach_out_action", m.stay.code, m.known.pk),
         "notes_url": url("known_edit", m.known.person.pk),

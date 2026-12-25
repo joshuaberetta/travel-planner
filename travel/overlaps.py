@@ -177,14 +177,14 @@ def sync(viewer, today: date | None = None) -> tuple[list[Overlap], list[Overlap
 
 def highlighted_stay_ids(viewer) -> set[int]:
     """Stays (both sides) in the viewer's stored overlaps, leaving out trips
-    taken together. Used to highlight the timeline and map, and by the
-    "only overlaps" filter."""
+    taken together and people who are only nearby. Used to highlight the
+    timeline and map, and by the "only overlaps" filter."""
     if not viewer.is_authenticated:
         return set()
     ids = set()
-    for mine, theirs in Overlap.objects.filter(viewer=viewer, together=False).values_list(
-        "my_stay_id", "their_stay_id"
-    ):
+    # "Nearby" is up to NEARBY_KM away: worth listing, but not "here".
+    here = Overlap.objects.filter(viewer=viewer, together=False).exclude(kind=Overlap.Kind.NEARBY)
+    for mine, theirs in here.values_list("my_stay_id", "their_stay_id"):
         ids.update((mine, theirs))
     return ids
 

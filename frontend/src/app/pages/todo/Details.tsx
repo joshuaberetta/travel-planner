@@ -25,7 +25,7 @@ export default function Details({ form, runs, blocked, agent_on, has_agent, rese
           {t("Private: never shown to followers or in your calendar feed. With research on, your nationalities, passport expiry month and upcoming places and dates go to the research model (Anthropic's Claude); names, notes, bookings and other people's plans never do.")}
         </p>
         <Fields form={form} names={["nationalities", "passport_expiry", "home_airports", "interests"]} />
-        <Fields form={form} names={["travel_style", "agent_emails", "agent_research"]} />
+        <Fields form={form} names={agent_on ? ["travel_style", "agent_emails", "agent_research"] : ["travel_style", "agent_emails"]} />
         <div className="form-actions"><button type="submit" className="button">{t("Save")}</button></div>
       </Form>
 
@@ -39,13 +39,9 @@ export default function Details({ form, runs, blocked, agent_on, has_agent, rese
         </div>
       )}
 
-      <h2>{t("Research agent")}</h2>
-      <div className="card">
-        {!agent_on ? (
-          <p className="muted">
-            {t("Not set up on this server. The checks on your to-do list (Schengen days, passport validity) still run. You can also ask your own AI assistant through the connector to research a trip and save what it finds here.")}
-          </p>
-        ) : !has_agent ? (
+      {agent_on && <h2>{t("Research agent")}</h2>}
+      {agent_on && <div className="card">
+        {!has_agent ? (
           <p>
             <T text="The research agent looks up entry rules, documents and advisories for each upcoming trip, with sources, and writes place briefs. It's part of <a>Plus</a>." a={<a href="/pricing/" />} />
           </p>
@@ -73,7 +69,7 @@ export default function Details({ form, runs, blocked, agent_on, has_agent, rese
             )}
           </>
         )}
-      </div>
+      </div>}
     </>
   );
 }

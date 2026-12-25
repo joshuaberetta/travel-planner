@@ -8,8 +8,8 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from travel import known, mcp
-from travel.models import Change, KnownPerson, KnownPlace, ReachOut, Stay, Trip
+from travel import known, mcp, overlaps
+from travel.models import Change, KnownPerson, KnownPlace, Person, ReachOut, Stay, Trip
 
 from . import pages
 from .factories import follow, make_contact, make_place, make_stay, make_user
@@ -311,10 +311,82 @@ class FeedbackTests(Base):
         self.assertIn("No change to undo", str(out))
         self.assertEqual(KnownPlace.objects.filter(known=self.record).count(), 2)
 
-    def test_the_web_history_lists_only_what_it_can_undo(self):
+    def test_both_histories_list_bases_changed_either_way(self):
         self.call("save_home_base", person_id=self.mira.pk, place="Lyon", country="FR")
+        self.client.post(reverse("travel:known_place_delete", args=[self.base.pk]))
         data = pages.props(self.client, reverse("travel:profile"))
-        self.assertEqual(data["changes"], [])
+        self.assertEqual(
+            [c["text"] for c in data["changes"]],
+            ["Deleted base “Mira Okafor: Porto, PT”", "Added base “Mira Okafor: Lyon, FR”"],
+        )
+        rows = [c for c in self.call("list_changes")["changes"] if c["kind"] == "base"]
+        self.assertEqual([(c["action"], c["channel"]) for c in rows][0], ("delete", "web"))
+
+    def test_a_base_that_ends_during_the_visit_says_when(self):
+        self.base.until_date = day(2)
+        self.base.save()
+        url = reverse("travel:stay_detail", args=[self.visit.code])
+        [row] = pages.props(self.client, url)["known"]
+        self.assertEqual(row["note"], "there until 12 May")
+
+    def test_a_reminder_date_is_never_a_bare_past_day(self):
+        url = reverse("travel:stay_detail", args=[self.visit.code])
+        [row] = pages.props(self.client, url)["known"]
+        self.assertEqual((row["remind"], row["remind_due"]), ("19 Apr 2027", False))
+        soon = make_stay(
+            self.ana.person,
+            self.porto,
+            start=timezone.localdate() + timedelta(days=3),
+            end=timezone.localdate() + timedelta(days=5),
+        )
+        [row] = pages.props(self.client, reverse("travel:stay_detail", args=[soon.code]))["known"]
+        self.assertTrue(row["remind_due"])
+
+    def test_a_new_contact_gets_the_least_used_colour(self):
+        from travel.views_people import PALETTE, _next_colour
+
+        for i, colour in enumerate(PALETTE):
+            person = make_contact(self.ana, f"P{i}")
+            person.colour = colour
+            person.save()
+        spare = PALETTE[3]
+        Person.objects.filter(owner=self.ana, colour=spare).delete()
+        self.ana.person.colour = PALETTE[0]
+        self.ana.person.save()
+        self.mira.colour = PALETTE[0]
+        self.mira.save()
+        self.assertEqual(_next_colour(self.ana), spare)
+
+
+class VisitingTests(Base):
+    """A contact has no account; the pages that list overlaps must cope."""
+
+    def setUp(self):
+        super().setUp()
+        self.sam = make_contact(self.ana, "Sam Idowu")
+        make_stay(self.sam, self.porto, start=day(2), end=day(3), title="Conference")
+
+    def test_the_overlaps_page_opens_with_a_contact_on_it(self):
+        self.record.reach_out = "mira@example.org"
+        self.record.save()
+        make_stay(self.mira, self.porto, start=day(1), end=day(2))
+        data = pages.props(self.client, reverse("travel:overlaps"))
+        names = {f["person"]["name"]: f for f in data["friends"]}
+        self.assertEqual(set(names), {"Sam Idowu", "Mira Okafor"})
+        self.assertEqual(names["Mira Okafor"]["reach_out"], "mira@example.org")
+        self.assertEqual((names["Sam Idowu"]["reach_out"], names["Sam Idowu"]["mailto"]), ("", ""))
+
+    def test_the_stay_page_lists_who_is_visiting_as_well_as_who_lives_there(self):
+        data = pages.props(self.client, reverse("travel:stay_detail", args=[self.visit.code]))
+        self.assertEqual([v["person"]["name"] for v in data["visiting"]], ["Sam Idowu"])
+        self.assertEqual([k["person"]["name"] for k in data["known"]], ["Mira Okafor"])
+
+    def test_someone_only_nearby_is_not_tagged_as_here(self):
+        far = make_place("Vigo", 42.24, -8.72, "ES")  # ~120 km
+        theirs = make_stay(self.mira, far, start=day(0), end=day(6))
+        overlaps.sync(self.ana)
+        self.assertNotIn(theirs.pk, overlaps.highlighted_stay_ids(self.ana))
+        self.assertIn(self.visit.pk, overlaps.highlighted_stay_ids(self.ana))  # Sam is here
 
 
 class ConvertTests(Base):
@@ -399,7 +471,7 @@ class PageTests(Base):
         kp = KnownPlace.objects.get(known=self.record, place__name="Lyon")
         self.assertEqual((kp.from_date, kp.until_date), (date(2027, 9, 1), date(2028, 6, 30)))
         rows = pages.props(self.client, url)["places"]
-        self.assertEqual(rows[-1]["dates"], "Sep 2027 to Jun 2028")
+        self.assertEqual(rows[-1]["dates"], "1 Sep 2027 to 30 Jun 2028")
 
     def test_the_stay_page_says_who_is_away_and_drafts_a_message(self):
         make_stay(self.mira, self.lyon, start=day(3), end=day(9))
