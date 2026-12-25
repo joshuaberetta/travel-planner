@@ -13,8 +13,13 @@ interface Account {
   username: string; name: string; email: string; joined: string; last_signed_in: string | null; plan: string; free_access: boolean;
   subscription: string; renews_or_ends: string | null; source: string; suspended: boolean; runs_site: boolean;
 }
+interface TestAccounts {
+  on: boolean; link_minutes: number; link: { username: string; url: string } | null;
+  people: { username: string; name: string; home_currency: string; language: string; plan: string; follows: string[] }[];
+}
 interface Props {
   waiting: Row[]; to_do: Row[]; decided: Row[]; business_url: string; q: string; accounts: Account[];
+  test_accounts: TestAccounts | null;
   reports: { events: Reported[]; adventures: Reported[] };
 }
 
@@ -70,7 +75,48 @@ function Accounts({ q, accounts }: { q: string; accounts: Account[] }) {
   );
 }
 
-export default function Office({ waiting, to_do, decided, reports, business_url, q, accounts }: Props) {
+/* Made-up people for trying the site out, walled off from real ones. Off until
+   switched on here; the only way into one is a link that works once. */
+function TestPeople({ t }: { t: TestAccounts }) {
+  return (
+    <>
+      <h2>Test accounts {t.on ? <span className="pill">On</span> : <span className="pill">Off</span>}</h2>
+      <p className="muted small">
+        Made-up people for trying the site out. They can't find, follow, invite or email real people, and are left out of every count.
+        None has a password: a sign-in link works once, for {t.link_minutes} minutes, and only while this is on.
+      </p>
+      <p className="office-acts">
+        {t.on
+          ? <PostButton to="" data={{ do: "test_off" }} className="button small secondary">Turn off</PostButton>
+          : <PostButton to="" data={{ do: "test_on" }} confirm="Turn the test accounts on? Sign-in links can then be made for them, here and through your connector." className="button small">Turn on</PostButton>}
+        {t.people.length > 0 && (
+          <PostButton to="" data={{ do: "test_reset" }} confirm="Reset the test accounts? Everything they made is deleted and the set is built again. Real accounts are not touched." className="button small secondary">Reset</PostButton>
+        )}
+      </p>
+      {t.link && (
+        <div className="card office-item">
+          <h3>Sign-in link for {t.link.username}</h3>
+          <p className="muted small">Works once, for {t.link_minutes} minutes. It is not shown again. Open it in the browser you test with.</p>
+          <p className="office-acts">
+            <input type="text" readOnly value={t.link.url} aria-label="Sign-in link" style={{ flex: "1 1 24rem", minWidth: 0 }} onFocus={(e) => e.currentTarget.select()} />
+            <button type="button" className="button small secondary" onClick={() => { void navigator.clipboard?.writeText(t.link!.url); }}>Copy</button>
+          </p>
+        </div>
+      )}
+      <ul className="office-list">
+        {t.people.map((p) => (
+          <li className="card office-item" key={p.username}>
+            <h3>{p.name}</h3>
+            <p className="muted small">{p.username} · {p.home_currency} · {p.language} · {p.plan} plan · follows {p.follows.length ? p.follows.join(", ") : "nobody"}</p>
+            {t.on && <p className="office-acts"><PostButton to="" data={{ do: "test_link", username: p.username }} className="button small secondary">Make a sign-in link</PostButton></p>}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+export default function Office({ waiting, to_do, decided, reports, business_url, q, accounts, test_accounts }: Props) {
   const open = reports.events.length + reports.adventures.length;
   return (
     <>
@@ -108,6 +154,8 @@ export default function Office({ waiting, to_do, decided, reports, business_url,
       )}
 
       <Accounts q={q} accounts={accounts} />
+
+      {test_accounts && <TestPeople t={test_accounts} />}
 
       <h2>Open reports ({open})</h2>
       {open === 0 ? <p className="empty">No open reports.</p> : (

@@ -13,7 +13,7 @@ The weekly digest of the rest goes out with send_digests.
 
 from django.contrib.auth import get_user_model
 
-from travel import agent, agent_rules, bucket_research, notifications, whatson_research
+from travel import agent, agent_rules, bucket_research, notifications, wall, whatson_research
 from travel.management.logged import LoggedCommand
 
 
@@ -31,7 +31,7 @@ class Command(LoggedCommand):
         checked = researched = adventures = emailed = cost = 0
         users = (
             get_user_model()
-            .objects.filter(is_active=True, person__isnull=False)
+            .objects.filter(wall.real(), is_active=True, person__isnull=False)
             .select_related("profile", "person")
         )
         if opts["user"]:

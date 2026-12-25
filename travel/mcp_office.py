@@ -9,7 +9,7 @@ carries one out. A person decides on /office/.
 from django.db.models import Sum
 from django.utils import timezone
 
-from . import billing, business, insights, office
+from . import billing, business, insights, office, testset
 from .mcp import INVALID_PARAMS, RpcError, Tool, _schema
 from .models import AgentRun, Proposal, Subscription
 from .pages import url
@@ -91,6 +91,96 @@ def _done(user, arguments: dict, channel: str = "mcp") -> dict:
     _guard(user)
     return {"proposal": office.row(office.done(user, arguments.get("id"), arguments.get("result")))}
 
+
+def _owner(user) -> None:
+    if not testset.may_run(user):
+        raise RpcError(INVALID_PARAMS, "Unknown tool")
+
+
+def _test_accounts(user, arguments: dict, channel: str = "mcp") -> dict:
+    _owner(user)
+    return testset.state() | {
+        "note": (
+            "Made-up people, walled off from real ones. get_test_sign_in_link opens one in a "
+            "browser; it needs the switch on, which only the owner turns on in the back office."
+        )
+    }
+
+
+def _test_link(user, arguments: dict, channel: str = "mcp") -> dict:
+    _owner(user)
+    who = str(arguments.get("username") or "")
+    try:
+        link = testset.link(user, who)
+    except testset.TestSetError as exc:
+        raise RpcError(INVALID_PARAMS, str(exc)) from None
+    return {
+        "username": who,
+        "link": link,
+        "works": f"once, within {testset.MINUTES} minutes",
+        "note": (
+            "Open it in the browser you test with. Don't post it anywhere: whoever opens it "
+            "first is signed in as that test account."
+        ),
+    }
+
+
+def _test_reset(user, arguments: dict, channel: str = "mcp") -> dict:
+    _owner(user)
+    if arguments.get("dry_run"):
+        return {
+            "dry_run": True,
+            "would": "delete every test account with all it made, and build the set again",
+        }
+    try:
+        return {"done": testset.reset(user)} | testset.state()
+    except testset.TestSetError as exc:
+        raise RpcError(INVALID_PARAMS, str(exc)) from None
+
+
+# For the owner alone, on any scope: listed for and answered to nobody else (mcp.py).
+OWNER_TOOLS = [
+    Tool(
+        name="list_test_accounts",
+        title="Test accounts",
+        description=(
+            "For the site's owner. The made-up test accounts (usernames, home currency, "
+            "language, plan, who follows whom) and whether they are switched on. They are "
+            "walled off from real people."
+        ),
+        input_schema=_schema({}),
+        scope="read",
+        read_only=True,
+        run=_test_accounts,
+    ),
+    Tool(
+        name="get_test_sign_in_link",
+        title="Sign-in link for a test account",
+        description=(
+            "For the site's owner. A link that signs a browser into one test account, with no "
+            "password. It works once and for a few minutes, only opens a test account, and "
+            "only while test accounts are switched on in the back office. Never post the link."
+        ),
+        input_schema=_schema({"username": {"type": "string"}}, ("username",)),
+        scope="write",
+        read_only=False,
+        run=_test_link,
+    ),
+    Tool(
+        name="reset_test_accounts",
+        title="Reset the test accounts",
+        description=(
+            "For the site's owner. Deletes every test account with all it made and builds the "
+            "set again from its known start. Real accounts are never touched. dry_run says "
+            "what it would do."
+        ),
+        input_schema=_schema({"dry_run": {"type": "boolean"}}),
+        scope="write",
+        read_only=False,
+        run=_test_reset,
+    ),
+]
+OWNER_ONLY = {t.name for t in OWNER_TOOLS}
 
 TOOLS = [
     Tool(
@@ -203,3 +293,4 @@ TOOLS = [
         run=_done,
     ),
 ]
+TOOLS += OWNER_TOOLS

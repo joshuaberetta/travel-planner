@@ -1240,7 +1240,11 @@ NOT_FOR_TEST_ACCOUNTS = {"save_place_brief", "save_place_guide", "save_season_no
 
 
 def _hidden(user) -> set:
-    return NOT_FOR_TEST_ACCOUNTS if wall.is_test(user) else set()
+    """Tools this account is never shown or answered for."""
+    from . import mcp_office, testset
+
+    hidden = set() if testset.may_run(user) else set(mcp_office.OWNER_ONLY)
+    return hidden | (NOT_FOR_TEST_ACCOUNTS if wall.is_test(user) else set())
 
 
 def _tools_list(user, scopes, params, channel) -> dict:

@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 
 from django import forms
 from django.contrib import messages
+from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect
@@ -12,7 +13,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_http_methods
 
-from . import countries, forms_json, office, pagedata, providers, services, whatson
+from . import countries, forms_json, office, pagedata, providers, services, testset, whatson
 from .forms import PlacePickerMixin
 from .geocoding import get_or_create_place
 from .models_whatson import Happening
@@ -330,6 +331,16 @@ def office_view(request):
                 office.done(request.user, pk, request.POST.get("result", ""))
             elif do == "test":
                 messages.success(request, office.test_issue(request.user, pk))
+            elif do in ("test_on", "test_off"):
+                messages.success(request, testset.turn(request.user, do == "test_on"))
+            elif do == "test_reset":
+                messages.success(request, testset.reset(request.user))
+            elif do == "test_link":
+                who = request.POST.get("username", "")
+                request.session["test_link"] = {
+                    "username": who,
+                    "url": testset.link(request.user, who),
+                }
             elif do in ("suspend", "restore", "free", "unfree"):
                 who = office.account(request.POST.get("username"))
                 if do in ("suspend", "restore"):
@@ -348,5 +359,22 @@ def office_view(request):
         "business_url": url("business"),
         "q": q,
         "accounts": office.accounts(q),
+        # Shown once: the link works once, and is gone from the page on a reload.
+        "test_accounts": (
+            {**testset.state(), "link": request.session.pop("test_link", None)}
+            if testset.may_run(request.user)
+            else None
+        ),
     }
     return render_page(request, "Office", props, title="Back office")
+
+
+def test_sign_in(request, token):
+    """A one-time link into one made-up test account (travel/testset.py).
+    Anything wrong with it reads as a page that isn't there."""
+    user = testset.redeem(token)
+    if user is None:
+        raise Http404
+    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    request.session.set_expiry(testset.HOURS * 3600)
+    return redirect("travel:timeline")

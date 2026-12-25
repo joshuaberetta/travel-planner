@@ -23,7 +23,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import notify, whatson
+from . import notify, wall, whatson
 from .language import speaking
 from .models import Adventure, Follow, OnboardingEmail, Stay
 
@@ -142,6 +142,7 @@ def send(now=None) -> int:
     recent = (
         get_user_model()
         .objects.filter(
+            wall.real(),
             is_active=True,
             date_joined__gte=now - timedelta(days=FIRST_DAYS + 1),
             profile__getting_started_emails=True,

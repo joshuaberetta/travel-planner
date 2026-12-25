@@ -3,7 +3,7 @@ list's findings not yet emailed. Run weekly from cron, after check_overlaps."""
 
 from django.contrib.auth import get_user_model
 
-from travel import notifications, overlaps
+from travel import notifications, overlaps, wall
 from travel.management.logged import LoggedCommand
 from travel.models import Profile
 
@@ -13,7 +13,9 @@ class Command(LoggedCommand):
 
     def run(self, *args, **opts):
         people = sent = todo = 0
-        users = get_user_model().objects.filter(is_active=True).select_related("profile")
+        users = (
+            get_user_model().objects.filter(wall.real(), is_active=True).select_related("profile")
+        )
         for user in users:
             todo += notifications.send_findings(user, digest=True)
             if not notifications.wants(user, Profile.OverlapEmails.WEEKLY):

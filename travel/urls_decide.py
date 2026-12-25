@@ -14,6 +14,7 @@ urlpatterns = [
     path("whats-on/", views_whatson.whats_on, name="whats_on"),
     path("go/<slug:kind>/<slug:code>/", views_whatson.go, name="go"),
     path("office/", views_whatson.office_view, name="office"),
+    path("test/in/<str:token>/", views_whatson.test_sign_in, name="test_sign_in"),
     path("business/", views_whatson.business, name="business"),
     path("business/demand/", views_whatson.demand, name="demand"),
     path("provider/", views_whatson.provider, name="provider"),
