@@ -8,26 +8,46 @@ export const wide = true;
 
 const PHONE_PEOPLE = 3;
 
-/** The others, soonest company first: whoever is on your coming stays (or you
- *  on theirs), then whoever's own coming stay overlaps one of yours, then the
- *  rest in the order given. */
+const NEAR_KM = 150;
+function apart(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const rad = Math.PI / 180;
+  const h = Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
+/** The others, soonest company first: whoever is on your current or coming
+ *  stays (or you on theirs), then whoever's own stay crosses one of yours
+ *  nearby, then the rest in the order given. Read from the stays themselves
+ *  (who is named as coming along, the dates, the places), not from marks that
+ *  only some rows carry. */
 export function nextWith(feed: PlansFeed, mine: number[]): PlansFeed["people"] {
   const coming = feed.stays.filter((s) => s.end >= feed.today);
   const own = coming.filter((s) => mine.includes(s.person));
   const first = new Map<number, string>();
-  const note = (person: number, day: string) => {
-    if (mine.includes(person)) return;
+  const note = (person: number | undefined, day: string) => {
+    if (person === undefined || mine.includes(person)) return;
     const had = first.get(person);
     if (!had || day < had) first.set(person, day);
   };
   for (const s of coming) {
-    // A joint stay is drawn once per person on it, each row naming the stay it copies.
+    const along = (s.companions ?? []).map((c) => c.id);
+    if (mine.includes(s.person)) {
+      // Mine: everyone named on it. A copy of someone's stay I'm on: its owner.
+      for (const id of along) note(id, `0${s.start}`);
+      if (s.joint_of) note(feed.stays.find((x) => x.id === s.joint_of)?.person, `0${s.start}`);
+      continue;
+    }
     const whose = s.joint_of ? feed.stays.find((x) => x.id === s.joint_of)?.person : undefined;
-    if (whose !== undefined && mine.includes(whose)) note(s.person, `0${s.start}`);
-    else if (whose !== undefined && mine.includes(s.person)) note(whose, `0${s.start}`);
-    else if (!mine.includes(s.person) && own.some((m) => m.start <= s.end && s.start <= m.end && s.overlap)) note(s.person, `1${s.start}`);
+    if (along.some((id) => mine.includes(id)) || (whose !== undefined && mine.includes(whose))) { note(s.person, `0${s.start}`); continue; }
+    // Their own stay: with me if it crosses one of mine in the same place, near if close by.
+    for (const m of own) {
+      if (m.start > s.end || s.start > m.end) continue;
+      if (!m.place || !s.place) { if (s.overlap) note(s.person, `1${s.start}`); continue; }
+      const km = apart(m.place, s.place);
+      if (km <= NEAR_KM) note(s.person, `${km <= 15 ? 0 : 1}${s.start > m.start ? s.start : m.start}`);
+    }
   }
-  const others = feed.people.filter((p) => !p.is_me);
+  const others = feed.people.filter((p) => !mine.includes(p.id));
   return [...others].sort((a, b) => (first.get(a.id) ?? "9").localeCompare(first.get(b.id) ?? "9") || others.indexOf(a) - others.indexOf(b));
 }
 
@@ -38,7 +58,8 @@ export default function TimelinePage({ feed }: { feed: PlansFeed }) {
   const [narrowed, setNarrowed] = useState(false);
   useEffect(() => {
     if (location.search || feed.people.length <= PHONE_PEOPLE || !matchMedia("(max-width: 640px)").matches) return;
-    const me = feed.people.filter((p) => p.is_me);
+    // The feed says who you are by id (`me`); its people carry no mark of their own.
+    const me = feed.people.filter((p) => p.id === feed.me || p.is_me);
     const others = nextWith(feed, me.map((p) => p.id)).slice(0, PHONE_PEOPLE - me.length);
     setFilters({ ...filters, person: [...me, ...others].map((p) => p.id) });
     setNarrowed(true);

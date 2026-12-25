@@ -719,6 +719,8 @@
  "My travel map": "Ma carte de voyages",
  "Name": "Nom",
  "Near the sea": "Près de la mer",
+ "Near you": "Près de vous",
+ "Near {name}": "Près de {name}",
  "Neither of you has been to {places} yet.": "Encore à découvrir pour vous deux : {places}.",
  "New board": "Nouveau tableau",
  "New conversation": "Nouvelle conversation",

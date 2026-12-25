@@ -737,6 +737,8 @@
  "My travel map": "خريطة أسفاري",
  "Name": "الاسم",
  "Near the sea": "قرب البحر",
+ "Near you": "بالقرب منك",
+ "Near {name}": "بالقرب من {name}",
  "Neither of you has been to {places} yet.": "لم يزر أي منكما {places} بعد.",
  "New board": "لوحة جديدة",
  "New conversation": "محادثة جديدة",

@@ -731,6 +731,7 @@ def search_checked(query: str) -> tuple[list[PlaceResult], bool]:
 
 # A town's centre differs by source (the town, its district, its saved copy).
 SAME_TOWN_KM = 25
+SAME_WORDS_KM = 120  # a province's middle can be far from the city it is named after
 SAME_VENUE_KM = 5  # two rows that read the same can't be told apart anyway
 
 
@@ -749,6 +750,11 @@ def _same_place(a: PlaceResult, b: PlaceResult) -> bool:
     ):
         return False
     km = haversine_km(a.lat, a.lng, b.lat, b.lng)
+    same_words = (a.detail or "").casefold() == (b.detail or "").casefold()
+    if same_words and (_is_town(a) or _is_town(b)) and km <= SAME_WORDS_KM:
+        # A city and the province named after it read the same and can't be
+        # told apart in a list: the first, the more exact one, stands for both.
+        return True
     if _is_town(a) or _is_town(b):
         # A town and whatever else carries its name there (its district, its
         # station, a saved copy with fewer words after it) is the town.
