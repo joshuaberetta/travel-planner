@@ -1,21 +1,21 @@
 # Runtime dependencies. Pinned to minor versions; bump deliberately.
-Django>=5.2,<5.3
-django-allauth[mfa]>=65.23,<66
+Django>=6.1.4,<6.2
+django-allauth[mfa]>=65.23.2,<66
 dj-database-url>=3.2,<4
-psycopg[binary]>=3.2,<4
-gunicorn>=23,<28
+psycopg[binary]>=3.3.10,<4
+gunicorn>=27.0.1,<28
 whitenoise>=6.12,<7
-requests>=2.32,<3
+requests>=2.34.2,<3
 # OAuth for the Claude connector (MCP); see travel/mcp_auth.py.
-django-oauth-toolkit>=3.4,<3.5
+django-oauth-toolkit>=3.4.2,<3.5
 # Email via an API provider (Postmark, Resend, ...); see EMAIL_PROVIDER.
-django-anymail>=13,<14
+django-anymail>=15.3,<16
 # The research agent (G), with web search; see travel/agent.py.
-anthropic>=2.23,<3
+anthropic>=2.24.0,<3
 # Error reporting, off unless SENTRY_DSN is set; see config/sentry.py.
 sentry-sdk[django]>=3.1,<4
 # Receipts on group trips are re-encoded before they are kept; see travel/costs.py.
-Pillow>=11,<14
+Pillow>=13.0.0,<14
 # Excel export of a group trip's costs.
-openpyxl>=3.1,<4
-pywebpush>=2.3,<3  # notifications on phones and browsers; see travel/push.py
+openpyxl>=3.1.5,<4
+pywebpush>=2.5.0,<3  # notifications on phones and browsers; see travel/push.py
