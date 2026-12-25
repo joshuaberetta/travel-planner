@@ -198,6 +198,11 @@ msgstr "De %(first)s a %(last)s: ¿dónde?"
 msgid "%(from)s owes %(to)s %(amount)s %(currency)s"
 msgstr "%(from)s debe %(amount)s %(currency)s a %(to)s"
 
+#: travel/views_costs.py
+#, python-format
+msgid "%(from)s owes you %(amount)s %(currency)s"
+msgstr "%(from)s te debe %(amount)s %(currency)s"
+
 #: travel/journeys.py
 #, python-format
 msgid "%(hours)s h"
@@ -4075,7 +4080,7 @@ msgstr "Líneas"
 
 #: travel/forms_bucket.py travel/forms_json.py travel/models_whatson.py
 msgid "Link"
-msgstr "Vincular"
+msgstr "Enlace"
 
 #: travel/contacts.py
 msgid "Link a contact to someone you follow."
@@ -8698,6 +8703,11 @@ msgstr "Este viaje lo organizas tú. Traspásalo antes a otra persona o termina 
 msgid "You owe %(name)s"
 msgstr "Le debes a %(name)s"
 
+#: travel/views_costs.py
+#, python-format
+msgid "You owe %(to)s %(amount)s %(currency)s"
+msgstr "Le debes %(amount)s %(currency)s a %(to)s"
+
 #: travel/guides.py
 msgid "You plan around events: conferences, weddings, courses."
 msgstr "Planeas en torno a eventos: congresos, bodas, cursos."
@@ -8948,6 +8958,10 @@ msgstr "y termina"
 msgid "around %(dates)s"
 msgstr "alrededor del %(dates)s"
 
+#: travel/lookalike.py
+msgid "as a booking's price"
+msgstr "como precio de una reserva"
+
 #: travel/pagedata.py
 msgid "away for part of it"
 msgstr "fuera parte del tiempo"
@@ -9132,6 +9146,15 @@ msgstr "no asignarla a nadie"
 #, python-format
 msgid "handed the trip over to %(name)s"
 msgstr "traspasó el viaje a %(name)s"
+
+#: travel/lookalike.py
+msgid "in your own expenses"
+msgstr "en tus propios gastos"
+
+#: travel/lookalike.py
+#, python-format
+msgid "in “%(pot)s”"
+msgstr "en «%(pot)s»"
 
 #: travel/costs.py
 msgid "is owed"
@@ -9455,6 +9478,11 @@ msgstr "«%(what)s» ahora es un gasto de trabajo: por reembolsar, y fuera de tu
 #, python-format
 msgid "“%(what)s” is only yours now, and counts in your spending."
 msgstr "«%(what)s» ahora es solo tuyo y cuenta en tus gastos."
+
+#: travel/lookalike.py
+#, python-format
+msgid "“%(what)s”, %(date)s, %(where)s"
+msgstr "«%(what)s», %(date)s, %(where)s"
 
 #: travel/views_whatson.py
 msgid "“Coffee and a walk on Saturday”, “Fête de la Musique”."

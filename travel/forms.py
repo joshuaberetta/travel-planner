@@ -546,10 +546,21 @@ class BookingForm(forms.ModelForm):
             if b.cancel_by:
                 self.initial["cancel_by"] = b.local_cancel_by.replace(tzinfo=None)
         elif not self.initial.get("start_tz"):
-            last = Booking.objects.filter(owner=user).order_by("-created").first()
-            self.initial["start_tz"] = (
-                (last.end_tz or last.start_tz) if last else settings.TIME_ZONE
-            )
+            self.initial["start_tz"] = self._zone_to_start_on(user)
+
+    def _zone_to_start_on(self, user) -> str:
+        """The clock a new booking starts on: the one at the stay it is added
+        from, else where their last booking ended."""
+        from . import visa  # it imports the forms
+
+        stay = self.initial.get("stay")
+        if stay and not isinstance(stay, Stay):
+            stay = self.fields["stay"].queryset.filter(pk=stay).first()
+        zone = visa.zone_of_place(stay.place) if stay else None
+        if getattr(zone, "key", None):
+            return zone.key
+        last = Booking.objects.filter(owner=user).order_by("-created").first()
+        return (last.end_tz or last.start_tz) if last else settings.TIME_ZONE
 
     def clean_start_tz(self):
         return _zone(self.cleaned_data.get("start_tz"))

@@ -211,7 +211,7 @@ def _day(value) -> Date:
     if isinstance(value, Date):
         return value
     if not value:
-        return Date.today()
+        return timezone.localdate()
     try:
         return Date.fromisoformat(str(value))
     except ValueError:

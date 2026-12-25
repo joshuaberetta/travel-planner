@@ -43,7 +43,7 @@ interface Props {
   balances: Balance[];
   costs: CostRow[];
   form: CostFormData | null;
-  errors: string[];
+  errors: string[]; duplicate?: string[];
   urls: { self: string; trip: string; csv: string; xlsx: string; pricing: string };
 }
 
@@ -147,7 +147,7 @@ function PotTotals({ pot, self }: { pot: Pot; self: string }) {
   );
 }
 
-export default function Costs({ trip, pot, locked, can_post, spent, balances, costs, form, errors, urls }: Props) {
+export default function Costs({ trip, pot, locked, can_post, spent, balances, costs, form, errors, duplicate, urls }: Props) {
   return (
     <div className="narrow group-trip costs">
       {pot ? <Back href={pot.urls.money}>{t("Money")}</Back> : <Back href={urls.trip}>{trip.title}</Back>}
@@ -221,9 +221,9 @@ export default function Costs({ trip, pot, locked, can_post, spent, balances, co
       ) : costs.length > 0 && <p className="cost-square"><Icon name="tick" />{" "}{t("Everyone is square.")}</p>}
 
       {form && (
-        <details className="card g-fold" open={errors.length > 0 || costs.length === 0}>
+        <details className="card g-fold" open={errors.length > 0 || Boolean(duplicate?.length) || costs.length === 0}>
           <summary><T text="<span>+</span> Add a cost" span={<span className="g-plus" aria-hidden="true" />} /></summary>
-          <CostForm key={`${costs.length}:${costs[0]?.id ?? 0}`} form={form} action={urls.self} errors={errors} submit={t("Add cost")} receiptsLeft={form.max_receipts} extra={{ do: "add" }} />
+          <CostForm key={`${costs.length}:${costs[0]?.id ?? 0}`} form={form} action={urls.self} errors={errors} duplicate={duplicate} submit={t("Add cost")} receiptsLeft={form.max_receipts} extra={{ do: "add" }} />
         </details>
       )}
 
