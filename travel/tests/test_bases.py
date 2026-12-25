@@ -358,6 +358,78 @@ class FeedbackTests(Base):
         self.assertEqual(_next_colour(self.ana), spare)
 
 
+class RemainingFindingsTests(Base):
+    def test_a_base_is_edited_where_it_stands(self):
+        url = reverse("travel:known_place_edit", args=[self.base.pk])
+        self.client.post(
+            url, {"scope": "country", "from_date": "2027-01-05", "until_date": "", "note": "flat"}
+        )
+        self.base.refresh_from_db()
+        self.assertEqual(
+            (self.base.scope, str(self.base.from_date), self.base.note),
+            ("country", "2027-01-05", "flat"),
+        )
+        self.assertEqual(Change.objects.filter(kind="base").latest("pk").action, "update")
+        # An end before the start is refused, and someone else's base is not found.
+        self.client.post(
+            url,
+            {"scope": "city", "from_date": "2027-03-01", "until_date": "2027-02-01", "note": ""},
+        )
+        self.base.refresh_from_db()
+        self.assertEqual(self.base.scope, "country")
+        self.client.force_login(make_user("eve"))
+        self.assertEqual(self.client.post(url, {"scope": "city"}).status_code, 404)
+
+    def test_a_deleted_stay_is_put_back_from_the_profile(self):
+        self.client.post(reverse("travel:stay_delete", args=[self.visit.code]))
+        self.assertFalse(Stay.objects.filter(person=self.ana.person).exists())
+        [row] = pages.props(self.client, reverse("travel:profile"))["changes"]
+        self.client.post(row["undo"])
+        self.assertEqual(Stay.objects.get(person=self.ana.person).title, "Porto")
+        rows = pages.props(self.client, reverse("travel:profile"))["changes"]
+        self.assertEqual([r["undo"] for r in rows], ["", ""])  # undone, and the undoing itself
+        # Nobody else can undo it.
+        change = Change.objects.filter(user=self.ana).first()
+        self.client.force_login(make_user("eve"))
+        undo = reverse("travel:change_undo", args=[change.pk])
+        self.assertEqual(self.client.post(undo).status_code, 404)
+
+    def test_a_draft_writes_rough_dates_in_words(self):
+        self.visit.date_precision = "about"
+        self.visit.save()
+        self.assertIn("around 10", known.draft(self.matches()[0]))
+        self.assertNotIn("~", known.draft(self.matches()[0]))
+        self.visit.date_precision = "month"
+        self.visit.save()
+        text = known.draft(self.matches()[0])
+        self.assertIn("some time in May 2027", text)
+        self.assertNotIn("TBC", text)
+
+    def test_whoever_the_stay_is_for_is_not_also_a_companion(self):
+        from travel.forms import StayForm
+
+        me = self.ana.person
+        form = StayForm(
+            {
+                "person": me.pk,
+                "start_date": "2027-08-01",
+                "end_date": "2027-08-05",
+                "category": "personal",
+                "status": "confirmed",
+                "visibility": "private",
+                "companions": [me.pk, self.mira.pk],
+                "place_id": self.porto.pk,
+                "place_name": "Porto",
+                "place_country": "PT",
+                "place_lat": "41.15",
+                "place_lng": "-8.61",
+            },
+            user=self.ana,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(list(form.cleaned_data["companions"]), [self.mira])
+
+
 class VisitingTests(Base):
     """A contact has no account; the pages that list overlaps must cope."""
 

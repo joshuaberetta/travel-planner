@@ -572,3 +572,16 @@ ol.legs .plans { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid
 
 /* An error under a field starts its own line, clear of the help text. */
 .field small.error { display: block; }
+
+/* Editing a base in place, under its row. */
+.base-edit { flex-basis: 100%; }
+.base-edit .inline-form { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: end; margin-top: 0.5rem; }
+.base-edit label { display: grid; gap: 0.2rem; font-size: 0.9rem; }
+
+.more-options { margin-block: 0.5rem 1rem; }
+.more-options > summary { cursor: pointer; font-weight: 600; margin-bottom: 0.6rem; }
+
+/* On a phone the row actions are finger-sized and apart. */
+@media (max-width: 640px) {
+  td.actions a, td.actions button { display: inline-block; padding: 0.5rem 0.65rem; margin-inline-end: 0.25rem; }
+}

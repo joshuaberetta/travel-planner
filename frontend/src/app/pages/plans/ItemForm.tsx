@@ -11,11 +11,13 @@ interface Props {
   cancel: string;
 }
 
+const MORE = ["category", "status", "visibility", "trip", "no_lodging_needed"];
 const hasChoices = (form: DjangoForm, name: string, min: number) => (form.fields[name]?.choices?.length ?? 0) >= min;
 
 /** Add or edit a stay or an event. */
 export default function ItemForm({ kind, heading, form, groups, group_levels, cancel }: Props) {
   const f = form.fields;
+  const editing = Boolean(f.start_date?.value);
   return (
     <>
       <h1>{heading}</h1>
@@ -26,10 +28,16 @@ export default function ItemForm({ kind, heading, form, groups, group_levels, ca
           <>
             <Fields form={form} names={["person", "title"]} />
             <PlacePicker form={form} />
-            <Fields form={form} names={["start_date", "end_date", "date_precision", "category", "status", "visibility"]} />
-            {hasChoices(form, "trip", 2) && <Field field={f.trip} />}
-            <Field field={f.no_lodging_needed} />
+            <Fields form={form} names={["start_date", "end_date", "date_precision"]} />
             {hasChoices(form, "companions", 1) && <Field field={f.companions} />}
+            {/* The rest have sensible defaults: out of the way for a new stay,
+                open when editing or when one of them has an error. */}
+            <details className="more-options" open={editing || MORE.some((n) => f[n]?.errors.length)}>
+              <summary>{t("More options")}</summary>
+              <Fields form={form} names={["category", "status", "visibility"]} />
+              {hasChoices(form, "trip", 2) && <Field field={f.trip} />}
+              <Field field={f.no_lodging_needed} />
+            </details>
           </>
         ) : (
           <>

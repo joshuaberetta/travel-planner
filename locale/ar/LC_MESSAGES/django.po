@@ -5354,6 +5354,10 @@ msgstr "تعذّر العثور على المكان"
 msgid "Place removed."
 msgstr "تمت إزالة المكان."
 
+#: travel/views_known.py
+msgid "Place saved."
+msgstr "تم حفظ المكان."
+
 #: travel/models.py
 msgid "Places they serve."
 msgstr "الأماكن التي يخدمونها."
@@ -7607,6 +7611,11 @@ msgstr "يلزم التراجع عن الاختيار أولًا، ثم استع
 msgid "Undo the choice first."
 msgstr "يلزم التراجع عن الاختيار أولًا."
 
+#: travel/views.py
+#, python-format
+msgid "Undone: %(what)s"
+msgstr "تم التراجع: %(what)s"
+
 #: travel/countries.py
 msgid "United Arab Emirates"
 msgstr "الإمارات"
@@ -8617,6 +8626,11 @@ msgstr "إضافة «%(idea)s» إلى المسار"
 msgid "and ends"
 msgstr "وتنتهي في"
 
+#: travel/known.py
+#, python-format
+msgid "around %(dates)s"
+msgstr "حوالي %(dates)s"
+
 #: travel/pagedata.py
 msgid "away for part of it"
 msgstr "غائب لجزء من المدة"
@@ -8924,6 +8938,11 @@ msgstr "التكاليف المشتركة في الرحلات الجماعية"
 #: travel/known.py
 msgid "snooze a week"
 msgstr "تأجيل أسبوعًا"
+
+#: travel/known.py
+#, python-format
+msgid "some time in %(month)s"
+msgstr "في وقت ما خلال %(month)s"
 
 #: travel/said.py
 msgid "started the group trip"

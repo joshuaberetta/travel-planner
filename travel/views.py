@@ -43,7 +43,7 @@ from . import (
 from . import pagedata_people as people_data
 from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search_checked
-from .models import Booking, Event, Overlap, ShareLevel, Stay, StayPermit
+from .models import Booking, Change, Event, Overlap, ShareLevel, Stay, StayPermit
 from .pages import render_page, url
 
 client_log = logging.getLogger("travel.browser")
@@ -462,6 +462,20 @@ KINDS = {
 }
 
 
+@login_required
+@require_POST
+def change_undo(request, pk):
+    """Put back one of your own recent changes, from the profile's list."""
+    change = get_object_or_404(Change, pk=pk, user=request.user)
+    try:
+        services.undo(request.user, change, channel="web")
+    except services.ServiceError as exc:
+        messages.error(request, "; ".join(sum(exc.errors.values(), [])) or str(exc))
+    else:
+        messages.success(request, _("Undone: %(what)s") % {"what": change_text(change)})
+    return redirect(url("profile") + "#changes")
+
+
 def change_text(change) -> str:
     """One line of the log of recent changes: Added stay “Lisbon”."""
     return _("%(action)s %(kind)s “%(label)s”") % {
@@ -573,6 +587,10 @@ def profile(request):
                     "id": c.pk,
                     "text": change_text(c),
                     "undone": bool(c.undone_at),
+                    # A base change is listed but can't be put back from here.
+                    "undo": ""
+                    if c.undone_at or c.reverts_id or c.kind not in services.LOGGED
+                    else url("change_undo", c.pk),
                     "how": _("on the web")
                     if c.channel == "web"
                     else _("via %(app)s") % {"app": c.channel[4:]},

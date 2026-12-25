@@ -165,6 +165,9 @@ export function PlacePicker({ form, label = t("Place") }: { form: DjangoForm; la
       ) : (
         <>
           <input type="search" id={id} ref={input} autoComplete="off" value={query}
+            required={!!form.place?.required}
+            onInvalid={(ev) => ev.currentTarget.setCustomValidity(t("Search for a place and pick one from the list."))}
+            onInput={(ev) => ev.currentTarget.setCustomValidity("")}
             placeholder={t("Search a city, venue or address…")}
             role="combobox" aria-expanded={!!results?.length} aria-controls={`${id}-results`} aria-autocomplete="list"
             onChange={(ev) => setQuery(ev.target.value)}

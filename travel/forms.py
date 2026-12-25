@@ -138,6 +138,10 @@ class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        # Whoever the stay is for is on it already, not also a companion.
+        person, along = cleaned.get("person"), cleaned.get("companions")
+        if person is not None and along is not None:
+            cleaned["companions"] = along.exclude(pk=person.pk)
         self._place_data = self.clean_place(cleaned)
         companions = cleaned.get("companions")
         if companions and cleaned.get("person") in companions:

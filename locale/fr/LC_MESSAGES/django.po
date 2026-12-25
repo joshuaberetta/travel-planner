@@ -5242,6 +5242,10 @@ msgstr "Lieu introuvable"
 msgid "Place removed."
 msgstr "Lieu retiré."
 
+#: travel/views_known.py
+msgid "Place saved."
+msgstr "Lieu enregistré."
+
 #: travel/models.py
 msgid "Places they serve."
 msgstr "Lieux desservis."
@@ -7483,6 +7487,11 @@ msgstr "Annulez d’abord le choix, puis reprenez celle-ci."
 msgid "Undo the choice first."
 msgstr "Annulez d’abord le choix."
 
+#: travel/views.py
+#, python-format
+msgid "Undone: %(what)s"
+msgstr "Annulé : %(what)s"
+
 #: travel/countries.py
 msgid "United Arab Emirates"
 msgstr "Émirats arabes unis"
@@ -8493,6 +8502,11 @@ msgstr "a ajouté « %(idea)s » à l’itinéraire"
 msgid "and ends"
 msgstr "et se termine"
 
+#: travel/known.py
+#, python-format
+msgid "around %(dates)s"
+msgstr "vers le %(dates)s"
+
 #: travel/pagedata.py
 msgid "away for part of it"
 msgstr "absent·e une partie du temps"
@@ -8800,6 +8814,11 @@ msgstr "les dépenses communes des voyages de groupe"
 #: travel/known.py
 msgid "snooze a week"
 msgstr "reporter d’une semaine"
+
+#: travel/known.py
+#, python-format
+msgid "some time in %(month)s"
+msgstr "courant %(month)s"
 
 #: travel/said.py
 msgid "started the group trip"

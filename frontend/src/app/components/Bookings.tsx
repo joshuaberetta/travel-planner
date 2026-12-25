@@ -80,7 +80,7 @@ export function Bookings({ list }: { list: BookingData[] }) {
           )}
           {(b.stay || b.trip) && (
             <div className="small muted">
-              {b.stay && <><T text="For <a>{label}</a>" a={<a href={b.stay.url} />} label={b.stay.label} /></>}
+              {b.stay && <><T text="Stay: <a>{label}</a>" a={<a href={b.stay.url} />} label={b.stay.label} /></>}
               {b.stay && b.trip && " · "}
               {b.trip && <a href={b.trip.url}>{b.trip.label}</a>}
             </div>

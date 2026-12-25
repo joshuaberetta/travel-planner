@@ -9,7 +9,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
 from . import access
-from .dates import format_dates
+from .dates import format_dates, months
 from .geo import distance_km
 from .models import KnownPerson, KnownPlace, ReachOut, Status, Stay
 from .overlaps import NEARBY_KM
@@ -184,6 +184,17 @@ def base_on(owner, person, day: date) -> list[KnownPlace]:
     return [kp for kp in places if kp.covers(day, day)]
 
 
+def _said_dates(stay) -> str:
+    """A stay's dates as someone would write them to a friend: no "~" or
+    "(TBC)" for rough ones."""
+    firm = format_dates(stay.start_date, stay.end_date)
+    if stay.date_precision == "about":
+        return _("around %(dates)s") % {"dates": firm}
+    if stay.date_precision == "month":
+        return _("some time in %(month)s") % {"month": months(stay.start_date, stay.end_date)}
+    return firm
+
+
 def draft(match: Match, ask_to_stay: bool = False) -> str:
     """A message for the owner to copy and send themselves. Nothing is sent
     from here."""
@@ -192,7 +203,7 @@ def draft(match: Match, ask_to_stay: bool = False) -> str:
     values = {
         "name": match.known.person.name.split()[0],
         "place": place,
-        "dates": format_dates(stay.start_date, stay.end_date, stay.date_precision),
+        "dates": _said_dates(stay),
     }
     # Staying in a small place near their city: name the city they know.
     theirs = match.place.place.city or match.place.place.name
