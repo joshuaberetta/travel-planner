@@ -256,3 +256,26 @@ class OverlapsPageWordingTests(TestCase):
         [friend] = pages.props(self.client, reverse("travel:overlaps"))["friends"]
         self.assertTrue(friend["contact"])
         self.assertEqual(friend["overlaps"][0]["kind_label"], "Close by, same time")
+
+
+class QuietSyncTests(TestCase):
+    def test_looking_again_writes_nothing(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        me, friend = make_user("ana"), make_user("ben")
+        follow(me, friend)
+        ghent = make_place("Ghent", 51.05, 3.72, "BE")
+        make_stay(me.person, ghent, start=d(1), end=d(10))
+        theirs = make_stay(friend.person, ghent, start=d(3), end=d(5), visibility=F)
+        new, _changed = overlaps.sync(me, today=TODAY)
+        self.assertEqual(len(new), 1)
+        with CaptureQueriesContext(connection) as queries:
+            self.assertEqual(overlaps.sync(me, today=TODAY), ([], []))
+        self.assertFalse([q["sql"] for q in queries if q["sql"].startswith("UPDATE")])
+        # A real change is still stored and announced again.
+        theirs.end_date = d(7)
+        theirs.save()
+        _new, changed = overlaps.sync(me, today=TODAY)
+        self.assertEqual(len(changed), 1)
+        self.assertEqual(Overlap.objects.get().end_date, d(7))
