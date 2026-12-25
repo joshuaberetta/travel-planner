@@ -86,6 +86,9 @@ def people(request):
         .annotate(stay_count=Count("stays", distinct=True))
         .order_by("name")
     )
+    based: dict[int, str] = {}
+    for kp in known_places:  # the first base of each, for their row
+        based.setdefault(kp.known.person_id, data.known_place_label(kp))
     return render_page(
         request,
         "people/People",
@@ -110,7 +113,7 @@ def people(request):
             "invites_enabled": invites.invites_enabled(),
             "link": link_url(me),
             "levels": [list(c) for c in FollowLevel.choices],
-            "contacts": [data.contact_row(c) for c in contacts],
+            "contacts": [data.contact_row(c, based.get(c.pk, "")) for c in contacts],
             "known": data.known_by_country(known_places),
             "urls": {
                 "follow": url("follow_request"),
@@ -372,9 +375,11 @@ def contact_create(request):
         contact.owner = request.user
         contact.save()
         messages.success(
-            request, _("Added %(name)s. You can now add stays for them.") % {"name": contact.name}
+            request,
+            _("Added %(name)s. Say where they're based below, or add stays for them.")
+            % {"name": contact.name},
         )
-        return redirect("travel:people")
+        return redirect("travel:known_edit", person_pk=contact.pk)
     return _contact_page(request, form, None)
 
 

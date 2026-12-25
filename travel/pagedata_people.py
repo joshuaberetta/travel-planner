@@ -31,10 +31,11 @@ def follow_row(follow, other, i_follow_ids) -> dict:
     }
 
 
-def contact_row(contact) -> dict:
+def contact_row(contact, based: str = "") -> dict:
     return {
         **person(contact),
         "stays": contact.stay_count,
+        "based": based,
         "linked": contact.linked_user.person.name if contact.linked_user_id else "",
         "add_stay_url": url("stay_create") + f"?person={contact.pk}",
         "edit_url": url("contact_edit", contact.pk),
@@ -69,7 +70,8 @@ def known_by_country(known_places) -> list:
     """[{country, people: [{name, where, url}]}], in the order given."""
     groups: dict[str, list] = {}
     for kp in known_places:
-        groups.setdefault(kp.place.country or _("Other"), []).append(
+        country = countries.name(kp.place.country) if kp.place.country else _("Other")
+        groups.setdefault(str(country), []).append(
             {
                 "name": kp.known.person.name,
                 "where": known_place_label(kp, short=True),

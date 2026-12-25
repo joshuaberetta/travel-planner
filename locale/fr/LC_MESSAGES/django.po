@@ -1010,8 +1010,8 @@ msgstr "%(name)s est dans la liste, mais l’e-mail de demande n’a pas pu êtr
 
 #: travel/views_people.py
 #, python-format
-msgid "Added %(name)s. You can now add stays for them."
-msgstr "Contact ajouté : %(name)s. Vous pouvez maintenant lui ajouter des séjours."
+msgid "Added %(name)s. Say where they're based below, or add stays for them."
+msgstr "%(name)s a été ajouté(e). Indiquez ci-dessous où cette personne vit, ou ajoutez-lui des séjours."
 
 #: travel/said.py
 #, python-format

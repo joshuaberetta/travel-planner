@@ -1010,8 +1010,8 @@ msgstr "Se añadió a %(name)s, pero no se pudo enviar el correo con la pregunta
 
 #: travel/views_people.py
 #, python-format
-msgid "Added %(name)s. You can now add stays for them."
-msgstr "Se añadió a %(name)s. Ya puedes añadir estancias para esa persona."
+msgid "Added %(name)s. Say where they're based below, or add stays for them."
+msgstr "Se añadió a %(name)s. Indica abajo dónde vive, o añádele estancias."
 
 #: travel/said.py
 #, python-format

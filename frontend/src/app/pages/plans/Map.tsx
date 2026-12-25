@@ -22,6 +22,8 @@ import { categoryWord, list as names, monthName, statusWord, t, T, tn } from "..
 export const wide = true;
 
 type Placed = FeedStay & { place: NonNullable<FeedStay["place"]> };
+// The town, as the list and timeline say it, rather than the venue's own name.
+const named = (s: Placed) => s.place.city || s.place.name;
 const placeKey = (s: Placed) => `${s.place.lat},${s.place.lng}`;
 const only = <T,>(list: T[]) => (new Set(list).size === 1 ? list[0] : null);
 const phone = () => matchMedia("(max-width: 760px)").matches;
@@ -95,8 +97,8 @@ export default function MapPage({ feed }: { feed: PlansFeed }) {
       const status = (["confirmed", "tentative", "idea"] as const).find((x) => here.some((s) => s.status === x)) ?? "confirmed";
       const who = only(here.map((s) => s.person));
       return {
-        key, lng: here[0].place.lng, lat: here[0].place.lat, label: here[0].place.name, count: here.length,
-        title: `${here[0].place.name}: ${tn("{n} stay", "{n} stays", here.length)}`,
+        key, lng: here[0].place.lng, lat: here[0].place.lat, label: named(here[0]), count: here.length,
+        title: `${named(here[0])}: ${tn("{n} stay", "{n} stays", here.length)}`,
         className: `status-${status} ${category ? `cat-${category}` : "cat-mixed"}${here.some((s) => nowStays.has(s.id)) ? " now" : ""}`,
         ring: who === null ? null : people.get(who)?.colour,
         halo: here.some((s) => s.overlap),

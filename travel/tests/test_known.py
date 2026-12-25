@@ -171,7 +171,7 @@ class KnownPeopleTests(TestCase):
 
     def test_people_page_groups_by_country(self):
         [group] = props(self.client, reverse("travel:people"))["known"]
-        self.assertEqual(group["country"], "KE")
+        self.assertEqual(group["country"], "Kenya")
         self.assertEqual([p["name"] for p in group["people"]], ["Wanjiru"])
 
     def test_others_never_see_your_known_people(self):

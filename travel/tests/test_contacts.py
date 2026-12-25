@@ -20,8 +20,9 @@ class ContactTests(TestCase):
 
     def test_add_contact(self):
         resp = self.add()
-        self.assertRedirects(resp, reverse("travel:people"))
         mum = Person.objects.get(name="Mum")
+        # Straight on to where they are based.
+        self.assertRedirects(resp, reverse("travel:known_edit", args=[mum.pk]))
         self.assertEqual((mum.owner, mum.user), (self.josh, None))
         self.assertIn(mum, access.editable_people(self.josh))
         self.assertNotIn(mum, access.visible_people(self.eve))

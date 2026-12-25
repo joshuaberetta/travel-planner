@@ -1102,8 +1102,8 @@ msgstr "أُضيف %(name)s، لكن تعذّر إرسال رسالة السؤا
 
 #: travel/views_people.py
 #, python-format
-msgid "Added %(name)s. You can now add stays for them."
-msgstr "تمت إضافة %(name)s. يمكنك الآن إضافة إقامات لجهة الاتصال هذه."
+msgid "Added %(name)s. Say where they're based below, or add stays for them."
+msgstr "تمت إضافة %(name)s. اذكر أدناه مكان إقامته، أو أضف له إقامات."
 
 #: travel/said.py
 #, python-format

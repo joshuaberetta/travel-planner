@@ -22,7 +22,7 @@ interface Props {
 
 const LETTERS = "JFMAMJJASOND";
 const RATING: Record<string, string> = { best: msg("Best time"), good: msg("Good time"), fair: msg("Fine, with drawbacks"), avoid: msg("Better avoided") };
-const day = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString(locale(), { day: "numeric", month: "short" });
+const day = (iso: string, year = false) => new Date(iso + "T12:00:00").toLocaleDateString(locale(), { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) });
 
 /** The twelve months as a strip, darker for better, with the asked months marked. */
 function Year({ year, asked }: { year: string[]; asked: Set<number> }) {
@@ -81,7 +81,7 @@ export default function Ideas(p: Props) {
                 <div className="chips">
                   {p.gaps.map((g) => (
                     <button key={g.start} type="button" className={`chip${g.start === p.start && g.end === p.end ? " on" : ""}`} onClick={() => { setStart(g.start); setEnd(g.end); show(g.start, g.end); }}>
-                      <T text="{start} to {end}" start={day(g.start)} end={day(g.end)} />{" "}<span className="muted">· {tn("{n} night", "{n} nights", g.nights)}{g.after ? `, ${t("after {after}", { after: g.after })}` : ""}</span>
+                      <T text="{start} to {end}" start={day(g.start, g.start.slice(0, 4) !== g.end.slice(0, 4))} end={day(g.end, true)} />{" "}<span className="muted">· {tn("{n} night", "{n} nights", g.nights)}{g.after ? `, ${t("after {after}", { after: g.after })}` : ""}</span>
                     </button>
                   ))}
                 </div>
