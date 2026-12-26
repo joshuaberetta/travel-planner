@@ -201,13 +201,21 @@ class Row:
     slice: tuple | None = None
     whole: "Row | None" = None
     paid: date | None = None
+    # A category of the user's own, shown and added up in place of `category`.
+    own: str = ""
     planned_home: Decimal | None = None
     actual_home: Decimal | None = None
     converted: bool = True
 
     @property
     def category_label(self) -> str:
-        return Expense.Kind(self.category).label
+        return self.own or Expense.Kind(self.category).label
+
+    @property
+    def category_key(self) -> str:
+        """What the totals are kept under: the category, or a name of the
+        user's own ("Coffee")."""
+        return self.own or self.category
 
     @property
     def kind(self) -> str:
@@ -289,6 +297,7 @@ def expense_rows(expenses, only_work: bool = False) -> list[Row]:
         row = Row(
             description=e.description,
             category=e.category,
+            own=e.own_category,
             date=e.date,
             currency=e.currency,
             planned=e.planned,
@@ -421,6 +430,7 @@ def pot_rows(user, trip=None) -> list[Row]:
             Row(
                 description=c.description,
                 category=c.category,
+                own=c.own_category,
                 date=c.date,
                 currency=code,
                 planned=None,
@@ -504,7 +514,7 @@ def total(rows: list[Row], currency: str) -> Totals:
         else:
             t.personal += a
         for bucket, key in (
-            (t.by_category, r.category),
+            (t.by_category, r.category_key),
             (t.by_month, r.date.replace(day=1)),
             (t.by_trip, r.trip_id),
         ):
@@ -575,3 +585,45 @@ def balances(user, currency: str) -> tuple[list[Balance], int]:
         if b.amount:
             result.append(b)
     return sorted(result, key=lambda b: (-abs(b.amount), b.person.name)), missing
+
+
+def own_categories(user) -> list[str]:
+    """The categories this user has made up, on their own expenses and in
+    the pots and group trips they are part of, by name."""
+    from .models_costs import TripCost
+
+    names = set(
+        Expense.objects.filter(owner=user)
+        .exclude(own_category="")
+        .values_list("own_category", flat=True)
+    ) | set(
+        TripCost.objects.filter(trip__members__user=user)
+        .exclude(own_category="")
+        .values_list("own_category", flat=True)
+    )
+    return sorted(names, key=str.casefold)
+
+
+def clean_own_category(user, name) -> str:
+    """A made-up category as it is kept: tidy, spelled as the user spelled it
+    before ("coffee" is their "Coffee"), and empty when it is just one of the
+    fixed categories."""
+    name = " ".join(str(name or "").split())[:40]
+    if not name:
+        return ""
+    fixed = {str(v).casefold() for pair in Expense.Kind.choices for v in pair}
+    if name.casefold() in fixed:
+        return ""
+    for known in own_categories(user):
+        if known.casefold() == name.casefold():
+            return known
+    return name[:1].upper() + name[1:]
+
+
+def fixed_category(name) -> str:
+    """The fixed category a name stands for ("Food" or "food"), or ""."""
+    said = " ".join(str(name or "").split()).casefold()
+    for key, label in Expense.Kind.choices:
+        if said in (key, str(label).casefold()):
+            return key
+    return ""

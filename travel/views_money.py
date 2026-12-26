@@ -160,6 +160,8 @@ def money_overview(request):
             ),
         }
 
+    fixed = set(Expense.Kind.values)
+
     def pair(label, values, link=None) -> dict:
         return {
             "label": label,
@@ -295,9 +297,16 @@ def money_overview(request):
             "rows": [row(r) for r in shown],
             "pager": pager,
             "categories": [
-                pair(label, totals.by_category[key])
-                for key, label in Expense.Kind.choices
-                if key in totals.by_category
+                *[
+                    pair(label, totals.by_category[key])
+                    for key, label in Expense.Kind.choices
+                    if key in totals.by_category
+                ],
+                # Then the ones they made up, by name.
+                *[
+                    pair(key, totals.by_category[key])
+                    for key in sorted(set(totals.by_category) - fixed, key=str.casefold)
+                ],
             ],
             "months": [pair(write(month, "F"), v) for month, v in sorted(totals.by_month.items())]
             if plain
@@ -339,7 +348,7 @@ def _charts(rows, year) -> dict:
             continue
         month = months.setdefault(r.date.replace(day=1), dict.fromkeys(money.KINDS, 0.0))
         month[r.kind] += float(r.actual_home)
-        categories[r.category] = categories.get(r.category, 0.0) + float(r.actual_home)
+        categories[r.category_key] = categories.get(r.category_key, 0.0) + float(r.actual_home)
     labels = dict(Expense.Kind.choices)
     return {
         "months": [
@@ -351,7 +360,7 @@ def _charts(rows, year) -> dict:
             for m, s in sorted(months.items())
         ],
         "categories": [
-            {"label": str(labels[key]), "value": round(value, 2)}
+            {"label": str(labels.get(key, key)), "value": round(value, 2)}
             for key, value in sorted(categories.items(), key=lambda kv: -kv[1])
         ],
     }
@@ -411,6 +420,7 @@ def _form_page(request, form, title, expense=None):
             "cancel": _back(expense) if expense else url("money"),
             "delete_url": url("expense_delete", expense.code) if expense else None,
             "work_for_names": work.names(request.user),
+            "own_categories": money.own_categories(request.user),
             "receipts": (
                 {
                     "upload": url("expense_receipts", expense.code),

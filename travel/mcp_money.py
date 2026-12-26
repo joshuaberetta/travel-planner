@@ -78,6 +78,7 @@ def expense_dict(e: Expense) -> dict:
         "id": e.pk,
         "description": e.description,
         "category": e.category,
+        "own_category": e.own_category,
         "date": e.date.isoformat(),
         "planned": str(e.planned) if e.planned is not None else None,
         "actual": str(e.actual) if e.actual is not None else None,
@@ -148,6 +149,7 @@ def totals_dict(t: money.Totals) -> dict:
         "owed_back": _money(t.owed),
         "paid_back": _money(t.paid_back),
         "not_converted": t.not_converted,
+        # Fixed categories by their key; ones the user made up by their name.
         "by_category": {
             k: {"budget": _money(v[0]), "spent": _money(v[1])} for k, v in t.by_category.items()
         },
@@ -308,6 +310,7 @@ BOOKING_ARGS = (
 EXPENSE_ARGS = (
     "description",
     "category",
+    "own_category",
     "date",
     "planned",
     "actual",
@@ -602,11 +605,14 @@ def _get_budget(user, arguments: dict, channel="mcp") -> dict:
         **scope,
         **({"kind": kind} if kind else {}),
         "totals": totals_dict(totals),
+        # To use again as own_category, spelled the same.
+        "own_categories": money.own_categories(user),
         "items": [
             {
                 "date": r.date,
                 "description": r.description,
                 "category": r.category,
+                "own_category": r.own,
                 "budget": _money(r.planned),
                 "spent": _money(r.actual),
                 "currency": r.currency,
@@ -756,6 +762,13 @@ EXPENSE_PROPS = {
     },
     "description": {"type": "string"},
     "category": {"type": "string", "enum": [c for c, _ in Expense.Kind.choices]},
+    "own_category": {
+        "type": "string",
+        "description": "A category of the user's own, such as Coffee or Alcohol (40 letters "
+        "at most). It is made by using it, gets its own line in by_category, and is spelled "
+        "as they spelled it before. Also give the fixed category it falls under, such as "
+        "food. An empty string takes it off.",
+    },
     "date": {**DATE, "description": "When paid, or the day it's for (default today)"},
     "planned": {**AMOUNT, "description": "Budget: what you expect to spend"},
     "actual": {**AMOUNT, "description": "What it cost"},

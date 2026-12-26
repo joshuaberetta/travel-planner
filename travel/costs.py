@@ -265,6 +265,12 @@ def save_cost(user, trip, data: dict, cost: TripCost | None = None) -> TripCost:
     category = data.get("category") or TripCost._meta.get_field("category").default
     if category not in dict(TripCost._meta.get_field("category").choices):
         raise CostError(_("No such category."))
+    from . import money
+
+    own = data.get("own_category", cost.own_category if cost else "")
+    if own and money.fixed_category(own):
+        category = money.fixed_category(own)
+    own = money.clean_own_category(user, own)
     payer = _member(trip, data.get("paid_by"), _("Whoever paid"), allowed)
     mode = data.get("split") or Split.EQUAL
     parts = {
@@ -278,6 +284,7 @@ def save_cost(user, trip, data: dict, cost: TripCost | None = None) -> TripCost:
         "currency": _currency(data.get("currency")),
         "date": _day(data.get("date")),
         "category": category,
+        "own_category": own,
         "paid_by": payer,
         "split": mode,
         "notes": str(data.get("notes") or "").strip()[:2000],
@@ -586,7 +593,7 @@ def table(user, trip) -> tuple[list, list]:
                 cost.date,
                 _safe(cost.description),
                 _("Payment") if cost.is_payment else _("Cost"),
-                "" if cost.is_payment else cost.get_category_display(),
+                "" if cost.is_payment else cost.own_category or cost.get_category_display(),
                 cost.amount,
                 cost.currency,
                 _safe(name(known[cost.paid_by_id])),
@@ -664,6 +671,7 @@ def cost_dict(cost, known: dict) -> dict:
         "currency": cost.currency,
         "date": cost.date.isoformat(),
         "category": "" if cost.is_payment else cost.category,
+        "own_category": cost.own_category,
         **(
             {"charged": f"{cost.charged} {cost.charged_currency}"}
             if cost.charged and cost.charged_currency

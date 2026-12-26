@@ -9,7 +9,7 @@ import { number, T, t, tn } from "../../i18n";
 
 export interface CostFormData {
   values: {
-    description: string; amount: string; currency: string; date: string; category: string;
+    description: string; amount: string; currency: string; date: string; category: string; own_category?: string;
     paid_by: number | null; split: string; parts: Record<string, string>; notes: string;
     label?: number | string;
   };
@@ -17,7 +17,7 @@ export interface CostFormData {
   labels?: [number, string][] | null;
   people: { id: number; name: string; you: boolean }[];
   splits: [string, string][];
-  categories: [string, string][];
+  categories: [string, string][]; own_categories?: string[];
   max_receipts: number;
 }
 
@@ -84,6 +84,9 @@ export function CostForm({ form, action, errors, submit, receiptsLeft, extra, du
           <select id="cost-category" name="category" defaultValue={v.category}>
             {form.categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></p>
+        <p><label htmlFor="cost-own-category">{t("A category of your own")}</label>
+          <input id="cost-own-category" name="own_category" defaultValue={v.own_category ?? ""} maxLength={40} list="cost-own-categories" autoComplete="off" />
+          <datalist id="cost-own-categories">{(form.own_categories ?? []).map((n) => <option key={n} value={n} />)}</datalist></p>
         {form.labels && (
           <p><label htmlFor="cost-label">{t("Trip")}</label>
             <select id="cost-label" name="label" defaultValue={v.label ?? ""}>

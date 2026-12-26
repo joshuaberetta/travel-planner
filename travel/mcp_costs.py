@@ -172,6 +172,7 @@ def _save(user, arguments: dict, channel: str = "mcp") -> dict:
         "currency": currency,
         "date": day,
         "category": category,
+        "own_category": pick("own_category", cost.own_category if cost else ""),
         "notes": pick("notes", cost.notes if cost else ""),
         "split": mode,
         "parts": parts,
@@ -636,6 +637,11 @@ TOOLS = [
                 "currency": {"type": "string", "description": "Three letters, e.g. EUR"},
                 "date": DAY,
                 "category": {"type": "string", "enum": CATEGORIES},
+                "own_category": {
+                    "type": "string",
+                    "description": "A category of their own, such as Coffee; made by using "
+                    "it. Everyone in the pot or trip sees it. Empty takes it off.",
+                },
                 "paid_by": {"type": "string", "description": "Username of who paid"},
                 "split": {"type": "string", "enum": SPLITS},
                 "parts": {

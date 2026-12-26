@@ -888,6 +888,12 @@ class Expense(CodeMixin, models.Model):
     )
     description = models.CharField(max_length=200)
     category = models.CharField(max_length=12, choices=Kind.choices, default=Kind.OTHER)
+    own_category = models.CharField(
+        _l("A category of your own"),
+        max_length=40,
+        blank=True,
+        help_text=_l("Such as coffee. It gets its own line in the totals."),
+    )
     date = models.DateField(help_text=_l("When it's paid, or the day it's for."))
     planned = models.DecimalField(
         _l("Budget"), max_digits=12, decimal_places=2, null=True, blank=True
