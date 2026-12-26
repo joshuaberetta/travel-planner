@@ -1413,6 +1413,7 @@ class Finding(models.Model):
         RULES = "rules", _l("Calculated from your plan")
         AGENT = "agent", _l("Research agent")
         CONNECTOR = "connector", _l("Your assistant")
+        USER = "user", _l("Added by you")
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="findings"
@@ -1427,6 +1428,9 @@ class Finding(models.Model):
     country = models.CharField(max_length=2, blank=True)
     stay = models.ForeignKey(
         Stay, null=True, blank=True, on_delete=models.SET_NULL, related_name="findings"
+    )
+    trip = models.ForeignKey(
+        "Trip", null=True, blank=True, on_delete=models.SET_NULL, related_name="findings"
     )
     due = models.DateField(null=True, blank=True)
     sources = models.JSONField(default=list, blank=True, help_text="[{title, url}]")
@@ -1448,6 +1452,11 @@ class Finding(models.Model):
     @property
     def overdue(self) -> bool:
         return self.due is not None and self.due < timezone.localdate()
+
+    @property
+    def own(self) -> bool:
+        """A step the user wrote themselves, not something worked out or looked up."""
+        return self.source == self.Source.USER
 
 
 class PlaceBrief(models.Model):

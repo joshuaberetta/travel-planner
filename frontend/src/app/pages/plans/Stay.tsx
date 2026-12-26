@@ -27,7 +27,7 @@ interface Props {
   limits?: Limits;
   stay: StayData;
   editable: boolean;
-  urls: { edit: string; delete: string; add_event: string; add_booking: string; guide: string } | null;
+  urls: { edit: string; delete: string; add_event: string; add_booking: string; add_step: string; guide: string } | null;
   events: EventData[] | null;
   findings: FindingData[];
   briefs: Brief[];
@@ -128,10 +128,10 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
 
       {limits && <StayLimits limits={limits} />}
 
-      {findings.length > 0 && (
+      {(findings.length > 0 || urls) && (
         <>
-          <h2>{t("Before you go")}</h2>
-          <Findings list={findings} />
+          <PageHead level={2} title={t("Before you go")}>{urls && <a className="button secondary small" href={urls.add_step}>{t("+ Step")}</a>}</PageHead>
+          {findings.length > 0 && <Findings list={findings} />}
           <p className="small"><a href="/todo/">{t("Your whole list")}</a></p>
         </>
       )}

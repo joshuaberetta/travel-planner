@@ -1,3 +1,4 @@
+import { Findings, type FindingData } from "@/components/Finding";
 import { Fragment } from "react";
 import { Bookings, type BookingData, TravelDays, type TravelDay } from "@/components/Bookings";
 import { Back, PageHead, Prose } from "@/components/bits";
@@ -16,8 +17,9 @@ interface Leg {
 }
 interface Props {
   trip: { id: number; title: string; notes: string; dates: string; stays: number; nights: number; approximate: boolean; places: string[]; countries: string[] };
-  urls: { edit: string; delete: string; add_event: string; add_booking: string; add_expense: string; money: string };
+  urls: { edit: string; delete: string; add_event: string; add_booking: string; add_expense: string; add_step: string; money: string };
   legs: Leg[];
+  steps: FindingData[];
   travel_after: TravelDay[];
   travel_alone: TravelDay[];
   loose_events: EventData[];
@@ -27,7 +29,7 @@ interface Props {
   group?: { shared: boolean; url: string; members: number; plus: boolean };
 }
 
-export default function Trip({ trip, urls, legs, travel_after, travel_alone, loose_events, candidates, bookings, totals, group }: Props) {
+export default function Trip({ trip, urls, legs, steps, travel_after, travel_alone, loose_events, candidates, bookings, totals, group }: Props) {
   return (
     <>
       <Back href="/trips/">{t("All trips")}</Back>
@@ -65,6 +67,9 @@ export default function Trip({ trip, urls, legs, travel_after, travel_alone, loo
           <a className={group.shared ? "button" : "button secondary"} href={group.url}>{group.shared ? t("Open") : t("Start a group trip")}</a>
         </div>
       )}
+
+      <PageHead level={2} title={t("Your own steps")}><a className="button secondary small" href={urls.add_step}>{t("+ Step")}</a></PageHead>
+      {steps.length > 0 ? <Findings list={steps} /> : <p className="muted small">{t("Nothing of your own to do for this trip yet.")}</p>}
 
       {legs.length > 0 && (
         <>

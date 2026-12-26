@@ -1175,6 +1175,10 @@ msgstr "تمت إضافة %(name)s. اذكر أدناه مكان إقامته، 
 msgid "Added %(place)s to “%(title)s”"
 msgstr "إضافة %(place)s إلى «%(title)s»"
 
+#: travel/models.py
+msgid "Added by you"
+msgstr "أضفته أنت"
+
 #: travel/views_costs.py
 #, python-format
 msgid "Added the label “%(name)s”."
@@ -1840,7 +1844,7 @@ msgstr "مشغول: أنني في سفر فقط، دون المكان"
 msgid "Busy: only that you're away, not where"
 msgstr "مشغول: أنك في سفر فقط، دون المكان"
 
-#: travel/forms_group.py
+#: travel/forms.py travel/forms_group.py
 msgid "By"
 msgstr "الموعد النهائي"
 
@@ -2503,7 +2507,7 @@ msgstr "تم حذف «%(name)s». وأُزيلت أيضًا مستوياتها �
 msgid "Deleted “%(title)s” and its options."
 msgstr "تم حذف «%(title)s» وخياراته."
 
-#: travel/views_bucket.py travel/views_costs.py
+#: travel/views_agent.py travel/views_bucket.py travel/views_costs.py
 #, python-format
 msgid "Deleted “%(title)s”."
 msgstr "تم حذف «%(title)s»."
@@ -2787,7 +2791,7 @@ msgstr "تعديل المحطة %(name)s"
 msgid "Edit the task"
 msgstr "تعديل المهمة"
 
-#: travel/views_decide.py
+#: travel/views_agent.py travel/views_decide.py
 #, python-format
 msgid "Edit “%(title)s”"
 msgstr "تعديل «%(title)s»"
@@ -3085,6 +3089,10 @@ msgstr "طعام وشراب"
 #: travel/guides.py
 msgid "Food to look for"
 msgstr "أطعمة تستحق البحث عنها"
+
+#: travel/forms.py
+msgid "For"
+msgstr "لأجل"
 
 #: travel/agent_rules.py
 #, python-format
@@ -4900,6 +4908,10 @@ msgstr "لا سفر محجوز لمغادرة %(where)s قبل %(day)s"
 msgid "No trip"
 msgstr "بلا رحلة"
 
+#: travel/forms.py
+msgid "No trip in particular"
+msgstr "لا رحلة بعينها"
+
 #: travel/notes.py
 msgid "Nobody has said yes to your notes yet."
 msgstr "لم يوافق أحد على إشعاراتك بعد."
@@ -5032,7 +5044,7 @@ msgstr "ليس في هذه الرحلة"
 msgid "Not work expenses: %(names)s."
 msgstr "ليست نفقات عمل: %(names)s."
 
-#: travel/views_known.py
+#: travel/forms.py travel/views_known.py
 msgid "Note"
 msgstr "ملاحظة"
 
@@ -5276,6 +5288,10 @@ msgstr "من دفعها وحده يستطيع إخراجها من الصندوق
 #: travel/views_people.py
 msgid "Only you see these."
 msgstr "لا يراها غيرك."
+
+#: travel/forms.py
+msgid "Only you see this."
+msgstr "لا يراه أحد سواك."
 
 #: travel/models_assistant.py travel/models_decide.py travel/models_group.py
 msgctxt "status"
@@ -6168,8 +6184,8 @@ msgstr "تم حفظ «%(title)s»."
 msgid "Saved “%(trip)s”."
 msgstr "تم حفظ «%(trip)s»."
 
-#: travel/views_decide.py travel/views_group.py travel/views_sharing.py
-#: travel/views_starred.py travel/views_whatson.py
+#: travel/views_agent.py travel/views_decide.py travel/views_group.py
+#: travel/views_sharing.py travel/views_starred.py travel/views_whatson.py
 msgid "Saved."
 msgstr "تم الحفظ."
 
@@ -6536,6 +6552,10 @@ msgstr "تُرك هذا العنوان، من جانبك كما نأمل، في 
 #: travel/models_whatson.py
 msgid "Something else"
 msgstr "شيء آخر"
+
+#: travel/views_agent.py
+msgid "Something of your own to do"
+msgstr "أمر خاص بك للقيام به"
 
 #: travel/views_decide.py
 msgid "Something to decide"
@@ -8402,6 +8422,10 @@ msgstr "تغيّر ما يهم، أو مدى أهميته."
 #: travel/forms_group.py
 msgid "What needs doing"
 msgstr "ما الذي يلزم فعله"
+
+#: travel/forms.py
+msgid "What to do"
+msgstr "ما المطلوب"
 
 #: templates/legal/privacy.html
 msgid "What we do with it"

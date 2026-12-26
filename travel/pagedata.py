@@ -190,10 +190,15 @@ def finding_row(f, *, show_stay: bool = False) -> dict:
         "overdue": f.overdue,
         "sources": [{"title": s.get("title", ""), "url": s.get("url", "")} for s in f.sources],
         "stay": stay_ref(f.stay) if show_stay and f.stay else None,
+        "own": f.own,
+        "trip": {"label": f.trip.title, "url": url("trip_detail", f.trip.code)}
+        if show_stay and f.own and f.trip and not f.stay
+        else None,
         "urls": {
             "done": url("finding_action", f.pk, "done"),
             "dismiss": url("finding_action", f.pk, "dismiss"),
             "reopen": url("finding_action", f.pk, "reopen"),
+            "edit": url("todo_edit", f.pk) if f.own else "",
         },
     }
 

@@ -363,7 +363,9 @@ def build_prompt(user, stays, wanted, today: date) -> str:
             if p.passport_expiry
             else (dated[0][1].strftime("%b %Y") if dated else "not given")
         )
-    current = Finding.objects.filter(user=user).exclude(source=Finding.Source.RULES)
+    current = Finding.objects.filter(user=user).exclude(
+        source__in=[Finding.Source.RULES, Finding.Source.USER]
+    )
     lines = [
         f"Today: {today:%-d %b %Y}.",
         f"Nationalities: {nat}. Passport expires: {expiry}.",

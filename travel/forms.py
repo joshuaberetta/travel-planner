@@ -805,3 +805,49 @@ class TravelDetailsForm(forms.ModelForm):
         if any(len(c) != 3 or not c.isalpha() for c in raw):
             raise forms.ValidationError(_("Use three-letter airport codes, e.g. CPT, LIS."))
         return ", ".join(dict.fromkeys(raw))
+
+
+class OwnStepForm(forms.Form):
+    """One of the user's own steps before a trip (travel.findings.save_own)."""
+
+    title = forms.CharField(max_length=200, label=_l("What to do"))
+    due = forms.DateField(required=False, label=_l("By"), widget=DATE_WIDGET)
+    where = forms.ChoiceField(required=False, label=_l("For"))
+    detail = forms.CharField(
+        required=False,
+        max_length=4000,
+        label=_l("Note"),
+        help_text=_l("Only you see this."),
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+    def __init__(self, *args, user, **kwargs):
+        from django.utils import timezone
+
+        from . import agent, agent_rules, trips
+
+        super().__init__(*args, **kwargs)
+        today = timezone.localdate()
+        upcoming, _past = trips.list_trips(user)
+        self.trips = {f"trip:{s.trip.pk}": s.trip for s in upcoming}
+        self.stays = {f"stay:{s.pk}": s for s in agent.my_stays(user, today)}
+        # Whatever it is on already stays in the list, also once that is past.
+        for key in (self.initial.get("where"), (self.data or {}).get("where")):
+            kind, _sep, pk = (key or "").partition(":")
+            if kind == "trip" and pk.isdigit() and key not in self.trips:
+                trip = Trip.objects.filter(owner=user, pot=False, pk=pk).first()
+                if trip:
+                    self.trips[key] = trip
+            elif kind == "stay" and pk.isdigit() and key not in self.stays:
+                stay = agent_rules.my_stays(user).filter(pk=pk).first()
+                if stay:
+                    self.stays[key] = stay
+        self.fields["where"].choices = [
+            ("", _("No trip in particular")),
+            *[(key, trip.title) for key, trip in self.trips.items()],
+            *[(key, stay.label) for key, stay in self.stays.items()],
+        ]
+
+    def target(self) -> dict:
+        where = self.cleaned_data.get("where", "")
+        return {"trip": self.trips.get(where), "stay": self.stays.get(where)}

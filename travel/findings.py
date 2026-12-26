@@ -8,10 +8,11 @@ the "no alert fatigue" rule: each finding once, then only on real change.
 """
 
 import hashlib
+import secrets
 from datetime import date
 from urllib.parse import urlparse
 
-from django.db.models import Case, IntegerField, Value, When
+from django.db.models import Case, F, IntegerField, Value, When
 from django.utils import timezone
 
 from .models import Finding, Stay
@@ -99,6 +100,46 @@ def save(
     return finding, changed
 
 
+def save_own(user, *, title, due=None, detail="", trip=None, stay=None, finding=None) -> Finding:
+    """Add or change one of the user's own steps ("Book the flight by 14
+    January"). Theirs alone: never announced by email, never given to the
+    research agent, and nothing else writes over it."""
+    title, detail = title.strip()[:200], detail.strip()[:4000]
+    if stay is not None and trip is None:
+        trip = stay.trip
+    now = timezone.now()
+    if finding is None:
+        finding = Finding(
+            user=user,
+            key=f"own:{secrets.token_hex(8)}",
+            source=Finding.Source.USER,
+            kind=Finding.Kind.OTHER,
+            urgency=Finding.Urgency.SOON,
+            notified_at=now,
+        )
+    finding.title, finding.detail, finding.due = title, detail, due
+    finding.trip, finding.stay = trip, stay
+    finding.country = stay.place.country if stay else ""
+    finding.checked_at = now
+    finding.fingerprint = fingerprint(title, detail, finding.urgency, due)
+    finding.save()
+    return finding
+
+
+def own_open(user):
+    """The user's own open steps, soonest first, undated last."""
+    return (
+        Finding.objects.filter(user=user, state=Finding.State.OPEN, source=Finding.Source.USER)
+        .select_related("stay__place", "trip")
+        .order_by(F("due").asc(nulls_last=True), "created")
+    )
+
+
+def for_trip(user, trip):
+    """Open steps of the user's own on this trip or on one of its stays."""
+    return [f for f in own_open(user) if f.trip_id == trip.pk]
+
+
 def retire(user, source, keep_keys) -> int:
     """Delete open findings from `source` that its latest run no longer
     reports (the plan changed, or the problem went away). Done and dismissed
@@ -113,7 +154,7 @@ def retire(user, source, keep_keys) -> int:
 def open_for(user):
     return (
         Finding.objects.filter(user=user, state=Finding.State.OPEN)
-        .select_related("stay__place")
+        .select_related("stay__place", "trip")
         .annotate(rank=URGENCY_ORDER)
         .order_by("rank", "due", "created")
     )
@@ -142,6 +183,8 @@ def as_dict(f: Finding) -> dict:
         "detail": f.detail,
         "country": f.country,
         "stay_id": f.stay_id,
+        "trip_id": f.trip_id,
+        "own_step": f.own,
         "due": f.due.isoformat() if f.due else None,
         "sources": f.sources,
         "checked_at": f.checked_at.isoformat(),

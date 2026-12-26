@@ -7,6 +7,7 @@ import { t, T, tn } from "../../../i18n";
 interface Props {
   open_count: number;
   groups: { label: string; items: FindingData[] }[];
+  own: FindingData[];
   closed: FindingData[];
   has_stays: boolean;
   needs_nationality: boolean;
@@ -15,12 +16,17 @@ interface Props {
   group_tasks?: GroupTask[];
 }
 
-export default function Todo({ open_count, groups, closed, has_stays, needs_nationality, briefs, agent_on, group_tasks = [] }: Props) {
+export default function Todo({ open_count, groups, own, closed, has_stays, needs_nationality, briefs, agent_on, group_tasks = [] }: Props) {
   const { site } = useShared();
   return (
     <>
       <h1>{t("To do before your trips")}</h1>
       {groups.length > 0 && <p className="lede">{tn("{n} thing to look at, most pressing first.", "{n} things to look at, most pressing first.", open_count)}</p>}
+      <section>
+        <h2 className="todo-group">{t("Your own steps")} {own.length > 0 && <small>{own.length}</small>}</h2>
+        {own.length > 0 && <ul className="findings">{own.map((f) => <Finding key={f.id} f={f} />)}</ul>}
+        <p><a className="button secondary small" href="/todo/new/">{t("Add a step")}</a></p>
+      </section>
       {groups.map((g) => (
         <section key={g.label}>
           <h2 className="todo-group">{g.label} <small>{g.items.length}</small></h2>
@@ -28,7 +34,7 @@ export default function Todo({ open_count, groups, closed, has_stays, needs_nati
         </section>
       ))}
       <GroupTodo tasks={group_tasks} />
-      {groups.length === 0 && group_tasks.length === 0 && (
+      {groups.length === 0 && group_tasks.length === 0 && own.length === 0 && (
         <p className="empty">
           {has_stays ? t("Nothing to do. Your upcoming trips look ready.")
             : <><T text="Nothing on your list. <a>Add an upcoming stay</a> to get started." a={<a href="/stays/new/" />} /></>}
