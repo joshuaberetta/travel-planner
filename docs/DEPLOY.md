@@ -87,7 +87,7 @@ KEY="ssh -i /root/.ssh/travel_repo -o IdentitiesOnly=yes -o UserKnownHostsFile=/
 cd /opt/travel
 git remote set-url origin git@github.com:joshuaberetta/travel-planner.git
 git config core.sshCommand "$KEY"
-sudo -n true && git fetch origin main && echo "the key works"
+git fetch origin main && echo "the key works"
 ```
 
 Only when that prints "the key works": GitHub → repo → Settings → General →
