@@ -52,17 +52,51 @@ git clone https://github.com/joshuaberetta/travel-planner.git /opt/travel
 cd /opt/travel
 ```
 
-The repository is private (the code is proprietary, see LICENSE), so the
-droplet needs a read-only deploy key:
+If the repository is private, the server reads it with a key of its own.
+As root:
 
-1. On the droplet, run `ssh-keygen -t ed25519 -f ~/.ssh/travel_deploy -N ""`.
-2. On GitHub, add `~/.ssh/travel_deploy.pub` under repo → Settings → Deploy
-   keys. Leave "Allow write access" unticked.
-3. Clone with:
+1. Make the key and show its public half:
 
    ```sh
-   GIT_SSH_COMMAND="ssh -i ~/.ssh/travel_deploy" git clone git@github.com:joshuaberetta/travel-planner.git /opt/travel
+   ssh-keygen -t ed25519 -N "" -f /root/.ssh/travel_repo -C travel-repo-read
+   cat /root/.ssh/travel_repo.pub
    ```
+2. On GitHub, add that line under repo → Settings → Deploy keys. Leave
+   "Allow write access" unticked.
+3. Clone with it, and have later fetches (each deploy) use it:
+
+   ```sh
+   ssh-keyscan -t ed25519 github.com >> /root/.ssh/known_hosts
+   KEY="ssh -i /root/.ssh/travel_repo -o IdentitiesOnly=yes -o UserKnownHostsFile=/root/.ssh/known_hosts"
+   GIT_SSH_COMMAND="$KEY" git clone git@github.com:joshuaberetta/travel-planner.git /opt/travel
+   git -C /opt/travel config core.sshCommand "$KEY"
+   ```
+
+`deploy/setup-shared-droplet.sh` does step 3 by itself when the key exists.
+
+### Making a public repository private
+
+A server already running from the public address must be given the key
+first, or every deploy after the switch fails at "couldn't fetch from
+GitHub" (the site keeps running the version it has). Do steps 1 and 2
+above, then:
+
+```sh
+ssh-keyscan -t ed25519 github.com >> /root/.ssh/known_hosts
+KEY="ssh -i /root/.ssh/travel_repo -o IdentitiesOnly=yes -o UserKnownHostsFile=/root/.ssh/known_hosts"
+cd /opt/travel
+git remote set-url origin git@github.com:joshuaberetta/travel-planner.git
+git config core.sshCommand "$KEY"
+git fetch origin main && echo "the key works"
+```
+
+Only when that prints "the key works": GitHub → repo → Settings → General →
+Danger Zone → Change visibility. Then merge any small change and see the
+deploy job pass. To go back, make the repository public again; the key keeps
+working either way.
+
+A private repository on a free personal plan has 2,000 minutes of checks a
+month and does not enforce branch rules.
 
 ## 4. Configure
 
