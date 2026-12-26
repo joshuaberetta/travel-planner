@@ -23,6 +23,11 @@ SITE_NAME="${SITE_NAME:-Vagemo}"
 APP_PORT="${APP_PORT:-8001}"
 APP_DIR=/opt/travel
 REPO=https://github.com/joshuaberetta/travel-planner.git
+# A private repository is read with a key of the server's own: its public half
+# is a read-only deploy key on GitHub (docs/DEPLOY.md, "Get the code").
+REPO_KEY=/root/.ssh/travel_repo
+REPO_SSH=git@github.com:joshuaberetta/travel-planner.git
+REPO_SSH_COMMAND="ssh -i $REPO_KEY -o IdentitiesOnly=yes -o UserKnownHostsFile=/root/.ssh/known_hosts"
 CADDYFILE=/etc/caddy/Caddyfile
 # Public half of the key GitHub Actions deploys with; the private half is the
 # DEPLOY_SSH_KEY secret in the repo's "production" environment.
@@ -42,11 +47,20 @@ fi
 docker compose version
 
 say "Code in $APP_DIR"
+if [[ -f $REPO_KEY ]]; then
+	REPO=$REPO_SSH
+	export GIT_SSH_COMMAND=$REPO_SSH_COMMAND
+	ssh-keygen -F github.com -f /root/.ssh/known_hosts > /dev/null 2>&1 \
+		|| ssh-keyscan -t ed25519 github.com >> /root/.ssh/known_hosts 2> /dev/null
+fi
 if [[ -d $APP_DIR/.git ]]; then
+	[[ -f $REPO_KEY ]] && git -C "$APP_DIR" remote set-url origin "$REPO"
 	git -C "$APP_DIR" pull --ff-only
 else
 	git clone "$REPO" "$APP_DIR"
 fi
+# Later fetches (each deploy) use the same key without being told.
+[[ -f $REPO_KEY ]] && git -C "$APP_DIR" config core.sshCommand "$REPO_SSH_COMMAND"
 cd "$APP_DIR"
 
 if [[ ! -f .env ]]; then
