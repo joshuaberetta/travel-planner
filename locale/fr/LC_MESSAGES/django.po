@@ -3587,6 +3587,10 @@ msgstr "Si différent."
 msgid "If it wasn't you, ignore this email: you won't hear from us again."
 msgstr "Si ce n’était pas vous, ignorez cet e-mail : vous n’aurez plus de nouvelles de notre part."
 
+#: travel/models.py
+msgid "If only part of what it cost was for work, that part, in the same currency. The rest counts as your own spending. Empty: all of it."
+msgstr "Si une partie seulement du coût était pour le travail, cette partie, dans la même devise. Le reste compte comme vos propres dépenses. Vide : la totalité."
+
 #: travel/views_people.py
 msgid "If there's an account with that username or email, they've been sent your request."
 msgstr "S’il existe un compte avec ce nom d’utilisateur ou cet e-mail, votre demande lui a été envoyée."
@@ -3733,6 +3737,14 @@ msgstr "Istanbul"
 #: travel/work.py
 msgid "It has receipts, which only you see. Remove them first, then add them in the pot if the others should see them."
 msgstr "Elle a des reçus, que vous seul voyez. Retirez-les d'abord, puis ajoutez-les dans le pot si les autres doivent les voir."
+
+#: travel/models.py
+msgid "It is for: from"
+msgstr "C'est pour : du"
+
+#: travel/models.py
+msgid "It is for: to"
+msgstr "C'est pour : au"
 
 #: travel/work.py
 msgid "It is only a budget so far. Say what it cost first."
@@ -4389,6 +4401,10 @@ msgstr "Plus de nuits que n’en compte la période."
 msgid "More places"
 msgstr "Autres lieux"
 
+#: travel/forms.py
+msgid "More than nothing, and no more than it cost."
+msgstr "Plus que zéro, et pas plus que le coût."
+
 #: travel/countries.py travel/seasons_data.py
 msgid "Morocco"
 msgstr "Maroc"
@@ -4955,6 +4971,10 @@ msgid "October and November have the clearest skies. March and April are warmer 
 msgstr "Octobre et novembre ont les ciels les plus clairs. Mars et avril sont plus chauds et plus brumeux. La mousson dure de juin à septembre."
 
 #: travel/models.py
+msgid "Of which for work"
+msgstr "Dont pour le travail"
+
+#: travel/models.py
 msgid "Off"
 msgstr "Désactivé"
 
@@ -5272,6 +5292,10 @@ msgstr "Paddle (web)"
 #: templates/404.html
 msgid "Page not found"
 msgstr "Page introuvable"
+
+#: travel/models.py
+msgid "Paid ahead, or for a stretch of time? Give the days it is for, such as a month's rent or a year's subscription."
+msgstr "Payé d'avance, ou pour une période ? Indiquez les jours concernés, par exemple un mois de loyer ou un abonnement d'un an."
 
 #: travel/costs.py travel/forms_json.py
 msgid "Paid by"
@@ -6038,6 +6062,10 @@ msgstr "Enregistré. Ils passeront en premier désormais."
 msgid "Saved: %(names)s."
 msgstr "Enregistré : %(names)s."
 
+#: travel/forms.py
+msgid "Say what it cost first."
+msgstr "Indiquez d'abord le coût."
+
 #: travel/costs.py
 msgid "Say what it was for."
 msgstr "Dites à quoi cela correspond."
@@ -6742,6 +6770,10 @@ msgstr "Les trains de la région du thé, des léopards, des cités anciennes et
 #: travel/seasons_data.py
 msgid "Temples and tombs along the Nile, and the Red Sea's reefs for afterwards."
 msgstr "Temples et tombeaux le long du Nil, et les récifs de la mer Rouge pour la suite."
+
+#: travel/forms.py
+msgid "Ten years at most."
+msgstr "Dix ans au plus."
 
 #: travel/models.py
 msgid "Tentative"
@@ -7485,6 +7517,10 @@ msgstr "C’est maintenant un voyage de groupe. Invitez les autres."
 #: travel/views_trips.py
 msgid "This is a group trip: its route, tasks, ideas and feed go for everyone on it. Your stays stay in your plan."
 msgstr "C’est un voyage de groupe : son itinéraire, ses tâches, ses idées et son fil disparaissent pour toutes les personnes qui en font partie. Vos séjours restent dans votre programme."
+
+#: travel/forms.py
+msgid "This is before the day it starts."
+msgstr "C'est avant le jour de début."
 
 #: travel/views_known.py
 msgid "This is before the day they moved there."
@@ -9114,6 +9150,16 @@ msgstr "a terminé : %(task)s"
 msgid "following more people"
 msgstr "le suivi d’un plus grand nombre de personnes"
 
+#: travel/views_money.py
+#, python-format
+msgid "for %(from)s to %(to)s"
+msgstr "pour du %(from)s au %(to)s"
+
+#: travel/views_money.py
+#, python-format
+msgid "for %(from)s to %(to)s, paid %(paid)s"
+msgstr "pour du %(from)s au %(to)s, payé le %(paid)s"
+
 #: travel/flex.py
 msgid "free"
 msgstr "gratuit"
@@ -9360,6 +9406,16 @@ msgstr "l’exploitant indiqué sur la page de contact"
 #: travel/billing.py
 msgid "the research agent"
 msgstr "l’agent de recherche"
+
+#: travel/views_money.py
+#, python-format
+msgid "the rest of %(whole)s, not for work"
+msgstr "le reste de %(whole)s, hors travail"
+
+#: travel/views_money.py
+#, python-format
+msgid "the work part of %(whole)s"
+msgstr "la part travail de %(whole)s"
 
 #: travel/pagedata.py
 #, python-format

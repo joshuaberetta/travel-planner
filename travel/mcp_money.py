@@ -101,6 +101,9 @@ def work_details(e: Expense) -> dict:
     a plain word when a work expense has no receipt."""
     out = {
         "work_for": e.work_for,
+        "work_part": f"{e.work_part:.2f} {e.currency}" if e.is_work and e.work_part else "",
+        "covers_from": e.covers_from.isoformat() if e.covers_from else "",
+        "covers_to": e.covers_to.isoformat() if e.covers_to else "",
         "purpose": e.purpose,
         "work_event": e.work_event,
         "attendees": e.attendees,
@@ -309,7 +312,10 @@ EXPENSE_ARGS = (
     "planned",
     "actual",
     "currency",
+    "covers_from",
+    "covers_to",
     "is_work",
+    "work_part",
     "work_for",
     "claim",
     "paid_by_id",
@@ -329,7 +335,7 @@ EXPENSE_ARGS = (
 
 
 def _amounts(data: dict) -> dict:
-    for key in ("cost", "planned", "actual", "refund", "charged", "rate"):
+    for key in ("cost", "planned", "actual", "refund", "charged", "rate", "work_part"):
         if isinstance(data.get(key), int | float):
             data[key] = str(data[key])
     return data
@@ -584,7 +590,9 @@ def _get_budget(user, arguments: dict, channel="mcp") -> dict:
         start, end = _window(arguments)
         year = _int(arguments, "year") or timezone.localdate().year
         start, end = start or date(year, 1, 1), end or date(year, 12, 31)
-        rows, scope = money.rows_for(user, start, end), {"start": start, "end": end}
+        by_use = arguments.get("by") == "used"
+        rows = money.rows_for(user, start, end, by_use=by_use)
+        scope = {"start": start, "end": end, **({"by": "used"} if by_use else {})}
     kind = arguments.get("kind")
     if kind and kind not in money.KINDS:
         raise RpcError(INVALID_PARAMS, "kind is personal, shared or work")
@@ -607,6 +615,13 @@ def _get_budget(user, arguments: dict, channel="mcp") -> dict:
                 ),
                 "expense_kind": r.kind,
                 "is_work": r.is_work,
+                **({"part_of_one_payment": r.part} if r.part else {}),
+                **({"is_for": [r.period[0], r.period[1]]} if r.period else {}),
+                **(
+                    {"paid": r.paid, "slice": f"{r.slice[0] + 1} of {r.slice[1]}"}
+                    if r.slice
+                    else {}
+                ),
                 "claim": r.claim,
                 **({"owed_back": True} if r.owed_back else {}),
                 **({"work_for": r.expense.work_for} if r.expense and r.expense.work_for else {}),
@@ -752,6 +767,19 @@ EXPENSE_PROPS = {
         "expense shared in a pot is a pot cost (save_group_cost, set_expense_kind).",
     },
     "is_work": {"type": "boolean"},
+    "work_part": {
+        **AMOUNT,
+        "description": "When only part of one payment was for work (a dinner for three, "
+        "two of them colleagues): that part, in the expense's currency. Only it counts as "
+        "work and as owed back; the rest is the user's own spending. Leave out when all "
+        "of it is work.",
+    },
+    "covers_from": {
+        **DATE,
+        "description": "Paid ahead, or for a stretch of time (a month's rent, a year's "
+        "subscription): the first day it is for. `date` stays the day it was paid.",
+    },
+    "covers_to": {**DATE, "description": "The last day it is for"},
     "claim": {
         "type": "string",
         "enum": [c for c, _ in Expense.Claim.choices],
@@ -943,7 +971,11 @@ TOOLS = [
             "start/end. Every item is one of three kinds: personal (only the "
             "user's), shared (their share of a cost in a shared pot) or work; kind "
             "narrows to one. A work cost that is paid back is not spending: it is "
-            "in owed_back until reimbursed, and outside spent and the breakdowns."
+            "in owed_back until reimbursed, and outside spent and the breakdowns. "
+            "by=used reads a year or start/end by when things are used, not paid: "
+            "an expense with covers_from and covers_to (rent paid ahead, a year's "
+            "subscription), and a place to stay over its nights, is spread per "
+            "month over those days."
         ),
         input_schema=_schema(
             {
@@ -951,6 +983,7 @@ TOOLS = [
                 "year": {"type": "integer"},
                 "start": DATE,
                 "end": DATE,
+                "by": {"type": "string", "enum": ["paid", "used"], "description": "Default: paid"},
                 "kind": {"type": "string", "enum": ["personal", "shared", "work"]},
             }
         ),

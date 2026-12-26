@@ -622,7 +622,10 @@ class ExpenseForm(forms.ModelForm):
             "planned",
             "actual",
             "currency",
+            "covers_from",
+            "covers_to",
             "is_work",
+            "work_part",
             "work_for",
             "claim",
             "paid_by",
@@ -641,6 +644,8 @@ class ExpenseForm(forms.ModelForm):
         ]
         widgets = {
             "date": DATE_WIDGET,
+            "covers_from": DATE_WIDGET,
+            "covers_to": DATE_WIDGET,
             "notes": forms.Textarea(attrs={"rows": 2}),
             "attendees": forms.Textarea(attrs={"rows": 2}),
             "work_for": forms.TextInput(attrs={"list": "work-for-names", "autocomplete": "off"}),
@@ -713,6 +718,24 @@ class ExpenseForm(forms.ModelForm):
             cleaned["charged_currency"] = ""
         if cleaned.get("planned") is None and cleaned.get("actual") is None:
             raise forms.ValidationError(_("Give a budget, what it cost, or both."))
+        start, end = cleaned.get("covers_from"), cleaned.get("covers_to")
+        if start or end:
+            # One day given: it is for that day.
+            start = cleaned["covers_from"] = start or end
+            end = cleaned["covers_to"] = end or start
+            if end < start:
+                self.add_error("covers_to", _("This is before the day it starts."))
+            elif (end - start).days > 3660:
+                self.add_error("covers_to", _("Ten years at most."))
+        part = cleaned.get("work_part")
+        if part is not None:
+            whole = cleaned.get("actual")
+            if not cleaned.get("is_work") or part == whole:
+                cleaned["work_part"] = None  # all of it, or none of it
+            elif whole is None:
+                self.add_error("work_part", _("Say what it cost first."))
+            elif part <= 0 or part > whole:
+                self.add_error("work_part", _("More than nothing, and no more than it cost."))
         for name in ("planned", "actual"):
             if cleaned.get(name) is not None and cleaned[name] < 0:
                 self.add_error(name, _("Use a positive amount (refunds: lower the amount)."))

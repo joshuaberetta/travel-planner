@@ -896,7 +896,33 @@ class Expense(CodeMixin, models.Model):
         _l("Spent"), max_digits=12, decimal_places=2, null=True, blank=True
     )
     currency = models.CharField(max_length=3)
+    # Paid on `date`, but for a stretch of time: a month's rent paid ahead, a
+    # year's subscription. Money can then be read by when it was paid, or
+    # spread over the days it is for.
+    covers_from = models.DateField(
+        _l("It is for: from"),
+        null=True,
+        blank=True,
+        help_text=_l(
+            "Paid ahead, or for a stretch of time? Give the days it is for, such as "
+            "a month's rent or a year's subscription."
+        ),
+    )
+    covers_to = models.DateField(_l("It is for: to"), null=True, blank=True)
     is_work = models.BooleanField(_l("Work"), default=False)
+    # One payment, part of it for work: a dinner for three where two were
+    # colleagues. Only this much is work; the rest is your own spending.
+    work_part = models.DecimalField(
+        _l("Of which for work"),
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text=_l(
+            "If only part of what it cost was for work, that part, in the same "
+            "currency. The rest counts as your own spending. Empty: all of it."
+        ),
+    )
     # Work can be more than one thing: an employer, a client, a business of
     # your own. A name you choose; the ones you have used are offered again.
     work_for = models.CharField(

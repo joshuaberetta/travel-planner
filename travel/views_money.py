@@ -60,12 +60,18 @@ def money_overview(request):
     claim = request.GET.get("claim")
     if claim not in (Expense.Claim.REIMBURSABLE, Expense.Claim.CLAIMED):
         claim = None
+    # Two ways to read a year: by the day each thing was paid, or spread over
+    # the days it is for (rent paid ahead, a year's subscription). The choice
+    # is remembered.
+    if request.GET.get("by") in ("paid", "used"):
+        request.session["money_by"] = request.GET["by"]
+    by_use = request.session.get("money_by") == "used" and not claim and not trip
     if claim:
-        rows = money.expense_rows(Expense.objects.filter(owner=user, claim=claim))
+        rows = money.expense_rows(Expense.objects.filter(owner=user, claim=claim), only_work=True)
     elif trip:
         rows = money.rows_for(user, trip=trip)
     else:
-        rows = money.rows_for(user, date(year, 1, 1), date(year, 12, 31))
+        rows = money.rows_for(user, date(year, 1, 1), date(year, 12, 31), by_use=by_use)
     # Totals of everything first, for the three kinds; then the one asked for.
     all_totals = money.total(rows, home)
     kind = request.GET.get("kind")
@@ -80,17 +86,49 @@ def money_overview(request):
         .distinct()
     )
     years |= {b.local_start.year for b in Booking.objects.filter(owner=user, cost__isnull=False)}
+    for first, last in Expense.objects.filter(owner=user, covers_to__isnull=False).values_list(
+        "covers_from", "covers_to"
+    ):
+        years |= set(range(first.year, last.year + 1))
     years |= {this_year, year}
     titles = dict(Trip.objects.filter(owner=user, pot=False).values_list("pk", "title"))
     owed, owed_missing = money.balances(user, home)
     amount = pagedata.amount
 
+    def note(r) -> str:
+        """What a row is a part of, when it isn't the whole payment."""
+        said = []
+        if r.part and r.expense:
+            whole = f"{amount(r.expense.actual)} {r.currency}"
+            said.append(
+                _("the work part of %(whole)s") % {"whole": whole}
+                if r.part == money.WORK
+                else _("the rest of %(whole)s, not for work") % {"whole": whole}
+            )
+        if r.period:
+            days = {"from": write(r.period[0], "j M"), "to": write(r.period[1], "j M Y")}
+            if r.slice and r.expense:  # a booking doesn't say when it was paid
+                days["paid"] = write(r.paid, "j M Y")
+                said.append(_("for %(from)s to %(to)s, paid %(paid)s") % days)
+            else:
+                said.append(_("for %(from)s to %(to)s") % days)
+        return ", ".join(str(s) for s in said)
+
     def row(r) -> dict:
         home_value = r.actual_home if r.actual_home is not None else r.planned_home
         return {
             "key": (
-                f"p{r.pot[2]}" if r.pot else f"e{r.expense.pk}" if r.expense else f"b{r.booking.pk}"
+                (
+                    f"p{r.pot[2]}"
+                    if r.pot
+                    else f"e{r.expense.pk}"
+                    if r.expense
+                    else f"b{r.booking.pk}"
+                )
+                + (f"-{r.part}" if r.part else "")
+                + (f"-{r.slice[0]}" if r.slice else "")
             ),
+            "note": note(r),
             "pot": (
                 {"title": r.pot[0], "url": url("group_costs", r.pot[1]) if r.pot[1] else ""}
                 if r.pot
@@ -134,6 +172,12 @@ def money_overview(request):
         key=lambda t: (t[1] is None, t[0]),
     )
     plain = not trip and not claim
+    # Spread over months, an expense is still one thing to claim.
+    to_claim, seen = [], set()
+    for r in rows:
+        if r.owed_back and r.expense and r.expense.pk not in seen:
+            seen.add(r.expense.pk)
+            to_claim.append(r.whole or r)
     return render_page(
         request,
         "money/Money",
@@ -146,6 +190,15 @@ def money_overview(request):
             "claim": Expense.Claim(claim).label if claim else "",
             "year": year,
             "years": sorted(years),
+            "by": (
+                {
+                    "now": "used" if by_use else "paid",
+                    "paid_url": f"{url('money')}?year={year}&by=paid",
+                    "used_url": f"{url('money')}?year={year}&by=used",
+                }
+                if plain
+                else None
+            ),
             "home": home,
             "totals": pagedata.totals_card(totals, home),
             "kind": kind,
@@ -197,8 +250,7 @@ def money_overview(request):
                         "receipts": len(r.expense.receipts.all()),
                         "edit_url": url("expense_edit", r.expense.code),
                     }
-                    for r in rows
-                    if r.owed_back and r.expense
+                    for r in to_claim
                 ],
             },
             "add_url": url("expense_create") + (f"?trip={trip.pk}" if trip else ""),

@@ -13,8 +13,8 @@ the booking (then the expense counts instead), so nothing is entered twice.
 
 import logging
 from collections import defaultdict
-from dataclasses import dataclass, field
-from datetime import date
+from dataclasses import dataclass, field, replace
+from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 import requests
@@ -190,6 +190,17 @@ class Row:
     # instead of a rate.
     charged: tuple | None = None
     trip_id: int | None = None
+    # The days it is for, when not just the day it was paid: (first, last).
+    period: tuple | None = None
+    # Of one payment that was partly for work: WORK for that part, PERSONAL
+    # for the rest. Two rows then stand for the one expense.
+    part: str = ""
+    # A month's slice of a row spread over its period (see `spread`): which
+    # slice of how many, and the row it was cut from. `date` is then a day in
+    # that month, and `paid` the day the money left.
+    slice: tuple | None = None
+    whole: "Row | None" = None
+    paid: date | None = None
     planned_home: Decimal | None = None
     actual_home: Decimal | None = None
     converted: bool = True
@@ -246,14 +257,36 @@ class Totals:
         return self.planned > 0 and self.actual > self.planned
 
 
-def expense_rows(expenses) -> list[Row]:
+def _portion(amount, part: Decimal, whole: Decimal):
+    return _money(amount * part / whole) if amount is not None else None
+
+
+def _split_work(row: Row, work: Decimal) -> list[Row]:
+    """One payment, part of it for work: a work row for that part, and a row
+    of your own spending for the rest. Together they add up to the payment."""
+    whole = row.actual
+    mine = replace(row, part=PERSONAL, is_work=False, claim="")
+    job = replace(row, part=WORK, actual=work, planned=_portion(row.planned, work, whole))
+    mine.actual = whole - work
+    mine.planned = row.planned - job.planned if row.planned is not None else None
+    if row.charged:
+        there = _portion(row.charged[0], work, whole)
+        job.charged = (there, row.charged[1])
+        mine.charged = (row.charged[0] - there, row.charged[1])
+    return [job, mine]
+
+
+def expense_rows(expenses, only_work: bool = False) -> list[Row]:
+    """A row per expense; two for a payment that was partly for work.
+    `only_work` leaves out the part that was not: for lists of claims."""
     expenses = (
         expenses.select_related("stay", "booking")
         .prefetch_related("receipts")
         .annotate(n_split=Count("split_with"))
     )
-    return [
-        Row(
+    rows = []
+    for e in expenses:
+        row = Row(
             description=e.description,
             category=e.category,
             date=e.date,
@@ -266,9 +299,64 @@ def expense_rows(expenses) -> list[Row]:
             charged=(e.charged, e.charged_currency) if e.charged and e.charged_currency else None,
             expense=e,
             trip_id=e.trip_id or (e.stay.trip_id if e.stay_id else None),
+            period=(e.covers_from, e.covers_to) if e.covers_from and e.covers_to else None,
         )
-        for e in expenses
-    ]
+        if e.is_work and e.work_part and e.actual and 0 < e.work_part < e.actual:
+            rows += _split_work(row, e.work_part)[: 1 if only_work else 2]
+        else:
+            rows.append(row)
+    return rows
+
+
+def _nights(booking) -> tuple | None:
+    """The nights a place to stay is for: check-in to the night before leaving."""
+    if booking.kind != Booking.Kind.LODGING or booking.ends_at is None:
+        return None
+    first, last = booking.local_start.date(), booking.local_end.date() - timedelta(days=1)
+    return (first, last) if last > first else None
+
+
+def spread(rows: list[Row]) -> list[Row]:
+    """Each row with a period, cut into a slice per month by the days of the
+    period that fall in it: rent paid in December for mid-March to mid-April
+    becomes a March slice and an April slice. The slices add up to the row to
+    the cent. Each keeps the day it was paid, which sets its exchange rate."""
+    out = []
+    for r in rows:
+        if not r.period:
+            out.append(r)
+            continue
+        first, last = r.period
+        cuts, day = [], first
+        while day <= last:
+            after = (day.replace(day=1) + timedelta(days=32)).replace(day=1)
+            end = min(last, after - timedelta(days=1))
+            cuts.append((day, (end - day).days + 1))
+            day = after
+        days = (last - first).days + 1
+        left = {"planned": r.planned, "actual": r.actual, "charged": r.charged and r.charged[0]}
+        for i, (start, n) in enumerate(cuts):
+            amounts = {}
+            for name, rest in left.items():
+                if rest is None:
+                    amounts[name] = None
+                    continue
+                whole = getattr(r, name) if name != "charged" else r.charged[0]
+                amounts[name] = rest if i == len(cuts) - 1 else _money(whole * n / days)
+                left[name] = rest - amounts[name]
+            out.append(
+                replace(
+                    r,
+                    date=start,
+                    planned=amounts["planned"],
+                    actual=amounts["actual"],
+                    charged=(amounts["charged"], r.charged[1]) if r.charged else None,
+                    slice=(i, len(cuts)),
+                    whole=r,
+                    paid=r.date,
+                )
+            )
+    return out
 
 
 def booking_rows(user, bookings) -> list[Row]:
@@ -293,6 +381,7 @@ def booking_rows(user, bookings) -> list[Row]:
             booking=b,
             others=len(b.stay.companions.all()) if b.stay_id else 0,
             trip_id=b.trip_id or (b.stay.trip_id if b.stay_id else None),
+            period=_nights(b),
         )
         for b in bookings
         if b.currency
@@ -350,13 +439,19 @@ def of_kind(rows: list[Row], kind: str | None) -> list[Row]:
     return [r for r in rows if r.kind == kind] if kind in KINDS else rows
 
 
-def rows_for(user, start: date | None = None, end: date | None = None, trip=None) -> list[Row]:
+def rows_for(
+    user, start: date | None = None, end: date | None = None, trip=None, by_use: bool = False
+) -> list[Row]:
+    """Everything that costs money, between two days. By the day it was paid;
+    or, with `by_use`, spread over the days it is for (see `spread`)."""
     expenses = Expense.objects.filter(owner=user)
     bookings = Booking.objects.filter(owner=user)
     if trip is not None:
         expenses = expenses.filter(models_q_trip(trip))
         bookings = bookings.filter(models_q_trip(trip))
     rows = expense_rows(expenses) + booking_rows(user, bookings) + pot_rows(user, trip)
+    if by_use:
+        rows = spread(rows)
     rows = [
         r for r in rows if (start is None or r.date >= start) and (end is None or r.date <= end)
     ]
@@ -377,11 +472,12 @@ def total(rows: list[Row], currency: str) -> Totals:
     today = timezone.localdate()
     memo = {}
     for r in rows:
-        planned = convert(r.planned, r.currency, currency, r.date, memo)
-        actual = convert(r.actual, r.currency, currency, r.date, memo)
+        day = r.paid or r.date  # the rate of the day the money left
+        planned = convert(r.planned, r.currency, currency, day, memo)
+        actual = convert(r.actual, r.currency, currency, day, memo)
         if r.charged and r.actual is not None:
             # What the card was charged is known: count that, not a rate.
-            actual = convert(r.charged[0], r.charged[1], currency, r.date, memo)
+            actual = convert(r.charged[0], r.charged[1], currency, day, memo)
         if (r.planned is not None and planned is None) or (r.actual is not None and actual is None):
             r.converted = False
             t.not_converted += 1
