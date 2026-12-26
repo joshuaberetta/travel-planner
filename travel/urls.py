@@ -59,6 +59,7 @@ urlpatterns = [
     path("money/", views_money.money_overview, name="money"),
     path("money/settle/<int:person_pk>/", views_money.settle, name="settle"),
     path("money/new/", views_money.expense_create, name="expense_create"),
+    path("money/categories/", views_money.categories, name="money_categories"),
     path("money/<code:pk>/edit/", views_money.expense_edit, name="expense_edit"),
     path("money/<code:pk>/delete/", views_money.expense_delete, name="expense_delete"),
     path("money/<code:pk>/kind/", views_money.expense_kind, name="expense_kind"),

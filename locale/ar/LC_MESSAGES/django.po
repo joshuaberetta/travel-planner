@@ -1217,6 +1217,11 @@ msgstr "إضافة «%(label)s» إلى ما يهمّ"
 msgid "Added “%(label)s” to your own plan. Only you see it for now."
 msgstr "تمت إضافة «%(label)s» إلى خطتك. لا يراها غيرك حاليًا."
 
+#: travel/views_money.py
+#, python-format
+msgid "Added “%(name)s”."
+msgstr "أُضيفت «%(name)s»."
+
 #: travel/views_costs.py
 #, python-format
 msgid "Added “%(title)s”, split equally. Your own budget now counts your share."
@@ -7100,6 +7105,10 @@ msgstr "هذه موجودة في قائمتك بالفعل."
 msgid "That one is done already."
 msgstr "هذه تمّت بالفعل."
 
+#: travel/views_money.py
+msgid "That one is there already."
+msgstr "هذه موجودة بالفعل."
+
 #: travel/bucket_research.py
 msgid "That option isn't there any more."
 msgstr "هذا الخيار لم يعد موجودًا."
@@ -7893,6 +7902,11 @@ msgstr "عدد المحطات كبير جدًا."
 #: travel/decide.py
 msgid "Too many."
 msgstr "العدد كبير جدًا."
+
+#: travel/views_money.py
+#, python-format
+msgid "Took “%(name)s” off."
+msgstr "أُزيلت «%(name)s»."
 
 #: travel/leaderboard.py
 msgid "Top 10"
@@ -9009,6 +9023,10 @@ msgstr "حجوزات ذلك اليوم، وما بقي عليك فعله، وم�
 #: travel/forms_group.py
 msgid "Your budget for this trip"
 msgstr "ميزانيتك لهذه الرحلة"
+
+#: travel/views_money.py
+msgid "Your categories"
+msgstr "فئاتك"
 
 #: travel/views_decide.py
 msgid "Your choice and the stays made from it were left as they are."

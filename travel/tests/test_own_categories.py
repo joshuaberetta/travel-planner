@@ -93,3 +93,48 @@ class OwnCategoryTests(PotBase):
         self.assertEqual(page["form"]["own_categories"], ["Alcohol"])
         mine = pages.props(self.client, reverse("travel:money") + "?year=2027")
         self.assertIn("Alcohol", {c["label"] for c in mine["categories"]})
+
+
+class KeptListTests(PotBase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.alex)
+
+    def test_a_list_kept_before_use_is_offered_and_is_ones_own(self):
+        done = self.call(
+            self.alex, "save_expense_categories", add=["coffee", "Gifts", "Food", "COFFEE"]
+        )
+        self.assertEqual(
+            (done["added"], done["skipped"]), (["Coffee", "Gifts"], ["Food", "COFFEE"])
+        )
+        page = pages.props(self.client, reverse("travel:expense_create"))
+        self.assertEqual(page["own_categories"], ["Coffee", "Gifts"])
+        self.client.force_login(self.robin)
+        theirs = pages.props(self.client, reverse("travel:expense_create"))
+        self.assertEqual(theirs["own_categories"], [])
+
+    def test_the_page_adds_and_takes_off_but_keeps_what_is_in_use(self):
+        address = reverse("travel:money_categories")
+        self.client.post(address, {"do": "add", "name": "laundry"})
+        self.client.post(address, {"do": "add", "name": "Coffee"})
+        self.call(
+            self.alex,
+            "add_expense",
+            description="Flat white",
+            actual=4,
+            currency="EUR",
+            category="food",
+            own_category="coffee",
+        )
+        own = pages.props(self.client, address)["own"]
+        self.assertEqual(
+            own,
+            [
+                {"name": "Coffee", "used": True, "kept": True},
+                {"name": "Laundry", "used": False, "kept": True},
+            ],
+        )
+        self.client.post(address, {"do": "remove", "name": "Laundry"})
+        self.client.post(address, {"do": "remove", "name": "Coffee"})
+        left = pages.props(self.client, address)["own"]
+        self.assertEqual(left, [{"name": "Coffee", "used": True, "kept": False}])

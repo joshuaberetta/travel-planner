@@ -601,7 +601,46 @@ def own_categories(user) -> list[str]:
         .exclude(own_category="")
         .values_list("own_category", flat=True)
     )
+    names |= {str(n) for n in getattr(user.profile, "expense_categories", None) or []}
     return sorted(names, key=str.casefold)
+
+
+MAX_OWN_CATEGORIES = 60
+
+
+def in_use(user) -> set[str]:
+    """The made-up categories on at least one of the user's own expenses."""
+    return set(
+        Expense.objects.filter(owner=user)
+        .exclude(own_category="")
+        .values_list("own_category", flat=True)
+    )
+
+
+def keep_categories(user, add=(), remove=()) -> dict:
+    """Add names to, and take names off, the user's own list of categories:
+    theirs alone. Taking one off leaves the expenses that carry it as they
+    are, so it stays offered while it is in use. Returns what was added,
+    what was already there or is a fixed category, and what was taken off."""
+    profile = user.profile
+    kept = [str(n) for n in profile.expense_categories or []]
+    out = {"added": [], "skipped": [], "removed": []}
+    for raw in add:
+        name = clean_own_category(user, raw)
+        known = {k.casefold() for k in kept}
+        if not name or name.casefold() in known or len(kept) >= MAX_OWN_CATEGORIES:
+            out["skipped"].append(" ".join(str(raw).split())[:40])
+            continue
+        kept.append(name)
+        out["added"].append(name)
+    for raw in remove:
+        said = " ".join(str(raw).split()).casefold()
+        for name in [k for k in kept if k.casefold() == said]:
+            kept.remove(name)
+            out["removed"].append(name)
+    profile.expense_categories = sorted(kept, key=str.casefold)
+    profile.save(update_fields=["expense_categories"])
+    return out
 
 
 def clean_own_category(user, name) -> str:
