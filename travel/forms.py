@@ -618,6 +618,7 @@ class ExpenseForm(forms.ModelForm):
         fields = [
             "description",
             "category",
+            "own_category",
             "date",
             "planned",
             "actual",
@@ -649,6 +650,9 @@ class ExpenseForm(forms.ModelForm):
             "notes": forms.Textarea(attrs={"rows": 2}),
             "attendees": forms.Textarea(attrs={"rows": 2}),
             "work_for": forms.TextInput(attrs={"list": "work-for-names", "autocomplete": "off"}),
+            "own_category": forms.TextInput(
+                attrs={"list": "own-categories", "autocomplete": "off"}
+            ),
             "split_with": forms.CheckboxSelectMultiple,
             "settled_with": forms.CheckboxSelectMultiple,
         }
@@ -700,7 +704,13 @@ class ExpenseForm(forms.ModelForm):
         return value
 
     def clean(self):
+        from . import money
+
         cleaned = super().clean()
+        own = cleaned.get("own_category") or ""
+        if own and money.fixed_category(own):
+            cleaned["category"] = money.fixed_category(own)  # typed a fixed one's name
+        cleaned["own_category"] = money.clean_own_category(self.user, own)
         cleaned["work_for"] = " ".join((cleaned.get("work_for") or "").split())
         was_work = bool(self.instance.pk and self.instance.is_work)
         if cleaned["work_for"] and not cleaned.get("is_work") and not was_work:

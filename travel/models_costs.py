@@ -62,6 +62,7 @@ class TripCost(models.Model):
     category = models.CharField(
         max_length=12, choices=Expense.Kind.choices, default=Expense.Kind.OTHER
     )
+    own_category = models.CharField(max_length=40, blank=True)
     paid_by = models.ForeignKey(
         "travel.TripMember", on_delete=models.CASCADE, related_name="costs_paid"
     )

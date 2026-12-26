@@ -810,6 +810,10 @@ msgstr "Un budget ne peut pas être négatif."
 msgid "A budget only if its owner shares it; otherwise just a range for the group"
 msgstr "Un budget seulement si la personne concernée le partage ; sinon, juste une fourchette pour le groupe"
 
+#: travel/models.py
+msgid "A category of your own"
+msgstr "Une catégorie à vous"
+
 #: travel/models_social.py
 msgid "A city I set"
 msgstr "Une ville que je choisis"
@@ -6659,6 +6663,10 @@ msgstr "Fort"
 #, python-format
 msgid "Subscriptions renew until you cancel. You can cancel any time from <em>Your plan</em>; Plus stays on until the end of the period you paid for. Refunds: see the <a href=\"%(refunds_url)s\">refund policy</a>."
 msgstr "Les abonnements se renouvellent jusqu’à ce que vous les résiliiez. Vous pouvez résilier à tout moment depuis <em>Votre formule</em> ; Plus reste actif jusqu’à la fin de la période que vous avez payée. Remboursements : voir la <a href=\"%(refunds_url)s\">politique de remboursement</a>."
+
+#: travel/models.py
+msgid "Such as coffee. It gets its own line in the totals."
+msgstr "Comme café. Elle a sa propre ligne dans les totaux."
 
 #: travel/countries.py
 msgid "Sudan"

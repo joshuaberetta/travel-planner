@@ -376,7 +376,7 @@ def totals(rows, counted: Counted | None = None) -> dict:
         out["label"][c.label.name if c.label_id else ""][code] += amount
         out["month"][c.date.strftime("%Y-%m")][code] += amount
         out["year"][str(c.date.year)][code] += amount
-        out["category"][c.category][code] += amount
+        out["category"][c.own_category or c.category][code] += amount
     return {
         "spent": dict(sorted(spent.items())),
         **{

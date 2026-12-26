@@ -13,7 +13,7 @@ from django.utils.text import slugify
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods
 
-from . import costs, group, lookalike, pagedata, paging, pots
+from . import costs, group, lookalike, money, pagedata, paging, pots
 from .currencies import CURRENCIES
 from .dates import format_dates
 from .language import amount
@@ -50,7 +50,7 @@ def _cost_row(cost, known, user) -> dict:
         "amount": _money(cost.amount),
         "currency": cost.currency,
         "date": pagedata.day(cost.date),
-        "category": "" if cost.is_payment else cost.get_category_display(),
+        "category": "" if cost.is_payment else cost.own_category or cost.get_category_display(),
         "paid_by": costs.name(known[cost.paid_by_id]),
         "paid_by_you": known[cost.paid_by_id].user_id == user.pk,
         "split": "" if cost.is_payment else cost.get_split_display(),
@@ -96,6 +96,7 @@ def _form(trip, user, cost=None, posted=None) -> dict:
             "currency": cost.currency,
             "date": cost.date.isoformat(),
             "category": cost.category,
+            "own_category": cost.own_category,
             "paid_by": cost.paid_by_id,
             "split": cost.split,
             "parts": {
@@ -120,6 +121,7 @@ def _form(trip, user, cost=None, posted=None) -> dict:
             or "EUR",
             "date": today.isoformat(),
             "category": Expense.Kind.OTHER,
+            "own_category": "",
             "paid_by": me,
             "split": TripCost.Split.EQUAL,
             "parts": {pk: "" for pk in people},
@@ -135,6 +137,7 @@ def _form(trip, user, cost=None, posted=None) -> dict:
         "splits": SPLITS,
         "labels": [[label.pk, label.name] for label in pots.labels(trip)] if trip.pot else None,
         "categories": [[v, label] for v, label in Expense.Kind.choices],
+        "own_categories": money.own_categories(user),
         "max_receipts": MAX_RECEIPTS,
     }
 
@@ -154,6 +157,7 @@ def _posted(request) -> dict:
         "currency": post.get("currency", ""),
         "date": post.get("date", ""),
         "category": post.get("category", ""),
+        "own_category": post.get("own_category", ""),
         "paid_by": int(paid_by) if paid_by.isdigit() else None,
         "split": post.get("split", ""),
         "parts": parts,

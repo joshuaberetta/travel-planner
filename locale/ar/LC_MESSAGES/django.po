@@ -898,6 +898,10 @@ msgstr "لا يمكن أن تكون الميزانية سالبة."
 msgid "A budget only if its owner shares it; otherwise just a range for the group"
 msgstr "الميزانية فقط إذا شاركها صاحبها؛ وإلا فمجرد نطاق للمجموعة"
 
+#: travel/models.py
+msgid "A category of your own"
+msgstr "فئة خاصة بك"
+
 #: travel/models_social.py
 msgid "A city I set"
 msgstr "مدينة أحددها"
@@ -6783,6 +6787,10 @@ msgstr "قوي"
 #, python-format
 msgid "Subscriptions renew until you cancel. You can cancel any time from <em>Your plan</em>; Plus stays on until the end of the period you paid for. Refunds: see the <a href=\"%(refunds_url)s\">refund policy</a>."
 msgstr "تتجدد الاشتراكات حتى تلغيها. ويمكنك الإلغاء في أي وقت من <em>باقتك</em>؛ وتبقى Plus سارية حتى نهاية المدة التي دفعت مقابلها. لاسترداد الأموال: <a href=\"%(refunds_url)s\">سياسة استرداد الأموال</a>."
+
+#: travel/models.py
+msgid "Such as coffee. It gets its own line in the totals."
+msgstr "مثل القهوة. لها سطرها الخاص في المجاميع."
 
 #: travel/countries.py
 msgid "Sudan"
