@@ -1,15 +1,51 @@
 name: CI
 
+# Once per change: on its pull request, and again on main before it goes
+# live. A branch with no pull request is not checked.
 on:
   push:
+    branches: [main]
   pull_request:
+
+# A newer push to a pull request stops the run of the older one. Runs on main
+# are never stopped: each one may be deploying.
+concurrency:
+  group: ci-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: true
 
 # Jobs read the code and nothing else; the deploy job asks for none at all.
 permissions:
   contents: read
 
 jobs:
+  # Is anything but text changed? A change to only *.md, docs/ or LICENSE
+  # skips the slow work below. The jobs still report, as skipped or as passed
+  # with nothing run, so the checks that main requires are met. Any doubt
+  # counts as code.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.look.outputs.code }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          code=true
+          if files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...$HEAD?per_page=100" --jq '.files[].filename'); then
+            count=$(printf '%s\n' "$files" | grep -c . || true)
+            other=$(printf '%s\n' "$files" | grep -vE '^(docs/.*|[^/]*\.md|LICENSE)$' | grep -c . || true)
+            if [ "$count" -gt 0 ] && [ "$count" -lt 100 ] && [ "$other" -eq 0 ]; then code=false; fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Changed files need the full checks: $code"
+
   lint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +57,8 @@ jobs:
       - run: ruff format --check .
 
   frontend:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -42,7 +80,11 @@ jobs:
       - name: The committed homepage (site/) is what the source builds
         run: npm run build:site && git diff --exit-code -- ../site
 
+  # Not skipped as a whole on a text-only change: a skipped job reports one
+  # check named "test", and main requires one per database. Its steps are
+  # skipped instead.
   test:
+    needs: changes
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -62,17 +104,25 @@ jobs:
           - postgres://travel:travel@localhost:5432/travel
     env:
       DATABASE_URL: ${{ matrix.database }}
+      CODE: ${{ needs.changes.outputs.code }}
     steps:
       - uses: actions/checkout@v4
+        if: env.CODE == 'true'
       - uses: actions/setup-python@v5
+        if: env.CODE == 'true'
         with:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements-dev.txt
+        if: env.CODE == 'true'
       - run: python manage.py makemigrations --check --dry-run
+        if: env.CODE == 'true'
       - run: python manage.py test
+        if: env.CODE == 'true'
 
   docker:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -89,7 +139,11 @@ jobs:
   # DEPLOY_HOST variable is set. See "Updating later" in docs/DEPLOY.md.
   deploy:
     needs: [lint, frontend, test, docker]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_HOST != ''
+    # Jobs skipped for a text-only change don't hold it back; a failed or
+    # stopped one does.
+    if: >-
+      !failure() && !cancelled() && github.event_name == 'push'
+      && github.ref == 'refs/heads/main' && vars.DEPLOY_HOST != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions: {}
