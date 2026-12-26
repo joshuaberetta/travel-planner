@@ -835,6 +835,18 @@ EXPENSE_PROPS = {
     "notes": {"type": "string"},
 }
 
+
+def _save_expense_categories(user, arguments: dict, channel="mcp") -> dict:
+    def names(key):
+        value = arguments.get(key) or []
+        if not isinstance(value, list) or len(value) > money.MAX_OWN_CATEGORIES:
+            raise RpcError(INVALID_PARAMS, f"{key} is a list of names")
+        return [str(v) for v in value]
+
+    done = money.keep_categories(user, names("add"), names("remove"))
+    return {**done, "own_categories": money.own_categories(user)}
+
+
 TOOLS = [
     Tool(
         name="list_trips",
@@ -1002,5 +1014,27 @@ TOOLS = [
         ),
         scope=BUDGET,
         run=_get_budget,
+    ),
+    Tool(
+        name="save_expense_categories",
+        title="Expense categories of the user's own",
+        description=(
+            "Add names to, or take names off, the user's own list of expense "
+            "categories (Coffee, Alcohol, Gifts), so they are offered before they "
+            "are first used. The list is theirs alone. A name that matches a fixed "
+            "category, or is there already, is skipped. Taking one off leaves the "
+            "expenses that carry it unchanged. An expense can also just use a new "
+            "name in own_category without adding it here first."
+        ),
+        input_schema=_schema(
+            {
+                "add": {"type": "array", "items": {"type": "string"}},
+                "remove": {"type": "array", "items": {"type": "string"}},
+            }
+        ),
+        scope=BUDGET,
+        run=_save_expense_categories,
+        read_only=False,
+        idempotent=True,
     ),
 ]

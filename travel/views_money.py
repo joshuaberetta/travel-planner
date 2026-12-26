@@ -658,3 +658,36 @@ def expense_receipt(request, pk):
     response["X-Content-Type-Options"] = "nosniff"
     response["Content-Security-Policy"] = "default-src 'none'; sandbox"
     return response
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def categories(request):
+    """The user's own expense categories: add one before using it, or take
+    one off the list."""
+    user = request.user
+    if request.method == "POST":
+        add = [request.POST.get("name", "")] if request.POST.get("do") == "add" else []
+        remove = [request.POST.get("name", "")] if request.POST.get("do") == "remove" else []
+        done = money.keep_categories(user, add, remove)
+        if done["added"]:
+            messages.success(request, _("Added “%(name)s”.") % {"name": done["added"][0]})
+        elif done["removed"]:
+            messages.success(request, _("Took “%(name)s” off.") % {"name": done["removed"][0]})
+        elif add:
+            messages.info(request, _("That one is there already."))
+        return redirect("travel:money_categories")
+    used, kept = money.in_use(user), set(user.profile.expense_categories or [])
+    return render_page(
+        request,
+        "money/Categories",
+        {
+            "fixed": [str(label) for _key, label in Expense.Kind.choices],
+            "own": [
+                {"name": name, "used": name in used, "kept": name in kept}
+                for name in money.own_categories(user)
+            ],
+            "back": url("money"),
+        },
+        title=_("Your categories"),
+    )

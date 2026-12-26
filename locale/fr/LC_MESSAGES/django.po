@@ -1125,6 +1125,11 @@ msgstr "Ajout de « %(label)s » à ce qui compte"
 msgid "Added “%(label)s” to your own plan. Only you see it for now."
 msgstr "Ajouté à votre propre programme : « %(label)s ». Visible par vous uniquement pour l’instant."
 
+#: travel/views_money.py
+#, python-format
+msgid "Added “%(name)s”."
+msgstr "« %(name)s » ajoutée."
+
 #: travel/views_costs.py
 #, python-format
 msgid "Added “%(title)s”, split equally. Your own budget now counts your share."
@@ -6976,6 +6981,10 @@ msgstr "Celle-ci est déjà dans votre liste."
 msgid "That one is done already."
 msgstr "Celle-ci est déjà faite."
 
+#: travel/views_money.py
+msgid "That one is there already."
+msgstr "Elle y est déjà."
+
 #: travel/bucket_research.py
 msgid "That option isn't there any more."
 msgstr "Cette option n’existe plus."
@@ -7761,6 +7770,11 @@ msgstr "Trop d’étapes."
 #: travel/decide.py
 msgid "Too many."
 msgstr "Trop nombreux."
+
+#: travel/views_money.py
+#, python-format
+msgid "Took “%(name)s” off."
+msgstr "« %(name)s » retirée."
 
 #: travel/leaderboard.py
 msgid "Top 10"
@@ -8877,6 +8891,10 @@ msgstr "Vos réservations du jour, ce qu’il reste à faire et des notes sur le
 #: travel/forms_group.py
 msgid "Your budget for this trip"
 msgstr "Votre budget pour ce voyage"
+
+#: travel/views_money.py
+msgid "Your categories"
+msgstr "Vos catégories"
 
 #: travel/views_decide.py
 msgid "Your choice and the stays made from it were left as they are."

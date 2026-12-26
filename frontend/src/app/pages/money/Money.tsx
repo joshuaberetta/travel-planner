@@ -190,6 +190,7 @@ export default function Money(p: Props) {
           <div className="money-grid">
             <div>
               <Breakdown title={t("By category")} rows={p.categories} />
+              <p className="small"><a href="/money/categories/">{t("Your categories")}</a></p>
             </div>
             {plain && <Breakdown title={t("By month")} rows={p.months} />}
             {plain && <Breakdown title={t("By trip")} rows={p.by_trip} />}

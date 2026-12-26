@@ -298,6 +298,8 @@ class Profile(models.Model):
     # {"IT": "2027-07-31"}: a date for one passport, where someone holds several.
     # Dates only, by country: never a passport number.
     passport_expiries = models.JSONField(default=dict, blank=True)
+    # Expense categories of their own, kept before they are used (travel.money).
+    expense_categories = models.JSONField(default=list, blank=True)
     home_airports = models.CharField(max_length=60, blank=True, help_text=_l("e.g. “CPT, LIS”."))
     interests = models.CharField(
         max_length=200,
