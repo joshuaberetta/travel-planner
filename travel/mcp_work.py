@@ -132,7 +132,7 @@ def _work(user, arguments: dict):
 def _list_work(user, arguments: dict, channel: str = "mcp") -> dict:
     status, found = _work(user, arguments)
     home = user.profile.home_currency
-    rows = money.expense_rows(found)
+    rows = money.expense_rows(found, only_work=True)
     totals = money.total(rows, home)
     by_event: dict = {}
     for e in found:

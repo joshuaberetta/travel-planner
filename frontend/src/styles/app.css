@@ -318,6 +318,7 @@ td.actions > * { margin-inline-end: 0.5rem; }
 .group-levels { border: 1px solid var(--line); border-radius: 5px; padding: 0.5rem 1rem 0; margin: 0 0 1rem; }
 .group-levels legend { font-weight: 600; font-size: 0.9rem; padding: 0 0.3rem; }
 .form-actions { display: flex; gap: 1rem; align-items: center; }
+.form-actions.wrap { flex-wrap: wrap; gap: 0.5rem 1rem; }
 .place-picker { position: relative; }
 .place-chosen { padding: 0.45rem 0.6rem; background: var(--accent-tint); border-radius: 6px; }
 .place-results ul { list-style: none; margin: 0.25rem 0 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--raised); max-height: 18rem; overflow-y: auto; }
@@ -655,6 +656,9 @@ ol.legs .plans { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid
 #by-place { scroll-margin-top: 7rem; }
 
 /* Money: the shared pots you're in, and starting one. */
+.money-views { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: flex-start; margin: 0 0 1rem; }
+.money-views .segmented { margin: 0; }
+.money-views .segmented a { padding: 0 0.75rem; white-space: nowrap; }
 .kind-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin: 0 0 1rem; }
 .kind-tabs a { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.55rem 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); color: inherit; text-decoration: none; min-width: 0; }
 .kind-tabs a span { font-size: 0.85rem; color: var(--muted); }

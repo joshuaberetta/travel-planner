@@ -142,7 +142,7 @@ def actions(user) -> list[Action]:
     claims = Expense.objects.filter(owner=user, actual__isnull=False)
     to_claim = claims.filter(claim=Expense.Claim.REIMBURSABLE)
     if to_claim:
-        t = money.total(money.expense_rows(to_claim), home)
+        t = money.total(money.expense_rows(to_claim, only_work=True), home)
         out.append(
             Action(
                 "claim",
@@ -160,7 +160,7 @@ def actions(user) -> list[Action]:
         claim=Expense.Claim.CLAIMED, updated__lt=timezone.now() - timedelta(days=CHASE_DAYS)
     )
     if stale:
-        t = money.total(money.expense_rows(stale), home)
+        t = money.total(money.expense_rows(stale, only_work=True), home)
         out.append(
             Action(
                 "chase",

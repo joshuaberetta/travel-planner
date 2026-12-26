@@ -3695,6 +3695,10 @@ msgstr "إذا كان مختلفًا."
 msgid "If it wasn't you, ignore this email: you won't hear from us again."
 msgstr "إذا لم تكن أنت من فعل ذلك، يمكنك تجاهل هذه الرسالة: لن تصلك منا رسائل أخرى."
 
+#: travel/models.py
+msgid "If only part of what it cost was for work, that part, in the same currency. The rest counts as your own spending. Empty: all of it."
+msgstr "إذا كان جزء فقط من التكلفة للعمل، فاكتب ذلك الجزء بالعملة نفسها. يُحسب الباقي من إنفاقك الخاص. فارغ: المبلغ كله."
+
 #: travel/views_people.py
 msgid "If there's an account with that username or email, they've been sent your request."
 msgstr "إذا كان هناك حساب باسم المستخدم أو البريد الإلكتروني هذا، فقد أُرسل إليه طلبك."
@@ -3841,6 +3845,14 @@ msgstr "إسطنبول"
 #: travel/work.py
 msgid "It has receipts, which only you see. Remove them first, then add them in the pot if the others should see them."
 msgstr "لها إيصالات لا يراها أحد سواك. أزلها أولًا، ثم أضفها في الصندوق إن كان على الآخرين رؤيتها."
+
+#: travel/models.py
+msgid "It is for: from"
+msgstr "هو عن: من"
+
+#: travel/models.py
+msgid "It is for: to"
+msgstr "هو عن: إلى"
 
 #: travel/work.py
 msgid "It is only a budget so far. Say what it cost first."
@@ -4505,6 +4517,10 @@ msgstr "عدد الليالي أكبر مما تتسع له الفترة."
 msgid "More places"
 msgstr "أماكن أخرى"
 
+#: travel/forms.py
+msgid "More than nothing, and no more than it cost."
+msgstr "أكثر من صفر، ولا يزيد على التكلفة."
+
 #: travel/countries.py travel/seasons_data.py
 msgid "Morocco"
 msgstr "المغرب"
@@ -5071,6 +5087,10 @@ msgid "October and November have the clearest skies. March and April are warmer 
 msgstr "تكون السماء أصفى ما تكون في أكتوبر ونوفمبر. ومارس وأبريل أدفأ وأقل صفاءً. وتمتد الرياح الموسمية من يونيو إلى سبتمبر."
 
 #: travel/models.py
+msgid "Of which for work"
+msgstr "منها للعمل"
+
+#: travel/models.py
 msgid "Off"
 msgstr "متوقف"
 
@@ -5392,6 +5412,10 @@ msgstr "Paddle (الويب)"
 #: templates/404.html
 msgid "Page not found"
 msgstr "الصفحة غير موجودة"
+
+#: travel/models.py
+msgid "Paid ahead, or for a stretch of time? Give the days it is for, such as a month's rent or a year's subscription."
+msgstr "مدفوع مقدمًا أو عن فترة؟ اذكر الأيام التي يغطيها، مثل إيجار شهر أو اشتراك سنة."
 
 #: travel/costs.py travel/forms_json.py
 msgid "Paid by"
@@ -6162,6 +6186,10 @@ msgstr "تم الحفظ. ستظهر أولًا من الآن."
 msgid "Saved: %(names)s."
 msgstr "تم حفظ: %(names)s."
 
+#: travel/forms.py
+msgid "Say what it cost first."
+msgstr "اذكر التكلفة أولًا."
+
 #: travel/costs.py
 msgid "Say what it was for."
 msgstr "يلزم ذكر الغرض منها."
@@ -6866,6 +6894,10 @@ msgstr "قطارات مناطق الشاي، ونمور، ومدن قديمة، 
 #: travel/seasons_data.py
 msgid "Temples and tombs along the Nile, and the Red Sea's reefs for afterwards."
 msgstr "معابد ومقابر على امتداد النيل، ثم الشعاب المرجانية في البحر الأحمر."
+
+#: travel/forms.py
+msgid "Ten years at most."
+msgstr "عشر سنوات على الأكثر."
 
 #: travel/models.py
 msgid "Tentative"
@@ -7609,6 +7641,10 @@ msgstr "أصبحت هذه رحلة جماعية. يمكنك الآن دعوة ا
 #: travel/views_trips.py
 msgid "This is a group trip: its route, tasks, ideas and feed go for everyone on it. Your stays stay in your plan."
 msgstr "هذه رحلة جماعية: يختفي مسارها ومهامها وأفكارها وموجزها لدى كل من فيها. وتبقى إقاماتك في خطتك."
+
+#: travel/forms.py
+msgid "This is before the day it starts."
+msgstr "هذا قبل يوم البداية."
 
 #: travel/views_known.py
 msgid "This is before the day they moved there."
@@ -9246,6 +9282,16 @@ msgstr "إنجاز مهمة: %(task)s"
 msgid "following more people"
 msgstr "متابعة عدد أكبر من الأشخاص"
 
+#: travel/views_money.py
+#, python-format
+msgid "for %(from)s to %(to)s"
+msgstr "عن %(from)s إلى %(to)s"
+
+#: travel/views_money.py
+#, python-format
+msgid "for %(from)s to %(to)s, paid %(paid)s"
+msgstr "عن %(from)s إلى %(to)s، دُفع في %(paid)s"
+
 #: travel/flex.py
 msgid "free"
 msgstr "مجانًا"
@@ -9492,6 +9538,16 @@ msgstr "المشغّل المذكور في صفحة التواصل"
 #: travel/billing.py
 msgid "the research agent"
 msgstr "وكيل البحث"
+
+#: travel/views_money.py
+#, python-format
+msgid "the rest of %(whole)s, not for work"
+msgstr "الباقي من %(whole)s، ليس للعمل"
+
+#: travel/views_money.py
+#, python-format
+msgid "the work part of %(whole)s"
+msgstr "جزء العمل من %(whole)s"
 
 #: travel/pagedata.py
 #, python-format
