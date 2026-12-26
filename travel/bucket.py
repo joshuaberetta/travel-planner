@@ -258,7 +258,7 @@ def community(viewer, q: str = "", month: int = 0) -> list[Adventure]:
     out = list(rows.order_by("-taken", "-created")[:500])
     if month:
         out = [a for a in out if not a.good_months or month in a.good_months]
-    return out[:COMMUNITY_PAGE]
+    return out
 
 
 def copied(viewer) -> set[int]:

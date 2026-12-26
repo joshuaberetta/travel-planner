@@ -7,15 +7,16 @@ from django.shortcuts import redirect
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from . import drafts, services
+from . import drafts, paging, services
 from .pagedata_people import draft_row
 from .pages import render_page
 
 
 @login_required
 def draft_list(request):
-    rows = [draft_row(drafts.as_dict(d)) for d in drafts.pending(request.user)]
-    return render_page(request, "Drafts", {"drafts": rows}, title=_("Drafts"))
+    shown, pager = paging.cut(request, drafts.pending(request.user), size=30)
+    rows = [draft_row(drafts.as_dict(d)) for d in shown]
+    return render_page(request, "Drafts", {"drafts": rows, "pager": pager}, title=_("Drafts"))
 
 
 def _get(request, pk):

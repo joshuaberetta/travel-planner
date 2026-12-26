@@ -1,6 +1,7 @@
 /* The community's bucket lists: adventures people chose to share with everyone here, to
    search, browse and copy onto your own list. A copy is yours and private; nothing ties
    it back to the person who shared it. */
+import { Pager, type PagerData } from "@/components/Pager";
 import { useState } from "react";
 import { length, When } from "@/components/BucketBits";
 import { Icon } from "@/components/Icon";
@@ -15,7 +16,7 @@ interface Found {
   code: string; title: string; notes: string; place: string; months: number[]; season: string; days: number | null; days_max: number | null;
   done: boolean; by: string; taken: number; mine: boolean;
 }
-interface Props { q: string; month: number; months: string[]; found: Found[]; sharing: number; urls: { list: string; new: string } }
+interface Props { q: string; month: number; months: string[]; found: Found[]; pager?: PagerData | null; sharing: number; urls: { list: string; new: string } }
 
 function Shared({ a }: { a: Found }) {
   const [reporting, setReporting] = useState(false);
@@ -48,7 +49,7 @@ function Shared({ a }: { a: Found }) {
   );
 }
 
-export default function Community({ q, month, months, found, sharing, urls }: Props) {
+export default function Community({ q, month, months, found, pager, sharing, urls }: Props) {
   const searching = !!q || month > 0;
   return (
     <div className="bucket">
@@ -72,6 +73,8 @@ export default function Community({ q, month, months, found, sharing, urls }: Pr
       {found.length > 0
         ? <ul className="bl-grid">{found.map((a) => <li key={a.code}><Shared a={a} /></li>)}</ul>
         : <Empty>{searching ? t("Nothing shared matches that yet. Try fewer words, or another month.") : t("Nobody has shared an adventure yet. Yours could be the first.")}</Empty>}
+
+      <Pager pager={pager} label={t("More adventures")} />
 
       <p className="muted small bl-foot">
         {sharing > 0

@@ -1,11 +1,12 @@
+import { Pager, type PagerData } from "@/components/Pager";
 import { GroupTripCards, type GroupTripCard, type Invitation } from "@/components/GroupCards";
 import { PageHead } from "@/components/bits";
 import { TripCard, type TripCardData } from "@/components/Money";
 import { T, t } from "../../../i18n";
 
-interface Props { upcoming: TripCardData[]; past: TripCardData[]; group_trips?: GroupTripCard[]; invitations?: Invitation[] }
+interface Props { upcoming: TripCardData[]; past: TripCardData[]; pager?: PagerData | null; group_trips?: GroupTripCard[]; invitations?: Invitation[] }
 
-export default function Trips({ upcoming, past, group_trips = [], invitations = [] }: Props) {
+export default function Trips({ upcoming, past, pager, group_trips = [], invitations = [] }: Props) {
   return (
     <>
       <PageHead title={t("Trips")}><a className="button" href="/trips/new/">{t("+ Trip")}</a></PageHead>
@@ -19,8 +20,9 @@ export default function Trips({ upcoming, past, group_trips = [], invitations = 
         : <p className="empty"><T text="No upcoming trips. <a>Start one</a>." a={<a href="/trips/new/" />} /></p>}
       {past.length > 0 && (
         <>
-          <h2>{t("Past")}</h2>
+          <h2 id="past">{t("Past")}</h2>
           <div className="trip-grid">{past.map((trip_) => <TripCard key={trip_.id} trip={trip_} />)}</div>
+          <Pager pager={pager} label={t("More past trips")} />
         </>
       )}
     </>

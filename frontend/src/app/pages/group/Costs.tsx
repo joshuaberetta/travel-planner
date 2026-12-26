@@ -1,5 +1,6 @@
 /* A group trip's shared costs: what was spent, who owes whom, and the list.
    Every member sees this page; members and organisers add to it. */
+import { Pager, type PagerData } from "@/components/Pager";
 import { CurrencySelect } from "@/components/CurrencySelect";
 import { CostForm, type CostFormData } from "@/components/CostForm";
 import { Back, Empty, Locked } from "@/components/bits";
@@ -41,7 +42,7 @@ interface Props {
   can_add: boolean; locked: boolean; can_post: boolean;
   spent: { amount: string; currency: string }[];
   balances: Balance[];
-  costs: CostRow[];
+  costs: CostRow[]; costs_total: number; pager?: PagerData | null;
   form: CostFormData | null;
   errors: string[]; duplicate?: string[];
   urls: { self: string; trip: string; csv: string; xlsx: string; pricing: string };
@@ -147,13 +148,13 @@ function PotTotals({ pot, self }: { pot: Pot; self: string }) {
   );
 }
 
-export default function Costs({ trip, pot, locked, can_post, spent, balances, costs, form, errors, duplicate, urls }: Props) {
+export default function Costs({ trip, pot, locked, can_post, spent, balances, costs, costs_total: total, pager, form, errors, duplicate, urls }: Props) {
   return (
     <div className="narrow group-trip costs">
       {pot ? <Back href={pot.urls.money}>{t("Money")}</Back> : <Back href={urls.trip}>{trip.title}</Back>}
       <header className="g-section-head">
         <h1>{pot ? trip.title : t("Shared costs")}</h1>
-        {costs.length > 0 && (
+        {total > 0 && (
           <span className="cost-export small">
             <a href={urls.csv} download>{t("CSV")}</a> <a href={urls.xlsx} download>{t("Excel")}</a>
           </span>
@@ -218,18 +219,18 @@ export default function Costs({ trip, pot, locked, can_post, spent, balances, co
             </div>
           ))}
         </section>
-      ) : costs.length > 0 && <p className="cost-square"><Icon name="tick" />{" "}{t("Everyone is square.")}</p>}
+      ) : total > 0 && <p className="cost-square"><Icon name="tick" />{" "}{t("Everyone is square.")}</p>}
 
       {form && (
-        <details className="card g-fold" open={errors.length > 0 || Boolean(duplicate?.length) || costs.length === 0}>
+        <details className="card g-fold" open={errors.length > 0 || Boolean(duplicate?.length) || total === 0}>
           <summary><T text="<span>+</span> Add a cost" span={<span className="g-plus" aria-hidden="true" />} /></summary>
-          <CostForm key={`${costs.length}:${costs[0]?.id ?? 0}`} form={form} action={urls.self} errors={errors} duplicate={duplicate} submit={t("Add cost")} receiptsLeft={form.max_receipts} extra={{ do: "add" }} />
+          <CostForm key={`${total}:${costs[0]?.id ?? 0}`} form={form} action={urls.self} errors={errors} duplicate={duplicate} submit={t("Add cost")} receiptsLeft={form.max_receipts} extra={{ do: "add" }} />
         </details>
       )}
 
       <section className="g-section" aria-labelledby="all-costs">
-        <h2 id="all-costs">{t("Costs")}{" "}{costs.length > 0 && <small>{costs.length}</small>}</h2>
-        {costs.length === 0 ? <Empty>{t("Nothing yet. Add the first thing someone paid for.")}</Empty> : (
+        <h2 id="all-costs">{t("Costs")}{" "}{total > 0 && <small>{total}</small>}</h2>
+        {total === 0 ? <Empty>{t("Nothing yet. Add the first thing someone paid for.")}</Empty> : (
           <ul className="cost-list">
             {costs.map((c) => (
               <li key={c.id} className={`card cost${c.payment ? " payment" : ""}`}>
@@ -268,6 +269,7 @@ export default function Costs({ trip, pot, locked, can_post, spent, balances, co
             ))}
           </ul>
         )}
+        <Pager pager={pager} label={t("More costs")} />
       </section>
       {pot && pot.removed.length > 0 && (
         <section className="g-section" aria-labelledby="removed">

@@ -1,5 +1,6 @@
 /* Drafts: stays and events proposed from outside (emails read by your AI assistant, for
    example). Nothing is in the plan until it is saved here. */
+import { Pager, type PagerData } from "@/components/Pager";
 import { Fragment } from "react";
 import { PageHead } from "@/components/bits";
 import { PostButton } from "@/lib/router";
@@ -15,7 +16,7 @@ interface Draft {
   confirm_url: string; discard_url: string;
 }
 
-export default function Drafts({ drafts }: { drafts: Draft[] }) {
+export default function Drafts({ drafts, pager }: { drafts: Draft[]; pager?: PagerData | null }) {
   return (
     <>
       <PageHead title={t("Drafts")} />
@@ -65,6 +66,7 @@ export default function Drafts({ drafts }: { drafts: Draft[] }) {
           </section>
         );
       })}
+      <Pager pager={pager} label={t("More drafts")} />
       {drafts.length === 0 && <p className="empty">{t("No drafts waiting. Ask your AI assistant to “check my email for travel bookings” and they will show up here.")}</p>}
     </>
   );

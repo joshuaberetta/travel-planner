@@ -13,7 +13,7 @@ from django.utils.text import slugify
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods
 
-from . import costs, group, lookalike, pagedata, pots
+from . import costs, group, lookalike, pagedata, paging, pots
 from .currencies import CURRENCIES
 from .dates import format_dates
 from .language import amount
@@ -286,6 +286,8 @@ def _page_props(request, trip, form=None, errors=()) -> dict:
         spent = pots.totals(rows, counted)["spent"]
     can_add = costs.can_add(user, trip)
     here = url("group_costs", trip.code)
+    # Balances and totals above come from every cost; the list shows a page.
+    shown, pager = paging.cut(request, rows, anchor="all-costs")
     return {
         "trip": {"code": trip.code, "title": trip.title},
         "pot": _pot_props(request, trip, rows, counted) if trip.pot else None,
@@ -325,7 +327,9 @@ def _page_props(request, trip, form=None, errors=()) -> dict:
             }
             for currency, by in net.items()
         ],
-        "costs": [{**_cost_row(c, known, user), **_in_pot(c, counted)} for c in rows],
+        "costs": [{**_cost_row(c, known, user), **_in_pot(c, counted)} for c in shown],
+        "costs_total": len(rows),
+        "pager": pager,
         "form": (form or _form(trip, user)) if can_add else None,
         "errors": list(errors),
         "urls": {

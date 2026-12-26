@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
-from . import billing, forms_json, group, pagedata, services, trips
+from . import billing, forms_json, group, pagedata, paging, services, trips
 from .forms import LEG_KINDS, TIME_ZONES
 from .models import Booking, Stay
 from .pages import render_page, url
@@ -51,12 +51,15 @@ def booking_list(request):
         key=lambda b: b.starts_at,
         reverse=True,
     )
+    shown, pager = paging.cut(request, past, size=30, anchor="past")
     return render_page(
         request,
         "bookings/Bookings",
         {
             "upcoming": [pagedata.booking_row(b, context=True) for b in upcoming],
-            "past": [pagedata.booking_row(b, context=True) for b in past],
+            "past": [pagedata.booking_row(b, context=True) for b in shown],
+            "past_total": len(past),
+            "pager": pager,
         },
         title=_("Bookings"),
     )
