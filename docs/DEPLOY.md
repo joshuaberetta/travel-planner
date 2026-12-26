@@ -14,7 +14,7 @@ DNS for both, and `www`, at the droplet first. Homepage changes go live with
 You need:
 
 - a DigitalOcean droplet: Ubuntu, 1 GB RAM;
-- the DNS for joshuaberetta.com;
+- the DNS for the domain;
 - a Claude.ai account that can add custom connectors.
 
 ## 1. Point the domain at the droplet
@@ -24,7 +24,7 @@ You need:
 2. Wait until it resolves. Check from your own computer:
 
    ```sh
-   dig +short travel.joshuaberetta.com
+   dig +short app.vagemo.com
    ```
 
    This should print the droplet's IP. Caddy can't get an HTTPS certificate
@@ -75,7 +75,7 @@ nano .env
 Set at least these values:
 
 ```ini
-DOMAIN=travel.joshuaberetta.com
+DOMAIN=app.vagemo.com
 DJANGO_SECRET_KEY=<first random value>
 POSTGRES_PASSWORD=<second random value>
 SIGNUP_MODE=invite
@@ -98,7 +98,7 @@ The first build takes a few minutes. Migrations run by themselves on start.
 Check that it works:
 
 ```sh
-curl https://travel.joshuaberetta.com/healthz          # → ok
+curl https://app.vagemo.com/healthz          # → ok
 ```
 
 Then open the site in a browser and sign in.
@@ -115,10 +115,10 @@ which makes Caddy keep retrying the certificate.
 These two checks need no login:
 
 ```sh
-curl https://travel.joshuaberetta.com/.well-known/oauth-protected-resource
+curl https://app.vagemo.com/.well-known/oauth-protected-resource
 # JSON naming the authorization server and the scopes read, write, budget
 
-curl -i -X POST https://travel.joshuaberetta.com/mcp
+curl -i -X POST https://app.vagemo.com/mcp
 # HTTP 401 with a WWW-Authenticate header: that's correct, it wants a login
 ```
 
@@ -129,7 +129,7 @@ A 404 on `/mcp` means `MCP_ENABLED=true` isn't set. Fix `.env`, then run
 
 1. In Claude.ai, go to **Settings → Connectors → Add custom connector**.
 2. Name it `Travel` and paste the URL
-   `https://travel.joshuaberetta.com/mcp`. Leave the OAuth client ID and secret
+   `https://app.vagemo.com/mcp`. Leave the OAuth client ID and secret
    empty: Claude registers itself.
 3. Click **Connect**. Claude opens your travel site.
 4. Sign in, with two-factor if it's on. The consent page lists what Claude may
@@ -152,7 +152,7 @@ there or by asking Claude.
 
 **Other AI apps** that support remote MCP connectors with OAuth (Claude
 Desktop and Claude Code among them) use the same URL and the same sign-in.
-For Claude Code, run `claude mcp add --transport http travel https://travel.joshuaberetta.com/mcp`,
+For Claude Code, run `claude mcp add --transport http travel https://app.vagemo.com/mcp`,
 then `/mcp` to sign in.
 
 **To disconnect**, open your profile → **Connected apps** → Disconnect. This
@@ -190,7 +190,7 @@ What each job does:
 - `backup.sh` keeps 7 days of backups on the droplet. To copy them off the
   droplet as well, set the `BACKUP_S3_*` values; the README explains them.
 
-Also set up an uptime check on `https://travel.joshuaberetta.com/healthz`,
+Also set up an uptime check on `https://app.vagemo.com/healthz`,
 for example with UptimeRobot (free).
 
 ## 9. Open sign-up and Paddle (the Vagemo trial)
@@ -300,7 +300,7 @@ on your Anthropic account, billed per use.
 4. Try one run now instead of waiting for cron:
 
    ```sh
-   docker compose exec web python manage.py run_agent --user josh --force
+   docker compose exec web python manage.py run_agent --user <username> --force
    ```
 
    It prints what it cost; each run is also in the admin under **Agent

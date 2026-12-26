@@ -51,8 +51,8 @@ class NavTests(SimpleTestCase):
 
 class DashboardTopTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
-        self.client.force_login(self.josh)
+        self.jody = make_user("jody")
+        self.client.force_login(self.jody)
         self.today = timezone.localdate()
         self.place = make_place("London", 51.5, -0.12, "GB")
         patcher = mock.patch.object(money, "_fetch", return_value=None)
@@ -61,7 +61,7 @@ class DashboardTopTests(TestCase):
 
     def stay(self, days, **kw):
         start = self.today + timedelta(days=days)
-        return make_stay(self.josh.person, self.place, start, start + timedelta(days=3), **kw)
+        return make_stay(self.jody.person, self.place, start, start + timedelta(days=3), **kw)
 
     def next_stay(self):
         return props(self.client, reverse("travel:dashboard"))["next_stay"]

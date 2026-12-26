@@ -16,7 +16,7 @@ CH = "mcp:Claude"
 
 class WriteToolTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
+        self.jody = make_user("jody")
         self.eve = make_user("eve")
         self.lisbon = make_place("Lisbon", 38.72, -9.14, "PT")
         d = timezone.localdate() + timedelta(days=20)
@@ -31,7 +31,7 @@ class WriteToolTests(TestCase):
                 "method": "tools/call",
                 "params": {"name": name, "arguments": arguments},
             },
-            user or self.josh,
+            user or self.jody,
             set(scopes),
             CH,
         )
@@ -44,12 +44,12 @@ class WriteToolTests(TestCase):
         return result["structuredContent"]
 
     def test_write_tools_need_write_scope(self):
-        reply = mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, self.josh, {"read"})
+        reply = mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, self.jody, {"read"})
         names = {t["name"] for t in reply["result"]["tools"]}
         self.assertNotIn("plan_stay", names)
         self.assertEqual(self.call("plan_stay", scopes=("read",), place="Lisbon")["code"], -32602)
         reply = mcp.handle(
-            {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, self.josh, {"read", "write"}
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, self.jody, {"read", "write"}
         )
         tools = {t["name"]: t for t in reply["result"]["tools"]}
         self.assertTrue(tools["delete_item"]["annotations"]["destructiveHint"])
@@ -68,7 +68,7 @@ class WriteToolTests(TestCase):
         saved = self.ok("plan_stay", place="Lisbon", title="Web Summit", **self.dates)
         stay = Stay.objects.get()
         self.assertEqual(
-            (saved["id"], stay.place, stay.person), (stay.pk, self.lisbon, self.josh.person)
+            (saved["id"], stay.place, stay.person), (stay.pk, self.lisbon, self.jody.person)
         )
         change = Change.objects.get()
         self.assertEqual((change.channel, change.action, change.kind), (CH, "create", "stay"))
@@ -104,25 +104,25 @@ class WriteToolTests(TestCase):
         self.assertEqual(r["code"], -32602)
 
     def test_plan_for_a_contact(self):
-        mum = make_contact(self.josh, "Mum")
+        mum = make_contact(self.jody, "Mum")
         saved = self.ok("plan_stay", place="Lisbon", person_id=mum.pk, **self.dates)
         self.assertEqual(Stay.objects.get(pk=saved["id"]).person, mum)
 
     def test_add_event_in_a_stay(self):
         stay = make_stay(
-            self.josh.person, self.lisbon, start=self.d, end=self.d + timedelta(days=3)
+            self.jody.person, self.lisbon, start=self.d, end=self.d + timedelta(days=3)
         )
         saved = self.ok("add_event", stay_id=stay.pk, title="Keynote", start=self.dates["start"])
         event = Event.objects.get(pk=saved["id"])
         self.assertEqual(
-            (event.stay, event.end_date, event.person), (stay, self.d, self.josh.person)
+            (event.stay, event.end_date, event.person), (stay, self.d, self.jody.person)
         )
         theirs = make_stay(self.eve.person, self.lisbon)
         r = self.call("add_event", stay_id=theirs.pk, title="Crash", start=self.dates["start"])
         self.assertEqual(r["code"], -32602)
 
     def test_update_keeps_other_fields(self):
-        stay = make_stay(self.josh.person, self.lisbon, title="Forum", notes="badge")
+        stay = make_stay(self.jody.person, self.lisbon, title="Forum", notes="badge")
         updated = self.ok("update_item", id=stay.pk, status="tentative", dry_run=True)
         self.assertEqual(updated["changes"], {"status": ["confirmed", "tentative"]})
         stay.refresh_from_db()
@@ -137,16 +137,16 @@ class WriteToolTests(TestCase):
 
     def test_cannot_touch_what_you_only_see(self):
         theirs = make_stay(self.eve.person, self.lisbon, visibility=Visibility.FRIENDS)
-        share(self.eve, self.josh, "details")
+        share(self.eve, self.jody, "details")
         self.assertEqual(self.call("update_item", id=theirs.pk, title="x")["code"], -32602)
         self.assertEqual(self.call("delete_item", id=theirs.pk)["code"], -32602)
         self.assertTrue(Stay.objects.filter(pk=theirs.pk).exists())
 
     def test_delete_dry_run_delete_and_undo(self):
-        stay = make_stay(self.josh.person, self.lisbon, title="Forum", external_ref="R1")
-        stay.companions.add(make_contact(self.josh, "Ana"))
+        stay = make_stay(self.jody.person, self.lisbon, title="Forum", external_ref="R1")
+        stay.companions.add(make_contact(self.jody, "Ana"))
         Event.objects.create(
-            person=self.josh.person,
+            person=self.jody.person,
             stay=stay,
             title="Talk",
             start_date=stay.start_date,
@@ -197,8 +197,8 @@ class WriteToolTests(TestCase):
         self.assertIn("changed again", result["content"][0]["text"])
 
     def test_web_changes_are_logged_too(self):
-        self.client.force_login(self.josh)
-        stay = make_stay(self.josh.person, self.lisbon, title="Forum")
+        self.client.force_login(self.jody)
+        stay = make_stay(self.jody.person, self.lisbon, title="Forum")
         data = services.snapshot(stay)
         data.update(title="Forum 2", start_date=data["start_date"], end_date=data["end_date"])
         data["companions"] = []

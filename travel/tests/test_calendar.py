@@ -15,13 +15,13 @@ F = Visibility.FRIENDS
 
 class CalendarFeedTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
+        self.jody = make_user("jody")
         self.eve, self.bob = make_user("eve"), make_user("bob")
         d = timezone.localdate() + timedelta(days=10)
         self.d = d
         lisbon = make_place("Lisbon", 38.72, -9.14, "PT")
         self.mine = make_stay(
-            self.josh.person,
+            self.jody.person,
             lisbon,
             start=d,
             end=d + timedelta(days=2),
@@ -30,7 +30,7 @@ class CalendarFeedTests(TestCase):
             status="tentative",
         )
         Event.objects.create(
-            person=self.josh.person,
+            person=self.jody.person,
             stay=self.mine,
             title="Keynote",
             start_date=d,
@@ -49,15 +49,15 @@ class CalendarFeedTests(TestCase):
             visibility=F,
         )
         make_stay(
-            self.josh.person,
+            self.jody.person,
             lisbon,
             start=d - timedelta(days=800),
             end=d - timedelta(days=799),
             title="Old",
         )
-        share(self.eve, self.josh, "location")
-        share(self.bob, self.josh, "busy")
-        self.client.force_login(self.josh)
+        share(self.eve, self.jody, "location")
+        share(self.bob, self.jody, "busy")
+        self.client.force_login(self.jody)
 
     def turn_on(self):
         self.client.post("/profile/calendar/", {"action": "on"})
@@ -68,12 +68,12 @@ class CalendarFeedTests(TestCase):
     def ics(self, path):
         self.client.logout()
         r = self.client.get(path)
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         return r
 
     def test_off_by_default(self):
         self.assertEqual(props(self.client, "/profile/")["calendar"]["url"], "")
-        self.assertEqual(self.ics(f"/calendar/{self.josh.pk}-.ics").status_code, 404)
+        self.assertEqual(self.ics(f"/calendar/{self.jody.pk}-.ics").status_code, 404)
 
     def test_feed_has_own_stays_and_events_without_notes(self):
         r = self.ics(self.turn_on())
@@ -113,8 +113,8 @@ class CalendarFeedTests(TestCase):
 
     def test_bad_tokens(self):
         self.turn_on()
-        key = self.josh.profile.__class__.objects.get(user=self.josh).calendar_key
-        for token in [f"{self.eve.pk}-{key}", f"{self.josh.pk}-wrong", "nonsense", f"x-{key}"]:
+        key = self.jody.profile.__class__.objects.get(user=self.jody).calendar_key
+        for token in [f"{self.eve.pk}-{key}", f"{self.jody.pk}-wrong", "nonsense", f"x-{key}"]:
             self.assertEqual(self.ics(f"/calendar/{token}.ics").status_code, 404, token)
 
     def test_long_lines_are_folded(self):

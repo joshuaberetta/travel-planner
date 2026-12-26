@@ -16,20 +16,20 @@ from .factories import make_place, make_stay, make_user, share
 
 class BookingTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
+        self.jody = make_user("jody")
         self.eve = make_user("eve")
-        share(self.josh, self.eve)
+        share(self.jody, self.eve)
         d = timezone.localdate() + timedelta(days=30)
         self.day = d
         self.stay = make_stay(
-            self.josh.person,
+            self.jody.person,
             make_place("London", 51.5, -0.12, "GB"),
             d,
             d + timedelta(days=4),
             title="Forum",
             visibility="friends",
         )
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
 
     def form(self, **extra):
         return {
@@ -56,7 +56,7 @@ class BookingTests(TestCase):
         r = self.add()
         b = Booking.objects.get()
         self.assertRedirects(r, reverse("travel:stay_detail", args=[self.stay.code]))
-        self.assertEqual(b.owner, self.josh)
+        self.assertEqual(b.owner, self.jody)
         self.assertEqual(b.currency, "EUR")
         self.assertEqual(b.local_start.strftime("%H:%M"), "10:05")
         self.assertEqual(b.local_end.strftime("%H:%M"), "12:40")
@@ -106,7 +106,7 @@ class BookingTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertNotContains(page, "ABC123")
         self.assertNotIn("ABC123", self.client.get(reverse("travel:data_json")).content.decode())
-        # Eve can't attach a booking to Josh's stay.
+        # Eve can't attach a booking to Jody's stay.
         self.client.post(reverse("travel:booking_create"), self.form(reference="EVE1"))
         self.assertFalse(Booking.objects.filter(reference="EVE1").exists())
 
@@ -123,7 +123,7 @@ class BookingTests(TestCase):
         self.assertEqual([b["reference"] for b in props["past"]], ["OLD"])
 
     def test_on_trip_page_through_stay(self):
-        trip = Trip.objects.create(owner=self.josh, title="UK")
+        trip = Trip.objects.create(owner=self.jody, title="UK")
         self.stay.trip = trip
         self.stay.save()
         self.add()
@@ -142,7 +142,7 @@ class BookingTests(TestCase):
         b = Booking.objects.get()
         self.client.post(reverse("travel:booking_delete", args=[b.code]))
         self.assertFalse(Booking.objects.exists())
-        services.undo(self.josh, Change.objects.filter(action="delete").get())
+        services.undo(self.jody, Change.objects.filter(action="delete").get())
         b = Booking.objects.get()
         self.assertEqual(b.reference, "ABC123")
         self.assertEqual(str(b.cost), "189.50")
@@ -151,15 +151,15 @@ class BookingTests(TestCase):
     def test_undo_update_keeps_instant(self):
         self.add()
         b = Booking.objects.get()
-        services.save_booking(self.josh, {"seat": "12A"}, b)
-        services.undo(self.josh, Change.objects.filter(action="update").get())
+        services.save_booking(self.jody, {"seat": "12A"}, b)
+        services.undo(self.jody, Change.objects.filter(action="update").get())
         b.refresh_from_db()
         self.assertEqual(b.seat, "")
         self.assertEqual(b.local_start.strftime("%H:%M"), "10:05")
 
     def test_aware_iso_input(self):
         b = services.save_booking(
-            self.josh,
+            self.jody,
             {"kind": "train", "starts_at": "2027-03-01T09:00:00+00:00", "start_tz": "Europe/Paris"},
         )
         self.assertEqual(b.starts_at, datetime(2027, 3, 1, 9, tzinfo=UTC))
@@ -174,7 +174,7 @@ class BookingTests(TestCase):
                 "method": "tools/call",
                 "params": {"name": "list_changes", "arguments": {}},
             },
-            self.josh,
+            self.jody,
             {"read"},
             "mcp:Claude",
         )

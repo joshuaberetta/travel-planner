@@ -11,15 +11,15 @@ from .pages import page, post_page, props, text
 
 class ViewTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
-        self.shan = make_user("shantara")
-        self.client.force_login(self.josh)
+        self.jody = make_user("jody")
+        self.shan = make_user("shira")
+        self.client.force_login(self.jody)
         self.place = make_place()
 
     def stay_post(self, **over):
         data = {
-            "person": self.josh.person.pk,
-            "title": "UNDAC refresher",
+            "person": self.jody.person.pk,
+            "title": "Team refresher",
             "place_id": self.place.pk,
             "start_date": "2027-01-15",
             "end_date": "2027-01-22",
@@ -45,7 +45,7 @@ class ViewTests(TestCase):
         self.assertContains(resp, "Sign-up is by invitation")
 
     def test_pages_render(self):
-        stay = make_stay(self.josh.person, self.place)
+        stay = make_stay(self.jody.person, self.place)
         for url in [
             reverse("travel:timeline"),
             reverse("travel:map"),
@@ -114,7 +114,7 @@ class ViewTests(TestCase):
         self.assertIn("X-Page", html["Vary"])
         data = page(self.client, url)
         self.assertEqual(data["component"], "plans/List")
-        self.assertEqual(data["shared"]["user"]["name"], self.josh.person.name)
+        self.assertEqual(data["shared"]["user"]["name"], self.jody.person.name)
         # Signed out, the router is sent to the sign-in page like anyone else.
         self.client.logout()
         self.assertEqual(self.client.get(url, HTTP_X_PAGE="1").status_code, 302)
@@ -127,7 +127,7 @@ class ViewTests(TestCase):
         self.assertFalse(Stay.objects.exists())
 
     def test_edit_and_delete_own_stay(self):
-        stay = make_stay(self.josh.person, self.place)
+        stay = make_stay(self.jody.person, self.place)
         self.client.post(
             reverse("travel:stay_edit", args=[stay.code]), self.stay_post(title="Renamed")
         )
@@ -139,14 +139,14 @@ class ViewTests(TestCase):
         resp = self.client.post(url, {"next": "/stays/?category=work"})
         self.assertRedirects(resp, "/stays/?category=work", fetch_redirect_response=False)
         self.assertFalse(Stay.objects.exists())
-        stay = make_stay(self.josh.person, self.place)
+        stay = make_stay(self.jody.person, self.place)
         resp = self.client.post(
             reverse("travel:stay_delete", args=[stay.code]), {"next": "https://evil.example/"}
         )
         self.assertRedirects(resp, reverse("travel:stay_list"), fetch_redirect_response=False)
 
     def test_cannot_touch_friends_stay(self):
-        share(self.shan, self.josh)
+        share(self.shan, self.jody)
         stay = make_stay(self.shan.person, self.place, visibility=Visibility.FRIENDS)
         self.assertEqual(
             self.client.get(reverse("travel:stay_detail", args=[stay.code])).status_code, 200
@@ -166,11 +166,11 @@ class ViewTests(TestCase):
         )
 
     def test_event_crud(self):
-        stay = make_stay(self.josh.person, self.place)
+        stay = make_stay(self.jody.person, self.place)
         resp = self.client.post(
             reverse("travel:event_create") + f"?stay={stay.pk}",
             {
-                "person": self.josh.person.pk,
+                "person": self.jody.person.pk,
                 "stay": stay.pk,
                 "title": "Dinner",
                 "start_date": "2027-01-16",
@@ -189,12 +189,12 @@ class ViewTests(TestCase):
         self.assertFalse(Event.objects.exists())
 
     def test_event_stay_must_match_person(self):
-        liam = make_contact(self.josh)
-        stay = make_stay(self.josh.person, self.place)
+        lian = make_contact(self.jody)
+        stay = make_stay(self.jody.person, self.place)
         resp = self.client.post(
             reverse("travel:event_create"),
             {
-                "person": liam.pk,
+                "person": lian.pk,
                 "stay": stay.pk,
                 "title": "X",
                 "start_date": "2027-01-16",
@@ -207,9 +207,9 @@ class ViewTests(TestCase):
         self.assertFalse(Event.objects.exists())
 
     def test_list_filters(self):
-        make_stay(self.josh.person, self.place, title="Work one", category="work")
+        make_stay(self.jody.person, self.place, title="Work one", category="work")
         make_stay(
-            self.josh.person,
+            self.jody.person,
             self.place,
             title="Fun one",
             category="personal",
@@ -225,14 +225,14 @@ class ViewTests(TestCase):
         )
 
     def test_data_json(self):
-        share(self.shan, self.josh)
-        make_stay(self.josh.person, self.place, title="Mine")
+        share(self.shan, self.jody)
+        make_stay(self.jody.person, self.place, title="Mine")
         make_stay(self.shan.person, self.place, title="Hers shared", visibility=Visibility.FRIENDS)
         make_stay(self.shan.person, self.place, title="Hers private")
         data = self.client.get(reverse("travel:data_json")).json()
         titles = {s["title"] for s in data["stays"]}
         self.assertEqual(titles, {"Mine", "Hers shared"})
-        self.assertEqual(data["people"][0]["id"], self.josh.person.pk)  # me first
+        self.assertEqual(data["people"][0]["id"], self.jody.person.pk)  # me first
         mine = next(s for s in data["stays"] if s["title"] == "Mine")
         self.assertEqual(mine["end_exclusive"], "2027-01-23")
         self.assertTrue(mine["editable"])
@@ -242,7 +242,7 @@ class ViewTests(TestCase):
         resp = self.client.post(
             reverse("travel:profile"),
             {
-                "name": "Josh B",
+                "name": "Jody B",
                 "colour": "#123456",
                 "overlap_radius_km": 80,
                 "overlap_emails": "weekly",
@@ -252,10 +252,10 @@ class ViewTests(TestCase):
             },
         )
         self.assertRedirects(resp, reverse("travel:profile"))
-        self.josh.refresh_from_db()
-        self.assertEqual(self.josh.profile.overlap_radius_km, 80)
-        self.assertEqual(self.josh.person.name, "Josh B")
-        self.assertEqual(self.josh.profile.home_base, self.place)
+        self.jody.refresh_from_db()
+        self.assertEqual(self.jody.profile.overlap_radius_km, 80)
+        self.assertEqual(self.jody.person.name, "Jody B")
+        self.assertEqual(self.jody.profile.home_base, self.place)
 
     def test_approximate_dates_are_saved_and_shown(self):
         self.client.post(

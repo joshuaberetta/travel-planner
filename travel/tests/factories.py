@@ -20,7 +20,7 @@ def make_stay(person, place=None, start=date(2027, 1, 15), end=date(2027, 1, 22)
     )
 
 
-def make_contact(owner, name="Liam"):
+def make_contact(owner, name="Lian"):
     return Person.objects.create(owner=owner, name=name)
 
 

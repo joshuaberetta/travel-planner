@@ -3,26 +3,26 @@
 Ordered. Each task is small enough for one session and ends with tests
 passing and CI green. See the roadmap in [BUILD_PLAN.md](BUILD_PLAN.md).
 
-## Milestone A: live for Josh
+## Milestone A: live for the owner
 
 Mostly setup; little new code.
 
 - [x] **A1. Merge to `main`.** Open a pull request from
   `claude/great-brahmagupta-9y9wns`, review, merge.
-- [ ] **A2. Deploy** (Josh, or Claude through Remote Control): droplet, DNS
-  `A` record for travel.joshuaberetta.com, firewall, Docker, `.env`,
+- [ ] **A2. Deploy** (The owner, or Claude through Remote Control): droplet, DNS
+  `A` record for app.vagemo.com, firewall, Docker, `.env`,
   `docker compose up -d --build`, `createsuperuser`. Steps in the README.
-- [x] **A3. Email provider** (code done; Resend chosen: Josh adds the domain, DNS records and API key). Pick one (Postmark, Amazon SES or Resend), add
+- [x] **A3. Email provider** (code done; Resend chosen: The owner adds the domain, DNS records and API key). Pick one (Postmark, Amazon SES or Resend), add
   `django-anymail`, SPF/DKIM/DMARC records for the sending domain, settings
   from env. Test: password reset email arrives. Set `ADMINS` so server errors
   are emailed.
-- [x] **A4. Off-site backups** (scripts done and restore tested; Josh creates the bucket and cron entry). `deploy/backup.sh`: `pg_dump` → gzip →
+- [x] **A4. Off-site backups** (scripts done and restore tested; the owner creates the bucket and cron entry). `deploy/backup.sh`: `pg_dump` → gzip →
   upload to object storage (e.g. DigitalOcean Spaces), keep 30 days; cron
   entry in the README; restore tested once into a local database.
 - [x] **A5. Two-factor login.** Enable `allauth.mfa` (TOTP and recovery
   codes); link from the profile page.
 - [ ] **A6. Uptime check** on `/healthz` (any free monitor) and real data
-  in: Josh's and Shantara's plans entered or seeded, seed passwords changed.
+  in: the owner's plans entered or seeded, seed passwords changed.
 
 ## Milestone B: v1, friends and overlaps
 
@@ -44,8 +44,7 @@ Mostly setup; little new code.
   (haversine ≤ radius, default 50 km) and overlapping dates; near misses
   (≤ 3 days apart); only what the viewer may see at Location level or above.
   Stored `Overlap` rows keyed by the two stays so each is new once. Thorough
-  unit tests, including the seed (Josh and Shantara overlap in Sri Lanka,
-  Cape Town, Tbilisi and Mexico).
+  unit tests, including the seed (two seeded people overlap in several places).
 - [x] **B6. Overlaps page and highlights.** List grouped by friend and month,
   with the window and a "Reach out" link (email, or the friend's preferred
   contact from their profile). Overlaps highlighted on the timeline and map;
@@ -165,7 +164,7 @@ show the same.
 
 ## Milestone F: Vagemo trial (sign-up and subscriptions)
 
-See BUILD_PLAN "Sign-ups, email and subscriptions". Josh's own use keeps
+See BUILD_PLAN "Sign-ups, email and subscriptions". The owner's own use keeps
 working whatever happens to billing: everything is off until set in `.env`.
 
 - [x] **F1. Name and settings.** `SITE_NAME` (Travel or Vagemo) in titles,
@@ -180,11 +179,11 @@ working whatever happens to billing: everything is off until set in `.env`.
   everything. Plus: the Claude connector, bookings and money, and more
   than a few people followed (`FREE_FOLLOW_LIMIT`, 5). Accounts made before
   billing, and staff, have Plus for free.
-- [x] **F4. Paddle** (code done; Josh sets up the sandbox, then live: DEPLOY.md step 9). Pricing page, checkout with Paddle.js, a signed and
+- [x] **F4. Paddle** (code done; the owner sets up the sandbox, then live: DEPLOY.md step 9). Pricing page, checkout with Paddle.js, a signed and
   idempotent webhook keeping a local `Subscription` in step, the Paddle
-  customer portal, sandbox first. Josh adds the keys once deployed.
+  customer portal, sandbox first. The owner adds the keys once deployed.
 - [x] **F5. Pages Paddle reviews.** Terms, privacy, refunds, contact, linked
-  from every page. Drafts: Josh reviews them and sets `LEGAL_OPERATOR`
+  from every page. Drafts: The owner reviews them and sets `LEGAL_OPERATOR`
   and `LEGAL_REVIEWED`.
 
 ## Milestone G: proactive travel agent (to-do list)
@@ -210,7 +209,7 @@ opt-out.
   checked; on the stay and To do pages. Connector tools `list_todo`,
   `save_finding`, `place_brief` and `save_place_brief`, so your own Claude
   can do the research; a fresh brief isn't overwritten.
-- [x] **G4. Research agent** (Plus; Josh sets `AGENT_ENABLED` and
+- [x] **G4. Research agent** (Plus; the owner sets `AGENT_ENABLED` and
   `ANTHROPIC_API_KEY`: DEPLOY.md step 10). Claude with web search, weekly,
   within the hour after a stay changes, or on "Research now"; answers through
   one strict tool; every entry, advisory and health finding needs an official
@@ -261,14 +260,14 @@ See BUILD_PLAN "Mobile apps".
   Vagemo, offline trip, Face ID.
 - [ ] **I4. Apple purchases.** Same plans as on the web; `source` on
   `Subscription`; no double subscriptions; Small Business Program.
-- [ ] **I5. TestFlight, then the App Store.** Josh: Apple Developer
+- [ ] **I5. TestFlight, then the App Store.** the owner: Apple Developer
   membership, person or company.
 
 ## Milestone J: assistant and the Max plan
 
 See BUILD_PLAN "Plans and prices" and "Group trips".
 
-- [x] **J1. Plans.** Josh decides the prices. More than one paid plan in
+- [x] **J1. Plans.** the owner decides the prices. More than one paid plan in
   `billing.py`; Plus and Max, monthly and yearly; a switch on the pricing
   page; change plan through Paddle; homepage prices updated. Can be done
   earlier for Plus alone.
@@ -294,8 +293,8 @@ See BUILD_PLAN "Plans and prices" and "Group trips".
 See BUILD_PLAN "Undecided plans: weighing options". Not placed in the order
 above yet: L1 can be done any time, and L2 to L4 don't need H to K.
 
-- [x] **L1. Prototype** (skipped: built straight into the app at Josh's request)**.** Travel lines (metro style), compare view and the
-  collapsed timeline block, on made-up plans; phone and desktop. Josh picks
+- [x] **L1. Prototype** (skipped: built straight into the app at the owner's request)**.** Travel lines (metro style), compare view and the
+  collapsed timeline block, on made-up plans; phone and desktop. The owner picks
   what to build.
 - [x] **L2. Priorities.** What matters, from must have to skip, and hard
   limits, on Travel details; sent to the AI only as the privacy page says.
@@ -314,7 +313,7 @@ above yet: L1 can be done any time, and L2 to L4 don't need H to K.
 
 ## Milestone N: travel history
 
-Built in December 2026 at Josh's request.
+Built in December 2026 at the owner's request.
 
 - [x] **N1. Countries and cities.** Visited or lived, with a year and a note;
   tick on the map, paste a list, add cities; past confirmed stays count by
@@ -333,7 +332,7 @@ Built in December 2026 at Josh's request.
 
 ## Milestone O: shared costs on group trips
 
-Built in December 2026 at Josh's request. See BUILD_PLAN "Shared costs".
+Built in December 2026 at the owner's request. See BUILD_PLAN "Shared costs".
 
 - [x] **O1. Costs and splits.** Description, amount, currency, date, who
   paid; split equally, by shares, by percentage or by amount, always adding
@@ -354,7 +353,7 @@ Built in December 2026 at Josh's request. See BUILD_PLAN "Shared costs".
 
 ## Milestone P: the season bank and "where next"
 
-Built in December 2026 at Josh's request. See BUILD_PLAN "Season bank".
+Built in December 2026 at the owner's request. See BUILD_PLAN "Season bank".
 
 - [x] **P1. The bank.** `Destination` and twelve `SeasonNote`s each: rating,
   crowds, prices, weather, a highlight. 35 starter destinations written from
@@ -379,7 +378,7 @@ Built in December 2026 at Josh's request. See BUILD_PLAN "Season bank".
 
 ## Milestone S: travelling with friends
 
-Built in December 2026 at Josh's request. Three tabs beside "Been there".
+Built in December 2026 at the owner's request. Three tabs beside "Been there".
 
 - [x] **S1. Together** (`/been/together/`). Places been with other people,
   on the map and by person. Not stored: worked out from group-trip stops
@@ -421,7 +420,7 @@ Built in December 2026 at Josh's request. Three tabs beside "Been there".
 
 ## Milestone T: the bucket list
 
-Built in December 2026 at Josh's request. A section of its own in the menu
+Built in December 2026 at the owner's request. A section of its own in the menu
 (`/someday/`). See BUILD_PLAN "The bucket list".
 
 - [x] **T1. Adventures** (`travel/models_bucket.py`, `bucket.py`). A title,
@@ -502,7 +501,7 @@ the placeholder page (`/tailor-made/`) exist.
 
 ## Milestone Q: offers from travel businesses (reverse marketplace)
 
-Planned; see BUILD_PLAN "Offers from travel businesses". Josh: an important
+Planned; see BUILD_PLAN "Offers from travel businesses". The owner: an important
 part of the business. Decide the privacy wording before Q2.
 
 - [x] **Q1. Register interest.** Form on the homepage → `ProviderLead` in
@@ -551,5 +550,5 @@ See BUILD_PLAN "Personal guides". Needs the research agent (F).
 ## Idea: sponsored suggestions for travel businesses
 
 See BUILD_PLAN. **Decision needed first**: it changes the promise not to
-build advertising profiles. Nothing to build until Josh decides.
+build advertising profiles. Nothing to build until the owner decides.
 

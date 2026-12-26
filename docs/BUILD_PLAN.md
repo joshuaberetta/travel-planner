@@ -1,11 +1,11 @@
 # Travel planner: build plan
 
-A small, self-hosted travel planner at **travel.joshuaberetta.com**.
+A small, self-hosted travel planner at **app.vagemo.com**.
 
 ## Goal
 
-A dedicated app, starting simple. Josh has a profile and adds his travels;
-other people (Shantara, later friends) can have accounts and profiles too.
+A dedicated app, starting simple. The owner has a profile and adds his travels;
+other people (a partner, later friends) can have accounts and profiles too.
 Low load: a handful of users.
 
 - A proper map and a nice timeline.
@@ -67,14 +67,14 @@ Done:
 - **Phase 1, MVP**: login, profile, stays and events (HTMX forms), place
   search, map, timeline, list, filters.
 
-### Now: live for Josh
+### Now: live for the owner
 
-*Code done (milestone A); the deploy, uptime check and real data are Josh's.*
+*Code done (milestone A); the deploy, uptime check and real data are the owner's.*
 
 Get the existing app running on the droplet with real data and safe
 operations. No new features.
 
-- Merge to `main`, deploy, DNS for travel.joshuaberetta.com.
+- Merge to `main`, deploy, DNS for app.vagemo.com.
 - Off-site backups, error reporting, uptime check (see "Operations").
 - Transactional email through Resend (needed for password reset, invites
   and alerts; moved forward from Phase 6).
@@ -152,7 +152,7 @@ The feature that sets the app apart. Kept deliberately small.
 
 Budgets, bookings, payments, open sign-up, the agent, the journal, chat,
 custom audiences, mobile app. Each adds a lot of code or risk before anyone
-other than Josh uses the app.
+other than the owner uses the app.
 
 ## Operations
 
@@ -247,7 +247,7 @@ spotting it on Instagram once they are already in the same city.
 - **Near misses**: same place within a few days of each other ("you leave
   Brussels on the 22nd, Anna arrives on the 24th"), or nearby (a few hundred
   km) at the same time. Worth a nudge: one of you could shift a day.
-- **Same destination, different time**: "Liam is going to Tbilisi in
+- **Same destination, different time**: "Robin is going to Tbilisi in
   October, you will be there April–September": useful for tips, lower
   priority, off by default.
 - Each person only gets results from what they may see: if Anna shows me her
@@ -275,7 +275,7 @@ spotting it on Instagram once they are already in the same city.
 
 ## People I know, by place (private)
 
-Added 21 Dec 2026. Many people Josh would happily meet are not travelling and
+Added 21 Dec 2026. Many people the owner would happily meet are not travelling and
 will never have an account: colleagues, old friends, contacts from past
 deployments who live in Nairobi, Geneva or Tbilisi. Today he remembers them on
 the plane or after landing. The app should remind him weeks before.
@@ -337,7 +337,7 @@ links back out to them.
 A view for the owner only, showing everything planned, with money attached.
 
 - **Trip**: optional grouping of stays and events into one journey (e.g.
-  "UK in July": MapAction Forum, then Wales). Has its own notes and budget.
+  "Portugal in May": a conference, then the coast). Has its own notes and budget.
 - **Booking**: flights, trains, buses, car hire, accommodation, tickets.
   Fields: type, provider, confirmation reference, from/to places, departure
   and arrival times (with time zones), seat or room, cost, link, and the
@@ -365,7 +365,7 @@ without manual entry.
 ### Shape
 
 - **Remote MCP server inside the Django app**, at
-  `https://travel.joshuaberetta.com/mcp` (Streamable HTTP), so it can be
+  `https://app.vagemo.com/mcp` (Streamable HTTP), so it can be
   added to Claude as a custom connector and works from the Claude mobile and
   desktop apps.
 - **Auth**: OAuth 2.1 with PKCE and dynamic client registration (what remote
@@ -508,7 +508,7 @@ the MCP spec, and how the app meets it:
 ## Sign-ups, email and subscriptions (experiment)
 
 Purpose: learn the whole flow of an app that could make money (public sign-up,
-transactional email, subscription billing) on a small scale. Josh's own use
+transactional email, subscription billing) on a small scale. The owner's own use
 must keep working whatever happens to billing.
 
 ### Name and domain
@@ -517,7 +517,7 @@ must keep working whatever happens to billing.
   inclination).
 - Domain: **vagemo.com** (spelled with an *e*, matching the name). Not bought
   yet; buy it before setting up DNS and email.
-- travel.joshuaberetta.com can stay as Josh's own instance or redirect.
+- app.vagemo.com can stay as the owner's own instance or redirect.
 
 ### Sign-ups
 
@@ -533,7 +533,7 @@ must keep working whatever happens to billing.
 
 ### Email
 
-- **Resend** (chosen 21 Dec 2026; Josh already has an account), through
+- **Resend** (chosen 21 Dec 2026; the owner already has an account), through
   `django-anymail` (`EMAIL_PROVIDER=resend`). Other providers stay one
   setting away.
 - DNS for the sending domain: SPF, DKIM, DMARC, and a dedicated sender like
@@ -547,7 +547,7 @@ must keep working whatever happens to billing.
 
 ### Subscriptions
 
-- **Paddle Billing** (chosen 21 Dec 2026; Josh already has a Paddle seller
+- **Paddle Billing** (chosen 21 Dec 2026; the owner already has a Paddle seller
   account). Paddle is a *merchant of record*: it is the legal seller, so it
   collects and pays VAT and sales tax worldwide and issues invoices, which
   suits a one-person experiment. Use its HTTP API directly (or the official
@@ -582,7 +582,7 @@ must keep working whatever happens to billing.
   so plans can change without touching views.
 - Grace period on failed payments; downgrading never deletes data, only
   hides paid features.
-- Josh's and invited accounts can be marked complimentary.
+- The owner's and invited accounts can be marked complimentary.
 - Test end to end in Paddle's **sandbox** environment (separate account and
   keys, test cards), with webhooks delivered to a public URL (the staging or
   production site, or a tunnel in development), including failed payments,
@@ -590,7 +590,7 @@ must keep working whatever happens to billing.
   live payments are switched on, so the terms, privacy and refund pages need
   to exist first.
 
-### Plans and prices (proposal, 22 Dec 2026, for Josh to decide)
+### Plans and prices (proposal, 22 Dec 2026, for the owner to decide)
 
 Three plans, each paid one monthly or yearly:
 
@@ -611,7 +611,7 @@ Three plans, each paid one monthly or yearly:
 | Concierge calls (idea) | | | a few included, then per call |
 
 - **Today**: the code and homepage have Plus at €4 a month or €40 a year
-  (17% off). Nothing changes until Josh decides; billing is still off.
+  (17% off). Nothing changes until the owner decides; billing is still off.
 - **Why raise monthly Plus.** Worked example for €4, if the price includes
   20% VAT and Paddle takes 5% + €0.50 (check both): about €2.60 is left, and
   the research agent may spend up to $2 per person a month. €6 leaves about
@@ -720,8 +720,8 @@ briefs. Not built yet: flights, structured advisory and disaster feeds,
 accommodation suggestions, quiet hours, per-trip opt-out, a daily light
 check.*
 
-The app should not wait to be asked. From a rough plan ("Tbilisi base
-April–September, Pakistan motorbike trip early September, Mexico from
+The app should not wait to be asked. From a rough plan ("a base in Lisbon
+April–September, a hiking trip early September, Mexico from
 October") it works out what needs doing, watches for changes, and alerts the
 traveller, like a good assistant who has read the itinerary.
 
@@ -944,7 +944,7 @@ called a *group trip* and its people *members*.)
 
 ## Undecided plans: weighing options
 
-Added 22 Dec 2026. To build later. Josh's example: June and July are open.
+Added 22 Dec 2026. To build later. The owner's example: June and July are open.
 Italy, Spain, somewhere in Latin America, maybe Asia. Which three suit best,
 given what matters to me, and in what order would the places go?
 
@@ -970,7 +970,7 @@ nothing compares them.
 
 - On Travel details, next to interests: a short list of what matters, each
   **must have**, **important**, **nice to have** or **skip**. Suggested ones
-  to pick from, plus your own words. Josh's: getting around without a car,
+  to pick from, plus your own words. The owner's: getting around without a car,
   hiking nearby, easy remote work, and accessibility in the city.
 - "Accessibility" can mean easy to walk and get around, or step-free and
   suitable for a disability. Ask which, never guess. (The second may be
@@ -1215,7 +1215,7 @@ the model in `AGENT_MODEL`; an unknown model is priced as the default.
 
 ## Gear exchange (planned)
 
-Asked for by Josh, 23 Dec 2026: travellers pass kit on to each other.
+Asked for by the owner, 23 Dec 2026: travellers pass kit on to each other.
 Backpacks, boots, tents, sleeping bags, a stove bought for one trek; things
 left behind for whoever comes next; perhaps a lost and found. Not built:
 it is a second product with its own risks, and worth doing in steps.
@@ -1334,7 +1334,7 @@ are going to a certain place.
 **This conflicts with what we promise today.** The privacy policy and the
 homepage say "we don't sell data or build advertising profiles". Doing this
 means changing that promise, in public, before anything is built. It is
-Josh's decision, not a technical one.
+The owner's decision, not a technical one.
 
 If it goes ahead, the version that keeps most of the trust:
 
@@ -1358,7 +1358,7 @@ asked for earn more, with less risk? Suggested: try affiliate links first.
 
 ## Tailor-made trips with local guides and small operators (planned)
 
-Added 22 Dec 2026 at Josh's request. Built so far: a section on the
+Added 22 Dec 2026 at the owner's request. Built so far: a section on the
 homepage, a roadmap entry, and a placeholder page in the app (Trips →
 Tailor-made, `/tailor-made/`) that says what is coming. Nothing else.
 
@@ -1382,7 +1382,7 @@ replies, keeping the plan consistent.
    Vagemo reads replies at first and enters them.
 5. The traveller confirms; items become stays, bookings and to-dos.
 
-**Decided (Josh, 22 Dec 2026): the simple route.** Travellers book and pay
+**Decided (the owner, 22 Dec 2026): the simple route.** Travellers book and pay
 each partner directly; Vagemo charges a visible planning fee and never
 sells a bundle at one price, so it stays a planner and not a package
 organiser. Have a lawyer confirm that reading before the first fee is
@@ -1410,7 +1410,7 @@ accounts, used in the other direction.
 
 ## Offers from travel businesses: a reverse marketplace (planned)
 
-Added 22 Dec 2026 at Josh's request; an important part of how Vagemo earns.
+Added 22 Dec 2026 at the owner's request; an important part of how Vagemo earns.
 Built so far: only the "Register as a provider" form on the homepage, which
 stores a `ProviderLead` for us to write to (admin → Provider leads). No
 provider accounts, no offers, no payments.
@@ -1458,7 +1458,7 @@ offers. Later, possibly a commission on bookings made through an offer.
 shared; the request feed for providers, by area; offers and replies; the
 subscription through Paddle; reporting.
 
-**Open questions for Josh**: wording of the new privacy promise; whether
+**Open questions for the owner**: wording of the new privacy promise; whether
 Plus and Max travellers see offers at all by default (suggested: same
 switch, off); which providers to invite first (suggested: places where the
 demo data and early users already travel); legal review for EU consumer and
@@ -1467,7 +1467,7 @@ platform rules (DSA, P2B regulation) before charging anyone.
 ## Mobile apps (iPhone first, then Android)
 
 Added 22 Dec 2026. High priority for launch, to build later. iPhone first
-because Josh has one to test on.
+because the owner has one to test on.
 
 ### What an app must add
 
@@ -1514,7 +1514,7 @@ Read on Apple's site on 22 Dec 2026; read again before building.
 - If Google or similar sign-in is added, a privacy-friendly one must be too
   (4.8).
 
-### What Josh needs
+### What the owner needs
 
 - An Apple Developer membership ($99 a year). As a company it needs company
   papers, as a person it shows a personal name in the store: decide early.
@@ -1643,39 +1643,6 @@ Own Price" is an earlier take on the hotel side.
   succeeded or stopped.
 - **Legal**: consumer protection, payments, if the app ever takes a fee or
   handles bookings.
-
-## Seed data (Josh's draft 2027 plan)
-
-Dates approximate; marked tentative or idea where noted.
-
-Josh:
-
-| Place | Dates | Category | Status | Notes |
-|---|---|---|---|---|
-| Brussels | 15–22 Jan | work | confirmed | UNDAC refresher |
-| London | 22–24 Jan | personal | confirmed | friend Liam |
-| Luxembourg | 25–29 Jan | work | confirmed | AHA/RISA |
-| Sri Lanka south coast | 29 Jan–20 Feb | joint | confirmed | |
-| Ethiopia | week of 22 Feb | work | confirmed | WFP HIA |
-| Geneva | 1–5 Mar | work | confirmed | HNPW |
-| Cape Town | 6 Mar–15 Apr | joint | confirmed | wedding 9–11 Apr |
-| Tbilisi | 16 Apr–19 Sep | joint | tentative | base |
-| Abu Dhabi | 10–14 May | work | idea | Understanding Risk |
-| Brussels | 1–2 Jun | work | idea | European Humanitarian Forum |
-| Seoul | June | work | tentative | workshop |
-| Athi River, Kenya | 15–20 Jun | work | confirmed | HEAT |
-| China | late June | work | tentative | UNDAC induction |
-| UK | 10–11 Jul | work | confirmed | MapAction Forum |
-| Wales | 12–18 Jul | personal | confirmed | with Liam |
-| Peaks of the Balkans | last week of Aug | personal | confirmed | with Liam |
-| Pakistan | first half of Sep | personal | tentative | motorbike trip |
-| Finland | ~20–25 Sep | work | tentative | team week |
-| Norway | late Sep/early Oct | work | tentative | UNDAC refresher |
-| Mexico (Oaxaca or Mérida) | Oct–Dec | joint | tentative | base |
-| Brazil | November | work | tentative | UNDAC induction |
-
-Shantara: Thailand 1–28 Jan; Sri Lanka 29 Jan–5 Mar; Cape Town 6 Mar–15 Apr;
-Tbilisi 16 Apr–3 Oct (tentative); Mexico 4 Oct–20 Dec (tentative).
 
 ## Principles
 

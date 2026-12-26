@@ -15,8 +15,8 @@ def current_code(secret):
 
 class TwoFactorTests(TestCase):
     def setUp(self):
-        self.user = make_user("josh")
-        self.user.email = "josh@example.com"
+        self.user = make_user("jody")
+        self.user.email = "jody@example.com"
         self.user.save()
 
     def test_profile_shows_status_and_link(self):
@@ -39,7 +39,7 @@ class TwoFactorTests(TestCase):
         TOTP.activate(self.user, secret)
         self.assertTrue(Authenticator.objects.filter(user=self.user).exists())
         resp = self.client.post(
-            reverse("account_login"), {"login": "josh", "password": "pw-12345-test"}
+            reverse("account_login"), {"login": "jody", "password": "pw-12345-test"}
         )
         self.assertRedirects(resp, reverse("mfa_authenticate"), fetch_redirect_response=False)
         # Not logged in yet.
@@ -51,10 +51,10 @@ class TwoFactorTests(TestCase):
 
 class EmailTests(TestCase):
     def test_password_reset_email_is_sent(self):
-        user = make_user("josh")
-        user.email = "josh@example.com"
+        user = make_user("jody")
+        user.email = "jody@example.com"
         user.save()
-        self.client.post(reverse("account_reset_password"), {"email": "josh@example.com"})
+        self.client.post(reverse("account_reset_password"), {"email": "jody@example.com"})
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("[Travel]", mail.outbox[0].subject)
 

@@ -25,7 +25,7 @@ class LookTests(TestCase):
         self.assertContains(resp, "errorlist")
 
     def test_map_needs_nothing_from_elsewhere(self):
-        self.client.force_login(make_user("josh"))
+        self.client.force_login(make_user("jody"))
         resp = self.client.get(reverse("travel:map"))
         self.assertNotContains(resp, 'src="http')
         self.assertNotContains(resp, 'href="http')
@@ -34,18 +34,18 @@ class LookTests(TestCase):
         self.assertIsNotNone(finders.find("js/theme.js"))
 
     def test_only_old_default_colours_change(self):
-        josh, eve = make_user("josh").person, make_user("eve").person
-        josh.colour, eve.colour = "#EA580C", "#123456"
-        josh.save()
+        jody, eve = make_user("jody").person, make_user("eve").person
+        jody.colour, eve.colour = "#EA580C", "#123456"
+        jody.save()
         eve.save()
         softer.soften(apps, None)
-        josh.refresh_from_db()
+        jody.refresh_from_db()
         eve.refresh_from_db()
-        self.assertEqual((josh.colour, eve.colour), ("#f2a0a0", "#123456"))
+        self.assertEqual((jody.colour, eve.colour), ("#f2a0a0", "#123456"))
         # Then the map inks of the paper look, again only for the defaults.
         inks.ink(apps, None)
-        josh.refresh_from_db()
+        jody.refresh_from_db()
         eve.refresh_from_db()
-        self.assertEqual((josh.colour, eve.colour), ("#cf7a4d", "#123456"))
+        self.assertEqual((jody.colour, eve.colour), ("#cf7a4d", "#123456"))
         self.assertEqual(list(softer.SOFTER.values()), list(inks.INKS))
         self.assertEqual(list(inks.INKS.values()), PALETTE)

@@ -14,8 +14,8 @@ from .pages import props
 
 class LevelTests(TestCase):
     def setUp(self):
-        self.shan = make_user("shantara")
-        self.josh = make_user("josh")
+        self.shan = make_user("shira")
+        self.jody = make_user("jody")
         self.venue = make_place("Hotel Secret", 41.70123, 44.80456, "GE")
         self.venue.city = "Tbilisi"
         self.venue.save()
@@ -38,7 +38,7 @@ class LevelTests(TestCase):
             notes="ev notes",
         )
         self.private = make_stay(self.shan.person, self.venue, title="Private trip")
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
 
     def feed(self):
         return self.client.get(reverse("travel:data_json")).json()
@@ -62,7 +62,7 @@ class LevelTests(TestCase):
         self.assertEqual(self.page("travel:stay_detail", self.stay.code).status_code, 404)
 
     def test_busy(self):
-        follow(self.josh, self.shan, "busy")
+        follow(self.jody, self.shan, "busy")
         [row] = self.feed()["stays"]
         self.assertEqual(row["title"], "Away")
         self.assertIsNone(row["place"])
@@ -84,7 +84,7 @@ class LevelTests(TestCase):
         self.assert_never_leaks()
 
     def test_location(self):
-        follow(self.josh, self.shan, "location")
+        follow(self.jody, self.shan, "location")
         [row] = self.feed()["stays"]
         self.assertEqual(row["title"], "Tbilisi, GE")
         self.assertEqual(row["place"]["name"], "Tbilisi")
@@ -93,14 +93,14 @@ class LevelTests(TestCase):
         self.assertEqual(row["status"], "tentative")
         self.assertEqual(self.feed()["events"], [])
         resp = self.page("travel:stay_detail", self.stay.code)
-        self.assertContains(resp, "shantara in Tbilisi, GE")
+        self.assertContains(resp, "shira in Tbilisi, GE")
         for secret in ["Secret retreat", "Hotel Secret", "anna", "Hidden dinner", "41.70123"]:
             self.assertNotContains(resp, secret)
         self.assertNotContains(self.page("travel:stay_list"), "Secret retreat")
         self.assert_never_leaks()
 
     def test_details(self):
-        follow(self.josh, self.shan, "details")
+        follow(self.jody, self.shan, "details")
         [row] = self.feed()["stays"]
         self.assertEqual(row["title"], "Secret retreat")
         self.assertEqual(row["category"], "work")
@@ -116,13 +116,13 @@ class LevelTests(TestCase):
         self.assert_never_leaks()
 
     def test_filters_do_not_reveal_hidden_fields(self):
-        follow(self.josh, self.shan, "location")
+        follow(self.jody, self.shan, "location")
         url = reverse("travel:data_json")
         # Category is hidden at Location level, so a category filter must not
         # match (which would reveal it).
         self.assertEqual(self.client.get(url, {"category": "work"}).json()["stays"], [])
         self.assertEqual(len(self.client.get(url, {"status": "tentative"}).json()["stays"]), 1)
-        follow_obj = self.josh.following.get()
+        follow_obj = self.jody.following.get()
         follow_obj.level = "busy"
         follow_obj.save()
         self.assertEqual(self.client.get(url, {"status": "tentative"}).json()["stays"], [])
@@ -138,19 +138,19 @@ class LevelTests(TestCase):
         self.assertContains(self.page("travel:stay_detail", self.stay.code), "door code")
 
     def test_level_for(self):
-        follow(self.josh, self.shan, "location")
-        self.assertEqual(access.level_for(self.josh, self.stay), access.Level.LOCATION)
-        self.assertEqual(access.level_for(self.josh, self.private), access.Level.NONE)
+        follow(self.jody, self.shan, "location")
+        self.assertEqual(access.level_for(self.jody, self.stay), access.Level.LOCATION)
+        self.assertEqual(access.level_for(self.jody, self.private), access.Level.NONE)
         self.assertEqual(access.level_for(self.shan, self.stay), access.Level.OWNER)
         event = self.stay.events.get()
-        self.assertEqual(access.level_for(self.josh, event), access.Level.NONE)
+        self.assertEqual(access.level_for(self.jody, event), access.Level.NONE)
 
     def test_one_way(self):
-        follow(self.josh, self.shan, "details")
+        follow(self.jody, self.shan, "details")
         mine = make_stay(
-            self.josh.person,
+            self.jody.person,
             self.venue,
-            title="Josh trip",
+            title="Jody trip",
             start=date(2027, 3, 1),
             end=date(2027, 3, 5),
             visibility=Visibility.FRIENDS,
@@ -161,7 +161,7 @@ class LevelTests(TestCase):
 class OwnListTests(TestCase):
     def test_owner_rows_show_everything(self):
         # Regression: the Level enum passed to templates must not be called.
-        user = make_user("josh")
+        user = make_user("jody")
         make_stay(user.person, make_place(), title="My trip", category="work")
         self.client.force_login(user)
         resp = self.client.get(reverse("travel:stay_list"))

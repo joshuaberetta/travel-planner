@@ -53,7 +53,7 @@ subscriptions · the Anthropic SDK for the research agent.
   the latest through the connector.
 - Private calendar feed (iCal) to subscribe to from Google, Apple or Outlook;
   optional bookings and people you follow.
-- `seed` command with Josh's and Shantara's draft 2027 plan.
+- `seed_demo` command with a made-up traveller and plan.
 
 **Sharing and friends**
 
@@ -157,7 +157,7 @@ Needs Python 3.12+ and Node 22+.
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
 python manage.py migrate
-python manage.py seed            # prints passwords for users josh and shantara
+python manage.py seed_demo       # a made-up traveller, maya, with a year of plans
 (cd frontend && npm ci && npm run build)   # the pages; once, and after front-end changes
 python manage.py runserver
 ```
@@ -165,7 +165,7 @@ python manage.py runserver
 Open http://localhost:8000. While working on the front end, run
 `npm run dev` in `frontend/` and start Django with
 `VITE_DEV_SERVER=http://localhost:5173` for instant reloads. How the two
-halves fit together is in `frontend/README.md`. `/admin/` works for josh (a superuser in the seed).
+halves fit together is in `frontend/README.md`. `/admin/` needs a superuser (`python manage.py createsuperuser`).
 
 Tests and lint:
 
@@ -186,7 +186,7 @@ The stack is three containers: `db` (Postgres 16), `web` (gunicorn), `caddy`
 (HTTPS with automatic Let's Encrypt certificates). Migrations run when `web`
 starts. A 1 GB droplet is plenty.
 
-1. **DNS**: add an `A` record `travel.joshuaberetta.com` → the droplet's IPv4
+1. **DNS**: add an `A` record `app.vagemo.com` → the droplet's IPv4
    address (and `AAAA` for IPv6 if the droplet has one). Caddy cannot get a
    certificate until this resolves.
 2. **Firewall**: allow 22, 80 and 443 (DigitalOcean cloud firewall and/or
@@ -209,8 +209,8 @@ starts. A 1 GB droplet is plenty.
    docker compose exec web python manage.py createsuperuser
    ```
    Make other accounts in `/admin/` (Users → Add). Or, for a demo, load the
-   seed data: `docker compose exec web python manage.py seed`.
-6. **Check**: `https://travel.joshuaberetta.com/healthz` returns `ok`. Once
+   demo data (a made-up traveller): `docker compose exec web python manage.py seed_demo`.
+6. **Check**: `https://app.vagemo.com/healthz` returns `ok`. Once
    HTTPS has worked for a while, set `DJANGO_HSTS_SECONDS=31536000` in `.env`
    and `docker compose up -d`.
 

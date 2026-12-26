@@ -58,9 +58,14 @@ permissions, the payment webhook and file storage were sound.
 4. **A ceiling on model spending.** Set `AGENT_GLOBAL_MONTHLY_BUDGET_USD` in
    `.env` to a figure you are happy to lose in a bad month. It is 0 (no
    ceiling) unless set.
-5. **The `seed` command** loads a real draft plan with real names. It is in a
-   public repository. Removing it from the code is easy; removing it from the
-   history is a rewrite of history and was not done.
+5. **Real names in the history.** The `seed` command held a real draft plan
+   with real names, and tests and planning notes used real first names. All of
+   that is out of the current code (26 Dec 2026), but the repository is public
+   and every earlier commit, and several old branches, still hold it. Taking
+   it out means rewriting history, which cannot be undone, changes every
+   commit id, and needs old branches deleted and a forced push to `main`.
+   Making the repository private hides it at once, though anyone who already
+   copied it keeps their copy.
 
 ## Steps on the server
 

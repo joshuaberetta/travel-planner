@@ -33,9 +33,9 @@ class ConnectorFlow(TestCase):
     """What Claude does, step by step."""
 
     def setUp(self):
-        self.josh = make_user("josh", "pw-josh-123")
+        self.jody = make_user("jody", "pw-jody-123")
         self.eve = make_user("eve")
-        make_stay(self.josh.person, title="Forum", visibility=Visibility.FRIENDS)
+        make_stay(self.jody.person, title="Forum", visibility=Visibility.FRIENDS)
         make_stay(
             self.eve.person,
             make_place("Lisbon", 38.72, -9.14, "PT"),
@@ -44,7 +44,7 @@ class ConnectorFlow(TestCase):
             title="Secret retreat",
             visibility=Visibility.FRIENDS,
         )
-        share(self.eve, self.josh, level="location")
+        share(self.eve, self.jody, level="location")
 
     # --- helpers -----------------------------------------------------------
 
@@ -64,7 +64,7 @@ class ConnectorFlow(TestCase):
 
     def authorize(self, client_id, scope="read", grant=None):
         verifier, challenge = pkce()
-        self.client.login(username="josh", password="pw-josh-123")
+        self.client.login(username="jody", password="pw-jody-123")
         params = {
             "response_type": "code",
             "client_id": client_id,
@@ -188,7 +188,7 @@ class ConnectorFlow(TestCase):
 
     def test_pkce_is_required(self):
         client_id = self.register().json()["client_id"]
-        self.client.login(username="josh", password="pw-josh-123")
+        self.client.login(username="jody", password="pw-jody-123")
         r = self.client.get(
             "/o/authorize/",
             {"response_type": "code", "client_id": client_id, "redirect_uri": CLAUDE},
@@ -297,14 +297,14 @@ class ConnectorFlow(TestCase):
 
     def test_disconnect_from_profile(self):
         _, tokens = self.connect()
-        self.client.login(username="josh", password="pw-josh-123")
+        self.client.login(username="jody", password="pw-jody-123")
         page = self.client.get("/profile/")
         self.assertContains(page, "Claude")
-        (app,) = mcp_auth.connected_apps(self.josh)
+        (app,) = mcp_auth.connected_apps(self.jody)
         (shown,) = props(self.client, "/profile/")["apps"]
         self.assertEqual(shown["disconnect_url"], f"/profile/apps/{app.pk}/disconnect/")
         self.client.post(shown["disconnect_url"])
-        self.assertEqual(list(mcp_auth.connected_apps(self.josh)), [])
+        self.assertEqual(list(mcp_auth.connected_apps(self.jody)), [])
         self.assertEqual(self.rpc(tokens["access_token"], "ping").status_code, 401)
         # Someone else cannot disconnect it for you.
         self.client.login(username="eve", password="pw-12345-test")

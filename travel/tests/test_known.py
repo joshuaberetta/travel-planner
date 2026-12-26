@@ -21,9 +21,9 @@ def run(*args):
 @override_settings(SITE_URL="https://travel.example.com")
 class KnownPeopleTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
-        self.josh.email = "josh@example.com"
-        self.josh.save()
+        self.jody = make_user("jody")
+        self.jody.email = "jody@example.com"
+        self.jody.save()
         self.today = timezone.localdate()
         self.nairobi = make_place("Nairobi", -1.29, 36.82, "KE")
         self.athi = make_place("Athi River", -1.45, 36.98, "KE")  # ~25 km
@@ -31,17 +31,17 @@ class KnownPeopleTests(TestCase):
         self.geneva = make_place("Geneva", 46.2, 6.14, "CH")
         start = self.today + timedelta(days=10)
         self.trip = make_stay(
-            self.josh.person, self.athi, start=start, end=start + timedelta(days=5), title="HEAT"
+            self.jody.person, self.athi, start=start, end=start + timedelta(days=5), title="HEAT"
         )
-        self.wanjiru = make_contact(self.josh, "Wanjiru")
+        self.wanjiru = make_contact(self.jody, "Wanjiru")
         self.kp = KnownPerson.objects.create(
-            owner=self.josh, person=self.wanjiru, reach_out="wanjiru@example.org", tags="colleague"
+            owner=self.jody, person=self.wanjiru, reach_out="wanjiru@example.org", tags="colleague"
         )
         KnownPlace.objects.create(known=self.kp, place=self.nairobi)
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
 
     def matches(self):
-        return known.matches_for_stays(self.josh, [self.trip]).get(self.trip.pk, [])
+        return known.matches_for_stays(self.jody, [self.trip]).get(self.trip.pk, [])
 
     def test_city_match(self):
         [m] = self.matches()
@@ -77,7 +77,7 @@ class KnownPeopleTests(TestCase):
         anna = make_user("anna")
         self.trip.visibility = Visibility.FRIENDS
         self.trip.save()
-        follow(anna, self.josh, "details")
+        follow(anna, self.jody, "details")
         self.client.force_login(anna)
         resp = self.client.get(url)
         self.assertEqual(resp.status_code, 200)
@@ -104,12 +104,12 @@ class KnownPeopleTests(TestCase):
         self.kp.save()
         run()
         self.assertEqual(mail.outbox, [])
-        self.assertEqual(known.due(self.josh, today=self.today + timedelta(days=2)), [])
-        self.assertEqual(len(known.due(self.josh, today=self.today + timedelta(days=3))), 1)
+        self.assertEqual(known.due(self.jody, today=self.today + timedelta(days=2)), [])
+        self.assertEqual(len(known.due(self.jody, today=self.today + timedelta(days=3))), 1)
 
     def test_reminders_off(self):
-        self.josh.profile.reach_out_weeks = 0
-        self.josh.profile.save()
+        self.jody.profile.reach_out_weeks = 0
+        self.jody.profile.save()
         run()
         self.assertEqual(mail.outbox, [])
 
@@ -123,12 +123,12 @@ class KnownPeopleTests(TestCase):
         resp = self.post_action("skip")
         self.assertRedirects(resp, reverse("travel:stay_detail", args=[self.trip.code]))
         self.assertEqual(ReachOut.objects.get().status, "skipped")
-        self.assertEqual(known.due(self.josh), [])
+        self.assertEqual(known.due(self.jody), [])
         self.post_action("undo")
-        self.assertEqual(len(known.due(self.josh)), 1)
+        self.assertEqual(len(known.due(self.jody)), 1)
         self.post_action("snooze")
-        self.assertEqual(known.due(self.josh), [])
-        self.assertEqual(len(known.due(self.josh, today=self.today + timedelta(days=7))), 1)
+        self.assertEqual(known.due(self.jody), [])
+        self.assertEqual(len(known.due(self.jody, today=self.today + timedelta(days=7))), 1)
         self.post_action("met")
         self.kp.refresh_from_db()
         self.assertEqual(self.kp.last_met, self.today)
@@ -152,7 +152,7 @@ class KnownPeopleTests(TestCase):
             },
         )
         self.assertTrue(KnownPlace.objects.filter(known=self.kp, place=self.geneva).exists())
-        self.client.post(url, {"k-tags": "colleague, host", "k-how_known": "UNDAC"})
+        self.client.post(url, {"k-tags": "colleague, host", "k-how_known": "Northwind"})
         self.kp.refresh_from_db()
         self.assertEqual(self.kp.tag_list, ["colleague", "host"])
         kp = KnownPlace.objects.get(place=self.geneva)
@@ -161,11 +161,11 @@ class KnownPeopleTests(TestCase):
 
     def test_notes_on_followed_friend_but_not_strangers_or_self(self):
         anna, eve = make_user("anna"), make_user("eve")
-        follow(self.josh, anna, "busy")
+        follow(self.jody, anna, "busy")
         self.assertEqual(
             self.client.get(reverse("travel:known_edit", args=[anna.person.pk])).status_code, 200
         )
-        for p in [eve.person, self.josh.person]:
+        for p in [eve.person, self.jody.person]:
             resp = self.client.get(reverse("travel:known_edit", args=[p.pk]))
             self.assertEqual(resp.status_code, 404)
 
@@ -182,8 +182,8 @@ class KnownPeopleTests(TestCase):
         self.assertEqual(known.upcoming(eve), {})
 
     def test_unsubscribe_reach_out(self):
-        token = notify.unsubscribe_token(self.josh, "reach_out")
+        token = notify.unsubscribe_token(self.jody, "reach_out")
         self.client.post(reverse("travel:unsubscribe", args=[token]))
-        self.josh.profile.refresh_from_db()
-        self.assertEqual(self.josh.profile.reach_out_weeks, 0)
-        self.assertEqual(self.josh.profile.overlap_emails, "weekly")
+        self.jody.profile.refresh_from_db()
+        self.assertEqual(self.jody.profile.reach_out_weeks, 0)
+        self.assertEqual(self.jody.profile.overlap_emails, "weekly")

@@ -21,11 +21,11 @@ from .factories import follow, make_place, make_stay, make_user
 
 class Base(TestCase):
     def setUp(self):
-        self.josh, self.liam, self.sam = make_user("josh"), make_user("liam"), make_user("sam")
+        self.jody, self.lian, self.sam = make_user("jody"), make_user("lian"), make_user("sam")
         self.today = timezone.localdate()
         self.lisbon = make_place("Lisbon", 38.72, -9.14, "PT")
         self.tokyo = make_place("Tokyo", 35.68, 139.69, "JP")
-        self.stay = make_stay(self.josh.person, self.lisbon, self.day(10), self.day(20))
+        self.stay = make_stay(self.jody.person, self.lisbon, self.day(10), self.day(20))
         self.url = reverse("travel:whats_on")
 
     def day(self, n):
@@ -63,28 +63,28 @@ class NearTests(Base):
         self.event("Too far", place=porto)
         sintra = make_place("Sintra", 38.8, -9.38, "PT")
         self.event("A walk nearby", place=sintra, kind="outdoors")
-        self.assertEqual(self.titles(self.josh), [["A walk nearby", "Fado night"]])
-        self.assertEqual(self.titles(self.liam), [])  # no plans, no home
+        self.assertEqual(self.titles(self.jody), [["A walk nearby", "Fado night"]])
+        self.assertEqual(self.titles(self.lian), [])  # no plans, no home
 
     def test_what_you_like_comes_first(self):
         self.event("Market", n=11, kind="market")
         self.event("Fado night", n=15)
-        whatson.set_likes(self.josh, ["music", "meetup", "nonsense"])
-        self.assertEqual(whatson.likes(self.josh), ["music"])
-        self.assertEqual(self.titles(self.josh), [["Fado night", "Market"]])
+        whatson.set_likes(self.jody, ["music", "meetup", "nonsense"])
+        self.assertEqual(whatson.likes(self.jody), ["music"])
+        self.assertEqual(self.titles(self.jody), [["Fado night", "Market"]])
 
     def test_at_home_between_stays(self):
-        profile = self.liam.profile
+        profile = self.lian.profile
         profile.home_base = self.lisbon
         profile.save()
         self.event(n=5)
-        self.assertEqual(self.titles(self.liam), [["Fado night"]])
-        (spot,) = whatson.spots(self.liam)
+        self.assertEqual(self.titles(self.lian), [["Fado night"]])
+        (spot,) = whatson.spots(self.lian)
         self.assertIsNone(spot.stay)
 
     def test_the_page_the_dashboard_and_the_day_before_email(self):
         self.event()
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         (place,) = pages.props(self.client, self.url)["places"]
         self.assertEqual((place["city"], place["days"]), ("Lisbon", 10))
         self.assertEqual(place["events"][0]["url"], "https://example.com/fado")
@@ -92,13 +92,13 @@ class NearTests(Base):
             pages.props(self.client, reverse("travel:dashboard"))["on"][0]["title"], "Fado night"
         )
         self.assertEqual([e["title"] for e in notes.day_before(self.stay)["on"]], ["Fado night"])
-        self.josh.email = "josh@example.com"
-        self.josh.save()
+        self.jody.email = "jody@example.com"
+        self.jody.save()
         self.assertTrue(notes.send_day_before(self.stay))
         self.assertIn("Fado night", mail.outbox[0].body)
 
     def test_saving_preferences_from_the_page(self):
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         self.client.post(self.url, {"do": "kinds", "kind": ["food", "sport"]})
         self.assertEqual(pages.props(self.client, self.url)["liked"], ["food", "sport"])
 
@@ -107,28 +107,28 @@ class AddTests(Base):
     def test_a_travellers_event_needs_a_link_and_is_seen_by_everyone_there(self):
         data = {"title": "Jazz in the park", "kind": "music", "starts": self.day(12)}
         with self.assertRaises(services.ServiceError):
-            whatson.add(self.liam, self.lisbon, data)
+            whatson.add(self.lian, self.lisbon, data)
         with self.assertRaises(services.ServiceError):
-            whatson.add(self.liam, self.lisbon, {**data, "url": "javascript:alert(1)"})
-        whatson.add(self.liam, self.lisbon, {**data, "url": "https://example.com/jazz"})
+            whatson.add(self.lian, self.lisbon, {**data, "url": "javascript:alert(1)"})
+        whatson.add(self.lian, self.lisbon, {**data, "url": "https://example.com/jazz"})
         with self.assertRaises(services.ServiceError):  # the same one twice
-            whatson.add(self.liam, self.lisbon, {**data, "url": "https://example.com/jazz"})
-        self.assertEqual(self.titles(self.josh), [["Jazz in the park"]])
+            whatson.add(self.lian, self.lisbon, {**data, "url": "https://example.com/jazz"})
+        self.assertEqual(self.titles(self.jody), [["Jazz in the park"]])
 
     def test_days_must_be_ahead(self):
         for n in (-2, 500):
             with self.assertRaises(services.ServiceError):
-                self.meetup(self.liam, n=n)
+                self.meetup(self.lian, n=n)
 
     def test_reports_take_a_travellers_entry_off(self):
-        h = self.meetup(self.liam)
+        h = self.meetup(self.lian)
         for name in ("a", "b", "c"):
             whatson.report(make_user(name), h.pk)
-        self.assertEqual(self.titles(self.josh), [[]])
+        self.assertEqual(self.titles(self.jody), [[]])
         self.assertEqual(Happening.objects.get(pk=h.pk).hidden, True)
 
     def test_adding_and_taking_off_from_the_pages(self):
-        self.client.force_login(self.liam)
+        self.client.force_login(self.lian)
         form = {
             "kind": "meetup", "title": "Coffee and a walk", "starts": self.day(12).isoformat(),
             "time": "10:00", "audience": "everyone",
@@ -138,52 +138,52 @@ class AddTests(Base):
         answer = self.client.post(reverse("travel:whats_on_add"), form)
         self.assertEqual(answer.status_code, 302, getattr(answer, "content", b"")[:300])
         h = Happening.objects.get()
-        self.assertEqual((h.kind, h.city, h.added_by), ("meetup", "Lisbon", self.liam))
-        self.client.force_login(self.josh)
+        self.assertEqual((h.kind, h.city, h.added_by), ("meetup", "Lisbon", self.lian))
+        self.client.force_login(self.jody)
         self.assertEqual(self.client.post(self.url, {"do": "remove", "id": h.pk}).status_code, 404)
-        self.client.force_login(self.liam)
+        self.client.force_login(self.lian)
         self.client.post(self.url, {"do": "remove", "id": h.pk})
         self.assertFalse(Happening.objects.exists())
 
 
 class MeetupTests(Base):
     def test_everyone_or_friends_only_and_never_the_blocked(self):
-        self.meetup(self.liam, audience="friends")
-        self.assertEqual(self.titles(self.josh), [[]])
-        follow(self.josh, self.liam)
-        self.assertEqual(self.titles(self.josh), [["Coffee"]])
+        self.meetup(self.lian, audience="friends")
+        self.assertEqual(self.titles(self.jody), [[]])
+        follow(self.jody, self.lian)
+        self.assertEqual(self.titles(self.jody), [["Coffee"]])
         Happening.objects.update(audience="everyone")
         make_stay(self.sam.person, self.lisbon, self.day(10), self.day(20))
         self.assertEqual(self.titles(self.sam), [["Coffee"]])
-        Block.objects.create(blocker=self.liam, blocked=self.sam)
+        Block.objects.create(blocker=self.lian, blocked=self.sam)
         self.assertEqual(self.titles(self.sam), [[]])
 
     def test_saying_you_are_in(self):
-        h = self.meetup(self.liam)
-        self.client.force_login(self.josh)
+        h = self.meetup(self.lian)
+        self.client.force_login(self.jody)
         self.client.post(self.url, {"do": "join", "id": h.pk})
         self.client.post(self.url, {"do": "join", "id": h.pk})
         self.assertEqual(h.going.count(), 1)
         (row,) = pages.props(self.client, self.url)["places"][0]["events"]
-        self.assertEqual((row["in"], row["names"], row["by"]), (True, ["josh"], "liam"))
+        self.assertEqual((row["in"], row["names"], row["by"]), (True, ["jody"], "lian"))
         # Someone who isn't in sees how many, not who.
         make_stay(self.sam.person, self.lisbon, self.day(10), self.day(20))
         self.assertEqual(whatson.who(self.sam, h), [])
-        self.assertEqual(whatson.who(self.liam, h), ["josh"])
+        self.assertEqual(whatson.who(self.lian, h), ["jody"])
         self.client.post(self.url, {"do": "leave", "id": h.pk})
         self.assertEqual(h.going.count(), 0)
 
     def test_not_your_own_and_not_an_event(self):
         with self.assertRaises(services.ServiceError):
-            whatson.join(self.liam, self.meetup(self.liam).pk)
+            whatson.join(self.lian, self.meetup(self.lian).pk)
         with self.assertRaises(services.ServiceError):
-            whatson.join(self.josh, self.event().pk)
+            whatson.join(self.jody, self.event().pk)
 
 
 @override_settings(AGENT_ENABLED=True, ANTHROPIC_API_KEY="test")
 class ResearchTests(Base):
     def test_what_is_wanted_soonest_first_and_not_again_while_fresh(self):
-        make_stay(self.liam.person, self.tokyo, self.day(3), self.day(5))
+        make_stay(self.lian.person, self.tokyo, self.day(3), self.day(5))
         make_stay(self.sam.person, self.lisbon, self.day(12), self.day(14))  # the same city-month
         make_stay(self.sam.person, self.tokyo, self.day(400), self.day(410))  # too far off
         porto = make_place("Porto", 41.15, -8.61, "PT")
@@ -231,12 +231,12 @@ class ResearchTests(Base):
             found, _usage = whatson_research.research(target)
         self.assertEqual(found, 1)
         self.assertEqual(call.call_args.kwargs["tool"]["name"], "record_events")
-        self.assertNotIn("josh", call.call_args.args[0])
+        self.assertNotIn("jody", call.call_args.args[0])
         self.assertEqual(HappeningSearch.objects.get().found, 1)
 
     @override_settings(EVENTS_PER_RUN=1, EVENTS_PER_MONTH=2)
     def test_the_hourly_run_keeps_to_its_allowance_and_notes_failures(self):
-        make_stay(self.liam.person, self.tokyo, self.day(3), self.day(5))
+        make_stay(self.lian.person, self.tokyo, self.day(3), self.day(5))
         with mock.patch("travel.agent.call", side_effect=agent.AgentError("nothing")) as call:
             self.assertEqual(whatson_research.run_due(), (0, 0))
             self.assertEqual(call.call_count, 1)
@@ -348,7 +348,7 @@ class PartnerLinkTests(Base):
     def setUp(self):
         super().setUp()
         self.stay = make_stay(
-            self.josh.person,
+            self.jody.person,
             self.lisbon,
             self.today + timedelta(days=20),
             self.today + timedelta(days=27),
@@ -357,25 +357,25 @@ class PartnerLinkTests(Base):
     def test_offers_what_is_configured_and_still_needed(self):
         from travel import affiliate
 
-        kinds = [o.kind for o in affiliate.offers(self.josh, self.stay)]
+        kinds = [o.kind for o in affiliate.offers(self.jody, self.stay)]
         self.assertEqual(kinds, ["lodging", "activities"])
-        self.assertEqual(affiliate.offers(self.liam, self.stay), [])
+        self.assertEqual(affiliate.offers(self.lian, self.stay), [])
         self.stay.no_lodging_needed = True
         self.stay.save()
-        self.assertEqual([o.kind for o in affiliate.offers(self.josh, self.stay)], ["activities"])
+        self.assertEqual([o.kind for o in affiliate.offers(self.jody, self.stay)], ["activities"])
 
     @override_settings(AFFILIATE_LINKS={k: ("", "") for k in LINKS})
     def test_nothing_is_offered_without_a_partner(self):
         from travel import affiliate, dashboard
 
-        self.assertEqual(affiliate.offers(self.josh, self.stay), [])
-        self.assertIsNone(dashboard.actions(self.josh)[0].offer)
+        self.assertEqual(affiliate.offers(self.jody, self.stay), [])
+        self.assertIsNone(dashboard.actions(self.jody)[0].offer)
 
     def test_a_click_is_counted_and_sent_on(self):
         from travel import business
         from travel.models import AffiliateClick
 
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         response = self.client.get(reverse("travel:go", args=["lodging", self.stay.code]))
         self.assertEqual(response.status_code, 302)
         self.assertEqual(
@@ -390,17 +390,17 @@ class PartnerLinkTests(Base):
     def test_only_for_your_own_stay_and_a_known_kind(self):
         from travel.models import AffiliateClick
 
-        self.client.force_login(self.liam)
+        self.client.force_login(self.lian)
         url = reverse("travel:go", args=["lodging", self.stay.code])
         self.assertEqual(self.client.get(url).status_code, 404)
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         for kind in ("insurance", "flights"):
             url = reverse("travel:go", args=[kind, self.stay.code])
             self.assertEqual(self.client.get(url).status_code, 404)
         self.assertEqual(AffiliateClick.objects.count(), 0)
 
     def test_the_dashboard_and_the_stay_page_carry_the_link(self):
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         action = pages.props(self.client, reverse("travel:dashboard"))["actions"][0]
         self.assertIn("Roomly", action["offer"]["text"])
         offers = pages.props(self.client, reverse("travel:stay_detail", args=[self.stay.code]))
@@ -427,7 +427,7 @@ class OfficeTests(Base):
             starts=self.today,
             ends=self.today,
             by=Happening.By.PERSON,
-            added_by=self.liam,
+            added_by=self.lian,
             url="https://example.com/x",
         )
 
@@ -446,11 +446,11 @@ class OfficeTests(Base):
         from travel import office
 
         self.assertTrue(office.allowed(self.boss))
-        self.assertFalse(office.allowed(self.josh))
-        self.assertIn("error", self.call(self.josh, "office_figures"))
+        self.assertFalse(office.allowed(self.jody))
+        self.assertIn("error", self.call(self.jody, "office_figures"))
         self.assertIn("error", self.call(self.boss, "office_figures", scopes=("read",)))
         self.assertNotIn("error", self.call(self.boss, "office_figures"))
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         self.assertEqual(self.client.get(reverse("travel:office")).status_code, 404)
         self.assertFalse(
             pages.page(self.client, reverse("travel:dashboard"))["shared"]["user"]["office"]
@@ -460,7 +460,7 @@ class OfficeTests(Base):
         from travel import office
         from travel.models import Proposal
 
-        whatson.report(self.josh, self.event.pk)
+        whatson.report(self.jody, self.event.pk)
         self.assertEqual(office.reports()["events"][0]["reports"], 1)
         reply = self.call(
             self.boss,
@@ -476,7 +476,7 @@ class OfficeTests(Base):
         self.assertFalse(self.event.hidden)
         p = Proposal.objects.get()
         with self.assertRaises(services.NotFound):
-            office.decide(self.josh, p.pk, True)
+            office.decide(self.jody, p.pk, True)
         self.client.force_login(self.boss)
         self.client.post(reverse("travel:office"), {"do": "approve", "id": p.pk})
         self.event.refresh_from_db()
@@ -509,7 +509,7 @@ class OfficeTests(Base):
                 office.propose(self.boss, "hide_event", "Take something off", payload=bad)
 
     def test_account_lookup_says_plan_and_never_plans(self):
-        reply = self.call(self.boss, "office_account", {"who": "josh"})
+        reply = self.call(self.boss, "office_account", {"who": "jody"})
         text = json.dumps(reply)
         self.assertIn("free", text)
         self.assertNotIn("Lisbon", text)
@@ -522,9 +522,9 @@ class OnboardingTests(Base):
     """The getting-started emails: the next thing not done yet, a few times."""
 
     def setUp(self):
-        super().setUp()  # josh has a stay in Lisbon in ten days
+        super().setUp()  # jody has a stay in Lisbon in ten days
         self.now = timezone.now()
-        for user in (self.josh, self.liam, self.sam):
+        for user in (self.jody, self.lian, self.sam):
             user.email = f"{user.username}@example.com"
             user.date_joined = self.now - timedelta(days=3)
             user.save()
@@ -532,21 +532,21 @@ class OnboardingTests(Base):
     def test_each_gets_the_next_thing_once(self):
         from travel import onboarding
 
-        self.assertEqual(onboarding.send(self.now), 2)  # liam and sam have nothing yet
+        self.assertEqual(onboarding.send(self.now), 2)  # lian and sam have nothing yet
         subjects = {m.subject.replace("[Travel] ", "") for m in mail.outbox}
         self.assertEqual(subjects, {"Where are you off to next?"})
         self.assertEqual(
-            sorted(m.to[0] for m in mail.outbox), ["liam@example.com", "sam@example.com"]
+            sorted(m.to[0] for m in mail.outbox), ["lian@example.com", "sam@example.com"]
         )
         self.assertIn("/unsubscribe/", mail.outbox[0].body)
         self.assertEqual(onboarding.send(self.now), 0)
-        # Josh has plans and follows nobody: the follow link, from day five.
+        # Jody has plans and follows nobody: the follow link, from day five.
         later = self.now + timedelta(days=3)
-        self.assertEqual(onboarding.step_for(self.josh, later)[0], "people")
-        follow(self.josh, self.liam)
-        self.assertIsNone(onboarding.step_for(self.josh, later))
+        self.assertEqual(onboarding.step_for(self.jody, later)[0], "people")
+        follow(self.jody, self.lian)
+        self.assertIsNone(onboarding.step_for(self.jody, later))
         week = self.now + timedelta(days=7)
-        self.assertEqual(onboarding.step_for(self.josh, week), ("on", {"city": "Lisbon"}))
+        self.assertEqual(onboarding.step_for(self.jody, week), ("on", {"city": "Lisbon"}))
 
     def test_never_two_close_together_or_after_the_first_month(self):
         from travel import onboarding
@@ -567,4 +567,4 @@ class OnboardingTests(Base):
         self.assertFalse(Profile.objects.get(user=self.sam).getting_started_emails)
         self.sam.refresh_from_db()
         self.assertIsNone(onboarding.step_for(self.sam, self.now))
-        self.assertEqual(onboarding.send(self.now), 1)  # only liam now
+        self.assertEqual(onboarding.send(self.now), 1)  # only lian now

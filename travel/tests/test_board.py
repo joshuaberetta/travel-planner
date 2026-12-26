@@ -20,8 +20,8 @@ A, G, OWNER = Party.ASSISTANT, Party.GUEST, Party.OWNER
 class Base(TestCase):
     def setUp(self):
         cache.clear()
-        self.josh, self.liam = make_user("josh"), make_user("liam")
-        self.board, self.token = boards.create(self.josh, "Japan in April", "Ka")
+        self.jody, self.lian = make_user("jody"), make_user("lian")
+        self.board, self.token = boards.create(self.jody, "Japan in April", "Ka")
         self.url = reverse("travel:board_link", args=[self.token])
 
     def call(self, name, arguments=None, user=None, scopes=("read", "write")):
@@ -31,7 +31,7 @@ class Base(TestCase):
             "method": "tools/call",
             "params": {"name": name, "arguments": arguments or {}},
         }
-        reply = mcp.handle(message, user or self.josh, set(scopes), "mcp:test")
+        reply = mcp.handle(message, user or self.jody, set(scopes), "mcp:test")
         return reply["result"]
 
     def data(self, name, arguments=None, **kw):
@@ -136,7 +136,7 @@ class LinkTests(Base):
 
     def test_the_name_of_whoever_uses_the_link_starts_blank(self):
         self.assertEqual(Board._meta.get_field("guest_name").default, "")
-        board, _token = boards.create(self.josh, "Oslo in June", "")
+        board, _token = boards.create(self.jody, "Oslo in June", "")
         self.assertEqual((board.guest_name, boards.name_of(board, "guest")), ("Guest", "Guest"))
         # A board made before keeps its name.
         self.assertEqual(self.board.guest_name, "Ka")
@@ -271,8 +271,8 @@ class ClashTests(Base):
 
 class OwnerTests(Base):
     def test_only_the_owners_boards(self):
-        self.assertEqual(self.data("list_boards", user=self.liam)["boards"], [])
-        refused = self.call("get_board", {"board": self.board.pk}, user=self.liam)
+        self.assertEqual(self.data("list_boards", user=self.lian)["boards"], [])
+        refused = self.call("get_board", {"board": self.board.pk}, user=self.lian)
         self.assertTrue(refused["isError"])
         mine = self.data("list_boards")["boards"][0]
         self.assertEqual((mine["name"], mine["link"]), ("Japan in April", "live"))
@@ -288,7 +288,7 @@ class OwnerTests(Base):
                     "arguments": {"board": self.board.pk, "title": "x y z", "waiting_on": "guest"},
                 },
             },
-            self.josh,
+            self.jody,
             {"read"},
             "mcp:test",
         )
@@ -297,7 +297,7 @@ class OwnerTests(Base):
     def test_the_assistant_can_make_a_board_and_replace_its_link(self):
         made = self.data("create_board", {"name": "Lisbon in January", "guest_name": "Concierge"})
         board = Board.objects.get(pk=made["board"]["id"])
-        self.assertEqual((board.owner, board.guest_name), (self.josh, "Concierge"))
+        self.assertEqual((board.owner, board.guest_name), (self.jody, "Concierge"))
         self.assertLess(board.expires_at, timezone.now() + timedelta(days=7, minutes=1))
         path = "/" + made["link"].split("//", 1)[1].split("/", 1)[1]
         self.assertEqual(self.client.get(path).status_code, 200)
@@ -308,7 +308,7 @@ class OwnerTests(Base):
         self.assertIn("only key", fresh["note"])
         # Not somebody else's board, not with read alone, and not a closed one.
         self.assertTrue(
-            self.call("replace_board_link", {"board": board.pk}, user=self.liam)["isError"]
+            self.call("replace_board_link", {"board": board.pk}, user=self.lian)["isError"]
         )
         reply = mcp.handle(
             {
@@ -317,7 +317,7 @@ class OwnerTests(Base):
                 "method": "tools/call",
                 "params": {"name": "create_board", "arguments": {"name": "Sneaky"}},
             },
-            self.josh,
+            self.jody,
             {"read"},
             "mcp:test",
         )
@@ -328,7 +328,7 @@ class OwnerTests(Base):
         self.assertNotIn("/b/", str(self.data("list_boards")))
 
     def test_the_owner_makes_and_replaces_links_and_sees_each_once(self):
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         url = reverse("travel:boards")
         self.client.post(url, {"do": "create", "name": "Lisbon", "guest": "Concierge", "days": "7"})
         rows = pages.props(self.client, url)["boards"]
@@ -351,5 +351,5 @@ class OwnerTests(Base):
         self.client.post(url, {"do": "close", "id": self.board.pk})
         rows = pages.props(self.client, url)["boards"]
         self.assertEqual(next(r for r in rows if r["id"] == self.board.pk)["state"], "closed")
-        self.client.force_login(self.liam)
+        self.client.force_login(self.lian)
         self.assertEqual(self.client.post(url, {"do": "close", "id": new["id"]}).status_code, 404)
