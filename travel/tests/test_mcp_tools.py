@@ -19,13 +19,13 @@ class ToolTests(TestCase):
         self.today = timezone.localdate()
         d = self.today + timedelta(days=10)
         self.window = {"start": d.isoformat(), "end": (d + timedelta(days=6)).isoformat()}
-        self.josh = make_user("josh")
+        self.jody = make_user("jody")
         self.eve, self.bob, self.carol = make_user("eve"), make_user("bob"), make_user("carol")
         self.lisbon = make_place("Lisbon", 38.72, -9.14, "PT")
         self.cascais = make_place("Cascais", 38.70, -9.42, "PT")  # ~25 km
         self.porto = make_place("Leiria", 39.74, -8.81, "PT")  # ~120 km
         self.trip = make_stay(
-            self.josh.person,
+            self.jody.person,
             self.lisbon,
             start=d,
             end=d + timedelta(days=5),
@@ -49,9 +49,9 @@ class ToolTests(TestCase):
             visibility=F,
         )
         make_stay(self.carol.person, self.lisbon, start=d, end=d + timedelta(days=3), visibility=F)
-        share(self.eve, self.josh, "location")
-        share(self.bob, self.josh, "details")
-        share(self.carol, self.josh, "busy")
+        share(self.eve, self.jody, "location")
+        share(self.bob, self.jody, "details")
+        share(self.carol, self.jody, "busy")
 
     def call(self, name, scopes=("read",), **arguments):
         reply = mcp.handle(
@@ -61,7 +61,7 @@ class ToolTests(TestCase):
                 "method": "tools/call",
                 "params": {"name": name, "arguments": arguments},
             },
-            self.josh,
+            self.jody,
             set(scopes),
         )
         if "error" in reply:
@@ -75,7 +75,7 @@ class ToolTests(TestCase):
         return result["structuredContent"]
 
     def test_listed_tools(self):
-        reply = mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, self.josh, {"read"})
+        reply = mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, self.jody, {"read"})
         names = [t["name"] for t in reply["result"]["tools"]]
         self.assertEqual(
             names,
@@ -123,7 +123,7 @@ class ToolTests(TestCase):
         )
         for tool in reply["result"]["tools"]:
             self.assertTrue(tool["annotations"]["readOnlyHint"])
-        none = mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, self.josh, set())
+        none = mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, self.jody, set())
         self.assertEqual(none["result"]["tools"], [])
         self.assertEqual(self.call("search", scopes=(), query="x")["code"], -32602)
 
@@ -162,7 +162,7 @@ class ToolTests(TestCase):
         self.assertEqual(carol["stays"][0]["title"], "Away")
         self.assertIsNone(carol["stays"][0]["place"])
         self.assertFalse(self.data("where_is", person="nobody")["found"])
-        make_contact(self.josh, "Bobby")
+        make_contact(self.jody, "Bobby")
         both = self.data("where_is", person="bob", date=on)
         self.assertTrue(both["ambiguous"])
         by_id = self.data("where_is", person_id=self.bob.person.pk, date=on)
@@ -210,7 +210,7 @@ class ToolTests(TestCase):
         self.assertNotIn("Surf", json.dumps(rows))
 
     def test_overlap_flag_is_the_same_everywhere(self):
-        overlaps.sync(self.josh)
+        overlaps.sync(self.jody)
         self.assertTrue(self.data("get_item", id=self.trip.pk)["overlap"])
         self.assertTrue(self.data("get_item", id=self.eve_stay.pk)["overlap"])
         [found] = self.data("search", query="Web Summit")["results"]
@@ -218,7 +218,7 @@ class ToolTests(TestCase):
         near = self.data("who_is_near", place="Leiria", radius_km=10, **self.window)
         # Someone only nearby (up to 150 km off) is listed, not flagged as here.
         self.assertFalse(near["people"][0]["overlap"])
-        there = services.where_is(self.josh, self.eve.person, self.eve_stay.start_date)
+        there = services.where_is(self.jody, self.eve.person, self.eve_stay.start_date)
         self.assertTrue(there.stays[0]["overlap"])
         for row in self.data("list_overlaps")["overlaps"]:
             flagged = row["kind"] != "nearby"
@@ -228,13 +228,13 @@ class ToolTests(TestCase):
     def test_overlap_flag_leaves_out_trips_together(self):
         self.bob_stay.delete()
         self.trip.companions.add(self.eve.person)
-        overlaps.sync(self.josh)
+        overlaps.sync(self.jody)
         self.assertFalse(self.data("get_item", id=self.trip.pk)["overlap"])
 
     def test_overlap_flag_follows_a_contacts_stay(self):
         self.eve_stay.delete()
         self.bob_stay.delete()
-        ann = make_contact(self.josh, "Ann")
+        ann = make_contact(self.jody, "Ann")
         with self.captureOnCommitCallbacks(execute=True):
             stay = make_stay(ann, self.lisbon, start=self.trip.start_date, end=self.trip.end_date)
         self.assertTrue(self.data("get_item", id=self.trip.pk)["overlap"])
@@ -245,10 +245,13 @@ class ToolTests(TestCase):
 
     def test_who_do_i_know(self):
         wanjiru = KnownPerson.objects.create(
-            owner=self.josh, person=make_contact(self.josh, "Wanjiru"), how_known="MSc", tags="a, b"
+            owner=self.jody,
+            person=make_contact(self.jody, "Wanjiru"),
+            how_known="MSc",
+            tags="a, b",
         )
         KnownPlace.objects.create(known=wanjiru, place=self.cascais, note="summers")
-        rui = KnownPerson.objects.create(owner=self.josh, person=make_contact(self.josh, "Rui"))
+        rui = KnownPerson.objects.create(owner=self.jody, person=make_contact(self.jody, "Rui"))
         KnownPlace.objects.create(known=rui, place=self.porto, scope="country")
         # Someone else's list never shows.
         other = KnownPerson.objects.create(owner=self.eve, person=make_contact(self.eve, "Zed"))

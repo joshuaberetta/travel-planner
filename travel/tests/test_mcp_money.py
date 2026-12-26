@@ -17,10 +17,10 @@ ALL = {"read", "write", "budget"}
 
 class MoneyToolTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
+        self.jody = make_user("jody")
         self.d = timezone.localdate() + timedelta(days=30)
         self.stay = make_stay(
-            self.josh.person,
+            self.jody.person,
             make_place("London", 51.5, -0.12, "GB"),
             self.d,
             self.d + timedelta(days=4),
@@ -38,7 +38,7 @@ class MoneyToolTests(TestCase):
                 "method": "tools/call",
                 "params": {"name": name, "arguments": arguments},
             },
-            self.josh,
+            self.jody,
             scopes,
             "mcp:Claude",
         )

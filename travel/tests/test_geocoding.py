@@ -66,7 +66,7 @@ class GeocodingTests(TestCase):
     def test_search_view_lists_local_then_remote(self, get):
         get.return_value = fake_response(PHOTON)
         make_place("Tbilisi old town", 41.69, 44.80, "GE")
-        user = make_user("josh")
+        user = make_user("jody")
         self.client.force_login(user)
         resp = self.client.get(reverse("travel:place_search"), {"q": "Tbilisi"})
         results = resp.json()["results"]

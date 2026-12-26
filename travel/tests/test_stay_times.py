@@ -115,7 +115,7 @@ class StayTimesTests(Base):
 
     def test_they_show_on_the_owners_page(self):
         self.offer(early_checkin="yes", early_checkin_time="12:00")
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         groups = pages.props(self.client, "/threads/")["groups"]
         offers = [o for g in groups for n in g["needs"] for o in n["offers"]]
         self.assertEqual(offers[0]["stay_times"][0], "Early check-in: yes, from 12:00")
@@ -131,7 +131,7 @@ class BookingStayTimesTests(Base):
     def booking(self, **extra):
         day = timezone.localdate() + timedelta(days=30)
         return services.save_booking(
-            self.josh,
+            self.jody,
             {
                 "kind": "lodging",
                 "title": "Casa Azul",

@@ -71,10 +71,10 @@ def fake_client(*responses):
 class Base(TestCase):
     def setUp(self):
         self.today = timezone.localdate()
-        self.josh = make_user("josh")
-        self.josh.email = "josh@example.com"
-        self.josh.save()
-        p = self.josh.profile
+        self.jody = make_user("jody")
+        self.jody.email = "jody@example.com"
+        self.jody.save()
+        p = self.jody.profile
         p.nationalities = "ZA"
         # Far off, so the only findings are the ones each test is about.
         p.passport_expiry = self.today + timedelta(days=3650)
@@ -83,7 +83,7 @@ class Base(TestCase):
     def stay(self, place, start_in, nights, **kw):
         start = self.today + timedelta(days=start_in)
         return make_stay(
-            self.josh.person, place, start=start, end=start + timedelta(days=nights), **kw
+            self.jody.person, place, start=start, end=start + timedelta(days=nights), **kw
         )
 
 
@@ -96,8 +96,8 @@ class RulesTests(Base):
     def test_schengen_over_the_limit(self):
         self.stay(self.paris, 10, 59)  # 60 days
         berlin = self.stay(self.berlin, 80, 39)  # 40 days, within 180
-        agent_rules.sync(self.josh)
-        f = Finding.objects.get(user=self.josh, key="rules:schengen-90-180")
+        agent_rules.sync(self.jody)
+        f = Finding.objects.get(user=self.jody, key="rules:schengen-90-180")
         self.assertEqual(f.urgency, Finding.Urgency.URGENT)
         self.assertEqual(f.stay, berlin)
         self.assertIn("100 days", f.detail)
@@ -105,53 +105,53 @@ class RulesTests(Base):
 
     def test_close_to_the_limit_and_free_movement(self):
         self.stay(self.paris, 10, 81)  # 82 days
-        agent_rules.sync(self.josh)
-        f = Finding.objects.get(user=self.josh, key="rules:schengen-90-180")
+        agent_rules.sync(self.jody)
+        f = Finding.objects.get(user=self.jody, key="rules:schengen-90-180")
         self.assertEqual(f.urgency, Finding.Urgency.SOON)
-        self.josh.profile.nationalities = "ZA, PT"
-        self.josh.profile.save()
-        agent_rules.sync(self.josh)
-        self.assertFalse(Finding.objects.filter(user=self.josh).exists())
+        self.jody.profile.nationalities = "ZA, PT"
+        self.jody.profile.save()
+        agent_rules.sync(self.jody)
+        self.assertFalse(Finding.objects.filter(user=self.jody).exists())
 
     def test_gone_when_the_plan_changes(self):
         s = self.stay(self.paris, 10, 95)
-        agent_rules.sync(self.josh)
-        self.assertTrue(Finding.objects.filter(user=self.josh).exists())
+        agent_rules.sync(self.jody)
+        self.assertTrue(Finding.objects.filter(user=self.jody).exists())
         s.end_date = s.start_date + timedelta(days=20)
         s.save()
-        agent_rules.sync(self.josh)
-        self.assertFalse(Finding.objects.filter(user=self.josh).exists())
+        agent_rules.sync(self.jody)
+        self.assertFalse(Finding.objects.filter(user=self.jody).exists())
 
     def test_passport(self):
         tbilisi = make_place("Tbilisi", 41.7, 44.8, "GE")
         s = self.stay(tbilisi, 30, 20)
-        p = self.josh.profile
+        p = self.jody.profile
         p.passport_expiry = s.end_date + timedelta(days=60)
         p.save()
-        agent_rules.sync(self.josh)
+        agent_rules.sync(self.jody)
         f = Finding.objects.get(key="rules:passport-validity")
         self.assertEqual(f.urgency, Finding.Urgency.SOON)
         p.passport_expiry = s.start_date + timedelta(days=3)
         p.save()
-        agent_rules.sync(self.josh)
+        agent_rules.sync(self.jody)
         f.refresh_from_db()
         self.assertEqual(f.urgency, Finding.Urgency.URGENT)
         p.nationalities = "GE"
         p.save()
-        agent_rules.sync(self.josh)
+        agent_rules.sync(self.jody)
         self.assertFalse(Finding.objects.filter(key="rules:passport-validity").exists())
 
 
 class FindingTests(Base):
     def test_material_change_reopens_and_announces_again(self):
-        f, new = findings.save(self.josh, "k", source="rules", title="A", detail="x")
+        f, new = findings.save(self.jody, "k", source="rules", title="A", detail="x")
         self.assertTrue(new)
         f.state, f.notified_at = Finding.State.DISMISSED, timezone.now()
         f.save()
-        f, changed = findings.save(self.josh, "k", source="rules", title="A", detail="x")
+        f, changed = findings.save(self.jody, "k", source="rules", title="A", detail="x")
         self.assertFalse(changed)
         self.assertEqual(f.state, Finding.State.DISMISSED)
-        f, changed = findings.save(self.josh, "k", source="rules", title="A", detail="y")
+        f, changed = findings.save(self.jody, "k", source="rules", title="A", detail="y")
         self.assertTrue(changed)
         self.assertEqual(f.state, Finding.State.OPEN)
         self.assertIsNone(f.notified_at)
@@ -169,7 +169,7 @@ class ResearchTests(Base):
         super().setUp()
         self.tbilisi = make_place("Tbilisi", 41.7, 44.8, "GE")
         self.stay_ = self.stay(self.tbilisi, 20, 60, notes="flat code 4321", title="Base")
-        p = self.josh.profile
+        p = self.jody.profile
         p.agent_research = True
         p.interests = "yoga"
         p.save()
@@ -177,10 +177,10 @@ class ResearchTests(Base):
     def run_with(self, *responses):
         client = fake_client(*responses)
         with mock.patch.object(agent, "_client", return_value=client):
-            return agent.research(self.josh), client
+            return agent.research(self.jody), client
 
     def test_saves_checked_findings_and_requested_briefs(self):
-        old, _ = findings.save(self.josh, "agent:old", source="agent", title="Stale")
+        old, _ = findings.save(self.jody, "agent:old", source="agent", title="Stale")
         run, client = self.run_with(
             record(
                 [
@@ -207,7 +207,7 @@ class ResearchTests(Base):
             )
         )
         self.assertEqual(run.status, AgentRun.Status.OK, run.error)
-        keys = set(Finding.objects.filter(user=self.josh).values_list("key", flat=True))
+        keys = set(Finding.objects.filter(user=self.jody).values_list("key", flat=True))
         self.assertEqual(keys, {"agent:ge-entry", "agent:prep"})  # old one retired
         self.assertFalse(Finding.objects.filter(pk=old.pk).exists())
         entry = Finding.objects.get(key="agent:ge-entry")
@@ -225,7 +225,7 @@ class ResearchTests(Base):
         self.assertIn(f"stay {self.stay_.pk}: Tbilisi, GE", prompt)
         self.assertIn("Tbilisi, GE\n", prompt + "\n")  # city brief asked for (60 nights)
         self.assertNotIn("4321", prompt)  # notes never sent
-        self.assertNotIn("josh", prompt)
+        self.assertNotIn("jody", prompt)
         self.assertEqual(kwargs["model"], "claude-opus-5-5")
         self.assertEqual(kwargs["fallbacks"], "default")
         self.assertNotIn("tool_choice", kwargs)
@@ -257,40 +257,40 @@ class ResearchTests(Base):
         self.assertIn("APIConnectionError", run.error)
 
     def test_blocked(self):
-        self.assertEqual(agent.blocked(self.josh), "")
+        self.assertEqual(agent.blocked(self.jody), "")
         with override_settings(AGENT_ENABLED=False):
-            self.assertIn("isn't set up", agent.blocked(self.josh))
+            self.assertIn("isn't set up", agent.blocked(self.jody))
         with override_settings(BILLING_ENABLED=True):
-            self.assertIn("Plus", agent.blocked(self.josh))
-        AgentRun.objects.create(user=self.josh, cost_usd=Decimal("2.00"))
-        self.assertIn("used up", agent.blocked(self.josh))
+            self.assertIn("Plus", agent.blocked(self.jody))
+        AgentRun.objects.create(user=self.jody, cost_usd=Decimal("2.00"))
+        self.assertIn("used up", agent.blocked(self.jody))
 
     def test_due(self):
-        self.assertTrue(agent.due(self.josh))  # never ran
-        run = AgentRun.objects.create(user=self.josh, status=AgentRun.Status.OK)
-        self.assertFalse(agent.due(self.josh))
-        Profile.objects.filter(user=self.josh).update(agent_requested=True)
-        self.josh.profile.refresh_from_db()
-        self.assertTrue(agent.due(self.josh))
-        Profile.objects.filter(user=self.josh).update(agent_requested=False)
-        self.josh.profile.refresh_from_db()
+        self.assertTrue(agent.due(self.jody))  # never ran
+        run = AgentRun.objects.create(user=self.jody, status=AgentRun.Status.OK)
+        self.assertFalse(agent.due(self.jody))
+        Profile.objects.filter(user=self.jody).update(agent_requested=True)
+        self.jody.profile.refresh_from_db()
+        self.assertTrue(agent.due(self.jody))
+        Profile.objects.filter(user=self.jody).update(agent_requested=False)
+        self.jody.profile.refresh_from_db()
         Stay.objects.filter(pk=self.stay_.pk).update(updated=run.started + timedelta(seconds=1))
-        self.assertTrue(agent.due(self.josh))
+        self.assertTrue(agent.due(self.jody))
 
     def test_max_is_checked_daily_with_a_larger_budget(self):
-        run = AgentRun.objects.create(user=self.josh, status=AgentRun.Status.OK)
+        run = AgentRun.objects.create(user=self.jody, status=AgentRun.Status.OK)
         AgentRun.objects.filter(pk=run.pk).update(started=timezone.now() - timedelta(days=2))
         Stay.objects.update(updated=timezone.now() - timedelta(days=3))
-        self.assertFalse(agent.due(self.josh))  # weekly on Plus, and whenever billing is off
-        self.josh.profile.complimentary = True  # complimentary accounts are on Max
-        self.josh.profile.save()
+        self.assertFalse(agent.due(self.jody))  # weekly on Plus, and whenever billing is off
+        self.jody.profile.complimentary = True  # complimentary accounts are on Max
+        self.jody.profile.save()
         with self.settings(
             BILLING_ENABLED=True, AGENT_MONTHLY_BUDGET_USD=2, AGENT_MAX_MONTHLY_BUDGET_USD=5
         ):
-            self.assertTrue(agent.on_max(self.josh))
-            self.assertTrue(agent.due(self.josh))
-            self.assertEqual(agent.budget_left(self.josh), Decimal("5"))
-        self.assertFalse(agent.on_max(self.josh))
+            self.assertTrue(agent.on_max(self.jody))
+            self.assertTrue(agent.due(self.jody))
+            self.assertEqual(agent.budget_left(self.jody), Decimal("5"))
+        self.assertFalse(agent.on_max(self.jody))
 
     @override_settings(EVENTS_PER_RUN=0)  # What's on has its own tests
     def test_command_researches_and_emails_urgent_once(self):
@@ -308,7 +308,7 @@ class ResearchTests(Base):
 class EmailTests(Base):
     def test_weekly_digest_and_settings(self):
         for n in range(12):
-            findings.save(self.josh, f"k{n}", source="rules", title=f"Thing {n}")
+            findings.save(self.jody, f"k{n}", source="rules", title=f"Thing {n}")
         call_command("send_digests", stdout=mock.Mock())
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("12 things", mail.outbox[0].subject)
@@ -319,11 +319,11 @@ class EmailTests(Base):
         self.assertEqual(len(mail.outbox), 2)
 
     def test_off_and_unsubscribe(self):
-        findings.save(self.josh, "k", source="rules", title="T", urgency="urgent")
-        token = notify.unsubscribe_token(self.josh, "agent")
+        findings.save(self.jody, "k", source="rules", title="T", urgency="urgent")
+        token = notify.unsubscribe_token(self.jody, "agent")
         self.client.post(reverse("travel:unsubscribe", args=[token]))
-        self.josh.profile.refresh_from_db()
-        self.assertEqual(self.josh.profile.agent_emails, Profile.AgentEmails.OFF)
+        self.jody.profile.refresh_from_db()
+        self.assertEqual(self.jody.profile.agent_emails, Profile.AgentEmails.OFF)
         call_command("run_agent", "--no-research", stdout=mock.Mock())
         call_command("send_digests", stdout=mock.Mock())
         self.assertEqual(len(mail.outbox), 0)
@@ -332,13 +332,13 @@ class EmailTests(Base):
 class PageTests(Base):
     def setUp(self):
         super().setUp()
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         self.tbilisi = make_place("Tbilisi", 41.7, 44.8, "GE")
         self.stay_ = self.stay(self.tbilisi, 20, 30)
 
     def test_todo_page_and_actions(self):
         f, _ = findings.save(
-            self.josh,
+            self.jody,
             "agent:x",
             source="agent",
             title="Get insurance",
@@ -366,8 +366,8 @@ class PageTests(Base):
     def test_todo_page_groups_by_urgency(self):
         today = timezone.localdate()
         late = today - timedelta(days=2)
-        findings.save(self.josh, "a", source="agent", title="Pack", urgency="info")
-        findings.save(self.josh, "b", source="agent", title="Renew", urgency="urgent", due=late)
+        findings.save(self.jody, "a", source="agent", title="Pack", urgency="info")
+        findings.save(self.jody, "b", source="agent", title="Renew", urgency="urgent", due=late)
         groups = pages.props(self.client, reverse("travel:todo"))["groups"]
         labels = [g["label"] for g in groups]
         self.assertEqual((labels[0], labels[-1]), ("Do now", "Good to know"))
@@ -394,7 +394,7 @@ class PageTests(Base):
                 "agent_emails": "weekly",
             },
         )
-        p = Profile.objects.get(user=self.josh)
+        p = Profile.objects.get(user=self.jody)
         self.assertEqual(p.nationalities, "ZA, GB")
         self.assertEqual(p.home_airports, "CPT")
         self.assertTrue(p.agent_research)  # billing off: everyone has the agent
@@ -402,22 +402,22 @@ class PageTests(Base):
             self.client.post(
                 url, {"nationalities": "ZA", "agent_research": "on", "agent_emails": "weekly"}
             )
-        self.assertFalse(Profile.objects.get(user=self.josh).agent_research)
+        self.assertFalse(Profile.objects.get(user=self.jody).agent_research)
 
     @override_settings(**ON)
     def test_research_now(self):
         url = reverse("travel:todo_research")
         self.client.post(url)
-        self.assertFalse(Profile.objects.get(user=self.josh).agent_requested)  # research off
-        Profile.objects.filter(user=self.josh).update(agent_research=True)
+        self.assertFalse(Profile.objects.get(user=self.jody).agent_requested)  # research off
+        Profile.objects.filter(user=self.jody).update(agent_research=True)
         self.client.post(url)
-        self.assertTrue(Profile.objects.get(user=self.josh).agent_requested)
+        self.assertTrue(Profile.objects.get(user=self.jody).agent_requested)
         props = pages.props(self.client, reverse("travel:todo_details"))
         self.assertEqual((props["spent"], props["budget"]), ("0.00", "2.00"))
         self.assertEqual(props["blocked"], "")
 
     def test_stay_page_shows_findings_and_briefs(self):
-        findings.save(self.josh, "k", source="rules", title="Check entry", stay=self.stay_)
+        findings.save(self.jody, "k", source="rules", title="Check entry", stay=self.stay_)
         agent.save_brief("GE", "", "Lari (GEL). Bolt works in Tbilisi. " * 3, "", SOURCE, "agent")
         resp = self.client.get(reverse("travel:stay_detail", args=[self.stay_.code]))
         props = pages.props(self.client, reverse("travel:stay_detail", args=[self.stay_.code]))
@@ -428,7 +428,7 @@ class PageTests(Base):
         self.client.force_login(eve)
         from .factories import share
 
-        share(self.josh, eve, "details")
+        share(self.jody, eve, "details")
         Stay.objects.filter(pk=self.stay_.pk).update(visibility="friends")
         resp = self.client.get(reverse("travel:stay_detail", args=[self.stay_.code]))
         self.assertNotContains(resp, "Check entry")
@@ -449,7 +449,7 @@ class ConnectorTests(Base):
                 "method": "tools/call",
                 "params": {"name": name, "arguments": arguments},
             },
-            self.josh,
+            self.jody,
             set(scopes),
         )
         return reply.get("result") or reply.get("error")
@@ -458,7 +458,7 @@ class ConnectorTests(Base):
         names = {
             t["name"]
             for t in mcp.handle(
-                {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, self.josh, {"read"}
+                {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, self.jody, {"read"}
             )["result"]["tools"]
         }
         self.assertTrue({"list_todo", "place_brief"} <= names)
@@ -478,7 +478,7 @@ class ConnectorTests(Base):
             due="2027-01-05",
         )
         self.assertFalse(r.get("isError"), r)
-        f = Finding.objects.get(user=self.josh, source="connector")
+        f = Finding.objects.get(user=self.jody, source="connector")
         self.assertEqual((f.key, f.source, f.country), ("connector:ge-entry", "connector", "GE"))
         data = self.call("list_todo", scopes=("read",))["structuredContent"]
         titles = [f["title"] for f in data["findings"]]
@@ -520,14 +520,14 @@ class SeveralPassportsTests(Base):
     area. Made-up traveller and dates."""
 
     def details(self, nationalities, **dates):
-        p = self.josh.profile
+        p = self.jody.profile
         p.nationalities = nationalities
         p.passport_expiry = None
         p.passport_expiries = {c: d.isoformat() for c, d in dates.items()}
         p.save()
 
     def finding(self):
-        agent_rules.sync(self.josh)
+        agent_rules.sync(self.jody)
         return Finding.objects.filter(key="rules:passport-validity").first()
 
     def test_a_passport_of_the_area_is_not_asked_for_six_months(self):
@@ -561,7 +561,7 @@ class SeveralPassportsTests(Base):
         self.assertIn("None of your passports", f.detail)
 
     def test_the_form_keeps_a_date_for_each_passport_and_only_those_held(self):
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         here = reverse("travel:todo_details")
         data = {
             "nationalities": "IT, ZA",
@@ -570,11 +570,11 @@ class SeveralPassportsTests(Base):
             "expiry_ZA": "2033-02-01",
         }
         self.client.post(here, data)
-        p = Profile.objects.get(user=self.josh)
+        p = Profile.objects.get(user=self.jody)
         self.assertEqual(p.passport_expiries, {"IT": "2031-05-01", "ZA": "2033-02-01"})
         self.assertEqual([c for c, d in p.passports() if d], ["IT", "ZA"])
         self.client.post(here, {"nationalities": "ZA", "agent_emails": "off", "expiry_ZA": ""})
-        self.assertEqual(Profile.objects.get(user=self.josh).passport_expiries, {})
+        self.assertEqual(Profile.objects.get(user=self.jody).passport_expiries, {})
         reply = self.client.post(
             here, {"nationalities": "ZA", "agent_emails": "off", "expiry_ZA": "soon"}
         )
@@ -582,7 +582,7 @@ class SeveralPassportsTests(Base):
 
     def test_one_date_for_all_still_works(self):
         s = self.stay(make_place("Tbilisi", 41.7, 44.8, "GE"), 30, 30)
-        p = self.josh.profile
+        p = self.jody.profile
         p.nationalities, p.passport_expiry = "IT, ZA", s.end_date + timedelta(days=60)
         p.save()
         self.assertEqual(self.finding().urgency, Finding.Urgency.SOON)

@@ -16,7 +16,7 @@ from .pages import props
 
 class DraftTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
+        self.jody = make_user("jody")
         self.lisbon = make_place("Lisbon", 38.72, -9.14, "PT")
         self.d = timezone.localdate() + timedelta(days=30)
         self.start, self.end = self.d.isoformat(), (self.d + timedelta(days=4)).isoformat()
@@ -29,7 +29,7 @@ class DraftTests(TestCase):
                 "method": "tools/call",
                 "params": {"name": name, "arguments": arguments},
             },
-            user or self.josh,
+            user or self.jody,
             {"read", "write"},
             "mcp:Claude",
         )
@@ -98,7 +98,7 @@ class DraftTests(TestCase):
 
     def test_matches_existing_by_reference_and_by_dates_and_place(self):
         booked = make_stay(
-            self.josh.person,
+            self.jody.person,
             self.lisbon,
             start=self.d,
             end=self.d + timedelta(days=4),
@@ -174,7 +174,7 @@ class DraftTests(TestCase):
 
     def test_web_inbox(self):
         [stay_draft, flight] = self.email()["drafts"]
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         page = self.client.get("/drafts/")
         self.assertContains(page, "Hotel Lx")
         self.assertContains(page, "Flight TP123")

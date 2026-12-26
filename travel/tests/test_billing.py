@@ -153,15 +153,15 @@ class ConnectorPlanTests(TestCase):
         return [t["name"] for t in self.rpc(token, "tools/list").json()["result"]["tools"]]
 
     def test_the_connector_is_free_but_money_tools_need_plus(self):
-        self.assertTrue(billing.has_feature(self.josh, "connector"))
+        self.assertTrue(billing.has_feature(self.jody, "connector"))
         _, tokens = self.connect("read write budget", grant="read write budget")
         names = self.tools(tokens["access_token"])
         self.assertIn("get_overview", names)
         self.assertIn("plan_stay", names)
         self.assertNotIn("add_booking", names)
         self.assertNotIn("get_budget", names)
-        self.josh.profile.complimentary = True
-        self.josh.profile.save()
+        self.jody.profile.complimentary = True
+        self.jody.profile.save()
         self.assertIn("add_booking", self.tools(tokens["access_token"]))
 
     @override_settings(MCP_CALLS_AN_HOUR=2)

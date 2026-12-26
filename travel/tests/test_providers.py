@@ -24,17 +24,17 @@ from .factories import follow, make_place, make_stay, make_user
 
 class Base(TestCase):
     def setUp(self):
-        self.josh, self.liam, self.sam = make_user("josh"), make_user("liam"), make_user("sam")
+        self.jody, self.lian, self.sam = make_user("jody"), make_user("lian"), make_user("sam")
         self.boss = get_user_model().objects.create_superuser("boss", "b@example.com", "pw-1234567")
         self.today = timezone.localdate()
         self.lisbon = make_place("Lisbon", 38.72, -9.14, "PT")
-        make_stay(self.josh.person, self.lisbon, self.day(10), self.day(20))
+        make_stay(self.jody.person, self.lisbon, self.day(10), self.day(20))
 
     def day(self, n):
         return self.today + timedelta(days=n)
 
     def found(self, title="Fado night"):
-        """An event the research found in Lisbon during josh's stay."""
+        """An event the research found in Lisbon during jody's stay."""
         return Happening.objects.create(
             title=title,
             title_key=whatson.key(title),
@@ -64,19 +64,19 @@ class Base(TestCase):
 
 class ProviderTests(Base):
     def test_a_providers_events_carry_its_name(self):
-        self.client.force_login(self.liam)
+        self.client.force_login(self.lian)
         self.assertIsNone(pages.props(self.client, reverse("travel:provider"))["provider"])
         self.client.post(
             reverse("travel:provider"),
             {"do": "register", "name": "Azulejo Studio", "website": "azulejo.example"},
         )
-        mine = providers.of(self.liam)
+        mine = providers.of(self.lian)
         self.assertEqual((mine.name, mine.website), ("Azulejo Studio", "https://azulejo.example"))
-        event = self.own(self.liam)
+        event = self.own(self.lian)
         self.assertEqual((event.organiser, event.provider), ("Azulejo Studio", mine))
         # A meetup stays a person's own invitation.
         meetup = whatson.add(
-            self.liam,
+            self.lian,
             self.lisbon,
             {"title": "Coffee, anyone?", "kind": "meetup", "starts": self.day(11)},
         )
@@ -86,14 +86,14 @@ class ProviderTests(Base):
         self.assertIsNone(page["checkout"])  # featuring isn't on sale here
 
     def test_shown_and_opened_are_counted_but_not_for_its_owner(self):
-        providers.register(self.liam, "Azulejo Studio")
-        make_stay(self.liam.person, self.lisbon, self.day(10), self.day(20))
-        event = self.own(self.liam)
+        providers.register(self.lian, "Azulejo Studio")
+        make_stay(self.lian.person, self.lisbon, self.day(10), self.day(20))
+        event = self.own(self.lian)
         url = reverse("travel:whats_on")
-        self.client.force_login(self.liam)
+        self.client.force_login(self.lian)
         self.client.get(url)
         self.assertFalse(HappeningDay.objects.exists())
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         row = next(
             e
             for p in pages.props(self.client, url)["places"]
@@ -106,7 +106,7 @@ class ProviderTests(Base):
         self.assertRedirects(response, "https://example.com/c", fetch_redirect_response=False)
         day = HappeningDay.objects.get(happening=event)
         self.assertEqual((day.shown, day.opened), (2, 1))
-        stats = providers.page(providers.of(self.liam))["events"][0]
+        stats = providers.page(providers.of(self.lian))["events"][0]
         self.assertEqual((stats["shown"], stats["opened_month"]), (2, 1))
         # Someone who can't see the event can't use its link to count or to leave.
         self.client.force_login(self.sam)
@@ -117,29 +117,29 @@ class ProviderTests(Base):
         )
 
     def test_a_claim_waits_for_a_person(self):
-        providers.register(self.liam, "Casa do Fado")
-        make_stay(self.liam.person, self.lisbon, self.day(10), self.day(20))
+        providers.register(self.lian, "Casa do Fado")
+        make_stay(self.lian.person, self.lisbon, self.day(10), self.day(20))
         event = self.found()
-        self.client.force_login(self.josh)  # not a provider: nothing to claim
+        self.client.force_login(self.jody)  # not a provider: nothing to claim
         self.client.post(reverse("travel:whats_on"), {"do": "claim", "id": event.pk})
         self.assertFalse(Proposal.objects.exists())
-        self.client.force_login(self.liam)
+        self.client.force_login(self.lian)
         self.client.post(reverse("travel:whats_on"), {"do": "claim", "id": event.pk})
         proposal = Proposal.objects.get()
         self.assertEqual((proposal.kind, proposal.status), ("claim_event", "waiting"))
         event.refresh_from_db()
         self.assertIsNone(event.provider)
         with self.assertRaises(services.ServiceError):
-            providers.claim(self.liam, event.pk)  # already asked
+            providers.claim(self.lian, event.pk)  # already asked
         office.decide(self.boss, proposal.pk, True)
         event.refresh_from_db()
         self.assertEqual((event.organiser, event.provider.name), ("Casa do Fado", "Casa do Fado"))
-        self.assertFalse(providers.claimable(providers.of(self.liam), event))
+        self.assertFalse(providers.claimable(providers.of(self.lian), event))
 
     def test_asking_to_feature_while_it_isnt_on_sale(self):
-        providers.register(self.liam, "Azulejo Studio")
-        event = self.own(self.liam)
-        self.client.force_login(self.liam)
+        providers.register(self.lian, "Azulejo Studio")
+        event = self.own(self.lian)
+        self.client.force_login(self.lian)
         self.client.post(reverse("travel:provider"), {"do": "ask", "id": event.pk})
         proposal = Proposal.objects.get()
         self.assertEqual(proposal.kind, "feature_event")
@@ -157,9 +157,9 @@ class ProviderTests(Base):
         BILLING_ENABLED=True, PADDLE_PRICE_FEATURE="pri_feature", PADDLE_CLIENT_TOKEN="test_x"
     )
     def test_a_payment_features_the_event_once(self):
-        mine = providers.register(self.liam, "Azulejo Studio")
-        event = self.own(self.liam)
-        self.client.force_login(self.liam)
+        mine = providers.register(self.lian, "Azulejo Studio")
+        event = self.own(self.lian)
+        self.client.force_login(self.lian)
         page = pages.props(self.client, reverse("travel:provider"))
         self.assertEqual(page["checkout"]["price"], "pri_feature")
         ref = page["provider"]["events"][0]["ref"]
@@ -172,7 +172,7 @@ class ProviderTests(Base):
                     "data": {
                         "id": txn,
                         "items": [{"price": {"id": "pri_feature"}, "quantity": 1}],
-                        "custom_data": {"ref": billing.checkout_ref(self.liam), "feature": feature},
+                        "custom_data": {"ref": billing.checkout_ref(self.lian), "feature": feature},
                         "details": {"totals": {"total": "2900", "currency_code": "EUR"}},
                     },
                 }
@@ -238,11 +238,11 @@ class CampaignTests(Base):
         )
 
     def test_the_funnel_counts_each_step_by_source(self):
-        for user, source in ((self.josh, "instagram"), (self.liam, "instagram"), (self.sam, "")):
+        for user, source in ((self.jody, "instagram"), (self.lian, "instagram"), (self.sam, "")):
             user.profile.source = source
             user.profile.save()
-        follow(self.liam, self.josh)
-        Subscription.objects.create(user=self.josh, status="active", paddle_subscription_id="s1")
+        follow(self.lian, self.jody)
+        Subscription.objects.create(user=self.jody, status="active", paddle_subscription_id="s1")
         rows = {r["source"]: r for r in campaign.funnel()}
         self.assertEqual(
             rows["instagram"],
@@ -265,7 +265,7 @@ class DemandTests(Base):
         super().setUp()
         self.tokyo = make_place("Tokyo", 35.68, 139.69, "JP")
         self.others = [make_user(f"t{i}") for i in range(5)]
-        for user in self.others[:4]:  # with josh: five heading to Portugal
+        for user in self.others[:4]:  # with jody: five heading to Portugal
             make_stay(user.person, self.lisbon, self.day(12), self.day(15))
         make_stay(self.others[0].person, self.tokyo, self.day(40), self.day(50))
 
@@ -298,7 +298,7 @@ class DemandTests(Base):
         )
 
     def test_only_for_people_who_run_the_site(self):
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         self.assertEqual(self.client.get(reverse("travel:demand")).status_code, 404)
         self.client.force_login(self.boss)
         self.assertEqual(pages.props(self.client, reverse("travel:demand"))["least"], 5)

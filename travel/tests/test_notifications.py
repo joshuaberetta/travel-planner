@@ -23,13 +23,13 @@ def run(cmd, *args):
 @override_settings(SITE_URL="https://travel.example.com")
 class OverlapEmailTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
-        self.josh.email = "josh@example.com"
-        self.josh.save()
+        self.jody = make_user("jody")
+        self.jody.email = "jody@example.com"
+        self.jody.save()
         self.anna = make_user("anna")
         self.bxl = make_place("Brussels", 50.85, 4.35, "BE")
         start = timezone.localdate() + timedelta(days=20)
-        make_stay(self.josh.person, self.bxl, start=start, end=start + timedelta(days=5))
+        make_stay(self.jody.person, self.bxl, start=start, end=start + timedelta(days=5))
         self.theirs = make_stay(
             self.anna.person,
             self.bxl,
@@ -39,17 +39,17 @@ class OverlapEmailTests(TestCase):
             notes="anna notes",
             visibility=Visibility.FRIENDS,
         )
-        self.follow = follow(self.josh, self.anna, "location")
+        self.follow = follow(self.jody, self.anna, "location")
 
     def set_pref(self, value):
-        self.josh.profile.overlap_emails = value
-        self.josh.profile.save()
+        self.jody.profile.overlap_emails = value
+        self.jody.profile.save()
 
     def test_immediate_once(self):
         self.set_pref("immediate")
         self.assertIn("1 emailed", run("check_overlaps"))
         [msg] = mail.outbox
-        self.assertEqual(msg.to, ["josh@example.com"])
+        self.assertEqual(msg.to, ["jody@example.com"])
         self.assertIn("You'll overlap with anna in Brussels, BE", msg.subject)
         self.assertIn("https://travel.example.com/overlaps/", msg.body)
         self.assertNotIn("Anna secret title", msg.body)
@@ -97,29 +97,29 @@ class OverlapEmailTests(TestCase):
 
     def test_no_email_address_no_email(self):
         self.set_pref("immediate")
-        self.josh.email = ""
-        self.josh.save()
+        self.jody.email = ""
+        self.jody.save()
         run("check_overlaps")
         self.assertEqual(mail.outbox, [])
 
     def test_together_not_emailed(self):
         self.set_pref("immediate")
-        self.josh.person.stays.get().companions.add(self.anna.person)
+        self.jody.person.stays.get().companions.add(self.anna.person)
         run("check_overlaps")
         self.assertEqual(mail.outbox, [])
 
     def test_unsubscribe_link(self):
-        token = notify.unsubscribe_token(self.josh)
+        token = notify.unsubscribe_token(self.jody)
         url = reverse("travel:unsubscribe", args=[token])
         self.assertEqual(props(self.client, url), {"done": False, "what": "emails about overlaps"})
-        self.josh.profile.refresh_from_db()
-        self.assertEqual(self.josh.profile.overlap_emails, "weekly")  # GET changes nothing
+        self.jody.profile.refresh_from_db()
+        self.assertEqual(self.jody.profile.overlap_emails, "weekly")  # GET changes nothing
         # One-click POST from a mail client: no session, no CSRF token.
         client = self.client_class(enforce_csrf_checks=True)
         resp = client.post(url, {"List-Unsubscribe": "One-Click"})
         self.assertContains(resp, '"done": true')  # the page says they are off
-        self.josh.profile.refresh_from_db()
-        self.assertEqual(self.josh.profile.overlap_emails, "off")
+        self.jody.profile.refresh_from_db()
+        self.assertEqual(self.jody.profile.overlap_emails, "off")
 
     def test_bad_unsubscribe_token(self):
         self.assertEqual(self.client.post("/notifications/unsubscribe/forged/").status_code, 404)
@@ -135,5 +135,5 @@ class OverlapEmailTests(TestCase):
         # The row is still stored but must not be described.
         from travel import notifications
 
-        notifications.send_pending(self.josh, digest=False)
+        notifications.send_pending(self.jody, digest=False)
         self.assertEqual(mail.outbox, [])

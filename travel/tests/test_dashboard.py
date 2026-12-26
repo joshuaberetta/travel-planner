@@ -21,12 +21,12 @@ def kinds(user):
 
 class DashboardTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
+        self.jody = make_user("jody")
         self.today = timezone.localdate()
         self.london = make_place("London", 51.5, -0.12, "GB")
         self.d = self.today + timedelta(days=20)
-        self.stay = make_stay(self.josh.person, self.london, self.d, self.d + timedelta(days=3))
-        self.client.force_login(self.josh)
+        self.stay = make_stay(self.jody.person, self.london, self.d, self.d + timedelta(days=3))
+        self.client.force_login(self.jody)
         patcher = mock.patch.object(money, "_fetch", return_value=None)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -34,7 +34,7 @@ class DashboardTests(TestCase):
     def booking(self, **kw):
         start = timezone.make_aware(timezone.datetime.combine(self.d, timezone.datetime.min.time()))
         return Booking.objects.create(
-            owner=self.josh,
+            owner=self.jody,
             kind="lodging",
             starts_at=start + timedelta(hours=15),
             ends_at=start + timedelta(days=3, hours=11),
@@ -43,22 +43,22 @@ class DashboardTests(TestCase):
         )
 
     def test_missing_lodging(self):
-        self.assertEqual(kinds(self.josh), ["lodging"])
+        self.assertEqual(kinds(self.jody), ["lodging"])
         self.booking(stay=self.stay)
-        self.assertEqual(kinds(self.josh), [])
+        self.assertEqual(kinds(self.jody), [])
 
     def test_no_lodging_needed(self):
         self.stay.no_lodging_needed = True
         self.stay.save()
-        self.assertEqual(kinds(self.josh), [])
+        self.assertEqual(kinds(self.jody), [])
 
     def test_lodging_covering_the_night_counts(self):
         self.booking()  # not linked, but covers the first night
-        self.assertEqual(kinds(self.josh), [])
+        self.assertEqual(kinds(self.jody), [])
 
     def test_lodging_expense_counts(self):
         Expense.objects.create(
-            owner=self.josh,
+            owner=self.jody,
             description="Airbnb",
             category="lodging",
             date=self.d,
@@ -66,26 +66,26 @@ class DashboardTests(TestCase):
             currency="EUR",
             stay=self.stay,
         )
-        self.assertEqual(kinds(self.josh), [])
+        self.assertEqual(kinds(self.jody), [])
 
     def test_no_lodging_needed_at_home_or_rough_dates(self):
-        self.josh.profile.home_base = make_place("Hackney", 51.54, -0.05, "GB")
-        self.josh.profile.save()
-        self.assertEqual(kinds(self.josh), [])
-        self.josh.profile.home_base = None
-        self.josh.profile.save()
+        self.jody.profile.home_base = make_place("Hackney", 51.54, -0.05, "GB")
+        self.jody.profile.save()
+        self.assertEqual(kinds(self.jody), [])
+        self.jody.profile.home_base = None
+        self.jody.profile.save()
         self.stay.date_precision = "month"
         self.stay.save()
-        self.assertEqual(kinds(self.josh), [])
+        self.assertEqual(kinds(self.jody), [])
 
     def test_tentative_soon(self):
         self.stay.status = "tentative"
         self.stay.save()
-        self.assertEqual(kinds(self.josh), ["confirm"])
+        self.assertEqual(kinds(self.jody), ["confirm"])
 
     def test_claims_and_chasing(self):
         e = Expense.objects.create(
-            owner=self.josh,
+            owner=self.jody,
             description="Taxi",
             date=self.today,
             actual=Decimal(40),
@@ -95,22 +95,22 @@ class DashboardTests(TestCase):
             stay=self.stay,
             category="lodging",
         )
-        claim = [a for a in dashboard.actions(self.josh) if a.kind == "claim"]
+        claim = [a for a in dashboard.actions(self.jody) if a.kind == "claim"]
         self.assertEqual(claim[0].amount, "40.00 EUR")
         e.claim = "claimed"
         e.save()
         Expense.objects.filter(pk=e.pk).update(updated=timezone.now() - timedelta(days=40))
-        self.assertIn("chase", kinds(self.josh))
+        self.assertIn("chase", kinds(self.jody))
         rows = pages.props(self.client, reverse("travel:money") + "?claim=claimed")["rows"]
         self.assertEqual([r["description"] for r in rows], ["Taxi"])
 
     def test_over_budget_trip(self):
-        trip = Trip.objects.create(owner=self.josh, title="UK")
+        trip = Trip.objects.create(owner=self.jody, title="UK")
         self.stay.trip = trip
         self.stay.save()
         self.booking(stay=self.stay)
         Expense.objects.create(
-            owner=self.josh,
+            owner=self.jody,
             description="All",
             date=self.d,
             planned=Decimal(100),
@@ -118,7 +118,7 @@ class DashboardTests(TestCase):
             currency="EUR",
             trip=trip,
         )
-        actions = dashboard.actions(self.josh)
+        actions = dashboard.actions(self.jody)
         self.assertEqual([a.kind for a in actions], ["over_budget"])
         self.assertEqual(actions[0].amount, "50.00 EUR")
 
@@ -127,7 +127,7 @@ class DashboardTests(TestCase):
         page = self.client.get(reverse("travel:dashboard"))
         self.assertContains(page, "ZZ9")
         eve = make_user("eve")
-        share(self.josh, eve)
+        share(self.jody, eve)
         self.client.force_login(eve)
         page = self.client.get(reverse("travel:dashboard"))
         self.assertFalse(pages.mentions(page, "ZZ9"))

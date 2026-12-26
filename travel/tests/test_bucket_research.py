@@ -74,13 +74,13 @@ def run(user, cost):
 @override_settings(**ON)
 class Base(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
-        self.liam = make_user("liam")
+        self.jody = make_user("jody")
+        self.lian = make_user("lian")
         self.morocco = make_place("Morocco", 31.8, -7.1, "MA")
 
     def adventure(self, **kw):
         kw.setdefault("title", "Motorbike through the Sahara")
-        return Adventure.objects.create(owner=kw.pop("owner", self.josh), **kw)
+        return Adventure.objects.create(owner=kw.pop("owner", self.jody), **kw)
 
     def with_claude(self, *responses):
         client = fake_client(*responses)
@@ -89,45 +89,45 @@ class Base(TestCase):
 
 class LimitTests(Base):
     def test_the_plans_budget_then_whats_set_in_the_admin(self):
-        self.assertEqual(agent.monthly_budget(self.josh), Decimal("2.0"))
-        run(self.josh, "1.50")
-        self.assertEqual(agent.budget_left(self.josh), Decimal("0.50"))
-        self.assertEqual(agent.usage(self.josh)["percent"], 75)
-        AgentAllowance.objects.create(user=self.josh, monthly_budget_usd=Decimal("1.00"))
-        self.assertEqual(agent.budget_left(self.josh), 0)
-        self.assertIn("used up", agent.over_limit(self.josh))
-        self.assertEqual(agent.over_limit(self.liam), "")
+        self.assertEqual(agent.monthly_budget(self.jody), Decimal("2.0"))
+        run(self.jody, "1.50")
+        self.assertEqual(agent.budget_left(self.jody), Decimal("0.50"))
+        self.assertEqual(agent.usage(self.jody)["percent"], 75)
+        AgentAllowance.objects.create(user=self.jody, monthly_budget_usd=Decimal("1.00"))
+        self.assertEqual(agent.budget_left(self.jody), 0)
+        self.assertIn("used up", agent.over_limit(self.jody))
+        self.assertEqual(agent.over_limit(self.lian), "")
 
     def test_extra_is_used_only_once_the_month_is_spent(self):
-        agent.add_extra(self.josh, Decimal("3"))
-        first = agent.start(self.josh, AgentRun.Purpose.IDEAS)
+        agent.add_extra(self.jody, Decimal("3"))
+        first = agent.start(self.jody, AgentRun.Purpose.IDEAS)
         first.web_searches = 150  # $1.50
         agent.finish(first)
-        self.assertEqual(agent.extra(self.josh), Decimal("3"))
-        second = agent.start(self.josh, AgentRun.Purpose.IDEAS)
+        self.assertEqual(agent.extra(self.jody), Decimal("3"))
+        second = agent.start(self.jody, AgentRun.Purpose.IDEAS)
         second.web_searches = 100  # $1.00: 50 cents over the $2 budget
         agent.finish(second)
-        self.assertEqual(agent.extra(self.josh), Decimal("2.5"))
-        self.assertEqual(agent.budget_left(self.josh), Decimal("2.5"))
-        self.assertEqual(agent.over_limit(self.josh), "")
-        self.assertTrue(agent.usage(self.josh)["extra"])
+        self.assertEqual(agent.extra(self.jody), Decimal("2.5"))
+        self.assertEqual(agent.budget_left(self.jody), Decimal("2.5"))
+        self.assertEqual(agent.over_limit(self.jody), "")
+        self.assertTrue(agent.usage(self.jody)["extra"])
 
     def test_paused_and_the_ceiling_for_everyone(self):
-        AgentAllowance.objects.create(user=self.josh, paused=True)
-        self.assertIn("paused on your account", agent.over_limit(self.josh))
+        AgentAllowance.objects.create(user=self.jody, paused=True)
+        self.assertIn("paused on your account", agent.over_limit(self.jody))
         run(make_user("mia"), "4.00")
         with override_settings(AGENT_GLOBAL_MONTHLY_BUDGET_USD=4.0):
-            self.assertIn("for everyone", agent.over_limit(self.liam))
-            self.assertIn("for everyone", bucket_research.blocked(self.liam))
-        self.assertEqual(agent.over_limit(self.liam), "")
+            self.assertIn("for everyone", agent.over_limit(self.lian))
+            self.assertIn("for everyone", bucket_research.blocked(self.lian))
+        self.assertEqual(agent.over_limit(self.lian), "")
 
     @override_settings(BILLING_ENABLED=True)
     def test_a_paid_feature(self):
-        self.assertIn("Plus", bucket_research.blocked(self.josh))
+        self.assertIn("Plus", bucket_research.blocked(self.jody))
         with self.assertRaises(bucket_research.ResearchError):
-            bucket_research.request(self.josh, self.adventure())
+            bucket_research.request(self.jody, self.adventure())
         with self.assertRaises(bucket_research.ResearchError):
-            bucket_research.ask(self.josh, "A motorbike trip")
+            bucket_research.ask(self.jody, "A motorbike trip")
         self.assertFalse(AgentRun.objects.exists())
 
 
@@ -135,10 +135,10 @@ class ResearchTests(Base):
     def test_asked_for_then_done_by_the_hourly_run(self):
         a = self.adventure(place=self.morocco, notes="Two weeks on a rented bike.", days=12)
         with self.assertRaises(bucket_research.ResearchError):
-            bucket_research.request(self.liam, a)
-        bucket_research.request(self.josh, a)
-        self.assertTrue(bucket_research.for_page(a, self.josh)["pending"])
-        self.assertIsNone(bucket_research.for_page(a, self.liam))
+            bucket_research.request(self.lian, a)
+        bucket_research.request(self.jody, a)
+        self.assertTrue(bucket_research.for_page(a, self.jody)["pending"])
+        self.assertIsNone(bucket_research.for_page(a, self.lian))
         patch, client = self.with_claude(tool("record_adventure", FOUND))
         with patch:
             call_command("run_agent", stdout=mock.Mock())
@@ -148,7 +148,7 @@ class ResearchTests(Base):
         prompt = sent["messages"][0]["content"]
         self.assertIn("Motorbike through the Sahara", prompt)
         self.assertIn("Two weeks on a rented bike.", prompt)
-        self.assertNotIn("josh", prompt.lower())
+        self.assertNotIn("jody", prompt.lower())
         self.assertEqual(sent["tools"][0]["name"], "web_search")
         data = AdventureResearch.objects.get(adventure=a).data
         self.assertEqual(data["best_months"], [10, 11, 3])
@@ -159,19 +159,19 @@ class ResearchTests(Base):
         self.assertEqual((made.purpose, made.status), ("adventure", "ok"))
         self.assertGreater(made.cost_usd, 0)
         # A friend who can see the adventure sees what was found, not the state.
-        shown = bucket_research.for_page(a, self.liam)
+        shown = bucket_research.for_page(a, self.lian)
         self.assertEqual(shown["data"]["summary"], data["summary"])
         self.assertFalse(shown["pending"])
-        self.assertTrue(bucket_research.use(self.josh, a))
+        self.assertTrue(bucket_research.use(self.jody, a))
         a.refresh_from_db()
         self.assertEqual((a.month_list, a.days), ([10, 11, 3], 12))
 
     def test_nothing_usable_is_kept_as_a_failure_and_still_costs(self):
         a = self.adventure()
-        bucket_research.request(self.josh, a)
+        bucket_research.request(self.jody, a)
         patch, _client = self.with_claude(tool("record_adventure", {**FOUND, "sources": []}))
         with patch:
-            runs = bucket_research.run_waiting(self.josh)
+            runs = bucket_research.run_waiting(self.jody)
         self.assertEqual(runs[0].status, AgentRun.Status.FAILED)
         row = AdventureResearch.objects.get(adventure=a)
         self.assertEqual(row.data, {})
@@ -180,26 +180,26 @@ class ResearchTests(Base):
 
     def test_no_research_once_the_budget_is_gone(self):
         for title in ("One", "Two"):
-            bucket_research.request(self.josh, self.adventure(title=title))
-        run(self.josh, "2.00")
+            bucket_research.request(self.jody, self.adventure(title=title))
+        run(self.jody, "2.00")
         patch, client = self.with_claude(tool("record_adventure", FOUND))
         with patch:
-            self.assertEqual(bucket_research.run_waiting(self.josh), [])
+            self.assertEqual(bucket_research.run_waiting(self.jody), [])
         client.beta.messages.create.assert_not_called()
 
     def test_added_by_hand_it_is_researched_only_when_research_is_on(self):
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         new = {"title": "Sail the Hebrides", "openness": "private"}
         self.client.post(reverse("travel:adventure_create"), new)
         self.assertFalse(AdventureResearch.objects.exists())
-        self.josh.profile.agent_research = True
-        self.josh.profile.save()
+        self.jody.profile.agent_research = True
+        self.jody.profile.save()
         self.client.post(reverse("travel:adventure_create"), {**new, "title": "Walk the GR20"})
         self.assertEqual(AdventureResearch.objects.get().adventure.title, "Walk the GR20")
 
     def test_the_page_and_its_buttons(self):
         a = self.adventure(place=self.morocco)
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         at = reverse("travel:adventure_detail", args=[a.code])
         props = pages.page(self.client, at)["props"]
         self.assertIsNone(props["research"])
@@ -207,7 +207,7 @@ class ResearchTests(Base):
         self.assertEqual(props["assistant"]["usage"]["percent"], 0)
         self.client.post(at, {"do": "research"})
         self.assertTrue(pages.page(self.client, at)["props"]["research"]["pending"])
-        self.client.force_login(self.liam)
+        self.client.force_login(self.lian)
         self.client.post(at, {"do": "research"})  # not theirs: nothing happens
 
     def test_the_connector_asks_or_stores_its_own(self):
@@ -226,9 +226,9 @@ class ResearchTests(Base):
             )
             return reply["result"]
 
-        self.assertTrue(call(self.liam, id=a.code).get("isError"))
-        self.assertTrue(call(self.josh, id=a.code)["structuredContent"]["asked"])
-        saved = call(self.josh, id=a.code, research=FOUND)["structuredContent"]["adventure"]
+        self.assertTrue(call(self.lian, id=a.code).get("isError"))
+        self.assertTrue(call(self.jody, id=a.code)["structuredContent"]["asked"])
+        saved = call(self.jody, id=a.code, research=FOUND)["structuredContent"]["adventure"]
         self.assertEqual(saved["research"]["cost_high"], 2600)
         self.assertFalse(saved["research"]["waiting"])
         self.assertFalse(AgentRun.objects.exists())  # the user's own assistant did the work
@@ -245,7 +245,7 @@ class IdeasTests(Base):
         self.adventure(title="Already there")
         patch, client = self.with_claude(tool("suggest_adventures", OPTIONS))
         with patch:
-            idea = bucket_research.ask(self.josh, " A motorbike trip, two weeks, $3,000. ")
+            idea = bucket_research.ask(self.jody, " A motorbike trip, two weeks, $3,000. ")
         idea.refresh_from_db()
         sent = client.beta.messages.create.call_args.kwargs
         self.assertEqual([t["name"] for t in sent["tools"]], ["suggest_adventures"])  # no search
@@ -254,45 +254,45 @@ class IdeasTests(Base):
         self.assertEqual(idea.options[1]["country"], "")
         self.assertEqual(AgentRun.objects.get().purpose, "ideas")
 
-        added = bucket_research.add_option(self.josh, idea, 0)
+        added = bucket_research.add_option(self.jody, idea, 0)
         self.assertEqual(added.place, self.morocco)
         self.assertEqual(added.month_list, [10, 11])
         self.assertEqual(added.openness, Adventure.Openness.PRIVATE)
         self.assertIn("about $2,500", added.notes)
         self.assertIsNotNone(added.research.requested_at)
         with self.assertRaises(bucket_research.ResearchError):
-            bucket_research.add_option(self.josh, idea, 0)
+            bucket_research.add_option(self.jody, idea, 0)
         # A place nobody can find: on the list all the same, off the map.
         with mock.patch(
             "travel.services.place_fields", side_effect=services.ServiceError("not found")
         ):
-            self.assertIsNone(bucket_research.add_option(self.josh, idea, 1).place)
+            self.assertIsNone(bucket_research.add_option(self.jody, idea, 1).place)
         with self.assertRaises(bucket_research.ResearchError):
-            bucket_research.add_option(self.liam, idea, 0)
+            bucket_research.add_option(self.lian, idea, 0)
 
     def test_what_is_refused(self):
         for text in ("", "x" * 1001):
             with self.assertRaises(bucket_research.ResearchError):
-                bucket_research.ask(self.josh, text)
-        IdeaRequest.objects.create(user=self.josh, text="Still going")
+                bucket_research.ask(self.jody, text)
+        IdeaRequest.objects.create(user=self.jody, text="Still going")
         with self.assertRaises(bucket_research.ResearchError):
-            bucket_research.ask(self.josh, "Another")
+            bucket_research.ask(self.jody, "Another")
         self.assertFalse(AgentRun.objects.exists())
 
     def test_a_failure_and_one_lost_to_a_restart(self):
         patch, _client = self.with_claude(response(stop="end_turn"))
         with patch:
-            idea = bucket_research.ask(self.josh, "Anything")
+            idea = bucket_research.ask(self.jody, "Anything")
         idea.refresh_from_db()
         self.assertEqual(idea.status, "failed")
-        lost = IdeaRequest.objects.create(user=self.josh, text="Lost")
+        lost = IdeaRequest.objects.create(user=self.jody, text="Lost")
         IdeaRequest.objects.filter(pk=lost.pk).update(
             created=lost.created - bucket_research.STALE * 2
         )
-        self.assertEqual(bucket_research.thread(self.josh).get(pk=lost.pk).status, "failed")
+        self.assertEqual(bucket_research.thread(self.jody).get(pk=lost.pk).status, "failed")
 
     def test_the_page(self):
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         at = reverse("travel:bucket_ask")
         patch, _client = self.with_claude(tool("suggest_adventures", OPTIONS))
         with patch:
@@ -304,7 +304,7 @@ class IdeasTests(Base):
         self.assertEqual(state, {"status": "ok"})
         self.client.post(at, {"do": "add", "id": idea["id"], "index": 0})
         self.assertTrue(pages.page(self.client, at)["props"]["thread"][0]["options"][0]["added"])
-        self.client.force_login(self.liam)
+        self.client.force_login(self.lian)
         self.assertEqual(self.client.get(idea["state_url"]).status_code, 404)
         self.assertEqual(pages.page(self.client, at)["props"]["thread"], [])
 
@@ -314,7 +314,7 @@ class IdeasTests(Base):
 )
 class CreditTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
+        self.jody = make_user("jody")
 
     def bought(self, event_id="evt_1", price="pri_credits", ref=None, quantity=2):
         return billing.handle_event(
@@ -324,7 +324,7 @@ class CreditTests(TestCase):
                 "data": {
                     "id": "txn_1",
                     "items": [{"price": {"id": price}, "quantity": quantity}],
-                    "custom_data": {"ref": ref or billing.checkout_ref(self.josh)},
+                    "custom_data": {"ref": ref or billing.checkout_ref(self.jody)},
                 },
             }
         )
@@ -332,7 +332,7 @@ class CreditTests(TestCase):
     def test_a_pack_is_added_once(self):
         self.assertEqual(self.bought(), "credited 2")
         self.assertEqual(self.bought(), "duplicate")
-        self.assertEqual(agent.extra(self.josh), Decimal("6"))
+        self.assertEqual(agent.extra(self.jody), Decimal("6"))
 
     def test_other_payments_and_strangers_add_nothing(self):
         self.assertEqual(self.bought(price="pri_plus_monthly"), "ignored")
@@ -341,11 +341,11 @@ class CreditTests(TestCase):
 
     def test_on_sale_to_people_whose_plan_has_research(self):
         self.assertEqual(billing.credits()["id"], "pri_credits")
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         with override_settings(PADDLE_CLIENT_TOKEN="test_token"):
             at = reverse("travel:pricing")
             self.assertIsNone(pages.page(self.client, at)["props"]["credits"])
             Subscription.objects.create(
-                user=self.josh, status=Subscription.Status.ACTIVE, paddle_subscription_id="sub_1"
+                user=self.jody, status=Subscription.Status.ACTIVE, paddle_subscription_id="sub_1"
             )
             self.assertEqual(pages.page(self.client, at)["props"]["credits"]["id"], "pri_credits")

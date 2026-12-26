@@ -17,17 +17,17 @@ from .pages import props
 
 class SharingTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
+        self.jody = make_user("jody")
         self.anna = make_user("anna")  # family
-        self.liam = make_user("liam")  # friend
-        self.fanna = follow(self.anna, self.josh, "location")
-        self.fliam = follow(self.liam, self.josh, "location")
-        self.family = Audience.objects.create(owner=self.josh, name="Family")
+        self.lian = make_user("lian")  # friend
+        self.fanna = follow(self.anna, self.jody, "location")
+        self.fliam = follow(self.lian, self.jody, "location")
+        self.family = Audience.objects.create(owner=self.jody, name="Family")
         self.family.members.add(self.fanna)
         self.d = timezone.localdate() + timedelta(days=30)
         self.lisbon = make_place("Lisbon", 38.72, -9.14, "PT")
         self.stay = make_stay(
-            self.josh.person,
+            self.jody.person,
             self.lisbon,
             self.d,
             self.d + timedelta(days=4),
@@ -49,11 +49,11 @@ class SharingTests(TestCase):
     def test_group_level_raises_and_lowers_for_members_only(self):
         self.override("details")
         self.assertEqual(self.level(self.anna), Level.DETAILS)
-        self.assertEqual(self.level(self.liam), Level.LOCATION)
+        self.assertEqual(self.level(self.lian), Level.LOCATION)
         ShareOverride.objects.update(level="hidden")
         self.assertEqual(self.level(self.anna), Level.NONE)
         self.assertNotIn(self.stay, access.visible_stays(self.anna))
-        self.assertIn(self.stay, access.visible_stays(self.liam))
+        self.assertIn(self.stay, access.visible_stays(self.lian))
 
     def test_group_level_shares_a_private_stay(self):
         self.stay.visibility = Visibility.PRIVATE
@@ -62,17 +62,17 @@ class SharingTests(TestCase):
         self.override("full")
         self.assertEqual(self.level(self.anna), Level.FULL)
         self.assertIn(self.stay, access.visible_stays(self.anna))
-        self.assertNotIn(self.stay, access.visible_stays(self.liam))
+        self.assertNotIn(self.stay, access.visible_stays(self.lian))
 
     def test_highest_group_wins(self):
-        friends = Audience.objects.create(owner=self.josh, name="Friends")
+        friends = Audience.objects.create(owner=self.jody, name="Friends")
         friends.members.add(self.fanna)
         self.override("busy")
         self.override("details", group=friends)
         self.assertEqual(self.level(self.anna), Level.DETAILS)
 
     def test_trip_level_applies_and_stay_level_wins(self):
-        trip = Trip.objects.create(owner=self.josh, title="Portugal")
+        trip = Trip.objects.create(owner=self.jody, title="Portugal")
         self.stay.trip = trip
         self.stay.save()
         self.override("busy", trip=trip)
@@ -81,20 +81,20 @@ class SharingTests(TestCase):
         self.assertEqual(self.level(self.anna), Level.DETAILS)
 
     def test_unconfirmed_stays_capped_but_not_group_levels(self):
-        self.josh.profile.rough_level = "busy"
-        self.josh.profile.save()
+        self.jody.profile.rough_level = "busy"
+        self.jody.profile.save()
         self.stay.status = Status.TENTATIVE
         self.stay.save()
-        self.assertEqual(self.level(self.liam), Level.BUSY)
+        self.assertEqual(self.level(self.lian), Level.BUSY)
         self.override("details")
         self.assertEqual(self.level(self.anna), Level.DETAILS)
         self.stay.status = Status.CONFIRMED
         self.stay.save()
-        self.assertEqual(self.level(self.liam), Level.LOCATION)
+        self.assertEqual(self.level(self.lian), Level.LOCATION)
 
     def test_events_never_above_their_stay(self):
         event = Event.objects.create(
-            person=self.josh.person,
+            person=self.jody.person,
             stay=self.stay,
             title="Ceremony",
             start_date=self.d,
@@ -102,12 +102,12 @@ class SharingTests(TestCase):
         )
         self.fliam.level = "details"
         self.fliam.save()
-        self.assertEqual(self.level(self.liam, event), Level.DETAILS)
+        self.assertEqual(self.level(self.lian, event), Level.DETAILS)
         self.override("full", event=event)
         self.assertEqual(self.level(self.anna, event), Level.NONE)  # stay is Location
         self.override("hidden")
         self.assertNotIn(event, access.visible_events(self.anna))
-        self.assertIn(event, access.visible_events(self.liam))
+        self.assertIn(event, access.visible_events(self.lian))
         ShareOverride.objects.filter(event=event).update(level="hidden")
         self.fanna.level = "details"
         self.fanna.save()
@@ -138,7 +138,7 @@ class SharingTests(TestCase):
 
     def booking(self):
         return Booking.objects.create(
-            owner=self.josh,
+            owner=self.jody,
             stay=self.stay,
             kind="lodging",
             title="Casa Azul",
@@ -173,12 +173,12 @@ class SharingTests(TestCase):
         self.booking()
         self.fliam.level = "details"
         self.fliam.save()
-        self.client.force_login(self.liam)
+        self.client.force_login(self.lian)
         page = self.client.get(reverse("travel:stay_detail", args=[self.stay.code]))
         self.assertContains(page, "Wedding")
         self.assertNotContains(page, "key under the mat")
         self.assertNotContains(page, "CA-991")
-        self.assertNotIn("notes", services.stay_detail(self.liam, self.stay.pk))
+        self.assertNotIn("notes", services.stay_detail(self.lian, self.stay.pk))
 
     # --- Every channel -------------------------------------------------------
 
@@ -188,9 +188,9 @@ class SharingTests(TestCase):
         data = self.client.get(reverse("travel:data_json")).json()
         self.assertNotIn(self.stay.pk, [s["id"] for s in data["stays"]])
         self.assertNotIn("Lisbon", calendar.feed(self.anna, True, "test", "Travel"))
-        self.assertIn("Lisbon", calendar.feed(self.liam, True, "test", "Travel"))
+        self.assertIn("Lisbon", calendar.feed(self.lian, True, "test", "Travel"))
         self.assertEqual(services.search(self.anna, "Lisbon"), [])
-        self.assertEqual(len(services.search(self.liam, "Lisbon")), 1)
+        self.assertEqual(len(services.search(self.lian, "Lisbon")), 1)
 
     def test_category_filter_respects_group_level(self):
         self.fanna.level = "details"
@@ -214,7 +214,7 @@ class SharingTests(TestCase):
 
     def stay_post(self, **extra):
         return {
-            "person": self.josh.person.pk,
+            "person": self.jody.person.pk,
             "title": "Wedding",
             "place_name": "Lisbon",
             "place_lat": "38.72",
@@ -231,7 +231,7 @@ class SharingTests(TestCase):
         }
 
     def test_stay_form_sets_and_clears_group_levels(self):
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         url = reverse("travel:stay_edit", args=[self.stay.code])
         [group] = props(self.client, url)["groups"]
         self.assertEqual(group["name"], f"group_{self.family.pk}")
@@ -239,16 +239,16 @@ class SharingTests(TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(self.level(self.anna), Level.BUSY)
         # Saving through the connector leaves group levels alone.
-        services.save_stay(self.josh, {"title": "Wedding!"}, self.stay, channel="mcp")
+        services.save_stay(self.jody, {"title": "Wedding!"}, self.stay, channel="mcp")
         self.assertEqual(self.level(self.anna), Level.BUSY)
         self.client.post(url, self.stay_post(**{f"group_{self.family.pk}": ""}))
         self.assertFalse(ShareOverride.objects.exists())
 
     def test_trip_form_sets_group_level(self):
-        trip = Trip.objects.create(owner=self.josh, title="Portugal")
+        trip = Trip.objects.create(owner=self.jody, title="Portugal")
         self.stay.trip = trip
         self.stay.save()
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         self.client.post(
             reverse("travel:trip_edit", args=[trip.code]),
             {"title": "Portugal", "notes": "", f"group_{self.family.pk}": "hidden"},
@@ -256,8 +256,8 @@ class SharingTests(TestCase):
         self.assertEqual(self.level(self.anna), Level.NONE)
 
     def test_cannot_set_levels_with_someone_elses_group(self):
-        theirs = Audience.objects.create(owner=self.liam, name="Mine")
-        self.client.force_login(self.josh)
+        theirs = Audience.objects.create(owner=self.lian, name="Mine")
+        self.client.force_login(self.jody)
         self.client.post(
             reverse("travel:stay_edit", args=[self.stay.code]),
             self.stay_post(**{f"group_{theirs.pk}": "full"}),
@@ -265,7 +265,7 @@ class SharingTests(TestCase):
         self.assertFalse(ShareOverride.objects.exists())
 
     def test_sharing_page_groups_and_preview(self):
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         url = reverse("travel:sharing")
         self.client.post(url, {"action": "create", "name": "Close friends"})
         group = Audience.objects.get(name="Close friends")
@@ -282,10 +282,10 @@ class SharingTests(TestCase):
         page = self.client.get(url + f"?as={self.fliam.pk}")
         self.assertContains(page, "Lisbon, PT")
         self.client.post(url, {"action": "rough", "rough_level": "busy"})
-        self.josh.profile.refresh_from_db()
-        self.assertEqual(self.josh.profile.rough_level, "busy")
-        # Someone else can't touch Josh's groups.
-        self.client.force_login(self.liam)
+        self.jody.profile.refresh_from_db()
+        self.assertEqual(self.jody.profile.rough_level, "busy")
+        # Someone else can't touch Jody's groups.
+        self.client.force_login(self.lian)
         self.client.post(url, {"action": "delete", "group": group.pk})
         self.assertTrue(Audience.objects.filter(pk=group.pk).exists())
         page = self.client.get(url + f"?as={self.fanna.pk}")
@@ -293,7 +293,7 @@ class SharingTests(TestCase):
         self.assertIsNone(props(self.client, url + f"?as={self.fanna.pk}")["preview"])
 
     def test_full_level_offered_to_followers(self):
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         self.client.post(
             reverse("travel:follow_set_level", args=[self.fanna.pk]), {"level": "full"}
         )

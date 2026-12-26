@@ -6,7 +6,7 @@ from django.db import migrations, models
 
 
 def existing_accounts(apps, schema_editor):
-    """Accounts made before billing existed were made by Josh or by invite:
+    """Accounts made before billing existed were made by the owner or by invite:
     they keep every feature, and their email addresses count as confirmed
     (so turning on open sign-up, which requires confirmed addresses, doesn't
     lock them out)."""

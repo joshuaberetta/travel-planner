@@ -37,7 +37,7 @@ class SentryInitTests(TestCase):
 
 class McpLoggingTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
+        self.jody = make_user("jody")
 
     def call(self, name, **arguments):
         message = {
@@ -46,16 +46,16 @@ class McpLoggingTests(TestCase):
             "method": "tools/call",
             "params": {"name": name, "arguments": arguments},
         }
-        return mcp.handle(message, self.josh, {"read", "write"})["result"]
+        return mcp.handle(message, self.jody, {"read", "write"})["result"]
 
     def test_tool_calls_are_logged_with_ids_only(self):
         with self.assertLogs("travel.mcp", "INFO") as logs:
             self.call("get_overview")
         line = logs.output[0]
         self.assertIn("tool=get_overview", line)
-        self.assertIn(f"user={self.josh.pk}", line)
+        self.assertIn(f"user={self.jody.pk}", line)
         self.assertIn(" ok ", line)
-        self.assertNotIn("josh", line.replace("travel.mcp", ""))
+        self.assertNotIn("jody", line.replace("travel.mcp", ""))
 
     def test_a_bug_in_a_tool_is_reported_not_leaked(self):
         with (
@@ -73,11 +73,11 @@ class McpLoggingTests(TestCase):
 
 class ChangeLoggingTests(TestCase):
     def test_writes_are_logged(self):
-        josh = make_user("josh")
-        stay = make_stay(josh.person, make_place())
+        jody = make_user("jody")
+        stay = make_stay(jody.person, make_place())
         with self.assertLogs("travel.services", "INFO") as logs:
-            services.save_stay(josh, {"title": "Work"}, stay, "mcp:Claude")
-        self.assertIn(f"update stay id={stay.pk} user={josh.pk} channel=mcp:Claude", logs.output[0])
+            services.save_stay(jody, {"title": "Work"}, stay, "mcp:Claude")
+        self.assertIn(f"update stay id={stay.pk} user={jody.pk} channel=mcp:Claude", logs.output[0])
 
 
 class JobLoggingTests(TestCase):
@@ -92,7 +92,7 @@ class JobLoggingTests(TestCase):
             self.assertLogs("travel.jobs", "ERROR") as logs,
             self.assertRaises(RuntimeError),
         ):
-            make_user("josh")
+            make_user("jody")
             call_command("check_overlaps", "--no-email", stdout=StringIO())
         self.assertIn("job check_overlaps failed", logs.output[0])
 
@@ -104,20 +104,20 @@ class BrowserErrorTests(TestCase):
         return self.client.post(self.url, json.dumps(data), content_type="application/json")
 
     def test_logged_as_error_for_signed_in_users(self):
-        josh = make_user("josh")
-        self.client.force_login(josh)
+        jody = make_user("jody")
+        self.client.force_login(jody)
         with self.assertLogs("travel.browser", "ERROR") as logs:
             r = self.post({"message": "x is undefined", "source": "/static/js/t.js", "line": 9})
         self.assertEqual(r.status_code, 204)
         self.assertIn("x is undefined", logs.output[0])
-        self.assertIn(f"user={josh.pk}", logs.output[0])
+        self.assertIn(f"user={jody.pk}", logs.output[0])
 
     def test_ignored_when_signed_out(self):
         with self.assertNoLogs("travel.browser"):
             self.assertEqual(self.post({"message": "x"}).status_code, 204)
 
     def test_rejects_junk(self):
-        self.client.force_login(make_user("josh"))
+        self.client.force_login(make_user("jody"))
         self.assertEqual(self.post(["x"]).status_code, 400)
 
     def test_the_app_reports_its_errors(self):

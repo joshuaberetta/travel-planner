@@ -57,8 +57,8 @@ def answer(query, limit=6, near=None):
 
 class Base(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
-        self.ka = make_contact(self.josh, "Ka")
+        self.jody = make_user("jody")
+        self.ka = make_contact(self.jody, "Ka")
         patcher = mock.patch("travel.geocoding.search_remote", side_effect=answer)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -71,7 +71,7 @@ class Base(TestCase):
                 "method": "tools/call",
                 "params": {"name": tool, "arguments": arguments},
             },
-            self.josh,
+            self.jody,
             set(scopes),
         )
         if "error" in reply:
@@ -105,7 +105,7 @@ class PlaceTests(Base):
         found = geocoding.find("Koh Chang")
         self.assertEqual(found.place.country, "TH")
         make_stay(
-            self.josh.person,
+            self.jody.person,
             make_place("Cancún", 21.16, -86.85, "MX"),
             date(2027, 2, 20),
             date(2027, 3, 1),
@@ -184,7 +184,7 @@ TRAVEL_DAY = [
 class JourneyTests(Base):
     def setUp(self):
         super().setUp()
-        self.trip = Trip.objects.create(owner=self.josh, title="Thailand")
+        self.trip = Trip.objects.create(owner=self.jody, title="Thailand")
         self.items = [
             {**item, "trip_id": self.trip.pk, "companion_ids": [self.ka.pk]} for item in TRAVEL_DAY
         ]
@@ -210,7 +210,7 @@ class JourneyTests(Base):
         self.assertEqual(wait["text"], "5 h 25 min wait in Bangkok Suvarnabhumi")
         self.assertEqual(day["warnings"], [])
         ferry = Booking.objects.get(reference="KC-551")
-        self.assertEqual(sorted(p.name for p in ferry.people.all()), ["Ka", "josh"])
+        self.assertEqual(sorted(p.name for p in ferry.people.all()), ["Ka", "jody"])
         self.assertEqual(ferry.kind, "transfer")
 
     def test_the_same_emails_again_change_nothing(self):
@@ -297,7 +297,7 @@ class JourneyTests(Base):
 
     def test_the_trip_page_and_the_dashboard(self):
         self.bring_in()
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         page = self.client.get(
             reverse("travel:trip_detail", args=[self.trip.code]), headers={"X-Page": "1"}
         )
@@ -309,7 +309,7 @@ class JourneyTests(Base):
             "django.utils.timezone.now",
             return_value=datetime(2026, 12, 24, tzinfo=UTC),
         ):
-            kinds = {a.kind: a for a in dashboard.actions(self.josh)}
+            kinds = {a.kind: a for a in dashboard.actions(self.jody)}
         self.assertIn("cancel", kinds)
         self.assertEqual(kinds["cancel"].amount, "900.00 THB")
 
@@ -317,7 +317,7 @@ class JourneyTests(Base):
         self.bring_in()
         booking = Booking.objects.get(reference="QX7PLM")
         address = reverse("travel:booking_ticket", args=[booking.code])
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         fake = SimpleUploadedFile("ticket.pdf", b"<html>not a pdf</html>")
         self.client.post(address, {"ticket": fake})
         self.assertFalse(Booking.objects.get(pk=booking.pk).ticket)
@@ -337,22 +337,22 @@ class JourneyTests(Base):
 class TogetherTests(Base):
     def test_a_companion_is_where_the_joint_stay_is(self):
         stay = make_stay(
-            self.josh.person,
+            self.jody.person,
             make_place("Tbilisi", 41.7, 44.8, "GE"),
             date(2027, 4, 16),
             date(2027, 9, 19),
         )
         stay.companions.add(self.ka)
         out = self.call("where_is", person_id=self.ka.pk, date="2027-05-01")
-        self.assertEqual(out["stays"][0]["with"]["name"], "josh")
+        self.assertEqual(out["stays"][0]["with"]["name"], "jody")
         me = self.call("where_is", date="2027-05-01")
-        self.assertEqual(me["person"]["name"], "josh")
+        self.assertEqual(me["person"]["name"], "jody")
         # Entered for her as well: a duplicate now, not two separate plans.
         make_stay(
             self.ka, make_place("Tbilisi", 41.7, 44.8, "GE"), date(2027, 4, 16), date(2027, 9, 19)
         )
         self.assertTrue(plan_checks.issues(self.ka))
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         feed = self.client.get(reverse("travel:timeline"), headers={"X-Page": "1"}).json()["props"][
             "feed"
         ]
@@ -360,13 +360,13 @@ class TogetherTests(Base):
 
     def test_a_joint_stay_shows_on_both_lines(self):
         stay = make_stay(
-            self.josh.person,
+            self.jody.person,
             make_place("Tbilisi", 41.7, 44.8, "GE"),
             date(2027, 4, 16),
             date(2027, 9, 19),
         )
         stay.companions.add(self.ka)
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         feed = self.client.get(reverse("travel:timeline"), headers={"X-Page": "1"}).json()["props"][
             "feed"
         ]
@@ -383,21 +383,21 @@ class HistoryAndSearchTests(Base):
         self.assertEqual(first["counted_as"], {"United States": ["America", "USA"]})
         again = self.call("add_visited", countries=["United States"], status="visited")
         self.assertEqual(again["kept_as_lived"], ["United States"])
-        self.assertEqual(VisitedCountry.objects.get(user=self.josh, country="US").status, "lived")
+        self.assertEqual(VisitedCountry.objects.get(user=self.jody, country="US").status, "lived")
         whole = self.call("add_visited", countries=["UK"])
         self.assertIn("England", whole["error"])
 
     def test_the_uk_is_four_countries(self):
-        VisitedCountry.objects.create(user=self.josh, country="GB", status="lived")
+        VisitedCountry.objects.create(user=self.jody, country="GB", status="lived")
         self.assertEqual(self.call("get_travel_history")["numbers"]["countries"], 1)
         make_stay(
-            self.josh.person,
+            self.jody.person,
             make_place("Edinburgh", 55.95, -3.19, "GB"),
             date(2024, 5, 1),
             date(2024, 5, 4),
         )
         make_stay(
-            self.josh.person,
+            self.jody.person,
             make_place("London", 51.5, -0.12, "GB"),
             date(2024, 5, 4),
             date(2024, 5, 9),
@@ -406,45 +406,45 @@ class HistoryAndSearchTests(Base):
         self.assertEqual(out["numbers"]["countries"], 2)
         self.assertEqual([c["country"] for c in out["countries"]], ["England", "Scotland"])
         self.call("add_visited", countries=["Wales"])
-        self.assertFalse(VisitedCountry.objects.filter(user=self.josh, country="GB").exists())
+        self.assertFalse(VisitedCountry.objects.filter(user=self.jody, country="GB").exists())
 
     def test_a_trip_inside_a_long_base_is_no_gap(self):
         today = date(2027, 4, 1)
         base = make_place("Tbilisi", 41.7, 44.8, "GE")
-        make_stay(self.josh.person, base, date(2027, 4, 16), date(2027, 9, 19))
+        make_stay(self.jody.person, base, date(2027, 4, 16), date(2027, 9, 19))
         make_stay(
-            self.josh.person,
+            self.jody.person,
             make_place("Baku", 40.4, 49.9, "AZ"),
             date(2027, 6, 20),
             date(2027, 6, 30),
         )
         make_stay(
-            self.josh.person,
+            self.jody.person,
             make_place("Batumi", 41.6, 41.6, "GE"),
             date(2027, 7, 10),
             date(2027, 7, 18),
         )
         make_stay(
-            self.josh.person,
+            self.jody.person,
             make_place("Oaxaca", 17.06, -96.72, "MX"),
             date(2027, 11, 1),
             date(2027, 11, 20),
         )
-        (gap,) = seasons.gaps(self.josh, today)
+        (gap,) = seasons.gaps(self.jody, today)
         self.assertEqual(
             (gap["start"], gap["end"], gap["after"]), ("2027-09-19", "2027-11-01", "Tbilisi")
         )
 
     def test_search_by_country_name_accent_and_reference(self):
         make_stay(
-            self.josh.person,
+            self.jody.person,
             make_place("Porto", 41.15, -8.61, "PT"),
             date(2027, 2, 1),
             date(2027, 2, 5),
             notes="Back in September",
         )
         make_stay(
-            self.josh.person,
+            self.jody.person,
             make_place("Montreal", 45.5, -73.57, "CA"),
             date(2027, 9, 1),
             date(2027, 9, 5),
@@ -464,7 +464,7 @@ class HistoryAndSearchTests(Base):
         self.assertEqual(len(self.call("search", query="airasia")["bookings"]), 1)
 
     def test_an_expense_for_a_booking_takes_after_it(self):
-        trip = Trip.objects.create(owner=self.josh, title="Thailand")
+        trip = Trip.objects.create(owner=self.jody, title="Thailand")
         b = self.call(
             "add_booking",
             kind="ferry",

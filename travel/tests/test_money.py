@@ -25,13 +25,13 @@ def fake_fetch(day):
 class MoneyTests(TestCase):
     def setUp(self):
         cache.clear()
-        self.josh = make_user("josh")
+        self.jody = make_user("jody")
         self.eve = make_user("eve")
-        share(self.josh, self.eve)
-        self.trip = Trip.objects.create(owner=self.josh, title="UK")
+        share(self.jody, self.eve)
+        self.trip = Trip.objects.create(owner=self.jody, title="UK")
         self.d = date(2026, 7, 10)
         self.stay = make_stay(
-            self.josh.person,
+            self.jody.person,
             make_place("London", 51.5, -0.12, "GB"),
             self.d,
             self.d + timedelta(days=4),
@@ -39,7 +39,7 @@ class MoneyTests(TestCase):
             trip=self.trip,
             visibility="friends",
         )
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         patcher = mock.patch.object(money, "_fetch", side_effect=fake_fetch)
         self.fetch = patcher.start()
         self.addCleanup(patcher.stop)
@@ -53,7 +53,7 @@ class MoneyTests(TestCase):
             "actual": "255",
             "currency": "GBP",
             "stay": self.stay.pk,
-            "paid_by": self.josh.person.pk,
+            "paid_by": self.jody.person.pk,
             **extra,
         }
         return self.client.post(reverse("travel:expense_create"), data)
@@ -73,11 +73,11 @@ class MoneyTests(TestCase):
     def test_no_rate_left_out_not_guessed(self):
         self.fetch.side_effect = lambda day: None
         self.add()
-        t = money.total(money.rows_for(self.josh), "EUR")
+        t = money.total(money.rows_for(self.jody), "EUR")
         self.assertEqual(t.not_converted, 1)
         self.assertEqual(t.actual, 0)
         # The failure is remembered for a while: no second request.
-        money.total(money.rows_for(self.josh), "EUR")
+        money.total(money.rows_for(self.jody), "EUR")
         self.assertEqual(self.fetch.call_count, 1)
 
     def test_falls_back_to_earlier_cached_day(self):
@@ -89,10 +89,10 @@ class MoneyTests(TestCase):
         r = self.add()
         e = Expense.objects.get()
         self.assertRedirects(r, reverse("travel:money") + f"?trip={self.trip.pk}")
-        self.assertEqual(e.owner, self.josh)
-        self.assertEqual(e.paid_by, self.josh.person)
+        self.assertEqual(e.owner, self.jody)
+        self.assertEqual(e.paid_by, self.jody.person)
         self.assertEqual(Change.objects.get().kind, "expense")
-        t = money.total(money.rows_for(self.josh, trip=self.trip), "EUR")
+        t = money.total(money.rows_for(self.jody, trip=self.trip), "EUR")
         self.assertEqual(t.planned, Decimal("352.94"))
         self.assertEqual(t.actual, Decimal("300.00"))
         self.assertEqual(t.by_category["lodging"], [Decimal("352.94"), Decimal("300.00")])
@@ -104,9 +104,9 @@ class MoneyTests(TestCase):
         self.assertEqual((totals["actual"], totals["home"]), ("300.00", "EUR"))
 
     def test_split_counts_your_share(self):
-        liam = make_contact(self.josh)
-        self.add(split_with=[liam.pk], currency="EUR", actual="200", planned="")
-        t = money.total(money.rows_for(self.josh), "EUR")
+        lian = make_contact(self.jody)
+        self.add(split_with=[lian.pk], currency="EUR", actual="200", planned="")
+        t = money.total(money.rows_for(self.jody), "EUR")
         self.assertEqual(t.actual, Decimal("100.00"))
 
     def test_work_personal_and_owed(self):
@@ -120,20 +120,20 @@ class MoneyTests(TestCase):
             claim="reimbursed",
             description="Taxi",
         )
-        t = money.total(money.rows_for(self.josh), "EUR")
+        t = money.total(money.rows_for(self.jody), "EUR")
         # What an employer pays back, or has, is not your own spending.
         self.assertEqual((t.actual, t.work, t.personal), (Decimal(40), Decimal(0), Decimal(40)))
         self.assertEqual((t.owed, t.paid_back), (Decimal(100), Decimal(60)))
 
     def test_over_budget(self):
         self.add(currency="EUR", planned="100", actual="130")
-        t = money.total(money.rows_for(self.josh), "EUR")
+        t = money.total(money.rows_for(self.jody), "EUR")
         self.assertTrue(t.over_budget)
         self.assertEqual(t.over, Decimal(30))
 
     def test_booking_costs_count_unless_tracked(self):
         b = Booking.objects.create(
-            owner=self.josh,
+            owner=self.jody,
             kind="flight",
             title="BA1",
             stay=self.stay,
@@ -142,7 +142,7 @@ class MoneyTests(TestCase):
             cost=Decimal("150"),
             currency="EUR",
         )
-        t = money.total(money.rows_for(self.josh, trip=self.trip), "EUR")
+        t = money.total(money.rows_for(self.jody, trip=self.trip), "EUR")
         self.assertEqual(t.actual, Decimal(150))
         self.assertEqual(t.work, Decimal(150))  # its stay is a work stay
         form = pages.props(self.client, reverse("travel:expense_create") + f"?booking={b.pk}")[
@@ -150,7 +150,7 @@ class MoneyTests(TestCase):
         ]
         self.assertEqual(Decimal(form["fields"]["actual"]["value"]), Decimal("150"))
         self.add(booking=b.pk, currency="EUR", actual="150", planned="", split_with=[])
-        t = money.total(money.rows_for(self.josh, trip=self.trip), "EUR")
+        t = money.total(money.rows_for(self.jody, trip=self.trip), "EUR")
         self.assertEqual(t.actual, Decimal(150))  # counted once
 
     def test_needs_an_amount_and_valid_currency(self):
@@ -184,18 +184,18 @@ class MoneyTests(TestCase):
         self.assertFalse(pages.mentions(page, "255"))
 
     def test_delete_and_undo_keeps_split(self):
-        liam = make_contact(self.josh)
-        self.add(split_with=[liam.pk])
+        lian = make_contact(self.jody)
+        self.add(split_with=[lian.pk])
         e = Expense.objects.get()
         self.client.post(reverse("travel:expense_delete", args=[e.code]))
-        services.undo(self.josh, Change.objects.get(action="delete"))
+        services.undo(self.jody, Change.objects.get(action="delete"))
         e = Expense.objects.get()
-        self.assertEqual(list(e.split_with.all()), [liam])
+        self.assertEqual(list(e.split_with.all()), [lian])
         self.assertEqual(e.actual, Decimal("255"))
 
     def test_home_currency_on_profile(self):
-        self.josh.profile.home_currency = "USD"
-        self.josh.profile.save()
+        self.jody.profile.home_currency = "USD"
+        self.jody.profile.save()
         form = pages.props(self.client, reverse("travel:expense_create"))["form"]
         self.assertEqual(form["fields"]["currency"]["value"], "USD")
 

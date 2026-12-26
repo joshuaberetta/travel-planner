@@ -138,7 +138,7 @@ class ConnectorOfferTests(OfferBase):
         self.assertEqual((ria.status, ria.dropped_why), ("dropped", "Sol Cars was taken instead"))
         self.assertEqual(full.status, "unavailable")  # it was never in play
         self.assertEqual((self.need.status, self.need.waiting_on), ("todo", G))
-        draft = Draft.objects.get(user=self.josh)
+        draft = Draft.objects.get(user=self.jody)
         self.assertEqual(out["offer"]["draft_id"], draft.pk)
         self.assertEqual(draft.status, Draft.Status.PENDING)  # for the owner to confirm
         self.assertEqual(draft.data["kind"], "car")
@@ -179,9 +179,9 @@ class ConnectorOfferTests(OfferBase):
         self.offer("Sol Cars", status="quoted", price="180", currency="EUR")
         quiet = self.offer("Ria Rent")
         Offer.objects.filter(pk=quiet.pk).update(asked_on=timezone.localdate() - timedelta(days=3))
-        other, _token = boards.create(self.josh, "Kyoto dinner", "Ka")
+        other, _token = boards.create(self.jody, "Kyoto dinner", "Ka")
         boards.add_card(other, A, Via.CONNECTOR, "A table for six", "", OWNER, need="restaurant")
-        boards.create(self.liam, "Not Josh's", "Ka")
+        boards.create(self.lian, "Not Jody's", "Ka")
         out = self.data("list_open_threads")
         self.assertEqual((out["open_cards"], out["waiting_on_user"]), (2, 1))
         self.assertEqual((out["offers_open"], out["offers_without_an_answer"]), (2, 1))
@@ -193,7 +193,7 @@ class ConnectorOfferTests(OfferBase):
         result = self.call(
             "choose_board_offer",
             {"board": self.board.pk, "offer": sol.pk, "version": sol.version},
-            user=self.liam,
+            user=self.lian,
         )
         self.assertTrue(result["isError"])
 
@@ -201,7 +201,7 @@ class ConnectorOfferTests(OfferBase):
 class ThreadsPageTests(OfferBase):
     def setUp(self):
         super().setUp()
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         self.page = reverse("travel:threads")
 
     def test_a_card_that_only_needs_closing_is_not_counted_as_waiting(self):
@@ -266,7 +266,7 @@ class ThreadsPageTests(OfferBase):
 
     def test_another_users_board_is_a_404(self):
         sol = self.offer("Sol Cars")
-        self.client.force_login(self.liam)
+        self.client.force_login(self.lian)
         response = self.client.post(
             self.page,
             {"do": "choose", "board": self.board.pk, "offer": sol.pk, "version": sol.version},

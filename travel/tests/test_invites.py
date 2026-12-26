@@ -20,12 +20,12 @@ User = get_user_model()
 
 class InviteTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
-        self.josh.email = "josh@example.com"
-        self.josh.save()
-        self.client.force_login(self.josh)
+        self.jody = make_user("jody")
+        self.jody.email = "jody@example.com"
+        self.jody.save()
+        self.client.force_login(self.jody)
 
-    def invite(self, who="Liam@Example.com"):
+    def invite(self, who="Lian@Example.com"):
         self.client.post(reverse("travel:follow_request"), {"who": who})
         msg = next(m for m in mail.outbox if m.to == [who.lower()])
         return re.search(r"http://testserver(/invite/\S+/)", msg.body).group(1)
@@ -35,10 +35,10 @@ class InviteTests(TestCase):
         resp = self.client.get(link)
         self.assertRedirects(resp, reverse("account_signup"))
         page = self.client.get(reverse("account_signup"))
-        self.assertContains(page, 'value="liam@example.com"')
+        self.assertContains(page, 'value="lian@example.com"')
         data = {
-            "email": "liam@example.com",
-            "username": "liam",
+            "email": "lian@example.com",
+            "username": "lian",
             "password1": "a-long-pass-123",
             "password2": "a-long-pass-123",
             **over,
@@ -51,14 +51,14 @@ class InviteTests(TestCase):
         mail.outbox.clear()
         self.sign_up(link)
         alert = next(m for m in mail.outbox if m.to == ["owner@example.com"])
-        self.assertIn("New account: liam", alert.subject)
-        self.assertIn("invited by josh", alert.body)
+        self.assertIn("New account: lian", alert.subject)
+        self.assertIn("invited by jody", alert.body)
 
     def test_unknown_email_gets_an_invite(self):
         self.invite()
         invite = Invite.objects.get()
-        self.assertEqual((invite.inviter, invite.email), (self.josh, "liam@example.com"))
-        self.assertIn("josh invited you", mail.outbox[0].subject)
+        self.assertEqual((invite.inviter, invite.email), (self.jody, "lian@example.com"))
+        self.assertIn("jody invited you", mail.outbox[0].subject)
         # The token is in the email, never stored.
         self.assertNotIn(invite.token_hash, mail.outbox[0].body)
 
@@ -67,17 +67,17 @@ class InviteTests(TestCase):
         mail.outbox.clear()
         resp = self.sign_up(link)
         self.assertEqual(resp.status_code, 302)
-        liam = User.objects.get(username="liam")
-        self.assertTrue(EmailAddress.objects.get(user=liam).verified)
+        lian = User.objects.get(username="lian")
+        self.assertTrue(EmailAddress.objects.get(user=lian).verified)
         invite = Invite.objects.get()
-        self.assertEqual(invite.accepted_by, liam)
+        self.assertEqual(invite.accepted_by, lian)
         follow = Follow.objects.get()
         self.assertEqual(
-            (follow.follower, follow.followed, follow.status), (self.josh, liam, "requested")
+            (follow.follower, follow.followed, follow.status), (self.jody, lian, "requested")
         )
         subjects = sorted(m.subject for m in mail.outbox)
-        self.assertTrue(any("liam joined from your invite" in s for s in subjects))
-        self.assertTrue(any("josh wants to follow" in s for s in subjects))
+        self.assertTrue(any("lian joined from your invite" in s for s in subjects))
+        self.assertTrue(any("jody wants to follow" in s for s in subjects))
         # Single use.
         self.client.logout()
         self.assertEqual(self.client.get(link).status_code, 404)
@@ -108,17 +108,17 @@ class InviteTests(TestCase):
         self.sign_up(self.invite())
         [request] = props(self.client, reverse("travel:people"))["requests"]
         self.assertEqual(
-            request["follow_back_url"], reverse("travel:follow_back", args=[self.josh.pk])
+            request["follow_back_url"], reverse("travel:follow_back", args=[self.jody.pk])
         )
-        self.client.post(reverse("travel:follow_back", args=[self.josh.pk]))
+        self.client.post(reverse("travel:follow_back", args=[self.jody.pk]))
         self.assertTrue(
-            Follow.objects.filter(follower__username="liam", followed=self.josh).exists()
+            Follow.objects.filter(follower__username="lian", followed=self.jody).exists()
         )
 
     def test_bad_and_expired_links(self):
         self.client.logout()
         self.assertEqual(self.client.get("/invite/nonsense/").status_code, 404)
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         link = self.invite()
         later = timezone.now() + timedelta(minutes=1)
         with self.settings(INVITE_DAYS=0), mock.patch("django.utils.timezone.now", lambda: later):
@@ -126,12 +126,12 @@ class InviteTests(TestCase):
             self.assertEqual(self.client.get(link).status_code, 404)
 
     def test_existing_user_gets_a_follow_request_not_an_invite(self):
-        liam = make_user("liam")
-        liam.email = "liam@example.com"
-        liam.save()
-        self.client.post(reverse("travel:follow_request"), {"who": "liam@example.com"})
+        lian = make_user("lian")
+        lian.email = "lian@example.com"
+        lian.save()
+        self.client.post(reverse("travel:follow_request"), {"who": "lian@example.com"})
         self.assertFalse(Invite.objects.exists())
-        self.assertTrue(Follow.objects.filter(follower=self.josh, followed=liam).exists())
+        self.assertTrue(Follow.objects.filter(follower=self.jody, followed=lian).exists())
 
     def test_same_message_either_way(self):
         a = self.client.post(
@@ -144,7 +144,7 @@ class InviteTests(TestCase):
 
     def test_no_duplicate_invites_and_a_cap(self):
         self.invite()
-        self.client.post(reverse("travel:follow_request"), {"who": "liam@example.com"})
+        self.client.post(reverse("travel:follow_request"), {"who": "lian@example.com"})
         self.assertEqual(Invite.objects.count(), 1)
         with self.settings(INVITE_MAX_PENDING=1):
             self.client.post(reverse("travel:follow_request"), {"who": "other@example.com"})
@@ -153,12 +153,12 @@ class InviteTests(TestCase):
     def test_cancel_invite(self):
         link = self.invite()
         invite = Invite.objects.get()
-        self.assertContains(self.client.get(reverse("travel:people")), "liam@example.com")
+        self.assertContains(self.client.get(reverse("travel:people")), "lian@example.com")
         other = make_user("eve")
         self.client.force_login(other)
         resp = self.client.post(reverse("travel:invite_cancel", args=[invite.pk]))
         self.assertEqual(resp.status_code, 404)
-        self.client.force_login(self.josh)
+        self.client.force_login(self.jody)
         self.client.post(reverse("travel:invite_cancel", args=[invite.pk]))
         self.assertFalse(Invite.objects.exists())
         self.client.logout()
@@ -169,12 +169,12 @@ class InviteTests(TestCase):
         eve = make_user("eve")
         self.client.force_login(eve)
         self.assertRedirects(self.client.get(link), reverse("travel:people"))
-        self.assertTrue(Follow.objects.filter(follower=self.josh, followed=eve).exists())
+        self.assertTrue(Follow.objects.filter(follower=self.jody, followed=eve).exists())
         self.assertEqual(Invite.objects.get().accepted_by, eve)
 
     @override_settings(SIGNUP_MODE="closed")
     def test_closed_mode_sends_no_invites(self):
-        self.client.post(reverse("travel:follow_request"), {"who": "liam@example.com"})
+        self.client.post(reverse("travel:follow_request"), {"who": "lian@example.com"})
         self.assertFalse(Invite.objects.exists())
         self.assertEqual(mail.outbox, [])
         self.assertNotContains(self.client.get(reverse("travel:people")), "invite to join")
@@ -186,11 +186,11 @@ class InviteTests(TestCase):
             self.assertEqual(self.client.get(link).status_code, 404)
 
     def test_inviting_yourself_by_email_does_nothing(self):
-        self.client.post(reverse("travel:follow_request"), {"who": "josh@example.com"})
+        self.client.post(reverse("travel:follow_request"), {"who": "jody@example.com"})
         self.assertFalse(Invite.objects.exists())
         self.assertFalse(Follow.objects.exists())
 
     def test_pending_helper(self):
-        invite, token = invites.create(self.josh, "a@example.com")
+        invite, token = invites.create(self.jody, "a@example.com")
         self.assertEqual(invites.find(token), invite)
         self.assertIsNone(invites.find(token + "x"))

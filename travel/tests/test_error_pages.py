@@ -9,7 +9,7 @@ from .factories import make_user
 
 class ErrorPageTests(TestCase):
     def test_404(self):
-        self.client.force_login(make_user("josh"))
+        self.client.force_login(make_user("jody"))
         r = self.client.get("/stays/zzzzzz/")
         self.assertEqual(r.status_code, 404)
         self.assertContains(r, "Page not found", status_code=404)

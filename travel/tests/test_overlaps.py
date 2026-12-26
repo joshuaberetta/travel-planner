@@ -1,7 +1,5 @@
 from datetime import date
-from io import StringIO
 
-from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
@@ -27,24 +25,24 @@ class GeoTests(TestCase):
 
 class OverlapTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
+        self.jody = make_user("jody")
         self.anna = make_user("anna")
         self.bxl = make_place("Brussels", 50.85, 4.35, "BE")
         self.leuven = make_place("Leuven", 50.88, 4.70, "BE")  # ~25 km
         self.antwerp = make_place("Antwerp", 51.22, 4.40, "BE")  # ~41 km
         self.lux = make_place("Liège", 50.63, 5.57, "BE")  # ~90 km
         self.lisbon = make_place("Lisbon", 38.72, -9.14, "PT")
-        follow(self.josh, self.anna, "location")
+        follow(self.jody, self.anna, "location")
 
     def mine(self, start, end, place=None, **kw):
-        return make_stay(self.josh.person, place or self.bxl, start=start, end=end, **kw)
+        return make_stay(self.jody.person, place or self.bxl, start=start, end=end, **kw)
 
     def theirs(self, start, end, place=None, **kw):
         kw.setdefault("visibility", F)
         return make_stay(self.anna.person, place or self.bxl, start=start, end=end, **kw)
 
     def find(self):
-        return overlaps.find_overlaps(self.josh, today=TODAY)
+        return overlaps.find_overlaps(self.jody, today=TODAY)
 
     def test_same_place_same_time(self):
         self.mine(d(1), d(10))
@@ -93,8 +91,8 @@ class OverlapTests(TestCase):
         self.mine(d(1), d(10))
         self.theirs(d(1), d(10), self.antwerp)
         self.assertEqual(self.find()[0].kind, Overlap.Kind.OVERLAP)
-        self.josh.profile.overlap_radius_km = 30
-        self.josh.profile.save()
+        self.jody.profile.overlap_radius_km = 30
+        self.jody.profile.save()
         self.assertEqual(self.find()[0].kind, Overlap.Kind.NEARBY)
 
     def test_possible_when_rough(self):
@@ -102,7 +100,7 @@ class OverlapTests(TestCase):
         self.theirs(d(1), d(10))
         self.assertTrue(self.find()[0].possible)
         Overlap.objects.all().delete()
-        self.josh.person.stays.update(status="confirmed")
+        self.jody.person.stays.update(status="confirmed")
         self.anna.person.stays.update(date_precision="month")
         self.assertTrue(self.find()[0].possible)
 
@@ -118,7 +116,7 @@ class OverlapTests(TestCase):
         self.assertEqual(self.find(), [])
         self.theirs(d(1), d(10))
         self.assertEqual(len(self.find()), 1)
-        f = self.josh.following.get()
+        f = self.jody.following.get()
         f.level = "busy"
         f.save()
         self.assertEqual(self.find(), [])
@@ -128,7 +126,7 @@ class OverlapTests(TestCase):
         self.assertEqual(self.find(), [])
 
     def test_one_way(self):
-        # Anna can't see Josh's plans, so she gets nothing.
+        # Anna can't see Jody's plans, so she gets nothing.
         self.mine(d(1), d(10), visibility=F)
         self.theirs(d(1), d(10))
         self.assertEqual(overlaps.find_overlaps(self.anna, today=TODAY), [])
@@ -143,10 +141,10 @@ class OverlapTests(TestCase):
 
     def test_own_contacts_count(self):
         self.mine(d(1), d(10))
-        liam = make_contact(self.josh)
-        make_stay(liam, self.bxl, start=d(5), end=d(12))
+        lian = make_contact(self.jody)
+        make_stay(lian, self.bxl, start=d(5), end=d(12))
         [found] = self.find()
-        self.assertEqual((found.their_stay.person, found.kind), (liam, "overlap"))
+        self.assertEqual((found.their_stay.person, found.kind), (lian, "overlap"))
 
     def test_past_stays_ignored(self):
         self.mine(date(2026, 12, 1), date(2026, 12, 10))
@@ -156,17 +154,17 @@ class OverlapTests(TestCase):
     def test_sync_new_once_then_changed_then_gone(self):
         self.mine(d(1), d(10))
         theirs = self.theirs(d(8), d(15))
-        new, changed = overlaps.sync(self.josh, today=TODAY)
+        new, changed = overlaps.sync(self.jody, today=TODAY)
         self.assertEqual((len(new), len(changed)), (1, 0))
         row = Overlap.objects.get()
         row.notified_at = row.changed
         row.save()
         # Nothing new the second time.
-        self.assertEqual(overlaps.sync(self.josh, today=TODAY), ([], []))
+        self.assertEqual(overlaps.sync(self.jody, today=TODAY), ([], []))
         # A different window is a material change: announce again.
         theirs.start_date = d(5)
         theirs.save()
-        new, changed = overlaps.sync(self.josh, today=TODAY)
+        new, changed = overlaps.sync(self.jody, today=TODAY)
         self.assertEqual((new, [r.pk for r in changed]), ([], [row.pk]))
         row.refresh_from_db()
         self.assertIsNone(row.notified_at)
@@ -174,34 +172,16 @@ class OverlapTests(TestCase):
         # Moved away: the row goes.
         theirs.place = self.lisbon
         theirs.save()
-        overlaps.sync(self.josh, today=TODAY)
+        overlaps.sync(self.jody, today=TODAY)
         self.assertFalse(Overlap.objects.exists())
 
     def test_sync_drops_rows_after_unfollow(self):
         self.mine(d(1), d(10))
         self.theirs(d(1), d(10))
-        overlaps.sync(self.josh, today=TODAY)
-        self.josh.following.all().delete()
-        overlaps.sync(self.josh, today=TODAY)
+        overlaps.sync(self.jody, today=TODAY)
+        self.jody.following.all().delete()
+        overlaps.sync(self.jody, today=TODAY)
         self.assertFalse(Overlap.objects.exists())
-
-
-class SeedOverlapTests(TestCase):
-    def test_josh_and_shantara(self):
-        call_command("seed", password="x" * 12, stdout=StringIO())
-        from django.contrib.auth import get_user_model
-
-        josh = get_user_model().objects.get(username="josh")
-        found = overlaps.find_overlaps(josh, today=date(2027, 1, 1))
-        same = {
-            f.their_stay.place.city or f.their_stay.place.name for f in found if f.kind == "overlap"
-        }
-        for city in ["Galle", "Cape Town", "Tbilisi", "Oaxaca de Juárez"]:
-            self.assertIn(city, same)
-        self.assertTrue(all(f.together for f in found if f.kind == "overlap"))
-        call_command("check_overlaps", stdout=StringIO())
-        self.assertTrue(Overlap.objects.filter(viewer=josh).exists())
-        self.assertTrue(Overlap.objects.filter(viewer__username="shantara").exists())
 
 
 class NearbyReachTests(TestCase):

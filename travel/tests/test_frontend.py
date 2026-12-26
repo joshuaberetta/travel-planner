@@ -63,11 +63,11 @@ class BuiltFilesTests(SimpleTestCase):
 
 class PageTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
-        self.client.force_login(self.josh)
+        self.jody = make_user("jody")
+        self.client.force_login(self.jody)
 
     def test_first_load_is_html_with_the_page_inside(self):
-        make_stay(self.josh.person, make_place("Lisbon"), title="</script><b>x")
+        make_stay(self.jody.person, make_place("Lisbon"), title="</script><b>x")
         response = self.client.get(reverse("travel:stay_list"))
         self.assertContains(response, '<div id="root"></div>')
         self.assertContains(response, '<script id="page" type="application/json">')
@@ -76,7 +76,7 @@ class PageTests(TestCase):
         self.assertEqual(response["Vary"].count("X-Page"), 1)
 
     def test_router_gets_json_and_messages_once(self):
-        stay = make_stay(self.josh.person, make_place("Lisbon"), title="Flat")
+        stay = make_stay(self.jody.person, make_place("Lisbon"), title="Flat")
         self.client.post(reverse("travel:stay_delete", args=[stay.code]))
         data = page(self.client, reverse("travel:stay_list"))
         self.assertEqual(data["url"], "/stays/")
@@ -122,7 +122,7 @@ class FormDataTests(TestCase):
         self.assertEqual((f["n"]["attrs"]["min"], f["n"]["attrs"]["max"]), (1, 9))
 
     def test_stay_form_carries_its_place(self):
-        user = make_user("josh")
+        user = make_user("jody")
         stay = make_stay(user.person, make_place("Lisbon", country="PT"))
         data = forms_json.describe(StayForm(instance=stay, user=user))
         self.assertEqual(data["place"], {"display": "Lisbon, PT", "required": True})

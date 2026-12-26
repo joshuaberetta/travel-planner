@@ -14,7 +14,7 @@ class HtmlEmailTests(TestCase):
     def test_text_becomes_paragraphs_lists_and_links(self):
         page = html(
             "Two overlaps",
-            "Hi Josh,\n\nNew this week:\n\n- Eve: same place\n  Lisbon <b>\n- Sam: nearby\n\n"
+            "Hi Jody,\n\nNew this week:\n\n- Eve: same place\n  Lisbon <b>\n- Sam: nearby\n\n"
             "See them all: https://app.example.com/overlaps/\n\n"
             "Stop these emails: https://app.example.com/unsubscribe/x/\n",
         )
@@ -71,7 +71,7 @@ class HtmlEmailTests(TestCase):
     def test_account_emails_have_both_too(self):
         from allauth.account.adapter import get_adapter
 
-        user = get_user_model().objects.create_user("josh", "josh@example.com", "pw")
+        user = get_user_model().objects.create_user("jody", "jody@example.com", "pw")
         message = get_adapter().render_mail(
             "account/email/password_reset_key",
             user.email,

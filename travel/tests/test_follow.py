@@ -10,29 +10,29 @@ from .pages import page, props
 
 class FollowFlowTests(TestCase):
     def setUp(self):
-        self.josh = make_user("josh")
-        self.shan = make_user("shantara")
+        self.jody = make_user("jody")
+        self.shan = make_user("shira")
         self.shan.email = "shan@example.com"
         self.shan.save()
-        self.josh.email = "josh@example.com"
-        self.josh.save()
-        self.client.force_login(self.josh)
+        self.jody.email = "jody@example.com"
+        self.jody.save()
+        self.client.force_login(self.jody)
 
     def test_request_by_email_notifies_and_badge_shows(self):
         resp = self.client.post(reverse("travel:follow_request"), {"who": "SHAN@example.com"})
         self.assertRedirects(resp, reverse("travel:people"))
         f = Follow.objects.get()
-        self.assertEqual((f.follower, f.followed, f.status), (self.josh, self.shan, "requested"))
+        self.assertEqual((f.follower, f.followed, f.status), (self.jody, self.shan, "requested"))
         self.assertEqual(mail.outbox[0].to, ["shan@example.com"])
-        self.assertIn("josh wants to follow", mail.outbox[0].subject)
+        self.assertIn("jody wants to follow", mail.outbox[0].subject)
         self.client.force_login(self.shan)
         data = page(self.client, reverse("travel:people"))
         people = next(i for i in data["shared"]["nav"]["items"] if i["key"] == "people")
         self.assertEqual(people["count"], 1)
-        self.assertEqual([r["person"]["name"] for r in data["props"]["requests"]], ["josh"])
+        self.assertEqual([r["person"]["name"] for r in data["props"]["requests"]], ["jody"])
 
     def test_unknown_user_gets_the_same_answer(self):
-        known = self.client.post(reverse("travel:follow_request"), {"who": "shantara"}, follow=True)
+        known = self.client.post(reverse("travel:follow_request"), {"who": "shira"}, follow=True)
         unknown = self.client.post(reverse("travel:follow_request"), {"who": "nobody"}, follow=True)
         msg = "If they have an account, they've been sent your request"
         self.assertContains(known, msg)
@@ -40,11 +40,11 @@ class FollowFlowTests(TestCase):
         self.assertEqual(Follow.objects.count(), 1)
 
     def test_cannot_follow_self(self):
-        self.client.post(reverse("travel:follow_request"), {"who": "josh"})
+        self.client.post(reverse("travel:follow_request"), {"who": "jody"})
         self.assertFalse(Follow.objects.exists())
 
     def test_approve_with_level_and_notify(self):
-        f = follow(self.josh, self.shan, approved=False)
+        f = follow(self.jody, self.shan, approved=False)
         mail.outbox.clear()
         # Only the followed person can approve.
         resp = self.client.post(reverse("travel:follow_approve", args=[f.pk]), {"level": "details"})
@@ -54,7 +54,7 @@ class FollowFlowTests(TestCase):
         f.refresh_from_db()
         self.assertEqual((f.status, f.level), ("approved", "busy"))
         self.assertIsNotNone(f.approved_at)
-        self.assertEqual(mail.outbox[0].to, ["josh@example.com"])
+        self.assertEqual(mail.outbox[0].to, ["jody@example.com"])
         # Change level later.
         self.client.post(reverse("travel:follow_set_level", args=[f.pk]), {"level": "details"})
         f.refresh_from_db()
@@ -63,12 +63,12 @@ class FollowFlowTests(TestCase):
     def test_follow_back_only_for_followers(self):
         resp = self.client.post(reverse("travel:follow_back", args=[self.shan.pk]))
         self.assertEqual(resp.status_code, 404)
-        follow(self.shan, self.josh)
+        follow(self.shan, self.jody)
         self.client.post(reverse("travel:follow_back", args=[self.shan.pk]))
-        self.assertTrue(Follow.objects.filter(follower=self.josh, followed=self.shan).exists())
+        self.assertTrue(Follow.objects.filter(follower=self.jody, followed=self.shan).exists())
 
     def test_either_side_can_remove(self):
-        f = follow(self.josh, self.shan)
+        f = follow(self.jody, self.shan)
         stranger = make_user("eve")
         self.client.force_login(stranger)
         self.assertEqual(
@@ -79,11 +79,11 @@ class FollowFlowTests(TestCase):
         self.assertFalse(Follow.objects.exists())
 
     def test_people_page_lists_both_directions(self):
-        follow(self.josh, self.shan, "location")
-        follow(self.shan, self.josh, "details")
+        follow(self.jody, self.shan, "location")
+        follow(self.shan, self.jody, "details")
         data = props(self.client, reverse("travel:people"))
-        self.assertEqual([f["person"]["name"] for f in data["following"]], ["shantara"])
+        self.assertEqual([f["person"]["name"] for f in data["following"]], ["shira"])
         self.assertEqual(data["following"][0]["level_name"], "Location")
         [follower] = data["followers"]
-        self.assertEqual((follower["person"]["name"], follower["level"]), ("shantara", "details"))
+        self.assertEqual((follower["person"]["name"], follower["level"]), ("shira", "details"))
         self.assertIsNone(follower["follow_back_url"])  # already following
