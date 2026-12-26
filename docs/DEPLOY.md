@@ -367,6 +367,15 @@ cd /opt/travel && git pull && docker compose up -d --build
 
 Connected apps stay connected across updates.
 
+## What the checks cost
+
+The checks run once on a pull request and once more on `main`, where the
+deploy follows: about 19 billed minutes for a change to the code, and about
+8 for a change to only `*.md`, `docs/` or `LICENSE`, which skips the slow
+work but still deploys. A newer push to a pull request stops its older run.
+A branch with no pull request is not checked. A public repository's minutes
+are free; a private one on a free personal plan has 2,000 a month.
+
 ## If something goes wrong
 
 | Symptom | Likely cause |
