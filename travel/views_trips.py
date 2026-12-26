@@ -16,6 +16,7 @@ from . import (
     money,
     pagedata,
     pagedata_group,
+    paging,
     services,
     sharing,
     signals,
@@ -37,12 +38,14 @@ def _get(request, pk):
 @login_required
 def trip_list(request):
     upcoming, past = trips.list_trips(request.user)
+    past, pager = paging.cut(request, past, size=24, anchor="past")
     return render_page(
         request,
         "trips/Trips",
         {
             "upcoming": [pagedata.trip_card(s) for s in upcoming],
             "past": [pagedata.trip_card(s) for s in past],
+            "pager": pager,
             "group_trips": [
                 pagedata_group.card(t, request.user) for t in group.my_trips(request.user)
             ],

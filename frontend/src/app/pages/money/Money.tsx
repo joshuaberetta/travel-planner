@@ -1,3 +1,4 @@
+import { Pager, type PagerData } from "@/components/Pager";
 import { PageHead } from "@/components/bits";
 import { MoneySummary, type TotalsData } from "@/components/Money";
 import { MoneyCharts, type ChartData } from "@/components/MoneyCharts";
@@ -25,7 +26,7 @@ interface Props {
   balances_missing: number;
   /** Shared pots you're in; absent on a trip's or a claim's page. */
   pots?: { list: { title: string; url: string; people: string[] }[]; invitations?: { trip: string; by: string; url: string }[]; ended?: { title: string; lines: string[] }[]; can_start: boolean; new_url: string; pricing: string } | null;
-  rows: Row[]; categories: Pair[]; months: Pair[]; by_trip: Pair[];
+  rows: Row[]; pager?: PagerData | null; categories: Pair[]; months: Pair[]; by_trip: Pair[];
 }
 
 function Breakdown({ title, rows }: { title: string; rows: Pair[] }) {
@@ -193,7 +194,7 @@ export default function Money(p: Props) {
             {plain && <Breakdown title={t("By month")} rows={p.months} />}
             {plain && <Breakdown title={t("By trip")} rows={p.by_trip} />}
           </div>
-          <h2>{t("Items")}</h2>
+          <h2 id="items">{t("Items")}</h2>
           <div className="table-wrap">
             <table className="money items">
               <thead>
@@ -232,6 +233,7 @@ export default function Money(p: Props) {
               </tbody>
             </table>
           </div>
+          <Pager pager={p.pager} label={t("More items")} />
         </>
       ) : (
         <p className="empty">

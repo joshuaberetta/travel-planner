@@ -318,6 +318,8 @@ td.actions > * { margin-inline-end: 0.5rem; }
 .group-levels { border: 1px solid var(--line); border-radius: 5px; padding: 0.5rem 1rem 0; margin: 0 0 1rem; }
 .group-levels legend { font-weight: 600; font-size: 0.9rem; padding: 0 0.3rem; }
 .form-actions { display: flex; gap: 1rem; align-items: center; }
+.pager { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: center; margin: 1rem 0; }
+.pager [aria-disabled] { opacity: .4; pointer-events: none; }
 .form-actions.wrap { flex-wrap: wrap; gap: 0.5rem 1rem; }
 .place-picker { position: relative; }
 .place-chosen { padding: 0.45rem 0.6rem; background: var(--accent-tint); border-radius: 6px; }

@@ -23,6 +23,7 @@ from . import (
     money,
     pagedata,
     pagedata_group,
+    paging,
     pots,
     receipts,
     services,
@@ -178,6 +179,9 @@ def money_overview(request):
         if r.owed_back and r.expense and r.expense.pk not in seen:
             seen.add(r.expense.pk)
             to_claim.append(r.whole or r)
+    # The list itself: newest first, a page at a time. Everything above it is
+    # worked out from the whole year.
+    shown, pager = paging.cut(request, rows[::-1], anchor="items")
     return render_page(
         request,
         "money/Money",
@@ -288,7 +292,8 @@ def money_overview(request):
             if plain
             else [],
             "balances_missing": owed_missing if plain else 0,
-            "rows": [row(r) for r in rows],
+            "rows": [row(r) for r in shown],
+            "pager": pager,
             "categories": [
                 pair(label, totals.by_category[key])
                 for key, label in Expense.Kind.choices

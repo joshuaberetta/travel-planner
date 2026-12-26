@@ -11,7 +11,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import decide, decide_research, forms_json, pagedata, services
+from . import decide, decide_research, forms_json, pagedata, paging, services
 from . import pagedata_decide as data
 from .dates import short_date
 from .forms_decide import DecisionForm, OptionForm, StopForm
@@ -472,12 +472,16 @@ def _version(request, decision, number):
 
 @_mine
 def decision_history(request, decision):
+    versions = list(decision.versions.all())
+    shown, pager = paging.cut(request, versions)
     return render_page(
         request,
         "decide/History",
         {
             "decision": data.decision_head(decision),
-            "history": [data.version_row(v) for v in decision.versions.all()],
+            "history": [data.version_row(v) for v in shown],
+            "latest": versions[0].number if versions else 0,
+            "pager": pager,
         },
         title=_("History: %(title)s") % {"title": decision.title},
     )

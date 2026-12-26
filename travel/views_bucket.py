@@ -25,6 +25,7 @@ from . import (
     forms_json,
     group,
     notify,
+    paging,
     services,
 )
 from .forms_bucket import AdventureForm
@@ -233,6 +234,7 @@ def bucket_community(request):
     month = request.GET.get("month", "")
     month = int(month) if month.isdigit() and 1 <= int(month) <= 12 else 0
     have = bucket.copied(user)
+    found, pager = paging.cut(request, bucket.community(user, q, month), size=30)
     return render_page(
         request,
         "bucket/Community",
@@ -255,8 +257,9 @@ def bucket_community(request):
                     "taken": a.taken,
                     "mine": a.pk in have,
                 }
-                for a in bucket.community(user, q, month)
+                for a in found
             ],
+            "pager": pager,
             "sharing": bucket.mine(user).filter(community=True).count(),
             "urls": {"list": url("bucket"), "new": url("adventure_create")},
         },
