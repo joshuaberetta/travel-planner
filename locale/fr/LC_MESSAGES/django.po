@@ -1083,6 +1083,10 @@ msgstr "%(name)s a été ajouté(e). Indiquez ci-dessous où cette personne vit,
 msgid "Added %(place)s to “%(title)s”"
 msgstr "Ajout de l’étape %(place)s à « %(title)s »"
 
+#: travel/models.py
+msgid "Added by you"
+msgstr "Ajouté par vous"
+
 #: travel/views_costs.py
 #, python-format
 msgid "Added the label “%(name)s”."
@@ -1736,7 +1740,7 @@ msgstr "Absence : seulement que je ne suis pas là, pas où je suis"
 msgid "Busy: only that you're away, not where"
 msgstr "Absence : seulement que vous n’êtes pas là, pas où vous êtes"
 
-#: travel/forms_group.py
+#: travel/forms.py travel/forms_group.py
 msgid "By"
 msgstr "Échéance"
 
@@ -2395,7 +2399,7 @@ msgstr "Groupe « %(name)s » supprimé. Ses niveaux sur les séjours ont au
 msgid "Deleted “%(title)s” and its options."
 msgstr "Décision supprimée avec ses options : « %(title)s »."
 
-#: travel/views_bucket.py travel/views_costs.py
+#: travel/views_agent.py travel/views_bucket.py travel/views_costs.py
 #, python-format
 msgid "Deleted “%(title)s”."
 msgstr "Dépense supprimée : « %(title)s »."
@@ -2679,7 +2683,7 @@ msgstr "Modifier l’étape %(name)s"
 msgid "Edit the task"
 msgstr "Modifier la tâche"
 
-#: travel/views_decide.py
+#: travel/views_agent.py travel/views_decide.py
 #, python-format
 msgid "Edit “%(title)s”"
 msgstr "Modifier « %(title)s »"
@@ -2977,6 +2981,10 @@ msgstr "Repas et boissons"
 #: travel/guides.py
 msgid "Food to look for"
 msgstr "Les plats à goûter"
+
+#: travel/forms.py
+msgid "For"
+msgstr "Pour"
 
 #: travel/agent_rules.py
 #, python-format
@@ -4784,6 +4792,10 @@ msgstr "Aucun départ réservé de %(where)s avant le %(day)s"
 msgid "No trip"
 msgstr "Aucun voyage"
 
+#: travel/forms.py
+msgid "No trip in particular"
+msgstr "Aucun voyage en particulier"
+
 #: travel/notes.py
 msgid "Nobody has said yes to your notes yet."
 msgstr "Personne n’a encore dit oui à vos mots."
@@ -4916,7 +4928,7 @@ msgstr "Pas ce voyage"
 msgid "Not work expenses: %(names)s."
 msgstr "Ce ne sont pas des dépenses professionnelles : %(names)s."
 
-#: travel/views_known.py
+#: travel/forms.py travel/views_known.py
 msgid "Note"
 msgstr "Note"
 
@@ -5160,6 +5172,10 @@ msgstr "Seule la personne qui l'a payé peut le sortir du pot pour le garder à 
 #: travel/views_people.py
 msgid "Only you see these."
 msgstr "Visible par vous uniquement."
+
+#: travel/forms.py
+msgid "Only you see this."
+msgstr "Vous seul le voyez."
 
 #: travel/models_assistant.py travel/models_decide.py travel/models_group.py
 msgctxt "status"
@@ -6044,8 +6060,8 @@ msgstr "Enregistré : « %(title)s »."
 msgid "Saved “%(trip)s”."
 msgstr "Voyage enregistré : « %(trip)s »."
 
-#: travel/views_decide.py travel/views_group.py travel/views_sharing.py
-#: travel/views_starred.py travel/views_whatson.py
+#: travel/views_agent.py travel/views_decide.py travel/views_group.py
+#: travel/views_sharing.py travel/views_starred.py travel/views_whatson.py
 msgid "Saved."
 msgstr "Enregistré."
 
@@ -6412,6 +6428,10 @@ msgstr "Quelqu’un, vous espérons-le, a laissé cette adresse sur la page d’
 #: travel/models_whatson.py
 msgid "Something else"
 msgstr "Autre chose"
+
+#: travel/views_agent.py
+msgid "Something of your own to do"
+msgstr "Une chose à faire, à vous"
 
 #: travel/views_decide.py
 msgid "Something to decide"
@@ -8270,6 +8290,10 @@ msgstr "Ce qui compte, ou son importance, a changé."
 #: travel/forms_group.py
 msgid "What needs doing"
 msgstr "Ce qu’il faut faire"
+
+#: travel/forms.py
+msgid "What to do"
+msgstr "Quoi faire"
 
 #: templates/legal/privacy.html
 msgid "What we do with it"

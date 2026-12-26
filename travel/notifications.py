@@ -106,7 +106,9 @@ def send_findings(user, digest: bool) -> int:
         return 0
     if not digest and setting != Profile.AgentEmails.URGENT:
         return 0
-    qs = findings.open_for(user).filter(notified_at__isnull=True)
+    qs = (
+        findings.open_for(user).filter(notified_at__isnull=True).exclude(source=Finding.Source.USER)
+    )
     if not digest:
         qs = qs.filter(urgency=Finding.Urgency.URGENT)
     rows = list(qs)

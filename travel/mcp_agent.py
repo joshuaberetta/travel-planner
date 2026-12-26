@@ -12,7 +12,7 @@ from datetime import date, timedelta
 from django.conf import settings
 from django.utils import timezone
 
-from . import agent, agent_rules, findings, services
+from . import agent, agent_rules, findings, services, trips
 from .mcp import DATE, Tool, _schema
 from .models import Finding, PlaceBrief
 
@@ -104,17 +104,78 @@ STATES = {
 
 def _close_todo(user, arguments: dict, channel: str = "mcp") -> dict:
     action = arguments.get("action")
-    if action not in STATES:
-        raise services.ServiceError("Unknown action", {"action": "Use done, dismiss or reopen."})
+    if action not in STATES and action != "delete":
+        raise services.ServiceError(
+            "Unknown action", {"action": "Use done, dismiss, reopen or delete."}
+        )
     finding = Finding.objects.filter(user=user, pk=arguments.get("id") or 0).first()
     if finding is None:
         raise services.ServiceError("No such item", {"id": "Not on your to-do list."})
+    if action == "delete":
+        if not finding.own:
+            raise services.ServiceError(
+                "Only the user's own steps can be deleted",
+                {"action": "Dismiss this one instead: it was worked out or looked up."},
+            )
+        gone = findings.as_dict(finding)
+        finding.delete()
+        return {"deleted": gone}
     finding.state = STATES[action]
     finding.save(update_fields=["state", "updated"])
     return {"saved": finding.state, "finding": findings.as_dict(finding)}
 
 
+def _own_step(user, arguments: dict) -> dict:
+    """One of the user's own steps: added, or changed by its id."""
+    finding = None
+    if arguments.get("id"):
+        finding = Finding.objects.filter(
+            user=user, pk=arguments["id"], source=Finding.Source.USER
+        ).first()
+        if finding is None:
+            raise services.ServiceError("No such step", {"id": "Not one of the user's own steps."})
+
+    def given(name, now):
+        return arguments[name] if name in arguments else now
+
+    title = str(given("title", finding.title if finding else "")).strip()
+    if not title:
+        raise services.ServiceError("A title is needed", {"title": "Required."})
+    due = finding.due if finding else None
+    if "due" in arguments:
+        try:
+            due = date.fromisoformat(str(arguments["due"])) if arguments["due"] else None
+        except ValueError as e:
+            raise services.ServiceError("Bad date", {"due": "Use YYYY-MM-DD."}) from e
+    stay, trip = (finding.stay, finding.trip) if finding else (None, None)
+    if "stay_id" in arguments or "trip_id" in arguments:
+        stay = trip = None
+        if arguments.get("stay_id"):
+            stay = agent_rules.my_stays(user).filter(pk=arguments["stay_id"]).first()
+            if stay is None:
+                raise services.ServiceError("No such stay", {"stay_id": "Not one of your stays."})
+        elif arguments.get("trip_id"):
+            try:
+                trip = trips.get_trip(user, arguments["trip_id"])
+            except services.NotFound as e:
+                raise services.ServiceError(
+                    "No such trip", {"trip_id": "Not one of your trips."}
+                ) from e
+    saved = findings.save_own(
+        user,
+        title=title,
+        due=due,
+        detail=str(given("detail", finding.detail if finding else "")),
+        trip=trip,
+        stay=stay,
+        finding=finding,
+    )
+    return {"saved": findings.as_dict(saved), "changed": True}
+
+
 def _save_finding(user, arguments: dict, channel: str = "mcp") -> dict:
+    if arguments.get("own_step") or arguments.get("id"):
+        return _own_step(user, arguments)
     kind = arguments.get("kind", Finding.Kind.OTHER)
     if kind not in Finding.Kind.values:
         raise services.ServiceError("Unknown kind", {"kind": "Not a valid kind."})
@@ -334,7 +395,9 @@ TOOLS = [
             "documents, advisories), urgent first, with sources; plus their "
             "private travel details (nationalities, passport expiry month, home "
             "airports, interests) and upcoming stays, for research. "
-            "Use this to tell the user what needs doing before a trip."
+            "Use this to tell the user what needs doing before a trip. Items with "
+            "own_step true are steps the user wrote themselves, for any trip however "
+            "far ahead; the rest are worked out or looked up."
         ),
         input_schema=_schema(
             {"include_closed": {"type": "boolean", "description": "Also done and dismissed"}}
@@ -350,7 +413,12 @@ TOOLS = [
             "researching it. Entry, advisory and health items need at least one "
             "official source link (government, embassy, official e-visa site). "
             "Same key again updates the item. Never book, apply or pay; this "
-            "only records. Say it isn't legal or medical advice."
+            "only records. Say it isn't legal or medical advice. For a step of the "
+            'user\'s own ("Book the flight by 14 January"), pass own_step true with a '
+            "title, and a due date, trip_id or stay_id and private note (detail) if "
+            "given: no kind or source is needed, it is seen by the user alone and no "
+            "email is sent. Pass id to change one of those steps; only what you pass "
+            "changes."
         ),
         input_schema=_schema(
             {
@@ -361,10 +429,19 @@ TOOLS = [
                 "detail": {"type": "string"},
                 "country": {"type": "string", "description": "Two-letter code"},
                 "stay_id": {"type": "integer"},
+                "trip_id": {
+                    "type": "string",
+                    "description": "Own steps only: the trip it is for (id from list_trips)",
+                },
                 "due": {**DATE, "description": "Last sensible day to act (YYYY-MM-DD)"},
                 "sources": SOURCES,
+                "own_step": {
+                    "type": "boolean",
+                    "description": "A step the user asked to be put on their list",
+                },
+                "id": {"type": "integer", "description": "An own step to change"},
             },
-            ("title", "kind"),
+            (),
         ),
         scope="write",
         run=_save_finding,
@@ -413,12 +490,12 @@ TOOLS = [
             "Mark an item on the user's to-do list (id from list_todo) as done when they "
             "say they have dealt with it, dismiss one that doesn't apply to them, or "
             "reopen one. Only on the user's word: an entry rule isn't done because you "
-            "read about it."
+            "read about it. delete removes one of the user's own steps for good."
         ),
         input_schema=_schema(
             {
                 "id": {"type": "integer"},
-                "action": {"type": "string", "enum": ["done", "dismiss", "reopen"]},
+                "action": {"type": "string", "enum": ["done", "dismiss", "reopen", "delete"]},
             },
             ("id", "action"),
         ),

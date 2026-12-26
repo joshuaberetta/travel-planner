@@ -23,9 +23,9 @@ from . import (
     pagedata_group,
 )
 from .dates import write
-from .forms import TravelDetailsForm
-from .models import AgentRun, Finding, Profile
-from .pages import render_page
+from .forms import OwnStepForm, TravelDetailsForm
+from .models import AgentRun, Finding, Profile, Trip
+from .pages import render_page, url
 
 ACTIONS = {
     "done": Finding.State.DONE,
@@ -54,7 +54,9 @@ def todo(request):
     user = request.user
     agent_rules.sync(user)  # cheap, so the list is never stale
     stays = agent.upcoming(user)
-    rows = list(findings.open_for(user))
+    every = list(findings.open_for(user))
+    # Their own steps stand apart from what was worked out or looked up.
+    rows = [f for f in every if not f.own]
     groups = [
         {
             "label": label,
@@ -75,6 +77,7 @@ def todo(request):
         "todo/Todo",
         {
             "open_count": len(rows),
+            "own": [pagedata.finding_row(f, show_stay=True) for f in findings.own_open(user)],
             "groups": [g for g in groups if g["items"]],
             "closed": [pagedata.finding_row(f, show_stay=True) for f in closed],
             "has_stays": bool(stays),
@@ -173,3 +176,84 @@ def finding_action(request, pk, action):
     if nxt and url_has_allowed_host_and_scheme(nxt, {request.get_host()}, request.is_secure()):
         return redirect(nxt)
     return redirect("travel:todo")
+
+
+def _back(request, default="travel:todo"):
+    nxt = request.POST.get("next") or request.GET.get("next") or ""
+    if nxt and url_has_allowed_host_and_scheme(nxt, {request.get_host()}, request.is_secure()):
+        return nxt
+    return default
+
+
+def _step_page(request, form, heading, finding=None):
+    if request.method == "POST" and form.is_valid():
+        findings.save_own(
+            request.user,
+            title=form.cleaned_data["title"],
+            due=form.cleaned_data["due"],
+            detail=form.cleaned_data["detail"],
+            finding=finding,
+            **form.target(),
+        )
+        messages.success(request, _("Saved."))
+        return redirect(_back(request))
+    back = _back(request, url("todo"))
+    return render_page(
+        request,
+        "todo/Step",
+        {
+            "heading": heading,
+            "form": forms_json.describe(form),
+            "next": back,
+            "delete": url("todo_delete", finding.pk) if finding else "",
+        },
+        title=heading,
+        status=422 if form.is_bound else 200,
+    )
+
+
+@login_required
+def step_create(request):
+    """A step of the user's own, with a day to do it by."""
+    where = ""
+    trip, stay = request.GET.get("trip", ""), request.GET.get("stay", "")
+    if trip.isdigit() and Trip.objects.filter(owner=request.user, pot=False, pk=trip).exists():
+        where = f"trip:{trip}"
+    elif stay.isdigit() and agent_rules.my_stays(request.user).filter(pk=stay).exists():
+        where = f"stay:{stay}"
+    form = OwnStepForm(request.POST or None, user=request.user, initial={"where": where})
+    return _step_page(request, form, _("Something of your own to do"))
+
+
+def _own(request, pk) -> Finding:
+    return get_object_or_404(Finding, pk=pk, user=request.user, source=Finding.Source.USER)
+
+
+@login_required
+def step_edit(request, pk):
+    finding = _own(request, pk)
+    where = (
+        f"stay:{finding.stay_id}"
+        if finding.stay_id
+        else (f"trip:{finding.trip_id}" if finding.trip_id else "")
+    )
+    form = OwnStepForm(
+        request.POST or None,
+        user=request.user,
+        initial={
+            "title": finding.title,
+            "due": finding.due,
+            "detail": finding.detail,
+            "where": where,
+        },
+    )
+    return _step_page(request, form, _("Edit “%(title)s”") % {"title": finding.title}, finding)
+
+
+@login_required
+@require_POST
+def step_delete(request, pk):
+    finding = _own(request, pk)
+    finding.delete()
+    messages.success(request, _("Deleted “%(title)s”.") % {"title": finding.title})
+    return redirect(_back(request))

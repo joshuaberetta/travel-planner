@@ -10,6 +10,7 @@ from django.views.decorators.http import require_http_methods
 
 from . import (
     billing,
+    findings,
     forms_json,
     group,
     journeys,
@@ -186,9 +187,11 @@ def trip_detail(request, pk):
             "add_event": url("event_create") + f"?trip={trip.pk}",
             "add_booking": url("booking_create") + f"?trip={trip.pk}",
             "add_expense": url("expense_create") + f"?trip={trip.pk}",
+            "add_step": url("todo_new") + f"?trip={trip.pk}",
             "money": url("money") + f"?trip={trip.pk}",
         },
         "legs": (legs := [leg(item) for item in summary.legs]),
+        "steps": [pagedata.finding_row(f, show_stay=True) for f in findings.for_trip(user, trip)],
         "travel_after": days if legs else [],
         "travel_alone": [] if legs else days,
         "loose_events": [

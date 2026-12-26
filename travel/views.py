@@ -301,6 +301,7 @@ def stay_detail(request, pk):
             "delete": url("stay_delete", stay.code),
             "add_event": url("event_create") + f"?stay={stay.pk}",
             "add_booking": url("booking_create") + f"?stay={stay.pk}",
+            "add_step": url("todo_new") + f"?stay={stay.pk}",
             # Offered only where the server can write one.
             "guide": url("stay_guide", stay.code) if agent.configured() else "",
         }

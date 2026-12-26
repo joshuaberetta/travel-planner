@@ -9,7 +9,8 @@ export interface FindingData {
   due: string | null; due_day: string; due_month: string; due_label: string; overdue: boolean;
   sources: Source[];
   stay: (LinkRef & { start: string }) | null;
-  urls: { done: string; dismiss: string; reopen: string };
+  own?: boolean; trip?: LinkRef | null;
+  urls: { done: string; dismiss: string; reopen: string; edit?: string };
 }
 
 const WHEN = { urgent: msg("Now"), soon: msg("Soon"), info: msg("Note") };
@@ -25,8 +26,15 @@ export function Finding({ f }: { f: FindingData }) {
         <div className="meta">
           {f.due && (f.overdue ? <span className="hot"><T text="Was due {due_label}" due_label={f.due_label} /></span> : <><T text="By {due_label}" due_label={f.due_label} /></>)}
           {f.due && f.stay && " · "}
-          {f.stay ? <><T text="For <a>{label}</a>, {start}" a={<a href={f.stay.url} />} label={f.stay.label} start={f.stay.start} /></> : !f.due && f.kind}
+          {f.stay ? <><T text="For <a>{label}</a>, {start}" a={<a href={f.stay.url} />} label={f.stay.label} start={f.stay.start} /></> : !f.due && !f.own && f.kind}
+          {f.due && !f.stay && f.trip && " · "}
+          {!f.stay && f.trip && <T text="For <a>{label}</a>" a={<a href={f.trip.url} />} label={f.trip.label} />}
         </div>
+        {f.own ? (
+          <>
+            {f.detail && <details><summary>{t("Your note")}</summary><Prose text={f.detail} /></details>}
+          </>
+        ) : (
         <details>
           <summary>{f.sources.length ? t("Why, and sources") : t("Why")}</summary>
           <Prose text={f.detail} />
@@ -34,6 +42,7 @@ export function Finding({ f }: { f: FindingData }) {
             <T text="{kind} · {source}, checked {checked}" kind={f.kind} source={f.source} checked={f.checked} />{f.sources.length > 0 && " · "}<Sources list={f.sources} />
           </div>
         </details>
+        )}
       </div>
       <div className="finding-actions">
         {f.state === "open" ? (
@@ -41,9 +50,11 @@ export function Finding({ f }: { f: FindingData }) {
             <PostButton to={f.urls.done} data={next} className="tick link" title={t("Done")} aria-label={t("Done: {title}", { title: f.title })}>
               <Icon name="tick" /><span>{t("Done")}</span>
             </PostButton>
-            <PostButton to={f.urls.dismiss} data={next} className="tick drop link" title={t("Not relevant")} aria-label={t("Not relevant: {title}", { title: f.title })}>
-              <Icon name="close" />
-            </PostButton>
+            {f.own && f.urls.edit ? <a className="link small" href={`${f.urls.edit}?next=${encodeURIComponent(next.next)}`}>{t("Edit")}</a> : (
+              <PostButton to={f.urls.dismiss} data={next} className="tick drop link" title={t("Not relevant")} aria-label={t("Not relevant: {title}", { title: f.title })}>
+                <Icon name="close" />
+              </PostButton>
+            )}
           </>
         ) : (
           <PostButton to={f.urls.reopen} data={next} className="link">{t("Put back")}</PostButton>
