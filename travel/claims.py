@@ -186,6 +186,8 @@ def save_claim(user, data: dict, claim: Claim | None = None) -> Claim:
     claim.title = title[:120]
     claim.country = str(data.get("country") or "").strip().upper()[:2]
     claim.reference = str(data.get("reference") or "").strip()[:80]
+    if "reminders_shown" in data:
+        claim.reminders = bool(data.get("reminders"))
     claim.accident = bool(data.get("accident"))
     claim.hospital_stay = bool(data.get("hospital_stay"))
     claim.save()

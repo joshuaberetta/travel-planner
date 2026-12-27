@@ -92,6 +92,7 @@ class Claim(CodeMixin, models.Model):
     refused_on = models.DateField(null=True, blank=True)
     appeals = models.PositiveSmallIntegerField(default=0)
     keep_files = models.BooleanField(null=True)  # asked when the claim closes; None is not yet
+    reminders = models.BooleanField(default=True)  # of this claim's dates, by email and phone
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
@@ -223,3 +224,23 @@ class ClaimLog(models.Model):
 
     def __str__(self):
         return f"log {self.pk}"
+
+
+class ClaimReminder(models.Model):
+    """A reminder that went out, so the same one never goes twice."""
+
+    claim = models.ForeignKey(Claim, on_delete=models.CASCADE, related_name="reminded")
+    what = models.CharField(max_length=10)  # claim_by, reply_by or appeal_by
+    due = models.DateField()
+    days = models.PositiveSmallIntegerField()  # how long before: 14, 7, 2 or 0
+    sent = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["claim", "what", "due", "days"], name="one_claim_reminder_each"
+            )
+        ]
+
+    def __str__(self):
+        return f"reminder {self.pk}"

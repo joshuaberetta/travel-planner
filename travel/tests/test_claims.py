@@ -9,7 +9,7 @@ import zipfile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from travel import account_data, calendar, claims, mcp, services, vault
+from travel import account_data, calendar, claims, mcp, mcp_claims, services, vault
 from travel.models import Change
 from travel.models_claims import Claim, ClaimFile
 
@@ -341,7 +341,14 @@ class OnlyTheOwnerTests(Base):
 
         registered = {model.__name__ for model in admin.site._registry}
         self.assertFalse({n for n in registered if "Claim" in n or "Polic" in n})
-        self.assertFalse([n for n in mcp.TOOLS if "claim" in n or "polic" in n])
+        # The connector has claim tools, but none for someone who hasn't let them in.
+        for user in (self.ana, self.bo):
+            listed = {
+                t["name"] for t in mcp._tools_list(user, {"read", "budget"}, {}, "mcp")["tools"]
+            }
+            self.assertFalse(listed & mcp_claims.NAMES)
+            with self.assertRaises(mcp.RpcError):
+                mcp._tools_call(user, {"read", "budget"}, {"name": "list_claims"}, "mcp")
 
     def test_a_linked_expense_says_nothing_of_the_claim(self):
         from travel.models import Expense
@@ -363,3 +370,249 @@ class OnlyTheOwnerTests(Base):
             {"visit": self.clinic.pk, "amount": "5", "currency": "EUR", "expense": theirs.code},
         )
         self.assertIsNone(paid.expense)
+
+
+class ReminderTests(Base):
+    """The last day to claim is 29 May 2027 (see DeadlineTests)."""
+
+    def setUp(self):
+        super().setUp()
+        self.ana.email = "ana@example.com"
+        self.ana.save()
+
+    def send(self, month, day):
+        from travel import claim_reminders
+
+        return claim_reminders.send(dt.date(2027, month, day))
+
+    def test_fourteen_seven_two_days_before_and_on_the_day_once_each(self):
+        from django.core import mail
+
+        self.assertEqual(self.send(5, 14), 0)  # fifteen days before
+        for month, day in ((5, 15), (5, 22), (5, 27), (5, 29)):
+            self.assertEqual(self.send(month, day), 1, (month, day))
+            self.assertEqual(self.send(month, day), 0)  # run again: nothing twice
+        self.assertEqual(self.send(5, 28), 0)
+        self.assertEqual(len(mail.outbox), 4)
+        self.assertEqual({m.to[0] for m in mail.outbox}, {"ana@example.com"})
+
+    def test_a_reminder_carries_none_of_the_claims_details(self):
+        from django.core import mail
+
+        claims.add_file(self.ana, self.item("report", self.clinic), "scan-of-report.pdf", PDF)
+        self.send(5, 15)
+        message = mail.outbox[0]
+        self.assertIn("An insurance claim needs a document by 29 May", message.subject)
+        whole = message.subject + message.body + str(message.alternatives)
+        for word in (
+            "Ankle",
+            "Porto",
+            "Clinic",
+            "Pharmacy",
+            "Sample",
+            "STC",
+            "12.50",
+            "99.90",
+            "scan",
+        ):
+            self.assertNotIn(word, whole)
+        self.assertNotIn(self.claim.code, whole)
+        self.assertEqual(message.attachments, [])
+        self.assertIn("/claims/", message.body)
+
+    def test_off_per_claim_and_only_for_the_date_that_applies(self):
+        from django.core import mail
+
+        claims.save_claim(self.ana, {"title": "Ankle, Porto", "reminders_shown": "1"}, self.claim)
+        self.assertEqual(self.send(5, 15), 0)
+        claims.save_claim(
+            self.ana,
+            {"title": "Ankle, Porto", "reminders_shown": "1", "reminders": "on"},
+            self.claim,
+        )
+        # Once sent, the last day to claim no longer matters; the reply date does.
+        claims.set_status(self.ana, self.claim, {"status": "more_info", "reply_by": "2027-05-17"})
+        self.assertEqual(self.send(5, 15), 1)
+        self.assertIn("needs an answer by 17 May", mail.outbox[0].subject)
+        claims.set_status(self.ana, self.claim, {"status": "closed"})
+        self.assertEqual(self.send(5, 17), 0)
+
+
+class PacketTests(Base):
+    def setUp(self):
+        super().setUp()
+        from PIL import Image
+
+        picture = io.BytesIO()
+        Image.new("RGB", (40, 60), "white").save(picture, "JPEG")
+        self.jpeg = picture.getvalue()
+        sheet = io.BytesIO()
+        Image.new("RGB", (30, 30), "white").save(sheet, "PDF")
+        self.pdf = sheet.getvalue()
+        self.first = claims.add_file(
+            self.ana, self.item("report", self.clinic), "report.pdf", self.pdf
+        )
+        self.second = claims.add_file(
+            self.ana, self.item("proof", self.b, self.paid_b), "bank.jpg", self.jpeg
+        )
+        self.third = claims.add_file(
+            self.ana, self.item("invoice", self.c, self.paid_c), "invoice.pdf", self.pdf
+        )
+
+    def read(self, data):
+        from pypdf import PdfReader
+
+        return PdfReader(io.BytesIO(data))
+
+    def test_a_cover_then_every_original_in_order_with_the_totals(self):
+        from travel import claim_packet
+
+        (packet,) = claim_packet.build(self.ana, self.claim)
+        reader = self.read(packet)
+        cover = reader.pages[0].extract_text()
+        self.assertIn("not an invoice", cover)
+        self.assertIn("99.90 EUR", cover)
+        self.assertIn("STC-000", cover)
+        order = [cover.index(name) for name in ("report.pdf", "bank.jpg", "invoice.pdf")]
+        self.assertEqual(order, sorted(order))
+        self.assertEqual(len(reader.pages), 4)  # the cover and one page per original
+        # The photo is in the packet as the very bytes that were uploaded.
+        images = [image.data for page in reader.pages for image in page.images]
+        self.assertIn(self.jpeg, images)
+        with zipfile.ZipFile(io.BytesIO(claim_packet.originals(self.ana, self.claim))) as z:
+            self.assertEqual(z.namelist(), ["01 report.pdf", "02 bank.jpg", "03 invoice.pdf"])
+            self.assertEqual(z.read("02 bank.jpg"), self.jpeg)
+            self.assertEqual(z.read("01 report.pdf"), self.pdf)
+
+    def test_only_what_was_asked_for_and_split_for_email(self):
+        from unittest import mock
+
+        from travel import claim_packet
+
+        only = [self.item("proof", self.b, self.paid_b).pk]
+        (packet,) = claim_packet.build(self.ana, self.claim, only)
+        cover = self.read(packet).pages[0].extract_text()
+        self.assertIn("bank.jpg", cover)
+        self.assertNotIn("report.pdf", cover)
+        with mock.patch.object(claim_packet, "MB", 300):  # so small files need splitting
+            parts = claim_packet.build(self.ana, self.claim, None, 10)
+        self.assertEqual(len(parts), 3)
+        self.assertIn("2 of 3", self.read(parts[1]).pages[0].extract_text())
+
+    def test_a_file_that_cannot_go_in_is_listed_and_the_page_says_what_is_missing(self):
+        claims.add_file(self.ana, self.item("results", self.clinic), "IMG.HEIC", HEIC)
+        self.client.force_login(self.ana)
+        page = reverse("travel:claim_packet", args=[self.claim.code])
+        props = pages.props(self.client, page)
+        self.assertIsNone(props["built"])
+        self.assertIn("Pharmacy B: Itemised invoice missing.", props["missing"])
+        props = pages.props(self.client, page + "?build=1")
+        self.assertEqual(len(props["built"]["parts"]), 1)
+        self.assertEqual([f["name"] for f in props["built"]["left_out"]], ["IMG.HEIC"])
+        got = self.client.get(props["built"]["parts"][0]["url"])
+        self.assertEqual(got["Content-Type"], "application/pdf")
+        self.assertNotIn("Ankle", got["Content-Disposition"])
+        self.client.force_login(self.bo)
+        for name, args in (
+            ("claim_packet", [self.claim.code]),
+            ("claim_packet_file", [self.claim.code, 1]),
+            ("claim_originals", [self.claim.code]),
+        ):
+            self.assertEqual(self.client.get(reverse(f"travel:{name}", args=args)).status_code, 404)
+
+
+class ConnectorTests(Base):
+    """Off until Ana switches it on; then hers alone."""
+
+    SCOPES = {"read", "write", "budget"}
+
+    def setUp(self):
+        super().setUp()
+        for user in (self.ana, self.bo):
+            user.profile.claims_connector = True
+            user.profile.save()
+
+    def call(self, user, name, **arguments):
+        import json
+
+        out = mcp._tools_call(user, self.SCOPES, {"name": name, "arguments": arguments}, "mcp")
+        return json.loads(out["content"][0]["text"])
+
+    def test_lists_and_the_checklist_carry_no_file_contents(self):
+        import base64
+
+        item = self.item("proof", self.b, self.paid_b)
+        added = self.call(
+            self.ana,
+            "add_claim_document",
+            claim=self.claim.code,
+            item_id=item.pk,
+            filename="bank.jpg",
+            content_base64=base64.b64encode(JPEG).decode(),
+        )
+        self.assertEqual(self.call(self.ana, "list_claims")["claims"][0]["title"], "Ankle, Porto")
+        whole = self.call(self.ana, "get_claim", claim=self.claim.code)
+        self.assertNotIn("content_base64", pages.text(whole))
+        self.assertIn("Pharmacy B: Itemised invoice missing.", whole["missing"])
+        read = self.call(self.ana, "get_claim_document", file_id=added["added"]["file_id"])
+        self.assertEqual(base64.b64decode(read["content_base64"]), JPEG)
+        checked = self.call(
+            self.ana,
+            "check_claim_document",
+            claim=self.claim.code,
+            item_id=item.pk,
+            answers={"matches": True},
+        )
+        self.assertEqual(checked["document"]["state"], "complete")
+        packet = self.call(self.ana, "build_claim_packet", claim=self.claim.code)
+        self.assertEqual(len(packet["parts"]), 1)
+        self.assertNotIn("content", pages.text(packet))
+
+    def test_a_dry_run_writes_and_deletes_nothing(self):
+        import base64
+
+        stored = claims.add_file(self.ana, self.item("report", self.clinic), "r.pdf", PDF)
+        name = stored.blob.name
+        self.call(self.ana, "delete_claim_document", file_id=stored.code, dry_run=True)
+        self.call(self.ana, "delete_claim", claim=self.claim.code, dry_run=True)
+        self.assertTrue(stored.blob.storage.exists(name))
+        self.assertEqual(claims.read_file(ClaimFile.objects.get(pk=stored.pk)), PDF)
+        self.call(
+            self.ana,
+            "add_claim_document",
+            claim=self.claim.code,
+            item_id=self.item("results", self.clinic).pk,
+            content_base64=base64.b64encode(PDF).decode(),
+            dry_run=True,
+        )
+        self.call(self.ana, "save_claim", title="Preview only", dry_run=True)
+        self.assertEqual((ClaimFile.objects.count(), Claim.objects.count()), (1, 1))
+        self.call(self.ana, "delete_claim", claim=self.claim.code)
+        self.assertFalse(stored.blob.storage.exists(name))
+
+    def test_someone_else_reaches_nothing(self):
+        stored = claims.add_file(self.ana, self.item("report", self.clinic), "r.pdf", PDF)
+        self.assertEqual(self.call(self.bo, "list_claims")["claims"], [])
+        self.assertEqual(self.call(self.bo, "list_policies")["policies"], [])
+        for name, arguments in (
+            ("get_claim", {"claim": self.claim.code}),
+            ("claim_missing", {"claim": self.claim.code}),
+            ("build_claim_packet", {"claim": self.claim.code}),
+            ("delete_claim", {"claim": self.claim.code}),
+            ("get_claim_document", {"file_id": stored.code}),
+            ("delete_claim_document", {"file_id": stored.code}),
+        ):
+            with self.assertRaises(mcp.RpcError, msg=name):
+                mcp._tools_call(self.bo, self.SCOPES, {"name": name, "arguments": arguments}, "mcp")
+        self.assertTrue(Claim.objects.filter(pk=self.claim.pk).exists())
+
+    def test_the_switch_is_on_the_claims_page_and_off_by_default(self):
+        cy = make_user("cy")
+        self.assertFalse(cy.profile.claims_connector)
+        self.client.force_login(cy)
+        self.assertFalse(pages.props(self.client, reverse("travel:claims"))["connector"])
+        self.client.post(reverse("travel:policy_edit"), {"do": "connector", "on": "1"})
+        self.assertTrue(pages.props(self.client, reverse("travel:claims"))["connector"])
+        from travel import assistant
+
+        self.assertFalse({t["name"] for t in assistant.tools(self.ana)} & mcp_claims.NAMES)

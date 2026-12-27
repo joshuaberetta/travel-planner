@@ -1244,6 +1244,11 @@ def _hidden(user) -> set:
     from . import mcp_office, testset
 
     hidden = set() if testset.may_run(user) else set(mcp_office.OWNER_ONLY)
+    # Insurance claims stay out of the connector until their owner lets them in.
+    from .models import Profile
+
+    if not Profile.objects.filter(user=user, claims_connector=True).exists():
+        hidden |= mcp_claims.NAMES
     return hidden | (NOT_FOR_TEST_ACCOUNTS if wall.is_test(user) else set())
 
 
@@ -1454,9 +1459,10 @@ from . import mcp_costs  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_costs.TOOLS})
 
-from . import mcp_work  # noqa: E402
+from . import mcp_claims, mcp_work  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_work.TOOLS})
+TOOLS.update({t.name: t for t in mcp_claims.TOOLS})
 
 from . import mcp_seasons  # noqa: E402
 

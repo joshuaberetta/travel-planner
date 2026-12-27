@@ -73,6 +73,13 @@ urlpatterns = [
     path("claims/<code:code>/upload/", views_claims.claim_upload, name="claim_upload"),
     path("claims/<code:code>/clinic/", views_claims.claim_clinic, name="claim_clinic"),
     path("claims/<code:code>/export/", views_claims.claim_export, name="claim_export"),
+    path("claims/<code:code>/packet/", views_claims.claim_packet_page, name="claim_packet"),
+    path(
+        "claims/<code:code>/packet/<int:number>.pdf",
+        views_claims.claim_packet_file,
+        name="claim_packet_file",
+    ),
+    path("claims/<code:code>/originals.zip", views_claims.claim_originals, name="claim_originals"),
     path("claims/<code:code>/delete/", views_claims.claim_delete, name="claim_delete"),
     path("money/receipts/<int:pk>/", views_money.expense_receipt, name="expense_receipt"),
     path("money/work/mark/", views_money.work_mark, name="work_mark"),

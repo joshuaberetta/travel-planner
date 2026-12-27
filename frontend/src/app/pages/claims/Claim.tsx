@@ -8,7 +8,7 @@ interface Props {
   title: string; country: string; reference: string; accident: boolean; hospital_stay: boolean;
   status: string; status_label: string; statuses: Choice[];
   paid: string; refused: string; currency: string; reply_by: string; refused_on: string; appeals: number;
-  over: boolean; ask_files: boolean;
+  over: boolean; ask_files: boolean; reminders: boolean;
   template: { name: string; version: string; source: string; checked: string; notes: string[] };
   exclusions: string; visit_kinds: Choice[]; log_kinds: Choice[]; expenses: Choice[]; today: string;
   log: { id: number; kind: string; date: string; text: string }[];
@@ -17,7 +17,7 @@ interface Props {
   missing: string[]; warnings: string[];
   deadlines: { what: string; date: string; iso: string; note: string }[];
   claimed: { currency: string; amount: string }[];
-  urls: { back: string; self: string; upload: string; clinic: string; export: string; delete: string; policy: string };
+  urls: { back: string; self: string; upload: string; clinic: string; export: string; delete: string; policy: string; packet: string };
 }
 
 /** One claim: its visits, what each needs, what is missing and the dates. */
@@ -60,7 +60,8 @@ export default function Claim(p: Props) {
           ? <ul className="claim-missing">{p.missing.map((m) => <li key={m}>{m}</li>)}</ul>
           : <p className="muted">{t("Every document on the list is there and checked. Sending it is yours to do.")}</p>}
         <p className="muted small">{t("{complete} complete, {incomplete} incomplete, {missing} missing", p.counts)}</p>
-        <p><a className="button" href={urls.clinic}>{t("Before you leave the clinic")}</a></p>
+        <p className="form-actions wrap"><a className="button" href={urls.clinic}>{t("Before you leave the clinic")}</a>
+          <a className="button secondary" href={urls.packet}>{t("Build the packet")}</a></p>
       </section>
 
       {p.visits.map((v) => (
@@ -183,6 +184,9 @@ export default function Claim(p: Props) {
           </div>
           <p><label><input type="checkbox" name="accident" defaultChecked={p.accident} /> {t("It was an accident")}</label></p>
           <p><label><input type="checkbox" name="hospital_stay" defaultChecked={p.hospital_stay} /> {t("It includes a hospital stay")}</label></p>
+          <input type="hidden" name="reminders_shown" value="1" />
+          <p><label><input type="checkbox" name="reminders" defaultChecked={p.reminders} /> {t("Remind me of this claim's dates by email and on my phone")}</label>
+            <span className="help">{t("14, 7 and 2 days before, and on the day. A reminder never names the claim, a clinic or an amount.")}</span></p>
           <div className="form-actions"><button type="submit" className="button secondary">{t("Save")}</button></div>
         </Form>
       </details>

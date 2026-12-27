@@ -1458,6 +1458,26 @@ msgstr "تحتاج الفعالية إلى رابط يمكن القراءة عن
 msgid "An expense can have %(max)s receipts at most."
 msgstr "يمكن أن تحمل النفقة %(max)s إيصالات على الأكثر."
 
+#: travel/claim_reminders.py
+#, python-format
+msgid "An insurance claim can be appealed until %(date)s"
+msgstr "يمكن الاعتراض على مطالبة تأمين حتى %(date)s"
+
+#: travel/claim_reminders.py
+#, python-format
+msgid "An insurance claim is ready and needs sending by %(date)s"
+msgstr "مطالبة تأمين جاهزة ويجب إرسالها قبل %(date)s"
+
+#: travel/claim_reminders.py
+#, python-format
+msgid "An insurance claim needs a document by %(date)s"
+msgstr "مطالبة تأمين تحتاج إلى مستند قبل %(date)s"
+
+#: travel/claim_reminders.py
+#, python-format
+msgid "An insurance claim needs an answer by %(date)s"
+msgstr "مطالبة تأمين تحتاج إلى رد قبل %(date)s"
+
 #: templates/travel/email/findings.txt
 #, python-format
 msgid "And %(more)s more on your list."
@@ -4013,6 +4033,10 @@ msgstr "إندونيسيا"
 msgid "Insurance"
 msgstr "التأمين"
 
+#: travel/push.py
+msgid "Insurance claim dates"
+msgstr "مواعيد مطالبات التأمين"
+
 #: travel/nav.py travel/views_claims.py
 msgid "Insurance claims"
 msgstr "مطالبات التأمين"
@@ -4470,6 +4494,10 @@ msgstr "ليسوتو"
 #, python-format
 msgid "Let %(app)s use your travel planner?"
 msgstr "هل تريد السماح لـ%(app)s باستخدام مخطط سفرك؟"
+
+#: travel/models.py
+msgid "Let my connected assistant work with my insurance claims"
+msgstr "السماح لمساعدي المتصل بالعمل على مطالبات التأمين الخاصة بي"
 
 #: templates/oauth2_provider/authorize.html
 msgid "Let this app use your travel planner?"
@@ -5737,6 +5765,10 @@ msgstr "مسافة التقاطع (كم)"
 #: travel/nav.py travel/views_overlaps.py
 msgid "Overlaps"
 msgstr "التقاطعات"
+
+#: travel/views_claims.py
+msgid "Packet"
+msgstr "ملف المطالبة"
 
 #: travel/models.py
 msgid "Paddle (web)"
@@ -9409,6 +9441,10 @@ msgstr "يمكنك الانضمام عبر رابط دعوة من شخص يست�
 msgid "You can only ask people about places on a list they share with you."
 msgstr "لا يمكنك سؤال الأشخاص إلا عن أماكن في قائمة يشاركونها معك."
 
+#: travel/claim_reminders.py
+msgid "You can turn these reminders off on the claim. This email leaves the details out on purpose."
+msgstr "يمكنك إيقاف هذه التذكيرات من المطالبة. هذه الرسالة لا تذكر التفاصيل عن قصد."
+
 #: travel/pots.py
 msgid "You can't add costs to that pot."
 msgstr "لا يمكنك إضافة تكاليف إلى ذلك الصندوق."
@@ -9831,6 +9867,14 @@ msgstr "جهة الاتصال"
 msgid "continents visited"
 msgstr "القارات التي زرتها"
 
+#: travel/claim_packet.py
+msgid "could not be opened: send it separately"
+msgstr "تعذّر فتحه: أرسله على حدة"
+
+#: travel/claim_packet.py
+msgid "could not be read"
+msgstr "تعذّرت قراءته"
+
 #: travel/leaderboard.py
 msgid "countries lived in"
 msgstr "الدول التي عشت فيها"
@@ -9986,6 +10030,10 @@ msgstr "انضمام إلى الرحلة"
 #: travel/said.py
 msgid "left the trip"
 msgstr "مغادرة الرحلة"
+
+#: travel/claim_packet.py
+msgid "locked with a password: send it separately"
+msgstr "مقفل بكلمة مرور: أرسله على حدة"
 
 #: travel/group_assistant.py
 msgid "mark it done"
@@ -10199,6 +10247,10 @@ msgstr "هناك ابتداءً من %(day)s"
 #, python-format
 msgid "there until %(day)s"
 msgstr "هناك حتى %(day)s"
+
+#: travel/claim_packet.py
+msgid "this kind of picture can't go in a PDF here: send it separately"
+msgstr "هذا النوع من الصور لا يمكن وضعه في PDF هنا: أرسله على حدة"
 
 #: travel/said.py
 #, python-format

@@ -11,7 +11,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
-from . import billing, claim_templates, claims, services, vault
+from . import billing, claim_packet, claim_templates, claims, services, vault
 from .models import Expense
 from .models_claims import Claim, ClaimLog, ClaimVisit
 from .pages import render_page, url
@@ -87,6 +87,7 @@ def claim_list(request):
         {
             "policy": _policy_props(own),
             "claims": rows,
+            "connector": request.user.profile.claims_connector,
             "urls": {"policy": url("policy_edit"), "new": url("claim_create")},
         },
         title=_("Insurance claims"),
@@ -120,6 +121,11 @@ def policy_edit(request):
                     raise claims.ClaimError(_("That file is over 10 MB. Try a smaller one."))
                 claims.set_wording(user, upload.name, upload.read())
                 messages.success(request, _("Kept the policy wording."))
+            elif do == "connector":
+                profile = user.profile
+                profile.claims_connector = request.POST.get("on") == "1"
+                profile.save(update_fields=["claims_connector"])
+                return redirect("travel:claims")
             elif do == "delete":
                 claims.delete_policy(user)
                 messages.success(request, _("Deleted your policy."))
@@ -199,6 +205,7 @@ def _claim_props(request, claim):
         "refused_on": claim.refused_on.isoformat() if claim.refused_on else "",
         "appeals": claim.appeals,
         "over": claim.status in Claim.OVER,
+        "reminders": claim.reminders,
         "ask_files": claim.status in Claim.OVER
         and claim.keep_files is None
         and claims.ClaimFile.objects.filter(item__claim=claim).exists(),
@@ -232,6 +239,7 @@ def _claim_props(request, claim):
             "upload": url("claim_upload", claim.code),
             "clinic": url("claim_clinic", claim.code),
             "export": url("claim_export", claim.code),
+            "packet": url("claim_packet", claim.code),
             "delete": url("claim_delete", claim.code),
             "policy": url("policy_edit"),
         },
@@ -350,3 +358,99 @@ def claim_delete(request, code):
     claims.delete_claim(request.user, claim)
     messages.success(request, _("Deleted the claim and its files."))
     return redirect("travel:claims")
+
+
+def _chosen(request, claim):
+    """Which documents and what size the packet was asked with."""
+    only = [int(pk) for pk in request.GET.getlist("only") if pk.isdigit()] or None
+    limit = request.GET.get("limit", "")
+    limit = int(limit) if limit.isdigit() and int(limit) in claim_packet.LIMITS else None
+    return only, limit
+
+
+@private
+@require_GET
+def claim_packet_page(request, code):
+    """What would go in the packet, what is still missing, and its size."""
+    claim = _claim(request, code)
+    only, limit = _chosen(request, claim)
+    sheet = claims.checklist(claim)
+    documents = []
+    rows = list(sheet["whole"])
+    for visit in sheet["visits"]:
+        rows += [{**i, "where": visit["provider"]} for i in visit["items"]]
+        for payment in visit["payments"]:
+            rows += [{**i, "where": visit["provider"]} for i in payment["items"]]
+    for row in rows:
+        if row["files"]:
+            documents.append(
+                {
+                    "id": row["id"],
+                    "label": ": ".join(filter(None, [row.get("where", ""), row["label"]])),
+                    "files": len(row["files"]),
+                    "chosen": only is None or row["id"] in only,
+                }
+            )
+    built = None
+    if request.GET.get("build"):
+        parts = claim_packet.build(request.user, claim, only, limit)
+        left_out = [
+            {"name": e.file.name, "why": e.why}
+            for e in claim_packet.entries(claim, only)
+            if not e.pages
+        ]
+        query = request.GET.copy()
+        query.pop("build", None)
+        built = {
+            "parts": [
+                {
+                    "size": len(part),
+                    "url": url("claim_packet_file", claim.code, number)
+                    + ("?" + query.urlencode() if query else ""),
+                }
+                for number, part in enumerate(parts, 1)
+            ],
+            "left_out": left_out,
+            "zip": url("claim_originals", claim.code) + ("?" + query.urlencode() if query else ""),
+        }
+    return render_page(
+        request,
+        "claims/Packet",
+        {
+            "title": claim.title,
+            "missing": sheet["missing"],
+            "documents": documents,
+            "limits": list(claim_packet.LIMITS),
+            "limit": limit or 0,
+            "built": built,
+            "urls": {"back": url("claim_detail", claim.code), "self": request.path},
+        },
+        title=_("Packet"),
+    )
+
+
+@private
+@require_GET
+def claim_packet_file(request, code, number):
+    claim = _claim(request, code)
+    only, limit = _chosen(request, claim)
+    parts = claim_packet.build(request.user, claim, only, limit)
+    if not 1 <= number <= len(parts):
+        raise Http404
+    response = HttpResponse(parts[number - 1], content_type="application/pdf")
+    name = "claim.pdf" if len(parts) == 1 else f"claim-part-{number}.pdf"  # never the title
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@private
+@require_GET
+def claim_originals(request, code):
+    claim = _claim(request, code)
+    only, _limit = _chosen(request, claim)
+    data = claim_packet.originals(request.user, claim, only)
+    response = HttpResponse(data, content_type="application/zip")
+    response["Content-Disposition"] = 'attachment; filename="originals.zip"'
+    response["Cache-Control"] = "private, no-store"
+    return response

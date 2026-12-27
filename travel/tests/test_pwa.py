@@ -116,7 +116,7 @@ class PushTests(Base):
 
             self.client.force_login(self.ann)
             off = self.post("push_kinds", {"on": ["overlaps", "trips", "nonsense"]}).json()["off"]
-            self.assertEqual(off, ["friends", "people"])
+            self.assertEqual(off, ["claims", "friends", "people"])
             post.reset_mock()
             notify.follow_requested(follow, request)
             post.assert_not_called()
