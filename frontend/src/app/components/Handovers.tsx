@@ -5,7 +5,7 @@ import { t } from "../../i18n";
 
 export interface HandoverItem {
   id: string; action: string; action_label: string; kind: string; time: string; until?: string; zone: string; from: boolean;
-  passed: boolean; late: boolean; name: string; place: string; notes: string; extra: string[]; phone: string; url: string;
+  passed: boolean; late: boolean; name: string; provider?: string; place: string; notes: string; extra: string[]; phone: string; url: string;
 }
 export interface HandoverDay { day: "today" | "tomorrow"; label: string; date: string; items: HandoverItem[] }
 
@@ -26,7 +26,7 @@ export function Handovers({ days }: { days?: HandoverDay[] }) {
                   {h.late && <> <span className="pill late">{t("time has passed")}</span></>}
                   {h.passed && !h.late && <> <span className="muted small">{t("earlier today")}</span></>}
                 </div>
-                <div><a href={h.url}>{h.name}</a>{h.place && <span className="muted"> · {h.place}</span>}
+                <div><a href={h.url}>{h.name}</a>{h.provider && <> · {h.provider}</>}{h.place && <span className="muted"> · {h.place}</span>}
                   {h.phone && <> · <a href={`tel:${h.phone.replace(/[^+\d]/g, "")}`}>{h.phone}</a></>}</div>
                 {h.extra.length > 0 && <div className="small muted">{h.extra.join(" · ")}</div>}
                 <Prose text={h.notes} className="small handover-notes" />
