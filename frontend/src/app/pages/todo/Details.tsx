@@ -42,6 +42,8 @@ export default function Details({ form, passports = [], runs, blocked, agent_on,
         <div className="form-actions"><button type="submit" className="button">{t("Save")}</button></div>
       </Form>
 
+      <p><a href="/todo/places-to-stay/">{t("Places to stay")}</a> <span className="muted small">{t("What to check about a place to stay, and what to ask it for.")}</span></p>
+
       {matters && (
         <div id="matters" className="decide">
           <Priorities priorities={matters.priorities} suggested={matters.suggested} weights={matters.weights}>

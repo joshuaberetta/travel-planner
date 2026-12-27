@@ -55,6 +55,9 @@ class Flex(models.Model):
     late_checkout = _answer(_l("Late checkout"))
     late_checkout_time = _time(_l("Late checkout until"))
     late_checkout_fee = _fee(_l("Late checkout fee"))
+    # What was found about the place on the things its owner wants checked,
+    # each with where it was read (travel.stayprefs). The owner's eyes only.
+    checks = models.JSONField(default=list, blank=True, editable=False)
 
     class Meta:
         abstract = True

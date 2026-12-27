@@ -6,7 +6,7 @@ option does on each priority, with sources. The traveller's own ratings are
 never overwritten, and choosing is theirs to ask for.
 """
 
-from . import decide
+from . import decide, stayprefs
 from .forms_decide import DecisionForm
 from .geocoding import get_or_create_place
 from .mcp import (
@@ -94,6 +94,8 @@ def _full(user, decision) -> dict:
     return {
         "decision": {**decision_head(decision), "url": url("decision_detail", decision.code)},
         "priorities": [priority_row(p) for p in priorities],
+        # Where an option is or includes a place to stay: check these, with sources.
+        "places_to_stay": stayprefs.prefs(user),
         "options": rows,
         "ranking": decide.ranking(decision, live),
         "rules": RULES,

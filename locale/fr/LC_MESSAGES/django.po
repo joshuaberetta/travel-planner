@@ -881,6 +881,10 @@ msgstr "Un voyage de groupe : ses membres (travel.models_group) voient son itin
 msgid "A hard limit. Leave empty for none."
 msgstr "Une limite stricte. Laissez vide s’il n’y en a pas."
 
+#: travel/stayprefs.py
+msgid "A late checkout"
+msgstr "Un départ tardif"
+
 #: travel/models_whatson.py
 msgid "A line or two about it"
 msgstr "Une ligne ou deux à ce sujet"
@@ -892,6 +896,10 @@ msgstr "Un lien commence par http:// ou https://."
 #: travel/guides.py
 msgid "A little history"
 msgstr "Un peu d’histoire"
+
+#: travel/stayprefs.py
+msgid "A mattress topper"
+msgstr "Un surmatelas"
 
 #: travel/forms_bucket.py
 msgid "A mountain range, a desert, a coast: somewhere with no single pin. “The Alps”, “Patagonia”."
@@ -930,6 +938,10 @@ msgstr "Une invitation personnelle"
 msgid "A place guide"
 msgstr "Un guide de lieu"
 
+#: travel/stayprefs.py
+msgid "A quiet part of the property"
+msgstr "Une partie calme de l'établissement"
+
 #: travel/receipts.py
 msgid "A receipt can be a PDF, or a JPEG, PNG or WebP picture."
 msgstr "Un reçu peut être un PDF, ou une image JPEG, PNG ou WebP."
@@ -937,6 +949,14 @@ msgstr "Un reçu peut être un PDF, ou une image JPEG, PNG ou WebP."
 #: travel/forms.py
 msgid "A refund is between nothing and the full cost."
 msgstr "Un remboursement se situe entre zéro et le coût total."
+
+#: travel/stayprefs.py
+msgid "A room away from the lift"
+msgstr "Une chambre loin de l'ascenseur"
+
+#: travel/stayprefs.py
+msgid "A room on an upper floor"
+msgstr "Une chambre en étage élevé"
 
 #: travel/models_decide.py
 msgid "A rough total."
@@ -1125,7 +1145,7 @@ msgstr "Ajout de « %(label)s » à ce qui compte"
 msgid "Added “%(label)s” to your own plan. Only you see it for now."
 msgstr "Ajouté à votre propre programme : « %(label)s ». Visible par vous uniquement pour l’instant."
 
-#: travel/views_money.py
+#: travel/views_agent.py travel/views_money.py
 #, python-format
 msgid "Added “%(name)s”."
 msgstr "« %(name)s » ajoutée."
@@ -1172,6 +1192,10 @@ msgstr "A accepté que l’assistant lise le fil du voyage."
 #: travel/forms_bucket.py
 msgid "Aiming for (year)"
 msgstr "Objectif (année)"
+
+#: travel/stayprefs.py
+msgid "Air conditioning or heating"
+msgstr "Climatisation ou chauffage"
 
 #: travel/models.py
 msgid "Airline, hotel, site…"
@@ -2605,6 +2629,14 @@ msgstr "Arrivée prévue à %(time)s (%(zone)s)"
 msgid "Due to arrive at %(time)s on %(day)s (%(zone)s)"
 msgstr "Arrivée prévue à %(time)s le %(day)s (%(zone)s)"
 
+#: travel/stayprefs.py
+msgid "Each check needs a link to where it was read, starting with http:// or https://."
+msgstr "Chaque vérification a besoin d'un lien vers l'endroit où elle a été lue, commençant par http:// ou https://."
+
+#: travel/stayprefs.py
+msgid "Each check says what was looked at and what was found."
+msgstr "Chaque vérification dit ce qui a été regardé et ce qui a été trouvé."
+
 #: travel/costs.py
 msgid "Each part"
 msgstr "Chaque part"
@@ -3197,6 +3229,10 @@ msgstr "Indiquez un budget, le coût réel, ou les deux."
 msgid "Give a first day too."
 msgstr "Indiquez aussi un premier jour."
 
+#: travel/stayprefs.py
+msgid "Give a list of short lines."
+msgstr "Donnez une liste de lignes courtes."
+
 #: travel/forms.py
 msgid "Give a part's times as 08:30, or with the date as 2027-01-03T08:30."
 msgstr "Indiquez les heures d'une étape sous la forme 08:30, ou avec la date : 2027-01-03T08:30."
@@ -3239,6 +3275,10 @@ msgstr "Donnez les deux dates, ou aucune."
 #: travel/bucket.py
 msgid "Give the adventure a place before putting it on dates."
 msgstr "Donnez un lieu à l’aventure avant de lui donner des dates."
+
+#: travel/stayprefs.py
+msgid "Give the checks as a short list."
+msgstr "Donnez les vérifications sous forme de courte liste."
 
 #: travel/costs.py
 msgid "Give the date as YYYY-MM-DD."
@@ -3528,6 +3568,10 @@ msgstr "Étés chauds et secs, avec un vent fort en juillet et août. Beaucoup d
 msgid "Hot, humid summers and cold, grey winters. Spring and autumn are made for walking."
 msgstr "Étés chauds et humides, hivers froids et gris. Le printemps et l’automne sont faits pour marcher."
 
+#: travel/stayprefs.py
+msgid "How clean it is"
+msgstr "La propreté"
+
 #: travel/forms_group.py
 msgid "How firm"
 msgstr "Précision des dates"
@@ -3607,6 +3651,10 @@ msgstr "Si ce n’était pas vous, ignorez cet e-mail : vous n’aurez plus de 
 #: travel/models.py
 msgid "If only part of what it cost was for work, that part, in the same currency. The rest counts as your own spending. Empty: all of it."
 msgstr "Si une partie seulement du coût était pour le travail, cette partie, dans la même devise. Le reste compte comme vos propres dépenses. Vide : la totalité."
+
+#: travel/stayprefs.py
+msgid "If possible, we would like to ask for:"
+msgstr "Si possible, nous aimerions demander :"
 
 #: travel/views_people.py
 msgid "If there's an account with that username or email, they've been sent your request."
@@ -4825,6 +4873,10 @@ msgstr "Si personne n'est coché, c'est pour vous."
 msgid "Nobody to pick yet: people you follow, or who follow you, show here."
 msgstr "Personne à choisir pour l’instant : les personnes que vous suivez, ou qui vous suivent, apparaissent ici."
 
+#: travel/stayprefs.py
+msgid "Noise at night"
+msgstr "Le bruit la nuit"
+
 #: travel/agent_rules.py
 #, python-format
 msgid "None of your passports lasts long enough: %(short)s. %(stay)s (%(dates)s) ends on %(end)s, and many countries want a passport valid %(months)s months beyond your stay (to %(needed)s), and some airlines check it at boarding. Renewing can take weeks: check the destination's rule and your passport office's current times."
@@ -5562,6 +5614,10 @@ msgstr "Lieu enregistré."
 #: travel/models.py
 msgid "Places they serve."
 msgstr "Lieux desservis."
+
+#: travel/views_agent.py
+msgid "Places to stay"
+msgstr "Hébergements"
 
 #: travel/nav.py
 msgid "Plans"
@@ -7038,6 +7094,11 @@ msgstr "Ce voyage n'a aucune dépense à déplacer."
 msgid "That year doesn't look right."
 msgstr "Cette année ne semble pas correcte."
 
+#: travel/stayprefs.py
+#, python-format
+msgid "That's a long list. Keep the %(most)s that matter."
+msgstr "C'est une longue liste. Gardez les %(most)s qui comptent."
+
 #: travel/whatson.py
 msgid "That's a lot coming up already. Wait until some have passed."
 msgstr "Cela en fait déjà beaucoup à venir. Attendez que certains soient passés."
@@ -7771,7 +7832,7 @@ msgstr "Trop d’étapes."
 msgid "Too many."
 msgstr "Trop nombreux."
 
-#: travel/views_money.py
+#: travel/views_agent.py travel/views_money.py
 #, python-format
 msgid "Took “%(name)s” off."
 msgstr "« %(name)s » retirée."
@@ -8313,6 +8374,10 @@ msgstr "Ce qui compte, ou son importance, a changé."
 msgid "What needs doing"
 msgstr "Ce qu’il faut faire"
 
+#: travel/stayprefs.py
+msgid "What reviews say about the bed"
+msgstr "Ce que les avis disent du lit"
+
 #: travel/forms.py
 msgid "What to do"
 msgstr "Quoi faire"
@@ -8555,6 +8620,10 @@ msgstr "Pourquoi elle a été choisie ou écartée."
 #: travel/forms_bucket.py
 msgid "Why, the rough route, what it would take. Shown to whoever sees it."
 msgstr "Pourquoi, l’itinéraire dans les grandes lignes, ce qu’il faudrait. Visible par toute personne qui la voit."
+
+#: travel/stayprefs.py
+msgid "Wi-Fi good enough to work on"
+msgstr "Un Wi-Fi suffisant pour travailler"
 
 #: travel/seasons_data.py
 msgid "Wildflowers in the north, and comfortable days at Petra."

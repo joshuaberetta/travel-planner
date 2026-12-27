@@ -3,6 +3,7 @@ import { useState } from "react";
    the places asked as branches off its line: open ones run on, dropped ones are cut short,
    and the one taken joins the line again. */
 import { Empty, PageHead } from "@/components/bits";
+import { type StayCheck, StayChecks } from "@/components/StayChecks";
 import { PostButton } from "@/lib/router";
 import { locale, t, tn } from "../../../i18n";
 import "../../../styles/threads.css";
@@ -10,7 +11,7 @@ import "../../../styles/threads.css";
 interface Offer {
   id: number; version: number; vendor: string; channel: string; contact: string; status: string;
   price_text: string; terms: string; valid_until: string | null; reference: string; notes: string;
-  dropped_why: string; starts_at: string; ends_at: string; tz: string; stay_times: string[]; asked_on: string; last_heard: string | null; no_answer_days: number | null; quiet: boolean;
+  dropped_why: string; starts_at: string; ends_at: string; tz: string; stay_times: string[]; stay_checks?: StayCheck[]; asked_on: string; last_heard: string | null; no_answer_days: number | null; quiet: boolean;
   draft_id: number | null;
 }
 interface Need {
@@ -63,6 +64,7 @@ function Branch({ o, n, shut }: { o: Offer; n: Need; shut: boolean }) {
             {[o.starts_at && [o.starts_at, o.ends_at].filter(Boolean).map(moment).join(" – "), ...o.stay_times].filter(Boolean).join(" · ")}
           </p>
         )}
+        <StayChecks checks={o.stay_checks} />
         {o.dropped_why && <p className="muted small">{o.dropped_why}</p>}
         {o.notes && <p className="small th-notes">{o.notes}</p>}
         {!shut && kind === "live" && (

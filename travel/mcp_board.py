@@ -5,6 +5,7 @@ at the link comes back marked `outside_party`.
 """
 
 from . import board as boards
+from . import stayprefs
 from .mcp import Tool, _int, _schema, _text
 from .models import Trip
 from .models_board import Board, Card, Offer, Party, Via
@@ -66,6 +67,9 @@ def _card(board: Board, c: Card, full: bool = True) -> dict:
 def _offer(board: Board, o: Offer) -> dict:
     row = boards.offer_dict(board, o)
     row["written_by"] = _who(board, o.author, o.via)
+    if o.card.need == Card.Need.LODGING or o.checks:
+        # The owner's own list against what was found; never shown at the link.
+        row["stay_checks"] = stayprefs.report(board.owner, o)
     return row
 
 
@@ -101,6 +105,9 @@ def _get(user, arguments: dict, channel: str = "mcp") -> dict:
     rows = boards.cards(b, first=Party.ASSISTANT, include_closed=bool(arguments.get("finished")))
     return {
         "board": {"id": b.pk, "name": b.name, "link": boards.link_state(b)},
+        # Private to the user: for places to stay on this board, never to be
+        # written on a card, which the outside agent reads.
+        "places_to_stay": stayprefs.prefs(user),
         "last_change": b.updated.isoformat(timespec="minutes"),
         "cards": [_card(b, c) for c in rows],
         "log": [
@@ -154,6 +161,8 @@ def _save_offer(user, arguments: dict, channel: str = "mcp") -> dict:
     else:
         card = boards.card_of(b, _int(arguments, "card", required=True))
         offer = boards.add_offer(b, card, Party.ASSISTANT, Via.CONNECTOR, data)
+    if arguments.get("checks") is not None:
+        stayprefs.record(offer, arguments["checks"])
     return _after(b, offer)
 
 
@@ -221,6 +230,24 @@ def _change(user, arguments: dict, channel: str = "mcp") -> dict:
     return {"card": _card(b, card)}
 
 
+STAY_CHECKS = {
+    "type": "array",
+    "description": (
+        "For a place to stay: what was found on the things the user wants checked "
+        "(places_to_stay.must_check in get_my_details), each with where it was read. "
+        "Never a guess: leave one out until it has been looked up, and it shows as not "
+        "checked yet. A check given again replaces the earlier one"
+    ),
+    "items": {
+        "type": "object",
+        "properties": {
+            "what": {"type": "string", "description": "The line from must_check"},
+            "found": {"type": "string", "description": "What was found, in a sentence or two"},
+            "source": {"type": "string", "description": "http(s) link to where it was read"},
+        },
+        "required": ["what", "found", "source"],
+    },
+}
 OFFER_PROPS = {
     "vendor": {"type": "string", "maxLength": 120, "description": "Who was asked"},
     "channel": {"type": "string", "enum": list(Offer.Channel.values)},
@@ -461,6 +488,10 @@ TOOLS = [
             "no_answer_days counts from asked_on. One offer per "
             "place asked, kept up to date, so the user sees every thread and where it stands. "
             "Marking one chosen or booked drops the others; choose only at the user's word. "
+            "For a place to stay, checks records what was found on each thing the user wants "
+            "checked (places_to_stay in get_board), with its source; stay_checks in the answer "
+            "shows what is still not checked. Those lists are private: never put them, or a "
+            "reason for them, in vendor, notes or a card, which the outside agent reads. "
             + boards.NOTICE
         ),
         input_schema=_schema(
@@ -470,6 +501,7 @@ TOOLS = [
                 "offer": {"type": "integer", "description": "To change one: its id"},
                 "version": {"type": "integer", "description": "The offer's version, to change"},
                 **OFFER_PROPS,
+                "checks": STAY_CHECKS,
             },
             ("board",),
         ),

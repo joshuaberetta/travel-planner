@@ -12,7 +12,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from . import flex, journeys, money, services, trips
+from . import flex, journeys, money, services, stayprefs, trips
 from .forms import TripForm
 from .mcp import (
     DATE,
@@ -54,6 +54,11 @@ def booking_dict(b: Booking) -> dict:
         "seat": b.seat,
         "party_size": b.party_size,
         **(flex.values(b) if b.kind == Booking.Kind.LODGING else {}),
+        **(
+            {"stay_checks": stayprefs.report(b.owner, b)}
+            if b.kind == Booking.Kind.LODGING and b.owner_id
+            else {}
+        ),
         "phone": b.phone,
         "where": b.where,
         "cost": str(b.cost) if b.cost is not None else None,
@@ -400,9 +405,10 @@ def _add_booking(user, arguments: dict, channel="mcp") -> dict:
         data.setdefault("source", channel.removeprefix("mcp:"))
 
     def run(dry):
-        return _saved(
-            services.save_booking(user, data, existing, channel), dry, existing is not None
-        )
+        booking = services.save_booking(user, data, existing, channel)
+        if arguments.get("checks") is not None:
+            stayprefs.record(booking, arguments["checks"])
+        return _saved(booking, dry, existing is not None)
 
     return _run_write(arguments, run)
 
@@ -669,6 +675,24 @@ TIME = {
     "description": "Local time where it happens, YYYY-MM-DDTHH:MM (or ISO with an offset)",
 }
 ZONE = {"type": "string", "description": "IANA time zone, e.g. Europe/Lisbon"}
+STAY_CHECKS = {
+    "type": "array",
+    "description": (
+        "For a place to stay: what was found on the things the user wants checked "
+        "(places_to_stay.must_check in get_my_details), each with where it was read. "
+        "Never a guess: leave one out until it has been looked up, and it shows as not "
+        "checked yet. A check given again replaces the earlier one"
+    ),
+    "items": {
+        "type": "object",
+        "properties": {
+            "what": {"type": "string", "description": "The line from must_check"},
+            "found": {"type": "string", "description": "What was found, in a sentence or two"},
+            "source": {"type": "string", "description": "http(s) link to where it was read"},
+        },
+        "required": ["what", "found", "source"],
+    },
+}
 BOOKING_PROPS = {
     "kind": {
         "type": "string",
@@ -939,7 +963,10 @@ TOOLS = [
             "ferry and transfer cover boats, vans and taxis; restaurant is a table "
             "and experience a class, tour or activity at a set time during a stay: "
             "link those to the stay with stay_id. Say who it is for with "
-            "traveller_ids. For bookings read from "
+            "traveller_ids. For lodging, checks records what was found on the things "
+            "the user wants checked about a place to stay (get_my_details), each "
+            "with its source; stay_checks in the answer shows what is still not "
+            "checked. For bookings read from "
             "an email, prefer create_drafts so the user reviews first. dry_run "
             "previews. The answer's warnings name bookings it overlaps or "
             "connects tightly with: tell the user."
@@ -948,6 +975,7 @@ TOOLS = [
             {
                 "id": {"type": "integer"},
                 **BOOKING_PROPS,
+                "checks": STAY_CHECKS,
                 "as_new": {"type": "boolean", "default": False},
                 "dry_run": DRY_RUN,
             }

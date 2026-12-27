@@ -318,6 +318,11 @@ td.actions > * { margin-inline-end: 0.5rem; }
 .group-levels { border: 1px solid var(--line); border-radius: 5px; padding: 0.5rem 1rem 0; margin: 0 0 1rem; }
 .group-levels legend { font-weight: 600; font-size: 0.9rem; padding: 0 0.3rem; }
 .form-actions { display: flex; gap: 1rem; align-items: center; }
+.stay-lines { list-style: none; padding: 0; margin: 0.5rem 0 1rem; }
+.stay-lines li { display: flex; gap: 0.75rem; align-items: baseline; flex-wrap: wrap; padding: 0.3rem 0; margin: 0; }
+.stay-note { width: 100%; font: inherit; padding: 0.6rem 0.75rem; border: 1.5px solid var(--line); border-radius: 6px; background: var(--card); color: inherit; resize: vertical; }
+.stay-checks { list-style: none; padding: 0; margin: 0.35rem 0; }
+.stay-checks li { margin: 0.15rem 0; }
 .own-cats { list-style: none; padding: 0.5rem 1rem; margin: 1rem 0; }
 .own-cats li { padding: 0.35rem 0; margin: 0; }
 .pager { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: center; margin: 1rem 0; }
