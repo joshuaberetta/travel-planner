@@ -57,6 +57,7 @@
 .office-item h3 { margin: 0.2rem 0; }
 .office-item p { margin: 0.25rem 0; }
 .office-detail { white-space: pre-wrap; }
+.office-number { width: 6rem; padding: 0.4rem 0.6rem; border: 1.5px solid var(--line); border-radius: 6px; background: var(--card); color: inherit; font: inherit; }
 .office-acts { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; margin-top: 0.6rem; }
 
 /* A provider's page */
