@@ -10,6 +10,7 @@ from django.views.decorators.http import require_http_methods
 
 from . import (
     billing,
+    budgets,
     findings,
     forms_json,
     group,
@@ -218,6 +219,7 @@ def trip_detail(request, pk):
         ],
         "bookings": None,
         "totals": None,
+        "budget": None,
         "group": {
             "shared": trip.shared,
             "url": url("group_trip", trip.code) if trip.shared else url("group_start", trip.code),
@@ -227,9 +229,11 @@ def trip_detail(request, pk):
     }
     if has_money:
         props["bookings"] = [pagedata.booking_row(b, context=True) for b in booked]
-        props["totals"] = pagedata.totals_card(
-            money.total(money.rows_for(user, trip=trip), home), home
+        sums = money.total(money.rows_for(user, trip=trip), home)
+        props["totals"] = budgets.in_totals(
+            pagedata.totals_card(sums, home), sums.actual, user, trip, home
         )
+        props["budget"] = budgets.card(user, trip)
     return render_page(request, "trips/Trip", props, title=trip.title)
 
 

@@ -4,6 +4,7 @@ import { Bookings, type BookingData, TravelDays, type TravelDay } from "@/compon
 import { Back, PageHead, Prose } from "@/components/bits";
 import { Icon } from "@/components/Icon";
 import "../../../styles/group.css";
+import { BudgetCard, type BudgetData } from "@/components/Budget";
 import { MoneySummary, type TotalsData } from "@/components/Money";
 import { Form } from "@/lib/router";
 import { t, T, tn, route } from "../../../i18n";
@@ -26,10 +27,11 @@ interface Props {
   candidates: { id: number; label: string; dates: string; person: string; picked: boolean }[];
   bookings: BookingData[] | null;
   totals: TotalsData | null;
+  budget?: BudgetData | null;
   group?: { shared: boolean; url: string; members: number; plus: boolean };
 }
 
-export default function Trip({ trip, urls, legs, steps, travel_after, travel_alone, loose_events, candidates, bookings, totals, group }: Props) {
+export default function Trip({ trip, urls, legs, steps, travel_after, travel_alone, loose_events, candidates, bookings, totals, budget, group }: Props) {
   return (
     <>
       <Back href="/trips/">{t("All trips")}</Back>
@@ -145,6 +147,7 @@ export default function Trip({ trip, urls, legs, steps, travel_after, travel_alo
             <a className="button secondary small" href={urls.add_expense}>{t("+ Budget or expense")}</a>
           </PageHead>
           <MoneySummary totals={totals} />
+          {budget && <BudgetCard budget={budget} />}
         </>
       )}
 

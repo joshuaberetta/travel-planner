@@ -49,6 +49,11 @@ msgstr "%(city)s est dans l’itinéraire. Indiquez des dates."
 msgid "%(city)s time"
 msgstr "heure de %(city)s"
 
+#: travel/budgets.py
+#, python-format
+msgid "%(code)s is not a currency we know."
+msgstr "%(code)s n’est pas une devise que nous connaissons."
+
 #: travel/views_history.py
 #, python-format
 msgid "%(count)s added"
@@ -844,6 +849,14 @@ msgstr "Une liste d’envies contient %(max)s aventures au maximum."
 #: travel/forms_group.py
 msgid "A budget can't be negative."
 msgstr "Un budget ne peut pas être négatif."
+
+#: travel/budgets.py
+msgid "A budget is an amount above zero."
+msgstr "Un budget est un montant supérieur à zéro."
+
+#: travel/budgets.py
+msgid "A budget is an amount, such as 300."
+msgstr "Un budget est un montant, par exemple 300."
 
 #: travel/group.py
 msgid "A budget only if its owner shares it; otherwise just a range for the group"
@@ -1840,6 +1853,14 @@ msgstr "Carte de la liste d’envies"
 #: travel/models.py
 msgid "Budget"
 msgstr "Budget"
+
+#: travel/views_money.py
+msgid "Budget removed."
+msgstr "Budget retiré."
+
+#: travel/views_money.py
+msgid "Budget saved."
+msgstr "Budget enregistré."
 
 #: travel/forms_decide.py
 msgid "Budget, at most"
@@ -3052,6 +3073,10 @@ msgstr "Toutes les personnes d'ici présentes en ville"
 #: travel/models_bucket.py
 msgid "Everyone on the site can find it and add a copy to their own bucket list. They see what's written here and your name, never your plans or who would join."
 msgstr "Tout le monde sur le site peut la trouver et en ajouter une copie à sa propre liste d'envies. Les autres voient ce qui est écrit ici et votre nom, jamais vos projets ni qui viendrait."
+
+#: travel/budgets.py
+msgid "Everything else"
+msgstr "Tout le reste"
 
 #: templates/travel/email/day_before.txt
 #, python-format
@@ -4702,6 +4727,10 @@ msgstr "Monténégro"
 #: travel/models.py
 msgid "Month only"
 msgstr "Mois seulement"
+
+#: travel/views_money.py
+msgid "Monthly budget"
+msgstr "Budget mensuel"
 
 #: travel/views_bucket.py
 msgid "Months and length taken from the research."
@@ -6520,6 +6549,10 @@ msgstr "Indiquez quand la période se termine, ou à quel rythme le contrat se r
 msgid "Say where you went."
 msgstr "Indiquez où vous êtes allé."
 
+#: travel/budgets.py
+msgid "Say which category the budget is for."
+msgstr "Indiquez à quelle catégorie correspond le budget."
+
 #: travel/claims.py
 msgid "Say who the insurer is."
 msgstr "Indiquez qui est l’assureur."
@@ -7350,6 +7383,10 @@ msgstr "Cette invitation n’est plus valable."
 #: travel/group_assistant.py
 msgid "That is already undone."
 msgstr "C’est déjà annulé."
+
+#: travel/budgets.py
+msgid "That is as many budget lines as fit. Remove one first."
+msgstr "Il n’y a plus de place pour d’autres lignes de budget. Retirez-en une d’abord."
 
 #: travel/claims.py
 msgid "That is more files than one claim can hold."
@@ -8453,6 +8490,10 @@ msgstr "Trinité-et-Tobago"
 msgid "Trip"
 msgstr "Voyage"
 
+#: travel/views_money.py
+msgid "Trip budget"
+msgstr "Budget du voyage"
+
 #: travel/nav.py travel/views_trips.py
 msgid "Trips"
 msgstr "Voyages"
@@ -8932,6 +8973,11 @@ msgstr "Ce que nous conservons"
 #: travel/forms.py
 msgid "What you expect to spend. Leave empty if you only track spending."
 msgstr "Ce que vous pensez dépenser. Laissez vide si vous suivez seulement les dépenses."
+
+#: travel/views_money.py
+#, python-format
+msgid "What you had planned for this trip adds up to %(amount)s %(currency)s."
+msgstr "Ce que vous aviez prévu pour ce voyage représente %(amount)s %(currency)s au total."
 
 #: travel/models_decide.py
 msgid "What you mean by it, in your own words."
@@ -9535,6 +9581,11 @@ msgstr "Votre lien est désactivé. Plus personne ne peut l'utiliser."
 #: travel/forms_group.py
 msgid "Your idea"
 msgstr "Votre idée"
+
+#: travel/views_money.py
+#, python-format
+msgid "Your last few months came to about %(amount)s %(currency)s a month."
+msgstr "Ces derniers mois, vous avez dépensé environ %(amount)s %(currency)s par mois."
 
 #: travel/models.py
 msgid "Your list of countries and cities, to compare with theirs. Never your notes or the years."

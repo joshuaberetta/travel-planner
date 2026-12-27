@@ -1,5 +1,6 @@
 import { Pager, type PagerData } from "@/components/Pager";
 import { PageHead } from "@/components/bits";
+import { BudgetCard, type BudgetData } from "@/components/Budget";
 import { MoneySummary, type TotalsData } from "@/components/Money";
 import { MoneyCharts, type ChartData } from "@/components/MoneyCharts";
 import { Form, PostButton } from "@/lib/router";
@@ -13,7 +14,7 @@ interface Row {
 }
 interface Props {
   trip: { id: number; title: string; url: string } | null;
-  claim: string; year: number; years: number[]; by?: { now: "paid" | "used"; paid_url: string; used_url: string } | null; home: string; totals: TotalsData; add_url: string;
+  claim: string; year: number; years: number[]; by?: { now: "paid" | "used"; paid_url: string; used_url: string } | null; home: string; totals: TotalsData; budget?: BudgetData | null; add_url: string;
   /** The kind shown ("" for all), and each kind's spending in the whole year or trip. */
   kind: string; kinds: { key: string; label: string; spent: string; owed?: string; url: string }[];
   charts: ChartData;
@@ -88,6 +89,7 @@ export default function Money(p: Props) {
         </nav>
       )}
       <MoneySummary totals={p.totals} />
+      {p.budget && <BudgetCard budget={p.budget} />}
       {p.owed_back.items.length > 0 && (
         <section className="owed-back" aria-labelledby="owed-back">
           <h2 id="owed-back">{t("Owed back by work")}</h2>

@@ -1459,10 +1459,11 @@ from . import mcp_costs  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_costs.TOOLS})
 
-from . import mcp_claims, mcp_work  # noqa: E402
+from . import mcp_budget, mcp_claims, mcp_work  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_work.TOOLS})
 TOOLS.update({t.name: t for t in mcp_claims.TOOLS})
+TOOLS.update({t.name: t for t in mcp_budget.TOOLS})
 
 from . import mcp_seasons  # noqa: E402
 
