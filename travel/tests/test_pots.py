@@ -55,6 +55,52 @@ class Base(TestCase):
         return reply["saved"]
 
 
+class LeavingTheSiteTests(Base):
+    """Deleting an account doesn't change what the others owe each other."""
+
+    def test_costs_and_shares_stay_under_someone_who_left(self):
+        from travel import account_data
+
+        self.cost(self.alex, description="Groceries", amount=60)
+        self.cost(self.robin, description="Train", amount=40)
+        before = self.net()
+        self.assertEqual(before, {"alex": D("10"), "robin": D("-10")})
+        account_data.delete_account(self.robin)
+        pot = Trip.objects.get(pk=self.pot.pk)
+        self.assertEqual(pot.costs.count(), 2)
+        self.assertEqual(self.net(), before)
+        gone = pot.members.get(pk=self.m["robin"].pk)
+        self.assertIsNone(gone.user)
+        self.assertEqual((gone.status, gone.email), ("left", ""))
+        self.client.force_login(self.alex)
+        page = pages.props(self.client, reverse("travel:group_costs", args=[pot.code]))
+        self.assertIn("Someone who left", pages.text(page))
+        # Their name is nowhere but in the title the pot was given.
+        shown = pages.text(page).replace(pot.title, "")
+        self.assertNotIn("robin", shown.lower())
+
+    def test_the_owner_leaving_hands_the_pot_on_with_its_costs(self):
+        from travel import account_data
+
+        self.cost(self.alex, description="Groceries", amount=60)
+        self.cost(self.robin, description="Train", amount=40)
+        before = self.net()
+        account_data.delete_account(self.alex)
+        pot = Trip.objects.get(pk=self.pot.pk)
+        self.assertEqual(pot.owner, self.robin)
+        self.assertEqual(pot.costs.count(), 2)
+        self.assertEqual(self.net(), before)
+        self.client.force_login(self.robin)
+        page = pages.props(self.client, reverse("travel:group_costs", args=[pot.code]))
+        self.assertIn("Someone who left", pages.text(page))
+
+    def test_a_member_with_no_costs_leaves_no_trace(self):
+        from travel import account_data
+
+        account_data.delete_account(self.robin)
+        self.assertFalse(self.pot.members.filter(pk=self.m["robin"].pk).exists())
+
+
 class BalanceTests(Base):
     def test_the_four_checks_from_the_request(self):
         code = self.pot.code

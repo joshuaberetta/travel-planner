@@ -17,6 +17,7 @@ export default function Delete({ form, subscription }: { form: FormData_; subscr
         <>
           <p>
             {t("This deletes your account and everything in it straight away: stays, events, trips, bookings, money, contacts, people you know, follows and groups. People who followed you stop seeing your plans. It can't be undone.")}
+            {" "}{t("Costs you paid or shared in a pot or group trip stay with the others there, so what they owe each other doesn't change; your name is taken off them.")}
           </p>
           <p className="muted small"><T text="Want a copy first? <a>Download everything</a> from your profile." a={<a href="/profile/" />} /></p>
           <Form className="card form" native>
