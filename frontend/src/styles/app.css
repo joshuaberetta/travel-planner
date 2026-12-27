@@ -750,3 +750,31 @@ ol.legs .plans { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid
 .pill.late { background: var(--urgent-bg); color: var(--urgent-ink); }
 .booking-due { margin: 0.15rem 0; }
 .booking-due.soon strong { color: var(--accent); }
+
+/* Insurance claims */
+.claim-list { list-style: none; padding: 0; margin: 0; }
+.claim-list li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .6rem 0; border-block-end: 1px solid var(--line); }
+.claim-list li:last-child { border-block-end: 0; }
+.claim-item { border-block-start: 1px solid var(--line); padding-block: .75rem; }
+.claim-item-head { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; justify-content: space-between; }
+.claim-item-head h2, .claim-item-head h3 { margin: 0; }
+.pill.claim-missing { background: var(--urgent-bg); color: var(--urgent-ink); }
+.pill.claim-incomplete { background: var(--soon-bg); color: var(--soon-ink); }
+.pill.claim-complete { background: var(--ok-bg); color: var(--ok-ink); }
+.pill.claim-skipped { background: var(--info-bg); color: var(--info-ink); }
+.claim-prompt, .claim-warning, .claim-ask { background: var(--soon-bg); color: var(--soon-ink); }
+.claim-prompt { padding: .4rem .6rem; border-radius: var(--radius-s); }
+.claim-upload { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-block: .5rem; }
+.claim-upload input[type="file"] { flex: 1 1 12rem; min-width: 0; max-width: 100%; }
+.claim-question { border: 0; padding: 0; margin: 0 0 .6rem; display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.claim-question legend { padding: 0; margin-block-end: .2rem; }
+.claim-row { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.claim-row > p { flex: 1 1 8rem; min-width: 0; }
+.claim-row input, .claim-row select { max-width: 100%; }
+.claim-periods, .claim-log, .claim-dates, ul.claim-missing { list-style: none; padding: 0; }
+.claim-periods li, .claim-log li { display: flex; gap: .5rem; justify-content: space-between; align-items: baseline; padding-block: .25rem; }
+ul.claim-missing li { padding-block: .2rem; }
+.claim-payment { margin-block-start: .75rem; }
+.claim-clinic { font-size: 1.15rem; }
+.claim-clinic .claim-desk p { font-size: 1.3rem; line-height: 1.45; }
+.claim-clinic .button { min-height: 3rem; }
