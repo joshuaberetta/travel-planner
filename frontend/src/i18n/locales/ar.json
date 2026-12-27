@@ -328,6 +328,7 @@
  "Choose a person": "اختر شخصًا",
  "Choose at least one person.": "يجب اختيار شخص واحد على الأقل.",
  "Choose how much each person sees of the stays you mark for followers. Approving does not let you see their plans.": "يمكنك اختيار مقدار ما يراه كل شخص من الإقامات التي تخصصها للمتابعين. الموافقة لا تتيح لك رؤية خططهم.",
+ "Choose one by one": "اختر واحدة تلو الأخرى",
  "Choose stays": "اختيار الإقامات",
  "Choose this": "اختيار هذا",
  "Choose up to {room}.": "يمكن اختيار ما يصل إلى {room}.",
@@ -692,6 +693,8 @@
  "Leave “{title}”? The costs you added and your share of the others stay in the pot.": "مغادرة «{title}»؟ التكاليف التي أضفتها وحصتك من تكاليف الآخرين تبقى في الصندوق.",
  "Leave “{title}”? Your own bookings and stays go with you; what you wrote in the feed stays.": "هل تريد مغادرة «{title}»؟ تذهب معك حجوزاتك وإقاماتك، ويبقى ما كتبته في الموجز.",
  "Left": "المتبقي",
+ "Let everyone following you see these stays, each at the level you gave them?": "هل تسمح لكل من يتابعك برؤية هذه الإقامات، كلٌّ بالمستوى الذي منحته له؟",
+ "Let followers see them": "دع المتابعين يرونها",
  "Levels": "المستويات",
  "Light mode": "الوضع الفاتح",
  "Link": "ربط",
@@ -1705,6 +1708,7 @@
  "Who paid for what, and who owes whom. Everyone on the trip sees this; your own budget and spending stay private.": "من دفع وعلى ماذا، ومن عليه مبالغ ولمن. يرى هذا كل من في الرحلة؛ أما ميزانيتك وإنفاقك فيبقيان خاصين.",
  "Who recommended it (optional)": "من أوصى به (اختياري)",
  "Who sees how much of your plans. Each follower has their own level (set on the <a>People</a> page), from Busy to Full. Groups let you change that for one stay, event or trip: \"Family sees this one as Busy only\", or \"my partner sees this trip in full\". New stays stay private until you mark them for followers.": "من يرى خططك وبأي قدر. لكل متابع مستواه الخاص (يُضبط في صفحة <a>الأشخاص</a>)، من «مشغول» إلى «كامل». وتتيح المجموعات تغيير ذلك لإقامة أو حدث أو رحلة بعينها: «ترى العائلة هذه بمستوى مشغول فقط»، أو «يرى شريك حياتي هذه الرحلة كاملة». تبقى الإقامات الجديدة خاصة حتى تخصصها للمتابعين.",
+ "Who sees this": "من يرى هذا",
  "Who sees this <span>(optional)</span>": "من يرى هذا <span>(اختياري)</span>",
  "Who to write to": "من تراسل",
  "Who uses the link": "من يستخدم الرابط",
@@ -2165,6 +2169,8 @@
  "{name} (you)": "{name} (أنت)",
  "{name} and me": "{name} وأنا",
  "{name} asks if you'd join": "{name} يسألك إن كنت ستنضم",
+ "{name} doesn't see this: they don't follow you, or see only that you're busy.": "{name} لا يرى هذا: لا يتابعك، أو يرى فقط أنك مشغول.",
+ "{name} doesn't see this: your stay is set to “Only me”. <a>Change who sees it</a>.": "{name} لا يرى هذا: إقامتك مضبوطة على «أنا فقط». <a>غيّر من يراها</a>.",
  "{name} is in {city}": "{name} في {city}",
  "{name} keeps their trips on Vagemo. Ask to follow them, and once they say yes you see where they are and where they're going next, as much as they choose to show you.": "يحتفظ {name} برحلاته على Vagemo. اطلب متابعته، وبعد الموافقة ترى أين هو وإلى أين يذهب بعد ذلك، بقدر ما يختار أن يُظهر لك.",
  "{name} paid": "الدفع من {name}",
@@ -2572,6 +2578,14 @@
   "two": "أمران يحتاجان إلى نظر، الأكثر إلحاحًا أولًا.",
   "zero": "لا أمور تحتاج إلى نظر.",
   "other": "{n} أمر يحتاج إلى نظر، الأكثر إلحاحًا أولًا."
+ },
+ "{n} upcoming stays of yours are set to “Only me”, so nobody following you sees them.": {
+  "few": "{n} إقامات قادمة لك مضبوطة على «أنا فقط»، فلا يراها أحد ممن يتابعونك.",
+  "many": "{n} إقامة قادمة لك مضبوطة على «أنا فقط»، فلا يراها أحد ممن يتابعونك.",
+  "one": "إقامة واحدة قادمة لك مضبوطة على «أنا فقط»، فلا يراها أحد ممن يتابعونك.",
+  "two": "إقامتان قادمتان لك مضبوطتان على «أنا فقط»، فلا يراهما أحد ممن يتابعونك.",
+  "zero": "لا إقامات قادمة مضبوطة على «أنا فقط».",
+  "other": "{n} إقامة قادمة لك مضبوطة على «أنا فقط»، فلا يراها أحد ممن يتابعونك."
  },
  "{n} votes": {
   "few": "{n} أصوات",

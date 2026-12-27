@@ -13,7 +13,7 @@ from django.views.decorators.csrf import csrf_exempt
 from . import access, known, notify, overlaps, pagedata, present
 from . import pagedata_people as data
 from .dates import format_dates
-from .models import Overlap, Profile
+from .models import Overlap, Profile, Visibility
 from .pages import render_page, url
 
 
@@ -48,6 +48,7 @@ def overlap_list(request):
     )
     seen = me.profile.overlaps_seen_at
     friends: OrderedDict = OrderedDict()
+    their_grants: dict = {}
     together = []
     for o in rows:
         theirs = o.their_stay
@@ -64,7 +65,15 @@ def overlap_list(request):
             continue
         person = theirs.person
         entry = friends.setdefault(person.pk, {"person": pagedata.person(person), "overlaps": []})
-        entry["overlaps"].append(data.overlap_row(o))
+        row = data.overlap_row(o)
+        if person.user_id:
+            # Whether they see it too: not if the user's own stay is theirs alone.
+            if person.user_id not in their_grants:
+                their_grants[person.user_id] = access.grants(person.user)
+            sees = access.level_for(person.user, o.my_stay, their_grants[person.user_id])
+            if not sees or sees < access.Level.LOCATION:
+                row["unseen"] = "private" if o.my_stay.visibility == Visibility.PRIVATE else "level"
+        entry["overlaps"].append(row)
         if "reach_out" not in entry and person.user is None:
             # A contact has no account: how to reach them is in the user's own notes.
             note = known.known_people(me).filter(person=person).first()

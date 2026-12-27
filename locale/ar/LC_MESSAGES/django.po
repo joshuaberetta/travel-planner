@@ -171,6 +171,17 @@ msgstr[3] "أُزيل %(count)s"
 msgstr[4] "أُزيل %(count)s"
 msgstr[5] "أُزيل %(count)s"
 
+#: travel/views_people.py
+#, python-format
+msgid "%(count)s stay is now seen by the people following you, at the level you gave each of them."
+msgid_plural "%(count)s stays are now seen by the people following you, at the level you gave each of them."
+msgstr[0] "لا إقامات صارت مرئية."
+msgstr[1] "إقامة واحدة صارت مرئية لمن يتابعونك، بالمستوى الذي منحته لكل منهم."
+msgstr[2] "إقامتان صارتا مرئيتين لمن يتابعونك، بالمستوى الذي منحته لكل منهم."
+msgstr[3] "%(count)s إقامات صارت مرئية لمن يتابعونك، بالمستوى الذي منحته لكل منهم."
+msgstr[4] "%(count)s إقامة صارت مرئية لمن يتابعونك، بالمستوى الذي منحته لكل منهم."
+msgstr[5] "%(count)s إقامة صارت مرئية لمن يتابعونك، بالمستوى الذي منحته لكل منهم."
+
 #: travel/seasons.py
 #, python-format
 msgid "%(count)s tip from friends"
@@ -192,6 +203,17 @@ msgstr[2] "مسافران"
 msgstr[3] "%(count)s مسافرين"
 msgstr[4] "%(count)s مسافرًا"
 msgstr[5] "%(count)s مسافر"
+
+#: travel/views_people.py
+#, python-format
+msgid "%(count)s upcoming stay of yours is set to “Only me”, so they don't see it. You can change that below."
+msgid_plural "%(count)s upcoming stays of yours are set to “Only me”, so they don't see them. You can change that below."
+msgstr[0] "لا إقامات قادمة مضبوطة على «أنا فقط»."
+msgstr[1] "إقامة واحدة قادمة لك مضبوطة على «أنا فقط»، فلن يراها. يمكنك تغيير ذلك أدناه."
+msgstr[2] "إقامتان قادمتان لك مضبوطتان على «أنا فقط»، فلن يراهما. يمكنك تغيير ذلك أدناه."
+msgstr[3] "%(count)s إقامات قادمة لك مضبوطة على «أنا فقط»، فلن يراها. يمكنك تغيير ذلك أدناه."
+msgstr[4] "%(count)s إقامة قادمة لك مضبوطة على «أنا فقط»، فلن يراها. يمكنك تغيير ذلك أدناه."
+msgstr[5] "%(count)s إقامة قادمة لك مضبوطة على «أنا فقط»، فلن يراها. يمكنك تغيير ذلك أدناه."
 
 #: travel/notify.py
 #, python-format

@@ -139,6 +139,7 @@ urlpatterns = [
     path("follow/<str:token>/", views_people.follow_join, name="follow_join"),
     path("people/follow-back/<int:user_id>/", views_people.follow_back, name="follow_back"),
     path("people/follows/<int:pk>/approve/", views_people.follow_approve, name="follow_approve"),
+    path("people/share-stays/", views_people.stays_share, name="stays_share"),
     path("people/follows/<int:pk>/level/", views_people.follow_set_level, name="follow_set_level"),
     path("people/invites/<int:pk>/cancel/", views_people.invite_cancel, name="invite_cancel"),
     path("invite/<str:token>/", views_people.invite_accept, name="invite_accept"),

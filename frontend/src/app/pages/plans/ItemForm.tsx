@@ -12,7 +12,7 @@ interface Props {
   cancel: string;
 }
 
-const MORE = ["category", "status", "visibility", "trip", "no_lodging_needed"];
+const MORE = ["category", "status", "trip", "no_lodging_needed"];
 const hasChoices = (form: DjangoForm, name: string, min: number) => (form.fields[name]?.choices?.length ?? 0) >= min;
 
 /** Add or edit a stay or an event. */
@@ -34,13 +34,16 @@ export default function ItemForm({ kind, heading, form, groups, group_levels, ca
             </div>
             <PlacePicker form={form} />
             <Fields form={form} names={["start_date", "end_date", "date_precision"]} />
+            {/* On the form itself: a stay starts as yours alone, and following each
+                other shows nothing until this says otherwise. */}
+            <Field field={f.visibility} label={t("Who sees this")} />
             {/* Whoever the stay is for is on it already: only the others can come along. */}
             {others.length > 0 && <Field key={who} field={{ ...f.companions, choices: others }} />}
             {/* The rest have sensible defaults: out of the way for a new stay,
                 open when editing or when one of them has an error. */}
             <details className="more-options" open={editing || MORE.some((n) => f[n]?.errors.length)}>
               <summary>{t("More options")}</summary>
-              <Fields form={form} names={["category", "status", "visibility"]} />
+              <Fields form={form} names={["category", "status"]} />
               {hasChoices(form, "trip", 2) && <Field field={f.trip} />}
               <Field field={f.no_lodging_needed} />
             </details>
