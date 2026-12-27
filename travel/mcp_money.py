@@ -948,7 +948,8 @@ TOOLS = [
             "times. Default: everything not over yet, so a hire still to return and a "
             "room still to check out of are included; or give start/end. `handovers` "
             "has what is due today and tomorrow where each happens (pick_up, return, "
-            "check_in, check_out, depart), in order, with the booking's notes."
+            "check_in, check_out, depart, and table or activity with `until`), in order, "
+            "with the booking's notes."
         ),
         input_schema=_schema(
             {

@@ -4,7 +4,7 @@ import { Prose } from "./bits";
 import { t } from "../../i18n";
 
 export interface HandoverItem {
-  id: string; action: string; action_label: string; kind: string; time: string; zone: string; from: boolean;
+  id: string; action: string; action_label: string; kind: string; time: string; until?: string; zone: string; from: boolean;
   passed: boolean; late: boolean; name: string; place: string; notes: string; extra: string[]; phone: string; url: string;
 }
 export interface HandoverDay { day: "today" | "tomorrow"; label: string; date: string; items: HandoverItem[] }
@@ -22,7 +22,7 @@ export function Handovers({ days }: { days?: HandoverDay[] }) {
               <li key={h.id} className={`handover handover-${h.action}${h.passed ? " passed" : ""}`}>
                 <div className="handover-when">
                   <strong>{h.action_label}</strong>{" "}
-                  <span className="time">{h.from ? t("from {time}", { time: h.time }) : h.time}{h.zone && ` ${h.zone}`}</span>
+                  <span className="time">{h.from ? t("from {time}", { time: h.time }) : h.time}{h.until && `–${h.until}`}{h.zone && ` ${h.zone}`}</span>
                   {h.late && <> <span className="pill late">{t("time has passed")}</span></>}
                   {h.passed && !h.late && <> <span className="muted small">{t("earlier today")}</span></>}
                 </div>

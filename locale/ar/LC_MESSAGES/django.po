@@ -1138,6 +1138,10 @@ msgstr "نشط"
 msgid "Activities"
 msgstr "الأنشطة"
 
+#: travel/handovers.py
+msgid "Activity"
+msgstr "نشاط"
+
 #: travel/models_board.py
 msgid "Activity or tickets"
 msgstr "نشاط أو تذاكر"
@@ -6973,6 +6977,10 @@ msgstr "سوريا"
 #: travel/countries.py
 msgid "São Tomé and Príncipe"
 msgstr "ساو تومي وبرينسيبي"
+
+#: travel/handovers.py
+msgid "Table"
+msgstr "طاولة"
 
 #: travel/nav.py
 msgid "Tailor-made"

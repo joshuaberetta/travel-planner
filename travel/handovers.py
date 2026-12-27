@@ -24,16 +24,26 @@ PICK_UP, RETURN, CHECK_IN, CHECK_OUT, DEPART = (
     "check_out",
     "depart",
 )
+TABLE, ACTIVITY = "table", "activity"  # somewhere to be at a set time
 LABELS = {
     PICK_UP: _l("Pick up"),
     RETURN: _l("Return"),
     CHECK_IN: _l("Check in"),
     CHECK_OUT: _l("Check out"),
     DEPART: _l("Depart"),
+    TABLE: _l("Table"),
+    ACTIVITY: _l("Activity"),
 }
-# What a booking's start and end ask for, by kind. Other kinds have a time to
-# be somewhere, which the bookings list already says.
-STARTS = {"car": PICK_UP, "lodging": CHECK_IN, **dict.fromkeys(Booking.TRANSPORT, DEPART)}
+# What a booking's start and end ask for, by kind.
+STARTS = {
+    "car": PICK_UP,
+    "lodging": CHECK_IN,
+    "restaurant": TABLE,
+    "experience": ACTIVITY,
+    **dict.fromkeys(Booking.TRANSPORT, DEPART),
+}
+# One row from start to end, not a row for each.
+SPANS = (TABLE, ACTIVITY)
 ENDS = {"car": RETURN, "lodging": CHECK_OUT}
 ENDING = (RETURN, CHECK_OUT)
 REACH = timedelta(days=3)  # no zone is further than this from "today and tomorrow"
@@ -106,7 +116,7 @@ def _all(user, start: datetime, end: datetime) -> list[Handover]:
     bookings = _mine(user, start, end)
     order = in_order(bookings)
     found = [
-        Handover(b, action, at, order[b.pk] if action in (CHECK_IN, PICK_UP, DEPART) else at)
+        Handover(b, action, at, at if action in ENDING else order[b.pk])
         for b in bookings
         for action, at in moments(b)
     ]
@@ -140,7 +150,7 @@ def name(b: Booking) -> str:
 def place(h: Handover) -> str:
     """Where to be: for a return, where it goes back."""
     b = h.booking
-    if h.action in (RETURN, CHECK_IN, CHECK_OUT):
+    if h.action in (RETURN, CHECK_IN, CHECK_OUT, *SPANS):
         where = b.destination or b.origin
     else:
         where = b.origin or b.destination
@@ -163,6 +173,14 @@ def due(b: Booking, now: datetime | None = None) -> dict | None:
         "soon": 0 <= days <= 1 and b.ends_at >= now,
         "passed": b.ends_at < now,
     }
+
+
+def _until(h: Handover) -> str:
+    """When a table or an activity ends, if it ends the day it starts."""
+    end = h.booking.local_end if h.action in SPANS else None
+    if end is None or end.date() != h.at.date():
+        return ""
+    return formats.time_format(end, "H:i")
 
 
 def rows(user, now: datetime | None = None) -> list[dict]:
@@ -191,10 +209,11 @@ def rows(user, now: datetime | None = None) -> list[dict]:
                 "action_label": h.label,
                 "kind": b.kind,
                 "time": formats.time_format(h.at, "H:i"),
+                "until": _until(h),
                 # The zone only when it isn't the one the row before was in.
                 "zone": write(h.at, "T") if len(zones) > 1 and offset != before else "",
                 "from": h.action == CHECK_IN,
-                "passed": h.at < now,
+                "passed": (b.ends_at if h.action in SPANS and b.ends_at else h.at) < now,
                 "late": h.at < now and h.action in ENDING,
                 "name": name(b),
                 "place": place(h),
@@ -218,6 +237,9 @@ def plain(user, now: datetime | None = None) -> list[dict]:
             "day": day,
             "action": h.action,
             "at": h.at.isoformat(),
+            "until": h.booking.local_end.isoformat()
+            if h.action in SPANS and h.booking.ends_at
+            else None,
             "time_zone": getattr(h.at.tzinfo, "key", ""),
             "booking_id": h.booking.pk,
             "label": name(h.booking),
