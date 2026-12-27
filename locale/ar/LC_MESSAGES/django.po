@@ -49,6 +49,11 @@ msgstr "أصبحت %(city)s على المسار. يمكن الآن تحديد ت
 msgid "%(city)s time"
 msgstr "بتوقيت %(city)s"
 
+#: travel/budgets.py
+#, python-format
+msgid "%(code)s is not a currency we know."
+msgstr "%(code)s ليست عملة نعرفها."
+
 #: travel/views_history.py
 #, python-format
 msgid "%(count)s added"
@@ -940,6 +945,14 @@ msgstr "تتسع قائمة الأمنيات لـ%(max)s مغامرة كحد أ�
 #: travel/forms_group.py
 msgid "A budget can't be negative."
 msgstr "لا يمكن أن تكون الميزانية سالبة."
+
+#: travel/budgets.py
+msgid "A budget is an amount above zero."
+msgstr "الميزانية مبلغ أكبر من الصفر."
+
+#: travel/budgets.py
+msgid "A budget is an amount, such as 300."
+msgstr "الميزانية مبلغ، مثل 300."
 
 #: travel/group.py
 msgid "A budget only if its owner shares it; otherwise just a range for the group"
@@ -1952,6 +1965,14 @@ msgstr "خريطة قائمة الأمنيات"
 #: travel/models.py
 msgid "Budget"
 msgstr "الميزانية"
+
+#: travel/views_money.py
+msgid "Budget removed."
+msgstr "أُزيلت الميزانية."
+
+#: travel/views_money.py
+msgid "Budget saved."
+msgstr "حُفظت الميزانية."
 
 #: travel/forms_decide.py
 msgid "Budget, at most"
@@ -3168,6 +3189,10 @@ msgstr "كل من هنا ممن هم في المدينة"
 #: travel/models_bucket.py
 msgid "Everyone on the site can find it and add a copy to their own bucket list. They see what's written here and your name, never your plans or who would join."
 msgstr "يمكن لكل من في الموقع العثور عليها وإضافة نسخة إلى قائمة أمنياته. يرون ما كُتب هنا واسمك، ولا يرون خططك ولا من سينضم."
+
+#: travel/budgets.py
+msgid "Everything else"
+msgstr "كل ما عدا ذلك"
 
 #: templates/travel/email/day_before.txt
 #, python-format
@@ -4826,6 +4851,10 @@ msgstr "الجبل الأسود"
 #: travel/models.py
 msgid "Month only"
 msgstr "الشهر فقط"
+
+#: travel/views_money.py
+msgid "Monthly budget"
+msgstr "الميزانية الشهرية"
 
 #: travel/views_bucket.py
 msgid "Months and length taken from the research."
@@ -6652,6 +6681,10 @@ msgstr "اذكر متى تنتهي الفترة، أو كل كم تتجدد وث
 msgid "Say where you went."
 msgstr "اذكر المكان الذي ذهبت إليه."
 
+#: travel/budgets.py
+msgid "Say which category the budget is for."
+msgstr "حدّد الفئة التي تخصّها الميزانية."
+
 #: travel/claims.py
 msgid "Say who the insurer is."
 msgstr "اذكر اسم شركة التأمين."
@@ -7482,6 +7515,10 @@ msgstr "لم تعد هذه الدعوة متاحة."
 #: travel/group_assistant.py
 msgid "That is already undone."
 msgstr "تم التراجع عن ذلك بالفعل."
+
+#: travel/budgets.py
+msgid "That is as many budget lines as fit. Remove one first."
+msgstr "هذا أقصى عدد ممكن من بنود الميزانية. أزل بندًا أولًا."
 
 #: travel/claims.py
 msgid "That is more files than one claim can hold."
@@ -8593,6 +8630,10 @@ msgstr "ترينيداد وتوباغو"
 msgid "Trip"
 msgstr "الرحلة"
 
+#: travel/views_money.py
+msgid "Trip budget"
+msgstr "ميزانية الرحلة"
+
 #: travel/nav.py travel/views_trips.py
 msgid "Trips"
 msgstr "الرحلات"
@@ -9072,6 +9113,11 @@ msgstr "ما نحتفظ به"
 #: travel/forms.py
 msgid "What you expect to spend. Leave empty if you only track spending."
 msgstr "ما تتوقع إنفاقه. يُترك فارغًا إذا كنت تتابع الإنفاق فقط."
+
+#: travel/views_money.py
+#, python-format
+msgid "What you had planned for this trip adds up to %(amount)s %(currency)s."
+msgstr "مجموع ما خططت له لهذه الرحلة يبلغ %(amount)s %(currency)s."
 
 #: travel/models_decide.py
 msgid "What you mean by it, in your own words."
@@ -9675,6 +9721,11 @@ msgstr "رابط متابعتك متوقف. لا يستطيع أحد جديد ا
 #: travel/forms_group.py
 msgid "Your idea"
 msgstr "فكرتك"
+
+#: travel/views_money.py
+#, python-format
+msgid "Your last few months came to about %(amount)s %(currency)s a month."
+msgstr "بلغ إنفاقك في الأشهر القليلة الماضية نحو %(amount)s %(currency)s شهريًا."
 
 #: travel/models.py
 msgid "Your list of countries and cities, to compare with theirs. Never your notes or the years."

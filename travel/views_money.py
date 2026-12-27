@@ -1,6 +1,8 @@
 """Budgets and expenses (D3): owner-only money pages."""
 
+import json
 from datetime import date
+from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -16,6 +18,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from . import (
     billing,
+    budgets,
     costs,
     forms_json,
     group,
@@ -30,6 +33,7 @@ from . import (
     trips,
     work,
 )
+from .currencies import CURRENCIES
 from .dates import write
 from .models import Booking, Expense, Stay, Trip
 from .pages import render_page, url
@@ -206,7 +210,15 @@ def money_overview(request):
                 else None
             ),
             "home": home,
-            "totals": pagedata.totals_card(totals, home),
+            "totals": (
+                budgets.in_totals(
+                    pagedata.totals_card(totals, home), totals.actual, user, trip, home
+                )
+                if trip and not kind
+                else pagedata.totals_card(totals, home)
+            ),
+            # This month's budget, or the trip's: not for a past year or a claim list.
+            "budget": (budgets.card(user, trip) if trip or (plain and year == this_year) else None),
             "kind": kind,
             "kinds": (
                 [
@@ -690,4 +702,91 @@ def categories(request):
             "back": url("money"),
         },
         title=_("Your categories"),
+    )
+
+
+@login_required
+@billing.requires("money")
+@require_http_methods(["GET", "POST"])
+def budget(request):
+    """Set the budget: for every month, or for one trip (?trip=). A total,
+    and a line for each category that should have its own."""
+    user = request.user
+    trip = None
+    if _int(request.GET.get("trip")):
+        try:
+            trip = trips.get_trip(user, _int(request.GET["trip"]))
+        except services.NotFound as exc:
+            raise Http404 from exc
+    back = url("trip_detail", trip.code) if trip else url("money")
+    if request.method == "POST":
+        try:
+            if request.POST.get("do") == "remove":
+                budgets.save_all(user, [], trip=trip)
+                messages.success(request, _("Budget removed."))
+                return redirect(back)
+            try:
+                sent = json.loads(request.POST.get("lines") or "[]")
+                lines = [(str(row["category"]), row["amount"]) for row in sent]
+            except (ValueError, TypeError, KeyError):
+                lines = []
+            lines.append(("", request.POST.get("total", "")))
+            budgets.save_all(user, lines, request.POST.get("currency", ""), trip)
+        except services.ServiceError as exc:
+            messages.error(request, str(exc))
+            return redirect(request.get_full_path())
+        messages.success(request, _("Budget saved."))
+        return redirect(back)
+    home = user.profile.home_currency
+    have = budgets.for_trip(user, trip) if trip else budgets.monthly(user)
+    currency = have[0].currency if have else home
+    amount = pagedata.amount
+
+    def plain(value) -> str:
+        return f"{value:.2f}".removesuffix(".00") if value is not None else ""
+
+    fixed = [{"value": key, "label": str(label)} for key, label in Expense.Kind.choices]
+    own = [{"value": name, "label": name} for name in money.own_categories(user)]
+    if trip:
+        start = budgets.suggest_trip(user, trip, currency)
+        suggest = {"": plain(start)} if start else {}
+        hint = _("What you had planned for this trip adds up to %(amount)s %(currency)s.")
+    else:
+        suggest = {k: plain(v) for k, v in budgets.suggest_monthly(user, currency).items()}
+        hint = _("Your last few months came to about %(amount)s %(currency)s a month.")
+    copies = []
+    for other in budgets.trips_with(user) if trip else []:
+        if other.pk == trip.pk:
+            continue
+        theirs = budgets.for_trip(user, other)
+        copies.append(
+            {
+                "title": other.title,
+                "currency": theirs[0].currency,
+                "total": next((plain(b.amount) for b in theirs if not b.key), ""),
+                "lines": [{"category": b.key, "amount": plain(b.amount)} for b in theirs if b.key],
+            }
+        )
+    return render_page(
+        request,
+        "money/Budget",
+        {
+            "trip": trip.title if trip else "",
+            "month": write(budgets.month_of(), "F"),
+            "currency": currency,
+            "currencies": sorted(CURRENCIES),
+            "total": next((plain(b.amount) for b in have if not b.key), ""),
+            "lines": [{"category": b.key, "amount": plain(b.amount)} for b in have if b.key],
+            "categories": fixed + own,
+            "suggest": suggest,
+            "hint": (
+                hint % {"amount": amount(Decimal(suggest[""])), "currency": currency}
+                if suggest.get("")
+                else ""
+            ),
+            "copies": copies[:8],
+            "has": bool(have),
+            "back": back,
+        },
+        title=_("Trip budget") if trip else _("Monthly budget"),
     )

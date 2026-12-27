@@ -13,7 +13,7 @@ from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
-from . import flex, handovers, journeys, money, services, stayprefs, trips
+from . import budgets, flex, handovers, journeys, money, services, stayprefs, trips
 from .forms import TripForm
 from .mcp import (
     DATE,
@@ -522,7 +522,12 @@ def _add_expense(user, arguments: dict, channel="mcp") -> dict:
         if ref and saved.external_ref != ref:
             saved.external_ref = ref
             saved.save(update_fields=["external_ref"])
-        return {**_saved(saved, dry, matched), **({"filled_in": filled} if filled else {})}
+        left = budgets.touched(user, saved) if saved.actual is not None else []
+        return {
+            **_saved(saved, dry, matched),
+            **({"filled_in": filled} if filled else {}),
+            **({"budgets_left": left} if left else {}),
+        }
 
     return _run_write(arguments, run)
 
@@ -601,6 +606,7 @@ def _get_budget(user, arguments: dict, channel="mcp") -> dict:
         except services.NotFound:
             raise RpcError(INVALID_PARAMS, "No trip of yours with that id") from None
         rows, scope = money.rows_for(user, trip=trip), {"trip_id": trip.pk, "title": trip.title}
+        set_budget = budgets.status(user, trip=trip)
     else:
         start, end = _window(arguments)
         year = _int(arguments, "year") or timezone.localdate().year
@@ -608,6 +614,9 @@ def _get_budget(user, arguments: dict, channel="mcp") -> dict:
         by_use = arguments.get("by") == "used"
         rows = money.rows_for(user, start, end, by_use=by_use)
         scope = {"start": start, "end": end, **({"by": "used"} if by_use else {})}
+        # The monthly budget, when what is asked for is one calendar month.
+        whole_month = start.day == 1 and end == budgets._month_end(start)
+        set_budget = budgets.status(user, month=start) if whole_month else None
     kind = arguments.get("kind")
     if kind and kind not in money.KINDS:
         raise RpcError(INVALID_PARAMS, "kind is personal, shared or work")
@@ -617,6 +626,9 @@ def _get_budget(user, arguments: dict, channel="mcp") -> dict:
         **scope,
         **({"kind": kind} if kind else {}),
         "totals": totals_dict(totals),
+        # A budget that is set: see list_budgets. It is the budget, in place of the
+        # planned amounts on single items in totals.budget.
+        **({"budget_set": mcp_budget_state(set_budget)} if set_budget and not kind else {}),
         # To use again as own_category, spelled the same.
         "own_categories": money.own_categories(user),
         "items": [
@@ -1002,6 +1014,8 @@ TOOLS = [
             "Save a budget line (planned), an expense (actual) or both. Give id "
             "to change one. Booking costs already count as spending, so link "
             "with booking_id instead of entering a booking's cost twice. "
+            "Where a budget is set (save_budget), the answer's budgets_left says what "
+            "is left in each budget the expense counts against. "
             "A quick entry is enough (“600 for dinner”): what is not said is filled in "
             "and listed in filled_in: today's date, the currency where the user is "
             "staying that day (else their home currency) and a category from the words. "
@@ -1038,7 +1052,9 @@ TOOLS = [
             "by=used reads a year or start/end by when things are used, not paid: "
             "an expense with covers_from and covers_to (rent paid ahead, a year's "
             "subscription), and a place to stay over its nights, is spread per "
-            "month over those days."
+            "month over those days. For a trip with a budget, or one whole calendar "
+            "month with one, budget_set has the budget with spent and left per line "
+            "(save_budget sets one; list_budgets has them all)."
         ),
         input_schema=_schema(
             {
@@ -1076,3 +1092,9 @@ TOOLS = [
         idempotent=True,
     ),
 ]
+
+
+def mcp_budget_state(state):
+    from .mcp_budget import state_dict
+
+    return state_dict(state)
