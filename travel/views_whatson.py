@@ -341,6 +341,14 @@ def office_view(request):
                     "username": who,
                     "url": testset.link(request.user, who),
                 }
+            elif do == "events_limit":
+                name = request.POST.get("username", "")
+                who = office.account(name) if name else None
+                messages.success(
+                    request, office.event_limit(request.user, request.POST.get("number"), who)
+                )
+                if who:
+                    return redirect(url("office") + "?" + urlencode({"q": who.get_username()}))
             elif do in ("suspend", "restore", "free", "unfree"):
                 who = office.account(request.POST.get("username"))
                 if do in ("suspend", "restore"):
@@ -359,6 +367,7 @@ def office_view(request):
         "business_url": url("business"),
         "q": q,
         "accounts": office.accounts(q),
+        "limits": office.limits(),
         # Shown once: the link works once, and is gone from the page on a reload.
         "test_accounts": (
             {**testset.state(), "link": request.session.pop("test_link", None)}

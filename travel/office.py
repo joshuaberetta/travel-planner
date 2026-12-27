@@ -16,7 +16,14 @@ from django.db.models import Q
 from django.utils import timezone
 
 from . import wall
-from .models import Happening, HappeningReport, NewsletterSubscriber, Proposal, Subscription
+from .models import (
+    Happening,
+    HappeningReport,
+    NewsletterSubscriber,
+    Proposal,
+    SiteLimits,
+    Subscription,
+)
 from .models_bucket import Adventure, AdventureReport
 from .services import NotFound, ServiceError
 
@@ -198,6 +205,38 @@ def free_access(by, target, yes: bool) -> str:
     return (
         f"{name} has every paid feature for free." if yes else f"{name} is back on their own plan."
     )
+
+
+MOST_EVENTS = 500  # the most the events limit can be set to
+
+
+def event_limit(by, raw, target=None) -> str:
+    """Set how many events and meetups a person may have coming up: for
+    everyone, or for one account (empty there means the site's own number)."""
+    raw = str(raw or "").strip()
+    if not raw and target is not None:
+        number = None
+    elif raw.isdigit() and 1 <= int(raw) <= MOST_EVENTS:
+        number = int(raw)
+    else:
+        raise ServiceError(f"Give a number from 1 to {MOST_EVENTS}.")
+    if target is None:
+        limits = SiteLimits.now()
+        limits.events_open = number
+        limits.save()
+        log.info("events limit for everyone=%s by user=%s", number, by.pk)
+        return f"Everyone can now have {number} events and meetups coming up."
+    target.profile.events_open = number
+    target.profile.save(update_fields=["events_open"])
+    log.info("events limit for account %s=%s by user=%s", target.pk, number, by.pk)
+    name = target.get_username()
+    if number is None:
+        return f"{name} is back on the limit for everyone."
+    return f"{name} can now have {number} events and meetups coming up."
+
+
+def limits() -> dict:
+    return {"events_open": SiteLimits.now().events_open, "most_events": MOST_EVENTS}
 
 
 def _money(p: Proposal, target) -> str:
@@ -391,6 +430,7 @@ def accounts(q: str) -> list[dict]:
                 "last_signed_in": u.last_login.date().isoformat() if u.last_login else None,
                 "plan": billing.LABELS[billing.plan(u)],
                 "free_access": u.profile.complimentary,
+                "events_open": u.profile.events_open,
                 "subscription": sub.get_status_display() if sub else "",
                 "renews_or_ends": sub.current_period_end.date().isoformat()
                 if sub and sub.current_period_end

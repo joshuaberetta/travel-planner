@@ -260,6 +260,10 @@ class Profile(models.Model):
     # with them. Set only by the test set's own code, never from a form.
     is_test = models.BooleanField(default=False, editable=False, db_index=True)
 
+    # How many events and meetups this person may have coming up, when it
+    # differs from the site's own number (SiteLimits). Set in the back office.
+    events_open = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
+
     complimentary = models.BooleanField(
         _l("Plus for free"),
         default=False,
@@ -1594,6 +1598,25 @@ class NewsletterSubscriber(models.Model):
 
     def __str__(self):
         return self.email
+
+
+class SiteLimits(models.Model):
+    """Numbers the people who run the site change in the back office, with no
+    deploy. One row; none yet means the defaults."""
+
+    # Events and meetups one person may have coming up (travel.whatson).
+    events_open = models.PositiveSmallIntegerField(default=60)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "site limits"
+
+    def __str__(self):
+        return "Site limits"
+
+    @classmethod
+    def now(cls) -> "SiteLimits":
+        return cls.objects.order_by("pk").first() or cls()
 
 
 # More models, in their own files. Imported last: they refer to the ones above.

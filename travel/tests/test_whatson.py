@@ -5,6 +5,7 @@ from datetime import timedelta
 from io import StringIO
 from unittest import mock
 
+from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.management import call_command
 from django.test import TestCase, override_settings
@@ -116,12 +117,45 @@ class AddTests(Base):
         self.assertEqual(self.titles(self.jody), [["Jazz in the park"]])
 
     def test_one_person_can_have_many_coming_up_but_not_without_end(self):
-        for n in range(whatson.MOST_OPEN):
+        self.assertEqual(whatson.most_open(self.lian), 60)
+        for n in range(60):
             data = {"title": f"Coffee {n}", "kind": "meetup", "starts": self.day(12 + n)}
             whatson.add(self.lian, self.lisbon, data)
-        self.assertGreaterEqual(whatson.MOST_OPEN, 40)
         with self.assertRaises(services.ServiceError):
             self.meetup(self.lian, n=200)
+
+    def test_the_back_office_sets_the_limit_for_everyone_or_for_one_person(self):
+        from travel import office
+
+        boss = get_user_model().objects.create_superuser("boss", "b@example.com", "pw-1234567")
+        address = reverse("travel:office")
+        self.client.force_login(self.lian)
+        self.assertEqual(
+            self.client.post(address, {"do": "events_limit", "number": 1}).status_code, 404
+        )
+        self.client.force_login(boss)
+        self.assertEqual(pages.props(self.client, address)["limits"]["events_open"], 60)
+        self.client.post(address, {"do": "events_limit", "number": "1"})
+        self.assertEqual(pages.props(self.client, address)["limits"]["events_open"], 1)
+        self.meetup(self.lian, n=12)
+        with self.assertRaises(services.ServiceError):
+            self.meetup(self.lian, n=13)
+        # One person can be given a number of their own; nobody else gets it.
+        self.client.post(address, {"do": "events_limit", "number": "2", "username": "lian"})
+        self.lian = get_user_model().objects.get(pk=self.lian.pk)
+        self.meetup(self.lian, n=13)
+        self.meetup(self.jody, n=14)
+        with self.assertRaises(services.ServiceError):
+            self.meetup(self.jody, n=15)
+        found = pages.props(self.client, address + "?q=lian")["accounts"]
+        self.assertEqual(found[0]["events_open"], 2)
+        # Empty puts them back on the number for everyone; nonsense changes nothing.
+        self.client.post(address, {"do": "events_limit", "number": "", "username": "lian"})
+        self.assertEqual(whatson.most_open(get_user_model().objects.get(pk=self.lian.pk)), 1)
+        for bad in ("0", "9999", "many", ""):
+            with self.assertRaises(services.ServiceError):
+                office.event_limit(boss, bad)
+        self.assertEqual(whatson.most_open(self.jody), 1)
 
     def test_days_must_be_ahead(self):
         for n in (-2, 500):

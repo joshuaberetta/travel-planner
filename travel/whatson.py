@@ -26,7 +26,7 @@ from django.utils.translation import gettext as _
 from . import countries, wall
 from .agent_rules import my_stays
 from .geo import haversine_km
-from .models import Follow, Stay
+from .models import Follow, SiteLimits, Stay
 from .models_whatson import Happening, HappeningGoing, HappeningReport, HappeningSearch
 from .services import NotFound, ServiceError
 
@@ -36,7 +36,6 @@ Kind = Happening.Kind
 RADIUS_KM = 40
 HOME_DAYS = 30  # at home, look this far ahead
 MOST_PER_PLACE = 40
-MOST_OPEN = 60  # events and meetups one person may have coming up
 HIDE_AT = 3  # reports that take a traveller's entry off until someone looks
 # How long a search stays fresh, by how many days away the stay is.
 FRESH = ((14, 3), (60, 14), (10_000, 45))
@@ -187,6 +186,13 @@ def _link(raw) -> str:
     return url
 
 
+def most_open(user) -> int:
+    """How many events and meetups this person may have coming up: their own
+    number if the back office gave them one, else the site's."""
+    own = user.profile.events_open
+    return own if own is not None else SiteLimits.now().events_open
+
+
 def add(user, place, data: dict) -> Happening:
     """A traveller's own entry: an event they know of, or a meetup they host."""
     today = timezone.localdate()
@@ -202,7 +208,7 @@ def add(user, place, data: dict) -> Happening:
     if kind != Kind.MEETUP and not url:
         raise ServiceError(_("An event needs a link to where people can read about it."))
     mine = Happening.objects.filter(added_by=user, ends__gte=today)
-    if mine.count() >= MOST_OPEN:
+    if mine.count() >= most_open(user):
         raise ServiceError(_("That's a lot coming up already. Wait until some have passed."))
     audience = data.get("audience")
     organiser = "" if kind == Kind.MEETUP else _short(data.get("organiser"), 120)

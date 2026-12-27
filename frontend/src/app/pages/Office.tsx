@@ -2,7 +2,7 @@
    people who run the site only, so it is in English. */
 import "../../styles/whatson.css";
 import type { ReactNode } from "react";
-import { PostButton } from "@/lib/router";
+import { Form, PostButton } from "@/lib/router";
 
 interface Row {
   id: number; kind: string; kind_label: string; title: string; detail: string; status: string; status_label: string;
@@ -10,16 +10,17 @@ interface Row {
 }
 interface Reported { id: number; title: string; reports: number }
 interface Account {
-  username: string; name: string; email: string; joined: string; last_signed_in: string | null; plan: string; free_access: boolean;
+  username: string; name: string; email: string; joined: string; last_signed_in: string | null; plan: string; free_access: boolean; events_open: number | null;
   subscription: string; renews_or_ends: string | null; source: string; suspended: boolean; runs_site: boolean;
 }
 interface TestAccounts {
   on: boolean; link_minutes: number; link: { username: string; url: string } | null;
   people: { username: string; name: string; home_currency: string; language: string; plan: string; follows: string[] }[];
 }
+interface Limits { events_open: number; most_events: number }
 interface Props {
   waiting: Row[]; to_do: Row[]; decided: Row[]; business_url: string; q: string; accounts: Account[];
-  test_accounts: TestAccounts | null;
+  test_accounts: TestAccounts | null; limits: Limits;
   reports: { events: Reported[]; adventures: Reported[] };
 }
 
@@ -43,7 +44,23 @@ function Item({ p, children }: { p: Row; children?: ReactNode }) {
   );
 }
 
-function Accounts({ q, accounts }: { q: string; accounts: Account[] }) {
+/* How many events and meetups one person may have coming up in What's on. */
+function EventLimit({ limits, account }: { limits: Limits; account?: Account }) {
+  const id = `events-limit-${account?.username ?? "all"}`;
+  return (
+    <Form className="office-acts">
+      <input type="hidden" name="do" value="events_limit" />
+      {account && <input type="hidden" name="username" value={account.username} />}
+      <label htmlFor={id} className="small">{account ? "Events coming up, at most" : "Events and meetups one person may have coming up"}</label>
+      <input id={id} type="number" name="number" min={1} max={limits.most_events} required={!account} className="office-number"
+        defaultValue={account ? account.events_open ?? "" : limits.events_open} placeholder={account ? String(limits.events_open) : undefined} />
+      <button type="submit" className="button small secondary">Save</button>
+      {account && <span className="muted small">{account.events_open === null ? `On the limit for everyone (${limits.events_open}).` : "Empty puts them back on the limit for everyone."}</span>}
+    </Form>
+  );
+}
+
+function Accounts({ q, accounts, limits }: { q: string; accounts: Account[]; limits: Limits }) {
   return (
     <>
       <h2>Accounts</h2>
@@ -68,6 +85,7 @@ function Accounts({ q, accounts }: { q: string; accounts: Account[] }) {
                   : <PostButton to="" data={{ do: "free", username: a.username }} className="button small secondary">Give free access</PostButton>}
               </p>
             )}
+            <EventLimit limits={limits} account={a} />
           </li>
         ))}
       </ul>
@@ -116,7 +134,7 @@ function TestPeople({ t }: { t: TestAccounts }) {
   );
 }
 
-export default function Office({ waiting, to_do, decided, reports, business_url, q, accounts, test_accounts }: Props) {
+export default function Office({ waiting, to_do, decided, reports, business_url, q, accounts, test_accounts, limits }: Props) {
   const open = reports.events.length + reports.adventures.length;
   return (
     <>
@@ -153,7 +171,13 @@ export default function Office({ waiting, to_do, decided, reports, business_url,
         </>
       )}
 
-      <Accounts q={q} accounts={accounts} />
+      <Accounts q={q} accounts={accounts} limits={limits} />
+
+      <h2>Limits</h2>
+      <div className="card office-item">
+        <EventLimit limits={limits} />
+        <p className="muted small">For everyone, from 1 to {limits.most_events}. To give one person a different number, find their account above.</p>
+      </div>
 
       {test_accounts && <TestPeople t={test_accounts} />}
 
