@@ -220,6 +220,10 @@ ADMINS = [
 # at the address on their account (travel/notify.py).
 # Web push (travel/push.py): off until both keys are set. Make a pair with
 # `python manage.py push_keys`. The subject is how a push service reaches us.
+# Claim documents are encrypted where they are kept (travel/vault.py). A Fernet
+# key of its own; without one the key is derived from the secret key, and
+# changing either makes the stored files unreadable.
+CLAIMS_FILE_KEY = os.environ.get("CLAIMS_FILE_KEY", "")
 VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
 VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
 VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "") or "mailto:" + DEFAULT_FROM_EMAIL.split("<")[

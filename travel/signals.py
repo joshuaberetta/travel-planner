@@ -10,6 +10,7 @@ from django.dispatch import receiver
 from . import invites, notify, overlaps
 from .language import current
 from .models import PALETTE, Booking, ExpenseReceipt, Follow, Person, Profile, Stay
+from .models_claims import ClaimFile
 from .models_costs import TripReceipt
 
 log = logging.getLogger(__name__)
@@ -141,6 +142,14 @@ def delete_expense_receipt_file(sender, instance, **kwargs):
     or the account being deleted)."""
     if instance.file:
         instance.file.delete(save=False)
+
+
+@receiver(post_delete, sender=ClaimFile)
+def delete_claim_file(sender, instance, **kwargs):
+    """A claim document's stored copy goes with its row, at once, however the
+    row went (the file, the claim or the account being deleted)."""
+    if instance.blob:
+        instance.blob.delete(save=False)
 
 
 @receiver(post_delete, sender=Booking)

@@ -717,6 +717,11 @@ msgstr "%(used)s jours sur %(limit)s seraient utilisés sur les %(window)s jours
 msgid "%(what)s must be someone travelling on this trip."
 msgstr "%(what)s doit faire partie de ce voyage."
 
+#: travel/claims.py
+#, python-format
+msgid "%(what)s needs a date."
+msgstr "%(what)s : il faut une date."
+
 #: travel/costs.py
 #, python-format
 msgid "%(what)s needs a number."
@@ -726,6 +731,11 @@ msgstr "%(what)s doit être un nombre."
 #, python-format
 msgid "%(what)s: a date like 2027-03-06."
 msgstr "%(what)s : une date comme 2027-03-06."
+
+#: travel/claims.py
+#, python-format
+msgid "%(who)s%(what)s missing."
+msgstr "%(who)s%(what)s : document manquant."
 
 #: templates/travel/email/findings.txt
 #, python-format
@@ -834,6 +844,10 @@ msgstr "Un budget ne peut pas être négatif."
 msgid "A budget only if its owner shares it; otherwise just a range for the group"
 msgstr "Un budget seulement si la personne concernée le partage ; sinon, juste une fourchette pour le groupe"
 
+#: travel/claim_templates.py
+msgid "A card slip or a bank app screenshot. It is never an invoice."
+msgstr "Un ticket de carte ou une capture d’écran de l’appli de votre banque. Ce n’est jamais une facture."
+
 #: travel/models.py
 msgid "A category of your own"
 msgstr "Une catégorie à vous"
@@ -858,6 +872,10 @@ msgstr "Une dépense peut avoir %(max)s reçus au maximum."
 #: travel/seasons_data.py
 msgid "A desert climate: very hot summers, cold winters, and a fine spring and autumn."
 msgstr "Un climat désertique : étés très chauds, hivers froids, et de beaux printemps et automnes."
+
+#: travel/claims.py
+msgid "A document can be a PDF, or a JPEG, PNG, WebP or HEIC picture."
+msgstr "Un document peut être un PDF, ou une image JPEG, PNG, WebP ou HEIC."
 
 #: travel/seasons_data.py
 msgid "A drier spell in the green season, and turtles nesting at Tortuguero."
@@ -1006,6 +1024,10 @@ msgstr "Un séjour est provisoire, à l’état d’idée, ou a des dates approx
 msgid "A test account can't make a link for others to join."
 msgstr "Un compte de test ne peut pas créer de lien pour que d'autres rejoignent."
 
+#: travel/claim_templates.py
+msgid "A test on the invoice has no result."
+msgstr "Un examen figurant sur la facture n’a pas de résultat."
+
 #: travel/views_bookings.py
 msgid "A ticket can be a PDF, or a JPEG, PNG or WebP picture."
 msgstr "Un billet peut être un PDF, ou une image JPEG, PNG ou WebP."
@@ -1091,6 +1113,10 @@ msgstr "Ajoutez un séjour, même approximatif : une ville et à peu près quand
 msgid "Add something that matters to you first."
 msgstr "Ajoutez d’abord quelque chose qui compte pour vous."
 
+#: travel/claims.py
+msgid "Add the visits this claim is for."
+msgstr "Ajoutez les visites concernées par cette demande."
+
 #: travel/visa.py
 msgid "Add your nationality and passport expiry: nothing is checked until then"
 msgstr "Ajoutez votre nationalité et l’expiration de votre passeport : rien n’est vérifié d’ici là"
@@ -1098,6 +1124,14 @@ msgstr "Ajoutez votre nationalité et l’expiration de votre passeport : rien n
 #: travel/visa.py
 msgid "Add your passport expiry: passport validity is not checked until then"
 msgstr "Ajoutez l’expiration de votre passeport : sa validité n’est pas vérifiée d’ici là"
+
+#: travel/claims.py
+msgid "Add your policy first."
+msgstr "Ajoutez d’abord votre contrat."
+
+#: travel/claims.py
+msgid "Add your policy to see the last day to claim."
+msgstr "Ajoutez votre contrat pour voir le dernier jour pour faire la demande."
 
 #: travel/models.py
 msgid "Added"
@@ -1119,6 +1153,11 @@ msgid "Added %(count)s place."
 msgid_plural "Added %(count)s places."
 msgstr[0] "%(count)s lieu ajouté."
 msgstr[1] "%(count)s lieux ajoutés."
+
+#: travel/views_claims.py
+#, python-format
+msgid "Added %(count)s."
+msgstr "Périodes ajoutées : %(count)s."
 
 #: travel/views_social.py
 #, python-format
@@ -1196,6 +1235,10 @@ msgstr "Option ajoutée : « %(title)s ». Passez maintenant à ses étapes
 #: travel/views_whatson.py
 msgid "Added."
 msgstr "Ajouté."
+
+#: travel/views_claims.py
+msgid "Added. Now tick what it says."
+msgstr "Ajouté. Cochez maintenant ce qu’il indique."
 
 #: travel/models.py
 msgid "Adds an email button on their overlaps with you."
@@ -1350,6 +1393,10 @@ msgstr "Un autre de vos contacts est déjà lié à ce compte."
 msgid "Another guide is still being written. Try again in a minute."
 msgstr "Un autre guide est encore en cours de rédaction. Réessayez dans une minute."
 
+#: travel/claim_templates.py
+msgid "Another insurer"
+msgstr "Autre assureur"
+
 #: templates/travel/email/group_mention.txt
 #, python-format
 msgid "Answer in the trip's feed: %(url)s"
@@ -1363,6 +1410,10 @@ msgstr "Répondez par un conseil ou deux (où manger, où loger, quoi éviter), 
 #: travel/models_social.py
 msgid "Answered"
 msgstr "Répondu"
+
+#: travel/models_claims.py
+msgid "Answered the insurer"
+msgstr "Réponse envoyée à l’assureur"
 
 #: travel/countries.py
 msgid "Antarctica"
@@ -1388,12 +1439,25 @@ msgstr "N’importe où dans le pays"
 msgid "App Store"
 msgstr "App Store"
 
+#: travel/claims.py
+msgid "Appeal by"
+msgstr "Recours à déposer avant le"
+
+#: travel/models_claims.py
+msgid "Appealing"
+msgstr "Recours en cours"
+
+#: travel/claims.py
+#, python-format
+msgid "Appeals left: %(count)s."
+msgstr "Recours restants : %(count)s."
+
 #: templates/travel/email/follow_requested.txt
 #, python-format
 msgid "Approve or decline: %(url)s"
 msgstr "Approuver ou refuser : %(url)s"
 
-#: travel/models.py travel/models_assistant.py
+#: travel/models.py travel/models_assistant.py travel/models_claims.py
 msgid "Approved"
 msgstr "Approuvée"
 
@@ -1618,6 +1682,10 @@ msgstr "Lieux visités"
 #: travel/group_assistant.py
 msgid "Before the assistant answers you, agree to it reading what you write in this feed: that is under “Your part” on the trip."
 msgstr "Avant que l’assistant vous réponde, acceptez qu’il lise ce que vous écrivez dans ce fil : cela se trouve sous « Votre part », sur le voyage."
+
+#: travel/views_claims.py
+msgid "Before you leave the clinic"
+msgstr "Avant de quitter la clinique"
 
 #: travel/notify.py
 #, python-format
@@ -1999,13 +2067,17 @@ msgstr "Chine"
 msgid "Choose a currency from the list."
 msgstr "Choisissez une devise dans la liste."
 
-#: travel/views_bookings.py travel/views_money.py
+#: travel/views_bookings.py travel/views_claims.py travel/views_money.py
 msgid "Choose a file to attach."
 msgstr "Choisissez un fichier à joindre."
 
 #: travel/pots.py
 msgid "Choose a group trip to move from, and a pot to move to."
 msgstr "Choisissez un voyage de groupe d'origine et un pot de destination."
+
+#: travel/claims.py
+msgid "Choose a status."
+msgstr "Choisissez un statut."
 
 #: travel/costs.py
 msgid "Choose at least one person to split it with."
@@ -2031,6 +2103,10 @@ msgstr "Choisissez le nom que les autres voient (pour l'instant votre nom d'util
 #: travel/whatson.py
 msgid "Choose the place from the list."
 msgstr "Choisissez le lieu dans la liste."
+
+#: travel/claims.py
+msgid "Choose the visit this was paid at."
+msgstr "Choisissez la visite lors de laquelle ce paiement a été fait."
 
 #: travel/said.py
 #, python-format
@@ -2088,6 +2164,10 @@ msgstr "Effacé : de nouveau non vérifié."
 msgid "Cliffside villages, Pompeii and the best pizza there is."
 msgstr "Des villages à flanc de falaise, Pompéi et la meilleure pizza qui soit."
 
+#: travel/models_claims.py
+msgid "Clinic or doctor"
+msgstr "Clinique ou médecin"
+
 #: travel/overlaps.py
 msgid "Close by, a few days apart"
 msgstr "Tout près, à quelques jours d'écart"
@@ -2105,6 +2185,10 @@ msgstr "Proche de la limite Schengen : %(days)s jours sur 90"
 #, python-format
 msgid "Close to the limit in %(where)s: %(used)s of %(limit)s days"
 msgstr "Proche de la limite dans %(where)s : %(used)s jours sur %(limit)s"
+
+#: travel/models_claims.py
+msgid "Closed"
+msgstr "Clôturée"
 
 #: travel/views_board.py
 msgid "Closed. Its link no longer works."
@@ -2125,6 +2209,10 @@ msgstr "Coworking, studios, cours et activités."
 #: travel/seasons_data.py
 msgid "Cold winters, hot sticky summers. May, June, September and October are the comfortable months."
 msgstr "Hivers froids, étés chauds et moites. Mai, juin, septembre et octobre sont les mois agréables."
+
+#: travel/models_claims.py
+msgid "Collecting documents"
+msgstr "Documents à rassembler"
 
 #: travel/countries.py travel/seasons_data.py
 msgid "Colombia"
@@ -2453,6 +2541,14 @@ msgstr "Suppression"
 msgid "Deleted %(name)s."
 msgstr "Contact supprimé : %(name)s."
 
+#: travel/views_claims.py
+msgid "Deleted the claim and its files."
+msgstr "Demande supprimée, avec ses fichiers."
+
+#: travel/views_claims.py
+msgid "Deleted your policy."
+msgstr "Votre contrat a été supprimé."
+
 #: travel/views.py travel/views_bookings.py travel/views_money.py
 #, python-format
 msgid "Deleted “%(label)s”."
@@ -2684,6 +2780,14 @@ msgstr "Chaque part"
 #: travel/forms.py
 msgid "Each part needs a kind, and where from and to."
 msgstr "Chaque étape a besoin d'un type, d'un départ et d'une arrivée."
+
+#: travel/claim_templates.py
+msgid "Each service has its date and price"
+msgstr "Chaque prestation a sa date et son prix"
+
+#: travel/claims.py
+msgid "Earliest possible deadline: counted from the end of the period the visit fell in. Check your policy."
+msgstr "Date limite la plus proche possible : comptée à partir de la fin de la période pendant laquelle la visite a eu lieu. Vérifiez votre contrat."
 
 #: travel/flex.py travel/forms.py
 msgid "Early check-in"
@@ -3072,6 +3176,10 @@ msgstr "Pour"
 msgid "For %(place)s, travel on your passport of %(country)s"
 msgstr "Pour %(place)s, voyagez avec votre passeport %(country)s"
 
+#: travel/claims.py
+msgid "For a hospital stay, tell the insurer before you are discharged."
+msgstr "En cas d’hospitalisation, prévenez l’assureur avant votre sortie."
+
 #: travel/models.py
 msgid "For a meal: the people it was for."
 msgstr "Pour un repas : les personnes concernées."
@@ -3107,6 +3215,10 @@ msgstr "Par exemple « Juin et juillet : où aller ? »"
 #: travel/models_whatson.py
 msgid "For families"
 msgstr "En famille"
+
+#: travel/views_claims.py
+msgid "For my insurance I need, before I leave: a medical report on your letterhead with my name, today's date, the doctor's name, signature and stamp, the reason for the visit, the date symptoms started, the final diagnosis and the treatment; an itemised invoice; and a receipt for what I paid. Thank you."
+msgstr "Pour mon assurance, j’ai besoin avant de partir : d’un rapport médical sur votre papier à en-tête, avec mon nom, la date du jour, le nom, la signature et le tampon du médecin, le motif de la visite, la date de début des symptômes, le diagnostic final et le traitement ; d’une facture détaillée ; et d’un reçu pour ce que j’ai payé. Merci."
 
 #: templates/legal/contact.html
 msgid "For payments and invoices you can also reply to Paddle's receipt email."
@@ -3319,6 +3431,14 @@ msgstr "Donnez un lieu à l’aventure avant de lui donner des dates."
 #: travel/stayprefs.py
 msgid "Give the checks as a short list."
 msgstr "Donnez les vérifications sous forme de courte liste."
+
+#: travel/claims.py
+msgid "Give the claim a title, such as “Ankle, March”."
+msgstr "Donnez un titre à la demande, comme « Cheville, mars »."
+
+#: travel/claims.py
+msgid "Give the currency as three letters, such as EUR."
+msgstr "Indiquez la devise en trois lettres, comme EUR."
 
 #: travel/costs.py
 msgid "Give the date as YYYY-MM-DD."
@@ -3588,6 +3708,10 @@ msgstr "Honduras"
 msgid "Hong Kong"
 msgstr "Hong Kong"
 
+#: travel/models_claims.py
+msgid "Hospital"
+msgstr "Hôpital"
+
 #: travel/views_whatson.py
 msgid "Host a meetup"
 msgstr "Proposer une rencontre"
@@ -3773,6 +3897,10 @@ msgstr "Indonésie"
 msgid "Insurance"
 msgstr "Assurance"
 
+#: travel/nav.py travel/views_claims.py
+msgid "Insurance claims"
+msgstr "Demandes à l’assurance"
+
 #: travel/forms_json.py
 msgid "Interests"
 msgstr "Centres d’intérêt"
@@ -3839,6 +3967,22 @@ msgstr "Israël"
 msgid "Istanbul"
 msgstr "Istanbul"
 
+#: travel/claim_templates.py
+msgid "It gives the date of the visit"
+msgstr "Il indique la date de la visite"
+
+#: travel/claim_templates.py
+msgid "It gives the date symptoms started"
+msgstr "Il indique la date de début des symptômes"
+
+#: travel/claim_templates.py
+msgid "It gives the reason for the visit"
+msgstr "Il indique le motif de la visite"
+
+#: travel/claim_templates.py
+msgid "It gives your name"
+msgstr "Il indique votre nom"
+
 #: travel/work.py
 msgid "It has receipts, which only you see. Remove them first, then add them in the pot if the others should see them."
 msgstr "Elle a des reçus, que vous seul voyez. Retirez-les d'abord, puis ajoutez-les dans le pot si les autres doivent les voir."
@@ -3851,18 +3995,38 @@ msgstr "C'est pour : du"
 msgid "It is for: to"
 msgstr "C'est pour : au"
 
+#: travel/claim_templates.py
+msgid "It is on the clinic's letterhead"
+msgstr "Il est sur le papier à en-tête de la clinique"
+
 #: travel/work.py
 msgid "It is only a budget so far. Say what it cost first."
 msgstr "Ce n'est encore qu'un budget. Indiquez d'abord ce que cela a coûté."
+
+#: travel/claim_templates.py
+msgid "It names each medicine you bought"
+msgstr "Elle nomme chaque médicament acheté"
+
+#: travel/claim_templates.py
+msgid "It names the treating doctor"
+msgstr "Il nomme le médecin traitant"
 
 #: travel/whatson.py
 msgid "It needs a title, a kind and a day."
 msgstr "Il faut un titre, un type et un jour."
 
+#: travel/claim_templates.py
+msgid "It says what treatment was given"
+msgstr "Il précise le traitement reçu"
+
 #: templates/oauth2_provider/authorize.html
 #, python-format
 msgid "It sees only what you see: the levels people chose for you still apply, and private notes stay yours. It will send you back to <code>%(address)s</code>. You can disconnect it at any time from your <a href=\"%(profile)s\">profile</a>."
 msgstr "Elle ne voit que ce que vous voyez : les niveaux que les autres ont choisis pour vous s’appliquent toujours, et les notes privées restent à vous. Elle vous renverra vers <code>%(address)s</code>. Vous pouvez la déconnecter à tout moment depuis votre <a href=\"%(profile)s\">profil</a>."
+
+#: travel/claim_templates.py
+msgid "It states a final diagnosis, not a suspected one"
+msgstr "Il donne un diagnostic final, pas une simple suspicion"
 
 #: travel/decide.py
 msgid "It was chosen."
@@ -3884,6 +4048,10 @@ msgstr "C’est votre propre aventure."
 #: travel/countries.py
 msgid "Italy"
 msgstr "Italie"
+
+#: travel/claim_templates.py
+msgid "Itemised invoice"
+msgstr "Facture détaillée"
 
 #: travel/costs.py
 msgid "Its booking is in a pot again. Remove that cost first."
@@ -3979,6 +4147,10 @@ msgstr "Kenya"
 msgid "Kenya safari"
 msgstr "Safari au Kenya"
 
+#: travel/views_claims.py
+msgid "Kept the policy wording."
+msgstr "Les conditions du contrat sont conservées."
+
 #: travel/views_decide.py
 #, python-format
 msgid "Kept, because you changed it since: %(names)s."
@@ -4019,6 +4191,10 @@ msgstr "Les mélèzes virent à l’or dans la seconde moitié du mois."
 #: travel/models_whatson.py travel/pagedata_people.py
 msgid "Last day"
 msgstr "Dernier jour"
+
+#: travel/claims.py
+msgid "Last day to claim"
+msgstr "Dernier jour pour faire la demande"
 
 #: travel/models_visa.py
 msgid "Last legal day"
@@ -4394,6 +4570,10 @@ msgstr "La fête des fleurs de Medellín."
 msgid "Medellín's spring weather, the coffee hills and the Caribbean at Cartagena."
 msgstr "Le climat printanier de Medellín, les collines du café et les Caraïbes à Carthagène."
 
+#: travel/claim_templates.py
+msgid "Medical report"
+msgstr "Rapport médical"
+
 #: travel/models_whatson.py
 msgid "Meetups"
 msgstr "Rencontres"
@@ -4497,6 +4677,10 @@ msgstr "Mois et durée repris des recherches."
 #: travel/countries.py
 msgid "Montserrat"
 msgstr "Montserrat"
+
+#: travel/models_claims.py
+msgid "More information asked"
+msgstr "Complément d’information demandé"
 
 #: travel/forms_decide.py
 msgid "More nights than the stretch has."
@@ -4647,6 +4831,10 @@ msgstr "Nouvelle ligne de budget ou dépense"
 #: travel/views.py
 msgid "New calendar link made; the old one no longer works."
 msgstr "Nouveau lien d’agenda créé ; l’ancien ne fonctionne plus."
+
+#: travel/views_claims.py
+msgid "New claim"
+msgstr "Nouvelle demande"
 
 #: travel/assistant.py
 msgid "New conversation"
@@ -4804,6 +4992,10 @@ msgstr "Catégorie introuvable."
 msgid "No such change."
 msgstr "Modification introuvable."
 
+#: travel/claims.py
+msgid "No such claim."
+msgstr "Demande introuvable."
+
 #: travel/work.py
 msgid "No such cost in this pot."
 msgstr "Aucun coût de ce genre dans ce pot."
@@ -4815,6 +5007,10 @@ msgstr "Décision introuvable."
 #: travel/seasons.py
 msgid "No such destination in the season bank."
 msgstr "Destination introuvable dans le carnet des saisons."
+
+#: travel/claims.py
+msgid "No such document."
+msgstr "Document introuvable."
 
 #: travel/drafts.py
 msgid "No such draft waiting for review."
@@ -4962,6 +5158,10 @@ msgstr "Pas encore demandé"
 msgid "Not available"
 msgstr "Indisponible"
 
+#: travel/claims.py
+msgid "Not checked yet: tick what it says."
+msgstr "Pas encore vérifié : cochez ce qu’il indique."
+
 #: travel/visa.py
 msgid "Not checked: add their nationality, or enter the last legal day."
 msgstr "Non vérifié : ajoutez sa nationalité ou saisissez le dernier jour autorisé."
@@ -5029,7 +5229,7 @@ msgstr "Pas ce voyage"
 msgid "Not work expenses: %(names)s."
 msgstr "Ce ne sont pas des dépenses professionnelles : %(names)s."
 
-#: travel/forms.py travel/views_known.py
+#: travel/forms.py travel/models_claims.py travel/views_known.py
 msgid "Note"
 msgstr "Note"
 
@@ -5161,6 +5361,10 @@ msgstr "Seuls le lieu et les dates de chaque séjour sont copiés. Vos séjours 
 #: travel/models.py
 msgid "Only for people who chose to show you the city they're in."
 msgstr "Uniquement pour les personnes qui ont choisi de vous montrer la ville où elles sont."
+
+#: travel/claim_templates.py
+msgid "Only if one exists. Skip it otherwise."
+msgstr "Seulement s’il y en a un. Sinon, ignorez-le."
 
 #: travel/models_whatson.py
 msgid "Only if you run it: your name or your business's. It's shown on the event."
@@ -5363,8 +5567,12 @@ msgstr "Organisé par"
 msgid "Organiser"
 msgstr "Organisation"
 
-#: travel/models.py travel/models_board.py travel/models_whatson.py
-#: travel/pagedata_people.py
+#: travel/claim_templates.py
+msgid "Originals are accepted untranslated if they can be read."
+msgstr "Les originaux sont acceptés sans traduction s’ils sont lisibles."
+
+#: travel/models.py travel/models_board.py travel/models_claims.py
+#: travel/models_whatson.py travel/pagedata_people.py
 msgid "Other"
 msgstr "Autre"
 
@@ -5445,6 +5653,10 @@ msgstr "Papouasie-Nouvelle-Guinée"
 #: travel/countries.py
 msgid "Paraguay"
 msgstr "Paraguay"
+
+#: travel/models_claims.py
+msgid "Part paid"
+msgstr "Remboursée en partie"
 
 #: travel/pagedata_people.py
 msgid "Parts of the journey"
@@ -5557,6 +5769,10 @@ msgstr "Pérou"
 #: travel/seasons_data.py
 msgid "Petra, the desert at Wadi Rum and a float in the Dead Sea."
 msgstr "Pétra, le désert du Wadi Rum et un bain flottant dans la mer Morte."
+
+#: travel/models_claims.py
+msgid "Pharmacy"
+msgstr "Pharmacie"
 
 #: travel/countries.py
 msgid "Philippines"
@@ -5699,6 +5915,14 @@ msgstr "Plus comprend la création de voyages de groupe."
 msgid "Poland"
 msgstr "Pologne"
 
+#: travel/claim_templates.py
+msgid "Police report"
+msgstr "Rapport de police"
+
+#: travel/claim_templates.py
+msgid "Policy wording NI4.0.1E (May 2026) and what its claims staff ask for"
+msgstr "Conditions du contrat NI4.0.1E (mai 2026) et ce que demande son service des remboursements"
+
 #: travel/countries.py
 msgid "Portugal"
 msgstr "Portugal"
@@ -5710,6 +5934,10 @@ msgstr "La poudreuse à Hokkaido."
 #: travel/models.py
 msgid "Practical prep"
 msgstr "Préparation pratique"
+
+#: travel/claim_templates.py
+msgid "Prescription"
+msgstr "Ordonnance"
 
 #: travel/models_whatson.py
 msgid "Price"
@@ -5742,6 +5970,10 @@ msgstr "Profil"
 #: travel/views.py
 msgid "Profile saved."
 msgstr "Profil enregistré."
+
+#: travel/claim_templates.py
+msgid "Proof of payment"
+msgstr "Preuve de paiement"
 
 #: travel/forms_json.py
 msgid "Provider"
@@ -5811,6 +6043,10 @@ msgstr "Contacter : %(how)s"
 msgid "Read more: %(url)s"
 msgstr "En savoir plus : %(url)s"
 
+#: travel/models_claims.py
+msgid "Ready to send"
+msgstr "Prête à envoyer"
+
 #: travel/costs.py
 msgid "Receipts"
 msgstr "Reçus"
@@ -5850,6 +6086,14 @@ msgstr "Rembourser le dernier paiement"
 #: templates/base.html templates/legal/refunds.html
 msgid "Refunds"
 msgstr "Remboursements"
+
+#: travel/models_claims.py
+msgid "Refused"
+msgstr "Refusée"
+
+#: travel/claims.py
+msgid "Refused on"
+msgstr "Refusée le"
 
 #: travel/models_bucket.py travel/models_seasons.py
 msgid "Region"
@@ -5935,6 +6179,14 @@ msgstr "Renommé."
 #, python-format
 msgid "Reordered “%(title)s”: %(places)s"
 msgstr "Nouvel ordre pour « %(title)s » : %(places)s"
+
+#: travel/claims.py
+msgid "Reply by"
+msgstr "Répondre avant le"
+
+#: travel/claims.py
+msgid "Reply to the insurer by"
+msgstr "Répondre à l’assureur avant le"
 
 #: travel/views_group.py
 msgid "Reported. We'll look at it. You can also block the person."
@@ -6074,6 +6326,10 @@ msgstr "Rwanda"
 msgid "Réunion"
 msgstr "La Réunion"
 
+#: travel/claim_templates.py
+msgid "SafetyWing Nomad Insurance Essential"
+msgstr "SafetyWing Nomad Insurance Essential"
+
 #: travel/models_social.py
 msgid "Said no"
 msgstr "A dit non"
@@ -6153,6 +6409,10 @@ msgstr "Membres de « %(name)s » enregistrés."
 msgid "Saved your notes on %(name)s."
 msgstr "Vos notes sur %(name)s sont enregistrées."
 
+#: travel/views_claims.py
+msgid "Saved your policy."
+msgstr "Votre contrat est enregistré."
+
 #: travel/views.py travel/views_bucket.py travel/views_drafts.py
 #, python-format
 msgid "Saved “%(obj)s”."
@@ -6207,9 +6467,25 @@ msgstr "Dites ce qui compte, en quelques mots."
 msgid "Say what matters."
 msgstr "Dites ce qui compte."
 
+#: travel/claims.py
+msgid "Say what the document is."
+msgstr "Indiquez de quel document il s’agit."
+
 #: travel/tips.py
 msgid "Say what you'd like to know."
 msgstr "Dites ce que vous aimeriez savoir."
+
+#: travel/claims.py
+msgid "Say when the period ends, or how often the policy renews."
+msgstr "Indiquez quand la période se termine, ou à quel rythme le contrat se renouvelle."
+
+#: travel/claims.py
+msgid "Say where you went."
+msgstr "Indiquez où vous êtes allé."
+
+#: travel/claims.py
+msgid "Say who the insurer is."
+msgstr "Indiquez qui est l’assureur."
 
 #: templates/travel/email/note_ask.txt
 #, python-format
@@ -6291,6 +6567,10 @@ msgstr "Sénégal"
 #, python-format
 msgid "Sent to %(name)s."
 msgstr "Envoyé à %(name)s."
+
+#: travel/models_claims.py
+msgid "Sent to the insurer"
+msgstr "Envoyé à l’assureur"
 
 #: travel/guides.py
 msgid "September to November"
@@ -6603,6 +6883,10 @@ msgstr "Espagne"
 msgid "Spend money"
 msgstr "Dépenser de l'argent"
 
+#: travel/nav.py
+msgid "Spending"
+msgstr "Dépenses"
+
 #: travel/models.py
 msgid "Spent"
 msgstr "Dépensé"
@@ -6767,6 +7051,10 @@ msgstr "Tout de suite"
 #: travel/models_decide.py
 msgid "Strong"
 msgstr "Fort"
+
+#: travel/models_claims.py
+msgid "Submitted"
+msgstr "Envoyée"
 
 #: templates/legal/terms.html
 #, python-format
@@ -6936,6 +7224,10 @@ msgstr "Conditions d’utilisation"
 msgid "Test accounts can't send travel notes."
 msgstr "Les comptes de test ne peuvent pas envoyer de notes de voyage."
 
+#: travel/claim_templates.py
+msgid "Test results"
+msgstr "Résultats d’examens"
+
 #: travel/models_board.py
 msgid "Text or chat"
 msgstr "Message ou chat"
@@ -6955,6 +7247,10 @@ msgstr "Merci. Nous allons y jeter un œil."
 #: travel/costs.py
 msgid "That amount is too large."
 msgstr "Ce montant est trop élevé."
+
+#: travel/claims.py
+msgid "That amount isn't a number."
+msgstr "Ce montant n’est pas un nombre."
 
 #: travel/costs.py
 msgid "That booking has no price yet. Add its cost and currency first."
@@ -6985,11 +7281,12 @@ msgstr "Cela n’a pas fonctionné."
 msgid "That doesn't look like an email address."
 msgstr "Cela ne ressemble pas à une adresse e-mail."
 
-#: travel/receipts.py
+#: travel/claims.py travel/receipts.py
 msgid "That file is empty."
 msgstr "Ce fichier est vide."
 
-#: travel/receipts.py travel/views_bookings.py travel/views_money.py
+#: travel/claims.py travel/receipts.py travel/views_bookings.py
+#: travel/views_claims.py travel/views_money.py
 msgid "That file is over 10 MB. Try a smaller one."
 msgstr "Ce fichier dépasse 10 Mo. Essayez-en un plus petit."
 
@@ -7017,9 +7314,21 @@ msgstr "Cette invitation n’est plus valable."
 msgid "That is already undone."
 msgstr "C’est déjà annulé."
 
+#: travel/claims.py
+msgid "That is more files than one claim can hold."
+msgstr "Cela fait plus de fichiers qu’une demande ne peut en contenir."
+
+#: travel/claims.py
+msgid "That is more periods than a policy can have here."
+msgstr "Cela fait plus de périodes qu’un contrat ne peut en avoir ici."
+
 #: travel/forms.py
 msgid "That is more than five years. Check the year."
 msgstr "Cela fait plus de cinq ans. Vérifiez l'année."
+
+#: travel/claims.py
+msgid "That is more visits than one claim can hold."
+msgstr "Cela fait plus de visites qu’une demande ne peut en contenir."
 
 #: travel/group_assistant.py
 msgid "That is no longer on the trip."
@@ -7097,6 +7406,10 @@ msgstr "Elle y est déjà."
 msgid "That option isn't there any more."
 msgstr "Cette option n’existe plus."
 
+#: travel/claims.py
+msgid "That overlaps a period you already have."
+msgstr "Cette période en chevauche une que vous avez déjà."
+
 #: travel/visa.py
 msgid "That person isn't on this stay."
 msgstr "Cette personne ne fait pas partie de ce séjour."
@@ -7141,6 +7454,10 @@ msgstr "Cela a pris trop de temps et a été arrêté. Reposez la question."
 #: travel/pots.py
 msgid "That trip has no costs to move."
 msgstr "Ce voyage n'a aucune dépense à déplacer."
+
+#: travel/claims.py
+msgid "That would take this claim over 150 MB."
+msgstr "Cette demande dépasserait alors 150 Mo."
 
 #: travel/history.py
 msgid "That year doesn't look right."
@@ -7252,6 +7569,10 @@ msgstr "Le montant peut avoir deux décimales au maximum."
 msgid "The amount must be more than zero."
 msgstr "Le montant doit être supérieur à zéro."
 
+#: travel/claim_templates.py
+msgid "The amount, date and payee match the invoice"
+msgstr "Le montant, la date et le bénéficiaire correspondent à la facture"
+
 #: travel/costs.py
 #, python-format
 msgid "The amounts add up to %(total)s, which is %(gap)s over %(amount)s."
@@ -7351,6 +7672,14 @@ msgstr "Les dates de la période ont changé."
 msgid "The day before a trip"
 msgstr "La veille d'un voyage"
 
+#: travel/claim_templates.py
+msgid "The doctor signed and stamped it"
+msgstr "Le médecin l’a signé et tamponné"
+
+#: travel/claims.py
+msgid "The document"
+msgstr "Le document"
+
 #: travel/models.py
 msgid "The employer, client or business it is for. Yours to name."
 msgstr "L'employeur, le client ou l'entreprise concerné. À vous de le nommer."
@@ -7363,13 +7692,33 @@ msgstr "La fin est avant le début."
 msgid "The end must be after the start."
 msgstr "La fin doit être après le début."
 
+#: travel/claims.py
+msgid "The entry"
+msgstr "L’entrée"
+
 #: travel/guides.py
 msgid "The guide couldn't be written this time. Try again later."
 msgstr "Le guide n’a pas pu être rédigé cette fois. Réessayez plus tard."
 
+#: travel/models_claims.py
+msgid "The insurer asked for more"
+msgstr "L’assureur a demandé un complément"
+
+#: travel/models_claims.py
+msgid "The insurer decided"
+msgstr "L’assureur a rendu sa décision"
+
 #: travel/models.py
 msgid "The inviter's contact for this person: their plans go to the new account."
 msgstr "Le contact de la personne qui invite pour celle-ci : ses projets passent sur le nouveau compte."
+
+#: travel/claim_templates.py
+msgid "The invoice doesn't list each service with its date and price."
+msgstr "La facture ne détaille pas chaque prestation avec sa date et son prix."
+
+#: travel/claim_templates.py
+msgid "The invoice total doesn't match what you paid."
+msgstr "Le total de la facture ne correspond pas à ce que vous avez payé."
 
 #: travel/services.py
 msgid "The item changed again since; undo the later change first."
@@ -7475,10 +7824,22 @@ msgstr "Les cols vers la Touchétie et la Svanétie sont ouverts."
 msgid "The passport date for %(code)s isn't a date (year-month-day)."
 msgstr "La date du passeport %(code)s n'est pas une date (année-mois-jour)."
 
+#: travel/claims.py
+msgid "The payment"
+msgstr "Le paiement"
+
 #: travel/costs.py
 #, python-format
 msgid "The percentages add up to %(total)s, not 100."
 msgstr "Le total des pourcentages est de %(total)s, et non de 100."
+
+#: travel/claims.py
+msgid "The period"
+msgstr "La période"
+
+#: travel/claims.py
+msgid "The period ends before it starts."
+msgstr "La période se termine avant de commencer."
 
 #: travel/services.py
 msgid "The place lookup isn't answering"
@@ -7497,6 +7858,14 @@ msgstr "Le nom du pot et qui en fait partie"
 msgid "The pot's trip labels"
 msgstr "Les étiquettes de voyage du pot"
 
+#: travel/claim_templates.py
+msgid "The prescription doesn't name each medicine."
+msgstr "L’ordonnance ne nomme pas chaque médicament."
+
+#: travel/claim_templates.py
+msgid "The proof of payment doesn't match the invoice's amount, date and payee."
+msgstr "La preuve de paiement ne correspond pas au montant, à la date et au bénéficiaire de la facture."
+
 #: travel/forms_decide.py
 msgid "The question"
 msgstr "La question"
@@ -7514,6 +7883,46 @@ msgstr "La question, p. ex. « Juin et juillet : où aller ? »"
 #, python-format
 msgid "The ratings of “%(title)s” have changed."
 msgstr "Les évaluations de « %(title)s » ont changé."
+
+#: travel/claims.py
+msgid "The renewal needs a number of days."
+msgstr "Le renouvellement doit être un nombre de jours."
+
+#: travel/claim_templates.py
+msgid "The report doesn't give the date of the visit."
+msgstr "Le rapport n’indique pas la date de la visite."
+
+#: travel/claim_templates.py
+msgid "The report doesn't give the date symptoms started."
+msgstr "Le rapport n’indique pas la date de début des symptômes."
+
+#: travel/claim_templates.py
+msgid "The report doesn't give the reason for the visit."
+msgstr "Le rapport n’indique pas le motif de la visite."
+
+#: travel/claim_templates.py
+msgid "The report doesn't give your name."
+msgstr "Le rapport n’indique pas votre nom."
+
+#: travel/claim_templates.py
+msgid "The report doesn't name the treating doctor."
+msgstr "Le rapport ne nomme pas le médecin traitant."
+
+#: travel/claim_templates.py
+msgid "The report doesn't say what treatment was given."
+msgstr "Le rapport ne précise pas le traitement reçu."
+
+#: travel/claim_templates.py
+msgid "The report doesn't state a final diagnosis."
+msgstr "Le rapport ne donne pas de diagnostic final."
+
+#: travel/claim_templates.py
+msgid "The report isn't on the clinic's letterhead."
+msgstr "Le rapport n’est pas sur le papier à en-tête de la clinique."
+
+#: travel/claim_templates.py
+msgid "The report isn't signed and stamped by the doctor."
+msgstr "Le rapport n’est pas signé et tamponné par le médecin."
 
 #: travel/bucket_research.py
 msgid "The research didn't come back. Ask again later."
@@ -7565,6 +7974,10 @@ msgstr "L’étape d’un voyage de groupe dont ce séjour est votre part."
 msgid "The stops have changed."
 msgstr "Les étapes ont changé."
 
+#: travel/claim_templates.py
+msgid "The total matches what you paid"
+msgstr "Le total correspond à ce que vous avez payé"
+
 #: travel/models_bucket.py
 msgid "The trip it became."
 msgstr "Le voyage qu’elle est devenue."
@@ -7577,6 +7990,15 @@ msgstr "Le voyage qui en est issu reste tel quel."
 msgid "The trip's title"
 msgstr "Le titre du voyage"
 
+#: travel/claims.py
+msgid "The visit"
+msgstr "La visite"
+
+#: travel/claims.py
+#, python-format
+msgid "The visit on %(date)s falls outside every period of your policy."
+msgstr "La visite du %(date)s ne tombe dans aucune période de votre contrat."
+
 #: travel/seasons_data.py
 msgid "The wildebeest migration crosses the Mara river."
 msgstr "La migration des gnous traverse la rivière Mara."
@@ -7588,6 +8010,14 @@ msgstr "Leur numéro de téléphone"
 #: travel/models.py
 msgid "Their stays as they share them with you. Off by default: your calendar provider would store them too."
 msgstr "Leurs séjours, tels que ces personnes les partagent avec vous. Désactivé par défaut : votre fournisseur d’agenda les conserverait aussi."
+
+#: travel/claim_templates.py
+msgid "There is a result for each test on the invoice"
+msgstr "Il y a un résultat pour chaque examen figurant sur la facture"
+
+#: travel/claim_templates.py
+msgid "There is no excess."
+msgstr "Il n’y a pas de franchise."
 
 #: travel/forms_group.py
 msgid "There's no amount to share yet."
@@ -7708,6 +8138,10 @@ msgstr "Cette page n’existe pas, ou n’est pas partagée avec vous."
 #: travel/pots.py
 msgid "This pot already has a label with that name."
 msgstr "Ce pot a déjà une étiquette de ce nom."
+
+#: travel/claims.py
+msgid "This report is dated before the test results. Ask the doctor for an updated report that takes the results into account."
+msgstr "Ce rapport est daté d’avant les résultats d’examens. Demandez au médecin un rapport mis à jour qui tient compte des résultats."
 
 #: travel/guides.py
 msgid "This stay's place has no city to write a guide about."
@@ -8333,6 +8767,10 @@ msgstr "Hivers chauds et secs. De mai à septembre, il fait trop chaud dans le s
 msgid "Warm, humid summers from December to February and mild winters. Spring and autumn are the pleasant seasons."
 msgstr "Étés chauds et humides de décembre à février, hivers doux. Le printemps et l’automne sont les saisons agréables."
 
+#: travel/claim_templates.py
+msgid "Was this a check-up, a vaccination or a certificate? Many travel policies don't cover those. Read your policy before you collect anything: Vagemo can't tell you what is covered."
+msgstr "S’agissait-il d’un bilan de santé, d’un vaccin ou d’un certificat ? Beaucoup d’assurances voyage ne les couvrent pas. Lisez votre contrat avant de rassembler quoi que ce soit : Vagemo ne peut pas vous dire ce qui est couvert."
+
 #: travel/seasons_data.py
 msgid "Waterfalls, glaciers and hot pools, best seen by driving the ring road."
 msgstr "Cascades, glaciers et sources chaudes, à découvrir de préférence en parcourant la route circulaire."
@@ -8441,6 +8879,10 @@ msgstr "Ce que les avis disent du lit"
 #: travel/forms.py
 msgid "What to do"
 msgstr "Quoi faire"
+
+#: travel/claim_templates.py
+msgid "What travel insurers commonly ask for. Check your own policy."
+msgstr "Ce que les assurances voyage demandent le plus souvent. Vérifiez votre propre contrat."
 
 #: templates/legal/privacy.html
 msgid "What we do with it"
@@ -8704,6 +9146,10 @@ msgstr "Hiver"
 #: travel/pagedata_people.py
 msgid "With"
 msgstr "Avec"
+
+#: travel/models_claims.py
+msgid "Withdrawn"
+msgstr "Retirée"
 
 #: travel/models.py travel/views_money.py
 msgid "Work"
@@ -9114,6 +9560,10 @@ msgstr "Vos projets sont enregistrés. Ils deviennent plus utiles avec un ou deu
 msgid "Your plans, notes and other content stay yours. You give us permission to store and process them only to run the service for you, as the <a href=\"%(privacy_url)s\">privacy policy</a> describes."
 msgstr "Vos projets, vos notes et vos autres contenus restent à vous. Vous nous autorisez à les conserver et à les traiter uniquement pour vous fournir le service, comme le décrit la <a href=\"%(privacy_url)s\">politique de confidentialité</a>."
 
+#: travel/views_claims.py
+msgid "Your policy"
+msgstr "Votre contrat"
+
 #: templates/legal/privacy.html
 msgid "Your rights and controls"
 msgstr "Vos droits et vos moyens de contrôle"
@@ -9262,6 +9712,10 @@ msgstr "a supprimé une dépense : %(what)s"
 #, python-format
 msgid "deleted a payment: %(what)s"
 msgstr "a supprimé un paiement : %(what)s"
+
+#: travel/claims.py
+msgid "document"
+msgstr "document"
 
 #: travel/group_assistant.py
 #, python-format

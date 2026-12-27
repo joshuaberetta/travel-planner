@@ -1624,6 +1624,16 @@ class SiteLimits(models.Model):
 
 
 # More models, in their own files. Imported last: they refer to the ones above.
+from .models_claims import (  # noqa: E402, F401
+    Claim,
+    ClaimFile,
+    ClaimItem,
+    ClaimLog,
+    ClaimPayment,
+    ClaimVisit,
+    InsurancePolicy,
+    PolicyPeriod,
+)
 from .models_costs import TripCost, TripCostShare, TripReceipt  # noqa: E402, F401
 from .models_decide import (  # noqa: E402, F401
     Decision,

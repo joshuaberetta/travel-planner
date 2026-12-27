@@ -45,7 +45,15 @@ SECTIONS = [
         (),
         "plan",
     ),
-    ("money", _l("Money"), "wallet", "money", [], ("expense_", "settle"), "plan"),
+    (
+        "money",
+        _l("Money"),
+        "wallet",
+        "money",
+        [(_l("Spending"), "money"), (_l("Insurance claims"), "claims")],
+        ("expense_", "settle", "claim", "policy"),
+        "plan",
+    ),
     ("whats_on", _l("What's on"), "ticket", "whats_on", [], ("whats_on_",), "find"),
     (
         "bucket",
@@ -98,7 +106,7 @@ SECTIONS = [
         "drafts",
     ),
 ]
-MONEY_PAGES = {"money", "bookings"}
+MONEY_PAGES = {"money", "bookings", "claims"}
 
 
 def build(current: str, has_money: bool, badges: dict) -> dict:

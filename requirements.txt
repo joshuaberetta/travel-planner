@@ -18,4 +18,5 @@ sentry-sdk[django]>=3.1,<4
 Pillow>=11,<14
 # Excel export of a group trip's costs.
 openpyxl>=3.1,<4
+cryptography>=42  # claim files are encrypted where they are kept; see travel/vault.py
 pywebpush>=2.3,<3  # notifications on phones and browsers; see travel/push.py
