@@ -3,6 +3,7 @@
 
 from django.core import serializers
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from . import access, bucket, costs, decide, group, history, notes, now, tips
@@ -104,9 +105,36 @@ def delete_account(user) -> None:
     money, follows, tokens. Shared places stay (they hold no personal data).
 
     A group trip they organise is not taken from the others: it passes to
-    the member who joined first, and is only deleted if nobody else is on it."""
+    the member who joined first, and is only deleted if nobody else is on it.
+    Shared costs they paid or had a share of stay with the others, under
+    "Someone who left"."""
     for trip in Trip.objects.filter(owner=user, shared=True):
         heir = group.joined(trip).exclude(user=user).first()
         if heir is not None:
             group.hand_over(user, trip, heir)
+    _keep_shared_costs(user)
     user.delete()
+
+
+def _keep_shared_costs(user) -> None:
+    """What was paid and owed in a pot or group trip belongs to everyone in
+    it: one person leaving the site must not change what the others owe each
+    other. So where the person paid a cost or has a share, their place stays,
+    with no account behind it, and reads "Someone who left". Nothing that
+    names them is kept."""
+    from .models_group import TripMember
+
+    left = TripMember.Status.LEFT
+    for member in (
+        TripMember.objects.filter(user=user, trip__shared=True)
+        .exclude(trip__owner=user)  # theirs alone by now: it goes with them
+        .filter(Q(costs_paid__isnull=False) | Q(cost_shares__isnull=False))
+        .distinct()
+    ):
+        if member.status == TripMember.Status.JOINED:
+            group._take_out(member)
+        member.user = None
+        member.email = ""
+        member.status = left
+        member.muted = True
+        member.save()
