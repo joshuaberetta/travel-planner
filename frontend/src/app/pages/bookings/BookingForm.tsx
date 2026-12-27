@@ -38,14 +38,28 @@ function Legs({ name, start, kinds }: { name: string; start: string; kinds: [str
 
 export default function BookingForm({ heading, form, time_zones, cancel, delete_url, leg_kinds, ticket }: Props) {
   const hasTrips = (form.fields.trip?.choices?.length ?? 0) > 1;
+  const [kind, setKind] = useState(String(form.fields.kind?.value ?? ""));
+  // What the two times are called depends on what is booked.
+  const times: Record<string, [string, string]> = {
+    car: [t("Pick-up"), t("Return")],
+    lodging: [t("Check-in"), t("Check-out")],
+    restaurant: [t("Starts"), t("Ends")], experience: [t("Starts"), t("Ends")], ticket: [t("Starts"), t("Ends")], other: [t("Starts"), t("Ends")],
+  };
+  const [startLabel, endLabel] = times[kind] ?? [t("Departs"), t("Arrives")];
   return (
     <div className="narrow">
       <h1>{heading}</h1>
       <Form className="card form">
         <FormErrors form={form} />
         <HiddenFields form={{ ...form, order: form.order.filter((n) => n !== "legs") }} />
+        <div onChange={(ev) => { const el = ev.target as unknown as HTMLSelectElement; if (el.name === form.fields.kind?.html_name) setKind(el.value); }}>
+          <Fields form={form} names={["kind", "title", "provider", "reference", "origin", "destination"]} />
+        </div>
+        <Field field={form.fields.starts_at} label={startLabel} />
+        <Field field={form.fields.start_tz} />
+        <Field field={form.fields.ends_at} label={endLabel} />
+        <Field field={form.fields.end_tz} />
         <Fields form={form} names={[
-          "kind", "title", "provider", "reference", "origin", "destination", "starts_at", "start_tz", "ends_at", "end_tz",
           "seat", "party_size", "phone", "link", "cost", "currency", "stay", ...(hasTrips ? ["trip"] : []),
         ]} />
         <fieldset className="legs-edit">

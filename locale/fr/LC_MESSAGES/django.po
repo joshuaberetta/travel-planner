@@ -24,6 +24,16 @@ msgstr " en %(country)s"
 msgid "%(action)s %(kind)s “%(label)s”"
 msgstr "%(action)s : %(kind)s « %(label)s »"
 
+#: travel/handovers.py
+#, python-format
+msgid "%(action)s %(when)s"
+msgstr "%(action)s %(when)s"
+
+#: travel/notes.py
+#, python-format
+msgid "%(action)s: %(what)s"
+msgstr "%(action)s : %(what)s"
+
 #: travel/visa.py
 #, python-format
 msgid "%(booking)s leaves on %(leaves)s, and the last legal day is %(day)s. Move the booking or get an extension. %(closing)s"
@@ -1961,6 +1971,14 @@ msgstr "Modifications"
 msgid "Charged in"
 msgstr "Débité en"
 
+#: travel/handovers.py
+msgid "Check in"
+msgstr "Arrivée"
+
+#: travel/handovers.py
+msgid "Check out"
+msgstr "Départ du logement"
+
 #: travel/seasons_data.py
 msgid "Cherry blossom, moving north through the month."
 msgstr "Les cerisiers en fleurs, qui remontent vers le nord au fil du mois."
@@ -2459,6 +2477,10 @@ msgstr "Voyage supprimé : « %(title)s ». Ses séjours sont toujours dans
 #: travel/countries.py
 msgid "Denmark"
 msgstr "Danemark"
+
+#: travel/handovers.py
+msgid "Depart"
+msgstr "Départ"
 
 #: travel/forms.py travel/models.py
 msgid "Departs or checks in"
@@ -5581,6 +5603,10 @@ msgstr "Choisissez quelqu’un qui a rejoint le voyage."
 msgid "Pick strong, fine, weak or unknown."
 msgstr "Choisissez fort, correct, faible ou inconnu."
 
+#: travel/handovers.py
+msgid "Pick up"
+msgstr "Retrait"
+
 #: travel/history.py
 msgid "Pick visited or lived there."
 msgstr "Choisissez « Visité » ou « Vécu sur place »."
@@ -5991,6 +6017,10 @@ msgstr "Restauration de la version du %(date)s"
 #, python-format
 msgid "Restored the version of %(date)s."
 msgstr "Version du %(date)s restaurée."
+
+#: travel/handovers.py
+msgid "Return"
+msgstr "Restitution"
 
 #: travel/seasons_data.py
 msgid "Rhododendron forests in flower."
@@ -7797,6 +7827,10 @@ msgstr "Pour ne plus la recevoir : %(url)s"
 msgid "To stop these emails for this trip, mute it under \"Your part\" on the trip's page."
 msgstr "Pour ne plus recevoir ces e-mails pour ce voyage, coupez-les sous « Votre part » sur la page du voyage."
 
+#: travel/handovers.py
+msgid "Today"
+msgstr "Aujourd’hui"
+
 #: travel/nav.py
 msgid "Together"
 msgstr "Ensemble"
@@ -7819,6 +7853,10 @@ msgid "Told %(count)s person."
 msgid_plural "Told %(count)s people."
 msgstr[0] "%(count)s personne prévenue."
 msgstr[1] "%(count)s personnes prévenues."
+
+#: travel/handovers.py
+msgid "Tomorrow"
+msgstr "Demain"
 
 #: travel/notes.py travel/notify.py
 #, python-format

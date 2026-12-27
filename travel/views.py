@@ -30,6 +30,7 @@ from . import (
     findings,
     forms_json,
     geocoding,
+    handovers,
     journeys,
     known,
     limits,
@@ -149,31 +150,36 @@ def _travel_marks(user, data: dict) -> list:
         return []
     shown = {p["id"] for p in data["people"]}
     rows = []
-    mine = Booking.objects.filter(owner=user, kind__in=Booking.TRANSPORT + Booking.PLANS)
+    kinds = Booking.TRANSPORT + Booking.PLANS + tuple(handovers.ENDS)
+    mine = Booking.objects.filter(owner=user, kind__in=kinds)
     for b in mine.prefetch_related("people"):
-        day = b.local_start.date()
         who = {p.pk for p in b.people.all()} & shown or {user.person.pk}
-        for n, person in enumerate(sorted(who)):
-            rows.append(
-                {
-                    "id": -(b.pk * 64 + n),
-                    "person": person,
-                    "stay": None,
-                    "title": f"{journeys.ICONS.get(b.kind, '•')} {b.route or b.name} "
-                    f"{b.local_start:%H:%M}",
-                    "place": None,
-                    "start": day.isoformat(),
-                    "end": day.isoformat(),
-                    "end_exclusive": (day + timedelta(days=1)).isoformat(),
-                    "date_precision": "exact",
-                    "dates_label": pagedata.booking_row(b, readonly=True)["when"],
-                    "category": "personal",
-                    "status": "confirmed",
-                    "url": reverse("travel:booking_edit", args=[b.code]),
-                    "booking": True,
-                    "plan": b.kind in Booking.PLANS,
-                }
-            )
+        # A hire and a place to stay are marked where they start and where
+        # they end: picking up and returning, checking in and out.
+        ends = handovers.moments(b) if b.kind in handovers.ENDS else [("", b.local_start)]
+        for m, (action, at) in enumerate(ends):
+            day = at.date()
+            what = f"{handovers.LABELS[action]}: {b.name}" if action else b.route or b.name
+            for n, person in enumerate(sorted(who)):
+                rows.append(
+                    {
+                        "id": -(b.pk * 64 + m * 32 + n),
+                        "person": person,
+                        "stay": None,
+                        "title": f"{journeys.ICONS.get(b.kind, '•')} {what} {at:%H:%M}",
+                        "place": None,
+                        "start": day.isoformat(),
+                        "end": day.isoformat(),
+                        "end_exclusive": (day + timedelta(days=1)).isoformat(),
+                        "date_precision": "exact",
+                        "dates_label": pagedata.booking_row(b, readonly=True)["when"],
+                        "category": "personal",
+                        "status": "confirmed",
+                        "url": reverse("travel:booking_edit", args=[b.code]),
+                        "booking": True,
+                        "plan": b.kind in Booking.PLANS,
+                    }
+                )
     return rows
 
 

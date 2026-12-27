@@ -24,6 +24,16 @@ msgstr " في %(country)s"
 msgid "%(action)s %(kind)s “%(label)s”"
 msgstr "%(action)s %(kind)s «%(label)s»"
 
+#: travel/handovers.py
+#, python-format
+msgid "%(action)s %(when)s"
+msgstr "%(action)s %(when)s"
+
+#: travel/notes.py
+#, python-format
+msgid "%(action)s: %(what)s"
+msgstr "%(action)s: %(what)s"
+
 #: travel/visa.py
 #, python-format
 msgid "%(booking)s leaves on %(leaves)s, and the last legal day is %(day)s. Move the booking or get an extension. %(closing)s"
@@ -2073,6 +2083,14 @@ msgstr "التغييرات"
 msgid "Charged in"
 msgstr "خُصم بعملة"
 
+#: travel/handovers.py
+msgid "Check in"
+msgstr "تسجيل الوصول"
+
+#: travel/handovers.py
+msgid "Check out"
+msgstr "تسجيل المغادرة"
+
 #: travel/seasons_data.py
 msgid "Cherry blossom, moving north through the month."
 msgstr "أزهار الكرز، تتقدم شمالًا على مدار الشهر."
@@ -2575,6 +2593,10 @@ msgstr "تم حذف «%(title)s». وما زالت إقاماتها في خطت�
 #: travel/countries.py
 msgid "Denmark"
 msgstr "الدانمرك"
+
+#: travel/handovers.py
+msgid "Depart"
+msgstr "المغادرة"
 
 #: travel/forms.py travel/models.py
 msgid "Departs or checks in"
@@ -5709,6 +5731,10 @@ msgstr "يلزم اختيار شخص انضم إلى الرحلة."
 msgid "Pick strong, fine, weak or unknown."
 msgstr "يلزم اختيار قوي أو مقبول أو ضعيف أو غير معروف."
 
+#: travel/handovers.py
+msgid "Pick up"
+msgstr "الاستلام"
+
 #: travel/history.py
 msgid "Pick visited or lived there."
 msgstr "يلزم اختيار زيارة أو سكن."
@@ -6123,6 +6149,10 @@ msgstr "استعادة نسخة %(date)s"
 #, python-format
 msgid "Restored the version of %(date)s."
 msgstr "تمت استعادة نسخة %(date)s."
+
+#: travel/handovers.py
+msgid "Return"
+msgstr "الإرجاع"
 
 #: travel/seasons_data.py
 msgid "Rhododendron forests in flower."
@@ -7933,6 +7963,10 @@ msgstr "لإيقافها: %(url)s"
 msgid "To stop these emails for this trip, mute it under \"Your part\" on the trip's page."
 msgstr "لإيقاف هذه الرسائل لهذه الرحلة، يمكن كتمها ضمن «مشاركتك» في صفحة الرحلة."
 
+#: travel/handovers.py
+msgid "Today"
+msgstr "اليوم"
+
 #: travel/nav.py
 msgid "Together"
 msgstr "معًا"
@@ -7959,6 +7993,10 @@ msgstr[2] "أُبلغ شخصان."
 msgstr[3] "أُبلغ %(count)s أشخاص."
 msgstr[4] "أُبلغ %(count)s شخصًا."
 msgstr[5] "أُبلغ %(count)s شخص."
+
+#: travel/handovers.py
+msgid "Tomorrow"
+msgstr "غدًا"
 
 #: travel/notes.py travel/notify.py
 #, python-format

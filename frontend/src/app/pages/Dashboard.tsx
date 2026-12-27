@@ -1,4 +1,5 @@
 import { Bookings, type BookingData } from "@/components/Bookings";
+import { Handovers, type HandoverDay } from "@/components/Handovers";
 import { PageHead } from "@/components/bits";
 import { Findings, type FindingData } from "@/components/Finding";
 import { MoneySummary, type TotalsData } from "@/components/Money";
@@ -15,14 +16,14 @@ interface Props {
   next_stay: { label: string; url: string; where: string; dates: string; days: number } | null;
   actions: Action[];
   name_hint?: string;
-  bookings: BookingData[] | null;
+  bookings: BookingData[] | null; handovers?: HandoverDay[];
   trip_budgets: TripBudget[];
   totals: TotalsData | null;
 }
 
 const away = (days: number) => (days < 0 ? t("overdue") : days === 0 ? t("today") : days === 1 ? t("tomorrow") : tn("in {n} day", "in {n} days", days));
 
-export default function Dashboard({ home, year, has_money, todo, todo_count, on, on_url, next_stay, actions, name_hint, bookings, trip_budgets, totals }: Props) {
+export default function Dashboard({ home, year, has_money, todo, todo_count, on, on_url, next_stay, actions, name_hint, bookings, handovers, trip_budgets, totals }: Props) {
   return (
     <>
       <PageHead title={t("Dashboard")} />
@@ -39,6 +40,8 @@ export default function Dashboard({ home, year, has_money, todo, todo_count, on,
       ) : (
         <p className="empty"><T text="Nothing coming up yet. <a>Add a stay</a> and this page fills in around it." a={<a href="/stays/new/" />} /></p>
       )}
+
+      <Handovers days={handovers} />
 
       {on && on.length > 0 && (
         <>

@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import agent_rules, billing, dashboard, findings, money, pagedata, whatson
+from . import agent_rules, billing, dashboard, findings, handovers, money, pagedata, whatson
 from .models import Status
 from .pages import render_page, url
 
@@ -58,6 +58,7 @@ def dashboard_view(request):
     props["name_hint"] = dashboard.name_hint(user)
     actions = dashboard.actions(user)
     if has_money:
+        props["handovers"] = handovers.rows(user)
         props["bookings"] = [
             pagedata.booking_row(b, context=True) for b in dashboard.upcoming_bookings(user)
         ]
