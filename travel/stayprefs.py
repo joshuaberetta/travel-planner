@@ -6,6 +6,7 @@ pages or to an outside agent's link.
 A check on one place is what was found about it, with where that was read:
 never a guess, so a place nobody has looked into says "not checked yet"."""
 
+import json
 from urllib.parse import urlparse
 
 from django.utils import timezone
@@ -41,6 +42,22 @@ def tidy(raw, most: int = LENGTH) -> str:
     return " ".join(str(raw or "").split())[:most]
 
 
+def as_list(raw):
+    """A list that arrived as text, from a client that doesn't know the
+    argument yet: a JSON list, or one item on each line."""
+    if not isinstance(raw, str):
+        return raw
+    text = raw.strip()
+    if text[:1] in "[{":
+        try:
+            found = json.loads(text)
+        except ValueError:
+            pass
+        else:
+            return found if isinstance(found, list) else [found]
+    return [line.lstrip("-•* ").strip() for line in text.splitlines() if line.strip()]
+
+
 def _unique(names) -> list[str]:
     kept: dict[str, str] = {}
     for raw in names:
@@ -61,6 +78,7 @@ def replace(user, must_check=None, ask_for=None) -> dict:
     for field, names in (("stay_checks", must_check), ("stay_requests", ask_for)):
         if names is None:
             continue
+        names = as_list(names)
         if not isinstance(names, list | tuple):
             raise ServiceError(_("Give a list of short lines."))
         kept = _unique(names)
@@ -116,6 +134,7 @@ def _source(raw) -> str:
 def clean(raw) -> list[dict]:
     """Checks as an assistant or person gives them:
     [{"what": "What reviews say about the bed", "found": "...", "source": url}]."""
+    raw = as_list(raw)
     if not isinstance(raw, list | tuple) or len(raw) > MOST:
         raise ServiceError(_("Give the checks as a short list."))
     today, out = timezone.localdate().isoformat(), []
