@@ -7,7 +7,7 @@ interface Props { back: string; exclusions: string; has_policy: boolean }
 /** Start a claim: one illness or injury, however many visits it takes. */
 export default function ClaimNew({ back, exclusions, has_policy }: Props) {
   return (
-    <div className="narrow">
+    <div className="narrow claim-pages">
       <Back href={back}>{t("Insurance claims")}</Back>
       <h1>{t("New claim")}</h1>
       <p className="lede">{t("One claim is one illness or injury. It can hold several visits: a clinic, a hospital and the pharmacies.")}</p>

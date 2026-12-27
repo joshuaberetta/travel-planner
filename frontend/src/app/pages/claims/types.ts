@@ -4,7 +4,7 @@ export interface Question { key: string; text: string; source: string; answer: s
 export interface Item {
   id: number; kind: string; label: string; hint: string; own: boolean;
   state: "missing" | "incomplete" | "complete" | "skipped";
-  problems: string[]; dated: boolean; date: string; questions: Question[]; files: FileRow[]; prompts: string[];
+  problems: string[]; dated: boolean; date: string; questions: Question[]; files: FileRow[]; prompts: string[]; outdated?: boolean;
 }
 export interface Payment { id: number; amount: string; currency: string; paid_on: string; expense: string; items: Item[] }
 export interface Visit {

@@ -105,12 +105,14 @@ def entries(claim: Claim, only=None) -> list[Entry]:
     template = claim_templates.get(claim.template)
     visits = {v.pk: v for v in claim.visits.all()}
     wanted = None if only is None else {int(pk) for pk in only}
+    rank = {document["kind"]: n for n, document in enumerate(template["documents"])}
     items = sorted(
         claim.items.filter(skipped=False).prefetch_related("files"),
         key=lambda i: (
             visits[i.visit_id].date.toordinal() if i.visit_id in visits else 10**7,
             i.visit_id or 0,
             i.payment_id or 0,
+            rank.get(i.kind, len(rank)),
             i.pk,
         ),
     )

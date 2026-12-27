@@ -734,6 +734,11 @@ msgstr "%(what)s : une date comme 2027-03-06."
 
 #: travel/claims.py
 #, python-format
+msgid "%(what)s: not checked yet."
+msgstr "%(what)s : pas encore vérifié."
+
+#: travel/claims.py
+#, python-format
 msgid "%(who)s%(what)s missing."
 msgstr "%(who)s%(what)s : document manquant."
 

@@ -131,12 +131,49 @@ class ChecklistTests(Base):
         self.assertIn("Pharmacy B: Itemised invoice missing.", claims.missing(self.claim))
         self.assertNotIn("Clinic A: Itemised invoice missing.", claims.missing(self.claim))
 
-    def test_a_report_dated_before_the_results_asks_for_an_updated_one(self):
-        report, results = self.item("report", self.clinic), self.item("results", self.clinic)
-        claims.answer_item(self.ana, self.claim, report.pk, {"document_date": "2027-03-03"})
-        self.assertEqual(self.row(report)["prompts"], [])
-        claims.answer_item(self.ana, self.claim, results.pk, {"document_date": "2027-03-05"})
-        self.assertIn("updated report", self.row(report)["prompts"][0])
+    def test_a_report_dated_before_the_results_stays_to_sort_out(self):
+        report = self.item("report", self.clinic)
+        results = self.item("results", self.clinic)
+        claims.add_file(self.ana, report, "report.pdf", PDF)
+        claims.add_file(self.ana, results, "results.pdf", PDF)
+        rows = claims.checklist(self.claim)["visits"][0]["items"]
+        self.assertEqual(rows[0]["id"], report.pk)  # the report always leads the visit
+        yes = {q["key"]: "yes" for q in rows[0]["questions"]}
+        claims.answer_item(self.ana, self.claim, report.pk, {**yes, "document_date": "2026-03-03"})
+        claims.answer_item(self.ana, self.claim, results.pk, {"document_date": "2026-03-05"})
+
+        def row():
+            sheet = claims.checklist(self.claim)
+            found = next(r for r in sheet["visits"][0]["items"] if r["id"] == report.pk)
+            return found, [line for line in sheet["missing"] if "dated before" in line]
+
+        found, lines = row()
+        self.assertEqual((found["state"], found["outdated"]), ("incomplete", True))
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].startswith("Clinic A: "))
+        self.assertEqual(claims.missing(self.claim), claims.checklist(self.claim)["missing"])
+        # She says this one will do: it is complete, until its date changes.
+        self.client.force_login(self.ana)
+        self.client.post(
+            reverse("travel:claim_detail", args=[self.claim.code]),
+            {"do": "current", "id": report.pk},
+        )
+        found, lines = row()
+        self.assertEqual((found["state"], found["outdated"], lines), ("complete", False, []))
+        claims.answer_item(self.ana, self.claim, report.pk, {**yes, "document_date": "2026-03-04"})
+        self.assertEqual(row()[0]["state"], "incomplete")
+        # An updated report, dated after the results, settles it; so does "not needed".
+        claims.answer_item(self.ana, self.claim, report.pk, {**yes, "document_date": "2026-03-06"})
+        self.assertEqual(row()[0]["state"], "complete")
+        claims.answer_item(self.ana, self.claim, report.pk, {**yes, "document_date": "2026-03-03"})
+        claims.skip_item(self.ana, self.claim, report.pk, True)
+        self.assertEqual(row()[1], [])
+
+    def test_an_unchecked_document_is_named_in_what_is_left(self):
+        claims.add_file(self.ana, self.item("invoice", self.b, self.paid_b), "b.pdf", PDF)
+        lines = claims.checklist(self.claim)["missing"]
+        self.assertIn("Pharmacy B: Itemised invoice: not checked yet.", lines)
+        self.assertFalse([line for line in lines if line.endswith("tick what it says.")])
 
     def test_skipping_adding_and_what_changes_with_the_claim(self):
         own = claims.add_item(self.ana, self.claim, "Referral letter")
@@ -483,6 +520,48 @@ class PacketTests(Base):
             self.assertEqual(z.namelist(), ["01 report.pdf", "02 bank.jpg", "03 invoice.pdf"])
             self.assertEqual(z.read("02 bank.jpg"), self.jpeg)
             self.assertEqual(z.read("01 report.pdf"), self.pdf)
+
+    def test_the_downloads_hold_every_page_of_every_original_untouched(self):
+        from reportlab.pdfgen import canvas
+
+        def pages_of(words):
+            out = io.BytesIO()
+            sheet = canvas.Canvas(out, pagesize=(300, 500))
+            for word in words:
+                sheet.drawString(40, 400, word)
+                sheet.showPage()
+            sheet.save()
+            return out.getvalue()
+
+        long = pages_of(["Results one", "Results two", "Results three"])
+        claims.add_file(self.ana, self.item("results", self.clinic), "results.pdf", long)
+        self.client.force_login(self.ana)
+        built = pages.props(
+            self.client, reverse("travel:claim_packet", args=[self.claim.code]) + "?build=1"
+        )["built"]
+        packet = self.read(self.client.get(built["parts"][0]["url"]).content)
+        # Cover, then report, results (three pages), the photo, the invoice.
+        self.assertEqual(len(packet.pages), 7)
+        text = [page.extract_text().strip() for page in packet.pages]
+        self.assertEqual(text[2:5], ["Results one", "Results two", "Results three"])
+        original = self.read(long)
+        for copied, source in zip(packet.pages[2:5], original.pages, strict=True):
+            self.assertEqual(copied.get_contents().get_data(), source.get_contents().get_data())
+            self.assertEqual(copied.mediabox, source.mediabox)
+        self.assertEqual([i.data for i in packet.pages[5].images], [self.jpeg])
+        cover = text[0]
+        self.assertIn("80.00 EUR", cover)
+        self.assertIn("99.90 EUR", cover)
+        names = ["report.pdf", "results.pdf", "bank.jpg", "invoice.pdf"]
+        self.assertEqual(sorted(names, key=cover.index), names)
+        got = self.client.get(built["zip"])
+        with zipfile.ZipFile(io.BytesIO(got.content)) as z:
+            self.assertEqual(
+                z.namelist(), ["01 report.pdf", "02 results.pdf", "03 bank.jpg", "04 invoice.pdf"]
+            )
+            self.assertEqual(z.read("02 results.pdf"), long)
+            self.assertEqual(z.read("03 bank.jpg"), self.jpeg)
+            self.assertEqual(z.read("04 invoice.pdf"), self.pdf)
 
     def test_only_what_was_asked_for_and_split_for_email(self):
         from unittest import mock

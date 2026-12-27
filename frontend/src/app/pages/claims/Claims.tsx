@@ -9,7 +9,7 @@ interface Props { policy: PolicyProps | null; claims: Row[]; connector: boolean;
 export default function Claims({ policy, claims, connector, urls }: Props) {
   const current = policy?.periods.find((p) => p.now);
   return (
-    <div className="narrow">
+    <div className="narrow claim-pages">
       <h1>{t("Insurance claims")}</h1>
       <p className="lede">{t("What to collect before you leave the clinic, what is still missing, and by when. Only you can see this: it is never shared with followers, groups or anyone else.")}</p>
       <section className="card">

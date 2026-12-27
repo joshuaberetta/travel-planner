@@ -81,7 +81,7 @@ export default function Claim(p: Props) {
               {pay.items.map((i) => <ItemCard key={i.id} item={i} to={urls.self} upload={urls.upload} />)}
             </div>
           ))}
-          <details>
+          <details key={`pay-${v.payments.length}`}>
             <summary>{t("Add a payment")}</summary>
             <Form action={urls.self} keepScroll className="form">
               <input type="hidden" name="do" value="payment" />
@@ -113,7 +113,7 @@ export default function Claim(p: Props) {
 
       <section className="card form" aria-labelledby="add-visit">
         <h2 id="add-visit">{t("Add a visit")}</h2>
-        <Form action={urls.self} keepScroll>
+        <Form action={urls.self} keepScroll key={`visit-${p.visits.length}`}>
           <input type="hidden" name="do" value="visit" />
           <p><label htmlFor="visit-provider">{t("Where")}</label><input id="visit-provider" name="provider" maxLength={120} required autoComplete="off" /></p>
           <div className="claim-row">
@@ -124,7 +124,7 @@ export default function Claim(p: Props) {
           <p><label><input type="checkbox" name="tests" /> {t("Tests were done (blood, scans, X-rays)")}</label></p>
           <div className="form-actions"><button type="submit" className="button secondary">{t("Add visit")}</button></div>
         </Form>
-        <Form action={urls.self} keepScroll>
+        <Form action={urls.self} keepScroll key={`item-${p.counts.missing + p.counts.incomplete + p.counts.complete + p.counts.skipped}`}>
           <input type="hidden" name="do" value="item" />
           <p><label htmlFor="item-label">{t("Another document this claim needs")}</label><input id="item-label" name="label" maxLength={120} required autoComplete="off" /></p>
           <div className="form-actions"><button type="submit" className="button secondary">{t("Add to the list")}</button></div>
@@ -161,7 +161,7 @@ export default function Claim(p: Props) {
             ))}
           </ul>
         )}
-        <Form action={urls.self} keepScroll>
+        <Form action={urls.self} keepScroll key={`log-${p.log.length}`}>
           <input type="hidden" name="do" value="log" />
           <div className="claim-row">
             <p><label htmlFor="log-kind">{t("What happened")}</label>
