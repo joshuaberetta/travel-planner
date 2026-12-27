@@ -115,6 +115,14 @@ class AddTests(Base):
             whatson.add(self.lian, self.lisbon, {**data, "url": "https://example.com/jazz"})
         self.assertEqual(self.titles(self.jody), [["Jazz in the park"]])
 
+    def test_one_person_can_have_many_coming_up_but_not_without_end(self):
+        for n in range(whatson.MOST_OPEN):
+            data = {"title": f"Coffee {n}", "kind": "meetup", "starts": self.day(12 + n)}
+            whatson.add(self.lian, self.lisbon, data)
+        self.assertGreaterEqual(whatson.MOST_OPEN, 40)
+        with self.assertRaises(services.ServiceError):
+            self.meetup(self.lian, n=200)
+
     def test_days_must_be_ahead(self):
         for n in (-2, 500):
             with self.assertRaises(services.ServiceError):
