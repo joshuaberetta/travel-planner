@@ -12,7 +12,7 @@ from datetime import date, timedelta
 from django.conf import settings
 from django.utils import timezone
 
-from . import agent, agent_rules, findings, services, trips
+from . import agent, agent_rules, findings, services, stayprefs, trips
 from .mcp import DATE, Tool, _schema
 from .models import Finding, PlaceBrief
 
@@ -63,6 +63,7 @@ def _list_todo(user, arguments: dict, channel: str = "mcp") -> dict:
             "home_airports": p.home_airports,
             "interests": p.interests,
             "travel_style": p.travel_style,
+            "places_to_stay": stayprefs.prefs(user),
         },
         "upcoming_stays": [
             {

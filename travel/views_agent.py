@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from . import (
     agent,
@@ -21,11 +21,13 @@ from . import (
     pagedata,
     pagedata_decide,
     pagedata_group,
+    stayprefs,
 )
 from .dates import write
 from .forms import OwnStepForm, TravelDetailsForm
 from .models import AgentRun, Finding, Profile, Trip
 from .pages import render_page, url
+from .services import ServiceError
 
 ACTIONS = {
     "done": Finding.State.DONE,
@@ -130,6 +132,49 @@ def _details_page(request, form):
         },
         title=_("Travel details"),
         status=422 if form.is_bound else 200,
+    )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def stay_prefs(request):
+    """What you look for in a place to stay: two short lists, yours alone."""
+    user = request.user
+    if request.method == "POST":
+        which, do = request.POST.get("list", ""), request.POST.get("do")
+        try:
+            for line in request.POST.getlist("line")[: stayprefs.MOST]:
+                done = stayprefs.change(
+                    user,
+                    which,
+                    add=line if do == "add" else "",
+                    remove=line if do == "remove" else "",
+                )
+                if done and do == "add":
+                    messages.success(request, _("Added “%(name)s”.") % {"name": done})
+                elif done:
+                    messages.success(request, _("Took “%(name)s” off.") % {"name": done})
+        except ServiceError as exc:
+            messages.error(request, str(exc))
+        return redirect("travel:stay_prefs")
+    kept = stayprefs.prefs(user)
+    lists = []
+    for which, key in (("check", "must_check"), ("ask", "ask_for")):
+        have = {k.casefold() for k in kept[key]}
+        lists.append(
+            {
+                "list": which,
+                "lines": kept[key],
+                "suggested": [
+                    str(s) for s in stayprefs.SUGGESTED[which] if str(s).casefold() not in have
+                ],
+            }
+        )
+    return render_page(
+        request,
+        "todo/StayPrefs",
+        {"lists": lists, "request_text": stayprefs.request_text(user), "most": stayprefs.MOST},
+        title=_("Places to stay"),
     )
 
 

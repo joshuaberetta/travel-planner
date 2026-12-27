@@ -30,7 +30,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import flex
+from . import flex, stayprefs
 from .models_board import Board, BoardChange, Card, CardComment, Offer, Party, Via
 from .services import NotFound, ServiceError
 
@@ -737,7 +737,15 @@ def threads(user) -> list[dict]:
                     "waiting_name": name_of(b, c.waiting_on),
                     "settled": settled(c),
                     "updated": c.updated.isoformat(timespec="minutes"),
-                    "offers": [offer_dict(b, o, now) for o in rows],
+                    "offers": [
+                        offer_dict(b, o, now)
+                        | {
+                            "stay_checks": stayprefs.report(user, o)
+                            if c.need == Card.Need.LODGING or o.checks
+                            else []
+                        }
+                        for o in rows
+                    ],
                 }
             )
     return list(groups.values())

@@ -128,6 +128,7 @@ urlpatterns = [
     path("sharing/", views_sharing.sharing_view, name="sharing"),
     path("todo/", views_agent.todo, name="todo"),
     path("todo/details/", views_agent.details, name="todo_details"),
+    path("todo/places-to-stay/", views_agent.stay_prefs, name="stay_prefs"),
     path("todo/research/", views_agent.research_now, name="todo_research"),
     path("todo/new/", views_agent.step_create, name="todo_new"),
     path("todo/<int:pk>/edit/", views_agent.step_edit, name="todo_edit"),

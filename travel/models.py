@@ -304,6 +304,10 @@ class Profile(models.Model):
     passport_expiries = models.JSONField(default=dict, blank=True)
     # Expense categories of their own, kept before they are used (travel.money).
     expense_categories = models.JSONField(default=list, blank=True)
+    # Places to stay: what must be checked before one is chosen, and what to
+    # ask for when booking (travel.stayprefs). Private; no reason is kept.
+    stay_checks = models.JSONField(default=list, blank=True, editable=False)
+    stay_requests = models.JSONField(default=list, blank=True, editable=False)
     home_airports = models.CharField(max_length=60, blank=True, help_text=_l("e.g. “CPT, LIS”."))
     interests = models.CharField(
         max_length=200,

@@ -15,7 +15,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from . import access, billing, contacts, invites, notify, plan_checks, present, wall
+from . import access, billing, contacts, invites, notify, plan_checks, present, stayprefs, wall
 from .forms import TravelDetailsForm
 from .geocoding import get_or_create_place
 from .mcp import (
@@ -417,6 +417,9 @@ def _my_details(user) -> dict:
         "home_airports": p.home_airports,
         "interests": p.interests,
         "travel_style": p.travel_style,
+        # For any place to stay being looked for or booked: must_check before one
+        # is chosen, ask_for when booking. Private to the user.
+        "places_to_stay": {**stayprefs.prefs(user), "request_text": stayprefs.request_text(user)},
     }
 
 
@@ -437,7 +440,9 @@ def _update_my_details(user, arguments: dict, channel: str = "mcp") -> dict:
             data[f"expiry_{str(code).strip().upper()}"] = str(day or "")
         given["passport_expiries"] = each
     name = _text(arguments, "name")
-    if not given and not name:
+    stays = {k: arguments[k] for k in ("stay_must_check", "stay_ask_for") if k in arguments}
+    stays = {k: v for k, v in stays.items() if v is not None}
+    if not given and not name and not stays:
         raise RpcError(INVALID_PARAMS, "Nothing to change: give at least one field")
     # Before the form: checking it writes the new values onto the profile in memory.
     before = _my_details(user)
@@ -447,6 +452,8 @@ def _update_my_details(user, arguments: dict, channel: str = "mcp") -> dict:
 
     def run(dry):
         form.save()
+        if stays:
+            stayprefs.replace(user, stays.get("stay_must_check"), stays.get("stay_ask_for"))
         if name:
             person.name = name[: Person._meta.get_field("name").max_length]
             person.save(update_fields=["name"])
@@ -544,7 +551,11 @@ TOOLS = [
         description=(
             "The user's display name and private travel details (nationalities, "
             "passport expiry, home airports, interests, travel style). The to-do "
-            "list's entry and passport checks need nationalities and passport expiry."
+            "list's entry and passport checks need nationalities and passport expiry. "
+            "places_to_stay has what the user wants checked about any place to stay "
+            "(must_check) and what to ask it for when booking (ask_for): read it before "
+            "researching, comparing or booking a hotel, flat or other place to stay, and "
+            "report on every must_check line with a source."
         ),
         input_schema=_schema({}),
         scope="read",
@@ -581,6 +592,23 @@ TOOLS = [
                 "home_airports": {"type": "string", "description": "e.g. 'CPT, LIS'"},
                 "interests": {"type": "string"},
                 "travel_style": {"type": "string"},
+                "stay_must_check": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": (
+                        "Places to stay: the whole list of what must be checked before one "
+                        "is chosen, e.g. 'What reviews say about the bed'. Short lines, no "
+                        "reasons. Replaces the list; [] clears it"
+                    ),
+                },
+                "stay_ask_for": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": (
+                        "Places to stay: the whole list of what to ask the place for when "
+                        "booking, e.g. 'A room on an upper floor'. Replaces the list"
+                    ),
+                },
                 "dry_run": DRY_RUN,
             }
         ),
