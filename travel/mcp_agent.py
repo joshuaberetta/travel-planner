@@ -303,7 +303,11 @@ def _get_place_guide(user, arguments: dict, channel: str = "mcp") -> dict:
                 "so every traveller going there in that season can read it."
             ),
         }
-    return {"guide": guides.guide_dict(guide)}
+    return {
+        "guide": guides.guide_dict(guide),
+        # Whether save_place_guide would replace it now, for this user.
+        "can_replace": guides.can_replace(user, guide),
+    }
 
 
 def _save_place_guide(user, arguments: dict, channel: str = "mcp") -> dict:
@@ -312,13 +316,13 @@ def _save_place_guide(user, arguments: dict, channel: str = "mcp") -> dict:
 
     country, city, season, language = _guide_key(arguments)
     existing = guides.find(country, city, season, language)
-    if existing and existing.language == language and not guides.stale(existing):
+    if existing and existing.language == language and not guides.can_replace(user, existing):
         raise services.ServiceError(
-            f"A guide checked on {existing.checked_at:%-d %b %Y} exists; it can be "
-            "replaced once it is stale.",
+            f"A guide checked on {existing.checked_at:%-d %b %Y} exists. Whoever wrote it "
+            "can correct it; anyone else can replace it once it is stale.",
         )
     data = {**arguments, "season": arguments.get("season_notes", "")}
-    guide = guides.save(country, city, season, language, data, PlaceGuide.By.CONNECTOR)
+    guide = guides.save(country, city, season, language, data, PlaceGuide.By.CONNECTOR, writer=user)
     if guide is None:
         raise services.ServiceError(
             "Not saved: a guide needs at least four sections of a few sentences each "
@@ -355,7 +359,9 @@ TOOLS = [
             "traveller: about the place only, nothing about the user. Each section is "
             "a few plain-text paragraphs. Never invent opening hours or prices. Needs "
             "at least four sections and one source link. Only when none exists in that "
-            "language or the existing one is stale."
+            "language or the existing one is stale; a guide this user's assistant wrote "
+            "can be corrected at any time by saving the whole chapter again, with every "
+            "section and source, as it replaces the old one."
         ),
         input_schema=_schema(
             {
