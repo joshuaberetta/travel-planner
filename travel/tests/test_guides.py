@@ -177,11 +177,11 @@ class PageTests(Base):
 
 
 class ConnectorTests(Base):
-    def call(self, name, scopes=("read", "write"), **arguments):
+    def call(self, name, scopes=("read", "write"), user=None, **arguments):
         from travel import mcp
 
         result = mcp._tools_call(
-            self.ann, set(scopes), {"name": name, "arguments": arguments}, "mcp"
+            user or self.ann, set(scopes), {"name": name, "arguments": arguments}, "mcp"
         )
         return json.loads(result["content"][0]["text"]), bool(result.get("isError"))
 
@@ -202,8 +202,26 @@ class ConnectorTests(Base):
         self.assertEqual((guide.researched_by, sorted(guide.sections)), (
             "connector", ["areas", "customs", "food", "history", "how", "season"],
         ))  # fmt: skip
-        _data, failed = self.call("save_place_guide", **key, **chapter, season_notes=LONG)
-        self.assertTrue(failed)  # fresh: not replaced
+        # Fresh: whoever wrote it can correct it, nobody else can replace it.
+        fixed = {**chapter, "history": LONG + " Corrected."}
+        _data, failed = self.call("save_place_guide", **key, **fixed, season_notes=LONG)
+        self.assertFalse(failed)
+        self.assertTrue(PlaceGuide.objects.get().sections["history"].endswith("Corrected."))
+        _data, failed = self.call(
+            "save_place_guide", user=self.bob, **key, **chapter, season_notes=LONG
+        )
+        self.assertTrue(failed)
+        self.assertTrue(PlaceGuide.objects.get().sections["history"].endswith("Corrected."))
+        thin = {**fixed, "how": "thin", "food": "thin", "areas": "thin"}
+        _data, failed = self.call("save_place_guide", **key, **thin)
+        self.assertTrue(failed)  # a correction passes the same checks
+        self.bob.is_staff = True
+        self.bob.save()
+        _data, failed = self.call(
+            "save_place_guide", user=self.bob, **key, **chapter, season_notes=LONG
+        )
+        self.assertFalse(failed)  # the people who run the site can
+        self.assertEqual(PlaceGuide.objects.get().written_by, self.bob)
         data, _failed = self.call("get_place_guide", scopes=("read",), **key)
         self.assertEqual(data["guide"]["city"], "Lisbon")
         _data, failed = self.call("get_place_guide", country="PT", city="Lisbon", season="spring")

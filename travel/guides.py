@@ -277,7 +277,16 @@ def clean(data: dict) -> dict | None:
     }
 
 
-def save(country, city, season, language, data: dict, by: str) -> PlaceGuide | None:
+def can_replace(user, guide: PlaceGuide) -> bool:
+    """A recent guide is left alone, except by whoever wrote it and by the
+    people who run the site: a mistake in a new guide shouldn't have to stay
+    public until the guide is old."""
+    return (
+        stale(guide) or guide.written_by_id == user.pk or bool(user.is_superuser or user.is_staff)
+    )
+
+
+def save(country, city, season, language, data: dict, by: str, writer=None) -> PlaceGuide | None:
     """Store a shared guide if it passes the checks."""
     country, city = str(country).strip().upper(), str(city or "").strip()[:120]
     if not agent.COUNTRY.match(country) or not city or season not in SEASONS:
@@ -294,6 +303,7 @@ def save(country, city, season, language, data: dict, by: str) -> PlaceGuide | N
     guide.sections, guide.phrases = kept["sections"], kept["phrases"]
     guide.phrase_language, guide.sources = kept["phrase_language"], kept["sources"]
     guide.checked_at, guide.researched_by = timezone.now(), by
+    guide.written_by = writer
     guide.save()
     return guide
 

@@ -26,6 +26,15 @@ class PlaceGuide(models.Model):
     sources = models.JSONField(default=list)
     checked_at = models.DateTimeField()
     researched_by = models.CharField(max_length=10, choices=By.choices)
+    # Whose assistant wrote it: they may correct it while it is still recent.
+    # Never shown; a guide is about the place, not about who went there.
+    written_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="guides_written",
+    )
     updated = models.DateTimeField(auto_now=True)
 
     class Meta:
