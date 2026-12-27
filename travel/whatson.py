@@ -36,7 +36,7 @@ Kind = Happening.Kind
 RADIUS_KM = 40
 HOME_DAYS = 30  # at home, look this far ahead
 MOST_PER_PLACE = 40
-MOST_OPEN = 20  # meetups one person may have coming up
+MOST_OPEN = 60  # events and meetups one person may have coming up
 HIDE_AT = 3  # reports that take a traveller's entry off until someone looks
 # How long a search stays fresh, by how many days away the stay is.
 FRESH = ((14, 3), (60, 14), (10_000, 45))
