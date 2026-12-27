@@ -71,6 +71,27 @@ class StayPrefsTests(BoardBase):
         self.assertEqual(cleared["details"]["places_to_stay"]["must_check"], [])
         self.assertEqual(len(cleared["details"]["places_to_stay"]["ask_for"]), 1)
 
+    def test_lists_sent_as_text_are_read_as_lists(self):
+        # A client that hasn't learned the new arguments sends them as text.
+        saved = self.data(
+            "update_my_details",
+            {
+                "stay_must_check": f'["{BED}", "Noise at night"]',
+                "stay_ask_for": "- A late checkout\nA mattress topper\n",
+            },
+        )["details"]["places_to_stay"]
+        self.assertEqual(saved["must_check"], [BED, "Noise at night"])
+        self.assertEqual(saved["ask_for"], ["A late checkout", "A mattress topper"])
+        offer = {"board": self.board.pk, "card": self.card_.pk, "vendor": "Inn by the river"}
+        import json
+
+        made = self.data("save_board_offer", {**offer, "checks": json.dumps([FOUND])})["offer"]
+        self.assertTrue(made["stay_checks"][0]["checked"])
+        refused = self.call(
+            "save_board_offer", {**offer, "vendor": "Other inn", "checks": "good bed"}
+        )
+        self.assertTrue(refused.get("isError"))
+
     def test_an_offer_says_what_was_found_or_that_nobody_looked(self):
         self.data("update_my_details", {"stay_must_check": [BED, "Noise at night"]})
         offer = {"board": self.board.pk, "card": self.card_.pk, "vendor": "Inn by the river"}
