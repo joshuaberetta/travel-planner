@@ -147,6 +147,13 @@ def name(b: Booking) -> str:
     return b.label if b.kind in Booking.TRANSPORT else b.name
 
 
+def provider(b: Booking) -> str:
+    """Who it is booked with, when the name shown doesn't already say: a
+    table titled "Dinner" still names the restaurant."""
+    given = b.provider.strip()
+    return "" if not given or given.casefold() in name(b).casefold() else given
+
+
 def place(h: Handover) -> str:
     """Where to be: for a return, where it goes back."""
     b = h.booking
@@ -156,7 +163,8 @@ def place(h: Handover) -> str:
         where = b.origin or b.destination
     if not where and b.stay_id and h.action != DEPART:
         where = present.place_label(b.stay.place)
-    return "" if where.casefold() in name(b).casefold() else where
+    said = f"{name(b)} {provider(b)}".casefold()
+    return "" if where.casefold() in said else where
 
 
 def due(b: Booking, now: datetime | None = None) -> dict | None:
@@ -216,6 +224,7 @@ def rows(user, now: datetime | None = None) -> list[dict]:
                 "passed": (b.ends_at if h.action in SPANS and b.ends_at else h.at) < now,
                 "late": h.at < now and h.action in ENDING,
                 "name": name(b),
+                "provider": provider(b),
                 "place": place(h),
                 "notes": b.notes,
                 # An early check-in or late checkout, once there is an answer to show.
@@ -243,6 +252,7 @@ def plain(user, now: datetime | None = None) -> list[dict]:
             "time_zone": getattr(h.at.tzinfo, "key", ""),
             "booking_id": h.booking.pk,
             "label": name(h.booking),
+            "provider": provider(h.booking),
             "place": place(h),
             "notes": h.booking.notes,
         }

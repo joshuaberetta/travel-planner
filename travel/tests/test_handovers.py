@@ -137,7 +137,9 @@ class TodayAndTomorrowTests(TestCase):
         make_booking(
             self.kit,
             kind="restaurant",
-            title="Noodle bar",
+            title="Dinner",
+            provider="Noodle Bar",
+            destination="Noodle Bar",
             starts_at=at(BKK, 26, 19),
             start_tz="Asia/Bangkok",
         )
@@ -155,6 +157,15 @@ class TodayAndTomorrowTests(TestCase):
         self.assertEqual((massage["place"], massage["notes"]), ("Palm Bay spa", "Bring cash."))
         self.assertEqual([i["action"] for i in tomorrow["items"]], ["check_out", "table"])
         self.assertEqual(tomorrow["items"][1]["until"], "")
+        # A table titled "Dinner" says which restaurant, once; a title that names it needs no more.
+        dinner = tomorrow["items"][1]
+        self.assertEqual(
+            (dinner["name"], dinner["provider"], dinner["place"]), ("Dinner", "Noodle Bar", "")
+        )
+        self.assertEqual(massage["provider"], "")
+        self.scooter.provider = "scooter"
+        self.scooter.save()
+        self.assertEqual(self.rows()[0]["items"][1]["provider"], "")
         self.assertEqual([h["action"] for h in handovers.plain(self.kit)][0], "activity")
 
     def test_the_timeline_marks_both_ends_and_the_to_do_page_shows_the_block(self):
