@@ -123,6 +123,13 @@ msgid_plural "%(count)s removed"
 msgstr[0] "%(count)s quitado"
 msgstr[1] "%(count)s quitados"
 
+#: travel/views_people.py
+#, python-format
+msgid "%(count)s stay is now seen by the people following you, at the level you gave each of them."
+msgid_plural "%(count)s stays are now seen by the people following you, at the level you gave each of them."
+msgstr[0] "%(count)s estancia la ven ahora las personas que te siguen, con el nivel que diste a cada una."
+msgstr[1] "%(count)s estancias las ven ahora las personas que te siguen, con el nivel que diste a cada una."
+
 #: travel/seasons.py
 #, python-format
 msgid "%(count)s tip from friends"
@@ -136,6 +143,13 @@ msgid "%(count)s traveller"
 msgid_plural "%(count)s travellers"
 msgstr[0] "%(count)s viajero"
 msgstr[1] "%(count)s viajeros"
+
+#: travel/views_people.py
+#, python-format
+msgid "%(count)s upcoming stay of yours is set to “Only me”, so they don't see it. You can change that below."
+msgid_plural "%(count)s upcoming stays of yours are set to “Only me”, so they don't see them. You can change that below."
+msgstr[0] "%(count)s estancia tuya próxima está en «Solo yo», así que no la ve. Puedes cambiarlo más abajo."
+msgstr[1] "%(count)s estancias tuyas próximas están en «Solo yo», así que no las ve. Puedes cambiarlo más abajo."
 
 #: travel/notify.py
 #, python-format

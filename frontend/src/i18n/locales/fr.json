@@ -316,6 +316,7 @@
  "Choose a person": "Choisir une personne",
  "Choose at least one person.": "Choisissez au moins une personne.",
  "Choose how much each person sees of the stays you mark for followers. Approving does not let you see their plans.": "Choisissez ce que chaque personne voit des séjours que vous ouvrez à celles qui vous suivent. Approuver une demande ne vous donne pas accès à ses projets.",
+ "Choose one by one": "Choisir un par un",
  "Choose stays": "Choisir les séjours",
  "Choose this": "Choisir celle-ci",
  "Choose up to {room}.": "Choisissez-en jusqu’à {room}.",
@@ -674,6 +675,8 @@
  "Leave “{title}”? The costs you added and your share of the others stay in the pot.": "Quitter « {title} » ? Les dépenses que vous avez ajoutées et votre part des autres restent dans le pot.",
  "Leave “{title}”? Your own bookings and stays go with you; what you wrote in the feed stays.": "Quitter « {title} » ? Vos propres réservations et séjours partent avec vous ; ce que vous avez écrit dans le fil reste.",
  "Left": "Reste",
+ "Let everyone following you see these stays, each at the level you gave them?": "Laisser toutes les personnes qui vous suivent voir ces séjours, chacune au niveau que vous lui avez donné ?",
+ "Let followers see them": "Les montrer aux abonnés",
  "Levels": "Niveaux",
  "Light mode": "Mode clair",
  "Link": "Associer",
@@ -1651,6 +1654,7 @@
  "Who paid for what, and who owes whom. Everyone on the trip sees this; your own budget and spending stay private.": "Qui a payé quoi, et qui doit combien à qui. Tout le monde sur le voyage voit ceci ; votre budget et vos dépenses personnelles restent privés.",
  "Who recommended it (optional)": "Qui l’a recommandé (facultatif)",
  "Who sees how much of your plans. Each follower has their own level (set on the <a>People</a> page), from Busy to Full. Groups let you change that for one stay, event or trip: \"Family sees this one as Busy only\", or \"my partner sees this trip in full\". New stays stay private until you mark them for followers.": "Qui voit quoi de vos projets. Chaque personne qui vous suit a son propre niveau (à régler sur la page <a>Personnes</a>), d’Absence à Complet. Les groupes permettent de le changer pour un séjour, un événement ou un voyage : « la famille voit celui-ci au niveau Absence seulement », ou « ma moitié voit ce voyage au niveau Complet ». Les nouveaux séjours restent privés jusqu’à ce que vous les ouvriez aux personnes qui vous suivent.",
+ "Who sees this": "Qui voit ceci",
  "Who sees this <span>(optional)</span>": "Qui voit ceci <span>(facultatif)</span>",
  "Who to write to": "À qui écrire",
  "Who uses the link": "Qui utilise le lien",
@@ -2057,6 +2061,8 @@
  "{name} (you)": "{name} (vous)",
  "{name} and me": "{name} et moi",
  "{name} asks if you'd join": "{name} vous propose de venir",
+ "{name} doesn't see this: they don't follow you, or see only that you're busy.": "{name} ne voit pas ceci : cette personne ne vous suit pas, ou voit seulement que vous êtes occupé.",
+ "{name} doesn't see this: your stay is set to “Only me”. <a>Change who sees it</a>.": "{name} ne voit pas ceci : votre séjour est réglé sur « Moi uniquement ». <a>Changer qui le voit</a>.",
  "{name} is in {city}": "{name} est à {city}",
  "{name} keeps their trips on Vagemo. Ask to follow them, and once they say yes you see where they are and where they're going next, as much as they choose to show you.": "{name} garde ses voyages sur Vagemo. Demandez à suivre cette personne : une fois acceptée, vous voyez où elle est et où elle va ensuite, dans la mesure de ce qu'elle choisit de vous montrer.",
  "{name} paid": "Payé par {name}",
@@ -2314,6 +2320,11 @@
   "many": "{n} points à regarder, les plus pressants en premier.",
   "one": "{n} point à regarder, le plus pressant en premier.",
   "other": "{n} points à regarder, les plus pressants en premier."
+ },
+ "{n} upcoming stays of yours are set to “Only me”, so nobody following you sees them.": {
+  "many": "{n} de vos séjours à venir sont réglés sur « Moi uniquement » : personne parmi vos abonnés ne les voit.",
+  "one": "{n} de vos séjours à venir est réglé sur « Moi uniquement » : personne parmi vos abonnés ne le voit.",
+  "other": "{n} de vos séjours à venir sont réglés sur « Moi uniquement » : personne parmi vos abonnés ne les voit."
  },
  "{n} votes": {
   "many": "{n} votes",

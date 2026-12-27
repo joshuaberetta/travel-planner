@@ -6,7 +6,7 @@ import { T, t } from "../../i18n";
 
 interface Overlap {
   id: number; kind: string; kind_label: string; possible: boolean; new: boolean; month: string; when: string; distance: string;
-  mine: LinkRef & { dates: string }; theirs: LinkRef & { dates: string };
+  mine: LinkRef & { dates: string }; theirs: LinkRef & { dates: string }; unseen?: "private" | "level";
 }
 interface Friend { person: PersonRef; overlaps: Overlap[]; reach_out?: string; mailto?: string; contact?: boolean }
 interface Props {
@@ -52,6 +52,13 @@ export default function Overlaps({ friends, together, known_trips, urls }: Props
                       <div className="small">
                         <T text="You: <a>{label}</a> ({dates}) · {name}: <a2>{label2}</a2> ({dates2})" a={<a href={o.mine.url} />} label={o.mine.label} dates={o.mine.dates} name={f.person.name} a2={<a href={o.theirs.url} />} label2={o.theirs.label} dates2={o.theirs.dates} />
                       </div>
+                      {o.unseen && (
+                        <div className="muted small">
+                          {o.unseen === "private"
+                            ? <T text="{name} doesn't see this: your stay is set to “Only me”. <a>Change who sees it</a>." name={f.person.name} a={<a href={`${o.mine.url}edit/`} />} />
+                            : t("{name} doesn't see this: they don't follow you, or see only that you're busy.", { name: f.person.name })}
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>

@@ -18,6 +18,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods, require_POST
 
 from . import (
@@ -33,7 +34,17 @@ from . import (
     wall,
 )
 from . import pagedata_people as data
-from .models import PALETTE, Follow, FollowLevel, Invite, KnownPerson, KnownPlace, Person
+from .models import (
+    PALETTE,
+    Follow,
+    FollowLevel,
+    Invite,
+    KnownPerson,
+    KnownPlace,
+    Person,
+    Stay,
+    Visibility,
+)
 from .pages import render_page, url
 from .views import _next
 
@@ -98,6 +109,8 @@ def people(request):
         "people/People",
         {
             "requests": [data.follow_row(f, f.follower, i_follow_ids) for f in requests],
+            # Stays ahead that nobody following sees: said, with a way to change it.
+            "only_me": only_me(me).count() if followers.exists() or requests.exists() else 0,
             "followers": [data.follow_row(f, f.follower, i_follow_ids) for f in followers],
             # Whoever you follow is in i_follow_ids, so no "follow back" here.
             "following": [data.follow_row(f, f.followed, i_follow_ids) for f in following],
@@ -124,6 +137,8 @@ def people(request):
                 "link": url("follow_link_set"),
                 "add_contact": url("contact_create"),
                 "sharing": url("sharing"),
+                "plans": url("timeline"),
+                "share_stays": url("stays_share"),
                 "profile": url("profile"),
             },
         },
@@ -206,6 +221,47 @@ def follow_approve(request, pk):
                 "name": notify.display_name(follow.follower),
                 "level": follow.get_level_display().split(":")[0].strip(),
             },
+        )
+        hidden = only_me(request.user).count()
+        if hidden:
+            messages.info(
+                request,
+                ngettext(
+                    "%(count)s upcoming stay of yours is set to “Only me”, so they don't see "
+                    "it. You can change that below.",
+                    "%(count)s upcoming stays of yours are set to “Only me”, so they don't see "
+                    "them. You can change that below.",
+                    hidden,
+                )
+                % {"count": hidden},
+            )
+    return redirect("travel:people")
+
+
+def only_me(user):
+    """The user's own stays still ahead that no follower sees."""
+    return Stay.objects.filter(
+        person__user=user, visibility=Visibility.PRIVATE, end_date__gte=timezone.localdate()
+    )
+
+
+@login_required
+@require_POST
+def stays_share(request):
+    """Let followers see every upcoming stay that is "Only me", each at the
+    level they were given. One click, at the person's own word."""
+    changed = only_me(request.user).update(visibility=Visibility.FRIENDS)
+    if changed:
+        messages.success(
+            request,
+            ngettext(
+                "%(count)s stay is now seen by the people following you, at the level you "
+                "gave each of them.",
+                "%(count)s stays are now seen by the people following you, at the level you "
+                "gave each of them.",
+                changed,
+            )
+            % {"count": changed},
         )
     return redirect("travel:people")
 

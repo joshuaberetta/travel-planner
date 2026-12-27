@@ -316,6 +316,7 @@
  "Choose a person": "Elige una persona",
  "Choose at least one person.": "Elige al menos a una persona.",
  "Choose how much each person sees of the stays you mark for followers. Approving does not let you see their plans.": "Elige cuánto ve cada persona de las estancias que marcas para quienes te siguen. Aprobar a alguien no te permite ver sus planes.",
+ "Choose one by one": "Elegir una por una",
  "Choose stays": "Elegir estancias",
  "Choose this": "Elegir esta",
  "Choose up to {room}.": "Elige hasta {room}.",
@@ -674,6 +675,8 @@
  "Leave “{title}”? The costs you added and your share of the others stay in the pot.": "¿Salir de «{title}»? Los gastos que añadiste y tu parte de los demás se quedan en el bote.",
  "Leave “{title}”? Your own bookings and stays go with you; what you wrote in the feed stays.": "¿Salir de «{title}»? Tus propias reservas y estancias se van contigo; lo que escribiste en el muro se queda.",
  "Left": "Queda",
+ "Let everyone following you see these stays, each at the level you gave them?": "¿Dejar que todas las personas que te siguen vean estas estancias, cada una con el nivel que le diste?",
+ "Let followers see them": "Mostrarlas a quienes te siguen",
  "Levels": "Niveles",
  "Light mode": "Modo claro",
  "Link": "Vincular",
@@ -1651,6 +1654,7 @@
  "Who paid for what, and who owes whom. Everyone on the trip sees this; your own budget and spending stay private.": "Quién pagó qué y quién debe a quién. Lo ven todas las personas del viaje; tu propio presupuesto y tus gastos siguen siendo privados.",
  "Who recommended it (optional)": "Quién lo recomendó (opcional)",
  "Who sees how much of your plans. Each follower has their own level (set on the <a>People</a> page), from Busy to Full. Groups let you change that for one stay, event or trip: \"Family sees this one as Busy only\", or \"my partner sees this trip in full\". New stays stay private until you mark them for followers.": "Quién ve cuánto de tus planes. Cada persona que te sigue tiene su propio nivel (se elige en la página <a>Personas</a>), de Ocupado a Completo. Los grupos te permiten cambiarlo para una estancia, un evento o un viaje: «La familia ve esta solo como Ocupado» o «mi pareja ve este viaje completo». Las estancias nuevas son privadas hasta que las marques para quienes te siguen.",
+ "Who sees this": "Quién ve esto",
  "Who sees this <span>(optional)</span>": "Quién ve esto <span>(opcional)</span>",
  "Who to write to": "A quién escribir",
  "Who uses the link": "Quién usa el enlace",
@@ -2057,6 +2061,8 @@
  "{name} (you)": "{name} (tú)",
  "{name} and me": "{name} y yo",
  "{name} asks if you'd join": "{name} te propone ir",
+ "{name} doesn't see this: they don't follow you, or see only that you're busy.": "{name} no ve esto: no te sigue, o solo ve que estás ocupado.",
+ "{name} doesn't see this: your stay is set to “Only me”. <a>Change who sees it</a>.": "{name} no ve esto: tu estancia está en «Solo yo». <a>Cambiar quién la ve</a>.",
  "{name} is in {city}": "{name} está en {city}",
  "{name} keeps their trips on Vagemo. Ask to follow them, and once they say yes you see where they are and where they're going next, as much as they choose to show you.": "{name} guarda sus viajes en Vagemo. Pide seguirle y, cuando acepte, verás dónde está y adónde va después, tanto como decida mostrarte.",
  "{name} paid": "Pagó {name}",
@@ -2314,6 +2320,11 @@
   "many": "{n} cosas que revisar, lo más urgente primero.",
   "one": "{n} cosa que revisar, lo más urgente primero.",
   "other": "{n} cosas que revisar, lo más urgente primero."
+ },
+ "{n} upcoming stays of yours are set to “Only me”, so nobody following you sees them.": {
+  "many": "{n} estancias tuyas próximas están en «Solo yo», así que nadie que te siga las ve.",
+  "one": "{n} estancia tuya próxima está en «Solo yo», así que nadie que te siga la ve.",
+  "other": "{n} estancias tuyas próximas están en «Solo yo», así que nadie que te siga las ve."
  },
  "{n} votes": {
   "many": "{n} votos",

@@ -16,11 +16,11 @@ interface Props {
   requests: FollowRow[]; followers: FollowRow[]; following: FollowRow[];
   pending: { id: number; name: string; url: string }[];
   invites: { id: number; email: string; sent: string; url: string }[];
-  invites_enabled: boolean; link: string;
+  invites_enabled: boolean; link: string; only_me?: number;
   levels: [string, string][];
   contacts: Contact[];
   known: { country: string; people: { name: string; where: string; dates: string; url: string }[] }[];
-  urls: { follow: string; link: string; add_contact: string; sharing: string; profile: string };
+  urls: { follow: string; link: string; add_contact: string; sharing: string; profile: string; plans: string; share_stays: string };
 }
 
 function Levels({ levels, value, onChange }: { levels: [string, string][]; value: string; onChange?: (v: string) => void }) {
@@ -31,11 +31,21 @@ function Levels({ levels, value, onChange }: { levels: [string, string][]; value
   );
 }
 
-export default function People({ requests, followers, following, pending, invites, invites_enabled, link, levels, contacts, known, urls }: Props) {
+export default function People({ requests, followers, following, pending, invites, invites_enabled, link, levels, contacts, known, urls, only_me = 0 }: Props) {
   return (
     <>
       <h1>{t("People")}</h1>
 
+      {only_me > 0 && (
+        <div className="card notice-card">
+          <p>{tn("{n} upcoming stay of yours is set to “Only me”, so nobody following you sees it.", "{n} upcoming stays of yours are set to “Only me”, so nobody following you sees them.", only_me)}</p>
+          <p className="form-actions">
+            <PostButton to={urls.share_stays} className="button small"
+              confirm={t("Let everyone following you see these stays, each at the level you gave them?")}>{t("Let followers see them")}</PostButton>
+            <a href={urls.plans}>{t("Choose one by one")}</a>
+          </p>
+        </div>
+      )}
       {requests.length > 0 && (
         <section className="card highlight">
           <h2>{t("Requests to follow you")}</h2>
