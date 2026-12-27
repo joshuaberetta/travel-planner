@@ -21,6 +21,7 @@ export function ItemCard({ item, to, upload, clinic }: { item: Item; to: string;
       {item.hint && <p className="muted small">{item.hint}</p>}
       {item.problems.map((p) => <p key={p} className="error small">{p}</p>)}
       {item.prompts.map((p) => <p key={p} className="claim-prompt small">{p}</p>)}
+      {item.outdated && <p className="small"><PostButton className="link" to={to} data={{ do: "current", id: item.id, back }}>{t("This report already takes the results into account")}</PostButton></p>}
       {item.files.length > 0 && (
         <ul className="receipt-files">
           {item.files.map((f) => (
@@ -39,12 +40,13 @@ export function ItemCard({ item, to, upload, clinic }: { item: Item; to: string;
           <button type="submit" className="button secondary">{clinic ? t("Add photo") : t("Add")}</button>
         </Form>
       )}
-      {!clinic && item.files.length > 0 && (item.questions.length > 0 || item.dated) && (
+      {item.files.length > 0 && (item.questions.length > 0 || item.dated) && (
         <details open={item.state === "incomplete"}>
           <summary>{t("What does it say?")}</summary>
           <Form action={to} keepScroll className="claim-questions">
             <input type="hidden" name="do" value="answer" />
             <input type="hidden" name="id" value={item.id} />
+            <input type="hidden" name="back" value={back} />
             {item.dated && (
               <p><label htmlFor={`date-${item.id}`}>{t("Date on the document")}</label>
                 <input id={`date-${item.id}`} name="document_date" type="date" defaultValue={item.date} /></p>

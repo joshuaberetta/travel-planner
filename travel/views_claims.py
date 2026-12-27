@@ -176,6 +176,7 @@ ACTIONS = {
     "skip": lambda user, claim, data: claims.skip_item(user, claim, data.get("id"), True),
     "unskip": lambda user, claim, data: claims.skip_item(user, claim, data.get("id"), False),
     "answer": lambda user, claim, data: claims.answer_item(user, claim, data.get("id"), data),
+    "current": lambda user, claim, data: claims.report_current(user, claim, data.get("id")),
     "file_remove": lambda user, claim, data: claims.remove_file(user, data.get("code")),
     "log": claims.add_log,
     "log_remove": lambda user, claim, data: claims.remove_log(user, claim, data.get("id")),

@@ -830,6 +830,11 @@ msgstr "%(what)s: تاريخ مثل 2027-03-06."
 
 #: travel/claims.py
 #, python-format
+msgid "%(what)s: not checked yet."
+msgstr "%(what)s: لم يُراجَع بعد."
+
+#: travel/claims.py
+#, python-format
 msgid "%(who)s%(what)s missing."
 msgstr "%(who)s%(what)s: ناقص."
 

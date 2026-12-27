@@ -8,7 +8,7 @@ interface Props { policy: PolicyProps | null; templates: Choice[]; back: string;
 /** The one policy you claim on, and each period it ran for. */
 export default function Policy({ policy, templates, back, self }: Props) {
   return (
-    <div className="narrow">
+    <div className="narrow claim-pages">
       <Back href={back}>{t("Insurance claims")}</Back>
       <h1>{t("Your policy")}</h1>
       <Form className="card form">
@@ -47,7 +47,7 @@ export default function Policy({ policy, templates, back, self }: Props) {
                 ))}
               </ul>
             )}
-            <Form>
+            <Form key={`period-${policy.periods.length}`}>
               <input type="hidden" name="do" value="period" />
               <div className="claim-row">
                 <p><label htmlFor="period-start">{t("Starts")}</label><input id="period-start" name="start" type="date" required /></p>

@@ -314,8 +314,17 @@ def sync(claim: Claim) -> None:
             have[key] = item
         elif not item.files.all():
             item.delete()
-    for kind, visit_pk, payment_pk in want - set(have):
+    # In a steady order, so the list reads the same every time.
+    rank = {document["kind"]: n for n, document in enumerate(template["documents"])}
+    new = sorted(want - set(have), key=lambda k: (rank[k[0]], k[1] or 0, k[2] or 0))
+    for kind, visit_pk, payment_pk in new:
         ClaimItem.objects.create(claim=claim, kind=kind, visit_id=visit_pk, payment_id=payment_pk)
+
+
+def in_order(items, template) -> list:
+    """Documents as the insurer's list has them, the user's own last."""
+    rank = {document["kind"]: n for n, document in enumerate(template["documents"])}
+    return sorted(items, key=lambda i: (rank.get(i.kind, len(rank)), i.pk))
 
 
 def add_item(user, claim: Claim, label: str) -> ClaimItem:
@@ -347,7 +356,8 @@ def answer_item(user, claim: Claim, pk, data: dict) -> ClaimItem:
     """Tick what a document says. Only yes or no is kept, never what it says."""
     item = _item(claim, pk)
     document = claim_templates.document(claim_templates.get(claim.template), item.kind) or {}
-    answers = {}
+    old_date = item.document_date
+    answers = {CURRENT: True} if item.answers.get(CURRENT) else {}
     for question in document.get("questions", []):
         given = data.get(question["key"])
         if given in ("yes", "no"):
@@ -356,11 +366,53 @@ def answer_item(user, claim: Claim, pk, data: dict) -> ClaimItem:
     if "document_date" in data:
         given = data["document_date"]
         item.document_date = _date(given, _("The document")) if given else None
+        if item.document_date != old_date:
+            answers.pop(CURRENT, None)  # a new date is a new report: asked again
+            item.answers = answers
     item.save(update_fields=["answers", "document_date"])
     return item
 
 
-def state(item: ClaimItem, document: dict | None, files: int) -> tuple[str, list[str]]:
+CURRENT = "_current"  # the user said this report already takes the results into account
+
+
+def _unchecked() -> str:
+    return _("Not checked yet: tick what it says.")
+
+
+def _outdated() -> str:
+    return _(
+        "This report is dated before the test results. Ask the doctor for an "
+        "updated report that takes the results into account."
+    )
+
+
+def outdated(items) -> set:
+    """Reports written before the results came back: they stay to sort out
+    until a later one is given or the user says this one will do."""
+    results = [i.document_date for i in items if i.kind == "results" and i.document_date]
+    if not results:
+        return set()
+    return {
+        i.pk
+        for i in items
+        if i.kind == "report"
+        and i.document_date
+        and i.document_date < max(results)
+        and not i.answers.get(CURRENT)
+    }
+
+
+def report_current(user, claim: Claim, pk) -> ClaimItem:
+    item = _item(claim, pk)
+    item.answers = {**item.answers, CURRENT: True}
+    item.save(update_fields=["answers"])
+    return item
+
+
+def state(
+    item: ClaimItem, document: dict | None, files: int, stale: bool = False
+) -> tuple[str, list[str]]:
     """Missing, incomplete or complete, and what is wrong in plain words."""
     if item.skipped:
         return SKIPPED, []
@@ -374,7 +426,9 @@ def state(item: ClaimItem, document: dict | None, files: int) -> tuple[str, list
         elif given is None:
             unchecked += 1
     if unchecked:
-        problems.append(_("Not checked yet: tick what it says."))
+        problems.append(_unchecked())
+    if stale:
+        problems.append(_outdated())
     return (INCOMPLETE if problems else COMPLETE), problems
 
 
@@ -384,14 +438,15 @@ def checklist(claim: Claim) -> dict:
     template = claim_templates.get(claim.template)
     own = claim.policy
     visits = list(claim.visits.prefetch_related("payments__expense"))
-    items = list(claim.items.prefetch_related("files"))
+    items = in_order(claim.items.prefetch_related("files"), template)
     by_visit, by_payment, whole = defaultdict(list), defaultdict(list), []
     counts = defaultdict(int)
     rows = {}
+    stale = outdated(items)
     for item in items:
         document = claim_templates.document(template, item.kind)
         files = list(item.files.all())
-        status, problems = state(item, document, len(files))
+        status, problems = state(item, document, len(files), item.pk in stale)
         counts[status] += 1
         row = {
             "id": item.pk,
@@ -414,6 +469,7 @@ def checklist(claim: Claim) -> dict:
             ],
             "files": [file_row(f) for f in files],
             "prompts": [],
+            "outdated": item.pk in stale and bool(files) and not item.skipped,
         }
         rows[item.pk] = (item, row)
         if item.payment_id:
@@ -422,19 +478,6 @@ def checklist(claim: Claim) -> dict:
             by_visit[item.visit_id].append(row)
         else:
             whole.append(row)
-    # A report written before the results came back may need bringing up to date.
-    results = [
-        i.document_date for i, _row in rows.values() if i.kind == "results" and i.document_date
-    ]
-    for item, row in rows.values():
-        if item.kind == "report" and item.document_date and results:
-            if item.document_date < max(results):
-                row["prompts"].append(
-                    _(
-                        "This report is dated before the test results. Ask the doctor for an "
-                        "updated report that takes the results into account."
-                    )
-                )
     warnings, totals, deadlines = [], defaultdict(Decimal), []
     out = []
     for visit in visits:
@@ -527,9 +570,11 @@ def missing(claim: Claim, rows=None) -> list[str]:
     if rows is None:
         template = claim_templates.get(claim.template)
         rows = {}
-        for item in claim.items.prefetch_related("files"):
+        items = in_order(claim.items.prefetch_related("files"), template)
+        stale = outdated(items)
+        for item in items:
             document = claim_templates.document(template, item.kind)
-            status, problems = state(item, document, len(item.files.all()))
+            status, problems = state(item, document, len(item.files.all()), item.pk in stale)
             label = str(document["label"]) if document else item.label
             rows[item.pk] = (item, {"state": status, "problems": problems, "label": label})
     visits = {v.pk: v for v in claim.visits.all()}
@@ -542,7 +587,10 @@ def missing(claim: Claim, rows=None) -> list[str]:
         if row["state"] == MISSING:
             lines.append(_("%(who)s%(what)s missing.") % {"who": who, "what": row["label"]})
         else:
-            lines.extend(f"{who}{problem}" for problem in row["problems"])
+            for problem in row["problems"]:
+                if problem == _unchecked():
+                    problem = _("%(what)s: not checked yet.") % {"what": row["label"]}
+                lines.append(f"{who}{problem}")
     if not visits:
         lines.append(_("Add the visits this claim is for."))
     return lines
