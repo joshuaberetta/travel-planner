@@ -1358,6 +1358,26 @@ msgstr "Un evento necesita un enlace donde se pueda leer más."
 msgid "An expense can have %(max)s receipts at most."
 msgstr "Un gasto puede tener %(max)s recibos como máximo."
 
+#: travel/claim_reminders.py
+#, python-format
+msgid "An insurance claim can be appealed until %(date)s"
+msgstr "Puedes recurrir una reclamación al seguro hasta el %(date)s"
+
+#: travel/claim_reminders.py
+#, python-format
+msgid "An insurance claim is ready and needs sending by %(date)s"
+msgstr "Una reclamación al seguro está lista y hay que enviarla antes del %(date)s"
+
+#: travel/claim_reminders.py
+#, python-format
+msgid "An insurance claim needs a document by %(date)s"
+msgstr "Una reclamación al seguro necesita un documento antes del %(date)s"
+
+#: travel/claim_reminders.py
+#, python-format
+msgid "An insurance claim needs an answer by %(date)s"
+msgstr "Una reclamación al seguro necesita una respuesta antes del %(date)s"
+
 #: templates/travel/email/findings.txt
 #, python-format
 msgid "And %(more)s more on your list."
@@ -3897,6 +3917,10 @@ msgstr "Indonesia"
 msgid "Insurance"
 msgstr "Seguro"
 
+#: travel/push.py
+msgid "Insurance claim dates"
+msgstr "Fechas de las reclamaciones al seguro"
+
 #: travel/nav.py travel/views_claims.py
 msgid "Insurance claims"
 msgstr "Reclamaciones al seguro"
@@ -4350,6 +4374,10 @@ msgstr "Lesoto"
 #, python-format
 msgid "Let %(app)s use your travel planner?"
 msgstr "¿Permitir que %(app)s use tu planificador de viajes?"
+
+#: travel/models.py
+msgid "Let my connected assistant work with my insurance claims"
+msgstr "Permitir que mi asistente conectado trabaje con mis reclamaciones al seguro"
 
 #: templates/oauth2_provider/authorize.html
 msgid "Let this app use your travel planner?"
@@ -5609,6 +5637,10 @@ msgstr "Distancia de coincidencia (km)"
 #: travel/nav.py travel/views_overlaps.py
 msgid "Overlaps"
 msgstr "Coincidencias"
+
+#: travel/views_claims.py
+msgid "Packet"
+msgstr "Expediente"
 
 #: travel/models.py
 msgid "Paddle (web)"
@@ -9269,6 +9301,10 @@ msgstr "Puedes unirte con un enlace de invitación de alguien que ya lo use. Los
 msgid "You can only ask people about places on a list they share with you."
 msgstr "Solo puedes preguntar a alguien por lugares de una lista que comparte contigo."
 
+#: travel/claim_reminders.py
+msgid "You can turn these reminders off on the claim. This email leaves the details out on purpose."
+msgstr "Puedes desactivar estos recordatorios en la reclamación. Este correo omite los detalles a propósito."
+
 #: travel/pots.py
 msgid "You can't add costs to that pot."
 msgstr "No puedes añadir gastos a ese bote."
@@ -9691,6 +9727,14 @@ msgstr "contacto"
 msgid "continents visited"
 msgstr "continentes visitados"
 
+#: travel/claim_packet.py
+msgid "could not be opened: send it separately"
+msgstr "no se pudo abrir: envíalo por separado"
+
+#: travel/claim_packet.py
+msgid "could not be read"
+msgstr "no se pudo leer"
+
 #: travel/leaderboard.py
 msgid "countries lived in"
 msgstr "países donde has vivido"
@@ -9846,6 +9890,10 @@ msgstr "se unió al viaje"
 #: travel/said.py
 msgid "left the trip"
 msgstr "salió del viaje"
+
+#: travel/claim_packet.py
+msgid "locked with a password: send it separately"
+msgstr "protegido con contraseña: envíalo por separado"
 
 #: travel/group_assistant.py
 msgid "mark it done"
@@ -10059,6 +10107,10 @@ msgstr "allí desde el %(day)s"
 #, python-format
 msgid "there until %(day)s"
 msgstr "allí hasta el %(day)s"
+
+#: travel/claim_packet.py
+msgid "this kind of picture can't go in a PDF here: send it separately"
+msgstr "este tipo de imagen no se puede incluir aquí en un PDF: envíala por separado"
 
 #: travel/said.py
 #, python-format

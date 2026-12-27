@@ -1,11 +1,12 @@
 import { t } from "../../../i18n";
+import { PostButton } from "@/lib/router";
 import type { PolicyProps } from "./types";
 
 interface Row { title: string; url: string; status: string; status_label: string; missing: number; claim_by: string; over: boolean }
-interface Props { policy: PolicyProps | null; claims: Row[]; urls: { policy: string; new: string } }
+interface Props { policy: PolicyProps | null; claims: Row[]; connector: boolean; urls: { policy: string; new: string } }
 
 /** Your policy and the claims on it. Only you ever see this page. */
-export default function Claims({ policy, claims, urls }: Props) {
+export default function Claims({ policy, claims, connector, urls }: Props) {
   const current = policy?.periods.find((p) => p.now);
   return (
     <div className="narrow">
@@ -39,6 +40,16 @@ export default function Claims({ policy, claims, urls }: Props) {
           ))}
         </ul>
       )}
+      <section className="card" aria-labelledby="claims-connector">
+        <h2 id="claims-connector">{t("Your connected assistant")}</h2>
+        <p className="muted small">{connector
+          ? t("On: an assistant you connected to Vagemo can see and change your claims, and read a document when it asks to. What it reads goes to that assistant's maker.")
+          : t("Off: an assistant you connected to Vagemo can't see your claims or their documents.")}</p>
+        <PostButton className="button secondary" to={urls.policy} keepScroll={false} data={{ do: "connector", on: connector ? "0" : "1" }}
+          confirm={connector ? undefined : t("Let your connected assistant see your insurance claims? They hold health-related details.")}>
+          {connector ? t("Turn off") : t("Let it work with my claims")}
+        </PostButton>
+      </section>
       <p className="muted small">{t("Vagemo never sends, emails or signs a claim, and can't tell you what your policy covers. You do that.")}</p>
     </div>
   );

@@ -27,6 +27,7 @@ KINDS = {
     "overlaps": _l("New overlaps with friends"),
     "friends": _l("Friends arriving near you"),
     "trips": _l("The day before a trip"),
+    "claims": _l("Insurance claim dates"),
 }
 MOST_DEVICES = 10
 # The push services browsers use. An address anywhere else is refused, so

@@ -378,6 +378,9 @@ class Profile(models.Model):
     getting_started_emails = models.BooleanField(
         _l("Email me a few tips in my first weeks"), default=True
     )
+    claims_connector = models.BooleanField(
+        _l("Let my connected assistant work with my insurance claims"), default=False
+    )
     push_off = models.JSONField(
         default=list, blank=True, help_text="Kinds of notification switched off (travel/push.py)."
     )
@@ -1630,6 +1633,7 @@ from .models_claims import (  # noqa: E402, F401
     ClaimItem,
     ClaimLog,
     ClaimPayment,
+    ClaimReminder,
     ClaimVisit,
     InsurancePolicy,
     PolicyPeriod,
