@@ -95,6 +95,35 @@ class OnePlaceOnceTests(TestCase):
         with mock.patch.object(geocoding, "search_remote", return_value=list(remote)):
             return geocoding.search_checked("leuven")[0]
 
+    def test_a_name_typed_exactly_still_lists_the_places_spelt_plainly(self):
+        def place(name, country, lat, lng, ident, kind="city"):
+            return geocoding.PlaceResult(
+                name=name, city=name, country=country, lat=lat, lng=lng, source="photon",
+                source_id=ident, kind=kind, detail=country,
+            )  # fmt: skip
+
+        answers = {
+            ("mérida", True): [place("Mérida", "ES", 38.9, -6.3, "es")],
+            ("mérida", False): [place("Mérida", "ES", 38.9, -6.3, "es")],
+            ("merida", True): [
+                place("Mérida", "MX", 20.97, -89.6, "mx"),
+                place("Mérida", "VE", 8.6, -71.1, "ve"),
+            ],
+            ("koh chang", True): [place("Koh Chang shuttle", "TH", 12.1, 102.3, "bus", "venue")],
+            ("koh chang", False): [],
+            ("ko chang", True): [place("Ko Chang", "TH", 12.05, 102.33, "th", "island")],
+        }
+
+        def remote(query, limit=6, near=None, areas=False, typing=False):
+            return list(answers.get((query.lower(), typing), []))
+
+        with mock.patch.object(geocoding, "search_remote", side_effect=remote):
+            merida = geocoding.search_checked("Mérida")[0]
+            island = geocoding.search_checked("Koh Chang")[0]
+        self.assertEqual([r.country for r in merida], ["ES", "MX", "VE"])
+        # The island before the venue that happens to carry its name.
+        self.assertEqual([r.name for r in island], ["Ko Chang", "Koh Chang shuttle"])
+
     def test_a_saved_town_and_its_found_copies_are_one_row(self):
         saved = make_place("Leuven", 50.879, 4.701, "BE")
         rows = self.search(
@@ -126,7 +155,8 @@ class OnePlaceOnceTests(TestCase):
             self.found("Leuven", 50.881, 4.716, "venue", "Flemish Brabant, Belgium", "a"),
             self.found("Leuven", 50.90, 4.75, "administrative", "Flemish Brabant, Belgium", "b"),
         )
-        self.assertEqual([r.source_id for r in rows], ["a"])
+        # The area stands for both: towns and areas come before venues.
+        self.assertEqual([r.source_id for r in rows], ["b"])
 
     def test_a_city_and_the_province_named_after_it_read_the_same_and_are_one_row(self):
         # The province's middle is some 35 km from the city: past the town rule.

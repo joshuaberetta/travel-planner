@@ -318,7 +318,10 @@ class GeoapifyTests(Base):
         self.client.force_login(self.mina)
         resp = self.client.get(reverse("travel:place_search"), {"q": "Paris"})
         data = resp.json()
-        self.assertEqual(get.call_args.args[0], "https://api.geoapify.com/v1/geocode/autocomplete")
+        # Typing asks autocomplete first; one answer alone is then asked more widely.
+        asked = [c.args[0] for c in get.call_args_list]
+        self.assertEqual(asked[0], "https://api.geoapify.com/v1/geocode/autocomplete")
+        self.assertEqual(asked[1:], ["https://api.geoapify.com/v1/geocode/search"])
         self.assertEqual(data["results"][0]["name"], "Paris")
         self.assertEqual(data["results"][0]["country"], "FR")
         self.assertLessEqual(len(data["results"][0]["source_id"]), 80)

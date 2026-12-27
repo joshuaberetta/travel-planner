@@ -648,6 +648,18 @@ class StartAndInviteTests(Base):
         people = pages.props(self.client, reverse("travel:group_people", args=[self.trip.code]))
         self.assertIsNone(people["pending"])
 
+    def test_a_test_account_is_told_why_it_gets_no_link(self):
+        self.maya.profile.is_test = True
+        self.maya.profile.save()
+        answer = self.do(self.maya, "member_link")
+        self.assertNotEqual(answer.status_code, 403)
+        self.assertFalse(self.fresh().members.filter(user__isnull=True, email="").exists())
+        # A reason for the page to show, not a refusal that reads as a broken page.
+        with self.assertRaises(group.GroupError) as caught:
+            group.invite_link(self.maya, self.fresh())
+        self.assertNotIsInstance(caught.exception, group.Denied)
+        self.assertIn("test account", str(caught.exception))
+
     def test_an_emailed_invitation_shows_up_once_the_address_is_confirmed(self):
         from allauth.account.models import EmailAddress
 

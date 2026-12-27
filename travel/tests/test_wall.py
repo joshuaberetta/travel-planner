@@ -130,7 +130,7 @@ class InviteTests(WallBase):
         trip = pots.create(self.ana, "Made-up pot")
         with self.assertRaises(group.GroupError):
             group.invite_email(self.ana, trip, "someone@example.com")
-        with self.assertRaises(group.Denied):
+        with self.assertRaises(group.GroupError):
             group.invite_link(self.ana, trip)
         with self.assertRaises(group.GroupError):
             group.invite_user(self.ana, trip, self.robin)
