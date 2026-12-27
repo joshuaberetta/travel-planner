@@ -15,9 +15,13 @@ export function FormErrors({ form }: { form: Pick<FormData_, "errors"> }) {
 /** Shown when what was sent looks like an expense already entered: nothing was
  *  saved, and sending the form again (it now carries the go-ahead) keeps both. */
 export function AlreadyEntered({ items }: { items?: string[] }) {
+  const box = useRef<HTMLDivElement>(null);
+  const shown = Boolean(items?.length);
+  // The page opens at its top after a save that was held back: bring the reason into view.
+  useEffect(() => { if (shown) box.current?.scrollIntoView({ block: "center" }); }, [shown]);
   if (!items?.length) return null;
   return (
-    <div className="error box" role="alert">
+    <div className="error box" role="alert" ref={box}>
       <input type="hidden" name="confirm_duplicate" value="1" />
       <p><strong>{t("This looks like one already entered:")}</strong></p>
       <ul>{items.map((line) => <li key={line}>{line}</li>)}</ul>

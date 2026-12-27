@@ -730,6 +730,29 @@ def search(query: str) -> list[PlaceResult]:
     return search_checked(query)[0]
 
 
+FEW = 3  # fewer towns and areas than this for what was typed: ask more widely
+
+
+def _wider(query: str, found: list[PlaceResult]) -> list[PlaceResult]:
+    """The answers to what was typed, and more when they are few. A name typed
+    exactly, accents and all, can come back as the one place spelt that way
+    (Mérida in Spain, Montréal in France), hiding the one that was meant. So
+    a thin answer is filled from the full search and from the name spelt
+    plainly ("Koh Chang" as "ko chang"), towns and areas before venues."""
+    areas = [r for r in found if r.kind != "venue"]
+    if len(areas) < FEW and len(plain(query)) >= 4:
+        more = search_remote(query, limit=8)
+        spelt = fold(query)
+        if spelt != _normalise(query):
+            more += search_remote(spelt, typing=True)
+        seen = {(r.source, r.source_id) for r in found if r.source_id}
+        for r in more:
+            if not r.source_id or (r.source, r.source_id) not in seen:
+                seen.add((r.source, r.source_id))
+                found = [*found, r]
+    return sorted(found, key=lambda r: r.kind == "venue")
+
+
 def search_checked(query: str, user=None) -> tuple[list[PlaceResult], bool]:
     """Places for what was typed, saved ones first, and whether the lookup
     service failed (so "nothing found" isn't said when nobody answered)."""
@@ -738,7 +761,7 @@ def search_checked(query: str, user=None) -> tuple[list[PlaceResult], bool]:
     trouble: list = []
     token = _TROUBLE.set(trouble)
     try:
-        found = search_remote(query, typing=True)
+        found = _wider(query, search_remote(query, typing=True))
         remote = [r for r in found if (r.source, r.source_id) not in seen]
     finally:
         _TROUBLE.reset(token)

@@ -667,7 +667,9 @@ def invite_link(user, trip, as_role: str = Role.MEMBER) -> TripMember:
     ones, and whoever opens it can make an account to join."""
     _need(can_manage(user, trip), _("Only the organiser can invite people."))
     _check_role(as_role)
-    _need(not wall.is_test(user), _("A test account can't make a link for others to join."))
+    if wall.is_test(user):
+        # Said on the page, not as a refusal: the person did nothing wrong.
+        raise GroupError(_("A test account can't make a link for others to join."))
     _room(trip)
     return TripMember.objects.create(
         trip=trip, role=as_role, status=Status.INVITED, invited_by=user, token=new_token()
