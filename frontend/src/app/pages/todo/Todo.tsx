@@ -1,5 +1,6 @@
 import { Finding, Findings, type FindingData } from "@/components/Finding";
 import { GroupTodo, type GroupTask } from "@/components/GroupCards";
+import { Handovers, type HandoverDay } from "@/components/Handovers";
 import { Briefs, type Brief } from "@/components/Known";
 import { useShared } from "@/lib/router";
 import { t, T, tn } from "../../../i18n";
@@ -14,14 +15,16 @@ interface Props {
   briefs: Brief[];
   agent_on: boolean;
   group_tasks?: GroupTask[];
+  handovers?: HandoverDay[];
 }
 
-export default function Todo({ open_count, groups, own, closed, has_stays, needs_nationality, briefs, agent_on, group_tasks = [] }: Props) {
+export default function Todo({ open_count, groups, own, closed, has_stays, needs_nationality, briefs, agent_on, group_tasks = [], handovers }: Props) {
   const { site } = useShared();
   return (
     <>
       <h1>{t("To do before your trips")}</h1>
       {groups.length > 0 && <p className="lede">{tn("{n} thing to look at, most pressing first.", "{n} things to look at, most pressing first.", open_count)}</p>}
+      <Handovers days={handovers} />
       <section>
         <h2 className="todo-group">{t("Your own steps")} {own.length > 0 && <small>{own.length}</small>}</h2>
         {own.length > 0 && <ul className="findings">{own.map((f) => <Finding key={f.id} f={f} />)}</ul>}

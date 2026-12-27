@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
-from . import billing, forms_json, group, pagedata, paging, services, trips
+from . import billing, forms_json, group, handovers, pagedata, paging, services, trips
 from .forms import LEG_KINDS, TIME_ZONES
 from .models import Booking, Stay
 from .pages import render_page, url
@@ -45,7 +45,7 @@ def booking_list(request):
     def over(b):
         return (b.ends_at or b.starts_at + timedelta(hours=4)) < now
 
-    upcoming = [b for b in mine if not over(b)]
+    upcoming = handovers.sort_bookings(b for b in mine if not over(b))
     past = sorted(
         (b for b in mine if over(b)),
         key=lambda b: b.starts_at,

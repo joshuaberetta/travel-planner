@@ -23,7 +23,7 @@ from django.db import IntegrityError, transaction
 from django.utils import formats, timezone
 from django.utils.translation import gettext as _
 
-from . import dates, findings, limits, notify, now, wall, whatson
+from . import dates, findings, handovers, limits, notify, now, wall, whatson
 from .language import speaking
 from .models import Booking, PlaceBrief, Status, Stay
 from .models_social import NoteRecipient, TravelNote
@@ -288,21 +288,30 @@ def day_before(stay: Stay) -> dict:
     """What the email holds. Empty lists and no brief: nothing worth sending."""
     user = stay.person.user
     first, last = stay.start_date - timedelta(days=1), stay.start_date + timedelta(days=1)
+    # What starts in those days, and what ends: a hire to return and a room
+    # to check out of matter as much as the flight.
     booked = [
-        b
+        (b.starts_at, b.local_start, b.label)
         for b in Booking.objects.filter(owner=user).order_by("starts_at")
-        if first <= b.local_start.date() <= last
+        if first <= b.local_start.date() <= last and b.kind not in handovers.STARTS
+    ] + [
+        (
+            h.after,
+            h.at,
+            _("%(action)s: %(what)s") % {"action": h.label, "what": handovers.name(h.booking)},
+        )
+        for h in handovers.between(user, first, last)
     ]
     return {
         "stay": stay,
         "bookings": [
             {
-                "label": b.label,
-                "day": dates.short_date(b.local_start.date()),
-                "at": _clock(b.local_start),
-                "zone": _zone(b.local_start),
+                "label": label,
+                "day": dates.short_date(at.date()),
+                "at": _clock(at),
+                "zone": _zone(at),
             }
-            for b in booked
+            for _order, at, label in sorted(booked, key=lambda row: row[0])
         ],
         "todo": findings.for_stay(user, stay)[:6],
         "brief": _brief(stay.place),

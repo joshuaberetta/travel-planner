@@ -8,7 +8,7 @@ than the feed or the connector would.
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import countries, flex, journeys, present, stayprefs
+from . import countries, flex, handovers, journeys, present, stayprefs
 from .access import Level
 from .dates import format_dates, write
 from .language import amount as show
@@ -109,6 +109,14 @@ def event_row(event, editable: bool, *, full: bool = True, stay=None) -> dict:
     }
 
 
+def _lodging_place(b) -> str:
+    """Where a place to stay is, when its name doesn't already say."""
+    if b.kind != "lodging":
+        return ""
+    where = b.destination or b.origin
+    return "" if where.casefold() in b.name.casefold() else where
+
+
 def booking_row(b, *, readonly: bool = False, context: bool = False) -> dict:
     """Times show on the clock where they happen, with the zone's short name."""
     start, end = b.local_start, b.local_end
@@ -142,7 +150,9 @@ def booking_row(b, *, readonly: bool = False, context: bool = False) -> dict:
         "ticket_url": None,
         "provider": b.provider if b.provider and b.title else "",
         "seat": b.seat,
-        "where": b.where,
+        "where": b.where or _lodging_place(b),
+        # A hire or a room that has started: what ends it, and when.
+        "due": None if readonly else handovers.due(b),
         "party_size": b.party_size,
         "stay_times": flex.lines(b, b.currency, fees=not readonly) if b.kind == "lodging" else [],
         # What its owner wanted checked about the place: theirs alone.

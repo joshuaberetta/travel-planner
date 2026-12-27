@@ -18,6 +18,7 @@ from . import (
     countries,
     findings,
     forms_json,
+    handovers,
     pagedata,
     pagedata_decide,
     pagedata_group,
@@ -87,6 +88,7 @@ def todo(request):
             "briefs": [pagedata.brief_row(b) for b in _briefs(stays)],
             "agent_on": agent.configured(),
             "group_tasks": pagedata_group.todo_rows(user),
+            "handovers": handovers.rows(user) if billing.has_feature(user, "money") else [],
         },
         title=_("To do"),
     )

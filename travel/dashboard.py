@@ -212,9 +212,16 @@ def trip_budgets(user) -> list[dict]:
 
 
 def upcoming_bookings(user):
+    """What starts in the next weeks, and what has started and isn't over:
+    a hire stays here until it is returned, a room until check-out."""
+    from django.db.models import Q
+
+    from . import handovers
+
     now = timezone.now()
-    return (
-        Booking.objects.filter(owner=user, starts_at__gte=now - timedelta(hours=12))
+    return handovers.sort_bookings(
+        Booking.objects.filter(owner=user)
+        .filter(Q(starts_at__gte=now - timedelta(hours=12)) | Q(ends_at__gte=now))
         .filter(starts_at__lte=now + timedelta(days=BOOKING_DAYS))
-        .select_related("stay", "trip")
+        .select_related("stay__place", "trip")
     )

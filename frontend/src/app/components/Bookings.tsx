@@ -8,6 +8,7 @@ export interface BookingData {
   edit_url: string | null; track_url: string | null; stay: LinkRef | null; trip: LinkRef | null;
   name: string; route: string; people: string[]; legs: { icon: string; route: string; when: string }[];
   cancel_by: string | null; ticket_url: string | null;
+  due?: { text: string; soon: boolean; passed: boolean } | null;
 }
 
 interface Part { type: "leg" | "wait"; kind: string; icon?: string; kind_label?: string; route?: string; when?: string; text?: string }
@@ -54,6 +55,7 @@ export function Bookings({ list }: { list: BookingData[] }) {
             <span className="spacer" />
             {b.edit_url && <a href={b.edit_url}>{t("Edit")}</a>}
           </div>
+          {b.due && <div className={`booking-due${b.due.soon || b.due.passed ? " soon" : ""}`}><strong>{b.due.text}</strong>{b.due.passed && <> <span className="pill late">{t("time has passed")}</span></>}</div>}
           {b.route && <div>{b.route}</div>}
           {b.legs.length > 0 && (
             <ol className="travel-parts small">

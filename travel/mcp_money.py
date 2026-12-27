@@ -9,10 +9,11 @@ from datetime import date
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
-from . import flex, journeys, money, services, stayprefs, trips
+from . import flex, handovers, journeys, money, services, stayprefs, trips
 from .forms import TripForm
 from .mcp import (
     DATE,
@@ -421,8 +422,13 @@ def _list_bookings(user, arguments: dict, channel="mcp") -> dict:
     if end:
         bookings = bookings.filter(starts_at__date__lte=end)
     if start is None and end is None:
-        bookings = bookings.filter(starts_at__gte=timezone.now())
-    return {"bookings": [booking_dict(b) for b in bookings[:100]]}
+        # Not over yet: a hire to return tonight has started but still counts.
+        now = timezone.now()
+        bookings = bookings.filter(Q(starts_at__gte=now) | Q(ends_at__gte=now))
+    return {
+        "bookings": [booking_dict(b) for b in handovers.sort_bookings(bookings[:100])],
+        "handovers": handovers.plain(user),
+    }
 
 
 def _add_expense(user, arguments: dict, channel="mcp") -> dict:
@@ -939,7 +945,10 @@ TOOLS = [
         title="List bookings",
         description=(
             "Your bookings (flights, trains, lodging...) with references and local "
-            "times. Default: upcoming; or give start/end."
+            "times. Default: everything not over yet, so a hire still to return and a "
+            "room still to check out of are included; or give start/end. `handovers` "
+            "has what is due today and tomorrow where each happens (pick_up, return, "
+            "check_in, check_out, depart), in order, with the booking's notes."
         ),
         input_schema=_schema(
             {

@@ -737,3 +737,16 @@ ol.legs .plans { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid
 .passport-dates legend { padding: 0 0.3rem; font-weight: 600; }
 .passport-dates label { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; margin-top: 0.4rem; }
 .passport-dates input[type="date"] { max-width: 11rem; }
+
+/* Today and tomorrow: handovers, high on the dashboard. */
+.handovers { border-left: 4px solid var(--accent); padding: 1rem 1.2rem; }
+.handovers h2 { margin: 0 0 0.4rem; font-size: 1.15rem; }
+.handover-day h3 { margin: 0.6rem 0 0.2rem; font-size: 0.95rem; }
+.handover-day ul { list-style: none; margin: 0; padding: 0; }
+.handover { padding: 0.55rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.handover-when .time { font-variant-numeric: tabular-nums; font-weight: 600; }
+.handover.passed:not(.handover-return):not(.handover-check_out) { opacity: 0.65; }
+.handover-notes { margin-top: 0.2rem; padding: 0.35rem 0.55rem; background: var(--sunken); border-radius: 6px; }
+.pill.late { background: var(--urgent-bg); color: var(--urgent-ink); }
+.booking-due { margin: 0.15rem 0; }
+.booking-due.soon strong { color: var(--accent); }

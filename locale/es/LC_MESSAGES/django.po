@@ -24,6 +24,16 @@ msgstr " en %(country)s"
 msgid "%(action)s %(kind)s “%(label)s”"
 msgstr "%(action)s: %(kind)s «%(label)s»"
 
+#: travel/handovers.py
+#, python-format
+msgid "%(action)s %(when)s"
+msgstr "%(action)s %(when)s"
+
+#: travel/notes.py
+#, python-format
+msgid "%(action)s: %(what)s"
+msgstr "%(action)s: %(what)s"
+
 #: travel/visa.py
 #, python-format
 msgid "%(booking)s leaves on %(leaves)s, and the last legal day is %(day)s. Move the booking or get an extension. %(closing)s"
@@ -1961,6 +1971,14 @@ msgstr "Cambios"
 msgid "Charged in"
 msgstr "Cargado en"
 
+#: travel/handovers.py
+msgid "Check in"
+msgstr "Entrada"
+
+#: travel/handovers.py
+msgid "Check out"
+msgstr "Salida"
+
 #: travel/seasons_data.py
 msgid "Cherry blossom, moving north through the month."
 msgstr "Cerezos en flor, que avanzan hacia el norte a lo largo del mes."
@@ -2459,6 +2477,10 @@ msgstr "Se eliminó «%(title)s». Sus estancias siguen en tu plan."
 #: travel/countries.py
 msgid "Denmark"
 msgstr "Dinamarca"
+
+#: travel/handovers.py
+msgid "Depart"
+msgstr "Salida del viaje"
 
 #: travel/forms.py travel/models.py
 msgid "Departs or checks in"
@@ -5581,6 +5603,10 @@ msgstr "Elige a alguien que se haya unido al viaje."
 msgid "Pick strong, fine, weak or unknown."
 msgstr "Elige fuerte, aceptable, débil o sin datos."
 
+#: travel/handovers.py
+msgid "Pick up"
+msgstr "Recogida"
+
 #: travel/history.py
 msgid "Pick visited or lived there."
 msgstr "Elige «Visitado» o «Viví allí»."
@@ -5991,6 +6017,10 @@ msgstr "Se restauró la versión del %(date)s"
 #, python-format
 msgid "Restored the version of %(date)s."
 msgstr "Se restauró la versión del %(date)s."
+
+#: travel/handovers.py
+msgid "Return"
+msgstr "Devolución"
 
 #: travel/seasons_data.py
 msgid "Rhododendron forests in flower."
@@ -7797,6 +7827,10 @@ msgstr "Para dejar de recibirlo: %(url)s"
 msgid "To stop these emails for this trip, mute it under \"Your part\" on the trip's page."
 msgstr "Para dejar de recibir estos correos de este viaje, siléncialo en «Tu parte», en la página del viaje."
 
+#: travel/handovers.py
+msgid "Today"
+msgstr "Hoy"
+
 #: travel/nav.py
 msgid "Together"
 msgstr "En compañía"
@@ -7819,6 +7853,10 @@ msgid "Told %(count)s person."
 msgid_plural "Told %(count)s people."
 msgstr[0] "Se avisó a %(count)s persona."
 msgstr[1] "Se avisó a %(count)s personas."
+
+#: travel/handovers.py
+msgid "Tomorrow"
+msgstr "Mañana"
 
 #: travel/notes.py travel/notify.py
 #, python-format
