@@ -122,6 +122,41 @@ class TodayAndTomorrowTests(TestCase):
         coming = pages.props(self.client, reverse("travel:dashboard"))["bookings"]
         self.assertEqual([b["name"] for b in coming], ["Flight north", "Maple Inn"])
 
+    def test_a_table_and_an_activity_are_one_row_each_in_time_order(self):
+        make_booking(
+            self.kit,
+            kind="experience",
+            title="Massage",
+            destination="Palm Bay spa",
+            starts_at=at(BKK, 25, 19, 30),
+            start_tz="Asia/Bangkok",
+            ends_at=at(BKK, 25, 20, 30),
+            end_tz="Asia/Bangkok",
+            notes="Bring cash.",
+        )
+        make_booking(
+            self.kit,
+            kind="restaurant",
+            title="Noodle bar",
+            starts_at=at(BKK, 26, 19),
+            start_tz="Asia/Bangkok",
+        )
+        make_booking(
+            self.kit,
+            kind="ticket",
+            title="Show",
+            starts_at=at(BKK, 25, 22),
+            start_tz="Asia/Bangkok",
+        )
+        today, tomorrow = self.rows()
+        self.assertEqual([i["action"] for i in today["items"]], ["activity", "return"])
+        massage = today["items"][0]
+        self.assertEqual((massage["time"], massage["until"]), ("19:30", "20:30"))
+        self.assertEqual((massage["place"], massage["notes"]), ("Palm Bay spa", "Bring cash."))
+        self.assertEqual([i["action"] for i in tomorrow["items"]], ["check_out", "table"])
+        self.assertEqual(tomorrow["items"][1]["until"], "")
+        self.assertEqual([h["action"] for h in handovers.plain(self.kit)][0], "activity")
+
     def test_the_timeline_marks_both_ends_and_the_to_do_page_shows_the_block(self):
         feed = pages.props(self.client, reverse("travel:timeline"))["feed"]
         marks = [s["title"] for s in feed["events"] if s.get("booking")]
