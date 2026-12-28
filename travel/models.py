@@ -120,6 +120,10 @@ class Person(models.Model):
         on_delete=models.SET_NULL,
         related_name="linked_contacts",
     )
+    # Stands in for someone who deleted their account, on the owner's private
+    # expenses that were split with them (travel.account_data): no name and
+    # nothing about them, and not among the owner's contacts.
+    left = models.BooleanField(default=False, editable=False)
     # When the owner chose to give them a copy of the plans kept for them.
     plans_shared_at = models.DateTimeField(null=True, blank=True)
     name = models.CharField(max_length=120)

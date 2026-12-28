@@ -163,13 +163,15 @@ def zone_name(code: str, country: str) -> str:
 
 def travellers(user) -> list[Person]:
     """The user, then their contacts. Nobody else's limits are the user's to keep."""
-    return [user.person, *Person.objects.filter(owner=user).order_by("name")]
+    return [user.person, *Person.objects.filter(owner=user, left=False).order_by("name")]
 
 
 def traveller(user, pk=None) -> Person:
     if pk in (None, "") or str(pk) == str(user.person.pk):
         return user.person
-    found = Person.objects.filter(owner=user, pk=pk).first() if str(pk).isdigit() else None
+    found = (
+        Person.objects.filter(owner=user, left=False, pk=pk).first() if str(pk).isdigit() else None
+    )
     if found is None:
         raise VisaError(_("That isn't you or one of your contacts."))
     return found

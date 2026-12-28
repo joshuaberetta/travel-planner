@@ -316,7 +316,8 @@ def _remove_follow(user, arguments: dict, channel: str = "mcp") -> dict:
 
 
 def _update_contact(user, arguments: dict, channel: str = "mcp") -> dict:
-    contact = Person.objects.filter(owner=user, pk=_int(arguments, "id", required=True)).first()
+    pk = _int(arguments, "id", required=True)
+    contact = Person.objects.filter(owner=user, left=False, pk=pk).first()
     if contact is None:
         raise RpcError(INVALID_PARAMS, "No contact of yours with that id (see list_people)")
     if arguments.get("delete"):

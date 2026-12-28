@@ -22,6 +22,7 @@ from .models import (
     DatePrecision,
     Event,
     Expense,
+    Person,
     Place,
     Profile,
     Status,
@@ -836,6 +837,14 @@ class ExpenseForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.user = user
         people = access.visible_people(user)
+        if self.instance.pk:
+            # Whoever is on it already stays on it, also when the user no
+            # longer follows them or they have left the site.
+            e = self.instance
+            on_it = {e.paid_by_id} - {None}
+            for m2m in (e.split_with, e.settled_with, e.lost_with):
+                on_it.update(m2m.values_list("pk", flat=True))
+            people = Person.objects.filter(Q(pk__in=people.values("pk")) | Q(pk__in=on_it))
         self.fields["paid_by"].queryset = people
         self.fields["paid_by"].empty_label = "—"
         self.fields["given"].choices = [("", _("Not for others")), *Expense.Given.choices]

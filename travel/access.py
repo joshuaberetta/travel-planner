@@ -152,7 +152,7 @@ def followed_levels(user) -> dict[int, Level]:
 def editable_people(user) -> QuerySet[Person]:
     if not user.is_authenticated:
         return Person.objects.none()
-    return Person.objects.filter(Q(user=user) | Q(owner=user))
+    return Person.objects.filter(Q(user=user) | Q(owner=user, left=False))
 
 
 def _mine(user) -> Q:
@@ -202,7 +202,7 @@ def visible_people(user) -> QuerySet[Person]:
     if not user.is_authenticated:
         return Person.objects.none()
     return Person.objects.filter(
-        Q(user=user) | Q(owner=user) | Q(user_id__in=list(followed_levels(user)))
+        Q(user=user) | Q(owner=user, left=False) | Q(user_id__in=list(followed_levels(user)))
     )
 
 
