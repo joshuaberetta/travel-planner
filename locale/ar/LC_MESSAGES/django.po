@@ -870,6 +870,11 @@ msgstr "%(what)s: لم يُراجَع بعد."
 
 #: travel/claims.py
 #, python-format
+msgid "%(what)s: that amount isn't a number."
+msgstr "%(what)s: هذا المبلغ ليس رقمًا."
+
+#: travel/claims.py
+#, python-format
 msgid "%(who)s%(what)s missing."
 msgstr "%(who)s%(what)s: ناقص."
 
@@ -1554,7 +1559,7 @@ msgstr "ساحل أمالفي ونابولي"
 msgid "American Samoa"
 msgstr "ساموا الأمريكية"
 
-#: travel/costs.py
+#: travel/claims.py travel/costs.py
 msgid "Amount"
 msgstr "المبلغ"
 
@@ -4709,9 +4714,13 @@ msgstr[3] "تُركت %(count)s تقييمات من تقييماتك كما هي
 msgstr[4] "تُرك %(count)s تقييمًا من تقييماتك كما هي."
 msgstr[5] "تُرك %(count)s تقييم من تقييماتك كما هي."
 
-#: travel/forms.py travel/models.py
+#: travel/models.py
 msgid "Left empty: all of it."
 msgstr "إذا تُرك فارغًا: كله."
+
+#: travel/forms.py
+msgid "Left empty: all of it. On a split cost: the parts that won't be paid back."
+msgstr "إذا تُرك فارغًا: كله. وفي تكلفة مقسومة: الحصص التي لن تُردّ."
 
 #: travel/pagedata_people.py
 #, python-format
@@ -5654,6 +5663,10 @@ msgstr "لم يُتحقق منه: أدخل آخر يوم قانوني من ال�
 msgid "Not decided."
 msgstr "لم يُحسم."
 
+#: travel/forms.py
+msgid "Not for others"
+msgstr "ليس للآخرين"
+
 #: travel/pots.py
 #, python-format
 msgid "Not in the pot yet: %(names)s. Everyone on the trip's costs has to be."
@@ -6169,6 +6182,10 @@ msgstr "يُرد إليك"
 msgid "Paid by"
 msgstr "الدفع من"
 
+#: travel/claims.py
+msgid "Paid by the insurer"
+msgstr "ما دفعته شركة التأمين"
+
 #: travel/countries.py
 msgid "Pakistan"
 msgstr "باكستان"
@@ -6654,7 +6671,7 @@ msgstr "استرداد آخر دفعة"
 msgid "Refunds"
 msgstr "استرداد الأموال"
 
-#: travel/models_claims.py
+#: travel/claims.py travel/models_claims.py
 msgid "Refused"
 msgstr "مرفوضة"
 
@@ -7847,10 +7864,6 @@ msgstr "هذا المبلغ كبير جداً لميزانية."
 #: travel/costs.py travel/loans.py
 msgid "That amount is too large."
 msgstr "هذا المبلغ كبير جدًا."
-
-#: travel/claims.py
-msgid "That amount isn't a number."
-msgstr "هذا المبلغ ليس رقمًا."
 
 #: travel/costs.py
 msgid "That booking has no price yet. Add its cost and currency first."

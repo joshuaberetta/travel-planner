@@ -1105,6 +1105,8 @@
  "Now": "Ahora",
  "Now: only yours. It counts in your own spending.": "Ahora: solo tuyo. Cuenta en tus propios gastos.",
  "Now: work. Only you see it. If it is paid back, it shows as owed back and not as your spending.": "Ahora: trabajo. Solo tú lo ves. Si se reembolsa, aparece como pendiente de reembolso y no como gasto tuyo.",
+ "Now: yours, split with others. Your own part counts in your spending.": "Ahora: tuyo, repartido con otros. Tu parte cuenta en tus gastos.",
+ "Now: yours, to be paid back. What comes back shows as owed to you, not as your spending.": "Ahora: tuyo, por devolver. Lo que vuelve aparece como dinero que te deben, no como gasto tuyo.",
  "Nowhere yet.": "Aún en ningún sitio.",
  "Nowhere you haven't been.": "Ningún sitio donde no hayas estado.",
  "Nowhere {name} hasn't been.": "Ningún sitio donde {name} no haya estado.",
@@ -1632,6 +1634,7 @@
  "The assistant isn't set up on this server.": "El asistente no está configurado en este servidor.",
  "The balance and totals are in one currency. Each cost keeps the amount and currency it was entered in.": "El saldo y los totales están en una sola moneda. Cada gasto conserva el importe y la moneda con que se anotó.",
  "The categories add up to {amount} {currency} more than the total.": "Las categorías suman {amount} {currency} más que el total.",
+ "The checklist": "La lista de documentos",
  "The checkout didn't open. Check that nothing is blocking paddle.com, then try again.": "No se abrió la página de pago. Comprueba que nada esté bloqueando paddle.com e inténtalo de nuevo.",
  "The city you set has run out: nothing is shown.": "La ciudad que elegiste ha caducado: no se muestra nada.",
  "The claim is over. Its documents stay until you say otherwise.": "La reclamación ha terminado. Sus documentos se conservan hasta que digas lo contrario.",
@@ -2323,7 +2326,6 @@
  "{category} is nearly used": "{category}: casi agotado",
  "{category} is over": "{category}: superado",
  "{city}, {country}": "{city}, {country}",
- "{complete} complete, {incomplete} incomplete, {missing} missing": "{complete} completos, {incomplete} incompletos, faltan {missing}",
  "{country} comes from a city you added, so it stays.": "{country} viene de una ciudad que añadiste, así que se queda.",
  "{country} comes from a trip in your plans, so it stays.": "{country} viene de un viaje de tus planes, así que se queda.",
  "{counts} for you": "{counts} para ti",
@@ -2442,6 +2444,16 @@
   "one": "{n} día sin nada planeado",
   "other": "{n} días sin nada planeado"
  },
+ "{n} documents complete": {
+  "many": "{n} documentos completos",
+  "one": "{n} documento completo",
+  "other": "{n} documentos completos"
+ },
+ "{n} documents missing": {
+  "many": "faltan {n} documentos",
+  "one": "falta {n} documento",
+  "other": "faltan {n} documentos"
+ },
  "{n} dropped": {
   "many": "{n} descartadas",
   "one": "{n} descartada",
@@ -2473,6 +2485,11 @@
   "other": "{n} ideas decididas"
  },
  "{n} in the last 30 days": "{n} en los últimos 30 días",
+ "{n} incomplete documents": {
+  "many": "{n} documentos incompletos",
+  "one": "{n} documento incompleto",
+  "other": "{n} documentos incompletos"
+ },
  "{n} invited": {
   "many": "{n} personas invitadas",
   "one": "{n} persona invitada",

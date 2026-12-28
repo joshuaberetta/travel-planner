@@ -635,6 +635,8 @@ def _form_page(request, form, title, expense=None):
             "kind": (
                 {
                     "now": money.WORK if expense.is_work else money.PERSONAL,
+                    "back": bool(expense.claim),
+                    "split": money.split_of(expense) is not None,
                     "url": url("expense_kind", expense.code),
                     "budget": expense.bucket.name if expense.bucket_id else "",
                     "pots": [{"code": p.code, "title": p.title} for p in pots.my_pots(request.user)]

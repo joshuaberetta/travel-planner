@@ -21,6 +21,7 @@ from django.utils.translation import gettext as _
 from . import claim_templates, vault
 from .claim_templates import CLAIM, PAYMENT, VISIT
 from .dates import short_date
+from .language import money_amount
 from .models import Expense
 from .models_claims import (
     Claim,
@@ -61,7 +62,7 @@ def _date(value, what) -> dt.date:
         _fail(_("%(what)s needs a date.") % {"what": what})
 
 
-def _amount(value) -> Decimal:
+def _amount(value, what="") -> Decimal:
     from .budgets import read_amount  # as typed, in any of the app's languages
 
     try:
@@ -69,9 +70,9 @@ def _amount(value) -> Decimal:
         if amount is None:
             raise InvalidOperation
     except InvalidOperation:
-        _fail(_("That amount isn't a number."))
+        _fail(_("%(what)s: that amount isn't a number.") % {"what": what or _("Amount")})
     if not amount.is_finite() or amount <= 0 or amount >= Decimal("10000000000"):
-        _fail(_("That amount isn't a number."))
+        _fail(_("%(what)s: that amount isn't a number.") % {"what": what or _("Amount")})
     return amount.quantize(Decimal("0.01"))
 
 
@@ -213,9 +214,9 @@ def set_status(user, claim: Claim, data: dict) -> Claim:
         claim.refused_on = timezone.localdate()
     if status != Claim.Status.MORE_INFO and "reply_by" not in data:
         claim.reply_by = None
-    for key in ("paid", "refused"):
+    for key, what in (("paid", _("Paid by the insurer")), ("refused", _("Refused"))):
         if key in data:
-            setattr(claim, key, _amount(data[key]) if str(data[key]).strip() else None)
+            setattr(claim, key, _amount(data[key], what) if str(data[key]).strip() else None)
     if "currency" in data:
         claim.currency = str(data["currency"] or "").strip().upper()[:3]
     if "appeals" in data:
@@ -356,7 +357,7 @@ def money_offers(claim: Claim) -> list[dict]:
                     "The insurer paid %(paid)s. Note that as paid back on this expense? "
                     "The rest then counts as your own spending, in the month of the cost."
                 )
-                % {"paid": f"{claim.paid:.2f} {one.currency}"},
+                % {"paid": f"{money_amount(claim.paid, one.currency)} {one.currency}"},
                 _("Note what was paid"),
                 open_,
             )
@@ -635,6 +636,8 @@ def checklist(claim: Claim) -> dict:
                 {
                     "id": payment.pk,
                     "amount": f"{payment.amount:.2f}",
+                    # As the reader writes amounts; "amount" stays plain for the connector.
+                    "shown": money_amount(payment.amount, payment.currency),
                     "currency": payment.currency,
                     "paid_on": _day(payment.paid_on),
                     "expense": payment.expense.description if payment.expense else "",
@@ -731,7 +734,7 @@ def missing(claim: Claim, rows=None) -> list[str]:
             visit, payment = paid[item.payment_id]
             who = _("%(provider)s, the payment of %(amount)s %(currency)s on %(date)s: ") % {
                 "provider": visit.provider,
-                "amount": f"{payment.amount:.2f}",
+                "amount": money_amount(payment.amount, payment.currency),
                 "currency": payment.currency,
                 "date": _day(payment.paid_on),
             }

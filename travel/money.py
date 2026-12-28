@@ -349,6 +349,22 @@ def split_of(e, others=None, whole=None) -> Split | None:
     return Split(part, {p.pk: part for p in others}, part, n)
 
 
+def open_fraction(e) -> Decimal:
+    """How much of a cost the user paid is still to come from the people it
+    is split with, from 0 to 1: not their own part, nor parts settled or
+    that won't come."""
+    if not e.actual or e.actual <= 0 or not _paid_by_owner(e):
+        return Decimal(0)
+    others = list(e.split_with.all())
+    s = split_of(e, others)
+    if s is None:
+        return Decimal(0)
+    done = {p.pk for p in e.settled_with.all()} | {p.pk for p in e.lost_with.all()}
+    left = max(0, s.n_unnamed - e.split_unnamed_back - e.split_unnamed_lost)
+    still = sum((s.each[p.pk] for p in others if p.pk not in done), Decimal(0)) + s.unnamed * left
+    return min(Decimal(1), still / e.actual)
+
+
 def _paid_by_owner(e) -> bool:
     person = getattr(e.owner, "person", None)
     return bool(person and e.paid_by_id == person.pk)

@@ -1135,6 +1135,8 @@
  "Now": "الآن",
  "Now: only yours. It counts in your own spending.": "الآن: لك وحدك. تُحسب في إنفاقك.",
  "Now: work. Only you see it. If it is paid back, it shows as owed back and not as your spending.": "الآن: عمل. لا يراها أحد سواك. إن كانت تُسدَّد لك، تظهر مستحقةً لك لا ضمن إنفاقك.",
+ "Now: yours, split with others. Your own part counts in your spending.": "الآن: لك، ومقسوم مع آخرين. حصتك أنت تُحسب ضمن إنفاقك.",
+ "Now: yours, to be paid back. What comes back shows as owed to you, not as your spending.": "الآن: لك، وسيُردّ إليك. ما سيعود يظهر كمبلغ مستحق لك، لا كإنفاق منك.",
  "Nowhere yet.": "لا مكان بعد.",
  "Nowhere you haven't been.": "لا مكان لم تزره.",
  "Nowhere {name} hasn't been.": "كل ما زرته ضمن أماكن {name} أيضًا.",
@@ -1686,6 +1688,7 @@
  "The assistant isn't set up on this server.": "المساعد غير مُعدّ على هذا الخادم.",
  "The balance and totals are in one currency. Each cost keeps the amount and currency it was entered in.": "الرصيد والمجاميع بعملة واحدة. تحتفظ كل تكلفة بالمبلغ والعملة اللذين أُدخلت بهما.",
  "The categories add up to {amount} {currency} more than the total.": "مجموع الفئات يزيد على الإجمالي بمقدار {amount} {currency}.",
+ "The checklist": "قائمة المستندات",
  "The checkout didn't open. Check that nothing is blocking paddle.com, then try again.": "لم تُفتح صفحة الدفع. يُرجى التأكد من عدم حجب paddle.com، ثم المحاولة مرة أخرى.",
  "The city you set has run out: nothing is shown.": "انتهت مدة المدينة التي حددتها: لا يظهر شيء.",
  "The claim is over. Its documents stay until you say otherwise.": "انتهت المطالبة. تبقى مستنداتها إلى أن تقرر غير ذلك.",
@@ -2434,7 +2437,6 @@
  "{category} is nearly used": "{category}: أوشكت على النفاد",
  "{category} is over": "{category}: تم تجاوزها",
  "{city}, {country}": "{city}، {country}",
- "{complete} complete, {incomplete} incomplete, {missing} missing": "{complete} مكتمل، {incomplete} غير مكتمل، {missing} ناقص",
  "{country} comes from a city you added, so it stays.": "{country} من مدينة أضفتها، لذا تبقى في القائمة.",
  "{country} comes from a trip in your plans, so it stays.": "{country} من رحلة في خططك، لذا تبقى في القائمة.",
  "{counts} for you": "{counts} لك",
@@ -2598,6 +2600,22 @@
   "zero": "لا أيام بلا خطط",
   "other": "{n} يوم بلا خطط"
  },
+ "{n} documents complete": {
+  "few": "{n} مستندات مكتملة",
+  "many": "{n} مستندًا مكتملًا",
+  "one": "مستند واحد مكتمل",
+  "two": "مستندان مكتملان",
+  "zero": "لا مستندات مكتملة",
+  "other": "{n} مستند مكتمل"
+ },
+ "{n} documents missing": {
+  "few": "{n} مستندات مفقودة",
+  "many": "{n} مستندًا مفقودًا",
+  "one": "مستند واحد مفقود",
+  "two": "مستندان مفقودان",
+  "zero": "لا مستندات ناقصة",
+  "other": "{n} مستند مفقود"
+ },
  "{n} dropped": {
   "few": "{n} مستبعدة",
   "many": "{n} مستبعدة",
@@ -2647,6 +2665,14 @@
   "other": "{n} فكرة محسومة"
  },
  "{n} in the last 30 days": "{n} في آخر 30 يومًا",
+ "{n} incomplete documents": {
+  "few": "{n} مستندات غير مكتملة",
+  "many": "{n} مستندًا غير مكتمل",
+  "one": "مستند واحد غير مكتمل",
+  "two": "مستندان غير مكتملين",
+  "zero": "لا مستندات غير مكتملة",
+  "other": "{n} مستند غير مكتمل"
+ },
  "{n} invited": {
   "few": "{n} مدعوين",
   "many": "{n} مدعوًا",

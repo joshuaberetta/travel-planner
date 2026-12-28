@@ -935,3 +935,77 @@ class SecondLiveTestFixesTests(Base):
         only = props(self.client, reverse("travel:money") + f"?year={page['year']}&kind=work")
         self.assertEqual(only["owed_back"]["total"], "64.00")
         self.assertEqual(len(only["owed_back"]["items"]), 1)
+
+    def test_what_comes_back_is_read_as_typed_and_shown_in_a_text_box(self):
+        from travel import forms_json
+        from travel.forms import ExpenseForm
+
+        described = forms_json.describe(ExpenseForm(user=self.ana))["fields"]
+        for name in ("back_part", "back_got", "work_part", "charged"):
+            self.assertNotEqual(described[name]["type"], "number", name)
+        self.client.force_login(self.ana)
+        cases = (
+            ("12,50", "12.50"),
+            ("12.50", "12.50"),
+            ("1,200", "1200"),
+            ("1.200", "1200"),
+            ("1 200", "1200"),
+            ("١٢٫٥٠", "12.50"),
+        )
+        for day, (typed, meant) in enumerate(cases, start=1):
+            answer = self.client.post(
+                reverse("travel:expense_create"),
+                {
+                    "description": f"Made-up cost {typed}",
+                    "date": f"2026-11-{day * 3:02}",
+                    "actual": "1500",
+                    "currency": self.cur,
+                    "category": "food",
+                    "paid_by": self.ana.person.pk,
+                    "claim": "reimbursable",
+                    "back_from": "Kit",
+                    "back_part": typed,
+                },
+            )
+            self.assertEqual(answer.status_code, 302, typed)
+            saved = Expense.objects.get(description=f"Made-up cost {typed}")
+            self.assertEqual(saved.back_part, D(meant), typed)
+
+    def test_making_it_work_keeps_the_part_that_comes_back(self):
+        from travel import work
+
+        def december():
+            rows = money.rows_for(self.ana, dt.date(2026, 12, 1), dt.date(2026, 12, 31))
+            return money.total(rows, self.cur)
+
+        e = self.spend(1500, "2026-12-08", claim="reimbursable", back_from="Kit", back_part=1250)
+        before = money.total(
+            money.rows_for(self.ana, dt.date(2026, 12, 1), dt.date(2026, 12, 31)), self.cur
+        )
+        self.assertEqual((before.owed, before.actual), (D(1250), D(250)))
+        work.set_work(self.ana, e, True)
+        e.refresh_from_db()
+        self.assertEqual((e.is_work, e.work_part), (True, D(1250)))
+        after = money.total(
+            money.rows_for(self.ana, dt.date(2026, 12, 1), dt.date(2026, 12, 31)), self.cur
+        )
+        self.assertEqual((after.owed, after.actual), (D(1250), D(250)))
+
+    def test_the_months_card_counts_what_friends_still_owe(self):
+        kit = make_contact(self.ana, "Kit")
+        self.spend(1250, "2026-12-03", claim="reimbursable", back_from="Made-up Co")
+        split = self.spend(60, "2026-12-04", paid_by=self.ana.person)
+        split.split_with.set([kit])
+        budgets.save_all(self.ana, [("", 3000)])
+        state = budgets.status(self.ana, month=dt.date(2026, 12, 1))
+        self.assertEqual(state.coming_back, D(1280))
+        split.settled_with.set([kit])
+        state = budgets.status(self.ana, month=dt.date(2026, 12, 1))
+        self.assertEqual(state.coming_back, D(1250))
+
+    def test_the_choice_for_others_starts_at_not_for_others(self):
+        from travel.forms import ExpenseForm
+
+        self.assertEqual(
+            ExpenseForm(user=self.ana).fields["given"].choices[0], ("", "Not for others")
+        )

@@ -12,6 +12,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from . import billing, claim_packet, claim_templates, claims, services, vault
+from .language import money_amount
 from .models import Expense
 from .models_claims import Claim, ClaimLog, ClaimVisit
 from .pages import render_page, url
@@ -200,8 +201,9 @@ def _claim_props(request, claim):
         "status": claim.status,
         "status_label": claim.get_status_display(),
         "statuses": _choices(Claim.Status.choices),
-        "paid": f"{claim.paid:.2f}" if claim.paid is not None else "",
-        "refused": f"{claim.refused:.2f}" if claim.refused is not None else "",
+        # As the reader writes amounts; read back the same way.
+        "paid": money_amount(claim.paid, claim.currency) if claim.paid is not None else "",
+        "refused": money_amount(claim.refused, claim.currency) if claim.refused is not None else "",
         "currency": claim.currency,
         "reply_by": claim.reply_by.isoformat() if claim.reply_by else "",
         "refused_on": claim.refused_on.isoformat() if claim.refused_on else "",
@@ -212,6 +214,7 @@ def _claim_props(request, claim):
         and claim.keep_files is None
         and claims.ClaimFile.objects.filter(item__claim=claim).exists(),
         "template": {
+            "own": bool(claim.policy_id),
             "name": str(template["name"]),
             "version": template["version"],
             "source": str(template["source"]),

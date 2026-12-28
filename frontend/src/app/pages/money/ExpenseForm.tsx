@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { t, tn } from "../../../i18n";
 
 interface Receipts { upload: string; max: number; is_work: boolean; list: { id: number; name: string; url: string }[] }
-interface Kind { now: "personal" | "work"; url: string; pots: { code: string; title: string }[]; budget?: string }
+interface Kind { back?: boolean; split?: boolean; now: "personal" | "work"; url: string; pots: { code: string; title: string }[]; budget?: string }
 interface Props { treat_url?: string; given_part?: string; heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null; work_for_names?: string[]; own_categories?: string[]; duplicate?: string[]; budgets_without_back?: string[] }
 
 /** "me: 2, 14: 1" as a map: the form's own boxes send parts by id. */
@@ -173,7 +173,9 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
           <p className="muted small">
             {kind.now === "work"
               ? t("Now: work. Only you see it. If it is paid back, it shows as owed back and not as your spending.")
-              : t("Now: only yours. It counts in your own spending.")}
+              : kind.back ? t("Now: yours, to be paid back. What comes back shows as owed to you, not as your spending.")
+                : kind.split ? t("Now: yours, split with others. Your own part counts in your spending.")
+                  : t("Now: only yours. It counts in your own spending.")}
           </p>
           <div className="kind-moves">
             {kind.now === "work"

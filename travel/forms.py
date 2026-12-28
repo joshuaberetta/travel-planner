@@ -437,6 +437,23 @@ def _asked(label):
 JOURNEYS = ("flight", "train", "bus", "ferry", "transfer")
 
 
+class AmountField(forms.DecimalField):
+    """An amount as people type it in any of the app's languages: "1.500",
+    "1 500" and "1,500" are fifteen hundred, as on the budget forms."""
+
+    widget = forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"})
+
+    def to_python(self, value):
+        from .budgets import read_amount
+
+        text = str(value or "").strip()
+        if text and not text.startswith("-"):
+            read = read_amount(text)
+            if read is not None:
+                value = str(read)
+        return super().to_python(value)
+
+
 class BookingForm(forms.ModelForm):
     early_checkin = _asked(_l("Early check-in"))
     late_checkout = _asked(_l("Late checkout"))
@@ -452,6 +469,7 @@ class BookingForm(forms.ModelForm):
 
     class Meta:
         model = Booking
+        field_classes = {"cost": AmountField, "refund": AmountField}
         fields = [
             "kind",
             "title",
@@ -655,23 +673,6 @@ class PartsField(forms.Field):
         return value or {}
 
 
-class AmountField(forms.DecimalField):
-    """An amount as people type it in any of the app's languages: "1.500",
-    "1 500" and "1,500" are fifteen hundred, as on the budget forms."""
-
-    widget = forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"})
-
-    def to_python(self, value):
-        from .budgets import read_amount
-
-        text = str(value or "").strip()
-        if text and not text.startswith("-"):
-            read = read_amount(text)
-            if read is not None:
-                value = str(read)
-        return super().to_python(value)
-
-
 class ExpenseForm(forms.ModelForm):
     # "Planned", not "Budget": the budget is its own thing, and has its own field.
     planned = AmountField(required=False, max_digits=12, decimal_places=2, label=_l("Planned"))
@@ -681,7 +682,7 @@ class ExpenseForm(forms.ModelForm):
         max_digits=10,
         decimal_places=2,
         label=_l("How much of it was for others"),
-        help_text=_l("Left empty: all of it."),
+        help_text=_l("Left empty: all of it. On a split cost: the parts that won't be paid back."),
     )
     # The quick way for a shared bill: “4 of us, I treated 3”.
     given_table = forms.IntegerField(
@@ -721,6 +722,10 @@ class ExpenseForm(forms.ModelForm):
 
     class Meta:
         model = Expense
+        # Text boxes read as amounts are typed: a number box drops the comma.
+        field_classes = {
+            name: AmountField for name in ("work_part", "back_part", "back_got", "charged")
+        }
         fields = [
             "description",
             "category",
@@ -799,6 +804,7 @@ class ExpenseForm(forms.ModelForm):
         people = access.visible_people(user)
         self.fields["paid_by"].queryset = people
         self.fields["paid_by"].empty_label = "—"
+        self.fields["given"].choices = [("", _("Not for others")), *Expense.Given.choices]
         self.fields["split_with"].queryset = people.exclude(user=user)
         self.fields["settled_with"].queryset = people.exclude(user=user)
         self.fields["lost_with"].queryset = people.exclude(user=user)

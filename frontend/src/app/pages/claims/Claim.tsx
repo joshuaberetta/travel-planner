@@ -1,6 +1,6 @@
 import { Back } from "@/components/bits";
 import { Form, PostButton } from "@/lib/router";
-import { t } from "../../../i18n";
+import { number, t, tn } from "../../../i18n";
 import { ItemCard } from "./parts";
 import type { Choice, Item, Visit } from "./types";
 
@@ -9,7 +9,7 @@ interface Props {
   status: string; status_label: string; statuses: Choice[];
   paid: string; refused: string; currency: string; reply_by: string; refused_on: string; appeals: number;
   over: boolean; ask_files: boolean; reminders: boolean;
-  template: { name: string; version: string; source: string; checked: string; notes: string[] };
+  template: { own?: boolean; name: string; version: string; source: string; checked: string; notes: string[] };
   exclusions: string; visit_kinds: Choice[]; log_kinds: Choice[]; expenses: Choice[]; today: string;
   log: { id: number; kind: string; date: string; text: string }[];
   visits: Visit[]; whole: Item[];
@@ -29,7 +29,7 @@ export default function Claim(p: Props) {
       <Back href={urls.back}>{t("Insurance claims")}</Back>
       <h1>{p.title}</h1>
       <p><span className="pill">{p.status_label}</span>{" "}
-        {p.claimed.map((c) => <span key={c.currency} className="muted">{t("Claiming {amount} {currency}", c)} </span>)}</p>
+        {p.claimed.map((c) => <span key={c.currency} className="muted">{t("Claiming {amount} {currency}", { amount: number(Number(c.amount), { minimumFractionDigits: 2, useGrouping: "always" } as Intl.NumberFormatOptions), currency: c.currency })} </span>)}</p>
 
       {p.ask_files && (
         <section className="card claim-ask" aria-labelledby="keep">
@@ -74,7 +74,11 @@ export default function Claim(p: Props) {
         {p.missing.length > 0
           ? <ul className="claim-missing">{p.missing.map((m) => <li key={m}>{m}</li>)}</ul>
           : <p className="muted">{t("Every document on the list is there and checked. Sending it is yours to do.")}</p>}
-        <p className="muted small">{t("{complete} complete, {incomplete} incomplete, {missing} missing", p.counts)}</p>
+        <p className="muted small">{[
+          tn("{n} document complete", "{n} documents complete", p.counts.complete),
+          tn("{n} incomplete document", "{n} incomplete documents", p.counts.incomplete),
+          tn("{n} document missing", "{n} documents missing", p.counts.missing),
+        ].join(" · ")}</p>
         <p className="form-actions wrap"><a className="button" href={urls.clinic}>{t("Before you leave the clinic")}</a>
           <a className="button secondary" href={urls.packet}>{t("Build the packet")}</a></p>
       </section>
@@ -90,7 +94,7 @@ export default function Claim(p: Props) {
           {v.payments.map((pay) => (
             <div key={pay.id} className="claim-payment">
               <div className="claim-item-head">
-                <h3>{t("Paid {amount} {currency}", { amount: pay.amount, currency: pay.currency })} <span className="muted small">{pay.paid_on}{pay.expense && ` · ${pay.expense}`}</span></h3>
+                <h3>{t("Paid {amount} {currency}", { amount: pay.shown ?? pay.amount, currency: pay.currency })} <span className="muted small">{pay.paid_on}{pay.expense && ` · ${pay.expense}`}</span></h3>
                 <PostButton className="link small" to={urls.self} data={{ do: "payment_remove", id: pay.id }} confirm={t("Remove this payment, with its files?")}>{t("Remove")}</PostButton>
               </div>
               {pay.items.map((i) => <ItemCard key={i.id} item={i} to={urls.self} upload={urls.upload} />)}
@@ -207,8 +211,8 @@ export default function Claim(p: Props) {
       </details>
 
       <section className="card">
-        <h2>{p.template.name}</h2>
-        <p className="muted small">{t("Checklist version {version}. Source: {source}. Last checked {date}.", { version: p.template.version, source: p.template.source, date: p.template.checked })}</p>
+        <h2>{p.template.own ? p.template.name : t("The checklist")}</h2>
+        <p className="muted small">{t("Checklist version {version}. Source: {source}. Last checked {date}.", { version: p.template.version, source: p.template.source.replace(/[.。]\s*$/, ""), date: p.template.checked })}</p>
         {p.template.notes.length > 0 && <ul className="small">{p.template.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
         <p className="muted small">{p.exclusions}</p>
       </section>

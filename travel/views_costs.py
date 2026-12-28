@@ -322,7 +322,7 @@ def _page_props(request, trip, form=None, errors=()) -> dict:
                         "to": costs.name(known[b]),
                         "to_id": b,
                         "amount": _money(v),
-                        "value": str(v),
+                        "value": _money(v),  # read back as amounts are typed
                         "mine": user.pk in (known[a].user_id, known[b].user_id),
                         "can_record": can_add
                         and (

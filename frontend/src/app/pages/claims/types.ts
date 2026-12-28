@@ -6,7 +6,7 @@ export interface Item {
   state: "missing" | "incomplete" | "complete" | "skipped";
   problems: string[]; dated: boolean; date: string; questions: Question[]; files: FileRow[]; prompts: string[]; outdated?: boolean;
 }
-export interface Payment { id: number; amount: string; currency: string; paid_on: string; expense: string; items: Item[] }
+export interface Payment { id: number; amount: string; shown?: string; currency: string; paid_on: string; expense: string; items: Item[] }
 export interface Visit {
   id: number; kind: string; kind_label: string; provider: string; date: string; iso: string;
   tests: boolean; outside: boolean; items: Item[]; payments: Payment[];
