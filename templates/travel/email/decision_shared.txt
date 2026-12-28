@@ -1,0 +1,6 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
+
+{% blocktranslate trimmed %}{{ name }} is deciding “{{ title }}” and asks what you think of the options.{% endblocktranslate %}
+
+{% blocktranslate trimmed %}You can see the options and their routes, say which you'd go for and suggest another. Nothing in your own plans changes: {{ url }}{% endblocktranslate %}
+{% endautoescape %}

@@ -22,6 +22,13 @@ Rules (private by default):
   their stay's level.
 - Visibility settings, money and contacts (people without accounts) are never
   shown to anyone else.
+- Undecided plans (decisions) are their owner's alone, except one the owner
+  compares with named people (`decision_role`). A guest sees that decision's
+  question, dates, options and routes (`decide_share.view` is the whole
+  list), may say which they prefer and suggest one, and changes nothing
+  else. Never shown to a guest: budgets, costs, notes, priorities and
+  ratings, research, history, set-aside options, the owner's other plans,
+  or who else was asked. A block either way, or the row gone, ends it.
 """
 
 from dataclasses import dataclass, field
@@ -230,3 +237,49 @@ def with_levels(user, items, g: Grants | None = None):
     for item in items:
         item.level = level_for(user, item, g)
     return items
+
+
+# --- Decisions compared with named people ----------------------------------------
+
+OWNER, GUEST = "owner", "guest"
+
+
+def decision_role(user, decision) -> str | None:
+    """What `user` is to a decision: its owner, a guest the owner compares
+    it with, or nobody (None: it reads as not there)."""
+    from . import wall
+
+    if not user.is_authenticated:
+        return None
+    if decision.owner_id == user.pk:
+        return OWNER
+    if decision.owner_id in wall.unreachable_ids(user):
+        return None
+    return GUEST if decision.shares.filter(user=user).exists() else None
+
+
+def shared_decisions(user):
+    """Other people's decisions this user was asked to compare."""
+    from . import wall
+    from .models_decide import Decision
+
+    if not user.is_authenticated:
+        return Decision.objects.none()
+    return (
+        Decision.objects.filter(shares__user=user)
+        .exclude(owner=user)
+        .exclude(owner_id__in=wall.unreachable_ids(user))
+    )
+
+
+def can_compare_with(owner, other) -> bool:
+    """Whether the owner may ask this person: someone they follow or who
+    follows them (approved), on the same side of the wall, no block."""
+    from . import wall
+
+    if other.pk == owner.pk or other.pk in wall.unreachable_ids(owner):
+        return False
+    approved = Follow.Status.APPROVED
+    return Follow.objects.filter(
+        Q(follower=owner, followed=other) | Q(follower=other, followed=owner), status=approved
+    ).exists()

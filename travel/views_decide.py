@@ -4,6 +4,7 @@ history of each, and the travel lines view. Private to the signed-in user."""
 from functools import wraps
 
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect
@@ -11,7 +12,17 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import decide, decide_research, forms_json, pagedata, paging, services
+from . import (
+    access,
+    decide,
+    decide_research,
+    decide_share,
+    forms_json,
+    notify,
+    pagedata,
+    paging,
+    services,
+)
 from . import pagedata_decide as data
 from .dates import short_date
 from .forms_decide import DecisionForm, OptionForm, StopForm
@@ -73,6 +84,16 @@ def decisions(request):
             "decided": by["decided"],
             "dropped": by["dropped"],
             "priorities": [data.priority_row(p) for p in decide.standing(request.user)],
+            "shared": [
+                {
+                    "title": d.title,
+                    "by": d.owner.person.name,
+                    "dates": data.stretch(d),
+                    "status_label": d.get_status_display(),
+                    "url": url("decision_detail", d.code),
+                }
+                for d in access.shared_decisions(request.user).select_related("owner__person")
+            ],
         },
         title=_("Decide"),
     )
@@ -172,13 +193,110 @@ def _decision_props(request, decision) -> dict:
         "me": pagedata.person(user.person),
         "has_nationality": bool(ctx.nationalities),
         "research": decide_research.for_page(user, decision),
+        "together": {
+            "url": url("decision_together", decision.code),
+            "people": decision.shares.count(),
+            "waiting": decision.suggestions.filter(status="open").count(),
+        },
     }
 
 
-@_mine
-def decision_detail(request, decision):
+@login_required
+def decision_detail(request, code):
+    """The owner's own page; for someone asked to compare, the little they
+    are given; for anyone else it isn't there."""
+    user = request.user
+    try:
+        decision = decide.get_decision(user, code)
+    except services.NotFound:
+        decision = _shared(request, code)
+        return render_page(
+            request,
+            "decide/Shared",
+            {
+                "shared": decide_share.view(decision, user),
+                "urls": {"do": url("decision_shared_do", decision.code), "back": url("decisions")},
+            },
+            title=decision.title,
+        )
     return render_page(
         request, "decide/Decision", _decision_props(request, decision), title=decision.title
+    )
+
+
+def _shared(request, code):
+    try:
+        return decide_share.for_guest(request.user, code)
+    except services.NotFound as exc:
+        raise Http404 from exc
+
+
+@login_required
+@require_POST
+def decision_shared_do(request, code):
+    """What someone asked to compare can do: prefer, suggest, leave."""
+    user, post = request.user, request.POST
+    decision = _shared(request, code)
+    do = post.get("do", "")
+    try:
+        if do == "prefer":
+            decide_share.prefer(user, decision, post.get("option"), post.get("comment", ""))
+        elif do == "unprefer":
+            decide_share.unprefer(user, decision)
+        elif do == "suggest":
+            decide_share.suggest(user, decision, post.get("title", ""), post.get("note", ""))
+            messages.success(request, _("Suggested. Only they can add it as an option."))
+        elif do == "withdraw":
+            decide_share.withdraw(user, decision, post.get("id"))
+        elif do == "leave":
+            decide_share.leave(user, decision)
+            return redirect("travel:decisions")
+    except services.NotFound as exc:
+        raise Http404 from exc
+    except services.ServiceError as exc:
+        _said(request, exc)
+    return redirect("travel:decision_detail", decision.code)
+
+
+@_mine
+@require_http_methods(["GET", "POST"])
+def decision_together(request, decision):
+    """Comparing with named people: who, exactly what they see, what they said."""
+    user, post = request.user, request.POST
+    if request.method == "POST":
+        do = post.get("do", "")
+        people = get_user_model().objects.filter(pk__in=[decide._int(x) for x in post.getlist("p")])
+        try:
+            if do == "invite":
+                made = decide_share.share(user, decision, people)
+                for row in made:
+                    notify.decision_shared(row)
+                if made:
+                    messages.success(request, _("Shared. They find it under Decide."))
+            elif do == "stop":
+                decide_share.stop(user, decision, people.first() if post.getlist("p") else None)
+                messages.success(request, _("Stopped. They can no longer open it."))
+            elif do in ("take", "decline"):
+                decide_share.answer(user, decision, post.get("id"), do == "take")
+        except services.NotFound as exc:
+            raise Http404 from exc
+        except services.ServiceError as exc:
+            _said(request, exc)
+        return redirect("travel:decision_together", decision.code)
+    return render_page(
+        request,
+        "decide/Together",
+        {
+            "decision": data.decision_head(decision),
+            "preview": decide_share.view(decision),
+            **decide_share.for_owner(decision),
+            "can_ask": [
+                {"id": u.pk, "name": u.person.name} for u in decide_share.invitable(user, decision)
+            ],
+            "most": decide_share.MAX_GUESTS,
+            "url": url("decision_together", decision.code),
+        },
+        title=_("Compare together: %(title)s") % {"title": decision.title},
     )
 
 

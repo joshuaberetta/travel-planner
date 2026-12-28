@@ -1720,9 +1720,12 @@ from .models_claims import (  # noqa: E402, F401
 from .models_costs import TripCost, TripCostShare, TripReceipt  # noqa: E402, F401
 from .models_decide import (  # noqa: E402, F401
     Decision,
+    DecisionShare,
     Option,
+    OptionPreference,
     OptionRating,
     OptionStop,
+    OptionSuggestion,
     Priority,
 )
 from .models_group import (  # noqa: E402, F401

@@ -350,6 +350,11 @@ msgstr "%(name)s te propone ir: %(title)s"
 
 #: travel/notify.py
 #, python-format
+msgid "%(name)s asks what you think: %(title)s"
+msgstr "%(name)s te pide tu opinión: %(title)s"
+
+#: travel/notify.py
+#, python-format
 msgid "%(name)s asks what you'd recommend in %(where)s"
 msgstr "%(name)s te pregunta qué recomiendas en %(where)s"
 
@@ -397,6 +402,11 @@ msgstr "%(name)s te invitó a compartir planes de viaje"
 #, python-format
 msgid "%(name)s is already an option here."
 msgstr "%(name)s ya es una opción aquí."
+
+#: templates/travel/email/decision_shared.txt
+#, python-format
+msgid "%(name)s is deciding “%(title)s” and asks what you think of the options."
+msgstr "%(name)s está decidiendo «%(title)s» y te pregunta qué opinas de las opciones."
 
 #: travel/notify.py
 #, python-format
@@ -1186,6 +1196,11 @@ msgstr "Añade tu póliza para ver el último día para reclamar."
 #: travel/models.py
 msgid "Added"
 msgstr "Añadido"
+
+#: travel/models_decide.py
+msgctxt "suggestion"
+msgid "Added"
+msgstr "Añadida"
 
 #: travel/views_trips.py
 #, python-format
@@ -2209,6 +2224,10 @@ msgstr "Elige el lugar de la lista."
 msgid "Choose the visit this was paid at."
 msgstr "Elige la visita en la que se pagó esto."
 
+#: travel/decide_share.py
+msgid "Choose who to compare with."
+msgstr "Elige con quién comparar."
+
 #: travel/said.py
 #, python-format
 msgid "Chose “%(title)s”"
@@ -2334,6 +2353,11 @@ msgstr "Comoras"
 #: travel/forms_json.py
 msgid "Companions"
 msgstr "Acompañantes"
+
+#: travel/views_decide.py
+#, python-format
+msgid "Compare together: %(title)s"
+msgstr "Comparar juntos: %(title)s"
 
 #: travel/views_decide.py
 #, python-format
@@ -3747,7 +3771,9 @@ msgstr "Aquí están, uno al lado del otro. Añade más o valóralos."
 
 #: templates/travel/email/adventure_invited.txt
 #: templates/travel/email/adventure_joined.txt
-#: templates/travel/email/day_before.txt templates/travel/email/findings.txt
+#: templates/travel/email/day_before.txt
+#: templates/travel/email/decision_shared.txt
+#: templates/travel/email/findings.txt
 #: templates/travel/email/follow_approved.txt
 #: templates/travel/email/follow_requested.txt
 #: templates/travel/email/group_mention.txt
@@ -5208,7 +5234,7 @@ msgstr "Esa reclamación no existe."
 msgid "No such cost in this pot."
 msgstr "No existe ese gasto en este bote."
 
-#: travel/decide.py
+#: travel/decide.py travel/decide_share.py
 msgid "No such decision."
 msgstr "Esa decisión no existe."
 
@@ -5240,7 +5266,7 @@ msgstr "Ese elemento no existe."
 msgid "No such list of yours."
 msgstr "No tienes esa lista."
 
-#: travel/decide.py
+#: travel/decide.py travel/decide_share.py
 msgid "No such option."
 msgstr "Esa opción no existe."
 
@@ -5267,6 +5293,10 @@ msgstr "No existe ese reembolso en este préstamo."
 #: travel/services.py
 msgid "No such stay."
 msgstr "Esa estancia no existe."
+
+#: travel/decide_share.py
+msgid "No such suggestion."
+msgstr "No existe esa sugerencia."
 
 #: travel/tips.py
 msgid "No such tip of yours."
@@ -5365,6 +5395,11 @@ msgstr "Noruega"
 #: travel/seasons_data.py
 msgid "Norwegian fjords"
 msgstr "Fiordos noruegos"
+
+#: travel/models_decide.py
+msgctxt "suggestion"
+msgid "Not added"
+msgstr "No añadida"
 
 #: travel/forms.py
 msgid "Not asked yet"
@@ -6767,6 +6802,10 @@ msgstr "Di qué importa."
 msgid "Say what the document is."
 msgstr "Di qué documento es."
 
+#: travel/decide_share.py
+msgid "Say what you would suggest."
+msgstr "Di qué sugerirías."
+
 #: travel/tips.py
 msgid "Say what you'd like to know."
 msgstr "Di qué te gustaría saber."
@@ -6950,6 +6989,10 @@ msgstr "Los gastos compartidos forman parte de Plus, y quien organiza este viaje
 #: travel/pots.py
 msgid "Shared pots are part of Plus."
 msgstr "Los botes comunes forman parte de Plus."
+
+#: travel/views_decide.py
+msgid "Shared. They find it under Decide."
+msgstr "Compartido. Lo encontrarán en Decidir."
 
 #: travel/nav.py travel/views_sharing.py
 msgid "Sharing"
@@ -7348,6 +7391,10 @@ msgstr "Dejar de recibir estos correos: %(url)s"
 msgid "Stop these reminders: %(url)s"
 msgstr "Dejar de recibir estos recordatorios: %(url)s"
 
+#: travel/views_decide.py
+msgid "Stopped. They can no longer open it."
+msgstr "Detenido. Ya no pueden abrirlo."
+
 #: travel/models.py
 msgid "Straight away"
 msgstr "De inmediato"
@@ -7377,6 +7424,10 @@ msgstr "Sudán"
 #, python-format
 msgid "Suggested because %(reasons)s."
 msgstr "Sugerido porque %(reasons)s."
+
+#: travel/views_decide.py
+msgid "Suggested. Only they can add it as an option."
+msgstr "Sugerido. Solo esa persona puede añadirlo como opción."
 
 #: travel/models_bucket.py
 msgid "Summer"
@@ -8439,6 +8490,10 @@ msgstr "Esta ciudad y alrededores"
 msgid "This conversation has grown long. Start a new one to go on."
 msgstr "Esta conversación se ha hecho larga. Empieza una nueva para continuar."
 
+#: travel/decide_share.py
+msgid "This decision has as many options as it can hold."
+msgstr "Esta decisión ya tiene el máximo de opciones."
+
 #: travel/guides.py
 msgid "This guide is already written."
 msgstr "Esta guía ya está escrita."
@@ -8458,6 +8513,10 @@ msgstr "Es anterior al día en que empieza."
 #: travel/views_known.py
 msgid "This is before the day they moved there."
 msgstr "Es anterior al día en que se mudó allí."
+
+#: travel/decide_share.py
+msgid "This is no longer being decided."
+msgstr "Esto ya no se está decidiendo."
 
 #: travel/visa.py
 msgid "This is the day you entered from the stamp or visa. If it has been extended, change it on the stay and the reminders start again."
@@ -9080,6 +9139,11 @@ msgstr "La votación de esa idea está cerrada."
 msgid "Waiting"
 msgstr "En espera"
 
+#: travel/models_decide.py
+msgctxt "suggestion"
+msgid "Waiting"
+msgstr "En espera"
+
 #: travel/models.py travel/pages.py
 msgid "Waiting for review"
 msgstr "Pendiente de revisión"
@@ -9668,6 +9732,11 @@ msgstr "También puedes pedirnos por correo una copia, una corrección o la elim
 msgid "You can also host a meetup, a coffee or a walk, and anyone in town can say they're in."
 msgstr "También puedes proponer una quedada, un café o un paseo, y cualquiera que esté en la ciudad puede apuntarse."
 
+#: travel/decide_share.py
+#, python-format
+msgid "You can compare with %(max)s people at most."
+msgstr "Puedes comparar con %(max)s personas como máximo."
+
 #: templates/legal/terms.html
 msgid "You can export your data and delete your account any time from your profile."
 msgstr "Puedes exportar tus datos y eliminar tu cuenta en cualquier momento desde tu perfil."
@@ -9679,6 +9748,11 @@ msgstr "Puedes unirte con un enlace de invitación de alguien que ya lo use. Los
 #: travel/tips.py travel/views_social.py
 msgid "You can only ask people about places on a list they share with you."
 msgstr "Solo puedes preguntar a alguien por lugares de una lista que comparte contigo."
+
+#: templates/travel/email/decision_shared.txt
+#, python-format
+msgid "You can see the options and their routes, say which you'd go for and suggest another. Nothing in your own plans changes: %(url)s"
+msgstr "Puedes ver las opciones y sus rutas, decir cuál elegirías y sugerir otra. Nada cambia en tus propios planes: %(url)s"
 
 #: travel/claim_reminders.py
 msgid "You can turn these reminders off on the claim. This email leaves the details out on purpose."
@@ -9703,6 +9777,10 @@ msgstr "No puedes bloquearte a ti."
 #: travel/pots.py
 msgid "You can't change this pot."
 msgstr "No puedes cambiar este bote."
+
+#: travel/decide_share.py
+msgid "You can't compare with that person."
+msgstr "No puedes comparar con esa persona."
 
 #: travel/costs.py travel/group.py
 msgid "You can't do that on this trip."
@@ -9747,6 +9825,10 @@ msgstr "Tienes muchas preguntas en espera. Dales tiempo para responder primero."
 #: travel/views_social.py travel/views_starred.py
 msgid "You have it already."
 msgstr "Ya lo tienes."
+
+#: travel/decide_share.py
+msgid "You have suggestions waiting here already."
+msgstr "Ya tienes sugerencias en espera aquí."
 
 #: travel/views_group.py
 #, python-format

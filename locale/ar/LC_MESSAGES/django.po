@@ -438,6 +438,11 @@ msgstr "%(name)s يسألك إن كنت ستنضم: %(title)s"
 
 #: travel/notify.py
 #, python-format
+msgid "%(name)s asks what you think: %(title)s"
+msgstr "%(name)s يسألك عن رأيك: %(title)s"
+
+#: travel/notify.py
+#, python-format
 msgid "%(name)s asks what you'd recommend in %(where)s"
 msgstr "سؤال من %(name)s: بماذا تنصح في %(where)s؟"
 
@@ -485,6 +490,11 @@ msgstr "دعوة من %(name)s لمشاركة خطط السفر"
 #, python-format
 msgid "%(name)s is already an option here."
 msgstr "%(name)s من بين الخيارات هنا بالفعل."
+
+#: templates/travel/email/decision_shared.txt
+#, python-format
+msgid "%(name)s is deciding “%(title)s” and asks what you think of the options."
+msgstr "%(name)s يقرّر بشأن «%(title)s» ويسألك عن رأيك في الخيارات."
 
 #: travel/notify.py
 #, python-format
@@ -1282,6 +1292,11 @@ msgstr "أضف وثيقة التأمين لمعرفة آخر يوم لتقديم
 #: travel/models.py
 msgid "Added"
 msgstr "إضافة"
+
+#: travel/models_decide.py
+msgctxt "suggestion"
+msgid "Added"
+msgstr "أُضيف"
 
 #: travel/views_trips.py
 #, python-format
@@ -2325,6 +2340,10 @@ msgstr "اختر المكان من القائمة."
 msgid "Choose the visit this was paid at."
 msgstr "اختر الزيارة التي تم فيها هذا الدفع."
 
+#: travel/decide_share.py
+msgid "Choose who to compare with."
+msgstr "اختر مع من تقارن."
+
 #: travel/said.py
 #, python-format
 msgid "Chose “%(title)s”"
@@ -2454,6 +2473,11 @@ msgstr "جزر القمر"
 #: travel/forms_json.py
 msgid "Companions"
 msgstr "المرافقون"
+
+#: travel/views_decide.py
+#, python-format
+msgid "Compare together: %(title)s"
+msgstr "المقارنة معاً: %(title)s"
 
 #: travel/views_decide.py
 #, python-format
@@ -3867,7 +3891,9 @@ msgstr "ها هي جنبًا إلى جنب. يمكن إضافة المزيد أ�
 
 #: templates/travel/email/adventure_invited.txt
 #: templates/travel/email/adventure_joined.txt
-#: templates/travel/email/day_before.txt templates/travel/email/findings.txt
+#: templates/travel/email/day_before.txt
+#: templates/travel/email/decision_shared.txt
+#: templates/travel/email/findings.txt
 #: templates/travel/email/follow_approved.txt
 #: templates/travel/email/follow_requested.txt
 #: templates/travel/email/group_mention.txt
@@ -5336,7 +5362,7 @@ msgstr "تعذّر العثور على هذه المطالبة."
 msgid "No such cost in this pot."
 msgstr "لا توجد تكلفة كهذه في هذا الصندوق."
 
-#: travel/decide.py
+#: travel/decide.py travel/decide_share.py
 msgid "No such decision."
 msgstr "تعذّر العثور على هذا القرار."
 
@@ -5368,7 +5394,7 @@ msgstr "تعذّر العثور على هذا العنصر."
 msgid "No such list of yours."
 msgstr "ليست لديك قائمة كهذه."
 
-#: travel/decide.py
+#: travel/decide.py travel/decide_share.py
 msgid "No such option."
 msgstr "تعذّر العثور على هذا الخيار."
 
@@ -5395,6 +5421,10 @@ msgstr "لا يوجد سداد كهذا لهذا القرض."
 #: travel/services.py
 msgid "No such stay."
 msgstr "تعذّر العثور على هذه الإقامة."
+
+#: travel/decide_share.py
+msgid "No such suggestion."
+msgstr "لا يوجد اقتراح كهذا."
 
 #: travel/tips.py
 msgid "No such tip of yours."
@@ -5493,6 +5523,11 @@ msgstr "النرويج"
 #: travel/seasons_data.py
 msgid "Norwegian fjords"
 msgstr "المضايق النرويجية"
+
+#: travel/models_decide.py
+msgctxt "suggestion"
+msgid "Not added"
+msgstr "لم يُضف"
 
 #: travel/forms.py
 msgid "Not asked yet"
@@ -6903,6 +6938,10 @@ msgstr "يلزم ذكر ما يهم."
 msgid "Say what the document is."
 msgstr "اذكر نوع المستند."
 
+#: travel/decide_share.py
+msgid "Say what you would suggest."
+msgstr "اذكر ما تقترحه."
+
 #: travel/tips.py
 msgid "Say what you'd like to know."
 msgstr "اكتب ما تود معرفته."
@@ -7086,6 +7125,10 @@ msgstr "التكاليف المشتركة جزء من Plus، ومنظّم هذه
 #: travel/pots.py
 msgid "Shared pots are part of Plus."
 msgstr "الصناديق المشتركة جزء من Plus."
+
+#: travel/views_decide.py
+msgid "Shared. They find it under Decide."
+msgstr "تمت المشاركة. سيجدونه ضمن «قرّر»."
 
 #: travel/nav.py travel/views_sharing.py
 msgid "Sharing"
@@ -7484,6 +7527,10 @@ msgstr "لإيقاف هذه الرسائل: %(url)s"
 msgid "Stop these reminders: %(url)s"
 msgstr "لإيقاف هذه التذكيرات: %(url)s"
 
+#: travel/views_decide.py
+msgid "Stopped. They can no longer open it."
+msgstr "أُوقف. لم يعد بإمكانهم فتحه."
+
 #: travel/models.py
 msgid "Straight away"
 msgstr "فورًا"
@@ -7513,6 +7560,10 @@ msgstr "السودان"
 #, python-format
 msgid "Suggested because %(reasons)s."
 msgstr "سبب الاقتراح: %(reasons)s."
+
+#: travel/views_decide.py
+msgid "Suggested. Only they can add it as an option."
+msgstr "تم الاقتراح. هو وحده من يستطيع إضافته كخيار."
 
 #: travel/models_bucket.py
 msgid "Summer"
@@ -8575,6 +8626,10 @@ msgstr "هذه المدينة وما حولها"
 msgid "This conversation has grown long. Start a new one to go on."
 msgstr "طالت هذه المحادثة. ابدأ محادثة جديدة للمتابعة."
 
+#: travel/decide_share.py
+msgid "This decision has as many options as it can hold."
+msgstr "هذا القرار بلغ الحد الأقصى من الخيارات."
+
 #: travel/guides.py
 msgid "This guide is already written."
 msgstr "كُتب هذا الدليل بالفعل."
@@ -8594,6 +8649,10 @@ msgstr "هذا قبل يوم البداية."
 #: travel/views_known.py
 msgid "This is before the day they moved there."
 msgstr "هذا قبل يوم انتقاله إلى هناك."
+
+#: travel/decide_share.py
+msgid "This is no longer being decided."
+msgstr "لم يعد هذا قيد القرار."
 
 #: travel/visa.py
 msgid "This is the day you entered from the stamp or visa. If it has been extended, change it on the stay and the reminders start again."
@@ -9224,6 +9283,11 @@ msgstr "انتهى التصويت على هذه الفكرة."
 msgid "Waiting"
 msgstr "بانتظار الرد"
 
+#: travel/models_decide.py
+msgctxt "suggestion"
+msgid "Waiting"
+msgstr "بالانتظار"
+
 #: travel/models.py travel/pages.py
 msgid "Waiting for review"
 msgstr "في انتظار المراجعة"
@@ -9812,6 +9876,11 @@ msgstr "يمكنك أيضًا أن تطلب منا بالبريد الإلكتر
 msgid "You can also host a meetup, a coffee or a walk, and anyone in town can say they're in."
 msgstr "يمكنك أيضًا تنظيم لقاء، قهوة أو نزهة، وأي شخص في المدينة يستطيع أن يقول إنه قادم."
 
+#: travel/decide_share.py
+#, python-format
+msgid "You can compare with %(max)s people at most."
+msgstr "يمكنك المقارنة مع %(max)s أشخاص على الأكثر."
+
 #: templates/legal/terms.html
 msgid "You can export your data and delete your account any time from your profile."
 msgstr "يمكنك تصدير بياناتك وحذف حسابك في أي وقت من ملفك الشخصي."
@@ -9823,6 +9892,11 @@ msgstr "يمكنك الانضمام عبر رابط دعوة من شخص يست�
 #: travel/tips.py travel/views_social.py
 msgid "You can only ask people about places on a list they share with you."
 msgstr "لا يمكنك سؤال الأشخاص إلا عن أماكن في قائمة يشاركونها معك."
+
+#: templates/travel/email/decision_shared.txt
+#, python-format
+msgid "You can see the options and their routes, say which you'd go for and suggest another. Nothing in your own plans changes: %(url)s"
+msgstr "يمكنك رؤية الخيارات ومساراتها، وقول أيّها تختار واقتراح خيار آخر. لا شيء يتغير في خططك: %(url)s"
 
 #: travel/claim_reminders.py
 msgid "You can turn these reminders off on the claim. This email leaves the details out on purpose."
@@ -9847,6 +9921,10 @@ msgstr "لا يمكنك حظر نفسك."
 #: travel/pots.py
 msgid "You can't change this pot."
 msgstr "لا يمكنك تعديل هذا الصندوق."
+
+#: travel/decide_share.py
+msgid "You can't compare with that person."
+msgstr "لا يمكنك المقارنة مع هذا الشخص."
 
 #: travel/costs.py travel/group.py
 msgid "You can't do that on this trip."
@@ -9891,6 +9969,10 @@ msgstr "لديك أسئلة كثيرة بانتظار الرد. امنح الآ�
 #: travel/views_social.py travel/views_starred.py
 msgid "You have it already."
 msgstr "لديك هذا المكان بالفعل."
+
+#: travel/decide_share.py
+msgid "You have suggestions waiting here already."
+msgstr "لديك اقتراحات بالانتظار هنا بالفعل."
 
 #: travel/views_group.py
 #, python-format

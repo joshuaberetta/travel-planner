@@ -6,7 +6,9 @@ option does on each priority, with sources. The traveller's own ratings are
 never overwritten, and choosing is theirs to ask for.
 """
 
-from . import decide, stayprefs
+from django.contrib.auth import get_user_model
+
+from . import access, decide, decide_share, notify, stayprefs
 from .forms_decide import DecisionForm
 from .geocoding import get_or_create_place
 from .mcp import (
@@ -70,7 +72,19 @@ def _list_decisions(user, arguments: dict, channel: str = "mcp") -> dict:
     return {
         "decisions": [_summary(d) for d in rows],
         "standing_priorities": [priority_row(p) for p in decide.standing(user)],
-        "hint": "get_decision gives the options, ratings and checks for one of these.",
+        # Other people's, which they asked the user to compare with them.
+        "asked_to_compare": [
+            {
+                "decision": d.code,
+                "title": d.title,
+                "by": d.owner.person.name,
+                "status": d.status,
+                "dates": [d.start_date.isoformat(), d.end_date.isoformat()],
+            }
+            for d in access.shared_decisions(user).select_related("owner__person")
+        ],
+        "hint": "get_decision gives the options, ratings and checks for one of these; "
+        "get_shared_decision gives what the user was shown of someone else's.",
     }
 
 
@@ -99,6 +113,8 @@ def _full(user, decision) -> dict:
         "options": rows,
         "ranking": decide.ranking(decision, live),
         "rules": RULES,
+        # Who the user compares this with, and what each said (share_decision).
+        "comparing_together": decide_share.for_owner(decision),
     }
 
 
@@ -430,6 +446,143 @@ def _set_state(user, arguments: dict, channel: str = "mcp") -> dict:
     return _run(arguments, run)
 
 
+# --- Comparing with named people -------------------------------------------------
+
+NEVER_SHARED = (
+    "Never shown to them: budget, costs, notes, priorities and ratings, research, "
+    "history, set-aside options, the user's other plans, or who else was asked."
+)
+
+
+def _people(arguments) -> list:
+    names = [str(n).strip().lstrip("@") for n in arguments.get("usernames") or [] if str(n).strip()]
+    found = []
+    for name in names:
+        person = get_user_model().objects.filter(username__iexact=name).first()
+        if person is None:
+            raise RpcError(INVALID_PARAMS, "You can't compare with that person.")
+        found.append(person)
+    return found
+
+
+def _share_decision(user, arguments: dict, channel: str = "mcp") -> dict:
+    decision = _decision(user, arguments)
+    people = _people(arguments)
+    stop = bool(arguments.get("stop"))
+    dry = bool(arguments.get("dry_run"))
+    made = []
+
+    def change():
+        if stop:
+            decide_share.stop(user, decision, people[0] if people else None)
+        else:
+            made.extend(decide_share.share(user, decision, people))
+        return {
+            "dry_run": dry,
+            "comparing_with": [u.person.name for u in decide_share.guests(decision)],
+            "they_see": decide_share.view(decision),
+            "never_shared": NEVER_SHARED,
+        }
+
+    try:
+        if dry:
+            return preview(change)
+        out = change()
+    except ServiceError as exc:
+        raise RpcError(INVALID_PARAMS, str(exc)) from exc
+    for row in made:
+        notify.decision_shared(row)
+    return out
+
+
+def _guest_decision(user, arguments):
+    try:
+        return decide_share.for_guest(user, str(arguments.get("decision") or ""))
+    except NotFound:
+        raise RpcError(INVALID_PARAMS, "No such decision") from None
+
+
+def _get_shared(user, arguments: dict, channel: str = "mcp") -> dict:
+    decision = _guest_decision(user, arguments)
+    return {
+        **decide_share.view(decision, user),
+        "note": "This is someone else's decision. The user can say which option they "
+        "would go for and suggest one; nothing else can be changed, and for_you is "
+        "worked out from the user's own plans only.",
+    }
+
+
+def _prefer(user, arguments: dict, channel: str = "mcp") -> dict:
+    decision = _guest_decision(user, arguments)
+    dry = bool(arguments.get("dry_run"))
+
+    def change():
+        if arguments.get("remove"):
+            decide_share.unprefer(user, decision)
+        else:
+            decide_share.prefer(
+                user,
+                decision,
+                _int(arguments, "option_id", required=True),
+                _text(arguments, "comment"),
+            )
+        return {
+            "dry_run": dry,
+            "your_preference": decide_share.view(decision, user)["your_preference"],
+        }
+
+    try:
+        return preview(change) if dry else change()
+    except NotFound:
+        raise RpcError(INVALID_PARAMS, "No such option on this decision") from None
+    except ServiceError as exc:
+        raise RpcError(INVALID_PARAMS, str(exc)) from exc
+
+
+def _suggest(user, arguments: dict, channel: str = "mcp") -> dict:
+    decision = _guest_decision(user, arguments)
+    dry = bool(arguments.get("dry_run"))
+
+    def change():
+        made = decide_share.suggest(
+            user, decision, _text(arguments, "title"), _text(arguments, "note")
+        )
+        return {
+            "dry_run": dry,
+            "suggested": {"id": made.pk, "title": made.title, "note": made.note},
+        }
+
+    try:
+        return preview(change) if dry else change()
+    except ServiceError as exc:
+        raise RpcError(INVALID_PARAMS, str(exc)) from exc
+
+
+def _answer_suggestion(user, arguments: dict, channel: str = "mcp") -> dict:
+    decision = _decision(user, arguments)
+    take = arguments.get("add")
+    if not isinstance(take, bool):
+        raise RpcError(INVALID_PARAMS, "add is true or false")
+    dry = bool(arguments.get("dry_run"))
+
+    def change():
+        found = decide_share.answer(
+            user, decision, _int(arguments, "suggestion_id", required=True), take, channel
+        )
+        return {
+            "dry_run": dry,
+            "suggestion": {"id": found.pk, "title": found.title, "status": found.status},
+            "option_id": found.option_id,
+        }
+
+    try:
+        return preview(change) if dry else change()
+    except NotFound:
+        raise RpcError(INVALID_PARAMS, "No such suggestion waiting on this decision") from None
+    except ServiceError as exc:
+        raise RpcError(INVALID_PARAMS, str(exc)) from exc
+
+
 CODE = {"type": "string", "description": "The decision's code, from list_decisions"}
 DAY = {"type": "string", "description": "A date like 2027-08-04"}
 
@@ -685,5 +838,108 @@ TOOLS = [
         read_only=False,
         destructive=True,
         run=_set_state,
+    ),
+    Tool(
+        name="share_decision",
+        title="Compare a decision with named people",
+        description=(
+            "Ask people the user follows, or who follow them, to look at ONE decision: "
+            "its question, dates and each option's name and route. They can say which "
+            "they'd go for and suggest an option; only the user changes, removes or "
+            "chooses options. " + NEVER_SHARED + " They get an email in the user's name. "
+            "Private unless shared, so only at the user's word: run it with dry_run "
+            "first and show the user they_see, which is exactly what those people will "
+            "see. With stop it ends at once, for the usernames given or for everyone."
+        ),
+        input_schema=_schema(
+            {
+                "decision": CODE,
+                "usernames": {"type": "array", "items": {"type": "string"}, "maxItems": 12},
+                "stop": {"type": "boolean"},
+                "dry_run": DRY_RUN,
+            },
+            ("decision",),
+        ),
+        scope="write",
+        read_only=False,
+        run=_share_decision,
+    ),
+    Tool(
+        name="get_shared_decision",
+        title="Someone else's decision the user was asked to compare",
+        description=(
+            "What the user was shown of another person's decision (asked_to_compare in "
+            "list_decisions): the question, dates, each option's route, how many would "
+            "go for each, the user's own preference and suggestions, and for_you: how "
+            "each option fits the user's own plans, from their own data only."
+        ),
+        input_schema=_schema({"decision": CODE}, ("decision",)),
+        scope="read",
+        run=_get_shared,
+    ),
+    Tool(
+        name="prefer_option",
+        title="Say which option the user would go for",
+        description=(
+            "On someone else's decision the user was asked to compare: the option they "
+            "would go for, with a short why. One at a time: a new one replaces the "
+            "last; remove takes it back. The owner reads it in the user's name, so "
+            "only when the user says so."
+        ),
+        input_schema=_schema(
+            {
+                "decision": CODE,
+                "option_id": {"type": "integer"},
+                "comment": {"type": "string", "maxLength": 200},
+                "remove": {"type": "boolean"},
+                "dry_run": DRY_RUN,
+            },
+            ("decision",),
+        ),
+        scope="write",
+        read_only=False,
+        run=_prefer,
+    ),
+    Tool(
+        name="suggest_option",
+        title="Suggest an option on someone else's decision",
+        description=(
+            "Put an option forward on a decision the user was asked to compare. The "
+            "owner reads it in the user's name and decides whether to add it: agree "
+            "the wording with the user first."
+        ),
+        input_schema=_schema(
+            {
+                "decision": CODE,
+                "title": {"type": "string", "maxLength": 200},
+                "note": {"type": "string", "maxLength": 300},
+                "dry_run": DRY_RUN,
+            },
+            ("decision", "title"),
+        ),
+        scope="write",
+        read_only=False,
+        run=_suggest,
+    ),
+    Tool(
+        name="answer_option_suggestion",
+        title="Add or turn down a suggested option",
+        description=(
+            "On the user's own decision: make a suggestion from someone they compare "
+            "with (comparing_together in get_decision) an option of theirs, or turn it "
+            "down. The person who suggested it sees which."
+        ),
+        input_schema=_schema(
+            {
+                "decision": CODE,
+                "suggestion_id": {"type": "integer"},
+                "add": {"type": "boolean"},
+                "dry_run": DRY_RUN,
+            },
+            ("decision", "suggestion_id", "add"),
+        ),
+        scope="write",
+        read_only=False,
+        run=_answer_suggestion,
     ),
 ]

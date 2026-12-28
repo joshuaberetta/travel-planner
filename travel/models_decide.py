@@ -202,3 +202,67 @@ class DecisionVersion(models.Model):
 
     def __str__(self):
         return f"{self.decision} v{self.number}: {self.summary}"
+
+
+class DecisionShare(models.Model):
+    """One person the owner compares a decision's options with. They see
+    what `decide_share.view` gives and nothing else; removing the row ends
+    it at once. Who may see what is decided in travel/access.py."""
+
+    decision = models.ForeignKey(Decision, on_delete=models.CASCADE, related_name="shares")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="decision_shares"
+    )
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["decision", "user"], name="one_decision_share")
+        ]
+
+    def __str__(self):
+        return f"{self.decision} with {self.user}"
+
+
+class OptionPreference(models.Model):
+    """ "I'd go for this one", from the owner's guest, with a short why."""
+
+    option = models.ForeignKey(Option, on_delete=models.CASCADE, related_name="preferences")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    comment = models.CharField(max_length=200, blank=True)
+    created = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["created", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["option", "user"], name="one_preference_each")
+        ]
+
+    def __str__(self):
+        return f"{self.user} prefers {self.option}"
+
+
+class OptionSuggestion(models.Model):
+    """An option a guest puts forward. Only the owner can make it one."""
+
+    class Status(models.TextChoices):
+        OPEN = "open", pgettext_lazy("suggestion", "Waiting")
+        TAKEN = "taken", pgettext_lazy("suggestion", "Added")
+        DECLINED = "declined", pgettext_lazy("suggestion", "Not added")
+
+    decision = models.ForeignKey(Decision, on_delete=models.CASCADE, related_name="suggestions")
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    title = models.CharField(max_length=200)
+    note = models.CharField(max_length=300, blank=True)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.OPEN)
+    option = models.ForeignKey(
+        Option, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created", "pk"]
+
+    def __str__(self):
+        return f"{self.title} ({self.by})"
