@@ -8,6 +8,7 @@ work expense, and it touches no pot's totals or balance.
 
 import base64
 import binascii
+from datetime import date
 from decimal import Decimal
 
 from django.db import transaction
@@ -171,6 +172,52 @@ def _list_work(user, arguments: dict, channel: str = "mcp") -> dict:
     }
 
 
+def _owed(user, arguments: dict, channel: str = "mcp") -> dict:
+    """Everything still owed to the user: costs someone pays back, by who
+    pays, and what people owe from split expenses."""
+    home = user.profile.home_currency
+    rows, totals = money.owed(user, home)
+    by: dict = {}
+    for r in rows:
+        if r.converted:
+            name = work.payer(r.expense) or "not said"
+            by[name] = by.get(name, Decimal(0)) + (r.actual_home or Decimal(0))
+    people, missing = money.balances(user, home)
+    return {
+        "currency": home,
+        "paid_back_costs": {
+            "total": _money(totals.owed),
+            "by": [{"from": k, "total": _money(v)} for k, v in sorted(by.items())],
+            "expenses": [
+                {
+                    **expense_dict(r.expense),
+                    "still_owed": f"{r.actual:.2f} {r.currency}",
+                    "in_home_currency": _money(r.actual_home) if r.converted else None,
+                }
+                for r in rows
+            ],
+            **({"left_out_no_rate": totals.not_converted} if totals.not_converted else {}),
+        },
+        # From expenses split with someone, outside pots. Not netted against
+        # each other: what they owe the user, and what the user owes them.
+        "from_split_expenses": {
+            "owed_to_user": [
+                {"person": b.person.name, "amount": _money(b.size)} for b in people if b.owes_you
+            ],
+            "user_owes": [
+                {"person": b.person.name, "amount": _money(b.size)}
+                for b in people
+                if not b.owes_you
+            ],
+            **({"left_out_no_rate": missing} if missing else {}),
+        },
+        "hint": "None of this is counted as the user's spending, and money that comes "
+        "back is never income. Costs in shared pots are settled there: get_pot has "
+        "those balances. mark_work_expenses says a cost was asked for or paid back. "
+        "Only the user sees this.",
+    }
+
+
 def _mark_work(user, arguments: dict, channel: str = "mcp") -> dict:
     ids = arguments.get("expense_ids")
     if not isinstance(ids, list) or not ids:
@@ -179,8 +226,20 @@ def _mark_work(user, arguments: dict, channel: str = "mcp") -> dict:
     if status not in MARK:
         raise RpcError(INVALID_PARAMS, f"status is one of: {', '.join(MARK)}")
     chosen = [_own(user, pk) for pk in dict.fromkeys(ids)]
+    got = arguments.get("paid_back_amount")
+    on = None
+    if _text(arguments, "paid_back_on"):
+        try:
+            on = date.fromisoformat(_text(arguments, "paid_back_on"))
+        except ValueError:
+            raise RpcError(INVALID_PARAMS, "paid_back_on is YYYY-MM-DD") from None
+    if got is not None:
+        try:
+            got = Decimal(str(got))
+        except ArithmeticError:
+            raise RpcError(INVALID_PARAMS, "paid_back_amount is a number") from None
     with transaction.atomic():
-        changed = _run(lambda: work.mark(user, chosen, MARK[status], channel))
+        changed = _run(lambda: work.mark(user, chosen, MARK[status], channel, got=got, on=on))
         if arguments.get("dry_run"):
             transaction.set_rollback(True)
             return {
@@ -360,17 +419,42 @@ TOOLS = [
         run=_list_work,
     ),
     Tool(
-        name="mark_work_expenses",
-        title="Mark work expenses as claimed or reimbursed",
+        name="list_owed_to_me",
+        title="Money owed to the user",
         description=(
-            "Set the status of several work expenses in one go: claimed once they are "
-            "on a claim, reimbursed once the money is back (then no longer owed). "
-            "Only when the user says the claim was sent or the money arrived."
+            "Everything that is to come back to the user, whenever it was paid: costs "
+            "someone pays back (an employer, an insurer, a business of their own, a "
+            "person), with a total per payer and what is left of each, and what people "
+            "owe from expenses split with them, beside what the user owes others. "
+            "None of it counts as spending. Only the user sees it."
+        ),
+        input_schema=_schema({}),
+        scope=BUDGET,
+        run=_owed,
+    ),
+    Tool(
+        name="mark_work_expenses",
+        title="Mark costs that are paid back as asked for or paid back",
+        description=(
+            "Say where several costs that someone pays back stand, in one go: work "
+            "costs, and any other (an insurer, a business of the user's own, a person). "
+            "claimed once it is asked for, reimbursed once the money is back (then no "
+            "longer owed), not_reimbursable when it will not come (it then counts as "
+            "the user's own spending, in the month of the cost). For one expense, "
+            "paid_back_amount says what came: with reimbursed and less than expected, "
+            "the rest is the user's own; with claimed, the rest is still owed. Money "
+            "that comes back is never income. Only when the user says the claim was "
+            "sent or the money arrived."
         ),
         input_schema=_schema(
             {
                 "expense_ids": {"type": "array", "items": {"type": "integer"}},
                 "status": {"type": "string", "enum": list(MARK)},
+                "paid_back_amount": {
+                    "type": "number",
+                    "description": "What came back, in the expense's currency: one expense",
+                },
+                "paid_back_on": {"type": "string", "description": "YYYY-MM-DD"},
                 "dry_run": DRY_RUN,
             },
             ("expense_ids", "status"),

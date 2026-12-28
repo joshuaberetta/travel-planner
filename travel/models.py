@@ -891,10 +891,10 @@ class Expense(CodeMixin, models.Model):
         OTHER = "other", _l("Other")
 
     class Claim(models.TextChoices):
-        NONE = "", _l("Not reimbursable")
-        REIMBURSABLE = "reimbursable", _l("Reimbursable, not claimed yet")
-        CLAIMED = "claimed", _l("Claimed")
-        REIMBURSED = "reimbursed", _l("Reimbursed")
+        NONE = "", _l("Not paid back")
+        REIMBURSABLE = "reimbursable", _l("To be paid back, not asked for yet")
+        CLAIMED = "claimed", _l("Asked for")
+        REIMBURSED = "reimbursed", _l("Paid back")
 
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="expenses"
@@ -961,8 +961,41 @@ class Expense(CodeMixin, models.Model):
         help_text=_l("The employer, client or business it is for. Yours to name."),
     )
     claim = models.CharField(
-        _l("Reimbursement"), max_length=12, choices=Claim.choices, blank=True, default=Claim.NONE
+        _l("Paid back to you"), max_length=12, choices=Claim.choices, blank=True, default=Claim.NONE
     )
+    # Money that comes back need not be work: an insurer for a clinic bill, a
+    # business of your own, a person. Who pays it back, how much of it is
+    # expected, and what has come back so far. Never income: it only stops
+    # the cost counting as yours.
+    back_from = models.CharField(
+        _l("Paid back by"),
+        max_length=80,
+        blank=True,
+        help_text=_l("Who pays it back: an insurer, a business, a person. Yours to name."),
+    )
+    back_part = models.DecimalField(
+        _l("Of which comes back"),
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text=_l(
+            "If only part of it is paid back, that part, in the same currency. "
+            "The rest counts as your own spending. Empty: all of it."
+        ),
+    )
+    back_got = models.DecimalField(
+        _l("Paid back so far"),
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text=_l(
+            "What has come back, in the same currency. Once it is marked as paid back, "
+            "anything less than expected counts as your own spending, in the month of the cost."
+        ),
+    )
+    back_date = models.DateField(_l("Paid back on"), null=True, blank=True)
     paid_by = models.ForeignKey(
         Person, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )

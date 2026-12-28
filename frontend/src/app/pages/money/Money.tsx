@@ -27,7 +27,7 @@ interface Props {
   owed_back: {
     by: { name: string; total: string }[];
     total: string; paid_back: string; mark_url: string; back: string;
-    items: { id: number; date: string; description: string; amount: string; claimed: boolean; status: string; work_for: string; details: string; receipts: number; edit_url: string }[];
+    items: { id: number; date: string; description: string; amount: string; claimed: boolean; status: string; got?: string; work_for: string; details: string; receipts: number; edit_url: string }[];
   };
   balances: { person: string; owes_you: boolean; size: string; items: number; settle_url: string }[];
   balances_missing: number;
@@ -146,14 +146,14 @@ export default function Money(p: Props) {
       )}
       {p.owed_back.items.length > 0 && (
         <section className="owed-back" aria-labelledby="owed-back">
-          <h2 id="owed-back">{t("Owed back by work")}</h2>
+          <h2 id="owed-back">{t("Owed to you")}</h2>
           <p className="muted small">
             <T text="{total} {home} to come back to you. It is not counted as your spending, and only you see it." total={p.owed_back.total} home={p.home} />
             {p.owed_back.paid_back && <> <T text="Already paid back here: {amount} {home}." amount={p.owed_back.paid_back} home={p.home} /></>}
           </p>
           {p.owed_back.by.length > 0 && (
             <ul className="owed-by">
-              {p.owed_back.by.map((b) => <li key={b.name}>{b.name || t("Not said who for")}: <b>{b.total} {p.home}</b></li>)}
+              {p.owed_back.by.map((b) => <li key={b.name}>{b.name || t("Not said who by")}: <b>{b.total} {p.home}</b></li>)}
             </ul>
           )}
           <Form action={p.owed_back.mark_url} className="form">
@@ -168,15 +168,15 @@ export default function Money(p: Props) {
                       {(o.work_for || o.details) && <span className="muted small owed-details">{[o.work_for, o.details].filter(Boolean).join(" · ")}</span>}
                     </span>
                   </label>
-                  <span className="amount">{o.amount}</span>
-                  <span className={o.claimed ? "pill" : "pill cat-work"}>{o.claimed ? t("Claimed") : t("Not claimed yet")}</span>
+                  <span className="amount">{o.amount}{o.got && <span className="muted small owed-details">{t("{amount} is back already", { amount: o.got })}</span>}</span>
+                  <span className={o.claimed ? "pill" : "pill cat-work"}>{o.claimed ? t("Asked for") : t("Not asked for yet")}</span>
                   <span className={o.receipts ? "muted small" : "small error"}>{o.receipts ? tn("{n} receipt", "{n} receipts", o.receipts) : t("No receipt")}</span>
                   <a className="small" href={o.edit_url}>{t("Edit")}</a>
                 </li>
               ))}
             </ul>
             <div className="form-actions wrap">
-              <button type="submit" name="status" value="claimed" className="button secondary small">{t("Mark ticked as claimed")}</button>
+              <button type="submit" name="status" value="claimed" className="button secondary small">{t("Mark ticked as asked for")}</button>
               <button type="submit" name="status" value="reimbursed" className="button secondary small">{t("Mark ticked as paid back")}</button>
             </div>
           </Form>

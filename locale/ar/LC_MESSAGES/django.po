@@ -1163,8 +1163,8 @@ msgid "A traveller"
 msgstr "مسافر"
 
 #: travel/forms.py
-msgid "A work cost. If it is paid back, say so under Reimbursement: it then shows as owed back, not as your spending."
-msgstr "تكلفة عمل. إن كانت تُسدَّد لك فاذكر ذلك في خانة السداد: تظهر عندها مستحقةً لك لا ضمن إنفاقك."
+msgid "A work cost. If it is paid back, say so under Paid back to you: it then shows as owed to you, not as your spending."
+msgstr "تكلفة عمل. إذا كانت تُرد إليك فاذكر ذلك تحت «يُرد إليك»: تظهر عندها كمبلغ مستحق لك لا كإنفاق منك."
 
 #: travel/forms_decide.py
 msgid "A year at most. Split a longer stretch in two."
@@ -1475,6 +1475,10 @@ msgstr "تتسع المغامرة لـ%(max)s شخصًا كحد أقصى."
 msgid "An adventure's link"
 msgstr "رابط مغامرة"
 
+#: travel/work.py
+msgid "An amount that came back is for one expense at a time."
+msgstr "المبلغ المُسترد يُسجَّل لمصروف واحد في كل مرة."
+
 #: travel/whatson.py
 msgid "An event needs a link to where people can read about it."
 msgstr "تحتاج الفعالية إلى رابط يمكن القراءة عنها فيه."
@@ -1694,6 +1698,10 @@ msgstr "أُرسل السؤال إلى %(name)s. ستظهر الإجابة هن�
 #, python-format
 msgid "Asked %(name)s. They get your notes once they say yes."
 msgstr "سُئل %(name)s. ستصله إشعاراتك بعد موافقته."
+
+#: travel/models.py
+msgid "Asked for"
+msgstr "تم طلبه"
 
 #: travel/models.py
 msgid "Asked for a research run; the next run_agent picks it up."
@@ -2328,10 +2336,6 @@ msgstr "مدن أو مناطق أو ذكرى"
 #: travel/models_seasons.py
 msgid "City"
 msgstr "المدينة"
-
-#: travel/models.py
-msgid "Claimed"
-msgstr "تمت المطالبة"
 
 #: travel/models.py
 msgid "Class, tour or activity"
@@ -3373,6 +3377,10 @@ msgstr "لأجل"
 msgid "For %(place)s, travel on your passport of %(country)s"
 msgstr "إلى %(place)s، سافر بجواز سفرك من %(country)s"
 
+#: travel/forms.py
+msgid "For a cost someone pays back: an employer, an insurer, a business of your own, a person. Until it is back it shows as owed to you, and it never counts as your spending or as income."
+msgstr "لتكلفة يردّها لك أحد: جهة عمل، شركة تأمين، عملك الخاص، شخص. إلى أن تُرد تظهر كمبلغ مستحق لك، ولا تُحتسب أبداً إنفاقاً منك ولا دخلاً."
+
 #: travel/claims.py
 msgid "For a hospital stay, tell the insurer before you are discharged."
 msgstr "في حالة الإقامة في المستشفى، أبلغ شركة التأمين قبل خروجك منه."
@@ -4012,6 +4020,10 @@ msgstr "إذا كان مختلفًا."
 #: templates/travel/email/newsletter_confirm.txt
 msgid "If it wasn't you, ignore this email: you won't hear from us again."
 msgstr "إذا لم تكن أنت من فعل ذلك، يمكنك تجاهل هذه الرسالة: لن تصلك منا رسائل أخرى."
+
+#: travel/models.py
+msgid "If only part of it is paid back, that part, in the same currency. The rest counts as your own spending. Empty: all of it."
+msgstr "إذا كان جزء فقط يُرد، فهذا الجزء بالعملة نفسها. الباقي يُحتسب من إنفاقك. فارغ: المبلغ كله."
 
 #: travel/models.py
 msgid "If only part of what it cost was for work, that part, in the same currency. The rest counts as your own spending. Empty: all of it."
@@ -5170,6 +5182,10 @@ msgstr "لا رسائل عندما يصل شخص تتابعه إلى بلد آخ
 msgid "No label “%(name)s” in this pot. They are: %(names)s."
 msgstr "لا توجد تسمية «%(name)s» في هذا الصندوق. الموجود: %(names)s."
 
+#: travel/forms.py
+msgid "No less than nothing, and no more than was to come back."
+msgstr "لا أقل من صفر ولا أكثر مما كان سيُرد."
+
 #: travel/models_group.py
 msgid "No limit"
 msgstr "بلا حد"
@@ -5439,18 +5455,23 @@ msgstr "ليس ضمن هذا القرار."
 msgid "Not one of its priorities."
 msgstr "ليست من أولوياته."
 
+#: travel/models.py
+msgid "Not paid back"
+msgstr "لا يُرد"
+
 #: travel/views_history.py
 #, python-format
 msgid "Not recognised: %(names)s."
 msgstr "لم يتم التعرف على: %(names)s."
 
-#: travel/models.py
-msgid "Not reimbursable"
-msgstr "غير قابل للاسترداد"
-
 #: travel/models_group.py
 msgid "Not said"
 msgstr "غير محدد"
+
+#: travel/work.py
+#, python-format
+msgid "Not said to be paid back: %(names)s. Say so on the expense first."
+msgstr "لم يُذكر أنها تُرد: %(names)s. اذكر ذلك في المصروف أولاً."
 
 #: travel/models.py
 msgid "Not set"
@@ -5474,8 +5495,8 @@ msgstr "ليس في هذه الرحلة"
 
 #: travel/work.py
 #, python-format
-msgid "Not work expenses: %(names)s."
-msgstr "ليست نفقات عمل: %(names)s."
+msgid "Not your expenses: %(names)s."
+msgstr "ليست من مصروفاتك: %(names)s."
 
 #: travel/forms.py travel/models_claims.py travel/views_known.py
 msgid "Note"
@@ -5530,6 +5551,10 @@ msgstr "أوقيانوسيا"
 #: travel/seasons_data.py
 msgid "October and November have the clearest skies. March and April are warmer and hazier. The monsoon runs from June to September."
 msgstr "تكون السماء أصفى ما تكون في أكتوبر ونوفمبر. ومارس وأبريل أدفأ وأقل صفاءً. وتمتد الرياح الموسمية من يونيو إلى سبتمبر."
+
+#: travel/models.py
+msgid "Of which comes back"
+msgstr "منها ما يُرد"
 
 #: travel/models.py
 msgid "Of which for work"
@@ -5881,6 +5906,26 @@ msgstr "الصفحة غير موجودة"
 #: travel/models.py
 msgid "Paid ahead, or for a stretch of time? Give the days it is for, such as a month's rent or a year's subscription."
 msgstr "مدفوع مقدمًا أو عن فترة؟ اذكر الأيام التي يغطيها، مثل إيجار شهر أو اشتراك سنة."
+
+#: travel/models.py
+msgid "Paid back"
+msgstr "تم رده"
+
+#: travel/models.py
+msgid "Paid back by"
+msgstr "يرده"
+
+#: travel/models.py
+msgid "Paid back on"
+msgstr "تاريخ الرد"
+
+#: travel/models.py
+msgid "Paid back so far"
+msgstr "ما رُدّ حتى الآن"
+
+#: travel/models.py
+msgid "Paid back to you"
+msgstr "يُرد إليك"
 
 #: travel/costs.py travel/forms_json.py
 msgid "Paid by"
@@ -6362,18 +6407,6 @@ msgstr "تاريخ الرفض"
 #: travel/models_bucket.py travel/models_seasons.py
 msgid "Region"
 msgstr "المنطقة"
-
-#: travel/models.py
-msgid "Reimbursable, not claimed yet"
-msgstr "قابل للاسترداد، لم تُقدَّم المطالبة بعد"
-
-#: travel/models.py
-msgid "Reimbursed"
-msgstr "تم الاسترداد"
-
-#: travel/models.py
-msgid "Reimbursement"
-msgstr "الاسترداد"
 
 #: travel/models.py
 msgid "Remind me (weeks before)"
@@ -8524,6 +8557,10 @@ msgid "To ask to stay"
 msgstr "لطلب الإقامة"
 
 #: travel/models.py
+msgid "To be paid back, not asked for yet"
+msgstr "يُرد، ولم يُطلب بعد"
+
+#: travel/models.py
 msgid "To call if plans change."
 msgstr "للاتصال إذا تغيّرت الخطط."
 
@@ -9160,6 +9197,10 @@ msgstr "ماذا"
 msgid "What anything cost, your expenses and your budget lines"
 msgstr "تكلفة أي شيء، ومصروفاتك وبنود ميزانيتك"
 
+#: travel/models.py
+msgid "What has come back, in the same currency. Once it is marked as paid back, anything less than expected counts as your own spending, in the month of the cost."
+msgstr "ما رُدّ إليك بالعملة نفسها. بعد تعليمه كمردود، ما نقص عن المتوقع يُحتسب من إنفاقك في شهر التكلفة."
+
 #: travel/forms.py
 msgid "What it cost. Leave empty while it's only a budget."
 msgstr "التكلفة الفعلية. يُترك فارغًا ما دامت مجرد ميزانية."
@@ -9374,6 +9415,10 @@ msgstr "لمن هو"
 #: travel/pots.py
 msgid "Who owes whom, and payments marked as made"
 msgstr "من يدين لمن، والمدفوعات المعلَّمة كمنجزة"
+
+#: travel/models.py
+msgid "Who pays it back: an insurer, a business, a person. Yours to name."
+msgstr "من يردّه: شركة تأمين، عمل، شخص. الاسم من اختيارك."
 
 #: templates/legal/privacy.html
 msgid "Who processes it for us"

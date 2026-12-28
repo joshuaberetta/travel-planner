@@ -15,13 +15,17 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
   const left = receipts ? receipts.max - receipts.list.length : 0;
   // "Work for" shows once Work is ticked, and ticking it starts on reimbursable, as elsewhere.
   const [work, setWork] = useState(Boolean(f.is_work?.value));
+  // What comes back shows once the cost is said to be paid back.
+  const [back, setBack] = useState(String(f.claim?.value ?? ""));
   const onWork = (e: React.FormEvent<HTMLFormElement>) => {
     const box = e.target as HTMLInputElement;
+    if (box.name === "claim") setBack(box.value);
     if (box.name !== "is_work") return;
     setWork(box.checked);
     const claim = e.currentTarget.querySelector<HTMLSelectElement>('select[name="claim"]');
     if (claim && box.checked && !claim.value) claim.value = "reimbursable";
     if (claim && !box.checked) claim.value = "";
+    if (claim) setBack(claim.value);
   };
   return (
     <div className="narrow">
@@ -33,6 +37,7 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
         <Field field={f.description} />
         <Fields form={form} names={[
           "category", "own_category", "date", "planned", "actual", "currency", "paid_by", "is_work", ...(work ? ["work_for", "work_part"] : []), "claim",
+          ...(back ? [...(work ? [] : ["back_from", "back_part"]), "back_got", "back_date"] : []),
           ...(some("trip", 2) ? ["trip"] : []), "stay", ...(some("booking", 2) ? ["booking"] : []), ...(f.bucket ? ["bucket"] : []),
         ]} />
         <details className="fold" open={Boolean(f.covers_from?.value || f.covers_from?.errors?.length || f.covers_to?.errors?.length) || undefined}>
