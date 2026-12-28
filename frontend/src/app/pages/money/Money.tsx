@@ -12,8 +12,14 @@ interface Row {
   planned: string; actual: string; converted: boolean; share: string;
   edit_url: string | null; booking_url: string | null; track_url: string | null;
 }
+interface BucketData {
+  id: number; name: string; closed: boolean; monthly: boolean; month: string; currency: string; amount: string; spent: string; left: string;
+  over: boolean; near: boolean; used_up: boolean; part: number; url: string; edit_url: string;
+}
 interface Props {
   trip: { id: number; title: string; url: string } | null;
+  /** One of the user's own budgets by name, when this page is that budget's; and on Money itself, all of them. */
+  bucket?: BucketData | null; buckets?: BucketData[]; bucket_new_url?: string;
   claim: string; year: number; years: number[]; by?: { now: "paid" | "used"; paid_url: string; used_url: string } | null; home: string; totals: TotalsData; budget?: BudgetData | null; add_url: string;
   /** The kind shown ("" for all), and each kind's spending in the whole year or trip. */
   kind: string; kinds: { key: string; label: string; spent: string; owed?: string; url: string }[];
@@ -51,9 +57,42 @@ function Breakdown({ title, rows }: { title: string; rows: Pair[] }) {
   );
 }
 
+/** One of the user's own budgets by name: what was spent in it, and of how much. */
+function BucketLine({ bucket: b, own }: { bucket: BucketData; own?: boolean }) {
+  const state = b.over ? " over" : b.near ? " near" : "";
+  const when = b.monthly ? t("in {month}", { month: b.month }) : t("in all");
+  return (
+    <div className={`card named-budget budget-line${state}`}>
+      <div className="budget-head">
+        <span className="budget-name">
+          {own ? b.name : <a href={b.url}>{b.name}</a>}
+          {b.closed && <> <span className="pill">{t("Closed")}</span></>}
+        </span>
+        <span className="budget-left">
+          {b.amount
+            ? b.over ? <strong>{t("{amount} {currency} over", { amount: b.left, currency: b.currency })}</strong> : <><strong>{b.left} {b.currency}</strong> {t("left")}</>
+            : <strong>{b.spent} {b.currency}</strong>}
+          {b.used_up ? <span className="pill budget-pill">{t("All used")}</span> : b.near && <span className="pill budget-pill">{t("Nearly used")}</span>}
+        </span>
+      </div>
+      {b.amount && (
+        <div className="budget-bar" role="img" aria-label={t("{spent} of {amount} {currency} spent", { spent: b.spent, amount: b.amount, currency: b.currency })}>
+          <span className="spent" style={{ width: `${b.part}%` }} />
+        </div>
+      )}
+      <div className="muted small">
+        {b.amount
+          ? <T text="{spent} of {amount} {currency} spent" spent={b.spent} amount={b.amount} currency={b.currency} />
+          : t("spent")} {when}
+        {own && <> · <a href={b.edit_url}>{t("Change")}</a></>}
+      </div>
+    </div>
+  );
+}
+
 export default function Money(p: Props) {
-  const plain = !p.trip && !p.claim;
-  const heading = p.claim ? t("Work expenses: {claim}", { claim: p.claim.toLowerCase() }) : p.trip ? t("Money: {title}", { title: p.trip.title }) : t("Money {year}", { year: p.year });
+  const plain = !p.trip && !p.claim && !p.bucket;
+  const heading = p.claim ? t("Work expenses: {claim}", { claim: p.claim.toLowerCase() }) : p.trip ? t("Money: {title}", { title: p.trip.title }) : p.bucket ? t("Money: {title}", { title: p.bucket.name }) : t("Money {year}", { year: p.year });
   return (
     <>
       <PageHead title={heading}><a className="button" href={p.add_url}>{t("+ Expense")}</a></PageHead>
@@ -62,6 +101,7 @@ export default function Money(p: Props) {
       </p>
       {p.claim ? <p className="back"><a href="/money/">{t("← All money")}</a></p>
         : p.trip ? <p className="back"><a href={p.trip.url}>{back()} {p.trip.title}</a> · <a href="/money/">{t("All money")}</a></p>
+        : p.bucket ? <p className="back"><a href="/money/">{t("← All money")}</a></p>
         : (
           <>
             <div className="money-views">
@@ -92,6 +132,18 @@ export default function Money(p: Props) {
       )}
       <MoneySummary totals={p.totals} />
       {p.budget && <BudgetCard budget={p.budget} />}
+      {p.bucket && <BucketLine bucket={p.bucket} own />}
+      {plain && p.buckets && (p.buckets.length > 0 || p.budget) && (
+        <section className="named-budgets" aria-labelledby="buckets-title">
+          <div className="budget-top">
+            <h2 id="buckets-title">{t("Other budgets")}</h2>
+            <a className="small" href={p.bucket_new_url}>{t("+ Another budget")}</a>
+          </div>
+          {p.buckets.length > 0
+            ? <ul className="named-list">{p.buckets.map((b) => <li key={b.id}><BucketLine bucket={b} /></li>)}</ul>
+            : <p className="muted small">{t("For money you keep apart, such as a business or a wedding. What you put in one counts there, and not in your personal spending.")}</p>}
+        </section>
+      )}
       {p.owed_back.items.length > 0 && (
         <section className="owed-back" aria-labelledby="owed-back">
           <h2 id="owed-back">{t("Owed back by work")}</h2>

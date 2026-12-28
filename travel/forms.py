@@ -15,6 +15,7 @@ from .dates import day_month, short_date
 from .geocoding import get_or_create_place
 from .models import (
     Booking,
+    Bucket,
     Category,
     DatePrecision,
     Event,
@@ -666,6 +667,7 @@ class ExpenseForm(forms.ModelForm):
             "trip",
             "stay",
             "booking",
+            "bucket",
             "settled_with",
             "notes",
             "purpose",
@@ -718,6 +720,18 @@ class ExpenseForm(forms.ModelForm):
         )
         self.fields["booking"].queryset = Booking.objects.filter(owner=user).order_by("-starts_at")
         self.fields["booking"].empty_label = _("No booking")
+        # A budget of the user's own to keep this under: offered once they have one.
+        mine = Bucket.objects.filter(owner=user).filter(
+            Q(closed=False) | Q(pk=self.instance.bucket_id)
+        )
+        if mine.exists():
+            self.fields["bucket"].queryset = mine
+            self.fields["bucket"].empty_label = _("Personal")
+            self.fields["bucket"].help_text = _(
+                "In a budget of its own it counts there, and not in your personal spending."
+            )
+        else:
+            del self.fields["bucket"]
         if not self.instance.pk:
             profile = getattr(user, "profile", None)
             self.initial.setdefault("currency", profile.home_currency if profile else "EUR")

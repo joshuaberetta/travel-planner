@@ -5,6 +5,8 @@ from the expenses and bookings; a budget is only the figure to hold it to."""
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Lower
+from django.utils.translation import gettext_lazy as _l
 
 
 class Budget(models.Model):
@@ -47,3 +49,34 @@ class Budget(models.Model):
     @property
     def key(self) -> str:
         return self.own_category or self.category
+
+
+class Bucket(models.Model):
+    """A budget of the user's own beside the personal one: "Business",
+    "Wedding". An expense put in it counts there and nowhere else. Private
+    to its owner."""
+
+    class Period(models.TextChoices):
+        MONTH = "month", _l("Every month")
+        TOTAL = "total", _l("One total")
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="buckets"
+    )
+    name = models.CharField(max_length=40)
+    period = models.CharField(max_length=5, choices=Period.choices, default=Period.MONTH)
+    # Empty: only a place to keep these costs apart, with nothing to hold them to.
+    amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=3)
+    # Done with (the wedding is over): kept with its costs, offered nowhere.
+    closed = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["closed", "name", "pk"]
+        constraints = [
+            models.UniqueConstraint(Lower("name"), "owner", name="one_bucket_per_name"),
+        ]
+
+    def __str__(self):
+        return self.name

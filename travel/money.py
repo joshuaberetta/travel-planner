@@ -462,16 +462,27 @@ def of_kind(rows: list[Row], kind: str | None) -> list[Row]:
 
 
 def rows_for(
-    user, start: date | None = None, end: date | None = None, trip=None, by_use: bool = False
+    user,
+    start: date | None = None,
+    end: date | None = None,
+    trip=None,
+    by_use: bool = False,
+    bucket=None,
 ) -> list[Row]:
     """Everything that costs money, between two days. By the day it was paid;
-    or, with `by_use`, spread over the days it is for (see `spread`)."""
-    expenses = Expense.objects.filter(owner=user)
-    bookings = Booking.objects.filter(owner=user)
-    if trip is not None:
-        expenses = expenses.filter(models_q_trip(trip))
-        bookings = bookings.filter(models_q_trip(trip))
-    rows = expense_rows(expenses) + booking_rows(user, bookings) + pot_rows(user, trip)
+    or, with `by_use`, spread over the days it is for (see `spread`).
+
+    This is the personal view: an expense kept under a budget of its own
+    ("Business") is left out. With `bucket`, only that budget's expenses."""
+    if bucket is not None:
+        rows = expense_rows(Expense.objects.filter(owner=user, bucket=bucket))
+    else:
+        expenses = Expense.objects.filter(owner=user, bucket__isnull=True)
+        bookings = Booking.objects.filter(owner=user)
+        if trip is not None:
+            expenses = expenses.filter(models_q_trip(trip))
+            bookings = bookings.filter(models_q_trip(trip))
+        rows = expense_rows(expenses) + booking_rows(user, bookings) + pot_rows(user, trip)
     if by_use:
         rows = spread(rows)
     rows = [

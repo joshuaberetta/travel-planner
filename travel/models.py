@@ -918,6 +918,16 @@ class Expense(CodeMixin, models.Model):
     # Paid on `date`, but for a stretch of time: a month's rent paid ahead, a
     # year's subscription. Money can then be read by when it was paid, or
     # spread over the days it is for.
+    # A budget of the user's own this is kept under ("Business"). Empty: the
+    # personal one. In a named budget it counts there and nowhere else.
+    bucket = models.ForeignKey(
+        "travel.Bucket",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="expenses",
+        verbose_name=_l("Budget"),
+    )
     covers_from = models.DateField(
         _l("It is for: from"),
         null=True,
@@ -1627,7 +1637,7 @@ class SiteLimits(models.Model):
 
 
 # More models, in their own files. Imported last: they refer to the ones above.
-from .models_budget import Budget  # noqa: E402, F401
+from .models_budget import Bucket, Budget  # noqa: E402, F401
 from .models_claims import (  # noqa: E402, F401
     Claim,
     ClaimFile,

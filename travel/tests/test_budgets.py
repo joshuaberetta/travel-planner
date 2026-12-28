@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from travel import account_data, budgets, mcp, money
-from travel.models import Budget, Expense, Trip
+from travel.models import Bucket, Budget, Expense, Trip
 
 from . import pages
 from .factories import follow, make_contact, make_stay, make_user
@@ -475,3 +475,199 @@ class LiveTestFixesTests(Base):
         self.assertEqual(
             (month["over"], month["also"], month["also_over"]), (False, "Eating out", True)
         )
+
+
+class NamedBudgetTests(Base):
+    """Budgets of the user's own by name, beside the personal one."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.ana)
+        self.shop = budgets.save_bucket(self.ana, "Made-up shop", "month", 400)
+
+    def call(self, user, tool, **arguments):
+        import json
+
+        out = mcp._tools_call(
+            user, {"read", "write", "budget"}, {"name": tool, "arguments": arguments}, "mcp"
+        )
+        return json.loads(out["content"][0]["text"])
+
+    def personal(self, user=None):
+        user = user or self.ana
+        rows = money.rows_for(user, dt.date(2026, 1, 1), dt.date(2026, 12, 31))
+        return money.total(rows, self.cur).actual
+
+    def test_an_expense_counts_in_its_budget_and_nowhere_else(self):
+        trip = Trip.objects.create(owner=self.ana, title="Made-up fair")
+        budgets.save_all(self.ana, [("", 1000)])
+        budgets.save_all(self.ana, [("", 500)], trip=trip)
+        self.spend(60, "2026-12-04", "food")
+        stock = self.spend(120, "2026-12-05", "shopping", trip=trip, bucket=self.shop)
+        self.spend(30, "2026-11-05", "fees", bucket=self.shop)  # another month
+        self.assertEqual(self.personal(), D(60))
+        self.assertEqual(budgets.status(self.ana).overall.spent, D(60))
+        self.assertEqual(budgets.status(self.ana, trip=trip).overall.spent, D(0))
+        line = budgets.bucket_status(self.ana, self.shop)
+        self.assertEqual((line.spent, line.left), (D(120), D(280)))
+        # Taken out again, it is personal spending like any other.
+        stock.bucket = None
+        stock.save()
+        self.assertEqual(self.personal(), D(180))
+        self.assertEqual(budgets.status(self.ana, trip=trip).overall.spent, D(120))
+
+    def test_one_total_counts_everything_and_no_figure_only_keeps_apart(self):
+        ring = budgets.save_bucket(self.ana, "Made-up wedding", "total", "12,000")
+        self.spend(900, "2026-10-01", bucket=ring)
+        self.spend(600, "2026-12-01", bucket=ring)
+        line = budgets.bucket_status(self.ana, ring)
+        self.assertEqual((line.amount, line.spent), (D(12000), D(1500)))
+        loose = budgets.save_bucket(self.ana, "Made-up club", "month", "")
+        self.spend(45, "2026-12-02", bucket=loose)
+        card = next(c for c in budgets.bucket_cards(self.ana) if c["name"] == "Made-up club")
+        self.assertEqual((card["amount"], card["spent"], card["over"]), ("", "45.00", False))
+
+    def test_names_are_one_each_and_removing_puts_expenses_back(self):
+        with self.assertRaisesMessage(budgets.BudgetError, "already have a budget"):
+            budgets.save_bucket(self.ana, "made-up SHOP")
+        with self.assertRaisesMessage(budgets.BudgetError, "Personal is the budget"):
+            budgets.save_bucket(self.ana, "personal")
+        with self.assertRaisesMessage(budgets.BudgetError, "Give the budget a name"):
+            budgets.save_bucket(self.ana, "  ")
+        self.spend(70, "2026-12-03", bucket=self.shop)
+        self.assertEqual(self.personal(), D(0))
+        self.assertEqual(budgets.remove_bucket(self.ana, self.shop), 1)
+        self.assertEqual(self.personal(), D(70))
+        self.assertEqual(Expense.objects.filter(owner=self.ana).count(), 1)
+
+    def test_the_pages(self):
+        self.spend(50, "2026-12-03", bucket=self.shop, description="Made-up labels")
+        self.spend(20, "2026-12-03", description="Made-up lunch")
+        props = pages.props(self.client, reverse("travel:money"))
+        self.assertEqual([r["description"] for r in props["rows"]], ["Made-up lunch"])
+        (card,) = props["buckets"]
+        self.assertEqual(
+            (card["name"], card["spent"], card["left"]), ("Made-up shop", "50.00", "350.00")
+        )
+        own = pages.props(self.client, card["url"])
+        self.assertEqual([r["description"] for r in own["rows"]], ["Made-up labels"])
+        self.assertEqual(own["bucket"]["name"], "Made-up shop")
+        self.assertIn(f"budget={self.shop.pk}", own["add_url"])
+        # The expense form offers it, starting on the one the page was for.
+        form = pages.props(self.client, own["add_url"])["form"]
+        self.assertEqual(str(form["fields"]["bucket"]["value"]), str(self.shop.pk))
+        home = pages.props(self.client, reverse("travel:dashboard"))["budget_lines"]
+        self.assertEqual([(b["title"], b["spent"]) for b in home], [("Made-up shop", "50.00")])
+
+    def test_the_form_adds_changes_closes_and_removes(self):
+        new = reverse("travel:bucket_new")
+        self.client.post(new, {"name": "Made-up stall", "period": "total", "amount": "1.500"})
+        stall = Bucket.objects.get(owner=self.ana, name="Made-up stall")
+        self.assertEqual((stall.period, stall.amount, stall.currency), ("total", D(1500), self.cur))
+        edit = reverse("travel:bucket_edit", args=[stall.pk])
+        self.client.post(
+            edit, {"name": "Made-up stall", "period": "total", "amount": "", "closed": "on"}
+        )
+        stall.refresh_from_db()
+        self.assertEqual((stall.amount, stall.closed), (None, True))
+        names = [c["name"] for c in pages.props(self.client, reverse("travel:money"))["buckets"]]
+        self.assertEqual(names, ["Made-up shop"])
+        said = self.client.post(new, {"name": "Made-up shop"}, follow=True)
+        self.assertContains(said, "already have a budget")
+        self.client.post(edit, {"do": "remove"})
+        self.assertFalse(Bucket.objects.filter(pk=stall.pk).exists())
+
+    def test_without_one_the_expense_form_does_not_mention_budgets(self):
+        self.shop.delete()
+        form = pages.props(self.client, reverse("travel:expense_create"))["form"]
+        self.assertNotIn("bucket", form["fields"])
+
+    def test_only_the_owner(self):
+        self.spend(50, "2026-12-03", bucket=self.shop)
+        follow(self.bo, self.ana, level="full")
+        self.client.force_login(self.bo)
+        for path in (
+            reverse("travel:bucket_edit", args=[self.shop.pk]),
+            reverse("travel:money") + f"?budget={self.shop.pk}",
+        ):
+            self.assertEqual(self.client.get(path).status_code, 404)
+        self.client.post(reverse("travel:bucket_edit", args=[self.shop.pk]), {"do": "remove"})
+        self.assertTrue(Bucket.objects.filter(pk=self.shop.pk).exists())
+        self.assertEqual(self.call(self.bo, "list_budgets")["named"], [])
+        with self.assertRaises(mcp.RpcError):
+            self.call(self.bo, "get_budget", budget="Made-up shop")
+        # Someone else's budget can't be put on an expense, by id either.
+        theirs = self.call(
+            self.bo, "add_expense", description="Made-up", actual=5, currency=self.cur
+        )
+        with self.assertRaises(mcp.RpcError):
+            self.call(
+                self.bo,
+                "add_expense",
+                id=theirs["id"],
+                budget=str(self.shop.pk),
+            )
+        said = self.client.post(
+            reverse("travel:expense_create"),
+            {
+                "description": "Made-up",
+                "actual": "5",
+                "currency": self.cur,
+                "date": "2026-12-03",
+                "category": "other",
+                "bucket": self.shop.pk,
+            },
+        )
+        self.assertFalse(Expense.objects.filter(owner=self.bo, bucket=self.shop).exists())
+        self.assertNotEqual(said.status_code, 500)
+
+    def test_the_connector(self):
+        made = self.call(
+            self.ana,
+            "save_named_budget",
+            name="Made-up studio",
+            period="total",
+            amount=900,
+            dry_run=True,
+        )
+        self.assertTrue(made["dry_run"])
+        self.assertFalse(Bucket.objects.filter(name="Made-up studio").exists())
+        self.call(self.ana, "save_named_budget", name="Made-up studio", period="total", amount=900)
+        changed = self.call(self.ana, "save_named_budget", name="made-up studio", amount=1200)
+        self.assertEqual(
+            (changed["action"], changed["before"]["budget"], changed["budget"]["budget"]),
+            ("changed", "900.00", "1200.00"),
+        )
+        saved = self.call(
+            self.ana,
+            "add_expense",
+            description="Made-up paint",
+            actual=80,
+            currency=self.cur,
+            date="2026-12-02",
+            budget="Made-up Studio",
+        )
+        self.assertEqual(saved["item"]["budget"], "Made-up studio")
+        self.assertEqual(self.personal(), D(0))
+        named = {b["name"]: b for b in self.call(self.ana, "list_budgets")["named"]}
+        self.assertEqual(
+            (named["Made-up studio"]["spent"], named["Made-up studio"]["left"]),
+            ("80.00", "1120.00"),
+        )
+        got = self.call(self.ana, "get_budget", budget="Made-up studio")
+        self.assertEqual([i["description"] for i in got["items"]], ["Made-up paint"])
+        back = self.call(self.ana, "add_expense", id=saved["id"], budget="personal")
+        self.assertEqual(back["item"]["budget"], "personal")
+        self.assertEqual(self.personal(), D(80))
+        with self.assertRaises(mcp.RpcError) as wrong:
+            self.call(self.ana, "add_expense", description="Made-up", actual=5, budget="Nowhere")
+        self.assertIn("Made-up studio", str(wrong.exception))
+        gone = self.call(self.ana, "remove_named_budget", name="Made-up shop")
+        self.assertEqual(gone["expenses_back_in_personal"], 0)
+
+    def test_export_and_deleting_the_account(self):
+        self.spend(50, "2026-12-03", bucket=self.shop)
+        data = account_data.export(self.ana)
+        self.assertEqual([b["name"] for b in data["named_budgets"]], ["Made-up shop"])
+        self.ana.delete()
+        self.assertFalse(Bucket.objects.exists())

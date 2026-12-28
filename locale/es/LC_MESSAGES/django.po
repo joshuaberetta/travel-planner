@@ -854,6 +854,10 @@ msgstr "Un presupuesto no puede ser negativo."
 msgid "A budget is an amount above zero."
 msgstr "Un presupuesto es un importe mayor que cero."
 
+#: travel/budgets.py
+msgid "A budget is for every month, or one total."
+msgstr "Un presupuesto es para cada mes o para un total único."
+
 #: travel/group.py
 msgid "A budget only if its owner shares it; otherwise just a range for the group"
 msgstr "Un presupuesto solo si quien lo puso lo comparte; si no, solo un rango para el grupo"
@@ -1427,6 +1431,10 @@ msgstr "Angola"
 msgid "Anguilla"
 msgstr "Anguila"
 
+#: travel/views_money.py
+msgid "Another budget"
+msgstr "Otro presupuesto"
+
 #: travel/contacts.py
 msgid "Another contact of yours is already linked to that account."
 msgstr "Otro de tus contactos ya está vinculado a esa cuenta."
@@ -1861,6 +1869,13 @@ msgstr "Presupuesto"
 #: travel/views_money.py
 msgid "Budget removed."
 msgstr "Presupuesto eliminado."
+
+#: travel/views_money.py
+#, python-format
+msgid "Budget removed. Its %(n)s expense is in your personal budget again."
+msgid_plural "Budget removed. Its %(n)s expenses are in your personal budget again."
+msgstr[0] "Presupuesto eliminado. Su gasto (%(n)s) vuelve a contar en tu presupuesto personal."
+msgstr[1] "Presupuesto eliminado. Sus %(n)s gastos vuelven a contar en tu presupuesto personal."
 
 #: travel/views_money.py
 msgid "Budget saved."
@@ -3066,6 +3081,10 @@ msgstr "Se buscan eventos para los días de tu estancia en %(city)s."
 msgid "Every cost in it: what it was for, who paid and how it is split"
 msgstr "Cada gasto: para qué fue, quién pagó y cómo se reparte"
 
+#: travel/models_budget.py
+msgid "Every month"
+msgstr "Cada mes"
+
 #: travel/costs.py
 msgid "Everyone it's split with"
 msgstr "Cada persona del reparto"
@@ -3485,6 +3504,10 @@ msgstr "Indica las dos fechas o ninguna."
 #: travel/bucket.py
 msgid "Give the adventure a place before putting it on dates."
 msgstr "Pon un lugar a la aventura antes de ponerle fechas."
+
+#: travel/budgets.py
+msgid "Give the budget a name, such as Business."
+msgstr "Ponle un nombre al presupuesto, por ejemplo Negocio."
 
 #: travel/stayprefs.py
 msgid "Give the checks as a short list."
@@ -3910,6 +3933,10 @@ msgstr "Si no esperabas este correo, puedes ignorarlo."
 #: travel/models_decide.py
 msgid "Important"
 msgstr "Importante"
+
+#: travel/forms.py
+msgid "In a budget of its own it counts there, and not in your personal spending."
+msgstr "En un presupuesto propio cuenta allí y no en tus gastos personales."
 
 #: travel/models_board.py
 msgid "In person"
@@ -4981,6 +5008,11 @@ msgstr "No tienes ninguna reserva así."
 
 #: travel/budgets.py
 #, python-format
+msgid "No budget of yours called “%(name)s”. Yours are: %(names)s."
+msgstr "No tienes ningún presupuesto llamado «%(name)s». Los tuyos son: %(names)s."
+
+#: travel/budgets.py
+#, python-format
 msgid "No category called “%(name)s”. Use one of the fixed ones, or add your own first."
 msgstr "No hay ninguna categoría llamada «%(name)s». Usa una de las fijas o añade antes la tuya."
 
@@ -5429,6 +5461,10 @@ msgstr "Una persona por cuenta. Respondes de lo que se haga con ella."
 msgid "One stay lists the other person as a companion."
 msgstr "Una de las estancias indica a la otra persona como acompañante."
 
+#: travel/models_budget.py
+msgid "One total"
+msgstr "Un total único"
+
 #: travel/journeys.py
 #, python-format
 msgid "Only %(time)s between “%(a)s” and “%(b)s”."
@@ -5850,9 +5886,13 @@ msgstr "Personas con las que ya saldaste cuentas por este gasto."
 msgid "Person"
 msgstr "Persona"
 
-#: travel/models.py
+#: travel/budgets.py travel/forms.py travel/models.py
 msgid "Personal"
 msgstr "Personal"
+
+#: travel/budgets.py
+msgid "Personal is the budget you already have. Choose another name."
+msgstr "Personal es el presupuesto que ya tienes. Elige otro nombre."
 
 #: travel/countries.py
 msgid "Peru"
@@ -7417,6 +7457,10 @@ msgstr "Eso ya se deshizo."
 #: travel/budgets.py
 msgid "That is as many budget lines as fit. Remove one first."
 msgstr "No caben más partidas de presupuesto. Quita una antes."
+
+#: travel/budgets.py
+msgid "That is as many budgets as fit. Remove one first."
+msgstr "Ya no caben más presupuestos. Quita uno primero."
 
 #: travel/claims.py
 msgid "That is more files than one claim can hold."
@@ -9348,6 +9392,11 @@ msgstr "Tú"
 msgid "You already gave them a copy."
 msgstr "Ya les diste una copia."
 
+#: travel/budgets.py
+#, python-format
+msgid "You already have a budget called “%(name)s”."
+msgstr "Ya tienes un presupuesto llamado «%(name)s»."
+
 #: travel/views_sharing.py
 msgid "You already have a group with that name."
 msgstr "Ya tienes un grupo con ese nombre."
@@ -10027,7 +10076,7 @@ msgstr "aún sin fechas"
 msgid "no due date"
 msgstr "sin fecha límite"
 
-#: travel/pots.py
+#: travel/budgets.py travel/pots.py
 msgid "none yet"
 msgstr "ninguna todavía"
 
