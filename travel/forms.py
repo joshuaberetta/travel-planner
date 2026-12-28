@@ -676,6 +676,30 @@ class ExpenseForm(forms.ModelForm):
     # "Planned", not "Budget": the budget is its own thing, and has its own field.
     planned = AmountField(required=False, max_digits=12, decimal_places=2, label=_l("Planned"))
     actual = AmountField(required=False, max_digits=12, decimal_places=2, label=_l("Spent"))
+    given_amount = AmountField(
+        required=False,
+        max_digits=10,
+        decimal_places=2,
+        label=_l("How much of it was for others"),
+        help_text=_l("Left empty: all of it."),
+    )
+    # The quick way for a shared bill: “4 of us, I treated 3”.
+    given_table = forms.IntegerField(
+        required=False,
+        min_value=2,
+        max_value=50,
+        label=_l("How many at the table, you included"),
+    )
+    given_treated = forms.IntegerField(
+        required=False,
+        min_value=1,
+        max_value=49,
+        label=_l("How many of them you treated"),
+        help_text=_l(
+            "With a partner and a friend at the table, perhaps only the friend: "
+            "their equal part is the treat. Names aren't needed."
+        ),
+    )
     split_ways = forms.IntegerField(
         required=False,
         min_value=2,
@@ -723,6 +747,8 @@ class ExpenseForm(forms.ModelForm):
             "split_unnamed_back",
             "split_unnamed_lost",
             "lost_with",
+            "given",
+            "given_amount",
             "trip",
             "stay",
             "booking",
@@ -813,6 +839,29 @@ class ExpenseForm(forms.ModelForm):
             profile = getattr(user, "profile", None)
             self.initial.setdefault("currency", profile.home_currency if profile else "EUR")
             self.initial.setdefault("paid_by", getattr(user, "person", None))
+
+    def _clean_given(self, cleaned):
+        """For others: all of it, an amount, or the parts of those treated."""
+        from . import given
+
+        if not cleaned.get("given"):
+            cleaned["given_amount"] = None
+            return
+        spent = cleaned.get("actual")
+        table, treated = cleaned.get("given_table"), cleaned.get("given_treated")
+        if table or treated:
+            if not (table and treated):
+                self.add_error(
+                    "given_treated" if table else "given_table",
+                    _("Give both: how many at the table, and how many of them you treated."),
+                )
+            elif treated >= table:
+                self.add_error("given_treated", _("You are at the table too: one fewer at most."))
+            elif spent:
+                cleaned["given_amount"] = given.from_count(spent, treated, table)
+        part = cleaned.get("given_amount")
+        if part is not None and spent is not None and part > spent:
+            self.add_error("given_amount", _("This is more than it cost."))
 
     def _clean_split(self, cleaned):
         """A split: equally unless said, with people named or only counted."""
@@ -922,6 +971,7 @@ class ExpenseForm(forms.ModelForm):
             cleaned["charged_currency"] = ""
         if cleaned.get("planned") is None and cleaned.get("actual") is None:
             raise forms.ValidationError(_("Give a budget, what it cost, or both."))
+        self._clean_given(cleaned)
         start, end = cleaned.get("covers_from"), cleaned.get("covers_to")
         if start or end:
             # One day given: it is for that day.

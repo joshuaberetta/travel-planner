@@ -6,7 +6,7 @@ import { t, tn } from "../../../i18n";
 
 interface Receipts { upload: string; max: number; is_work: boolean; list: { id: number; name: string; url: string }[] }
 interface Kind { now: "personal" | "work"; url: string; pots: { code: string; title: string }[]; budget?: string }
-interface Props { heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null; work_for_names?: string[]; own_categories?: string[]; duplicate?: string[]; budgets_without_back?: string[] }
+interface Props { treat_url?: string; heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null; work_for_names?: string[]; own_categories?: string[]; duplicate?: string[]; budgets_without_back?: string[] }
 
 /** "me: 2, 14: 1" as a map: the form's own boxes send parts by id. */
 function readParts(text: unknown): Record<string, string> {
@@ -18,7 +18,7 @@ function readParts(text: unknown): Record<string, string> {
   return out;
 }
 
-export default function ExpenseForm({ heading, form, cancel, delete_url, receipts, kind, work_for_names, own_categories, duplicate, budgets_without_back }: Props) {
+export default function ExpenseForm({ heading, form, cancel, delete_url, receipts, kind, work_for_names, own_categories, duplicate, budgets_without_back, treat_url }: Props) {
   const f = form.fields;
   const some = (name: string, min: number) => (f[name]?.choices?.length ?? 0) >= min;
   const claimFilled = ["purpose", "work_event", "attendees", "charged", "rate"].some((n) => f[n]?.value || f[n]?.errors?.length);
@@ -40,8 +40,12 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
   const [parts, setParts] = useState<Record<string, string>>(() => readParts(f.split_parts?.value));
   const sharers: [string, string][] = [["me", t("You")], ...(f.split_with?.choices ?? []).map(([v, l]) => [String(v), String(l)] as [string, string]).filter(([v]) => withIds.includes(v))];
   const partsText = sharers.filter(([k]) => (parts[k] ?? "").trim()).map(([k]) => `${k}: ${parts[k].trim()}`).join(", ");
+  // For others: a treat can be the parts of those treated at the table.
+  const [givenKind, setGivenKind] = useState(String(f.given?.value ?? ""));
+  const givenSaid = Boolean(f.given?.value) || ["given", "given_amount", "given_table", "given_treated"].some((n) => f[n]?.errors?.length);
   const onWork = (e: React.FormEvent<HTMLFormElement>) => {
     const box = e.target as HTMLInputElement;
+    if (box.name === "given") setGivenKind(box.value);
     if (box.name === "split_mode") setMode(box.value);
     if (box.name === "split_with") setWithIds((old) => (box.checked ? [...old, box.value] : old.filter((v) => v !== box.value)));
     if (box.name === "claim") setBack(box.value);
@@ -93,6 +97,21 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
           {(Number(f.split_ways?.value) > 0 || unnamedSaid) && <Fields form={form} names={["split_unnamed_back", "split_unnamed_lost"]} />}
         </details>
         <Field field={f.notes} />
+        <details className="fold" open={givenSaid || undefined}>
+          <summary>{t("For others: a treat, a gift, a donation")}</summary>
+          <Field field={f.given} />
+          {givenKind === "treat" && (
+            <>
+              <p className="muted small">{t("Paid the whole bill? Say how many were at the table and how many of them you treated, or type the amount.")}</p>
+              <Fields form={form} names={["given_table", "given_treated"]} />
+            </>
+          )}
+          {givenKind && <Field field={f.given_amount} />}
+          {givenKind && back && <p className="muted small">{t("While it is to be paid back, it doesn't count as for others.")}</p>}
+          {treat_url && !givenKind && (
+            <p className="small">{t("Someone's part won't be paid back.")} <PostButton className="link" to={treat_url}>{t("Count it as a treat")}</PostButton></p>
+          )}
+        </details>
         <details className="fold claim-details" open={claimFilled || undefined}>
           <summary>{t("Details for a work claim")}</summary>
           <p className="muted small">{t("All optional. Vagemo only keeps them for you: it doesn't make or send the claim.")}</p>

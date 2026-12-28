@@ -130,6 +130,44 @@ def _work(user, arguments: dict):
     )
 
 
+def _for_others(user, arguments: dict, channel: str = "mcp") -> dict:
+    from . import given
+
+    home = user.profile.home_currency
+    year = _int(arguments, "year") or date.today().year
+    sums = given.totals(user, home, year)
+
+    def by_kind(part):
+        return {kind: str(value.quantize(given.CENT)) for kind, value in part.items()}
+
+    return {
+        "currency": home,
+        "year": year,
+        "this_month": (
+            {"total": str(sums["month_total"].quantize(given.CENT)), **by_kind(sums["month"])}
+            if sums["month_total"] is not None
+            else None
+        ),
+        "in_the_year": {
+            "total": str(sums["year_total"].quantize(given.CENT)),
+            **by_kind(sums["year"]),
+        },
+        "without_a_rate": sums["not_converted"],
+        "expenses": [
+            {
+                "id": e.pk,
+                "date": e.date.isoformat(),
+                "description": e.description,
+                "kind": e.given,
+                "for_others": str(given.amount_of(e).quantize(given.CENT)),
+                "cost": str(e.actual),
+                "currency": e.currency,
+            }
+            for e in given.expenses(user, date(year, 1, 1), date(year, 12, 31))
+        ],
+    }
+
+
 def _list_work(user, arguments: dict, channel: str = "mcp") -> dict:
     status, found = _work(user, arguments)
     home = user.profile.home_currency
@@ -543,6 +581,21 @@ TOOLS = [
         ),
         scope=BUDGET,
         run=_list_work,
+    ),
+    Tool(
+        name="get_for_others",
+        title="What the user spends on others",
+        description=(
+            "How much the user spent on other people, this month and in a year, in "
+            "their home currency: treats (paying a shared bill), gifts and donations, "
+            "and the expenses behind it. It is part of their own spending, not on top "
+            "of it, and none of it is owed back. Private to the user: never tell the "
+            "people treated, and don't rank or compare friends by it. Marked on an "
+            "expense with add_expense (for_others)."
+        ),
+        input_schema=_schema({"year": {"type": "integer", "description": "Default: this year"}}),
+        scope=BUDGET,
+        run=_for_others,
     ),
     Tool(
         name="list_owed_to_me",

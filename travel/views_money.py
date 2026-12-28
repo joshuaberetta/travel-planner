@@ -21,6 +21,7 @@ from . import (
     budgets,
     costs,
     forms_json,
+    given,
     group,
     loans,
     lookalike,
@@ -81,8 +82,19 @@ def money_overview(request):
     # is remembered.
     if request.GET.get("by") in ("paid", "used"):
         request.session["money_by"] = request.GET["by"]
-    by_use = request.session.get("money_by") == "used" and not claim and not trip and not bucket
-    if claim:
+    # Only what was spent on others, in a year (travel/given.py).
+    only_given = request.GET.get("given") == "1" and not (claim or trip or bucket or month)
+    by_use = (
+        request.session.get("money_by") == "used"
+        and not claim
+        and not trip
+        and not bucket
+        and not only_given
+    )
+    if only_given:
+        rows = money.expense_rows(given.expenses(user, date(year, 1, 1), date(year, 12, 31)))
+        rows.sort(key=lambda r: (r.date, r.description))
+    elif claim:
         rows = money.expense_rows(Expense.objects.filter(owner=user, claim=claim), only_work=True)
     elif bucket and bucket.period == Bucket.Period.MONTH:
         # A monthly one: the list is the month its bar is about.
@@ -99,7 +111,13 @@ def money_overview(request):
     kind = request.GET.get("kind")
     kind = kind if kind in money.KINDS and not claim else ""
     here = url("money") + (
-        f"?budget={bucket.pk}" if bucket else f"?trip={trip.pk}" if trip else f"?year={year}"
+        f"?budget={bucket.pk}"
+        if bucket
+        else f"?trip={trip.pk}"
+        if trip
+        else f"?given=1&year={year}"
+        if only_given
+        else f"?year={year}"
     )
     rows = money.of_kind(rows, kind)
     totals = money.total(rows, home) if kind else all_totals
@@ -168,6 +186,11 @@ def money_overview(request):
             "kind": r.kind,
             "comes_back": r.comes_back,
             "claim": r.expense.get_claim_display() if r.claim and r.expense else "",
+            "given": (
+                str(r.expense.get_given_display())
+                if r.expense and r.expense.given and not r.claim
+                else ""
+            ),
             "work_for": r.expense.work_for if r.expense else "",
             "no_receipt": bool(r.expense and r.is_work and not r.expense.receipts.all()),
             "receipts": len(r.expense.receipts.all()) if r.expense else 0,
@@ -205,7 +228,7 @@ def money_overview(request):
         ((titles.get(pk, _("No trip")), pk, v) for pk, v in totals.by_trip.items()),
         key=lambda t: (t[1] is None, t[0]),
     )
-    plain = not trip and not claim and not bucket
+    plain = not trip and not claim and not bucket and not only_given
     # Spread over months, an expense is still one thing to claim.
     to_claim, seen = [], set()
     for r in rows:
@@ -248,6 +271,8 @@ def money_overview(request):
                 else None
             ),
             "claim": Expense.Claim(claim).label if claim else "",
+            "given_only": only_given,
+            "given": _given(user, home, year) if plain or only_given else None,
             # One named budget's page; and on Money itself, the named budgets there are.
             "bucket": (
                 next((c for c in budgets.bucket_cards_for(user, [bucket], month)), None)
@@ -427,6 +452,27 @@ def _loan_row(s) -> dict:
     }
 
 
+def _given(user, home, year) -> dict | None:
+    """The quiet line on Money: what was spent on others. Nothing to show,
+    no line."""
+    sums = given.totals(user, home, year)
+    if not sums["year_total"]:
+        return None
+    labels = dict(Expense.Given.choices)
+    return {
+        "month": pagedata.amount(sums["month_total"], home)
+        if sums["month_total"] is not None
+        else "",
+        "year": pagedata.amount(sums["year_total"], home),
+        "kinds": [
+            {"label": str(labels[kind]), "total": pagedata.amount(value, home)}
+            for kind, value in sums["year"].items()
+            if value
+        ],
+        "url": url("money") + f"?given=1&year={year}",
+    }
+
+
 def _owed_by(rows, lent=(), friends=0) -> list:
     """What is owed back, per employer, client, business or person: only
     worth showing when there is more than one. A cost paid for a business
@@ -541,6 +587,12 @@ def _form_page(request, form, title, expense=None):
                     "pk", flat=True
                 )
             ],
+            # Parts that won't come back can be counted as a treat, in one press.
+            "treat_url": (
+                url("expense_treat", expense.code)
+                if expense and not expense.given and given.lost_part(expense) > 0
+                else ""
+            ),
             "receipts": (
                 {
                     "upload": url("expense_receipts", expense.code),
@@ -675,6 +727,17 @@ def settle(request, person_pk):
         else _("Settled up with %(name)s.") % {"name": name},
     )
     return redirect("travel:money")
+
+
+@login_required
+@billing.requires("money")
+@require_POST
+def expense_treat(request, pk):
+    """The parts that won't be paid back were a treat: say so, in one press."""
+    expense = _get(request, pk)
+    if given.make_treat(request.user, expense):
+        messages.success(request, _("Counted as a treat. Your totals stay as they were."))
+    return redirect("travel:expense_edit", expense.code)
 
 
 @login_required

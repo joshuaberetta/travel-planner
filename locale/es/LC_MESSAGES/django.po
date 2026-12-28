@@ -930,6 +930,10 @@ msgstr "Clima desértico: veranos muy calurosos, inviernos fríos y una primaver
 msgid "A document can be a PDF, or a JPEG, PNG, WebP or HEIC picture."
 msgstr "Un documento puede ser un PDF o una imagen JPEG, PNG, WebP o HEIC."
 
+#: travel/models.py
+msgid "A donation"
+msgstr "Una donación"
+
 #: travel/seasons_data.py
 msgid "A drier spell in the green season, and turtles nesting at Tortuguero."
 msgstr "Un respiro más seco en la temporada verde, y tortugas que anidan en Tortuguero."
@@ -958,6 +962,10 @@ msgstr "Alguien con quien viajas. Cada uno elige lo que ve el otro, y te enteras
 #: travel/forms.py
 msgid "A friend's stay this close to yours counts as an overlap."
 msgstr "La estancia de un amigo así de cerca de la tuya cuenta como coincidencia."
+
+#: travel/models.py
+msgid "A gift"
+msgstr "Un regalo"
 
 #: travel/guides.py
 msgid "A good share of it is for work."
@@ -1104,6 +1112,14 @@ msgstr "Una agencia de viajes o un organizador de viajes"
 #: travel/models_whatson.py
 msgid "A traveller"
 msgstr "Un viajero"
+
+#: travel/models.py
+msgid "A treat"
+msgstr "Una invitación"
+
+#: travel/models.py
+msgid "A treat, a gift or a donation. It stays your own spending, in its category; this only adds up what you spend on others. Only you see it."
+msgstr "Una invitación, un regalo o una donación. Sigue siendo gasto tuyo, en su categoría; esto solo suma lo que gastas en otras personas. Solo tú lo ves."
 
 #: travel/forms.py
 msgid "A work cost. If it is paid back, say so under Paid back to you: it then shows as owed to you, not as your spending."
@@ -2498,6 +2514,10 @@ msgstr "No se pudieron actualizar las estancias: %(problems)s"
 msgid "Count as my own spending"
 msgstr "Contar como gasto mío"
 
+#: travel/views_money.py
+msgid "Counted as a treat. Your totals stay as they were."
+msgstr "Contado como invitación. Tus totales siguen igual."
+
 #: travel/visa.py
 #, python-format
 msgid "Counted from the stays here only, entry and exit days included; days not entered here aren't counted. %(checked)s Not legal advice: confirm with the official source, and enter the last legal day from the stamp or visa, which always wins."
@@ -3387,6 +3407,10 @@ msgstr "En familia"
 msgid "For my insurance I need, before I leave: a medical report on your letterhead with my name, today's date, the doctor's name, signature and stamp, the reason for the visit, the date symptoms started, the final diagnosis and the treatment; an itemised invoice; and a receipt for what I paid. Thank you."
 msgstr "Para mi seguro necesito, antes de irme: un informe médico en papel con su membrete, con mi nombre, la fecha de hoy, el nombre, la firma y el sello del médico, el motivo de la visita, la fecha en que empezaron los síntomas, el diagnóstico definitivo y el tratamiento; una factura detallada; y un recibo de lo que he pagado. Gracias."
 
+#: travel/models.py
+msgid "For others"
+msgstr "Para otras personas"
+
 #: templates/legal/contact.html
 msgid "For payments and invoices you can also reply to Paddle's receipt email."
 msgstr "Para pagos y facturas también puedes responder al correo con el recibo de Paddle."
@@ -3594,6 +3618,10 @@ msgstr "Indica latitud y longitud, en números."
 #: travel/bucket.py
 msgid "Give both dates, or neither."
 msgstr "Indica las dos fechas o ninguna."
+
+#: travel/forms.py
+msgid "Give both: how many at the table, and how many of them you treated."
+msgstr "Indica ambos: cuántos en la mesa y a cuántos invitaste."
 
 #: travel/bucket.py
 msgid "Give the adventure a place before putting it on dates."
@@ -3921,9 +3949,21 @@ msgstr "Precisión de las fechas"
 msgid "How long you want to be away, if not the whole stretch."
 msgstr "Cuánto tiempo quieres estar fuera, si no es todo el periodo."
 
+#: travel/forms.py
+msgid "How many at the table, you included"
+msgstr "Cuántos en la mesa, contándote a ti"
+
+#: travel/forms.py
+msgid "How many of them you treated"
+msgstr "A cuántos de ellos invitaste"
+
 #: travel/models.py
 msgid "How many people"
 msgstr "Cuántas personas"
+
+#: travel/forms.py travel/models.py
+msgid "How much of it was for others"
+msgstr "Qué parte fue para otras personas"
 
 #: travel/guides.py
 msgid "How the place works"
@@ -4513,6 +4553,10 @@ msgid "Left %(count)s of your own as it was."
 msgid_plural "Left %(count)s of your own as they were."
 msgstr[0] "Se dejó %(count)s valoración tuya como estaba."
 msgstr[1] "Se dejaron %(count)s valoraciones tuyas como estaban."
+
+#: travel/forms.py travel/models.py
+msgid "Left empty: all of it."
+msgstr "Si lo dejas vacío: todo."
 
 #: travel/pagedata_people.py
 #, python-format
@@ -8536,6 +8580,10 @@ msgstr "Es anterior al día en que empieza."
 msgid "This is before the day they moved there."
 msgstr "Es anterior al día en que se mudó allí."
 
+#: travel/forms.py
+msgid "This is more than it cost."
+msgstr "Es más de lo que costó."
+
 #: travel/decide_share.py
 msgid "This is no longer being decided."
 msgstr "Esto ya no se está decidiendo."
@@ -9623,6 +9671,10 @@ msgstr "Invierno"
 msgid "With"
 msgstr "Con"
 
+#: travel/forms.py
+msgid "With a partner and a friend at the table, perhaps only the friend: their equal part is the treat. Names aren't needed."
+msgstr "Con tu pareja y un amigo en la mesa, quizá solo el amigo: su parte igual es la invitación. No hacen falta nombres."
+
 #: travel/models_claims.py
 msgid "Withdrawn"
 msgstr "Retirada"
@@ -9745,6 +9797,10 @@ msgstr "Tú y %(name)s"
 #: templates/travel/email/overlaps.txt
 msgid "You and people you follow will cross paths:"
 msgstr "Vas a coincidir con personas a las que sigues:"
+
+#: travel/forms.py
+msgid "You are at the table too: one fewer at most."
+msgstr "Tú también estás en la mesa: como mucho uno menos."
 
 #: templates/legal/privacy.html
 msgid "You can also ask us for a copy, a correction or deletion, or object, by email; and you can complain to your data protection authority."
