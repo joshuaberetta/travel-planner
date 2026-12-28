@@ -22,6 +22,7 @@ from . import (
     costs,
     forms_json,
     group,
+    loans,
     lookalike,
     money,
     pagedata,
@@ -36,7 +37,7 @@ from . import (
 from .currencies import CURRENCIES
 from .dates import write
 from .models import Booking, Expense, Stay, Trip
-from .models_budget import Bucket
+from .models_budget import Bucket, Loan
 from .pages import render_page, url
 from .views import confirm_delete
 from .views_costs import ended_debts
@@ -197,6 +198,8 @@ def money_overview(request):
             seen.add(r.expense.pk)
             to_claim.append(r.whole or r)
     owed_rows, owed_totals = rows, all_totals
+    lent = loans.states(user) if plain else []
+    lent_left = sum((s.left_home or 0 for s in lent), 0)
     if plain:
         # On Money itself: everything still owed, also from earlier years.
         to_claim, owed_totals = money.owed(user, home)
@@ -270,8 +273,8 @@ def money_overview(request):
             ),
             "charts": _charts(rows, year if plain else None),
             "owed_back": {
-                "by": _owed_by(owed_rows),
-                "total": amount(owed_totals.owed),
+                "by": _owed_by(owed_rows, lent),
+                "total": amount(owed_totals.owed + lent_left),
                 "paid_back": amount(all_totals.paid_back) if all_totals.paid_back else "",
                 "mark_url": url("work_mark"),
                 "back": request.get_full_path(),
@@ -300,6 +303,7 @@ def money_overview(request):
                     for r in to_claim
                 ],
             },
+            "lent": _lent(lent) if plain else None,
             "add_url": url("expense_create")
             + (f"?budget={bucket.pk}" if bucket else f"?trip={trip.pk}" if trip else ""),
             "pots": (
@@ -364,10 +368,38 @@ def money_overview(request):
     )
 
 
-def _owed_by(rows) -> list:
-    """What is owed back, per employer, client or business: only worth
-    showing when there is more than one."""
+def _lent(states) -> dict:
+    """Money lent, as Money shows it: what is still owed of each loan."""
+    return {
+        "new_url": url("loan_new"),
+        "open": [_loan_row(s) for s in states if s.left > 0],
+        "done": [_loan_row(s) for s in states if s.left <= 0],
+    }
+
+
+def _loan_row(s) -> dict:
+    loan = s.loan
+    return {
+        "id": loan.pk,
+        "to": loan.to,
+        "date": write(loan.date, "j M Y"),
+        "amount": f"{pagedata.amount(loan.amount)} {loan.currency}",
+        "back": f"{pagedata.amount(s.back)} {loan.currency}" if s.back else "",
+        "left": f"{pagedata.amount(s.left)} {loan.currency}",
+        "written_off": loan.written_off,
+        "note": loan.note,
+        "url": url("loan_edit", loan.pk),
+    }
+
+
+def _owed_by(rows, lent=()) -> list:
+    """What is owed back, per employer, client, business or person: only
+    worth showing when there is more than one. A cost paid for a business
+    and money lent to it stand under the one name."""
     sums: dict = {}
+    for s in lent:
+        if s.left_home:
+            sums[s.loan.to] = sums.get(s.loan.to, 0) + s.left_home
     for r in rows:
         if r.owed_back and r.expense and r.converted:
             name = work.payer(r.expense)
@@ -744,6 +776,87 @@ def categories(request):
             "back": url("money"),
         },
         title=_("Your categories"),
+    )
+
+
+@login_required
+@billing.requires("money")
+@require_http_methods(["GET", "POST"])
+def loan_edit(request, pk=None):
+    """Money lent to a business of the user's own or to a person: add one,
+    change it, and say what has come back."""
+    user = request.user
+    loan = None
+    if pk is not None:
+        loan = Loan.objects.filter(owner=user, pk=pk).first()
+        if loan is None:
+            raise Http404
+    if request.method == "POST":
+        post, do = request.POST, request.POST.get("do", "save")
+        try:
+            if do == "remove" and loan:
+                loan.delete()
+                messages.success(request, _("Removed. It was never counted as spending."))
+                return redirect(url("money"))
+            if do == "repay" and loan:
+                loans.repay(user, loan, post.get("amount", ""), post.get("date"), post.get("note"))
+                messages.success(request, _("Noted as paid back."))
+            elif do == "undo" and loan:
+                loans.take_back(user, loan, _int(post.get("repayment")))
+                messages.success(request, _("Repayment removed."))
+            elif do in ("write_off", "restore") and loan:
+                loans.write_off(user, loan, do == "write_off")
+                messages.success(
+                    request,
+                    _("Marked as not coming back. It is no longer owed to you.")
+                    if do == "write_off"
+                    else _("Owed to you again."),
+                )
+            else:
+                loan = loans.save(
+                    user,
+                    to=post.get("to", ""),
+                    amount=post.get("amount", ""),
+                    currency=post.get("currency", ""),
+                    day=post.get("date", ""),
+                    note=post.get("note", ""),
+                    loan=loan,
+                )
+                messages.success(request, _("Saved."))
+        except services.ServiceError as exc:
+            messages.error(request, str(exc))
+            return redirect(request.get_full_path())
+        return redirect(url("loan_edit", loan.pk))
+    home = user.profile.home_currency
+    now = loans.state(loan, home) if loan else None
+    return render_page(
+        request,
+        "money/Loan",
+        {
+            "back": url("money"),
+            "is_new": loan is None,
+            "to": loan.to if loan else "",
+            "amount": f"{loan.amount:.2f}".removesuffix(".00") if loan else "",
+            "currency": loan.currency if loan else home,
+            "date": (loan.date if loan else timezone.localdate()).isoformat(),
+            "today": timezone.localdate().isoformat(),
+            "note": loan.note if loan else "",
+            "written_off": bool(loan and loan.written_off),
+            "left": f"{pagedata.amount(now.left)} {loan.currency}" if loan else "",
+            "owed": bool(loan and now.left > 0),
+            "currencies": sorted(CURRENCIES),
+            "names": sorted({*work.names(user), *(s.loan.to for s in loans.states(user))}),
+            "repayments": [
+                {
+                    "id": r.pk,
+                    "amount": f"{pagedata.amount(r.amount)} {loan.currency}",
+                    "date": write(r.date, "j M Y"),
+                    "note": r.note,
+                }
+                for r in (loan.repayments.all() if loan else [])
+            ],
+        },
+        title=loan.to if loan else _("Money lent"),
     )
 
 

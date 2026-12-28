@@ -80,3 +80,39 @@ class Bucket(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Loan(models.Model):
+    """Money the owner lent: to a business of their own, or to a person. It
+    is never spending, and what comes back is never income. Private."""
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="loans"
+    )
+    to = models.CharField(_l("Lent to"), max_length=80)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=3)
+    date = models.DateField()
+    note = models.CharField(max_length=200, blank=True)
+    # The rest will not come back: no longer owed. Still not spending.
+    written_off = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-pk"]
+
+    def __str__(self):
+        return f"{self.to}: {self.amount} {self.currency}"
+
+
+class LoanRepayment(models.Model):
+    loan = models.ForeignKey(Loan, on_delete=models.CASCADE, related_name="repayments")
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    date = models.DateField()
+    note = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["date", "pk"]
+
+    def __str__(self):
+        return f"{self.amount} on {self.date}"

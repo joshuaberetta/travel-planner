@@ -6,7 +6,20 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from . import access, bucket, budgets, claims, costs, decide, group, history, notes, now, tips
+from . import (
+    access,
+    bucket,
+    budgets,
+    claims,
+    costs,
+    decide,
+    group,
+    history,
+    loans,
+    notes,
+    now,
+    tips,
+)
 from .models import (
     AgentRun,
     Audience,
@@ -98,6 +111,7 @@ def export(user) -> dict:
         "bucket_list": bucket.export_for(user),
         **claims.export_for(user),
         **budgets.export_for(user),
+        **loans.export_for(user),
     }
 
 

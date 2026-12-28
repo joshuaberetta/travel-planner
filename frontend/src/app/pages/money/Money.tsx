@@ -12,6 +12,7 @@ interface Row {
   planned: string; actual: string; converted: boolean; share: string;
   edit_url: string | null; booking_url: string | null; track_url: string | null;
 }
+interface LoanRow { id: number; to: string; date: string; amount: string; back: string; left: string; written_off: boolean; note: string; url: string }
 interface BucketData {
   id: number; name: string; closed: boolean; monthly: boolean; month: string; currency: string; amount: string; spent: string; left: string;
   over: boolean; near: boolean; used_up: boolean; part: number; url: string; edit_url: string;
@@ -20,6 +21,7 @@ interface Props {
   trip: { id: number; title: string; url: string } | null;
   /** One of the user's own budgets by name, when this page is that budget's; and on Money itself, all of them. */
   bucket?: BucketData | null; buckets?: BucketData[]; bucket_new_url?: string;
+  lent?: { new_url: string; open: LoanRow[]; done: LoanRow[] } | null;
   claim: string; year: number; years: number[]; by?: { now: "paid" | "used"; paid_url: string; used_url: string } | null; home: string; totals: TotalsData; budget?: BudgetData | null; add_url: string;
   /** The kind shown ("" for all), and each kind's spending in the whole year or trip. */
   kind: string; kinds: { key: string; label: string; spent: string; owed?: string; url: string }[];
@@ -180,6 +182,38 @@ export default function Money(p: Props) {
               <button type="submit" name="status" value="reimbursed" className="button secondary small">{t("Mark ticked as paid back")}</button>
             </div>
           </Form>
+        </section>
+      )}
+
+      {p.lent && (
+        <section className="named-budgets" aria-labelledby="lent-title">
+          <div className="budget-top">
+            <h2 id="lent-title">{t("Money lent")}</h2>
+            <a className="small" href={p.lent.new_url}>{t("+ Money lent")}</a>
+          </div>
+          {p.lent.open.length === 0
+            ? <p className="muted small">{t("Lent money to a business of your own, or to a person? Keep it here: it never counts as your spending.")}</p>
+            : (
+              <ul className="named-list">
+                {p.lent.open.map((l) => (
+                  <li key={l.id}>
+                    <div className="card named-budget">
+                      <div className="budget-head">
+                        <span className="budget-name"><a href={l.url}>{l.to}</a></span>
+                        <span className="budget-left"><strong>{l.left}</strong> {t("owed to you")}</span>
+                      </div>
+                      <div className="muted small">
+                        {l.back ? t("{amount} lent on {date}, {back} back", { amount: l.amount, date: l.date, back: l.back }) : t("{amount} lent on {date}", { amount: l.amount, date: l.date })}
+                        {l.note && ` · ${l.note}`}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          {p.lent.done.length > 0 && (
+            <p className="muted small">{t("Settled:")} {p.lent.done.map((l, i) => <span key={l.id}>{i > 0 && ", "}<a href={l.url}>{l.to} ({l.amount})</a></span>)}</p>
+          )}
         </section>
       )}
 
