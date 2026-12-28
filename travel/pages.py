@@ -18,7 +18,7 @@ from django.urls import reverse
 from django.utils.cache import patch_vary_headers
 from django.utils.translation import gettext as _
 
-from . import assets, billing, board, bucket, nav, office, overlaps, tips
+from . import assets, billing, board, bucket, decide_share, nav, office, overlaps, tips
 from .language import current
 from .models import Draft, Finding, Follow
 from .models_board import Board, Card
@@ -116,6 +116,7 @@ def navigation(request) -> dict:
         ),
         "history": (tips.inbox(user).count(), _("Questions for you")),
         "bucket": (bucket.invitations(user).count(), _("Invitations")),
+        "plans": (len(decide_share.waiting(user)), _("Asked what you think")),
         "drafts": (
             Draft.objects.filter(user=user, status=Draft.Status.PENDING).count(),
             _("Waiting for review"),

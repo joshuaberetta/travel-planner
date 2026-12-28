@@ -441,10 +441,10 @@ msgstr "موافقة من %(name)s على طلبك. يمكنك الآن رؤية
 msgid "%(name)s asks if you'd join: %(title)s"
 msgstr "%(name)s يسألك إن كنت ستنضم: %(title)s"
 
-#: travel/notify.py
+#: travel/dashboard.py travel/notify.py
 #, python-format
 msgid "%(name)s asks what you think: %(title)s"
-msgstr "%(name)s يسألك عن رأيك: %(title)s"
+msgstr "%(name)s يطلب رأيك: %(title)s"
 
 #: travel/notify.py
 #, python-format
@@ -868,12 +868,12 @@ msgid "11 to 25"
 msgstr "من 11 إلى 25"
 
 #: travel/models.py
-msgid "2 to 10"
-msgstr "من 2 إلى 10"
-
-#: travel/models.py
 msgid "26 to 50"
 msgstr "من 26 إلى 50"
+
+#: travel/models.py
+msgid "5 to 10"
+msgstr "من 5 إلى 10"
 
 #: templates/legal/refunds.html
 msgid "<strong>14 days, no questions asked.</strong> If Plus isn't for you, ask for a full refund within 14 days of your first payment, or of a yearly renewal."
@@ -1392,6 +1392,11 @@ msgstr "أُضيفت «%(name)s»."
 msgid "Added “%(title)s”, split equally. Your own budget now counts your share."
 msgstr "تمت إضافة «%(title)s» بالتساوي. ميزانيتك تحتسب الآن حصتك."
 
+#: travel/said.py
+#, python-format
+msgid "Added “%(title)s”, suggested by a guest"
+msgstr "أُضيف «%(title)s»، باقتراح من ضيف"
+
 #: travel/views_bucket.py travel/views_costs.py
 #, python-format
 msgid "Added “%(title)s”."
@@ -1767,6 +1772,10 @@ msgstr "تم طلب البحث. سيُجرى خلال ساعة، وستُضاف 
 #, python-format
 msgid "Asked to follow %(name)s."
 msgstr "تم طلب متابعة %(name)s."
+
+#: travel/pages.py
+msgid "Asked what you think"
+msgstr "طُلب رأيك"
 
 #: travel/models_board.py
 msgid "Asked, no answer yet"
@@ -3559,6 +3568,10 @@ msgstr "الأصدقاء"
 #: travel/push.py
 msgid "Friends arriving near you"
 msgstr "أصدقاء يصلون بالقرب منك"
+
+#: travel/views_money.py
+msgid "Friends, from split costs"
+msgstr "أصدقاء، من تكاليف مقسومة"
 
 #: travel/forms.py travel/forms_group.py travel/pots.py
 msgid "From"

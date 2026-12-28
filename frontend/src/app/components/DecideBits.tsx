@@ -152,7 +152,7 @@ export function Priorities({ priorities, suggested, weights, decision, heading =
         </ul>
       )}
       {adding ? (
-        <Form action="/priorities/add/" keepScroll className="matters-add form">
+        <Form action="/priorities/add/" keepScroll clear className="matters-add form">
           <input type="hidden" name="next" value={next} />
           {decision && <input type="hidden" name="decision" value={decision} />}
           {suggested.length > 0 && (

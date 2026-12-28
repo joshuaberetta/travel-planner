@@ -8,6 +8,16 @@ interface Receipts { upload: string; max: number; is_work: boolean; list: { id: 
 interface Kind { now: "personal" | "work"; url: string; pots: { code: string; title: string }[]; budget?: string }
 interface Props { heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null; work_for_names?: string[]; own_categories?: string[]; duplicate?: string[]; budgets_without_back?: string[] }
 
+/** "me: 2, 14: 1" as a map: the form's own boxes send parts by id. */
+function readParts(text: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const bit of String(text ?? "").split(",")) {
+    const at = bit.lastIndexOf(":");
+    if (at > 0 && bit.slice(at + 1).trim()) out[bit.slice(0, at).trim()] = bit.slice(at + 1).trim();
+  }
+  return out;
+}
+
 export default function ExpenseForm({ heading, form, cancel, delete_url, receipts, kind, work_for_names, own_categories, duplicate, budgets_without_back }: Props) {
   const f = form.fields;
   const some = (name: string, min: number) => (f[name]?.choices?.length ?? 0) >= min;
@@ -24,8 +34,16 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
   // In a named budget that leaves paid-back costs out, a cost said to be paid back stops counting there.
   const [bucket, setBucket] = useState(String(f.bucket?.value ?? ""));
   const kept = Boolean(bucket) && (budgets_without_back ?? []).includes(bucket);
+  // An uneven split: one number box for you and one for each person ticked.
+  const [withIds, setWithIds] = useState<string[]>(Array.isArray(f.split_with?.value) ? f.split_with.value.map(String) : []);
+  const [mode, setMode] = useState(String(f.split_mode?.value || "equal"));
+  const [parts, setParts] = useState<Record<string, string>>(() => readParts(f.split_parts?.value));
+  const sharers: [string, string][] = [["me", t("You")], ...(f.split_with?.choices ?? []).map(([v, l]) => [String(v), String(l)] as [string, string]).filter(([v]) => withIds.includes(v))];
+  const partsText = sharers.filter(([k]) => (parts[k] ?? "").trim()).map(([k]) => `${k}: ${parts[k].trim()}`).join(", ");
   const onWork = (e: React.FormEvent<HTMLFormElement>) => {
     const box = e.target as HTMLInputElement;
+    if (box.name === "split_mode") setMode(box.value);
+    if (box.name === "split_with") setWithIds((old) => (box.checked ? [...old, box.value] : old.filter((v) => v !== box.value)));
     if (box.name === "claim") setBack(box.value);
     if (box.name === "bucket") setBucket(box.value);
     if (box.name !== "is_work") return;
@@ -58,7 +76,20 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
           <summary>{t("Split it with others")}</summary>
           {some("split_with", 1) && <Field field={f.split_with} />}
           <Field field={f.split_ways} />
-          {some("split_with", 1) && <Fields form={form} names={["split_mode", "split_parts", "settled_with", "lost_with"]} />}
+          {some("split_with", 1) && <Field field={f.split_mode} />}
+          {some("split_with", 1) && mode !== "equal" && withIds.length > 0 && (
+            <fieldset className="split-parts">
+              <legend>{f.split_parts?.label}</legend>
+              <input type="hidden" name={f.split_parts?.html_name ?? "split_parts"} value={partsText} />
+              {sharers.map(([key, name]) => (
+                <p key={key}><label htmlFor={`part-${key}`}>{name}</label>
+                  <input id={`part-${key}`} inputMode="decimal" autoComplete="off" value={parts[key] ?? ""} onChange={(e) => setParts({ ...parts, [key]: e.target.value })} /></p>
+              ))}
+              <p className="muted small">{t("Shares, percentages or amounts, as chosen above.")}</p>
+              {(f.split_parts?.errors ?? []).map((text) => <p key={text} className="error small">{text}</p>)}
+            </fieldset>
+          )}
+          {some("split_with", 1) && <Fields form={form} names={["settled_with", "lost_with"]} />}
           {(Number(f.split_ways?.value) > 0 || unnamedSaid) && <Fields form={form} names={["split_unnamed_back", "split_unnamed_lost"]} />}
         </details>
         <Field field={f.notes} />

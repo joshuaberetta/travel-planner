@@ -1195,8 +1195,9 @@
  "Paid": "Pagado",
  "Paid ahead, or for a stretch of time": "Pagado por adelantado o para un periodo",
  "Paid back": "Devuelto",
- "Paid back by work: not counted as your spending": "Reembolsado por el trabajo: no cuenta como gasto tuyo",
  "Paid back, it won't count in this budget.": "Si te lo devuelven, no contará en este presupuesto.",
+ "Paid back: not counted as your spending": "Reembolsado: no cuenta como gasto tuyo",
+ "Paid back: {claim}": "Reembolsos: {claim}",
  "Paid by": "Pagado por",
  "Paid by the insurer": "Pagado por la aseguradora",
  "Paid on": "Pagado el",
@@ -1466,6 +1467,7 @@
  "Shared pots are part of Plus. <a>See the plans</a>": "Los botes comunes forman parte de Plus. <a>Ver los planes</a>",
  "Shared with people you let follow you": "Compartida con las personas a las que dejas seguirte",
  "Shared with {site}, a planner for where you and your friends are going.": "Compartido con {site}, un planificador de adónde vais tú y tus amigos.",
+ "Shares, percentages or amounts, as chosen above.": "Partes, porcentajes o importes, según lo elegido arriba.",
  "Sharing": "Compartir",
  "Show": "Mostrar",
  "Show all stays": "Mostrar todas las estancias",
@@ -1514,7 +1516,7 @@
  "Sources:": "Fuentes:",
  "Spending": "Gastos",
  "Spending by month": "Gastos por mes",
- "Spending is your own share, and work costs that are paid back stay out. A category of your own, such as coffee, counts inside the category it is filed under.": "El gasto es tu propia parte, y los gastos de trabajo que te reembolsan quedan fuera. Una categoría tuya, como el café, cuenta dentro de la categoría en la que está clasificada.",
+ "Spending is your own share, and costs that are paid back stay out. A category of your own, such as coffee, counts inside the category it is filed under.": "El gasto es tu propia parte, y los gastos que te reembolsan quedan fuera. Una categoría tuya, como el café, cuenta dentro de la categoría en la que está clasificada.",
  "Spent": "Gastado",
  "Spent so far": "Gastado hasta ahora",
  "Split": "Reparto",
@@ -1910,7 +1912,6 @@
  "Won't be paid back": "No se devolverá",
  "Work": "Trabajo",
  "Work expense": "Gasto de trabajo",
- "Work expenses: {claim}": "Gastos de trabajo: {claim}",
  "Worked out by counting, from {n} past stays, your events and bookings. Nothing else goes into it.": {
   "many": "Calculado contando, a partir de {n} estancias pasadas, tus eventos y tus reservas. No entra nada más.",
   "one": "Calculado contando, a partir de {n} estancia pasada, tus eventos y tus reservas. No entra nada más.",
@@ -2631,11 +2632,6 @@
   "many": "{n} sin marcador",
   "one": "{n} sin marcador",
   "other": "{n} sin marcador"
- },
- "{n} would go for this": {
-  "many": "{n} personas la elegirían",
-  "one": "{n} persona la elegiría",
-  "other": "{n} personas la elegirían"
  },
  "{n}% of this month's research used": "{n} % de la investigación del mes usada",
  "{people} in {place}, {dates}": "{people} en {place}, {dates}",

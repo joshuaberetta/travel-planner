@@ -531,11 +531,19 @@ class _Context:
                 known__in=known.known_people(user).filter(muted=False)
             ).select_related("known__person", "place")
         )
+        # The stays this decision's own choice made are the choice, not a clash with it.
+        made = [
+            row.get("id")
+            for rows in decision.options.values_list("made_stays", flat=True)
+            for row in rows or []
+        ]
         self.mine = list(
             Stay.objects.filter(
                 person=user.person,
                 end_date__gte=decision.start_date - timedelta(agent_rules.WINDOW + 400),
-            ).select_related("place")
+            )
+            .exclude(pk__in=made)
+            .select_related("place")
         )
         profile = getattr(user, "profile", None)
         self.nationalities = profile.nationality_codes if profile else []

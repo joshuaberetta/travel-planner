@@ -103,7 +103,7 @@ function BucketLine({ bucket: b, own }: { bucket: BucketData; own?: boolean }) {
 
 export default function Money(p: Props) {
   const plain = !p.trip && !p.claim && !p.bucket;
-  const heading = p.claim ? t("Work expenses: {claim}", { claim: p.claim.toLowerCase() }) : p.trip ? t("Money: {title}", { title: p.trip.title }) : p.bucket ? t("Money: {title}", { title: p.bucket.name }) : t("Money {year}", { year: p.year });
+  const heading = p.claim ? t("Paid back: {claim}", { claim: p.claim.toLowerCase() }) : p.trip ? t("Money: {title}", { title: p.trip.title }) : p.bucket ? t("Money: {title}", { title: p.bucket.name }) : t("Money {year}", { year: p.year });
   return (
     <>
       <PageHead title={heading}><a className="button" href={p.add_url}>{t("+ Expense")}</a></PageHead>
@@ -333,7 +333,7 @@ export default function Money(p: Props) {
                     <td>{r.category}</td>
                     <td className="nowrap">{r.planned}</td>
                     <td className="nowrap">{r.actual}</td>
-                    <td className="nowrap">{!r.converted ? t("no rate") : r.comes_back ? <span className="muted" title={t("Paid back by work: not counted as your spending")}>({r.share})</span> : r.share}</td>
+                    <td className="nowrap">{!r.converted ? t("no rate") : r.comes_back ? <span className="muted" title={t("Paid back: not counted as your spending")}>({r.share})</span> : r.share}</td>
                     <td className="nowrap">
                       {r.pot ? (r.pot.url ? <a href={r.pot.url}>{t("Pot")}</a> : <span className="muted small">{t("Pot ended")}</span>) : r.edit_url ? <a href={r.edit_url}>{t("Edit")}</a> : (
                         <span className="money-links">

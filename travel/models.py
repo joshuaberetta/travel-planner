@@ -1775,7 +1775,7 @@ class TeamLead(models.Model):
     partners. Only a list of people to write to: there are no teams yet."""
 
     class Size(models.TextChoices):
-        SMALL = "2-10", _l("2 to 10")
+        SMALL = "2-10", _l("5 to 10")  # the plan starts at five; the stored value is older
         MEDIUM = "11-25", _l("11 to 25")
         LARGE = "26-50", _l("26 to 50")
         MORE = "51+", _l("More than 50")

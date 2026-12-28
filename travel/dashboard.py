@@ -198,6 +198,19 @@ def actions(user) -> list[Action]:
                     amount=f"{show(s['totals'].over)} {home}",
                 )
             )
+    # Someone asked what the user thinks of their options, and has no answer yet.
+    from . import decide_share
+
+    for decision in decide_share.waiting(user):
+        out.append(
+            Action(
+                "compare",
+                _("%(name)s asks what you think: %(title)s")
+                % {"name": decision.owner.person.name, "title": decision.title},
+                reverse("travel:decision_detail", args=[decision.code]),
+                today,
+            )
+        )
     return sorted(out, key=lambda a: (a.when is None, a.when or date.max))
 
 

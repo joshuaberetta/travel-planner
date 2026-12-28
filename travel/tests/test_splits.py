@@ -198,7 +198,8 @@ class SplitTests(Base):
         self.assertEqual(e.split_parts, {"me": "3", str(self.kit.pk): "1"})
         self.assertEqual((e.split_unnamed, self.spent(), self.owed()), (0, D(75), D(25)))
         fields = pages.props(self.client, edit)["form"]["fields"]
-        self.assertEqual(fields["split_parts"]["value"], "me: 3, Kit: 1")
+        # By id: the form's own number boxes, one a person, send and read them so.
+        self.assertEqual(fields["split_parts"]["value"], f"me: 3, {self.kit.pk}: 1")
 
     def test_the_connector_says_how_it_is_split(self):
         e = self.add(split_with_ids=[self.kit.pk], split_between=4)
