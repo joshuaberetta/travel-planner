@@ -14,7 +14,7 @@ interface Props {
   decision: DecisionHead; priorities: Priority[]; suggested: string[]; options: Option[]; ranking: Ranked[];
   before: FixedStay | null; after: FixedStay | null; stays: FixedStay[]; history: Version[]; versions: number;
   weights: [string, string][]; ratings: [string, string][]; me: PersonRef; has_nationality: boolean;
-  research: Research;
+  research: Research; together: { url: string; people: number; waiting: number };
 }
 interface Research {
   available: boolean; working: boolean; blocked: string; priorities: { id: number; label: string; note: string }[];
@@ -51,6 +51,7 @@ export default function DecisionPage(props: Props) {
           {live.length > 1 && <a className="button" href={`${decision.url}compare/`}><Icon name="split" />{" "}{t("Compare")}</a>}
           <a className="button secondary" href={`/lines/${focus ? `?option=${focus.id}` : ""}`}><Icon name="lines" />{" "}{t("On the lines")}</a>
           {focus && focus.stops.length > 0 && open && <a className="button secondary" href={`/map/?decide=${decision.code}&option=${focus.id}`}><Icon name="globe" />{" "}{t("On the map")}</a>}
+          <a className="button secondary" href={props.together.url}><Icon name="people" />{" "}{props.together.people ? tn("Comparing with {n}", "Comparing with {n}", props.together.people) : t("Compare together")}{props.together.waiting > 0 && <> <span className="tag">{props.together.waiting}</span></>}</a>
           <a className="button secondary" href={`${decision.url}edit/`}><Icon name="edit" />{" "}{t("Edit")}</a>
         </div>
       </header>

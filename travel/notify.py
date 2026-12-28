@@ -698,6 +698,24 @@ def adventure_invited(interest) -> bool:
         )
 
 
+def decision_shared(share) -> bool:
+    """To someone asked to compare a decision's options. The title is the
+    one thing of the decision the email carries."""
+    decision = share.decision
+    name = display_name(decision.owner)
+    with speaking(share.user):
+        return _plain(
+            share.user,
+            _("%(name)s asks what you think: %(title)s") % {"name": name, "title": decision.title},
+            "travel/email/decision_shared.txt",
+            {
+                "name": name,
+                "title": decision.title,
+                "url": site_url(reverse("travel:decision_detail", args=[decision.code])),
+            },
+        )
+
+
 def adventure_joined(interest) -> bool:
     """To the owner, when someone says they'd join."""
     adventure = interest.adventure

@@ -5,7 +5,8 @@ import { PostButton } from "@/lib/router";
 import { t, T, tn } from "../../../i18n";
 
 type Card = DecisionHead & { options: string[]; aside: number; chosen: string | null };
-interface Props { open: Card[]; decided: Card[]; dropped: Card[]; priorities: Priority[] }
+interface Shared { title: string; by: string; dates: string; status_label: string; url: string }
+interface Props { open: Card[]; decided: Card[]; dropped: Card[]; priorities: Priority[]; shared?: Shared[] }
 
 function Cards({ list }: { list: Card[] }) {
   return (
@@ -27,14 +28,30 @@ function Cards({ list }: { list: Card[] }) {
   );
 }
 
-export default function DecideList({ open, decided, dropped, priorities }: Props) {
+export default function DecideList({ open, decided, dropped, priorities, shared = [] }: Props) {
   const none = !open.length && !decided.length && !dropped.length;
   return (
     <div className="decide">
       <PageHead title={t("Decide")}>
         <a className="button" href="/decide/new/"><Icon name="plus" />{" "}{t("Something to decide")}</a>
       </PageHead>
-      <p className="lede">{t("For a stretch you haven't settled: keep a few options side by side, see what each would mean, and choose when you're ready. Options stay yours alone until you choose one.")}</p>
+      <p className="lede">{t("For a stretch you haven't settled: keep a few options side by side, see what each would mean, and choose when you're ready. Options stay yours alone unless you ask someone to compare them with you.")}</p>
+      {shared.length > 0 && (
+        <section aria-labelledby="asked">
+          <h2 id="asked">{t("You've been asked")}</h2>
+          <ul className="dcards">
+            {shared.map((d) => (
+              <li key={d.url} className="card dcard">
+                <a className="dcard-main" href={d.url}>
+                  <span className="dswitch-kicker">{d.status_label} · {d.dates}</span>
+                  <strong>{d.title}</strong>
+                  <span className="muted">{t("{name} is deciding, and asked what you think.", { name: d.by })}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {none ? (
         <Empty>
           <p><strong>{t("Nothing undecided.")}</strong></p>

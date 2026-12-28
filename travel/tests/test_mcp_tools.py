@@ -100,6 +100,7 @@ class ToolTests(TestCase):
                 "list_follows",
                 "list_decisions",
                 "get_decision",
+                "get_shared_decision",
                 "list_group_trips",
                 "get_group_trip",
                 "get_travel_history",
