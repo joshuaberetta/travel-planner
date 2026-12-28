@@ -2552,6 +2552,10 @@ msgstr "تعذّرت معرفة المدينة. ابحث عنها بدلًا م�
 msgid "Couldn't update the stays: %(problems)s"
 msgstr "تعذّر تحديث الإقامات: %(problems)s"
 
+#: travel/claims.py
+msgid "Count as my own spending"
+msgstr "احتسبها من إنفاقي"
+
 #: travel/visa.py
 #, python-format
 msgid "Counted from the stays here only, entry and exit days included; days not entered here aren't counted. %(checked)s Not legal advice: confirm with the official source, and enter the last legal day from the stamp or visa, which always wins."
@@ -4126,7 +4130,7 @@ msgstr "الهند"
 msgid "Indonesia"
 msgstr "إندونيسيا"
 
-#: travel/models.py
+#: travel/claims.py travel/models.py
 msgid "Insurance"
 msgstr "التأمين"
 
@@ -4771,6 +4775,10 @@ msgstr "الخرائط والبحث عن الأماكن: خدمات قائمة �
 #: travel/guides.py
 msgid "March to May"
 msgstr "من مارس إلى مايو"
+
+#: travel/claims.py
+msgid "Mark as coming back"
+msgstr "علّمها بأنها ستعود"
 
 #: travel/views_money.py
 #, python-format
@@ -5545,6 +5553,10 @@ msgstr "ليست من مصروفاتك: %(names)s."
 #: travel/forms.py travel/models_claims.py travel/views_known.py
 msgid "Note"
 msgstr "ملاحظة"
+
+#: travel/claims.py
+msgid "Note what was paid"
+msgstr "سجّل ما دُفع"
 
 #: travel/views_money.py
 msgid "Noted as paid back."
@@ -8132,6 +8144,15 @@ msgstr "طلبت شركة التأمين المزيد"
 msgid "The insurer decided"
 msgstr "قررت شركة التأمين"
 
+#: travel/claims.py
+#, python-format
+msgid "The insurer paid %(paid)s. Note that as paid back on this expense? The rest then counts as your own spending, in the month of the cost."
+msgstr "دفعت شركة التأمين %(paid)s. هل يُسجَّل ذلك كمُسدَّد على هذه التكلفة؟ الباقي يُحتسب عندها من إنفاقك، في شهر التكلفة."
+
+#: travel/claims.py
+msgid "The insurer paid part. Say on each expense what came back: the rest then counts as your own spending."
+msgstr "دفعت شركة التأمين جزءاً. اذكر في كل تكلفة ما عاد منها: الباقي يُحتسب عندها من إنفاقك."
+
 #: travel/models.py
 msgid "The inviter's contact for this person: their plans go to the new account."
 msgstr "جهة الاتصال لدى الداعي لهذا الشخص: تنتقل خططها إلى الحساب الجديد."
@@ -8447,13 +8468,25 @@ msgstr "توجد نتيجة لكل فحص مذكور في الفاتورة"
 msgid "There is no excess."
 msgstr "لا يوجد مبلغ تحمّل."
 
+#: travel/claims.py
+msgid "There is nothing of that kind to change on this claim."
+msgstr "لا يوجد شيء من هذا النوع لتغييره في هذه المطالبة."
+
 #: travel/forms_group.py
 msgid "There's no amount to share yet."
 msgstr "لا يوجد مبلغ لمشاركته بعد."
 
+#: travel/claims.py
+msgid "These are marked as coming back, and this claim won't pay them. Count them as your own spending, in the month of each cost?"
+msgstr "هذه مُعلَّمة بأنها ستعود، وهذه المطالبة لن تدفعها. هل تُحتسب من إنفاقك، في شهر كل تكلفة؟"
+
 #: templates/travel/email/note_leaving.txt
 msgid "These are the times that were booked. Vagemo doesn't follow the journey itself, so it can't tell you about a delay."
 msgstr "هذه هي المواعيد المحجوزة. Vagemo لا يتتبع الرحلة نفسها، فلا يستطيع إخبارك بأي تأخير."
+
+#: travel/claims.py
+msgid "These count as your own spending for now. Mark them as coming back from your insurance? They then show as owed to you and leave your spending."
+msgstr "هذه تُحتسب الآن من إنفاقك. هل تُعلَّم بأنها ستعود من تأمينك؟ ستظهر عندها كمستحقة لك وتخرج من إنفاقك."
 
 #: travel/forms_decide.py
 msgid "These dates are fixed"

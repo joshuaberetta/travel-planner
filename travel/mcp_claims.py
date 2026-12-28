@@ -8,11 +8,15 @@ reading a file is its own call. Nothing here sends a claim to an insurer."""
 import base64
 import binascii
 
+from django.db import transaction
+
 from . import claim_packet, claim_templates, claims, services
 from .mcp import DATE, DRY_RUN, INVALID_PARAMS, RpcError, Tool, _int, _schema, _text
 from .mcp_money import BUDGET
+from .models import Expense
 from .models_claims import Claim, ClaimFile, ClaimLog, ClaimVisit
 from .pages import url
+from .services import ServiceError
 
 READ_LIMIT = 4 * 1024 * 1024  # a file sent back whole, as text, has to stay small
 
@@ -89,6 +93,20 @@ def _full(claim: Claim) -> dict:
         )
     return {
         **_brief(claim),
+        # What the claim's progress could change on the expenses it is for.
+        # Only an offer: put it to the user, then apply_claim_to_expenses.
+        "expense_offers": [
+            {
+                "change": offer["kind"],
+                "what": str(offer["text"]),
+                "can_apply": offer["can_apply"],
+                "expenses": [
+                    {"expense_id": e["id"], "description": e["description"], "amount": e["amount"]}
+                    for e in offer["expenses"]
+                ],
+            }
+            for offer in claims.money_offers(claim)
+        ],
         "reference": claim.reference,
         "accident": claim.accident,
         "hospital_stay": claim.hospital_stay,
@@ -342,6 +360,32 @@ def _delete_claim(user, arguments, channel="mcp") -> dict:
     return {"deleted": title, "files": files, "note": "It can't be brought back."}
 
 
+def _apply_to_expenses(user, arguments, channel="mcp") -> dict:
+    claim = _claim(user, arguments)
+    kind = _text(arguments, "change")
+    dry = bool(arguments.get("dry_run"))
+    with transaction.atomic():
+        try:
+            changed = claims.apply_money_offer(user, claim, kind, channel=channel)
+        except ServiceError as exc:
+            raise RpcError(INVALID_PARAMS, str(exc)) from exc
+        out = {
+            "dry_run": dry,
+            "change": kind,
+            "expenses": [
+                {
+                    "expense_id": e.pk,
+                    "description": e.description,
+                    "now": Expense.objects.get(pk=e.pk).get_claim_display() or "Not paid back",
+                }
+                for e in changed
+            ],
+        }
+        if dry:
+            transaction.set_rollback(True)
+    return out
+
+
 CLAIM = {"type": "string", "description": "A claim's code, from list_claims"}
 ITEM = {"type": "integer", "description": "A document on the claim's checklist, from get_claim"}
 FILE = {"type": "string", "description": "A file_id from get_claim"}
@@ -550,6 +594,31 @@ TOOLS = [
         ),
         scope=BUDGET,
         run=_log,
+        read_only=False,
+    ),
+    Tool(
+        name="apply_claim_to_expenses",
+        title="Apply a claim's progress to its expenses",
+        description="Do one of the expense_offers get_claim lists, for the expenses the "
+        "claim is for: coming_back marks them as coming back from insurance (owed to the "
+        "user, out of their spending); not_coming_back counts them as the user's own "
+        "spending after a refusal; part_paid notes what the insurer paid on the one "
+        "expense, the rest counting as their own spending. Nothing about the claim is "
+        "written on the expense. Only when the user says so: put the offer to them first. "
+        "dry_run previews." + PRIVATE,
+        input_schema=_schema(
+            {
+                "claim": CLAIM,
+                "change": {
+                    "type": "string",
+                    "enum": ["coming_back", "not_coming_back", "part_paid"],
+                },
+                "dry_run": DRY_RUN,
+            },
+            ("claim", "change"),
+        ),
+        scope=BUDGET,
+        run=_apply_to_expenses,
         read_only=False,
     ),
     Tool(

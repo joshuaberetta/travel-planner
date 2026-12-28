@@ -2432,6 +2432,10 @@ msgstr "Impossible de savoir de quelle ville il s’agit. Cherchez-la plutôt."
 msgid "Couldn't update the stays: %(problems)s"
 msgstr "Impossible de mettre à jour les séjours : %(problems)s"
 
+#: travel/claims.py
+msgid "Count as my own spending"
+msgstr "Compter dans mes dépenses"
+
 #: travel/visa.py
 #, python-format
 msgid "Counted from the stays here only, entry and exit days included; days not entered here aren't counted. %(checked)s Not legal advice: confirm with the official source, and enter the last legal day from the stamp or visa, which always wins."
@@ -4006,7 +4010,7 @@ msgstr "Inde"
 msgid "Indonesia"
 msgstr "Indonésie"
 
-#: travel/models.py
+#: travel/claims.py travel/models.py
 msgid "Insurance"
 msgstr "Assurance"
 
@@ -4647,6 +4651,10 @@ msgstr "Cartes et recherche de lieux : services fondés sur OpenStreetMap, qui 
 #: travel/guides.py
 msgid "March to May"
 msgstr "Mars à mai"
+
+#: travel/claims.py
+msgid "Mark as coming back"
+msgstr "Marquer comme à récupérer"
 
 #: travel/views_money.py
 #, python-format
@@ -5417,6 +5425,10 @@ msgstr "Ce ne sont pas vos dépenses : %(names)s."
 #: travel/forms.py travel/models_claims.py travel/views_known.py
 msgid "Note"
 msgstr "Note"
+
+#: travel/claims.py
+msgid "Note what was paid"
+msgstr "Noter ce qui a été payé"
 
 #: travel/views_money.py
 msgid "Noted as paid back."
@@ -7996,6 +8008,15 @@ msgstr "L’assureur a demandé un complément"
 msgid "The insurer decided"
 msgstr "L’assureur a rendu sa décision"
 
+#: travel/claims.py
+#, python-format
+msgid "The insurer paid %(paid)s. Note that as paid back on this expense? The rest then counts as your own spending, in the month of the cost."
+msgstr "L’assureur a payé %(paid)s. Le noter comme remboursé sur cette dépense ? Le reste comptera alors dans vos dépenses, le mois de la dépense."
+
+#: travel/claims.py
+msgid "The insurer paid part. Say on each expense what came back: the rest then counts as your own spending."
+msgstr "L’assureur a payé une partie. Indiquez sur chaque dépense ce qui est revenu : le reste comptera alors dans vos dépenses."
+
 #: travel/models.py
 msgid "The inviter's contact for this person: their plans go to the new account."
 msgstr "Le contact de la personne qui invite pour celle-ci : ses projets passent sur le nouveau compte."
@@ -8311,13 +8332,25 @@ msgstr "Il y a un résultat pour chaque examen figurant sur la facture"
 msgid "There is no excess."
 msgstr "Il n’y a pas de franchise."
 
+#: travel/claims.py
+msgid "There is nothing of that kind to change on this claim."
+msgstr "Il n’y a rien de ce type à modifier pour cette demande."
+
 #: travel/forms_group.py
 msgid "There's no amount to share yet."
 msgstr "Il n’y a pas encore de montant à partager."
 
+#: travel/claims.py
+msgid "These are marked as coming back, and this claim won't pay them. Count them as your own spending, in the month of each cost?"
+msgstr "Ces dépenses sont marquées comme à récupérer, et cette demande ne les couvrira pas. Les compter dans vos dépenses, le mois de chaque dépense ?"
+
 #: templates/travel/email/note_leaving.txt
 msgid "These are the times that were booked. Vagemo doesn't follow the journey itself, so it can't tell you about a delay."
 msgstr "Ce sont les horaires réservés. Vagemo ne suit pas le trajet lui-même et ne peut donc pas vous signaler un retard."
+
+#: travel/claims.py
+msgid "These count as your own spending for now. Mark them as coming back from your insurance? They then show as owed to you and leave your spending."
+msgstr "Ces dépenses comptent pour l’instant dans vos dépenses. Les marquer comme à récupérer auprès de votre assurance ? Elles apparaîtront alors comme vous étant dues et sortiront de vos dépenses."
 
 #: travel/forms_decide.py
 msgid "These dates are fixed"
