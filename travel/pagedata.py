@@ -346,13 +346,15 @@ def amount(value) -> str:
 
 
 def totals_card(totals, home: str) -> dict:
-    """The row of money cards: budget, spent, what is left, what work owes."""
+    """The row of money cards: spent, what work owes and, where single
+    expenses carry a planned amount, those added up. A budget someone set
+    has its own card (budgets.card)."""
     return {
         "home": home,
         "planned": amount(totals.planned),
         "actual": amount(totals.actual),
-        "has_budget": bool(totals.planned),
-        "over_budget": totals.over_budget,
+        "has_planned": bool(totals.planned),
+        "over_planned": totals.over_budget,
         "over": amount(totals.over),
         "remaining": amount(totals.remaining),
         "owed": amount(totals.owed) if totals.owed else "",

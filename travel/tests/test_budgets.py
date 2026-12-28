@@ -9,7 +9,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from travel import account_data, budgets, mcp
+from travel import account_data, budgets, mcp, money
 from travel.models import Budget, Expense, Trip
 
 from . import pages
@@ -204,12 +204,16 @@ class PageTests(Base):
             trip=self.trip,
         )
         page = reverse("travel:trip_detail", args=[self.trip.code])
-        self.assertEqual(pages.props(self.client, page)["totals"]["planned"], "900.00")
+        totals = pages.props(self.client, page)["totals"]
+        self.assertEqual((totals["planned"], totals["has_planned"]), ("900.00", True))
         edit = f"{reverse('travel:budget')}?trip={self.trip.pk}"
         self.assertIn("900", pages.props(self.client, edit)["hint"])
         self.client.post(edit, {"total": "1200", "currency": self.cur, "lines": "[]"})
-        totals = pages.props(self.client, page)["totals"]
-        self.assertEqual((totals["planned"], totals["remaining"]), ("1,200.00", "1,100.00"))
+        # With a budget set, its card says what is left and "Planned" steps aside.
+        props = pages.props(self.client, page)
+        self.assertFalse(props["totals"]["has_planned"])
+        overall = props["budget"]["lines"][0]
+        self.assertEqual((overall["amount"], overall["left"]), ("1,200.00", "1,100.00"))
         other = Trip.objects.create(owner=self.ana, title="Next one")
         copies = pages.props(self.client, f"{reverse('travel:budget')}?trip={other.pk}")["copies"]
         self.assertEqual([(c["title"], c["total"]) for c in copies], [("Island loop", "1200")])
@@ -304,3 +308,170 @@ class ConnectorTests(OnlyTheOwnerTests):
         self.assertEqual(len(gone["budget"]["lines"]), 1)
         self.call(self.ana, "remove_budget", all=True, trip_id=self.trip.pk)
         self.assertEqual(self.call(self.ana, "list_budgets")["trips"], [])
+
+
+class LiveTestFixesTests(Base):
+    """What a round of testing on the live site turned up (28 Dec 2026)."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.ana)
+
+    def group_cost(self, trip, amount, day="2026-12-20", payer=None):
+        from travel import costs
+
+        payer = payer or self.ana
+        member = trip.members.get(user=payer)
+        return costs.save_cost(
+            payer,
+            trip,
+            {
+                "description": "Made-up dinner",
+                "amount": amount,
+                "currency": self.cur,
+                "date": day,
+                "paid_by": member.pk,
+                "parts": {m.pk: None for m in trip.members.all()},
+            },
+        )
+
+    def test_a_group_trips_shared_cost_counts_as_each_ones_share(self):
+        from .factories import make_group_trip
+
+        kit = make_user("kit")
+        trip = make_group_trip(self.ana, title="Made-up ridge walk", members=[self.bo, kit])
+        budgets.save_all(self.ana, [("", 777)], trip=trip)
+        budgets.save_all(self.ana, [("", 1000)])
+        self.group_cost(trip, 90, payer=self.bo)
+        on_trip = budgets.status(self.ana, trip=trip).overall
+        self.assertEqual((on_trip.spent, on_trip.amount), (D(30), D(777)))
+        self.assertEqual(budgets.status(self.ana).overall.spent, D(30))
+        year = money.total(
+            money.rows_for(self.ana, dt.date(2026, 1, 1), dt.date(2026, 12, 31)), self.cur
+        )
+        self.assertEqual((year.actual, year.shared), (D(30), D(30)))
+        # The others count their own thirds, whoever paid; a payment between them is no cost.
+        for other in (self.bo, kit):
+            self.assertEqual(money.total(money.rows_for(other), self.cur).actual, D(30))
+
+    def test_moved_into_a_pot_it_is_counted_once(self):
+        from travel import pots
+
+        from .factories import make_group_trip
+
+        trip = make_group_trip(self.ana, title="Made-up ridge walk", members=[self.bo])
+        pot = make_group_trip(self.ana, title="Made-up kitty", members=[self.bo])
+        pot.pot = True
+        pot.save()
+        self.group_cost(trip, 80)
+        self.assertEqual(money.total(money.rows_for(self.ana), self.cur).actual, D(40))
+        pots.move_costs(self.ana, trip, pot)
+        self.assertEqual(money.total(money.rows_for(self.ana), self.cur).actual, D(40))
+
+    def test_amounts_are_read_as_people_type_them(self):
+        fifteen_hundred = ["1,500", "1.500", "1 500", "1500", "1\u202f500", "1'500"]
+        for text in fifteen_hundred:
+            self.assertEqual(budgets.read_amount(text), D(1500), text)
+        for text in ["1500.50", "1500,50", "1.500,50", "1,500.50", "1 500,50"]:
+            self.assertEqual(budgets.read_amount(text), D("1500.50"), text)
+        self.assertEqual(budgets.read_amount("1,500,000"), D(1500000))
+        self.assertEqual(budgets.read_amount("12,5"), D("12.5"))
+        self.assertEqual(budgets.read_amount("0.500"), D("0.500"))
+        self.assertEqual(budgets.read_amount(1500.5), D("1500.5"))
+        for unclear in [
+            "1,5000",
+            "1500,500",
+            "1.50.0",
+            "12,",
+            ",5",
+            "plenty",
+            "",
+            "1,500,00",
+            "-3",
+        ]:
+            self.assertIsNone(budgets.read_amount(unclear), unclear)
+
+    def test_the_form_saves_what_was_meant_in_every_language(self):
+        url = reverse("travel:budget")
+        for lang in ("en", "es", "fr", "ar"):
+            for typed in ("1,500", "1.500", "1 500"):
+                self.client.post(
+                    url, {"total": typed, "lines": "[]"}, headers={"accept-language": lang}
+                )
+                self.assertEqual(budgets.monthly(self.ana)[0].amount, D(1500), (lang, typed))
+        said = self.client.post(url, {"total": "1,5000", "lines": "[]"}, follow=True)
+        self.assertContains(said, "Write the amount as a number")
+        self.assertEqual(budgets.monthly(self.ana)[0].amount, D(1500))
+
+    def test_an_empty_form_saves_nothing_and_says_so(self):
+        url = reverse("travel:budget")
+        said = self.client.post(url, {"total": "", "lines": "[]"}, follow=True)
+        self.assertContains(said, "Type an amount first.")
+        self.assertNotContains(said, "Budget saved.")
+        self.assertEqual(budgets.monthly(self.ana), [])
+        # Emptying a budget that was there takes it away, and says that.
+        budgets.save_all(self.ana, [("", 300)])
+        said = self.client.post(url, {"total": " ", "lines": "[]"}, follow=True)
+        self.assertContains(said, "Budget removed.")
+        self.assertEqual(budgets.monthly(self.ana), [])
+
+    def test_too_large_says_too_large_and_an_unknown_category_names_yours(self):
+        with self.assertRaisesMessage(budgets.BudgetError, "too large"):
+            budgets.save_line(self.ana, "999999999999999999")
+        self.spend(4, "2026-12-03", "food", own_category="Coffee")
+        with self.assertRaisesMessage(budgets.BudgetError, "Your own are: Coffee"):
+            budgets.save_line(self.ana, 50, category="Cofee")
+        self.assertEqual(budgets.monthly(self.ana), [])
+
+    def test_planned_amounts_are_never_called_a_budget(self):
+        self.spend(150, "2026-12-05", planned=D(100))
+        totals = pages.props(self.client, reverse("travel:money"))["totals"]
+        self.assertEqual((totals["has_planned"], totals["over_planned"]), (True, True))
+        self.assertNotIn("has_budget", totals)
+        self.assertNotIn("over_budget", totals)
+        # With nothing planned, the tables carry no planned figure at all.
+        Expense.objects.filter(owner=self.ana).update(planned=None)
+        props = pages.props(self.client, reverse("travel:money"))
+        self.assertFalse(props["totals"]["has_planned"])
+        self.assertEqual({row["planned"] for row in props["categories"]}, {""})
+
+    def test_home_has_a_line_for_the_month_and_a_running_trip(self):
+        from .factories import make_place, make_stay
+
+        home = reverse("travel:dashboard")
+        self.assertEqual(pages.props(self.client, home)["budget_lines"], [])
+        budgets.save_all(self.ana, [("", 200), ("food", 50)])
+        self.spend(170, "2026-12-05", "groceries")
+        self.spend(60, "2026-12-06", "food")
+        trip = Trip.objects.create(owner=self.ana, title="Made-up coast")
+        make_stay(
+            self.ana.person,
+            make_place("Faro", 37.02, -7.93, "PT"),
+            dt.date(2026, 12, 20),
+            dt.date(2026, 12, 30),
+            trip=trip,
+        )
+        later = Trip.objects.create(owner=self.ana, title="Made-up hills")
+        make_stay(
+            self.ana.person,
+            make_place("Braga", 41.55, -8.42, "PT"),
+            dt.date(2027, 2, 1),
+            dt.date(2027, 2, 5),
+            trip=later,
+        )
+        budgets.save_all(self.ana, [("", 400)], trip=trip)
+        budgets.save_all(self.ana, [("", 400)], trip=later)
+        self.spend(400, "2026-12-21", trip=trip)
+        month, running = pages.props(self.client, home)["budget_lines"]
+        self.assertEqual(
+            (month["title"], month["over"], month["spent"]), ("December", True, "630.00")
+        )
+        self.assertEqual(
+            (running["title"], running["used_up"], running["near"]), ("Made-up coast", True, False)
+        )
+        # One nearly used says so, and a category over while the total is fine is named.
+        Expense.objects.filter(owner=self.ana).exclude(category="food").delete()
+        month = pages.props(self.client, home)["budget_lines"][0]
+        self.assertEqual(
+            (month["over"], month["also"], month["also_over"]), (False, "Eating out", True)
+        )

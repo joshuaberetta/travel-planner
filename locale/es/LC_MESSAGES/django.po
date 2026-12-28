@@ -854,10 +854,6 @@ msgstr "Un presupuesto no puede ser negativo."
 msgid "A budget is an amount above zero."
 msgstr "Un presupuesto es un importe mayor que cero."
 
-#: travel/budgets.py
-msgid "A budget is an amount, such as 300."
-msgstr "Un presupuesto es un importe, como 300."
-
 #: travel/group.py
 msgid "A budget only if its owner shares it; otherwise just a range for the group"
 msgstr "Un presupuesto solo si quien lo puso lo comparte; si no, solo un rango para el grupo"
@@ -4983,6 +4979,16 @@ msgstr "Sin reserva"
 msgid "No booking of yours like that."
 msgstr "No tienes ninguna reserva así."
 
+#: travel/budgets.py
+#, python-format
+msgid "No category called “%(name)s”. Use one of the fixed ones, or add your own first."
+msgstr "No hay ninguna categoría llamada «%(name)s». Usa una de las fijas o añade antes la tuya."
+
+#: travel/budgets.py
+#, python-format
+msgid "No category called “%(name)s”. Your own are: %(names)s."
+msgstr "No hay ninguna categoría llamada «%(name)s». Las tuyas son: %(names)s."
+
 #: travel/views_social.py
 msgid "No email the day before a trip."
 msgstr "Sin correo la víspera de un viaje."
@@ -6569,10 +6575,6 @@ msgstr "Di cuándo termina el periodo o cada cuánto se renueva la póliza."
 msgid "Say where you went."
 msgstr "Di adónde fuiste."
 
-#: travel/budgets.py
-msgid "Say which category the budget is for."
-msgstr "Di para qué categoría es el presupuesto."
-
 #: travel/claims.py
 msgid "Say who the insurer is."
 msgstr "Di cuál es la aseguradora."
@@ -7337,6 +7339,10 @@ msgstr "Gracias. Comprobaremos que es tuyo y lo verás en tu página de organiza
 #: travel/views_bucket.py travel/views_whatson.py
 msgid "Thanks. We'll take a look."
 msgstr "Gracias. Le echaremos un vistazo."
+
+#: travel/budgets.py
+msgid "That amount is too large for a budget."
+msgstr "Ese importe es demasiado grande para un presupuesto."
 
 #: travel/costs.py
 msgid "That amount is too large."
@@ -8566,6 +8572,10 @@ msgstr "Códigos de país de dos letras, p. ej., «ZA, GB». Solo tú lo ves."
 msgid "Type"
 msgstr "Tipo"
 
+#: travel/views_money.py
+msgid "Type an amount first."
+msgstr "Escribe primero un importe."
+
 #: travel/views_account.py
 msgid "Type your username to confirm"
 msgstr "Escribe tu nombre de usuario para confirmar"
@@ -9297,6 +9307,10 @@ msgstr "Escribe primero una pregunta."
 #: travel/group.py
 msgid "Write something first."
 msgstr "Escribe algo primero."
+
+#: travel/budgets.py
+msgid "Write the amount as a number, such as 300 or 1,500.50."
+msgstr "Escribe el importe como un número, por ejemplo 300 o 1.500,50."
 
 #: travel/models_whatson.py
 msgid "Write to a provider"

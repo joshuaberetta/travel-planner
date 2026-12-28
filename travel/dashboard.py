@@ -186,7 +186,7 @@ def actions(user) -> list[Action]:
             )
         )
     for s in trip_budgets(user):
-        if s["totals"].over_budget:
+        if s["set"] and s["totals"].over_budget:
             out.append(
                 Action(
                     "over_budget",
@@ -208,12 +208,13 @@ def trip_budgets(user) -> list[dict]:
         totals = money.total(money.rows_for(user, trip=summary.trip), home)
         # A budget set for the trip is its budget, in place of planned lines.
         overall = next((b for b in budgets.for_trip(user, summary.trip) if not b.key), None)
+        is_set = False
         if overall is not None:
             set_to = money.convert(overall.amount, overall.currency, home, timezone.localdate())
             if set_to is not None:
-                totals.planned = set_to
+                totals.planned, is_set = set_to, True
         if totals.planned or totals.actual:
-            out.append({"summary": summary, "totals": totals})
+            out.append({"summary": summary, "totals": totals, "set": is_set})
     return out
 
 
@@ -251,7 +252,7 @@ def all_clear(user, has_money: bool) -> list[str]:
     if has_money:
         if Expense.objects.filter(owner=user, is_work=True, actual__isnull=False).exists():
             said.append(_("Your work claims are in."))
-        if any(s["totals"].planned for s in trip_budgets(user)):
+        if any(s["set"] for s in trip_budgets(user)):
             said.append(_("No trip is over budget."))
     return [str(line) for line in said]
 

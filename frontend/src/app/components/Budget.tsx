@@ -3,7 +3,7 @@ import { t, T, tn } from "../../i18n";
 
 export interface BudgetLine {
   key: string; label: string; overall: boolean; amount: string; spent: string; booked: string; left: string;
-  over: boolean; near: boolean; inside: string; spent_part: number; booked_part: number;
+  over: boolean; near: boolean; used_up?: boolean; inside: string; spent_part: number; booked_part: number;
 }
 export interface BudgetData {
   edit_url: string; trip: boolean; lines: BudgetLine[]; currency?: string; month?: string; per_day?: string;
@@ -22,7 +22,7 @@ function Bar({ line, currency }: { line: BudgetLine; currency: string }) {
           {line.over
             ? <strong>{t("{amount} {currency} over", { amount: line.left, currency })}</strong>
             : <><strong>{line.left} {currency}</strong> {t("left")}</>}
-          {line.near && <span className="pill budget-pill">{t("Nearly used")}</span>}
+          {line.used_up ? <span className="pill budget-pill">{t("All used")}</span> : line.near && <span className="pill budget-pill">{t("Nearly used")}</span>}
         </span>
       </div>
       <div className="budget-bar" role="img" aria-label={t("{spent} of {amount} {currency} spent", { spent: line.spent, amount: line.amount, currency })}>
@@ -41,8 +41,8 @@ function Bar({ line, currency }: { line: BudgetLine; currency: string }) {
 export function BudgetCard({ budget }: { budget: BudgetData }) {
   if (budget.lines.length === 0) {
     return (
-      <p className="budget-none small">
-        <a href={budget.edit_url}>{budget.trip ? t("Set a budget for this trip") : t("Set a monthly budget")}</a>
+      <p className="budget-none">
+        <a className="button secondary small" href={budget.edit_url}>{budget.trip ? t("Set a budget for this trip") : t("Set a monthly budget")}</a>
       </p>
     );
   }

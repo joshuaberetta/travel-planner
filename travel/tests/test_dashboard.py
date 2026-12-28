@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from travel import dashboard, money
+from travel import budgets, dashboard, money
 from travel.models import Booking, Expense, Trip
 
 from . import pages
@@ -118,9 +118,12 @@ class DashboardTests(TestCase):
             currency="EUR",
             trip=trip,
         )
+        # More than was planned on single expenses is not a budget passed.
+        self.assertEqual(dashboard.actions(self.jody), [])
+        budgets.save_line(self.jody, 120, "EUR", trip=trip)
         actions = dashboard.actions(self.jody)
         self.assertEqual([a.kind for a in actions], ["over_budget"])
-        self.assertEqual(actions[0].amount, "50.00 EUR")
+        self.assertEqual(actions[0].amount, "30.00 EUR")
 
     def test_page_and_privacy(self):
         self.booking(stay=self.stay, reference="ZZ9")
@@ -181,6 +184,9 @@ class FirstVisitTests(TestCase):
         )
         stay.trip = trip
         stay.save()
+        # A planned amount is no budget, so nothing is said about budgets.
+        self.assertNotIn("No trip is over budget.", dashboard.all_clear(self.kit, True))
+        budgets.save_line(self.kit, 200, "EUR", trip=trip)
         said = dashboard.all_clear(self.kit, True)
         self.assertIn("No trip is over budget.", said)
         self.assertNotIn("Your work claims are in.", said)

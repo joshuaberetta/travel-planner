@@ -6,7 +6,17 @@ from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import agent_rules, billing, dashboard, findings, handovers, money, pagedata, whatson
+from . import (
+    agent_rules,
+    billing,
+    budgets,
+    dashboard,
+    findings,
+    handovers,
+    money,
+    pagedata,
+    whatson,
+)
 from .models import Status
 from .pages import render_page, url
 
@@ -67,13 +77,15 @@ def dashboard_view(request):
                 "title": t["summary"].trip.title,
                 "url": url("trip_detail", t["summary"].trip.code),
                 "dates": pagedata.trip_span(t["summary"]),
-                "planned": pagedata.amount(t["totals"].planned),
+                "planned": pagedata.amount(t["totals"].planned) if t["totals"].planned else "",
                 "actual": pagedata.amount(t["totals"].actual),
-                "over_budget": t["totals"].over_budget,
+                "budget_set": t["set"],
+                "over_budget": t["set"] and t["totals"].over_budget,
                 "not_converted": t["totals"].not_converted,
             }
             for t in dashboard.trip_budgets(user)
         ]
+        props["budget_lines"] = budgets.brief(user)
         props["totals"] = pagedata.totals_card(
             money.total(money.rows_for(user, date(year, 1, 1), date(year, 12, 31)), home), home
         )

@@ -950,10 +950,6 @@ msgstr "لا يمكن أن تكون الميزانية سالبة."
 msgid "A budget is an amount above zero."
 msgstr "الميزانية مبلغ أكبر من الصفر."
 
-#: travel/budgets.py
-msgid "A budget is an amount, such as 300."
-msgstr "الميزانية مبلغ، مثل 300."
-
 #: travel/group.py
 msgid "A budget only if its owner shares it; otherwise just a range for the group"
 msgstr "الميزانية فقط إذا شاركها صاحبها؛ وإلا فمجرد نطاق للمجموعة"
@@ -5107,6 +5103,16 @@ msgstr "بلا حجز"
 msgid "No booking of yours like that."
 msgstr "لا يوجد حجز لك كهذا."
 
+#: travel/budgets.py
+#, python-format
+msgid "No category called “%(name)s”. Use one of the fixed ones, or add your own first."
+msgstr "لا توجد فئة باسم «%(name)s». استخدم إحدى الفئات الثابتة أو أضف فئتك أولاً."
+
+#: travel/budgets.py
+#, python-format
+msgid "No category called “%(name)s”. Your own are: %(names)s."
+msgstr "لا توجد فئة باسم «%(name)s». فئاتك هي: %(names)s."
+
 #: travel/views_social.py
 msgid "No email the day before a trip."
 msgstr "لا رسالة في اليوم السابق للرحلة."
@@ -6701,10 +6707,6 @@ msgstr "اذكر متى تنتهي الفترة، أو كل كم تتجدد وث
 msgid "Say where you went."
 msgstr "اذكر المكان الذي ذهبت إليه."
 
-#: travel/budgets.py
-msgid "Say which category the budget is for."
-msgstr "حدّد الفئة التي تخصّها الميزانية."
-
 #: travel/claims.py
 msgid "Say who the insurer is."
 msgstr "اذكر اسم شركة التأمين."
@@ -7469,6 +7471,10 @@ msgstr "شكرًا. سنتحقق من أنها لك وستراها في صفحة
 #: travel/views_bucket.py travel/views_whatson.py
 msgid "Thanks. We'll take a look."
 msgstr "شكرًا. سننظر في الأمر."
+
+#: travel/budgets.py
+msgid "That amount is too large for a budget."
+msgstr "هذا المبلغ كبير جداً لميزانية."
 
 #: travel/costs.py
 msgid "That amount is too large."
@@ -8706,6 +8712,10 @@ msgstr "رموز الدول من حرفين، مثل «ZA, GB». لا يراه �
 msgid "Type"
 msgstr "النوع"
 
+#: travel/views_money.py
+msgid "Type an amount first."
+msgstr "اكتب مبلغاً أولاً."
+
 #: travel/views_account.py
 msgid "Type your username to confirm"
 msgstr "للتأكيد، يلزم كتابة اسم المستخدم الخاص بك"
@@ -9437,6 +9447,10 @@ msgstr "اكتب سؤالًا أولًا."
 #: travel/group.py
 msgid "Write something first."
 msgstr "يلزم كتابة شيء أولًا."
+
+#: travel/budgets.py
+msgid "Write the amount as a number, such as 300 or 1,500.50."
+msgstr "اكتب المبلغ كرقم، مثل 300 أو 1,500.50."
 
 #: travel/models_whatson.py
 msgid "Write to a provider"

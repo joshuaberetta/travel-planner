@@ -8,7 +8,8 @@ import { locale, t, T, tn } from "../../i18n";
 import "../../styles/whatson.css";
 
 interface Action { kind: string; text: string; url: string; amount: string; when: string; days: number | null; offer: { text: string; url: string } | null }
-interface TripBudget { title: string; url: string; dates: string; planned: string; actual: string; over_budget: boolean; not_converted: number }
+interface TripBudget { title: string; url: string; dates: string; planned: string; actual: string; budget_set: boolean; over_budget: boolean; not_converted: number }
+interface BudgetLine { title: string; trip: boolean; url: string; label: string; spent: string; amount: string; currency: string; over: boolean; near: boolean; used_up: boolean; also: string; also_over: boolean }
 interface Props {
   home: string; year: number; has_money: boolean;
   todo: FindingData[]; todo_count: number;
@@ -17,7 +18,7 @@ interface Props {
   actions: Action[];
   name_hint?: string;
   bookings: BookingData[] | null; handovers?: HandoverDay[];
-  trip_budgets: TripBudget[];
+  trip_budgets: TripBudget[]; budget_lines?: BudgetLine[];
   totals: TotalsData | null;
   all_clear?: string[];
   first_steps?: { done: boolean; title: string; text: string; url: string }[];
@@ -25,7 +26,7 @@ interface Props {
 
 const away = (days: number) => (days < 0 ? t("overdue") : days === 0 ? t("today") : days === 1 ? t("tomorrow") : tn("in {n} day", "in {n} days", days));
 
-export default function Dashboard({ home, year, has_money, todo, todo_count, on, on_url, next_stay, actions, name_hint, bookings, handovers, trip_budgets, totals, all_clear, first_steps }: Props) {
+export default function Dashboard({ home, year, has_money, todo, todo_count, on, on_url, next_stay, actions, name_hint, bookings, handovers, trip_budgets, budget_lines, totals, all_clear, first_steps }: Props) {
   const steps = first_steps ?? [];
   return (
     <>
@@ -113,8 +114,22 @@ export default function Dashboard({ home, year, has_money, todo, todo_count, on,
         <>
           <h2>{t("Coming up: bookings")}</h2>
           {bookings.length ? <Bookings list={bookings} /> : <p className="muted">{t("Nothing booked in the next 30 days.")}</p>}
-          <h2>{t("Budget vs spent")}</h2>
+          <h2>{t("Spending")}</h2>
           <p className="muted small"><T text="{year}, in {home}. <a>Details</a>" year={year} home={home} a={<a href="/money/" />} /></p>
+          {(budget_lines ?? []).length > 0 && (
+            <ul className="budget-brief">
+              {(budget_lines ?? []).map((b) => (
+                <li key={b.url}>
+                  <a href={b.url}>{b.trip ? b.title : t("{month} budget", { month: b.title })}</a>{b.label && <span className="muted"> · {b.label}</span>}
+                  <span>{t("{spent} of {amount} {currency} spent", { spent: b.spent, amount: b.amount, currency: b.currency })}</span>
+                  {b.over && <span className="pill budget-pill over">{t("Over")}</span>}
+                  {b.used_up && <span className="pill budget-pill">{t("All used")}</span>}
+                  {b.near && <span className="pill budget-pill">{t("Nearly used")}</span>}
+                  {b.also && <span className="muted small">{b.also_over ? t("{category} is over", { category: b.also }) : t("{category} is nearly used", { category: b.also })}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
           <MoneySummary totals={totals} />
           {trip_budgets.length > 0 && (
             <div className="table-wrap">
@@ -125,7 +140,7 @@ export default function Dashboard({ home, year, has_money, todo, todo_count, on,
                     <tr key={row.url}>
                       <td><a href={row.url}>{row.title}</a></td>
                       <td className="nowrap">{row.dates}</td>
-                      <td>{row.planned}</td>
+                      <td>{row.budget_set ? row.planned : row.planned && <span className="muted">{t("{amount} planned", { amount: row.planned })}</span>}</td>
                       <td className={row.over_budget ? "error" : undefined}>{row.actual}</td>
                       <td className="small">{row.not_converted > 0 && <span className="error"><T text="{not_converted} without a rate" not_converted={row.not_converted} /></span>}</td>
                     </tr>

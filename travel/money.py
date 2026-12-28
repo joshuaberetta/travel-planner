@@ -184,7 +184,8 @@ class Row:
     others: int = 0
     expense: Expense | None = None
     booking: Booking | None = None
-    # Your part of a cost in a shared pot: (pot's title, pot's code, cost id).
+    # Your part of a cost in a shared pot or on a group trip: (its title, its
+    # code, cost id).
     pot: tuple | None = None
     # What the card was charged, when known: (amount, currency). Counted
     # instead of a rate.
@@ -405,18 +406,25 @@ def _in_pot():
 
 
 def pot_rows(user, trip=None) -> list[Row]:
-    """Your share of each cost in the shared pots you are in: each counts
-    once, as what it cost you, whoever paid. For one trip: only the costs
-    that are the price of a booking of yours on that trip."""
-    from .models_costs import TripCostShare
+    """Your share of each cost split with others, in the shared pots and on
+    the group trips you are in: each counts once, as what it cost you,
+    whoever paid. A cost moved from a group trip into a pot is then the
+    pot's alone. For one trip: that group trip's own costs, and the pot
+    costs that are the price of a booking of yours on that trip."""
+    from .models_costs import TripCost, TripCostShare
 
+    shared = TripCost.objects.filter(is_payment=False, deleted_at__isnull=True)
     shares = TripCostShare.objects.filter(
-        member__user=user, cost__in=_in_pot(), amount__gt=0
+        member__user=user, cost__in=shared, amount__gt=0
     ).select_related("cost__trip", "cost__booking__stay")
     if trip is not None:
         shares = shares.filter(
-            Q(cost__booking__trip=trip) | Q(cost__booking__stay__trip=trip),
-            cost__booking__owner=user,
+            Q(cost__trip=trip, cost__trip__pot=False)
+            | Q(
+                Q(cost__booking__trip=trip) | Q(cost__booking__stay__trip=trip),
+                cost__trip__pot=True,
+                cost__booking__owner=user,
+            )
         )
     rows = []
     for s in shares:
@@ -438,7 +446,11 @@ def pot_rows(user, trip=None) -> list[Row]:
                 is_work=False,
                 # A pot that has ended still counts as what you spent; it has no page.
                 pot=(c.trip.title, c.trip.code if c.trip.shared else "", c.pk),
-                trip_id=(b.trip_id or (b.stay.trip_id if b.stay_id else None)) if b else None,
+                trip_id=(
+                    (b.trip_id or (b.stay.trip_id if b.stay_id else None))
+                    if b
+                    else (None if c.trip.pot else c.trip_id)
+                ),
             )
         )
     return rows
