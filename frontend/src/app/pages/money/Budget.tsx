@@ -12,6 +12,20 @@ interface Props {
 }
 
 /** Set a budget in a few seconds: a total, and a line for any category that should have its own. */
+/** An amount as typed, read as the server reads it (budgets.read_amount): "1,500",
+ *  "1.500" and "1 500" are fifteen hundred, "1.500,50" and "1,500.50" fifteen hundred and a half. */
+function readAmount(text: string): number {
+  const s = text.replace(/[\s'\u2019]/g, "");
+  if (!/^\d([\d.,]*\d)?$/.test(s)) return 0;
+  const last = Math.max(s.lastIndexOf("."), s.lastIndexOf(","));
+  if (last < 0) return Number(s);
+  const signs = s.replace(/\d/g, "");
+  const cents = s.slice(last + 1), whole = s.slice(0, last).replace(/[.,]/g, "");
+  const both = signs.includes(".") && signs.includes(",");
+  if (!both && (signs.length > 1 || (cents.length === 3 && whole !== "0"))) return Number(whole + cents);
+  return Number(`${whole}.${cents}`);
+}
+
 export default function Budget(p: Props) {
   const [total, setTotal] = useState(p.total);
   const [currency, setCurrency] = useState(p.currency);
@@ -20,8 +34,8 @@ export default function Budget(p: Props) {
   const free = p.categories.filter((c) => !taken.has(c.value.toLowerCase()));
   const label = (value: string) => p.categories.find((c) => c.value.toLowerCase() === value.toLowerCase())?.label ?? value;
   const set = (i: number, amount: string) => setLines(lines.map((l, n) => (n === i ? { ...l, amount } : l)));
-  const sum = lines.reduce((a, l) => a + (Number(l.amount.replace(",", ".")) || 0), 0);
-  const whole = Number(total.replace(",", ".")) || 0;
+  const sum = lines.reduce((a, l) => a + readAmount(l.amount), 0);
+  const whole = readAmount(total);
   const rest = whole - sum;
   const copy = (title: string) => {
     const from = p.copies.find((c) => c.title === title);

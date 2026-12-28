@@ -31,16 +31,18 @@ interface Props {
 }
 
 function Breakdown({ title, rows }: { title: string; rows: Pair[] }) {
+  // Planned amounts on single expenses: a column only where there are some.
+  const planned = rows.some((r) => r.planned);
   return (
     <div>
       <h2>{title}</h2>
       <table className="money">
-        <thead><tr><th><span className="sr">{title}</span></th><th>{t("Budget")}</th><th>{t("Spent")}</th></tr></thead>
+        <thead><tr><th><span className="sr">{title}</span></th>{planned && <th>{t("Planned")}</th>}<th>{t("Spent")}</th></tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.label + (r.url ?? "")}>
               <td>{r.url ? <a href={r.url}>{r.label}</a> : title === "By trip" ? <span className="muted">{r.label}</span> : r.label}</td>
-              <td>{r.planned}</td><td>{r.actual}</td>
+              {planned && <td>{r.planned}</td>}<td>{r.actual}</td>
             </tr>
           ))}
         </tbody>
@@ -54,7 +56,7 @@ export default function Money(p: Props) {
   const heading = p.claim ? t("Work expenses: {claim}", { claim: p.claim.toLowerCase() }) : p.trip ? t("Money: {title}", { title: p.trip.title }) : t("Money {year}", { year: p.year });
   return (
     <>
-      <PageHead title={heading}><a className="button" href={p.add_url}>{t("+ Budget or expense")}</a></PageHead>
+      <PageHead title={heading}><a className="button" href={p.add_url}>{t("+ Expense")}</a></PageHead>
       <p className="muted small">
         <T text="Only you see this. Totals are your share, in {home} at each day's ECB rate (change the currency on your <a>profile</a>). Booking costs count as spending unless an expense is linked to the booking." home={p.home} a={<a href="/profile/" />} />
       </p>
@@ -201,7 +203,7 @@ export default function Money(p: Props) {
           <div className="table-wrap">
             <table className="money items">
               <thead>
-                <tr><th>{t("Date")}</th><th>{t("What")}</th><th>{t("Category")}</th><th>{t("Budget")}</th><th>{t("Spent")}</th><th><T text="Your share ({home})" home={p.home} /></th><th><span className="sr">{t("Actions")}</span></th></tr>
+                <tr><th>{t("Date")}</th><th>{t("What")}</th><th>{t("Category")}</th><th>{t("Planned")}</th><th>{t("Spent")}</th><th><T text="Your share ({home})" home={p.home} /></th><th><span className="sr">{t("Actions")}</span></th></tr>
               </thead>
               <tbody>
                 {p.rows.map((r) => (

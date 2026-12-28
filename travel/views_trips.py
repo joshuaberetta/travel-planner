@@ -230,9 +230,7 @@ def trip_detail(request, pk):
     if has_money:
         props["bookings"] = [pagedata.booking_row(b, context=True) for b in booked]
         sums = money.total(money.rows_for(user, trip=trip), home)
-        props["totals"] = budgets.in_totals(
-            pagedata.totals_card(sums, home), sums.actual, user, trip, home
-        )
+        props["totals"] = budgets.in_totals(pagedata.totals_card(sums, home), user, trip)
         props["budget"] = budgets.card(user, trip)
     return render_page(request, "trips/Trip", props, title=trip.title)
 

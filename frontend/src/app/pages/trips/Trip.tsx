@@ -144,7 +144,7 @@ export default function Trip({ trip, urls, legs, steps, travel_after, travel_alo
           {bookings.length ? <Bookings list={bookings} /> : <p className="muted">{t("No bookings yet.")}</p>}
           <PageHead level={2} title={t("Budget")}>
             <a href={urls.money}>{t("Details")}</a>
-            <a className="button secondary small" href={urls.add_expense}>{t("+ Budget or expense")}</a>
+            <a className="button secondary small" href={urls.add_expense}>{t("+ Expense")}</a>
           </PageHead>
           <MoneySummary totals={totals} />
           {budget && <BudgetCard budget={budget} />}

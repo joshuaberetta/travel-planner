@@ -140,12 +140,14 @@ def _money(value):
 def totals_dict(t: money.Totals) -> dict:
     return {
         "currency": t.currency,
-        "budget": _money(t.planned),
+        # Planned amounts on single expenses, added up: not a budget someone
+        # set (get_budget has that).
+        "planned": _money(t.planned),
         "spent": _money(t.actual),
         # Part of "spent": booked or paid for dates still to come.
         "spent_upcoming": _money(t.upcoming),
-        "left": _money(t.remaining),
-        "over_budget": t.over_budget,
+        "planned_left": _money(t.remaining),
+        "over_planned": t.over_budget,
         # "spent" is these three: only yours, your share in shared pots, and
         # work costs that stay yours. Money that comes back is in none of them.
         "personal": _money(t.personal),

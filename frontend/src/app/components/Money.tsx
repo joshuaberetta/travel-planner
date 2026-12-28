@@ -2,24 +2,22 @@
 import { t, tn, route } from "../../i18n";
 
 export interface TotalsData {
-  home: string; planned: string; actual: string; has_budget: boolean; over_budget: boolean;
+  home: string; planned: string; actual: string; has_planned: boolean; over_planned: boolean;
   over: string; remaining: string; owed: string; upcoming?: string; not_converted: number;
 }
 
-/** Budget, spent, what's left and what work owes, as a row of cards. */
+/** Spent and what work owes, as a row of cards. Where single expenses carry a planned
+ *  amount, those added up too: "Planned", never "Budget". A budget someone set has its
+ *  own card (BudgetCard), and only that one warns in colour. */
 export function MoneySummary({ totals: sums }: { totals: TotalsData }) {
-  const over = sums.over_budget ? " over" : "";
   return (
     <>
       <div className="money-cards">
-        <div className="card stat"><span className="muted small">{t("Budget")}</span><strong>{sums.planned} {sums.home}</strong></div>
-        <div className={`card stat${over}`}><span className="muted small">{t("Spent")}</span><strong>{sums.actual} {sums.home}</strong>
+        <div className="card stat"><span className="muted small">{t("Spent")}</span><strong>{sums.actual} {sums.home}</strong>
           {sums.upcoming && <span className="muted small">{t("{amount} of it for dates still to come", { amount: sums.upcoming })}</span>}</div>
-        {sums.has_budget && (
-          <div className={`card stat${over}`}>
-            <span className="muted small">{sums.over_budget ? t("Over budget") : t("Left")}</span>
-            <strong>{sums.over_budget ? sums.over : sums.remaining} {sums.home}</strong>
-          </div>
+        {sums.has_planned && (
+          <div className="card stat"><span className="muted small">{t("Planned")}</span><strong>{sums.planned} {sums.home}</strong>
+            <span className="muted small">{sums.over_planned ? t("{amount} more than planned", { amount: sums.over }) : t("{amount} of it not spent", { amount: sums.remaining })}</span></div>
         )}
         {sums.owed && <div className="card stat"><span className="muted small">{t("Work, to be paid back")}</span><strong>{sums.owed} {sums.home}</strong></div>}
       </div>

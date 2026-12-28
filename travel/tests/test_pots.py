@@ -628,7 +628,7 @@ class CountedOnceTests(Base):
             },
         )
         self.assertEqual((self.spent(self.alex), self.spent(self.robin)), ("45.00", "75.00"))
-        # A group trip's costs still count in nobody's budget.
+        # A group trip's costs count the same way: each member's own share.
         trip = make_group_trip(self.alex, title="Sicily", members=[self.robin])
         self.call(
             self.alex,
@@ -638,7 +638,7 @@ class CountedOnceTests(Base):
             amount=60,
             **{k: v for k, v in add.items() if k != "code"},
         )
-        self.assertEqual((self.spent(self.alex), self.spent(self.robin)), ("45.00", "75.00"))
+        self.assertEqual((self.spent(self.alex), self.spent(self.robin)), ("75.00", "105.00"))
 
     def test_only_ones_own_priced_booking_once(self):
         booking = self.booking(self.alex)

@@ -169,7 +169,7 @@ def money_overview(request):
     def pair(label, values, link=None) -> dict:
         return {
             "label": label,
-            "planned": amount(values[0]),
+            "planned": amount(values[0]) if values[0] else "",
             "actual": amount(values[1]),
             "url": link,
         }
@@ -211,9 +211,7 @@ def money_overview(request):
             ),
             "home": home,
             "totals": (
-                budgets.in_totals(
-                    pagedata.totals_card(totals, home), totals.actual, user, trip, home
-                )
+                budgets.in_totals(pagedata.totals_card(totals, home), user, trip)
                 if trip and not kind
                 else pagedata.totals_card(totals, home)
             ),
@@ -731,7 +729,14 @@ def budget(request):
             except (ValueError, TypeError, KeyError):
                 lines = []
             lines.append(("", request.POST.get("total", "")))
+            given = any(str(amount or "").strip() for _name, amount in lines)
+            had = bool(budgets.for_trip(user, trip) if trip else budgets.monthly(user))
+            if not given and not had:
+                raise budgets.BudgetError(_("Type an amount first."))
             budgets.save_all(user, lines, request.POST.get("currency", ""), trip)
+            if not given:
+                messages.success(request, _("Budget removed."))
+                return redirect(back)
         except services.ServiceError as exc:
             messages.error(request, str(exc))
             return redirect(request.get_full_path())

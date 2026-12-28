@@ -18,6 +18,7 @@ The rules, in one place:
 """
 
 import calendar
+import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
@@ -96,13 +97,61 @@ def trips_with(user) -> list:
 # --- Saving ----------------------------------------------------------------------
 
 
+GROUPING = " \u00a0\u202f\u2009'\u2019"  # what people put between thousands, besides , and .
+
+
+def read_amount(value) -> Decimal | None:
+    """An amount as people type it, in any of the app's languages: "1,500",
+    "1.500", "1 500", "1500.50", "1.500,50" and "1,500.50" are all fifteen
+    hundred and something. None when it can't be told what was meant.
+
+    With both signs, the last one is the decimal sign. With one sign, three
+    digits after it make it a thousands sign and one or two a decimal sign.
+    """
+    if isinstance(value, (int, float, Decimal)) and not isinstance(value, bool):
+        text = str(value)
+        return Decimal(text) if re.fullmatch(r"\d+(\.\d+)?", text) else None
+    text = str(value or "").strip()
+    for sign in GROUPING:
+        text = text.replace(sign, "")
+    if not re.fullmatch(r"\d[\d.,]*", text) or text[-1] in ".,":
+        return None
+    signs = [c for c in text if c in ".,"]
+    if not signs:
+        return Decimal(text)
+    last = signs[-1]
+    other = "," if last == "." else "."
+    whole, _sep, cents = text.rpartition(last)
+    if other in cents:
+        return None
+    if other in whole or len(signs) > 1:
+        # Two kinds of sign, or one kind more than once: thousands, in threes.
+        if other in whole:
+            groups = whole.split(other)
+            if last in whole or len(cents) > 2:
+                return None
+        else:
+            groups, cents = text.split(last), ""
+        if not 1 <= len(groups[0]) <= 3 or any(len(g) != 3 for g in groups[1:]):
+            return None
+        return Decimal("".join(groups) + ("." + cents if cents else ""))
+    if len(cents) == 3 and 1 <= len(whole) <= 3 and whole != "0":
+        return Decimal(whole + cents)
+    if len(cents) <= 2 or whole == "0":
+        return Decimal(f"{whole}.{cents}")
+    return None
+
+
 def _amount(value) -> Decimal:
-    try:
-        amount = Decimal(str(value).replace(",", ".").strip())
-    except (ArithmeticError, ValueError):
-        raise BudgetError(_("A budget is an amount, such as 300.")) from None
-    if not amount.is_finite() or amount <= 0 or amount >= Decimal("1e10"):
+    amount = read_amount(value)
+    if amount is None and str(value).strip().startswith("-"):
         raise BudgetError(_("A budget is an amount above zero."))
+    if amount is None:
+        raise BudgetError(_("Write the amount as a number, such as 300 or 1,500.50."))
+    if amount <= 0:
+        raise BudgetError(_("A budget is an amount above zero."))
+    if amount >= Decimal("1e10"):
+        raise BudgetError(_("That amount is too large for a budget."))
     return money._money(amount)
 
 
@@ -122,9 +171,18 @@ def category_of(user, name) -> tuple[str, str]:
     fixed = money.fixed_category(name)
     if fixed:
         return fixed, ""
-    own = money.clean_own_category(user, name)
+    known = {n.casefold(): n for n in money.own_categories(user)}
+    own = known.get(name.casefold())
     if not own:
-        raise BudgetError(_("Say which category the budget is for."))
+        if known:
+            raise BudgetError(
+                _("No category called “%(name)s”. Your own are: %(names)s.")
+                % {"name": name[:40], "names": ", ".join(known.values())}
+            )
+        raise BudgetError(
+            _("No category called “%(name)s”. Use one of the fixed ones, or add your own first.")
+            % {"name": name[:40]}
+        )
     return "", own
 
 
@@ -232,6 +290,11 @@ class Line:
     @property
     def over(self) -> bool:
         return self.left < 0
+
+    @property
+    def used_up(self) -> bool:
+        """Exactly all of it: nothing left, nothing over."""
+        return self.amount > 0 and self.left == 0
 
     @property
     def near(self) -> bool:
@@ -493,6 +556,7 @@ def card(user, trip=None) -> dict:
             "left": amount(abs(line.left)),
             "over": line.over,
             "near": line.near,
+            "used_up": line.used_up,
             "inside": line.inside,
             "spent_part": spent,
             "booked_part": min(part(line.booked, line.amount), 100 - spent),
@@ -510,23 +574,51 @@ def card(user, trip=None) -> dict:
     return out
 
 
-def in_totals(totals: dict, spent: Decimal, user, trip, home: str) -> dict:
-    """A trip's money cards with its budget in place of the planned lines
-    added up: where a budget is set, it is the budget."""
-    from .pagedata import amount
+def in_totals(totals: dict, user, trip) -> dict:
+    """A trip's money cards where the trip has a budget: the budget card
+    says what is left, so the planned amounts added up are not shown too."""
+    if any(not b.key for b in for_trip(user, trip)):
+        return {**totals, "has_planned": False}
+    return totals
 
-    overall = next((b for b in for_trip(user, trip) if not b.key), None)
-    if overall is None:
-        return totals
-    budget = money.convert(overall.amount, overall.currency, home, timezone.localdate())
-    if budget is None:
-        return totals
-    budget = money._money(budget)
-    return {
-        **totals,
-        "planned": amount(budget),
-        "has_budget": True,
-        "over_budget": spent > budget,
-        "over": amount(spent - budget),
-        "remaining": amount(budget - spent),
-    }
+
+def brief(user) -> list[dict]:
+    """For Home: one line for this month's budget, and one for each trip
+    that is running and has a budget. Nothing without a budget."""
+    from .dates import write
+    from .pagedata import amount
+    from .pages import url
+
+    today = timezone.localdate()
+    running = [
+        t
+        for t in trips_with(user)
+        if (s := trips.trip_summary(user, t)).start and s.start <= today <= (s.end or s.start)
+    ]
+    out = []
+    for trip in [None, *running]:
+        state = status(user, trip=trip)
+        if state is None:
+            continue
+        line = state.overall or state.lines[0]
+        worst = next((x for x in state.lines if x.over), None) or next(
+            (x for x in state.lines if x.near), None
+        )
+        out.append(
+            {
+                "title": trip.title if trip else write(state.month, "F"),
+                "trip": trip is not None,
+                "url": url("trip_detail", trip.code) if trip else url("money"),
+                "label": "" if line is state.overall else line.label,
+                "spent": amount(line.spent + line.booked),
+                "amount": amount(line.amount),
+                "currency": state.currency,
+                "over": line.over,
+                "near": line.near and not line.used_up,
+                "used_up": line.used_up,
+                # A category in trouble while the line shown is fine.
+                "also": worst.label if worst and worst is not line and not line.over else "",
+                "also_over": bool(worst and worst.over),
+            }
+        )
+    return out
