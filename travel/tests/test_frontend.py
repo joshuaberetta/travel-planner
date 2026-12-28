@@ -2,10 +2,12 @@
 page data (travel.pages, travel.forms_json)."""
 
 import json
+import re
 import tempfile
 from pathlib import Path
 
 from django import forms
+from django.conf import settings
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -129,3 +131,30 @@ class FormDataTests(TestCase):
         self.assertEqual(data["fields"]["place_id"]["value"], str(stay.place.pk))
         self.assertEqual(data["fields"]["person"]["value"], str(user.person.pk))
         self.assertEqual(data["fields"]["start_date"]["type"], "date")
+
+
+class NoEdgeStripeTests(SimpleTestCase):
+    """Cards and boxes never get a coloured stripe down one edge. Lines that draw
+    something (a route, a thread's tree) are pseudo-elements and are left alone."""
+
+    STRIPE = re.compile(
+        r"border-(?:left|right|inline-start|inline-end)\s*:\s*(\d*\.?\d+)px\s+solid", re.I
+    )
+    RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
+    # Dividers between neighbours, and the edge of the side menu, are not stripes.
+    ALLOWED = ("> * + *", ".sidebar")
+
+    def test_no_box_has_a_stripe_down_one_edge(self):
+        base = Path(settings.BASE_DIR)
+        files = [*base.glob("frontend/src/**/*.css"), *base.glob("templates/**/*.html")]
+        self.assertTrue(files)
+        found = []
+        for path in files:
+            for selector, body in self.RULE.findall(path.read_text()):
+                selector = selector.strip()
+                if "::" in selector or any(a in selector for a in self.ALLOWED):
+                    continue
+                for width in self.STRIPE.findall(body):
+                    if float(width) >= 2:
+                        found.append(f"{path.relative_to(base)}: {selector}")
+        self.assertEqual(found, [])

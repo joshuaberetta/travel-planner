@@ -23,7 +23,7 @@
 .tip { display: grid; gap: 0.15rem; }
 .tip-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; }
 .tip .prose { margin: 0; }
-.question blockquote { margin: 0.4rem 0 0.8rem; padding-left: 0.8rem; border-left: 3px solid var(--line); color: var(--ink); }
+.question blockquote { margin: 0.4rem 0 0.8rem; padding-inline-start: 1rem; font-style: italic; color: var(--ink); }
 .now-modes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0; }
 .now-set { display: grid; gap: 0.7rem; max-width: 34rem; }
 .now-set label { display: grid; gap: 0.2rem; font-size: 0.85rem; color: var(--muted); }

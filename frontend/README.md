@@ -61,6 +61,12 @@ the legal pages and the error pages are Django templates on
 The map is drawn from the country outlines in `src/assets/world-50m.json`
 (Equal Earth projection, d3-geo). Nothing is fetched from other sites.
 
+## Look
+
+- A card or box never gets a coloured stripe down one edge. Set something apart with its
+  place on the page, its heading or its text, not with an edge. A test fails if a stripe
+  comes back (`NoEdgeStripeTests` in `travel/tests/test_frontend.py`).
+
 ## Development
 
 Run `npm run dev` here and start Django with

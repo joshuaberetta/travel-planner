@@ -220,7 +220,9 @@ form.inline { display: inline; margin: 0; }
   .tabs a { flex: 1; text-align: center; }
   /* A floating bar: a strip of card with an ink outline */
   .tabbar { position: fixed; inset: auto 0.9rem calc(0.7rem + env(safe-area-inset-bottom)); z-index: 30; max-width: 27rem; margin-inline: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; gap: 0.1rem; padding: 0.3rem; border: 1.5px solid var(--edge); border-radius: 12px;
-    background: var(--card); box-shadow: var(--shadow-hover); }
+    background: var(--card); box-shadow: var(--shadow-hover); transition: transform .25s ease; }
+  /* Reading down the page, the menu steps out of the way, past the safe area; see Layout. */
+  .tabbar.away { transform: translateY(calc(100% + 1.5rem + env(safe-area-inset-bottom))); }
   .tabbar a, .tabbar button { position: relative; display: grid; align-content: center; justify-items: center; gap: 0.05rem; min-height: 3.2rem; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text); font: 500 0.7rem/1.3 var(--sans); text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .2s, transform .15s; }
   .tabbar :is(a, button):active { transform: scale(.94); }
   .tabbar [aria-current] { background: var(--glass-pick); color: var(--accent); font-weight: 600; }
@@ -238,7 +240,7 @@ form.inline { display: inline; margin: 0; }
   .sheet-open .scrim { opacity: 1; visibility: visible; transition-delay: 0s; }
   .sheet-open { overflow: hidden; }
 }
-@media (prefers-reduced-motion: reduce) { .tabbar a, .tabbar button, .sidebar, .scrim, .app .page, .trip-card { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .tabbar, .tabbar a, .tabbar button, .sidebar, .scrim, .app .page, .trip-card { transition: none !important; } }
 @media print { .sidebar, .tabbar, .phonebar, .tabs { display: none; } .app .page { margin: 0; } }
 
 /* Buttons */
@@ -584,8 +586,6 @@ input[type="email"], input[type="url"], input[type="tel"], .copy-field, code { d
 [dir="rtl"] :is(.jr-text *, .jr-block *, .jr-mark *, .jr-together, .jr-month span, .jr-axis span, .ln-name, .ln text) { unicode-bidi: plaintext; text-align: left; }
 :lang(ar) .jr-down .jr-month span { font-size: 0.78rem; }
 
-/* A travel day in an itinerary: its legs in order, with the waits between bookings. */
-.travel-day { border-inline-start: 3px solid var(--accent); }
 ol.travel-parts { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; gap: 0.2rem; }
 ol.travel-parts .wait { padding-inline-start: 1.4rem; font-style: italic; }
 .legs-edit { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0 0 1rem; display: grid; gap: 0.5rem; }
@@ -739,7 +739,7 @@ ol.legs .plans { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid
 .passport-dates input[type="date"] { max-width: 11rem; }
 
 /* Today and tomorrow: handovers, high on the dashboard. */
-.handovers { border-left: 4px solid var(--accent); padding: 1rem 1.2rem; }
+.handovers { padding: 1rem 1.2rem; }
 .handovers h2 { margin: 0 0 0.4rem; font-size: 1.15rem; }
 .handover-day h3 { margin: 0.6rem 0 0.2rem; font-size: 0.95rem; }
 .handover-day ul { list-style: none; margin: 0; padding: 0; }
