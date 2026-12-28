@@ -846,3 +846,13 @@ ul.claim-missing li { padding-block: .2rem; }
 .split-parts p.muted, .split-parts p.error { display: block; }
 .given-fields { margin: 0 0 0.8rem; }
 .notice.inline { position: static; display: inline-block; margin-inline-start: 0.35rem; vertical-align: middle; }
+
+/* Asking before something is removed or can't be undone (components/Ask.tsx) */
+dialog.ask { width: min(27rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; border: 1.5px solid var(--edge); border-radius: var(--radius-l, 12px); background: var(--card); color: var(--text); box-shadow: 6px 6px 0 rgb(0 0 0 / .18); }
+dialog.ask::backdrop { background: rgb(20 16 10 / .55); }
+.ask-in { display: grid; gap: 0.7rem; padding: 1.2rem 1.3rem 1.3rem; }
+.ask-in h2 { margin: 0; text-wrap: balance; font-size: 1.2rem; line-height: 1.3; overflow-wrap: anywhere; }
+.ask-in p { margin: 0; overflow-wrap: anywhere; }
+.ask-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; margin-top: 0.5rem; }
+.ask-buttons .button { white-space: normal; }
+@media (max-width: 480px) { .ask-buttons .button { flex: 1 1 auto; } }

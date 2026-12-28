@@ -142,7 +142,7 @@ export default function DecisionPage(props: Props) {
         {versions > history.length && <p><a href={`${decision.url}history/`}><T text="All {versions} versions" versions={versions} /></a></p>}
       </section>
       <p className="decide-danger">
-        {open && <PostButton to={`${decision.url}do/drop/`} className="link" confirm={t("Drop this decision without choosing? It is kept, and you can pick it up again.")}>{t("Drop without choosing")}</PostButton>}
+        {open && <PostButton to={`${decision.url}do/drop/`} className="link" danger confirm={t("Drop this decision without choosing? It is kept, and you can pick it up again.")}>{t("Drop without choosing")}</PostButton>}
         <a className="link danger" href={`${decision.url}delete/`}>{t("Delete")}</a>
       </p>
     </div>

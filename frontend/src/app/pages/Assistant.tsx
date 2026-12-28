@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Chat } from "@/components/Chat";
 import { Icon } from "@/components/Icon";
 import { PageHead } from "@/components/bits";
+import { ask } from "../lib/ask";
 import { type ChatState, type Thing, useAssistant } from "@/lib/assistant";
 import { t } from "../../i18n";
 
@@ -22,7 +23,7 @@ export default function Assistant({ things, ...first }: Props) {
   }, [state.chat]);
 
   const remove = async (id: number, title: string) => {
-    if (!confirm(t("Delete “{title}”? This can't be undone.", { title }))) return;
+    if (!(await ask(t("Delete “{title}”? This can't be undone.", { title }), t("Delete"), true))) return;
     await assistant.remove(id);
   };
 

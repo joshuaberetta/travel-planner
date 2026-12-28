@@ -27,7 +27,7 @@ export function ItemCard({ item, to, upload, clinic }: { item: Item; to: string;
           {item.files.map((f) => (
             <li key={f.code}>
               <a href={f.url} target="_blank" rel="noreferrer">{f.name}</a> <span className="muted small">{size(f.size)}</span>
-              <PostButton className="link" to={to} data={{ do: "file_remove", code: f.code, back }} confirm={t("Delete “{name}”? It can't be brought back.", { name: f.name })}>{t("Delete")}</PostButton>
+              <PostButton className="link" to={to} data={{ do: "file_remove", code: f.code, back }} danger confirm={t("Delete “{name}”? It can't be brought back.", { name: f.name })}>{t("Delete")}</PostButton>
             </li>
           ))}
         </ul>
@@ -66,7 +66,7 @@ export function ItemCard({ item, to, upload, clinic }: { item: Item; to: string;
         <p className="small">
           {item.state === "skipped"
             ? <PostButton className="link" to={to} data={{ do: "unskip", id: item.id }}>{t("Needed after all")}</PostButton>
-            : <PostButton className="link" to={to} data={{ do: "skip", id: item.id }} confirm={item.own ? t("Remove this from the list, with its files?") : undefined}>{item.own ? t("Remove") : t("Not needed for this claim")}</PostButton>}
+            : <PostButton className="link" to={to} data={{ do: "skip", id: item.id }} danger confirm={item.own ? t("Remove this from the list, with its files?") : undefined}>{item.own ? t("Remove") : t("Not needed for this claim")}</PostButton>}
         </p>
       )}
     </div>

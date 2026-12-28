@@ -79,7 +79,7 @@ function Accounts({ q, accounts, limits }: { q: string; accounts: Account[]; lim
               <p className="office-acts">
                 {a.suspended
                   ? <PostButton to="" data={{ do: "restore", username: a.username }} className="button small secondary">Restore</PostButton>
-                  : <PostButton to="" data={{ do: "suspend", username: a.username }} confirm={`Suspend ${a.username}? They are signed out and can't sign in until you restore them. Nothing is deleted.`} className="button small secondary">Suspend</PostButton>}
+                  : <PostButton to="" data={{ do: "suspend", username: a.username }} danger confirm={`Suspend ${a.username}? They are signed out and can't sign in until you restore them. Nothing is deleted.`} className="button small secondary">Suspend</PostButton>}
                 {a.free_access
                   ? <PostButton to="" data={{ do: "unfree", username: a.username }} className="button small secondary">End free access</PostButton>
                   : <PostButton to="" data={{ do: "free", username: a.username }} className="button small secondary">Give free access</PostButton>}
@@ -108,7 +108,7 @@ function TestPeople({ t }: { t: TestAccounts }) {
           ? <PostButton to="" data={{ do: "test_off" }} className="button small secondary">Turn off</PostButton>
           : <PostButton to="" data={{ do: "test_on" }} confirm="Turn the test accounts on? Sign-in links can then be made for them, here and through your connector." className="button small">Turn on</PostButton>}
         {t.people.length > 0 && (
-          <PostButton to="" data={{ do: "test_reset" }} confirm="Reset the test accounts? Everything they made is deleted and the set is built again. Real accounts are not touched." className="button small secondary">Reset</PostButton>
+          <PostButton to="" data={{ do: "test_reset" }} danger confirm="Reset the test accounts? Everything they made is deleted and the set is built again. Real accounts are not touched." className="button small secondary">Reset</PostButton>
         )}
       </p>
       {t.link && (

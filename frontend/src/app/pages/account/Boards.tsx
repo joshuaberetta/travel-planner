@@ -65,7 +65,7 @@ export default function Boards({ boards, days }: Props) {
                 </Form>
                 {b.state === "live" && <PostButton to="" data={{ do: "pause", id: b.id }} className="button secondary small">{t("Pause the link")}</PostButton>}
                 {b.state === "paused" && <PostButton to="" data={{ do: "resume", id: b.id }} className="button secondary small">{t("Switch the link back on")}</PostButton>}
-                <PostButton to="" data={{ do: "close", id: b.id }} confirm={t("Close “{name}” for good? Its link stops working and nothing more can be added.", { name: b.name })} className="link muted small">{t("Close the board")}</PostButton>
+                <PostButton to="" data={{ do: "close", id: b.id }} danger confirm={t("Close “{name}” for good? Its link stops working and nothing more can be added.", { name: b.name })} className="link muted small">{t("Close the board")}</PostButton>
               </div>
             )}
           </li>

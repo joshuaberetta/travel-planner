@@ -57,7 +57,7 @@ function Card({ e, kind }: { e: OnRow; kind: string }) {
           {e.organiser && <span className="muted small">{t("From the organiser · {name}", { name: e.organiser })}</span>}
           {e.claimable && <PostButton to="" data={{ do: "claim", id: e.id }} confirm={t("Ask to be shown as the organiser of “{title}”? We check before it changes.", { title: e.title })} className="link muted small">{t("This is my event")}</PostButton>}
           {e.mine
-            ? <PostButton to="" data={{ do: "remove", id: e.id }} confirm={t("Take “{title}” off?", { title: e.title })} className="link muted small on-end">{t("Take off")}</PostButton>
+            ? <PostButton to="" data={{ do: "remove", id: e.id }} danger confirm={t("Take “{title}” off?", { title: e.title })} className="link muted small on-end">{t("Take off")}</PostButton>
             : (meetup || e.from_traveller || e.organiser) && <PostButton to="" data={{ do: "report", id: e.id }} confirm={t("Report “{title}” to the people who run the site?", { title: e.title })} className="link muted small on-end">{t("Report")}</PostButton>}
         </div>
       </div>

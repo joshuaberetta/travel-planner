@@ -72,7 +72,7 @@ export default function People({ trip, me, members, pending, pending_count, room
                     </>
                   )}
                   <PostButton to={urls.trip} data={{ do: "block", id: m.id, on: m.blocked ? 0 : 1, ...next }}
-                    confirm={m.blocked ? undefined : t("Block {name}? You won't see what they write on any trip, and they can't invite you. They aren't told.", { name: m.name })}>
+                    danger confirm={m.blocked ? undefined : t("Block {name}? You won't see what they write on any trip, and they can't invite you. They aren't told.", { name: m.name })}>
                     {m.blocked ? t("Unblock") : t("Block")}
                   </PostButton>
                 </div>
@@ -142,7 +142,7 @@ export default function People({ trip, me, members, pending, pending_count, room
               <p className="small"><b>{t("Still owed:")}</b> {trip.debts!.join("; ")}. {t("Settle that before ending the pot, or note it.")}</p>
             )}
             <PostButton to={urls.trip} data={{ do: "stop_sharing" }} className="button secondary small"
-              confirm={trip.pot
+              danger confirm={trip.pot
                 ? (trip.debts?.length
                   ? t("End “{title}” for everyone? Still owed: {debts}. Settle that first, or note it: the balance is not shown after the pot ends. The others lose access at once.", { title: trip.title, debts: trip.debts.join("; ") })
                   : t("End “{title}” for everyone? Nobody owes anything. The others lose access at once. Its costs are kept and come back if you share it again.", { title: trip.title }))
@@ -152,7 +152,7 @@ export default function People({ trip, me, members, pending, pending_count, room
           </>
         ) : (
           <PostButton to={urls.trip} data={{ do: "leave" }} className="button secondary small"
-            confirm={trip.pot
+            danger confirm={trip.pot
               ? t("Leave “{title}”? The costs you added and your share of the others stay in the pot.", { title: trip.title })
               : t("Leave “{title}”? Your own bookings and stays go with you; what you wrote in the feed stays.", { title: trip.title })}>
             {trip.pot ? t("Leave this pot") : t("Leave this trip")}

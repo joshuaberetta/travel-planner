@@ -50,7 +50,7 @@ export default function Loan(p: Props) {
                 {p.repayments.map((r) => (
                   <li key={r.id}>
                     <span><b>{r.amount}</b> <span className="muted small">{r.date}{r.note && ` · ${r.note}`}</span></span>
-                    <PostButton className="link" to={here} data={{ do: "undo", repayment: r.id }} confirm={t("Remove this repayment?")}>{t("Remove")}</PostButton>
+                    <PostButton className="link" to={here} data={{ do: "undo", repayment: r.id }} danger confirm={t("Remove this repayment?")}>{t("Remove")}</PostButton>
                   </li>
                 ))}
               </ul>

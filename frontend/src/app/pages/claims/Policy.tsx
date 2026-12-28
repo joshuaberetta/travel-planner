@@ -42,7 +42,7 @@ export default function Policy({ policy, templates, back, self }: Props) {
                 {policy.periods.map((p) => (
                   <li key={p.id}>
                     <span>{p.start} – {p.end}{p.now && <span className="pill">{t("now")}</span>}</span>
-                    <PostButton to={self} className="link small" data={{ do: "period_remove", id: String(p.id) }} confirm={t("Remove this period?")}>{t("Remove")}</PostButton>
+                    <PostButton to={self} className="link small" data={{ do: "period_remove", id: String(p.id) }} danger confirm={t("Remove this period?")}>{t("Remove")}</PostButton>
                   </li>
                 ))}
               </ul>

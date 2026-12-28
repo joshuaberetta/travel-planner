@@ -62,7 +62,7 @@ export default function Shared({ shared, urls }: Props) {
       )}
       <p className="muted small">
         {t("You don't see their budget, costs, notes or other plans, and they don't see yours.")}{" "}
-        <PostButton className="link" to={urls.do} data={{ do: "leave" }} confirm={t("Stop seeing this? What you said here is removed.")}>{t("Leave this")}</PostButton>
+        <PostButton className="link" to={urls.do} data={{ do: "leave" }} danger confirm={t("Stop seeing this? What you said here is removed.")}>{t("Leave this")}</PostButton>
       </p>
     </div>
   );

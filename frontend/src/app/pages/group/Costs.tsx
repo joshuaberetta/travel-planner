@@ -270,7 +270,7 @@ export default function Costs({ trip, pot, budget, locked, can_post, spent, bala
                 {c.can_change && (
                   <div className="cost-actions">
                     {c.edit_url && <a className="icon-button" href={c.edit_url} aria-label={t("Change {description}", { description: c.description })}><Icon name="edit" /></a>}
-                    <PostButton className="icon-button" to={urls.self} data={{ do: "delete", id: c.id }} confirm={pot ? t("Remove “{description}”? It can be put back.", { description: c.description }) : t("Delete “{description}”?", { description: c.description })} aria-label={t("Delete {description}", { description: c.description })}><Icon name="trash" /></PostButton>
+                    <PostButton className="icon-button" to={urls.self} data={{ do: "delete", id: c.id }} danger act={pot ? t("Remove") : t("Delete")} confirm={pot ? t("Remove “{description}”? It can be put back.", { description: c.description }) : t("Delete “{description}”?", { description: c.description })} aria-label={t("Delete {description}", { description: c.description })}><Icon name="trash" /></PostButton>
                   </div>
                 )}
               </li>
