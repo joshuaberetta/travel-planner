@@ -8,7 +8,7 @@ amounts on single expenses are not added on top of a budget."""
 
 from datetime import date
 
-from . import budgets, services, trips
+from . import budgets, services
 from .mcp import DRY_RUN, INVALID_PARAMS, RpcError, Tool, _int, _run_write, _schema, _text
 from .mcp_money import BUDGET
 
@@ -38,7 +38,7 @@ def _trip(user, arguments):
     if trip_id is None:
         return None
     try:
-        return trips.get_trip(user, trip_id)
+        return budgets.trip_for(user, trip_id)
     except services.NotFound:
         raise RpcError(INVALID_PARAMS, "No trip of yours with that id") from None
 

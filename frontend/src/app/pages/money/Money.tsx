@@ -1,6 +1,6 @@
 import { Pager, type PagerData } from "@/components/Pager";
 import { PageHead } from "@/components/bits";
-import { BudgetCard, type BudgetData } from "@/components/Budget";
+import { BudgetCard, MonthLinks, type BudgetData } from "@/components/Budget";
 import { MoneySummary, type TotalsData } from "@/components/Money";
 import { MoneyCharts, type ChartData } from "@/components/MoneyCharts";
 import { Form, PostButton } from "@/lib/router";
@@ -15,7 +15,7 @@ interface Row {
 interface LoanRow { id: number; to: string; date: string; amount: string; back: string; left: string; written_off: boolean; note: string; url: string }
 interface BucketData {
   id: number; name: string; closed: boolean; monthly: boolean; month: string; currency: string; amount: string; spent: string; left: string;
-  over: boolean; near: boolean; used_up: boolean; part: number; url: string; edit_url: string; back?: string; counts_back?: boolean;
+  over: boolean; near: boolean; used_up: boolean; part: number; url: string; edit_url: string; back?: string; counts_back?: boolean; prev_url?: string; next_url?: string;
 }
 interface Props {
   trip: { id: number; title: string; url: string } | null;
@@ -96,6 +96,7 @@ function BucketLine({ bucket: b, own }: { bucket: BucketData; own?: boolean }) {
             : t("{amount} {currency} coming back, not counted.", { amount: b.back, currency: b.currency })}
         </div>
       )}
+      {own && <MonthLinks prev={b.prev_url} next={b.next_url} />}
     </div>
   );
 }

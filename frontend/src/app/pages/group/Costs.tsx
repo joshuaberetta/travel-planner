@@ -1,6 +1,7 @@
 /* A group trip's shared costs: what was spent, who owes whom, and the list.
    Every member sees this page; members and organisers add to it. */
 import { Pager, type PagerData } from "@/components/Pager";
+import { BudgetCard, type BudgetData } from "@/components/Budget";
 import { CurrencySelect } from "@/components/CurrencySelect";
 import { CostForm, type CostFormData } from "@/components/CostForm";
 import { Back, Empty, Locked } from "@/components/bits";
@@ -38,7 +39,7 @@ interface Balance {
 }
 interface Props {
   trip: { code: string; title: string };
-  pot: Pot | null;
+  pot: Pot | null; budget?: BudgetData | null;
   can_add: boolean; locked: boolean; can_post: boolean;
   spent: { amount: string; currency: string }[];
   balances: Balance[];
@@ -148,7 +149,7 @@ function PotTotals({ pot, self }: { pot: Pot; self: string }) {
   );
 }
 
-export default function Costs({ trip, pot, locked, can_post, spent, balances, costs, costs_total: total, pager, form, errors, duplicate, urls }: Props) {
+export default function Costs({ trip, pot, budget, locked, can_post, spent, balances, costs, costs_total: total, pager, form, errors, duplicate, urls }: Props) {
   return (
     <div className="narrow group-trip costs">
       {pot ? <Back href={pot.urls.money}>{t("Money")}</Back> : <Back href={urls.trip}>{trip.title}</Back>}
@@ -180,6 +181,13 @@ export default function Costs({ trip, pot, locked, can_post, spent, balances, co
           <span className="muted small">{t("Spent so far")}</span>
           {spent.map((s) => <b key={s.currency}>{s.amount} <small>{s.currency}</small></b>)}
         </p>
+      )}
+
+      {budget && (
+        <div className="cost-own-budget">
+          <BudgetCard budget={budget} />
+          <p className="muted small">{t("Your own budget for this trip. Only you see it.")}</p>
+        </div>
       )}
 
       {balances.length > 0 ? (

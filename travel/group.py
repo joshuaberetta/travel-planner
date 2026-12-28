@@ -35,6 +35,7 @@ from . import billing, limits, notify, services, wall
 from .language import amount, speaking
 from .mail import send_mail
 from .models import Booking, Event, Expense, Follow, Place, Stay, Trip
+from .models_budget import Budget
 from .models_group import (
     MAX_MEMBERS,
     Block,
@@ -804,6 +805,8 @@ def _take_out(member):
     for b in member.bookings.all():
         b.travellers.remove(member)
     member.status = Status.LEFT
+    # Their own budget for this trip goes with them.
+    Budget.objects.filter(owner=user, trip=trip).delete()
     member.budget_amount = None
     member.budget_currency = member.budget_level = member.budget_shared = ""
     member.join_start = member.join_end = None

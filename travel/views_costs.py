@@ -13,7 +13,7 @@ from django.utils.text import slugify
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods
 
-from . import costs, group, lookalike, money, pagedata, paging, pots
+from . import budgets, costs, group, lookalike, money, pagedata, paging, pots
 from .currencies import CURRENCIES
 from .dates import format_dates
 from .language import amount
@@ -294,6 +294,10 @@ def _page_props(request, trip, form=None, errors=()) -> dict:
     shown, pager = paging.cut(request, rows, anchor="all-costs")
     return {
         "trip": {"code": trip.code, "title": trip.title},
+        # The viewer's own budget for this trip: theirs alone, organiser or not.
+        "budget": None
+        if trip.pot or not group.membership(user, trip)
+        else budgets.card(user, trip),
         "pot": _pot_props(request, trip, rows, counted) if trip.pot else None,
         "can_add": can_add,
         "locked": not costs.enabled(trip),

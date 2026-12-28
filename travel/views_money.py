@@ -31,7 +31,6 @@ from . import (
     pots,
     receipts,
     services,
-    trips,
     work,
 )
 from .currencies import CURRENCIES
@@ -58,7 +57,7 @@ def money_overview(request):
     trip = None
     if _int(request.GET.get("trip")):
         try:
-            trip = trips.get_trip(user, _int(request.GET["trip"]))
+            trip = budgets.trip_for(user, _int(request.GET["trip"]))
         except services.NotFound as exc:
             raise Http404 from exc
     # One of the user's own budgets by name ("Business"): only what is kept in it.
@@ -69,7 +68,11 @@ def money_overview(request):
             raise Http404
     today = timezone.localdate()
     this_year = today.year
-    year = _int(request.GET.get("year")) or this_year
+    # Another month's budget (?month=2026-11): never one still to come.
+    month = budgets.month_from(request.GET.get("month"))
+    if month is not None and (month >= budgets.month_of() or trip):
+        month = None
+    year = _int(request.GET.get("year")) or (month.year if month else this_year)
     claim = request.GET.get("claim")
     if claim not in (Expense.Claim.REIMBURSABLE, Expense.Claim.CLAIMED):
         claim = None
@@ -81,6 +84,10 @@ def money_overview(request):
     by_use = request.session.get("money_by") == "used" and not claim and not trip and not bucket
     if claim:
         rows = money.expense_rows(Expense.objects.filter(owner=user, claim=claim), only_work=True)
+    elif bucket and bucket.period == Bucket.Period.MONTH:
+        # A monthly one: the list is the month its bar is about.
+        first = budgets.month_of(month)
+        rows = money.rows_for(user, first, budgets._month_end(first), by_use=True, bucket=bucket)
     elif bucket:
         rows = money.rows_for(user, bucket=bucket)
     elif trip:
@@ -108,17 +115,19 @@ def money_overview(request):
     ):
         years |= set(range(first.year, last.year + 1))
     years |= {this_year, year}
-    titles = dict(Trip.objects.filter(owner=user, pot=False).values_list("pk", "title"))
+    titles = budgets.trip_titles(user)
     owed, owed_missing = money.balances(user, home)
     split_owed = sum((b.amount for b in owed if b.owes_you), 0)
     split_owing = sum((b.size for b in owed if not b.owes_you), 0)
-    amount = pagedata.amount
+
+    def amount(value, currency=home) -> str:
+        return pagedata.amount(value, currency)
 
     def note(r) -> str:
         """What a row is a part of, when it isn't the whole payment."""
         said = []
         if r.part and r.expense:
-            whole = f"{amount(r.expense.actual)} {r.currency}"
+            whole = f"{amount(r.expense.actual, r.currency)} {r.currency}"
             said.append(
                 _("the work part of %(whole)s") % {"whole": whole}
                 if r.part == money.WORK
@@ -167,8 +176,12 @@ def money_overview(request):
             "upcoming": r.date > today,
             "people": r.others + 1 if r.others else 0,
             "category": r.category_label,
-            "planned": f"{amount(r.planned)} {r.currency}" if r.planned is not None else "",
-            "actual": f"{amount(r.actual)} {r.currency}" if r.actual is not None else "",
+            "planned": f"{amount(r.planned, r.currency)} {r.currency}"
+            if r.planned is not None
+            else "",
+            "actual": f"{amount(r.actual, r.currency)} {r.currency}"
+            if r.actual is not None
+            else "",
             "converted": r.converted,
             "share": amount(home_value) if r.converted else "",
             "edit_url": url("expense_edit", r.expense.code) if r.expense else None,
@@ -214,14 +227,14 @@ def money_overview(request):
         "money/Money",
         {
             "trip": (
-                {"id": trip.pk, "title": trip.title, "url": url("trip_detail", trip.code)}
+                {"id": trip.pk, "title": trip.title, "url": budgets.trip_url(user, trip)}
                 if trip
                 else None
             ),
             "claim": Expense.Claim(claim).label if claim else "",
             # One named budget's page; and on Money itself, the named budgets there are.
             "bucket": (
-                next((c for c in budgets.bucket_cards_for(user, [bucket])), None)
+                next((c for c in budgets.bucket_cards_for(user, [bucket], month)), None)
                 if bucket and not claim
                 else None
             ),
@@ -245,7 +258,11 @@ def money_overview(request):
                 else pagedata.totals_card(totals, home)
             ),
             # This month's budget, or the trip's: not for a past year or a claim list.
-            "budget": (budgets.card(user, trip) if trip or (plain and year == this_year) else None),
+            "budget": (
+                budgets.card(user, trip, month)
+                if trip or (plain and (year == this_year or month))
+                else None
+            ),
             "kind": kind,
             "kinds": (
                 [
@@ -285,12 +302,12 @@ def money_overview(request):
                         "id": r.expense.pk,
                         "date": write(r.date, "j M"),
                         "description": r.description,
-                        "amount": f"{amount(r.actual)} {r.currency}",
+                        "amount": f"{amount(r.actual, r.currency)} {r.currency}",
                         "claimed": r.claim == Expense.Claim.CLAIMED,
                         "status": r.expense.get_claim_display(),
                         # Part of it is back already: what is shown is what is left.
                         "got": (
-                            f"{amount(money.back_of(r.expense)[1])} {r.currency}"
+                            f"{amount(money.back_of(r.expense)[1], r.currency)} {r.currency}"
                             if money.back_of(r.expense)[1]
                             else ""
                         ),
@@ -364,7 +381,7 @@ def money_overview(request):
             if plain
             else [],
             "by_trip": [
-                pair(title, v, f"{url('money')}?trip={pk}" if pk else None)
+                pair(title, v, f"{url('money')}?trip={pk}" if pk in titles else None)
                 for title, pk, v in by_trip
             ]
             if plain
@@ -501,6 +518,13 @@ def _form_page(request, form, title, expense=None):
             "delete_url": url("expense_delete", expense.code) if expense else None,
             "work_for_names": work.names(request.user),
             "own_categories": money.own_categories(request.user),
+            # Named budgets that leave paid-back costs out: the form says so.
+            "budgets_without_back": [
+                str(pk)
+                for pk in Bucket.objects.filter(owner=request.user, counts_back=False).values_list(
+                    "pk", flat=True
+                )
+            ],
             "receipts": (
                 {
                     "upload": url("expense_receipts", expense.code),
@@ -518,6 +542,7 @@ def _form_page(request, form, title, expense=None):
                 {
                     "now": money.WORK if expense.is_work else money.PERSONAL,
                     "url": url("expense_kind", expense.code),
+                    "budget": expense.bucket.name if expense.bucket_id else "",
                     "pots": [{"code": p.code, "title": p.title} for p in pots.my_pots(request.user)]
                     if expense.actual is not None
                     else [],
@@ -959,10 +984,14 @@ def budget(request):
     trip = None
     if _int(request.GET.get("trip")):
         try:
-            trip = trips.get_trip(user, _int(request.GET["trip"]))
+            trip = budgets.trip_for(user, _int(request.GET["trip"]))
         except services.NotFound as exc:
             raise Http404 from exc
-    back = url("trip_detail", trip.code) if trip else url("money")
+    back = url("money")
+    if trip:
+        # A member's own budget for a group trip is reached from its costs.
+        mine = trip.owner_id == user.pk
+        back = url("trip_detail", trip.code) if mine else url("group_costs", trip.code)
     if request.method == "POST":
         try:
             if request.POST.get("do") == "remove":
@@ -1029,6 +1058,8 @@ def budget(request):
             "total": next((plain(b.amount) for b in have if not b.key), ""),
             "lines": [{"category": b.key, "amount": plain(b.amount)} for b in have if b.key],
             "categories": fixed + own,
+            # One of the user's own counts inside its fixed category when that has a line.
+            "inside": budgets.parents(user),
             "suggest": suggest,
             "hint": (
                 hint % {"amount": amount(Decimal(suggest[""])), "currency": currency}

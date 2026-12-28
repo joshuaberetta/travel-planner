@@ -15,6 +15,7 @@ from travel.models import Bucket, Budget, Expense, Trip
 
 from . import pages
 from .factories import follow, make_contact, make_stay, make_user
+from .pages import props
 
 
 def at(day):
@@ -721,3 +722,167 @@ class NamedBudgetTests(Base):
         self.assertEqual([b["name"] for b in data["named_budgets"]], ["Made-up shop"])
         self.ana.delete()
         self.assertFalse(Bucket.objects.exists())
+
+
+class SecondLiveTestFixesTests(Base):
+    """What the second test on the live site found. Everyone here is made up."""
+
+    def call(self, user, tool, **arguments):
+        out = mcp._tools_call(
+            user, {"read", "write", "budget"}, {"name": tool, "arguments": arguments}, "mcp"
+        )
+        return json.loads(out["content"][0]["text"])
+
+    def test_a_member_keeps_their_own_budget_for_a_group_trip(self):
+        from travel import group
+
+        from .factories import make_group_trip
+
+        kit = make_user("kit")
+        trip = make_group_trip(self.ana, "Made-up coast", members=[self.bo])
+        self.spend(60, "2026-12-03", user=self.bo, trip=trip)
+        self.client.force_login(self.bo)
+        # Money names the trip and its link opens.
+        by_trip = props(self.client, reverse("travel:money"))["by_trip"]
+        self.assertEqual([(t["label"], t["actual"]) for t in by_trip], [("Made-up coast", "60.00")])
+        self.assertEqual(self.client.get(by_trip[0]["url"]).status_code, 200)
+        # The member sets a budget of their own for it, and sees it on the costs page.
+        form = reverse("travel:budget") + f"?trip={trip.pk}"
+        self.assertEqual(
+            props(self.client, form)["back"], reverse("travel:group_costs", args=[trip.code])
+        )
+        self.client.post(form, {"total": "400", "lines": "[]"})
+        card = props(self.client, reverse("travel:group_costs", args=[trip.code]))["budget"]
+        self.assertEqual(
+            (card["lines"][0]["amount"], card["lines"][0]["spent"]), ("400.00", "60.00")
+        )
+        # The organiser's is another: neither sees the other's.
+        self.assertIsNone(budgets.status(self.ana, trip=trip))
+        self.client.force_login(self.ana)
+        mine = props(self.client, reverse("travel:group_costs", args=[trip.code]))["budget"]
+        self.assertEqual(mine["lines"], [])
+        # The connector takes the same trip for a member, and nobody else's.
+        got = self.call(self.bo, "save_budget", trip_id=trip.pk, amount=450)
+        self.assertEqual(got["budget"]["lines"][0]["budget"], "450.00")
+        with self.assertRaises(mcp.RpcError):
+            self.call(kit, "save_budget", trip_id=trip.pk, amount=10)
+        self.client.force_login(kit)
+        self.assertEqual(self.client.get(form).status_code, 404)
+        self.assertEqual(
+            self.client.get(reverse("travel:money") + f"?trip={trip.pk}").status_code, 404
+        )
+        # Leaving takes their budget for it along.
+        group.leave(self.bo, trip)
+        self.assertFalse(Budget.objects.filter(owner=self.bo, trip=trip).exists())
+        self.client.force_login(self.bo)
+        self.assertEqual(self.client.get(form).status_code, 404)
+
+    def test_an_earlier_month_keeps_its_own_budget_and_spending(self):
+        Budget.objects.create(
+            owner=self.ana, amount=D(300), currency=self.cur, starts=dt.date(2026, 11, 1)
+        )
+        self.spend(120, "2026-11-10")
+        self.spend(40, "2026-12-10")
+        self.client.force_login(self.ana)
+        now = props(self.client, reverse("travel:money"))["budget"]
+        self.assertEqual(now["lines"][0]["spent"], "40.00")
+        self.assertTrue(now["prev_url"].endswith("?month=2026-11"))
+        self.assertNotIn("next_url", now)
+        then = props(self.client, now["prev_url"])["budget"]
+        self.assertEqual((then["lines"][0]["spent"], then["past"]), ("120.00", True))
+        self.assertTrue(then["next_url"].endswith("?month=2026-12"))
+        self.assertNotIn("prev_url", then)  # no budget before November
+        # A month still to come is this month.
+        later = props(self.client, reverse("travel:money") + "?month=2027-03")["budget"]
+        self.assertEqual(later["lines"][0]["spent"], "40.00")
+
+    def test_a_monthly_named_budget_lists_the_month_its_bar_is_about(self):
+        shop = budgets.save_bucket(self.ana, name="Made-up shop", amount=500, period="month")
+        self.spend(70, "2026-11-12", bucket=shop, description="Made-up shelf")
+        self.spend(30, "2026-12-02", bucket=shop, description="Made-up paint")
+        self.client.force_login(self.ana)
+        page = props(self.client, reverse("travel:money") + f"?budget={shop.pk}")
+        self.assertEqual([r["description"] for r in page["rows"]], ["Made-up paint"])
+        self.assertEqual(page["bucket"]["spent"], "30.00")
+        before = props(self.client, page["bucket"]["prev_url"])
+        self.assertEqual([r["description"] for r in before["rows"]], ["Made-up shelf"])
+        self.assertEqual(before["bucket"]["spent"], "70.00")
+        self.assertFalse(before["bucket"]["prev_url"])
+        self.assertTrue(before["bucket"]["next_url"])
+
+    def test_the_form_knows_which_own_category_counts_inside_another(self):
+        self.spend(10, "2026-12-06", "food", own_category="Coffee")
+        self.client.force_login(self.ana)
+        self.assertEqual(props(self.client, reverse("travel:budget"))["inside"], {"coffee": "food"})
+
+    def test_a_work_cost_stays_counted_in_a_named_budget_unless_said(self):
+        from travel import work
+
+        shop = budgets.save_bucket(self.ana, name="Made-up shop", amount=1500, period="month")
+        cost = self.spend(1600, "2026-12-03", bucket=shop)
+        work.set_work(self.ana, cost, True)
+        cost.refresh_from_db()
+        self.assertEqual((cost.is_work, cost.claim), (True, ""))
+        self.assertEqual(budgets.bucket_status(self.ana, shop).spent, D(1600))
+        saved = self.call(
+            self.ana,
+            "add_expense",
+            description="Made-up desk",
+            actual=200,
+            currency=self.cur,
+            date="2026-12-04",
+            is_work=True,
+            budget="Made-up shop",
+        )
+        self.assertEqual(Expense.objects.get(pk=saved["id"]).claim, "")
+        # Outside such a budget, and in one that counts paid-back costs, as before.
+        own = self.spend(20, "2026-12-05")
+        work.set_work(self.ana, own, True)
+        own.refresh_from_db()
+        self.assertEqual(own.claim, "reimbursable")
+        budgets.save_bucket(self.ana, bucket=shop, counts_back=True)
+        other = self.spend(30, "2026-12-06", bucket=shop)
+        work.set_work(self.ana, other, True)
+        other.refresh_from_db()
+        self.assertEqual(other.claim, "reimbursable")
+        # The form is told which budgets leave paid-back costs out.
+        budgets.save_bucket(self.ana, bucket=shop, counts_back=False)
+        self.client.force_login(self.ana)
+        page = props(self.client, reverse("travel:expense_create"))
+        self.assertEqual(page["budgets_without_back"], [str(shop.pk)])
+
+    def test_yen_has_no_decimals(self):
+        self.ana.profile.home_currency = "JPY"
+        self.ana.profile.save()
+        self.cur = "JPY"
+        with self.assertRaises(budgets.BudgetError):
+            budgets.save_all(self.ana, [("", "150000.50")])
+        budgets.save_all(self.ana, [("", "150,000")])
+        self.spend(1200, "2026-12-03")
+        self.client.force_login(self.ana)
+        page = props(self.client, reverse("travel:money"))
+        line = page["budget"]["lines"][0]
+        self.assertEqual(
+            (line["amount"], line["spent"], line["left"]), ("150,000", "1,200", "148,800")
+        )
+        self.assertEqual(page["totals"]["actual"], "1,200")
+        self.assertEqual(page["rows"][0]["actual"], "1,200 JPY")
+        with self.assertRaises(budgets.BudgetError):
+            budgets.save_bucket(self.ana, name="Made-up shop", amount="99.5", currency="JPY")
+
+    def test_the_expense_form_reads_an_amount_as_the_budget_forms_do(self):
+        self.client.force_login(self.ana)
+        page = props(self.client, reverse("travel:expense_create"))
+        self.assertEqual(page["form"]["fields"]["planned"]["label"], "Planned")
+        sent = {
+            "description": "Made-up sofa",
+            "category": "other",
+            "date": "2026-12-03",
+            "actual": "1.500",
+            "planned": "1 500,50",
+            "currency": self.cur,
+            "paid_by": self.ana.person.pk,
+        }
+        self.client.post(reverse("travel:expense_create"), sent)
+        saved = Expense.objects.get(description="Made-up sofa")
+        self.assertEqual((saved.actual, saved.planned), (D("1500"), D("1500.50")))

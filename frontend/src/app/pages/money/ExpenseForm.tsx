@@ -5,10 +5,10 @@ import { useState } from "react";
 import { t, tn } from "../../../i18n";
 
 interface Receipts { upload: string; max: number; is_work: boolean; list: { id: number; name: string; url: string }[] }
-interface Kind { now: "personal" | "work"; url: string; pots: { code: string; title: string }[] }
-interface Props { heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null; work_for_names?: string[]; own_categories?: string[]; duplicate?: string[] }
+interface Kind { now: "personal" | "work"; url: string; pots: { code: string; title: string }[]; budget?: string }
+interface Props { heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null; work_for_names?: string[]; own_categories?: string[]; duplicate?: string[]; budgets_without_back?: string[] }
 
-export default function ExpenseForm({ heading, form, cancel, delete_url, receipts, kind, work_for_names, own_categories, duplicate }: Props) {
+export default function ExpenseForm({ heading, form, cancel, delete_url, receipts, kind, work_for_names, own_categories, duplicate, budgets_without_back }: Props) {
   const f = form.fields;
   const some = (name: string, min: number) => (f[name]?.choices?.length ?? 0) >= min;
   const claimFilled = ["purpose", "work_event", "attendees", "charged", "rate"].some((n) => f[n]?.value || f[n]?.errors?.length);
@@ -21,13 +21,18 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
   const [work, setWork] = useState(Boolean(f.is_work?.value));
   // What comes back shows once the cost is said to be paid back.
   const [back, setBack] = useState(String(f.claim?.value ?? ""));
+  // In a named budget that leaves paid-back costs out, a cost said to be paid back stops counting there.
+  const [bucket, setBucket] = useState(String(f.bucket?.value ?? ""));
+  const kept = Boolean(bucket) && (budgets_without_back ?? []).includes(bucket);
   const onWork = (e: React.FormEvent<HTMLFormElement>) => {
     const box = e.target as HTMLInputElement;
     if (box.name === "claim") setBack(box.value);
+    if (box.name === "bucket") setBucket(box.value);
     if (box.name !== "is_work") return;
     setWork(box.checked);
     const claim = e.currentTarget.querySelector<HTMLSelectElement>('select[name="claim"]');
-    if (claim && box.checked && !claim.value) claim.value = "reimbursable";
+    // Ticking Work starts on "to be paid back", except in such a budget: there it stays counted.
+    if (claim && box.checked && !claim.value && !kept) claim.value = "reimbursable";
     if (claim && !box.checked) claim.value = "";
     if (claim) setBack(claim.value);
   };
@@ -44,6 +49,7 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
           ...(back ? [...(work ? [] : ["back_from", "back_part"]), "back_got", "back_date"] : []),
           ...(some("trip", 2) ? ["trip"] : []), "stay", ...(some("booking", 2) ? ["booking"] : []), ...(f.bucket ? ["bucket"] : []),
         ]} />
+        {kept && back && <p className="muted small" role="status">{t("Paid back, it won't count in this budget.")}</p>}
         <details className="fold" open={Boolean(f.covers_from?.value || f.covers_from?.errors?.length || f.covers_to?.errors?.length) || undefined}>
           <summary>{t("Paid ahead, or for a stretch of time")}</summary>
           <Fields form={form} names={["covers_from", "covers_to"]} />
@@ -106,7 +112,9 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
               : <PostButton className="button secondary small" to={kind.url} data={{ kind: "work" }}>{t("Make it a work expense")}</PostButton>}
             {kind.pots.map((pot) => (
               <PostButton key={pot.code} className="button secondary small" to={kind.url} data={{ kind: "shared", pot: pot.code }}
-                confirm={t("Move it into “{pot}”, split equally? Everyone in that pot will see it.", { pot: pot.title })}>
+                confirm={kind.budget
+                  ? t("Move it into “{pot}”, split equally? Everyone in that pot will see it. It leaves your budget “{budget}”, and your share counts in your personal spending.", { pot: pot.title, budget: kind.budget })
+                  : t("Move it into “{pot}”, split equally? Everyone in that pot will see it.", { pot: pot.title })}>
                 {t("Share it in {pot}", { pot: pot.title })}
               </PostButton>
             ))}

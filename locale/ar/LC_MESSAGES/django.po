@@ -51,6 +51,11 @@ msgstr "بتوقيت %(city)s"
 
 #: travel/budgets.py
 #, python-format
+msgid "%(code)s has no smaller unit: write a whole amount."
+msgstr "%(code)s ليس لها وحدة أصغر: اكتب مبلغاً صحيحاً."
+
+#: travel/budgets.py
+#, python-format
 msgid "%(code)s is not a currency we know."
 msgstr "%(code)s ليست عملة نعرفها."
 
@@ -6345,6 +6350,10 @@ msgstr "الأماكن التي يخدمونها."
 msgid "Places to stay"
 msgstr "أماكن الإقامة"
 
+#: travel/forms.py
+msgid "Planned"
+msgstr "المخطط"
+
 #: travel/nav.py
 msgid "Plans"
 msgstr "الخطط"
@@ -7366,7 +7375,7 @@ msgstr "إنفاق مال"
 msgid "Spending"
 msgstr "الإنفاق"
 
-#: travel/models.py
+#: travel/forms.py travel/models.py
 msgid "Spent"
 msgstr "المُنفَق"
 

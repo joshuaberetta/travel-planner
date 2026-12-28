@@ -655,7 +655,27 @@ class PartsField(forms.Field):
         return value or {}
 
 
+class AmountField(forms.DecimalField):
+    """An amount as people type it in any of the app's languages: "1.500",
+    "1 500" and "1,500" are fifteen hundred, as on the budget forms."""
+
+    widget = forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"})
+
+    def to_python(self, value):
+        from .budgets import read_amount
+
+        text = str(value or "").strip()
+        if text and not text.startswith("-"):
+            read = read_amount(text)
+            if read is not None:
+                value = str(read)
+        return super().to_python(value)
+
+
 class ExpenseForm(forms.ModelForm):
+    # "Planned", not "Budget": the budget is its own thing, and has its own field.
+    planned = AmountField(required=False, max_digits=12, decimal_places=2, label=_l("Planned"))
+    actual = AmountField(required=False, max_digits=12, decimal_places=2, label=_l("Spent"))
     split_ways = forms.IntegerField(
         required=False,
         min_value=2,

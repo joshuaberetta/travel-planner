@@ -13,6 +13,9 @@ const money = (n: number) => n.toLocaleString(lang(), { minimumFractionDigits: 2
 const short = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}K` : n.toLocaleString(lang(), { maximumFractionDigits: 0 }));
 
 /** A round number at or above `n`, so the axis ends on a clean tick. */
+/** A month's first letter: Arabic dates come wrapped in invisible direction marks. */
+const first = (label: string) => Array.from(label.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ""))[0] ?? "";
+
 function ceiling(n: number): number {
   if (n <= 0) return 1;
   const unit = 10 ** Math.floor(Math.log10(n));
@@ -57,7 +60,7 @@ function Months({ months, home }: { months: ChartData["months"]; home: string })
             </button>
           ))}
         </div>
-        <div className="columns-names" aria-hidden="true">{months.map((m) => <span key={m.name}>{months.length > 8 ? m.label.slice(0, 1) : m.label}</span>)}</div>
+        <div className="columns-names" aria-hidden="true">{months.map((m) => <span key={m.name}>{months.length > 8 ? first(m.label) : m.label}</span>)}</div>
       </div>
       <details className="chart-table">
         <summary>{t("Show as a table")}</summary>
