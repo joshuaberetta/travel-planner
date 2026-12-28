@@ -94,6 +94,42 @@ class LeavingTheSiteTests(Base):
         page = pages.props(self.client, reverse("travel:group_costs", args=[pot.code]))
         self.assertIn("Someone who left", pages.text(page))
 
+    def test_a_pot_its_owner_ended_stays_for_the_others(self):
+        from travel import account_data, money
+
+        self.cost(self.alex, description="Groceries", amount=60)
+        self.cost(self.robin, description="Train", amount=40)
+        group.stop_sharing(self.alex, self.pot)
+
+        def robins():
+            return sorted((r.description, r.actual) for r in money.pot_rows(self.robin))
+
+        before, owed = robins(), self.net()
+        self.assertEqual(before, [("Groceries", D(30)), ("Train", D(20))])
+        account_data.delete_account(self.alex)
+        pot = Trip.objects.get(pk=self.pot.pk)
+        self.assertEqual((pot.owner, pot.shared, pot.notes), (self.robin, False, ""))
+        self.assertEqual((robins(), self.net()), (before, owed))
+        gone = pot.members.get(pk=self.m["alex"].pk)
+        self.assertEqual((gone.user, gone.email, gone.status), (None, "", "left"))
+
+    def test_a_member_leaving_an_ended_pot_changes_nothing_for_its_owner(self):
+        from travel import account_data
+
+        self.cost(self.alex, description="Groceries", amount=60)
+        group.stop_sharing(self.alex, self.pot)
+        before = self.net()
+        account_data.delete_account(self.robin)
+        self.assertEqual(Trip.objects.get(pk=self.pot.pk).costs.count(), 1)
+        self.assertEqual(self.net(), before)
+
+    def test_an_ended_trip_without_costs_goes_with_its_owner(self):
+        from travel import account_data
+
+        group.stop_sharing(self.alex, self.pot)
+        account_data.delete_account(self.alex)
+        self.assertFalse(Trip.objects.filter(pk=self.pot.pk).exists())
+
     def test_a_member_with_no_costs_leaves_no_trace(self):
         from travel import account_data
 
