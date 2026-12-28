@@ -31,17 +31,20 @@ from .models import AgentAllowance, AgentRun, Finding, PlaceBrief
 
 log = logging.getLogger(__name__)
 
-# USD per million tokens (input, output). Cache reads cost 0.1x input and
-# writes 1.25x. Update when prices change; costs are for budgets and
-# pricing decisions, not billing.
+# USD per million tokens (input, output). Cache reads cost 0.1x input, or
+# half that on the models in CHEAP_READS, and writes 1.25x. Update when prices
+# change; costs are for budgets and pricing decisions, not billing.
 PRICES = {
+    "claude-opus-5-6": (Decimal("4"), Decimal("20")),
     "claude-opus-5-5": (Decimal("4"), Decimal("20")),
     "claude-opus-5": (Decimal("5"), Decimal("25")),
     "claude-opus-4-8": (Decimal("5"), Decimal("25")),
+    "claude-sonnet-5-6": (Decimal("2"), Decimal("10")),
     "claude-sonnet-5-5": (Decimal("2"), Decimal("10")),
     "claude-sonnet-5": (Decimal("2"), Decimal("10")),
     "claude-haiku-5-5": (Decimal("0.10"), Decimal("0.50")),
 }
+CHEAP_READS = {"claude-opus-5-6", "claude-opus-5-5", "claude-sonnet-5-6", "claude-sonnet-5-5"}
 WEB_SEARCH_USD = Decimal("0.01")  # $10 per 1,000 searches
 MAX_TURNS = 4  # resumes after pause_turn
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -398,10 +401,11 @@ def _client():
 
 
 def _cost(model: str, run: AgentRun) -> Decimal:
-    price_in, price_out = PRICES.get(model, PRICES["claude-opus-5-5"])
+    price_in, price_out = PRICES.get(model, PRICES["claude-opus-5-6"])
+    read = Decimal("0.05") if model in CHEAP_READS else Decimal("0.1")
     tokens_in = (
         Decimal(run.input_tokens)
-        + Decimal(run.cache_read_tokens) * Decimal("0.1")
+        + Decimal(run.cache_read_tokens) * read
         + Decimal(run.cache_write_tokens) * Decimal("1.25")
     )
     cost = (tokens_in * price_in + Decimal(run.output_tokens) * price_out) / Decimal(1_000_000)
@@ -460,6 +464,9 @@ def call(
         messages.append({"role": "assistant", "content": response.content})
     if response.stop_reason == "refusal":
         raise AgentError("The model declined this request.")
+    if response.stop_reason == "schema_enforcement_failed":
+        # The answer never fitted the tool's schema: what is there is cut off.
+        raise AgentError("The answer came back malformed.")
     for block in response.content:
         if block.type == "tool_use" and block.name == tool["name"]:
             if not isinstance(block.input, dict):

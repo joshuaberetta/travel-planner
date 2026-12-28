@@ -42,7 +42,7 @@ def reply(*blocks, stop="end_turn", tokens=1000):
         cache_creation_input_tokens=0, server_tool_use=None,
     )  # fmt: skip
     return SimpleNamespace(
-        content=list(blocks), stop_reason=stop, usage=usage, model="claude-opus-5-5"
+        content=list(blocks), stop_reason=stop, usage=usage, model="claude-opus-5-6"
     )
 
 
@@ -217,6 +217,12 @@ class LoopTests(Base):
         turn, script = self.ask("Loop", *[reply(use("get_overview", {}), stop="tool_use")] * 3)
         self.assertEqual(len(script.sent), 1)
         self.assertIn("limit", turn.reply)
+
+    def test_a_conversation_survives_changed_instructions(self):
+        _turn, script = self.ask("Hello", reply(text("Hi")))
+        binding = script.sent[0]["thinking"]["block_binding"]
+        self.assertEqual(binding, {"prefix_mismatch_behavior": "drop_block"})
+        self.assertIn(assistant.BINDING_BETA, script.sent[0]["betas"])
 
 
 class LimitTests(Base):
