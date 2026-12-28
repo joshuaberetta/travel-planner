@@ -22,7 +22,7 @@ export interface Shared {
   user: { name: string; colour: string; person: number; staff: boolean; office: boolean; has_money: boolean; plan: "free" | "plus" | "max"; assistant: boolean; currencies: string[] } | null;
   /** What this page is about, when the assistant can be asked about it. */
   about?: { kind: string; id: number; label: string } | null;
-  nav: { items: NavItem[]; tabs: { label: string; url: string; current: boolean }[]; page: string } | null;
+  nav: { items: NavItem[]; tabs: { label: string; url: string; current: boolean; mark?: boolean }[]; page: string } | null;
 }
 
 export interface PageData<P = Record<string, unknown>> {

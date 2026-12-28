@@ -132,7 +132,7 @@ export default function Money(p: Props) {
             )}
           </>
         )}
-      {p.kinds.length > 0 && (
+      {!p.given_only && p.kinds.length > 0 && (
         <nav className="kind-tabs" aria-label={t("Kind of expense")}>
           {p.kinds.map((k) => (
             <a key={k.key} href={k.url} aria-current={k.key === p.kind ? "page" : undefined}>
@@ -311,15 +311,15 @@ export default function Money(p: Props) {
 
       {p.rows.length ? (
         <>
-          <MoneyCharts charts={p.charts} home={p.home} />
-          <div className="money-grid">
+          {!p.given_only && <MoneyCharts charts={p.charts} home={p.home} />}
+          {!p.given_only && <div className="money-grid">
             <div>
               <Breakdown title={t("By category")} rows={p.categories} />
               <p className="small"><a href="/money/categories/">{t("Your categories")}</a></p>
             </div>
             {plain && <Breakdown title={t("By month")} rows={p.months} />}
             {plain && <Breakdown title={t("By trip")} rows={p.by_trip} />}
-          </div>
+          </div>}
           <h2 id="items">{t("Items")}</h2>
           <div className="table-wrap">
             <table className="money items">

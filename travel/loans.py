@@ -176,3 +176,13 @@ def in_pots(user) -> list[dict]:
                     }
                 )
     return out
+
+
+def coming_back(user, home: str) -> Decimal:
+    """Everything still to come back, whenever it was paid: costs someone
+    pays back, money lent, and what friends owe from split costs. The one
+    figure Money and Home both show."""
+    claims = money.owed(user, home)[1].owed
+    lent = sum((s.left_home or 0 for s in states(user)), Decimal(0))
+    friends = sum((b.amount for b in money.balances(user, home)[0] if b.owes_you), Decimal(0))
+    return claims + lent + friends

@@ -907,3 +907,20 @@ class SecondLiveTestFixesTests(Base):
         self.client.force_login(self.ana)
         page = props(self.client, reverse("travel:money") + f"?budget={shop.pk}")
         self.assertEqual((page["bucket"]["spent"], page["totals"]["actual"]), ("40.00", "40.00"))
+
+    def test_home_and_money_say_the_same_about_what_comes_back(self):
+        from travel import loans
+
+        kit = make_contact(self.ana, "Kit")
+        self.spend(64, "2026-12-03", is_work=True, claim="reimbursable", work_for="Made-up Co")
+        self.spend(30, "2026-12-03", claim="reimbursable", back_from="Kit")
+        split = self.spend(100, "2026-12-04", paid_by=self.ana.person)
+        split.split_with.set([kit])
+        loans.save(self.ana, to="Made-up Co", amount="20", currency=self.cur)
+        self.client.force_login(self.ana)
+        on_money = props(self.client, reverse("travel:money"))["totals"]["owed"]
+        home = props(self.client, reverse("travel:dashboard"))
+        self.assertEqual((on_money, home["totals"]["owed"]), ("164.00", "164.00"))
+        # A friend's share to ask back is not called a work expense.
+        texts = [a["text"] for a in home["actions"] if a["kind"] == "claim"]
+        self.assertEqual(texts, ["To ask back, not work: 1", "1 work expense to claim"])

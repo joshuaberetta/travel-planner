@@ -749,6 +749,8 @@ class ExpenseForm(forms.ModelForm):
             "lost_with",
             "given",
             "given_amount",
+            "given_table",
+            "given_treated",
             "trip",
             "stay",
             "booking",
@@ -841,11 +843,11 @@ class ExpenseForm(forms.ModelForm):
             self.initial.setdefault("paid_by", getattr(user, "person", None))
 
     def _clean_given(self, cleaned):
-        """For others: all of it, an amount, or the parts of those treated."""
-        from . import given
-
+        """For others: all of it, an amount, or the parts of those treated.
+        The counts are kept, so a changed cost is worked out again; a typed
+        amount stays as typed."""
         if not cleaned.get("given"):
-            cleaned["given_amount"] = None
+            cleaned["given_amount"] = cleaned["given_table"] = cleaned["given_treated"] = None
             return
         spent = cleaned.get("actual")
         table, treated = cleaned.get("given_table"), cleaned.get("given_treated")
@@ -857,11 +859,37 @@ class ExpenseForm(forms.ModelForm):
                 )
             elif treated >= table:
                 self.add_error("given_treated", _("You are at the table too: one fewer at most."))
-            elif spent:
-                cleaned["given_amount"] = given.from_count(spent, treated, table)
+            else:
+                cleaned["given_amount"] = None  # the counts say it
+                self._treat_in_a_split(cleaned, table, treated)
+        else:
+            cleaned["given_table"] = cleaned["given_treated"] = None
         part = cleaned.get("given_amount")
         if part is not None and spent is not None and part > spent:
             self.add_error("given_amount", _("This is more than it cost."))
+
+    def _treat_in_a_split(self, cleaned, table, treated):
+        """A treat on a cost that is also split: the people treated are the
+        ones who won't pay their part back, so nothing is counted twice."""
+        named = cleaned.get("split_with") or []
+        unnamed = cleaned.get("split_unnamed") or 0
+        if not named and not unnamed:
+            return
+        if named or unnamed + 1 != table:
+            self.add_error(
+                "given_treated",
+                _(
+                    "This cost is split with others. Under the split, say who won't pay "
+                    "their part back: those parts then count as the treat."
+                ),
+            )
+            return
+        back = cleaned.get("split_unnamed_back") or 0
+        if treated > unnamed - back:
+            self.add_error("given_treated", _("Fewer are left who haven't paid you back."))
+            return
+        cleaned["split_unnamed_lost"] = treated
+        cleaned["given_table"] = cleaned["given_treated"] = None  # the split says it now
 
     def _clean_split(self, cleaned):
         """A split: equally unless said, with people named or only counted."""
@@ -971,7 +999,6 @@ class ExpenseForm(forms.ModelForm):
             cleaned["charged_currency"] = ""
         if cleaned.get("planned") is None and cleaned.get("actual") is None:
             raise forms.ValidationError(_("Give a budget, what it cost, or both."))
-        self._clean_given(cleaned)
         start, end = cleaned.get("covers_from"), cleaned.get("covers_to")
         if start or end:
             # One day given: it is for that day.
@@ -995,6 +1022,7 @@ class ExpenseForm(forms.ModelForm):
                 self.add_error(name, _("Use a positive amount (refunds: lower the amount)."))
         self._clean_back(cleaned)
         self._clean_split(cleaned)
+        self._clean_given(cleaned)
         return cleaned
 
     def _clean_back(self, cleaned):

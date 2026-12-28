@@ -132,7 +132,7 @@ class GivenTests(Base):
         only = props(self.client, page["given"]["url"])
         self.assertTrue(only["given_only"])
         self.assertEqual([r["description"] for r in only["rows"]], ["Made-up dinner"])
-        self.assertEqual(only["rows"][0]["given"], "A treat")
+        self.assertEqual(only["rows"][0]["given"], "A treat: 75.00 of 100.00")
         # Nobody who spends nothing on others is shown an empty line.
         self.client.force_login(self.bo)
         self.assertIsNone(props(self.client, reverse("travel:money"))["given"])
@@ -168,4 +168,55 @@ class GivenTests(Base):
             },
         )
         e = Expense.objects.get(owner=self.ana)
-        self.assertEqual((e.given, e.given_amount), ("treat", D(75)))
+        # The counts are kept, not an amount: a changed cost is worked out again.
+        self.assertEqual((e.given_amount, e.given_table, e.given_treated), (None, 4, 3))
+        self.assertEqual(given.amount_of(e), D(75))
+
+    def test_a_changed_cost_works_the_treat_out_again_but_a_typed_amount_stays(self):
+        saved = self.add(actual="100", for_others="treat", at_table=4, treated=3)
+        self.assertEqual(self.add(id=saved["id"], actual="120")["for_others_amount"], "90.00")
+        typed = self.add(
+            actual="100", description="Made-up lunch", for_others_amount="75", for_others="treat"
+        )
+        self.assertEqual(self.add(id=typed["id"], actual="120")["for_others_amount"], "75.00")
+        self.assertEqual(self.others(), (D(165), D(165)))
+
+    def test_a_treat_inside_a_split_counts_nothing_twice(self):
+        # 120 between four, and one of them was treated: 30 was for others,
+        # the user's own is 60 and two still owe 30 each.
+        saved = self.add(actual="120", split_between=4)
+        self.assertEqual((self.spent(), self.owed()), ((D(30), D(0)), D(90)))
+        self.add(id=saved["id"], for_others="treat", at_table=4, treated=1)
+        self.assertEqual((self.spent(), self.owed()), ((D(60), D(0)), D(60)))
+        self.assertEqual(self.others(), (D(30), D(30)))
+        # With people named, or other numbers, it says what to do instead.
+        kit = make_contact(self.ana, "Kit")
+        refused = call(
+            self.ana,
+            "add_expense",
+            actual="80",
+            split_with_ids=[kit.pk],
+            for_others="treat",
+            at_table=2,
+            treated=1,
+        )
+        self.assertIn("treated", refused["fields"])
+
+    def test_marking_it_for_others_never_moves_a_total(self):
+        saved = self.add(actual="100", category="food")
+        before = self.spent()
+        for more in (
+            {"for_others": "treat", "at_table": 4, "treated": 3},
+            {"for_others": "gift"},
+            {"for_others": "donation", "for_others_amount": "10"},
+            {"for_others": ""},
+        ):
+            self.add(id=saved["id"], **more)
+            self.assertEqual(self.spent(), before)
+
+    def test_the_list_leads_with_the_part_and_adds_up_to_the_line(self):
+        self.add(actual="100", for_others="treat", at_table=4, treated=3)
+        self.client.force_login(self.ana)
+        only = props(self.client, reverse("travel:money") + "?given=1")
+        self.assertEqual(only["rows"][0]["given"], "A treat: 75.00 of 100.00")
+        self.assertEqual(only["given"]["year"], "75.00")

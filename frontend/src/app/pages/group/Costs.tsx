@@ -216,7 +216,7 @@ export default function Costs({ trip, pot, budget, locked, can_post, spent, bala
                         <input type="hidden" name="to" value={s.to_id} />
                         <input type="hidden" name="currency" value={b.currency} />
                         {/* The whole amount, or the part that was paid. */}
-                        <input type="number" name="amount" defaultValue={s.value} min="0.01" max={s.value} step="0.01" required
+                        <input name="amount" inputMode="decimal" autoComplete="off" defaultValue={s.value} required
                           aria-label={t("Amount paid, in {currency}", { currency: b.currency })} />
                         <button type="submit" className="button secondary small">{t("Mark as paid")}</button>
                       </Form>

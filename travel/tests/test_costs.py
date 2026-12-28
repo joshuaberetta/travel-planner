@@ -86,7 +86,7 @@ class SplitTests(Base):
             dict(mode="amount", parts={"maya": "-10", "ines": "100"}),
             dict(parts={}),
             dict(amount="0"),
-            dict(amount="12.345"),
+            dict(amount="12.3456"),  # "12.345" reads as twelve thousand, as on the expense form
             dict(amount="lots"),
             dict(currency="EURO"),
             dict(description="  "),

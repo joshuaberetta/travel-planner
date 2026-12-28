@@ -186,9 +186,15 @@ def money_overview(request):
             "kind": r.kind,
             "comes_back": r.comes_back,
             "claim": r.expense.get_claim_display() if r.claim and r.expense else "",
+            # What of it was for others: the part first, then what it cost.
             "given": (
-                str(r.expense.get_given_display())
-                if r.expense and r.expense.given and not r.claim
+                _("%(kind)s: %(part)s of %(cost)s")
+                % {
+                    "kind": r.expense.get_given_display(),
+                    "part": amount(given.amount_of(r.expense), r.currency),
+                    "cost": amount(r.expense.actual, r.currency),
+                }
+                if r.expense and r.expense.given and not r.claim and r.expense.actual
                 else ""
             ),
             "work_for": r.expense.work_for if r.expense else "",
@@ -676,7 +682,7 @@ def expense_create(request):
         # Left on "Other": file it by its words ("dinner", "groceries").
         data["category"] = pots.guess_category(data.get("description")) or Expense.Kind.OTHER
     form = services.expense_form(request.user, data, initial=_initial(request))
-    return _form_page(request, form, _("New budget line or expense"))
+    return _form_page(request, form, _("New expense"))
 
 
 @login_required

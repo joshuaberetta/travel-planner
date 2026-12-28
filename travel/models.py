@@ -1068,6 +1068,9 @@ class Expense(CodeMixin, models.Model):
         blank=True,
         help_text=_l("Left empty: all of it."),
     )
+    # “4 of us, I treated 3”: kept, so a changed cost is worked out again.
+    given_table = models.PositiveSmallIntegerField(null=True, blank=True)
+    given_treated = models.PositiveSmallIntegerField(null=True, blank=True)
     trip = models.ForeignKey(
         Trip, null=True, blank=True, on_delete=models.SET_NULL, related_name="expenses"
     )

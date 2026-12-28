@@ -434,3 +434,14 @@ class AfterTheLiveTestTests(ShareBase):
         legs = decide.schedule(self.decision, self.italy.stops.all())
         make_stay(self.jody.person, make_place("Elsewhere"), legs[0].start, legs[0].end)
         self.assertTrue(first and decide.checks(self.jody, self.decision, self.italy)["clashes"])
+
+    def test_the_decide_tab_is_marked_without_a_number(self):
+        from travel import nav
+
+        self.ask(self.anna, self.cy)
+        built = nav.build("timeline", True, {"plans": (len(decide_share.waiting(self.anna)), "")})
+        marks = {t["label"]: t["mark"] for t in built["tabs"]}
+        self.assertTrue(marks["Decide"])
+        self.assertEqual(sum(marks.values()), 1)
+        nobody = nav.build("timeline", True, {"plans": (0, "")})
+        self.assertFalse(any(t["mark"] for t in nobody["tabs"]))

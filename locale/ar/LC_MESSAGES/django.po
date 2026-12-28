@@ -333,6 +333,11 @@ msgstr "%(icon)s تسجيل الوصول: %(label)s%(ref)s"
 msgid "%(icon)s Check out: %(label)s"
 msgstr "%(icon)s تسجيل المغادرة: %(label)s"
 
+#: travel/views_money.py
+#, python-format
+msgid "%(kind)s: %(part)s of %(cost)s"
+msgstr "%(kind)s: %(part)s من %(cost)s"
+
 #: templates/travel/email/overlaps.txt
 #, python-format
 msgid "%(km)s km from you"
@@ -3368,6 +3373,10 @@ msgstr "مهرجانات"
 msgid "Few tourists"
 msgstr "قلة السياح"
 
+#: travel/forms.py
+msgid "Fewer are left who haven't paid you back."
+msgstr "الباقون ممن لم يردّوا لك أقل من ذلك."
+
 #: travel/countries.py
 msgid "Fiji"
 msgstr "فيجي"
@@ -5225,10 +5234,6 @@ msgstr "مغامرة جديدة"
 msgid "New booking"
 msgstr "حجز جديد"
 
-#: travel/views_money.py
-msgid "New budget line or expense"
-msgstr "بند ميزانية أو مصروف جديد"
-
 #: travel/views.py
 msgid "New calendar link made; the old one no longer works."
 msgstr "تم إنشاء رابط تقويم جديد؛ ولم يعد القديم يعمل."
@@ -5240,6 +5245,10 @@ msgstr "مطالبة جديدة"
 #: travel/assistant.py
 msgid "New conversation"
 msgstr "محادثة جديدة"
+
+#: travel/views_money.py
+msgid "New expense"
+msgstr "مصروف جديد"
 
 #: templates/account/login.html
 #, python-format
@@ -5285,6 +5294,10 @@ msgstr "نيجيريا"
 #: travel/models_whatson.py travel/seasons.py
 msgid "Nightlife"
 msgstr "الحياة الليلية"
+
+#: travel/forms_decide.py
+msgid "Nights"
+msgstr "الليالي"
 
 #: travel/forms_decide.py
 msgid "Nights away"
@@ -8692,6 +8705,10 @@ msgstr "هذه المدينة وما حولها"
 msgid "This conversation has grown long. Start a new one to go on."
 msgstr "طالت هذه المحادثة. ابدأ محادثة جديدة للمتابعة."
 
+#: travel/forms.py
+msgid "This cost is split with others. Under the split, say who won't pay their part back: those parts then count as the treat."
+msgstr "هذه التكلفة مقسومة مع آخرين. في القسمة، اذكر من لن يردّ حصته: تُحسب تلك الحصص عندها دعوةً على حسابك."
+
 #: travel/decide_share.py
 msgid "This decision has as many options as it can hold."
 msgstr "هذا القرار بلغ الحد الأقصى من الخيارات."
@@ -8852,6 +8869,11 @@ msgstr "إلى"
 msgctxt "place"
 msgid "To"
 msgstr "إلى"
+
+#: travel/dashboard.py
+#, python-format
+msgid "To ask back, not work: %(count)s"
+msgstr "للمطالبة بردّه، ليس من العمل: %(count)s"
 
 #: travel/pagedata.py
 msgid "To ask to stay"
@@ -9131,8 +9153,8 @@ msgid "Undecided"
 msgstr "لم يُحسم"
 
 #: templates/legal/privacy.html
-msgid "Undecided plans are private to you. They are not shown to followers and never set off overlap emails. A priority about step-free access may say something about your health: it is kept like the rest and sent nowhere, unless you ask for research on a decision. Then the priorities you tick, with each option's places and dates and where you come from and go next, are sent to the AI provider named below; nothing is sent until you press the button."
-msgstr "الخطط غير المحسومة خاصة بك. لا تظهر للمتابعين ولا تؤدي أبدًا إلى إرسال رسائل بريد عن التقاطعات. قد تكشف أولوية تتعلق بإمكانية الوصول دون درجات شيئًا عن صحتك: تُحفظ كغيرها ولا تُرسل إلى أي مكان، إلا إذا طلبت بحثًا خاصًا بقرار. عندها تُرسل الأولويات التي تحددها، مع أماكن كل خيار وتواريخه والمكان الذي تأتي منه والذي تقصده بعد ذلك، إلى مزوّد الذكاء الاصطناعي المذكور أدناه؛ ولا يُرسل شيء قبل أن تضغط الزر."
+msgid "Undecided plans are private to you, unless you ask named people to compare the options with you: they then see the options and their routes, and nothing else. They never set off overlap emails. A priority about step-free access may say something about your health: it is kept like the rest and sent nowhere, unless you ask for research on a decision. Then the priorities you tick, with each option's places and dates and where you come from and go next, are sent to the AI provider named below; nothing is sent until you press the button."
+msgstr "الخطط غير المحسومة خاصة بك، إلا إذا طلبت من أشخاص محددين أن يقارنوا الخيارات معك: عندها يرون الخيارات ومساراتها ولا شيء غير ذلك. ولا تؤدي أبدًا إلى إرسال رسائل بريد عن التقاطعات. قد تكشف أولوية تتعلق بإمكانية الوصول دون درجات شيئًا عن صحتك: تُحفظ كغيرها ولا تُرسل إلى أي مكان، إلا إذا طلبت بحثًا خاصًا بقرار. عندها تُرسل الأولويات التي تحددها، مع أماكن كل خيار وتواريخه والمكان الذي تأتي منه والذي تقصده بعد ذلك، إلى مزوّد الذكاء الاصطناعي المذكور أدناه؛ ولا يُرسل شيء قبل أن تضغط الزر."
 
 #: travel/decide.py
 msgid "Undo the choice first, then bring this one back."

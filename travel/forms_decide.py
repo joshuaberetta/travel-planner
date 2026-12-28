@@ -82,6 +82,7 @@ class StopForm(PlacePickerMixin, forms.Form):
         required=False,
         min_value=1,
         max_value=366,
+        label=_l("Nights"),
         help_text=_l("Leave empty to share out what is left of the time."),
     )
     start_date = forms.DateField(required=False, widget=DATE_WIDGET, label=_l("Fixed from"))
