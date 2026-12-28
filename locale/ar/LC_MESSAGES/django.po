@@ -2076,15 +2076,15 @@ msgstr "بحسب %(plan)s، سيبلغ عدد أيامك في منطقة شنغ�
 msgid "By %(plan)s, you'd use %(days)s of your 90 days in the 180 days up to %(date)s. Counted from the stays in this app only. Not legal advice: check with the official source."
 msgstr "بحسب %(plan)s، ستستهلك %(days)s من أيامك الـ90 خلال 180 يومًا تنتهي في %(date)s. الحساب من الإقامات المسجلة في هذا التطبيق فقط. ليس هذا مشورة قانونية: يلزم التحقق من المصدر الرسمي."
 
-#: travel/models_costs.py
+#: travel/models.py travel/models_costs.py
 msgid "By amount"
 msgstr "بالمبلغ"
 
-#: travel/models_costs.py
+#: travel/models.py travel/models_costs.py
 msgid "By percentage"
 msgstr "بالنسبة المئوية"
 
-#: travel/models_costs.py
+#: travel/models.py travel/models_costs.py
 msgid "By shares"
 msgstr "بالحصص"
 
@@ -2966,6 +2966,10 @@ msgstr "كل تحقق يحتاج إلى رابط للمكان الذي قُرئ 
 msgid "Each check says what was looked at and what was found."
 msgstr "كل تحقق يذكر ما تم النظر فيه وما وُجد."
 
+#: travel/forms.py travel/models.py
+msgid "Each one's part"
+msgstr "حصة كل شخص"
+
 #: travel/costs.py
 msgid "Each part"
 msgstr "كل نصيب"
@@ -3172,7 +3176,7 @@ msgstr "الدخول والتأشيرات"
 msgid "Entry stamp"
 msgstr "ختم الدخول"
 
-#: travel/models_costs.py
+#: travel/models.py travel/models_costs.py
 msgid "Equally"
 msgstr "بالتساوي"
 
@@ -3393,9 +3397,17 @@ msgstr "في حالة الإقامة في المستشفى، أبلغ شركة �
 msgid "For a meal: the people it was for."
 msgstr "لوجبة: الأشخاص الذين كانت لهم."
 
+#: travel/forms.py
+msgid "For a quick split without names: 4 for you and three others. Each takes an equal part, yours counts as your spending and the rest is owed to you."
+msgstr "لتقسيم سريع بلا أسماء: 4 لك ولثلاثة آخرين. يتحمل كل واحد حصة متساوية، حصتك تُحتسب من إنفاقك والباقي مستحق لك."
+
 #: travel/forms_bucket.py
 msgid "For a range, such as 14 to 21 days."
 msgstr "لنطاق، مثل 14 إلى 21 يومًا."
+
+#: travel/forms.py
+msgid "For a split that isn't equal: a name and a number each, such as “me: 2, Alex: 1”. Shares, percentages or amounts, as chosen above."
+msgstr "لتقسيم غير متساوٍ: اسم ورقم لكل شخص، مثل «أنا: 2، Alex: 1». حصص أو نسب مئوية أو مبالغ، بحسب الاختيار أعلاه."
 
 #: travel/models.py
 msgid "For a table or a class."
@@ -5021,6 +5033,10 @@ msgstr "ميانمار"
 msgid "Name"
 msgstr "الاسم"
 
+#: travel/forms.py
+msgid "Name the people when someone else paid."
+msgstr "اذكر أسماء الأشخاص عندما يكون الدافع شخصاً آخر."
+
 #: travel/countries.py
 msgid "Namibia"
 msgstr "ناميبيا"
@@ -5534,6 +5550,11 @@ msgstr "ملاحظة"
 msgid "Noted as paid back."
 msgstr "سُجّل كمُسدَّد."
 
+#: travel/views_money.py
+#, python-format
+msgid "Noted: %(name)s won't pay that back. It counts as your own spending now."
+msgstr "سُجّل: %(name)s لن يسدّد ذلك. يُحتسب الآن من إنفاقك."
+
 #: travel/costs.py travel/forms_bucket.py travel/forms_decide.py
 #: travel/forms_json.py travel/pagedata_people.py
 msgid "Notes"
@@ -5898,6 +5919,10 @@ msgstr "أخرى"
 msgid "Other people on this trip (joint trips)."
 msgstr "أشخاص آخرون في هذه الرحلة (رحلات مشتركة)."
 
+#: travel/dashboard.py
+msgid "Others owe you"
+msgstr "آخرون مدينون لك"
+
 #: templates/legal/terms.html
 msgid "Others see your plans only at the level you choose. Private is the default."
 msgstr "لا يرى الآخرون خططك إلا بالمستوى الذي تختاره. والخصوصية هي الوضع الافتراضي."
@@ -6078,6 +6103,18 @@ msgstr "من أسمح لهم بمتابعتي"
 msgid "People I let follow me (at the level I chose)"
 msgstr "من أسمح لهم بمتابعتي (بالمستوى الذي اخترته)"
 
+#: travel/models.py travel/money.py
+msgid "People not named"
+msgstr "أشخاص بلا أسماء"
+
+#: travel/models.py
+msgid "People not named who paid you back"
+msgstr "أشخاص بلا أسماء سدّدوا لك"
+
+#: travel/models.py
+msgid "People not named who won't pay back"
+msgstr "أشخاص بلا أسماء لن يسدّدوا"
+
 #: travel/views_group.py
 #, python-format
 msgid "People on %(trip)s"
@@ -6087,6 +6124,10 @@ msgstr "المشاركون في %(trip)s"
 #, python-format
 msgid "People on “%(trip)s” see when, where and the reference, not the cost."
 msgstr "يرى المشاركون في «%(trip)s» الموعد والمكان والرقم المرجعي، لا التكلفة."
+
+#: travel/forms.py
+msgid "People who aren't named each take an equal part."
+msgstr "الأشخاص بلا أسماء يتحمل كل منهم حصة متساوية."
 
 #: templates/travel/email/reach_out.txt
 msgid "People you know near where you're going (from your private notes):"
@@ -7002,10 +7043,6 @@ msgstr "مشترك"
 msgid "Shared costs are part of Plus, and this trip's organiser isn't on it."
 msgstr "التكاليف المشتركة جزء من Plus، ومنظّم هذه الرحلة ليس مشتركًا فيها."
 
-#: travel/models.py
-msgid "Shared equally with these people; totals count your share. Only you see this: for a list you both see, use a shared pot."
-msgstr "يُقسَّم بالتساوي مع هؤلاء الأشخاص؛ وتحسب المجاميع حصتك. أنت وحدك تراه: لقائمة يراها كلاكما، استخدم صندوقًا مشتركًا."
-
 #: travel/pots.py
 msgid "Shared pots are part of Plus."
 msgstr "الصناديق المشتركة جزء من Plus."
@@ -7254,9 +7291,13 @@ msgstr "المُنفَق"
 msgid "Spice-island beaches and the old lanes of Stone Town."
 msgstr "شواطئ جزيرة التوابل والأزقة العتيقة في ستون تاون."
 
-#: travel/costs.py
+#: travel/costs.py travel/models.py
 msgid "Split"
 msgstr "التقسيم"
+
+#: travel/forms.py
+msgid "Split between how many, you included"
+msgstr "على كم شخص يُقسَّم، وأنت منهم"
 
 #: travel/costs.py
 msgid "Split equally, by shares, by percentage or by amount."
@@ -7689,9 +7730,17 @@ msgstr "هذا أقصى عدد من الميزانيات. احذف واحدة أ
 msgid "That is as many loans as fit. Remove one first."
 msgstr "هذا أقصى عدد من القروض. احذف واحداً أولاً."
 
+#: travel/forms.py
+msgid "That is fewer than you and the people you chose."
+msgstr "هذا أقل منك ومن الأشخاص الذين اخترتهم."
+
 #: travel/claims.py
 msgid "That is more files than one claim can hold."
 msgstr "هذا العدد من الملفات يفوق ما تتسع له مطالبة واحدة."
+
+#: travel/forms.py
+msgid "That is more people than share it without a name."
+msgstr "هذا أكثر من عدد المشاركين بلا أسماء."
 
 #: travel/claims.py
 msgid "That is more periods than a policy can have here."
@@ -8379,6 +8428,10 @@ msgid "The wildebeest migration crosses the Mara river."
 msgstr "تعبر قطعان النو المهاجرة نهر مارا."
 
 #: travel/models.py
+msgid "Their part won't come back: it counts as your own spending, in the month of the cost."
+msgstr "حصتهم لن تعود: تُحتسب من إنفاقك في شهر التكلفة."
+
+#: travel/models.py
 msgid "Their phone number"
 msgstr "رقم هاتفهم"
 
@@ -8733,6 +8786,10 @@ msgstr "أفضل 5"
 #: travel/leaderboard.py
 msgid "Top quarter"
 msgstr "الربع الأول"
+
+#: travel/models.py
+msgid "Totals count your share, and what they owe shows as owed to you. Only you see this: for a list you both see, use a shared pot."
+msgstr "تحتسب المجاميع حصتك، وما عليهم يظهر كمستحق لك. أنت فقط من يرى هذا: لقائمة يراها الجميع استخدم صندوقاً مشتركاً."
 
 #: travel/models.py
 msgid "Tours, guides or activities"
@@ -9563,6 +9620,10 @@ msgstr "مع"
 msgid "Withdrawn"
 msgstr "مسحوبة"
 
+#: travel/models.py
+msgid "Won't pay back"
+msgstr "لن يسدّد"
+
 #: travel/models.py travel/views_money.py
 msgid "Work"
 msgstr "عمل"
@@ -9594,6 +9655,10 @@ msgstr "هل يمكن أن أقيم عندك ليلة أو ليلتين؟"
 #: travel/assistant.py
 msgid "Write a question first."
 msgstr "اكتب سؤالًا أولًا."
+
+#: travel/forms.py
+msgid "Write each part as a name and a number, such as “me: 2, Alex: 1”."
+msgstr "اكتب كل حصة باسم ورقم، مثل «أنا: 2، Alex: 1»."
 
 #: travel/group.py
 msgid "Write something first."
@@ -10309,6 +10374,10 @@ msgstr "تعليمها كغير منجزة"
 #, python-format
 msgid "matches what you like: %(things)s"
 msgstr "يطابق ما يعجبك: %(things)s"
+
+#: travel/forms.py
+msgid "me"
+msgstr "أنا"
 
 #: travel/known.py
 msgid "met them"

@@ -1004,8 +1004,43 @@ class Expense(CodeMixin, models.Model):
         blank=True,
         related_name="+",
         help_text=_l(
-            "Shared equally with these people; totals count your share. Only you see "
-            "this: for a list you both see, use a shared pot."
+            "Totals count your share, and what they owe shows as owed to you. Only you "
+            "see this: for a list you both see, use a shared pot."
+        ),
+    )
+    # How it is divided: the same four ways as in a shared pot. Equally
+    # unless said; otherwise `split_parts` has each one's shares, percentage
+    # or amount, under "me" and each person's id.
+    split_mode = models.CharField(
+        _l("Split"),
+        max_length=8,
+        choices=[
+            ("equal", _l("Equally")),
+            ("shares", _l("By shares")),
+            ("percent", _l("By percentage")),
+            ("amount", _l("By amount")),
+        ],
+        default="equal",
+    )
+    # People sharing it who are not named: split 4 ways with three friends,
+    # without saying who. Always an equal part each.
+    split_unnamed = models.PositiveSmallIntegerField(_l("People not named"), default=0)
+    split_unnamed_back = models.PositiveSmallIntegerField(
+        _l("People not named who paid you back"), default=0
+    )
+    split_unnamed_lost = models.PositiveSmallIntegerField(
+        _l("People not named who won't pay back"), default=0
+    )
+    split_parts = models.JSONField(_l("Each one's part"), default=dict, blank=True)
+    # Won't pay their part back: it is the user's own spending after all, in
+    # the month of the cost.
+    lost_with = models.ManyToManyField(
+        Person,
+        blank=True,
+        related_name="+",
+        verbose_name=_l("Won't pay back"),
+        help_text=_l(
+            "Their part won't come back: it counts as your own spending, in the month of the cost."
         ),
     )
     trip = models.ForeignKey(

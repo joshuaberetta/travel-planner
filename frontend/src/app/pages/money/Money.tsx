@@ -31,7 +31,8 @@ interface Props {
     total: string; paid_back: string; mark_url: string; back: string;
     items: { id: number; date: string; description: string; amount: string; claimed: boolean; status: string; got?: string; work_for: string; details: string; receipts: number; edit_url: string }[];
   };
-  balances: { person: string; owes_you: boolean; size: string; items: number; settle_url: string }[];
+  balances: { person: string; owes_you: boolean; size: string; items: number; what: string; settle_url: string; edit_url: string }[];
+  split_owed?: string; split_owing?: string;
   balances_missing: number;
   /** Shared pots you're in; absent on a trip's or a claim's page. */
   pots?: { list: { title: string; url: string; people: string[] }[]; invitations?: { trip: string; by: string; url: string }[]; ended?: { title: string; lines: string[] }[]; can_start: boolean; new_url: string; pricing: string } | null;
@@ -219,16 +220,30 @@ export default function Money(p: Props) {
 
       {p.balances.length > 0 && (
         <>
-          <h2>{t("Settle up")}</h2>
-          <p className="muted small"><T text="From shared costs not yet settled, all years, in {home}." home={p.home} /></p>
+          <h2>{t("Split with friends")}</h2>
+          <p className="muted small">
+            <T text="From costs you split, not yet settled, all years, in {home}. Only your own part counts as your spending." home={p.home} />
+            {p.split_owed && <> <T text="Owed to you: {amount} {home}." amount={p.split_owed} home={p.home} /></>}
+            {p.split_owing && <> <T text="You owe: {amount} {home}, kept apart." amount={p.split_owing} home={p.home} /></>}
+          </p>
           <ul className="actions-list">
-            {p.balances.map((b) => (
-              <li key={b.settle_url} className="card">
-                <span>{b.owes_you ? t("{person} owes you", { person: b.person }) : t("You owe {person}", { person: b.person })}</span>
+            {p.balances.map((b, i) => (
+              <li key={i} className="card">
+                <span>{!b.settle_url ? t("Others owe you") : b.owes_you ? t("{person} owes you", { person: b.person }) : t("You owe {person}", { person: b.person })}{b.what && <span className="muted small"> · {b.what}</span>}</span>
                 <span className="amount">{b.size} {p.home}</span>
-                <span className="muted small">{tn("{n} item", "{n} items", b.items)}</span>
-                <PostButton to={b.settle_url} className="button secondary small"
-                  confirm={t("Mark everything with {person} as settled?", { person: b.person })}>{t("Mark settled")}</PostButton>
+                {b.settle_url
+                  ? (
+                    <>
+                      <span className="muted small">{tn("{n} item", "{n} items", b.items)}</span>
+                      <PostButton to={b.settle_url} className="button secondary small"
+                        confirm={t("Mark everything with {person} as settled?", { person: b.person })}>{t("Mark settled")}</PostButton>
+                      {b.owes_you && (
+                        <PostButton to={b.settle_url} data={{ lost: 1 }} className="link small"
+                          confirm={t("{person} won't pay this back? It then counts as your own spending, in the month of each cost.", { person: b.person })}>{t("Won't be paid back")}</PostButton>
+                      )}
+                    </>
+                  )
+                  : <a className="small" href={b.edit_url}>{t("Say who paid back")}</a>}
               </li>
             ))}
           </ul>

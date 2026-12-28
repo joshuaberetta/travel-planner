@@ -80,6 +80,43 @@ def booking_dict(b: Booking) -> dict:
     }
 
 
+def _split(e) -> dict:
+    """How a split cost is divided, in its currency: nothing when it is the
+    user's alone."""
+    others = list(e.split_with.all())
+    s = money.split_of(e, others)
+    if s is None or not e.actual:
+        return {}
+    cents = Decimal("0.01")
+    lost = {p.pk for p in e.lost_with.all()}
+    settled = {p.pk for p in e.settled_with.all()}
+    out = {
+        "mode": e.split_mode,
+        "your_part": str(s.mine.quantize(cents)),
+        "others": [
+            {
+                "id": p.pk,
+                "name": p.name,
+                "part": str(s.each[p.pk].quantize(cents)),
+                "state": "not paying back"
+                if p.pk in lost
+                else "settled"
+                if p.pk in settled
+                else "open",
+            }
+            for p in others
+        ],
+    }
+    if s.n_unnamed:
+        out["not_named"] = {
+            "people": s.n_unnamed,
+            "part_each": str(s.unnamed.quantize(cents)),
+            "paid_back": e.split_unnamed_back,
+            "not_paying_back": e.split_unnamed_lost,
+        }
+    return {"split": out, "not_paying_back_ids": sorted(lost)}
+
+
 def expense_dict(e: Expense) -> dict:
     return {
         "id": e.pk,
@@ -95,6 +132,7 @@ def expense_dict(e: Expense) -> dict:
         **_back(e),
         "paid_by_id": e.paid_by_id,
         "split_with_ids": sorted(p.pk for p in e.split_with.all()),
+        **_split(e),
         "trip_id": e.trip_id,
         "stay_id": e.stay_id,
         "booking_id": e.booking_id,
@@ -365,6 +403,12 @@ EXPENSE_ARGS = (
     "stay_id",
     "booking_id",
     "settled_with_ids",
+    "not_paying_back_ids",
+    "split_between",
+    "split_mode",
+    "split_parts",
+    "unnamed_paid_back",
+    "unnamed_not_paying_back",
     "notes",
     "purpose",
     "work_event",
@@ -733,7 +777,7 @@ def _get_budget(user, arguments: dict, channel="mcp") -> dict:
         ],
         "settle_up": [
             {
-                "person": {"id": b.person.pk, "name": b.person.name},
+                "person": {"id": b.person.pk if b.person else None, "name": b.name},
                 "they_owe_you": _money(b.amount) if b.owes_you else None,
                 "you_owe_them": None if b.owes_you else _money(b.size),
                 "expense_ids": b.expense_ids,
@@ -942,7 +986,44 @@ EXPENSE_PROPS = {
     "split_with_ids": {
         "type": "array",
         "items": {"type": "integer"},
-        "description": "People sharing it equally; totals count your share",
+        "description": "People sharing it (list_people), equally unless split_mode says "
+        "otherwise. Totals count the user's own part; what the others owe shows as owed "
+        "to the user (list_owed_to_me) until settled. Only the user sees it: for a list "
+        "both see, use a shared pot. Don't also add the same cost to a pot.",
+    },
+    "split_between": {
+        "type": "integer",
+        "description": "For a quick split without names: how many share it, the user "
+        "included (4 for the user and three others). People not named each take an equal "
+        "part, and the user must be the one who paid. Names can be given too "
+        "(split_with_ids); the rest stay unnamed.",
+    },
+    "split_mode": {
+        "type": "string",
+        "enum": ["equal", "shares", "percent", "amount"],
+        "description": "How it is divided, as in a shared pot. Default equal. Any other "
+        "needs split_parts, and everyone named.",
+    },
+    "split_parts": {
+        "type": "object",
+        "description": "For a split that isn't equal: each one's shares, percentage or "
+        'amount, under me and each person\'s id, such as {"me": 2, "17": 1}. '
+        "Percentages add up to 100 and amounts to the cost.",
+    },
+    "not_paying_back_ids": {
+        "type": "array",
+        "items": {"type": "integer"},
+        "description": "People in the split who won't pay their part back: it counts as "
+        "the user's own spending, in the month of the cost. Only when the user says so.",
+    },
+    "unnamed_paid_back": {
+        "type": "integer",
+        "description": "How many of the people not named have paid their part back",
+    },
+    "unnamed_not_paying_back": {
+        "type": "integer",
+        "description": "How many of the people not named won't pay their part back: "
+        "those parts count as the user's own spending",
     },
     "trip_id": {"type": "integer"},
     "stay_id": {"type": "integer"},

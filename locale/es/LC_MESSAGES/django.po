@@ -1960,15 +1960,15 @@ msgstr "Según %(plan)s, estarías en el espacio Schengen %(days)s días en los 
 msgid "By %(plan)s, you'd use %(days)s of your 90 days in the 180 days up to %(date)s. Counted from the stays in this app only. Not legal advice: check with the official source."
 msgstr "Según %(plan)s, usarías %(days)s de tus 90 días en los 180 días que terminan el %(date)s. Contado solo a partir de las estancias de esta aplicación. No es asesoramiento legal: compruébalo con la fuente oficial."
 
-#: travel/models_costs.py
+#: travel/models.py travel/models_costs.py
 msgid "By amount"
 msgstr "Por importe"
 
-#: travel/models_costs.py
+#: travel/models.py travel/models_costs.py
 msgid "By percentage"
 msgstr "Por porcentaje"
 
-#: travel/models_costs.py
+#: travel/models.py travel/models_costs.py
 msgid "By shares"
 msgstr "Por partes"
 
@@ -2846,6 +2846,10 @@ msgstr "Cada comprobación necesita un enlace al lugar donde se leyó, que empie
 msgid "Each check says what was looked at and what was found."
 msgstr "Cada comprobación dice qué se miró y qué se encontró."
 
+#: travel/forms.py travel/models.py
+msgid "Each one's part"
+msgstr "La parte de cada uno"
+
 #: travel/costs.py
 msgid "Each part"
 msgstr "Cada parte"
@@ -3052,7 +3056,7 @@ msgstr "Entrada y visados"
 msgid "Entry stamp"
 msgstr "Sello de entrada"
 
-#: travel/models_costs.py
+#: travel/models.py travel/models_costs.py
 msgid "Equally"
 msgstr "A partes iguales"
 
@@ -3273,9 +3277,17 @@ msgstr "Si te ingresan en un hospital, avisa a la aseguradora antes de que te de
 msgid "For a meal: the people it was for."
 msgstr "Para una comida: las personas para quienes fue."
 
+#: travel/forms.py
+msgid "For a quick split without names: 4 for you and three others. Each takes an equal part, yours counts as your spending and the rest is owed to you."
+msgstr "Para un reparto rápido sin nombres: 4 para ti y otras tres personas. Cada uno asume una parte igual, la tuya cuenta como gasto tuyo y el resto se te debe."
+
 #: travel/forms_bucket.py
 msgid "For a range, such as 14 to 21 days."
 msgstr "Para un intervalo, por ejemplo de 14 a 21 días."
+
+#: travel/forms.py
+msgid "For a split that isn't equal: a name and a number each, such as “me: 2, Alex: 1”. Shares, percentages or amounts, as chosen above."
+msgstr "Para un reparto desigual: un nombre y un número cada uno, por ejemplo «yo: 2, Alex: 1». Partes, porcentajes o importes, según lo elegido arriba."
 
 #: travel/models.py
 msgid "For a table or a class."
@@ -4893,6 +4905,10 @@ msgstr "Myanmar"
 msgid "Name"
 msgstr "Nombre"
 
+#: travel/forms.py
+msgid "Name the people when someone else paid."
+msgstr "Indica los nombres cuando haya pagado otra persona."
+
 #: travel/countries.py
 msgid "Namibia"
 msgstr "Namibia"
@@ -5406,6 +5422,11 @@ msgstr "Nota"
 msgid "Noted as paid back."
 msgstr "Anotado como devuelto."
 
+#: travel/views_money.py
+#, python-format
+msgid "Noted: %(name)s won't pay that back. It counts as your own spending now."
+msgstr "Anotado: %(name)s no lo devolverá. Ahora cuenta como gasto tuyo."
+
 #: travel/costs.py travel/forms_bucket.py travel/forms_decide.py
 #: travel/forms_json.py travel/pagedata_people.py
 msgid "Notes"
@@ -5766,6 +5787,10 @@ msgstr "Otro"
 msgid "Other people on this trip (joint trips)."
 msgstr "Otras personas en este viaje (viajes conjuntos)."
 
+#: travel/dashboard.py
+msgid "Others owe you"
+msgstr "Otros te deben"
+
 #: templates/legal/terms.html
 msgid "Others see your plans only at the level you choose. Private is the default."
 msgstr "Otras personas ven tus planes solo con el nivel que elijas. De forma predeterminada son privados."
@@ -5946,6 +5971,18 @@ msgstr "Personas a las que dejo seguirme"
 msgid "People I let follow me (at the level I chose)"
 msgstr "Personas a las que dejo seguirme (con el nivel que elegí)"
 
+#: travel/models.py travel/money.py
+msgid "People not named"
+msgstr "Personas sin nombre"
+
+#: travel/models.py
+msgid "People not named who paid you back"
+msgstr "Personas sin nombre que te han pagado"
+
+#: travel/models.py
+msgid "People not named who won't pay back"
+msgstr "Personas sin nombre que no pagarán"
+
 #: travel/views_group.py
 #, python-format
 msgid "People on %(trip)s"
@@ -5955,6 +5992,10 @@ msgstr "Personas en %(trip)s"
 #, python-format
 msgid "People on “%(trip)s” see when, where and the reference, not the cost."
 msgstr "Las personas de «%(trip)s» ven cuándo, dónde y la referencia, no el precio."
+
+#: travel/forms.py
+msgid "People who aren't named each take an equal part."
+msgstr "Las personas sin nombre asumen cada una una parte igual."
 
 #: templates/travel/email/reach_out.txt
 msgid "People you know near where you're going (from your private notes):"
@@ -6866,10 +6907,6 @@ msgstr "Compartido"
 msgid "Shared costs are part of Plus, and this trip's organiser isn't on it."
 msgstr "Los gastos compartidos forman parte de Plus, y quien organiza este viaje no tiene ese plan."
 
-#: travel/models.py
-msgid "Shared equally with these people; totals count your share. Only you see this: for a list you both see, use a shared pot."
-msgstr "Compartido a partes iguales con estas personas; los totales cuentan tu parte. Solo tú lo ves: para una lista que veáis los dos, usa un bote compartido."
-
 #: travel/pots.py
 msgid "Shared pots are part of Plus."
 msgstr "Los botes comunes forman parte de Plus."
@@ -7118,9 +7155,13 @@ msgstr "Gastado"
 msgid "Spice-island beaches and the old lanes of Stone Town."
 msgstr "Playas de la isla de las especias y las callejuelas antiguas de Stone Town."
 
-#: travel/costs.py
+#: travel/costs.py travel/models.py
 msgid "Split"
 msgstr "Reparto"
+
+#: travel/forms.py
+msgid "Split between how many, you included"
+msgstr "Entre cuántas personas se reparte, contigo"
 
 #: travel/costs.py
 msgid "Split equally, by shares, by percentage or by amount."
@@ -7553,9 +7594,17 @@ msgstr "Ya no caben más presupuestos. Quita uno primero."
 msgid "That is as many loans as fit. Remove one first."
 msgstr "Ya no caben más préstamos. Quita uno primero."
 
+#: travel/forms.py
+msgid "That is fewer than you and the people you chose."
+msgstr "Son menos que tú y las personas elegidas."
+
 #: travel/claims.py
 msgid "That is more files than one claim can hold."
 msgstr "Son más archivos de los que caben en una reclamación."
+
+#: travel/forms.py
+msgid "That is more people than share it without a name."
+msgstr "Son más personas de las que lo comparten sin nombre."
 
 #: travel/claims.py
 msgid "That is more periods than a policy can have here."
@@ -8243,6 +8292,10 @@ msgid "The wildebeest migration crosses the Mara river."
 msgstr "La migración de los ñus cruza el río Mara."
 
 #: travel/models.py
+msgid "Their part won't come back: it counts as your own spending, in the month of the cost."
+msgstr "Su parte no volverá: cuenta como gasto tuyo, en el mes del gasto."
+
+#: travel/models.py
 msgid "Their phone number"
 msgstr "Su número de teléfono"
 
@@ -8589,6 +8642,10 @@ msgstr "Top 5"
 #: travel/leaderboard.py
 msgid "Top quarter"
 msgstr "Primer cuarto"
+
+#: travel/models.py
+msgid "Totals count your share, and what they owe shows as owed to you. Only you see this: for a list you both see, use a shared pot."
+msgstr "Los totales cuentan tu parte, y lo que deben aparece como debido a ti. Solo tú lo ves: para una lista que veáis todos, usa un bote compartido."
 
 #: travel/models.py
 msgid "Tours, guides or activities"
@@ -9419,6 +9476,10 @@ msgstr "Con"
 msgid "Withdrawn"
 msgstr "Retirada"
 
+#: travel/models.py
+msgid "Won't pay back"
+msgstr "No pagará"
+
 #: travel/models.py travel/views_money.py
 msgid "Work"
 msgstr "Trabajo"
@@ -9450,6 +9511,10 @@ msgstr "¿Habría alguna posibilidad de quedarme en tu casa una noche o dos?"
 #: travel/assistant.py
 msgid "Write a question first."
 msgstr "Escribe primero una pregunta."
+
+#: travel/forms.py
+msgid "Write each part as a name and a number, such as “me: 2, Alex: 1”."
+msgstr "Escribe cada parte con un nombre y un número, por ejemplo «yo: 2, Alex: 1»."
 
 #: travel/group.py
 msgid "Write something first."
@@ -10165,6 +10230,10 @@ msgstr "marcarla como no hecha"
 #, python-format
 msgid "matches what you like: %(things)s"
 msgstr "encaja con lo que te gusta: %(things)s"
+
+#: travel/forms.py
+msgid "me"
+msgstr "yo"
 
 #: travel/known.py
 msgid "met them"
