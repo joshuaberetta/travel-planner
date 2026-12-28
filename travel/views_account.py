@@ -13,7 +13,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import account_data, billing, forms_json
+from . import account_data, billing, forms_json, language
 from .models import Subscription
 from .pages import render_page
 
@@ -59,7 +59,8 @@ def delete_account(request):
         account_data.delete_account(user)
         logout(request)
         messages.success(request, _("Your account and everything in it is deleted."))
-        return redirect("account_login")
+        # Their choice of language went with the profile: the next page keeps to it.
+        return language.remember(redirect("account_login"), language.current())
     return render_page(
         request,
         "account/Delete",

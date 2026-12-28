@@ -146,6 +146,16 @@ def _sorted(lines) -> list[Budget]:
     )
 
 
+def lines_for(user, name) -> list[Budget]:
+    """The budget lines that hold one of the user's own categories now: this
+    month's, and any trip's."""
+    said = str(name).casefold()
+    trips = Budget.objects.filter(
+        owner=user, trip__isnull=False, amount__isnull=False, own_category__iexact=name
+    ).select_related("trip")
+    return [b for b in monthly(user) if b.own_category.casefold() == said] + list(trips)
+
+
 def trips_with(user) -> list:
     """The user's trips that have a budget, newest first."""
     ids = (
@@ -164,6 +174,18 @@ def trips_with(user) -> list:
 # What people put between thousands, besides , and . (the last is the Arabic sign).
 GROUPING = " \u00a0\u202f\u2009'\u2019\u066c"
 ARABIC_DIGITS = {0x0660 + i: str(i) for i in range(10)} | {0x06F0 + i: str(i) for i in range(10)}
+
+
+def read_ratio(value) -> Decimal | None:
+    """A rate or a number of hours as typed: "0,85" and "0.85" are the same,
+    and three digits after the sign are still decimals. With both signs, or
+    one more than once, it is read as an amount is."""
+    text = str(value or "").strip().translate(ARABIC_DIGITS).replace("\u066b", ".")
+    for sign in GROUPING:
+        text = text.replace(sign, "")
+    if re.fullmatch(r"\d+([.,]\d+)?", text):
+        return Decimal(text.replace(",", "."))
+    return read_amount(text)
 
 
 def read_amount(value) -> Decimal | None:
@@ -242,9 +264,10 @@ def _currency(user, value) -> str:
     return code
 
 
-def category_of(user, name) -> tuple[str, str]:
+def category_of(user, name, trip=None) -> tuple[str, str]:
     """What a name stands for: (fixed category, own category). Both empty
-    for the overall budget."""
+    for the overall budget. One the user has taken off their list still
+    counts where this budget has a line for it."""
     name = " ".join(str(name or "").split())
     if not name:
         return "", ""
@@ -253,6 +276,11 @@ def category_of(user, name) -> tuple[str, str]:
         return fixed, ""
     known = {n.casefold(): n for n in money.own_categories(user)}
     own = known.get(name.casefold())
+    if not own:
+        lines = for_trip(user, trip) if trip is not None else monthly(user)
+        own = next(
+            (b.own_category for b in lines if b.own_category.casefold() == name.casefold()), None
+        )
     if not own:
         if known:
             raise BudgetError(
@@ -269,7 +297,7 @@ def category_of(user, name) -> tuple[str, str]:
 @transaction.atomic
 def save_line(user, amount, currency="", category="", trip=None) -> Budget:
     """Set one line: the overall budget, or one category's."""
-    fixed, own = category_of(user, category)
+    fixed, own = category_of(user, category, trip)
     amount, currency = _amount(amount), _currency(user, currency)
     _whole(amount, currency)
     if trip is not None:
@@ -299,7 +327,7 @@ def save_line(user, amount, currency="", category="", trip=None) -> Budget:
 def remove_line(user, category="", trip=None) -> bool:
     """Take one line away. A monthly one stops with this month; what it was
     in earlier months stays."""
-    fixed, own = category_of(user, category)
+    fixed, own = category_of(user, category, trip)
     if trip is not None:
         gone, _by = Budget.objects.filter(
             owner=user, trip=trip, category=fixed, own_category__iexact=own
@@ -336,7 +364,7 @@ def save_all(user, lines, currency="", trip=None) -> list[Budget]:
     for name, amount in lines:
         if amount is None or str(amount).strip() == "":
             continue
-        wanted[category_of(user, name)] = _amount(amount)
+        wanted[category_of(user, name, trip)] = _amount(amount)
     if len(wanted) > MAX_LINES:
         raise BudgetError(_("That is as many budget lines as fit. Remove one first."))
     have = for_trip(user, trip) if trip is not None else monthly(user)

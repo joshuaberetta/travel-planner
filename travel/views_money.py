@@ -199,7 +199,7 @@ def money_overview(request):
             "kind": r.kind,
             "comes_back": r.comes_back,
             "owed": r.owed_back,
-            "claim": r.expense.get_claim_display() if r.claim and r.expense else "",
+            "claim": str(Expense.Claim(r.claim).label) if r.claim and r.expense else "",
             # What of it was for others: the part first, then what it cost.
             "given": (
                 _("%(kind)s: %(part)s of %(cost)s")
@@ -793,8 +793,19 @@ def expense_kind(request, pk):
         return redirect("travel:expense_edit", expense.code)
     messages.success(
         request,
-        _("“%(what)s” is a work expense now: owed back, and out of your spending.")
-        % {"what": expense.description}
+        (
+            _(
+                "“%(what)s” is a work expense now: %(part)s %(currency)s of it is owed back, "
+                "and the rest stays in your spending."
+            )
+            if expense.work_part and expense.work_part != expense.actual
+            else _("“%(what)s” is a work expense now: owed back, and out of your spending.")
+        )
+        % {
+            "what": expense.description,
+            "part": pagedata.amount(expense.work_part or 0, expense.currency),
+            "currency": expense.currency,
+        }
         if kind == money.WORK
         else _("“%(what)s” is only yours now, and counts in your spending.")
         % {"what": expense.description},
@@ -909,7 +920,17 @@ def categories(request):
         if done["added"]:
             messages.success(request, _("Added “%(name)s”.") % {"name": done["added"][0]})
         elif done["removed"]:
-            messages.success(request, _("Took “%(name)s” off.") % {"name": done["removed"][0]})
+            name = done["removed"][0]
+            messages.success(request, _("Took “%(name)s” off.") % {"name": name})
+            if budgets.lines_for(user, name):
+                messages.info(
+                    request,
+                    _(
+                        "“%(name)s” still has a line in a budget. It stays there until you "
+                        "remove it on the budget's page."
+                    )
+                    % {"name": name},
+                )
         elif add:
             messages.info(request, _("That one is there already."))
         return redirect("travel:money_categories")

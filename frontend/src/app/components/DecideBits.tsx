@@ -67,7 +67,7 @@ export function Facts({ checks: c, decision, hasNationality, compact }: { checks
     rows.push({
       key: "hop", label: t("Longest leg"), flag: c.over_flight ? "bad" : undefined,
       value: <>{c.longest_hop.between}{c.longest_hop.hours !== null && `, ${t("about {hours} h in the air", { hours: c.longest_hop.hours })}`}
-        {c.over_flight && <> · <T text="over your {max_flight_hours} h limit" max_flight_hours={decision.max_flight_hours} /></>}</>,
+        {c.over_flight && <> · <T text="over your {max_flight_hours} h limit" max_flight_hours={number(decision.max_flight_hours ?? 0)} /></>}</>,
     });
   }
   if (c.cost !== null) {

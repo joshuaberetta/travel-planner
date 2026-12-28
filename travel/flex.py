@@ -4,12 +4,14 @@ offers of a handoff board, and empty until somebody has asked: an unknown
 must never read as a no."""
 
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
+
+from .language import amount
 
 CLOCK = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 PARTS = ("early_checkin", "late_checkout")
@@ -82,14 +84,16 @@ def clean(data: dict, error=ValueError) -> dict:
             out[name] = value
         name = f"{part}_fee"
         if name in data:
-            raw = str(data[name] if data[name] is not None else "").replace(",", "").strip()
-            if not raw:
+            raw = data[name]
+            if raw is None or not str(raw).strip():
                 out[name] = None
                 continue
-            try:
-                fee = Decimal(raw).quantize(Decimal("0.01"))
-            except (InvalidOperation, ValueError):
-                raise error(f"{name} must be a number, like 20 or 0.") from None
+            from .budgets import read_amount  # not at the top: budgets reads the models
+
+            fee = read_amount(raw)
+            if fee is None:
+                raise error(f"{name} must be a number, like 20 or 0.")
+            fee = fee.quantize(Decimal("0.01"))
             if not 0 <= fee < Decimal("10000000000"):
                 raise error(f"{name} must be zero or more.")
             out[name] = fee
@@ -121,6 +125,10 @@ def lines(obj, currency: str = "", fees: bool = True) -> list[str]:
         if time:
             bits.append(when % {"time": time})
         if fees and fee is not None:
-            bits.append(_("free") if fee == 0 else f"{fee.normalize():f} {currency}".strip())
+            bits.append(
+                _("free")
+                if fee == 0
+                else f"{amount(fee, 0 if fee == int(fee) else 2)} {currency}".strip()
+            )
         out.append(f"{label}: {', '.join(bits)}")
     return out

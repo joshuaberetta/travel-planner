@@ -174,7 +174,7 @@ def booking_row(b, *, readonly: bool = False, context: bool = False) -> dict:
         if b.cancel_by:
             row["cancel_by"] = write(b.local_cancel_by, "D j M Y, H:i T")
         if b.cost is not None:
-            row["cost"] = f"{b.cost} {b.currency}"
+            row["cost"] = f"{money_amount(b.cost, b.currency)} {b.currency}"
             row["track_url"] = url("expense_create") + f"?booking={b.pk}"
     if context:
         if b.stay:

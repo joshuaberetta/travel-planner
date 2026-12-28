@@ -1,5 +1,6 @@
 import re
 from datetime import date, datetime
+from decimal import Decimal
 from zoneinfo import ZoneInfo, available_timezones
 
 from django import forms
@@ -13,6 +14,7 @@ from . import access, countries, flex, overlaps
 from .currencies import CURRENCIES
 from .dates import day_month, short_date
 from .geocoding import get_or_create_place
+from .language import amount, current
 from .models import (
     Booking,
     Bucket,
@@ -446,12 +448,40 @@ class AmountField(forms.DecimalField):
     def to_python(self, value):
         from .budgets import read_amount
 
-        text = str(value or "").strip()
-        if text and not text.startswith("-"):
-            read = read_amount(text)
+        if isinstance(value, str) and not value.strip().startswith("-"):
+            read = read_amount(value)
             if read is not None:
                 value = str(read)
         return super().to_python(value)
+
+    def prepare_value(self, value):
+        """A saved amount, filled in as the reader writes it: 1.200 or 12,50 in Spanish."""
+        if isinstance(value, Decimal):
+            return amount(value, 0 if value == value.to_integral_value() else 2)
+        return value
+
+
+class RatioField(forms.DecimalField):
+    """A number that is not an amount, such as a rate or a time in hours: one
+    sign is always the decimal sign, so "1,085" is a little over one."""
+
+    widget = forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"})
+
+    def to_python(self, value):
+        from .budgets import read_ratio
+
+        if isinstance(value, str) and not value.strip().startswith("-"):
+            read = read_ratio(value)
+            if read is not None:
+                value = str(read)
+        return super().to_python(value)
+
+    def prepare_value(self, value):
+        if isinstance(value, Decimal):
+            places = max(0, -value.normalize().as_tuple().exponent)
+            text = f"{value:.{places}f}"
+            return text.replace(".", ",") if current() in ("fr", "es") else text
+        return value
 
 
 class BookingForm(forms.ModelForm):
@@ -469,7 +499,10 @@ class BookingForm(forms.ModelForm):
 
     class Meta:
         model = Booking
-        field_classes = {"cost": AmountField, "refund": AmountField}
+        field_classes = {
+            name: AmountField
+            for name in ("cost", "refund", "early_checkin_fee", "late_checkout_fee")
+        }
         fields = [
             "kind",
             "title",
@@ -724,7 +757,8 @@ class ExpenseForm(forms.ModelForm):
         model = Expense
         # Text boxes read as amounts are typed: a number box drops the comma.
         field_classes = {
-            name: AmountField for name in ("work_part", "back_part", "back_got", "charged")
+            **{n: AmountField for n in ("work_part", "back_part", "back_got", "charged")},
+            "rate": RatioField,
         }
         fields = [
             "description",
