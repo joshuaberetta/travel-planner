@@ -71,7 +71,7 @@ export default function Policy({ policy, templates, back, self }: Props) {
           </section>
           <section className="card">
             <h2>{policy.template_name}</h2>
-            <p className="muted small">{t("Checklist version {version}. Source: {source}. Last checked {date}.", { version: policy.version, source: policy.source, date: policy.checked })}</p>
+            <p className="muted small">{t("Checklist version {version}. Source: {source}. Last checked {date}.", { version: policy.version, source: policy.source.replace(/[.。]\s*$/, ""), date: policy.checked })}</p>
             {policy.template_notes.length > 0 && <ul className="small">{policy.template_notes.map((n) => <li key={n}>{n}</li>)}</ul>}
           </section>
           <p><PostButton to={self} className="link danger" data={{ do: "delete" }} confirm={t("Delete your policy and its periods? Your claims stay.")}>{t("Delete this policy")}</PostButton></p>

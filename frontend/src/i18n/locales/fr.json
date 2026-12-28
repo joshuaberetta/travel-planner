@@ -1105,6 +1105,8 @@
  "Now": "Maintenant",
  "Now: only yours. It counts in your own spending.": "Actuellement : rien qu'à vous. Elle compte dans vos propres dépenses.",
  "Now: work. Only you see it. If it is paid back, it shows as owed back and not as your spending.": "Actuellement : professionnelle. Vous seul la voyez. Si elle est remboursée, elle apparaît comme due et non dans vos dépenses.",
+ "Now: yours, split with others. Your own part counts in your spending.": "Actuellement : à vous, partagée avec d’autres. Votre propre part compte dans vos dépenses.",
+ "Now: yours, to be paid back. What comes back shows as owed to you, not as your spending.": "Actuellement : à vous, à rembourser. Ce qui doit revenir apparaît comme dû, et non comme votre dépense.",
  "Nowhere yet.": "Nulle part pour l’instant.",
  "Nowhere you haven't been.": "Aucun endroit que vous ne connaissiez déjà.",
  "Nowhere {name} hasn't been.": "Aucun endroit que {name} ne connaisse déjà.",
@@ -1209,8 +1211,8 @@
  "Paid back: {claim}": "Remboursements : {claim}",
  "Paid by": "Payé par",
  "Paid by the insurer": "Remboursé par l’assureur",
- "Paid on": "Remboursée le",
- "Paid {amount} {currency}": "Remboursé : {amount} {currency}",
+ "Paid on": "Payé le",
+ "Paid {amount} {currency}": "Payé : {amount} {currency}",
  "Paperwork": "Formalités",
  "Part {n} of {total}": "Partie {n} sur {total}",
  "Parts of the journey": "Étapes du trajet",
@@ -1632,6 +1634,7 @@
  "The assistant isn't set up on this server.": "L’assistant n’est pas configuré sur ce serveur.",
  "The balance and totals are in one currency. Each cost keeps the amount and currency it was entered in.": "Le solde et les totaux sont dans une seule devise. Chaque dépense garde le montant et la devise saisis.",
  "The categories add up to {amount} {currency} more than the total.": "Les catégories dépassent le total de {amount} {currency}.",
+ "The checklist": "La liste des documents",
  "The checkout didn't open. Check that nothing is blocking paddle.com, then try again.": "La page de paiement ne s’est pas ouverte. Vérifiez que rien ne bloque paddle.com, puis réessayez.",
  "The city you set has run out: nothing is shown.": "La ville choisie a expiré : rien n’est affiché.",
  "The claim is over. Its documents stay until you say otherwise.": "La demande est terminée. Ses documents restent tant que vous n’en décidez pas autrement.",
@@ -2323,7 +2326,6 @@
  "{category} is nearly used": "{category} : presque épuisé",
  "{category} is over": "{category} : dépassé",
  "{city}, {country}": "{city}, {country}",
- "{complete} complete, {incomplete} incomplete, {missing} missing": "{complete} complets, {incomplete} incomplets, {missing} manquants",
  "{country} comes from a city you added, so it stays.": "{country} : ce pays vient d’une ville que vous avez ajoutée et reste donc dans la liste.",
  "{country} comes from a trip in your plans, so it stays.": "{country} : ce pays vient d’un voyage de vos projets et reste donc dans la liste.",
  "{counts} for you": "{counts} pour vous",
@@ -2442,6 +2444,16 @@
   "one": "{n} jour sans rien de prévu",
   "other": "{n} jours sans rien de prévu"
  },
+ "{n} documents complete": {
+  "many": "{n} documents complets",
+  "one": "{n} document complet",
+  "other": "{n} documents complets"
+ },
+ "{n} documents missing": {
+  "many": "{n} documents manquants",
+  "one": "{n} document manquant",
+  "other": "{n} documents manquants"
+ },
  "{n} dropped": {
   "many": "{n} abandonnées",
   "one": "{n} abandonnée",
@@ -2473,6 +2485,11 @@
   "other": "{n} idées tranchées"
  },
  "{n} in the last 30 days": "{n} ces 30 derniers jours",
+ "{n} incomplete documents": {
+  "many": "{n} documents incomplets",
+  "one": "{n} document incomplet",
+  "other": "{n} documents incomplets"
+ },
  "{n} invited": {
   "many": "{n} personnes invitées",
   "one": "{n} personne invitée",

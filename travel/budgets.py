@@ -161,7 +161,9 @@ def trips_with(user) -> list:
 # --- Saving ----------------------------------------------------------------------
 
 
-GROUPING = " \u00a0\u202f\u2009'\u2019"  # what people put between thousands, besides , and .
+# What people put between thousands, besides , and . (the last is the Arabic sign).
+GROUPING = " \u00a0\u202f\u2009'\u2019\u066c"
+ARABIC_DIGITS = {0x0660 + i: str(i) for i in range(10)} | {0x06F0 + i: str(i) for i in range(10)}
 
 
 def read_amount(value) -> Decimal | None:
@@ -175,9 +177,15 @@ def read_amount(value) -> Decimal | None:
     if isinstance(value, (int, float, Decimal)) and not isinstance(value, bool):
         text = str(value)
         return Decimal(text) if re.fullmatch(r"\d+(\.\d+)?", text) else None
-    text = str(value or "").strip()
+    text = str(value or "").strip().translate(ARABIC_DIGITS)
     for sign in GROUPING:
         text = text.replace(sign, "")
+    if "\u066b" in text:
+        # The Arabic decimal sign says which part is which.
+        whole, _sep, cents = text.partition("\u066b")
+        whole = whole.replace(",", "").replace(".", "")
+        ok = whole.isdigit() and cents.isdigit() and whole.isascii() and cents.isascii()
+        return Decimal(f"{whole}.{cents}") if ok else None
     if not re.fullmatch(r"\d[\d.,]*", text) or text[-1] in ".,":
         return None
     signs = [c for c in text if c in ".,"]
@@ -447,6 +455,15 @@ def status(user, trip=None, month: date | None = None, lines=None) -> Status | N
     out.coming_back = sum(
         (r.actual_home for r in rows if r.converted and r.owed_back and r.actual_home), ZERO
     )
+    # And what friends still owe on costs split with them, as Money counts it.
+    out.coming_back += sum(
+        (
+            r.actual_home / r.share * money.open_fraction(r.expense)
+            for r in rows
+            if r.expense and r.converted and r.actual_home and 0 < r.share < 1 and not r.comes_back
+        ),
+        ZERO,
+    ).quantize(Decimal("0.01"))
     fixed = {b.category for b in lines if b.category and not b.own_category}
     own = {b.own_category.casefold() for b in lines if b.own_category}
     parents = _parents(user, [b.own_category for b in lines if b.own_category])

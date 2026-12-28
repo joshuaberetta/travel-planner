@@ -774,6 +774,11 @@ msgstr "%(what)s: aún sin comprobar."
 
 #: travel/claims.py
 #, python-format
+msgid "%(what)s: that amount isn't a number."
+msgstr "%(what)s: ese importe no es un número."
+
+#: travel/claims.py
+#, python-format
 msgid "%(who)s%(what)s missing."
 msgstr "%(who)sFalta: %(what)s."
 
@@ -1454,7 +1459,7 @@ msgstr "Costa Amalfitana y Nápoles"
 msgid "American Samoa"
 msgstr "Samoa Americana"
 
-#: travel/costs.py
+#: travel/claims.py travel/costs.py
 msgid "Amount"
 msgstr "Importe"
 
@@ -4585,9 +4590,13 @@ msgid_plural "Left %(count)s of your own as they were."
 msgstr[0] "Se dejó %(count)s valoración tuya como estaba."
 msgstr[1] "Se dejaron %(count)s valoraciones tuyas como estaban."
 
-#: travel/forms.py travel/models.py
+#: travel/models.py
 msgid "Left empty: all of it."
 msgstr "Si lo dejas vacío: todo."
+
+#: travel/forms.py
+msgid "Left empty: all of it. On a split cost: the parts that won't be paid back."
+msgstr "Si lo dejas vacío: todo. En un gasto repartido: las partes que no te devolverán."
 
 #: travel/pagedata_people.py
 #, python-format
@@ -5526,6 +5535,10 @@ msgstr "Sin comprobar: introduce el último día legal según el sello o el visa
 msgid "Not decided."
 msgstr "Sin decidir."
 
+#: travel/forms.py
+msgid "Not for others"
+msgstr "No es para otros"
+
 #: travel/pots.py
 #, python-format
 msgid "Not in the pot yet: %(names)s. Everyone on the trip's costs has to be."
@@ -6037,6 +6050,10 @@ msgstr "Te lo devuelven"
 msgid "Paid by"
 msgstr "Pagado por"
 
+#: travel/claims.py
+msgid "Paid by the insurer"
+msgstr "Pagado por la aseguradora"
+
 #: travel/countries.py
 msgid "Pakistan"
 msgstr "Pakistán"
@@ -6522,7 +6539,7 @@ msgstr "Reembolsar el último pago"
 msgid "Refunds"
 msgstr "Reembolsos"
 
-#: travel/models_claims.py
+#: travel/claims.py travel/models_claims.py
 msgid "Refused"
 msgstr "Rechazada"
 
@@ -7711,10 +7728,6 @@ msgstr "Ese importe es demasiado grande para un presupuesto."
 #: travel/costs.py travel/loans.py
 msgid "That amount is too large."
 msgstr "Ese importe es demasiado alto."
-
-#: travel/claims.py
-msgid "That amount isn't a number."
-msgstr "Ese importe no es un número."
 
 #: travel/costs.py
 msgid "That booking has no price yet. Add its cost and currency first."

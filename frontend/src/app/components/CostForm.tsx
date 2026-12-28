@@ -24,7 +24,13 @@ export interface CostFormData {
 const num = (text: string) => { const n = Number(String(text).replace(",", ".")); return Number.isFinite(n) ? n : 0; };
 /** The total as the server will read it: "1.500" and "1 500" are fifteen hundred, "1.500,50" too. */
 export function readAmount(text: string): number {
-  const s = String(text).replace(/[\s\u00a0\u202f'’٬]/g, "");
+  let s = String(text).replace(/[\s\u00a0\u202f'’٬]/g, "").replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+  if (s.includes("٫")) {
+    // The Arabic decimal sign says which part is which.
+    const [whole, cents] = [s.slice(0, s.indexOf("٫")).replace(/[.,]/g, ""), s.slice(s.indexOf("٫") + 1)];
+    return /^\d+$/.test(whole) && /^\d+$/.test(cents) ? Number(`${whole}.${cents}`) : 0;
+  }
+  s = s.trim();
   if (!/^\d[\d.,]*$/.test(s) || /[.,]$/.test(s)) return 0;
   const signs = s.match(/[.,]/g) ?? [];
   if (signs.length === 0) return Number(s);
@@ -37,7 +43,8 @@ export function readAmount(text: string): number {
 }
 /** One person's part: an amount is read as the total is; shares and percentages are plain numbers. */
 const part = (mode: string, text: string) => (mode === "amount" ? readAmount(text ?? "") : num(text));
-const money = (n: number) => number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Grouped always, as the server writes amounts: Spanish leaves four digits ungrouped otherwise.
+const money = (n: number) => number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" } as Intl.NumberFormatOptions);
 
 export function CostForm({ form, action, errors, submit, receiptsLeft, extra, duplicate }: {
   form: CostFormData; action: string; errors: string[]; submit: string; receiptsLeft: number; extra?: Record<string, string>; duplicate?: string[];

@@ -26,7 +26,7 @@ export default function Clinic({ title, visits, whole, exclusions, desk, urls }:
           {v.items.map((i) => <ItemCard key={i.id} item={i} to={urls.self} upload={urls.upload} clinic />)}
           {v.payments.map((p) => (
             <div key={p.id}>
-              <h3>{t("Paid {amount} {currency}", { amount: p.amount, currency: p.currency })}</h3>
+              <h3>{t("Paid {amount} {currency}", { amount: p.shown ?? p.amount, currency: p.currency })}</h3>
               {p.items.map((i) => <ItemCard key={i.id} item={i} to={urls.self} upload={urls.upload} clinic />)}
             </div>
           ))}

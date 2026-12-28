@@ -6,7 +6,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
 from . import group
-from .forms import DATE_WIDGET, DatePrecisionMixin, PlacePickerMixin
+from .forms import DATE_WIDGET, AmountField, DatePrecisionMixin, PlacePickerMixin
 from .geocoding import get_or_create_place
 from .models import DatePrecision
 from .models_group import TripIdea, TripMember, TripStop, TripTask
@@ -184,6 +184,7 @@ class MeForm(forms.ModelForm):
 
     class Meta:
         model = TripMember
+        field_classes = {"budget_amount": AmountField}
         fields = [
             "join_start",
             "join_end",

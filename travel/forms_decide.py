@@ -4,7 +4,7 @@ from django import forms
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
-from .forms import DATE_WIDGET, PlacePickerMixin
+from .forms import DATE_WIDGET, AmountField, PlacePickerMixin
 from .geocoding import get_or_create_place
 from .models_decide import Decision, Option
 
@@ -12,6 +12,7 @@ from .models_decide import Decision, Option
 class DecisionForm(forms.ModelForm):
     class Meta:
         model = Decision
+        field_classes = {"budget": AmountField}
         fields = [
             "title",
             "start_date",
@@ -66,6 +67,7 @@ class DecisionForm(forms.ModelForm):
 class OptionForm(forms.ModelForm):
     class Meta:
         model = Option
+        field_classes = {"cost": AmountField}
         fields = ["title", "notes", "cost"]
         labels = {"title": _l("Name"), "notes": _l("Notes"), "cost": _l("Rough cost in all")}
         help_texts = {

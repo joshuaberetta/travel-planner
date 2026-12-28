@@ -47,6 +47,9 @@ def set_work(user, expense, work: bool, channel="web", work_for=None) -> Expense
         # named budget that leaves paid-back costs out, it stays counted there.
         kept = expense.bucket_id and not expense.bucket.counts_back
         data = {"is_work": work, "claim": Claim.REIMBURSABLE if work and not kept else ""}
+        if work and expense.claim and expense.back_part and not expense.work_part:
+            # Only a part was said to come back: that part is the work part.
+            data["work_part"] = expense.back_part
     if work and work_for is not None and name_for(user, work_for) != expense.work_for:
         data["work_for"] = name_for(user, work_for)
     return services.save_expense(user, data, expense, channel) if data else expense
