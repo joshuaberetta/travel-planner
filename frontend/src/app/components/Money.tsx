@@ -19,7 +19,7 @@ export function MoneySummary({ totals: sums }: { totals: TotalsData }) {
           <div className="card stat"><span className="muted small">{t("Planned")}</span><strong>{sums.planned} {sums.home}</strong>
             <span className="muted small">{sums.over_planned ? t("{amount} more than planned", { amount: sums.over }) : t("{amount} of it not spent", { amount: sums.remaining })}</span></div>
         )}
-        {sums.owed && <div className="card stat"><span className="muted small">{t("Work, to be paid back")}</span><strong>{sums.owed} {sums.home}</strong></div>}
+        {sums.owed && <div className="card stat"><span className="muted small">{t("Coming back, not counted")}</span><strong>{sums.owed} {sums.home}</strong></div>}
       </div>
       {sums.not_converted > 0 && (
         <p className="small error">{tn("{n} item left out: no exchange rate available right now.", "{n} items left out: no exchange rate available right now.", sums.not_converted)}</p>

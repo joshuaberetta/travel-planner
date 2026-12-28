@@ -2,6 +2,7 @@
 25 December 2026, and Ana's home currency is the one her costs are in."""
 
 import datetime as dt
+import json
 from decimal import Decimal as D
 from unittest import mock
 
@@ -266,7 +267,6 @@ class OnlyTheOwnerTests(Base):
         self.assertEqual(Budget.objects.count(), 0)
 
     def call(self, user, name, **arguments):
-        import json
 
         out = mcp._tools_call(
             user, {"read", "write", "budget"}, {"name": name, "arguments": arguments}, "mcp"
@@ -486,7 +486,6 @@ class NamedBudgetTests(Base):
         self.shop = budgets.save_bucket(self.ana, "Made-up shop", "month", 400)
 
     def call(self, user, tool, **arguments):
-        import json
 
         out = mcp._tools_call(
             user, {"read", "write", "budget"}, {"name": tool, "arguments": arguments}, "mcp"
@@ -497,6 +496,57 @@ class NamedBudgetTests(Base):
         user = user or self.ana
         rows = money.rows_for(user, dt.date(2026, 1, 1), dt.date(2026, 12, 31))
         return money.total(rows, self.cur).actual
+
+    def test_a_business_budget_can_count_what_the_business_pays_back(self):
+        """A cost paid personally for the business and paid back by it: never
+        the owner's spending, and the business's own cost when its budget
+        says so. Either way the card says which."""
+        self.spend(
+            300, "2026-12-05", bucket=self.shop, claim="reimbursable", back_from="Made-up shop"
+        )
+        self.spend(50, "2026-12-06", bucket=self.shop)
+        line = budgets.bucket_status(self.ana, self.shop)
+        self.assertEqual((line.spent, line.back), (D(50), D(300)))
+        (card,) = budgets.bucket_cards(self.ana)
+        self.assertEqual(
+            (card["spent"], card["back"], card["counts_back"]), ("50.00", "300.00", False)
+        )
+        got = self.call(
+            self.ana, "save_named_budget", name="Made-up shop", count_paid_back_costs=True
+        )
+        self.assertEqual(got["before"]["paid_back_costs_are"], "not counted")
+        self.assertEqual(
+            (got["budget"]["spent"], got["budget"]["paid_back_costs_are"]),
+            ("350.00", "counted in spent"),
+        )
+        (card,) = budgets.bucket_cards(self.ana)
+        self.assertEqual(
+            (card["spent"], card["back"], card["counts_back"]), ("350.00", "300.00", True)
+        )
+        self.assertEqual(self.personal(), 0)
+        # Another change leaves the choice alone; the page can turn it off.
+        self.call(self.ana, "save_named_budget", name="Made-up shop", amount=500)
+        self.shop.refresh_from_db()
+        self.assertTrue(self.shop.counts_back)
+        edit = reverse("travel:bucket_edit", args=[self.shop.pk])
+        self.assertTrue(pages.props(self.client, edit)["counts_back"])
+        self.client.post(edit, {"name": "Made-up shop", "period": "month", "amount": "500"})
+        self.shop.refresh_from_db()
+        self.assertFalse(self.shop.counts_back)
+
+    def test_the_personal_card_says_quietly_what_is_coming_back(self):
+        budgets.save_all(self.ana, [("", 2000)])
+        self.spend(1200, "2026-12-05", claim="reimbursable", back_from="Made-up employer")
+        self.spend(80, "2026-12-06")
+        state = budgets.status(self.ana)
+        self.assertEqual((state.overall.spent, state.coming_back), (D(80), D(1200)))
+        self.assertEqual(budgets.card(self.ana)["coming_back"], "1,200.00")
+        got = self.call(self.ana, "list_budgets")
+        self.assertEqual(got["monthly"]["coming_back_not_counted"], "1200.00")
+        # Once it is back, nothing is coming any more, and it still isn't spending.
+        Expense.objects.filter(actual=1200).update(claim="reimbursed")
+        self.assertEqual(budgets.status(self.ana).coming_back, 0)
+        self.assertEqual(budgets.status(self.ana).overall.spent, D(80))
 
     def test_an_expense_counts_in_its_budget_and_nowhere_else(self):
         trip = Trip.objects.create(owner=self.ana, title="Made-up fair")

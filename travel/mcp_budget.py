@@ -74,6 +74,8 @@ def state_dict(state: budgets.Status | None) -> dict | None:
             else {}
         ),
         **({"left_out_no_rate": state.not_converted} if state.not_converted else {}),
+        # Paid in this stretch and still to come back: counted nowhere above.
+        **({"coming_back_not_counted": str(state.coming_back)} if state.coming_back else {}),
     }
 
 
@@ -93,6 +95,17 @@ def bucket_dict(user, bucket, month=None) -> dict:
         **({"over": True} if bucket.amount and line.over else {}),
         **({"nearly_used": True} if bucket.amount and line.near else {}),
         **({"closed": True} if bucket.closed else {}),
+        # Costs kept here that are paid back to the user: a business's own
+        # costs. Counted in `spent` only when the budget says so.
+        "counts_paid_back_costs": bucket.counts_back,
+        **(
+            {
+                "paid_back_costs": str(line.back),
+                "paid_back_costs_are": "counted in spent" if bucket.counts_back else "not counted",
+            }
+            if line.back
+            else {}
+        ),
     }
 
 
@@ -167,6 +180,7 @@ def _save_named(user, arguments, channel="mcp") -> dict:
             currency=_text(arguments, "currency") or None,
             bucket=bucket,
             closed=arguments.get("closed"),
+            counts_back=arguments.get("count_paid_back_costs"),
         )
         return {
             "dry_run": dry,
@@ -266,6 +280,13 @@ TOOLS = [
                 "no_amount": {"type": "boolean", "description": "Take the figure away"},
                 "currency": {"type": "string", "description": "Default: the home currency"},
                 "closed": {"type": "boolean"},
+                "count_paid_back_costs": {
+                    "type": "boolean",
+                    "description": "For a business's budget: also count the costs kept "
+                    "here that are paid back to the user, since they are the business's "
+                    "own costs. They still never count as the user's personal spending. "
+                    "Default false.",
+                },
                 "dry_run": DRY_RUN,
             },
             ("name",),

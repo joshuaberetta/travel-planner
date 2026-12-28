@@ -915,6 +915,7 @@ def bucket_edit(request, pk=None):
                 currency=post.get("currency", ""),
                 bucket=bucket,
                 closed=(post.get("closed") == "on") if bucket else None,
+                counts_back=post.get("counts_back") == "on",
             )
         except services.ServiceError as exc:
             messages.error(request, str(exc))
@@ -935,6 +936,7 @@ def bucket_edit(request, pk=None):
             ),
             "currency": bucket.currency if bucket else home,
             "closed": bool(bucket and bucket.closed),
+            "counts_back": bool(bucket and bucket.counts_back),
             "expenses": Expense.objects.filter(owner=user, bucket=bucket).count() if bucket else 0,
             "currencies": sorted(CURRENCIES),
             "closed_ones": [

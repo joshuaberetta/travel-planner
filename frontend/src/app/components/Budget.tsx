@@ -7,7 +7,7 @@ export interface BudgetLine {
 }
 export interface BudgetData {
   edit_url: string; trip: boolean; lines: BudgetLine[]; currency?: string; month?: string; per_day?: string;
-  days_left?: number; not_converted?: number; over_allocated?: string;
+  days_left?: number; not_converted?: number; over_allocated?: string; coming_back?: string;
 }
 
 function Bar({ line, currency }: { line: BudgetLine; currency: string }) {
@@ -63,6 +63,9 @@ export function BudgetCard({ budget }: { budget: BudgetData }) {
       )}
       {budget.over_allocated && (
         <p className="muted small">{t("The categories add up to {amount} {currency} more than the total.", { amount: budget.over_allocated, currency })}</p>
+      )}
+      {budget.coming_back && (
+        <p className="muted small">{t("{amount} {currency} coming back, not counted.", { amount: budget.coming_back, currency })}</p>
       )}
       {(budget.not_converted ?? 0) > 0 && (
         <p className="small error">{tn("{n} item left out: no exchange rate available right now.", "{n} items left out: no exchange rate available right now.", budget.not_converted ?? 0)}</p>
