@@ -970,6 +970,10 @@ msgstr "فئة خاصة بك"
 msgid "A city I set"
 msgstr "مدينة أحددها"
 
+#: travel/dashboard.py
+msgid "A city and about when is enough. Everything else builds on it."
+msgstr "تكفي مدينة وموعد تقريبي. كل ما عداه يُبنى على ذلك."
+
 #: travel/models_social.py
 msgid "A city set by hand stops showing after this day."
 msgstr "المدينة المحددة يدويًا يتوقف إظهارها بعد هذا اليوم."
@@ -1011,6 +1015,10 @@ msgstr "بضع رسائل قصيرة في أسابيعك الأولى. ولا ش
 #: travel/forms_decide.py
 msgid "A fixed stop stays where it is when orders are compared."
 msgstr "تبقى المحطة الثابتة في مكانها عند مقارنة الترتيبات."
+
+#: travel/dashboard.py
+msgid "A friend you travel with. You each choose what the other sees, and you hear when your plans cross."
+msgstr "صديق تسافر معه. يختار كلٌّ منكما ما يراه الآخر، ويصلك إشعار حين تتقاطع خططكما."
 
 #: travel/forms.py
 msgid "A friend's stay this close to yours counts as an overlap."
@@ -1195,7 +1203,7 @@ msgstr "إضافة %(place)s إلى المسار (%(when)s)"
 msgid "Add a contact"
 msgstr "إضافة جهة اتصال"
 
-#: travel/views.py
+#: travel/dashboard.py travel/views.py
 msgid "Add a stay"
 msgstr "إضافة إقامة"
 
@@ -3317,6 +3325,10 @@ msgstr "طلبات المتابعة"
 msgid "Follow requests, tips and invitations"
 msgstr "طلبات المتابعة والنصائح والدعوات"
 
+#: travel/dashboard.py
+msgid "Follow someone"
+msgstr "تابِع شخصًا"
+
 #: travel/models.py
 msgid "Followers see unconfirmed stays at most at this level, unless you set a group's level on the stay or its trip."
 msgstr "يرى المتابعون الإقامات غير المؤكدة بهذا المستوى كحد أقصى، ما لم تحدد مستوى لمجموعة على الإقامة أو رحلتها."
@@ -4606,6 +4618,10 @@ msgstr "بحيرات ووديان وطرق خالية بمسار واحد، مع
 msgid "Lodging"
 msgstr "المبيت"
 
+#: travel/dashboard.py
+msgid "Lodging is sorted for your coming stays."
+msgstr "الإقامة مرتّبة لزياراتك القادمة."
+
 #: travel/seasons_data.py
 msgid "Long days, and before the midges arrive."
 msgstr "أيام طويلة، قبل ظهور الهاموش."
@@ -5274,6 +5290,10 @@ msgstr "بلا رحلة"
 #: travel/forms.py
 msgid "No trip in particular"
 msgstr "لا رحلة بعينها"
+
+#: travel/dashboard.py
+msgid "No trip is over budget."
+msgstr "لا توجد رحلة تجاوزت ميزانيتها."
 
 #: travel/notes.py
 msgid "Nobody has said yes to your notes yet."
@@ -6785,6 +6805,10 @@ msgstr "صربيا"
 #: travel/models_decide.py
 msgid "Set aside"
 msgstr "موضوع جانبًا"
+
+#: travel/dashboard.py
+msgid "Set your home base"
+msgstr "حدّد مقرّ إقامتك"
 
 #: travel/said.py
 #, python-format
@@ -9239,6 +9263,10 @@ msgstr "وجهات %(month)s: %(names)s والمزيد"
 msgid "Where to stay"
 msgstr "أين تقيم"
 
+#: travel/dashboard.py
+msgid "Where you live. Stays near it don't count as trips, and you aren't reminded to book lodging there."
+msgstr "حيث تعيش. الزيارات القريبة منه لا تُحسب رحلات، ولن تُذكَّر بحجز إقامة هناك."
+
 #: travel/views_history.py
 msgid "Where you've been"
 msgstr "الأماكن التي زرتها"
@@ -9808,6 +9836,10 @@ msgstr "صفتك في هذه الرحلة لا تسمح بذلك."
 #, python-format
 msgid "Your trip: %(stay)s, %(date)s"
 msgstr "رحلتك: %(stay)s، %(date)s"
+
+#: travel/dashboard.py
+msgid "Your work claims are in."
+msgstr "مطالبات نفقات العمل مقدَّمة."
 
 #: travel/countries.py
 msgid "Zambia"

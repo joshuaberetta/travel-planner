@@ -12,7 +12,7 @@ from travel import dashboard, money
 from travel.models import Booking, Expense, Trip
 
 from . import pages
-from .factories import make_place, make_stay, make_user, share
+from .factories import follow, make_place, make_stay, make_user, share
 
 
 def kinds(user):
@@ -134,3 +134,85 @@ class DashboardTests(TestCase):
         props = pages.props(self.client, reverse("travel:dashboard"))
         self.assertEqual(props["actions"], [])
         self.assertEqual(props["bookings"], [])
+
+
+class FirstVisitTests(TestCase):
+    """Home says only what it checked, and a new account gets first steps."""
+
+    def setUp(self):
+        self.kit = make_user("kit")
+        self.client.force_login(self.kit)
+        patcher = mock.patch.object(money, "_fetch", return_value=None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def props(self):
+        return pages.props(self.client, reverse("travel:dashboard"))
+
+    def test_an_empty_account_is_not_told_lodging_is_booked(self):
+        props = self.props()
+        self.assertEqual(props["actions"], [])
+        self.assertEqual(props["all_clear"], [])
+        self.assertEqual([s["done"] for s in props["first_steps"]], [False, False, False])
+
+    def test_each_line_needs_something_it_was_checked_against(self):
+        today = timezone.localdate()
+        porto = make_place("Porto", 41.15, -8.61, "PT")
+        stay = make_stay(
+            self.kit.person, porto, today + timedelta(days=9), today + timedelta(days=12)
+        )
+        start = timezone.make_aware(
+            timezone.datetime.combine(stay.start_date, timezone.datetime.min.time())
+        )
+        Booking.objects.create(
+            owner=self.kit, kind="lodging", stay=stay, starts_at=start, start_tz="UTC"
+        )
+        self.assertEqual(
+            dashboard.all_clear(self.kit, True), ["Lodging is sorted for your coming stays."]
+        )
+        trip = Trip.objects.create(owner=self.kit, title="North")
+        Expense.objects.create(
+            owner=self.kit,
+            trip=trip,
+            description="Train",
+            date=stay.start_date,
+            planned=Decimal("80"),
+            currency="EUR",
+        )
+        stay.trip = trip
+        stay.save()
+        said = dashboard.all_clear(self.kit, True)
+        self.assertIn("No trip is over budget.", said)
+        self.assertNotIn("Your work claims are in.", said)
+        # Without the money pages, nothing about money is claimed.
+        self.assertEqual(dashboard.all_clear(self.kit, False), said[:1])
+
+    def test_steps_tick_off_and_then_go(self):
+        make_stay(self.kit.person, make_place("Ghent", 51.05, 3.72, "BE"))
+        steps = self.props()["first_steps"]
+        self.assertEqual([s["done"] for s in steps], [True, False, False])
+        profile = self.kit.profile
+        profile.home_base = make_place("Leuven", 50.88, 4.7, "BE")
+        profile.save()
+        follow(self.kit, make_user("ana"))
+        self.assertEqual(self.props()["first_steps"], [])
+
+    def test_no_steps_for_an_older_account_with_plans(self):
+        self.kit.date_joined = timezone.now() - timedelta(days=90)
+        self.kit.save()
+        self.assertEqual(len(self.props()["first_steps"]), 3)  # still nothing added
+        make_stay(self.kit.person, make_place("Ghent", 51.05, 3.72, "BE"))
+        self.assertEqual(self.props()["first_steps"], [])
+
+    def test_no_lodging_opens_the_form_on_lodging(self):
+        today = timezone.localdate()
+        make_stay(
+            self.kit.person,
+            make_place("Porto", 41.15, -8.61, "PT"),
+            today + timedelta(days=9),
+            today + timedelta(days=12),
+        )
+        action = self.props()["actions"][0]
+        self.assertIn("kind=lodging", action["url"])
+        form = pages.props(self.client, action["url"])["form"]
+        self.assertEqual(form["fields"]["kind"]["value"], "lodging")

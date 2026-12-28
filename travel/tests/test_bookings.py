@@ -180,3 +180,59 @@ class BookingTests(TestCase):
         )
         self.assertNotIn("ABC123", json.dumps(reply))
         self.assertNotIn("booking", json.dumps(reply["result"]["structuredContent"]))
+
+
+class StartingClockTests(TestCase):
+    """A new booking starts on the clock where it happens: a journey where
+    it leaves from, anything else at the stay."""
+
+    def setUp(self):
+        self.sam = make_user("sam")
+        self.client.force_login(self.sam)
+        today = timezone.localdate()
+        self.lisbon = make_stay(
+            self.sam.person,
+            make_place("Lisbon", 38.72, -9.14, "PT"),
+            today + timedelta(days=5),
+            today + timedelta(days=10),
+        )
+        self.tokyo = make_stay(
+            self.sam.person,
+            make_place("Tokyo", 35.68, 139.69, "JP"),
+            today + timedelta(days=10),
+            today + timedelta(days=20),
+        )
+
+    def new(self, query):
+        return pages.props(self.client, reverse("travel:booking_create") + query)
+
+    def test_a_journey_leaves_on_the_clock_of_the_stay_before(self):
+        props = self.new(f"?stay={self.tokyo.pk}")
+        fields = props["form"]["fields"]
+        self.assertEqual(fields["kind"]["value"], "flight")
+        self.assertEqual(fields["start_tz"]["value"], "Europe/Lisbon")
+        self.assertEqual(fields["end_tz"]["value"], "Asia/Tokyo")
+        self.assertEqual(props["zones"], {"there": "Asia/Tokyo", "from": "Europe/Lisbon"})
+
+    def test_lodging_is_on_the_clock_of_the_stay(self):
+        fields = self.new(f"?stay={self.tokyo.pk}&kind=lodging")["form"]["fields"]
+        self.assertEqual(fields["start_tz"]["value"], "Asia/Tokyo")
+        self.assertIn(fields["end_tz"]["value"], ("", None))
+
+    def test_home_when_nothing_comes_before(self):
+        profile = self.sam.profile
+        profile.home_base = make_place("Toronto", 43.65, -79.38, "CA")
+        profile.save()
+        fields = self.new(f"?stay={self.lisbon.pk}")["form"]["fields"]
+        self.assertEqual(fields["start_tz"]["value"], "America/Toronto")
+        # And with no stay named, home rather than UTC.
+        self.assertEqual(self.new("")["form"]["fields"]["start_tz"]["value"], "America/Toronto")
+
+    def test_an_unknown_kind_is_ignored_and_an_edit_has_no_zones(self):
+        self.assertEqual(self.new("?kind=nonsense")["form"]["fields"]["kind"]["value"], "flight")
+        start = timezone.now() + timedelta(days=6)
+        b = Booking.objects.create(
+            owner=self.sam, kind="train", starts_at=start, start_tz="Europe/Lisbon"
+        )
+        props = pages.props(self.client, reverse("travel:booking_edit", args=[b.code]))
+        self.assertIsNone(props["zones"])

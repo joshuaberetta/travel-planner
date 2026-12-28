@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo, available_timezones
 from django import forms
 from django.conf import settings
 from django.db.models import Q
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
@@ -431,6 +432,10 @@ def _asked(label):
     )
 
 
+# Bookings that take you somewhere: they leave on one clock and arrive on another.
+JOURNEYS = ("flight", "train", "bus", "ferry", "transfer")
+
+
 class BookingForm(forms.ModelForm):
     early_checkin = _asked(_l("Early check-in"))
     late_checkout = _asked(_l("Late checkout"))
@@ -546,21 +551,48 @@ class BookingForm(forms.ModelForm):
             if b.cancel_by:
                 self.initial["cancel_by"] = b.local_cancel_by.replace(tzinfo=None)
         elif not self.initial.get("start_tz"):
-            self.initial["start_tz"] = self._zone_to_start_on(user)
+            self.zones = self._zones_to_start_on(user)
+            journey = self.initial.get("kind", Booking.Kind.FLIGHT) in JOURNEYS
+            self.initial["start_tz"] = self.zones["from" if journey else "there"]
+            if journey and self.zones["there"] != self.zones["from"]:
+                self.initial.setdefault("end_tz", self.zones["there"])
 
-    def _zone_to_start_on(self, user) -> str:
-        """The clock a new booking starts on: the one at the stay it is added
-        from, else where their last booking ended."""
+    zones = None  # for a new booking: the clocks it can start on
+
+    def _zones_to_start_on(self, user) -> dict:
+        """The clocks of a new booking. "there": at the stay it is added
+        from. "from": where a journey to it sets off, which is where they
+        are just before: the stay before it, else home. Without a stay,
+        both are where they are today, else home, else where their last
+        booking ended."""
         from . import visa  # it imports the forms
 
+        def zone_at(place):
+            zone = visa.zone_of_place(place) if place else None
+            return getattr(zone, "key", None)
+
+        mine = Stay.objects.filter(person__user=user).exclude(status=Status.IDEA)
+        home = zone_at(getattr(user.profile, "home_base", None))
         stay = self.initial.get("stay")
         if stay and not isinstance(stay, Stay):
             stay = self.fields["stay"].queryset.filter(pk=stay).first()
-        zone = visa.zone_of_place(stay.place) if stay else None
-        if getattr(zone, "key", None):
-            return zone.key
+        if stay:
+            there = zone_at(stay.place)
+            before = (
+                mine.filter(end_date__lte=stay.start_date)
+                .exclude(pk=stay.pk)
+                .select_related("place")
+                .order_by("-end_date")
+                .first()
+            )
+            if there:
+                return {"there": there, "from": zone_at(before and before.place) or home or there}
+        today = timezone.localdate()
+        now = mine.filter(start_date__lte=today, end_date__gte=today).select_related("place")
+        here = zone_at(now.first().place) if now.exists() else None
         last = Booking.objects.filter(owner=user).order_by("-created").first()
-        return (last.end_tz or last.start_tz) if last else settings.TIME_ZONE
+        zone = here or home or (last and (last.end_tz or last.start_tz)) or settings.TIME_ZONE
+        return {"there": zone, "from": zone}
 
     def clean_start_tz(self):
         return _zone(self.cleaned_data.get("start_tz"))

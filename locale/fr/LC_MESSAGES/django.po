@@ -874,6 +874,10 @@ msgstr "Une catégorie à vous"
 msgid "A city I set"
 msgstr "Une ville que je choisis"
 
+#: travel/dashboard.py
+msgid "A city and about when is enough. Everything else builds on it."
+msgstr "Une ville et une période approximative suffisent. Tout le reste s'appuie dessus."
+
 #: travel/models_social.py
 msgid "A city set by hand stops showing after this day."
 msgstr "Une ville choisie à la main cesse d’être affichée après ce jour."
@@ -915,6 +919,10 @@ msgstr "Quelques courts e-mails pendant vos premières semaines. Rien ensuite."
 #: travel/forms_decide.py
 msgid "A fixed stop stays where it is when orders are compared."
 msgstr "Une étape fixe reste à sa place quand les ordres sont comparés."
+
+#: travel/dashboard.py
+msgid "A friend you travel with. You each choose what the other sees, and you hear when your plans cross."
+msgstr "Un ami avec qui tu voyages. Chacun choisit ce que l'autre voit, et tu es prévenu quand vos projets se croisent."
 
 #: travel/forms.py
 msgid "A friend's stay this close to yours counts as an overlap."
@@ -1099,7 +1107,7 @@ msgstr "Ajouter %(place)s à l’itinéraire (%(when)s)"
 msgid "Add a contact"
 msgstr "Ajouter un contact"
 
-#: travel/views.py
+#: travel/dashboard.py travel/views.py
 msgid "Add a stay"
 msgstr "Ajouter un séjour"
 
@@ -3201,6 +3209,10 @@ msgstr "Demandes de suivi"
 msgid "Follow requests, tips and invitations"
 msgstr "Demandes de suivi, conseils et invitations"
 
+#: travel/dashboard.py
+msgid "Follow someone"
+msgstr "Suivre quelqu'un"
+
 #: travel/models.py
 msgid "Followers see unconfirmed stays at most at this level, unless you set a group's level on the stay or its trip."
 msgstr "Les personnes qui vous suivent voient les séjours non confirmés au plus à ce niveau, sauf si vous fixez le niveau d’un groupe sur le séjour ou son voyage."
@@ -4486,6 +4498,10 @@ msgstr "Lochs, glens et petites routes désertes à une voie, avec un whisky en 
 msgid "Lodging"
 msgstr "Hébergement"
 
+#: travel/dashboard.py
+msgid "Lodging is sorted for your coming stays."
+msgstr "L'hébergement est réglé pour tes prochains séjours."
+
 #: travel/seasons_data.py
 msgid "Long days, and before the midges arrive."
 msgstr "De longues journées, et avant l’arrivée des moucherons."
@@ -5150,6 +5166,10 @@ msgstr "Aucun voyage"
 #: travel/forms.py
 msgid "No trip in particular"
 msgstr "Aucun voyage en particulier"
+
+#: travel/dashboard.py
+msgid "No trip is over budget."
+msgstr "Aucun voyage ne dépasse son budget."
 
 #: travel/notes.py
 msgid "Nobody has said yes to your notes yet."
@@ -6653,6 +6673,10 @@ msgstr "Serbie"
 #: travel/models_decide.py
 msgid "Set aside"
 msgstr "Écartée"
+
+#: travel/dashboard.py
+msgid "Set your home base"
+msgstr "Indique ton port d'attache"
 
 #: travel/said.py
 #, python-format
@@ -9099,6 +9123,10 @@ msgstr "Où aller en %(month)s : %(names)s et d’autres lieux"
 msgid "Where to stay"
 msgstr "Où loger"
 
+#: travel/dashboard.py
+msgid "Where you live. Stays near it don't count as trips, and you aren't reminded to book lodging there."
+msgstr "Là où tu vis. Les séjours tout près ne comptent pas comme des voyages, et on ne te rappelle pas d'y réserver un hébergement."
+
 #: travel/views_history.py
 msgid "Where you've been"
 msgstr "Vos lieux visités"
@@ -9668,6 +9696,10 @@ msgstr "Votre rôle sur ce voyage ne le permet pas."
 #, python-format
 msgid "Your trip: %(stay)s, %(date)s"
 msgstr "Votre voyage : %(stay)s, %(date)s"
+
+#: travel/dashboard.py
+msgid "Your work claims are in."
+msgstr "Tes notes de frais sont déposées."
 
 #: travel/countries.py
 msgid "Zambia"

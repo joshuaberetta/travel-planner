@@ -811,3 +811,17 @@ ul.claim-missing li { padding-block: .2rem; }
   .budget-edit li { grid-template-columns: 1fr 6rem auto; gap: 0.5rem; }
   .budget-row { grid-template-columns: 1fr 6.5rem; }
 }
+
+/* Home, for a new account: three first steps */
+.first-steps { margin-bottom: 1rem; }
+.first-steps h2 { margin-top: 0; }
+.first-steps ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.first-steps li { display: grid; grid-template-columns: 1.5rem 1fr; gap: 0.6rem; align-items: start; }
+.first-steps .mark { width: 1.4rem; height: 1.4rem; border: 1.5px solid var(--edge); border-radius: 50%; display: grid; place-items: center; font-size: 0.85rem; line-height: 1; }
+.first-steps li.done .mark { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-ink); }
+.first-steps li p { margin: 0.1rem 0 0; }
+
+/* The booking form: what the kind needs first, the rest folded */
+.booking-fields > .wide { grid-column: 1 / -1; }
+.booking-fields > [hidden] { display: none; }
+.booking-fields .more-toggle { margin: 0 0 1rem; }

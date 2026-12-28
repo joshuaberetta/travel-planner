@@ -82,6 +82,8 @@ def _form_page(request, form, title, booking=None):
             "heading": title,
             "form": forms_json.describe(form),
             "time_zones": list(TIME_ZONES),
+            # A new booking: the clock where it is, and where a journey to it leaves from.
+            "zones": form.zones,
             "cancel": _back(booking) if booking else url("bookings"),
             "delete_url": url("booking_delete", booking.code) if booking else None,
             "leg_kinds": [[k, str(dict(Booking.Kind.choices)[k])] for k in LEG_KINDS],
@@ -119,6 +121,8 @@ def booking_create(request):
             initial["trip"] = trips.get_trip(request.user, int(trip_id)).pk
         except (services.NotFound, ValueError):
             pass
+    if request.GET.get("kind") in Booking.Kind.values:
+        initial["kind"] = request.GET["kind"]
     form = services.booking_form(request.user, request.POST or None, initial=initial)
     return _form_page(request, form, _("New booking"))
 

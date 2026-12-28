@@ -21,7 +21,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
-from . import money, trips
+from . import budgets, money, trips
 from .dates import write
 from .geo import haversine_km
 from .language import amount as show
@@ -103,7 +103,7 @@ def actions(user) -> list[Action]:
                 Action(
                     "lodging",
                     _("No lodging booked for %(label)s") % {"label": stay.label},
-                    reverse("travel:booking_create") + f"?stay={stay.pk}",
+                    reverse("travel:booking_create") + f"?stay={stay.pk}&kind=lodging",
                     stay.start_date,
                     offer=_lodging_offer(user, stay),
                 )
@@ -206,6 +206,12 @@ def trip_budgets(user) -> list[dict]:
     out = []
     for summary in upcoming:
         totals = money.total(money.rows_for(user, trip=summary.trip), home)
+        # A budget set for the trip is its budget, in place of planned lines.
+        overall = next((b for b in budgets.for_trip(user, summary.trip) if not b.key), None)
+        if overall is not None:
+            set_to = money.convert(overall.amount, overall.currency, home, timezone.localdate())
+            if set_to is not None:
+                totals.planned = set_to
         if totals.planned or totals.actual:
             out.append({"summary": summary, "totals": totals})
     return out
@@ -225,3 +231,69 @@ def upcoming_bookings(user):
         .filter(starts_at__lte=now + timedelta(days=BOOKING_DAYS))
         .select_related("stay__place", "trip")
     )
+
+
+def all_clear(user, has_money: bool) -> list[str]:
+    """With nothing to do: what was actually looked at, and only that. An
+    empty account gets no claim that lodging is booked."""
+    today = timezone.localdate()
+    said = []
+    coming = Stay.objects.filter(
+        person__user=user,
+        end_date__gte=today,
+        status=Status.CONFIRMED,
+        date_precision=DatePrecision.EXACT,
+        no_lodging_needed=False,
+        start_date__lte=today + timedelta(days=LODGING_DAYS),
+    )
+    if any(stay.nights and _away_from_home(user, stay) for stay in coming.select_related("place")):
+        said.append(_("Lodging is sorted for your coming stays."))
+    if has_money:
+        if Expense.objects.filter(owner=user, is_work=True, actual__isnull=False).exists():
+            said.append(_("Your work claims are in."))
+        if any(s["totals"].planned for s in trip_budgets(user)):
+            said.append(_("No trip is over budget."))
+    return [str(line) for line in said]
+
+
+FIRST_DAYS = 30
+
+
+def first_steps(user) -> list[dict]:
+    """Three things to start with, for an account with no plans yet or in
+    its first month. Empty once all are done, or later on."""
+    from .models import Follow
+
+    has_stay = Stay.objects.filter(person__user=user).exists()
+    new = (timezone.now() - user.date_joined).days <= FIRST_DAYS
+    if has_stay and not new:
+        return []
+    steps = [
+        {
+            "done": has_stay,
+            "title": _("Add a stay"),
+            "text": _("A city and about when is enough. Everything else builds on it."),
+            "url": reverse("travel:stay_create"),
+        },
+        {
+            "done": bool(user.profile.home_base_id),
+            "title": _("Set your home base"),
+            "text": _(
+                "Where you live. Stays near it don't count as trips, and you aren't "
+                "reminded to book lodging there."
+            ),
+            "url": reverse("travel:profile"),
+        },
+        {
+            "done": Follow.objects.filter(follower=user).exists(),
+            "title": _("Follow someone"),
+            "text": _(
+                "A friend you travel with. You each choose what the other sees, and "
+                "you hear when your plans cross."
+            ),
+            "url": reverse("travel:people"),
+        },
+    ]
+    if all(step["done"] for step in steps):
+        return []
+    return [{**step, "title": str(step["title"]), "text": str(step["text"])} for step in steps]
