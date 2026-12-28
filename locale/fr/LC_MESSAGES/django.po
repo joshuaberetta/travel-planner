@@ -752,6 +752,18 @@ msgstr "%(who)s%(what)s : document manquant."
 msgid "(by %(date)s)"
 msgstr "(échéance : %(date)s)"
 
+#: travel/models.py
+msgid "11 to 25"
+msgstr "11 à 25"
+
+#: travel/models.py
+msgid "2 to 10"
+msgstr "2 à 10"
+
+#: travel/models.py
+msgid "26 to 50"
+msgstr "26 à 50"
+
 #: templates/legal/refunds.html
 msgid "<strong>14 days, no questions asked.</strong> If Plus isn't for you, ask for a full refund within 14 days of your first payment, or of a yearly renewal."
 msgstr "<strong>14 jours, sans justification.</strong> Si Plus ne vous convient pas, demandez un remboursement intégral dans les 14 jours suivant votre premier paiement ou un renouvellement annuel."
@@ -788,6 +800,10 @@ msgstr "<strong>Comment vous nous avez trouvés</strong> : si vous arrivez par u
 #, python-format
 msgid "<strong>If something went wrong</strong> on our side (a double charge, or %(site_name)s being unavailable for a long time), we'll refund what's fair."
 msgstr "<strong>Si un problème est survenu</strong> de notre côté (un double prélèvement, ou une longue indisponibilité de %(site_name)s), nous rembourserons ce qui est juste."
+
+#: templates/legal/privacy.html
+msgid "<strong>Interest in the Team plan</strong>, if you fill in that form: your company's name, your work email, roughly how many people, what kind of team you are and, if you say, what you use today. Used only to write to you about the Team plan. Ask us to remove it at any time."
+msgstr "<strong>Intérêt pour l’offre Équipe</strong>, si vous remplissez ce formulaire : le nom de votre entreprise, votre e-mail professionnel, le nombre approximatif de personnes, le type d’équipe et, si vous l’indiquez, ce que vous utilisez aujourd’hui. Utilisé uniquement pour vous écrire au sujet de l’offre Équipe. Demandez-nous de le supprimer à tout moment."
 
 #: templates/legal/privacy.html
 msgid "<strong>Notifications on a device</strong>, if you turn them on: the address your browser's push service (Apple, Google, Mozilla or Microsoft) gives us for that device. A notification passes through that service and says no more than an email's subject line. Turning them off removes the address. On a device where you are signed in, a copy of your next stays and bookings is kept in the browser for reading offline, and removed when you sign out."
@@ -1018,6 +1034,10 @@ msgstr "Un reçu peut être un PDF, ou une image JPEG, PNG ou WebP."
 msgid "A refund is between nothing and the full cost."
 msgstr "Un remboursement se situe entre zéro et le coût total."
 
+#: travel/models.py
+msgid "A remote team"
+msgstr "Une équipe à distance"
+
 #: travel/stayprefs.py
 msgid "A room away from the lift"
 msgstr "Une chambre loin de l'ascenseur"
@@ -1061,6 +1081,10 @@ msgstr "Un billet peut être un PDF, ou une image JPEG, PNG ou WebP."
 #: travel/flex.py
 msgid "A time like 12:00."
 msgstr "Une heure comme 12:00."
+
+#: travel/models.py
+msgid "A travel agency or trip organiser"
+msgstr "Une agence de voyages ou un organisateur de voyages"
 
 #: travel/models_whatson.py
 msgid "A traveller"
@@ -4838,6 +4862,10 @@ msgstr "Plus de nuits que n’en compte la période."
 #: travel/forms_bucket.py
 msgid "More places"
 msgstr "Autres lieux"
+
+#: travel/models.py
+msgid "More than 50"
+msgstr "Plus de 50"
 
 #: travel/forms.py
 msgid "More than nothing, and no more than it cost."
@@ -9220,6 +9248,10 @@ msgstr "Ce qu’il faut faire"
 #: travel/stayprefs.py
 msgid "What reviews say about the bed"
 msgstr "Ce que les avis disent du lit"
+
+#: travel/models.py
+msgid "What they use for this today."
+msgstr "Ce qu’ils utilisent pour cela aujourd’hui."
 
 #: travel/forms.py
 msgid "What to do"

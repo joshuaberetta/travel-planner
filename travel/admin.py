@@ -26,6 +26,7 @@ from .models import (
     ShareOverride,
     Stay,
     Subscription,
+    TeamLead,
 )
 
 
@@ -242,6 +243,13 @@ class ProviderLeadAdmin(admin.ModelAdmin):
     list_display = ["business", "kind", "email", "where", "created", "contacted_at"]
     list_filter = ["kind", ("contacted_at", admin.EmptyFieldListFilter)]
     search_fields = ["business", "email", "where"]
+
+
+@admin.register(TeamLead)
+class TeamLeadAdmin(admin.ModelAdmin):
+    list_display = ["company", "size", "kind", "email", "source", "created", "contacted_at"]
+    list_filter = ["size", "kind", ("contacted_at", admin.EmptyFieldListFilter)]
+    search_fields = ["company", "email"]
 
 
 # Group trips (travel/models_group.py). Reports are what an operator acts on.

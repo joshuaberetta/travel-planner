@@ -1766,6 +1766,42 @@ class ProviderLead(models.Model):
         return f"{self.business} ({self.get_kind_display()})"
 
 
+class TeamLead(models.Model):
+    """A company that asked, on the homepage, to hear when the Team plan
+    opens. Kept apart from provider leads: these are customers, not
+    partners. Only a list of people to write to: there are no teams yet."""
+
+    class Size(models.TextChoices):
+        SMALL = "2-10", _l("2 to 10")
+        MEDIUM = "11-25", _l("11 to 25")
+        LARGE = "26-50", _l("26 to 50")
+        MORE = "51+", _l("More than 50")
+
+    class Kind(models.TextChoices):
+        REMOTE = "remote", _l("A remote team")
+        AGENCY = "agency", _l("A travel agency or trip organiser")
+        OTHER = "other", _l("Something else")
+
+    company = models.CharField(max_length=120)
+    email = models.EmailField()
+    size = models.CharField(max_length=5, choices=Size.choices, default=Size.SMALL)
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.OTHER)
+    uses_now = models.CharField(
+        max_length=200, blank=True, help_text=_l("What they use for this today.")
+    )
+    language = models.CharField(max_length=10, blank=True)
+    source = models.CharField(max_length=40, blank=True)
+    campaign = models.CharField(max_length=60, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    contacted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.company} ({self.get_size_display()})"
+
+
 from .models_assistant import (  # noqa: E402, F401
     AssistantChat,
     AssistantTurn,

@@ -386,3 +386,67 @@ class ProviderInterestTests(TestCase):
             self.client.post(self.url, self.data)
         self.assertLess(ProviderLead.objects.count(), 12)
         self.assertEqual(self.client.get(self.url).status_code, 405)
+
+
+@override_settings(HOME_URL="https://example.test", SIGNUP_ALERTS_TO=["owner@example.com"])
+class TeamInterestTests(TestCase):
+    """The Team plan's interest form on the homepage. Made-up companies only."""
+
+    def setUp(self):
+        cache.clear()
+        self.url = reverse("travel:team_interest")
+        self.data = {
+            "company": "Made-up  Studio", "email": "Ops@Studio.example", "size": "11-25",
+            "kind": "remote", "uses_now": "a shared spreadsheet", "language": "fr",
+            "utm_source": "newsletter", "utm_campaign": "teams",
+        }  # fmt: skip
+
+    def test_stored_apart_from_provider_leads_and_the_owner_is_told(self):
+        from travel.models import ProviderLead, TeamLead
+
+        reply = self.client.post(self.url, self.data)
+        self.assertEqual(reply["Location"], "https://example.test/fr/#team-thanks")
+        lead = TeamLead.objects.get()
+        self.assertEqual(
+            (lead.company, lead.email, lead.size, lead.kind, lead.uses_now),
+            ("Made-up Studio", "ops@studio.example", "11-25", "remote", "a shared spreadsheet"),
+        )
+        self.assertEqual((lead.source, lead.campaign, lead.language), ("newsletter", "teams", "fr"))
+        self.assertFalse(ProviderLead.objects.exists())
+        self.assertEqual(mail.outbox[0].to, ["owner@example.com"])
+        self.assertIn("Made-up Studio", mail.outbox[0].subject)
+        # Nothing is sent to the address given.
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_bad_input_bots_and_floods(self):
+        from travel.models import TeamLead
+
+        for bad in ({"email": "nope"}, {"company": " "}):
+            reply = self.client.post(self.url, {**self.data, **bad})
+            self.assertTrue(reply["Location"].endswith("#team-try-again"))
+        said = self.client.post(self.url, {**self.data, "website3": "spam"})
+        self.assertTrue(said["Location"].endswith("#team-thanks"))
+        self.assertFalse(TeamLead.objects.exists())
+        self.client.post(self.url, {**self.data, "size": "999", "kind": "zzz"})
+        lead = TeamLead.objects.get()
+        self.assertEqual((lead.size, lead.kind), ("2-10", "other"))
+        for _ in range(12):
+            self.client.post(self.url, self.data)
+        self.assertLess(TeamLead.objects.count(), 12)
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+
+    def test_the_business_page_counts_by_kind_and_size_and_names_nobody(self):
+        from travel import business
+        from travel.models import TeamLead
+
+        for size, kind in (("2-10", "remote"), ("2-10", "agency"), ("51+", "remote")):
+            TeamLead.objects.create(
+                company="Made-up Co", email="a@co.example", size=size, kind=kind
+            )
+        got = business.metrics()
+        self.assertEqual(got["team_leads"], 3)
+        self.assertEqual(got["team_leads_by_kind"], {"remote": 2, "agency": 1, "other": 0})
+        self.assertEqual(got["team_leads_by_size"], {"2-10": 2, "11-25": 0, "26-50": 0, "51+": 1})
+        said = business.text(got)
+        self.assertIn("Team plan interest: 3 in all", said)
+        self.assertNotIn("Made-up Co", said)

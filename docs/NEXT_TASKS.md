@@ -517,6 +517,34 @@ part of the business. Decide the privacy wording before Q2.
 - [ ] **Q7. Business subscription** through Paddle; "contact us" until then.
 - [ ] **Q8. Connector**: tools to switch offers on, read them and reply.
 
+## Milestone V: Vagemo for teams
+
+A plan for remote teams and people who organise trips for others. The rule
+for everything here: **a team is not a way to watch people.** A member sees
+and shares what they choose; an admin sees no more than a member.
+
+- [x] **V1. Team plan on the homepage, with an interest form.** Team sits
+  beside the personal plans, per person, marked "Coming soon, expected
+  price": €6 per person a month billed yearly (€72 a year), €8 monthly, from
+  5 people, more than 50 "talk to us". No checkout: the button opens the
+  form. Entries are `TeamLead` rows in the admin, apart from provider leads,
+  with an alert email to the owner and counts by kind and size on
+  /business/.
+- [ ] **V2. Team space.** People join by a link and can leave at once, with
+  nothing of theirs left behind for the team. A shared place for the team's
+  trips. Admins manage seats and the link; they see no more than members.
+- [ ] **V3. "Who's where".** One page with each member's city and dates
+  only: never notes, bookings, costs or the rest of their plans. Each person
+  chooses what the team sees, and it is off until they switch it on.
+- [ ] **V4. The plan, switched on by hand.** A setting, off by default:
+  while it is off every team address answers 404. Seats (5 or more) and
+  "paid until" are set in the back office; each member gets everything in
+  Plus. No online checkout until the first teams have used it.
+
+Not now: checkout and invoices for teams, single sign-on, admin reports on
+members, approval of trips, expense policies, and anything that shows a
+manager more than a colleague sees.
+
 ## Also built in December 2026
 
 - [x] Front end rebuilt in React, TypeScript and Vite (`frontend/`), the

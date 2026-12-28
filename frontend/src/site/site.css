@@ -340,6 +340,12 @@ footer span { margin-inline-end: auto; font-family: var(--type); } footer a { co
 .plans .soon { color: var(--muted); }
 .plans .soon em { font-style: normal; font-size: 0.78rem; font-weight: 600; padding: 0.1rem 0.45rem; border-radius: 5px; background: var(--accent-tint); color: var(--work-ink); white-space: nowrap; }
 .saving { color: #2c5a37; font-weight: 600; }
+/* Four plans: side by side where there is room, two by two below that. */
+.plans { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.plans .soon-tag { font: 600 0.78rem var(--sans, inherit); font-style: normal; padding: 0.1rem 0.45rem; border-radius: 5px; background: var(--accent-tint); color: var(--work-ink); white-space: nowrap; vertical-align: middle; }
+.plans .price small { white-space: nowrap; }
+.plans .team-plan .button { margin-top: 1rem; }
+@media (max-width: 1240px) { .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 960px) { .plans { grid-template-columns: minmax(0, 1fr); max-width: 34rem; } }
 
 /* Undecided plans: the travel lines, drawn small. One option at a time is strong. */

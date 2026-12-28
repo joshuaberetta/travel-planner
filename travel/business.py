@@ -10,7 +10,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
-from django.db.models import Sum
+from django.db.models import Count, Sum
 from django.utils import timezone
 
 from . import campaign, wall
@@ -30,6 +30,7 @@ from .models import (
     ProviderLead,
     Stay,
     Subscription,
+    TeamLead,
 )
 
 PAYING = (Subscription.Status.ACTIVE, Subscription.Status.TRIALING)
@@ -37,6 +38,12 @@ PAYING = (Subscription.Status.ACTIVE, Subscription.Status.TRIALING)
 
 def _share(part: int, whole: int) -> float | None:
     return round(part / whole, 3) if whole else None
+
+
+def _counted(model, field: str) -> dict:
+    """How many rows have each value of a choice field, every choice listed."""
+    found = dict(model.objects.values_list(field).annotate(n=Count("pk")).values_list(field, "n"))
+    return {value: found.get(value, 0) for value, _label in model._meta.get_field(field).choices}
 
 
 def metrics(now=None) -> dict:
@@ -110,6 +117,11 @@ def metrics(now=None) -> dict:
         "onboarding_emails_month": OnboardingEmail.objects.filter(sent__gte=month).count(),
         "proposals_waiting": Proposal.objects.filter(status=Proposal.Status.WAITING).count(),
         "provider_leads_month": ProviderLead.objects.filter(created__gte=month).count(),
+        # Companies that asked about the Team plan, in all: how many of each
+        # kind and size. Counts only, never who.
+        "team_leads": TeamLead.objects.count(),
+        "team_leads_by_kind": _counted(TeamLead, "kind"),
+        "team_leads_by_size": _counted(TeamLead, "size"),
         "providers": Provider.objects.count(),
         "provider_events": Happening.objects.filter(
             provider__isnull=False, ends__gte=now.date()
@@ -172,6 +184,10 @@ def text(m: dict) -> str:
         f"by {m['partner_clickers_month']} people",
         f"  Waiting for your decision in the back office: {m['proposals_waiting']}",
         f"  Provider leads: {m['provider_leads_month']}; featured events now: {m['featured_now']}",
+        f"  Team plan interest: {m['team_leads']} in all; by kind "
+        + ", ".join(f"{k} {v}" for k, v in m["team_leads_by_kind"].items())
+        + "; by size "
+        + ", ".join(f"{k} {v}" for k, v in m["team_leads_by_size"].items()),
         f"  Providers: {m['providers']} with {m['provider_events']} events coming up; "
         f"featuring sold: {m['feature_sales_month']} ({m['feature_revenue_month']:.2f})",
         "",
