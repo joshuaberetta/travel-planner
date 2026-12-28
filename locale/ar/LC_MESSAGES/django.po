@@ -1475,6 +1475,10 @@ msgstr "تتسع المغامرة لـ%(max)s شخصًا كحد أقصى."
 msgid "An adventure's link"
 msgstr "رابط مغامرة"
 
+#: travel/loans.py
+msgid "An amount above zero."
+msgstr "مبلغ أكبر من صفر."
+
 #: travel/work.py
 msgid "An amount that came back is for one expense at a time."
 msgstr "المبلغ المُسترد يُسجَّل لمصروف واحد في كل مرة."
@@ -2252,7 +2256,7 @@ msgstr "تشيلي"
 msgid "China"
 msgstr "الصين"
 
-#: travel/forms.py
+#: travel/forms.py travel/loans.py
 msgid "Choose a currency from the list."
 msgstr "اختر عملة من القائمة."
 
@@ -4567,6 +4571,10 @@ msgstr "الأجزاء"
 msgid "Lemon groves in flower and the paths above the coast at their best."
 msgstr "بساتين الليمون مزهرة والمسارات المطلة على الساحل في أفضل حالاتها."
 
+#: travel/models_budget.py
+msgid "Lent to"
+msgstr "أُقرض إلى"
+
 #: travel/countries.py
 msgid "Lesotho"
 msgstr "ليسوتو"
@@ -4763,6 +4771,10 @@ msgstr[3] "عُلّمت %(count)s نفقات: %(status)s."
 msgstr[4] "عُلّمت %(count)s نفقة: %(status)s."
 msgstr[5] "عُلّمت %(count)s نفقة: %(status)s."
 
+#: travel/views_money.py
+msgid "Marked as not coming back. It is no longer owed to you."
+msgstr "عُلّم بأنه لن يعود. لم يعد مستحقاً لك."
+
 #: travel/models_whatson.py
 msgid "Markets"
 msgstr "أسواق"
@@ -4895,6 +4907,10 @@ msgstr "موناكو"
 msgid "Money"
 msgstr "المال"
 
+#: travel/views_money.py
+msgid "Money lent"
+msgstr "مال مُقرَض"
+
 #: travel/countries.py
 msgid "Mongolia"
 msgstr "منغوليا"
@@ -4934,6 +4950,10 @@ msgstr "أماكن أخرى"
 #: travel/forms.py
 msgid "More than nothing, and no more than it cost."
 msgstr "أكثر من صفر، ولا يزيد على التكلفة."
+
+#: travel/loans.py
+msgid "More than that has come back already."
+msgstr "عاد بالفعل أكثر من ذلك."
 
 #: travel/countries.py travel/seasons_data.py
 msgid "Morocco"
@@ -5190,6 +5210,10 @@ msgstr "لا أقل من صفر ولا أكثر مما كان سيُرد."
 msgid "No limit"
 msgstr "بلا حد"
 
+#: travel/loans.py
+msgid "No loan of yours with that id."
+msgstr "لا يوجد قرض لك بهذا المعرّف."
+
 #: travel/dashboard.py
 #, python-format
 msgid "No lodging booked for %(label)s"
@@ -5311,6 +5335,10 @@ msgstr "لا يوجد سؤال كهذا."
 #: travel/receipts.py
 msgid "No such receipt."
 msgstr "لا يوجد إيصال كهذا."
+
+#: travel/loans.py
+msgid "No such repayment on this loan."
+msgstr "لا يوجد سداد كهذا لهذا القرض."
 
 #: travel/services.py
 msgid "No such stay."
@@ -5502,6 +5530,10 @@ msgstr "ليست من مصروفاتك: %(names)s."
 msgid "Note"
 msgstr "ملاحظة"
 
+#: travel/views_money.py
+msgid "Noted as paid back."
+msgstr "سُجّل كمُسدَّد."
+
 #: travel/costs.py travel/forms_bucket.py travel/forms_decide.py
 #: travel/forms_json.py travel/pagedata_people.py
 msgid "Notes"
@@ -5617,6 +5649,11 @@ msgstr "إحدى الإقامات تذكر الشخص الآخر كمرافق."
 #: travel/models_budget.py
 msgid "One total"
 msgstr "مبلغ إجمالي واحد"
+
+#: travel/loans.py
+#, python-format
+msgid "Only %(left)s %(currency)s is still owed."
+msgstr "المتبقي المستحق %(left)s %(currency)s فقط."
 
 #: travel/journeys.py
 #, python-format
@@ -5890,6 +5927,10 @@ msgstr "مسافة التقاطع (كم)"
 #: travel/nav.py travel/views_overlaps.py
 msgid "Overlaps"
 msgstr "التقاطعات"
+
+#: travel/views_money.py
+msgid "Owed to you again."
+msgstr "صار مستحقاً لك من جديد."
 
 #: travel/views_claims.py
 msgid "Packet"
@@ -6468,6 +6509,10 @@ msgstr "تمت إزالة «%(title)s»."
 msgid "Removed “%(title)s”. You can put it back below."
 msgstr "تمت إزالة «%(title)s». يمكنك إعادتها من الأسفل."
 
+#: travel/views_money.py
+msgid "Removed. It was never counted as spending."
+msgstr "حُذف. لم يُحتسب قط إنفاقاً."
+
 #: travel/views_sharing.py
 msgid "Renamed."
 msgstr "تمت إعادة التسمية."
@@ -6476,6 +6521,10 @@ msgstr "تمت إعادة التسمية."
 #, python-format
 msgid "Reordered “%(title)s”: %(places)s"
 msgstr "إعادة ترتيب «%(title)s»: %(places)s"
+
+#: travel/views_money.py
+msgid "Repayment removed."
+msgstr "حُذف السداد."
 
 #: travel/claims.py
 msgid "Reply by"
@@ -6735,7 +6784,8 @@ msgid "Saved “%(trip)s”."
 msgstr "تم حفظ «%(trip)s»."
 
 #: travel/views_agent.py travel/views_decide.py travel/views_group.py
-#: travel/views_sharing.py travel/views_starred.py travel/views_whatson.py
+#: travel/views_money.py travel/views_sharing.py travel/views_starred.py
+#: travel/views_whatson.py
 msgid "Saved."
 msgstr "تم الحفظ."
 
@@ -6787,6 +6837,10 @@ msgstr "اذكر المكان الذي ذهبت إليه."
 #: travel/claims.py
 msgid "Say who the insurer is."
 msgstr "اذكر اسم شركة التأمين."
+
+#: travel/loans.py
+msgid "Say who the money was lent to."
+msgstr "اذكر لمن أُقرض المال."
 
 #: templates/travel/email/note_ask.txt
 #, python-format
@@ -7553,7 +7607,7 @@ msgstr "شكرًا. سننظر في الأمر."
 msgid "That amount is too large for a budget."
 msgstr "هذا المبلغ كبير جداً لميزانية."
 
-#: travel/costs.py
+#: travel/costs.py travel/loans.py
 msgid "That amount is too large."
 msgstr "هذا المبلغ كبير جدًا."
 
@@ -7630,6 +7684,10 @@ msgstr "هذا أقصى عدد ممكن من بنود الميزانية. أزل
 #: travel/budgets.py
 msgid "That is as many budgets as fit. Remove one first."
 msgstr "هذا أقصى عدد من الميزانيات. احذف واحدة أولاً."
+
+#: travel/loans.py
+msgid "That is as many loans as fit. Remove one first."
+msgstr "هذا أقصى عدد من القروض. احذف واحداً أولاً."
 
 #: travel/claims.py
 msgid "That is more files than one claim can hold."
@@ -9541,9 +9599,13 @@ msgstr "اكتب سؤالًا أولًا."
 msgid "Write something first."
 msgstr "يلزم كتابة شيء أولًا."
 
-#: travel/budgets.py
+#: travel/budgets.py travel/loans.py
 msgid "Write the amount as a number, such as 300 or 1,500.50."
 msgstr "اكتب المبلغ كرقم، مثل 300 أو 1,500.50."
+
+#: travel/loans.py
+msgid "Write the day as year-month-day, such as 2026-03-14."
+msgstr "اكتب التاريخ بصيغة سنة-شهر-يوم، مثل 2026-03-14."
 
 #: travel/models_whatson.py
 msgid "Write to a provider"

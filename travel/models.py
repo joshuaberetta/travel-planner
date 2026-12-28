@@ -1670,7 +1670,7 @@ class SiteLimits(models.Model):
 
 
 # More models, in their own files. Imported last: they refer to the ones above.
-from .models_budget import Bucket, Budget  # noqa: E402, F401
+from .models_budget import Bucket, Budget, Loan, LoanRepayment  # noqa: E402, F401
 from .models_claims import (  # noqa: E402, F401
     Claim,
     ClaimFile,

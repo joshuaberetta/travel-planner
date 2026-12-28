@@ -14,7 +14,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.db.models import Q
 
-from . import costs, group, money, pots, receipts, services, work
+from . import costs, group, loans, money, pots, receipts, services, work
 from .mcp import DATE, DRY_RUN, INVALID_PARAMS, RpcError, Tool, _date, _int, _schema, _text
 from .mcp_money import BUDGET, _money, expense_dict
 from .models import Expense, ExpenseReceipt
@@ -172,6 +172,99 @@ def _list_work(user, arguments: dict, channel: str = "mcp") -> dict:
     }
 
 
+def loan_dict(s) -> dict:
+    loan = s.loan
+    return {
+        "id": loan.pk,
+        "lent_to": loan.to,
+        "amount": f"{loan.amount:.2f}",
+        "currency": loan.currency,
+        "date": loan.date.isoformat(),
+        "note": loan.note,
+        "paid_back_so_far": f"{s.back:.2f}",
+        "still_owed": f"{s.left:.2f}",
+        **({"written_off": True} if loan.written_off else {}),
+        "repayments": [
+            {"id": r.pk, "amount": f"{r.amount:.2f}", "date": r.date.isoformat(), "note": r.note}
+            for r in loan.repayments.all()
+        ],
+        "url": url("loan_edit", loan.pk),
+    }
+
+
+def _loan_state(user, loan) -> dict:
+    loan = loans.get(user, loan.pk)
+    return loan_dict(loans.state(loan, user.profile.home_currency))
+
+
+def _save_loan(user, arguments: dict, channel: str = "mcp") -> dict:
+    pk = _int(arguments, "id")
+
+    def run():
+        loan = loans.get(user, pk) if pk is not None else None
+        before = _loan_state(user, loan) if loan else None
+        saved = loans.save(
+            user,
+            to=arguments.get("lent_to"),
+            amount=Decimal(str(arguments["amount"]))
+            if arguments.get("amount") is not None
+            else None,
+            currency=_text(arguments, "currency"),
+            day=_text(arguments, "date"),
+            note=arguments.get("note"),
+            loan=loan,
+        )
+        if arguments.get("written_off") is not None:
+            loans.write_off(user, saved, bool(arguments["written_off"]))
+        return {
+            "action": "changed" if before else "added",
+            **({"before": before} if before else {}),
+            "loan": _loan_state(user, saved),
+            "note": "Money lent is never counted as spending.",
+        }
+
+    return _dry(arguments, lambda: _run(run))
+
+
+def _repay_loan(user, arguments: dict, channel: str = "mcp") -> dict:
+    def run():
+        loan = loans.get(user, _int(arguments, "id"))
+        if _int(arguments, "remove_repayment_id") is not None:
+            loans.take_back(user, loan, _int(arguments, "remove_repayment_id"))
+        else:
+            if arguments.get("amount") is None:
+                raise RpcError(INVALID_PARAMS, "amount is required")
+            loans.repay(
+                user,
+                loan,
+                Decimal(str(arguments["amount"])),
+                _text(arguments, "date"),
+                _text(arguments, "note") or "",
+            )
+        return {"loan": _loan_state(user, loan), "note": "Money that comes back is never income."}
+
+    return _dry(arguments, lambda: _run(run))
+
+
+def _remove_loan(user, arguments: dict, channel: str = "mcp") -> dict:
+    def run():
+        loan = loans.get(user, _int(arguments, "id"))
+        was = _loan_state(user, loan)
+        loan.delete()
+        return {"removed": was}
+
+    return _dry(arguments, lambda: _run(run))
+
+
+def _dry(arguments, fn) -> dict:
+    """Run `fn`; with dry_run, undo it and say so."""
+    with transaction.atomic():
+        out = fn()
+        if arguments.get("dry_run"):
+            transaction.set_rollback(True)
+        return {"dry_run": bool(arguments.get("dry_run")), **out}
+
+
 def _owed(user, arguments: dict, channel: str = "mcp") -> dict:
     """Everything still owed to the user: costs someone pays back, by who
     pays, and what people owe from split expenses."""
@@ -183,11 +276,19 @@ def _owed(user, arguments: dict, channel: str = "mcp") -> dict:
             name = work.payer(r.expense) or "not said"
             by[name] = by.get(name, Decimal(0)) + (r.actual_home or Decimal(0))
     people, missing = money.balances(user, home)
+    lent = loans.states(user)
+    in_pots = loans.in_pots(user)
+    for s in lent:
+        if s.left_home:
+            by[s.loan.to] = by.get(s.loan.to, Decimal(0)) + s.left_home
     return {
         "currency": home,
+        # Costs that are paid back and money lent, together.
+        "total": _money(totals.owed + sum((s.left_home or 0 for s in lent), Decimal(0))),
+        "by": [{"from": k, "total": _money(v)} for k, v in sorted(by.items())],
+        "money_lent": [loan_dict(s) for s in lent if s.left > 0],
         "paid_back_costs": {
             "total": _money(totals.owed),
-            "by": [{"from": k, "total": _money(v)} for k, v in sorted(by.items())],
             "expenses": [
                 {
                     **expense_dict(r.expense),
@@ -210,6 +311,19 @@ def _owed(user, arguments: dict, channel: str = "mcp") -> dict:
                 if not b.owes_you
             ],
             **({"left_out_no_rate": missing} if missing else {}),
+        },
+        # Where the user stands in each shared pot. Settled there (get_pot).
+        "in_shared_pots": {
+            "owed_to_user": [
+                {"pot": p["pot"], "code": p["code"], "amount": f"{p['amount']:.2f} {p['currency']}"}
+                for p in in_pots
+                if p["owed_to_user"]
+            ],
+            "user_owes": [
+                {"pot": p["pot"], "code": p["code"], "amount": f"{p['amount']:.2f} {p['currency']}"}
+                for p in in_pots
+                if not p["owed_to_user"]
+            ],
         },
         "hint": "None of this is counted as the user's spending, and money that comes "
         "back is never income. Costs in shared pots are settled there: get_pot has "
@@ -424,13 +538,81 @@ TOOLS = [
         description=(
             "Everything that is to come back to the user, whenever it was paid: costs "
             "someone pays back (an employer, an insurer, a business of their own, a "
-            "person), with a total per payer and what is left of each, and what people "
-            "owe from expenses split with them, beside what the user owes others. "
+            "person) and money lent, with a total per name and what is left of each; "
+            "what people owe from expenses split with them, and where the user stands "
+            "in each shared pot, beside what the user owes others (never netted). "
             "None of it counts as spending. Only the user sees it."
         ),
         input_schema=_schema({}),
         scope=BUDGET,
         run=_owed,
+    ),
+    Tool(
+        name="save_loan",
+        title="Add or change money lent",
+        description=(
+            "Money the user lent: to a business of their own or to a person. Without "
+            "id it adds one (lent_to and amount needed); with id it changes that one, "
+            "only what is sent. It is never counted as spending, and it shows as owed "
+            "to the user under that name, together with costs that name pays back. "
+            "written_off true says the rest will not come back: it stops being owed "
+            "and is still not spending. No interest and no schedule. Only when the "
+            "user says they lent it. Only the user sees it. dry_run previews."
+        ),
+        input_schema=_schema(
+            {
+                "id": {"type": "integer", "description": "A loan to change (list_owed_to_me)"},
+                "lent_to": {"type": "string", "description": "As the user names them"},
+                "amount": {"type": "number"},
+                "currency": {"type": "string", "description": "Default: the home currency"},
+                "date": {"type": "string", "description": "YYYY-MM-DD. Default: today"},
+                "note": {"type": "string"},
+                "written_off": {"type": "boolean"},
+                "dry_run": DRY_RUN,
+            }
+        ),
+        scope=BUDGET,
+        read_only=False,
+        run=_save_loan,
+    ),
+    Tool(
+        name="record_loan_repayment",
+        title="Money lent came back",
+        description=(
+            "Some of a loan came back: amount in the loan's currency, never more than "
+            "is still owed, and the day. Several over time are fine. Or take one back "
+            "that was entered by mistake with remove_repayment_id. Money that comes "
+            "back is never income. Only when the user says the money arrived. dry_run "
+            "previews."
+        ),
+        input_schema=_schema(
+            {
+                "id": {"type": "integer", "description": "The loan (list_owed_to_me)"},
+                "amount": {"type": "number"},
+                "date": {"type": "string", "description": "YYYY-MM-DD. Default: today"},
+                "note": {"type": "string"},
+                "remove_repayment_id": {"type": "integer"},
+                "dry_run": DRY_RUN,
+            },
+            ("id",),
+        ),
+        scope=BUDGET,
+        read_only=False,
+        run=_repay_loan,
+    ),
+    Tool(
+        name="remove_loan",
+        title="Remove money lent",
+        description=(
+            "Remove a loan and its repayments, when it was entered by mistake. To say "
+            "the rest will not come back, use save_loan with written_off instead. "
+            "dry_run previews."
+        ),
+        input_schema=_schema({"id": {"type": "integer"}, "dry_run": DRY_RUN}, ("id",)),
+        scope=BUDGET,
+        read_only=False,
+        destructive=True,
+        run=_remove_loan,
     ),
     Tool(
         name="mark_work_expenses",
