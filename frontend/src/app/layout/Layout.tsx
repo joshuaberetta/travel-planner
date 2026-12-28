@@ -113,6 +113,7 @@ function Menu() {
   const [small, setSmall] = useState(root.classList.contains("side-small"));
   const [sheet, setSheet] = useState(false);
   const [open, setOpen] = useState(false);
+  const [away, setAway] = useState(false);
   const side = useRef<HTMLElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   const account = useRef<HTMLDivElement>(null);
@@ -127,7 +128,32 @@ function Menu() {
     if (sheet) side.current?.focus();
   }, [sheet]);
   // Choosing something in the sheet closes it; so does Escape, or the screen getting wide.
-  useEffect(() => { setSheet(false); setOpen(false); }, [page.url]);
+  useEffect(() => { setSheet(false); setOpen(false); setAway(false); }, [page.url]);
+  // On a phone the bottom menu steps aside while the page is read downwards and comes back
+  // on the way up. It always shows at the top and the end of a page, on a new page, when
+  // the keyboard closes and when something in it has the keyboard's focus.
+  useEffect(() => {
+    const phone = matchMedia("(max-width: 760px)");
+    let last = Math.max(0, window.scrollY), turned = last, down = false;
+    const onScroll = () => {
+      // iPhone's bounce reports places past either end: keep to the page itself.
+      const end = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const y = Math.min(end, Math.max(0, window.scrollY));
+      if (!phone.matches || root.classList.contains("sheet-open")) { last = turned = y; return; }
+      if (y !== last && (y > last) !== down) { down = y > last; turned = last; }
+      last = y;
+      if (y <= 8 || y >= end - 8) setAway(false);
+      else if (down && y - turned > 24) setAway(true);
+      else if (!down && turned - y > 12) setAway(false);
+    };
+    const show = () => setAway(false);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.visualViewport?.addEventListener("resize", show);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.visualViewport?.removeEventListener("resize", show);
+    };
+  }, []);
   // The account menu closes on a click anywhere else, and on Escape (focus back on its button).
   useEffect(() => {
     if (!open) return;
@@ -213,7 +239,7 @@ function Menu() {
       </aside>
       <div className="scrim" onClick={close} />
 
-      <nav className="tabbar" aria-label={t("Quick menu")} inert={sheet}>
+      <nav className={away && !sheet ? "tabbar away" : "tabbar"} aria-label={t("Quick menu")} inert={sheet} onFocus={() => setAway(false)}>
         {dashboard && <a href={dashboard.url} aria-current={current(dashboard)}><Icon name="home" />{t("Home")}</a>}
         {plans && <a href={plans.url} aria-current={current(plans)}><Icon name="timeline" />{t("Plans")}</a>}
         <a className="tab-add" href="/stays/new/" aria-label={t("Add a stay")}><Icon name="plus" /></a>
