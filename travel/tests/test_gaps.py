@@ -145,10 +145,14 @@ class GapTests(TestCase):
         taxi.split_with.set([lian])
         owed, missing = money.balances(self.jody, "EUR")
         self.assertEqual(missing, 0)
-        got = {b.person.name: b.amount for b in owed}
-        self.assertEqual(got, {"Eve": Decimal("30.00"), "Lian": Decimal("10.00")})
+        # What Lian owes and what Lian is owed stand apart: never netted.
+        got = sorted((b.person.name, b.amount) for b in owed)
+        self.assertEqual(
+            got,
+            [("Eve", Decimal("30.00")), ("Lian", Decimal("-20.00")), ("Lian", Decimal("30.00"))],
+        )
         rows = props(self.client, reverse("travel:money"))["balances"]
-        self.assertEqual(len(rows), 2)
+        self.assertEqual(len(rows), 3)
         self.assertContains(self.client.get(reverse("travel:money")), "Eve")
         self.client.post(reverse("travel:settle", args=[lian.pk]))
         # Lian is squared up on both; Eve still owes her share of dinner.

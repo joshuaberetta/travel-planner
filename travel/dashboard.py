@@ -178,9 +178,11 @@ def actions(user) -> list[Action]:
         out.append(
             Action(
                 "settle",
-                (_("%(name)s owes you") % {"name": b.person.name})
+                _("Others owe you")
+                if b.person is None
+                else (_("%(name)s owes you") % {"name": b.name})
                 if b.owes_you
-                else (_("You owe %(name)s") % {"name": b.person.name}),
+                else (_("You owe %(name)s") % {"name": b.name}),
                 reverse("travel:money"),
                 amount=f"{show(b.size)} {home}",
             )

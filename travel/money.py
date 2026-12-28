@@ -20,8 +20,9 @@ from decimal import ROUND_HALF_UP, Decimal
 import requests
 from django.conf import settings
 from django.core.cache import cache
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from .currencies import CURRENCIES
 from .models import Booking, ExchangeRate, Expense
@@ -312,14 +313,72 @@ def back_of(e) -> tuple:
     return expected, got, owed, expected - got - owed
 
 
+@dataclass
+class Split:
+    """One cost divided between the user and others: amounts in its currency."""
+
+    mine: Decimal
+    each: dict  # person id: their part
+    unnamed: Decimal  # the part of each person who isn't named
+    n_unnamed: int
+
+
+def split_of(e, others=None, whole=None) -> Split | None:
+    """How a cost is divided, or None when it is the user's alone. Equally
+    unless the expense says otherwise; an equal part is not rounded, so that
+    figures stay as they always were."""
+    others = list(e.split_with.all()) if others is None else others
+    n = e.split_unnamed or 0
+    if not others and not n:
+        return None
+    whole = whole if whole is not None else (e.actual if e.actual is not None else e.planned)
+    whole = whole if whole is not None else Decimal(1)
+    parts = e.split_parts or {}
+    if e.split_mode != "equal" and parts and not n and whole > 0:
+        from . import costs
+
+        keys = {"me": parts.get("me"), **{p.pk: parts.get(str(p.pk)) for p in others}}
+        try:
+            got = costs.split(whole, e.split_mode, keys)
+        except costs.CostError:
+            got = None  # no longer adds up (the amount changed): equally
+        if got is not None:
+            zero = Decimal(0)
+            return Split(got.get("me", zero), {p.pk: got.get(p.pk, zero) for p in others}, zero, 0)
+    part = whole / (len(others) + n + 1)
+    return Split(part, {p.pk: part for p in others}, part, n)
+
+
+def _paid_by_owner(e) -> bool:
+    person = getattr(e.owner, "person", None)
+    return bool(person and e.paid_by_id == person.pk)
+
+
+def own_share(e) -> Decimal:
+    """The user's part of a cost, from 0 to 1: their own part of a split,
+    and, when they paid, the parts that won't be paid back."""
+    others = list(e.split_with.all())
+    s = split_of(e, others)
+    if s is None:
+        return Decimal(1)
+    whole = e.actual if e.actual is not None else e.planned
+    if not whole or whole <= 0:
+        return Decimal(1) / (len(others) + s.n_unnamed + 1)
+    mine = s.mine
+    if _paid_by_owner(e):
+        mine += sum((s.each[p.pk] for p in e.lost_with.all() if p.pk in s.each), Decimal(0))
+        mine += s.unnamed * min(e.split_unnamed_lost, s.n_unnamed)
+    return min(Decimal(1), mine / whole)
+
+
 def expense_rows(expenses, only_work: bool = False) -> list[Row]:
     """A row per expense; more for one payment that is partly for work, or
     partly paid back: the pieces add up to the payment. `only_work` leaves
     out the piece that is only the user's own: for lists of claims."""
     expenses = (
         expenses.select_related("stay", "booking")
-        .prefetch_related("receipts")
-        .annotate(n_split=Count("split_with"))
+        .select_related("owner__person")
+        .prefetch_related("receipts", "split_with", "lost_with")
     )
     rows = []
     for e in expenses:
@@ -333,7 +392,7 @@ def expense_rows(expenses, only_work: bool = False) -> list[Row]:
             actual=e.actual,
             is_work=e.is_work,
             claim=e.claim,
-            share=Decimal(1) / (1 + e.n_split),
+            share=own_share(e),
             charged=(e.charged, e.charged_currency) if e.charged and e.charged_currency else None,
             expense=e,
             trip_id=e.trip_id or (e.stay.trip_id if e.stay_id else None),
@@ -626,6 +685,11 @@ class Balance:
     person: object  # Person
     amount: Decimal  # > 0: they owe you; < 0: you owe them
     expense_ids: list = field(default_factory=list)
+    expense: object = None  # for people not named: the one expense
+
+    @property
+    def name(self) -> str:
+        return self.person.name if self.person else _("People not named")
 
     @property
     def owes_you(self) -> bool:
@@ -638,48 +702,54 @@ class Balance:
 
 def balances(user, currency: str) -> tuple[list[Balance], int]:
     """Who owes whom from split expenses not yet settled, in `currency`.
-    You paid: each person you split with owes you their share. They paid
-    and split it with you: you owe them yours. Returns (balances,
+    You paid: each person you split with owes you their part. They paid
+    and split it with you: you owe them yours. What you are owed and what
+    you owe are kept apart, also with the same person: never netted. People
+    not named come one line per expense, with no person. Returns (balances,
     expenses left out for want of a rate)."""
     me = user.person.pk
     expenses = (
-        Expense.objects.filter(owner=user, actual__isnull=False, split_with__isnull=False)
+        Expense.objects.filter(owner=user, actual__isnull=False)
+        .filter(Q(split_with__isnull=False) | Q(split_unnamed__gt=0))
         .distinct()
         .select_related("paid_by")
-        .prefetch_related("split_with", "settled_with")
+        .prefetch_related("split_with", "settled_with", "lost_with")
     )
-    out: dict = {}
+    owed, owing, unnamed = {}, {}, []
     memo, missing = {}, 0
     for e in expenses:
+        if not e.actual or e.actual <= 0:
+            continue
         others = list(e.split_with.all())
-        settled = {p.pk for p in e.settled_with.all()}
-        open_ = [p for p in others if p.pk not in settled]
-        if e.paid_by_id == me:
-            owing = open_
-        elif e.paid_by_id in {p.pk for p in open_}:
-            owing = None  # you owe the payer
-        else:
+        done = {p.pk for p in e.settled_with.all()} | {p.pk for p in e.lost_with.all()}
+        open_ = [p for p in others if p.pk not in done]
+        left = max(0, e.split_unnamed - e.split_unnamed_back - e.split_unnamed_lost)
+        mine = e.paid_by_id == me
+        payer_open = e.paid_by_id in {p.pk for p in open_}
+        if not (mine and (open_ or left)) and not payer_open:
             continue  # settled, or between others
-        amount = convert(e.actual, e.currency, currency, e.date, memo)
-        if amount is None:
+        whole = convert(e.actual, e.currency, currency, e.date, memo)
+        if whole is None:
             missing += 1
             continue
-        share = amount / (len(others) + 1)
-        if owing is not None:
-            for p in owing:
-                b = out.setdefault(p.pk, Balance(p, Decimal(0)))
-                b.amount += share
+        s, rate = split_of(e, others), whole / e.actual
+        if mine:
+            for p in open_:
+                b = owed.setdefault(p.pk, Balance(p, Decimal(0)))
+                b.amount += s.each[p.pk] * rate
                 b.expense_ids.append(e.pk)
+            if left:
+                unnamed.append(Balance(None, s.unnamed * left * rate, [e.pk], e))
         else:
-            b = out.setdefault(e.paid_by_id, Balance(e.paid_by, Decimal(0)))
-            b.amount -= share
+            b = owing.setdefault(e.paid_by_id, Balance(e.paid_by, Decimal(0)))
+            b.amount -= s.mine * rate
             b.expense_ids.append(e.pk)
     result = []
-    for b in out.values():
+    for b in [*owed.values(), *unnamed, *owing.values()]:
         b.amount = _money(b.amount)
         if b.amount:
             result.append(b)
-    return sorted(result, key=lambda b: (-abs(b.amount), b.person.name)), missing
+    return sorted(result, key=lambda b: (not b.owes_you, -abs(b.amount), b.name)), missing
 
 
 def own_categories(user) -> list[str]:

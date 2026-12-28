@@ -276,6 +276,7 @@ def _owed(user, arguments: dict, channel: str = "mcp") -> dict:
             name = work.payer(r.expense) or "not said"
             by[name] = by.get(name, Decimal(0)) + (r.actual_home or Decimal(0))
     people, missing = money.balances(user, home)
+    split_owed = sum((b.amount for b in people if b.owes_you), Decimal(0))
     lent = loans.states(user)
     in_pots = loans.in_pots(user)
     for s in lent:
@@ -283,8 +284,11 @@ def _owed(user, arguments: dict, channel: str = "mcp") -> dict:
             by[s.loan.to] = by.get(s.loan.to, Decimal(0)) + s.left_home
     return {
         "currency": home,
-        # Costs that are paid back and money lent, together.
-        "total": _money(totals.owed + sum((s.left_home or 0 for s in lent), Decimal(0))),
+        # Costs that are paid back, money lent and what friends owe from
+        # split costs, together. What the user owes is never taken off it.
+        "total": _money(
+            totals.owed + sum((s.left_home or 0 for s in lent), Decimal(0)) + split_owed
+        ),
         "by": [{"from": k, "total": _money(v)} for k, v in sorted(by.items())],
         "money_lent": [loan_dict(s) for s in lent if s.left > 0],
         "paid_back_costs": {
@@ -303,10 +307,18 @@ def _owed(user, arguments: dict, channel: str = "mcp") -> dict:
         # each other: what they owe the user, and what the user owes them.
         "from_split_expenses": {
             "owed_to_user": [
-                {"person": b.person.name, "amount": _money(b.size)} for b in people if b.owes_you
+                {
+                    "person": b.name,
+                    **({"person_id": b.person.pk} if b.person else {}),
+                    "amount": _money(b.size),
+                    "expense_ids": b.expense_ids,
+                }
+                for b in people
+                if b.owes_you
             ],
+            "total_owed_to_user": _money(split_owed),
             "user_owes": [
-                {"person": b.person.name, "amount": _money(b.size)}
+                {"person": b.name, "amount": _money(b.size), "expense_ids": b.expense_ids}
                 for b in people
                 if not b.owes_you
             ],

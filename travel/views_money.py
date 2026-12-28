@@ -110,6 +110,8 @@ def money_overview(request):
     years |= {this_year, year}
     titles = dict(Trip.objects.filter(owner=user, pot=False).values_list("pk", "title"))
     owed, owed_missing = money.balances(user, home)
+    split_owed = sum((b.amount for b in owed if b.owes_you), 0)
+    split_owing = sum((b.size for b in owed if not b.owes_you), 0)
     amount = pagedata.amount
 
     def note(r) -> str:
@@ -274,7 +276,7 @@ def money_overview(request):
             "charts": _charts(rows, year if plain else None),
             "owed_back": {
                 "by": _owed_by(owed_rows, lent),
-                "total": amount(owed_totals.owed + lent_left),
+                "total": amount(owed_totals.owed + lent_left + (split_owed if plain else 0)),
                 "paid_back": amount(all_totals.paid_back) if all_totals.paid_back else "",
                 "mark_url": url("work_mark"),
                 "back": request.get_full_path(),
@@ -329,17 +331,21 @@ def money_overview(request):
             ),
             "balances": [
                 {
-                    "person": b.person.name,
+                    "person": b.name,
                     "owes_you": b.owes_you,
                     "size": amount(b.size),
                     "items": len(b.expense_ids),
-                    "settle_url": url("settle", b.person.pk),
+                    "what": b.expense.description if b.expense else "",
+                    "settle_url": url("settle", b.person.pk) if b.person else "",
+                    "edit_url": url("expense_edit", b.expense.code) if b.expense else "",
                 }
                 for b in owed
             ]
             if plain
             else [],
             "balances_missing": owed_missing if plain else 0,
+            "split_owed": amount(split_owed) if plain and split_owed else "",
+            "split_owing": amount(split_owing) if plain and split_owing else "",
             "rows": [row(r) for r in shown],
             "pager": pager,
             "categories": [
@@ -606,15 +612,27 @@ def expense_delete(request, pk):
 @billing.requires("money")
 @require_POST
 def settle(request, person_pk):
-    """Mark this person settled on every open shared expense (logged)."""
+    """Mark this person settled on every open shared expense (logged). With
+    `lost`, what they owe won't be paid back: it becomes the user's own
+    spending, in the month of each cost."""
     owed, _rest = money.balances(request.user, request.user.profile.home_currency)
-    balance = next((b for b in owed if b.person.pk == person_pk), None)
-    if balance is None:
+    lost = bool(request.POST.get("lost"))
+    mine = [b for b in owed if b.person and b.person.pk == person_pk and (b.owes_you or not lost)]
+    if not mine:
         raise Http404
-    for expense in Expense.objects.filter(owner=request.user, pk__in=balance.expense_ids):
-        settled = [p.pk for p in expense.settled_with.all()] + [person_pk]
-        services.save_expense(request.user, {"settled_with": settled}, expense, channel="web")
-    messages.success(request, _("Settled up with %(name)s.") % {"name": balance.person.name})
+    field = "lost_with" if lost else "settled_with"
+    ids = {pk for b in mine for pk in b.expense_ids}
+    for expense in Expense.objects.filter(owner=request.user, pk__in=ids):
+        now = [p.pk for p in getattr(expense, field).all()] + [person_pk]
+        services.save_expense(request.user, {field: now}, expense, channel="web")
+    name = mine[0].person.name
+    messages.success(
+        request,
+        _("Noted: %(name)s won't pay that back. It counts as your own spending now.")
+        % {"name": name}
+        if lost
+        else _("Settled up with %(name)s.") % {"name": name},
+    )
     return redirect("travel:money")
 
 

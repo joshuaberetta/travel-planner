@@ -645,7 +645,36 @@ class BookingForm(forms.ModelForm):
         return cleaned
 
 
+class PartsField(forms.Field):
+    """Each one's part of a split: typed as “me: 2, Alex: 1”, or given as a
+    mapping by the connector. Read in the form's clean."""
+
+    widget = forms.TextInput
+
+    def to_python(self, value):
+        return value or {}
+
+
 class ExpenseForm(forms.ModelForm):
+    split_ways = forms.IntegerField(
+        required=False,
+        min_value=2,
+        max_value=50,
+        label=_l("Split between how many, you included"),
+        help_text=_l(
+            "For a quick split without names: 4 for you and three others. Each takes "
+            "an equal part, yours counts as your spending and the rest is owed to you."
+        ),
+    )
+    split_parts = PartsField(
+        required=False,
+        label=_l("Each one's part"),
+        help_text=_l(
+            "For a split that isn't equal: a name and a number each, such as "
+            "“me: 2, Alex: 1”. Shares, percentages or amounts, as chosen above."
+        ),
+    )
+
     class Meta:
         model = Expense
         fields = [
@@ -668,6 +697,12 @@ class ExpenseForm(forms.ModelForm):
             "back_date",
             "paid_by",
             "split_with",
+            "split_mode",
+            "split_parts",
+            "split_unnamed",
+            "split_unnamed_back",
+            "split_unnamed_lost",
+            "lost_with",
             "trip",
             "stay",
             "booking",
@@ -693,6 +728,7 @@ class ExpenseForm(forms.ModelForm):
                 attrs={"list": "own-categories", "autocomplete": "off"}
             ),
             "split_with": forms.CheckboxSelectMultiple,
+            "lost_with": forms.CheckboxSelectMultiple,
             "settled_with": forms.CheckboxSelectMultiple,
         }
         help_texts = {
@@ -717,6 +753,19 @@ class ExpenseForm(forms.ModelForm):
         self.fields["paid_by"].empty_label = "—"
         self.fields["split_with"].queryset = people.exclude(user=user)
         self.fields["settled_with"].queryset = people.exclude(user=user)
+        self.fields["lost_with"].queryset = people.exclude(user=user)
+        for name in ("split_mode", "split_unnamed", "split_unnamed_back", "split_unnamed_lost"):
+            self.fields[name].required = False
+        self.fields["split_mode"].choices = Expense._meta.get_field("split_mode").choices
+        e = self.instance
+        if e.pk and e.split_unnamed:
+            self.initial["split_ways"] = e.split_with.count() + e.split_unnamed + 1
+        if e.pk and e.split_parts:
+            names = {str(p.pk): p.name for p in e.split_with.all()}
+            self.initial["split_parts"] = ", ".join(
+                f"{_('me') if k == 'me' else names.get(k, k)}: {v}"
+                for k, v in e.split_parts.items()
+            )
         self.fields["trip"].queryset = Trip.objects.filter(owner=user, pot=False)
         self.fields["trip"].empty_label = _("No trip")
         self.fields["stay"].queryset = (
@@ -746,6 +795,77 @@ class ExpenseForm(forms.ModelForm):
             profile = getattr(user, "profile", None)
             self.initial.setdefault("currency", profile.home_currency if profile else "EUR")
             self.initial.setdefault("paid_by", getattr(user, "person", None))
+
+    def _clean_split(self, cleaned):
+        """A split: equally unless said, with people named or only counted."""
+        from decimal import Decimal, InvalidOperation
+
+        from . import costs
+
+        named = list(cleaned.get("split_with") or [])
+        ways = cleaned.get("split_ways")
+        unnamed = cleaned.get("split_unnamed") or 0
+        if "split_ways" in self.data:  # the count says it all
+            unnamed = max(0, ways - 1 - len(named)) if ways else 0
+            if ways and ways - 1 - len(named) < 0:
+                self.add_error("split_ways", _("That is fewer than you and the people you chose."))
+        back = cleaned.get("split_unnamed_back") or 0
+        lost = cleaned.get("split_unnamed_lost") or 0
+        if back + lost > unnamed:
+            if "split_unnamed_back" in self.data or "split_unnamed_lost" in self.data:
+                self.add_error(
+                    "split_unnamed_back", _("That is more people than share it without a name.")
+                )
+            back, lost = min(back, unnamed), min(lost, max(0, unnamed - back))
+        mode = cleaned.get("split_mode") or "equal"
+        raw = cleaned.get("split_parts")
+        parts = dict(raw) if isinstance(raw, dict) else {}
+        if isinstance(raw, str):
+            for bit in raw.replace(";", ",").split(","):
+                key, colon, value = bit.rpartition(":")
+                if colon and key.strip():
+                    parts[key.strip()] = value.strip()
+        if not named and not unnamed:
+            mode = "equal"
+        if mode != "equal":
+            allowed = {"me": "me", str(_("me")).lower(): "me"}
+            allowed |= {p.name.strip().lower(): str(p.pk) for p in named}
+            allowed |= {str(p.pk): str(p.pk) for p in named}
+            clean, bad = {}, False
+            for key, value in parts.items():
+                key = allowed.get(str(key).strip().lower())
+                try:
+                    number = Decimal(str(value).replace("%", "").strip())
+                except InvalidOperation:
+                    number = None
+                if key is None or number is None or not number.is_finite():
+                    bad = True
+                else:
+                    clean[key] = f"{number.normalize():f}"
+            if unnamed:
+                self.add_error("split_mode", _("People who aren't named each take an equal part."))
+            elif bad or not clean:
+                self.add_error(
+                    "split_parts",
+                    _("Write each part as a name and a number, such as “me: 2, Alex: 1”."),
+                )
+            elif cleaned.get("actual"):
+                keys = {"me": clean.get("me"), **{p.pk: clean.get(str(p.pk)) for p in named}}
+                try:
+                    costs.split(cleaned["actual"], mode, keys)
+                except costs.CostError as exc:
+                    self.add_error("split_parts", str(exc))
+            parts = clean
+        else:
+            parts = {}
+        payer, own = cleaned.get("paid_by"), getattr(self.user, "person", None)
+        if unnamed and not (payer and own and payer.pk == own.pk):
+            self.add_error("split_ways", _("Name the people when someone else paid."))
+        cleaned["split_mode"], cleaned["split_parts"] = mode, parts
+        cleaned["split_unnamed"] = unnamed
+        cleaned["split_unnamed_back"], cleaned["split_unnamed_lost"] = back, lost
+        chosen = {p.pk for p in named}
+        cleaned["lost_with"] = [p for p in cleaned.get("lost_with") or [] if p.pk in chosen]
 
     def clean_currency(self):
         value = (self.cleaned_data.get("currency") or "").strip().upper()
@@ -806,6 +926,7 @@ class ExpenseForm(forms.ModelForm):
             if cleaned.get(name) is not None and cleaned[name] < 0:
                 self.add_error(name, _("Use a positive amount (refunds: lower the amount)."))
         self._clean_back(cleaned)
+        self._clean_split(cleaned)
         return cleaned
 
     def _clean_back(self, cleaned):

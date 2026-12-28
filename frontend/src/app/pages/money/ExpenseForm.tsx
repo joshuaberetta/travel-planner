@@ -13,6 +13,10 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
   const some = (name: string, min: number) => (f[name]?.choices?.length ?? 0) >= min;
   const claimFilled = ["purpose", "work_event", "attendees", "charged", "rate"].some((n) => f[n]?.value || f[n]?.errors?.length);
   const left = receipts ? receipts.max - receipts.list.length : 0;
+  const picked = (name: string) => { const v = f[name]?.value; return Array.isArray(v) ? v.length > 0 : false; };
+  const unnamedSaid = ["split_unnamed_back", "split_unnamed_lost"].some((n) => Number(f[n]?.value) > 0 || f[n]?.errors?.length);
+  const split = picked("split_with") || Number(f.split_ways?.value) > 0 || unnamedSaid
+    || ["split_ways", "split_mode", "split_parts"].some((n) => f[n]?.errors?.length);
   // "Work for" shows once Work is ticked, and ticking it starts on reimbursable, as elsewhere.
   const [work, setWork] = useState(Boolean(f.is_work?.value));
   // What comes back shows once the cost is said to be paid back.
@@ -44,7 +48,13 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
           <summary>{t("Paid ahead, or for a stretch of time")}</summary>
           <Fields form={form} names={["covers_from", "covers_to"]} />
         </details>
-        {some("split_with", 1) && <><Field field={f.split_with} /><Field field={f.settled_with} /></>}
+        <details className="fold" open={split || undefined}>
+          <summary>{t("Split it with others")}</summary>
+          {some("split_with", 1) && <Field field={f.split_with} />}
+          <Field field={f.split_ways} />
+          {some("split_with", 1) && <Fields form={form} names={["split_mode", "split_parts", "settled_with", "lost_with"]} />}
+          {(Number(f.split_ways?.value) > 0 || unnamedSaid) && <Fields form={form} names={["split_unnamed_back", "split_unnamed_lost"]} />}
+        </details>
         <Field field={f.notes} />
         <details className="fold claim-details" open={claimFilled || undefined}>
           <summary>{t("Details for a work claim")}</summary>
