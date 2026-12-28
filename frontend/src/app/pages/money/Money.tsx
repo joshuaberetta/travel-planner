@@ -15,7 +15,7 @@ interface Row {
 interface LoanRow { id: number; to: string; date: string; amount: string; back: string; left: string; written_off: boolean; note: string; url: string }
 interface BucketData {
   id: number; name: string; closed: boolean; monthly: boolean; month: string; currency: string; amount: string; spent: string; left: string;
-  over: boolean; near: boolean; used_up: boolean; part: number; url: string; edit_url: string;
+  over: boolean; near: boolean; used_up: boolean; part: number; url: string; edit_url: string; back?: string; counts_back?: boolean;
 }
 interface Props {
   trip: { id: number; title: string; url: string } | null;
@@ -89,6 +89,13 @@ function BucketLine({ bucket: b, own }: { bucket: BucketData; own?: boolean }) {
           : t("spent")} {when}
         {own && <> · <a href={b.edit_url}>{t("Change")}</a></>}
       </div>
+      {b.back && (
+        <div className="muted small">
+          {b.counts_back
+            ? t("Includes {amount} {currency} that is paid back to you.", { amount: b.back, currency: b.currency })
+            : t("{amount} {currency} coming back, not counted.", { amount: b.back, currency: b.currency })}
+        </div>
+      )}
     </div>
   );
 }

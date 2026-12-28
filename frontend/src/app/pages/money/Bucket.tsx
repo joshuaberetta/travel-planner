@@ -5,7 +5,7 @@ import { Form, PostButton } from "@/lib/router";
 import { Back } from "@/components/bits";
 
 interface Props {
-  back: string; is_new: boolean; name: string; period: "month" | "total"; amount: string; currency: string; closed: boolean;
+  back: string; is_new: boolean; name: string; period: "month" | "total"; amount: string; currency: string; closed: boolean; counts_back: boolean;
   expenses: number; currencies: string[]; closed_ones: { name: string; url: string }[];
 }
 
@@ -33,6 +33,7 @@ export default function Bucket(p: Props) {
             </select></p>
         </div>
         <p className="muted small" id="bucket-amount-hint">{t("Leave the amount empty to only keep these costs apart.")}</p>
+        <p><label className="check"><input type="checkbox" name="counts_back" defaultChecked={p.counts_back} /> {t("Also count costs that are paid back to me: they are this budget's own costs")}</label></p>
         {!p.is_new && (
           <p><label className="check"><input type="checkbox" name="closed" defaultChecked={p.closed} /> {t("Closed: keep it and its costs, but stop offering it")}</label></p>
         )}

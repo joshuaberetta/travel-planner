@@ -70,6 +70,9 @@ class Bucket(models.Model):
     currency = models.CharField(max_length=3)
     # Done with (the wedding is over): kept with its costs, offered nowhere.
     closed = models.BooleanField(default=False)
+    # A business's budget: the costs it pays back to the owner are its own
+    # costs all the same, so they count here (and never as the owner's).
+    counts_back = models.BooleanField(default=False)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:

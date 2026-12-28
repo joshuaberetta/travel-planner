@@ -286,6 +286,7 @@ class Line:
     spent: Decimal = ZERO  # up to today
     booked: Decimal = ZERO  # already paid or booked for days still to come
     inside: str = ""  # an own category counted inside this fixed one, which has a line too
+    back: Decimal = ZERO  # a named budget: costs in it that are paid back to the owner
     rest: bool = False  # "everything else": the overall budget less its categories
 
     @property
@@ -318,6 +319,8 @@ class Status:
     trip: object = None
     # The categories add up to more than the overall budget.
     over_allocated: Decimal = ZERO
+    # Paid in this month or on this trip and coming back: counted nowhere.
+    coming_back: Decimal = ZERO
 
     @property
     def overall(self):
@@ -373,6 +376,9 @@ def status(user, trip=None, month: date | None = None, lines=None) -> Status | N
     out = Status(currency=currency, month=None if trip else month, trip=trip)
     out.not_converted = totals.not_converted
     counted = [r for r in rows if r.converted and not r.comes_back and r.actual_home]
+    out.coming_back = sum(
+        (r.actual_home for r in rows if r.converted and r.owed_back and r.actual_home), ZERO
+    )
     fixed = {b.category for b in lines if b.category and not b.own_category}
     own = {b.own_category.casefold() for b in lines if b.own_category}
     parents = _parents(user, [b.own_category for b in lines if b.own_category])
@@ -529,6 +535,7 @@ def export_for(user) -> dict:
                 "amount": str(b.amount) if b.amount is not None else None,
                 "currency": b.currency,
                 "closed": b.closed,
+                "counts_paid_back_costs": b.counts_back,
             }
             for b in Bucket.objects.filter(owner=user)
         ],
@@ -575,7 +582,14 @@ def _bucket_name(user, name, but=None) -> str:
 
 @transaction.atomic
 def save_bucket(
-    user, name=None, period=None, amount=None, currency=None, bucket=None, closed=None
+    user,
+    name=None,
+    period=None,
+    amount=None,
+    currency=None,
+    bucket=None,
+    closed=None,
+    counts_back=None,
 ) -> Bucket:
     """Add a named budget, or change `bucket`: only what is given changes.
     An empty amount means no figure, only a place to keep these costs apart."""
@@ -596,6 +610,8 @@ def save_bucket(
         bucket.currency = _currency(user, currency)
     if closed is not None:
         bucket.closed = bool(closed)
+    if counts_back is not None:
+        bucket.counts_back = bool(counts_back)
     bucket.save()
     return bucket
 
@@ -621,7 +637,11 @@ def bucket_status(user, bucket, month: date | None = None) -> Line:
     money.total(rows, bucket.currency)
     line = Line(key=str(bucket.pk), label=bucket.name, amount=bucket.amount or ZERO)
     for r in rows:
-        if r.converted and not r.comes_back and r.actual_home:
+        if not (r.converted and r.actual_home):
+            continue
+        if r.comes_back:
+            line.back += r.actual_home
+        if not r.comes_back or bucket.counts_back:
             if r.date > today:
                 line.booked += r.actual_home
             else:
@@ -659,6 +679,9 @@ def bucket_cards_for(user, found) -> list[dict]:
                 "near": bool(whole) and line.near and not line.used_up,
                 "used_up": bool(whole) and line.used_up,
                 "part": max(0, min(100, round(used / whole * 100))) if whole else 0,
+                # Costs here that are paid back to the owner: counted or not, said.
+                "back": amount(line.back) if line.back else "",
+                "counts_back": b.counts_back,
                 "url": url("money") + f"?budget={b.pk}",
                 "edit_url": url("bucket_edit", b.pk),
             }
@@ -717,6 +740,7 @@ def card(user, trip=None) -> dict:
         "days_left": state.days_left,
         "not_converted": state.not_converted,
         "over_allocated": amount(state.over_allocated) if state.over_allocated else "",
+        "coming_back": amount(state.coming_back) if state.coming_back else "",
     }
     return out
 
