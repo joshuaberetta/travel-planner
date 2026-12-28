@@ -1,12 +1,13 @@
 import { AlreadyEntered, Field, Fields, FormErrors, type DjangoForm, HiddenFields } from "@/components/Form";
+import { readAmount } from "@/components/CostForm";
 import { FormActions } from "@/components/Money";
-import { Form, PostButton, visit } from "@/lib/router";
+import { Form, PostButton } from "@/lib/router";
 import { useEffect, useRef, useState } from "react";
 import { t, tn } from "../../../i18n";
 
 interface Receipts { upload: string; max: number; is_work: boolean; list: { id: number; name: string; url: string }[] }
 interface Kind { now: "personal" | "work"; url: string; pots: { code: string; title: string }[]; budget?: string }
-interface Props { treat_url?: string; heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null; work_for_names?: string[]; own_categories?: string[]; duplicate?: string[]; budgets_without_back?: string[] }
+interface Props { treat_url?: string; given_part?: string; heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null; work_for_names?: string[]; own_categories?: string[]; duplicate?: string[]; budgets_without_back?: string[] }
 
 /** "me: 2, 14: 1" as a map: the form's own boxes send parts by id. */
 function readParts(text: unknown): Record<string, string> {
@@ -18,7 +19,7 @@ function readParts(text: unknown): Record<string, string> {
   return out;
 }
 
-export default function ExpenseForm({ heading, form, cancel, delete_url, receipts, kind, work_for_names, own_categories, duplicate, budgets_without_back, treat_url }: Props) {
+export default function ExpenseForm({ heading, form, cancel, delete_url, receipts, kind, work_for_names, own_categories, duplicate, budgets_without_back, treat_url, given_part }: Props) {
   const f = form.fields;
   const some = (name: string, min: number) => (f[name]?.choices?.length ?? 0) >= min;
   const claimFilled = ["purpose", "work_event", "attendees", "charged", "rate"].some((n) => f[n]?.value || f[n]?.errors?.length);
@@ -39,11 +40,11 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
   const [mode, setMode] = useState(String(f.split_mode?.value || "equal"));
   const [parts, setParts] = useState<Record<string, string>>(() => readParts(f.split_parts?.value));
   const sharers: [string, string][] = [["me", t("You")], ...(f.split_with?.choices ?? []).map(([v, l]) => [String(v), String(l)] as [string, string]).filter(([v]) => withIds.includes(v))];
-  const partsText = sharers.filter(([k]) => (parts[k] ?? "").trim()).map(([k]) => `${k}: ${parts[k].trim()}`).join(", ");
+  const partsText = sharers.filter(([k]) => (parts[k] ?? "").trim()).map(([k]) => `${k}: ${mode === "amount" && readAmount(parts[k]) > 0 ? readAmount(parts[k]) : parts[k].trim()}`).join("; ");
   // For others: a treat can be the parts of those treated at the table.
   const [givenKind, setGivenKind] = useState(String(f.given?.value ?? ""));
   // A refused save: name what to check, open its section and go there (on a phone the page is long).
-  const wrong = Object.values(f).filter((x) => x?.errors?.length).map((x) => x.label);
+  const wrong = Object.values(f).filter((x) => x?.errors?.length).map((x) => `“${x.label}”`);
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const first = card.current?.querySelector<HTMLElement>('[aria-invalid="true"], small.error');
@@ -86,11 +87,17 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
               <p className="muted small">{t("Left empty, all of it counts as the treat, your own meal too. If the cost changes, the treat is worked out again.")}</p>
             </>
           )}
+          {givenKind && given_part && <p className="small" role="status">{t("As saved, {amount} counts as for others.", { amount: given_part })}</p>}
           {givenKind && <Field field={f.given_amount} />}
           {givenKind && <p className="muted small">{t("A typed amount stays as typed if the cost changes.")}</p>}
           {givenKind && back && <p className="muted small">{t("While it is to be paid back, it doesn't count as for others.")}</p>}
           {treat_url && !givenKind && (
-            <p className="small">{t("Someone's part won't be paid back.")} <button type="button" className="link" onClick={() => { void visit(treat_url, { method: "post" }).then(() => location.reload()); }}>{t("Count it as a treat")}</button></p>
+            <p className="small">{t("Someone's part won't be paid back.")} <button type="button" className="link" onClick={(e) => {
+              // Set here and saved with the rest, so nothing typed is lost.
+              const select = e.currentTarget.form?.elements.namedItem("given");
+              if (select instanceof HTMLSelectElement) select.value = "treat";
+              setGivenKind("treat");
+            }}>{t("Count it as a treat")}</button></p>
           )}
         </div>
         <Fields form={form} names={[

@@ -924,3 +924,14 @@ class SecondLiveTestFixesTests(Base):
         # A friend's share to ask back is not called a work expense.
         texts = [a["text"] for a in home["actions"] if a["kind"] == "claim"]
         self.assertEqual(texts, ["To ask back, not work: 1", "1 work expense to claim"])
+
+    def test_under_work_only_work_costs_are_owed_back(self):
+        self.spend(64, "2026-12-03", is_work=True, claim="reimbursable", work_for="Made-up Co")
+        self.spend(30, "2026-12-03", claim="reimbursable", back_from="Kit")
+        self.client.force_login(self.ana)
+        page = props(self.client, reverse("travel:money"))
+        work = next(k for k in page["kinds"] if k["key"] == "work")
+        self.assertEqual(work["owed"], "64.00")
+        only = props(self.client, reverse("travel:money") + f"?year={page['year']}&kind=work")
+        self.assertEqual(only["owed_back"]["total"], "64.00")
+        self.assertEqual(len(only["owed_back"]["items"]), 1)

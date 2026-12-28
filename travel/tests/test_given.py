@@ -220,3 +220,42 @@ class GivenTests(Base):
         only = props(self.client, reverse("travel:money") + "?given=1")
         self.assertEqual(only["rows"][0]["given"], "A treat: 75.00 of 100.00")
         self.assertEqual(only["given"]["year"], "75.00")
+
+    def test_a_treat_with_named_people_saves_once_they_are_ticked(self):
+        kit = make_contact(self.ana, "Kit")
+        saved = self.add(
+            actual="80",
+            split_with_ids=[kit.pk],
+            for_others="treat",
+            at_table=2,
+            treated=1,
+            not_paying_back_ids=[kit.pk],
+        )
+        self.assertEqual((saved["for_others"], saved["for_others_amount"]), ("treat", "40.00"))
+        e = Expense.objects.get(pk=saved["id"])
+        self.assertEqual((e.given_table, e.given_treated), (None, None))
+        # Reopened, the form says what counts, though its boxes are empty.
+        self.client.force_login(self.ana)
+        page = props(self.client, reverse("travel:expense_edit", args=[e.code]))
+        self.assertEqual(page["given_part"], "40.00 EUR")
+
+    def test_split_by_amount_reads_a_thousands_sign(self):
+        kit, bo = make_contact(self.ana, "Kit"), make_contact(self.ana, "Lian")
+        self.client.force_login(self.ana)
+        answer = self.client.post(
+            reverse("travel:expense_create"),
+            {
+                "description": "Made-up rental",
+                "date": "2026-12-06",
+                "actual": "1,500",
+                "currency": self.cur,
+                "category": "lodging",
+                "paid_by": self.ana.person.pk,
+                "split_with": [kit.pk, bo.pk],
+                "split_mode": "amount",
+                "split_parts": f"me: 1,000; {kit.pk}: 250; {bo.pk}: 250",
+            },
+        )
+        self.assertEqual(answer.status_code, 302, getattr(answer, "content", b"")[:300])
+        e = Expense.objects.get(description="Made-up rental")
+        self.assertEqual(e.split_parts, {"me": "1000", str(kit.pk): "250", str(bo.pk): "250"})

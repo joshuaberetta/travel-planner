@@ -265,6 +265,8 @@ def claim_detail(request, code):
         if action:
             try:
                 action(request.user, claim, request.POST)
+                if request.POST.get("do") == "status":
+                    messages.success(request, _("Saved where it stands."))
             except services.NotFound as exc:
                 raise Http404 from exc
             except services.ServiceError as exc:

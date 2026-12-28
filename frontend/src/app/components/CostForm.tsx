@@ -35,6 +35,8 @@ export function readAmount(text: string): number {
   if (sameOnly && (signs.length > 1 || cents.length === 3)) return Number(s.replace(/[.,]/g, ""));
   return Number(`${s.slice(0, at).replace(/[.,]/g, "")}.${cents}`);
 }
+/** One person's part: an amount is read as the total is; shares and percentages are plain numbers. */
+const part = (mode: string, text: string) => (mode === "amount" ? readAmount(text ?? "") : num(text));
 const money = (n: number) => number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function CostForm({ form, action, errors, submit, receiptsLeft, extra, duplicate }: {
@@ -53,14 +55,14 @@ export function CostForm({ form, action, errors, submit, receiptsLeft, extra, du
   const preview = useMemo(() => {
     const out: Record<number, number> = {};
     if (mode === "equal") for (const p of chosen) out[p.id] = total / (chosen.length || 1);
-    else if (mode === "amount") for (const p of chosen) out[p.id] = num(parts[p.id]);
+    else if (mode === "amount") for (const p of chosen) out[p.id] = part(mode, parts[p.id]);
     else {
-      const sum = chosen.reduce((s, p) => s + num(parts[p.id]), 0);
-      for (const p of chosen) out[p.id] = sum ? (total * num(parts[p.id])) / sum : 0;
+      const sum = chosen.reduce((s, p) => s + part(mode, parts[p.id]), 0);
+      for (const p of chosen) out[p.id] = sum ? (total * part(mode, parts[p.id])) / sum : 0;
     }
     return out;
   }, [mode, chosen, parts, total]);
-  const given = chosen.reduce((s, p) => s + num(parts[p.id]), 0);
+  const given = chosen.reduce((s, p) => s + part(mode, parts[p.id]), 0);
   let hint = "";
   let off = false;
   if (!chosen.length) { hint = t("Choose at least one person."); off = true; }

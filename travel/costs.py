@@ -140,6 +140,19 @@ def _decimal(value, what: str) -> Decimal:
     return number
 
 
+def _part(value, mode: str) -> Decimal:
+    """One person's part. An amount is read as amounts are typed ("1,000" is
+    a thousand); shares and percentages stay plain numbers."""
+    if mode == Split.AMOUNT and isinstance(value, str) and value.strip():
+        from .budgets import read_amount
+
+        read = read_amount(value)
+        if read is None:
+            raise CostError(_("%(what)s needs a number.") % {"what": _("Each part")})
+        return read
+    return _decimal(value if value not in (None, "") else 0, _("Each part"))
+
+
 def split(amount: Decimal, mode: str, parts: dict) -> dict:
     """Divide `amount` between the members in `parts` ({member id: value}).
     The value is ignored for an equal split, and is shares, a percentage or
@@ -152,9 +165,7 @@ def split(amount: Decimal, mode: str, parts: dict) -> dict:
     if mode == Split.EQUAL:
         weights = {m: Decimal(1) for m in parts}
     else:
-        weights = {
-            m: _decimal(v if v not in (None, "") else 0, _("Each part")) for m, v in parts.items()
-        }
+        weights = {m: _part(v, mode) for m, v in parts.items()}
         if any(w < 0 for w in weights.values()):
             raise CostError(_("A part can't be less than zero."))
         weights = {m: w for m, w in weights.items() if w > 0}
@@ -320,7 +331,7 @@ def save_cost(user, trip, data: dict, cost: TripCost | None = None) -> TripCost:
             cost=cost,
             member_id=m,
             amount=value,
-            weight=None if mode == Split.EQUAL else _decimal(parts[m], _("Each part")),
+            weight=None if mode == Split.EQUAL else _part(parts[m], mode),
         )
         for m, value in owed.items()
     )

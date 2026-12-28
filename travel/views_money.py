@@ -108,6 +108,8 @@ def money_overview(request):
         rows = money.rows_for(user, date(year, 1, 1), date(year, 12, 31), by_use=by_use)
     # Totals of everything first, for the three kinds; then the one asked for.
     all_totals = money.total(rows, home)
+    # Under Work, only what is for work: a friend's share to ask back is not.
+    work_owed = money.total([r for r in rows if r.is_work and r.owed_back], home).owed
     kind = request.GET.get("kind")
     kind = kind if kind in money.KINDS and not claim else ""
     here = url("money") + (
@@ -162,7 +164,18 @@ def money_overview(request):
 
     def row(r) -> dict:
         home_value = r.actual_home if r.actual_home is not None else r.planned_home
+        for_others = (
+            given.amount_of(r.expense)
+            if r.expense and r.expense.given and not r.claim and r.expense.actual
+            else None
+        )
+        if only_given and for_others is not None and home_value is not None and r.share:
+            # In the list of what was for others, the figure is that part.
+            home_value = home_value / r.share * for_others / r.expense.actual
         return {
+            "given_part": (
+                f"{amount(for_others, r.currency)} {r.currency}" if for_others is not None else ""
+            ),
             "key": (
                 (
                     f"p{r.pot[2]}"
@@ -185,6 +198,7 @@ def money_overview(request):
             "is_work": r.is_work,
             "kind": r.kind,
             "comes_back": r.comes_back,
+            "owed": r.owed_back,
             "claim": r.expense.get_claim_display() if r.claim and r.expense else "",
             # What of it was for others: the part first, then what it cost.
             "given": (
@@ -242,15 +256,19 @@ def money_overview(request):
             seen.add(r.expense.pk)
             to_claim.append(r.whole or r)
     owed_rows, owed_totals = rows, all_totals
-    lent = loans.states(user) if plain else []
+    lent = loans.states(user) if plain and kind != money.WORK else []
     lent_left = sum((s.left_home or 0 for s in lent), 0)
     if plain:
         # On Money itself: everything still owed, also from earlier years.
         to_claim, owed_totals = money.owed(user, home)
+        if kind == money.WORK:
+            to_claim = [r for r in to_claim if r.is_work]
+            owed_totals = money.total(to_claim, home)
         owed_rows = to_claim
     # One figure for what comes back, in the tile and under "Owed to you":
     # work and other claims, money lent, and what friends owe from splits.
-    owed_total = owed_totals.owed + lent_left + (split_owed if plain else 0)
+    friends = split_owed if plain and kind != money.WORK else 0
+    owed_total = owed_totals.owed + lent_left + friends
     cards = (
         budgets.in_totals(pagedata.totals_card(totals, home), user, trip)
         if trip and not kind
@@ -316,11 +334,7 @@ def money_overview(request):
                             "label": label,
                             "spent": amount(getattr(all_totals, key)),
                             # Work that is paid back isn't spending: say what is owed.
-                            "owed": (
-                                amount(all_totals.owed)
-                                if key == money.WORK and all_totals.owed
-                                else ""
-                            ),
+                            "owed": (amount(work_owed) if key == money.WORK and work_owed else ""),
                             "url": f"{here}&kind={key}",
                         }
                         for key, label in (
@@ -335,7 +349,7 @@ def money_overview(request):
             ),
             "charts": _charts(rows, year if plain else None),
             "owed_back": {
-                "by": _owed_by(owed_rows, lent, split_owed if plain else 0),
+                "by": _owed_by(owed_rows, lent, friends),
                 "total": amount(owed_total),
                 "paid_back": amount(all_totals.paid_back) if all_totals.paid_back else "",
                 "mark_url": url("work_mark"),
@@ -597,6 +611,12 @@ def _form_page(request, form, title, expense=None):
             "treat_url": (
                 url("expense_treat", expense.code)
                 if expense and not expense.given and given.lost_part(expense) > 0
+                else ""
+            ),
+            # What counts for others as it stands: also when the split says it.
+            "given_part": (
+                f"{pagedata.amount(given.amount_of(expense), expense.currency)} {expense.currency}"
+                if expense and expense.given and expense.actual and not expense.claim
                 else ""
             ),
             "receipts": (

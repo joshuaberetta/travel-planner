@@ -277,6 +277,11 @@ msgstr "%(label)s : pas encore connu"
 msgid "%(label)s: weak"
 msgstr "%(label)s : faible"
 
+#: travel/claims.py
+#, python-format
+msgid "%(line)s (%(count)s times)"
+msgstr "%(line)s (%(count)s fois)"
+
 #: travel/decide.py
 #, python-format
 msgid "%(max)s is the most. Remove one first."
@@ -649,6 +654,11 @@ msgstr "%(places)s lieux ne tiennent pas en %(nights)s nuits : donnez une pério
 #, python-format
 msgid "%(plan)s includes %(feature)s."
 msgstr "%(plan)s comprend %(feature)s."
+
+#: travel/claims.py
+#, python-format
+msgid "%(provider)s, the payment of %(amount)s %(currency)s on %(date)s: "
+msgstr "%(provider)s, le paiement de %(amount)s %(currency)s du %(date)s : "
 
 #: travel/services.py
 #, python-format
@@ -6807,6 +6817,10 @@ msgstr "Contact enregistré : %(name)s."
 #: travel/views_social.py travel/views_starred.py
 msgid "Saved to your starred places."
 msgstr "Ajouté à vos lieux favoris."
+
+#: travel/views_claims.py
+msgid "Saved where it stands."
+msgstr "État de la demande enregistré."
 
 #: travel/views_sharing.py
 #, python-format
