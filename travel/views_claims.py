@@ -180,6 +180,7 @@ ACTIONS = {
     "file_remove": lambda user, claim, data: claims.remove_file(user, data.get("code")),
     "log": claims.add_log,
     "log_remove": lambda user, claim, data: claims.remove_log(user, claim, data.get("id")),
+    "money": lambda user, claim, data: claims.apply_money_offer(user, claim, data.get("kind")),
     "keep": lambda user, claim, data: claims.keep_or_delete(user, claim, True),
     "delete_files": lambda user, claim, data: claims.keep_or_delete(user, claim, False),
 }
@@ -234,6 +235,15 @@ def _claim_props(request, claim):
             for entry in claim.log.all()
         ],
         **claims.checklist(claim),
+        "money_offers": [
+            {
+                **offer,
+                "expenses": [
+                    {**e, "url": url("expense_edit", e["code"])} for e in offer["expenses"]
+                ],
+            }
+            for offer in claims.money_offers(claim)
+        ],
         "urls": {
             "back": url("claims"),
             "self": url("claim_detail", claim.code),

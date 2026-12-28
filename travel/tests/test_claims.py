@@ -600,6 +600,153 @@ class PacketTests(Base):
             self.assertEqual(self.client.get(reverse(f"travel:{name}", args=args)).status_code, 404)
 
 
+class MoneyOfferTests(Base):
+    """What a claim's progress means for the expenses it is for: offered to
+    the owner, never done unasked. Every amount is made up."""
+
+    SCOPES = {"read", "write", "budget"}
+
+    def setUp(self):
+        import datetime as dt
+        from decimal import Decimal
+
+        from travel.models import Expense
+
+        super().setUp()
+        self.ana.profile.claims_connector = True
+        self.ana.profile.save()
+        self.bill = Expense.objects.create(
+            owner=self.ana,
+            description="Made-up clinic bill",
+            category="health",
+            date=dt.date(2026, 12, 3),
+            actual=Decimal(200),
+            currency="EUR",
+        )
+        claims.add_payment(
+            self.ana,
+            self.claim,
+            {
+                "visit": self.clinic.pk,
+                "amount": "200",
+                "currency": "EUR",
+                "expense": self.bill.code,
+            },
+        )
+        self.client.force_login(self.ana)
+        self.url = reverse("travel:claim_detail", args=[self.claim.code])
+
+    def call(self, name, **arguments):
+        import json
+
+        out = mcp._tools_call(self.ana, self.SCOPES, {"name": name, "arguments": arguments}, "mcp")
+        return json.loads(out["content"][0]["text"])
+
+    def spent(self):
+        import datetime as dt
+
+        from travel import money
+
+        rows = money.rows_for(self.ana, dt.date(2026, 12, 1), dt.date(2026, 12, 31))
+        totals = money.total(rows, "EUR")
+        return totals.actual, totals.owed
+
+    def offers(self):
+        return [(o["kind"], o["can_apply"]) for o in claims.money_offers(self.claim)]
+
+    def test_it_is_offered_as_coming_back_and_nothing_changes_until_taken(self):
+        self.assertEqual(self.offers(), [("coming_back", True)])
+        self.assertEqual(self.spent(), (200, 0))
+        (offer,) = pages.props(self.client, self.url)["money_offers"]
+        self.assertEqual([e["description"] for e in offer["expenses"]], ["Made-up clinic bill"])
+        self.assertEqual(self.spent(), (200, 0))  # looking changed nothing
+        self.client.post(self.url, {"do": "money", "kind": "coming_back"})
+        self.bill.refresh_from_db()
+        self.assertEqual((self.bill.claim, self.bill.back_from), ("reimbursable", "Insurance"))
+        self.assertEqual(self.spent(), (0, 200))
+        self.assertEqual(self.offers(), [])
+        # The expense says nothing of the claim.
+        self.assertNotIn("Ankle", self.bill.back_from + self.bill.notes + self.bill.purpose)
+
+    def test_a_claim_already_sent_marks_it_as_asked_for(self):
+        claims.set_status(self.ana, self.claim, {"status": "submitted"})
+        claims.apply_money_offer(self.ana, self.claim, "coming_back")
+        self.bill.refresh_from_db()
+        self.assertEqual(self.bill.claim, "claimed")
+
+    def test_refused_offers_to_count_it_as_own_spending(self):
+        claims.apply_money_offer(self.ana, self.claim, "coming_back")
+        claims.set_status(self.ana, self.claim, {"status": "refused"})
+        # Setting the status changed nothing on the expense.
+        self.assertEqual(self.spent(), (0, 200))
+        self.assertEqual(self.offers(), [("not_coming_back", True)])
+        self.client.post(self.url, {"do": "money", "kind": "not_coming_back"})
+        self.assertEqual(self.spent(), (200, 0))
+        self.assertEqual(self.offers(), [])
+
+    def test_part_paid_offers_to_note_what_came(self):
+        claims.apply_money_offer(self.ana, self.claim, "coming_back")
+        claims.set_status(
+            self.ana, self.claim, {"status": "part_paid", "paid": "150", "currency": "EUR"}
+        )
+        self.assertEqual(self.spent(), (0, 200))
+        self.assertEqual(self.offers(), [("part_paid", True)])
+        dry = self.call(
+            "apply_claim_to_expenses", claim=self.claim.code, change="part_paid", dry_run=True
+        )
+        self.assertTrue(dry["dry_run"])
+        self.assertEqual(self.spent(), (0, 200))
+        done = self.call("apply_claim_to_expenses", claim=self.claim.code, change="part_paid")
+        self.assertEqual([e["now"] for e in done["expenses"]], ["Paid back"])
+        self.bill.refresh_from_db()
+        self.assertEqual((self.bill.claim, self.bill.back_got), ("reimbursed", 150))
+        # The 50 that did not come is own spending, in the month of the cost.
+        self.assertEqual(self.spent(), (50, 0))
+
+    def test_part_paid_over_several_expenses_is_left_to_the_owner(self):
+        import datetime as dt
+        from decimal import Decimal
+
+        from travel.models import Expense
+
+        other = Expense.objects.create(
+            owner=self.ana,
+            description="Made-up pharmacy",
+            category="health",
+            date=dt.date(2026, 12, 4),
+            actual=Decimal(40),
+            currency="EUR",
+        )
+        claims.add_payment(
+            self.ana,
+            self.claim,
+            {"visit": self.b.pk, "amount": "40", "currency": "EUR", "expense": other.code},
+        )
+        claims.apply_money_offer(self.ana, self.claim, "coming_back")
+        claims.set_status(self.ana, self.claim, {"status": "part_paid", "paid": "150"})
+        self.assertEqual(self.offers(), [("part_paid", False)])
+        with self.assertRaises(claims.ClaimError):
+            claims.apply_money_offer(self.ana, self.claim, "part_paid")
+        self.assertEqual(self.spent(), (0, 240))
+
+    def test_the_connector_lists_the_offer_and_a_work_expense_is_left_alone(self):
+        got = self.call("get_claim", claim=self.claim.code)
+        self.assertEqual([o["change"] for o in got["expense_offers"]], ["coming_back"])
+        self.bill.is_work = True
+        self.bill.claim = "reimbursable"
+        self.bill.save()
+        self.assertEqual(self.call("get_claim", claim=self.claim.code)["expense_offers"], [])
+        with self.assertRaises(mcp.RpcError):
+            self.call("apply_claim_to_expenses", claim=self.claim.code, change="coming_back")
+
+    def test_nobody_else_can_take_an_offer(self):
+        self.client.force_login(self.bo)
+        said = self.client.post(self.url, {"do": "money", "kind": "coming_back"})
+        self.assertEqual(said.status_code, 404)
+        self.bill.refresh_from_db()
+        self.assertEqual(self.bill.claim, "")
+
+
 class ConnectorTests(Base):
     """Off until Ana switches it on; then hers alone."""
 
@@ -680,6 +827,7 @@ class ConnectorTests(Base):
             ("delete_claim", {"claim": self.claim.code}),
             ("get_claim_document", {"file_id": stored.code}),
             ("delete_claim_document", {"file_id": stored.code}),
+            ("apply_claim_to_expenses", {"claim": self.claim.code, "change": "coming_back"}),
         ):
             with self.assertRaises(mcp.RpcError, msg=name):
                 mcp._tools_call(self.bo, self.SCOPES, {"name": name, "arguments": arguments}, "mcp")

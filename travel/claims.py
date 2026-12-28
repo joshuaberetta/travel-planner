@@ -277,6 +277,143 @@ def remove_payment(user, claim: Claim, pk) -> None:
 # --- The checklist ------------------------------------------------------------
 
 
+# --- The expenses a claim is for ----------------------------------------------
+#
+# An expense knows nothing of the claim it is in. What a claim's progress
+# means for the money is only ever offered to the owner, never done unasked.
+
+SENT = (
+    Claim.Status.SUBMITTED,
+    Claim.Status.MORE_INFO,
+    Claim.Status.APPROVED,
+    Claim.Status.APPEALING,
+    Claim.Status.PART_PAID,
+)
+COMING_BACK, NOT_COMING, PART_CAME = "coming_back", "not_coming_back", "part_paid"
+
+
+def linked_expenses(claim: Claim) -> list:
+    """The owner's own expenses this claim's payments point at, each once."""
+    seen, out = set(), []
+    for visit in claim.visits.prefetch_related("payments__expense"):
+        for payment in visit.payments.all():
+            e = payment.expense
+            if e is not None and e.owner_id == claim.owner_id and e.pk not in seen:
+                seen.add(e.pk)
+                out.append(e)
+    return out
+
+
+def money_offers(claim: Claim) -> list[dict]:
+    """What the claim's progress could change on its expenses, for the owner
+    to take or leave. A work expense is left alone: that comes back from
+    work, not from an insurer."""
+    waiting = (Expense.Claim.REIMBURSABLE, Expense.Claim.CLAIMED)
+    own = [e for e in linked_expenses(claim) if not e.is_work and e.actual]
+    plain = [e for e in own if not e.claim]
+    open_ = [e for e in own if e.claim in waiting]
+    status, out = claim.status, []
+
+    def offer(kind, text, button, expenses, can_apply=True):
+        out.append(
+            {
+                "kind": kind,
+                "text": text,
+                "button": button,
+                "can_apply": can_apply,
+                "expenses": [
+                    {
+                        "id": e.pk,
+                        "code": e.code,
+                        "description": e.description,
+                        "amount": f"{e.actual:.2f} {e.currency}",
+                    }
+                    for e in expenses
+                ],
+            }
+        )
+
+    if status in (Claim.Status.REFUSED, Claim.Status.WITHDRAWN) and open_:
+        offer(
+            NOT_COMING,
+            _(
+                "These are marked as coming back, and this claim won't pay them. Count "
+                "them as your own spending, in the month of each cost?"
+            ),
+            _("Count as my own spending"),
+            open_,
+        )
+    elif status == Claim.Status.PART_PAID and claim.paid is not None and open_:
+        one = open_[0]
+        if len(open_) == 1 and claim.currency in ("", one.currency):
+            offer(
+                PART_CAME,
+                _(
+                    "The insurer paid %(paid)s. Note that as paid back on this expense? "
+                    "The rest then counts as your own spending, in the month of the cost."
+                )
+                % {"paid": f"{claim.paid:.2f} {one.currency}"},
+                _("Note what was paid"),
+                open_,
+            )
+        else:
+            offer(
+                PART_CAME,
+                _(
+                    "The insurer paid part. Say on each expense what came back: the rest "
+                    "then counts as your own spending."
+                ),
+                "",
+                open_,
+                can_apply=False,
+            )
+    elif status not in (Claim.Status.REFUSED, *Claim.OVER) and plain:
+        offer(
+            COMING_BACK,
+            _(
+                "These count as your own spending for now. Mark them as coming back from "
+                "your insurance? They then show as owed to you and leave your spending."
+            ),
+            _("Mark as coming back"),
+            plain,
+        )
+    return out
+
+
+@transaction.atomic
+def apply_money_offer(user, claim: Claim, kind, channel: str = "web") -> list:
+    """Do what one offer says, at the owner's word. Each expense is changed
+    as its own form would, and logged. Returns the expenses changed."""
+    from . import money, services
+
+    offered = next((o for o in money_offers(claim) if o["kind"] == kind), None)
+    if offered is None or not offered["can_apply"]:
+        _fail(_("There is nothing of that kind to change on this claim."))
+    by_id = {e.pk: e for e in linked_expenses(claim)}
+    changed = []
+    for row in offered["expenses"]:
+        e = by_id[row["id"]]
+        if kind == COMING_BACK:
+            sent = claim.status in SENT
+            data = {
+                "claim": Expense.Claim.CLAIMED if sent else Expense.Claim.REIMBURSABLE,
+                "back_from": e.back_from or _("Insurance"),
+            }
+        elif kind == NOT_COMING:
+            # What already came back stays; the rest is the owner's own.
+            data = {"claim": Expense.Claim.REIMBURSED} if e.back_got else {"claim": ""}
+        else:
+            expected = money.back_of(e)[0]
+            data = {
+                "claim": Expense.Claim.REIMBURSED,
+                "back_got": str(min(claim.paid, expected)),
+                "back_date": timezone.localdate().isoformat(),
+            }
+        services.save_expense(user, data, e, channel=channel)
+        changed.append(e)
+    return changed
+
+
 def _wanted(document: dict, claim: Claim, visit=None) -> bool:
     when = document["when"]
     if when == "always":

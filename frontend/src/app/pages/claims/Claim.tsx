@@ -17,6 +17,7 @@ interface Props {
   missing: string[]; warnings: string[];
   deadlines: { what: string; date: string; iso: string; note: string }[];
   claimed: { currency: string; amount: string }[];
+  money_offers?: { kind: string; text: string; button: string; can_apply: boolean; expenses: { id: number; description: string; amount: string; url: string }[] }[];
   urls: { back: string; self: string; upload: string; clinic: string; export: string; delete: string; policy: string; packet: string };
 }
 
@@ -42,6 +43,20 @@ export default function Claim(p: Props) {
       )}
 
       {p.warnings.map((w) => <p key={w} className="card claim-warning">{w}</p>)}
+
+      {(p.money_offers ?? []).map((o) => (
+        <section key={o.kind} className="card" aria-label={t("This claim and your spending")}>
+          <h2>{t("This claim and your spending")}</h2>
+          <p>{o.text}</p>
+          <ul>
+            {o.expenses.map((e) => <li key={e.id}><a href={e.url}>{e.description}</a> <span className="muted">{e.amount}</span></li>)}
+          </ul>
+          {o.can_apply
+            ? <div className="form-actions wrap"><PostButton className="button secondary" to={urls.self} data={{ do: "money", kind: o.kind }}>{o.button}</PostButton></div>
+            : null}
+          <p className="muted small">{t("Nothing changes unless you say so. The expense is not told which claim it is in.")}</p>
+        </section>
+      ))}
 
       {p.deadlines.length > 0 && (
         <section className="card" aria-labelledby="dates">
