@@ -196,6 +196,11 @@ def money_overview(request):
         if r.owed_back and r.expense and r.expense.pk not in seen:
             seen.add(r.expense.pk)
             to_claim.append(r.whole or r)
+    owed_rows, owed_totals = rows, all_totals
+    if plain:
+        # On Money itself: everything still owed, also from earlier years.
+        to_claim, owed_totals = money.owed(user, home)
+        owed_rows = to_claim
     # The list itself: newest first, a page at a time. Everything above it is
     # worked out from the whole year.
     shown, pager = paging.cut(request, rows[::-1], anchor="items")
@@ -265,8 +270,8 @@ def money_overview(request):
             ),
             "charts": _charts(rows, year if plain else None),
             "owed_back": {
-                "by": _owed_by(rows),
-                "total": amount(all_totals.owed),
+                "by": _owed_by(owed_rows),
+                "total": amount(owed_totals.owed),
                 "paid_back": amount(all_totals.paid_back) if all_totals.paid_back else "",
                 "mark_url": url("work_mark"),
                 "back": request.get_full_path(),
@@ -278,7 +283,14 @@ def money_overview(request):
                         "amount": f"{amount(r.actual)} {r.currency}",
                         "claimed": r.claim == Expense.Claim.CLAIMED,
                         "status": r.expense.get_claim_display(),
-                        "work_for": r.expense.work_for,
+                        # Part of it is back already: what is shown is what is left.
+                        "got": (
+                            f"{amount(money.back_of(r.expense)[1])} {r.currency}"
+                            if money.back_of(r.expense)[1]
+                            else ""
+                        ),
+                        "work_for": work.payer(r.expense),
+                        "is_work": r.expense.is_work,
                         "details": " · ".join(
                             x for x in (r.expense.work_event, r.expense.purpose) if x
                         ),
@@ -358,7 +370,7 @@ def _owed_by(rows) -> list:
     sums: dict = {}
     for r in rows:
         if r.owed_back and r.expense and r.converted:
-            name = r.expense.work_for
+            name = work.payer(r.expense)
             sums[name] = sums.get(name, 0) + (r.actual_home or 0)
     if len(sums) < 2:
         return []
@@ -612,7 +624,7 @@ def expense_kind(request, pk):
 @billing.requires("money")
 @require_POST
 def work_mark(request):
-    """Mark several work expenses as claimed or reimbursed at once."""
+    """Mark several costs that are paid back as asked for, or as paid back."""
     status = request.POST.get("status")
     back = _next(request) or reverse("travel:money")
     if status not in (Expense.Claim.CLAIMED, Expense.Claim.REIMBURSED):
@@ -623,7 +635,14 @@ def work_mark(request):
         messages.error(request, _("Tick the expenses to mark first."))
         return redirect(back)
     try:
-        changed = work.mark(request.user, chosen, status, channel="web")
+        changed = work.mark(
+            request.user,
+            chosen,
+            status,
+            channel="web",
+            # The day the money came, for the record: today unless said.
+            on=timezone.localdate() if status == Expense.Claim.REIMBURSED else None,
+        )
     except services.ServiceError as exc:
         messages.error(request, str(exc))
         return redirect(back)

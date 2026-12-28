@@ -1067,8 +1067,8 @@ msgid "A traveller"
 msgstr "Un voyageur"
 
 #: travel/forms.py
-msgid "A work cost. If it is paid back, say so under Reimbursement: it then shows as owed back, not as your spending."
-msgstr "Un coût professionnel. S'il est remboursé, indiquez-le sous Remboursement : il apparaît alors comme dû, et non dans vos dépenses."
+msgid "A work cost. If it is paid back, say so under Paid back to you: it then shows as owed to you, not as your spending."
+msgstr "Un frais professionnel. S’il est remboursé, indiquez-le sous Remboursé : il apparaît alors comme dû, et non comme votre dépense."
 
 #: travel/forms_decide.py
 msgid "A year at most. Split a longer stretch in two."
@@ -1375,6 +1375,10 @@ msgstr "Une aventure peut compter %(max)s personnes au maximum."
 msgid "An adventure's link"
 msgstr "Le lien d'une aventure"
 
+#: travel/work.py
+msgid "An amount that came back is for one expense at a time."
+msgstr "Un montant remboursé se saisit pour une dépense à la fois."
+
 #: travel/whatson.py
 msgid "An event needs a link to where people can read about it."
 msgstr "Un événement a besoin d'un lien où l'on peut en lire plus."
@@ -1590,6 +1594,10 @@ msgstr "Question envoyée à %(name)s. Sa réponse apparaîtra ici."
 #, python-format
 msgid "Asked %(name)s. They get your notes once they say yes."
 msgstr "Demande envoyée à %(name)s. Vos mots lui parviendront après son accord."
+
+#: travel/models.py
+msgid "Asked for"
+msgstr "Demandé"
 
 #: travel/models.py
 msgid "Asked for a research run; the next run_agent picks it up."
@@ -2208,10 +2216,6 @@ msgstr "Villes, régions, un souvenir"
 #: travel/models_seasons.py
 msgid "City"
 msgstr "Ville"
-
-#: travel/models.py
-msgid "Claimed"
-msgstr "Remboursement demandé"
 
 #: travel/models.py
 msgid "Class, tour or activity"
@@ -3253,6 +3257,10 @@ msgstr "Pour"
 msgid "For %(place)s, travel on your passport of %(country)s"
 msgstr "Pour %(place)s, voyagez avec votre passeport %(country)s"
 
+#: travel/forms.py
+msgid "For a cost someone pays back: an employer, an insurer, a business of your own, a person. Until it is back it shows as owed to you, and it never counts as your spending or as income."
+msgstr "Pour un frais que quelqu’un vous rembourse : un employeur, un assureur, votre propre entreprise, une personne. Tant qu’il n’est pas remboursé, il apparaît comme dû, et il ne compte jamais comme dépense ni comme revenu."
+
 #: travel/claims.py
 msgid "For a hospital stay, tell the insurer before you are discharged."
 msgstr "En cas d’hospitalisation, prévenez l’assureur avant votre sortie."
@@ -3892,6 +3900,10 @@ msgstr "Si différent."
 #: templates/travel/email/newsletter_confirm.txt
 msgid "If it wasn't you, ignore this email: you won't hear from us again."
 msgstr "Si ce n’était pas vous, ignorez cet e-mail : vous n’aurez plus de nouvelles de notre part."
+
+#: travel/models.py
+msgid "If only part of it is paid back, that part, in the same currency. The rest counts as your own spending. Empty: all of it."
+msgstr "Si une partie seulement est remboursée, cette partie, dans la même devise. Le reste compte comme votre dépense. Vide : la totalité."
 
 #: travel/models.py
 msgid "If only part of what it cost was for work, that part, in the same currency. The rest counts as your own spending. Empty: all of it."
@@ -5042,6 +5054,10 @@ msgstr "Pas d'e-mail quand une personne que vous suivez arrive dans un autre pay
 msgid "No label “%(name)s” in this pot. They are: %(names)s."
 msgstr "Pas d'étiquette « %(name)s » dans ce pot. Il y a : %(names)s."
 
+#: travel/forms.py
+msgid "No less than nothing, and no more than was to come back."
+msgstr "Pas moins que zéro, et pas plus que ce qui devait être remboursé."
+
 #: travel/models_group.py
 msgid "No limit"
 msgstr "Sans limite"
@@ -5311,18 +5327,23 @@ msgstr "Absent de cette décision."
 msgid "Not one of its priorities."
 msgstr "Ne fait pas partie de ses critères."
 
+#: travel/models.py
+msgid "Not paid back"
+msgstr "Non remboursé"
+
 #: travel/views_history.py
 #, python-format
 msgid "Not recognised: %(names)s."
 msgstr "Non reconnu : %(names)s."
 
-#: travel/models.py
-msgid "Not reimbursable"
-msgstr "Non remboursable"
-
 #: travel/models_group.py
 msgid "Not said"
 msgstr "Non précisé"
+
+#: travel/work.py
+#, python-format
+msgid "Not said to be paid back: %(names)s. Say so on the expense first."
+msgstr "Non indiqué comme remboursable : %(names)s. Indiquez-le d’abord sur la dépense."
 
 #: travel/models.py
 msgid "Not set"
@@ -5346,8 +5367,8 @@ msgstr "Pas ce voyage"
 
 #: travel/work.py
 #, python-format
-msgid "Not work expenses: %(names)s."
-msgstr "Ce ne sont pas des dépenses professionnelles : %(names)s."
+msgid "Not your expenses: %(names)s."
+msgstr "Ce ne sont pas vos dépenses : %(names)s."
 
 #: travel/forms.py travel/models_claims.py travel/views_known.py
 msgid "Note"
@@ -5402,6 +5423,10 @@ msgstr "Océanie"
 #: travel/seasons_data.py
 msgid "October and November have the clearest skies. March and April are warmer and hazier. The monsoon runs from June to September."
 msgstr "Octobre et novembre ont les ciels les plus clairs. Mars et avril sont plus chauds et plus brumeux. La mousson dure de juin à septembre."
+
+#: travel/models.py
+msgid "Of which comes back"
+msgstr "Dont remboursé"
 
 #: travel/models.py
 msgid "Of which for work"
@@ -5749,6 +5774,26 @@ msgstr "Page introuvable"
 #: travel/models.py
 msgid "Paid ahead, or for a stretch of time? Give the days it is for, such as a month's rent or a year's subscription."
 msgstr "Payé d'avance, ou pour une période ? Indiquez les jours concernés, par exemple un mois de loyer ou un abonnement d'un an."
+
+#: travel/models.py
+msgid "Paid back"
+msgstr "Remboursé"
+
+#: travel/models.py
+msgid "Paid back by"
+msgstr "Remboursé par"
+
+#: travel/models.py
+msgid "Paid back on"
+msgstr "Remboursé le"
+
+#: travel/models.py
+msgid "Paid back so far"
+msgstr "Remboursé à ce jour"
+
+#: travel/models.py
+msgid "Paid back to you"
+msgstr "Remboursé"
 
 #: travel/costs.py travel/forms_json.py
 msgid "Paid by"
@@ -6230,18 +6275,6 @@ msgstr "Refusée le"
 #: travel/models_bucket.py travel/models_seasons.py
 msgid "Region"
 msgstr "Région"
-
-#: travel/models.py
-msgid "Reimbursable, not claimed yet"
-msgstr "Remboursable, pas encore demandé"
-
-#: travel/models.py
-msgid "Reimbursed"
-msgstr "Remboursé"
-
-#: travel/models.py
-msgid "Reimbursement"
-msgstr "Remboursement"
 
 #: travel/models.py
 msgid "Remind me (weeks before)"
@@ -8384,6 +8417,10 @@ msgid "To ask to stay"
 msgstr "Pour demander l’hébergement"
 
 #: travel/models.py
+msgid "To be paid back, not asked for yet"
+msgstr "À rembourser, pas encore demandé"
+
+#: travel/models.py
 msgid "To call if plans change."
 msgstr "Pour appeler si les plans changent."
 
@@ -9016,6 +9053,10 @@ msgstr "Quoi"
 msgid "What anything cost, your expenses and your budget lines"
 msgstr "Le coût de quoi que ce soit, vos dépenses et vos lignes de budget"
 
+#: travel/models.py
+msgid "What has come back, in the same currency. Once it is marked as paid back, anything less than expected counts as your own spending, in the month of the cost."
+msgstr "Ce qui a été remboursé, dans la même devise. Une fois marqué comme remboursé, ce qui manque par rapport au montant attendu compte comme votre dépense, dans le mois du frais."
+
 #: travel/forms.py
 msgid "What it cost. Leave empty while it's only a budget."
 msgstr "Ce que cela a coûté. Laissez vide tant que ce n’est qu’un budget."
@@ -9230,6 +9271,10 @@ msgstr "Pour qui"
 #: travel/pots.py
 msgid "Who owes whom, and payments marked as made"
 msgstr "Qui doit quoi à qui, et les paiements marqués comme faits"
+
+#: travel/models.py
+msgid "Who pays it back: an insurer, a business, a person. Yours to name."
+msgstr "Qui rembourse : un assureur, une entreprise, une personne. À vous de nommer."
 
 #: templates/legal/privacy.html
 msgid "Who processes it for us"

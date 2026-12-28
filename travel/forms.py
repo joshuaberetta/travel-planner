@@ -662,6 +662,10 @@ class ExpenseForm(forms.ModelForm):
             "work_part",
             "work_for",
             "claim",
+            "back_from",
+            "back_part",
+            "back_got",
+            "back_date",
             "paid_by",
             "split_with",
             "trip",
@@ -681,6 +685,7 @@ class ExpenseForm(forms.ModelForm):
             "date": DATE_WIDGET,
             "covers_from": DATE_WIDGET,
             "covers_to": DATE_WIDGET,
+            "back_date": DATE_WIDGET,
             "notes": forms.Textarea(attrs={"rows": 2}),
             "attendees": forms.Textarea(attrs={"rows": 2}),
             "work_for": forms.TextInput(attrs={"list": "work-for-names", "autocomplete": "off"}),
@@ -694,8 +699,13 @@ class ExpenseForm(forms.ModelForm):
             "planned": _l("What you expect to spend. Leave empty if you only track spending."),
             "actual": _l("What it cost. Leave empty while it's only a budget."),
             "is_work": _l(
-                "A work cost. If it is paid back, say so under Reimbursement: it then "
-                "shows as owed back, not as your spending."
+                "A work cost. If it is paid back, say so under Paid back to you: it then "
+                "shows as owed to you, not as your spending."
+            ),
+            "claim": _l(
+                "For a cost someone pays back: an employer, an insurer, a business of "
+                "your own, a person. Until it is back it shows as owed to you, and it "
+                "never counts as your spending or as income."
             ),
         }
 
@@ -795,7 +805,42 @@ class ExpenseForm(forms.ModelForm):
         for name in ("planned", "actual"):
             if cleaned.get(name) is not None and cleaned[name] < 0:
                 self.add_error(name, _("Use a positive amount (refunds: lower the amount)."))
+        self._clean_back(cleaned)
         return cleaned
+
+    def _clean_back(self, cleaned):
+        """What comes back: only for a cost that is paid back, and never more
+        than it cost or than was expected."""
+        cleaned["back_from"] = " ".join((cleaned.get("back_from") or "").split())
+        if not cleaned.get("claim"):
+            cleaned.update(back_from="", back_part=None, back_got=None, back_date=None)
+            return
+        whole = cleaned.get("actual")
+        part = cleaned.get("back_part")
+        if cleaned.get("is_work"):
+            part = cleaned["back_part"] = None  # a work cost comes back for its work part
+        elif part is not None:
+            if part == whole:
+                part = cleaned["back_part"] = None
+            elif whole is None:
+                self.add_error("back_part", _("Say what it cost first."))
+            elif part <= 0 or part > whole:
+                self.add_error("back_part", _("More than nothing, and no more than it cost."))
+        got = cleaned.get("back_got")
+        if got is not None:
+            expected = (cleaned.get("work_part") if cleaned.get("is_work") else part) or whole
+            if whole is None:
+                self.add_error("back_got", _("Say what it cost first."))
+            elif got < 0 or (expected is not None and got > expected):
+                self.add_error(
+                    "back_got", _("No less than nothing, and no more than was to come back.")
+                )
+        if (
+            cleaned.get("claim") != Expense.Claim.REIMBURSED
+            and got is None
+            and cleaned.get("back_date")
+        ):
+            cleaned["back_date"] = None  # nothing has come back yet
 
 
 class TravelDetailsForm(forms.ModelForm):

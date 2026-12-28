@@ -270,24 +270,52 @@ def _portion(amount, part: Decimal, whole: Decimal):
     return _money(amount * part / whole) if amount is not None else None
 
 
-def _split_work(row: Row, work: Decimal) -> list[Row]:
-    """One payment, part of it for work: a work row for that part, and a row
-    of your own spending for the rest. Together they add up to the payment."""
-    whole = row.actual
-    mine = replace(row, part=PERSONAL, is_work=False, claim="")
-    job = replace(row, part=WORK, actual=work, planned=_portion(row.planned, work, whole))
-    mine.actual = whole - work
-    mine.planned = row.planned - job.planned if row.planned is not None else None
-    if row.charged:
-        there = _portion(row.charged[0], work, whole)
-        job.charged = (there, row.charged[1])
-        mine.charged = (row.charged[0] - there, row.charged[1])
-    return [job, mine]
+def _cut(row: Row, pieces: list) -> list[Row]:
+    """One payment in pieces that add up to it: each (amount, what differs).
+    The budget and what the card was charged are shared out the same way,
+    the last piece taking what is left."""
+    whole, out = row.actual, []
+    planned_left = row.planned
+    charged_left = row.charged[0] if row.charged else None
+    for i, (size, changes) in enumerate(pieces):
+        last = i == len(pieces) - 1
+        piece = replace(row, actual=size, **changes)
+        if row.planned is not None:
+            piece.planned = planned_left if last else _portion(row.planned, size, whole)
+            planned_left -= piece.planned
+        if row.charged:
+            there = charged_left if last else _portion(row.charged[0], size, whole)
+            charged_left -= there
+            piece.charged = (there, row.charged[1])
+        out.append(piece)
+    return out
+
+
+def back_of(e) -> tuple:
+    """For an expense with a cost: (how much is expected back, how much has
+    come back, how much is still owed, how much of what was expected will not
+    come and so is the user's own after all).
+
+    A work cost that is paid back comes back for its work part; anything
+    else for the part said, or all of it. Marked as paid back with nothing
+    said, all of it came. Marked as paid back with less, the rest is yours."""
+    whole = e.actual or Decimal(0)
+    if not e.claim or not whole:
+        return Decimal(0), Decimal(0), Decimal(0), Decimal(0)
+    part = e.work_part if e.is_work else e.back_part
+    expected = part if part and 0 < part < whole else whole
+    settled = e.claim == Expense.Claim.REIMBURSED
+    got = expected if settled else Decimal(0)
+    if e.back_got is not None:
+        got = max(Decimal(0), min(e.back_got, expected))
+    owed = Decimal(0) if settled else expected - got
+    return expected, got, owed, expected - got - owed
 
 
 def expense_rows(expenses, only_work: bool = False) -> list[Row]:
-    """A row per expense; two for a payment that was partly for work.
-    `only_work` leaves out the part that was not: for lists of claims."""
+    """A row per expense; more for one payment that is partly for work, or
+    partly paid back: the pieces add up to the payment. `only_work` leaves
+    out the piece that is only the user's own: for lists of claims."""
     expenses = (
         expenses.select_related("stay", "booking")
         .prefetch_related("receipts")
@@ -311,10 +339,42 @@ def expense_rows(expenses, only_work: bool = False) -> list[Row]:
             trip_id=e.trip_id or (e.stay.trip_id if e.stay_id else None),
             period=(e.covers_from, e.covers_to) if e.covers_from and e.covers_to else None,
         )
-        if e.is_work and e.work_part and e.actual and 0 < e.work_part < e.actual:
-            rows += _split_work(row, e.work_part)[: 1 if only_work else 2]
-        else:
+        whole = e.actual
+        if not whole or whole <= 0:
             rows.append(row)
+            continue
+        work = e.work_part if e.is_work and e.work_part and 0 < e.work_part < whole else None
+        expected, got, owed, short = back_of(e)
+        claim = Expense.Claim
+        if e.claim:
+            pieces = [
+                (got, {"claim": claim.REIMBURSED, "part": WORK if e.is_work else ""}),
+                (
+                    owed,
+                    {
+                        "claim": e.claim if e.claim != claim.REIMBURSED else claim.CLAIMED,
+                        "part": WORK if e.is_work else "",
+                    },
+                ),
+                # Expected, and it did not come: the user's own after all.
+                (short, {"claim": "", "part": WORK if e.is_work else PERSONAL}),
+                (whole - expected, {"claim": "", "is_work": False, "part": PERSONAL}),
+            ]
+        elif work:
+            pieces = [
+                (work, {"part": WORK}),
+                (whole - work, {"is_work": False, "part": PERSONAL}),
+            ]
+        else:
+            pieces = [(whole, {})]
+        pieces = [p for p in pieces if p[0] > 0]
+        if len(pieces) == 1:
+            rows.append(replace(row, **{k: v for k, v in pieces[0][1].items() if k != "part"}))
+            continue
+        cut = _cut(row, pieces)
+        if only_work:
+            cut = [r for r in cut if r.part != PERSONAL] or cut[:1]
+        rows += cut
     return rows
 
 
@@ -544,6 +604,18 @@ def total(rows: list[Row], currency: str) -> Totals:
             bucket[key][0] += p
             bucket[key][1] += a
     return t
+
+
+def owed(user, currency: str, trip=None) -> tuple[list[Row], Totals]:
+    """Every cost of the user's that someone still pays back, whenever it
+    was paid: a claim from last year is still owed this year. Returns the
+    rows still owed (what is left of each), newest first, and their
+    totals."""
+    found = Expense.objects.filter(owner=user).exclude(claim__in=("", Expense.Claim.REIMBURSED))
+    if trip is not None:
+        found = found.filter(Q(trip=trip) | Q(stay__trip=trip))
+    rows = [r for r in expense_rows(found.order_by("-date", "-pk"), only_work=True) if r.owed_back]
+    return rows, total(rows, currency)
 
 
 # --- Settling up -----------------------------------------------------------------

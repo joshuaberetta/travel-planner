@@ -92,6 +92,7 @@ def expense_dict(e: Expense) -> dict:
         "currency": e.currency,
         "is_work": e.is_work,
         "claim": e.claim,
+        **_back(e),
         "paid_by_id": e.paid_by_id,
         "split_with_ids": sorted(p.pk for p in e.split_with.all()),
         "trip_id": e.trip_id,
@@ -140,6 +141,27 @@ def _money(value):
     return str(value.quantize(Decimal("0.01"))) if value is not None else None
 
 
+def _back(e) -> dict:
+    """Where a cost that is paid back stands: only for one that is."""
+    if not e.claim:
+        return {}
+    expected, got, owed, short = money.back_of(e)
+    from . import work
+
+    return {
+        "comes_back": {
+            "from": work.payer(e),
+            "expected": f"{expected:.2f}",
+            "paid_back_so_far": f"{got:.2f}",
+            "still_owed": f"{owed:.2f}",
+            # Expected and it did not come: the user's own spending after all.
+            **({"not_coming": f"{short:.2f}"} if short else {}),
+            **({"paid_back_on": e.back_date.isoformat()} if e.back_date else {}),
+            "currency": e.currency,
+        }
+    }
+
+
 def totals_dict(t: money.Totals) -> dict:
     return {
         "currency": t.currency,
@@ -156,7 +178,8 @@ def totals_dict(t: money.Totals) -> dict:
         "personal": _money(t.personal),
         "shared": _money(t.shared),
         "work": _money(t.work),
-        # Work costs an employer pays back: owed until reimbursed. Not spending.
+        # Costs someone pays back (an employer, an insurer, anyone): owed until
+        # paid back. Not spending, and not income when it comes.
         "owed_back": _money(t.owed),
         "paid_back": _money(t.paid_back),
         "not_converted": t.not_converted,
@@ -332,6 +355,10 @@ EXPENSE_ARGS = (
     "work_part",
     "work_for",
     "claim",
+    "paid_back_by",
+    "comes_back_part",
+    "paid_back_so_far",
+    "paid_back_on",
     "paid_by_id",
     "split_with_ids",
     "trip_id",
@@ -349,7 +376,17 @@ EXPENSE_ARGS = (
 
 
 def _amounts(data: dict) -> dict:
-    for key in ("cost", "planned", "actual", "refund", "charged", "rate", "work_part"):
+    for key in (
+        "cost",
+        "planned",
+        "actual",
+        "refund",
+        "charged",
+        "rate",
+        "work_part",
+        "back_part",
+        "back_got",
+    ):
         if isinstance(data.get(key), int | float):
             data[key] = str(data[key])
     return data
@@ -861,9 +898,11 @@ EXPENSE_PROPS = {
     "claim": {
         "type": "string",
         "enum": [c for c, _ in Expense.Claim.choices],
-        "description": "For a work cost: reimbursable (the default for a new work "
-        "expense), claimed, reimbursed, or empty when it is not paid back. Anything "
-        "paid back is shown as owed back, outside the spending totals.",
+        "description": "For a cost someone pays back, work or not (an employer, an "
+        "insurer, a business of the user's own, a person): reimbursable (to come, not "
+        "asked for yet; the default for a new work expense), claimed (asked for), "
+        "reimbursed (paid back), or empty when it is not paid back. Anything paid back "
+        "is shown as owed to the user, outside the spending totals, and is never income.",
     },
     "work_for": {
         "type": "string",
@@ -871,6 +910,25 @@ EXPENSE_PROPS = {
         "user names it. list_work_expenses gives the names in use; reuse one of those "
         "when it is the same, and ask before starting a new name.",
     },
+    "paid_back_by": {
+        "type": "string",
+        "description": "For a cost that is paid back and is not work: who pays it back, as "
+        "the user names them (an insurer, a business of their own, a person). A work cost "
+        "uses work_for.",
+    },
+    "comes_back_part": {
+        **AMOUNT,
+        "description": "If only part of a cost that is not work is paid back (a clinic bill "
+        "of 200 with 150 covered), that part, in the expense's currency. The rest is the "
+        "user's own spending. Left out: all of it.",
+    },
+    "paid_back_so_far": {
+        **AMOUNT,
+        "description": "What has come back so far, in the expense's currency. With claim "
+        "reimbursed and less than expected, the rest counts as the user's own spending in "
+        "the month of the cost. Only when the user says the money arrived.",
+    },
+    "paid_back_on": {**DATE, "description": "The day the money came back"},
     "purpose": {"type": "string", "description": "Business purpose, as a claim would say it"},
     "work_event": {"type": "string", "description": "The work trip or event it belongs to"},
     "attendees": {"type": "string", "description": "For a meal: who it was for"},

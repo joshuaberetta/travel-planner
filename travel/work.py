@@ -50,17 +50,45 @@ def set_work(user, expense, work: bool, channel="web", work_for=None) -> Expense
     return services.save_expense(user, data, expense, channel) if data else expense
 
 
-def mark(user, expenses, claim: str, channel="web") -> list:
-    """Set the claim status of several work expenses at once. Returns the
-    ones that changed."""
-    not_work = [e.description for e in expenses if not e.is_work or e.owner_id != user.pk]
-    if not_work:
-        raise WorkError(_("Not work expenses: %(names)s.") % {"names": ", ".join(not_work)})
-    change = [e for e in expenses if e.claim != claim]
+def mark(user, expenses, claim: str, channel="web", got=None, on=None) -> list:
+    """Say where several costs that are paid back stand, at once: asked for,
+    or paid back. Work costs, and any other cost someone pays back. `got` is
+    what came back (for one cost only) when it is not all of it, `on` the
+    day. Returns the ones that changed."""
+    strangers = [e.description for e in expenses if e.owner_id != user.pk]
+    if strangers:
+        raise WorkError(_("Not your expenses: %(names)s.") % {"names": ", ".join(strangers)})
+    # A cost of the user's own that nobody pays back is not swept in by a tick.
+    plain = [e.description for e in expenses if not e.is_work and not e.claim]
+    if plain:
+        raise WorkError(
+            _("Not said to be paid back: %(names)s. Say so on the expense first.")
+            % {"names": ", ".join(plain)}
+        )
+    if got is not None and len(expenses) != 1:
+        raise WorkError(_("An amount that came back is for one expense at a time."))
+    data = {"claim": claim}
+    if got is not None:
+        data["back_got"] = got
+    if on is not None:
+        data["back_date"] = on
+    change = [
+        e
+        for e in expenses
+        if e.claim != claim
+        or (got is not None and e.back_got != got)
+        or (on is not None and e.back_date != on)
+    ]
     with transaction.atomic():
         for e in change:
-            services.save_expense(user, {"claim": claim}, e, channel)
+            services.save_expense(user, data, e, channel)
     return change
+
+
+def payer(expense) -> str:
+    """Who pays a cost back: the employer or client for a work cost, or the
+    one named."""
+    return expense.work_for or expense.back_from
 
 
 def to_pot(user, expense, pot, channel="web"):

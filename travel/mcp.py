@@ -437,6 +437,10 @@ FORM_NAMES = {
     "split_with_ids": "split_with",
     "settled_with_ids": "settled_with",
     "traveller_ids": "people",
+    "paid_back_by": "back_from",
+    "comes_back_part": "back_part",
+    "paid_back_so_far": "back_got",
+    "paid_back_on": "back_date",
 }
 ARG_NAMES = {v: k for k, v in FORM_NAMES.items()}
 STAY_ARGS = (
