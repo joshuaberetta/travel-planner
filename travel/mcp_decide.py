@@ -869,8 +869,8 @@ TOOLS = [
         title="Someone else's decision the user was asked to compare",
         description=(
             "What the user was shown of another person's decision (asked_to_compare in "
-            "list_decisions): the question, dates, each option's route, how many would "
-            "go for each, the user's own preference and suggestions, and for_you: how "
+            "list_decisions): the question, dates, each option's route, "
+            "the user's own preference and suggestions, and for_you: how "
             "each option fits the user's own plans, from their own data only."
         ),
         input_schema=_schema({"decision": CODE}, ("decision",)),

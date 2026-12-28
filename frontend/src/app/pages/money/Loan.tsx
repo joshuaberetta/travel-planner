@@ -56,7 +56,7 @@ export default function Loan(p: Props) {
               </ul>
             )}
           {p.owed && (
-            <Form className="budget-form">
+            <Form className="budget-form" clear>
               <input type="hidden" name="do" value="repay" />
               <div className="budget-row">
                 <p><label htmlFor="repay-amount">{t("Amount that came back ({currency})", { currency: p.currency })}</label>

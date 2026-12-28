@@ -22,7 +22,7 @@ from travel.models_decide import (
 )
 from travel.models_group import Block
 
-from .factories import follow, make_stay, make_user
+from .factories import follow, make_place, make_stay, make_user
 from .pages import props
 from .test_decide import SOON, Base
 
@@ -220,7 +220,8 @@ class GuestActionTests(ShareBase):
         self.assertEqual((mine.option, len(mine.comment)), (self.spain, 200))
         decide_share.prefer(self.cy, self.decision, self.spain.pk)
         seen = decide_share.view(self.decision, self.anna)
-        self.assertEqual([o["preferred_by"] for o in seen["options"]], [0, 2])
+        # Nothing tells a guest that anyone else answered, or was asked.
+        self.assertNotIn("preferred_by", json.dumps(seen))
         self.assertEqual(seen["your_preference"]["option_id"], self.spain.pk)
         # The owner sees who, and why.
         said = decide_share.for_owner(self.decision)["preferences"]
@@ -388,3 +389,48 @@ class ConnectorTests(ShareBase):
             self.refused(who, "prefer_option", decision=code, option_id=self.italy.pk)
             self.refused(who, "suggest_option", decision=code, title="Another")
             self.refused(who, "get_decision", decision=code)
+
+
+class AfterTheLiveTestTests(ShareBase):
+    def test_the_person_asked_sees_it_on_home_and_in_the_menu_until_they_answer(self):
+        from travel import dashboard
+
+        self.ask(self.anna, self.cy)
+        waiting = [a for a in dashboard.actions(self.anna) if a.kind == "compare"]
+        self.assertEqual(len(waiting), 1)
+        self.assertIn("Spring: where?", waiting[0].text)
+        self.assertEqual(waiting[0].url, self.page)
+        self.assertEqual([d.pk for d in decide_share.waiting(self.anna)], [self.decision.pk])
+        self.assertEqual(decide_share.waiting(self.zed), [])
+        # Answered, or stopped: nothing waits.
+        decide_share.prefer(self.anna, self.decision, self.italy.pk)
+        self.assertEqual(decide_share.waiting(self.anna), [])
+        self.assertEqual([a for a in dashboard.actions(self.anna) if a.kind == "compare"], [])
+        decide_share.stop(self.jody, self.decision, self.cy)
+        self.assertEqual(decide_share.waiting(self.cy), [])
+
+    def test_a_guest_never_learns_how_many_answered_at_any_point(self):
+        self.ask(self.anna, self.cy)
+        decide_share.prefer(self.cy, self.decision, self.italy.pk, "Made-up why")
+        before = json.dumps(decide_share.view(self.decision, self.anna))
+        decide_share.prefer(self.anna, self.decision, self.italy.pk)
+        after = json.dumps(decide_share.view(self.decision, self.anna))
+        decide.choose(self.jody, self.italy)
+        chosen = json.dumps(decide_share.view(self.decision, self.anna))
+        for seen in (before, after, chosen):
+            self.assertNotIn("preferred", seen.replace("your_preference", ""))
+            self.assertNotIn("Made-up why", seen)
+        # The owner sees who said what.
+        said = decide_share.for_owner(self.decision)["preferences"]
+        self.assertEqual(sorted(p["name"] for p in said), ["anna", "cy"])
+
+    def test_the_stays_a_choice_made_are_not_a_clash_with_it(self):
+        self.assertEqual(decide.checks(self.jody, self.decision, self.italy)["clashes"], [])
+        decide.choose(self.jody, self.italy)
+        self.decision.refresh_from_db()
+        self.assertEqual(decide.checks(self.jody, self.decision, self.italy)["clashes"], [])
+        # A stay made some other way, on the same nights, still is one.
+        first = self.italy.stops.order_by("position").first()
+        legs = decide.schedule(self.decision, self.italy.stops.all())
+        make_stay(self.jody.person, make_place("Elsewhere"), legs[0].start, legs[0].end)
+        self.assertTrue(first and decide.checks(self.jody, self.decision, self.italy)["clashes"])

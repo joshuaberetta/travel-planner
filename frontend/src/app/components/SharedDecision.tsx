@@ -13,7 +13,7 @@ export interface ForYou {
 }
 export interface SharedOption {
   id: number; title: string; chosen: boolean; stops: SharedStop[]; nights: number; countries: string[]; km: number;
-  preferred_by: number; for_you?: ForYou;
+  for_you?: ForYou;
 }
 export interface SharedView {
   code: string; title: string; by: string; status: string; status_label: string; start: string; end: string; dates: string; nights: number | null;
@@ -57,7 +57,6 @@ export function SharedOptions({ view, under }: { view: SharedView; under?: (o: S
             {o.countries.length > 0 && ` · ${tn("{n} country", "{n} countries", o.countries.length)}`}
             {o.km > 0 && ` · ${t("{km} km between stops", { km: o.km.toLocaleString() })}`}
           </p>
-          {o.preferred_by > 0 && <p className="small"><span className="tag">{tn("{n} would go for this", "{n} would go for this", o.preferred_by)}</span></p>}
           {o.for_you && <Yours you={o.for_you} />}
           {under?.(o)}
         </article>

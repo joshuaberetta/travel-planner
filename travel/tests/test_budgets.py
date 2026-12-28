@@ -886,3 +886,24 @@ class SecondLiveTestFixesTests(Base):
         self.client.post(reverse("travel:expense_create"), sent)
         saved = Expense.objects.get(description="Made-up sofa")
         self.assertEqual((saved.actual, saved.planned), (D("1500"), D("1500.50")))
+
+    def test_what_comes_back_is_one_figure_with_friends_in_the_list(self):
+        kit = make_contact(self.ana, "Kit")
+        self.spend(64, "2026-12-03", is_work=True, claim="reimbursable", work_for="Made-up Co")
+        split = self.spend(100, "2026-12-04", paid_by=self.ana.person)
+        split.split_with.set([kit])
+        self.client.force_login(self.ana)
+        page = props(self.client, reverse("travel:money"))
+        self.assertEqual(page["owed_back"]["total"], "114.00")
+        self.assertEqual(page["totals"]["owed"], "114.00")
+        listed = {b["name"]: b["total"] for b in page["owed_back"]["by"]}
+        self.assertEqual(listed, {"Made-up Co": "64.00", "Friends, from split costs": "50.00"})
+
+    def test_a_budget_that_counts_paid_back_costs_says_so_in_its_tile_too(self):
+        shop = budgets.save_bucket(
+            self.ana, name="Made-up shop", amount=500, period="month", counts_back=True
+        )
+        self.spend(40, "2026-12-03", bucket=shop, is_work=True, claim="reimbursable")
+        self.client.force_login(self.ana)
+        page = props(self.client, reverse("travel:money") + f"?budget={shop.pk}")
+        self.assertEqual((page["bucket"]["spent"], page["totals"]["actual"]), ("40.00", "40.00"))

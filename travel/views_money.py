@@ -219,6 +219,22 @@ def money_overview(request):
         # On Money itself: everything still owed, also from earlier years.
         to_claim, owed_totals = money.owed(user, home)
         owed_rows = to_claim
+    # One figure for what comes back, in the tile and under "Owed to you":
+    # work and other claims, money lent, and what friends owe from splits.
+    owed_total = owed_totals.owed + lent_left + (split_owed if plain else 0)
+    cards = (
+        budgets.in_totals(pagedata.totals_card(totals, home), user, trip)
+        if trip and not kind
+        else pagedata.totals_card(totals, home)
+    )
+    if plain and not kind:
+        cards["owed"] = amount(owed_total) if owed_total else ""
+    if bucket and bucket.counts_back:
+        # This budget counts costs that are paid back: so does its "spent".
+        back = sum(
+            (r.actual_home for r in rows if r.converted and r.comes_back and r.actual_home), 0
+        )
+        cards["actual"] = amount(totals.actual + back)
     # The list itself: newest first, a page at a time. Everything above it is
     # worked out from the whole year.
     shown, pager = paging.cut(request, rows[::-1], anchor="items")
@@ -252,11 +268,7 @@ def money_overview(request):
                 else None
             ),
             "home": home,
-            "totals": (
-                budgets.in_totals(pagedata.totals_card(totals, home), user, trip)
-                if trip and not kind
-                else pagedata.totals_card(totals, home)
-            ),
+            "totals": cards,
             # This month's budget, or the trip's: not for a past year or a claim list.
             "budget": (
                 budgets.card(user, trip, month)
@@ -292,8 +304,8 @@ def money_overview(request):
             ),
             "charts": _charts(rows, year if plain else None),
             "owed_back": {
-                "by": _owed_by(owed_rows, lent),
-                "total": amount(owed_totals.owed + lent_left + (split_owed if plain else 0)),
+                "by": _owed_by(owed_rows, lent, split_owed if plain else 0),
+                "total": amount(owed_total),
                 "paid_back": amount(all_totals.paid_back) if all_totals.paid_back else "",
                 "mark_url": url("work_mark"),
                 "back": request.get_full_path(),
@@ -415,7 +427,7 @@ def _loan_row(s) -> dict:
     }
 
 
-def _owed_by(rows, lent=()) -> list:
+def _owed_by(rows, lent=(), friends=0) -> list:
     """What is owed back, per employer, client, business or person: only
     worth showing when there is more than one. A cost paid for a business
     and money lent to it stand under the one name."""
@@ -427,10 +439,14 @@ def _owed_by(rows, lent=()) -> list:
         if r.owed_back and r.expense and r.converted:
             name = work.payer(r.expense)
             sums[name] = sums.get(name, 0) + (r.actual_home or 0)
-    if len(sums) < 2:
+    if len(sums) + bool(friends) < 2:
         return []
     ordered = sorted(sums.items(), key=lambda kv: (kv[0] == "", -kv[1]))
-    return [{"name": name, "total": pagedata.amount(total)} for name, total in ordered]
+    out = [{"name": name, "total": pagedata.amount(total)} for name, total in ordered]
+    if friends:
+        # What friends owe from split costs: in the total, so in the list.
+        out.append({"name": str(_("Friends, from split costs")), "total": pagedata.amount(friends)})
+    return out
 
 
 def _charts(rows, year) -> dict:

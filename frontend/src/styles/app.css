@@ -840,3 +840,7 @@ ul.claim-missing li { padding-block: .2rem; }
 .budget-months { display: flex; justify-content: space-between; gap: 1rem; margin: 0.5rem 0 0; }
 .cost-own-budget { margin: 0 0 1.2rem; }
 .cost-own-budget .budget-none { margin-bottom: 0.3rem; }
+.split-parts { border: 0; margin: 0 0 0.8rem; padding: 0; }
+.split-parts legend { font-weight: 600; padding: 0; margin-bottom: 0.3rem; }
+.split-parts p { display: grid; grid-template-columns: minmax(0, 1fr) 7rem; gap: 0.6rem; align-items: center; margin: 0 0 0.35rem; }
+.split-parts p.muted, .split-parts p.error { display: block; }

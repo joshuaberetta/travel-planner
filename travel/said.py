@@ -55,6 +55,7 @@ SENTENCES = [
     noop("Picked up again"),
     noop("Added the option “%(title)s”"),
     noop("Added the suggested option “%(title)s”"),
+    noop("Added “%(title)s”, suggested by a guest"),
     noop("Edited “%(title)s”"),
     noop("Copied “%(title)s” as “%(copy)s”"),
     noop("Removed the option “%(title)s”"),
@@ -109,6 +110,12 @@ def show(text: str) -> str:
     if current() == ENGLISH or not text:
         return text
     found = matching(text)
+    if not found and "; " in text:
+        # Several changes in a row, kept as one note (decide.record): each
+        # in turn, the later ones with their capital back for the match.
+        bits = [b[:1].upper() + b[1:] if n else b for n, b in enumerate(text.split("; "))]
+        shown = [show(b) if matching(b) else b for b in bits]
+        return "; ".join(s if not n else s[:1].lower() + s[1:] for n, s in enumerate(shown))
     if not found:
         return text
     sentence, parts = found

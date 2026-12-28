@@ -39,7 +39,7 @@ export default function Shared({ shared, urls }: Props) {
         <section className="card" aria-labelledby="suggest">
           <h2 id="suggest">{t("Suggest another option")}</h2>
           <p className="muted small">{t("{name} sees it and decides whether to add it.", { name: shared.by })}</p>
-          <Form action={urls.do} className="shared-suggest">
+          <Form action={urls.do} className="shared-suggest" clear>
             <input type="hidden" name="do" value="suggest" />
             <p><label htmlFor="s-title">{t("What you'd suggest")}</label><input id="s-title" name="title" required maxLength={200} /></p>
             <p><label htmlFor="s-note">{t("Why (optional)")}</label><input id="s-note" name="note" maxLength={300} /></p>

@@ -781,11 +781,9 @@ class ExpenseForm(forms.ModelForm):
         if e.pk and e.split_unnamed:
             self.initial["split_ways"] = e.split_with.count() + e.split_unnamed + 1
         if e.pk and e.split_parts:
-            names = {str(p.pk): p.name for p in e.split_with.all()}
-            self.initial["split_parts"] = ", ".join(
-                f"{_('me') if k == 'me' else names.get(k, k)}: {v}"
-                for k, v in e.split_parts.items()
-            )
+            # By id, as the form's own boxes send them: a first name alone
+            # may be two people's.
+            self.initial["split_parts"] = ", ".join(f"{k}: {v}" for k, v in e.split_parts.items())
         self.fields["trip"].queryset = Trip.objects.filter(owner=user, pot=False)
         self.fields["trip"].empty_label = _("No trip")
         self.fields["stay"].queryset = (

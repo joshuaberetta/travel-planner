@@ -111,7 +111,7 @@ export default function Budget(p: Props) {
             confirm={p.trip ? t("Remove this trip's budget?") : t("Remove the monthly budget? Earlier months keep theirs.")}>{t("Remove this budget")}</PostButton>
         </p>
       )}
-      <p className="muted small">{t("Spending is your own share, and work costs that are paid back stay out. A category of your own, such as coffee, counts inside the category it is filed under.")}</p>
+      <p className="muted small">{t("Spending is your own share, and costs that are paid back stay out. A category of your own, such as coffee, counts inside the category it is filed under.")}</p>
     </div>
   );
 }

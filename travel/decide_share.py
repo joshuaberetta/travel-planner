@@ -255,21 +255,29 @@ def _for_you(viewer, decision: Decision, options) -> dict[int, dict]:
     return out
 
 
+def waiting(user) -> list[Decision]:
+    """Open decisions the user was asked about and hasn't answered."""
+    return list(
+        access.shared_decisions(user)
+        .filter(status=Decision.Status.OPEN)
+        .exclude(options__preferences__user=user)
+        .select_related("owner__person")
+        .distinct()
+    )
+
+
 def view(decision: Decision, viewer=None) -> dict:
     """Everything a guest is given, and nothing else. With no viewer it is
     the owner's preview of exactly that."""
     options = _shown_options(decision)
     mine = None
-    counts: dict[int, int] = {}
-    for p in OptionPreference.objects.filter(option__in=options):
-        counts[p.option_id] = counts.get(p.option_id, 0) + 1
-        if viewer is not None and p.user_id == viewer.pk:
-            mine = p
+    # A guest is never told how many others answered: that says others were asked.
+    if viewer is not None:
+        mine = OptionPreference.objects.filter(option__in=options, user=viewer).first()
     yours = _for_you(viewer, decision, options) if viewer is not None else {}
     rows = []
     for option in options:
         row = _option(decision, option)
-        row["preferred_by"] = counts.get(option.pk, 0)
         if viewer is not None:
             row["for_you"] = yours[option.pk]
         rows.append(row)

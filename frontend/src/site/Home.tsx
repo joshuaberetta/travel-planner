@@ -656,7 +656,7 @@ function Sharing() {
         <div><dt>{t("Details")}</dt><dd>{t("Lisbon flat, 8 Jan to 12 Feb, with the surf weekend on 23 Jan")}</dd></div>
         <div><dt>{t("Full")}</dt><dd>{t("All of that, plus your notes and bookings")}</dd></div>
       </dl>
-      <p>{t("Options you're still weighing up are never shown to followers, and they don't set off overlap emails. On a group trip the others see the trip, not the rest of your plans. Your travel history is yours alone until you choose to share it.")}</p>
+      <p>{t("Options you're still weighing up stay private unless you ask someone to compare them with you, and they don't set off overlap emails. On a group trip the others see the trip, not the rest of your plans. Your travel history is yours alone until you choose to share it.")}</p>
       <h3 style={{ marginTop: "2.5rem" }}>{t("What the AI sees")}</h3>
       <p>{t("When Vagemo researches your trips, it sends the AI your places and dates, nationalities, passport expiry month, interests and to-do titles. It leaves out your name, notes, bookings, spending and other people's plans. If you connect your own assistant, you choose whether it can see bookings and money.")}</p>
       <p>{t("We don't sell your data or train AI on it. You can download or delete everything whenever you like.")}</p>
@@ -748,6 +748,29 @@ function Pricing() {
 }
 
 function Teams() {
+  // A refused form comes back empty from the server: put back what was typed.
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const el = form.current;
+    if (!el || location.hash !== "#team-try-again") return;
+    try {
+      const kept = JSON.parse(sessionStorage.getItem("team-form") ?? "{}") as Record<string, string>;
+      for (const [name, value] of Object.entries(kept)) {
+        const field = el.elements.namedItem(name);
+        if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) field.value = value;
+      }
+    } catch { /* nothing kept */ }
+  }, []);
+  const keep = () => {
+    const el = form.current;
+    if (!el) return;
+    const kept: Record<string, string> = {};
+    for (const name of ["company", "email", "size", "kind", "uses_now"]) {
+      const field = el.elements.namedItem(name);
+      if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) kept[name] = field.value;
+    }
+    try { sessionStorage.setItem("team-form", JSON.stringify(kept)); } catch { /* private window */ }
+  };
   return (
     <section id="teams">
       <div className="cols provider">
@@ -761,7 +784,7 @@ function Teams() {
           <h3>{t("Tell us about your team")}</h3>
           <p className="note" id="team-thanks" role="status">{t("Thank you. We'll write when the Team plan opens.")}</p>
           <p className="note bad" id="team-try-again" role="alert">{t("That didn't work. Check the company name and email, and try again in a while.")}</p>
-          <form method="post" action={`${APP}/teams/interest/`} className="provider-form">
+          <form ref={form} onSubmit={keep} method="post" action={`${APP}/teams/interest/`} className="provider-form">
             <input type="hidden" name="language" value={info().short} />
             <Tag />
             <label htmlFor="t-company">{t("Company name")}</label>
@@ -770,7 +793,7 @@ function Teams() {
             <input id="t-email" name="email" type="email" required maxLength={254} autoComplete="email" />
             <label htmlFor="t-size">{t("How many people")}</label>
             <select id="t-size" name="size" defaultValue="2-10">
-              <option value="2-10">{t("2 to 10")}</option>
+              <option value="2-10">{t("5 to 10")}</option>
               <option value="11-25">{t("11 to 25")}</option>
               <option value="26-50">{t("26 to 50")}</option>
               <option value="51+">{t("More than 50")}</option>

@@ -174,6 +174,8 @@ type FormProps = Omit<FormHTMLAttributes<HTMLFormElement>, "method" | "onSubmit"
   method?: "get" | "post";
   /** Post without the router: for sign-out and other places Django redirects away. */
   native?: boolean;
+  /** Empty the form once it is sent: a box that adds something, so a second press doesn't add it twice. */
+  clear?: boolean;
   keepScroll?: boolean;
   /** Ask before posting. */
   confirm?: string;
@@ -181,7 +183,7 @@ type FormProps = Omit<FormHTMLAttributes<HTMLFormElement>, "method" | "onSubmit"
 };
 
 /** A form that posts through the router. Fields are ordinary inputs with names. */
-export function Form({ action, method = "post", native, keepScroll, confirm: question, children, ...rest }: FormProps) {
+export function Form({ action, method = "post", native, keepScroll, clear, confirm: question, children, ...rest }: FormProps) {
   const shared = useShared();
   const onSubmit = (ev: FormEvent<HTMLFormElement>) => {
     if (question && !window.confirm(question)) { ev.preventDefault(); return; }
@@ -195,7 +197,10 @@ export function Form({ action, method = "post", native, keepScroll, confirm: que
       target.search = "";
       for (const [k, v] of data) if (typeof v === "string" && v) target.searchParams.append(k, v);
       void visit(target.href, { keepScroll, replace: keepScroll });
-    } else void visit(to, { method: "post", data, keepScroll });
+    } else {
+      const form = ev.currentTarget;
+      void visit(to, { method: "post", data, keepScroll }).then(() => { if (clear) form.reset(); });
+    }
   };
   return (
     <form action={action} method={method} onSubmit={onSubmit} {...rest}>
