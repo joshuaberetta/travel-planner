@@ -7,6 +7,7 @@ import { t } from "../../../i18n";
 interface Props {
   heading: string; form: DjangoForm; time_zones: string[]; cancel: string; delete_url: string | null;
   leg_kinds: [string, string][]; ticket: { url: string | null; name: string; upload: string } | null;
+  zones?: { there: string; from: string } | null;
 }
 interface Leg { kind: string; origin: string; destination: string; departs: string; arrives: string }
 
@@ -36,9 +37,26 @@ function Legs({ name, start, kinds }: { name: string; start: string; kinds: [str
   );
 }
 
-export default function BookingForm({ heading, form, time_zones, cancel, delete_url, leg_kinds, ticket }: Props) {
+const JOURNEYS = ["flight", "train", "bus", "ferry", "transfer"];
+const groupOf = (kind: string) => (JOURNEYS.includes(kind) ? "journey" : kind === "lodging" || kind === "car" ? kind : "other");
+/** What each kind of booking needs. The rest waits under "More details". */
+const MAIN: Record<string, string[]> = {
+  journey: ["kind", "title", "provider", "reference", "origin", "destination", "starts_at", "start_tz", "ends_at", "end_tz", "cost", "currency", "stay", "trip"],
+  lodging: ["kind", "title", "provider", "reference", "destination", "starts_at", "start_tz", "ends_at", "cost", "currency", "cancel_by", "stay", "trip"],
+  car: ["kind", "title", "provider", "reference", "destination", "starts_at", "start_tz", "ends_at", "cost", "currency", "cancel_by", "stay", "trip"],
+  other: ["kind", "title", "provider", "reference", "destination", "starts_at", "start_tz", "ends_at", "party_size", "cost", "currency", "stay", "trip"],
+};
+const ALL = [
+  "kind", "title", "provider", "reference", "origin", "destination", "starts_at", "start_tz", "ends_at", "end_tz", "seat", "party_size",
+  "phone", "link", "cost", "currency", "stay", "trip", "cancel_by", "refund", "flex", "legs", "people", "source", "notes", "shared_with_group", "travellers",
+];
+const FLEX = ["early_checkin", "early_checkin_time", "early_checkin_fee", "late_checkout", "late_checkout_time", "late_checkout_fee"];
+const WIDE = ["flex", "legs", "people", "notes", "shared_with_group", "travellers", "more"];
+
+export default function BookingForm({ heading, form, time_zones, cancel, delete_url, leg_kinds, ticket, zones }: Props) {
   const hasTrips = (form.fields.trip?.choices?.length ?? 0) > 1;
   const [kind, setKind] = useState(String(form.fields.kind?.value ?? ""));
+  const [clock, setClock] = useState<{ start: string; end: string } | null>(null);
   // What the two times are called depends on what is booked.
   const times: Record<string, [string, string]> = {
     car: [t("Pick-up"), t("Return")],
@@ -46,38 +64,72 @@ export default function BookingForm({ heading, form, time_zones, cancel, delete_
     restaurant: [t("Starts"), t("Ends")], experience: [t("Starts"), t("Ends")], ticket: [t("Starts"), t("Ends")], other: [t("Starts"), t("Ends")],
   };
   const [startLabel, endLabel] = times[kind] ?? [t("Departs"), t("Arrives")];
+  const group = groupOf(kind);
+  const has = (n: string) => (n === "flex" ? FLEX.some((f) => form.fields[f]) : n === "trip" ? hasTrips : Boolean(form.fields[n]));
+  const filled = (n: string) => (n === "flex" ? FLEX : [n]).some((f) => {
+    const field = form.fields[f];
+    if (!field) return false;
+    const v = field.value;
+    return field.errors.length > 0 || (Array.isArray(v) ? v.length > 0 : v !== null && v !== undefined && v !== "" && v !== false && v !== "[]");
+  });
+  const main = MAIN[group].filter(has);
+  const rest = ALL.filter((n) => has(n) && !main.includes(n));
+  // Open from the start when something in there is filled in or has an error.
+  const [open, setOpen] = useState(() => rest.some(filled));
+
+  const change = (ev: React.FormEvent<HTMLDivElement>) => {
+    const el = ev.target as unknown as HTMLSelectElement;
+    if (el.name !== form.fields.kind?.html_name) return;
+    // A new booking moves to the clock its kind starts on: a journey leaves from where you are before.
+    if (zones && JOURNEYS.includes(el.value) !== JOURNEYS.includes(kind)) {
+      const journey = JOURNEYS.includes(el.value);
+      setClock({ start: journey ? zones.from : zones.there, end: journey && zones.from !== zones.there ? zones.there : "" });
+    }
+    setKind(el.value);
+  };
+
+  const show = (n: string) => {
+    const f = form.fields;
+    switch (n) {
+      case "starts_at": return <Field field={f.starts_at} label={startLabel} />;
+      case "ends_at": return <Field field={f.ends_at} label={endLabel} />;
+      case "start_tz": return <Field key={clock?.start} field={clock ? { ...f.start_tz, value: clock.start } : f.start_tz} />;
+      case "end_tz": return <Field key={clock?.end} field={clock ? { ...f.end_tz, value: clock.end } : f.end_tz} />;
+      case "destination": return <Field field={f.destination} label={group === "journey" ? undefined : t("Where")} />;
+      case "flex": return (
+        <fieldset className="legs-edit">
+          <legend>{t("Early check-in and late checkout")}</legend>
+          <p className="muted small">{t("For a place to stay. Leave empty until you have asked.")}</p>
+          <Fields form={form} names={FLEX} />
+        </fieldset>
+      );
+      case "legs": return <Legs name={f.legs.html_name} start={f.legs.value as string} kinds={leg_kinds} />;
+      default: return <Field field={f[n]} />;
+    }
+  };
+  // One list, so a field keeps what was typed when the kind changes and it moves.
+  const item = (n: string, folded: boolean) => (
+    <div key={n} hidden={folded && !open} className={WIDE.includes(n) ? "wide" : undefined}>{show(n)}</div>
+  );
+
   return (
     <div className="narrow">
       <h1>{heading}</h1>
       <Form className="card form">
         <FormErrors form={form} />
         <HiddenFields form={{ ...form, order: form.order.filter((n) => n !== "legs") }} />
-        <div onChange={(ev) => { const el = ev.target as unknown as HTMLSelectElement; if (el.name === form.fields.kind?.html_name) setKind(el.value); }}>
-          <Fields form={form} names={["kind", "title", "provider", "reference", "origin", "destination"]} />
+        <div className="form-grid booking-fields" onChange={change}>
+          {main.map((n) => item(n, false))}
+          {rest.length > 0 && (
+            <div key="more" className="wide more-toggle">
+              <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>
+                {open ? t("Fewer details") : t("More details")}
+              </button>
+              {!open && <span className="muted small"> · {t("seat, phone, link, who it is for, notes")}</span>}
+            </div>
+          )}
+          {rest.map((n) => item(n, true))}
         </div>
-        <Field field={form.fields.starts_at} label={startLabel} />
-        <Field field={form.fields.start_tz} />
-        <Field field={form.fields.ends_at} label={endLabel} />
-        <Field field={form.fields.end_tz} />
-        <Fields form={form} names={[
-          "seat", "party_size", "phone", "link", "cost", "currency", "stay", ...(hasTrips ? ["trip"] : []),
-        ]} />
-        <fieldset className="legs-edit">
-          <legend>{t("Early check-in and late checkout")}</legend>
-          <p className="muted small">{t("For a place to stay. Leave empty until you have asked.")}</p>
-          <Fields form={form} names={["early_checkin", "early_checkin_time", "early_checkin_fee", "late_checkout", "late_checkout_time", "late_checkout_fee"]} />
-        </fieldset>
-        <Legs name={form.fields.legs.html_name} start={form.fields.legs.value as string} kinds={leg_kinds} />
-        <Field field={form.fields.people} />
-        <Fields form={form} names={["cancel_by", "refund"]} />
-        <Field field={form.fields.source} />
-        <Field field={form.fields.notes} />
-        {form.fields.shared_with_group && (
-          <>
-            <Field field={form.fields.shared_with_group} />
-            <Field field={form.fields.travellers} />
-          </>
-        )}
         <datalist id="time-zones">{time_zones.map((z) => <option key={z} value={z} />)}</datalist>
         <FormActions cancel={cancel} deleteUrl={delete_url} />
       </Form>

@@ -19,11 +19,14 @@ interface Props {
   bookings: BookingData[] | null; handovers?: HandoverDay[];
   trip_budgets: TripBudget[];
   totals: TotalsData | null;
+  all_clear?: string[];
+  first_steps?: { done: boolean; title: string; text: string; url: string }[];
 }
 
 const away = (days: number) => (days < 0 ? t("overdue") : days === 0 ? t("today") : days === 1 ? t("tomorrow") : tn("in {n} day", "in {n} days", days));
 
-export default function Dashboard({ home, year, has_money, todo, todo_count, on, on_url, next_stay, actions, name_hint, bookings, handovers, trip_budgets, totals }: Props) {
+export default function Dashboard({ home, year, has_money, todo, todo_count, on, on_url, next_stay, actions, name_hint, bookings, handovers, trip_budgets, totals, all_clear, first_steps }: Props) {
+  const steps = first_steps ?? [];
   return (
     <>
       <PageHead title={t("Dashboard")} />
@@ -38,7 +41,25 @@ export default function Dashboard({ home, year, has_money, todo, todo_count, on,
           {next_stay.days > 0 && <p className="days"><T one="<strong>{n}</strong> day to go" text="<strong>{n}</strong> days to go" n={next_stay.days} strong={<strong />} /></p>}
         </section>
       ) : (
-        <p className="empty"><T text="Nothing coming up yet. <a>Add a stay</a> and this page fills in around it." a={<a href="/stays/new/" />} /></p>
+        !steps.length && <p className="empty"><T text="Nothing coming up yet. <a>Add a stay</a> and this page fills in around it." a={<a href="/stays/new/" />} /></p>
+      )}
+
+      {steps.length > 0 && (
+        <section className="card first-steps" aria-labelledby="first-steps">
+          <h2 id="first-steps">{t("Three things to start with")}</h2>
+          <ol>
+            {steps.map((s) => (
+              <li key={s.url} className={s.done ? "done" : undefined}>
+                <span className="mark" aria-hidden="true">{s.done ? "✓" : ""}</span>
+                <div>
+                  {s.done ? <strong>{s.title}</strong> : <a href={s.url}><strong>{s.title}</strong></a>}
+                  {s.done && <span className="sr"> ({t("done")})</span>}
+                  <p className="muted small">{s.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
 
       <Handovers days={handovers} />
@@ -85,9 +106,7 @@ export default function Dashboard({ home, year, has_money, todo, todo_count, on,
           ))}
         </ul>
       ) : (
-        <p className="empty">
-          {has_money ? t("Nothing needs doing. Lodging is booked, claims are in, and no trip is over budget.") : t("Nothing needs doing.")}
-        </p>
+        <p className="empty">{[t("Nothing needs doing."), ...(all_clear ?? [])].join(" ")}</p>
       )}
 
       {has_money && bookings && totals ? (

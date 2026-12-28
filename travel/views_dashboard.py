@@ -81,6 +81,8 @@ def dashboard_view(request):
         # Lodging, claims, budgets and settling up all need bookings and money.
         actions = [a for a in actions if a.kind not in MONEY_ACTIONS]
     props["actions"] = [pagedata.action_row(a, today) for a in actions]
+    props["all_clear"] = [] if actions else dashboard.all_clear(user, has_money)
+    props["first_steps"] = dashboard.first_steps(user)
     return render_page(request, "Dashboard", props, title=_("Dashboard"))
 
 
