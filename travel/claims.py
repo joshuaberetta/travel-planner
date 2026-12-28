@@ -62,8 +62,12 @@ def _date(value, what) -> dt.date:
 
 
 def _amount(value) -> Decimal:
+    from .budgets import read_amount  # as typed, in any of the app's languages
+
     try:
-        amount = Decimal(str(value or "").replace(",", ".").strip())
+        amount = value if isinstance(value, Decimal) else read_amount(value)
+        if amount is None:
+            raise InvalidOperation
     except InvalidOperation:
         _fail(_("That amount isn't a number."))
     if not amount.is_finite() or amount <= 0 or amount >= Decimal("10000000000"):
@@ -715,12 +719,22 @@ def missing(claim: Claim, rows=None) -> list[str]:
             label = str(document["label"]) if document else item.label
             rows[item.pk] = (item, {"state": status, "problems": problems, "label": label})
     visits = {v.pk: v for v in claim.visits.all()}
+    paid = {p.pk: (v, p) for v in visits.values() for p in v.payments.all()}
     lines = []
     for item, row in rows.values():
         if row["state"] not in (MISSING, INCOMPLETE):
             continue
         where = visits.get(item.visit_id)
         who = f"{where.provider}: " if where else ""
+        if item.payment_id in paid and len(paid[item.payment_id][0].payments.all()) > 1:
+            # Two payments at one place each need their own papers: say which.
+            visit, payment = paid[item.payment_id]
+            who = _("%(provider)s, the payment of %(amount)s %(currency)s on %(date)s: ") % {
+                "provider": visit.provider,
+                "amount": f"{payment.amount:.2f}",
+                "currency": payment.currency,
+                "date": _day(payment.paid_on),
+            }
         if row["state"] == MISSING:
             lines.append(_("%(who)s%(what)s missing.") % {"who": who, "what": row["label"]})
         else:
@@ -730,7 +744,14 @@ def missing(claim: Claim, rows=None) -> list[str]:
                 lines.append(f"{who}{problem}")
     if not visits:
         lines.append(_("Add the visits this claim is for."))
-    return lines
+    # The same line twice (two payments alike) is said once, with a count.
+    counted = {}
+    for line in lines:
+        counted[line] = counted.get(line, 0) + 1
+    return [
+        line if n == 1 else _("%(line)s (%(count)s times)") % {"line": line, "count": n}
+        for line, n in counted.items()
+    ]
 
 
 def claim_by(claim: Claim, visits=None, template=None):

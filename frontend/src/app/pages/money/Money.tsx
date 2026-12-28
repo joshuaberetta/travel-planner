@@ -8,7 +8,7 @@ import { t, T, tn, back } from "../../../i18n";
 
 interface Pair { label: string; planned: string; actual: string; url: string | null }
 interface Row {
-  key: string; note?: string; date: string; description: string; is_work: boolean; kind: "personal" | "shared" | "work"; comes_back: boolean; no_receipt: boolean; receipts: number; kind_url: string | null; work_for: string; claim: string; given?: string; from_booking: boolean; pot: { title: string; url: string } | null; upcoming: boolean; people: number; category: string;
+  key: string; given_part?: string; owed?: boolean; note?: string; date: string; description: string; is_work: boolean; kind: "personal" | "shared" | "work"; comes_back: boolean; no_receipt: boolean; receipts: number; kind_url: string | null; work_for: string; claim: string; given?: string; from_booking: boolean; pot: { title: string; url: string } | null; upcoming: boolean; people: number; category: string;
   planned: string; actual: string; converted: boolean; share: string;
   edit_url: string | null; booking_url: string | null; track_url: string | null;
 }
@@ -335,7 +335,7 @@ export default function Money(p: Props) {
                       {r.kind === "work" && <> <span className="pill cat-work">{r.work_for || t("Work")}</span></>}
                       {r.kind === "shared" && <> <span className="pill">{t("Shared")}</span></>}
                       {r.claim && <> <span className="small muted">{r.claim}</span></>}
-                      {r.given && <> <span className="small muted">{r.given}</span></>}
+                      {r.given && !p.given_only && <> <span className="small muted">{r.given}</span></>}
                       {r.note && <> <span className="small muted">({r.note})</span></>}
                       {r.no_receipt && <> <span className="small error">{t("No receipt")}</span></>}
                       {r.from_booking && <> <span className="small muted">{t("(booking)")}</span></>}
@@ -345,8 +345,8 @@ export default function Money(p: Props) {
                     </td>
                     <td>{r.category}</td>
                     <td className="nowrap">{r.planned}</td>
-                    <td className="nowrap">{r.actual}</td>
-                    <td className="nowrap">{!r.converted ? t("no rate") : r.comes_back ? <span className="muted" title={t("Paid back: not counted as your spending")}>({r.share})</span> : r.share}</td>
+                    <td className="nowrap">{p.given_only && r.given_part ? <><b>{r.given_part}</b> <span className="small muted">{t("of {cost}", { cost: r.actual })}</span></> : r.actual}</td>
+                    <td className="nowrap">{!r.converted ? t("no rate") : r.comes_back ? <span className="muted" title={r.owed ? t("To be paid back: not counted as your spending") : t("Paid back: not counted as your spending")}>({r.share})</span> : r.share}</td>
                     <td className="nowrap">
                       {r.pot ? (r.pot.url ? <a href={r.pot.url}>{t("Pot")}</a> : <span className="muted small">{t("Pot ended")}</span>) : r.edit_url ? <a href={r.edit_url}>{t("Edit")}</a> : (
                         <span className="money-links">

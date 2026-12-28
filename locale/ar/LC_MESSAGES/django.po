@@ -353,6 +353,11 @@ msgstr "%(label)s: غير معروف بعد"
 msgid "%(label)s: weak"
 msgstr "%(label)s: ضعيف"
 
+#: travel/claims.py
+#, python-format
+msgid "%(line)s (%(count)s times)"
+msgstr "%(line)s (%(count)s مرات)"
+
 #: travel/decide.py
 #, python-format
 msgid "%(max)s is the most. Remove one first."
@@ -741,6 +746,11 @@ msgstr "‏%(places)s أماكن لا تتّسع لها %(nights)s ليالٍ: �
 #, python-format
 msgid "%(plan)s includes %(feature)s."
 msgstr "تشمل باقة %(plan)s ما يلي: %(feature)s."
+
+#: travel/claims.py
+#, python-format
+msgid "%(provider)s, the payment of %(amount)s %(currency)s on %(date)s: "
+msgstr "%(provider)s، دفعة %(amount)s %(currency)s بتاريخ %(date)s: "
 
 #: travel/services.py
 #, python-format
@@ -6943,6 +6953,10 @@ msgstr "تم حفظ %(name)s."
 #: travel/views_social.py travel/views_starred.py
 msgid "Saved to your starred places."
 msgstr "تم الحفظ في أماكنك المميزة."
+
+#: travel/views_claims.py
+msgid "Saved where it stands."
+msgstr "حُفظت حالة المطالبة."
 
 #: travel/views_sharing.py
 #, python-format

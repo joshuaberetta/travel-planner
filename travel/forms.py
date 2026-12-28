@@ -875,6 +875,10 @@ class ExpenseForm(forms.ModelForm):
         unnamed = cleaned.get("split_unnamed") or 0
         if not named and not unnamed:
             return
+        if cleaned.get("lost_with") or cleaned.get("split_unnamed_lost"):
+            # Said under the split who won't pay back: those parts are the treat.
+            cleaned["given_table"] = cleaned["given_treated"] = None
+            return
         if named or unnamed + 1 != table:
             self.add_error(
                 "given_treated",
@@ -896,6 +900,7 @@ class ExpenseForm(forms.ModelForm):
         from decimal import Decimal, InvalidOperation
 
         from . import costs
+        from .budgets import read_amount
 
         named = list(cleaned.get("split_with") or [])
         ways = cleaned.get("split_ways")
@@ -916,7 +921,8 @@ class ExpenseForm(forms.ModelForm):
         raw = cleaned.get("split_parts")
         parts = dict(raw) if isinstance(raw, dict) else {}
         if isinstance(raw, str):
-            for bit in raw.replace(";", ",").split(","):
+            # Between the people a semicolon, so an amount may hold a comma.
+            for bit in raw.split(";") if ";" in raw else raw.split(","):
                 key, colon, value = bit.rpartition(":")
                 if colon and key.strip():
                     parts[key.strip()] = value.strip()
@@ -933,6 +939,8 @@ class ExpenseForm(forms.ModelForm):
                     number = Decimal(str(value).replace("%", "").strip())
                 except InvalidOperation:
                     number = None
+                if mode == "amount" and isinstance(value, str):
+                    number = read_amount(value)  # "1,000" is a thousand
                 if key is None or number is None or not number.is_finite():
                     bad = True
                 else:

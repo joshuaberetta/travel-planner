@@ -5,6 +5,7 @@ Ana has a "Sample Travel Cover" policy that renews every 28 days, and on
 import datetime as dt
 import io
 import zipfile
+from decimal import Decimal as D
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -843,3 +844,44 @@ class ConnectorTests(Base):
         from travel import assistant
 
         self.assertFalse({t["name"] for t in assistant.tools(self.ana)} & mcp_claims.NAMES)
+
+
+class TypedAmountTests(Base):
+    def test_every_amount_on_a_claim_is_read_as_typed(self):
+        paid = claims.add_payment(
+            self.ana, self.claim, {"visit": self.clinic.pk, "amount": "1,200", "currency": "EUR"}
+        )
+        self.assertEqual(paid.amount, D(1200))
+        for typed, meant in (
+            ("1.200", 1200),
+            ("1 200,50", "1200.50"),
+            ("12.50", "12.50"),
+            ("12,50", "12.50"),
+        ):
+            data = {"status": self.claim.status, "paid": typed, "refused": typed}
+            claim = claims.set_status(self.ana, self.claim, data)
+            self.assertEqual((claim.paid, claim.refused), (D(meant), D(meant)), typed)
+        with self.assertRaises(claims.ClaimError):
+            claims.set_status(self.ana, self.claim, {"status": self.claim.status, "paid": "1.2.3"})
+
+    def test_two_payments_at_one_place_are_told_apart(self):
+        claims.add_payment(
+            self.ana, self.claim, {"visit": self.clinic.pk, "amount": "35", "currency": "EUR"}
+        )
+        lines = claims.missing(self.claim)
+        self.assertEqual(len(lines), len(set(lines)))
+        self.assertTrue(any("the payment of 80.00 EUR" in line for line in lines))
+        self.assertTrue(any("the payment of 35.00 EUR" in line for line in lines))
+        # Two payments alike in every way: one line, with a count.
+        claims.add_payment(
+            self.ana, self.claim, {"visit": self.clinic.pk, "amount": "35", "currency": "EUR"}
+        )
+        lines = claims.missing(self.claim)
+        self.assertEqual(len(lines), len(set(lines)))
+        self.assertTrue(any("(2 times)" in line for line in lines))
+
+    def test_saving_where_it_stands_says_so(self):
+        self.client.force_login(self.ana)
+        url = reverse("travel:claim_detail", args=[self.claim.code])
+        answer = self.client.post(url, {"do": "status", "status": self.claim.status}, follow=True)
+        self.assertIn("Saved where it stands.", [str(m) for m in answer.context["messages"]])

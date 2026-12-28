@@ -463,3 +463,16 @@ class AccountDataTests(Base):
         mine = account_data.export(self.maya)["group_costs"]
         self.assertEqual(len(mine), 1)  # not the one Maya has no part in
         self.assertEqual(mine[0]["description"], "Dinner")
+
+
+class TypedPartsTests(Base):
+    def test_an_amount_per_person_is_read_as_amounts_are_typed(self):
+        cost = self.add(
+            amount="1,500", mode="amount", parts={"maya": "1,000", "ines": "250", "tomas": "250,00"}
+        )
+        self.assertEqual(cost.amount, D(1500))
+        shares = {s.member_id: s.amount for s in cost.shares.all()}
+        self.assertEqual(shares[self.m["maya"].pk], D(1000))
+        # Shares stay plain numbers: 1.5 is one and a half.
+        cost = self.add(amount="90", mode="shares", parts={"maya": "1,5", "ines": "1.5"})
+        self.assertEqual({s.amount for s in cost.shares.all()}, {D(45)})
