@@ -8,6 +8,18 @@ export interface BudgetLine {
 export interface BudgetData {
   edit_url: string; trip: boolean; lines: BudgetLine[]; currency?: string; month?: string; per_day?: string;
   days_left?: number; not_converted?: number; over_allocated?: string; coming_back?: string;
+  prev_url?: string; next_url?: string; past?: boolean; empty_month?: boolean;
+}
+
+/** To the month before and after: a budget is kept month by month. */
+export function MonthLinks({ prev, next }: { prev?: string; next?: string }) {
+  if (!prev && !next) return null;
+  return (
+    <p className="budget-months small">
+      {prev ? <a href={prev}>{t("← Earlier month")}</a> : <span />}
+      {next && <a href={next}>{t("Later month →")}</a>}
+    </p>
+  );
 }
 
 function Bar({ line, currency }: { line: BudgetLine; currency: string }) {
@@ -39,6 +51,15 @@ function Bar({ line, currency }: { line: BudgetLine; currency: string }) {
 
 /** The budget card. Without a budget, only a small way to set one. */
 export function BudgetCard({ budget }: { budget: BudgetData }) {
+  if (budget.lines.length === 0 && budget.empty_month) {
+    return (
+      <section className="card budget" aria-labelledby="budget-title">
+        <h2 id="budget-title">{t("{month} budget", { month: budget.month ?? "" })}</h2>
+        <p className="muted small">{t("No budget was set for this month.")}</p>
+        <MonthLinks prev={budget.prev_url} next={budget.next_url} />
+      </section>
+    );
+  }
   if (budget.lines.length === 0) {
     return (
       <p className="budget-none">
@@ -51,7 +72,7 @@ export function BudgetCard({ budget }: { budget: BudgetData }) {
     <section className="card budget" aria-labelledby="budget-title">
       <div className="budget-top">
         <h2 id="budget-title">{budget.trip ? t("Trip budget") : t("{month} budget", { month: budget.month ?? "" })}</h2>
-        <a className="small" href={budget.edit_url}>{t("Change")}</a>
+        {!budget.past && <a className="small" href={budget.edit_url}>{t("Change")}</a>}
       </div>
       <ul className="budget-lines">
         {budget.lines.map((line) => <Bar key={line.key || "all"} line={line} currency={currency} />)}
@@ -67,6 +88,8 @@ export function BudgetCard({ budget }: { budget: BudgetData }) {
       {budget.coming_back && (
         <p className="muted small">{t("{amount} {currency} coming back, not counted.", { amount: budget.coming_back, currency })}</p>
       )}
+      {!budget.trip && <p className="muted small">{t("Each thing counts in the month it is for, whichever way the list below is read.")}</p>}
+      {!budget.trip && <MonthLinks prev={budget.prev_url} next={budget.next_url} />}
       {(budget.not_converted ?? 0) > 0 && (
         <p className="small error">{tn("{n} item left out: no exchange rate available right now.", "{n} items left out: no exchange rate available right now.", budget.not_converted ?? 0)}</p>
       )}

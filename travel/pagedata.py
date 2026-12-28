@@ -11,8 +11,7 @@ from django.utils.translation import gettext as _
 from . import countries, flex, handovers, journeys, present, stayprefs
 from .access import Level
 from .dates import format_dates, write
-from .language import amount as show
-from .language import current
+from .language import current, money_amount
 from .pages import url
 
 BOOKING_ICONS = journeys.ICONS
@@ -340,9 +339,10 @@ def today() -> str:
 # --- Dashboard, trips and money ---------------------------------------------
 
 
-def amount(value) -> str:
-    """A sum of money with two decimals and thousands separators."""
-    return "" if value is None else show(value)
+def amount(value, currency: str = "") -> str:
+    """A sum of money with thousands separators and two decimals, or none
+    in a currency that has no smaller unit (yen)."""
+    return "" if value is None else money_amount(value, currency)
 
 
 def totals_card(totals, home: str) -> dict:
@@ -351,14 +351,14 @@ def totals_card(totals, home: str) -> dict:
     has its own card (budgets.card)."""
     return {
         "home": home,
-        "planned": amount(totals.planned),
-        "actual": amount(totals.actual),
+        "planned": amount(totals.planned, home),
+        "actual": amount(totals.actual, home),
         "has_planned": bool(totals.planned),
         "over_planned": totals.over_budget,
-        "over": amount(totals.over),
-        "remaining": amount(totals.remaining),
-        "owed": amount(totals.owed) if totals.owed else "",
-        "upcoming": amount(totals.upcoming) if totals.upcoming else "",
+        "over": amount(totals.over, home),
+        "remaining": amount(totals.remaining, home),
+        "owed": amount(totals.owed, home) if totals.owed else "",
+        "upcoming": amount(totals.upcoming, home) if totals.upcoming else "",
         "not_converted": totals.not_converted,
     }
 

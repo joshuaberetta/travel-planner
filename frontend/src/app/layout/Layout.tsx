@@ -56,14 +56,15 @@ function Messages() {
   const fade = useCallback((ids: Set<number>) => {
     if (ids.size) setTimeout(() => setList((old) => old.filter((m) => !ids.has(m.id))), 6000);
   }, []);
-  // Only the newest notes show: older ones go, except errors not yet dismissed.
-  const show = useCallback((notes: Shared["messages"]) => {
+  // Only the newest notes show. A new page starts clean: an error from the
+  // one before is not left beside what this page says.
+  const show = useCallback((notes: Shared["messages"], clean = false) => {
     const fresh = notes.map((m) => ({ ...m, id: next.current++ }));
-    if (!fresh.length) return;
-    setList((old) => [...old.filter((m) => m.level === "error"), ...fresh].slice(-3));
+    if (!fresh.length && !clean) return;
+    setList((old) => (clean || fresh.length ? fresh : old).slice(-3));
     fade(new Set(fresh.filter((m) => m.level !== "error").map((m) => m.id)));
   }, [fade]);
-  useEffect(() => { show([...page.shared.messages, ...takeNotes()]); }, [page, show]);
+  useEffect(() => { show([...page.shared.messages, ...takeNotes()], true); }, [page, show]);
   // Messages raised in the browser arrive without a new page.
   const { busy } = useRouter();
   useEffect(() => {

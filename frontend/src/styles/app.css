@@ -837,3 +837,6 @@ ul.claim-missing li { padding-block: .2rem; }
 .booking-fields > .wide { grid-column: 1 / -1; }
 .booking-fields > [hidden] { display: none; }
 .booking-fields .more-toggle { margin: 0 0 1rem; }
+.budget-months { display: flex; justify-content: space-between; gap: 1rem; margin: 0.5rem 0 0; }
+.cost-own-budget { margin: 0 0 1.2rem; }
+.cost-own-budget .budget-none { margin-bottom: 0.3rem; }

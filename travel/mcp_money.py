@@ -30,6 +30,7 @@ from .mcp import (
     _window,
 )
 from .models import Booking, Expense, Stay
+from .models_budget import Bucket
 from .pages import url
 
 BUDGET = "budget"
@@ -555,8 +556,16 @@ def _add_expense(user, arguments: dict, channel="mcp") -> dict:
     if data.get("is_work") is False and "claim" not in data and existing is not None:
         data["claim"] = ""  # no longer work: nothing to claim
     reimbursable = False
-    if data.get("is_work") and "claim" not in data and (existing is None or not existing.is_work):
+    in_budget = data["bucket"] if "bucket" in data else (existing.bucket_id if existing else None)
+    kept = bool(in_budget) and not Bucket.objects.filter(pk=in_budget, counts_back=True).exists()
+    if (
+        data.get("is_work")
+        and "claim" not in data
+        and not kept
+        and (existing is None or not existing.is_work)
+    ):
         # A work expense is paid back unless said otherwise: not your own spending.
+        # In a named budget that leaves paid-back costs out, it stays counted there.
         data["claim"] = Expense.Claim.REIMBURSABLE
         reimbursable = True
     filled = []  # what was not said and filled in, for the answer

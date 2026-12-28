@@ -114,6 +114,15 @@ def comma(words) -> str:
     return ("، " if current() == "ar" else ", ").join(str(w) for w in words)
 
 
+# Currencies with no smaller unit: 1,500 yen, never 1,500.00.
+WHOLE_UNITS = frozenset("BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX VND VUV XAF XOF XPF".split())
+
+
+def money_amount(value, currency: str = "") -> str:
+    """A sum of money as its currency is written: two decimals, or none."""
+    return amount(value, 0 if currency in WHOLE_UNITS else 2)
+
+
 def amount(value, places: int = 2) -> str:
     """A number with the reader's separators: 1,234.50 or 1 234,50."""
     text = f"{value:,.{places}f}"

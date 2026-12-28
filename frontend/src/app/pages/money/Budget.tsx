@@ -8,7 +8,7 @@ interface Copy { title: string; currency: string; total: string; lines: LineData
 interface Props {
   trip: string; month: string; currency: string; currencies: string[]; total: string; lines: LineData[];
   categories: { value: string; label: string }[]; suggest: Record<string, string>; hint: string;
-  copies: Copy[]; has: boolean; back: string;
+  copies: Copy[]; has: boolean; back: string; inside?: Record<string, string>;
 }
 
 /** Set a budget in a few seconds: a total, and a line for any category that should have its own. */
@@ -34,7 +34,11 @@ export default function Budget(p: Props) {
   const free = p.categories.filter((c) => !taken.has(c.value.toLowerCase()));
   const label = (value: string) => p.categories.find((c) => c.value.toLowerCase() === value.toLowerCase())?.label ?? value;
   const set = (i: number, amount: string) => setLines(lines.map((l, n) => (n === i ? { ...l, amount } : l)));
-  const sum = lines.reduce((a, l) => a + readAmount(l.amount), 0);
+  // One of the user's own counts inside its fixed category when that has a line too: not twice.
+  const nested = (l: LineData) => { const parent = p.inside?.[l.category.toLowerCase()]; return Boolean(parent) && taken.has(parent!.toLowerCase()); };
+  const sum = lines.reduce((a, l) => a + (nested(l) ? 0 : readAmount(l.amount)), 0);
+  const lang = typeof document === "undefined" ? undefined : document.documentElement.lang || undefined;
+  const shown = (n: number) => n.toLocaleString(lang, { maximumFractionDigits: 2 });
   const whole = readAmount(total);
   const rest = whole - sum;
   const copy = (title: string) => {
@@ -85,8 +89,8 @@ export default function Budget(p: Props) {
         {lines.length > 0 && whole > 0 && (
           <p className="muted small">
             {rest >= 0
-              ? t("Everything else: {amount} {currency}.", { amount: rest.toFixed(2).replace(/\.00$/, ""), currency })
-              : t("The categories add up to {amount} {currency} more than the total.", { amount: (-rest).toFixed(2).replace(/\.00$/, ""), currency })}
+              ? t("Everything else: {amount} {currency}.", { amount: shown(rest), currency })
+              : t("The categories add up to {amount} {currency} more than the total.", { amount: shown(-rest), currency })}
           </p>
         )}
         {p.copies.length > 0 && (

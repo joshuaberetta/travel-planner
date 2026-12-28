@@ -28,14 +28,16 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from . import money, trips
 from .currencies import CURRENCIES
+from .language import WHOLE_UNITS
 from .models import Expense
 from .models_budget import Bucket, Budget
-from .services import ServiceError
+from .services import NotFound, ServiceError
 
 NEAR = Decimal("0.8")  # "nearly used" from here
 MAX_LINES = 30
@@ -72,6 +74,63 @@ def monthly(user, month: date | None = None) -> list[Budget]:
 
 def for_trip(user, trip) -> list[Budget]:
     return _sorted(Budget.objects.filter(owner=user, trip=trip, amount__isnull=False))
+
+
+def trip_for(user, pk):
+    """The trip a budget of the user's can be for: one of their own, or a
+    group trip they have joined. Each member's budget is theirs alone."""
+    from . import group
+    from .models import Trip
+
+    try:
+        return trips.get_trip(user, pk)
+    except NotFound:
+        trip = Trip.objects.filter(pk=pk, pot=False, shared=True).first()
+        if trip is None or group.membership(user, trip) is None:
+            raise
+        return trip
+
+
+def trip_titles(user) -> dict:
+    """Title by id of every trip the user's money can be on."""
+    from . import group
+    from .models import Trip
+
+    out = dict(Trip.objects.filter(owner=user, pot=False).values_list("pk", "title"))
+    for trip in Trip.objects.filter(pot=False, shared=True, members__user=user).distinct():
+        if trip.pk not in out and group.membership(user, trip):
+            out[trip.pk] = trip.title
+    return out
+
+
+def trip_url(user, trip) -> str:
+    """The trip's page as this person may open it."""
+    from .pages import url
+
+    return url("trip_detail" if trip.owner_id == user.pk else "group_trip", trip.code)
+
+
+def parents(user) -> dict:
+    """For the budget form: the fixed category each of the user's own counts inside."""
+    return _parents(user, money.own_categories(user))
+
+
+def month_from(text) -> date | None:
+    """ "2026-11" as the first of that month; None for anything else."""
+    found = re.fullmatch(r"(\d{4})-(\d{2})", str(text or ""))
+    if not found or not 1 <= int(found[2]) <= 12 or int(found[1]) < 2000:
+        return None
+    return date(int(found[1]), int(found[2]), 1)
+
+
+def _months_around(month: date, earlier: bool) -> dict:
+    """Links to the month before and after: never past this month."""
+    out = {}
+    if earlier:
+        out["prev"] = (month - timedelta(days=1)).replace(day=1).strftime("%Y-%m")
+    if month < month_of():
+        out["next"] = (_month_end(month) + timedelta(days=1)).strftime("%Y-%m")
+    return out
 
 
 def _sorted(lines) -> list[Budget]:
@@ -160,6 +219,14 @@ def _amount(value) -> Decimal:
     return money._money(amount)
 
 
+def _whole(amount, currency: str) -> None:
+    """Yen and the like have no smaller unit: a budget in them is a whole amount."""
+    if amount is not None and currency in WHOLE_UNITS and amount != amount.to_integral_value():
+        raise BudgetError(
+            _("%(code)s has no smaller unit: write a whole amount.") % {"code": currency}
+        )
+
+
 def _currency(user, value) -> str:
     code = str(value or "").strip().upper() or user.profile.home_currency
     if code not in CURRENCIES:
@@ -196,6 +263,7 @@ def save_line(user, amount, currency="", category="", trip=None) -> Budget:
     """Set one line: the overall budget, or one category's."""
     fixed, own = category_of(user, category)
     amount, currency = _amount(amount), _currency(user, currency)
+    _whole(amount, currency)
     if trip is not None:
         line, _made = Budget.objects.update_or_create(
             owner=user,
@@ -608,6 +676,7 @@ def save_bucket(
         bucket.amount = _amount(amount) if str(amount).strip() else None
     if currency is not None and str(currency).strip():
         bucket.currency = _currency(user, currency)
+    _whole(bucket.amount, bucket.currency)
     if closed is not None:
         bucket.closed = bool(closed)
     if counts_back is not None:
@@ -654,14 +723,22 @@ def bucket_cards(user) -> list[dict]:
     return bucket_cards_for(user, buckets(user))
 
 
-def bucket_cards_for(user, found) -> list[dict]:
+def bucket_cards_for(user, found, month: date | None = None) -> list[dict]:
     from .dates import write
     from .pagedata import amount
     from .pages import url
 
     out = []
+    month = month_of(month)
     for b in found:
-        line = bucket_status(user, b)
+        line = bucket_status(user, b, month)
+        monthly_one = b.period == Bucket.Period.MONTH
+        around = {}
+        if monthly_one:
+            before = Expense.objects.filter(owner=user, bucket=b).filter(
+                Q(date__lt=month) | Q(covers_from__lt=month)
+            )
+            around = _months_around(month, before.exists())
         used = line.spent + line.booked
         whole = line.amount
         out.append(
@@ -670,17 +747,27 @@ def bucket_cards_for(user, found) -> list[dict]:
                 "name": b.name,
                 "closed": b.closed,
                 "monthly": b.period == Bucket.Period.MONTH,
-                "month": write(month_of(), "F") if b.period == Bucket.Period.MONTH else "",
+                "month": write(month, "F Y" if month != month_of() else "F") if monthly_one else "",
+                "prev_url": (
+                    url("money") + f"?budget={b.pk}&month={around['prev']}"
+                    if "prev" in around
+                    else ""
+                ),
+                "next_url": (
+                    url("money") + f"?budget={b.pk}&month={around['next']}"
+                    if "next" in around
+                    else ""
+                ),
                 "currency": b.currency,
-                "amount": amount(whole) if whole else "",
-                "spent": amount(used),
-                "left": amount(abs(line.left)) if whole else "",
+                "amount": amount(whole, b.currency) if whole else "",
+                "spent": amount(used, b.currency),
+                "left": amount(abs(line.left), b.currency) if whole else "",
                 "over": bool(whole) and line.over,
                 "near": bool(whole) and line.near and not line.used_up,
                 "used_up": bool(whole) and line.used_up,
                 "part": max(0, min(100, round(used / whole * 100))) if whole else 0,
                 # Costs here that are paid back to the owner: counted or not, said.
-                "back": amount(line.back) if line.back else "",
+                "back": amount(line.back, b.currency) if line.back else "",
                 "counts_back": b.counts_back,
                 "url": url("money") + f"?budget={b.pk}",
                 "edit_url": url("bucket_edit", b.pk),
@@ -698,14 +785,23 @@ def edit_url(trip=None) -> str:
     return url("budget") + (f"?trip={trip.pk}" if trip is not None else "")
 
 
-def card(user, trip=None) -> dict:
+def card(user, trip=None, month: date | None = None) -> dict:
     """The budget as Money and the trip page show it: a bar per line. With
     no budget set, only where to set one."""
+    from . import pagedata
     from .dates import write
-    from .pagedata import amount
+    from .pages import url
 
-    state = status(user, trip=trip)
+    state = status(user, trip=trip, month=month)
     out = {"edit_url": edit_url(trip), "lines": [], "trip": trip is not None}
+    if trip is None:
+        now = month_of(month)
+        before = (now - timedelta(days=1)).replace(day=1)
+        around = _months_around(now, bool(monthly(user, before)))
+        out |= {f"{k}_url": url("money") + f"?month={v}" for k, v in around.items()}
+        if state is None and now != month_of():
+            # A month without a budget, reached from one that had it.
+            out |= {"month": write(now, "F Y"), "empty_month": True}
     if state is None:
         return out
 
@@ -713,6 +809,9 @@ def card(user, trip=None) -> dict:
         if whole <= 0:
             return 100 if value > 0 else 0
         return max(0, min(100, round(value / whole * 100)))
+
+    def amount(value) -> str:
+        return pagedata.amount(value, state.currency)
 
     def row(line: Line) -> dict:
         spent = part(line.spent, line.amount)
@@ -734,7 +833,10 @@ def card(user, trip=None) -> dict:
 
     out |= {
         "currency": state.currency,
-        "month": write(state.month, "F") if state.month else "",
+        "month": (
+            write(state.month, "F" if state.month == month_of() else "F Y") if state.month else ""
+        ),
+        "past": bool(state.month and state.month != month_of()),
         "lines": [row(line) for line in state.lines],
         "per_day": amount(state.per_day) if state.per_day else "",
         "days_left": state.days_left,
@@ -781,8 +883,8 @@ def brief(user) -> list[dict]:
                 "trip": trip is not None,
                 "url": url("trip_detail", trip.code) if trip else url("money"),
                 "label": "" if line is state.overall else line.label,
-                "spent": amount(line.spent + line.booked),
-                "amount": amount(line.amount),
+                "spent": amount(line.spent + line.booked, state.currency),
+                "amount": amount(line.amount, state.currency),
                 "currency": state.currency,
                 "over": line.over,
                 "near": line.near and not line.used_up,
