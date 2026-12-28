@@ -8,6 +8,7 @@ interface Props { now: Figures; weeks: (Figures & { week: string })[]; demand_ur
 const of = (part: number, whole: number) => (whole ? `${part} (${Math.round((100 * part) / whole)}%)` : "0");
 
 const pct = (v: unknown) => (typeof v === "number" ? `${Math.round(v * 100)}%` : "n/a");
+const counts = (v: unknown) => Object.entries((v ?? {}) as Record<string, number>).map(([k, n]) => `${k} ${n}`).join(", ");
 const num = (v: unknown) => (typeof v === "number" ? v.toLocaleString("en") : "n/a");
 
 export default function Business({ now, weeks, demand_url }: Props) {
@@ -26,6 +27,7 @@ export default function Business({ now, weeks, demand_url }: Props) {
     ["Events, last 30 days", num(now.events_found_month), `found by research; ${num(now.events_added_month)} added by people, ${num(now.events_organiser_month)} by their organiser`],
     ["Partner links followed, last 30 days", num(now.partner_clicks_month), `by ${num(now.partner_clickers_month)} people`],
     ["Provider leads, last 30 days", num(now.provider_leads_month), `${num(now.featured_now)} featured events now`],
+    ["Team plan interest, in all", num(now.team_leads), `${counts(now.team_leads_by_kind)}; people: ${counts(now.team_leads_by_size)}`],
     ["Providers", num(now.providers), `${num(now.provider_events)} of their events coming up`],
     ["Featuring sold, last 30 days", num(now.feature_sales_month), `${num(now.feature_revenue_month)} taken`],
   ];

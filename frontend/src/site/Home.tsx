@@ -81,6 +81,7 @@ function Header() {
           <a href="#explore">{t("Deciding")}</a>
           <a href="#together">{t("With friends")}</a>
           <a href="#pricing">{t("Pricing")}</a>
+          <a href="#teams">{t("For teams")}</a>
           <a className="button join-link" href="#join">{t("Join the waiting list")}</a>
         </div>
         <a className="button signin" href={`${APP}/${query()}`}>{t("Sign in")}</a>
@@ -664,6 +665,8 @@ function Sharing() {
 }
 
 const PRICES = { plus: { monthly: 6, yearly: 48 }, max: { monthly: 15, yearly: 120 } };
+// The Team plan, per person: not on sale yet, so an expected price only.
+const TEAM = { monthly: 8, yearly: 72, from: 5, upTo: 50 };
 
 function Price({ plan, yearly }: { plan: keyof typeof PRICES; yearly: boolean }) {
   const p = PRICES[plan];
@@ -725,6 +728,65 @@ function Pricing() {
             <li className="soon"><T text="Picks for you in each guide, from your travel style <em>being built</em>" em={<em />} /></li>
             <li className="soon"><T text="Flight price watching and live alerts <em>being built</em>" em={<em />} /></li>
           </ul>
+        </div>
+        <div className="team-plan">
+          <h3>{t("Team")} <em className="soon-tag">{t("Coming soon")}</em></h3>
+          <p className="price">{t("€{amount}", { amount: yearly ? TEAM.yearly / 12 : TEAM.monthly })}<small>{t("per person a month")}</small></p>
+          <p className="muted">{yearly ? t("Expected price · €{yearly} per person, paid once a year", { yearly: TEAM.yearly }) : t("Expected price · or €{yearly} per person a year", { yearly: TEAM.yearly })}</p>
+          <p className="muted">{t("From {from} people. More than {upTo}? Talk to us.", { from: TEAM.from, upTo: TEAM.upTo })}</p>
+          <ul>
+            <li>{t("Everything in Plus, for each member")}</li>
+            <li className="soon">{t("A shared team space")}</li>
+            <li className="soon">{t("A “Who's where” page: city and dates only")}</li>
+            <li className="soon">{t("Each person chooses what the team sees")}</li>
+          </ul>
+          <p><a className="button" href="#teams">{t("Tell us about your team")}</a></p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Teams() {
+  return (
+    <section id="teams">
+      <div className="cols provider">
+        <div>
+          <p className="kicker">{t("For teams · coming")}</p>
+          <h2>{t("Know who's where, without watching anyone")}</h2>
+          <p>{t("For remote teams and people who organise trips for others. We plan a shared space for the team's trips and a “Who's where” page that shows a city and dates, nothing more. Each person chooses what the team sees, and can leave at any time.")}</p>
+          <p className="muted small">{t("This isn't open yet, and nothing is sold here. Leave your details and we'll write when the first teams are invited. The price shown is what we expect; it may change.")}</p>
+        </div>
+        <div>
+          <h3>{t("Tell us about your team")}</h3>
+          <p className="note" id="team-thanks" role="status">{t("Thank you. We'll write when the Team plan opens.")}</p>
+          <p className="note bad" id="team-try-again" role="alert">{t("That didn't work. Check the company name and email, and try again in a while.")}</p>
+          <form method="post" action={`${APP}/teams/interest/`} className="provider-form">
+            <input type="hidden" name="language" value={info().short} />
+            <Tag />
+            <label htmlFor="t-company">{t("Company name")}</label>
+            <input id="t-company" name="company" required maxLength={120} autoComplete="organization" />
+            <label htmlFor="t-email">{t("Work email")}</label>
+            <input id="t-email" name="email" type="email" required maxLength={254} autoComplete="email" />
+            <label htmlFor="t-size">{t("How many people")}</label>
+            <select id="t-size" name="size" defaultValue="2-10">
+              <option value="2-10">{t("2 to 10")}</option>
+              <option value="11-25">{t("11 to 25")}</option>
+              <option value="26-50">{t("26 to 50")}</option>
+              <option value="51+">{t("More than 50")}</option>
+            </select>
+            <label htmlFor="t-kind">{t("What you are")}</label>
+            <select id="t-kind" name="kind" defaultValue="remote">
+              <option value="remote">{t("A remote team")}</option>
+              <option value="agency">{t("A travel agency or trip organiser")}</option>
+              <option value="other">{t("Something else")}</option>
+            </select>
+            <label htmlFor="t-uses"><T text="What you use now <span>(optional)</span>" span={<span className="muted" />} /></label>
+            <input id="t-uses" name="uses_now" maxLength={200} placeholder={t("e.g. a shared spreadsheet")} />
+            <div className="trap" aria-hidden="true"><label>{t("Leave this empty")}{" "}<input name="website3" tabIndex={-1} autoComplete="off" /></label></div>
+            <button className="button">{t("Register interest")}</button>
+          </form>
+          <p className="small" style={{ marginTop: ".9rem" }}><T text="Used only to contact you about this. See the <a>privacy policy</a>." a={<a href={`${APP}/privacy/${query()}`} />} /></p>
         </div>
       </div>
     </section>
@@ -900,6 +962,7 @@ export default function Home() {
         <Been />
         <Sharing />
         <Pricing />
+        <Teams />
         <Roadmap />
         <Watch />
         <Tailor />

@@ -752,6 +752,18 @@ msgstr "%(who)sFalta: %(what)s."
 msgid "(by %(date)s)"
 msgstr "(fecha límite: %(date)s)"
 
+#: travel/models.py
+msgid "11 to 25"
+msgstr "De 11 a 25"
+
+#: travel/models.py
+msgid "2 to 10"
+msgstr "De 2 a 10"
+
+#: travel/models.py
+msgid "26 to 50"
+msgstr "De 26 a 50"
+
 #: templates/legal/refunds.html
 msgid "<strong>14 days, no questions asked.</strong> If Plus isn't for you, ask for a full refund within 14 days of your first payment, or of a yearly renewal."
 msgstr "<strong>14 días, sin preguntas.</strong> Si Plus no es para ti, pide un reembolso completo en los 14 días siguientes a tu primer pago o a una renovación anual."
@@ -788,6 +800,10 @@ msgstr "<strong>Cómo nos has encontrado</strong>: si llegas por un enlace que i
 #, python-format
 msgid "<strong>If something went wrong</strong> on our side (a double charge, or %(site_name)s being unavailable for a long time), we'll refund what's fair."
 msgstr "<strong>Si algo falló</strong> por nuestra parte (un cobro doble, o que %(site_name)s no estuviera disponible durante mucho tiempo), reembolsaremos lo que sea justo."
+
+#: templates/legal/privacy.html
+msgid "<strong>Interest in the Team plan</strong>, if you fill in that form: your company's name, your work email, roughly how many people, what kind of team you are and, if you say, what you use today. Used only to write to you about the Team plan. Ask us to remove it at any time."
+msgstr "<strong>Interés en el plan Equipo</strong>, si rellenas ese formulario: el nombre de tu empresa, tu correo de trabajo, cuántas personas aproximadamente, qué tipo de equipo sois y, si lo dices, qué usáis hoy. Se usa solo para escribirte sobre el plan Equipo. Pídenos que lo eliminemos cuando quieras."
 
 #: templates/legal/privacy.html
 msgid "<strong>Notifications on a device</strong>, if you turn them on: the address your browser's push service (Apple, Google, Mozilla or Microsoft) gives us for that device. A notification passes through that service and says no more than an email's subject line. Turning them off removes the address. On a device where you are signed in, a copy of your next stays and bookings is kept in the browser for reading offline, and removed when you sign out."
@@ -1018,6 +1034,10 @@ msgstr "Un recibo puede ser un PDF, o una imagen JPEG, PNG o WebP."
 msgid "A refund is between nothing and the full cost."
 msgstr "Un reembolso está entre cero y el coste total."
 
+#: travel/models.py
+msgid "A remote team"
+msgstr "Un equipo en remoto"
+
 #: travel/stayprefs.py
 msgid "A room away from the lift"
 msgstr "Una habitación lejos del ascensor"
@@ -1061,6 +1081,10 @@ msgstr "Un billete puede ser un PDF o una imagen JPEG, PNG o WebP."
 #: travel/flex.py
 msgid "A time like 12:00."
 msgstr "Una hora como 12:00."
+
+#: travel/models.py
+msgid "A travel agency or trip organiser"
+msgstr "Una agencia de viajes o un organizador de viajes"
 
 #: travel/models_whatson.py
 msgid "A traveller"
@@ -4838,6 +4862,10 @@ msgstr "Más noches de las que tiene el periodo."
 #: travel/forms_bucket.py
 msgid "More places"
 msgstr "Más lugares"
+
+#: travel/models.py
+msgid "More than 50"
+msgstr "Más de 50"
 
 #: travel/forms.py
 msgid "More than nothing, and no more than it cost."
@@ -9220,6 +9248,10 @@ msgstr "Qué hay que hacer"
 #: travel/stayprefs.py
 msgid "What reviews say about the bed"
 msgstr "Lo que dicen las reseñas sobre la cama"
+
+#: travel/models.py
+msgid "What they use for this today."
+msgstr "Lo que usan hoy para esto."
 
 #: travel/forms.py
 msgid "What to do"

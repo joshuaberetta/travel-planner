@@ -848,6 +848,18 @@ msgstr "%(who)s%(what)s: ناقص."
 msgid "(by %(date)s)"
 msgstr "(قبل %(date)s)"
 
+#: travel/models.py
+msgid "11 to 25"
+msgstr "من 11 إلى 25"
+
+#: travel/models.py
+msgid "2 to 10"
+msgstr "من 2 إلى 10"
+
+#: travel/models.py
+msgid "26 to 50"
+msgstr "من 26 إلى 50"
+
 #: templates/legal/refunds.html
 msgid "<strong>14 days, no questions asked.</strong> If Plus isn't for you, ask for a full refund within 14 days of your first payment, or of a yearly renewal."
 msgstr "<strong>14 يومًا، دون أي أسئلة.</strong> إذا لم تكن Plus مناسبة لك، يمكنك طلب استرداد كامل المبلغ خلال 14 يومًا من دفعتك الأولى، أو من أي تجديد سنوي."
@@ -884,6 +896,10 @@ msgstr "<strong>كيف وصلت إلينا</strong>: إذا وصلت عبر را
 #, python-format
 msgid "<strong>If something went wrong</strong> on our side (a double charge, or %(site_name)s being unavailable for a long time), we'll refund what's fair."
 msgstr "<strong>إذا حدث خطأ</strong> من جانبنا (خصم مكرر، أو عدم توفر %(site_name)s لمدة طويلة)، فسنرد المبلغ المنصف."
+
+#: templates/legal/privacy.html
+msgid "<strong>Interest in the Team plan</strong>, if you fill in that form: your company's name, your work email, roughly how many people, what kind of team you are and, if you say, what you use today. Used only to write to you about the Team plan. Ask us to remove it at any time."
+msgstr "<strong>الاهتمام بخطة الفريق</strong>، إذا ملأت ذلك النموذج: اسم شركتك، بريدك الإلكتروني للعمل، عدد الأشخاص تقريباً، نوع فريقكم، وما تستخدمونه اليوم إن ذكرت ذلك. يُستخدم فقط لمراسلتك بشأن خطة الفريق. اطلب منا حذفه في أي وقت."
 
 #: templates/legal/privacy.html
 msgid "<strong>Notifications on a device</strong>, if you turn them on: the address your browser's push service (Apple, Google, Mozilla or Microsoft) gives us for that device. A notification passes through that service and says no more than an email's subject line. Turning them off removes the address. On a device where you are signed in, a copy of your next stays and bookings is kept in the browser for reading offline, and removed when you sign out."
@@ -1114,6 +1130,10 @@ msgstr "يمكن أن يكون الإيصال ملف PDF أو صورة JPEG أو
 msgid "A refund is between nothing and the full cost."
 msgstr "المبلغ المسترد يكون بين صفر والتكلفة الكاملة."
 
+#: travel/models.py
+msgid "A remote team"
+msgstr "فريق يعمل عن بُعد"
+
 #: travel/stayprefs.py
 msgid "A room away from the lift"
 msgstr "غرفة بعيدة عن المصعد"
@@ -1157,6 +1177,10 @@ msgstr "التذكرة يمكن أن تكون ملف PDF أو صورة JPEG أو
 #: travel/flex.py
 msgid "A time like 12:00."
 msgstr "وقت مثل 12:00."
+
+#: travel/models.py
+msgid "A travel agency or trip organiser"
+msgstr "وكالة سفر أو منظّم رحلات"
 
 #: travel/models_whatson.py
 msgid "A traveller"
@@ -4966,6 +4990,10 @@ msgstr "عدد الليالي أكبر مما تتسع له الفترة."
 #: travel/forms_bucket.py
 msgid "More places"
 msgstr "أماكن أخرى"
+
+#: travel/models.py
+msgid "More than 50"
+msgstr "أكثر من 50"
 
 #: travel/forms.py
 msgid "More than nothing, and no more than it cost."
@@ -9364,6 +9392,10 @@ msgstr "ما الذي يلزم فعله"
 #: travel/stayprefs.py
 msgid "What reviews say about the bed"
 msgstr "ما تقوله المراجعات عن السرير"
+
+#: travel/models.py
+msgid "What they use for this today."
+msgstr "ما يستخدمونه لهذا اليوم."
 
 #: travel/forms.py
 msgid "What to do"

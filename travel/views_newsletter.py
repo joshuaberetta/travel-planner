@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST
 
 from . import notify
 from .language import ENGLISH, current, known
-from .models import NewsletterSubscriber, ProviderLead
+from .models import NewsletterSubscriber, ProviderLead, TeamLead
 from .pages import render_page
 
 log = logging.getLogger(__name__)
@@ -177,5 +177,54 @@ def provider_interest(request):
     notify.signup_alert(
         f"Provider interest: {business}",
         [f"{business} ({ProviderLead.Kind(lead.kind).label}), {email}", lead.where, lead.note],
+    )
+    return thanks
+
+
+# No CSRF token, for the same reason as subscribe.
+@csrf_exempt
+@require_POST
+def team_interest(request):
+    """A company asks to hear when the Team plan opens. Stored for an
+    operator to answer; nothing is sent to the address given and nothing is
+    sold here."""
+    if not settings.HOME_URL:
+        raise Http404
+    from . import campaign
+
+    language = _language(request)
+    thanks = _home("#team-thanks", language)
+    failed = _home("#team-try-again", language)
+    post = request.POST
+    if post.get("website3"):  # honeypot
+        return thanks
+    email = post.get("email", "").strip().lower()
+    company = " ".join(post.get("company", "").split())[:120]
+    try:
+        validate_email(email)
+    except ValidationError:
+        return failed
+    if not company or len(email) > 254 or _too_many(request, "team"):
+        return failed
+    size, kind = post.get("size", ""), post.get("kind", "")
+    tag = campaign.read(post) or {}
+    lead = TeamLead.objects.create(
+        company=company,
+        email=email,
+        size=size if size in TeamLead.Size.values else TeamLead.Size.SMALL,
+        kind=kind if kind in TeamLead.Kind.values else TeamLead.Kind.OTHER,
+        uses_now=" ".join(post.get("uses_now", "").split())[:200],
+        language=language,
+        source=tag.get("source", "")[:40],
+        campaign=tag.get("campaign", "")[:60],
+    )
+    log.info("team interest id=%s", lead.pk)
+    notify.signup_alert(
+        f"Team interest: {company}",
+        [
+            f"{company}, {email}",
+            f"{TeamLead.Size(lead.size).label} people; {TeamLead.Kind(lead.kind).label}",
+            lead.uses_now,
+        ],
     )
     return thanks

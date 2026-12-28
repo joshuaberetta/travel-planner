@@ -440,8 +440,11 @@ class TravelNoteTests(Base):
         person = NoteRecipient.objects.get()
         self.assertEqual((person.owner, person.status), (self.jody, "asked"))
         self.assertEqual([m.to for m in mail.outbox], [["mum@example.com"]])
-        link = reverse("travel:travel_notes_answer", args=[notes.token(person)])
-        self.assertIn(link, mail.outbox[0].body)
+        # The link in the email, whichever second it was signed in.
+        start = reverse("travel:travel_notes_answer", args=["x"]).rsplit("x/", 1)[0]
+        sent = mail.outbox[0].body.split(start, 1)[1].split("/", 1)[0]
+        self.assertEqual(notes.from_token(sent), person)
+        link = reverse("travel:travel_notes_answer", args=[sent])
         self.flight()
         self.assertEqual(list(notes.due()), [])  # nobody has said yes
         with self.assertRaises(notes.NoteError):

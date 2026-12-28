@@ -137,6 +137,7 @@ urlpatterns = [
         name="newsletter_confirm",
     ),
     path("providers/interest/", views_newsletter.provider_interest, name="provider_interest"),
+    path("teams/interest/", views_newsletter.team_interest, name="team_interest"),
     path(
         "newsletter/unsubscribe/<str:token>/",
         views_newsletter.unsubscribe,
