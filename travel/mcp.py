@@ -447,6 +447,10 @@ FORM_NAMES = {
     "comes_back_part": "back_part",
     "paid_back_so_far": "back_got",
     "paid_back_on": "back_date",
+    "for_others": "given",
+    "for_others_amount": "given_amount",
+    "at_table": "given_table",
+    "treated": "given_treated",
 }
 ARG_NAMES = {v: k for k, v in FORM_NAMES.items()}
 STAY_ARGS = (

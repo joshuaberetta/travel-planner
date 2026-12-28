@@ -890,6 +890,11 @@ class Expense(CodeMixin, models.Model):
         SHOPPING = "shopping", _l("Shopping")
         OTHER = "other", _l("Other")
 
+    class Given(models.TextChoices):
+        TREAT = "treat", _l("A treat")
+        GIFT = "gift", _l("A gift")
+        DONATION = "donation", _l("A donation")
+
     class Claim(models.TextChoices):
         NONE = "", _l("Not paid back")
         REIMBURSABLE = "reimbursable", _l("To be paid back, not asked for yet")
@@ -1042,6 +1047,26 @@ class Expense(CodeMixin, models.Model):
         help_text=_l(
             "Their part won't come back: it counts as your own spending, in the month of the cost."
         ),
+    )
+    # Spent on someone else (travel/given.py): still the user's own spending,
+    # in its own category. Only the user sees it.
+    given = models.CharField(
+        _l("For others"),
+        max_length=8,
+        choices=Given.choices,
+        blank=True,
+        help_text=_l(
+            "A treat, a gift or a donation. It stays your own spending, in its category; "
+            "this only adds up what you spend on others. Only you see it."
+        ),
+    )
+    given_amount = models.DecimalField(
+        _l("How much of it was for others"),
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text=_l("Left empty: all of it."),
     )
     trip = models.ForeignKey(
         Trip, null=True, blank=True, on_delete=models.SET_NULL, related_name="expenses"

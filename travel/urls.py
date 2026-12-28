@@ -69,6 +69,7 @@ urlpatterns = [
     path("money/<code:pk>/edit/", views_money.expense_edit, name="expense_edit"),
     path("money/<code:pk>/delete/", views_money.expense_delete, name="expense_delete"),
     path("money/<code:pk>/kind/", views_money.expense_kind, name="expense_kind"),
+    path("money/<code:pk>/treat/", views_money.expense_treat, name="expense_treat"),
     path("money/<code:pk>/receipts/", views_money.expense_receipts, name="expense_receipts"),
     path("claims/", views_claims.claim_list, name="claims"),
     path("claims/policy/", views_claims.policy_edit, name="policy_edit"),

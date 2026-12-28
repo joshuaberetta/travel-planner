@@ -8,7 +8,7 @@ import { t, T, tn, back } from "../../../i18n";
 
 interface Pair { label: string; planned: string; actual: string; url: string | null }
 interface Row {
-  key: string; note?: string; date: string; description: string; is_work: boolean; kind: "personal" | "shared" | "work"; comes_back: boolean; no_receipt: boolean; receipts: number; kind_url: string | null; work_for: string; claim: string; from_booking: boolean; pot: { title: string; url: string } | null; upcoming: boolean; people: number; category: string;
+  key: string; note?: string; date: string; description: string; is_work: boolean; kind: "personal" | "shared" | "work"; comes_back: boolean; no_receipt: boolean; receipts: number; kind_url: string | null; work_for: string; claim: string; given?: string; from_booking: boolean; pot: { title: string; url: string } | null; upcoming: boolean; people: number; category: string;
   planned: string; actual: string; converted: boolean; share: string;
   edit_url: string | null; booking_url: string | null; track_url: string | null;
 }
@@ -22,6 +22,7 @@ interface Props {
   /** One of the user's own budgets by name, when this page is that budget's; and on Money itself, all of them. */
   bucket?: BucketData | null; buckets?: BucketData[]; bucket_new_url?: string;
   lent?: { new_url: string; open: LoanRow[]; done: LoanRow[] } | null;
+  given_only?: boolean; given?: { month: string; year: string; kinds: { label: string; total: string }[]; url: string } | null;
   claim: string; year: number; years: number[]; by?: { now: "paid" | "used"; paid_url: string; used_url: string } | null; home: string; totals: TotalsData; budget?: BudgetData | null; add_url: string;
   /** The kind shown ("" for all), and each kind's spending in the whole year or trip. */
   kind: string; kinds: { key: string; label: string; spent: string; owed?: string; url: string }[];
@@ -102,15 +103,15 @@ function BucketLine({ bucket: b, own }: { bucket: BucketData; own?: boolean }) {
 }
 
 export default function Money(p: Props) {
-  const plain = !p.trip && !p.claim && !p.bucket;
-  const heading = p.claim ? t("Paid back: {claim}", { claim: p.claim.toLowerCase() }) : p.trip ? t("Money: {title}", { title: p.trip.title }) : p.bucket ? t("Money: {title}", { title: p.bucket.name }) : t("Money {year}", { year: p.year });
+  const plain = !p.trip && !p.claim && !p.bucket && !p.given_only;
+  const heading = p.given_only ? t("For others {year}", { year: p.year }) : p.claim ? t("Paid back: {claim}", { claim: p.claim.toLowerCase() }) : p.trip ? t("Money: {title}", { title: p.trip.title }) : p.bucket ? t("Money: {title}", { title: p.bucket.name }) : t("Money {year}", { year: p.year });
   return (
     <>
       <PageHead title={heading}><a className="button" href={p.add_url}>{t("+ Expense")}</a></PageHead>
       <p className="muted small">
         <T text="Only you see this. Totals are your share, in {home} at each day's ECB rate (change the currency on your <a>profile</a>). Booking costs count as spending unless an expense is linked to the booking." home={p.home} a={<a href="/profile/" />} />
       </p>
-      {p.claim ? <p className="back"><a href="/money/">{t("← All money")}</a></p>
+      {p.claim || p.given_only ? <p className="back"><a href="/money/">{t("← All money")}</a></p>
         : p.trip ? <p className="back"><a href={p.trip.url}>{back()} {p.trip.title}</a> · <a href="/money/">{t("All money")}</a></p>
         : p.bucket ? <p className="back"><a href="/money/">{t("← All money")}</a></p>
         : (
@@ -141,7 +142,18 @@ export default function Money(p: Props) {
           ))}
         </nav>
       )}
-      <MoneySummary totals={p.totals} />
+      {!p.given_only && <MoneySummary totals={p.totals} />}
+      {p.given && (
+        <p className="muted small given-line">
+          {p.given.month
+            ? <T text="For others: {month} {home} this month, {year} {home} this year." month={p.given.month} year={p.given.year} home={p.home} />
+            : <T text="For others: {year} {home} in the year." year={p.given.year} home={p.home} />}
+          {p.given.kinds.length > 0 && <> {p.given.kinds.map((k) => `${k.label}: ${k.total}`).join(" · ")}.</>}
+          {" "}{p.given_only
+            ? t("It is part of your spending, not on top of it. Only you see it.")
+            : <a href={p.given.url}>{t("See them")}</a>}
+        </p>
+      )}
       {p.budget && <BudgetCard budget={p.budget} />}
       {p.bucket && <BucketLine bucket={p.bucket} own />}
       {plain && p.buckets && (p.buckets.length > 0 || p.budget) && (
@@ -323,6 +335,7 @@ export default function Money(p: Props) {
                       {r.kind === "work" && <> <span className="pill cat-work">{r.work_for || t("Work")}</span></>}
                       {r.kind === "shared" && <> <span className="pill">{t("Shared")}</span></>}
                       {r.claim && <> <span className="small muted">{r.claim}</span></>}
+                      {r.given && <> <span className="small muted">{r.given}</span></>}
                       {r.note && <> <span className="small muted">({r.note})</span></>}
                       {r.no_receipt && <> <span className="small error">{t("No receipt")}</span></>}
                       {r.from_booking && <> <span className="small muted">{t("(booking)")}</span></>}

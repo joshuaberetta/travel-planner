@@ -118,6 +118,18 @@ def _split(e) -> dict:
     return {"split": out, "not_paying_back_ids": sorted(lost)}
 
 
+def _given(e: Expense) -> dict:
+    """What of it was for others, when said."""
+    from . import given
+
+    if not e.given:
+        return {}
+    return {
+        "for_others": e.given,
+        "for_others_amount": str(given.amount_of(e).quantize(given.CENT)),
+    }
+
+
 def expense_dict(e: Expense) -> dict:
     return {
         "id": e.pk,
@@ -141,6 +153,7 @@ def expense_dict(e: Expense) -> dict:
         "notes": e.notes,
         # The budget it is kept under: the personal one, or one of the user's own.
         "budget": e.bucket.name if e.bucket_id else "personal",
+        **_given(e),
         "expense_kind": money.WORK if e.is_work else money.PERSONAL,
         **work_details(e),
     }
@@ -398,6 +411,10 @@ EXPENSE_ARGS = (
     "comes_back_part",
     "paid_back_so_far",
     "paid_back_on",
+    "for_others",
+    "for_others_amount",
+    "at_table",
+    "treated",
     "paid_by_id",
     "split_with_ids",
     "trip_id",
@@ -968,6 +985,30 @@ EXPENSE_PROPS = {
         "description": "For a cost that is paid back and is not work: who pays it back, as "
         "the user names them (an insurer, a business of their own, a person). A work cost "
         "uses work_for.",
+    },
+    "for_others": {
+        "type": "string",
+        "enum": ["", "treat", "gift", "donation"],
+        "description": "The cost, or part of it, was spent on someone else: a treat (paying "
+        "a shared bill), a gift or a donation. It stays the user's own spending in its "
+        "normal category and counts once; this only adds up what they spend on others "
+        "(get_for_others). Never owed back, and only the user sees it: the person treated "
+        "is never told. Empty takes it away. Only when the user says so.",
+    },
+    "for_others_amount": {
+        **AMOUNT,
+        "description": "The part that was for others, in the expense's currency. Left out: "
+        "all of it, or what at_table and treated work out.",
+    },
+    "at_table": {
+        "type": "integer",
+        "description": "For a treat on a shared bill: how many shared it, the user "
+        "included. With treated.",
+    },
+    "treated": {
+        "type": "integer",
+        "description": "How many of them the user treated: their equal parts are the treat. "
+        "A partner at the table may not count; ask who the user means.",
     },
     "comes_back_part": {
         **AMOUNT,
