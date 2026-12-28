@@ -153,7 +153,7 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
                 {receipts.list.map((r) => (
                   <li key={r.id}>
                     <a href={r.url} target="_blank" rel="noreferrer">{r.name}</a>
-                    <PostButton className="link" to={receipts.upload} data={{ remove: r.id }} confirm={t("Remove “{name}”?", { name: r.name })}>{t("Remove")}</PostButton>
+                    <PostButton className="link" to={receipts.upload} data={{ remove: r.id }} danger confirm={t("Remove “{name}”?", { name: r.name })}>{t("Remove")}</PostButton>
                   </li>
                 ))}
               </ul>

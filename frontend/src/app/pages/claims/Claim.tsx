@@ -87,7 +87,7 @@ export default function Claim(p: Props) {
         <section key={v.id} className="card" aria-label={v.provider}>
           <div className="claim-item-head">
             <h2>{v.provider} <span className="muted small">{v.kind_label} · {v.date}</span></h2>
-            <PostButton className="link small" to={urls.self} data={{ do: "visit_remove", id: v.id }} confirm={t("Remove this visit, with its payments and files?")}>{t("Remove")}</PostButton>
+            <PostButton className="link small" to={urls.self} data={{ do: "visit_remove", id: v.id }} danger confirm={t("Remove this visit, with its payments and files?")}>{t("Remove")}</PostButton>
           </div>
           {v.outside && <p className="error small">{t("This date falls outside every period of your policy.")}</p>}
           {v.items.map((i) => <ItemCard key={i.id} item={i} to={urls.self} upload={urls.upload} />)}
@@ -95,7 +95,7 @@ export default function Claim(p: Props) {
             <div key={pay.id} className="claim-payment">
               <div className="claim-item-head">
                 <h3>{t("Paid {amount} {currency}", { amount: pay.shown ?? pay.amount, currency: pay.currency })} <span className="muted small">{pay.paid_on}{pay.expense && ` · ${pay.expense}`}</span></h3>
-                <PostButton className="link small" to={urls.self} data={{ do: "payment_remove", id: pay.id }} confirm={t("Remove this payment, with its files?")}>{t("Remove")}</PostButton>
+                <PostButton className="link small" to={urls.self} data={{ do: "payment_remove", id: pay.id }} danger confirm={t("Remove this payment, with its files?")}>{t("Remove")}</PostButton>
               </div>
               {pay.items.map((i) => <ItemCard key={i.id} item={i} to={urls.self} upload={urls.upload} />)}
             </div>

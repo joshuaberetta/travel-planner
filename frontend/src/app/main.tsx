@@ -7,6 +7,7 @@ import "../styles/trips.css";
 import "../styles/people.css";
 import "../styles/account.css";
 import "../styles/explore.css";
+import { Ask } from "./components/Ask";
 import { Layout } from "./layout/Layout";
 import { report, watchErrors } from "./lib/errors";
 import { keepOffline } from "./lib/device";
@@ -42,6 +43,7 @@ function App() {
           <Page key={key} {...page.props} />
         </Boundary>
       </Layout>
+      <Ask />
     </SharedProvider>
   );
 }

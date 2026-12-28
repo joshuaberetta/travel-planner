@@ -146,7 +146,7 @@ export function Priorities({ priorities, suggested, weights, decision, heading =
               <WeightSelect value={p.weight} weights={weights} label={t("How much “{label}” matters", { label: p.label })}
                 onChange={(weight) => void visit(`/priorities/${p.id}/set/`, { method: "post", data: { weight, next }, keepScroll: true })} />
               <PostButton to={`/priorities/${p.id}/remove/`} data={{ next }} className="icon-button" aria-label={t("Remove “{label}”", { label: p.label })} title={t("Remove")}
-                confirm={decision ? t("Remove “{label}” and its ratings from this decision?", { label: p.label }) : undefined}><Icon name="close" /></PostButton>
+                danger act={t("Remove")} confirm={decision ? t("Remove “{label}” and its ratings from this decision?", { label: p.label }) : undefined}><Icon name="close" /></PostButton>
             </li>
           ))}
         </ul>

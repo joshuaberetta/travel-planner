@@ -11,6 +11,7 @@ import {
 } from "react";
 import type { PageData, Shared } from "../types";
 import { t } from "../../i18n";
+import { ask } from "./ask";
 
 type Module = { default: ComponentType<never>; wide?: boolean };
 type Loader = () => Promise<Module>;
@@ -177,16 +178,13 @@ type FormProps = Omit<FormHTMLAttributes<HTMLFormElement>, "method" | "onSubmit"
   /** Empty the form once it is sent: a box that adds something, so a second press doesn't add it twice. */
   clear?: boolean;
   keepScroll?: boolean;
-  /** Ask before posting. */
-  confirm?: string;
   children: ReactNode;
 };
 
 /** A form that posts through the router. Fields are ordinary inputs with names. */
-export function Form({ action, method = "post", native, keepScroll, clear, confirm: question, children, ...rest }: FormProps) {
+export function Form({ action, method = "post", native, keepScroll, clear, children, ...rest }: FormProps) {
   const shared = useShared();
   const onSubmit = (ev: FormEvent<HTMLFormElement>) => {
-    if (question && !window.confirm(question)) { ev.preventDefault(); return; }
     if (native) return;
     ev.preventDefault();
     const submitter = (ev.nativeEvent as SubmitEvent).submitter;
@@ -210,14 +208,19 @@ export function Form({ action, method = "post", native, keepScroll, clear, confi
   );
 }
 
-/** A button that posts one small action ("Done", "Approve"). */
-export function PostButton({ to, data, confirm: question, keepScroll = true, children, ...rest }: {
+/** A button that posts one small action ("Done", "Approve"). With `confirm` it
+    asks first; the dialog's button says what this one says, unless `act` does. */
+export function PostButton({ to, data, confirm: question, act, danger, keepScroll = true, children, ...rest }: {
   to: string; data?: Record<string, string | number>; confirm?: string; keepScroll?: boolean; children: ReactNode;
+  /** The words on the dialog's button, where this one is only a picture. */
+  act?: string;
+  /** It takes something away. A button styled as danger is one already. */
+  danger?: boolean;
 } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "type">) {
-  return (
-    <button type="button" {...rest} onClick={() => {
-      if (question && !window.confirm(question)) return;
-      void visit(to, { method: "post", data, keepScroll });
-    }}>{children}</button>
-  );
+  const press = async (button: HTMLButtonElement) => {
+    const words = act ?? button.textContent.trim();
+    if (question && !(await ask(question, words, danger ?? /\bdanger\b/.test(rest.className ?? "")))) return;
+    void visit(to, { method: "post", data, keepScroll });
+  };
+  return <button type="button" {...rest} onClick={(ev) => { void press(ev.currentTarget); }}>{children}</button>;
 }

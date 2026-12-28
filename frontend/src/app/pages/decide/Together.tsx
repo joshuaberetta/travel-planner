@@ -32,11 +32,11 @@ export default function Together(p: Props) {
             <ul className="together-list">
               {p.with.map((u) => (
                 <li key={u.id}><Dot colour={u.colour} /> {u.name}{" "}
-                  <PostButton className="link" to={p.url} data={{ do: "stop", p: u.id }} confirm={t("Stop comparing with {name}? They can no longer open it, and what they said here is removed.", { name: u.name })}>{t("Stop")}</PostButton>
+                  <PostButton className="link" to={p.url} data={{ do: "stop", p: u.id }} danger confirm={t("Stop comparing with {name}? They can no longer open it, and what they said here is removed.", { name: u.name })}>{t("Stop")}</PostButton>
                 </li>
               ))}
             </ul>
-            <p><PostButton className="button secondary small" to={p.url} data={{ do: "stop" }} confirm={t("Stop comparing with everyone? Nobody else can open it, and what they said here is removed.")}>{t("Stop sharing with everyone")}</PostButton></p>
+            <p><PostButton className="button secondary small" to={p.url} data={{ do: "stop" }} danger confirm={t("Stop comparing with everyone? Nobody else can open it, and what they said here is removed.")}>{t("Stop sharing with everyone")}</PostButton></p>
           </>
         )}
         {p.can_ask.length > 0 ? (

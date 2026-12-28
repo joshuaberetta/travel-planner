@@ -27,7 +27,7 @@ export default function CostEdit({ cost, form, errors, urls }: Props) {
             {cost.receipts.map((r, i) => (
               <li key={r.id}>
                 <a href={r.url} target="_blank" rel="noopener"><img src={r.url} alt={t("Receipt {i}", { i: i + 1 })} /></a>
-                <PostButton className="button secondary small" to={urls.self} data={{ do: "receipt_delete", id: r.id }} confirm={t("Remove this receipt?")}>{t("Remove")}</PostButton>
+                <PostButton className="button secondary small" to={urls.self} data={{ do: "receipt_delete", id: r.id }} danger confirm={t("Remove this receipt?")}>{t("Remove")}</PostButton>
               </li>
             ))}
           </ul>

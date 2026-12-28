@@ -26,12 +26,12 @@ function Menu({ m, to }: { m: Message; to: string }) {
     <details className="g-menu">
       <summary aria-label={t("More about this message")}><span aria-hidden="true">···</span></summary>
       <div className="g-menu-list">
-        {m.can_delete && <PostButton to={to} data={{ do: "message_delete", id: m.id }} confirm={t("Delete this message for everyone?")}>{t("Delete")}</PostButton>}
+        {m.can_delete && <PostButton to={to} data={{ do: "message_delete", id: m.id }} danger confirm={t("Delete this message for everyone?")}>{t("Delete")}</PostButton>}
         {m.can_report && <PostButton to={to} data={{ do: "message_report", id: m.id }} confirm={t("Report this message to the people who run the site?")}>{t("Report")}</PostButton>}
         {m.reported && <span className="muted">{t("Reported")}</span>}
         {!m.mine && m.author && (
           <PostButton to={to} data={{ do: "block", message: m.id }}
-            confirm={t("Block {name}? You won't see what they write on any trip, and they can't invite you. They aren't told.", { name: m.author.name })}>
+            danger confirm={t("Block {name}? You won't see what they write on any trip, and they can't invite you. They aren't told.", { name: m.author.name })}>
             <T text="Block {name}" name={m.author.name} />
           </PostButton>
         )}

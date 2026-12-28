@@ -121,7 +121,7 @@ function IdeaCard({ i, to }: { i: Idea; to: string }) {
         {(i.can_accept || i.can_drop || i.can_reopen) && (
           <div className="g-idea-actions">
             {i.can_accept && <PostButton to={to} data={{ do: "idea_accept", id: i.id }} className="button small">{t("Add to the route")}</PostButton>}
-            {i.can_drop && <PostButton to={to} data={{ do: "idea_drop", id: i.id }} className="link muted" confirm={t("Drop “{title}”?", { title: i.title })}>{t("Drop")}</PostButton>}
+            {i.can_drop && <PostButton to={to} data={{ do: "idea_drop", id: i.id }} className="link muted" danger confirm={t("Drop “{title}”?", { title: i.title })}>{t("Drop")}</PostButton>}
             {i.can_reopen && <PostButton to={to} data={{ do: "idea_reopen", id: i.id }} className="link">{t("Open again")}</PostButton>}
           </div>
         )}
