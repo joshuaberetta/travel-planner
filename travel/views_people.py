@@ -96,7 +96,7 @@ def people(request):
         .order_by("place__country", "known__person__name")
     )
     contacts = (
-        Person.objects.filter(owner=me)
+        Person.objects.filter(owner=me, left=False)
         # Their own stays and the ones they come along on.
         .annotate(stay_count=Count("stays", distinct=True) + Count("joint_stays", distinct=True))
         .order_by("name")
@@ -427,7 +427,7 @@ def _next_colour(user):
 
 
 def _my_contact(request, pk):
-    return get_object_or_404(Person, pk=pk, owner=request.user)
+    return get_object_or_404(Person, pk=pk, owner=request.user, left=False)
 
 
 @login_required

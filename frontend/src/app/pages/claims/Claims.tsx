@@ -5,13 +5,13 @@ import type { PolicyProps } from "./types";
 interface Row { title: string; url: string; status: string; status_label: string; missing: number; claim_by: string; over: boolean }
 interface Props { policy: PolicyProps | null; claims: Row[]; connector: boolean; urls: { policy: string; new: string } }
 
-/** Your policy and the claims on it. Only you ever see this page. */
+/** Your policy and the claims on it. No other user ever sees this page. */
 export default function Claims({ policy, claims, connector, urls }: Props) {
   const current = policy?.periods.find((p) => p.now);
   return (
     <div className="narrow claim-pages">
       <h1>{t("Insurance claims")}</h1>
-      <p className="lede">{t("What to collect before you leave the clinic, what is still missing, and by when. Only you can see this: it is never shared with followers, groups or anyone else.")}</p>
+      <p className="lede">{t("What to collect before you leave the clinic, what is still missing, and by when. No other user sees this, and a connected assistant only if you switch that on.")}</p>
       <section className="card">
         {policy ? (
           <>

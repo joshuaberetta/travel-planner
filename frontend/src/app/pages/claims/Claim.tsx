@@ -221,7 +221,7 @@ export default function Claim(p: Props) {
         <a href={urls.export} className="button secondary" download>{t("Download everything")}</a>
         <PostButton className="link danger" to={urls.delete} keepScroll={false} data={{}} confirm={t("Delete this claim, its log and every file? Nothing brings it back.")}>{t("Delete this claim")}</PostButton>
       </p>
-      <p className="muted small">{t("Only you can open these files. Deleted files are gone from the site at once; copies in backups expire within 30 days.")}</p>
+      <p className="muted small">{t("No other user can open these files, and a connected assistant only if you switch that on. Deleted files are gone from the site at once; copies in backups expire within 30 days.")}</p>
     </div>
   );
 }

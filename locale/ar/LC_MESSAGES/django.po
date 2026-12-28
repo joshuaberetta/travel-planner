@@ -908,6 +908,10 @@ msgid "<strong>Cancelling</strong> stops future payments. Plus stays on until th
 msgstr "<strong>الإلغاء</strong> يوقف الدفعات المستقبلية. وتبقى Plus سارية حتى نهاية المدة التي دفعت مقابلها؛ ولا نرد مبالغ عن المدد المستخدمة جزئيًا بعد انقضاء الأيام الـ14، ما لم ينص قانون مكان سكنك على غير ذلك."
 
 #: templates/legal/privacy.html
+msgid "<strong>Costs a friend split with you</strong>: a friend can note in their own budget that they split a cost with you. If you delete your account, the cost stays split in their budget, under “Someone who left” and without your name."
+msgstr "<strong>تكاليف قسمها صديق معك</strong>: يمكن لصديق أن يسجّل في ميزانيته الخاصة أنه قسم تكلفة معك. إذا حذفت حسابك، تبقى التكلفة مقسومة في ميزانيته، تحت «شخص غادر» ومن دون اسمك."
+
+#: templates/legal/privacy.html
 msgid "<strong>Event organisers</strong>, if you set up an organiser page: your business name and website, the events you list, and what you paid to feature one. Organisers see how often an event was shown and its link opened, as counts; never who."
 msgstr "<strong>منظّمو الفعاليات</strong>، إذا أنشأت صفحة منظّم: اسم نشاطك التجاري وموقعه الإلكتروني، والفعاليات التي تدرجها، وما دفعته لإبراز إحداها. يرى المنظّمون عدد مرات ظهور الفعالية وفتح رابطها كأعداد فقط؛ لا مَن فعل ذلك."
 
@@ -4614,8 +4618,8 @@ msgid "Last updated: 21 December 2026."
 msgstr "آخر تحديث: 21 ديسمبر 2026."
 
 #: templates/legal/privacy.html
-msgid "Last updated: 22 December 2026."
-msgstr "آخر تحديث: 22 ديسمبر 2026."
+msgid "Last updated: 28 December 2026."
+msgstr "آخر تحديث: 28 ديسمبر 2026."
 
 #: travel/flex.py travel/forms.py
 msgid "Late checkout"
@@ -7401,9 +7405,9 @@ msgstr "يومًا ما"
 msgid "Someone has to be going. Remove the stop instead."
 msgstr "يجب أن يذهب شخص واحد على الأقل. يمكن إزالة المحطة بدلًا من ذلك."
 
-#: travel/costs.py travel/pagedata_group.py
+#: travel/account_data.py travel/costs.py travel/pagedata_group.py
 msgid "Someone who left"
-msgstr "شخص غادر الرحلة"
+msgstr "شخص غادر"
 
 #: travel/forms_group.py
 msgid "Someone you know"

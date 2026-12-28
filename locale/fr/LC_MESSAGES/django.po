@@ -812,6 +812,10 @@ msgid "<strong>Cancelling</strong> stops future payments. Plus stays on until th
 msgstr "<strong>La résiliation</strong> met fin aux paiements futurs. Plus reste actif jusqu’à la fin de la période que vous avez payée ; passé les 14 jours, nous ne remboursons pas les périodes entamées, sauf si la loi de votre lieu de résidence en dispose autrement."
 
 #: templates/legal/privacy.html
+msgid "<strong>Costs a friend split with you</strong>: a friend can note in their own budget that they split a cost with you. If you delete your account, the cost stays split in their budget, under “Someone who left” and without your name."
+msgstr "<strong>Les dépenses qu’un ami a partagées avec vous</strong> : un ami peut noter dans son propre budget qu’il a partagé une dépense avec vous. Si vous supprimez votre compte, la dépense reste partagée dans son budget, sous « Une personne qui est partie » et sans votre nom."
+
+#: templates/legal/privacy.html
 msgid "<strong>Event organisers</strong>, if you set up an organiser page: your business name and website, the events you list, and what you paid to feature one. Organisers see how often an event was shown and its link opened, as counts; never who."
 msgstr "<strong>Organisateurs d'événements</strong>, si vous créez une page d'organisateur : le nom et le site web de votre entreprise, les événements que vous publiez et ce que vous avez payé pour en mettre un en avant. Les organisateurs voient combien de fois un événement a été affiché et son lien ouvert, sous forme de chiffres ; jamais qui."
 
@@ -858,7 +862,7 @@ msgstr "<strong>Paiements</strong> : gérés par Paddle. Nous conservons unique
 
 #: templates/legal/privacy.html
 msgid "<strong>Shared pots</strong>, if you start or join one: what was paid, by whom, how it is split, who has settled up, and any receipt photos. Everyone in the pot sees these. If you delete your account, the costs stay for the others, so what they owe each other does not change, under “Someone who left” and without your name."
-msgstr "<strong>Cagnottes partagées</strong>, si vous en créez ou en rejoignez une : ce qui a été payé, par qui, comment c’est réparti, qui a réglé sa part, et les photos de reçus. Toutes les personnes de la cagnotte les voient. Si vous supprimez votre compte, les dépenses restent pour les autres, afin que ce qu’ils se doivent ne change pas, sous « Quelqu’un qui est parti » et sans votre nom."
+msgstr "<strong>Cagnottes partagées</strong>, si vous en créez ou en rejoignez une : ce qui a été payé, par qui, comment c’est réparti, qui a réglé sa part, et les photos de reçus. Toutes les personnes de la cagnotte les voient. Si vous supprimez votre compte, les dépenses restent pour les autres, afin que ce qu’ils se doivent ne change pas, sous « Une personne qui est partie » et sans votre nom."
 
 #: templates/legal/privacy.html
 msgid "<strong>Sharing</strong>: who follows whom, at what level, and your groups."
@@ -4494,8 +4498,8 @@ msgid "Last updated: 21 December 2026."
 msgstr "Dernière mise à jour : 21 décembre 2026."
 
 #: templates/legal/privacy.html
-msgid "Last updated: 22 December 2026."
-msgstr "Dernière mise à jour : 22 décembre 2026."
+msgid "Last updated: 28 December 2026."
+msgstr "Dernière mise à jour : 28 décembre 2026."
 
 #: travel/flex.py travel/forms.py
 msgid "Late checkout"
@@ -7265,7 +7269,7 @@ msgstr "Un jour"
 msgid "Someone has to be going. Remove the stop instead."
 msgstr "Il faut que quelqu’un y aille. Retirez plutôt l’étape."
 
-#: travel/costs.py travel/pagedata_group.py
+#: travel/account_data.py travel/costs.py travel/pagedata_group.py
 msgid "Someone who left"
 msgstr "Une personne qui est partie"
 
