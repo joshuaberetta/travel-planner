@@ -832,8 +832,16 @@ msgid "<strong>If something went wrong</strong> on our side (a double charge, or
 msgstr "<strong>Si un problème est survenu</strong> de notre côté (un double prélèvement, ou une longue indisponibilité de %(site_name)s), nous rembourserons ce qui est juste."
 
 #: templates/legal/privacy.html
+msgid "<strong>Insurance claims</strong>, if you keep one here: your insurer, policy number and cover periods; each claim's visits, what you paid, what the insurer paid or refused; and the documents you attach, such as medical reports, invoices and prescriptions. These can say something about your health. Documents are encrypted before they are stored. Only you see a claim, and a connected assistant only if you switch that on. When a claim is over you choose whether its documents are kept or deleted."
+msgstr "<strong>Demandes de remboursement d’assurance</strong>, si vous en suivez une ici : votre assureur, le numéro de police et les périodes de couverture ; les consultations de chaque demande, ce que vous avez payé, ce que l’assureur a payé ou refusé ; et les documents que vous joignez, comme les comptes rendus médicaux, les factures et les ordonnances. Ils peuvent en dire long sur votre santé. Les documents sont chiffrés avant d’être stockés. Vous seul voyez une demande, et un assistant connecté seulement si vous l’activez. Quand une demande est terminée, vous choisissez si ses documents sont conservés ou supprimés."
+
+#: templates/legal/privacy.html
 msgid "<strong>Interest in the Team plan</strong>, if you fill in that form: your company's name, your work email, roughly how many people, what kind of team you are and, if you say, what you use today. Used only to write to you about the Team plan. Ask us to remove it at any time."
 msgstr "<strong>Intérêt pour l’offre Équipe</strong>, si vous remplissez ce formulaire : le nom de votre entreprise, votre e-mail professionnel, le nombre approximatif de personnes, le type d’équipe et, si vous l’indiquez, ce que vous utilisez aujourd’hui. Utilisé uniquement pour vous écrire au sujet de l’offre Équipe. Demandez-nous de le supprimer à tout moment."
+
+#: templates/legal/privacy.html
+msgid "<strong>Money lent</strong>, if you note it: who you lent to, how much, when, and what has come back. Only you see it; the other person is not told and sees nothing."
+msgstr "<strong>Argent prêté</strong>, si vous le notez : à qui vous avez prêté, combien, quand, et ce qui est revenu. Vous seul le voyez ; l’autre personne n’est pas prévenue et ne voit rien."
 
 #: templates/legal/privacy.html
 msgid "<strong>Notifications on a device</strong>, if you turn them on: the address your browser's push service (Apple, Google, Mozilla or Microsoft) gives us for that device. A notification passes through that service and says no more than an email's subject line. Turning them off removes the address. On a device where you are signed in, a copy of your next stays and bookings is kept in the browser for reading offline, and removed when you sign out."
@@ -842,6 +850,10 @@ msgstr "<strong>Notifications sur un appareil</strong>, si vous les activez : l'
 #: templates/legal/privacy.html
 msgid "<strong>Payments</strong>: handled by Paddle. We only keep your subscription's status and Paddle's ids for it, never card details."
 msgstr "<strong>Paiements</strong> : gérés par Paddle. Nous conservons uniquement le statut de votre abonnement et les identifiants que Paddle lui attribue, jamais les données de carte."
+
+#: templates/legal/privacy.html
+msgid "<strong>Shared pots</strong>, if you start or join one: what was paid, by whom, how it is split, who has settled up, and any receipt photos. Everyone in the pot sees these. If you delete your account, the costs stay for the others, so what they owe each other does not change, under “Someone who left” and without your name."
+msgstr "<strong>Cagnottes partagées</strong>, si vous en créez ou en rejoignez une : ce qui a été payé, par qui, comment c’est réparti, qui a réglé sa part, et les photos de reçus. Toutes les personnes de la cagnotte les voient. Si vous supprimez votre compte, les dépenses restent pour les autres, afin que ce qu’ils se doivent ne change pas, sous « Quelqu’un qui est parti » et sans votre nom."
 
 #: templates/legal/privacy.html
 msgid "<strong>Sharing</strong>: who follows whom, at what level, and your groups."

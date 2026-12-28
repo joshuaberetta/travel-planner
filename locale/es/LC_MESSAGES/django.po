@@ -832,8 +832,16 @@ msgid "<strong>If something went wrong</strong> on our side (a double charge, or
 msgstr "<strong>Si algo falló</strong> por nuestra parte (un cobro doble, o que %(site_name)s no estuviera disponible durante mucho tiempo), reembolsaremos lo que sea justo."
 
 #: templates/legal/privacy.html
+msgid "<strong>Insurance claims</strong>, if you keep one here: your insurer, policy number and cover periods; each claim's visits, what you paid, what the insurer paid or refused; and the documents you attach, such as medical reports, invoices and prescriptions. These can say something about your health. Documents are encrypted before they are stored. Only you see a claim, and a connected assistant only if you switch that on. When a claim is over you choose whether its documents are kept or deleted."
+msgstr "<strong>Reclamaciones al seguro</strong>, si llevas una aquí: tu aseguradora, el número de póliza y los periodos de cobertura; las visitas de cada reclamación, lo que pagaste, lo que la aseguradora pagó o rechazó; y los documentos que adjuntas, como informes médicos, facturas y recetas. Pueden decir algo sobre tu salud. Los documentos se cifran antes de guardarse. Solo tú ves una reclamación, y un asistente conectado solo si lo activas. Cuando una reclamación termina, eliges si sus documentos se conservan o se eliminan."
+
+#: templates/legal/privacy.html
 msgid "<strong>Interest in the Team plan</strong>, if you fill in that form: your company's name, your work email, roughly how many people, what kind of team you are and, if you say, what you use today. Used only to write to you about the Team plan. Ask us to remove it at any time."
 msgstr "<strong>Interés en el plan Equipo</strong>, si rellenas ese formulario: el nombre de tu empresa, tu correo de trabajo, cuántas personas aproximadamente, qué tipo de equipo sois y, si lo dices, qué usáis hoy. Se usa solo para escribirte sobre el plan Equipo. Pídenos que lo eliminemos cuando quieras."
+
+#: templates/legal/privacy.html
+msgid "<strong>Money lent</strong>, if you note it: who you lent to, how much, when, and what has come back. Only you see it; the other person is not told and sees nothing."
+msgstr "<strong>Dinero prestado</strong>, si lo anotas: a quién prestaste, cuánto, cuándo y lo que ha vuelto. Solo tú lo ves; la otra persona no recibe ningún aviso y no ve nada."
 
 #: templates/legal/privacy.html
 msgid "<strong>Notifications on a device</strong>, if you turn them on: the address your browser's push service (Apple, Google, Mozilla or Microsoft) gives us for that device. A notification passes through that service and says no more than an email's subject line. Turning them off removes the address. On a device where you are signed in, a copy of your next stays and bookings is kept in the browser for reading offline, and removed when you sign out."
@@ -842,6 +850,10 @@ msgstr "<strong>Notificaciones en un dispositivo</strong>, si las activas: la di
 #: templates/legal/privacy.html
 msgid "<strong>Payments</strong>: handled by Paddle. We only keep your subscription's status and Paddle's ids for it, never card details."
 msgstr "<strong>Pagos</strong>: los gestiona Paddle. Solo guardamos el estado de tu suscripción y los identificadores que Paddle le asigna, nunca los datos de la tarjeta."
+
+#: templates/legal/privacy.html
+msgid "<strong>Shared pots</strong>, if you start or join one: what was paid, by whom, how it is split, who has settled up, and any receipt photos. Everyone in the pot sees these. If you delete your account, the costs stay for the others, so what they owe each other does not change, under “Someone who left” and without your name."
+msgstr "<strong>Botes compartidos</strong>, si creas uno o te unes a uno: lo que se pagó, quién lo pagó, cómo se reparte, quién ha saldado su parte y las fotos de recibos. Todas las personas del bote lo ven. Si eliminas tu cuenta, los gastos se quedan para los demás, para que lo que se deben entre sí no cambie, bajo «Alguien que se fue» y sin tu nombre."
 
 #: templates/legal/privacy.html
 msgid "<strong>Sharing</strong>: who follows whom, at what level, and your groups."
