@@ -153,7 +153,13 @@ def build(current: str, has_money: bool, badges: dict) -> dict:
         last = group
         if current in names and len(views) > 1:
             tabs = [
-                {"label": text, "url": reverse(f"travel:{name}"), "current": name == current}
+                {
+                    "label": text,
+                    "url": reverse(f"travel:{name}"),
+                    "current": name == current,
+                    # Someone asks what you think: a mark, never a number.
+                    "mark": name == "decisions" and bool(badges.get("plans", (0,))[0]),
+                }
                 for text, name in views
             ]
     return {"items": items, "tabs": tabs, "by_key": {i["key"]: i for i in items}}

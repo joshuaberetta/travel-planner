@@ -92,7 +92,7 @@ function Tabs({ tabs }: { tabs: NonNullable<Shared["nav"]>["tabs"] }) {
   return (
     <nav className="tabs" aria-label={t("Views")}>
       {tabs.map((tab) => (
-        <a key={tab.url} href={tab.url} aria-current={tab.current ? "page" : undefined} onClick={keep}>{tab.label}</a>
+        <a key={tab.url} href={tab.url} aria-current={tab.current ? "page" : undefined} onClick={keep}>{tab.label}{tab.mark && <span className="notice inline"><span className="sr">{t("something new")}</span></span>}</a>
       ))}
     </nav>
   );
@@ -242,7 +242,7 @@ function Menu() {
 
       <nav className={away && !sheet ? "tabbar away" : "tabbar"} aria-label={t("Quick menu")} inert={sheet} onFocus={() => setAway(false)}>
         {dashboard && <a href={dashboard.url} aria-current={current(dashboard)}><Icon name="home" />{t("Home")}</a>}
-        {plans && <a href={plans.url} aria-current={current(plans)}><Icon name="timeline" />{t("Plans")}</a>}
+        {plans && <a href={plans.url} aria-current={current(plans)}><Icon name="timeline" />{t("Plans")}{plans.count > 0 && <span className="notice"><span className="sr">{t("something new")}</span></span>}</a>}
         <a className="tab-add" href="/stays/new/" aria-label={t("Add a stay")}><Icon name="plus" /></a>
         {todo && (
           <a href={todo.url} aria-current={current(todo)}><Icon name="check" />{t("To do")}

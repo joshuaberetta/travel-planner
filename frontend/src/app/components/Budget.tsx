@@ -86,7 +86,7 @@ export function BudgetCard({ budget }: { budget: BudgetData }) {
         <p className="muted small">{t("The categories add up to {amount} {currency} more than the total.", { amount: budget.over_allocated, currency })}</p>
       )}
       {budget.coming_back && (
-        <p className="muted small">{t("{amount} {currency} coming back, not counted.", { amount: budget.coming_back, currency })}</p>
+        <p className="muted small">{t("{amount} {currency} of what was paid here is coming back, not counted.", { amount: budget.coming_back, currency })}</p>
       )}
       {!budget.trip && <p className="muted small">{t("Each thing counts in the month it is for, whichever way the list below is read.")}</p>}
       {!budget.trip && <MonthLinks prev={budget.prev_url} next={budget.next_url} />}

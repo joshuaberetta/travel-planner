@@ -1,7 +1,7 @@
 import { AlreadyEntered, Field, Fields, FormErrors, type DjangoForm, HiddenFields } from "@/components/Form";
 import { FormActions } from "@/components/Money";
-import { Form, PostButton } from "@/lib/router";
-import { useState } from "react";
+import { Form, PostButton, visit } from "@/lib/router";
+import { useEffect, useRef, useState } from "react";
 import { t, tn } from "../../../i18n";
 
 interface Receipts { upload: string; max: number; is_work: boolean; list: { id: number; name: string; url: string }[] }
@@ -42,7 +42,17 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
   const partsText = sharers.filter(([k]) => (parts[k] ?? "").trim()).map(([k]) => `${k}: ${parts[k].trim()}`).join(", ");
   // For others: a treat can be the parts of those treated at the table.
   const [givenKind, setGivenKind] = useState(String(f.given?.value ?? ""));
-  const givenSaid = Boolean(f.given?.value) || ["given", "given_amount", "given_table", "given_treated"].some((n) => f[n]?.errors?.length);
+  // A refused save: name what to check, open its section and go there (on a phone the page is long).
+  const wrong = Object.values(f).filter((x) => x?.errors?.length).map((x) => x.label);
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const first = card.current?.querySelector<HTMLElement>('[aria-invalid="true"], small.error');
+    if (!first) return;
+    for (let el = first.parentElement; el; el = el.parentElement) if (el instanceof HTMLDetailsElement) el.open = true;
+    // After the router has put the new page at its top.
+    const later = window.setTimeout(() => first.scrollIntoView({ block: "center" }), 80);
+    return () => window.clearTimeout(later);
+  }, [form]);
   const onWork = (e: React.FormEvent<HTMLFormElement>) => {
     const box = e.target as HTMLInputElement;
     if (box.name === "given") setGivenKind(box.value);
@@ -59,15 +69,32 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
     if (claim) setBack(claim.value);
   };
   return (
-    <div className="narrow">
+    <div className="narrow" ref={card}>
       <h1>{heading}</h1>
       <Form className="card form" onChange={onWork}>
         <FormErrors form={form} />
         <AlreadyEntered items={duplicate} />
         <HiddenFields form={form} />
         <Field field={f.description} />
+        {wrong.length > 0 && <p className="error small" role="alert">{t("Not saved. Check: {fields}.", { fields: wrong.join(", ") })}</p>}
+        <Fields form={form} names={["category", "own_category", "date", "planned", "actual", "currency"]} />
+        <div className="given-fields">
+          <Field field={f.given} />
+          {givenKind === "treat" && (
+            <>
+              <Fields form={form} names={["given_table", "given_treated"]} />
+              <p className="muted small">{t("Left empty, all of it counts as the treat, your own meal too. If the cost changes, the treat is worked out again.")}</p>
+            </>
+          )}
+          {givenKind && <Field field={f.given_amount} />}
+          {givenKind && <p className="muted small">{t("A typed amount stays as typed if the cost changes.")}</p>}
+          {givenKind && back && <p className="muted small">{t("While it is to be paid back, it doesn't count as for others.")}</p>}
+          {treat_url && !givenKind && (
+            <p className="small">{t("Someone's part won't be paid back.")} <button type="button" className="link" onClick={() => { void visit(treat_url, { method: "post" }).then(() => location.reload()); }}>{t("Count it as a treat")}</button></p>
+          )}
+        </div>
         <Fields form={form} names={[
-          "category", "own_category", "date", "planned", "actual", "currency", "paid_by", "is_work", ...(work ? ["work_for", "work_part"] : []), "claim",
+          "paid_by", "is_work", ...(work ? ["work_for", "work_part"] : []), "claim",
           ...(back ? [...(work ? [] : ["back_from", "back_part"]), "back_got", "back_date"] : []),
           ...(some("trip", 2) ? ["trip"] : []), "stay", ...(some("booking", 2) ? ["booking"] : []), ...(f.bucket ? ["bucket"] : []),
         ]} />
@@ -97,21 +124,6 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
           {(Number(f.split_ways?.value) > 0 || unnamedSaid) && <Fields form={form} names={["split_unnamed_back", "split_unnamed_lost"]} />}
         </details>
         <Field field={f.notes} />
-        <details className="fold" open={givenSaid || undefined}>
-          <summary>{t("For others: a treat, a gift, a donation")}</summary>
-          <Field field={f.given} />
-          {givenKind === "treat" && (
-            <>
-              <p className="muted small">{t("Paid the whole bill? Say how many were at the table and how many of them you treated, or type the amount.")}</p>
-              <Fields form={form} names={["given_table", "given_treated"]} />
-            </>
-          )}
-          {givenKind && <Field field={f.given_amount} />}
-          {givenKind && back && <p className="muted small">{t("While it is to be paid back, it doesn't count as for others.")}</p>}
-          {treat_url && !givenKind && (
-            <p className="small">{t("Someone's part won't be paid back.")} <PostButton className="link" to={treat_url}>{t("Count it as a treat")}</PostButton></p>
-          )}
-        </details>
         <details className="fold claim-details" open={claimFilled || undefined}>
           <summary>{t("Details for a work claim")}</summary>
           <p className="muted small">{t("All optional. Vagemo only keeps them for you: it doesn't make or send the claim.")}</p>

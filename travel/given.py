@@ -34,7 +34,9 @@ def amount_of(e: Expense) -> Decimal:
         return Decimal(0)
     own = e.actual * money.own_share(e)  # never more than the user's own spending
     if e.given_amount is not None:
-        return min(e.given_amount, own)
+        return min(e.given_amount, own)  # typed: it stays as typed
+    if e.given == Expense.Given.TREAT and e.given_table and e.given_treated:
+        return min(from_count(e.actual, e.given_treated, e.given_table), own)
     if e.given == Expense.Given.TREAT:
         # A split whose others won't pay: their parts are the treat.
         lost = lost_part(e)
@@ -96,5 +98,6 @@ def make_treat(user, expense: Expense) -> bool:
     if expense.owner_id != user.pk or expense.given or lost_part(expense) <= 0:
         return False
     expense.given, expense.given_amount = Expense.Given.TREAT, None
-    expense.save(update_fields=["given", "given_amount"])
+    expense.given_table = expense.given_treated = None
+    expense.save(update_fields=["given", "given_amount", "given_table", "given_treated"])
     return True

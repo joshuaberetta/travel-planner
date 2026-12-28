@@ -257,6 +257,11 @@ msgstr "%(icon)s Arrivée : %(label)s%(ref)s"
 msgid "%(icon)s Check out: %(label)s"
 msgstr "%(icon)s Départ : %(label)s"
 
+#: travel/views_money.py
+#, python-format
+msgid "%(kind)s: %(part)s of %(cost)s"
+msgstr "%(kind)s : %(part)s sur %(cost)s"
+
 #: templates/travel/email/overlaps.txt
 #, python-format
 msgid "%(km)s km from you"
@@ -3248,6 +3253,10 @@ msgstr "Festivals"
 msgid "Few tourists"
 msgstr "Peu de touristes"
 
+#: travel/forms.py
+msgid "Fewer are left who haven't paid you back."
+msgstr "Il reste moins de personnes qui ne vous ont pas remboursé."
+
 #: travel/countries.py
 msgid "Fiji"
 msgstr "Fidji"
@@ -5097,10 +5106,6 @@ msgstr "Nouvelle aventure"
 msgid "New booking"
 msgstr "Nouvelle réservation"
 
-#: travel/views_money.py
-msgid "New budget line or expense"
-msgstr "Nouvelle ligne de budget ou dépense"
-
 #: travel/views.py
 msgid "New calendar link made; the old one no longer works."
 msgstr "Nouveau lien d’agenda créé ; l’ancien ne fonctionne plus."
@@ -5112,6 +5117,10 @@ msgstr "Nouvelle demande"
 #: travel/assistant.py
 msgid "New conversation"
 msgstr "Nouvelle conversation"
+
+#: travel/views_money.py
+msgid "New expense"
+msgstr "Nouvelle dépense"
 
 #: templates/account/login.html
 #, python-format
@@ -5157,6 +5166,10 @@ msgstr "Nigeria"
 #: travel/models_whatson.py travel/seasons.py
 msgid "Nightlife"
 msgstr "Vie nocturne"
+
+#: travel/forms_decide.py
+msgid "Nights"
+msgstr "Nuits"
 
 #: travel/forms_decide.py
 msgid "Nights away"
@@ -8556,6 +8569,10 @@ msgstr "Cette ville et ses environs"
 msgid "This conversation has grown long. Start a new one to go on."
 msgstr "Cette conversation est devenue longue. Commencez-en une nouvelle pour continuer."
 
+#: travel/forms.py
+msgid "This cost is split with others. Under the split, say who won't pay their part back: those parts then count as the treat."
+msgstr "Cette dépense est partagée. Dans le partage, indiquez qui ne remboursera pas sa part : ces parts comptent alors comme l’invitation."
+
 #: travel/decide_share.py
 msgid "This decision has as many options as it can hold."
 msgstr "Cette décision contient déjà le nombre maximal d’options."
@@ -8712,6 +8729,11 @@ msgstr "Au"
 msgctxt "place"
 msgid "To"
 msgstr "À"
+
+#: travel/dashboard.py
+#, python-format
+msgid "To ask back, not work: %(count)s"
+msgstr "À se faire rembourser, hors travail : %(count)s"
 
 #: travel/pagedata.py
 msgid "To ask to stay"
@@ -8987,8 +9009,8 @@ msgid "Undecided"
 msgstr "À décider"
 
 #: templates/legal/privacy.html
-msgid "Undecided plans are private to you. They are not shown to followers and never set off overlap emails. A priority about step-free access may say something about your health: it is kept like the rest and sent nowhere, unless you ask for research on a decision. Then the priorities you tick, with each option's places and dates and where you come from and go next, are sent to the AI provider named below; nothing is sent until you press the button."
-msgstr "Les projets à décider restent privés. Ils ne sont pas montrés aux personnes qui vous suivent et ne déclenchent jamais d’e-mails de croisement. Un critère sur l’accès sans marches peut en dire long sur votre santé : il est conservé comme le reste et n’est envoyé nulle part, sauf si vous demandez des recherches sur une décision. Dans ce cas, les critères que vous cochez, avec les lieux et les dates de chaque option, d’où vous venez et où vous allez ensuite, sont envoyés au fournisseur d’IA indiqué ci-dessous ; rien n’est envoyé tant que vous n’avez pas appuyé sur le bouton."
+msgid "Undecided plans are private to you, unless you ask named people to compare the options with you: they then see the options and their routes, and nothing else. They never set off overlap emails. A priority about step-free access may say something about your health: it is kept like the rest and sent nowhere, unless you ask for research on a decision. Then the priorities you tick, with each option's places and dates and where you come from and go next, are sent to the AI provider named below; nothing is sent until you press the button."
+msgstr "Les projets à décider restent privés, sauf si vous demandez à des personnes précises de comparer les options avec vous : elles voient alors les options et leurs itinéraires, et rien d’autre. Ils ne déclenchent jamais d’e-mails de croisement. Un critère sur l’accès sans marches peut en dire long sur votre santé : il est conservé comme le reste et n’est envoyé nulle part, sauf si vous demandez des recherches sur une décision. Dans ce cas, les critères que vous cochez, avec les lieux et les dates de chaque option, d’où vous venez et où vous allez ensuite, sont envoyés au fournisseur d’IA indiqué ci-dessous ; rien n’est envoyé tant que vous n’avez pas appuyé sur le bouton."
 
 #: travel/decide.py
 msgid "Undo the choice first, then bring this one back."

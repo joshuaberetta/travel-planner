@@ -22,6 +22,19 @@ export interface CostFormData {
 }
 
 const num = (text: string) => { const n = Number(String(text).replace(",", ".")); return Number.isFinite(n) ? n : 0; };
+/** The total as the server will read it: "1.500" and "1 500" are fifteen hundred, "1.500,50" too. */
+export function readAmount(text: string): number {
+  const s = String(text).replace(/[\s\u00a0\u202f'’٬]/g, "");
+  if (!/^\d[\d.,]*$/.test(s) || /[.,]$/.test(s)) return 0;
+  const signs = s.match(/[.,]/g) ?? [];
+  if (signs.length === 0) return Number(s);
+  const last = signs[signs.length - 1];
+  const at = s.lastIndexOf(last);
+  const cents = s.slice(at + 1);
+  const sameOnly = signs.every((c) => c === last);
+  if (sameOnly && (signs.length > 1 || cents.length === 3)) return Number(s.replace(/[.,]/g, ""));
+  return Number(`${s.slice(0, at).replace(/[.,]/g, "")}.${cents}`);
+}
 const money = (n: number) => number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function CostForm({ form, action, errors, submit, receiptsLeft, extra, duplicate }: {
@@ -35,7 +48,7 @@ export function CostForm({ form, action, errors, submit, receiptsLeft, extra, du
   const [parts, setParts] = useState<Record<number, string>>(() => Object.fromEntries(form.people.map((p) => [p.id, v.parts[String(p.id)] ?? ""])));
   const [files, setFiles] = useState(0);
 
-  const total = num(amount);
+  const total = readAmount(amount);
   const chosen = form.people.filter((p) => inn[p.id]);
   const preview = useMemo(() => {
     const out: Record<number, number> = {};

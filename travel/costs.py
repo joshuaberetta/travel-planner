@@ -197,6 +197,15 @@ def _currency(value) -> str:
 
 
 def _amount(value) -> Decimal:
+    if isinstance(value, str):
+        # As people type it in any of the app's languages: "1.500" and
+        # "1 500" are fifteen hundred, as on the expense and budget forms.
+        from .budgets import read_amount
+
+        read = read_amount(value)
+        if read is None:
+            raise CostError(_("%(what)s needs a number.") % {"what": _("The amount")})
+        value = read
     amount = _decimal(value, _("The amount"))
     if amount <= 0:
         raise CostError(_("The amount must be more than zero."))

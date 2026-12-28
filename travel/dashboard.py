@@ -140,7 +140,19 @@ def actions(user) -> list[Action]:
         )
     home = user.profile.home_currency
     claims = Expense.objects.filter(owner=user, actual__isnull=False)
-    to_claim = claims.filter(claim=Expense.Claim.REIMBURSABLE)
+    # A friend's share or an insurer's part is to ask back too, but is not work.
+    asked = claims.filter(claim=Expense.Claim.REIMBURSABLE, is_work=False)
+    if asked:
+        t = money.total(money.expense_rows(asked, only_work=True), home)
+        out.append(
+            Action(
+                "claim",
+                _("To ask back, not work: %(count)s") % {"count": len(asked)},
+                reverse("travel:money") + "?claim=reimbursable",
+                amount=f"{show(t.owed)} {home}",
+            )
+        )
+    to_claim = claims.filter(claim=Expense.Claim.REIMBURSABLE, is_work=True)
     if to_claim:
         t = money.total(money.expense_rows(to_claim, only_work=True), home)
         out.append(
