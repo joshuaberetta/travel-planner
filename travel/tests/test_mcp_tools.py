@@ -105,6 +105,7 @@ class ToolTests(TestCase):
                 "get_travel_history",
                 "get_leaderboard",
                 "compare_travel_history",
+                "get_settings",
                 "suggest_places",
                 "get_season_notes",
                 "get_travelled_together",
