@@ -125,11 +125,19 @@ def delete_account(user) -> None:
     A group trip they organise is not taken from the others: it passes to
     the member who joined first, and is only deleted if nobody else is on it.
     Shared costs they paid or had a share of stay with the others, under
-    "Someone who left"."""
+    "Someone who left". That holds for a pot or group trip they have ended
+    too: it stays ended, and passes to the member who joined first, so what
+    the others spent and owe each other there does not change."""
+    from .models_costs import TripCost
+
     for trip in Trip.objects.filter(owner=user, shared=True):
         heir = group.joined(trip).exclude(user=user).first()
         if heir is not None:
             group.hand_over(user, trip, heir)
+    for trip in Trip.objects.filter(owner=user, shared=False):
+        heir = group.joined(trip).exclude(user=user).exclude(user__isnull=True).first()
+        if heir is not None and TripCost.objects.filter(trip=trip).exists():
+            group._pass_to(user, trip, heir)
     _keep_shared_costs(user)
     user.delete()
 
@@ -144,7 +152,7 @@ def _keep_shared_costs(user) -> None:
 
     left = TripMember.Status.LEFT
     for member in (
-        TripMember.objects.filter(user=user, trip__shared=True)
+        TripMember.objects.filter(user=user)  # also where the pot or trip has ended
         .exclude(trip__owner=user)  # theirs alone by now: it goes with them
         .filter(Q(costs_paid__isnull=False) | Q(cost_shares__isnull=False))
         .distinct()

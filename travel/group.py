@@ -860,6 +860,12 @@ def hand_over(user, trip, member):
     _need(can_manage(user, trip) and trip.owner_id == user.pk, _("Only the organiser can do that."))
     if member.trip_id != trip.pk or member.status != Status.JOINED or member.user_id == user.pk:
         raise GroupError(_("Pick someone who has joined the trip."))
+    _pass_to(user, trip, member)
+    note(trip, user, f"handed the trip over to {notify.display_name(member.user)}")
+
+
+def _pass_to(user, trip, member):
+    """The trip becomes the member's: the old owner's private things leave it."""
     Stay.objects.filter(trip=trip, person__user=user).update(trip=None)
     Stay.objects.filter(trip=trip, person__owner=user).update(trip=None)
     Event.objects.filter(trip=trip).filter(Q(person__user=user) | Q(person__owner=user)).update(
@@ -875,7 +881,6 @@ def hand_over(user, trip, member):
     member.role = Role.ORGANISER
     member.save(update_fields=["role"])
     _forget(trip)
-    note(trip, user, f"handed the trip over to {notify.display_name(member.user)}")
 
 
 # --- Route -------------------------------------------------------------------
