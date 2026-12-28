@@ -8,7 +8,8 @@
 # Safe to run again. What it does:
 #   - installs Docker if missing, and opens port 80 in ufw (443 must be open already)
 #   - clones the repo to /opt/travel and writes .env with fresh secrets (kept on reruns)
-#   - runs Postgres and the app only; the app listens on 127.0.0.1:$APP_PORT
+#   - runs Postgres, the app and a small gate in front of it, which listens on
+#     127.0.0.1:$APP_PORT and lets an update happen without anyone noticing
 #   - adds site blocks for the app and the homepage (site/) to the host's Caddyfile (backup kept, checked
 #     before reloading, put back if it's invalid); other sites are left alone
 #   - adds the nightly jobs to /etc/cron.d/travel
@@ -82,11 +83,19 @@ fi
 # Compose reads this file by itself. The bundled Caddy stays off.
 cat > docker-compose.override.yml <<EOF
 services:
-  web:
-    ports:
-      - "127.0.0.1:$APP_PORT:8000"
   caddy:
     profiles: ["bundled-caddy"]
+  # In front of the app, so an update can run two copies for a moment
+  # (deploy/gate/Caddyfile, deploy/travel-deploy.sh).
+  gate:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:$APP_PORT:8080"
+    volumes:
+      - ./deploy/gate:/etc/caddy:ro
+    depends_on:
+      - web
 EOF
 
 say "Building and starting"

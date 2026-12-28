@@ -19,6 +19,8 @@ services:
   web:
     build: .
     restart: unless-stopped
+    # Time to finish what it is answering when an update replaces it.
+    stop_grace_period: 40s
     env_file: .env
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-travel}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-travel}
