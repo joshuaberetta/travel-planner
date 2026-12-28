@@ -6786,8 +6786,8 @@ msgid "Research agent"
 msgstr "وكيل البحث"
 
 #: templates/legal/privacy.html
-msgid "Research agent, if you turn it on, and the assistant, guides and research on a decision, when you ask for them: Anthropic (Claude API)."
-msgstr "وكيل البحث، إذا فعّلته، والمساعد والأدلة والبحث الخاص بقرار، عند طلبها: Anthropic (Claude API)."
+msgid "Research agent, if you turn it on, and the assistant, guides and research on a decision, when you ask for them: Anthropic (Claude API). It keeps what is sent to it, and its answers, for up to 30 days, or longer where the law requires it or its safety checks flag something."
+msgstr "وكيل البحث، إذا فعّلته، والمساعد والأدلة والبحث الخاص بقرار، عند طلبها: Anthropic (Claude API). يحتفظ هذا المزوّد بما يُرسَل إليه وبإجاباته مدة تصل إلى 30 يومًا، أو أطول إذا اقتضى القانون ذلك أو إذا رصدت فحوص السلامة لديه أمرًا ما."
 
 #: travel/bucket_research.py
 msgid "Research and ideas from the assistant are part of Plus."

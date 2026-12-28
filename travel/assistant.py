@@ -30,6 +30,7 @@ from .models import AgentRun, AssistantChat, AssistantTurn, Change, Trip
 log = logging.getLogger(__name__)
 
 CHANNEL = "assistant"
+BINDING_BETA = "thinking-binding-controls-2026-08-01"
 MAX_QUESTION = 2000
 STALE = timedelta(minutes=5)  # a turn still "working" after this was lost to a restart
 SHOWN = 30  # turns on the page
@@ -338,8 +339,16 @@ def converse(run, messages: list, system: str, tool_list: list, run_tool, limit:
                 cache_control={"type": "ephemeral"},
                 tools=tool_list,
                 output_config={"effort": settings.ASSISTANT_EFFORT},
+                # A conversation goes on over days, and the instructions or
+                # the tools can change in between (a release, another plan).
+                # Thinking from before such a change is then left out, rather
+                # than the question refused.
+                thinking={
+                    "type": "adaptive",
+                    "block_binding": {"prefix_mismatch_behavior": "drop_block"},
+                },
                 # On a safety decline, the API retries on a fallback model.
-                betas=[agent.FALLBACK_BETA],
+                betas=[agent.FALLBACK_BETA, BINDING_BETA],
                 fallbacks="default",
                 messages=messages,
             )

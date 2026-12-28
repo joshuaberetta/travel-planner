@@ -385,7 +385,7 @@ FREE_FOLLOW_LIMIT = int(os.environ.get("FREE_FOLLOW_LIMIT", "5"))
 # environment; never put it in a file in the repo). The local checks (Schengen,
 # passport) need neither and are on for everyone.
 AGENT_ENABLED = env_bool("AGENT_ENABLED")
-AGENT_MODEL = os.environ.get("AGENT_MODEL", "claude-opus-5-5")
+AGENT_MODEL = os.environ.get("AGENT_MODEL", "claude-opus-5-6")
 AGENT_EFFORT = os.environ.get("AGENT_EFFORT", "high")  # low, medium, high, xhigh
 AGENT_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_MONTHLY_BUDGET_USD", "2.00"))
 # On the Max plan: checked daily, with more to spend.

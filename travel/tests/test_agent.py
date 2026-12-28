@@ -7,6 +7,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest import mock
 
+from django.conf import settings
 from django.core import mail
 from django.core.management import call_command
 from django.test import TestCase, override_settings
@@ -35,7 +36,7 @@ def usage(i=1000, o=500, searches=2):
 
 def response(stop="tool_use", content=None, u=None):
     return SimpleNamespace(
-        stop_reason=stop, content=content or [], usage=u or usage(), model="claude-opus-5-5"
+        stop_reason=stop, content=content or [], usage=u or usage(), model="claude-opus-5-6"
     )
 
 
@@ -226,7 +227,7 @@ class ResearchTests(Base):
         self.assertIn("Tbilisi, GE\n", prompt + "\n")  # city brief asked for (60 nights)
         self.assertNotIn("4321", prompt)  # notes never sent
         self.assertNotIn("jody", prompt)
-        self.assertEqual(kwargs["model"], "claude-opus-5-5")
+        self.assertEqual(kwargs["model"], "claude-opus-5-6")
         self.assertEqual(kwargs["fallbacks"], "default")
         self.assertNotIn("tool_choice", kwargs)
 
@@ -246,7 +247,17 @@ class ResearchTests(Base):
         self.assertGreater(run.cost_usd, 0)
         run, _ = self.run_with(response(stop="end_turn", content=[]))
         self.assertIn("No findings recorded", run.error)
+        cut_off = record([item()])
+        cut_off.stop_reason = "schema_enforcement_failed"
+        run, _ = self.run_with(cut_off)
+        self.assertIn("malformed", run.error)
         self.assertFalse(Finding.objects.filter(source="agent").exists())
+
+    def test_the_model_in_use_has_its_own_price(self):
+        self.assertIn(settings.AGENT_MODEL, agent.PRICES)
+        run = AgentRun(cache_read_tokens=1_000_000)
+        self.assertEqual(agent._cost("claude-opus-5-6", run), Decimal("0.2000"))
+        self.assertEqual(agent._cost("claude-opus-4-8", run), Decimal("0.5000"))
 
     def test_api_error_is_caught(self):
         import anthropic

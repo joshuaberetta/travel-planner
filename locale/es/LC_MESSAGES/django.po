@@ -6654,8 +6654,8 @@ msgid "Research agent"
 msgstr "Agente de investigación"
 
 #: templates/legal/privacy.html
-msgid "Research agent, if you turn it on, and the assistant, guides and research on a decision, when you ask for them: Anthropic (Claude API)."
-msgstr "El agente de investigación, si lo activas, y el asistente, las guías y la investigación sobre una decisión, cuando los pides: Anthropic (API de Claude)."
+msgid "Research agent, if you turn it on, and the assistant, guides and research on a decision, when you ask for them: Anthropic (Claude API). It keeps what is sent to it, and its answers, for up to 30 days, or longer where the law requires it or its safety checks flag something."
+msgstr "El agente de investigación, si lo activas, y el asistente, las guías y la investigación sobre una decisión, cuando los pides: Anthropic (API de Claude). Conserva lo que se le envía, y sus respuestas, durante un máximo de 30 días, o más si la ley lo exige o si sus controles de seguridad detectan algo."
 
 #: travel/bucket_research.py
 msgid "Research and ideas from the assistant are part of Plus."
