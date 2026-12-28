@@ -726,7 +726,7 @@ TOOLS = [
                 "nights": {"type": "integer"},
                 "budget": {"type": "number"},
                 "budget_currency": {"type": "string"},
-                "max_flight_hours": {"type": "integer"},
+                "max_flight_hours": {"type": "number"},
                 "notes": {"type": "string"},
                 "dry_run": DRY_RUN,
             }

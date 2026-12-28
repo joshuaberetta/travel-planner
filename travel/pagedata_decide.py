@@ -103,7 +103,7 @@ def decision_head(decision) -> dict:
         "nights": decision.nights,
         "budget": str(decision.budget) if decision.budget is not None else None,
         "currency": decision.budget_currency,
-        "max_flight_hours": decision.max_flight_hours,
+        "max_flight_hours": decide.hours(decision.max_flight_hours),
         "notes": decision.notes,
         "url": url("decision_detail", decision.code),
     }

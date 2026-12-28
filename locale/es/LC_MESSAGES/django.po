@@ -10788,6 +10788,11 @@ msgstr "«%(a)s» no ha terminado cuando empieza «%(b)s»."
 msgid "“%(label)s” is now: %(weight)s"
 msgstr "«%(label)s» ahora es: %(weight)s"
 
+#: travel/views_money.py
+#, python-format
+msgid "“%(name)s” still has a line in a budget. It stays there until you remove it on the budget's page."
+msgstr "«%(name)s» todavía tiene una línea en un presupuesto. Se queda ahí hasta que la quites en la página del presupuesto."
+
 #: travel/decide.py
 #, python-format
 msgid "“%(title)s” is now called “%(new)s”."
@@ -10822,6 +10827,11 @@ msgstr "Se quitó «%(title)s» desde entonces."
 #, python-format
 msgid "“%(trip)s” is private again. Nobody else can open it."
 msgstr "«%(trip)s» vuelve a ser privado. Nadie más puede abrirlo."
+
+#: travel/views_money.py
+#, python-format
+msgid "“%(what)s” is a work expense now: %(part)s %(currency)s of it is owed back, and the rest stays in your spending."
+msgstr "«%(what)s» es ahora un gasto de trabajo: te deben %(part)s %(currency)s, y el resto sigue en tus gastos."
 
 #: travel/views_money.py
 #, python-format

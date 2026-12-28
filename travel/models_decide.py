@@ -9,7 +9,10 @@ Option stops have their own table on purpose: nothing that reads stays
 by accident. Everything here is private to its owner.
 """
 
+from decimal import Decimal
+
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _l
 from django.utils.translation import pgettext_lazy
@@ -86,7 +89,13 @@ class Decision(CodeMixin, models.Model):
     # Hard limits. Empty means no limit.
     budget = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     budget_currency = models.CharField(max_length=3, blank=True)
-    max_flight_hours = models.PositiveSmallIntegerField(null=True, blank=True)
+    max_flight_hours = models.DecimalField(
+        max_digits=6,
+        decimal_places=1,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0"))],
+    )
     notes = models.TextField(blank=True, help_text=_l("Fixed points around it, and anything else."))
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.OPEN)
     created = models.DateTimeField(auto_now_add=True)

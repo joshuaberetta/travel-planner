@@ -975,6 +975,13 @@ def undo_choice(user, decision: Decision, channel: str = "web", by="you") -> dic
 # --- Version history -----------------------------------------------------------
 
 
+def hours(value) -> int | float | None:
+    """A limit in hours as plain data: 7 or 7.5."""
+    if value is None:
+        return None
+    return int(value) if value == int(value) else float(value)
+
+
 def snapshot(decision: Decision) -> dict:
     """The whole decision as plain data."""
     return {
@@ -984,7 +991,7 @@ def snapshot(decision: Decision) -> dict:
         "nights": decision.nights,
         "budget": str(decision.budget) if decision.budget is not None else None,
         "budget_currency": decision.budget_currency,
-        "max_flight_hours": decision.max_flight_hours,
+        "max_flight_hours": hours(decision.max_flight_hours),
         "notes": decision.notes,
         "status": decision.status,
         "priorities": [
@@ -1149,7 +1156,8 @@ def restore(user, decision: Decision, version: DecisionVersion, by="you") -> dic
         decision.notes = snap.get("notes") or ""
         decision.budget_currency = snap.get("budget_currency") or ""
         decision.nights = snap.get("nights")
-        decision.max_flight_hours = snap.get("max_flight_hours")
+        longest = snap.get("max_flight_hours")
+        decision.max_flight_hours = Decimal(str(longest)) if longest is not None else None
         decision.start_date = date.fromisoformat(snap["start_date"])
         decision.end_date = date.fromisoformat(snap["end_date"])
         decision.budget = Decimal(snap["budget"]) if snap.get("budget") else None

@@ -6,11 +6,12 @@ import json
 from decimal import Decimal as D
 from unittest import mock
 
+from django.contrib.messages import get_messages
 from django.test import TestCase
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 
-from travel import account_data, budgets, mcp, money
+from travel import account_data, budgets, flex, mcp, mcp_money, money
 from travel.models import Bucket, Budget, Expense, Trip
 
 from . import pages
@@ -1009,3 +1010,112 @@ class SecondLiveTestFixesTests(Base):
         self.assertEqual(
             ExpenseForm(user=self.ana).fields["given"].choices[0], ("", "Not for others")
         )
+
+
+class ThirdLiveTestFixesTests(Base):
+    """Number boxes that dropped the comma, and a category off the list."""
+
+    def test_a_line_whose_category_was_taken_off_can_change_and_go(self):
+        money.keep_categories(self.ana, ["Test sport"])
+        budgets.save_all(self.ana, [("", 1000), ("Test sport", 200)])
+        done = mcp_money._save_expense_categories(self.ana, {"remove": ["Test sport"]})
+        self.assertEqual(done["still_budgeted"], ["Test sport"])
+        lines = lambda: {b.key: b.amount for b in budgets.monthly(self.ana)}  # noqa: E731
+        budgets.save_all(self.ana, [("", 1000), ("Test sport", 250)])
+        self.assertEqual(lines(), {"": D(1000), "Test sport": D(250)})
+        budgets.save_all(self.ana, [("", 1200), ("Test sport", 250)])
+        self.assertEqual(lines(), {"": D(1200), "Test sport": D(250)})
+        budgets.save_line(self.ana, 260, category="test sport")
+        self.assertEqual(lines()["Test sport"], D(260))
+        self.assertTrue(budgets.remove_line(self.ana, "Test sport"))
+        self.assertEqual(lines(), {"": D(1200)})
+        with self.assertRaises(budgets.BudgetError):  # and now it is gone for good
+            budgets.save_line(self.ana, 10, category="Test sport")
+
+    def test_taking_a_category_off_says_its_budget_line_stays(self):
+        money.keep_categories(self.ana, ["Test sport", "Coffee"])
+        budgets.save_all(self.ana, [("Test sport", 200)])
+        self.client.force_login(self.ana)
+        for name, said in (("Coffee", False), ("Test sport", True)):
+            answer = self.client.post(
+                reverse("travel:money_categories"), {"do": "remove", "name": name}
+            )
+            told = [str(m) for m in get_messages(answer.wsgi_request)]
+            self.assertEqual(any("still has a line" in m for m in told), said, told)
+
+    def test_a_rate_and_hours_keep_their_decimals(self):
+        from travel.forms import AmountField, RatioField
+
+        for typed, meant in (
+            ("0,85", "0.85"),
+            ("0.85", "0.85"),
+            ("1,085", "1.085"),
+            ("18.234", "18.234"),
+            ("7,5", "7.5"),
+            ("٧٫٥", "7.5"),
+            ("1.234,5", "1234.5"),
+        ):
+            self.assertEqual(RatioField().clean(typed), D(meant), typed)
+        self.assertEqual(AmountField().clean(1234), D(1234))
+        self.assertEqual(AmountField().clean(D("0.125")), D("0.125"))  # a number is no text
+        with translation.override("es"):
+            self.assertEqual(AmountField().prepare_value(D("1200.50")), "1.200,50")
+            self.assertEqual(AmountField().prepare_value(D("1200.00")), "1.200")
+            self.assertEqual(RatioField().prepare_value(D("0.850000")), "0,85")
+
+    def test_a_fee_from_a_connected_assistant_is_read_the_same_way(self):
+        self.assertEqual(
+            flex.clean({"early_checkin_fee": "12,50"}), {"early_checkin_fee": D("12.50")}
+        )
+        self.assertEqual(flex.clean({"late_checkout_fee": 0}), {"late_checkout_fee": D("0.00")})
+
+    def test_the_page_after_deleting_an_account_keeps_the_language(self):
+        kit = make_user("kit")
+        kit.profile.language = "es"
+        kit.profile.save()
+        self.client.force_login(kit)
+        answer = self.client.post(
+            reverse("travel:account_delete"),
+            {"username": "kit"},
+        )
+        self.assertEqual(answer.status_code, 302)
+        self.assertEqual(answer.cookies["django_language"].value, "es")
+
+    def test_no_form_has_a_number_box_that_takes_decimals(self):
+        from django import forms as django_forms
+
+        from travel import forms, forms_bucket, forms_decide, forms_group
+
+        for module in (forms, forms_bucket, forms_decide, forms_group):
+            for form in vars(module).values():
+                if not isinstance(form, type) or not issubclass(form, django_forms.BaseForm):
+                    continue
+                for name, field in getattr(form, "base_fields", {}).items():
+                    if isinstance(field, django_forms.DecimalField):
+                        self.assertNotIsInstance(
+                            field.widget, django_forms.NumberInput, f"{form.__name__}.{name}"
+                        )
+
+    def test_the_part_already_back_is_not_called_still_to_come(self):
+        self.spend(100, "2026-12-08", claim="reimbursable", back_from="Kit", back_got=40)
+        rows = [r for r in self._items() if r["claim"]]
+        self.assertEqual(
+            {r["claim"] for r in rows}, {"Paid back", "To be paid back, not asked for yet"}
+        )
+
+    def _items(self):
+        found = []
+
+        def walk(value):
+            if isinstance(value, dict):
+                if "comes_back" in value and "claim" in value:
+                    found.append(value)
+                for v in value.values():
+                    walk(v)
+            elif isinstance(value, list):
+                for v in value:
+                    walk(v)
+
+        self.client.force_login(self.ana)
+        walk(props(self.client, reverse("travel:money") + "?month=2026-12"))
+        return found

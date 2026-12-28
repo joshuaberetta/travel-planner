@@ -1105,7 +1105,12 @@ def _save_expense_categories(user, arguments: dict, channel="mcp") -> dict:
         return [str(v) for v in value]
 
     done = money.keep_categories(user, names("add"), names("remove"))
-    return {**done, "own_categories": money.own_categories(user)}
+    out = {**done, "own_categories": money.own_categories(user)}
+    held = [name for name in done["removed"] if budgets.lines_for(user, name)]
+    if held:
+        out["still_budgeted"] = held
+        out["hint"] = "These still have a budget line: ask whether it goes too (remove_budget)."
+    return out
 
 
 TOOLS = [
@@ -1300,7 +1305,8 @@ TOOLS = [
             "categories (Coffee, Alcohol, Gifts), so they are offered before they "
             "are first used. The list is theirs alone. A name that matches a fixed "
             "category, or is there already, is skipped. Taking one off leaves the "
-            "expenses that carry it unchanged. An expense can also just use a new "
+            "expenses that carry it unchanged, and a budget line for it "
+            "(still_budgeted). An expense can also just use a new "
             "name in own_category without adding it here first."
         ),
         input_schema=_schema(

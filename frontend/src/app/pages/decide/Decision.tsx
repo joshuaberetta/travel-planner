@@ -8,7 +8,7 @@ import { DecideSwitch } from "@/components/DecideSwitch";
 import { type DecisionHead, type FixedStay, type Option, type Priority, type Ranked, type Version, WEIGHT_WORDS, money } from "@/components/DecideTypes";
 import { Icon } from "@/components/Icon";
 import { Form, PostButton, reload } from "@/lib/router";
-import { t, T, tn, route } from "../../../i18n";
+import { number, t, T, tn, route } from "../../../i18n";
 
 interface Props {
   decision: DecisionHead; priorities: Priority[]; suggested: string[]; options: Option[]; ranking: Ranked[];
@@ -58,7 +58,7 @@ export default function DecisionPage(props: Props) {
       {(decision.notes || decision.budget || decision.max_flight_hours) && (
         <p className="decide-limits">
           {decision.budget && <span className="tag"><T text="Budget {budget}" budget={money(decision.budget, decision.currency)} /></span>}
-          {decision.max_flight_hours && <span className="tag"><T text="Flights up to {max_flight_hours} h" max_flight_hours={decision.max_flight_hours} /></span>}
+          {decision.max_flight_hours && <span className="tag"><T text="Flights up to {max_flight_hours} h" max_flight_hours={number(decision.max_flight_hours)} /></span>}
           {before && <span className="tag"><T text="After {name}" name={before.place.name} /></span>}
           {after && <span className="tag"><T text="Before {name}" name={after.place.name} /></span>}
           {decision.notes && <span className="muted">{decision.notes}</span>}
