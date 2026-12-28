@@ -950,6 +950,10 @@ msgstr "لا يمكن أن تكون الميزانية سالبة."
 msgid "A budget is an amount above zero."
 msgstr "الميزانية مبلغ أكبر من الصفر."
 
+#: travel/budgets.py
+msgid "A budget is for every month, or one total."
+msgstr "الميزانية إما لكل شهر أو لمبلغ إجمالي واحد."
+
 #: travel/group.py
 msgid "A budget only if its owner shares it; otherwise just a range for the group"
 msgstr "الميزانية فقط إذا شاركها صاحبها؛ وإلا فمجرد نطاق للمجموعة"
@@ -1531,6 +1535,10 @@ msgstr "أنغولا"
 msgid "Anguilla"
 msgstr "أنغويلا"
 
+#: travel/views_money.py
+msgid "Another budget"
+msgstr "ميزانية أخرى"
+
 #: travel/contacts.py
 msgid "Another contact of yours is already linked to that account."
 msgstr "جهة اتصال أخرى لديك مرتبطة بهذا الحساب بالفعل."
@@ -1973,6 +1981,17 @@ msgstr "الميزانية"
 #: travel/views_money.py
 msgid "Budget removed."
 msgstr "أُزيلت الميزانية."
+
+#: travel/views_money.py
+#, python-format
+msgid "Budget removed. Its %(n)s expense is in your personal budget again."
+msgid_plural "Budget removed. Its %(n)s expenses are in your personal budget again."
+msgstr[0] "حُذفت الميزانية. مصروفاتها (%(n)s) عادت إلى ميزانيتك الشخصية."
+msgstr[1] "حُذفت الميزانية. مصروفاتها (%(n)s) عادت إلى ميزانيتك الشخصية."
+msgstr[2] "حُذفت الميزانية. مصروفاتها (%(n)s) عادت إلى ميزانيتك الشخصية."
+msgstr[3] "حُذفت الميزانية. مصروفاتها (%(n)s) عادت إلى ميزانيتك الشخصية."
+msgstr[4] "حُذفت الميزانية. مصروفاتها (%(n)s) عادت إلى ميزانيتك الشخصية."
+msgstr[5] "حُذفت الميزانية. مصروفاتها (%(n)s) عادت إلى ميزانيتك الشخصية."
 
 #: travel/views_money.py
 msgid "Budget saved."
@@ -3182,6 +3201,10 @@ msgstr "يُبحث عن الفعاليات لأيام إقامتك في %(city)s
 msgid "Every cost in it: what it was for, who paid and how it is split"
 msgstr "كل تكلفة فيه: الغرض منها ومن دفع وكيف تُقسَّم"
 
+#: travel/models_budget.py
+msgid "Every month"
+msgstr "كل شهر"
+
 #: travel/costs.py
 msgid "Everyone it's split with"
 msgstr "كل من تُقسَّم عليه"
@@ -3601,6 +3624,10 @@ msgstr "حدّد التاريخين معًا أو لا تحدّد أيًّا م�
 #: travel/bucket.py
 msgid "Give the adventure a place before putting it on dates."
 msgstr "حدّد مكانًا للمغامرة قبل تحديد تواريخ لها."
+
+#: travel/budgets.py
+msgid "Give the budget a name, such as Business."
+msgstr "أعطِ الميزانية اسماً، مثل العمل الخاص."
 
 #: travel/stayprefs.py
 msgid "Give the checks as a short list."
@@ -4026,6 +4053,10 @@ msgstr "إذا لم تكن تتوقع هذه الرسالة، يمكنك تجا�
 #: travel/models_decide.py
 msgid "Important"
 msgstr "مهم"
+
+#: travel/forms.py
+msgid "In a budget of its own it counts there, and not in your personal spending."
+msgstr "في ميزانية خاصة به يُحتسب هناك، لا ضمن إنفاقك الشخصي."
 
 #: travel/models_board.py
 msgid "In person"
@@ -5105,6 +5136,11 @@ msgstr "لا يوجد حجز لك كهذا."
 
 #: travel/budgets.py
 #, python-format
+msgid "No budget of yours called “%(name)s”. Yours are: %(names)s."
+msgstr "لا توجد لديك ميزانية باسم «%(name)s». ميزانياتك هي: %(names)s."
+
+#: travel/budgets.py
+#, python-format
 msgid "No category called “%(name)s”. Use one of the fixed ones, or add your own first."
 msgstr "لا توجد فئة باسم «%(name)s». استخدم إحدى الفئات الثابتة أو أضف فئتك أولاً."
 
@@ -5553,6 +5589,10 @@ msgstr "شخص واحد لكل حساب. وأنت المسؤول عما يُفع
 msgid "One stay lists the other person as a companion."
 msgstr "إحدى الإقامات تذكر الشخص الآخر كمرافق."
 
+#: travel/models_budget.py
+msgid "One total"
+msgstr "مبلغ إجمالي واحد"
+
 #: travel/journeys.py
 #, python-format
 msgid "Only %(time)s between “%(a)s” and “%(b)s”."
@@ -5978,9 +6018,13 @@ msgstr "من سوّيت معهم الحساب بخصوص هذا البند."
 msgid "Person"
 msgstr "الشخص"
 
-#: travel/models.py
+#: travel/budgets.py travel/forms.py travel/models.py
 msgid "Personal"
 msgstr "شخصية"
+
+#: travel/budgets.py
+msgid "Personal is the budget you already have. Choose another name."
+msgstr "الشخصية هي الميزانية الموجودة لديك بالفعل. اختر اسماً آخر."
 
 #: travel/countries.py
 msgid "Peru"
@@ -7549,6 +7593,10 @@ msgstr "تم التراجع عن ذلك بالفعل."
 #: travel/budgets.py
 msgid "That is as many budget lines as fit. Remove one first."
 msgstr "هذا أقصى عدد ممكن من بنود الميزانية. أزل بندًا أولًا."
+
+#: travel/budgets.py
+msgid "That is as many budgets as fit. Remove one first."
+msgstr "هذا أقصى عدد من الميزانيات. احذف واحدة أولاً."
 
 #: travel/claims.py
 msgid "That is more files than one claim can hold."
@@ -9488,6 +9536,11 @@ msgstr "أنت"
 msgid "You already gave them a copy."
 msgstr "سبق أن أعطيتهم نسخة."
 
+#: travel/budgets.py
+#, python-format
+msgid "You already have a budget called “%(name)s”."
+msgstr "لديك بالفعل ميزانية باسم «%(name)s»."
+
 #: travel/views_sharing.py
 msgid "You already have a group with that name."
 msgstr "لديك بالفعل مجموعة بهذا الاسم."
@@ -10167,7 +10220,7 @@ msgstr "لا تواريخ بعد"
 msgid "no due date"
 msgstr "بلا موعد"
 
-#: travel/pots.py
+#: travel/budgets.py travel/pots.py
 msgid "none yet"
 msgstr "لا شيء بعد"
 

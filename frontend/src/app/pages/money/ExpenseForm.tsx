@@ -33,7 +33,7 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
         <Field field={f.description} />
         <Fields form={form} names={[
           "category", "own_category", "date", "planned", "actual", "currency", "paid_by", "is_work", ...(work ? ["work_for", "work_part"] : []), "claim",
-          ...(some("trip", 2) ? ["trip"] : []), "stay", ...(some("booking", 2) ? ["booking"] : []),
+          ...(some("trip", 2) ? ["trip"] : []), "stay", ...(some("booking", 2) ? ["booking"] : []), ...(f.bucket ? ["bucket"] : []),
         ]} />
         <details className="fold" open={Boolean(f.covers_from?.value || f.covers_from?.errors?.length || f.covers_to?.errors?.length) || undefined}>
           <summary>{t("Paid ahead, or for a stretch of time")}</summary>

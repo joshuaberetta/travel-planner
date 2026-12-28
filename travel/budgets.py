@@ -15,6 +15,10 @@ The rules, in one place:
   never added together.
 - Changing the monthly budget starts a new line from this month: past
   months keep the figure they had.
+- Beside the personal budget a user can keep budgets of their own, by name
+  ("Business", "Wedding"): a figure for every month or one total, or no
+  figure at all. An expense is in one budget, the personal one unless said,
+  and counts only there: not in Money's totals, a trip's or the month's.
 """
 
 import calendar
@@ -30,11 +34,12 @@ from django.utils.translation import gettext as _
 from . import money, trips
 from .currencies import CURRENCIES
 from .models import Expense
-from .models_budget import Budget
+from .models_budget import Bucket, Budget
 from .services import ServiceError
 
 NEAR = Decimal("0.8")  # "nearly used" from here
 MAX_LINES = 30
+MAX_BUCKETS = 12
 ZERO = Decimal(0)
 
 
@@ -515,8 +520,150 @@ def export_for(user) -> dict:
                 "from": b.starts.isoformat() if b.starts else None,
             }
             for b in Budget.objects.filter(owner=user).select_related("trip")
-        ]
+        ],
+        "named_budgets": [
+            {
+                "id": b.pk,
+                "name": b.name,
+                "for": "every month" if b.period == Bucket.Period.MONTH else "one total",
+                "amount": str(b.amount) if b.amount is not None else None,
+                "currency": b.currency,
+                "closed": b.closed,
+            }
+            for b in Bucket.objects.filter(owner=user)
+        ],
     }
+
+
+# --- Budgets of the user's own, by name -------------------------------------------
+
+
+def buckets(user, closed: bool = False) -> list[Bucket]:
+    """The user's named budgets; the closed ones too when asked."""
+    found = Bucket.objects.filter(owner=user)
+    return list(found if closed else found.filter(closed=False))
+
+
+def get_bucket(user, ref) -> Bucket:
+    """One of the user's named budgets, by id or by name."""
+    found = Bucket.objects.filter(owner=user)
+    said = " ".join(str(ref if ref is not None else "").split())
+    bucket = None
+    if said.isdigit():
+        bucket = found.filter(pk=int(said)).first()
+    bucket = bucket or found.filter(name__iexact=said).first()
+    if bucket is None:
+        names = ", ".join(b.name for b in found) or _("none yet")
+        raise BudgetError(
+            _("No budget of yours called “%(name)s”. Yours are: %(names)s.")
+            % {"name": said[:40], "names": names}
+        )
+    return bucket
+
+
+def _bucket_name(user, name, but=None) -> str:
+    name = " ".join(str(name or "").split())[:40]
+    if not name:
+        raise BudgetError(_("Give the budget a name, such as Business."))
+    if name.casefold() in ("personal", str(_("Personal")).casefold()):
+        raise BudgetError(_("Personal is the budget you already have. Choose another name."))
+    same = Bucket.objects.filter(owner=user, name__iexact=name)
+    if same.exclude(pk=but.pk if but else None).exists():
+        raise BudgetError(_("You already have a budget called “%(name)s”.") % {"name": name})
+    return name
+
+
+@transaction.atomic
+def save_bucket(
+    user, name=None, period=None, amount=None, currency=None, bucket=None, closed=None
+) -> Bucket:
+    """Add a named budget, or change `bucket`: only what is given changes.
+    An empty amount means no figure, only a place to keep these costs apart."""
+    made = bucket is None
+    if made:
+        if Bucket.objects.filter(owner=user).count() >= MAX_BUCKETS:
+            raise BudgetError(_("That is as many budgets as fit. Remove one first."))
+        bucket = Bucket(owner=user, currency=_currency(user, currency), period=Bucket.Period.MONTH)
+    if made or name is not None:
+        bucket.name = _bucket_name(user, name, None if made else bucket)
+    if period is not None and str(period).strip():
+        if period not in Bucket.Period.values:
+            raise BudgetError(_("A budget is for every month, or one total."))
+        bucket.period = period
+    if amount is not None:
+        bucket.amount = _amount(amount) if str(amount).strip() else None
+    if currency is not None and str(currency).strip():
+        bucket.currency = _currency(user, currency)
+    if closed is not None:
+        bucket.closed = bool(closed)
+    bucket.save()
+    return bucket
+
+
+@transaction.atomic
+def remove_bucket(user, bucket) -> int:
+    """Take a named budget away. Its expenses stay, back in the personal
+    budget; how many is returned."""
+    held = Expense.objects.filter(owner=user, bucket=bucket).count()
+    Bucket.objects.filter(owner=user, pk=bucket.pk).delete()
+    return held
+
+
+def bucket_status(user, bucket, month: date | None = None) -> Line:
+    """A named budget against what was spent in it: this month for a monthly
+    one, everything for a total. Its `amount` is zero when it has no figure."""
+    today = timezone.localdate()
+    if bucket.period == Bucket.Period.MONTH:
+        month = month_of(month)
+        rows = money.rows_for(user, month, _month_end(month), by_use=True, bucket=bucket)
+    else:
+        rows = money.rows_for(user, bucket=bucket)
+    money.total(rows, bucket.currency)
+    line = Line(key=str(bucket.pk), label=bucket.name, amount=bucket.amount or ZERO)
+    for r in rows:
+        if r.converted and not r.comes_back and r.actual_home:
+            if r.date > today:
+                line.booked += r.actual_home
+            else:
+                line.spent += r.actual_home
+    return line
+
+
+def bucket_cards(user) -> list[dict]:
+    """The named budgets as Money shows them, the open ones."""
+    return bucket_cards_for(user, buckets(user))
+
+
+def bucket_cards_for(user, found) -> list[dict]:
+    from .dates import write
+    from .pagedata import amount
+    from .pages import url
+
+    out = []
+    for b in found:
+        line = bucket_status(user, b)
+        used = line.spent + line.booked
+        whole = line.amount
+        out.append(
+            {
+                "id": b.pk,
+                "name": b.name,
+                "closed": b.closed,
+                "monthly": b.period == Bucket.Period.MONTH,
+                "month": write(month_of(), "F") if b.period == Bucket.Period.MONTH else "",
+                "currency": b.currency,
+                "amount": amount(whole) if whole else "",
+                "spent": amount(used),
+                "left": amount(abs(line.left)) if whole else "",
+                "over": bool(whole) and line.over,
+                "near": bool(whole) and line.near and not line.used_up,
+                "used_up": bool(whole) and line.used_up,
+                "part": max(0, min(100, round(used / whole * 100))) if whole else 0,
+                "url": url("money") + f"?budget={b.pk}",
+                "edit_url": url("bucket_edit", b.pk),
+            }
+        )
+    return out
 
 
 # --- For the pages ---------------------------------------------------------------
@@ -621,4 +768,23 @@ def brief(user) -> list[dict]:
                 "also_over": bool(worst and worst.over),
             }
         )
+    # The user's own budgets by name that have a figure.
+    for card in bucket_cards(user):
+        if card["amount"]:
+            out.append(
+                {
+                    "title": card["name"],
+                    "trip": True,  # shown by its name alone, as a trip is
+                    "url": card["url"],
+                    "label": "",
+                    "spent": card["spent"],
+                    "amount": card["amount"],
+                    "currency": card["currency"],
+                    "over": card["over"],
+                    "near": card["near"],
+                    "used_up": card["used_up"],
+                    "also": "",
+                    "also_over": False,
+                }
+            )
     return out

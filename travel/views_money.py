@@ -36,6 +36,7 @@ from . import (
 from .currencies import CURRENCIES
 from .dates import write
 from .models import Booking, Expense, Stay, Trip
+from .models_budget import Bucket
 from .pages import render_page, url
 from .views import confirm_delete
 from .views_costs import ended_debts
@@ -59,6 +60,12 @@ def money_overview(request):
             trip = trips.get_trip(user, _int(request.GET["trip"]))
         except services.NotFound as exc:
             raise Http404 from exc
+    # One of the user's own budgets by name ("Business"): only what is kept in it.
+    bucket = None
+    if _int(request.GET.get("budget")) and trip is None:
+        bucket = Bucket.objects.filter(owner=user, pk=_int(request.GET["budget"])).first()
+        if bucket is None:
+            raise Http404
     today = timezone.localdate()
     this_year = today.year
     year = _int(request.GET.get("year")) or this_year
@@ -70,9 +77,11 @@ def money_overview(request):
     # is remembered.
     if request.GET.get("by") in ("paid", "used"):
         request.session["money_by"] = request.GET["by"]
-    by_use = request.session.get("money_by") == "used" and not claim and not trip
+    by_use = request.session.get("money_by") == "used" and not claim and not trip and not bucket
     if claim:
         rows = money.expense_rows(Expense.objects.filter(owner=user, claim=claim), only_work=True)
+    elif bucket:
+        rows = money.rows_for(user, bucket=bucket)
     elif trip:
         rows = money.rows_for(user, trip=trip)
     else:
@@ -81,7 +90,9 @@ def money_overview(request):
     all_totals = money.total(rows, home)
     kind = request.GET.get("kind")
     kind = kind if kind in money.KINDS and not claim else ""
-    here = url("money") + (f"?trip={trip.pk}" if trip else f"?year={year}")
+    here = url("money") + (
+        f"?budget={bucket.pk}" if bucket else f"?trip={trip.pk}" if trip else f"?year={year}"
+    )
     rows = money.of_kind(rows, kind)
     totals = money.total(rows, home) if kind else all_totals
     years = set(
@@ -178,7 +189,7 @@ def money_overview(request):
         ((titles.get(pk, _("No trip")), pk, v) for pk, v in totals.by_trip.items()),
         key=lambda t: (t[1] is None, t[0]),
     )
-    plain = not trip and not claim
+    plain = not trip and not claim and not bucket
     # Spread over months, an expense is still one thing to claim.
     to_claim, seen = [], set()
     for r in rows:
@@ -198,6 +209,14 @@ def money_overview(request):
                 else None
             ),
             "claim": Expense.Claim(claim).label if claim else "",
+            # One named budget's page; and on Money itself, the named budgets there are.
+            "bucket": (
+                next((c for c in budgets.bucket_cards_for(user, [bucket])), None)
+                if bucket and not claim
+                else None
+            ),
+            "buckets": budgets.bucket_cards(user) if plain and year == this_year else [],
+            "bucket_new_url": url("bucket_new"),
             "year": year,
             "years": sorted(years),
             "by": (
@@ -269,7 +288,8 @@ def money_overview(request):
                     for r in to_claim
                 ],
             },
-            "add_url": url("expense_create") + (f"?trip={trip.pk}" if trip else ""),
+            "add_url": url("expense_create")
+            + (f"?budget={bucket.pk}" if bucket else f"?trip={trip.pk}" if trip else ""),
             "pots": (
                 {
                     "list": [
@@ -469,6 +489,11 @@ def _initial(request) -> dict:
         and Trip.objects.filter(owner=user, pot=False, pk=_int(get["trip"])).exists()
     ):
         initial["trip"] = _int(get["trip"])
+    if (
+        _int(get.get("budget"))
+        and Bucket.objects.filter(owner=user, closed=False, pk=_int(get["budget"])).exists()
+    ):
+        initial["bucket"] = _int(get["budget"])
     if _int(get.get("stay")):
         try:
             stay = services.get_editable(user, Stay, _int(get["stay"]))
@@ -700,6 +725,75 @@ def categories(request):
             "back": url("money"),
         },
         title=_("Your categories"),
+    )
+
+
+@login_required
+@billing.requires("money")
+@require_http_methods(["GET", "POST"])
+def bucket_edit(request, pk=None):
+    """Add or change a budget of the user's own, by name: "Business",
+    "Wedding". Beside the personal one; an expense is in one of them."""
+    user = request.user
+    bucket = None
+    if pk is not None:
+        bucket = Bucket.objects.filter(owner=user, pk=pk).first()
+        if bucket is None:
+            raise Http404
+    if request.method == "POST":
+        post = request.POST
+        try:
+            if post.get("do") == "remove" and bucket:
+                held = budgets.remove_bucket(user, bucket)
+                messages.success(
+                    request,
+                    ngettext(
+                        "Budget removed. Its %(n)s expense is in your personal budget again.",
+                        "Budget removed. Its %(n)s expenses are in your personal budget again.",
+                        held,
+                    )
+                    % {"n": held}
+                    if held
+                    else _("Budget removed."),
+                )
+                return redirect(url("money"))
+            saved = budgets.save_bucket(
+                user,
+                name=post.get("name", ""),
+                period=post.get("period", ""),
+                amount=post.get("amount", ""),
+                currency=post.get("currency", ""),
+                bucket=bucket,
+                closed=(post.get("closed") == "on") if bucket else None,
+            )
+        except services.ServiceError as exc:
+            messages.error(request, str(exc))
+            return redirect(request.get_full_path())
+        messages.success(request, _("Budget saved."))
+        return redirect(url("money") if saved.closed else url("money") + f"?budget={saved.pk}")
+    home = user.profile.home_currency
+    return render_page(
+        request,
+        "money/Bucket",
+        {
+            "back": url("money") + (f"?budget={bucket.pk}" if bucket else ""),
+            "is_new": bucket is None,
+            "name": bucket.name if bucket else "",
+            "period": bucket.period if bucket else Bucket.Period.MONTH,
+            "amount": (
+                f"{bucket.amount:.2f}".removesuffix(".00") if bucket and bucket.amount else ""
+            ),
+            "currency": bucket.currency if bucket else home,
+            "closed": bool(bucket and bucket.closed),
+            "expenses": Expense.objects.filter(owner=user, bucket=bucket).count() if bucket else 0,
+            "currencies": sorted(CURRENCIES),
+            "closed_ones": [
+                {"name": b.name, "url": url("bucket_edit", b.pk)}
+                for b in budgets.buckets(user, closed=True)
+                if b.closed and (bucket is None or b.pk != bucket.pk)
+            ],
+        },
+        title=bucket.name if bucket else _("Another budget"),
     )
 
 

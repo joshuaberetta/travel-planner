@@ -26,6 +26,7 @@ from .mcp import (
     _int,
     _run_write,
     _schema,
+    _text,
     _window,
 )
 from .models import Booking, Expense, Stay
@@ -98,6 +99,8 @@ def expense_dict(e: Expense) -> dict:
         "booking_id": e.booking_id,
         "settled_with_ids": sorted(p.pk for p in e.settled_with.all()),
         "notes": e.notes,
+        # The budget it is kept under: the personal one, or one of the user's own.
+        "budget": e.bucket.name if e.bucket_id else "personal",
         "expense_kind": money.WORK if e.is_work else money.PERSONAL,
         **work_details(e),
     }
@@ -460,6 +463,14 @@ def _add_expense(user, arguments: dict, channel="mcp") -> dict:
         if "is_work" not in arguments and (existing is None or not existing.is_work):
             arguments["is_work"] = True  # saying who it is for says it is work
     data = _amounts(_form_data(arguments, EXPENSE_ARGS))
+    if "budget" in arguments and arguments["budget"] is not None:
+        said = str(arguments["budget"]).strip()
+        try:
+            data["bucket"] = (
+                "" if said.casefold() in ("", "personal") else budgets.get_bucket(user, said).pk
+            )
+        except services.ServiceError as exc:
+            raise RpcError(INVALID_PARAMS, str(exc)) from exc
     if data.get("is_work") is False and "claim" not in data and existing is not None:
         data["claim"] = ""  # no longer work: nothing to claim
     reimbursable = False
@@ -602,7 +613,17 @@ def _same_expense(user, data: dict) -> list:
 def _get_budget(user, arguments: dict, channel="mcp") -> dict:
     home = user.profile.home_currency
     trip_id = _int(arguments, "trip_id")
-    if trip_id is not None:
+    if _text(arguments, "budget"):
+        # One of the user's own budgets by name: only what is kept in it.
+        try:
+            bucket = budgets.get_bucket(user, _text(arguments, "budget"))
+        except services.ServiceError as exc:
+            raise RpcError(INVALID_PARAMS, str(exc)) from exc
+        from .mcp_budget import bucket_dict
+
+        rows, scope = money.rows_for(user, bucket=bucket), {"budget": bucket_dict(user, bucket)}
+        set_budget = None
+    elif trip_id is not None:
         try:
             trip = trips.get_trip(user, trip_id)
         except services.NotFound:
@@ -871,6 +892,13 @@ EXPENSE_PROPS = {
         "type": "integer",
         "description": "Link to a booking: then this expense counts instead of its cost",
     },
+    "budget": {
+        "type": "string",
+        "description": "One of the user's own budgets by name, such as Business (see "
+        "list_budgets): the expense then counts there and not in their personal spending, "
+        "a trip's or the month's. personal puts it back. Left out: personal for a new "
+        "expense, unchanged for an existing one.",
+    },
     "settled_with_ids": {
         "type": "array",
         "items": {"type": "integer"},
@@ -1056,10 +1084,14 @@ TOOLS = [
             "subscription), and a place to stay over its nights, is spread per "
             "month over those days. For a trip with a budget, or one whole calendar "
             "month with one, budget_set has the budget with spent and left per line "
-            "(save_budget sets one; list_budgets has them all)."
+            "(save_budget sets one; list_budgets has them all). All of this is the "
+            "personal view: an expense kept under one of the user's own budgets by "
+            "name (Business) is not in it. budget (its name) gives that budget's "
+            "items and totals instead."
         ),
         input_schema=_schema(
             {
+                "budget": {"type": "string", "description": "One of the user's own, by name"},
                 "trip_id": {"type": "integer"},
                 "year": {"type": "integer"},
                 "start": DATE,

@@ -20,6 +20,12 @@ RULES = (
 )
 
 
+NAMED_RULE = (
+    "An expense kept under one of the user's own budgets by name (Business, Wedding) counts "
+    "there and nowhere else: not in the monthly budget, a trip's or the personal totals."
+)
+
+
 def _run(fn):
     try:
         return fn()
@@ -71,6 +77,25 @@ def state_dict(state: budgets.Status | None) -> dict | None:
     }
 
 
+def bucket_dict(user, bucket, month=None) -> dict:
+    """One of the user's own budgets by name, against what was spent in it."""
+    line = budgets.bucket_status(user, bucket, month)
+    monthly = bucket.period == bucket.Period.MONTH
+    return {
+        "id": bucket.pk,
+        "name": bucket.name,
+        "for": "every month" if monthly else "one total",
+        "currency": bucket.currency,
+        "budget": str(bucket.amount) if bucket.amount is not None else None,
+        "spent": str(line.spent),
+        "booked_for_days_to_come": str(line.booked),
+        **({"left": str(line.left)} if bucket.amount is not None else {}),
+        **({"over": True} if bucket.amount and line.over else {}),
+        **({"nearly_used": True} if bucket.amount and line.near else {}),
+        **({"closed": True} if bucket.closed else {}),
+    }
+
+
 def _list(user, arguments, channel="mcp") -> dict:
     month = None
     if _text(arguments, "month"):
@@ -81,7 +106,9 @@ def _list(user, arguments, channel="mcp") -> dict:
     return {
         "monthly": state_dict(budgets.status(user, month=month)),
         "trips": [state_dict(budgets.status(user, trip=trip)) for trip in budgets.trips_with(user)],
-        "rules": RULES,
+        # Budgets of the user's own by name, beside the personal one above.
+        "named": [bucket_dict(user, b, month) for b in budgets.buckets(user, closed=True)],
+        "rules": RULES + " " + NAMED_RULE,
     }
 
 
@@ -117,6 +144,46 @@ def _remove(user, arguments, channel="mcp") -> dict:
             "removed": removed,
             "budget": state_dict(budgets.status(user, trip=trip)),
         }
+
+    return _run(lambda: _run_write(arguments, run))
+
+
+def _save_named(user, arguments, channel="mcp") -> dict:
+    name = _text(arguments, "name")
+    if not name:
+        raise RpcError(INVALID_PARAMS, "name is required")
+
+    def run(dry):
+        from .models_budget import Bucket
+
+        bucket = Bucket.objects.filter(owner=user, name__iexact=" ".join(name.split())).first()
+        before = bucket_dict(user, bucket) if bucket else None
+        amount = arguments.get("amount")
+        saved = budgets.save_bucket(
+            user,
+            name=_text(arguments, "new_name") or (None if bucket else name),
+            period=_text(arguments, "period") or None,
+            amount="" if arguments.get("no_amount") else amount,
+            currency=_text(arguments, "currency") or None,
+            bucket=bucket,
+            closed=arguments.get("closed"),
+        )
+        return {
+            "dry_run": dry,
+            "action": "changed" if bucket else "added",
+            **({"before": before} if before else {}),
+            "budget": bucket_dict(user, saved),
+        }
+
+    return _run(lambda: _run_write(arguments, run))
+
+
+def _remove_named(user, arguments, channel="mcp") -> dict:
+    def run(dry):
+        bucket = budgets.get_bucket(user, _text(arguments, "name"))
+        was = bucket_dict(user, bucket)
+        moved = budgets.remove_bucket(user, bucket)
+        return {"dry_run": dry, "removed": was, "expenses_back_in_personal": moved}
 
     return _run(lambda: _run_write(arguments, run))
 
@@ -177,6 +244,46 @@ TOOLS = [
         ),
         scope=BUDGET,
         run=_remove,
+        read_only=False,
+        destructive=True,
+        idempotent=True,
+    ),
+    Tool(
+        name="save_named_budget",
+        title="Add or change a budget by name",
+        description="A budget of the user's own beside the personal one, such as Business or "
+        "Wedding: a figure for every month (period month) or one total (period total), or no "
+        "figure, only a place to keep those costs apart. The same name changes it: only "
+        "what is sent changes, and the answer says what it was before. Put an expense in it "
+        "with budget on add_expense or update_item. " + NAMED_RULE + " Only the user sees "
+        "it. closed true keeps it and its costs but offers it nowhere. dry_run previews.",
+        input_schema=_schema(
+            {
+                "name": {"type": "string", "description": "40 letters at most"},
+                "new_name": {"type": "string"},
+                "period": {"type": "string", "enum": ["month", "total"]},
+                "amount": {"type": "number"},
+                "no_amount": {"type": "boolean", "description": "Take the figure away"},
+                "currency": {"type": "string", "description": "Default: the home currency"},
+                "closed": {"type": "boolean"},
+                "dry_run": DRY_RUN,
+            },
+            ("name",),
+        ),
+        scope=BUDGET,
+        run=_save_named,
+        read_only=False,
+        idempotent=True,
+    ),
+    Tool(
+        name="remove_named_budget",
+        title="Remove a budget by name",
+        description="Remove one of the user's own budgets by name. Its expenses are kept "
+        "and count in the personal budget again; the answer says how many. To keep them "
+        "apart but stop using it, close it with save_named_budget instead. dry_run previews.",
+        input_schema=_schema({"name": {"type": "string"}, "dry_run": DRY_RUN}, ("name",)),
+        scope=BUDGET,
+        run=_remove_named,
         read_only=False,
         destructive=True,
         idempotent=True,
