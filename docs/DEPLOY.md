@@ -353,11 +353,70 @@ connector, to research a trip and save the findings (`save_finding`,
 passes (the `deploy` job in `.github/workflows/ci.yml`). It connects as
 `travel-deploy`, whose key can only run `deploy/travel-deploy.sh`: back up,
 move to the tested commit, rebuild, check health. Details of each run are in
-`/var/log/travel-deploy.log` on the droplet (Actions logs are public). If a
-deploy fails, fix it with a new push; it doesn't roll back by itself, because
-migrations may have run. To pause deploys, delete the repo's `DEPLOY_HOST`
-variable. After changing `travel-deploy.sh` itself, run
-`setup-shared-droplet.sh` again to install it.
+`/var/log/travel-deploy.log` on the droplet (Actions logs are public). To pause
+deploys, delete the repo's `DEPLOY_HOST` variable. After changing
+`travel-deploy.sh` itself, run `setup-shared-droplet.sh` again to install it.
+
+### Updates without downtime
+
+Between the host's Caddy and the app sits a small second Caddy, the gate
+(`deploy/gate/Caddyfile`, about 15 MB of memory). An update goes like this:
+
+1. The new version is built while the running one answers.
+2. It starts next to the running one and migrates the database. The gate
+   sends each visit to a copy that answers, and tries the other when one
+   refuses.
+3. Once the new one answers `/healthz`, the old one finishes what it is doing
+   and stops.
+
+Two cases stop the old version first. The gate then holds visits, forms
+included, for up to 30 seconds, which is normally enough, and shows a "back in
+a minute" page after that:
+
+- a migration the running code can't work beside: something removed, renamed
+  or altered, or a new column that must be filled and has no `db_default`.
+  `python manage.py migration_safety` says which, and the deploy asks it. A
+  change that only adds (a table, a column that may be empty or has a
+  `db_default`, an index) never needs it;
+- less than 400 MB of free memory, since two copies run for a few seconds
+  (one takes about 300 MB).
+
+If the new version doesn't come up, the previous one keeps answering (or is
+started again), its image gets its name back and the checkout returns to its
+commit, so the next push starts clean. The deploy job fails and the log says
+why. Migrations that already ran stay: the ones that run beside the old code
+are harmless to it, and for the others the backup taken at the start of the
+deploy is in `BACKUP_DIR`. The previous image is also kept as
+`travel-web:previous` until the next deploy.
+
+One thing can still slip through: a form sent in the very instant the old
+copy shuts down, while both its workers are busy, gets the waiting page.
+
+**Switching an existing droplet to this, once.** Until then updates work as
+before, with the pause. Run the setup script again; it rewrites
+`docker-compose.override.yml`, starts the gate and installs the new deploy
+script. The app is down for about a minute, for the last time:
+
+```sh
+scp deploy/setup-shared-droplet.sh <user>@<ip>:
+ssh -t <user>@<ip> sudo bash setup-shared-droplet.sh
+```
+
+To go back: put the old override back (the app on the port, no gate) and
+`docker compose up -d`; the deploy script works with or without a gate.
+
+```sh
+cd /opt/travel
+sudo tee docker-compose.override.yml > /dev/null <<'EOF'
+services:
+  web:
+    ports:
+      - "127.0.0.1:8001:8000"
+  caddy:
+    profiles: ["bundled-caddy"]
+EOF
+sudo docker compose up -d --remove-orphans
+```
 
 By hand:
 

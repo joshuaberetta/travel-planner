@@ -1,0 +1,51 @@
+# The gate: a small Caddy between the outside and the app, on the shared
+# droplet (deploy/setup-shared-droplet.sh). During an update two copies of
+# the app run for a moment; the gate sends each request to one that answers
+# and tries again when one refuses, so nobody sees the swap. When no copy
+# answers for a while, it shows a short "back in a minute" page instead of
+# an error.
+{
+	auto_https off
+}
+
+:8080 {
+	reverse_proxy {
+		# Every running copy of the app, looked up fresh.
+		dynamic a web 8000 {
+			refresh 1s
+			dial_timeout 1s
+		}
+		lb_policy round_robin
+		# A copy that isn't listening yet, or has just stopped: wait and try another.
+		lb_try_duration 30s
+		lb_try_interval 250ms
+		# Forms wait too, not only page views. Nothing has been sent to the app
+		# when no copy is up or one refuses, so trying again repeats nothing.
+		lb_retry_match {
+			method GET HEAD POST PUT PATCH DELETE OPTIONS
+		}
+		# The host's Caddy already wrote these. Pass them on as they came, so the
+		# app still sees the visitor's address and that the visit was over HTTPS.
+		header_up X-Forwarded-For {header.X-Forwarded-For}
+		header_up X-Forwarded-Proto {header.X-Forwarded-Proto}
+		header_up X-Forwarded-Host {header.X-Forwarded-Host}
+	}
+	handle_errors {
+		header Retry-After 30
+		header Cache-Control no-store
+		header Content-Type "text/html; charset=utf-8"
+		respond <<HTML
+			<!doctype html>
+			<html lang="en">
+			<meta charset="utf-8">
+			<meta name="viewport" content="width=device-width, initial-scale=1">
+			<meta http-equiv="refresh" content="15">
+			<title>Back in a minute</title>
+			<body style="font: 1.1rem/1.5 system-ui, sans-serif; max-width: 30rem; margin: 20vh auto; padding: 0 1.5rem; color: #1e1b16; background: #f6f1e7">
+			<h1 style="font-size: 1.5rem">Back in a minute</h1>
+			<p>We're updating. This page tries again by itself. If you were saving something, check that it went through.</p>
+			</body>
+			</html>
+			HTML 503
+	}
+}
