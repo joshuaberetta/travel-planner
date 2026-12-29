@@ -418,3 +418,37 @@ def searched(target: Target, found: int, error: str = "") -> None:
 
 def where(h: Happening) -> str:
     return f"{h.city}, {countries.name(h.country)}"
+
+
+def export_for(user) -> dict:
+    """The person's part of What's on, for the account export: what they put
+    up, what they said they'd join and what they reported. For someone else's
+    event, only what and when it is: not who else is going."""
+
+    def line(h: Happening) -> dict:
+        return {"title": h.title, "city": h.city, "country": h.country, "from": h.starts}
+
+    added = Happening.objects.filter(added_by=user)
+    going = HappeningGoing.objects.filter(user=user).select_related("happening")
+    reports = HappeningReport.objects.filter(reporter=user).select_related("happening")
+    return {
+        "events_added": [
+            line(h)
+            | {
+                "until": h.ends,
+                "time": h.time,
+                "kind": h.kind,
+                "about": h.summary,
+                "where": h.venue,
+                "price": h.price,
+                "link": h.url,
+                "organised_by": h.organiser,
+                "seen_by": h.audience,
+                "hidden": h.hidden,
+                "added": h.created,
+            }
+            for h in added
+        ],
+        "events_joining": [line(g.happening) | {"said": g.created} for g in going],
+        "events_reported": [line(r.happening) | {"reported": r.created} for r in reports],
+    }

@@ -9,6 +9,8 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
 from . import (
+    assistant,
+    board,
     bucket,
     budgets,
     claims,
@@ -20,9 +22,12 @@ from . import (
     loans,
     notes,
     now,
+    starred,
     tips,
+    whatson,
 )
 from .models import (
+    AgentAllowance,
     AgentRun,
     Audience,
     Booking,
@@ -32,6 +37,7 @@ from .models import (
     Expense,
     Finding,
     Follow,
+    Invite,
     KnownPerson,
     KnownPlace,
     Person,
@@ -43,9 +49,14 @@ from .models import (
     Subscription,
     Trip,
 )
+from .models_assistant import TripAsk
+from .models_bucket import AdventureReport
+from .models_guides import DecisionResearch, GuideRequest
+from .models_push import PushSubscription
+from .models_whatson import AffiliateClick, OnboardingEmail, Provider
 
 # Secrets that stay out of the file even though they're the user's own.
-SECRET_FIELDS = {"calendar_key"}
+SECRET_FIELDS = {"calendar_key", "follow_token"}
 
 
 def _rows(qs) -> list[dict]:
@@ -116,7 +127,171 @@ def export(user) -> dict:
         **claims.export_for(user),
         **budgets.export_for(user),
         **loans.export_for(user),
+        "handoff_boards": board.export_for(user),
+        "assistant_conversations": assistant.export_for(user),
+        "starred_lists": starred.export_for(user),
+        **whatson.export_for(user),
+        **_the_rest(user),
     }
+
+
+def _the_rest(user) -> dict:
+    """Small records of what the person did, or was sent, that no part of the
+    app has an export of its own for."""
+    provider = Provider.objects.filter(user=user).first()
+    allowance = AgentAllowance.objects.filter(user=user).first()
+    return {
+        "invites_sent": [
+            {"to": i.email, "sent": i.created, "accepted": i.accepted_at}
+            for i in Invite.objects.filter(inviter=user)
+        ],
+        "guides_asked_for": [
+            {"city": g.city, "country": g.country, "season": g.season, "asked": g.created}
+            for g in GuideRequest.objects.filter(user=user)
+        ],
+        "decision_research": [
+            {
+                "decision": r.decision.title,
+                "status": r.status,
+                "summary": r.summary,
+                "asked": r.created,
+            }
+            for r in DecisionResearch.objects.filter(user=user).select_related("decision")
+        ],
+        "assistant_in_group_trips": [
+            {
+                "trip": a.trip.title,
+                "asked": a.message.body,
+                "answer": a.reply.body if a.reply and not a.reply.deleted_at else "",
+                "at": a.started,
+            }
+            for a in TripAsk.objects.filter(asker=user).select_related("trip", "message", "reply")
+        ],
+        # Without the note, which whoever runs the site wrote for themselves.
+        "research_allowance": {
+            "monthly_budget_usd": allowance.monthly_budget_usd,
+            "extra_usd": allowance.extra_usd,
+            "paused": allowance.paused,
+        }
+        if allowance
+        else None,
+        "emails_for_new_accounts": [
+            {"which": e.step, "sent": e.sent} for e in OnboardingEmail.objects.filter(user=user)
+        ],
+        "partner_links_opened": [
+            {
+                "kind": c.kind,
+                "partner": c.partner,
+                "country": c.country,
+                "days_ahead": c.days_ahead,
+                "at": c.created,
+            }
+            for c in AffiliateClick.objects.filter(user=user)
+        ],
+        "organiser_account": {
+            "name": provider.name,
+            "website": provider.website,
+            "created": provider.created,
+            "featured_events_bought": [
+                {
+                    "event": p.title,
+                    "days": p.days,
+                    "until": p.featured_until,
+                    "amount": p.amount,
+                    "currency": p.currency,
+                    "bought": p.created,
+                }
+                for p in provider.purchases.all()
+            ],
+        }
+        if provider
+        else None,
+        "adventures_reported": [
+            {"adventure": r.adventure.title, "reason": r.reason, "reported": r.created}
+            for r in AdventureReport.objects.filter(reporter=user).select_related("adventure")
+        ],
+        # The device's name, never its address or keys.
+        "devices_with_notifications": [
+            {"device": d.device, "since": d.created}
+            for d in PushSubscription.objects.filter(user=user)
+        ],
+    }
+
+
+# Where each kind of record that belongs to an account, or names one, is in the
+# file. A new model that points at an account goes here or on NOT_EXPORTED: a
+# test asks for it (test_export).
+EXPORTED = {
+    "Adventure": "bucket_list",
+    "AdventureInterest": "bucket_list",
+    "AdventureReport": "adventures_reported",
+    "AffiliateClick": "partner_links_opened",
+    "AgentAllowance": "research_allowance",
+    "AgentRun": "research_runs",
+    "AssistantChat": "assistant_conversations",
+    "Audience": "groups",
+    "Block": "group_trips",
+    "Board": "handoff_boards",
+    "Booking": "bookings",
+    "Bucket": "named_budgets",
+    "Budget": "budgets",
+    "Change": "change_history",
+    "Claim": "insurance_claims",
+    "ClaimFile": "insurance_claims",
+    "CurrentPlace": "current_city",
+    "Decision": "undecided_plans",
+    "DecisionResearch": "decision_research",
+    "DecisionShare": "comparing_options_together",
+    "Draft": "drafts",
+    "Expense": "expenses",
+    "Finding": "to_do",
+    "Follow": "following",
+    "GuideRequest": "guides_asked_for",
+    "Happening": "events_added",
+    "HappeningGoing": "events_joining",
+    "HappeningReport": "events_reported",
+    "IdeaRequest": "bucket_list",
+    "InsurancePolicy": "insurance_policy",
+    "Invite": "invites_sent",
+    "KnownPerson": "people_i_know",
+    "Loan": "loans",
+    "MessageReport": "group_trips",
+    "NoteRecipient": "travel_note_people",
+    "OnboardingEmail": "emails_for_new_accounts",
+    "OptionPreference": "comparing_options_together",
+    "OptionSuggestion": "comparing_options_together",
+    "Person": "people",
+    "PlaceList": "starred_lists",
+    "Priority": "undecided_plans",
+    "Profile": "profile",
+    "Provider": "organiser_account",
+    "PushSubscription": "devices_with_notifications",
+    "StayPermit": "stay_limits",
+    "Subscription": "subscription",
+    "Tip": "tips",
+    "TipRequest": "questions_asked",
+    "TravelNote": "travel_notes_sent",
+    "Trip": "trips",
+    "TripAsk": "assistant_in_group_trips",
+    "TripCost": "group_costs",
+    "TripIdea": "group_trips",
+    "TripMember": "group_trips",
+    "TripMessage": "group_trips",
+    "TripReceipt": "group_costs",
+    "TripStop": "group_trips",
+    "TripTask": "group_trips",
+    "VisitedCity": "travel_history",
+    "VisitedCountry": "travel_history",
+}
+NOT_EXPORTED = {
+    "Overlap": "worked out again from the stays, which are in the file",
+    "PlaceGuide": "a guide everyone reads; it only notes whose assistant sent it in",
+    "PotLabel": "a shared pot's label; the ones on the person's costs are with those costs",
+    "Proposal": "the site's own office records, which note who decided",
+    "TestSignIn": "sign-in links for the made-up test accounts",
+    "TestSwitch": "a setting of the site, which notes who changed it",
+    "TripProposal": "a suggestion to a whole group trip, which notes who answered it",
+}
 
 
 @transaction.atomic

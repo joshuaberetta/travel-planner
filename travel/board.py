@@ -753,3 +753,54 @@ def threads(user) -> list[dict]:
 
 def changes(board: Board, most: int = 30) -> list[BoardChange]:
     return list(board.changes.all()[:most])
+
+
+# --- The account export --------------------------------------------------------
+
+CARD_ROW = (
+    "title", "details", "need", "place", "starts", "ends", "waiting_on", "status", "picked_by",
+    "created", "updated",
+)  # fmt: skip
+OFFER_ROW = (
+    "vendor", "channel", "contact", "status", "price", "currency", "terms", "valid_until",
+    "reference", "notes", "dropped_why", "starts_at", "ends_at", "tz", "asked_on", "last_heard",
+    *flex.PARTS, "checks", "created", "updated",
+)  # fmt: skip
+
+
+def export_for(user) -> list[dict]:
+    """The person's boards, with everything written on them. What came in by
+    the link is the outside party's text, and says so. The link itself is not
+    here: only a hash of it is kept, and that stays out too."""
+
+    def by(row) -> dict:
+        outside = row.author == Party.GUEST
+        return {"written_by": row.author, "outside_party": outside, "came_in_by": row.via}
+
+    def said(row, fields) -> dict:
+        return {f: getattr(row, f) for f in fields} | by(row)
+
+    boards = Board.objects.filter(owner=user).select_related("trip")
+    return [
+        {
+            "name": b.name,
+            "trip": b.trip.title if b.trip_id else "",
+            "assistant": b.assistant_name,
+            "outside_party": b.guest_name,
+            "link_expires": b.expires_at,
+            "paused": b.paused,
+            "closed": b.closed_at,
+            "created": b.created,
+            "cards": [
+                said(c, CARD_ROW)
+                | {
+                    "trip": c.trip.title if c.trip_id else "",
+                    "offers": [said(o, OFFER_ROW) for o in c.offers.all()],
+                    "comments": [said(m, ("text", "created")) for m in c.comments.all()],
+                }
+                for c in b.cards.select_related("trip").prefetch_related("offers", "comments")
+            ],
+            "history": [said(h, ("what", "created")) for h in b.changes.all()],
+        }
+        for b in boards.prefetch_related("changes")
+    ]
