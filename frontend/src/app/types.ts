@@ -109,6 +109,10 @@ export interface FeedEvent {
   category: Category;
   status: Status;
   url: string | null;
+  /** A booking at its own time, not an event of a stay. */
+  booking?: boolean;
+  /** Checking in or out, picking up or returning. */
+  handover?: boolean;
 }
 
 export interface Feed { people: FeedPerson[]; stays: FeedStay[]; events: FeedEvent[] }

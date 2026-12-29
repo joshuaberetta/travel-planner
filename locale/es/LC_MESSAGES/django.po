@@ -1858,6 +1858,10 @@ msgstr "Azerbaiyán"
 msgid "Back to the app"
 msgstr "Volver a la aplicación"
 
+#: travel/views.py
+msgid "Back to the standard view."
+msgstr "De vuelta a la vista estándar."
+
 #: templates/404.html templates/500.html
 msgid "Back to your timeline"
 msgstr "Volver a tu cronología"
@@ -7157,6 +7161,10 @@ msgstr "Guardado. Los recordatorios parten de este día."
 msgid "Saved. Those come first from now on."
 msgstr "Guardado. A partir de ahora saldrán primero."
 
+#: travel/views.py
+msgid "Saved. Your plans open like this from now on."
+msgstr "Guardado. Tus planes se abrirán así a partir de ahora."
+
 #: travel/views_history.py
 #, python-format
 msgid "Saved: %(names)s."
@@ -8042,6 +8050,10 @@ msgstr "Esa conversación ya no existe. Empieza una nueva."
 #: travel/views_bucket.py travel/views_starred.py
 msgid "That didn't work."
 msgstr "Eso no funcionó."
+
+#: travel/views.py
+msgid "That didn't work. Reload the page and try again."
+msgstr "No ha funcionado. Recarga la página e inténtalo de nuevo."
 
 #: travel/notes.py
 msgid "That doesn't look like an email address."

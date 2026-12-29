@@ -25,6 +25,11 @@
  "+ Stay": "+ Séjour",
  "+ Step": "+ Étape",
  "+ Trip": "+ Voyage",
+ "+{n} more": {
+  "many": "+{n} autres",
+  "one": "+{n} autre",
+  "other": "+{n} autres"
+ },
  "14, 7 and 2 days before, and on the day. A reminder never names the claim, a clinic or an amount.": "14, 7 et 2 jours avant, puis le jour même. Un rappel ne mentionne jamais la demande, une clinique ni un montant.",
  "3 months##button": "3 mois",
  "<a>Add your first stay</a>: where you'll be and when. Rough dates are fine.": "<a>Ajoutez votre premier séjour</a> : où vous serez, et quand. Des dates approximatives suffisent.",
@@ -201,6 +206,7 @@
  "Already paid back here: {amount} {home}.": "Déjà remboursé ici : {amount} {home}.",
  "Also count costs that are paid back to me: they are this budget's own costs": "Compter aussi les dépenses qui me sont remboursées : ce sont les dépenses propres de ce budget",
  "Also recommended by {names}": "Aussi recommandé par {names}",
+ "Also show": "Afficher aussi",
  "Also stays of people you follow, as they share them with you.": "Les séjours des personnes que vous suivez aussi, tels qu’elles les partagent avec vous.",
  "Also titles, events and who you're with.": "Aussi les titres, les événements et avec qui vous êtes.",
  "Also your bookings with their references.": "Vos réservations aussi, avec leurs références.",
@@ -271,6 +277,7 @@
  "Away from the crowds": "Loin de la foule",
  "Back": "Retour",
  "Back in play": "Remettre en jeu",
+ "Back to the standard view": "Revenir à la vue standard",
  "Based near here": "Vivent près d'ici",
  "Based there from": "Y vit depuis le",
  "Based where you're going": "Installés là où vous allez",
@@ -517,6 +524,7 @@
  "Each thing counts in the month it is for, whichever way the list below is read.": "Chaque dépense compte dans le mois auquel elle correspond, quelle que soit la façon de lire la liste ci-dessous.",
  "Each thing counts in the months it is for: rent paid ahead in the months you live there, a year's subscription a twelfth a month, a place to stay over its nights. Give an expense the days it is for to spread it.": "Chaque chose compte dans les mois qu'elle concerne : un loyer payé d'avance dans les mois où vous y vivez, un abonnement annuel un douzième par mois, un hébergement sur ses nuits. Donnez à une dépense les jours qu'elle concerne pour la répartir.",
  "Earlier": "Plus tôt",
+ "Earlier people": "Personnes précédentes",
  "Early check-in and late checkout": "Arrivée anticipée et départ tardif",
  "Easy on the budget": "Doux pour le budget",
  "Edit": "Modifier",
@@ -548,6 +556,7 @@
  "Every paid plan includes research by the assistant each month: your upcoming trips, adventures on your bucket list, and ideas. If you use it up before the 1st, a pack of extra research keeps it going. It doesn't expire.": "Chaque formule payante comprend des recherches de l’assistant chaque mois : vos prochains voyages, les aventures de votre liste d’envies et des idées. Si vous les épuisez avant le 1er, un lot de recherches supplémentaires permet de continuer. Il n’expire pas.",
  "Every place": "Tous les lieux",
  "Everyone": "Tout le monde",
+ "Everyone ({n})": "Tout le monde ({n})",
  "Everyone else is only counted, never named: {n} travellers in all.": {
   "many": "Tous les autres sont seulement comptés, jamais nommés : {n} voyageurs en tout.",
   "one": "Tous les autres sont seulement comptés, jamais nommés : {n} voyageur en tout.",
@@ -670,6 +679,7 @@
  "Here till Friday, coffee?": "Ici jusqu’à vendredi, un café ?",
  "Hi {name},": "Bonjour {name},",
  "Hidden": "Masqué",
+ "Hidden:": "Masqué :",
  "Hide list": "Masquer la liste",
  "History": "Historique",
  "Home": "Accueil",
@@ -781,6 +791,7 @@
  "Leaderboard": "Classement",
  "Leave a tip of your own": "Laisser un conseil",
  "Leave empty if it doesn't renew.": "Laissez vide s’il ne se renouvelle pas.",
+ "Leave out {name}": "Retirer {name}",
  "Leave the amount empty to only keep these costs apart.": "Laissez le montant vide pour seulement tenir ces dépenses à part.",
  "Leave this": "Quitter",
  "Leave this pot": "Quitter ce pot",
@@ -841,6 +852,7 @@
  "Make my follow link": "Créer mon lien pour me suivre",
  "Make the board and its link": "Créer le tableau et son lien",
  "Make the list": "Créer la liste",
+ "Make this my default": "Garder cette vue par défaut",
  "Make view-only": "Passer en lecture seule",
  "Make “{title}” private again? Everyone else loses access at once. What was written is kept and comes back if you share it again.": "Rendre « {title} » à nouveau privé ? Toutes les autres personnes perdent l’accès immédiatement. Ce qui a été écrit est conservé et revient si vous le partagez à nouveau.",
  "Makes a stay of your own with this place and these dates. Only you see it until you share it.": "Crée un séjour à vous avec ce lieu et ces dates. Il reste visible par vous uniquement tant que vous ne le partagez pas.",
@@ -897,6 +909,7 @@
  "More options": "Plus d'options",
  "More past bookings": "Plus de réservations passées",
  "More past trips": "Plus de voyages passés",
+ "More people": "Personnes suivantes",
  "More research": "Plus de recherches",
  "More →": "Suite →",
  "Most could go to {typical} {currency}.": "La plupart pourraient aller jusqu’à {typical} {currency}.",
@@ -977,7 +990,6 @@
  "No receipt attached.": "Aucun reçu joint.",
  "No receipt yet. A claim usually needs one.": "Pas encore de reçu. Une demande en exige généralement un.",
  "No stay today and no home base on your <a>profile</a>: nothing is shown.": "Aucun séjour aujourd’hui et pas de point d’attache dans votre <a>profil</a> : rien n’est affiché.",
- "No stays match these filters.": "Aucun séjour ne correspond à ces filtres.",
  "No stays to add yet. <a>Add a stay</a> first.": "Aucun séjour à ajouter pour l’instant. <a>Ajoutez d’abord un séjour</a>.",
  "No stays yet": "Pas encore de séjour",
  "No stays yet. <a>Add one</a>.": "Pas encore de séjour. <a>Ajoutez-en un</a>.",
@@ -994,6 +1006,7 @@
  "No upcoming stays.": "Aucun séjour à venir.",
  "No upcoming trips. <a>Start one</a>.": "Aucun voyage à venir. <a>Créez-en un</a>.",
  "No way to reach them noted yet": "Aucun moyen de les joindre noté pour l'instant",
+ "Nobody by that name.": "Personne à ce nom.",
  "Nobody follows you at Location level or above yet, so nobody else sees this.": "Personne ne vous suit encore au niveau Lieu ou au-dessus : vous seul voyez ceci.",
  "Nobody follows you at Location level or above yet, so the open ones are seen by no one": "Personne ne vous suit encore au niveau Lieu ou au-dessus : personne ne voit celles qui sont ouvertes",
  "Nobody follows you yet.": "Personne ne vous suit pour l’instant.",
@@ -1101,6 +1114,7 @@
  "Nothing to look up yet. <a>Add a stay</a>, or a home base in <b>your profile</b>, and what's on there shows up here.": "Rien à rechercher pour l'instant. <a>Ajoutez un séjour</a>, ou un point d'attache dans <b>votre profil</b>, et ce qui s'y passe apparaîtra ici.",
  "Nothing to rank yet. Tick the countries you've been to on <a>Where you've been</a>.": "Rien à classer pour l’instant. Cochez les pays où vous êtes allé dans <a>Vos lieux visités</a>.",
  "Nothing to show today.": "Rien à afficher aujourd’hui.",
+ "Nothing to show with these choices.": "Rien à afficher avec ces choix.",
  "Nothing undecided.": "Rien à décider.",
  "Nothing was saved. If it is another expense, save again to keep both.": "Rien n'a été enregistré. S'il s'agit d'une autre dépense, enregistrez de nouveau pour garder les deux.",
  "Nothing yet": "Rien pour l'instant",
@@ -1163,6 +1177,7 @@
  "Only me": "Moi seulement",
  "Only mine": "Rien qu'à moi",
  "Only the first {receiptsLeft} will be kept.": "Au-delà de {receiptsLeft}, les images ne seront pas conservées.",
+ "Only these": "Seulement",
  "Only where I've been": "Seulement ceux que j’ai visités",
  "Only you": "Vous uniquement",
  "Only you see it for now: friends see your tips once you share your list on <a>Been there</a>.": "Pour l’instant, il n’est visible que par vous : vos amis verront vos conseils quand vous partagerez votre liste sur <a>Lieux visités</a>.",
@@ -1237,6 +1252,7 @@
  "Payments are handled by Paddle, our reseller, who also handles tax and invoices. Cancel any time from <a>your plan</a>.": "Les paiements sont gérés par Paddle, notre revendeur, qui s’occupe aussi des taxes et des factures. Résiliez à tout moment depuis <a>votre formule</a>.",
  "People": "Personnes",
  "People I know, by place": "Personnes que je connais, par lieu",
+ "People I'll be near": "Les personnes près de moi bientôt",
  "People and invitations": "Personnes et invitations",
  "People in this pot": "Personnes dans ce pot",
  "People on this trip": "Personnes sur ce voyage",
@@ -1246,6 +1262,7 @@
  "People you invite will see": "Les personnes que vous invitez verront",
  "People you let follow you can read it.": "Les personnes que vous laissez vous suivre peuvent le lire.",
  "People you let follow you can see your countries and cities and compare them with theirs. Never your notes or years.": "Les personnes que vous laissez vous suivre peuvent voir vos pays et vos villes et les comparer aux leurs. Jamais vos notes ni les années.",
+ "People, ideas, what is over and kinds are kept, on all your devices. Dates and searches are not.": "Les personnes, les idées, le passé et les types sont gardés, sur tous vos appareils. Pas les dates ni les recherches.",
  "Periods": "Périodes",
  "Permits": "Permis",
  "Personal": "Personnel",
@@ -1422,6 +1439,8 @@
  "Search": "Rechercher",
  "Search a city, venue or address…": "Chercher une ville, un lieu ou une adresse…",
  "Search for a place and pick one from the list.": "Cherchez un lieu et choisissez-en un dans la liste.",
+ "Search people by name": "Rechercher une personne par son nom",
+ "Search people…": "Rechercher une personne…",
  "Search stays by title or place": "Chercher des séjours par titre ou lieu",
  "Search stays…": "Chercher des séjours…",
  "Search your list by title, place or notes": "Chercher dans votre liste par titre, lieu ou notes",
@@ -1502,12 +1521,18 @@
  "Show only": "Afficher seulement",
  "Show this at the desk": "Montrez ceci à l’accueil",
  "Show this city": "Afficher cette ville",
+ "Show {n} ideas": {
+  "many": "Afficher {n} idées",
+  "one": "Afficher {n} idée",
+  "other": "Afficher {n} idées"
+ },
+ "Show {n} past": "Afficher le passé ({n})",
+ "Show {what}": "Afficher : {what}",
  "Showing {shown} of {n} stays": {
   "many": "{shown} séjours affichés sur {n}",
   "one": "{shown} séjour affiché sur {n}",
   "other": "{shown} séjours affichés sur {n}"
  },
- "Showing {shown} of {total} people to fit this screen.": "{shown} personnes sur {total} affichées pour tenir sur cet écran.",
  "Shown": "Affiché",
  "Shown on any list you share, and to friends who can see where you've been.": "Affichée sur toute liste que vous partagez, et aux amis qui peuvent voir où vous êtes allé.",
  "Sign in": "Se connecter",
@@ -1851,6 +1876,7 @@
  "What goes in": "Ce qu’il contient",
  "What happened": "Ce qui s’est passé",
  "What has to be looked into before a place is chosen. Each place then shows what was found, with where it was read, or that nobody has checked yet.": "Ce qu'il faut examiner avant de choisir un hébergement. Chaque hébergement indique ensuite ce qui a été trouvé, avec l'endroit où cela a été lu, ou que personne n'a encore vérifié.",
+ "What is over": "Ce qui est passé",
  "What it costs": "Ce que ça coûte",
  "What it will cost": "Ce que cela coûtera",
  "What kind": "Type de conseil",
@@ -1933,6 +1959,7 @@
  "Who you're comparing with": "Avec qui vous comparez",
  "Who's in": "Qui vient",
  "Whoever opens it sees your name and can ask to follow you; someone new makes a free account first. Nobody sees anything until you approve them here and choose what they see.": "Quiconque l'ouvre voit votre nom et peut demander à vous suivre ; une nouvelle personne crée d'abord un compte gratuit. Personne ne voit rien tant que vous ne l'avez pas approuvé ici en choisissant ce qu'il voit.",
+ "Whose plans to show": "Projets à afficher",
  "Why": "Pourquoi",
  "Why (optional)": "Pourquoi (facultatif)",
  "Why this one <small>(optional)</small>": "Pourquoi celle-ci <small>(facultatif)</small>",
@@ -1978,6 +2005,7 @@
  "Yes": "Oui",
  "Yes, send them": "Oui, envoyez-les",
  "You": "Vous",
+ "You + {n}": "Vous + {n}",
  "You and your friends": "Vous et vos proches",
  "You and {name}": "Vous et {name}",
  "You approve each message. Vagemo writes to the people in the plan, in their language, and brings back dates and prices.": "Vous approuvez chaque message. Vagemo écrit aux personnes du programme, dans leur langue, et vous rapporte dates et prix.",
@@ -2355,6 +2383,7 @@
  "{count} · {both} in common · {new_to_me} new to you": "{count} · {both} en commun · {new_to_me} à découvrir pour vous",
  "{days} of {limit} in any 180": "{days} sur {limit} par période de 180 jours",
  "{first} to {last} of {total}": "{first} à {last} sur {total}",
+ "{from}–{to} of {n} people": "{from}–{to} sur {n} personnes",
  "{given} of {of} have set a budget.": "{given} personnes sur {of} ont fixé un budget.",
  "{given} of {total}: {gap} left": "{given} sur {total} : il reste {gap}",
  "{given} of {total}: {gap} too much": "{given} sur {total} : {gap} de trop",
@@ -2496,6 +2525,11 @@
   "one": "{n} ami",
   "other": "{n} amis"
  },
+ "{n} ideas": {
+  "many": "{n} idées",
+  "one": "{n} idée",
+  "other": "{n} idées"
+ },
  "{n} ideas decided": {
   "many": "{n} idées tranchées",
   "one": "{n} idée tranchée",
@@ -2572,6 +2606,7 @@
   "one": "{n} option, à décider",
   "other": "{n} options, à décider"
  },
+ "{n} past": "{n} au passé",
  "{n} people": {
   "many": "{n} personnes",
   "one": "{n} personne",
@@ -2652,6 +2687,11 @@
   "one": "{n} tâche faite",
   "other": "{n} tâches faites"
  },
+ "{n} things": {
+  "many": "{n} éléments",
+  "one": "{n} élément",
+  "other": "{n} éléments"
+ },
  "{n} things here": {
   "many": "{n} éléments ici",
   "one": "{n} élément ici",
@@ -2666,6 +2706,11 @@
   "many": "{n} points à regarder, les plus pressants en premier.",
   "one": "{n} point à regarder, le plus pressant en premier.",
   "other": "{n} points à regarder, les plus pressants en premier."
+ },
+ "{n} things, open the list": {
+  "many": "{n} éléments, ouvrir la liste",
+  "one": "{n} élément, ouvrir la liste",
+  "other": "{n} éléments, ouvrir la liste"
  },
  "{n} upcoming stays of yours are set to “Only me”, so nobody following you sees them.": {
   "many": "{n} de vos séjours à venir sont réglés sur « Moi uniquement » : personne parmi vos abonnés ne les voit.",

@@ -392,6 +392,8 @@ class Profile(models.Model):
     push_off = models.JSONField(
         default=list, blank=True, help_text="Kinds of notification switched off (travel/push.py)."
     )
+    # What the timeline and the other plans views open with (travel/plans_view.py).
+    plans_view = models.JSONField(default=dict, blank=True, editable=False)
     # {"money": true}: features put in the menu or left out of it, and the
     # ones this person was invited to (travel/switches.py).
     menu = models.JSONField(default=dict, blank=True, editable=False)

@@ -8,7 +8,8 @@
    (?decide=<code>&option=<id>): that option's route is drawn dotted, joined to
    the fixed stays either side of it. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { countStays, FilterBar, filterFeed, useFilters } from "@/components/filters";
+import { FilterBar, NothingShown, usePlans } from "@/components/filters";
+import { countStays, viewFeed } from "@/components/plansview";
 import { Icon } from "@/components/Icon";
 import { DecideSwitch } from "@/components/DecideSwitch";
 import type { PlansFeed } from "@/components/DecideTypes";
@@ -37,8 +38,9 @@ interface Base { id: number; name: string; where: string; lat: number; lng: numb
 
 export default function MapPage({ feed, bases = [] }: { feed: PlansFeed; bases?: Base[] }) {
   const [withBases, setWithBases] = useState(true);
-  const [filters, setFilters] = useFilters();
-  const shown = useMemo(() => filterFeed(feed, filters), [feed, filters]);
+  const plans = usePlans("map", feed, feed.saved);
+  const { filters, ids, order } = plans;
+  const { shown, hidden, total } = useMemo(() => viewFeed(feed, filters, ids, order), [feed, filters, ids, order]);
   const people = useMemo(() => new Map(feed.people.map((p) => [p.id, p])), [feed.people]);
   const stays = useMemo(
     () => shown.stays.filter((s): s is Placed => !!s.place).sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id),
@@ -281,7 +283,7 @@ export default function MapPage({ feed, bases = [] }: { feed: PlansFeed; bases?:
   return (
     <>
       <h1 className="sr">{t("Map")}</h1>
-      <FilterBar people={feed.people} filters={filters} onChange={setFilters} shown={countStays(shown.stays)} total={countStays(feed.stays)} />
+      <FilterBar plans={plans} hidden={hidden} shown={countStays(shown.stays)} total={total} />
       <div className={`mapview${listOpen && stays.length ? " with-list" : ""}${day !== null ? " scrubbing" : ""}${deciding && option ? " deciding" : ""}`}>
         <WorldMap ref={map} pins={pins} arcs={arcs} movers={movers} countries={[...stays.map((s) => s.place.country), ...(option?.stops.map((s) => s.place.country) ?? [])]} inset={inset ?? undefined} hold={inset === null}
           selected={current ? placeKey(current) : null} onSelect={selectPin} label={t("Map of stays")}>
@@ -325,9 +327,9 @@ export default function MapPage({ feed, bases = [] }: { feed: PlansFeed; bases?:
           )}
           {stays.length === 0 && (
             <div className="map-note">
-              <p><strong>{feed.stays.length ? t("No stays match these filters.") : t("Nothing on the map yet.")}</strong></p>
+              <p>{feed.stays.length ? <NothingShown plans={plans} hidden={hidden} /> : <strong>{t("Nothing on the map yet.")}</strong>}</p>
               {feed.stays.length
-                ? <button type="button" className="button secondary small" onClick={() => setFilters({ person: [], category: [], status: [], start: "", end: "", overlapping: false, q: "" })}>{t("Clear filters")}</button>
+                ? null
                 : <a className="button small" href="/stays/new/">{t("Add your first stay")}</a>}
             </div>
           )}

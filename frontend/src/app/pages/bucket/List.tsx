@@ -2,7 +2,7 @@
    have opened or asked you along on. */
 import { around, Avatar, type Card, joining, length, When } from "@/components/BucketBits";
 import { useState } from "react";
-import { finds } from "@/components/filters";
+import { finds } from "@/components/plansview";
 import { Icon } from "@/components/Icon";
 import { Empty, PageHead } from "@/components/bits";
 import { PostButton } from "@/lib/router";
