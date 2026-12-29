@@ -64,7 +64,7 @@
 .provider-form { display: grid; gap: 0.4rem; max-width: 28rem; }
 .provider-form button { margin-top: 0.5rem; }
 .pv-points { padding-inline-start: 1.2rem; display: grid; gap: 0.4rem; margin-block: 1rem 1.5rem; }
-.pv-list { list-style: none; padding: 0; display: grid; gap: 0.6rem; }
+.pv-list { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
 .pv-event { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem 1.5rem; align-items: start; }
 .pv-event h3 { margin: 0 0 0.2rem; }
 .pv-event p { margin: 0; }
@@ -74,6 +74,6 @@
 .pv-counts dd:first-of-type { font-size: 1.4rem; font-weight: 700; line-height: 1.2; }
 .pv-feature { grid-column: 1 / -1; display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; }
 @media (max-width: 40rem) { .pv-event { grid-template-columns: 1fr; } }
-.board-inline { display: flex; gap: 0.5rem; align-items: center; }
+.board-inline { display: flex; flex-wrap: wrap; min-width: 0; max-width: 100%; gap: 0.5rem; align-items: center; }
 .office-letter { margin: 0.4rem 0; padding: 0.5rem 0.75rem; border: 1px dashed var(--line); border-radius: 6px; } .office-letter summary { font-weight: 600; cursor: pointer; }
 .office-acts input[type="search"] { min-width: 16rem; padding: 0.4rem 0.6rem; border: 1.5px solid var(--line); border-radius: 6px; background: var(--card); color: inherit; font: inherit; }

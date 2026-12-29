@@ -307,6 +307,18 @@ td.actions > * { margin-inline-end: 0.5rem; }
 :where(main) :where(select, textarea, input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]):not([type=hidden])) {
   font: inherit; padding: 0.5rem 0.7rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background-color: var(--card); color: var(--ink); max-width: 100%; }
 :where(main) :where(select, textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])):focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent); }
+/* iOS gives a date or time field that keeps its native look a minimum width of
+   its own and counts padding on top of it, whatever the page's CSS says, so it
+   sticks out of its card. Without the native look it sizes like any field; the
+   calendar still opens. Its value is centred there too. */
+input:is([type=date], [type=time], [type=datetime-local], [type=month]) { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+input::-webkit-date-and-time-value { min-height: 1.5em; margin: 0; text-align: start; }
+/* A long name, reference or link breaks rather than leaving its card, and a
+   list with long choices is no wider than the room it has. */
+:where(main, dialog) { overflow-wrap: break-word; }
+:where(main, dialog) :where(h1, h2, h3, code, .prose, .check, .booking-head strong, .people strong) { overflow-wrap: anywhere; }
+:where(main, dialog) :where(select) { min-width: 0; }
+:where(main, dialog) :where(label, p, .field):has(> select) { min-width: 0; max-width: 100%; }
 .form .field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.9rem; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 1rem; }
 .form label { font-weight: 600; font-size: 0.9rem; }
@@ -319,7 +331,7 @@ td.actions > * { margin-inline-end: 0.5rem; }
 .form .checks > div label { font-weight: normal; }
 .group-levels { border: 1px solid var(--line); border-radius: 5px; padding: 0.5rem 1rem 0; margin: 0 0 1rem; }
 .group-levels legend { font-weight: 600; font-size: 0.9rem; padding: 0 0.3rem; }
-.form-actions { display: flex; gap: 1rem; align-items: center; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
 .stay-lines { list-style: none; padding: 0; margin: 0.5rem 0 1rem; }
 .stay-lines li { display: flex; gap: 0.75rem; align-items: baseline; flex-wrap: wrap; padding: 0.3rem 0; margin: 0; }
 .stay-note { width: 100%; font: inherit; padding: 0.6rem 0.75rem; border: 1.5px solid var(--line); border-radius: 6px; background: var(--card); color: inherit; resize: vertical; }
@@ -423,14 +435,14 @@ form.add-place { margin-top: 1rem; border-top: 1px solid var(--line); padding-to
 .trip-card { display: block; color: inherit; text-decoration: none; }
 .trip-card { transition: box-shadow .15s, transform .15s; }
 .trip-card:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); }
-ol.legs { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+ol.legs { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 ol.legs .gap { padding-inline-start: 1rem; border-inline-start: 2px dashed var(--line); margin-inline-start: 1rem; }
 ol.legs .events { margin: 0.4rem 0 0; }
 .pick-list { display: grid; gap: 0.3rem; max-height: 24rem; overflow-y: auto; margin-bottom: 0.75rem; }
 .pick-list label { display: flex; gap: 0.5rem; align-items: baseline; }
 
 /* Bookings */
-ul.bookings { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+ul.bookings { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .booking-head { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
 .booking-head .spacer { flex: 1; }
 .booking .kind { width: 1.4rem; text-align: center; }
@@ -480,6 +492,7 @@ dl.levels dd { margin: 0; }
 /* Public nav and footer */
 .nav-public { display: flex; gap: 1rem; align-items: center; margin-inline-start: auto; }
 .nav-public a { color: var(--text); font-weight: 500; white-space: nowrap; }
+@media (max-width: 400px) { .nav-public { flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem 0.8rem; min-width: 0; } }
 .site-footer { text-align: center; margin-top: 2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; padding: 2rem 1rem 1.5rem; }
 .site-footer a { color: inherit; }
 .languages { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem 0.9rem; margin: 0.6rem 0 0; }
@@ -523,7 +536,9 @@ button.tick:hover { background: var(--ok-bg); border-color: transparent; color: 
 details.brief summary { cursor: pointer; font-weight: 600; }
 details.brief + details.brief { margin-top: 0.5rem; }
 details.brief h3 { font-size: 1rem; margin: 0.8rem 0 0.2rem; }
-.button, button.button, main form button[type=submit] { white-space: nowrap; }
+.button, button.button, main form button[type=submit] { white-space: nowrap; max-width: 100%; }
+/* On the smallest phones a long label takes two lines instead of leaving its card. */
+@media (max-width: 400px) { .button, button.button, main form button[type=submit] { white-space: normal; } }
 .form .field input[type=checkbox] { align-self: flex-start; }
 
 /* Sign in, sign up and the other account pages: one card over a faint pair of flight paths */
@@ -593,7 +608,7 @@ input[type="email"], input[type="url"], input[type="tel"], .copy-field, code { d
 [dir="rtl"] :is(.jr-text *, .jr-block *, .jr-mark *, .jr-together, .jr-month span, .jr-axis span, .ln-name, .ln text) { unicode-bidi: plaintext; text-align: left; }
 :lang(ar) .jr-down .jr-month span { font-size: 0.78rem; }
 
-ol.travel-parts { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; gap: 0.2rem; }
+ol.travel-parts { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
 ol.travel-parts .wait { padding-inline-start: 1.4rem; font-style: italic; }
 .legs-edit { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0 0 1rem; display: grid; gap: 0.5rem; }
 .legs-edit legend { font-weight: 600; padding: 0 0.3rem; }
