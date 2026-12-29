@@ -1211,7 +1211,7 @@ caps the whole server. People see a share used. Extra research is a one-off
 purchase added to their allowance and used after the month's budget.
 
 Open: `agent.PRICES` is a table in the code and has to be kept in step with
-the model in `AGENT_MODEL`; an unknown model is priced as the default.
+the model in `AGENT_MODEL`; an unknown model is priced as one of the dearer ones.
 
 ## Gear exchange (planned)
 
