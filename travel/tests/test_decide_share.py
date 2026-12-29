@@ -5,13 +5,15 @@ app and through the connector. Everyone and every place here is made up."""
 import json
 from datetime import timedelta
 from decimal import Decimal
+from unittest import mock
 
 from django.core import mail
+from django.test import override_settings
 from django.urls import reverse
 
-from travel import access, decide, decide_share, mcp
+from travel import access, assistant, decide, decide_share, mcp, services
 from travel.account_data import export
-from travel.models import Stay
+from travel.models import Change, Stay
 from travel.models_decide import (
     DecisionShare,
     Option,
@@ -24,6 +26,7 @@ from travel.models_group import Block
 
 from .factories import follow, make_place, make_stay, make_user
 from .pages import props
+from .test_assistant import Script, reply, text, use
 from .test_decide import SOON, Base
 
 # What must never reach a guest, wherever it would come from.
@@ -445,3 +448,80 @@ class AfterTheLiveTestTests(ShareBase):
         self.assertEqual(sum(marks.values()), 1)
         nobody = nav.build("timeline", True, {"plans": (0, "")})
         self.assertFalse(any(t["mark"] for t in nobody["tabs"]))
+
+
+@override_settings(AGENT_ENABLED=True)
+class InTheAssistantTests(ShareBase):
+    """Vee opens what the user was asked to compare, as its page shows it."""
+
+    def talk(self, user, *replies):
+        script = Script(*replies)
+        with (
+            mock.patch("travel.agent._client", return_value=script),
+            mock.patch("travel.assistant.launch", side_effect=assistant.answer),
+        ):
+            turn = assistant.send(user, "Which would suit me?")
+        turn.refresh_from_db()
+        return turn, json.dumps([sent["messages"] for sent in script.sent])
+
+    def test_it_reads_only_what_the_page_shows(self):
+        self.ask(self.anna, self.cy)
+        look = use("get_shared_decision", {"decision": self.decision.code})
+        turn, sent = self.talk(
+            self.anna,
+            reply(use("list_decisions", {}), stop="tool_use"),
+            reply(look, stop="tool_use"),
+            reply(text("Italy.")),
+        )
+        self.assertEqual(turn.used, ["list_decisions", "get_shared_decision"])
+        self.assertIn("Italy", sent)
+        for secret in PRIVATE:
+            self.assertNotIn(secret, sent, secret)
+
+    def test_not_asked_or_no_longer_asked(self):
+        self.ask()
+        decide_share.stop(self.jody, self.decision)
+        for who in (self.anna, self.zed):
+            for tool in ("get_shared_decision", "prefer_option"):
+                arguments = {"decision": self.decision.code, "option_id": self.italy.pk}
+                said, failed = assistant._run_tool(who, tool, arguments, "assistant:1")
+                self.assertTrue(failed)
+                self.assertNotIn("Italy", said)
+
+    def test_a_pick_has_an_undo(self):
+        self.ask()
+        mine = OptionPreference.objects.filter(user=self.anna)
+
+        def pick(option, **more):
+            arguments = {"decision": self.decision.code, "option_id": option.pk, **more}
+            turn, _sent = self.talk(
+                self.anna, reply(use("prefer_option", arguments), stop="tool_use"),
+                reply(text("Done.")),
+            )  # fmt: skip
+            state = assistant.state(self.anna, turn.chat_id)
+            return state["turns"][-1]["changes"][0]
+
+        first = pick(self.italy, comment="Trains")
+        self.assertEqual((first["kind"], first["label"]), ("preference", "Italy"))
+        second = pick(self.spain)
+        self.assertEqual(mine.get().option, self.spain)
+        with self.assertRaises(services.ServiceError):  # the later one first
+            assistant.undo(self.anna, first["id"])
+        assistant.undo(self.anna, second["id"])
+        self.assertEqual((mine.get().option, mine.get().comment), (self.italy, "Trains"))
+        assistant.undo(self.anna, first["id"])
+        self.assertFalse(mine.exists())
+
+    def test_the_log_forgets_with_the_access_and_undo_gives_none_back(self):
+        self.ask()
+        decide_share.prefer(self.anna, self.decision, self.italy.pk)
+        decide_share.prefer(self.anna, self.decision, self.spain.pk)
+        change = Change.objects.filter(user=self.anna).first()
+        self.decision.status = "dropped"
+        self.decision.save()
+        with self.assertRaises(services.ServiceError):
+            services.undo(self.anna, change)
+        change.refresh_from_db()
+        self.assertIsNone(change.undone_at)
+        decide_share.stop(self.jody, self.decision)
+        self.assertFalse(Change.objects.filter(user=self.anna).exists())

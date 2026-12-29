@@ -10959,6 +10959,10 @@ msgstr "debe"
 msgid "possible: plans not final"
 msgstr "posible: los planes no son definitivos"
 
+#: travel/views.py
+msgid "preferred option"
+msgstr "opción preferida"
+
 #: travel/seasons.py
 msgid "prices at their highest"
 msgstr "los precios están en su punto más alto"

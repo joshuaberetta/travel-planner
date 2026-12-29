@@ -21,7 +21,8 @@ function Text({ text }: { text: string }) {
   );
 }
 
-function verb(action: string) {
+function verb(action: string, kind: string) {
+  if (kind === "preference") return action === "delete" ? t("No longer your pick") : t("Your pick");
   if (action === "create") return t("Added");
   if (action === "delete") return t("Deleted");
   return t("Changed");
@@ -96,7 +97,7 @@ export function Chat({ assistant, things, about, compact }: {
                 <ul className="chat-changes">
                   {turn.changes.map((c) => (
                     <li key={c.id} className={c.undone ? "undone" : ""}>
-                      <span>{verb(c.action)}: {c.label}</span>
+                      <span>{verb(c.action, c.kind)}: {c.label}</span>
                       {c.undone ? <span className="muted small">{t("Undone")}</span> : (
                         <button type="button" className="link" disabled={busy} onClick={() => undo(c.id)}>{t("Undo")}</button>
                       )}

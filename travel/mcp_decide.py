@@ -518,13 +518,14 @@ def _prefer(user, arguments: dict, channel: str = "mcp") -> dict:
 
     def change():
         if arguments.get("remove"):
-            decide_share.unprefer(user, decision)
+            decide_share.unprefer(user, decision, channel)
         else:
             decide_share.prefer(
                 user,
                 decision,
                 _int(arguments, "option_id", required=True),
                 _text(arguments, "comment"),
+                channel,
             )
         return {
             "dry_run": dry,

@@ -345,11 +345,16 @@ def undo(user, change: Change, channel: str = "web") -> dict:
             _("Not the latest change."),
             {"__all__": [_("The item changed again since; undo the later change first.")]},
         )
-    model = LOGGED[change.kind]
-    current = model.objects.filter(pk=change.item_id).first()
+    from . import decide_share  # decide_share imports this module
+
+    said = change.kind == decide_share.LOGGED_AS
+    model = None if said else LOGGED[change.kind]
+    current = model.objects.filter(pk=change.item_id).first() if model else None
     last_pk = Change.objects.order_by("-pk").values_list("pk", flat=True).first() or 0
     with transaction.atomic():
-        if change.action == Change.Action.CREATE:
+        if said:
+            result = decide_share.undo(user, change, channel)
+        elif change.action == Change.Action.CREATE:
             if current is None:
                 raise ServiceError(
                     _("Already gone."), {"__all__": [_("That item no longer exists.")]}
