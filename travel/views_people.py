@@ -478,7 +478,7 @@ def _contact_page(request, form, contact):
             "form": forms_json.describe(form),
             "invite": invite,
             "linked": linked,
-            "cancel": url("people"),
+            "cancel": url("person_detail", contact.code) if contact else url("people"),
         },
         title=title,
         status=422 if form.is_bound else 200,
@@ -492,7 +492,7 @@ def contact_edit(request, pk):
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, _("Saved %(name)s.") % {"name": contact.name})
-        return redirect("travel:people")
+        return redirect("travel:person_detail", contact.code)
     return _contact_page(request, form, contact)
 
 
@@ -582,4 +582,4 @@ def contact_delete(request, pk):
         warning = f"{warning} {notes}".strip()
     from .views import confirm_delete  # here, so the two modules never import each other at load
 
-    return confirm_delete(request, contact, "contact", url("people"), warning)
+    return confirm_delete(request, contact, "contact", url("person_detail", contact.code), warning)

@@ -6,7 +6,7 @@ import { list, t, T } from "../../i18n";
 
 export interface SharedBooking {
   id: number; kind: string; icon: string; title: string; provider: string; reference: string; when: string; seat: string;
-  by: string; for: string[]; mine: boolean; edit_url: string | null;
+  by: string; for: string[]; mine: boolean; url: string; edit_url: string | null;
 }
 export interface BookingsData {
   shared: SharedBooking[]; mine: { id: number; label: string; when: string }[];
@@ -45,7 +45,7 @@ export function GroupBookings({ data, budgets, members, me, to, meUrl }: {
             <li key={b.id} className="card g-booking">
               <span className="g-kind" aria-hidden="true">{b.icon}</span>
               <div>
-                <div className="g-booking-head"><strong>{b.title}</strong>{b.reference && <code className="ref">{b.reference}</code>}</div>
+                <div className="g-booking-head"><strong><a href={b.url}>{b.title}</a></strong>{b.reference && <code className="ref">{b.reference}</code>}</div>
                 <div className="small">{b.when}{b.provider && ` · ${b.provider}`}{b.seat && ` · ${b.seat}`}</div>
                 <div className="small muted">
                   {b.mine ? t("Booked by you") : t("Booked by {by}", { by: b.by })} · {b.for.length ? t("for {people}", { people: list(b.for) }) : t("for everyone")}

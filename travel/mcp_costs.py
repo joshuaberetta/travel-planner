@@ -277,7 +277,7 @@ def _save(user, arguments: dict, channel: str = "mcp") -> dict:
         **rate_note,
         **({"filled_in": filled} if filled else {}),
         **({"updated_by_reference": True} if matched else {}),
-        "url": _link(trip),
+        "url": shown["url"],
         **(
             {
                 "booking_id": booking.pk,

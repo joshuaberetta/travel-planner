@@ -13,6 +13,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import transaction
 from django.db.models import Q
+from django.urls import reverse
 from django.utils import timezone
 
 from . import access, billing, contacts, invites, notify, plan_checks, present, stayprefs, wall
@@ -45,6 +46,8 @@ def _person_row(user, p, known=None) -> dict:
     else:
         kind = "followed"
     row = {"id": p.pk, "name": p.name, "kind": kind}
+    if kind != "you":  # the user's own page on them: nobody else can open it
+        row["url"] = reverse("travel:person_detail", args=[p.code])
     if kind == "contact" and p.notes:
         row["notes"] = p.notes
     if kind == "contact":  # the user's own note of it: never anyone else's to see
@@ -138,6 +141,8 @@ def _add_contact(user, arguments: dict, channel: str = "mcp") -> dict:
             "action": "create",
             "person": {"id": None if dry else contact.pk, "name": contact.name, "kind": "contact"},
         }
+        if not dry:
+            out["person"]["url"] = reverse("travel:person_detail", args=[contact.code])
         if target:
             out["person"]["linked_account"] = {"person_id": target.pk, "name": target.name}
         if place is not None:

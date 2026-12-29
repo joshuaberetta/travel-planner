@@ -162,6 +162,7 @@ def _for_others(user, arguments: dict, channel: str = "mcp") -> dict:
                 "for_others": str(given.amount_of(e).quantize(given.CENT)),
                 "cost": str(e.actual),
                 "currency": e.currency,
+                "url": url("expense_detail", e.code),
             }
             for e in given.expenses(user, date(year, 1, 1), date(year, 12, 31))
         ],
@@ -226,7 +227,7 @@ def loan_dict(s) -> dict:
             {"id": r.pk, "amount": f"{r.amount:.2f}", "date": r.date.isoformat(), "note": r.note}
             for r in loan.repayments.all()
         ],
-        "url": url("loan_edit", loan.pk),
+        "url": url("loan_detail", loan.code),
     }
 
 
@@ -289,6 +290,7 @@ def _remove_loan(user, arguments: dict, channel: str = "mcp") -> dict:
         loan = loans.get(user, _int(arguments, "id"))
         was = _loan_state(user, loan)
         loan.delete()
+        was.pop("url")
         return {"removed": was}
 
     return _dry(arguments, lambda: _run(run))

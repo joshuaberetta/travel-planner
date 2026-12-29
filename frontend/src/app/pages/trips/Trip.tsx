@@ -105,7 +105,7 @@ export default function Trip({ trip, urls, legs, steps, travel_after, travel_alo
                   {leg.events.length > 0 && (
                     <ul className="events small">
                       {leg.events.map((e) => (
-                        <li key={e.id}><span className={`pill cat-${e.category}`}>{e.category_label}</span> {e.title} <span className="muted">{e.dates}</span></li>
+                        <li key={e.id}><span className={`pill cat-${e.category}`}>{e.category_label}</span> <a href={e.url}>{e.title}</a> <span className="muted">{e.dates}</span></li>
                       ))}
                     </ul>
                   )}

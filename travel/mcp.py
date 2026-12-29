@@ -83,8 +83,10 @@ INSTRUCTIONS = (
     "Before adding stays, look at what is already there "
     "(get_overview or search) and update rather than add a second copy; a "
     "saved stay comes back with warnings if it duplicates or clashes with "
-    "another, and check_plan lists all of them. Links (url) open the item "
-    "in the web app. When something is being found and booked through an outside agent, each "
+    "another, and check_plan lists all of them. Links (url) open the item's "
+    "own page in the web app, to read, with a button to change it: after adding or changing "
+    "something, give the user its link. A link opens only for people who already see the "
+    "item. When something is being found and booked through an outside agent, each "
     "place asked is an offer on its card (save_board_offer): keep one per place, up to date, "
     "drop the ones no longer in play, and choose one only at the user's word; "
     "list_open_threads shows where everything stands. Handoff boards (list_boards) are cards "
@@ -514,6 +516,8 @@ def _result(user, obj, dry_run: bool, matched: bool = False) -> dict:
         "changes": services.diff(change.before, change.after) if change else {},
         "change_id": None if dry_run or change is None else change.pk,
     }
+    if dry_run and created:
+        result["item"]["url"] = None  # there is no such page until it is saved
     if kind == "stay":
         result["warnings"] = plan_checks.issues_for_stay(obj)
     elif obj.stay_id and (obj.start_date > obj.stay.end_date or obj.end_date < obj.stay.start_date):

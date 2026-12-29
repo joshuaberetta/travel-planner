@@ -10,7 +10,7 @@ interface Pair { label: string; planned: string; actual: string; url: string | n
 interface Row {
   key: string; given_part?: string; owed?: boolean; note?: string; date: string; description: string; is_work: boolean; kind: "personal" | "shared" | "work"; comes_back: boolean; no_receipt: boolean; receipts: number; kind_url: string | null; work_for: string; claim: string; given?: string; from_booking: boolean; pot: { title: string; url: string } | null; upcoming: boolean; people: number; category: string;
   planned: string; actual: string; converted: boolean; share: string;
-  edit_url: string | null; booking_url: string | null; track_url: string | null;
+  url: string | null; edit_url: string | null; booking_url: string | null; track_url: string | null;
 }
 interface LoanRow { id: number; to: string; date: string; amount: string; back: string; left: string; written_off: boolean; note: string; url: string }
 interface BucketData {
@@ -30,7 +30,7 @@ interface Props {
   owed_back: {
     by: { name: string; total: string }[];
     total: string; paid_back: string; mark_url: string; back: string;
-    items: { id: number; date: string; description: string; amount: string; claimed: boolean; status: string; got?: string; work_for: string; details: string; receipts: number; edit_url: string }[];
+    items: { id: number; date: string; description: string; amount: string; claimed: boolean; status: string; got?: string; work_for: string; details: string; receipts: number; url: string; edit_url: string }[];
   };
   balances: { person: string; owes_you: boolean; size: string; items: number; what: string; settle_url: string; edit_url: string }[];
   split_owed?: string; split_owing?: string;
@@ -194,7 +194,7 @@ export default function Money(p: Props) {
                   <span className="amount">{o.amount}{o.got && <span className="muted small owed-details">{t("{amount} is back already", { amount: o.got })}</span>}</span>
                   <span className={o.claimed ? "pill" : "pill cat-work"}>{o.claimed ? t("Asked for") : t("Not asked for yet")}</span>
                   <span className={o.receipts ? "muted small" : "small error"}>{o.receipts ? tn("{n} receipt", "{n} receipts", o.receipts) : t("No receipt")}</span>
-                  <a className="small" href={o.edit_url}>{t("Edit")}</a>
+                  <a className="small" href={o.url} aria-label={t("Details: {name}", { name: o.description })}>{t("Details")}</a>
                 </li>
               ))}
             </ul>
@@ -331,7 +331,7 @@ export default function Money(p: Props) {
                   <tr key={r.key} className={r.converted ? undefined : "muted"} data-kind={r.kind}>
                     <td className="nowrap">{r.date}</td>
                     <td>
-                      {r.description}
+                      {r.url ? <a href={r.url}>{r.description}</a> : r.description}
                       {r.kind === "work" && <> <span className="pill cat-work">{r.work_for || t("Work")}</span></>}
                       {r.kind === "shared" && <> <span className="pill">{t("Shared")}</span></>}
                       {r.claim && <> <span className="small muted">{r.claim}</span></>}

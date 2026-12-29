@@ -4,7 +4,7 @@ import { Form, PostButton } from "@/lib/router";
 import { t } from "../../../i18n";
 
 /** One of your own steps before a trip: what, by when, and for which trip. */
-export default function Step({ heading, form, next, delete: remove }: { heading: string; form: DjangoForm; next: string; delete: string }) {
+export default function Step({ heading, form, next, delete: remove, list }: { heading: string; form: DjangoForm; next: string; delete: string; list: string }) {
   return (
     <div className="narrow">
       <Back href={next}>{t("Back")}</Back>
@@ -22,7 +22,7 @@ export default function Step({ heading, form, next, delete: remove }: { heading:
           <a href={next}>{t("Cancel")}</a>
         </div>
       </Form>
-      {remove && <p><PostButton to={remove} data={{ next }} className="link danger" confirm={t("Delete this step?")}>{t("Delete")}</PostButton></p>}
+      {remove && <p><PostButton to={remove} data={{ next: list }} className="link danger" confirm={t("Delete this step?")}>{t("Delete")}</PostButton></p>}
     </div>
   );
 }

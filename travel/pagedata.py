@@ -96,6 +96,7 @@ def event_row(event, editable: bool, *, full: bool = True, stay=None) -> dict:
     return {
         "id": event.pk,
         "title": event.title,
+        "url": url("event_detail", event.code),
         "link": event.link,
         "dates": dates(event),
         "person": person(event.person),
@@ -131,6 +132,7 @@ def booking_row(b, *, readonly: bool = False, context: bool = False) -> dict:
         "kind_label": b.get_kind_display(),
         "icon": BOOKING_ICONS.get(b.kind, "•"),
         "label": b.label,
+        "url": url("booking_detail", b.code),
         "name": b.name,
         "route": b.route,
         "reference": b.reference,
@@ -190,6 +192,7 @@ def finding_row(f, *, show_stay: bool = False) -> dict:
     return {
         "id": f.pk,
         "title": f.title,
+        "url": url("todo_detail", f.code),
         "detail": f.detail,
         "urgency": f.urgency,
         "state": f.state,
@@ -287,7 +290,7 @@ def known_match_row(m, actions) -> dict:
         "remind_due": remind <= today,
         "actions": [{"action": a, "label": label} for a, label in actions],
         "action_url": url("reach_out_action", m.stay.code, m.known.pk),
-        "notes_url": url("known_edit", m.known.person.pk),
+        "notes_url": url("person_detail", m.known.person.code),
         "stay": stay_ref(m.stay),
     }
 

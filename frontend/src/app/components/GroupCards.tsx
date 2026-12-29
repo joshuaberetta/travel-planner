@@ -10,7 +10,7 @@ export interface GroupTripCard {
   members: { name: string; colour: string }[]; unread: number;
 }
 export interface Invitation { trip: string; by: string; role_label: string; url: string }
-export interface GroupTask { id: number; title: string; trip: string; url: string; action: string; due: string; overdue: boolean }
+export interface GroupTask { id: number; title: string; trip: string; url: string; page: string; action: string; due: string; overdue: boolean }
 
 export function GroupTripCards({ trips, invitations }: { trips: GroupTripCard[]; invitations: Invitation[] }) {
   if (!trips.length && !invitations.length) return null;
@@ -57,7 +57,7 @@ export function GroupTodo({ tasks }: { tasks: GroupTask[] }) {
           <li key={task.id} className="g-task">
             <PostButton to={task.action} data={{ do: "task_done", id: task.id, next: "/todo/" }} className="g-check" aria-label={t("Done: {title}", { title: task.title })}>{null}</PostButton>
             <div className="g-task-main">
-              <div className="g-task-title">{task.title}</div>
+              <div className="g-task-title"><a href={task.page}>{task.title}</a></div>
               <div className="small muted">
                 <a href={task.url}>{task.trip}</a>{task.due && <> · <span className={task.overdue ? "hot" : undefined}>{task.overdue ? t("was due {date}", { date: task.due }) : t("by {date}", { date: task.due })}</span></>}
               </div>

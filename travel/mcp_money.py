@@ -77,7 +77,7 @@ def booking_dict(b: Booking) -> dict:
         "cancel_by": cancel.isoformat() if cancel else None,
         "refund": str(b.refund) if b.refund is not None else None,
         "has_ticket": bool(b.ticket),
-        "url": reverse("travel:booking_edit", args=[b.code]) if b.pk else None,
+        "url": reverse("travel:booking_detail", args=[b.code]) if b.pk else None,
     }
 
 
@@ -155,6 +155,7 @@ def expense_dict(e: Expense) -> dict:
         "budget": e.bucket.name if e.bucket_id else "personal",
         **_given(e),
         "expense_kind": money.WORK if e.is_work else money.PERSONAL,
+        "url": url("expense_detail", e.code) if e.pk else None,
         **work_details(e),
     }
 
@@ -479,6 +480,8 @@ def _saved(obj, dry: bool, matched: bool = False) -> dict:
         "changes": services.diff(change.before, change.after) if change else {},
         "change_id": None if dry or change is None else change.pk,
     }
+    if dry and created:
+        out["item"]["url"] = None  # there is no such page until it is saved
     if isinstance(obj, Booking):
         out["warnings"] = journeys.clashes(obj)
     return out

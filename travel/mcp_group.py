@@ -9,6 +9,7 @@ app's own (travel.group); nothing here widens it.
 """
 
 from django.contrib.auth import get_user_model
+from django.urls import reverse
 
 from . import group, group_assistant, pagedata_group, services, trips
 from .forms_group import IdeaForm, TaskForm
@@ -163,13 +164,26 @@ def _add_stop(user, arguments: dict, channel: str = "mcp") -> dict:
         stop = group.add_stop(
             user, trip, _place(query), start, end, notes=_text(arguments, "notes")
         )
-        return {"saved": "stop", "id": stop.pk, "place": str(stop.place), "url": _url(trip)}
+        return {
+            "saved": "stop",
+            "id": stop.pk,
+            "place": str(stop.place),
+            "url": _stop_url(trip, stop),
+        }
 
     return _do(arguments, f"Add {query} to the route of “{trip.title}”.", run)
 
 
 def _url(trip, tab: str = "") -> str:
     return group.trip_url(trip, tab)
+
+
+def _stop_url(trip, stop) -> str:
+    return reverse("travel:group_stop", args=[trip.code, stop.pk])
+
+
+def _task_url(trip, task) -> str:
+    return reverse("travel:group_task", args=[trip.code, task.pk])
 
 
 def _save_task(user, arguments: dict, channel: str = "mcp") -> dict:
@@ -216,7 +230,12 @@ def _save_task(user, arguments: dict, channel: str = "mcp") -> dict:
             saved = group.save_task(user, form)
         if isinstance(done, bool):
             group.toggle_task(user, saved, done)
-        return {"saved": "task", "id": saved.pk, "title": saved.title, "url": _url(trip, "tasks")}
+        return {
+            "saved": "task",
+            "id": saved.pk,
+            "title": saved.title,
+            "url": _task_url(trip, saved),
+        }
 
     what = "Add a task" if task is None else f"Change the task “{task.title}”"
     return _do(arguments, f"{what} on “{trip.title}”.", run)
@@ -368,7 +387,7 @@ def _change_stop(user, arguments: dict, channel: str = "mcp") -> dict:
             "id": saved.pk,
             "place": str(saved.place),
             "dates": group.stop_dates(saved),
-            "url": _url(trip),
+            "url": _stop_url(trip, saved),
         }
 
     return _do(arguments, f"Change the stop {where} on “{trip.title}”.", run)

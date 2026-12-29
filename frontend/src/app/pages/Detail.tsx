@@ -1,0 +1,77 @@
+/* One item to read: a booking, an event, a cost, a step, a person. Changing it is the Edit button. */
+import type { ReactNode } from "react";
+import { Back, Dot, Out, Prose, here } from "@/components/bits";
+import { Copy } from "@/components/CopyField";
+import { type StayCheck, StayChecks } from "@/components/StayChecks";
+import { PostButton } from "@/lib/router";
+import { t } from "../../i18n";
+
+interface Item { label: string; url: string; note?: string }
+interface Base { label: string }
+type Fact = Base & (
+  | { kind: "text" | "big" | "copy" | "phone" | "email" | "out" | "prose"; value: string; late?: boolean }
+  | { kind: "map"; value: string; url: string }
+  | { kind: "lines"; value: string[] }
+  | { kind: "links" | "files" | "sources"; value: Item[] }
+);
+interface Action { label: string; url?: string; post?: string; next?: string }
+interface Props {
+  title: string; kicker: string; icon: string; lede: string; pills: string[]; facts: Fact[]; back: Item; edit: string | null;
+  delete: { url: string; ask: string; next: string } | null; confirm_delete?: string | null; actions: Action[]; only_you: boolean;
+  stay_checks?: StayCheck[]; colour?: string; empty?: string;
+}
+
+function List({ children }: { children: ReactNode[] }) {
+  return children.length === 1 ? <>{children}</> : <ul className="plain">{children.map((c, i) => <li key={i}>{c}</li>)}</ul>;
+}
+
+function Value({ f }: { f: Fact }) {
+  switch (f.kind) {
+    case "big": return <strong className="detail-big">{f.value}</strong>;
+    case "copy": return <span className="detail-copy"><code className="ref">{f.value}</code> <Copy value={f.value} label={t("Copy {what}", { what: f.label })} /></span>;
+    case "phone": return <a href={`tel:${f.value.replace(/[^+\d]/g, "")}`} dir="ltr">{f.value}</a>;
+    case "email": return <a href={`mailto:${f.value}`} dir="ltr">{f.value}</a>;
+    case "out": return <Out href={f.value}>{f.value.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}</Out>;
+    case "map": return <Out href={f.url}><span dir="auto">{f.value}</span></Out>;
+    case "prose": return <Prose text={f.value} links />;
+    case "lines": return <List>{f.value.map((v, i) => <span key={i} dir="auto">{v}</span>)}</List>;
+    case "sources": return <List>{f.value.map((v, i) => <Out key={i} href={v.url}>{v.label}</Out>)}</List>;
+    case "files": return <List>{f.value.map((v, i) => <a key={i} href={v.url} target="_blank" rel="noreferrer">{v.label}</a>)}</List>;
+    case "links": return <List>{f.value.map((v, i) => <span key={i}><a href={v.url}>{v.label}</a>{v.note && <span className="muted small"> {v.note}</span>}</span>)}</List>;
+    default: return <span className={f.late ? "hot" : undefined} dir="auto">{f.value}</span>;
+  }
+}
+
+export default function Detail(p: Props) {
+  return (
+    <div className="narrow detail">
+      <Back href={p.back.url}>{p.back.label}</Back>
+      <p className="detail-kicker muted">{p.icon && <span aria-hidden="true">{p.icon} </span>}{p.kicker}{p.pills.map((x) => <span key={x} className="pill">{x}</span>)}</p>
+      <h1>{p.colour && <Dot colour={p.colour} />}<bdi>{p.title}</bdi></h1>
+      {p.lede && <p className="lede">{p.lede}</p>}
+      {(p.edit || p.actions.length > 0) && (
+        <div className="actions detail-actions">
+          {p.edit && <a className="button" href={p.edit}>{t("Edit")}</a>}
+          {p.actions.map((a) => a.post
+            ? <PostButton key={a.label} to={a.post} data={{ next: a.next ?? here() }} className="button secondary">{a.label}</PostButton>
+            : <a key={a.label} className="button secondary" href={a.url}>{a.label}</a>)}
+        </div>
+      )}
+      {p.facts.length > 0
+        ? <dl className="facts">{p.facts.map((f, i) => <div key={i}><dt>{f.label}</dt><dd><Value f={f} /></dd></div>)}</dl>
+        : p.empty && <p className="empty">{p.empty}</p>}
+      {p.stay_checks && p.stay_checks.length > 0 && (
+        <section className="card detail-checks">
+          <h2>{t("What you wanted checked")}</h2>
+          <StayChecks checks={p.stay_checks} />
+        </section>
+      )}
+      <div className="detail-foot small">
+        <Copy value={() => location.origin + location.pathname} label={t("Copy link")} text={t("Copy link")} />
+        <span className="muted">{p.only_you ? t("The link opens for you alone.") : t("The link opens only for people who can already see this.")}</span>
+        {p.delete && <PostButton to={p.delete.url} data={{ next: p.delete.next }} confirm={p.delete.ask} danger className="link danger">{t("Delete")}</PostButton>}
+        {p.confirm_delete && <a className="danger" href={p.confirm_delete}>{t("Delete")}</a>}
+      </div>
+    </div>
+  );
+}

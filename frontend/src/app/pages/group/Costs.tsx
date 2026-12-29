@@ -15,7 +15,7 @@ export interface CostRow {
   category: string; paid_by: string; paid_by_you: boolean; in_pot?: string; rough?: boolean; no_rate?: boolean; split: string; notes: string;
   parts: { name: string; you: boolean; amount: string }[];
   receipts: { id: number; url: string }[];
-  can_change: boolean; mine?: boolean; edit_url: string | null; label?: string;
+  can_change: boolean; mine?: boolean; url: string; edit_url: string | null; label?: string;
 }
 type Sum = { amount: string; currency: string }[];
 /** What a shared pot's page adds to a group trip's costs. */
@@ -243,7 +243,7 @@ export default function Costs({ trip, pot, budget, locked, can_post, spent, bala
             {costs.map((c) => (
               <li key={c.id} className={`card cost${c.payment ? " payment" : ""}`}>
                 <div className="cost-main">
-                  <div className="cost-title"><b>{c.description}</b><span className="cost-amount">{c.amount} <small>{c.currency}</small>
+                  <div className="cost-title"><b><a href={c.url}>{c.description || t("Payment")}</a></b><span className="cost-amount">{c.amount} <small>{c.currency}</small>
                     {c.in_pot && <small className="muted cost-in-pot">{c.rough ? t("about {amount}", { amount: c.in_pot }) : c.in_pot}</small>}
                     {c.no_rate && <small className="muted cost-in-pot">{t("no rate yet")}</small>}</span></div>
                   <div className="small muted">

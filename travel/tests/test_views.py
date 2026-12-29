@@ -181,8 +181,8 @@ class ViewTests(TestCase):
                 "notes": "",
             },
         )
-        self.assertRedirects(resp, reverse("travel:stay_detail", args=[stay.code]))
         event = Event.objects.get()
+        self.assertRedirects(resp, reverse("travel:event_detail", args=[event.code]))
         self.assertIsNone(event.place)
         self.assertEqual(event.effective_place, self.place)
         self.client.post(reverse("travel:event_delete", args=[event.code]))

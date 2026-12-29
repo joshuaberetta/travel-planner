@@ -1336,6 +1336,7 @@ def trip_dict(user, trip) -> dict:
                 "end": s.end_date.isoformat() if s.end_date else None,
                 "notes": s.notes,
                 "going": [name(m.user) for m in going(s, everyone)],
+                "url": reverse("travel:group_stop", args=[trip.code, s.pk]),
             }
             for s in trip.stops.select_related("place").prefetch_related("people")
         ],
@@ -1348,6 +1349,7 @@ def trip_dict(user, trip) -> dict:
                 "yours": t.assignee_id == user.pk,
                 "due": t.due.isoformat() if t.due else None,
                 "done": bool(t.done_at),
+                "url": reverse("travel:group_task", args=[trip.code, t.pk]),
             }
             for t in trip.tasks.select_related("assignee__person")
         ],

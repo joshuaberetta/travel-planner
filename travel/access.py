@@ -283,3 +283,31 @@ def can_compare_with(owner, other) -> bool:
     return Follow.objects.filter(
         Q(follower=owner, followed=other) | Q(follower=other, followed=owner), status=approved
     ).exists()
+
+
+# How someone may see a booking.
+OWNER, FOLLOWER, MEMBER = "owner", "follower", "member"
+
+
+def booking_sight(user, booking) -> str:
+    """How `user` sees this booking: as its owner, as a follower with Full on
+    the stay it is for, or as a member of the group trip it is shared with.
+    Empty when they don't."""
+    if not user.is_authenticated:
+        return ""
+    if booking.owner_id == user.pk:
+        return OWNER
+    stay = booking.stay
+    if stay and stay.person.user_id == booking.owner_id and level_for(user, stay) >= Level.FULL:
+        return FOLLOWER
+    from . import group  # here: it imports modules that import this one
+
+    trip = booking.trip
+    if (
+        trip
+        and trip.shared
+        and group.can_view(user, trip)
+        and group.shared_bookings(trip).filter(pk=booking.pk).exists()
+    ):
+        return MEMBER
+    return ""

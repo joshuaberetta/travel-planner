@@ -16,7 +16,7 @@ interface Props {
 export default function Known({ person, form, place_form, places, back }: Props) {
   return (
     <>
-      <Back href={back}>{t("People")}</Back>
+      <Back href={back}>{person.name}</Back>
       <h1><Dot colour={person.colour} />{person.name}</h1>
       <p className="muted">{t("Your private notes: where they're based and how to reach them. Only you see this; it's never shared or used for anyone else.")}</p>
 
@@ -67,7 +67,7 @@ export default function Known({ person, form, place_form, places, back }: Props)
         <Field field={form.fields.muted} />
         <div className="form-actions">
           <button type="submit" className="button">{t("Save")}</button>
-          <a href={back}>{t("Back to People")}</a>
+          <a href={back}>{t("Cancel")}</a>
         </div>
       </Form>
     </>

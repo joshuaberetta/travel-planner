@@ -115,7 +115,7 @@ def actions(user) -> list[Action]:
             Action(
                 "confirm",
                 _("Confirm or drop %(label)s") % {"label": stay.label},
-                reverse("travel:stay_edit", args=[stay.code]),
+                reverse("travel:stay_detail", args=[stay.code]),
                 stay.start_date,
             )
         )
@@ -133,7 +133,7 @@ def actions(user) -> list[Action]:
                 "cancel",
                 _("Free cancellation of “%(booking)s” ends %(when)s")
                 % {"booking": b.label, "when": write(b.local_cancel_by, "D j M, H:i")},
-                reverse("travel:booking_edit", args=[b.code]),
+                reverse("travel:booking_detail", args=[b.code]),
                 b.local_cancel_by.date(),
                 amount=f"{show(back)} {b.currency}" if back is not None else "",
             )

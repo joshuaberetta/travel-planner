@@ -4,7 +4,7 @@ import { Icon } from "./Icon";
 import { msg, t, T } from "../../i18n";
 
 export interface FindingData {
-  id: number; title: string; detail: string; urgency: "urgent" | "soon" | "info"; state: string;
+  id: number; url: string; title: string; detail: string; urgency: "urgent" | "soon" | "info"; state: string;
   kind: string; source: string; checked: string;
   due: string | null; due_day: string; due_month: string; due_label: string; overdue: boolean;
   sources: Source[];
@@ -22,7 +22,7 @@ export function Finding({ f }: { f: FindingData }) {
     <li className={`finding urgency-${f.urgency}`}>
       <span className="when">{f.due ? <><b>{f.due_day}</b>{f.due_month}</> : t(WHEN[f.urgency])}</span>
       <div>
-        <h3>{f.title}</h3>
+        <h3><a href={f.url}>{f.title}</a></h3>
         <div className="meta">
           {f.due && (f.overdue ? <span className="hot"><T text="Was due {due_label}" due_label={f.due_label} /></span> : <><T text="By {due_label}" due_label={f.due_label} /></>)}
           {f.due && f.stay && " · "}
@@ -50,7 +50,7 @@ export function Finding({ f }: { f: FindingData }) {
             <PostButton to={f.urls.done} data={next} className="tick link" title={t("Done")} aria-label={t("Done: {title}", { title: f.title })}>
               <Icon name="tick" /><span>{t("Done")}</span>
             </PostButton>
-            {f.own && f.urls.edit ? <a className="link small" href={`${f.urls.edit}?next=${encodeURIComponent(next.next)}`}>{t("Edit")}</a> : (
+            {f.own && f.urls.edit ? <a className="link small" href={f.urls.edit}>{t("Edit")}</a> : (
               <PostButton to={f.urls.dismiss} data={next} className="tick drop link" title={t("Not relevant")} aria-label={t("Not relevant: {title}", { title: f.title })}>
                 <Icon name="close" />
               </PostButton>

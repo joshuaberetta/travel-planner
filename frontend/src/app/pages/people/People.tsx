@@ -8,10 +8,10 @@ import { Form, PostButton, visit } from "@/lib/router";
 import { t, T, tn } from "../../../i18n";
 
 interface FollowRow {
-  id: number; person: PersonRef; username: string; level: string; level_name: string; known_url: string;
+  id: number; person: PersonRef; username: string; level: string; level_name: string; url: string; known_url: string;
   remove_url: string; approve_url: string; level_url: string; follow_back_url: string | null;
 }
-interface Contact extends PersonRef { stays: number; based: string; linked: string; add_stay_url: string; edit_url: string; known_url: string; delete_url: string }
+interface Contact extends PersonRef { url: string; stays: number; based: string; linked: string; add_stay_url: string; edit_url: string; known_url: string; delete_url: string }
 interface Props {
   requests: FollowRow[]; followers: FollowRow[]; following: FollowRow[];
   pending: { id: number; name: string; url: string }[];
@@ -76,13 +76,13 @@ export default function People({ requests, followers, following, pending, invite
           <ul className="people">
             {contacts.map((c) => (
               <li key={c.id}>
-                <span><Dot colour={c.colour} /><strong>{c.name}</strong></span>
+                <span><Dot colour={c.colour} /><strong><a href={c.url}>{c.name}</a></strong></span>
                 <span className="muted small">{[c.based, c.stays > 0 ? tn("{n} stay", "{n} stays", c.stays) : c.based ? "" : t("no stays yet")].filter(Boolean).join(" · ")}</span>
                 {c.linked && <span className="pill" title={t("Your private notes on someone who has an account. Only you see them.")}>{t("your private notes")}</span>}
                 <span className="row-links">
                   <a className="small" href={c.add_stay_url}>{t("+ Stay")}</a>
                   <a className="small" href={c.edit_url}>{t("Edit")}</a>
-                  <a className="small" href={c.known_url}>{t("Where they're based")}</a>
+                  <a className="small" href={c.url}>{t("Where they're based")}</a>
                   <a className="small danger" href={c.delete_url}>{t("Delete")}</a>
                 </span>
               </li>
@@ -112,9 +112,9 @@ export default function People({ requests, followers, following, pending, invite
             <ul className="people">
               {following.map((f) => (
                 <li key={f.id}>
-                  <span><Dot colour={f.person.colour} /><strong>{f.person.name}</strong></span>
+                  <span><Dot colour={f.person.colour} /><strong><a href={f.url}>{f.person.name}</a></strong></span>
                   <span className="muted small"><T text="shows you: {level_name}" level_name={f.level_name} /></span>
-                  <a className="small" href={f.known_url}>{t("where they're based")}</a>
+                  <a className="small" href={f.url}>{t("where they're based")}</a>
                   <PostButton to={f.remove_url} confirm={t("Unfollow {name}?", { name: f.person.name })} className="link danger">{t("Unfollow")}</PostButton>
                 </li>
               ))}

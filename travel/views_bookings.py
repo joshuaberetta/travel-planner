@@ -74,7 +74,7 @@ def _form_page(request, form, title, booking=None):
         else:
             group.clean_booking_sharing(saved)
             messages.success(request, _("Saved “%(saved)s”.") % {"saved": saved})
-            return redirect(_back(saved))
+            return redirect(url("booking_detail", saved.code))
     return render_page(
         request,
         "bookings/BookingForm",
@@ -84,7 +84,7 @@ def _form_page(request, form, title, booking=None):
             "time_zones": list(TIME_ZONES),
             # A new booking: the clock where it is, and where a journey to it leaves from.
             "zones": form.zones,
-            "cancel": _back(booking) if booking else url("bookings"),
+            "cancel": url("booking_detail", booking.code) if booking else url("bookings"),
             "delete_url": url("booking_delete", booking.code) if booking else None,
             "leg_kinds": [[k, str(dict(Booking.Kind.choices)[k])] for k in LEG_KINDS],
             # A file is attached once the booking exists.
@@ -146,7 +146,7 @@ def booking_delete(request, pk):
         label = services.delete(request.user, booking, channel="web")
         messages.success(request, _("Deleted “%(label)s”.") % {"label": label})
         return redirect(back)
-    return confirm_delete(request, booking, "booking", url("booking_edit", booking.code))
+    return confirm_delete(request, booking, "booking", url("booking_detail", booking.code))
 
 
 TICKET_TYPES = {

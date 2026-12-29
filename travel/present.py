@@ -103,5 +103,5 @@ def event_dict(event, level: Level) -> dict | None:
         **_dates(event),
         "category": event.category,
         "status": event.stay.status if event.stay_id else "confirmed",
-        "url": reverse("travel:stay_detail", args=[event.stay.code]) if event.stay_id else None,
+        "url": reverse("travel:event_detail", args=[event.code]),
     }

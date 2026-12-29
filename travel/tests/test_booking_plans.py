@@ -109,7 +109,7 @@ class PlanTests(TestCase):
         self.assertEqual((marks[0]["start"], marks[0]["end"]), (day, day))
         self.assertIn("Casa Lume", marks[0]["title"])
         self.assertIn("19:30", marks[0]["title"])
-        self.assertEqual(marks[0]["url"], reverse("travel:booking_edit", args=[b.code]))
+        self.assertEqual(marks[0]["url"], reverse("travel:booking_detail", args=[b.code]))
         self.assertEqual(Stay.objects.count(), 1)
         self.assertEqual(len(feed["stays"]), 1)
 

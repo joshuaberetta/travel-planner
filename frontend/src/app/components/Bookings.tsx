@@ -3,7 +3,7 @@ import { type StayCheck, StayChecks } from "./StayChecks";
 import { T, t } from "../../i18n";
 
 export interface BookingData {
-  id: number; kind: string; kind_label: string; icon: string; label: string; reference: string; when: string;
+  id: number; url: string; kind: string; kind_label: string; icon: string; label: string; reference: string; when: string;
   provider: string; seat: string; where: string; party_size: number | null; phone: string; stay_times: string[]; stay_checks?: StayCheck[]; link: string; notes: string; cost: string | null;
   edit_url: string | null; track_url: string | null; stay: LinkRef | null; trip: LinkRef | null;
   name: string; route: string; people: string[]; legs: { icon: string; route: string; when: string }[];
@@ -50,7 +50,7 @@ export function Bookings({ list }: { list: BookingData[] }) {
         <li key={b.id} className="card booking">
           <div className="booking-head">
             <span className="kind" title={b.kind_label} aria-hidden="true">{b.icon}</span>
-            <strong>{b.name}</strong>
+            <strong><a href={b.url}>{b.name}</a></strong>
             {b.reference && <code className="ref">{b.reference}</code>}
             <span className="spacer" />
             {b.edit_url && <a href={b.edit_url}>{t("Edit")}</a>}

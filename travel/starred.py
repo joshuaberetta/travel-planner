@@ -43,6 +43,11 @@ def spot_in(link: str):
     return None
 
 
+def maps_search(where: str) -> str:
+    """An address as a link that opens in maps, the phone's own app included."""
+    return f"https://www.google.com/maps/search/?api=1&query={quote(where)}"
+
+
 def map_link(tip: Tip) -> str:
     """Somewhere to open the place on a map: its own link, else its spot."""
     if tip.link:
@@ -50,7 +55,7 @@ def map_link(tip: Tip) -> str:
     if tip.lat is not None and tip.lng is not None:
         return f"https://www.google.com/maps/search/?api=1&query={tip.lat},{tip.lng}"
     where = ", ".join(p for p in (tip.title, tip.city, countries.name(tip.country)) if p)
-    return f"https://www.google.com/maps/search/?api=1&query={quote(where)}"
+    return maps_search(where)
 
 
 def save(user, data: dict, pk=None) -> Tip:

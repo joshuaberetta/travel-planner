@@ -227,8 +227,15 @@ def money_overview(request):
             else "",
             "converted": r.converted,
             "share": amount(home_value) if r.converted else "",
+            "url": (
+                url("expense_detail", r.expense.code)
+                if r.expense
+                else url("booking_detail", r.booking.code)
+                if r.booking
+                else None
+            ),
             "edit_url": url("expense_edit", r.expense.code) if r.expense else None,
-            "booking_url": url("booking_edit", r.booking.code) if r.booking else None,
+            "booking_url": url("booking_detail", r.booking.code) if r.booking else None,
             "track_url": (
                 url("expense_create") + f"?booking={r.booking.pk}" if r.booking else None
             ),
@@ -374,6 +381,7 @@ def money_overview(request):
                             x for x in (r.expense.work_event, r.expense.purpose) if x
                         ),
                         "receipts": len(r.expense.receipts.all()),
+                        "url": url("expense_detail", r.expense.code),
                         "edit_url": url("expense_edit", r.expense.code),
                     }
                     for r in to_claim
@@ -468,7 +476,7 @@ def _loan_row(s) -> dict:
         "left": f"{pagedata.amount(s.left)} {loan.currency}",
         "written_off": loan.written_off,
         "note": loan.note,
-        "url": url("loan_edit", loan.pk),
+        "url": url("loan_detail", loan.code),
     }
 
 
@@ -588,7 +596,8 @@ def _form_page(request, form, title, expense=None):
             pass  # the form shows its errors
         else:
             messages.success(request, _("Saved “%(saved)s”.") % {"saved": saved})
-            return redirect(_back(saved))
+            # A changed cost goes back to its own page; a new one to the list it joins.
+            return redirect(url("expense_detail", saved.code) if expense else _back(saved))
     return render_page(
         request,
         "money/ExpenseForm",
@@ -596,7 +605,7 @@ def _form_page(request, form, title, expense=None):
             "heading": title,
             "duplicate": same,
             "form": forms_json.describe(form),
-            "cancel": _back(expense) if expense else url("money"),
+            "cancel": url("expense_detail", expense.code) if expense else url("money"),
             "delete_url": url("expense_delete", expense.code) if expense else None,
             "work_for_names": work.names(request.user),
             "own_categories": money.own_categories(request.user),
@@ -726,7 +735,7 @@ def expense_delete(request, pk):
         label = services.delete(request.user, expense, channel="web")
         messages.success(request, _("Deleted “%(label)s”.") % {"label": label})
         return redirect(back)
-    return confirm_delete(request, expense, "expense", url("expense_edit", expense.code))
+    return confirm_delete(request, expense, "expense", url("expense_detail", expense.code))
 
 
 @login_required
@@ -997,14 +1006,14 @@ def loan_edit(request, pk=None):
         except services.ServiceError as exc:
             messages.error(request, str(exc))
             return redirect(request.get_full_path())
-        return redirect(url("loan_edit", loan.pk))
+        return redirect(url("loan_detail", loan.code))
     home = user.profile.home_currency
     now = loans.state(loan, home) if loan else None
     return render_page(
         request,
         "money/Loan",
         {
-            "back": url("money"),
+            "back": url("loan_detail", loan.code) if loan else url("money"),
             "is_new": loan is None,
             "to": loan.to if loan else "",
             "amount": f"{loan.amount:.2f}".removesuffix(".00") if loan else "",

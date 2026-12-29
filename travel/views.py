@@ -175,7 +175,7 @@ def _travel_marks(user, data: dict) -> list:
                         "dates_label": pagedata.booking_row(b, readonly=True)["when"],
                         "category": "personal",
                         "status": "confirmed",
-                        "url": reverse("travel:booking_edit", args=[b.code]),
+                        "url": reverse("travel:booking_detail", args=[b.code]),
                         "booking": True,
                         "plan": b.kind in Booking.PLANS,
                     }
@@ -218,7 +218,7 @@ def _bases(user) -> list:
             "lat": kp.place.lat,
             "lng": kp.place.lng,
             "colour": kp.known.person.colour,
-            "url": url("known_edit", kp.known.person_id),
+            "url": url("person_detail", kp.known.person.code),
         }
         for kp in places
     ]
@@ -491,7 +491,7 @@ def event_create(request):
         form,
         "event",
         _("Add an event"),
-        _event_success,
+        _event_page,
         _event_cancel(initial.get("stay")),
     )
 
@@ -564,10 +564,8 @@ def confirm_delete(request, obj, kind: str, cancel: str, warning: str = ""):
     )
 
 
-def _event_success(event):
-    if event.stay_id:
-        return reverse("travel:stay_detail", args=[event.stay.code])
-    return reverse("travel:stay_list")
+def _event_page(event):
+    return url("event_detail", event.code)
 
 
 @login_required
@@ -580,8 +578,8 @@ def event_edit(request, pk):
         form,
         "event",
         _("Edit %(title)s") % {"title": event.title},
-        _event_success,
-        _event_cancel(event.stay if event.stay_id else None),
+        _event_page,
+        _event_page(event),
     )
 
 
@@ -590,13 +588,11 @@ def event_edit(request, pk):
 def event_delete(request, pk):
     event = _get_editable(request, Event, pk)
     if request.method == "POST":
-        after = _event_success(event)
+        after = _event_cancel(event.stay)
         label = services.delete(request.user, event, channel="web")
         messages.success(request, _("Deleted “%(label)s”.") % {"label": label})
         return redirect(_next(request, after))
-    return confirm_delete(
-        request, event, "event", _event_cancel(event.stay if event.stay_id else None)
-    )
+    return confirm_delete(request, event, "event", _event_page(event))
 
 
 @login_required

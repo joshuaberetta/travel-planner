@@ -42,7 +42,7 @@ SECTIONS = [
         "check",
         "todo",
         [(_l("To do"), "todo"), (_l("Guides"), "guides"), (_l("Travel details"), "todo_details")],
-        (),
+        ("todo_",),
         "plan",
     ),
     (
@@ -51,7 +51,7 @@ SECTIONS = [
         "wallet",
         "money",
         [(_l("Spending"), "money"), (_l("Insurance claims"), "claims")],
-        ("expense_", "settle", "claim", "policy"),
+        ("expense_", "loan_", "settle", "claim", "policy"),
         "plan",
     ),
     ("whats_on", _l("What's on"), "ticket", "whats_on", [], ("whats_on_",), "find"),
@@ -79,7 +79,7 @@ SECTIONS = [
         # Where friends are now lives with the people it is about, not with
         # the record of where you've been (its url name is from before).
         [(_l("People"), "people"), (_l("Right now"), "history_now"), (_l("Sharing"), "sharing")],
-        ("contact_", "known_", "follow_"),
+        ("contact_", "person_", "known_", "follow_"),
         "people",
     ),
     (
