@@ -15,6 +15,7 @@ STORAGES = {
 GEOCODER_URL = "http://geocoder.invalid/api/"
 GEOCODER_RETRY_PAUSE = 0
 GEOAPIFY_API_KEY = ""
+APPLE_WALLET_P12 = GOOGLE_WALLET_KEY = ""
 GEOCODER_REVERSE_URL = "http://geocoder.invalid/reverse"
 FX_RATES_URL = "http://rates.invalid"
 FX_SECOND_URL = ""

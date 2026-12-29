@@ -18,7 +18,7 @@ interface Action { label: string; url?: string; post?: string; next?: string }
 interface Props {
   title: string; kicker: string; icon: string; lede: string; pills: string[]; facts: Fact[]; back: Item; edit: string | null;
   delete: { url: string; ask: string; next: string } | null; confirm_delete?: string | null; actions: Action[]; only_you: boolean;
-  stay_checks?: StayCheck[]; colour?: string; empty?: string;
+  wallet?: { apple?: string; google?: string }; stay_checks?: StayCheck[]; colour?: string; empty?: string;
 }
 
 function List({ children }: { children: ReactNode[] }) {
@@ -40,6 +40,22 @@ function Value({ f }: { f: Fact }) {
     case "links": return <List>{f.value.map((v, i) => <span key={i}><a href={v.url}>{v.label}</a>{v.note && <span className="muted small"> {v.note}</span>}</span>)}</List>;
     default: return <span className={f.late ? "hot" : undefined} dir="auto">{f.value}</span>;
   }
+}
+
+/** Apple Wallet isn't on Android, and a card for Google Wallet can't be added on an iPhone. */
+function Wallet({ apple, google }: { apple?: string; google?: string }) {
+  const phone = navigator.userAgent;
+  const links = [
+    apple && !/Android/i.test(phone) && { url: apple, label: t("Add to Apple Wallet") },
+    google && !/iPhone|iPad/i.test(phone) && { url: google, label: t("Add to Google Wallet") },
+  ].filter((x) => !!x);
+  if (!links.length) return null;
+  return (
+    <div className="detail-wallet">
+      <div className="actions">{links.map((l) => <a key={l.url} className="button secondary" href={l.url} data-native>{l.label}</a>)}</div>
+      <p className="muted small">{t("A card with your plan, for the lock screen. It doesn't replace the boarding pass or ticket. After a change, add it again.")}</p>
+    </div>
+  );
 }
 
 export default function Detail(p: Props) {
@@ -66,6 +82,7 @@ export default function Detail(p: Props) {
           <StayChecks checks={p.stay_checks} />
         </section>
       )}
+      {p.wallet && <Wallet {...p.wallet} />}
       <div className="detail-foot small">
         <Copy value={() => location.origin + location.pathname} label={t("Copy link")} text={t("Copy link")} />
         <span className="muted">{p.only_you ? t("The link opens for you alone.") : t("The link opens only for people who can already see this.")}</span>

@@ -13,7 +13,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.views.decorators.http import require_safe
 
-from . import access, billing, known, loans, pagedata_detail
+from . import access, billing, known, loans, pagedata_detail, wallet
 from .models import Booking, Expense, Finding, KnownPerson
 from .models_budget import Loan
 from .models_group import TripStop, TripTask
@@ -37,12 +37,17 @@ def booking_detail(request, pk):
         raise Http404
     if sight == access.OWNER:
         return _own_booking(request, booking)
-    return _render(request, pagedata_detail.booking(booking, request.user, sight))
+    return _booking_page(request, booking, sight)
 
 
 @billing.requires("money")
 def _own_booking(request, booking):
-    return _render(request, pagedata_detail.booking(booking, request.user, access.OWNER))
+    return _booking_page(request, booking, access.OWNER)
+
+
+def _booking_page(request, booking, sight):
+    data = pagedata_detail.booking(booking, request.user, sight)
+    return _render(request, {**data, "wallet": wallet.links("booking", booking.code)})
 
 
 @login_required
@@ -53,7 +58,10 @@ def event_detail(request, pk):
     level = access.level_for(user, event) if event else access.Level.NONE
     if level < access.Level.DETAILS:
         raise Http404
-    return _render(request, pagedata_detail.event(event, user, level))
+    data = pagedata_detail.event(event, user, level)
+    if level >= access.Level.FULL:
+        data["wallet"] = wallet.links("event", event.code)
+    return _render(request, data)
 
 
 @login_required

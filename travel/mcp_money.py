@@ -13,7 +13,7 @@ from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
-from . import budgets, flex, handovers, journeys, money, services, stayprefs, trips
+from . import budgets, flex, handovers, journeys, money, services, stayprefs, trips, wallet
 from .forms import TripForm
 from .mcp import (
     DATE,
@@ -78,6 +78,7 @@ def booking_dict(b: Booking) -> dict:
         "refund": str(b.refund) if b.refund is not None else None,
         "has_ticket": bool(b.ticket),
         "url": reverse("travel:booking_detail", args=[b.code]) if b.pk else None,
+        **(wallet.for_connector("booking", b.code) if b.pk else {}),
     }
 
 
@@ -482,6 +483,7 @@ def _saved(obj, dry: bool, matched: bool = False) -> dict:
     }
     if dry and created:
         out["item"]["url"] = None  # there is no such page until it is saved
+        out["item"].pop("wallet_cards", None)
     if isinstance(obj, Booking):
         out["warnings"] = journeys.clashes(obj)
     return out
@@ -1188,7 +1190,9 @@ TOOLS = [
             "room still to check out of are included; or give start/end. `handovers` "
             "has what is due today and tomorrow where each happens (pick_up, return, "
             "check_in, check_out, depart, and table or activity with `until`), in order, "
-            "with the booking's notes."
+            "with the booking's notes. wallet_cards, when there, are links that put the "
+            "booking in Apple Wallet or Google Wallet: opened by the user, signed in, on "
+            "their phone. After a change, opening it again replaces the card."
         ),
         input_schema=_schema(
             {

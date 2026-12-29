@@ -28,6 +28,7 @@ from . import (
     views_pwa,
     views_sharing,
     views_trips,
+    views_wallet,
 )
 from .codes import CodeConverter
 
@@ -95,6 +96,8 @@ urlpatterns = [
     path("money/receipts/<int:pk>/", views_money.expense_receipt, name="expense_receipt"),
     path("money/work/mark/", views_money.work_mark, name="work_mark"),
     path("events/new/", views.event_create, name="event_create"),
+    path("wallet/apple/<slug:kind>/<code:pk>/", views_wallet.apple, name="wallet_apple"),
+    path("wallet/google/<slug:kind>/<code:pk>/", views_wallet.google, name="wallet_google"),
     path("events/<code:pk>/", views_detail.event_detail, name="event_detail"),
     path("events/<code:pk>/edit/", views.event_edit, name="event_edit"),
     path("events/<code:pk>/delete/", views.event_delete, name="event_delete"),
