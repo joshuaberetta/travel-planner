@@ -318,7 +318,8 @@ on your Anthropic account, billed per use.
    month when their runs reach the plan's budget (`AGENT_MONTHLY_BUDGET_USD`,
    `AGENT_MAX_MONTHLY_BUDGET_USD` on Max). To give one person a different
    budget, grant extra, or pause them, add a row in Admin → Agent allowances.
-   `AGENT_GLOBAL_MONTHLY_BUDGET_USD` is a ceiling for the whole server. People
+   `AGENT_GLOBAL_MONTHLY_BUDGET_USD` is a ceiling for the whole server. The
+   app's own searches (events, season notes) count towards it and stop at it too. People
    see a share used, never dollars.
 
    **The test accounts** can use AI only while it is switched on for them in

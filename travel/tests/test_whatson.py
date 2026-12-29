@@ -12,7 +12,8 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from travel import agent, notes, services, whatson, whatson_research
+from travel import agent, business, notes, services, whatson, whatson_research
+from travel.models import AgentRun
 from travel.models_group import Block
 from travel.models_whatson import Happening, HappeningSearch
 
@@ -287,6 +288,47 @@ class ResearchTests(Base):
             whatson_research.run_due()
             self.assertEqual(whatson_research.run_due(), (0, 0))  # the month's allowance is spent
             self.assertEqual(call.call_count, 2)
+
+    def spend(self, cost):
+        """A stand-in for agent.call that uses tokens worth `cost` dollars."""
+
+        def call(prompt, run, **kwargs):
+            run.model = "claude-opus-5-6"
+            run.input_tokens = round(cost * 250_000)  # $4 per million
+            raise agent.AgentError("nothing")
+
+        return mock.patch("travel.agent.call", side_effect=call)
+
+    @override_settings(EVENTS_PER_RUN=1, EVENTS_PER_MONTH=9)
+    def test_its_cost_is_logged_as_nobodys_and_counts_towards_the_ceiling(self):
+        make_stay(self.lian.person, self.tokyo, self.day(3), self.day(5))
+        with self.spend(3) as call, override_settings(AGENT_GLOBAL_MONTHLY_BUDGET_USD=2):
+            whatson_research.run_due()
+            run = AgentRun.objects.get()
+            self.assertEqual((run.user, run.purpose, run.status), (None, "events", "failed"))
+            self.assertEqual((run.cost_usd, run.error), (3, "AgentError: nothing"))
+            self.assertIsNotNone(run.finished)
+            self.assertEqual(agent.spent_by_everyone_this_month(), 3)
+            self.assertEqual(agent.spent_this_month(self.lian), 0)
+            # The ceiling is reached: not one more search, for anyone.
+            whatson_research.run_due()
+            self.assertEqual(call.call_count, 1)
+            self.assertIn("paused for everyone", agent.over_limit(self.lian))
+        with self.spend(3) as call, override_settings(AGENT_GLOBAL_MONTHLY_BUDGET_USD=0):
+            whatson_research.run_due()
+            self.assertEqual(call.call_count, 1)  # no ceiling set
+
+    def test_runs_of_nobodys_show_in_the_back_office(self):
+        with self.spend(1), self.assertRaises(agent.AgentError):
+            whatson_research.research(self.target(month=self.day(12).replace(day=1)))
+        self.assertEqual(business.metrics()["research_usd_month"], 1.0)
+        staff = get_user_model().objects.create_superuser("staff", password="pw-12345-test")
+        self.client.force_login(staff)
+        page = self.client.get(reverse("admin:travel_agentrun_changelist"))
+        self.assertContains(page, "Events")
+        run = AgentRun.objects.get()
+        change = self.client.get(reverse("admin:travel_agentrun_change", args=[run.pk]))
+        self.assertEqual(change.status_code, 200)
 
     @override_settings(AGENT_ENABLED=False)
     def test_nothing_is_looked_up_with_the_agent_off(self):

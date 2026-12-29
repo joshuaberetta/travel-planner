@@ -8,11 +8,9 @@ user is sent: only the destination's name and country.
 """
 
 import logging
-from dataclasses import dataclass
-
-from django.conf import settings
 
 from . import agent, countries, seasons
+from .models import AgentRun
 from .models_seasons import Destination, SeasonNote
 
 log = logging.getLogger(__name__)
@@ -70,34 +68,28 @@ RECORD_TOOL = {
 }
 
 
-@dataclass
-class Usage:
-    """What agent.call counts, without a user to bill it to."""
-
-    model: str = ""
-    input_tokens: int = 0
-    output_tokens: int = 0
-    cache_read_tokens: int = 0
-    cache_write_tokens: int = 0
-    web_searches: int = 0
-
-
-def research(destination: Destination) -> tuple[Destination, Usage]:
-    """Look one destination up and store what comes back. Raises
+def research(destination: Destination) -> tuple[Destination, AgentRun]:
+    """Look one destination up and store what comes back. Its cost is
+    logged as a run of nobody's, which counts towards the server's ceiling. Raises
     agent.AgentError or services.ServiceError if nothing usable did."""
-    usage = Usage()
+    run = agent.start(None, AgentRun.Purpose.SEASONS)
     prompt = (
         f"Destination: {destination.name}, {countries.name(destination.country)}.\n"
         f"What we have now (unchecked starter notes): {destination.pitch} {destination.climate}\n"
         "Research it and record all twelve months."
     )
     try:
-        data = agent.call(prompt, usage, system=SYSTEM, tool=RECORD_TOOL)
+        data = agent.call(prompt, run, system=SYSTEM, tool=RECORD_TOOL)
+        run.status = AgentRun.Status.OK
+    except Exception as exc:
+        run.error = f"{type(exc).__name__}: {exc}"[:500]
+        raise
     finally:
+        agent.finish(run)
         log.info(
             "season research %s: %s in, %s out, %s searches, about $%s",
-            destination.name, usage.input_tokens, usage.output_tokens, usage.web_searches,
-            agent._cost(usage.model or settings.AGENT_MODEL, usage),
+            destination.name, run.input_tokens, run.output_tokens, run.web_searches,
+            run.cost_usd,
         )  # fmt: skip
     data = {**data, "name": destination.name, "country": destination.country}
-    return seasons.save_research(data, Destination.By.AGENT), usage
+    return seasons.save_research(data, Destination.By.AGENT), run
