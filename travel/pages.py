@@ -104,6 +104,7 @@ def shared(request) -> dict:
             "has_money": billing.has_feature(user, "money"),
             "plan": billing.plan(user),
             "assistant": assistant.usable(user),
+            "voice": billing.has_feature(user, "voice"),
             "adds_with_vee": assistant.can_add(user),
             "currencies": _currencies(user),
             "push_key": push.public_key(),  # public: what a browser subscribes with

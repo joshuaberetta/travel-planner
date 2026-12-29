@@ -1024,8 +1024,8 @@ msgid "<strong>The assistant in a group trip</strong>, if the organiser has it o
 msgstr "<strong>المساعد في الرحلة الجماعية</strong>، إذا فعّله المنظّم: لا يجيب إلا عندما يستدعيه أحد باسمه في الموجز. يقرأ خطة الرحلة المشتركة والرسائل الأخيرة للأعضاء الذين وافقوا على ذلك، ولا يقرأ أبدًا الخطط الخاصة لأي شخص، ويُرسل ما يقرؤه إلى مزوّد الذكاء الاصطناعي المذكور أدناه. تختار عند انضمامك، ويمكنك تغيير اختيارك في صفحة الرحلة؛ ولا تُرسل رسائلك دون موافقتك. أما التغييرات التي يقترحها على الخطة فتنتظر موافقة أحد الأعضاء."
 
 #: templates/legal/privacy.html
-msgid "<strong>The assistant page</strong>, if you use it: your questions and its answers, kept so the conversation can go on, until you delete the conversation or your account. Each question, with what it looks up in your own plans to answer it, is sent to the AI provider named below to write the answer. It works as you and sees only what you can see."
-msgstr "<strong>صفحة المساعد</strong>، إن استخدمتها: أسئلتك وإجاباته، تُحفظ لتستمر المحادثة، إلى أن تحذف المحادثة أو حسابك. يُرسل كل سؤال، مع ما يطّلع عليه في خططك للإجابة عنه، إلى مزوّد الذكاء الاصطناعي المذكور أدناه لكتابة الإجابة. يعمل باسمك ولا يرى إلا ما يمكنك رؤيته."
+msgid "<strong>The assistant page</strong>, if you use it: your questions and its answers, kept so the conversation can go on, until you delete the conversation or your account. Each question, with what it looks up in your own plans to answer it, is sent to the AI provider named below to write the answer. It works as you and sees only what you can see. If you speak a message instead of typing it, your browser turns the sound into words; some browsers send the sound to their maker, such as Apple or Google, to do that. We never receive the sound, only the words you send."
+msgstr "<strong>صفحة المساعد</strong>، إن استخدمتها: أسئلتك وإجاباته، تُحفظ لتستمر المحادثة، إلى أن تحذف المحادثة أو حسابك. يُرسل كل سؤال، مع ما يطّلع عليه في خططك للإجابة عنه، إلى مزوّد الذكاء الاصطناعي المذكور أدناه لكتابة الإجابة. يعمل باسمك ولا يرى إلا ما يمكنك رؤيته. إذا أمليت رسالة بصوتك بدل كتابتها، يحوّل متصفحك الصوت إلى كلمات؛ ولذلك ترسل بعض المتصفحات الصوت إلى الشركة المطوّرة لها، مثل Apple أو Google. لا يصل إلينا الصوت أبدًا، بل الكلمات التي ترسلها فقط."
 
 #: templates/legal/privacy.html
 msgid "<strong>Travel businesses</strong> that register interest: the business name, what it offers and where, website and email, used only to contact you about joining as a provider."
@@ -4805,8 +4805,8 @@ msgid "Last updated: 21 December 2026."
 msgstr "آخر تحديث: 21 ديسمبر 2026."
 
 #: templates/legal/privacy.html
-msgid "Last updated: 28 December 2026."
-msgstr "آخر تحديث: 28 ديسمبر 2026."
+msgid "Last updated: 29 December 2026."
+msgstr "آخر تحديث: 29 ديسمبر 2026."
 
 #: travel/flex.py travel/forms.py
 msgid "Late checkout"
@@ -11284,6 +11284,10 @@ msgstr "تأجيل أسبوعًا"
 #, python-format
 msgid "some time in %(month)s"
 msgstr "في وقت ما خلال %(month)s"
+
+#: travel/billing.py
+msgid "speaking to the assistant"
+msgstr "التحدث إلى المساعد"
 
 #: travel/said.py
 msgid "started the group trip"

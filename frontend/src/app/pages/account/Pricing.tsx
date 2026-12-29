@@ -125,6 +125,7 @@ export default function Pricing({ prices, plan, paying, on_sale, checkout, credi
             {site.agent && <li>{t("The research agent, weekly: entry rules, advisories and place briefs for your trips, with sources")}</li>}
             {site.agent && <li>{t("Ideas for your bucket list from a sentence, and research on each adventure: when, what it costs, who to write to")}</li>}
             {site.agent && <li>{t("More of the assistant each month, also for your bookings and spending")}</li>}
+            {site.agent && <li>{t("Speak to the assistant instead of typing, where your browser can")}</li>}
             {site.agent && <li>{t("The assistant in your group trips: anyone who agrees can call it in the feed; changes to the plan wait for approval")}</li>}
             {site.agent && <li>{t("A guide for each place you're going to, written for the season: customs, phrases, food, neighbourhoods, with sources")}</li>}
             {site.agent && <li>{t("Research for undecided plans: each option rated on what matters to you, with sources")}</li>}

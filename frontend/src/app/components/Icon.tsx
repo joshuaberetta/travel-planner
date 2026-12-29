@@ -19,6 +19,7 @@ const PATHS: Record<string, React.ReactNode> = {
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M5.600 18.400l1.100-1.100M17.300 6.700l1.100-1.100" /></>,
   tick: <path d="M5 12.500l4.500 4.500L19 7.500" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3" /></>,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   panel: <path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9.500 4v16" />,
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,

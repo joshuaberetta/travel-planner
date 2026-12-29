@@ -634,6 +634,20 @@ class AddTests(Base):
             free = pages.props(self.client, "/assistant/?add=1")["by_hand"]
         self.assertEqual([f["label"] for f in free], ["Stay"])
 
+    def test_speaking_is_part_of_plus(self):
+        self.client.force_login(self.ann)
+
+        def voice():
+            return pages.page(self.client, "/people/")["shared"]["user"]["voice"]
+
+        self.assertTrue(voice())  # with billing off everyone has it
+        with override_settings(BILLING_ENABLED=True):
+            self.assertFalse(voice())
+            Subscription.objects.create(
+                user=self.ann, paddle_subscription_id="sub_1", status="active", price_id="pri_plus"
+            )
+            self.assertTrue(voice())
+
     def test_it_leads_to_the_form_where_there_is_no_assistant(self):
         self.client.force_login(self.ann)
 
