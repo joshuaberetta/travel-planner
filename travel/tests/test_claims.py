@@ -12,7 +12,7 @@ from django.urls import reverse
 
 from travel import account_data, calendar, claims, mcp, mcp_claims, services, vault
 from travel.models import Change
-from travel.models_claims import Claim, ClaimFile
+from travel.models_claims import Claim, ClaimFile, InsurancePolicy
 
 from . import pages
 from .factories import follow, invite_to, make_user
@@ -888,3 +888,72 @@ class TypedAmountTests(Base):
         url = reverse("travel:claim_detail", args=[self.claim.code])
         answer = self.client.post(url, {"do": "status", "status": self.claim.status}, follow=True)
         self.assertIn("Saved where it stands.", [str(m) for m in answer.context["messages"]])
+
+
+class WebsiteTests(Base):
+    """The policy and a claim, start to finish, on the pages themselves."""
+
+    def post(self, name, *args, **data):
+        self.client.force_login(self.bo)  # bo has no policy or claim yet
+        return self.client.post(reverse(f"travel:{name}", args=args), data)
+
+    def shown(self):
+        self.client.force_login(self.bo)
+        return pages.props(self.client, reverse("travel:policy_edit"))["policy"]
+
+    def test_saving_the_policy(self):
+        self.assertIsNone(self.shown())
+        said = {"insurer": "Example Cover", "plan": "Basic", "number": "EX-1", "renews_days": "28"}
+        response = self.post("policy_edit", do="save", template="safetywing-essential", **said)
+        self.assertRedirects(response, reverse("travel:policy_edit"))
+        policy = self.shown()
+        self.assertEqual({k: str(policy[k]) for k in said}, said)
+        self.post("policy_edit", do="period", start="2027-02-03", count="2")
+        self.assertEqual(len(self.shown()["periods"]), 2)
+        self.assertEqual(claims.policy(self.ana).insurer, "Sample Travel Cover")
+
+    def test_editing_the_policy(self):
+        self.post("policy_edit", do="save", insurer="Example Cover", number="EX-1")
+        self.post("policy_edit", do="save", insurer="Example Cover", number="EX-2", notes="By post")
+        policy = self.shown()
+        self.assertEqual((policy["number"], policy["notes"]), ("EX-2", "By post"))
+        self.assertEqual(InsurancePolicy.objects.filter(owner=self.bo).count(), 1)
+        # Its wording, as a file: kept with the policy, and opened by bo alone.
+        upload = io.BytesIO(PDF)
+        upload.name = "wording.pdf"
+        self.post("policy_edit", do="wording", file=upload)
+        self.assertEqual(self.shown()["wording"]["name"], "wording.pdf")
+        opened = reverse("travel:claim_file", args=[claims.policy(self.bo).wording.code])
+        self.assertEqual(self.client.get(opened).content, PDF)
+        self.client.force_login(self.ana)
+        self.assertEqual(self.client.get(opened).status_code, 404)
+
+    def test_starting_a_claim(self):
+        response = self.post("claim_create", title="Tooth, Porto", country="PT")
+        [claim] = claims.mine(self.bo)
+        self.assertRedirects(response, reverse("travel:claim_detail", args=[claim.code]))
+        self.assertEqual(
+            (claim.title, claim.country, claim.status), ("Tooth, Porto", "PT", "collecting")
+        )
+        self.post("claim_create", title="")
+        self.assertEqual(claims.mine(self.bo).count(), 1)
+
+    def test_a_file_uploaded_to_the_new_claim(self):
+        self.post("claim_create", title="Tooth, Porto", country="PT")
+        [claim] = claims.mine(self.bo)
+        self.post(
+            "claim_detail", claim.code, do="visit", kind="clinic", provider="Clinic D",
+            date="2027-03-05",
+        )  # fmt: skip
+        item = claim.items.first()
+        upload = io.BytesIO(PDF)
+        upload.name = "report.pdf"
+        response = self.post("claim_upload", claim.code, id=item.pk, files=upload)
+        self.assertRedirects(response, reverse("travel:claim_detail", args=[claim.code]))
+        self.assertEqual(claims.read_file(item.files.get()), PDF)
+        # Another person's claim takes nothing.
+        upload.seek(0)
+        theirs = self.claim.items.first()
+        response = self.post("claim_upload", self.claim.code, id=theirs.pk, files=upload)
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(ClaimFile.objects.count(), 1)
