@@ -267,7 +267,9 @@ class PageTests(Base):
     def test_edit_page(self):
         cost = self.add(user=self.ines)
         self.client.force_login(self.tomas)
-        self.assertEqual(self.client.get(self.url("group_cost_edit", cost.pk)).status_code, 403)
+        # Sent to the cost itself, which says who can change it.
+        got = self.client.get(self.url("group_cost_edit", cost.pk))
+        self.assertRedirects(got, self.url("group_cost", cost.pk))
         self.client.force_login(self.ines)
         form = self.form()
         form.pop("do")

@@ -10,12 +10,13 @@ person already sees elsewhere in the app.
 import re
 
 from django.utils.translation import gettext as _
-from django.utils.translation import pgettext
+from django.utils.translation import gettext_lazy as _l
+from django.utils.translation import ngettext, pgettext
 
-from . import access, costs, countries, given, group, handovers, money, notify, work
+from . import access, costs, countries, given, group, handovers, money, notify, pots, work
 from . import pagedata_people as people_data
 from .access import Level
-from .dates import format_dates, write
+from .dates import current, format_dates, write
 from .models import Booking
 from .pagedata import BOOKING_ICONS, amount, booking_row, dates, day
 from .pages import url
@@ -58,8 +59,22 @@ def page(title: str, facts, *, back: dict, edit: str | None = None, **more) -> d
     }
 
 
+# In Arabic a sum reads from the right, its number first, whatever stands around
+# it: without this mark, a line holding only "20 EUR" is laid out from the left.
+RTL_MARK = "\u200f"
+
+
+def _rtl(text: str) -> str:
+    return RTL_MARK + text if text and current() == "ar" else text
+
+
 def _sum(value, currency: str) -> str:
-    return f"{amount(value, currency)} {currency}" if value is not None else ""
+    return _rtl(f"{amount(value, currency)} {currency}") if value is not None else ""
+
+
+def _share(name, value, currency: str) -> str:
+    """One person's part of a cost."""
+    return _rtl(f"{name}: {_sum(value, currency)}")
 
 
 def _trip_link(trip, user) -> dict:
@@ -136,16 +151,17 @@ def booking(b, user, sight: str) -> dict:
             fact(_("How many people"), str(b.party_size or "")),
             fact(_("Who it's for"), ", ".join(row["people"])),
             fact(
-                _("Ticket"),
-                [{"label": b.ticket_name or _("Ticket"), "url": row["ticket_url"]}],
+                _("Ticket or confirmation"),
+                [{"label": b.ticket_name or _("Open the file"), "url": row["ticket_url"]}],
                 "files",
             )
             if row["ticket_url"]
             else None,
             fact(_("Free cancellation until"), row["cancel_by"]),
             fact(_("Refund if cancelled by then"), _sum(b.refund, b.currency)),
-            fact(_("Cost"), row["cost"]),
+            fact(_("Cost"), _sum(b.cost, b.currency)),
             links(_("In your spending"), [expense_link(e) for e in b.expenses.all()]),
+            fact(_("Where it comes from"), b.source),
         ]
     if member:
         facts += [
@@ -205,10 +221,30 @@ def booking(b, user, sight: str) -> dict:
 # --- An event --------------------------------------------------------------------
 
 
+SHOWN = 8  # followers named before the rest are a number
+
+
+def _seen_by(viewers) -> list[str]:
+    """Who an event opens for, by name, and who reads its notes too."""
+    if not viewers:
+        return [_("Only you")]
+    names = [
+        _("%(name)s, with your notes") % {"name": notify.display_name(f.follower)}
+        if level >= Level.FULL
+        else notify.display_name(f.follower)
+        for f, level in viewers[:SHOWN]
+    ]
+    more = len(viewers) - len(names)
+    if more:
+        names.append(ngettext("and %(n)s more", "and %(n)s more", more) % {"n": more})
+    return names
+
+
 def event(e, user, level: Level) -> dict:
     owner = level == Level.OWNER
     stay = _stay_link(e.stay, user) if e.stay_id else None
     place = e.effective_place
+    viewers = access.event_viewers(e) if owner else []
     back = stay or {"label": _("All stays"), "url": url("stay_list")}
     more = {}
     if owner:
@@ -230,11 +266,11 @@ def event(e, user, level: Level) -> dict:
             fact(_("Notes"), e.notes, "prose") if level >= Level.FULL else None,
             links(_("Stay"), [stay]),
             links(_("Trip"), [_trip_link(e.trip, user)]) if owner and e.trip_id else None,
-            fact(_("Visible to"), e.get_visibility_display()) if owner else None,
+            fact(_("Who sees this"), _seen_by(viewers), "lines") if owner else None,
         ],
         back=back,
         kicker=e.get_category_display(),
-        only_you=False,
+        only_you=owner and not viewers,
         **more,
     )
 
@@ -252,9 +288,9 @@ def _split_lines(e) -> list[str]:
         return []
     lost = {p.pk for p in e.lost_with.all()}
     settled = {p.pk for p in e.settled_with.all()}
-    out = [f"{_('You')}: {_sum(split.mine, e.currency)}"]
+    out = [_share(_("You"), split.mine, e.currency)]
     for p in e.split_with.all():
-        line = f"{p.name}: {_sum(split.each[p.pk], e.currency)}"
+        line = _share(p.name, split.each[p.pk], e.currency)
         if p.pk in lost:
             line += f" ({_('won’t pay back')})"
         elif p.pk in settled:
@@ -495,6 +531,12 @@ def loan(state) -> dict:
         ],
         back={"label": _("Money"), "url": url("money")},
         edit=url("loan_edit", x.pk),
+        delete={
+            "url": url("loan_edit", x.pk),
+            "data": {"do": "remove"},
+            "ask": _("Remove this loan and its repayments?"),
+            "next": url("money"),
+        },
         kicker=_("Money lent"),
         lede=_("Marked as not coming back.")
         if x.written_off
@@ -505,6 +547,11 @@ def loan(state) -> dict:
 
 
 # --- On a group trip --------------------------------------------------------------
+
+REMOVE = {
+    "stop": _l("Remove this stop for everyone?"),
+    "task": _l("Remove this task for everyone?"),
+}
 
 
 def _group_page(trip, tab, title, facts, **more) -> dict:
@@ -517,7 +564,19 @@ def _group_page(trip, tab, title, facts, **more) -> dict:
     )
 
 
+def _remove(trip, kind: str, item, ask) -> dict:
+    """Taking a stop or a task off the trip, as its edit form does."""
+    here = url("group_trip", trip.code)
+    return {
+        "url": here,
+        "data": {"do": f"{kind}_delete", "id": item.pk},
+        "ask": str(ask),
+        "next": f"{here}?tab={'route' if kind == 'stop' else 'tasks'}",
+    }
+
+
 def group_stop(trip, s, user) -> dict:
+    change = group.can_change_stop(user, s)
     going = group.going(s)
     everyone = len(going) == group.participants(trip).count()
     names = _("Everyone") if everyone else ", ".join(notify.display_name(m.user) for m in going)
@@ -532,13 +591,20 @@ def group_stop(trip, s, user) -> dict:
             fact(_("Notes"), s.notes, "prose"),
             fact(_("Added by"), notify.display_name(s.added_by) if s.added_by_id else ""),
         ],
-        edit=url("group_stop_edit", trip.code, s.pk) if group.can_change_stop(user, s) else None,
+        edit=url("group_stop_edit", trip.code, s.pk) if change else None,
+        delete=_remove(trip, "stop", s, REMOVE["stop"]) if change else None,
         kicker=_("A stop on the trip"),
     )
 
 
 def group_task(trip, x, user) -> dict:
-    done = ""
+    done, change = "", group.can_change_task(user, x)
+    tick = {
+        "label": _("Not done after all") if x.done_at else _("Done"),
+        "post": url("group_trip", trip.code),
+        "data": {"do": "task_done", "id": x.pk, "done": 0 if x.done_at else 1},
+        "next": url("group_task", trip.code, x.pk),
+    }
     if x.done_at:
         by = notify.display_name(x.done_by) if x.done_by_id else ""
         done = " · ".join(v for v in (day(x.done_at), by) if v)
@@ -552,11 +618,29 @@ def group_task(trip, x, user) -> dict:
             fact(_("Done"), done),
             fact(_("Notes"), x.notes, "prose"),
         ],
-        edit=url("group_task_edit", trip.code, x.pk) if group.can_change_task(user, x) else None,
+        edit=url("group_task_edit", trip.code, x.pk) if change else None,
+        delete=_remove(trip, "task", x, REMOVE["task"]) if change else None,
+        actions=[tick] if group.can_post(user, trip) else [],
         kicker=_("A task for the trip"),
         pills=[_("Done")] if x.done_at else [],
         empty=_("Nobody has it yet, and no day is set."),
     )
+
+
+def _in_pot(trip, cost) -> dict | None:
+    """What a cost in another currency counts as in the pot's own."""
+    if not trip.pot:
+        return None
+    if cost.currency == pots.currency(trip):
+        return None
+    counted = pots.count(trip, costs.costs(trip))
+    value = counted.of(cost, cost.amount)
+    said = _sum(value, counted.currency)
+    if value is None:
+        said = _("no rate yet")
+    elif cost.pk in counted.rough:
+        said = _("about %(amount)s") % {"amount": said}
+    return fact(_("In the pot"), said)
 
 
 def group_cost(trip, cost, user) -> dict:
@@ -567,11 +651,12 @@ def group_cost(trip, cost, user) -> dict:
         m = known[member_id]
         return _("You") if m.user_id == user.pk else costs.name(m)
 
-    change = not cost.is_payment and costs.can_change(user, cost)
+    change = costs.can_change(user, cost)
     return page(
         cost.description or _("Payment"),
         [
             fact(_("Amount"), _sum(cost.amount, cost.currency), "big"),
+            _in_pot(trip, cost),
             fact(
                 _("Card charged"),
                 _sum(cost.charged, cost.charged_currency)
@@ -582,7 +667,7 @@ def group_cost(trip, cost, user) -> dict:
             fact(_("Paid by"), who(cost.paid_by_id)),
             fact(
                 _("Paid to") if cost.is_payment else _("Split"),
-                [f"{who(s.member_id)}: {_sum(s.amount, cost.currency)}" for s in cost.shares.all()],
+                [_share(who(s.member_id), s.amount, cost.currency) for s in cost.shares.all()],
                 "lines",
             ),
             None
@@ -603,7 +688,18 @@ def group_cost(trip, cost, user) -> dict:
             fact(_("Notes"), cost.notes, "prose"),
         ],
         back={"label": trip.title, "url": url("group_costs", trip.code)},
-        edit=url("group_cost_edit", trip.code, cost.pk) if change else None,
+        edit=url("group_cost_edit", trip.code, cost.pk) if change and not cost.is_payment else None,
+        delete={
+            "url": url("group_costs", trip.code),
+            "data": {"do": "delete", "id": cost.pk},
+            "ask": (
+                _("Remove “%(what)s”? It can be put back.") if trip.pot else _("Delete “%(what)s”?")
+            )
+            % {"what": cost.description or _("Payment")},
+            "next": url("group_costs", trip.code),
+        }
+        if change
+        else None,
         kicker=_("Payment") if cost.is_payment else _("Shared cost"),
         only_you=False,
     )

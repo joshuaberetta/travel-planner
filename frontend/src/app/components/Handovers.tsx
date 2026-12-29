@@ -19,7 +19,7 @@ export function Handovers({ days }: { days?: HandoverDay[] }) {
           <h3>{d.label} <span className="muted">{d.date}</span></h3>
           <ul>
             {d.items.map((h) => (
-              <li key={h.id} className={`handover handover-${h.action}${h.passed ? " passed" : ""}`}>
+              <li key={h.id} data-opens={h.url} className={`handover handover-${h.action}${h.passed ? " passed" : ""}`}>
                 <div className="handover-when">
                   <strong>{h.action_label}</strong>{" "}
                   <span className="time">{h.from ? t("from {time}", { time: h.time }) : h.time}{h.until && `–${h.until}`}{h.zone && ` ${h.zone}`}</span>

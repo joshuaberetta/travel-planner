@@ -830,11 +830,12 @@ CHOICES = {
         "description": "private (default) or friends (people who follow you, at their level)",
     },
 }
+NOTES_SEEN = "Read by you, and by followers with the Full level who see the item; nobody else"
 STAY_PROPS = {
     "title": {"type": "string", "description": "Optional, e.g. the conference"},
     **CHOICES,
     "status": {"type": "string", "enum": [c for c, _ in Status.choices]},
-    "notes": {"type": "string", "description": "Private to you"},
+    "notes": {"type": "string", "description": NOTES_SEEN},
     "companion_ids": {
         "type": "array",
         "items": {"type": "integer"},
@@ -848,7 +849,16 @@ STAY_PROPS = {
 EVENT_PROPS = {
     **CHOICES,
     "link": {"type": "string", "format": "uri"},
-    "notes": {"type": "string", "description": "Private to you"},
+    "notes": {"type": "string", "description": NOTES_SEEN},
+    "visibility": {
+        "type": "string",
+        "enum": [c for c, _ in Visibility.choices],
+        "description": (
+            "Only for an event on its own: private (default) or friends (people who follow "
+            "you, at their level). An event in a stay is seen by whoever sees the stay in "
+            "detail, whatever is said here"
+        ),
+    },
 }
 LEVELS = (
     "Each stay has a level: 'busy' (away, place hidden), 'location' (city "
@@ -1037,7 +1047,8 @@ TOOLS = {
             description=(
                 "Add a dated event (a talk, a dinner, a flight), inside one of your "
                 "stays (stay_id) or on its own. end defaults to start. "
-                "external_ref and dry_run work as for plan_stay."
+                "external_ref and dry_run work as for plan_stay. get_item then has "
+                "seen_by: who the event opens for."
             ),
             input_schema=_schema(
                 {

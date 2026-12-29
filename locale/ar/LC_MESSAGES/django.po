@@ -691,6 +691,11 @@ msgstr "%(name)s، في مكان ما في %(country)s"
 msgid "%(name)s, the %(site)s assistant"
 msgstr "%(name)s، مساعد %(site)s"
 
+#: travel/pagedata_detail.py
+#, python-format
+msgid "%(name)s, with your notes"
+msgstr "%(name)s، مع ملاحظاتك"
+
 #: travel/visa.py
 #, python-format
 msgid "%(name)s: add their nationality, or nothing is checked for them"
@@ -1174,6 +1179,10 @@ msgstr "لا يمكن أن يكون النصيب أقل من صفر."
 #, python-format
 msgid "A part's kind must be one of: %(kinds)s."
 msgstr "نوع الجزء يجب أن يكون واحدًا من: %(kinds)s."
+
+#: travel/views_costs.py
+msgid "A payment can't be changed."
+msgstr "لا يمكن تغيير الدفعة."
 
 #: travel/costs.py
 msgid "A payment can't be changed; delete it and record it again."
@@ -2903,6 +2912,11 @@ msgstr "هل تريد حذف هذه الرحلة؟"
 msgid "Delete your account from your profile: your data leaves the live database at once and backups within 30 days."
 msgstr "حذف حسابك من ملفك الشخصي: تُزال بياناتك من قاعدة البيانات الحية فورًا، ومن النسخ الاحتياطية خلال 30 يومًا."
 
+#: travel/pagedata_detail.py
+#, python-format
+msgid "Delete “%(what)s”?"
+msgstr "هل تريد حذف «%(what)s»؟"
+
 #: travel/models.py
 msgid "Deleted"
 msgstr "حذف"
@@ -4342,6 +4356,10 @@ msgstr "بالمنطقة الزمنية للحجز."
 msgid "In the booking's own time zone. It shows on your dashboard before it passes."
 msgstr "بالمنطقة الزمنية للحجز. يظهر في لوحتك قبل انقضائه."
 
+#: travel/pagedata_detail.py
+msgid "In the pot"
+msgstr "في الصندوق"
+
 #: templates/travel/email/pot_invite.txt
 msgid "In the pot you'll see every cost in it, who paid and who owes whom. Nothing in your own account is shared by joining: your own budget, spending and bookings stay private."
 msgstr "في الصندوق سترى كل تكلفة فيه ومن دفع ومن يدين لمن. الانضمام لا يشارك شيئًا من حسابك: تبقى ميزانيتك ومصروفاتك وحجوزاتك خاصة."
@@ -5301,6 +5319,10 @@ msgstr "موسيقى"
 msgid "Must have"
 msgstr "لا غنى عنه"
 
+#: travel/views_known.py
+msgid "Mute them"
+msgstr "كتم التذكيرات"
+
 #: travel/forms_group.py
 msgid "Mute this trip: no emails when someone mentions me"
 msgstr "كتم هذه الرحلة: لا رسائل بريد عند الإشارة إليّ"
@@ -5787,6 +5809,10 @@ msgstr "لم يُتحقق منه: أدخل آخر يوم قانوني من ال�
 msgid "Not decided."
 msgstr "لم يُحسم."
 
+#: travel/pagedata_detail.py
+msgid "Not done after all"
+msgstr "لم يُنجز بعد"
+
 #: travel/forms.py
 msgid "Not for others"
 msgstr "ليس للآخرين"
@@ -6095,7 +6121,7 @@ msgstr "لا يمكن حذف المهمة إلا للمنظّم أو لمن أض
 msgid "Only the person who added it, or an organiser, can add receipts."
 msgstr "لا يمكن إضافة إيصالات إلا لمن أضافها أو للمنظّم."
 
-#: travel/costs.py travel/views_costs.py
+#: travel/costs.py
 msgid "Only the person who added it, or an organiser, can change it."
 msgstr "لا يمكن تعديلها إلا لمن أضافها أو للمنظّم."
 
@@ -6119,6 +6145,10 @@ msgstr "منظّم الرحلة وحده يستطيع نقل تكاليفها."
 msgid "Only the trip's owner can share it."
 msgstr "لا يمكن مشاركة الرحلة إلا لصاحبها."
 
+#: travel/views_costs.py travel/views_group.py
+msgid "Only whoever added it, or an organiser, can change this."
+msgstr "لا يمكن تغيير هذا إلا لمن أضافه أو لأحد المنظمين."
+
 #: travel/group_assistant.py
 msgid "Only whoever asked, or the organiser, can undo that."
 msgstr "لا يمكن التراجع عن ذلك إلا لمن طلبه أو للمنظّم."
@@ -6126,6 +6156,10 @@ msgstr "لا يمكن التراجع عن ذلك إلا لمن طلبه أو ل�
 #: travel/work.py
 msgid "Only whoever paid it can take it out of the pot as their own."
 msgstr "من دفعها وحده يستطيع إخراجها من الصندوق لتصير له."
+
+#: travel/pagedata_detail.py
+msgid "Only you"
+msgstr "أنت فقط"
 
 #: travel/views_people.py
 msgid "Only you see these."
@@ -6159,6 +6193,10 @@ msgstr[5] "أُعيد الفتح. أُزيلت %(count)s إقامة ناتجة �
 msgid "Open in Vagemo"
 msgstr "افتح في Vagemo"
 
+#: travel/pagedata_detail.py
+msgid "Open the file"
+msgstr "فتح الملف"
+
 #: templates/travel/email/pot_invite.txt
 msgid "Open the invitation to join. It works once. If you don't have an account yet, the link lets you make one, and joining is free:"
 msgstr "افتح الدعوة للانضمام. تعمل مرة واحدة. إن لم يكن لديك حساب بعد، يتيح لك الرابط إنشاء واحد، والانضمام مجاني:"
@@ -6188,13 +6226,13 @@ msgstr "اختياري، مثل المؤتمر أو السبب."
 msgid "Optional, e.g. the flight number or hotel."
 msgstr "اختياري، مثل رقم رحلة الطيران أو الفندق."
 
-#: travel/forms.py
-msgid "Optional. An event inside a stay is shown with it and shares its visibility."
-msgstr "اختياري. الحدث ضمن إقامة يظهر معها ويكون له مستوى ظهورها نفسه."
-
 #: travel/models.py
 msgid "Optional. Group stays into one journey; only you see trips."
 msgstr "اختياري. لجمع الإقامات في رحلة واحدة؛ لا يرى الرحلات غيرك."
+
+#: travel/forms.py
+msgid "Optional. Whoever sees the stay in detail sees the event too, and those you gave Full also read its notes."
+msgstr "اختياري. من يرى تفاصيل الإقامة يرى الفعالية أيضًا، ومن منحته المستوى الكامل يقرأ ملاحظاتها كذلك."
 
 #: travel/forms_bucket.py
 msgid "Or a region"
@@ -6868,13 +6906,22 @@ msgstr "إزالة %(place)s من المسار"
 msgid "Remove the task “%(task)s”"
 msgstr "إزالة المهمة «%(task)s»"
 
-#: travel/views_group.py
+#: travel/pagedata_detail.py
+msgid "Remove this loan and its repayments?"
+msgstr "حذف هذا القرض ومدفوعات سداده؟"
+
+#: travel/pagedata_detail.py
 msgid "Remove this stop for everyone?"
 msgstr "هل تريد إزالة هذه المحطة لدى الجميع؟"
 
-#: travel/views_group.py
+#: travel/pagedata_detail.py
 msgid "Remove this task for everyone?"
 msgstr "هل تريد إزالة هذه المهمة لدى الجميع؟"
+
+#: travel/pagedata_detail.py
+#, python-format
+msgid "Remove “%(what)s”? It can be put back."
+msgstr "إزالة «%(what)s»؟ يمكن إعادتها."
 
 #: travel/said.py
 #, python-format
@@ -9053,11 +9100,11 @@ msgstr "حدّد أولًا النفقات المراد تعليمها."
 msgid "Tick this to share the trip."
 msgstr "يلزم تحديد هذا المربع لمشاركة الرحلة."
 
-#: travel/models.py travel/pagedata_detail.py
+#: travel/models.py
 msgid "Ticket"
 msgstr "تذكرة"
 
-#: travel/models.py
+#: travel/models.py travel/pagedata_detail.py
 msgid "Ticket or confirmation"
 msgstr "التذكرة أو التأكيد"
 
@@ -9604,10 +9651,6 @@ msgstr "التأشيرات والرسوم"
 msgid "Visibility"
 msgstr "مستوى الظهور"
 
-#: travel/pagedata_detail.py
-msgid "Visible to"
-msgstr "مرئي لـ"
-
 #: travel/models_history.py
 msgid "Visited"
 msgstr "زيارة"
@@ -10028,6 +10071,10 @@ msgstr "من يعالجها نيابةً عنا"
 #: travel/forms_bucket.py travel/models_whatson.py
 msgid "Who sees it"
 msgstr "من يراها"
+
+#: travel/pagedata_detail.py
+msgid "Who sees this"
+msgstr "من يرى هذا"
 
 #: travel/models.py
 msgid "Who sees where I've been"
@@ -10636,6 +10683,11 @@ msgstr "زنجبار"
 msgid "Zimbabwe"
 msgstr "زيمبابوي"
 
+#: travel/pagedata_detail.py
+#, python-format
+msgid "about %(amount)s"
+msgstr "نحو %(amount)s"
+
 #: travel/said.py
 #, python-format
 msgid "added a cost: %(what)s"
@@ -10660,6 +10712,17 @@ msgstr "إضافة مهمة: %(task)s"
 #, python-format
 msgid "added “%(idea)s” to the route"
 msgstr "إضافة «%(idea)s» إلى المسار"
+
+#: travel/pagedata_detail.py
+#, python-format
+msgid "and %(n)s more"
+msgid_plural "and %(n)s more"
+msgstr[0] "و%(n)s غيرهم"
+msgstr[1] "و%(n)s غيرهم"
+msgstr[2] "و%(n)s غيرهم"
+msgstr[3] "و%(n)s غيرهم"
+msgstr[4] "و%(n)s غيرهم"
+msgstr[5] "و%(n)s غيرهم"
 
 #: travel/models_decide.py
 msgid "and ends"
@@ -10939,6 +11002,10 @@ msgstr "لا تواريخ بعد"
 #: travel/group_assistant.py
 msgid "no due date"
 msgstr "بلا موعد"
+
+#: travel/pagedata_detail.py
+msgid "no rate yet"
+msgstr "لا يوجد سعر صرف بعد"
 
 #: travel/budgets.py travel/pots.py
 msgid "none yet"

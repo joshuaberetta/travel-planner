@@ -27,6 +27,7 @@ class KnownPersonForm(forms.ModelForm):
         model = KnownPerson
         fields = ["how_known", "reach_out", "tags", "last_met", "can_host", "lead_weeks", "muted"]
         widgets = {"last_met": forms.DateInput(attrs={"type": "date"})}
+        labels = {"muted": _l("Mute them")}
 
 
 class KnownPlaceForm(PlacePickerMixin, forms.Form):
@@ -68,6 +69,7 @@ def known_edit(request, person_pk):
     record, _new = KnownPerson.objects.get_or_create(owner=request.user, person=person)
     form = KnownPersonForm(request.POST or None, instance=record, prefix="k")
     place_form = KnownPlaceForm(request.POST or None, prefix="kp")
+    new = "new" in request.GET  # straight from adding the contact
     if request.method == "POST":
         if "add_place" in request.POST:
             if place_form.is_valid() and place_form.cleaned_data["place_data"]:
@@ -88,6 +90,8 @@ def known_edit(request, person_pk):
                     mcp_bases.base_dict(added),
                 )
                 messages.success(request, _("Place added."))
+                if new:
+                    return redirect("travel:person_detail", person.code)
                 return redirect("travel:known_edit", person_pk=person.pk)
         elif form.is_valid():
             form.save()
@@ -122,6 +126,7 @@ def known_edit(request, person_pk):
                 for kp in record.places.select_related("place")
             ],
             "back": url("person_detail", person.code),
+            "new": new,
         },
         title=_("%(name)s: where they're based") % {"name": person.name},
         status=422 if request.method == "POST" else 200,

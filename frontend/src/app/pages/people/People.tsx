@@ -75,7 +75,7 @@ export default function People({ requests, followers, following, pending, invite
         {contacts.length ? (
           <ul className="people">
             {contacts.map((c) => (
-              <li key={c.id}>
+              <li key={c.id} data-opens={c.url}>
                 <span><Dot colour={c.colour} /><strong><a href={c.url}>{c.name}</a></strong></span>
                 <span className="muted small">{[c.based, c.stays > 0 ? tn("{n} stay", "{n} stays", c.stays) : c.based ? "" : t("no stays yet")].filter(Boolean).join(" · ")}</span>
                 {c.linked && <span className="pill" title={t("Your private notes on someone who has an account. Only you see them.")}>{t("your private notes")}</span>}
@@ -111,7 +111,7 @@ export default function People({ requests, followers, following, pending, invite
           {following.length ? (
             <ul className="people">
               {following.map((f) => (
-                <li key={f.id}>
+                <li key={f.id} data-opens={f.url}>
                   <span><Dot colour={f.person.colour} /><strong><a href={f.url}>{f.person.name}</a></strong></span>
                   <span className="muted small"><T text="shows you: {level_name}" level_name={f.level_name} /></span>
                   <a className="small" href={f.url}>{t("where they're based")}</a>

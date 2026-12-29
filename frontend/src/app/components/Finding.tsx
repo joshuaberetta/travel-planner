@@ -19,7 +19,7 @@ const WHEN = { urgent: msg("Now"), soon: msg("Soon"), info: msg("Note") };
 export function Finding({ f }: { f: FindingData }) {
   const next = { next: here() };
   return (
-    <li className={`finding urgency-${f.urgency}`}>
+    <li data-opens={f.url} className={`finding urgency-${f.urgency}`}>
       <span className="when">{f.due ? <><b>{f.due_day}</b>{f.due_month}</> : t(WHEN[f.urgency])}</span>
       <div>
         <h3><a href={f.url}>{f.title}</a></h3>

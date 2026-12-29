@@ -42,7 +42,7 @@ export function GroupBookings({ data, budgets, members, me, to, meUrl }: {
         )}
         <ul className="g-bookings">
           {data.shared.map((b) => (
-            <li key={b.id} className="card g-booking">
+            <li key={b.id} className="card g-booking" data-opens={b.url}>
               <span className="g-kind" aria-hidden="true">{b.icon}</span>
               <div>
                 <div className="g-booking-head"><strong><a href={b.url}>{b.title}</a></strong>{b.reference && <code className="ref">{b.reference}</code>}</div>

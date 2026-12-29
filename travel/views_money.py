@@ -232,6 +232,8 @@ def money_overview(request):
                 if r.expense
                 else url("booking_detail", r.booking.code)
                 if r.booking
+                else url("group_cost", r.pot[1], r.pot[2])
+                if r.pot and r.pot[1]
                 else None
             ),
             "edit_url": url("expense_edit", r.expense.code) if r.expense else None,

@@ -19,7 +19,7 @@ const wrong = (form: DjangoForm) => form.errors.length > 0 || Object.values(form
 
 function TaskRow({ task, me, to }: { task: Task; me: Me; to: string }) {
   return (
-    <li className={`g-task${task.done ? " done" : ""}${task.mine && !task.done ? " mine" : ""}`}>
+    <li data-opens={task.url} className={`g-task${task.done ? " done" : ""}${task.mine && !task.done ? " mine" : ""}`}>
       {me.can_post ? (
         <PostButton to={to} data={{ do: "task_done", id: task.id, done: task.done ? 0 : 1 }} className="g-check"
           role="checkbox" aria-checked={task.done} aria-label={task.done ? t("Not done after all: {title}", { title: task.title }) : t("Done: {title}", { title: task.title })}>

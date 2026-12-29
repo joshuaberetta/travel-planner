@@ -47,7 +47,7 @@ export function Bookings({ list }: { list: BookingData[] }) {
   return (
     <ul className="bookings">
       {list.map((b) => (
-        <li key={b.id} className="card booking">
+        <li key={b.id} className="card booking" data-opens={b.url}>
           <div className="booking-head">
             <span className="kind" title={b.kind_label} aria-hidden="true">{b.icon}</span>
             <strong><a href={b.url}>{b.name}</a></strong>

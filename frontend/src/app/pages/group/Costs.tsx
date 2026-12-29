@@ -241,7 +241,7 @@ export default function Costs({ trip, pot, budget, locked, can_post, spent, bala
         {total === 0 ? <Empty>{t("Nothing yet. Add the first thing someone paid for.")}</Empty> : (
           <ul className="cost-list">
             {costs.map((c) => (
-              <li key={c.id} className={`card cost${c.payment ? " payment" : ""}`}>
+              <li key={c.id} data-opens={c.url} className={`card cost${c.payment ? " payment" : ""}`}>
                 <div className="cost-main">
                   <div className="cost-title"><b><a href={c.url}>{c.description || t("Payment")}</a></b><span className="cost-amount">{c.amount} <small>{c.currency}</small>
                     {c.in_pot && <small className="muted cost-in-pot">{c.rough ? t("about {amount}", { amount: c.in_pot }) : c.in_pot}</small>}

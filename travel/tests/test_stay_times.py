@@ -148,7 +148,10 @@ class BookingStayTimesTests(Base):
         self.assertEqual((b.late_checkout, b.early_checkin), ("yes", ""))
         self.assertEqual(
             flex.lines(b, b.currency),
-            ["Early check-in: not asked yet", "Late checkout: yes, until 14:00, 20 EUR"],
+            [
+                "Early check-in: not asked yet",
+                f"Late checkout: yes, until 14:00 {b.local_end.tzname()}, 20 EUR",
+            ],
         )
         self.assertEqual(b.local_end.strftime("%H:%M"), "11:00")
 

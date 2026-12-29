@@ -25,7 +25,7 @@ function Table({ rows }: { rows: StayRow[] }) {
         <thead><tr><th>{t("Dates")}</th><th>{t("Who")}</th><th>{t("Where")}</th><th>{t("What")}</th><th>{t("Category")}</th><th>{t("Status")}</th><th><span className="sr">{t("Actions")}</span></th></tr></thead>
         <tbody>
           {rows.map((s) => (
-            <tr key={s.id} className={`${s.status ? `status-${s.status}` : ""}${s.overlap ? " has-overlap" : ""}`}>
+            <tr key={s.id} data-opens={s.url ?? undefined} className={`${s.status ? `status-${s.status}` : ""}${s.overlap ? " has-overlap" : ""}`}>
               <td className="nowrap dates">{s.dates}{s.nights !== null && <><br /><span className="muted small">{s.about && "~"}{tn("{n} night", "{n} nights", s.nights)}</span></>}</td>
               <td className="nowrap who"><Who person={s.person} />{s.companions.map((c) => <span key={c}><br />{" "}<span className="muted small">+ {c}</span></span>)}</td>
               <td className="where">{s.where ? <>{s.where}{s.country && <> <span className="muted">{s.country}</span></>}</> : <span className="muted">—</span>}</td>
@@ -91,7 +91,7 @@ export default function List({ stays, events, people, today }: Props) {
             <table className="stays">
               <tbody>
                 {loose.map((e) => (
-                  <tr key={e.id}>
+                  <tr key={e.id} data-opens={e.url}>
                     <td className="nowrap">{e.dates}</td>
                     <td><Who person={e.person} /></td>
                     <td>{e.place || "—"}</td>

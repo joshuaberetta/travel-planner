@@ -10,15 +10,17 @@ interface Props {
   place_form: DjangoForm;
   places: { id: number; label: string; note: string; dates: string; delete_url: string; edit_url: string; scope: string; from_date: string; until_date: string }[];
   back: string;
+  new: boolean;
 }
 
 /** Private notes on someone: where they're based and how to reach them. */
-export default function Known({ person, form, place_form, places, back }: Props) {
+export default function Known({ person, form, place_form, places, back, new: added }: Props) {
   return (
     <>
       <Back href={back}>{person.name}</Back>
       <h1><Dot colour={person.colour} />{person.name}</h1>
       <p className="muted">{t("Your private notes: where they're based and how to reach them. Only you see this; it's never shared or used for anyone else.")}</p>
+      {added && <p><a className="button secondary" href={back}>{t("Skip for now")}</a></p>}
 
       <section className="card">
         <h2>{t("Where they're based")}</h2>

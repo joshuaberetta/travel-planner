@@ -188,7 +188,8 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
         }
         help_texts = {
             "stay": _l(
-                "Optional. An event inside a stay is shown with it and shares its visibility."
+                "Optional. Whoever sees the stay in detail sees the event too, and those you "
+                "gave Full also read its notes."
             ),
             "visibility": _l("Used only when the event is not part of a stay."),
         }

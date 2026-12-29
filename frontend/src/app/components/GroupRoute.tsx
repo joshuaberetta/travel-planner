@@ -40,7 +40,7 @@ export function GroupRoute({ stops, members, me, to, form, myStays }: Props) {
         )}
         <ol className="g-stops">
           {stops.map((s, i) => (
-            <li key={s.id} className="card g-stop">
+            <li key={s.id} className="card g-stop" data-opens={s.url}>
               <span className="g-step" aria-hidden="true">{i + 1}</span>
               <div className="g-stop-main">
                 <div className="g-stop-head">
