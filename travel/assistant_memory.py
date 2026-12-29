@@ -1,4 +1,5 @@
-"""What a conversation with the assistant remembers of other people's plans.
+"""What stays of other people's plans once they show less: nothing in a
+conversation with the assistant, and no overlap noted before.
 
 A conversation keeps the person's questions and the answers they read, never
 what the tools returned (assistant._answer). And when what someone lets
@@ -10,11 +11,13 @@ keeps the answers already read.
 the connector, a cascade when something is deleted) counts.
 """
 
+from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
 
-from . import access
+from . import access, overlaps
 from .models import (
     AssistantChat,
     AssistantTurn,
@@ -33,11 +36,13 @@ APPROVED = Follow.Status.APPROVED
 
 
 def forget(user_ids) -> None:
-    """Empty the memory of these people's conversations. The next answer says
-    so (assistant._answer); one being written now isn't kept either."""
+    """These people see less than before. Empty the memory of their
+    conversations: the next answer says so (assistant._answer), and one being
+    written now isn't kept either. And work their overlaps out again."""
     user_ids = [pk for pk in set(user_ids) if pk]
     if not user_ids:
         return
+    transaction.on_commit(lambda: _overlaps_again(user_ids))
     spoken = AssistantTurn.objects.filter(
         chat__user__in=user_ids,
         status__in=[AssistantTurn.Status.DONE, AssistantTurn.Status.WORKING],
@@ -45,6 +50,13 @@ def forget(user_ids) -> None:
     AssistantChat.objects.filter(pk__in=spoken, closed=False).update(
         messages=[], tokens=0, cleared=timezone.now()
     )
+
+
+def _overlaps_again(user_ids) -> None:
+    """The badge in the menu and the mark on a stay count what was noted, and
+    that is otherwise refreshed only by a saved stay or the Overlaps page."""
+    for user in get_user_model().objects.filter(pk__in=user_ids).select_related("profile"):
+        overlaps.sync(user)
 
 
 def remembered(chat) -> list[dict]:

@@ -241,7 +241,8 @@ class MessageReport(models.Model):
 
 class Block(models.Model):
     """`blocker` no longer sees what `blocked` writes in any trip's feed, and
-    can't be invited by them."""
+    can't be invited or followed by them. Neither sees the other's own plans
+    (group.block)."""
 
     blocker = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="blocks"

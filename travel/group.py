@@ -443,15 +443,43 @@ def report(user, message, reason: str = ""):
     log.warning("Message %s on trip %s was reported", message.pk, message.trip_id)
 
 
+@transaction.atomic
 def block(user, other):
-    """`user` stops seeing what `other` writes, on every trip, and `other`
-    can no longer invite them. `other` isn't told."""
+    """`user` stops seeing what `other` writes, on every trip, `other` can no
+    longer invite or follow them, and neither sees the other's own plans any
+    more. What is on a trip they share stays seen by everyone there. `other`
+    isn't told."""
+    from . import following
+
     if other.pk == user.pk:
         raise GroupError(_("You can't block yourself."))
     Block.objects.get_or_create(blocker=user, blocked=other)
+    following.part(user, other)
+
+
+def blocked_people(user):
+    from django.contrib.auth import get_user_model
+
+    blocked = get_user_model().objects.filter(blocked_by__blocker=user)
+    return blocked.select_related("person").order_by("person__name")
+
+
+def together_ids(user) -> set[int]:
+    """Everyone on a group trip or in a pot with this user now."""
+    trips = TripMember.objects.filter(user=user, status=Status.JOINED).values("trip_id")
+    return set(
+        TripMember.objects.filter(trip__in=trips, status=Status.JOINED, user__isnull=False)
+        .exclude(user=user)
+        .values_list("user_id", flat=True)
+    )
+
+
+def together(user, other) -> bool:
+    return other.pk in together_ids(user)
 
 
 def unblock(user, other):
+    """A follow that the block ended doesn't come back."""
     Block.objects.filter(blocker=user, blocked=other).delete()
 
 

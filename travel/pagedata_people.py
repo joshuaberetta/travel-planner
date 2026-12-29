@@ -15,8 +15,9 @@ from .pagedata import dates, day, known_match_row, person, stay_ref
 from .pages import url
 
 
-def follow_row(follow, other, i_follow_ids) -> dict:
-    """A follow from the viewer's side; `other` is the user at the far end."""
+def follow_row(follow, other, i_follow_ids, together=frozenset()) -> dict:
+    """A follow from the viewer's side; `other` is the user at the far end, and
+    `together` the ids of those the viewer is on a group trip with."""
     return {
         "id": follow.pk,
         "person": person(other.person),
@@ -28,6 +29,8 @@ def follow_row(follow, other, i_follow_ids) -> dict:
         "remove_url": url("follow_remove", follow.pk),
         "approve_url": url("follow_approve", follow.pk),
         "level_url": url("follow_set_level", follow.pk),
+        "block_url": url("person_block", other.pk),
+        "together": other.pk in together,
         "follow_back_url": None if other.pk in i_follow_ids else url("follow_back", other.pk),
     }
 

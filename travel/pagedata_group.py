@@ -137,7 +137,8 @@ def todo_rows(user) -> list:
     ]
 
 
-def _message(m, user, can_post, organiser, reported) -> dict:
+def _message(m, user, can_post, organiser, reported, here) -> dict:
+    """`here` has everyone on it now, by id: "trip", or "pot" on a pot."""
     deleted = bool(m.deleted_at)
     is_message = m.kind == TripMessage.Kind.MESSAGE
     mine = m.author_id == user.pk
@@ -152,6 +153,7 @@ def _message(m, user, can_post, organiser, reported) -> dict:
         "can_delete": is_message and not deleted and (mine or organiser),
         "can_report": is_message and not deleted and not mine and m.pk not in reported,
         "reported": m.pk in reported,
+        "together": here.get(m.author_id, ""),
         "can_reply": is_message and can_post and m.parent_id is None,
         "replies": [],
         "ask": None,
@@ -266,11 +268,12 @@ def page(request, trip, bound=None) -> dict:
     reported = set(
         user_reports(user).filter(message_id__in=ids).values_list("message_id", flat=True)
     )
+    here = dict.fromkeys((m.user_id for m in people), "pot" if trip.pot else "trip")
     messages = []
     for m in top:
-        row = _message(m, user, can_post, organiser, reported)
+        row = _message(m, user, can_post, organiser, reported, here)
         row["replies"] = [
-            _message(r, user, can_post, organiser, reported)
+            _message(r, user, can_post, organiser, reported, here)
             for r in replies.get(m.pk, [])
             if not r.deleted_at
         ]

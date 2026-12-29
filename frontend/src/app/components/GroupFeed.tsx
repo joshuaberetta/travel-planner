@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FormErrors, type DjangoForm } from "./Form";
 import { type Author, Avatar, type Me, type Member, Said, useFormReset } from "./GroupBits";
+import { BlockButton, type Together } from "@/components/BlockButton";
 import { Icon } from "./Icon";
 import { finds } from "./plansview";
 import { Form, PostButton, reload } from "../lib/router";
@@ -19,6 +20,8 @@ export interface FeedAssistant { available: boolean; on: boolean; agreed: boolea
 export interface Message {
   id: number; kind: "message" | "change" | "bot"; ask: Ask | null; author: Author | null; mine: boolean; body: string; deleted: boolean; when: string;
   can_delete: boolean; can_report: boolean; reported: boolean; can_reply: boolean; replies: Message[];
+  /** Whether its author is still here with you, and whether here is a trip or a pot. */
+  together?: Together;
 }
 
 function Menu({ m, to }: { m: Message; to: string }) {
@@ -31,10 +34,9 @@ function Menu({ m, to }: { m: Message; to: string }) {
         {m.can_report && <PostButton to={to} data={{ do: "message_report", id: m.id }} confirm={t("Report this message to the people who run the site?")}>{t("Report")}</PostButton>}
         {m.reported && <span className="muted">{t("Reported")}</span>}
         {!m.mine && m.author && (
-          <PostButton to={to} data={{ do: "block", message: m.id }}
-            danger confirm={t("Block {name}? You won't see what they write on any trip, and they can't invite you. They aren't told.", { name: m.author.name })}>
+          <BlockButton to={to} data={{ do: "block", message: m.id }} name={m.author.name} together={m.together ?? ""}>
             <T text="Block {name}" name={m.author.name} />
-          </PostButton>
+          </BlockButton>
         )}
       </div>
     </details>

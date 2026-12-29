@@ -28,6 +28,7 @@ from . import (
     follow_link,
     following,
     forms_json,
+    group,
     invites,
     known,
     notify,
@@ -101,6 +102,11 @@ def people(request):
         .annotate(stay_count=Count("stays", distinct=True) + Count("joint_stays", distinct=True))
         .order_by("name")
     )
+    together = group.together_ids(me)
+
+    def row(follow, other):
+        return data.follow_row(follow, other, i_follow_ids, together)
+
     based: dict[int, str] = {}
     for kp in known_places:  # the first base of each, for their row
         based.setdefault(kp.known.person_id, data.known_place_label(kp))
@@ -108,12 +114,12 @@ def people(request):
         request,
         "people/People",
         {
-            "requests": [data.follow_row(f, f.follower, i_follow_ids) for f in requests],
+            "requests": [row(f, f.follower) for f in requests],
             # Stays ahead that nobody following sees: said, with a way to change it.
             "only_me": only_me(me).count() if followers.exists() or requests.exists() else 0,
-            "followers": [data.follow_row(f, f.follower, i_follow_ids) for f in followers],
+            "followers": [row(f, f.follower) for f in followers],
             # Whoever you follow is in i_follow_ids, so no "follow back" here.
-            "following": [data.follow_row(f, f.followed, i_follow_ids) for f in i_follow],
+            "following": [row(f, f.followed) for f in i_follow],
             "pending": [
                 {"id": f.pk, "name": f.followed.person.name, "url": url("follow_remove", f.pk)}
                 for f in pending
@@ -132,6 +138,11 @@ def people(request):
             "levels": [list(c) for c in FollowLevel.choices],
             "contacts": [data.contact_row(c, based.get(c.pk, "")) for c in contacts],
             "known": data.known_by_country(known_places),
+            "blocked": [
+                {"id": b.pk, "name": b.person.name, "username": b.username}
+                | {"url": url("person_unblock", b.pk)}
+                for b in group.blocked_people(me)
+            ],
             "urls": {
                 "follow": url("follow_request"),
                 "link": url("follow_link_set"),
@@ -265,6 +276,29 @@ def follow_remove(request, pk):
     """Either side can end a follow."""
     _found(following.end, request.user, pk)
     messages.success(request, _("Done."))
+    return redirect("travel:people")
+
+
+@login_required
+@require_POST
+def person_block(request, user_id):
+    """Block someone who follows you, asked to, or whom you follow. Anyone
+    else reads as not there, so this can't be used to find accounts."""
+    other = following.partner(request.user, user_id)
+    if other is None:
+        raise Http404
+    group.block(request.user, other)
+    messages.success(
+        request, _("Blocked. Neither of you sees the other's plans, and they aren't told.")
+    )
+    return redirect("travel:people")
+
+
+@login_required
+@require_POST
+def person_unblock(request, user_id):
+    group.unblock(request.user, get_object_or_404(group.blocked_people(request.user), pk=user_id))
+    messages.success(request, _("Unblocked."))
     return redirect("travel:people")
 
 

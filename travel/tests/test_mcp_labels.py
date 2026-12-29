@@ -36,7 +36,7 @@ who_is_along who_is_near
 """
 CHANGES = """
 add_booking add_event add_expense add_visited answer_adventure answer_group_invitation
-answer_group_proposal answer_option_suggestion apply_claim_to_expenses ask_for_tips
+answer_group_proposal answer_option_suggestion apply_claim_to_expenses ask_for_tips block_person
 change_group_stop change_option_stops check_claim_document choose_option close_tip_request
 close_todo confirm_draft convert_base_stays create_pot delete_adventure delete_claim
 delete_claim_document delete_group_cost delete_group_message delete_item delete_trip

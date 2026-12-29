@@ -2072,6 +2072,10 @@ msgstr "بوتان"
 msgid "Billing isn't set up."
 msgstr "الفوترة غير مُعدّة."
 
+#: travel/views_people.py
+msgid "Blocked. Neither of you sees the other's plans, and they aren't told."
+msgstr "تم الحظر. لن يرى أيٌّ منكما خطط الآخر، ولن يُبلَّغ هذا الشخص بذلك."
+
 #: travel/views_group.py
 msgid "Blocked. You won't see what they write, and they aren't told."
 msgstr "تم الحظر. لن يظهر لك ما يكتبه هذا الشخص، ولن يصله إشعار بذلك."
@@ -9484,6 +9488,10 @@ msgstr "أوغندا"
 #: travel/countries.py
 msgid "Ukraine"
 msgstr "أوكرانيا"
+
+#: travel/views_people.py
+msgid "Unblocked."
+msgstr "أُلغي الحظر."
 
 #: travel/models_decide.py
 msgid "Undecided"

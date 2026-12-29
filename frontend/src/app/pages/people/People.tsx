@@ -2,6 +2,7 @@
    someone, who you follow and who follows you, then contacts you keep plans for
    yourself, and your private notes on where people are based. */
 import { Fragment } from "react";
+import { BlockButton, More } from "@/components/BlockButton";
 import { Dot, type PersonRef } from "@/components/bits";
 import { Icon } from "@/components/Icon";
 import { byName, useSome } from "@/components/some";
@@ -12,6 +13,7 @@ import { t, T, tn } from "../../../i18n";
 interface FollowRow {
   id: number; person: PersonRef; username: string; level: string; level_name: string; url: string; known_url: string;
   remove_url: string; approve_url: string; level_url: string; follow_back_url: string | null;
+  block_url: string; together: boolean;
 }
 interface Contact extends PersonRef { url: string; stays: number; based: string; linked: string; add_stay_url: string; edit_url: string; known_url: string; delete_url: string }
 interface Props {
@@ -21,8 +23,13 @@ interface Props {
   invites_enabled: boolean; link: string; only_me?: number;
   levels: [string, string][];
   contacts: Contact[];
+  blocked?: { id: number; name: string; username: string; url: string }[];
   known: { country: string; people: { name: string; where: string; dates: string; url: string }[] }[];
   urls: { follow: string; link: string; add_contact: string; sharing: string; profile: string; plans: string; share_stays: string };
+}
+
+function Block({ f }: { f: FollowRow }) {
+  return <More name={f.person.name}><BlockButton to={f.block_url} name={f.person.name} together={f.together ? "trips" : ""} /></More>;
 }
 
 function Levels({ levels, value, onChange }: { levels: [string, string][]; value: string; onChange?: (v: string) => void }) {
@@ -33,7 +40,7 @@ function Levels({ levels, value, onChange }: { levels: [string, string][]; value
   );
 }
 
-export default function People({ requests, followers, following, pending, invites, invites_enabled, link, levels, contacts, known, urls, only_me = 0 }: Props) {
+export default function People({ requests, followers, following, pending, invites, invites_enabled, link, levels, contacts, known, urls, only_me = 0, blocked = [] }: Props) {
   const mine = useSome(byName(contacts), (c) => `${c.name} ${c.based}`);
   const theirs = useSome(byName(following), (f) => `${f.person.name} ${f.username}`);
   const ours = useSome(byName(followers), (f) => `${f.person.name} ${f.username}`);
@@ -56,6 +63,7 @@ export default function People({ requests, followers, following, pending, invite
                 </Form>
                 <PostButton to={f.remove_url} className="link danger">{t("Decline")}</PostButton>
                 {f.follow_back_url && <PostButton to={f.follow_back_url} className="button secondary small">{t("Ask to follow them too")}</PostButton>}
+                <Block f={f} />
               </li>
             ))}
           </ul>
@@ -131,6 +139,7 @@ export default function People({ requests, followers, following, pending, invite
                   <span className="muted small"><T text="shows you: {level_name}" level_name={f.level_name} /></span>
                   <a className="small" href={f.url}>{t("where they're based")}</a>
                   <PostButton to={f.remove_url} confirm={t("Unfollow {name}?", { name: f.person.name })} className="link danger">{t("Unfollow")}</PostButton>
+                  <Block f={f} />
                 </li>
               ))}
             </ul>
@@ -152,6 +161,7 @@ export default function People({ requests, followers, following, pending, invite
                   {f.follow_back_url && <PostButton to={f.follow_back_url} className="button secondary small">{t("Follow back")}</PostButton>}
                   <PostButton to={f.remove_url} className="link danger"
                     confirm={t("Remove {name}? They will no longer see your plans.", { name: f.person.name })}>{t("Remove")}</PostButton>
+                  <Block f={f} />
                 </li>
               ))}
             </ul>
@@ -202,6 +212,21 @@ export default function People({ requests, followers, following, pending, invite
         )) : <p className="muted">{t("Nobody yet.")}</p>}
         {places.more}
       </section>
+
+      {blocked.length > 0 && (
+        <section className="card">
+          <h2>{t("Blocked by you")}</h2>
+          <p className="muted small">{t("Unblocking brings no follow back. Either of you can ask again.")}</p>
+          <ul className="people">
+            {blocked.map((b) => (
+              <li key={b.id}>
+                <span><strong>{b.name}</strong> <span className="muted small">@{b.username}</span></span>
+                <PostButton to={b.url} className="link">{t("Unblock")}</PostButton>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <p className="muted small">{t("Followers only see stays you mark “People I let follow me”. Notes and bookings are shown only to followers you gave Full.")} {t("If you show someone less later, what they have already read stays read, also in answers from their assistant.")}</p>
     </>

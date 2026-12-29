@@ -37,6 +37,7 @@ from enum import IntEnum, nonmember
 from django.db.models import F, Q, QuerySet
 
 from .models import (
+    Block,
     Event,
     Follow,
     Person,
@@ -116,9 +117,12 @@ class Grants:
 def grants(user) -> Grants:
     if not user.is_authenticated:
         return Grants()
-    rows = Follow.objects.filter(follower=user, status=Follow.Status.APPROVED).values_list(
-        "followed_id", "level"
-    )
+    # A block ends the follows between two people (group.block). Leaving them
+    # out here too means a row that slipped through can't show anything.
+    blocks = Block.objects.filter(Q(blocker=user) | Q(blocked=user))
+    apart = {x for pair in blocks.values_list("blocker_id", "blocked_id") for x in pair}
+    follows = Follow.objects.filter(follower=user, status=Follow.Status.APPROVED)
+    rows = follows.exclude(followed_id__in=apart).values_list("followed_id", "level")
     g = Grants(follows={uid: NAMED[level] for uid, level in rows})
     if not g.follows:
         return g
