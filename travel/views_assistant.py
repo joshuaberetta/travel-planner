@@ -6,10 +6,11 @@ import json
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 
-from . import assistant, services
+from . import assistant, billing, services
 from .pages import render_page
 
 
@@ -23,7 +24,21 @@ def _int(value) -> int | None:
 @login_required
 def page(request):
     """The assistant's own page: the person's one conversation with it."""
-    props = {**assistant.state(request.user), "things": assistant.things(request.user)}
+    user = request.user
+    by_hand = [{"label": _("Stay"), "url": reverse("travel:stay_create")}]
+    if billing.has_feature(user, "money"):
+        by_hand += [
+            {"label": _("Booking"), "url": reverse("travel:booking_create")},
+            {"label": _("Expense"), "url": reverse("travel:expense_create")},
+        ]
+    props = {
+        **assistant.state(user),
+        "things": assistant.things(user),
+        # From the + on a phone: ready to add something. Nothing is written
+        # and no model is asked until the first message is sent.
+        "adding": request.GET.get("add") == "1",
+        "by_hand": by_hand,
+    }
     return render_page(request, "Assistant", props, title=_("Assistant"))
 
 

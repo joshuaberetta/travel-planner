@@ -261,7 +261,7 @@ function Menu() {
       <nav className={away && !sheet ? "tabbar away" : "tabbar"} aria-label={t("Quick menu")} inert={sheet} onFocus={() => setAway(false)}>
         {dashboard && <a href={dashboard.url} aria-current={current(dashboard)}><Icon name="home" />{t("Home")}</a>}
         {plans && <a href={plans.url} aria-current={current(plans)}><Icon name="timeline" />{t("Plans")}{plans.count > 0 && <span className="notice"><span className="sr">{t("something new")}</span></span>}</a>}
-        <a className="tab-add" href="/stays/new/" aria-label={t("Add a stay")}><Icon name="plus" /></a>
+        <a className="tab-add" href={user.adds_with_vee ? "/assistant/?add=1" : "/stays/new/"} aria-label={user.adds_with_vee ? t("Add with Vee") : t("Add a stay")}><Icon name="plus" /></a>
         {todo && (
           <a href={todo.url} aria-current={current(todo)}><Icon name="check" />{t("To do")}
             {todo.count > 0 && <span className="notice"><span className="sr"><T text="{count} urgent" count={todo.count} /></span></span>}

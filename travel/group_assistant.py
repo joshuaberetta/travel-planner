@@ -169,7 +169,7 @@ def called(body: str) -> bool:
 def available(trip) -> bool:
     """Whether this trip has an assistant at all: the server has one and the
     organiser's plan includes it."""
-    return agent.configured() and billing.has_feature(trip.owner, "assistant")
+    return agent.configured() and billing.has_feature(trip.owner, "trip_assistant")
 
 
 def _month_start():
@@ -200,7 +200,7 @@ def blocked(user, trip) -> str:
         return _("The assistant isn't set up on this server.")
     if not trip.assistant_on:
         return _("The assistant is switched off for this trip.")
-    if not billing.has_feature(trip.owner, "assistant"):
+    if not billing.has_feature(trip.owner, "trip_assistant"):
         return _("The assistant works on a group trip when its organiser is on Plus or Max.")
     member = group.membership(user, trip)
     if member is None or not group.can_post(user, trip):

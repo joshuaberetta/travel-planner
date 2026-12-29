@@ -13,7 +13,15 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from travel import agent, assistant, assistant_memory, services
+from travel import (
+    agent,
+    assistant,
+    assistant_memory,
+    bucket_research,
+    decide_research,
+    guides,
+    services,
+)
 from travel.models import (
     AgentAllowance,
     AgentRun,
@@ -306,7 +314,6 @@ class LimitTests(Base):
         with override_settings(AGENT_ENABLED=False):
             self.assertIn("isn't set up", self.refused())
         with override_settings(BILLING_ENABLED=True):
-            self.assertIn("Plus", self.refused())
             Subscription.objects.create(
                 user=self.ann, paddle_subscription_id="sub_1", status="active", price_id="pri_plus"
             )
@@ -547,6 +554,95 @@ class ThreadTests(Base):
                 "shared"
             ]
             self.assertEqual((shared["about"], shared["user"]["assistant"]), (None, False))
+
+
+@override_settings(BILLING_ENABLED=True)
+class FreeTests(Base):
+    """The assistant on Free: a small share, and nothing that is part of Plus."""
+
+    def test_it_adds_a_stay_within_its_own_limits(self):
+        self.assertEqual(assistant.limits(self.ann), (Decimal("0.05"), 20000))
+        self.assertEqual(agent.monthly_budget(self.ann), Decimal("0.25"))
+        stay = {"place": "Lisbon", "start": "2027-03-01", "end": "2027-03-05"}
+        turn, script = self.ask(
+            "Add it", reply(use("plan_stay", stay), stop="tool_use"), reply(text("Added."))
+        )
+        self.assertEqual((turn.status, Stay.objects.count()), ("done", 1))
+        sent = script.sent[0]
+        self.assertIn("Free plan", sent["system"][0]["text"])
+        names = {t["name"] for t in sent["tools"]}
+        for word in ("research", "guide", "booking", "expense", "budget", "cost", "pot", "web"):
+            self.assertFalse([n for n in names if word in n], word)
+
+    def test_what_is_part_of_plus_is_refused_when_called_by_name(self):
+        for name in ("add_booking", "add_expense", "get_budget", "research_adventure"):
+            answer, failed = assistant._run_tool(self.ann, name, {}, "assistant")
+            self.assertTrue(failed, name)
+        for ask in (agent.blocked, bucket_research.blocked, guides.blocked):
+            self.assertIn("Plus", ask(self.ann))
+        self.assertIn("Plus", decide_research.blocked(self.ann, None))
+
+    def test_a_question_that_reaches_its_limit_says_so_and_shows_what_it_changed(self):
+        stay = {"place": "Lisbon", "start": "2027-03-01", "end": "2027-03-05"}
+        with override_settings(ASSISTANT_FREE_TURN_USD=0.000001):
+            turn, script = self.ask("Add it", reply(use("plan_stay", stay), stop="tool_use"))
+        self.assertEqual((len(script.sent), Stay.objects.count()), (1, 1))
+        self.assertIn("reached its limit", turn.reply)
+        self.assertEqual(len(self.state()["turns"][-1]["changes"]), 1)
+
+    def test_when_the_month_is_used_up(self):
+        AgentRun.objects.create(user=self.ann, purpose="chat", cost_usd=Decimal("0.25"))
+        with self.assertRaises(assistant.AssistantError) as raised:
+            self.ask("Hi", reply(text("x")))
+        why = str(raised.exception)
+        self.assertIn("1 January", why)
+        self.assertNotIn("$", why)
+        self.assertEqual(self.state()["more_on"], "/pricing/")
+        self.assertTrue(assistant.can_add(self.ann))  # the page has the forms
+        with override_settings(BILLING_ENABLED=False):
+            self.assertEqual(agent.monthly_budget(self.ann), Decimal("2"))
+            self.assertEqual(self.state()["more_on"], "")
+
+    def test_plus_keeps_its_limits(self):
+        Subscription.objects.create(
+            user=self.ann, paddle_subscription_id="sub_1", status="active", price_id="pri_plus"
+        )
+        self.assertEqual(assistant.limits(self.ann), (Decimal("0.2"), 40000))
+        self.assertEqual(agent.monthly_budget(self.ann), Decimal("2"))
+        self.assertNotIn("Free plan", assistant.system(self.ann))
+        self.assertIn("add_booking", {t["name"] for t in assistant.tools(self.ann)})
+
+
+class AddTests(Base):
+    """The + at the bottom of a phone."""
+
+    def test_opening_it_writes_nothing_and_asks_no_model(self):
+        self.client.force_login(self.ann)
+        shown = pages.props(self.client, "/assistant/?add=1")
+        self.assertTrue(shown["adding"])
+        self.assertEqual([f["label"] for f in shown["by_hand"]], ["Stay", "Booking", "Expense"])
+        for form in shown["by_hand"]:
+            self.assertEqual(self.client.get(form["url"]).status_code, 200)
+        self.assertFalse(pages.props(self.client, "/assistant/")["adding"])
+        self.assertFalse(AssistantChat.objects.exists() or AgentRun.objects.exists())
+        with override_settings(BILLING_ENABLED=True):
+            free = pages.props(self.client, "/assistant/?add=1")["by_hand"]
+        self.assertEqual([f["label"] for f in free], ["Stay"])
+
+    def test_it_leads_to_the_form_where_there_is_no_assistant(self):
+        self.client.force_login(self.ann)
+
+        def with_vee():
+            return pages.page(self.client, "/people/")["shared"]["user"]["adds_with_vee"]
+
+        self.assertTrue(with_vee())
+        with override_settings(AGENT_ENABLED=False):
+            self.assertFalse(with_vee())
+        with override_settings(AGENT_GLOBAL_MONTHLY_BUDGET_USD=0.01):
+            AgentRun.objects.create(purpose="events", cost_usd=Decimal("1"))
+            self.assertFalse(with_vee())
+        AgentAllowance.objects.create(user=self.ann, paused=True)
+        self.assertFalse(with_vee())
 
 
 class UnderAnswerTests(Base):

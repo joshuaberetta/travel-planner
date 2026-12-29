@@ -2007,7 +2007,7 @@ msgstr "Le départ réservé de %(where)s est après le dernier jour autorisé"
 msgid "Booked with"
 msgstr "Réservé auprès de"
 
-#: travel/forms_json.py travel/pagedata_detail.py
+#: travel/forms_json.py travel/pagedata_detail.py travel/views_assistant.py
 msgid "Booking"
 msgstr "Réservation"
 
@@ -3363,7 +3363,7 @@ msgstr "Exactes"
 msgid "Exchange rate"
 msgstr "Taux de change"
 
-#: travel/pagedata_detail.py
+#: travel/pagedata_detail.py travel/views_assistant.py
 msgid "Expense"
 msgstr "Dépense"
 
@@ -7736,7 +7736,7 @@ msgstr "Début"
 msgid "Status"
 msgstr "Statut"
 
-#: travel/forms_json.py travel/pagedata_detail.py
+#: travel/forms_json.py travel/pagedata_detail.py travel/views_assistant.py
 msgid "Stay"
 msgstr "Séjour"
 
@@ -8419,10 +8419,6 @@ msgstr "L’assistant dans un voyage de groupe"
 msgid "The assistant is busy. Try again in a minute."
 msgstr "L'assistant est occupé. Réessayez dans une minute."
 
-#: travel/assistant.py
-msgid "The assistant is part of Plus and Max."
-msgstr "L’assistant fait partie de Plus et de Max."
-
 #: travel/group_assistant.py
 msgid "The assistant is still answering the last question on this trip."
 msgstr "L’assistant répond encore à la dernière question posée sur ce voyage."
@@ -8430,6 +8426,10 @@ msgstr "L’assistant répond encore à la dernière question posée sur ce voya
 #: travel/group_assistant.py
 msgid "The assistant is switched off for this trip."
 msgstr "L’assistant est désactivé pour ce voyage."
+
+#: travel/assistant.py
+msgid "The assistant isn't part of your plan."
+msgstr "L'assistant ne fait pas partie de votre formule."
 
 #: travel/assistant.py travel/bucket_research.py travel/group_assistant.py
 msgid "The assistant isn't set up on this server."
@@ -9529,6 +9529,11 @@ msgstr "Vanuatu"
 #: travel/countries.py
 msgid "Vatican City"
 msgstr "Vatican"
+
+#: travel/assistant.py
+#, python-format
+msgid "Vee has used up this month's share and is back on %(date)s."
+msgstr "Vee a utilisé sa part de ce mois et revient le %(date)s."
 
 #: travel/countries.py
 msgid "Venezuela"
@@ -11094,6 +11099,10 @@ msgstr "l’espace Schengen"
 #: travel/billing.py
 msgid "the assistant"
 msgstr "l’assistant"
+
+#: travel/billing.py
+msgid "the assistant in group trips"
+msgstr "l'assistant dans les voyages de groupe"
 
 #: travel/billing.py
 msgid "the connector for AI assistants"

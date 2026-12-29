@@ -217,9 +217,12 @@ def monthly_budget(user) -> Decimal:
     own = allowance(user)
     if own is not None and own.monthly_budget_usd is not None:
         return own.monthly_budget_usd
-    budget = (
-        settings.AGENT_MAX_MONTHLY_BUDGET_USD if on_max(user) else settings.AGENT_MONTHLY_BUDGET_USD
-    )
+    if on_max(user):
+        budget = settings.AGENT_MAX_MONTHLY_BUDGET_USD
+    elif on_free(user):
+        budget = settings.AGENT_FREE_MONTHLY_BUDGET_USD  # the assistant's alone: no research
+    else:
+        budget = settings.AGENT_MONTHLY_BUDGET_USD
     return Decimal(str(budget))
 
 
@@ -344,15 +347,21 @@ def paused_for_everyone() -> str:
     return ""
 
 
-def over_limit(user) -> str:
-    """The limits on spending, for every kind of research: the person's own
-    (paused, or the month's budget and any extra used up) and the server's."""
+def paused(user) -> str:
+    """Why nothing may run for this person whatever is left of their month,
+    or ""."""
     if wall.is_test(user) and (reason := test_ai.refusal()):
         return reason
     own = allowance(user)
     if own is not None and own.paused:
         return _("Research is paused on your account.")
-    if reason := paused_for_everyone():
+    return paused_for_everyone()
+
+
+def over_limit(user) -> str:
+    """The limits on spending, for every kind of research: the person's own
+    (paused, or the month's budget and any extra used up) and the server's."""
+    if reason := paused(user):
         return reason
     if budget_left(user) <= 0:
         return _("This month's research is used up; it starts again on the 1st.")
@@ -363,6 +372,10 @@ def on_max(user) -> bool:
     """Max buys daily checks and a larger budget. Only while plans are sold:
     with billing off nobody's costs change."""
     return billing.enabled() and billing.plan(user) == billing.MAX
+
+
+def on_free(user) -> bool:
+    return billing.enabled() and billing.plan(user) == billing.FREE
 
 
 def due(user, now=None) -> bool:

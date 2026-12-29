@@ -204,7 +204,8 @@ class BudgetTests(Base):
     @override_settings(BILLING_ENABLED=True)
     def test_the_free_one_gets_what_free_gets(self):
         self.assertIn("Plus", guides.blocked(self.fay))
-        self.assertIn("Plus", assistant.blocked(self.fay))
+        self.assertEqual(assistant.blocked(self.fay), "")
+        self.assertLess(assistant.limits(self.fay)[0], assistant.limits(self.ana)[0])
         self.assertEqual(guides.blocked(self.ana), "")
 
 

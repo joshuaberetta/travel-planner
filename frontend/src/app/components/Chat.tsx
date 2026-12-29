@@ -44,13 +44,17 @@ function dayOf(iso: string): string {
 
 const same = (a: Thing, b: Thing) => a.kind === b.kind && a.id === b.id;
 
-export function Chat({ assistant, things, about, compact }: {
+export function Chat({ assistant, things, about, compact, adding, by_hand }: {
   assistant: Assistant;
   /** What can be attached; the dock leaves it out and it is fetched when asked for. */
   things?: Thing[];
   /** What the page being shown is about: offered as an attachment, already on. */
   about?: Thing | null;
   compact?: boolean;
+  /** Opened to add something. Another object is another opening. */
+  adding?: { open: boolean };
+  /** The forms, for whoever would rather fill one in. */
+  by_hand?: { label: string; url: string }[];
 }) {
   const { state, busy, send, undo } = assistant;
   const [text, setText] = useState("");
@@ -59,6 +63,7 @@ export function Chat({ assistant, things, about, compact }: {
   const [choices, setChoices] = useState<Thing[] | null>(things ?? null);
   const [picking, setPicking] = useState(false);
   const { user } = useShared();
+  const [add, setAdd] = useState(!!adding?.open);
   const list = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLButtonElement>(null);
   /** How far the reader was from the end, and with which message on top. */
@@ -67,6 +72,10 @@ export function Chat({ assistant, things, about, compact }: {
 
   // Moving to another page offers that page instead.
   useEffect(() => { setWithPage(true); }, [about?.kind, about?.id]);
+  useEffect(() => {
+    setAdd(!!adding?.open);
+    if (adding?.open) box.current?.focus();
+  }, [adding]);
   const attached = [...(about && withPage ? [about] : []), ...picked.filter((p) => !about || !same(p, about))].slice(0, 5);
 
   // In the dock the messages scroll; on the assistant's own page the page does.
@@ -85,7 +94,7 @@ export function Chat({ assistant, things, about, compact }: {
     const timer = setTimeout(down, 60); // after the page has put itself at its top
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [last?.id, last?.status]);
+  }, [last?.id, last?.status, add]);
   const { older } = assistant;
   const further = () => {
     const el = scroller();
@@ -112,7 +121,7 @@ export function Chat({ assistant, things, about, compact }: {
   const submit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
     if (!text.trim() || busy) return;
-    if (await send(text, attached)) { setText(""); setPicked([]); setWithPage(false); setPicking(false); }
+    if (await send(text, attached)) { setText(""); setPicked([]); setWithPage(false); setPicking(false); setAdd(false); }
   };
   const pick = async () => {
     if (!choices) setChoices(await assistant.things().catch(() => []));
@@ -129,7 +138,7 @@ export function Chat({ assistant, things, about, compact }: {
     <div className={compact ? "chat-box compact" : "chat-box"}>
       <div className="chat" aria-live="polite" ref={list}>
         {state.more && <button type="button" ref={top} className="link chat-older" onClick={further}>{t("Show earlier messages")}</button>}
-        {state.turns.length === 0 && !state.blocked && (
+        {state.turns.length === 0 && !state.blocked && !add && (
           <div className="chat-empty muted">
             <p>{t("Hello, I'm Vee. Ask me about your plans, or tell me what to add or change. Whatever I change shows under my answer with an Undo.")}</p>
             <ul>
@@ -189,8 +198,17 @@ export function Chat({ assistant, things, about, compact }: {
       </div>
 
       {state.blocked ? (
-        <p className="card chat-note">{state.blocked} <a href="/pricing/">{t("See the plans")}</a></p>
-      ) : null}
+        <p className="card chat-note">{state.blocked}{state.more_on && <> <a href={state.more_on}>{t("See the plans")}</a></>}</p>
+      ) : add && (
+        <div className="chat-add">
+          <h2>{t("What would you like to add?")}</h2>
+          <ul>
+            {[t("Add a week in Porto from 12 February."), t("A concert in Lisbon on 3 May."), ...(user?.has_money ? [t("Dinner last night, 42 euros.")] : [])].map((example) => (
+              <li key={example}><button type="button" className="link" onClick={() => { setText(example); box.current?.focus(); }}>{example}</button></li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="chat-foot">
       <form className="chat-form" onSubmit={submit}>
         {attached.length > 0 && (
@@ -222,6 +240,9 @@ export function Chat({ assistant, things, about, compact }: {
           <button type="submit" className="button" disabled={closed || busy || waiting > 2 || !text.trim()}>{t("Send")}</button>
         </div>
       </form>
+      {by_hand && (add || closed) && (
+        <p className="small chat-hand"><span className="muted">{t("Add it yourself")}</span>{by_hand.map((form) => <a key={form.url} href={form.url}>{form.label}</a>)}</p>
+      )}
       <p className="muted small chat-fine">
         {t("Your question and what it looks up in your plans are sent to an AI model to write the answer. It can be wrong: check dates before you rely on them.")}
         {state.usage >= 80 && <> {t("You have used {percent}% of this month's AI allowance.", { percent: state.usage })}</>}
