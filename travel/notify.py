@@ -22,6 +22,14 @@ from .mail import EmailMessage, send_mail
 log = logging.getLogger(__name__)
 
 
+class Site:
+    """Stands in for a web request where an email needs the site's address."""
+
+    @staticmethod
+    def build_absolute_uri(path: str) -> str:
+        return site_url(path)
+
+
 def _send(to_user, subject, template, context, request):
     push.tell(to_user, "people", subject, reverse("travel:people"))
     if not to_user.email:

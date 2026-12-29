@@ -6,17 +6,12 @@ you), keep the user's name and travel details current (the to-do list needs
 them), and find duplicate or clashing stays.
 """
 
-import re
 from dataclasses import asdict
 
-from django.core.exceptions import ValidationError
-from django.core.validators import validate_email
 from django.db import transaction
-from django.db.models import Q
 from django.urls import reverse
-from django.utils import timezone
 
-from . import access, billing, contacts, invites, notify, plan_checks, present, stayprefs, wall
+from . import access, contacts, following, invites, plan_checks, present, stayprefs
 from .forms import TravelDetailsForm
 from .geocoding import get_or_create_place
 from .mcp import (
@@ -34,8 +29,8 @@ from .mcp import (
     _window,
 )
 from .models import Follow, FollowLevel, Invite, KnownPerson, KnownPlace, Person
-from .services import ServiceError, preview
-from .views_people import ContactForm, _next_colour, find_user
+from .services import NotFound, ServiceError, preview
+from .views_people import ContactForm, _next_colour
 
 
 def _person_row(user, p, known=None) -> dict:
@@ -162,14 +157,6 @@ def _add_contact(user, arguments: dict, channel: str = "mcp") -> dict:
 # --- Who follows whom -----------------------------------------------------------
 
 
-class _Site:
-    """Stands in for a web request where an email needs the site's address."""
-
-    @staticmethod
-    def build_absolute_uri(path: str) -> str:
-        return notify.site_url(path)
-
-
 LEVELS = {
     FollowLevel.BUSY: "only that the user is away, not where",
     FollowLevel.LOCATION: "city and dates",
@@ -218,32 +205,25 @@ def _follow_someone(user, arguments: dict, channel: str = "mcp") -> dict:
     who = _text(arguments, "who").lstrip("@")
     if not who:
         raise RpcError(INVALID_PARAMS, "who is required: a username or an email address")
-    if not billing.can_follow_more(user):
-        raise ServiceError(
-            "The free plan follows a limited number of people.",
-            {"__all__": ["Following more people is part of Plus."]},
-        )
-    target = find_user(who)
-    if target is not None and not wall.same_side(user, target):
-        target = None  # as if nobody by that name: the two sides never meet
-    if target is None:
-        # A username that isn't one reads the same as one that is, so nobody can
-        # tell who is on here. But text that is neither can't be anyone.
-        try:
-            if "@" in who:
-                validate_email(who)
-            elif not re.fullmatch(r"[\w.+-]{1,150}", who):
-                raise ValidationError("")
-        except ValidationError:
+    dry_run = bool(arguments.get("dry_run"))
+    try:
+        following.ask(user, who, dry_run=dry_run)
+    except following.CantFollow as exc:
+        if exc.reason == exc.YOURSELF:
+            raise RpcError(INVALID_PARAMS, "That's the user's own account") from None
+        if exc.reason == exc.LIMIT:
             raise ServiceError(
-                "Not asked",
-                {"who": [f"{who!r} is not a username or an email address."]},
+                "The free plan follows a limited number of people.",
+                {"__all__": ["Following more people is part of Plus."]},
             ) from None
-    if target == user:
-        raise RpcError(INVALID_PARAMS, "That's the user's own account")
+        raise ServiceError(
+            "Not asked", {"who": [f"{who!r} is not a username or an email address."]}
+        ) from None
+    if dry_run:
+        return {"dry_run": True, "would": f"Ask to follow {who}, by email in the user's name."}
     # Same answer whether or not the account exists, as in the web app, so this
     # can't be used to find out who is on here.
-    out = {
+    return {
         "saved": "asked",
         "who": who,
         "note": (
@@ -252,30 +232,17 @@ def _follow_someone(user, arguments: dict, channel: str = "mcp") -> dict:
             "where invites are on. Nothing shows until they approve."
         ),
     }
-    if arguments.get("dry_run"):
-        return {"dry_run": True, "would": f"Ask to follow {who}, by email in the user's name."}
-    if target is not None:
-        follow, created = Follow.objects.get_or_create(follower=user, followed=target)
-        if created:
-            notify.follow_requested(follow, _Site)
-    elif "@" in who:
-        invite, token = invites.create(user, who)
-        if invite is not None:
-            notify.invite(invite, token, _Site)
-    return out
 
 
-def _follower(user, arguments) -> Follow:
-    found = Follow.objects.filter(
-        followed=user, pk=_int(arguments, "follow_id", required=True)
-    ).first()
-    if found is None:
-        raise RpcError(INVALID_PARAMS, "No follower with that follow_id (see list_follows)")
-    return found
+def _follow(find, user, arguments, missing: str) -> Follow:
+    try:
+        return find(user, _int(arguments, "follow_id", required=True))
+    except NotFound:
+        raise RpcError(INVALID_PARAMS, f"{missing} (see list_follows)") from None
 
 
 def _set_access(user, arguments: dict, channel: str = "mcp") -> dict:
-    follow = _follower(user, arguments)
+    follow = _follow(following.follower, user, arguments, "No follower with that follow_id")
     level = _text(arguments, "level")
     if level not in FollowLevel.values:
         raise RpcError(INVALID_PARAMS, f"level must be one of {', '.join(FollowLevel.values)}")
@@ -284,13 +251,10 @@ def _set_access(user, arguments: dict, channel: str = "mcp") -> dict:
     if arguments.get("dry_run"):
         verb = "Approve" if new else "Change what"
         return {"dry_run": True, "would": f"{verb} {name}: they see {LEVELS[level]}."}
-    follow.level = level
     if new:
-        follow.status = Follow.Status.APPROVED
-        follow.approved_at = timezone.now()
-    follow.save()
-    if new:
-        notify.follow_approved(follow, _Site)
+        following.approve(user, follow.pk, level)
+    else:
+        following.set_level(user, follow.pk, level)
     return {
         "saved": "approved" if new else "level",
         "follower": name,
@@ -300,14 +264,7 @@ def _set_access(user, arguments: dict, channel: str = "mcp") -> dict:
 
 
 def _remove_follow(user, arguments: dict, channel: str = "mcp") -> dict:
-    follow = (
-        Follow.objects.filter(Q(follower=user) | Q(followed=user))
-        .filter(pk=_int(arguments, "follow_id", required=True))
-        .select_related("follower__person", "followed__person")
-        .first()
-    )
-    if follow is None:
-        raise RpcError(INVALID_PARAMS, "No follow with that follow_id (see list_follows)")
+    follow = _follow(following.between, user, arguments, "No follow with that follow_id")
     theirs = follow.followed_id == user.pk
     other = (follow.follower if theirs else follow.followed).person.name
     if theirs:
@@ -316,7 +273,7 @@ def _remove_follow(user, arguments: dict, channel: str = "mcp") -> dict:
         would = f"Stop following {other}. No email is sent."
     if arguments.get("dry_run"):
         return {"dry_run": True, "would": would}
-    follow.delete()
+    following.end(user, follow.pk)
     return {"saved": "removed", "who": other, "was": "a follower" if theirs else "followed"}
 
 

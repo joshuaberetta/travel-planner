@@ -5,14 +5,14 @@ you keep yourself)."""
 from urllib.parse import urlencode
 
 from allauth.account.adapter import get_adapter
-from allauth.account.models import EmailAddress
 from django import forms
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
-from django.db.models import Count, Q
+from django.db.models import Count
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -23,15 +23,14 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from . import (
     access,
-    billing,
     contacts,
     countries,
     follow_link,
+    following,
     forms_json,
     invites,
     known,
     notify,
-    wall,
 )
 from . import pagedata_people as data
 from .models import (
@@ -46,6 +45,7 @@ from .models import (
     Visibility,
 )
 from .pages import render_page, url
+from .services import NotFound
 from .views import _next
 
 
@@ -63,22 +63,22 @@ class LevelForm(forms.Form):
     level = forms.ChoiceField(choices=FollowLevel.choices)
 
 
-def find_user(who: str):
-    """Exact username or email (primary or verified address). No search and
-    no listing, so the app never reveals who has an account."""
-    who = who.strip()
-    User = get_user_model()
-    user = User.objects.filter(Q(username__iexact=who) | Q(email__iexact=who)).first()
-    if user is None and "@" in who:
-        address = EmailAddress.objects.filter(email__iexact=who).select_related("user").first()
-        user = address.user if address else None
-    return user if user and user.is_active else None
+def _found(change, *args):
+    """Run a change to a follow; one that isn't there, or isn't theirs, is a 404."""
+    try:
+        return change(*args)
+    except NotFound:
+        raise Http404 from None
 
 
-def _follow_limit_text():
-    return _("The Free plan follows up to %(max)s people. Plus has no limit: see Pricing.") % {
-        "max": settings.FREE_FOLLOW_LIMIT
-    }
+def _why(exc: following.CantFollow) -> str:
+    """What the person asking is told, in the website's words."""
+    return {
+        exc.YOURSELF: _("That's you."),
+        exc.LIMIT: _("The Free plan follows up to %(max)s people. Plus has no limit: see Pricing.")
+        % {"max": settings.FREE_FOLLOW_LIMIT},
+        exc.NOT_A_NAME: _("Enter a username or email address."),
+    }.get(exc.reason, "")
 
 
 @login_required
@@ -86,7 +86,7 @@ def people(request):
     me = request.user
     follows = Follow.objects.select_related("follower__person", "followed__person")
     followers = follows.filter(followed=me, status=Follow.Status.APPROVED)
-    following = follows.filter(follower=me, status=Follow.Status.APPROVED)
+    i_follow = follows.filter(follower=me, status=Follow.Status.APPROVED)
     i_follow_ids = set(follows.filter(follower=me).values_list("followed_id", flat=True))
     requests = follows.filter(followed=me, status=Follow.Status.REQUESTED)
     pending = follows.filter(follower=me, status=Follow.Status.REQUESTED)
@@ -113,7 +113,7 @@ def people(request):
             "only_me": only_me(me).count() if followers.exists() or requests.exists() else 0,
             "followers": [data.follow_row(f, f.follower, i_follow_ids) for f in followers],
             # Whoever you follow is in i_follow_ids, so no "follow back" here.
-            "following": [data.follow_row(f, f.followed, i_follow_ids) for f in following],
+            "following": [data.follow_row(f, f.followed, i_follow_ids) for f in i_follow],
             "pending": [
                 {"id": f.pk, "name": f.followed.person.name, "url": url("follow_remove", f.pk)}
                 for f in pending
@@ -149,26 +149,14 @@ def people(request):
 @login_required
 @require_POST
 def follow_request(request):
-    if not billing.can_follow_more(request.user):
-        messages.info(request, _follow_limit_text())
-        return redirect("travel:people")
     form = FollowRequestForm(request.POST)
     if form.is_valid():
-        target = find_user(form.cleaned_data["who"])
-        if target is not None and not wall.same_side(request.user, target):
-            target = None  # as if nobody by that name: the two sides never meet
-        if target == request.user:
-            messages.error(request, _("That's you."))
+        try:
+            following.ask(request.user, form.cleaned_data["who"], request)
+        except following.CantFollow as exc:
+            say = messages.info if exc.reason == exc.LIMIT else messages.error
+            say(request, _why(exc))
             return redirect("travel:people")
-        who = form.cleaned_data["who"]
-        if target is not None:
-            follow, created = Follow.objects.get_or_create(follower=request.user, followed=target)
-            if created:
-                notify.follow_requested(follow, request)
-        elif "@" in who:
-            invite, token = invites.create(request.user, who)
-            if invite is not None:
-                notify.invite(invite, token, request)
         # Same answer whether or not the account exists, so this can't be used
         # to find out who is on here.
         if invites.invites_enabled():
@@ -191,14 +179,14 @@ def follow_request(request):
 def follow_back(request, user_id):
     # Only offered to people who follow you, so this reveals nothing new.
     get_object_or_404(Follow, follower_id=user_id, followed=request.user)
-    if not billing.can_follow_more(request.user):
-        messages.info(request, _follow_limit_text())
-        return redirect("travel:people")
-    follow, created = Follow.objects.get_or_create(follower=request.user, followed_id=user_id)
-    if created:
-        notify.follow_requested(follow, request)
+    other = get_object_or_404(get_user_model(), pk=user_id)
+    try:
+        following.ask_account(request.user, other, request)
+    except following.CantFollow as exc:
+        messages.info(request, _why(exc))
+    else:
         messages.success(
-            request, _("Asked to follow %(name)s.") % {"name": notify.display_name(follow.followed)}
+            request, _("Asked to follow %(name)s.") % {"name": notify.display_name(other)}
         )
     return redirect("travel:people")
 
@@ -206,14 +194,9 @@ def follow_back(request, user_id):
 @login_required
 @require_POST
 def follow_approve(request, pk):
-    follow = get_object_or_404(Follow, pk=pk, followed=request.user, status=Follow.Status.REQUESTED)
     form = LevelForm(request.POST)
     if form.is_valid():
-        follow.status = Follow.Status.APPROVED
-        follow.level = form.cleaned_data["level"]
-        follow.approved_at = timezone.now()
-        follow.save()
-        notify.follow_approved(follow, request)
+        follow = _found(following.approve, request.user, pk, form.cleaned_data["level"], request)
         messages.success(
             request,
             _("%(name)s can now see your plans (%(level)s).")
@@ -269,11 +252,9 @@ def stays_share(request):
 @login_required
 @require_POST
 def follow_set_level(request, pk):
-    follow = get_object_or_404(Follow, pk=pk, followed=request.user)
     form = LevelForm(request.POST)
     if form.is_valid():
-        follow.level = form.cleaned_data["level"]
-        follow.save(update_fields=["level"])
+        _found(following.set_level, request.user, pk, form.cleaned_data["level"])
         messages.success(request, _("Updated."))
     return redirect("travel:people")
 
@@ -281,10 +262,8 @@ def follow_set_level(request, pk):
 @login_required
 @require_POST
 def follow_remove(request, pk):
-    """Either side can end a follow: decline or remove a follower, cancel a
-    request, or unfollow. No email is sent."""
-    follow = get_object_or_404(Follow, Q(follower=request.user) | Q(followed=request.user), pk=pk)
-    follow.delete()
+    """Either side can end a follow."""
+    _found(following.end, request.user, pk)
     messages.success(request, _("Done."))
     return redirect("travel:people")
 
@@ -327,7 +306,7 @@ def follow_join(request, token):
     other = follow_link.owner(token)
     user = request.user
     guest = not user.is_authenticated
-    if other is None or follow_link.blocked(None if guest else user, other):
+    if other is None or following.refused(None if guest else user, other):
         return render_page(
             request, "people/FollowLink", {"who": None}, title=_("Follow"), status=404
         )
@@ -341,12 +320,10 @@ def follow_join(request, token):
     elif request.method == "POST":
         request.session.pop(follow_link.SESSION_KEY, None)
         try:
-            follow, created = follow_link.ask(user, other)
-        except follow_link.LinkError as exc:
-            messages.error(request, str(exc))
+            following.ask_account(user, other, request)
+        except following.CantFollow as exc:
+            messages.error(request, _why(exc))
             return redirect("travel:people")
-        if created:
-            notify.follow_requested(follow, request)
         return redirect(here)
     name = other.person.name
     return render_page(
@@ -354,7 +331,7 @@ def follow_join(request, token):
         "people/FollowLink",
         {
             "who": {"name": name, "colour": other.person.colour},
-            "state": "" if guest else follow_link.state(user, other),
+            "state": "" if guest else following.state(user, other),
             "guest": {
                 "signup": f"{reverse('account_signup')}?{urlencode({'next': here})}",
                 "login": f"{reverse('account_login')}?{urlencode({'next': here})}",
@@ -376,9 +353,8 @@ def invite_accept(request, token):
     if invite is None:
         return render_page(request, "people/InviteInvalid", title=_("Invite not valid"), status=404)
     if request.user.is_authenticated:
-        follow = invites.accept(invite, request.user)
+        follow = invites.accept(invite, request.user, request)
         if follow is not None:
-            notify.invite_accepted(invite, request.user, request)
             messages.info(
                 request,
                 _("%(name)s would like to follow you. Choose what they see below.")

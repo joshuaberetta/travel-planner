@@ -8310,7 +8310,7 @@ msgstr "Es demasiado largo: 4000 caracteres como máximo."
 msgid "That's too long: keep it under 1,000 characters."
 msgstr "Es demasiado largo: que no pase de 1000 caracteres."
 
-#: travel/follow_link.py travel/views_people.py
+#: travel/views_people.py
 msgid "That's you."
 msgstr "Esa persona eres tú."
 
@@ -8326,7 +8326,7 @@ msgstr "Ese mensaje es tuyo. Puedes eliminarlo."
 msgid "The Atlas valleys are green and in blossom."
 msgstr "Los valles del Atlas están verdes y en flor."
 
-#: travel/follow_link.py travel/views_people.py
+#: travel/views_people.py
 #, python-format
 msgid "The Free plan follows up to %(max)s people. Plus has no limit: see Pricing."
 msgstr "El plan Gratis permite seguir hasta a %(max)s personas. Plus no tiene límite: consulta Precios."
