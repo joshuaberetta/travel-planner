@@ -68,7 +68,7 @@
 .map .pin.on .back { stroke: var(--ink); stroke-width: 8; }
 .map .pin:focus-visible .back { stroke: var(--accent); stroke-width: 10; }
 .map .pin text { fill: var(--ink); font: 700 0.85rem var(--type); pointer-events: none; }
-.map .pin .count { fill: var(--on-cat); font: 600 0.72rem var(--sans); text-anchor: middle; }
+.map .pin .count { fill: var(--pill-ink, var(--on-neutral)); font: 600 0.72rem var(--sans); text-anchor: middle; }
 .map .pin.status-idea .count { fill: var(--ink); }
 .map .pin .name { paint-order: stroke; stroke: var(--land); stroke-width: 3.5px; stroke-linejoin: round; }
 .map .pin.on .name { font-size: 0.92rem; font-weight: 700; }
@@ -98,7 +98,7 @@
 .stop-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 0.7rem; width: 100%; padding: 0.5rem 0.55rem; border: 0; border-radius: var(--radius-m); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .stop-card:hover { background: var(--accent-tint); }
 .stop.on .stop-card { background: var(--accent-tint); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.stop-n { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 2.5px solid var(--muted); border-radius: 50%; background: var(--cat, var(--neutral)); color: var(--on-cat); font-size: 0.74rem; font-weight: 700; }
+.stop-n { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 2.5px solid var(--muted); border-radius: 50%; background: var(--cat, var(--neutral)); color: var(--pill-ink, var(--on-neutral)); font-size: 0.74rem; font-weight: 700; }
 .status-idea > .stop-n { border-style: dashed; background: var(--card); color: var(--ink); }
 .stop-text { display: grid; gap: 0.05rem; min-width: 0; font-size: 0.85rem; }
 .stop-text strong { overflow: hidden; color: var(--ink); font-size: 0.95rem; text-overflow: ellipsis; white-space: nowrap; }
