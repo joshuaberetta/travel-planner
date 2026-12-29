@@ -511,3 +511,27 @@ def undo(user, change_id: int) -> dict:
     if change is None:
         raise services.NotFound(_("No such change."))
     return services.undo(user, change, CHANNEL)
+
+
+def export_for(user) -> list[dict]:
+    """The person's conversations, for the account export: what they asked and
+    what came back. One they deleted is still kept with its cost, so it is
+    here, marked."""
+    return [
+        {
+            "title": chat.title,
+            "started": chat.created,
+            "deleted": chat.closed,
+            "turns": [
+                {
+                    "asked": t.asked,
+                    "attached": [c.get("label", "") for c in t.context],
+                    "answer": t.reply,
+                    "status": t.status,
+                    "at": t.started,
+                }
+                for t in chat.turns.all()
+            ],
+        }
+        for chat in AssistantChat.objects.filter(user=user).prefetch_related("turns")
+    ]

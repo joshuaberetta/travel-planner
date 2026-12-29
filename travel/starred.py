@@ -302,3 +302,20 @@ def public(token: str) -> dict | None:
             )
         ],
     }
+
+
+def export_for(user) -> list[dict]:
+    """The person's lists, for the account export: the places in full are
+    under "tips". Whether a list has a link, never the link itself."""
+    return [
+        {
+            "name": found.name,
+            "intro": found.intro,
+            "shared_by_link": bool(found.token),
+            "created": found.created,
+            "places": [
+                {"name": t.title, "city": t.city, "country": t.country} for t in found.places.all()
+            ],
+        }
+        for found in lists(user)
+    ]
