@@ -13,7 +13,7 @@ The weekly digest of the rest goes out with send_digests.
 
 from django.contrib.auth import get_user_model
 
-from travel import agent, agent_rules, bucket_research, notifications, wall, whatson_research
+from travel import agent, agent_rules, bucket_research, jobs, notifications, wall, whatson_research
 from travel.management.logged import LoggedCommand
 
 
@@ -28,6 +28,11 @@ class Command(LoggedCommand):
         )
 
     def run(self, *args, **opts):
+        agent.settle_runs()
+        with jobs.working():
+            self.work(**opts)
+
+    def work(self, **opts):
         checked = researched = adventures = emailed = cost = 0
         users = (
             get_user_model()

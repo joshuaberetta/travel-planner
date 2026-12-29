@@ -58,12 +58,15 @@ def send(request):
     data = _body(request)
     text = data.get("text")
     try:
-        turn = assistant.send(
-            request.user,
-            text if isinstance(text, str) else "",
-            _int(data.get("chat")),
-            data.get("context"),
-        )
+        if again := _int(data.get("again")):
+            turn = assistant.again(request.user, again)
+        else:
+            turn = assistant.send(
+                request.user,
+                text if isinstance(text, str) else "",
+                _int(data.get("chat")),
+                data.get("context"),
+            )
     except assistant.AssistantError as e:
         return _refused(e)
     return JsonResponse(assistant.state(request.user, turn.chat_id))

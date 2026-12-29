@@ -2,7 +2,7 @@
 checked first. Run weekly from cron. Needs AGENT_ENABLED and an API key;
 each destination costs about as much as one user's research run."""
 
-from travel import agent, seasons, seasons_research
+from travel import agent, jobs, seasons, seasons_research
 from travel.management.logged import LoggedCommand
 from travel.services import ServiceError
 
@@ -23,6 +23,11 @@ class Command(LoggedCommand):
         if not agent.configured():
             self.stdout.write("The research agent is off (AGENT_ENABLED, ANTHROPIC_API_KEY).")
             return
+        with jobs.working():
+            done = self.research(todo)
+        self.stdout.write(f"Researched {done} of {len(todo)}.")
+
+    def research(self, todo) -> int:
         done = 0
         for d in todo:
             if reason := agent.paused_for_everyone():
@@ -33,4 +38,4 @@ class Command(LoggedCommand):
                 done += 1
             except (agent.AgentError, ServiceError) as exc:
                 self.stderr.write(f"{d.name}: {exc}")
-        self.stdout.write(f"Researched {done} of {len(todo)}.")
+        return done

@@ -16,19 +16,18 @@ briefs. Never names, notes, bookings, money or anyone else's plans.
 
 import logging
 import re
-import threading
 from datetime import date, timedelta
 from decimal import Decimal
 
 import anthropic
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.db import connection
 from django.db.models import F, Sum
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
 
-from . import billing, findings, test_ai, wall
+from . import billing, findings, jobs, test_ai, wall
 from .agent_rules import my_stays
 from .models import AgentAllowance, AgentRun, Finding, PlaceBrief
 
@@ -49,6 +48,9 @@ PRICES = {
 }
 CHEAP_READS = {"claude-opus-5-6", "claude-opus-5-5", "claude-sonnet-5-6", "claude-sonnet-5-5"}
 WEB_SEARCH_USD = Decimal("0.01")  # $10 per 1,000 searches
+USAGE = (
+    "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "web_searches",
+)  # fmt: skip
 MAX_TURNS = 4  # resumes after pause_turn
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 KINDS = [k for k, _ in Finding.Kind.choices]
@@ -172,6 +174,10 @@ RECORD_TOOL = {
 }
 
 
+RESTARTED = _l("Vagemo restarted before this was done. Ask again.")
+TOO_LONG = _l("That took too long and was stopped. Ask again.")
+
+
 class AgentError(Exception):
     pass
 
@@ -248,7 +254,44 @@ def usage(user) -> dict:
 
 def start(user, purpose: str) -> AgentRun:
     """Open a run, for a person or (None) for the app's own searches."""
-    return AgentRun.objects.create(user=user, model=settings.AGENT_MODEL, purpose=purpose)
+    return AgentRun.objects.create(
+        user=user, model=settings.AGENT_MODEL, purpose=purpose, process=jobs.me()
+    )
+
+
+def progress(run: AgentRun) -> None:
+    """Write down what a run has cost so far, after each call to the model,
+    so a restart doesn't lose it."""
+    run.cost_usd = _cost(run.model, run)
+    AgentRun.objects.filter(pk=run.pk).update(
+        **{name: getattr(run, name) for name in ("model", "cost_usd", *USAGE)}
+    )
+
+
+def lost(rows, since: str, stale: timedelta):
+    """Of the requests still being worked on, those that never will be done:
+    (row, True) when the process answering it is gone, its run then closed
+    with what it had cost; (row, False) when it took longer than `stale`."""
+    for row in rows.select_related("run__user__profile"):
+        if row.run and jobs.gone(row.run.process):
+            _close_lost(row.run)
+            yield row, True
+        elif getattr(row, since) < timezone.now() - stale:
+            yield row, False
+
+
+def _close_lost(run: AgentRun) -> None:
+    if run.finished is None:
+        run.status, run.error = AgentRun.Status.FAILED, "The server restarted."
+        finish(run)
+
+
+def settle_runs() -> None:
+    """Close every run whose process is gone. The hourly job calls this, for
+    the research no page is waiting for."""
+    for run in AgentRun.objects.filter(finished=None).exclude(process="").select_related("user"):
+        if jobs.gone(run.process):
+            _close_lost(run)
 
 
 def finish(run: AgentRun) -> AgentRun:
@@ -482,6 +525,7 @@ def call(
         )
         run.model = response.model or settings.AGENT_MODEL
         _add_usage(run, response.usage)
+        progress(run)
         if response.stop_reason != "pause_turn":
             break
         # Server-side search loop paused: send it back unchanged to resume.
@@ -609,13 +653,14 @@ def research(user) -> AgentRun:
 
 def running(user) -> bool:
     """Is a run on this person's trips going on now? One that was lost to a
-    restart stops counting after a while."""
-    return AgentRun.objects.filter(
+    restart doesn't count."""
+    going = AgentRun.objects.filter(
         user=user,
         purpose=AgentRun.Purpose.PLAN,
         finished=None,
         started__gte=timezone.now() - timedelta(minutes=15),
-    ).exists()
+    )
+    return any(not jobs.gone(run.process) for run in going)
 
 
 def launch(pk: int) -> None:
@@ -623,14 +668,11 @@ def launch(pk: int) -> None:
     accounts, which the hourly job leaves out."""
 
     def work():
-        try:
-            user = get_user_model().objects.select_related("profile", "person").get(pk=pk)
-            with wall.background(user):
-                research(user)
-        finally:
-            connection.close()
+        user = get_user_model().objects.select_related("profile", "person").get(pk=pk)
+        with wall.background(user):
+            research(user)
 
-    threading.Thread(target=work, name=f"research-{pk}", daemon=True).start()
+    jobs.launch(f"research-{pk}", work)
 
 
 def briefs_for(place, user=None) -> list[PlaceBrief]:

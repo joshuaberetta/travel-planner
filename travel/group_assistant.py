@@ -20,18 +20,16 @@ there, for everyone on the trip to read. The rules that make that safe:
 import json
 import logging
 import re
-import threading
 from datetime import date
 from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.db import connection
 from django.db.models import Sum
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import agent, assistant, billing, group, mcp, mcp_group, notify, services, wall
+from . import agent, assistant, billing, group, jobs, mcp, mcp_group, notify, services, wall
 from .dates import format_dates, write
 from .language import comma
 from .models import (
@@ -190,11 +188,10 @@ def _trip_left(trip) -> Decimal:
 
 
 def _settle(trip) -> None:
-    lost = TripAsk.objects.filter(
-        trip=trip, status=TripAsk.Status.WORKING, started__lt=timezone.now() - assistant.STALE
-    )
-    for ask_ in lost:
-        _finish(ask_, "", _("That took too long and was stopped. Ask again."))
+    working = TripAsk.objects.filter(trip=trip, status=TripAsk.Status.WORKING)
+    for ask_, restarted in agent.lost(working, "started", assistant.STALE):
+        why = assistant.RESTARTED if restarted else assistant.TOO_LONG
+        _finish(ask_, "", str(why))
 
 
 def blocked(user, trip) -> str:
@@ -243,13 +240,7 @@ def ask(user, trip, message: TripMessage) -> TripAsk:
 
 
 def launch(pk: int) -> None:
-    def work():
-        try:
-            answer(pk)
-        finally:
-            connection.close()
-
-    threading.Thread(target=work, name=f"trip-ask-{pk}", daemon=True).start()
+    jobs.launch(f"trip-ask-{pk}", lambda: answer(pk))
 
 
 def _consenting(trip) -> set[int]:

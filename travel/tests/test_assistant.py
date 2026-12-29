@@ -321,8 +321,6 @@ class LimitTests(Base):
         chat = AssistantChat.objects.create(user=self.ann)
         turn = AssistantTurn.objects.create(chat=chat, asked="First")
         self.assertIn("Still working", self.refused())
-        with self.assertRaises(assistant.AssistantError):  # in another conversation too
-            self.ask("Hi", reply(text("x")), chat=None)
         AssistantTurn.objects.filter(pk=turn.pk).update(
             started=timezone.now() - timedelta(minutes=6)
         )

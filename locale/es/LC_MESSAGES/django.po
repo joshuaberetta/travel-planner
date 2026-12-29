@@ -4149,6 +4149,11 @@ msgstr "Me detengo aquí: eran demasiados pasos. Vuelve a preguntar para continu
 msgid "I stopped here: this question reached its limit. Ask again to go on."
 msgstr "Me detengo aquí: esta pregunta alcanzó su límite. Vuelve a preguntar para continuar."
 
+#: travel/assistant.py
+#, python-format
+msgid "I was stopped, but I had already changed %(what)s. Keep it or undo it?"
+msgstr "Me detuve, pero ya había cambiado %(what)s. ¿Lo dejas o lo deshaces?"
+
 #: travel/forms_group.py
 msgid "I've read what members will see"
 msgstr "He leído lo que verán los miembros"
@@ -8219,8 +8224,11 @@ msgstr "Esa propuesta no se puede hacer."
 msgid "That proposal is already decided."
 msgstr "Esa propuesta ya está decidida."
 
-#: travel/assistant.py travel/decide_research.py travel/group_assistant.py
-#: travel/guides.py
+#: travel/assistant.py
+msgid "That question is gone. Write it again."
+msgstr "Esa pregunta ya no está. Escríbela de nuevo."
+
+#: travel/agent.py travel/assistant.py
 msgid "That took too long and was stopped. Ask again."
 msgstr "Tardó demasiado y se detuvo. Vuelve a preguntar."
 
@@ -9474,6 +9482,14 @@ msgstr "Uzbekistán"
 #: travel/wallet.py
 msgid "Vagemo plan"
 msgstr "Plan de Vagemo"
+
+#: travel/agent.py
+msgid "Vagemo restarted before this was done. Ask again."
+msgstr "Vagemo se reinició antes de terminar. Vuelve a pedirlo."
+
+#: travel/assistant.py
+msgid "Vagemo restarted while I was working. Ask again."
+msgstr "Vagemo se reinició mientras trabajaba. Vuelve a preguntar."
 
 #: travel/countries.py
 msgid "Vanuatu"

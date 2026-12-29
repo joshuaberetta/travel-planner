@@ -63,6 +63,7 @@ export function useAssistant(first: ChatState | null, chat: number | null) {
     show: (next: ChatState) => setState(next),
     open: (id: number | null) => (id ? load(id) : (setState((s) => ({ ...EMPTY, chats: s.chats, blocked: s.blocked, usage: s.usage })), Promise.resolve())),
     send: (text: string, context: Thing[]) => act("/assistant/send/", { text, chat: state.chat, context }),
+    again: (turn: number) => act("/assistant/send/", { again: turn }),
     undo: (id: number) => act(`/assistant/undo/${id}/`, { chat: state.chat }),
     remove: (id: number) => act(`/assistant/${id}/delete/`, {}),
     things: async () => ((await call("/assistant/things/")) as { things: Thing[] }).things,

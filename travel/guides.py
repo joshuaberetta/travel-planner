@@ -15,19 +15,17 @@ Two things, both shown to the traveller and nothing kept from them:
 """
 
 import logging
-import threading
 from collections import Counter
 from datetime import date, timedelta
 from statistics import median
 
 from django.conf import settings
-from django.db import connection
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.utils.translation import ngettext
 
-from . import agent, billing, countries, findings, wall
+from . import agent, billing, countries, findings, jobs, wall
 from .agent_rules import my_stays
 from .dates import write as show_date
 from .language import current
@@ -316,12 +314,11 @@ def save(
 
 
 def _settle(user) -> None:
-    GuideRequest.objects.filter(
-        user=user, status=GuideRequest.Status.WORKING, created__lt=timezone.now() - STALE
-    ).update(
-        status=GuideRequest.Status.FAILED,
-        error=_("That took too long and was stopped. Ask again."),
-    )
+    working = GuideRequest.objects.filter(user=user, status=GuideRequest.Status.WORKING)
+    for row, restarted in agent.lost(working, "created", STALE):
+        row.status = GuideRequest.Status.FAILED
+        row.error = agent.RESTARTED if restarted else agent.TOO_LONG
+        row.save(update_fields=["status", "error"])
 
 
 def working(user, country, city, season) -> GuideRequest | None:
@@ -359,13 +356,7 @@ def request(user, stay) -> GuideRequest:
 
 
 def launch(pk: int) -> None:
-    def work():
-        try:
-            write(pk)
-        finally:
-            connection.close()
-
-    threading.Thread(target=work, name=f"guide-{pk}", daemon=True).start()
+    jobs.launch(f"guide-{pk}", lambda: write(pk))
 
 
 def prompt_for(row: GuideRequest) -> str:
@@ -392,6 +383,7 @@ def write(pk: int) -> GuideRequest:
 def _write(row: GuideRequest) -> GuideRequest:
     run = agent.start(row.user, AgentRun.Purpose.GUIDE)
     row.run = run
+    row.save(update_fields=["run"])
     try:
         data = agent.call(prompt_for(row), run, system=SYSTEM, tool=GUIDE_TOOL)
         guide = save(

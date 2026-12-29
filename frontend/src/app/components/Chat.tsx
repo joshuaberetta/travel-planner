@@ -88,6 +88,9 @@ export function Chat({ assistant, things, about, compact }: {
             <div className={`chat-reply ${turn.status}`}>
               {turn.status === "working" && <p className="muted chat-working">{t("Working on it…")}</p>}
               {turn.status === "failed" && <p className="chat-error">{turn.error}</p>}
+              {turn.status === "failed" && turn === state.turns[state.turns.length - 1] && !closed && (
+                <button type="button" className="secondary" disabled={busy} onClick={() => { void assistant.again(turn.id); }}>{t("Ask again")}</button>
+              )}
               {turn.reply && <Text text={turn.reply} />}
               {turn.changes.length > 0 && (
                 <ul className="chat-changes">
