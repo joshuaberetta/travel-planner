@@ -603,12 +603,6 @@ function Been() {
           <p>{t("Share your list with the people you let follow you, and see how alike your maps are: the countries you've both seen, the ones only one of you knows, and how much of the world you cover together. Two people who've been to opposite halves of the map have the most to tell each other.")}</p>
           <p className="muted small">{t("Private until you share it. Notes and years stay yours.")}</p>
       </> },
-    { name: "leaderboard", tab: t("Leaderboard"), title: t("How much of the world have you covered?"), size: [1640, 1520], phone: [780, 1400], alt: t("A leaderboard: share of the world covered, countries, continents, capital cities and countries lived in, each with a position among friends and among all travellers, and a table ranking three friends"),
-      body: <>
-          <p>{t("Big countries count for more. Your map becomes a share of the world's land, next to how many countries, continents and capital cities you've been to and where you've lived. See where that puts you among your friends, and among everyone on Vagemo.")}</p>
-          <p>{t("In the top 5, the top 10 or the top quarter? Post it as a story, with your map on it.")}</p>
-          <p className="muted small">{t("Only friends who share their history are named. Everyone else is counted, never shown.")}</p>
-      </> },
     { name: "friends", tab: t("Friends' tips"), title: t("Ask the friend who's been"), size: [1800, 1668], phone: [780, 1400], alt: t("A world map of the countries friends have been to, with one country picked: who has been there, a button to ask for tips, and the tips they left"),
       body: <>
           <p>{t("See every friend's countries on one map. Tap one to find out who has been there, and ask them what they'd recommend: where to stay, where to eat, what to skip. Their tips are kept with the place, and count when Vagemo suggests where to go next.")}</p>
