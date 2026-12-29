@@ -51,6 +51,7 @@ def page(title: str, facts, *, back: dict, edit: str | None = None, **more) -> d
         "back": back,
         "edit": edit,
         "delete": None,
+        "block": None,
         "actions": [],
         # Who else a link to this page opens for: nobody, or those who see the item anyway.
         "only_you": True,
@@ -493,6 +494,13 @@ def person(p, user, record, stays) -> dict:
         facts,
         back={"label": _("People"), "url": url("people")},
         edit=url("contact_edit", p.pk) if contact else known,
+        block=None
+        if contact
+        else {
+            "url": url("person_block", p.user_id),
+            "name": p.name,
+            "together": group.together(user, p.user),
+        },
         actions=[
             *([{"label": _("Where they're based"), "url": known}] if contact else []),
             *(

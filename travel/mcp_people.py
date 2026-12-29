@@ -11,7 +11,7 @@ from dataclasses import asdict
 from django.db import transaction
 from django.urls import reverse
 
-from . import access, contacts, following, invites, plan_checks, present, stayprefs
+from . import access, contacts, following, group, invites, plan_checks, present, stayprefs
 from .forms import TravelDetailsForm
 from .geocoding import get_or_create_place
 from .mcp import (
@@ -193,10 +193,11 @@ def _list_follows(user, arguments: dict, channel: str = "mcp") -> dict:
         "invites_sent": [
             {"email": i.email} for i in invites.pending(Invite.objects.filter(inviter=user))
         ],
+        "blocked": [_who(u) for u in group.blocked_people(user)],
         "levels": {str(k): v for k, v in LEVELS.items()},
         "hint": (
             "set_follower_access approves a request or changes what a follower sees; "
-            "remove_follow declines, removes a follower, or unfollows."
+            "remove_follow declines, removes a follower, or unfollows; block_person blocks someone."
         ),
     }
 
@@ -275,6 +276,36 @@ def _remove_follow(user, arguments: dict, channel: str = "mcp") -> dict:
         return {"dry_run": True, "would": would}
     following.end(user, follow.pk)
     return {"saved": "removed", "who": other, "was": "a follower" if theirs else "followed"}
+
+
+def _block_person(user, arguments: dict, channel: str = "mcp") -> dict:
+    who = _text(arguments, "username").lstrip("@")
+    if arguments.get("unblock"):
+        other = group.blocked_people(user).filter(username__iexact=who).first() if who else None
+        if other is None:
+            raise RpcError(INVALID_PARAMS, "Nobody blocked with that username (see list_follows)")
+        name = other.person.name
+        if arguments.get("dry_run"):
+            return {"dry_run": True, "would": f"Unblock {name}. No follow comes back."}
+        group.unblock(user, other)
+        return {"saved": "unblocked", "who": name}
+    follow = _follow(following.between, user, arguments, "No follow with that follow_id")
+    other = follow.follower if follow.followed_id == user.pk else follow.followed
+    name = other.person.name
+    would = (
+        f"Block {name}: they stop seeing the user's plans and the user stops seeing theirs. "
+        "The user won't see what they write on any trip, and they can't follow or invite the "
+        "user. They aren't told."
+    )
+    if group.together(user, other):
+        would += (
+            " Both stay on the trips they share, and what is on them is still seen by "
+            "everyone there."
+        )
+    if arguments.get("dry_run"):
+        return {"dry_run": True, "would": would}
+    group.block(user, other)
+    return {"saved": "blocked", "who": name, "username": other.get_username()}
 
 
 def _update_contact(user, arguments: dict, channel: str = "mcp") -> dict:
@@ -603,7 +634,7 @@ TOOLS = [
         description=(
             "Follow requests waiting for the user's answer, their followers with what "
             "each one sees (busy, location, details or full), the people they follow, "
-            "and invites they sent by email."
+            "invites they sent by email, and whom they blocked."
         ),
         input_schema=_schema({}),
         scope="read",
@@ -668,6 +699,31 @@ TOOLS = [
         read_only=False,
         destructive=True,
         run=_remove_follow,
+    ),
+    Tool(
+        name="block_person",
+        title="Block or unblock someone",
+        description=(
+            "Block someone who follows the user, asked to, or whom the user follows "
+            "(follow_id from list_follows). The follows between them end both ways, "
+            "neither sees the other's plans, the user no longer sees what they write on "
+            "any trip, and they can't follow or invite the user. They aren't told. What is "
+            "on a trip they share is still seen by everyone there. Only when the user asks; "
+            "tell them this first (dry_run says it). With unblock and the username from "
+            "list_follows it is undone; no follow comes back."
+        ),
+        input_schema=_schema(
+            {
+                "follow_id": {"type": "integer"},
+                "unblock": {"type": "boolean"},
+                "username": {"type": "string", "description": "Only with unblock."},
+                "dry_run": DRY_RUN,
+            },
+        ),
+        scope="write",
+        read_only=False,
+        destructive=True,
+        run=_block_person,
     ),
     Tool(
         name="update_contact",

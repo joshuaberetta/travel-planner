@@ -2,6 +2,7 @@
    hands over from here; everyone can leave, or block someone. */
 import { Field, FormErrors, type DjangoForm } from "@/components/Form";
 import { Avatar, type Member } from "@/components/GroupBits";
+import { BlockButton, More } from "@/components/BlockButton";
 import { Back } from "@/components/bits";
 import { useState } from "react";
 import { Form, PostButton } from "@/lib/router";
@@ -53,9 +54,7 @@ export default function People({ trip, me, members, pending, pending_count, room
               <div className="small muted">{m.role_label}{m.part && ` · ${m.part}`}{m.blocked && ` · ${t("blocked by you")}`}</div>
             </div>
             {!m.you && (
-              <details className="g-menu">
-                <summary aria-label={t("More about {name}", { name: m.name })}><span aria-hidden="true">···</span></summary>
-                <div className="g-menu-list">
+              <More name={m.name}>
                   {me.can_manage && m.role !== "organiser" && (
                     <>
                       <PostButton to={urls.trip} data={{ do: "member_role", id: m.id, role: m.role === "viewer" ? "member" : "viewer" }}>
@@ -71,12 +70,10 @@ export default function People({ trip, me, members, pending, pending_count, room
                       </PostButton>
                     </>
                   )}
-                  <PostButton to={urls.trip} data={{ do: "block", id: m.id, on: m.blocked ? 0 : 1, ...next }}
-                    danger confirm={m.blocked ? undefined : t("Block {name}? You won't see what they write on any trip, and they can't invite you. They aren't told.", { name: m.name })}>
-                    {m.blocked ? t("Unblock") : t("Block")}
-                  </PostButton>
-                </div>
-              </details>
+                  {m.blocked
+                    ? <PostButton to={urls.trip} data={{ do: "block", id: m.id, on: 0, ...next }}>{t("Unblock")}</PostButton>
+                    : <BlockButton to={urls.trip} data={{ do: "block", id: m.id, on: 1, ...next }} name={m.name} together={trip.pot ? "pot" : "trip"} />}
+              </More>
             )}
           </li>
         ))}

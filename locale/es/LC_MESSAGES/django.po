@@ -1960,6 +1960,10 @@ msgstr "Bután"
 msgid "Billing isn't set up."
 msgstr "La facturación no está configurada."
 
+#: travel/views_people.py
+msgid "Blocked. Neither of you sees the other's plans, and they aren't told."
+msgstr "Bloqueo hecho. Ninguno de los dos ve los planes del otro, y no se le avisa."
+
 #: travel/views_group.py
 msgid "Blocked. You won't see what they write, and they aren't told."
 msgstr "Bloqueo activado. No verás lo que escriba, y no recibirá ningún aviso."
@@ -9340,6 +9344,10 @@ msgstr "Uganda"
 #: travel/countries.py
 msgid "Ukraine"
 msgstr "Ucrania"
+
+#: travel/views_people.py
+msgid "Unblocked."
+msgstr "Bloqueo quitado."
 
 #: travel/models_decide.py
 msgid "Undecided"

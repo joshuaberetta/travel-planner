@@ -183,6 +183,30 @@ def between(user, pk) -> Follow:
     return follow
 
 
+def partner(user, user_id):
+    """The account with this id, if there is a follow or a request between it
+    and the user, either way."""
+    follow = (
+        Follow.objects.filter(
+            Q(follower=user, followed_id=user_id) | Q(followed=user, follower_id=user_id)
+        )
+        .select_related("follower__person", "followed__person")
+        .first()
+    )
+    if follow is None:
+        return None
+    return follow.followed if follow.follower_id == user.pk else follow.follower
+
+
+def part(user, other) -> None:
+    """End every follow and request between two people, both ways. A follower
+    leaves the other's sharing groups with it."""
+    for pk in Follow.objects.filter(
+        Q(follower=user, followed=other) | Q(follower=other, followed=user)
+    ).values_list("pk", flat=True):
+        end(user, pk)
+
+
 def end(user, pk) -> Follow:
     """Either side can end a follow: decline or remove a follower, take back a
     request, or unfollow. No email is sent."""
