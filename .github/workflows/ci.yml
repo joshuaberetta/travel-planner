@@ -117,7 +117,7 @@ jobs:
         if: env.CODE == 'true'
       - run: python manage.py makemigrations --check --dry-run
         if: env.CODE == 'true'
-      - run: python manage.py test
+      - run: python manage.py test --parallel auto
         if: env.CODE == 'true'
 
   docker:
