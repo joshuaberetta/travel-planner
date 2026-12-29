@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from travel import agent_rules, contacts, mcp, visa
 from travel.models import Finding, KnownPerson, KnownPlace, Person, StayPermit
@@ -568,7 +569,7 @@ class EntryReminderTests(Base):
             ("IT", cork, 0),
             ("IT", self.london, 1),
             ("ZA GB", self.london, 0),
-            ("ZA", spain, 0),  # the 90-day count speaks there
+            ("ZA", spain, 1),  # the 90-day count says nothing about getting in
             ("", self.london, 0),  # "add your nationality" is enough
         ):
             with self.subTest(held=held, place=place.name):
@@ -633,6 +634,59 @@ class EntryReminderTests(Base):
         visa.save_permit(self.ana, stay, self.ana.person, day(90))
         self.sync()
         self.assertEqual(self.reminders(), [])
+
+    def test_the_schengen_area_is_one_border(self):
+        lisbon = make_place("Lisbon", 38.7, -9.1, "PT")
+        seville = make_place("Seville", 37.4, -6, "ES")
+        stay = self.stay(lisbon, start=6, days=4)
+        self.stay(seville, start=10, days=5)  # one visit
+        self.stay(seville, start=40, days=5)  # a later one waits its turn
+        self.sync()
+        [f] = self.reminders()
+        self.assertEqual((f.urgency, f.stay), (SOON, stay))
+        self.assertEqual(
+            f.title,
+            "Check whether you need a visa or travel permit for the Schengen area (Portugal)",
+        )
+        # The day count is there too, on the stay.
+        self.assertEqual(visa.for_stay(self.ana, stay)[0]["status"], visa.GENERAL)
+        # Looked up for either country, it is looked up for the area.
+        Finding.objects.create(
+            user=self.ana, kind="entry", country="ES", source="agent", state="open",
+            title="Visa needed", key="x", checked_at=timezone.now(),
+        )  # fmt: skip
+        self.sync()
+        self.assertEqual(self.reminders(), [])
+
+    def test_no_schengen_reminder_with_a_last_legal_day_or_a_home_there(self):
+        lisbon = make_place("Lisbon", 38.7, -9.1, "PT")
+        stay = self.stay(lisbon, start=6, days=4)
+        visa.save_permit(self.ana, stay, self.ana.person, day(20))
+        self.sync()
+        self.assertEqual(self.reminders(), [])
+        StayPermit.objects.all().delete()
+        self.sync()
+        self.assertEqual(len(self.reminders()), 1)
+        self.ana.profile.home_base = make_place("Seville", 37.4, -6, "ES")
+        self.ana.profile.save()
+        self.sync()
+        self.assertEqual(self.reminders(), [])
+
+    def test_a_long_visit_soon_says_entry_too(self):
+        self.stay(self.london, start=60, days=20)
+        self.sync()
+        f = self.found("visa:unchecked")
+        self.assertEqual(f.urgency, INFO)
+        self.sync(40)
+        f = self.found("visa:unchecked")
+        self.assertEqual(f.urgency, SOON)
+        self.assertIn("Entry and stay limit not checked: 20 days in United Kingdom", f.title)
+        self.assertEqual(self.reminders(), [])
+        page = str(pages.props(self.client, f"/todo/{f.code}/"))
+        self.assertIn("Worked out from your plan on", page)
+        self.assertNotIn(", checked ", page)
+        self.sync(62)  # there: only the limit is left to look up
+        self.assertTrue(self.found("visa:unchecked").title.startswith("Stay limit not checked"))
 
     def test_a_contact_is_named_and_their_home_is_no_trip_abroad(self):
         cara = self.contact("Cara", "ZA")

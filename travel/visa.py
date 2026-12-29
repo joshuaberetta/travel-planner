@@ -231,8 +231,22 @@ class Visit:
         return self.stays[0].place.country
 
     @property
+    def countries(self) -> set[str]:
+        return {s.place.country for s in self.stays}
+
+    @property
     def where(self) -> str:
         return zone_name(self.zone, self.country)
+
+    @property
+    def entered_at(self) -> str:
+        """Where they cross the border: the area with its first country."""
+        if self.zone in BY_ZONE:
+            return _("%(area)s (%(country)s)") % {
+                "area": self.where,
+                "country": countries.name(self.country),
+            }
+        return self.where
 
 
 def visits(person, stays) -> list[Visit]:
@@ -717,13 +731,22 @@ def _unchecked(user, pos) -> list[dict]:
         # With no nationality the one "add your nationality" item says that
         # nothing is checked; repeating it for every stay adds nothing.
         return []
+    # Before it begins it stands for the entry reminder too (_entry), so it
+    # says so and goes up with it, unless entry has been looked up.
+    ahead = (visit.start - pos["today"]).days
+    entry = ahead >= 0 and not _entry_known(user, visit)
+    title = (
+        _("Entry and stay limit not checked: %(days)s days in %(where)s")
+        if entry
+        else _("Stay limit not checked: %(days)s days in %(where)s")
+    )
+    near = entry and ahead <= ENTRY_SOON
     return [
         _finding(
             f"visa:unchecked:{person.pk}:{visit.stays[0].pk}",
             pos,
-            SOON if visit.days > LONGER_VISIT else INFO,
-            _who(user, person, _("Stay limit not checked: %(days)s days in %(where)s"))
-            % {"days": visit.days, "where": visit.where},
+            SOON if near or visit.days > LONGER_VISIT else INFO,
+            _who(user, person, title) % {"days": visit.days, "where": visit.where},
             _(
                 "Nothing here has checked how long this passport may stay. Long stays often "
                 "need a visa or have a day limit. Look up the official rule for the passport, "
@@ -748,13 +771,14 @@ def _home_countries(user, visit: Visit) -> set[str]:
 
 
 def _entry_known(user, visit: Visit) -> bool:
-    """Has anything been looked up about entering this country for this visit?
+    """Has anything been looked up about entering for this visit? An area with
+    one border has one answer: it counts for any of its countries they visit.
     Research is about the user's own passport, never a contact's."""
     if visit.person.user_id != user.pk:
         return False
     recent = timezone.now() - timedelta(days=ENTRY_FROM * 2)
     return (
-        Finding.objects.filter(user=user, kind=Finding.Kind.ENTRY, country=visit.country)
+        Finding.objects.filter(user=user, kind=Finding.Kind.ENTRY, country__in=visit.countries)
         .exclude(source=Finding.Source.RULES)
         .filter(Q(stay__in=visit.stays) | Q(stay=None, checked_at__gte=recent))
         .exists()
@@ -762,8 +786,10 @@ def _entry_known(user, visit: Visit) -> bool:
 
 
 def _entry(user, rows, raised) -> list[dict]:
-    """A visit abroad for which no entry rule is held: look it up. It never
-    says that no visa is needed. One at a time for each traveller and country:
+    """A visit abroad whose entry rules nobody has looked up: ask for it. A
+    general rule on how long one may stay says nothing about getting in, so
+    both can show. It never says that no visa is needed. One at a time for
+    each traveller and country, or area with one border:
     the next visit gets its own once this one is ticked off or put away. The
     key holds the dates, so a visit that moves is asked about again and a
     settled one isn't, though the urgency goes up as it comes near."""
@@ -775,27 +801,26 @@ def _entry(user, rows, raised) -> list[dict]:
     )
     # A long visit has an item of its own already, which says the same.
     asked = {
-        (pos["person"].pk, pos["visit"].country)
-        for pos, item in raised
-        if item["key"] not in settled
+        (pos["person"].pk, pos["visit"].zone) for pos, item in raised if item["key"] not in settled
     }
     out = []
     for pos in rows:
         visit, person = pos["visit"], pos["person"]
         ahead = (visit.start - pos["today"]).days
-        if pos["reason"] != "no_rule" or not 0 <= ahead <= ENTRY_FROM:
+        unknown = pos["status"] == GENERAL or pos["reason"] == "no_rule"
+        if not unknown or not 0 <= ahead <= ENTRY_FROM:
             continue
-        if any(p is pos for p, _item in raised) or (person.pk, visit.country) in asked:
+        if any(p is pos for p, _item in raised) or (person.pk, visit.zone) in asked:
             continue
         held = set(nationalities(user, person))
         if visit.country in FREE_MOVEMENT and held & FREE_MOVEMENT:
             continue
-        if visit.country in _home_countries(user, visit) or _entry_known(user, visit):
+        if visit.zone in map(zone, _home_countries(user, visit)) or _entry_known(user, visit):
             continue
         key = f"visa:entry:{person.pk}:{visit.country}:{visit.start}:{visit.end}"
         if key in settled:
             continue
-        asked.add((person.pk, visit.country))
+        asked.add((person.pk, visit.zone))
         title = (
             _("Check whether you need a visa or travel permit for %(where)s")
             if person.user_id == user.pk
@@ -806,7 +831,7 @@ def _entry(user, rows, raised) -> list[dict]:
                 key,
                 pos,
                 SOON if ahead <= ENTRY_SOON else INFO,
-                title % {"where": visit.where, "name": person.name},
+                title % {"where": visit.entered_at, "name": person.name},
                 _(
                     "%(site)s hasn't checked the entry rules for this country. Look at the "
                     "government's own site before you book, and check again a month before "
