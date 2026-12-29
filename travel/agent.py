@@ -247,6 +247,7 @@ def usage(user) -> dict:
 
 
 def start(user, purpose: str) -> AgentRun:
+    """Open a run, for a person or (None) for the app's own searches."""
     return AgentRun.objects.create(user=user, model=settings.AGENT_MODEL, purpose=purpose)
 
 
@@ -255,6 +256,9 @@ def finish(run: AgentRun) -> AgentRun:
     taken off the extra the person bought."""
     run.finished = timezone.now()
     run.cost_usd = _cost(run.model, run)
+    if run.user is None:  # the app's own search: nobody's budget
+        run.save()
+        return run
     if wall.is_test(run.user):
         test_ai.add(run)
         if not type(run.user).objects.filter(pk=run.user_id).exists():
@@ -288,6 +292,15 @@ def blocked(user) -> str:
     return over_limit(user)
 
 
+def paused_for_everyone() -> str:
+    """Why nothing may be researched on this server now, or "". Asked before
+    every run, the app's own searches included."""
+    cap = Decimal(str(settings.AGENT_GLOBAL_MONTHLY_BUDGET_USD))
+    if cap > 0 and spent_by_everyone_this_month() >= cap:
+        return _("Research is paused for everyone until the 1st.")
+    return ""
+
+
 def over_limit(user) -> str:
     """The limits on spending, for every kind of research: the person's own
     (paused, or the month's budget and any extra used up) and the server's."""
@@ -296,9 +309,8 @@ def over_limit(user) -> str:
     own = allowance(user)
     if own is not None and own.paused:
         return _("Research is paused on your account.")
-    cap = Decimal(str(settings.AGENT_GLOBAL_MONTHLY_BUDGET_USD))
-    if cap > 0 and spent_by_everyone_this_month() >= cap:
-        return _("Research is paused for everyone until the 1st.")
+    if reason := paused_for_everyone():
+        return reason
     if budget_left(user) <= 0:
         return _("This month's research is used up; it starts again on the 1st.")
     return ""

@@ -2,6 +2,7 @@
 decision, sourced research, the newsletter and the connector."""
 
 from datetime import date, timedelta
+from io import StringIO
 from unittest import mock
 
 from django.core import mail
@@ -11,8 +12,8 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from travel import mcp, notify, seasons, seasons_research
-from travel.models import NewsletterSubscriber
+from travel import agent, mcp, notify, seasons, seasons_research
+from travel.models import AgentRun, NewsletterSubscriber
 from travel.models_decide import Decision, Priority
 from travel.models_history import VisitedCountry
 from travel.models_seasons import Destination, SeasonNote
@@ -223,10 +224,22 @@ class ResearchTests(TestCase):
             "sources": SRC,
         }  # fmt: skip
         with mock.patch("travel.agent.call", return_value=reply) as call:
-            saved, _ = seasons_research.research(d)
+            saved, run = seasons_research.research(d)
+        self.assertEqual((run.user, run.purpose, run.status), (None, "seasons", "ok"))
         self.assertEqual(saved.months.get(month=1).crowds, "quiet")
         self.assertEqual(call.call_args.kwargs["tool"]["name"], "record_season")
         self.assertNotIn("maya", call.call_args.args[0])
+
+    @override_settings(AGENT_ENABLED=True, AGENT_GLOBAL_MONTHLY_BUDGET_USD=2)
+    def test_its_cost_counts_and_the_ceiling_stops_it(self):
+        def call(prompt, run, **kwargs):
+            run.model, run.input_tokens = "claude-opus-5-6", 1_000_000
+            raise agent.AgentError("nothing")
+
+        with mock.patch("travel.agent.call", side_effect=call) as called:
+            call_command("research_seasons", limit=3, stderr=StringIO(), stdout=StringIO())
+        self.assertEqual(called.call_count, 1)
+        self.assertEqual(AgentRun.objects.get().cost_usd, 4)
 
     def test_command_does_nothing_with_the_agent_off(self):
         with mock.patch("travel.agent.call") as call:

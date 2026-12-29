@@ -3286,6 +3286,10 @@ msgstr "Etiopía"
 msgid "Europe"
 msgstr "Europa"
 
+#: travel/models.py
+msgid "Events"
+msgstr "Eventos"
+
 #: travel/switches.py
 msgid "Events and meetups where you will be."
 msgstr "Eventos y quedadas donde vas a estar."
@@ -7205,6 +7209,10 @@ msgstr "Tierras Altas de Escocia"
 #: travel/models_bucket.py
 msgid "Season"
 msgstr "Estación"
+
+#: travel/models.py
+msgid "Seasons"
+msgstr "Temporadas"
 
 #: templates/travel/email/newsletter.txt
 msgid "Seasons shift and festivals move: check dates before you book."

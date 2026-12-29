@@ -25,6 +25,9 @@ class Command(LoggedCommand):
             return
         done = 0
         for d in todo:
+            if reason := agent.paused_for_everyone():
+                self.stderr.write(str(reason))
+                break
             try:
                 seasons_research.research(d)
                 done += 1

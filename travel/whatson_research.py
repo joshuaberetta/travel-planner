@@ -13,8 +13,8 @@ from datetime import timedelta
 from django.conf import settings
 
 from . import agent, countries, whatson
+from .models import AgentRun
 from .models_whatson import Happening
-from .seasons_research import Usage
 
 log = logging.getLogger(__name__)
 
@@ -78,11 +78,12 @@ RECORD_TOOL = {
 }  # fmt: skip
 
 
-def research(target: whatson.Target) -> tuple[int, Usage]:
-    """Search one city-month and store what comes back. Raises
+def research(target: whatson.Target) -> tuple[int, AgentRun]:
+    """Search one city-month and store what comes back. Its cost is logged as
+    a run of nobody's, which counts towards the server's ceiling. Raises
     agent.AgentError if nothing usable did; the search is recorded either way,
     so a place that keeps failing isn't tried every hour."""
-    usage = Usage()
+    run = agent.start(None, AgentRun.Purpose.EVENTS)
     last = (target.month + timedelta(days=32)).replace(day=1) - timedelta(days=1)
     prompt = (
         f"City: {target.city}, {countries.name(target.country)}.\n"
@@ -90,19 +91,23 @@ def research(target: whatson.Target) -> tuple[int, Usage]:
         "Find what is on and record it."
     )
     try:
-        data = agent.call(prompt, usage, system=SYSTEM, tool=RECORD_TOOL)
-    except agent.AgentError as exc:
-        whatson.searched(target, 0, str(exc))
+        data = agent.call(prompt, run, system=SYSTEM, tool=RECORD_TOOL)
+        run.status = AgentRun.Status.OK
+    except Exception as exc:
+        run.error = f"{type(exc).__name__}: {exc}"[:500]
+        if isinstance(exc, agent.AgentError):
+            whatson.searched(target, 0, str(exc))
         raise
     finally:
+        agent.finish(run)
         log.info(
             "events research %s %s: %s in, %s out, %s searches, about $%s",
-            target.city, target.month, usage.input_tokens, usage.output_tokens,
-            usage.web_searches, agent._cost(usage.model or settings.AGENT_MODEL, usage),
+            target.city, target.month, run.input_tokens, run.output_tokens,
+            run.web_searches, run.cost_usd,
         )  # fmt: skip
     found = whatson.save_found(target, data.get("events"))
     whatson.searched(target, found)
-    return found, usage
+    return found, run
 
 
 def run_due(limit: int | None = None) -> tuple[int, int]:
@@ -112,6 +117,9 @@ def run_due(limit: int | None = None) -> tuple[int, int]:
     left = settings.EVENTS_PER_MONTH - whatson.searches_this_month()
     done = found = 0
     for target in whatson.wanted(limit=max(0, min(limit, left))):
+        if reason := agent.paused_for_everyone():
+            log.info("events research: %s", reason)
+            break
         try:
             found += research(target)[0]
             done += 1

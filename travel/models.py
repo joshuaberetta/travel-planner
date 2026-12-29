@@ -1652,7 +1652,11 @@ class AgentRun(models.Model):
         FAILED = "failed", _l("Failed")
 
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="agent_runs"
+        settings.AUTH_USER_MODEL,
+        null=True,  # nobody: the app's own searches, for events and season notes
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="agent_runs",
     )
     started = models.DateTimeField(auto_now_add=True)
     finished = models.DateTimeField(null=True, blank=True)
@@ -1676,6 +1680,8 @@ class AgentRun(models.Model):
         GROUP = "group", _l("The assistant in a group trip")
         GUIDE = "guide", _l("A place guide")
         DECIDE = "decide", _l("Research for a decision")
+        EVENTS = "events", _l("Events")
+        SEASONS = "seasons", _l("Seasons")
 
     purpose = models.CharField(max_length=10, choices=Purpose.choices, default=Purpose.PLAN)
 
@@ -1683,7 +1689,8 @@ class AgentRun(models.Model):
         ordering = ["-started"]
 
     def __str__(self):
-        return f"{self.user} {self.started:%Y-%m-%d} {self.status}"
+        who = self.user or self.get_purpose_display()
+        return f"{who} {self.started:%Y-%m-%d} {self.status}"
 
 
 class AgentAllowance(models.Model):
