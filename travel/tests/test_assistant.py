@@ -22,10 +22,11 @@ from travel.models import (
     Change,
     Stay,
     Subscription,
+    Trip,
 )
 
 from . import pages
-from .factories import make_place, make_stay, make_user
+from .factories import make_place, make_stay, make_user, share
 
 
 def text(words):
@@ -546,6 +547,75 @@ class ThreadTests(Base):
                 "shared"
             ]
             self.assertEqual((shared["about"], shared["user"]["assistant"]), (None, False))
+
+
+class UnderAnswerTests(Base):
+    """Cards and replies to tap, named by the model and checked here."""
+
+    def show(self, said="Here it is.", **arguments):
+        return reply(text(said), use("show_under_answer", arguments), stop="tool_use")
+
+    def test_cards_of_ones_own_items_end_the_answer(self):
+        mine = make_stay(self.ann.person, self.lisbon, visibility="private")
+        theirs = make_stay(self.bob.person, make_place("Tokyo", 35.6, 139.6, "JP"))
+        trip = Trip.objects.create(owner=self.ann, title="Spring")
+        items = [
+            {"kind": "stay", "id": mine.pk},
+            {"kind": "stay", "id": theirs.pk},
+            {"kind": "trip", "id": trip.pk},
+            {"kind": "office", "id": 1},
+            {"kind": "stay", "id": "1"},
+            "x",
+        ]
+        turn, script = self.ask("Where next?", self.show(items=items))
+        self.assertEqual(len(script.sent), 1)  # no second round for nothing
+        self.assertEqual((turn.status, turn.reply), ("done", "Here it is."))
+        cards = self.state()["turns"][-1]["items"]
+        self.assertEqual(
+            [(c["kind"], c["title"]) for c in cards], [("stay", mine.label), ("trip", "Spring")]
+        )
+        self.client.force_login(self.ann)
+        for card in cards:
+            self.assertEqual(self.client.get(card["url"]).status_code, 200)
+        # As it is now, not as it was.
+        services.delete(self.ann, mine)
+        self.assertEqual(len(self.state()["turns"][-1]["items"]), 1)
+
+    def test_a_call_without_words_goes_on(self):
+        turn, script = self.ask(
+            "Hi",
+            reply(use("show_under_answer", {"replies": ["Yes"]}), stop="tool_use"),
+            reply(text("Shall I?")),
+        )
+        self.assertEqual((len(script.sent), turn.reply), (2, "Shall I?"))
+        self.assertEqual(self.state()["turns"][-1]["replies"], ["Yes"])
+
+    def test_three_short_replies_at_most(self):
+        words = ["The  first week", "x" * 61, 5, "", "The second", "The second", "Later", "Never"]
+        self.ask("Porto in May", self.show("Which week?", replies=words))
+        self.assertEqual(
+            self.state()["turns"][-1]["replies"], ["The first week", "The second", "Later"]
+        )
+
+    def test_a_yes_to_other_people_seeing_more_is_never_a_button(self):
+        share(self.ann, self.bob, "full")
+        stay = make_stay(self.ann.person, self.lisbon, visibility="private")
+        change = {"kind": "stay", "id": stay.pk, "visibility": "friends"}
+        self.ask(
+            "Share it",
+            reply(use("update_item", change), stop="tool_use"),
+            self.show("Bob would see it all. Is that right?", replies=["Yes", "No"]),
+        )
+        self.assertEqual(self.state()["turns"][-1]["replies"], [])
+
+    def test_a_change_links_to_what_it_changed(self):
+        start = self.today + timedelta(30)
+        stay = {"place": "Lisbon", "start": start.isoformat(), "end": start.isoformat()}
+        self.ask("Add it", reply(use("plan_stay", stay), stop="tool_use"), reply(text("Added.")))
+        [change] = self.state()["turns"][-1]["changes"]
+        self.assertEqual(change["url"], f"/stays/{Stay.objects.get().code}/")
+        Stay.objects.all().delete()
+        self.assertEqual(self.state()["turns"][-1]["changes"][0]["url"], "")
 
 
 class PageTests(Base):

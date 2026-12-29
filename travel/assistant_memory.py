@@ -63,7 +63,7 @@ def erase(turns) -> None:
     """Erase the words of these questions and answers for good: what was
     asked, attached, answered and proposed. The dates stay, and the cost,
     which is in AgentRun."""
-    turns.update(asked="", reply="", context=[], pending=None, error="", used=[])
+    turns.update(asked="", reply="", context=[], pending=None, error="", used=[], extras=None)
 
 
 def write(turn, **fields) -> None:

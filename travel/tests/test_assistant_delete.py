@@ -45,7 +45,9 @@ class DeleteTests(Base):
             context=[{"kind": "stay", "id": stay.pk}],
         )  # fmt: skip
         assistant_consent_ask = [{"code": "abc", "name": "plan_stay", "arguments": {"x": ASKED}}]
-        AssistantTurn.objects.update(pending=assistant_consent_ask, error=ANSWERED)
+        AssistantTurn.objects.update(
+            pending=assistant_consent_ask, error=ANSWERED, extras={"replies": [ASKED]}
+        )
         kept, _script = self.ask("Another marker, kumquat", reply(text("Yes.")))
         theirs, _script = self.ask("persimmon", reply(text("Yes.")), user=self.bob)
         self.assertTrue(anywhere(ASKED) and anywhere(ANSWERED))

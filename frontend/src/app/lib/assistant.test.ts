@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY, further, newest, type ChatState, type Turn } from "./assistant";
 
-const turn = (id: number, reply = ""): Turn => ({ id, at: "", asked: `${id}`, reply, status: "done", error: "", context: [], changes: [] });
+const turn = (id: number, reply = ""): Turn => ({ id, at: "", asked: `${id}`, reply, status: "done", error: "", context: [], changes: [], items: [], replies: [] });
 const state = (ids: number[], more = false): ChatState => ({ ...EMPTY, turns: ids.map((id) => turn(id)), more });
 const ids = (s: ChatState) => s.turns.map((x) => x.id);
 
