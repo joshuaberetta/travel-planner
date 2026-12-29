@@ -730,6 +730,7 @@
  "If you choose {title}: {who} is in {name}, {from}": "إذا اخترت {title}: {who} في {name}، {from}",
  "If you lose it, make a new one.": "إذا فقدته، فأنشئ رابطًا جديدًا.",
  "If you run events, tours or classes, list them here as their organiser. Travellers who will be in town on those days see them in What's on, with your name on each.": "إذا كنت تنظّم فعاليات أو جولات أو دروسًا، فأدرجها هنا بصفتك منظّمها. المسافرون الموجودون في المدينة في تلك الأيام يرونها في «ماذا يجري»، مع اسمك على كل منها.",
+ "If you show someone less later, what they have already read stays read, also in answers from their assistant.": "إذا أظهرتَ لشخص قدرًا أقل لاحقًا، فما قرأه من قبل يبقى مقروءًا، حتى في إجابات مساعده.",
  "Important": "مهم",
  "In ChatGPT on the web, open “Plugins”, press the plus button and choose “Add custom MCP server”.": "في ChatGPT على الويب، افتح «Plugins»، واضغط زر الإضافة واختر «Add custom MCP server».",
  "In all": "الإجمالي",

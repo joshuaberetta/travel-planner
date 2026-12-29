@@ -8,8 +8,9 @@ from django.utils.translation import pgettext_lazy
 
 
 class AssistantChat(models.Model):
-    """A conversation. `messages` is what goes to the model, exactly as it
-    was sent and came back; it only ever grows, so the cached prefix holds."""
+    """A conversation. `messages` is what it remembers and the model reads
+    before the next question: each question and its answer, never what the
+    tools returned (travel/assistant_memory.py)."""
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="assistant_chats"
@@ -17,6 +18,8 @@ class AssistantChat(models.Model):
     title = models.CharField(max_length=120, blank=True)  # from the first question
     messages = models.JSONField(default=list, blank=True)
     tokens = models.PositiveIntegerField(default=0)  # size of the last request
+    # Emptied because what other people share went down; None once that was said.
+    cleared = models.DateTimeField(null=True, blank=True)
     closed = models.BooleanField(default=False)  # deleted by the person: hidden
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)

@@ -709,6 +709,7 @@
  "If you choose {title}: {who} is in {name}, {from}": "Si eliges {title}: {who} está en {name}, {from}",
  "If you lose it, make a new one.": "Si lo pierdes, crea uno nuevo.",
  "If you run events, tours or classes, list them here as their organiser. Travellers who will be in town on those days see them in What's on, with your name on each.": "Si organizas eventos, visitas o clases, publícalos aquí como organizador. Los viajeros que estén en la ciudad esos días los ven en «Qué hay», con tu nombre en cada uno.",
+ "If you show someone less later, what they have already read stays read, also in answers from their assistant.": "Si más adelante muestras menos a alguien, lo que ya leyó queda leído, también en las respuestas de su asistente.",
  "Important": "Importante",
  "In ChatGPT on the web, open “Plugins”, press the plus button and choose “Add custom MCP server”.": "En ChatGPT en la web, abre «Plugins», pulsa el botón más y elige «Add custom MCP server».",
  "In all": "En total",

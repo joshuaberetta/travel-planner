@@ -9898,6 +9898,10 @@ msgstr "ما الذي يلزم فعله"
 msgid "What reviews say about the bed"
 msgstr "ما تقوله المراجعات عن السرير"
 
+#: travel/assistant.py
+msgid "What some people share with you has changed, so I looked everything up again."
+msgstr "تغيّر ما يشاركه معك بعض الأشخاص، لذلك راجعتُ كل شيء من جديد."
+
 #: travel/models.py
 msgid "What they use for this today."
 msgstr "ما يستخدمونه لهذا اليوم."
