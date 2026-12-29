@@ -5,6 +5,7 @@ import re
 from dataclasses import asdict
 
 from django.db import transaction
+from django.urls import reverse
 
 from . import access, known, present, services
 from .geo import distance_km
@@ -148,7 +149,11 @@ def _save_base(user, arguments: dict, channel: str = "mcp") -> dict:
         return {
             "dry_run": dry,
             "action": "update" if existing else "create",
-            "person": {"id": person.pk, "name": person.name},
+            "person": {
+                "id": person.pk,
+                "name": person.name,
+                "url": reverse("travel:person_detail", args=[person.code]),
+            },
             "base": base_dict(kp),
             "seen_by": "the user only",
         }
@@ -207,7 +212,11 @@ def _save_notes(user, arguments: dict, channel: str = "mcp") -> dict:
         record.save()
         return {
             "dry_run": dry,
-            "person": {"id": person.pk, "name": person.name},
+            "person": {
+                "id": person.pk,
+                "name": person.name,
+                "url": reverse("travel:person_detail", args=[person.code]),
+            },
             "notes": notes_dict(record),
             "seen_by": "the user only",
         }
@@ -221,7 +230,11 @@ def _save_notes(user, arguments: dict, channel: str = "mcp") -> dict:
 def match_dict(m: known.Match) -> dict:
     k = m.known
     row = {
-        "person": {"id": k.person_id, "name": k.person.name},
+        "person": {
+            "id": k.person_id,
+            "name": k.person.name,
+            "url": reverse("travel:person_detail", args=[k.person.code]),
+        },
         "where": m.where,
         "distance_km": m.distance_km,
         "base": base_dict(m.place),

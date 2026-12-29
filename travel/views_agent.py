@@ -244,7 +244,8 @@ def _step_page(request, form, heading, finding=None):
         )
         messages.success(request, _("Saved."))
         return redirect(_back(request))
-    back = _back(request, url("todo"))
+    # Changing a step comes back to its own page, however it was opened.
+    back = _back(request, url("todo_detail", finding.code) if finding else url("todo"))
     return render_page(
         request,
         "todo/Step",
@@ -253,6 +254,7 @@ def _step_page(request, form, heading, finding=None):
             "form": forms_json.describe(form),
             "next": back,
             "delete": url("todo_delete", finding.pk) if finding else "",
+            "list": url("todo"),
         },
         title=heading,
         status=422 if form.is_bound else 200,

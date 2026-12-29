@@ -469,10 +469,11 @@ REMOVE = {
 }
 
 
-def _item_form(request, trip, form, heading, kind, item, save, tab):
+def _item_form(request, trip, form, heading, kind, item, save):
+    here = url(f"group_{kind}", trip.code, item.pk)
     if request.method == "POST" and form.is_valid():
         if _run(request, lambda r: save(r.user, form)) is not None:
-            return redirect(url("group_trip", trip.code) + f"?tab={tab}")
+            return redirect(here)
     return render_page(
         request,
         "group/ItemForm",
@@ -480,7 +481,7 @@ def _item_form(request, trip, form, heading, kind, item, save, tab):
             "heading": heading,
             "kind": kind,
             "form": forms_json.describe(form),
-            "cancel": url("group_trip", trip.code) + f"?tab={tab}",
+            "cancel": here,
             "delete": {
                 "to": url("group_trip", trip.code),
                 "do": f"{kind}_delete",
@@ -510,7 +511,6 @@ def stop_edit(request, code, pk):
         "stop",
         stop,
         group.save_stop,
-        "route",
     )
 
 
@@ -523,9 +523,7 @@ def task_edit(request, code, pk):
     if not group.can_change_task(request.user, task):
         raise PermissionDenied
     form = TaskForm(request.POST or None, instance=task, trip=trip)
-    return _item_form(
-        request, trip, form, _("Edit the task"), "task", task, group.save_task, "tasks"
-    )
+    return _item_form(request, trip, form, _("Edit the task"), "task", task, group.save_task)
 
 
 @login_required

@@ -26,7 +26,6 @@ from .factories import make_booking, make_place, make_stay
 from .test_pots import Base
 
 PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
-MEDIA = tempfile.mkdtemp()
 
 
 def picture() -> bytes:
@@ -39,12 +38,14 @@ def b64(data: bytes) -> str:
     return base64.b64encode(data).decode()
 
 
-@override_settings(MEDIA_ROOT=MEDIA)
 class WorkBase(Base):
     @classmethod
-    def tearDownClass(cls):
-        super().tearDownClass()
-        shutil.rmtree(MEDIA, ignore_errors=True)
+    def setUpClass(cls):
+        # One folder a class: test classes run side by side, and each clears its own.
+        media = tempfile.mkdtemp()
+        cls.addClassCleanup(shutil.rmtree, media, ignore_errors=True)
+        cls.enterClassContext(override_settings(MEDIA_ROOT=media))
+        super().setUpClass()
 
     def setUp(self):
         super().setUp()

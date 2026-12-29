@@ -13,7 +13,7 @@ export default function Loan(p: Props) {
   const here = typeof location === "undefined" ? "" : location.pathname;
   return (
     <div className="narrow">
-      <Back href={p.back}>{t("Money")}</Back>
+      <Back href={p.back}>{p.is_new ? t("Money") : p.to}</Back>
       <h1>{p.is_new ? t("Money lent") : t("Lent to {name}", { name: p.to })}</h1>
       <p className="lede">{t("Money you lent, to a business of your own or to a person. It is never counted as your spending, and what comes back is never income. Only you see it.")}</p>
       {!p.is_new && (

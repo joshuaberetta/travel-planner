@@ -23,6 +23,7 @@ def follow_row(follow, other, i_follow_ids) -> dict:
         "username": other.username,
         "level": follow.level,
         "level_name": follow.level_name,
+        "url": url("person_detail", other.person.code),
         "known_url": url("known_edit", other.person.pk),
         "remove_url": url("follow_remove", follow.pk),
         "approve_url": url("follow_approve", follow.pk),
@@ -38,6 +39,7 @@ def contact_row(contact, based: str = "") -> dict:
         "based": based,
         "linked": contact.linked_user.person.name if contact.linked_user_id else "",
         "add_stay_url": url("stay_create") + f"?person={contact.pk}",
+        "url": url("person_detail", contact.code),
         "edit_url": url("contact_edit", contact.pk),
         "known_url": url("known_edit", contact.pk),
         "delete_url": url("contact_delete", contact.pk),
@@ -76,7 +78,7 @@ def known_by_country(known_places) -> list:
                 "name": kp.known.person.name,
                 "where": known_place_label(kp, short=True),
                 "dates": known_place_dates(kp),
-                "url": url("known_edit", kp.known.person_id),
+                "url": url("person_detail", kp.known.person.code),
             }
         )
     return [{"country": c, "people": people} for c, people in groups.items()]

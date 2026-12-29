@@ -17,7 +17,7 @@ interface Props {
 export default function CostEdit({ cost, form, errors, urls }: Props) {
   return (
     <div className="narrow group-trip costs">
-      <Back href={urls.back}>{t("Shared costs")}</Back>
+      <Back href={urls.back}>{cost.description}</Back>
       <h1>{t("Change a cost")}</h1>
       <div className="card"><CostForm form={form} action={urls.self} errors={errors} submit={t("Save")} receiptsLeft={form.max_receipts - cost.receipts.length} /></div>
       {cost.receipts.length > 0 && (

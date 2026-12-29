@@ -1,4 +1,5 @@
 import "../../../styles/whatson.css";
+import { Copy } from "@/components/CopyField";
 import { Bookings, type BookingData } from "@/components/Bookings";
 import { Back, DeleteButton, Dot, Out, PageHead, type LinkRef, type PersonRef, Prose, Who } from "@/components/bits";
 import { Findings, type FindingData } from "@/components/Finding";
@@ -14,7 +15,7 @@ interface StayData {
   map: { lat: number; lng: number; zoom: number; label: string; country: string };
 }
 interface EventData {
-  id: number; title: string; link: string; dates: string; place: string; category: string; category_label: string;
+  id: number; title: string; url: string; link: string; dates: string; place: string; category: string; category_label: string;
   notes: string; edit_url: string | null; delete_url: string | null;
 }
 interface Limit {
@@ -96,6 +97,7 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
             <a className="button danger" href={urls.delete}>{t("Delete")}</a>
           </>
         )}
+        <Copy value={() => location.origin + location.pathname} label={t("Copy link")} text={t("Copy link")} />
       </PageHead>
 
       <div className="detail-grid">
@@ -144,8 +146,8 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
               {events.map((e) => (
                 <li key={e.id}>
                   <span className={`pill cat-${e.category}`}>{e.category_label}</span>{" "}
-                  <strong>{e.link ? <Out href={e.link}>{e.title}</Out> : e.title}</strong>{" "}
-                  <span className="muted">{e.dates}{e.place && ` · ${e.place}`}</span>
+                  <strong><a href={e.url}>{e.title}</a></strong>{" "}
+                  <span className="muted">{e.dates}{e.place && ` · ${e.place}`}</span>{e.link && <> · <Out href={e.link}>{t("Website")}</Out></>}
                   <Prose text={e.notes} className="small" links />
                   {e.edit_url && <> <a href={e.edit_url}>{t("Edit")}</a></>}
                   {e.delete_url && <> <DeleteButton to={e.delete_url} ask={t("Delete {title}?", { title: e.title })} /></>}

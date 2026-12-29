@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -809,6 +810,7 @@ def shared_booking_dict(b) -> dict:
         "starts_at": b.local_start.isoformat() if b.starts_at else None,
         "ends_at": b.local_end.isoformat() if b.ends_at else None,
         "seat": b.seat,
+        "url": reverse("travel:booking_detail", args=[b.code]),
     }
 
 

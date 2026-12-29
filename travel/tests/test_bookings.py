@@ -55,7 +55,7 @@ class BookingTests(TestCase):
     def test_create_with_time_zones(self):
         r = self.add()
         b = Booking.objects.get()
-        self.assertRedirects(r, reverse("travel:stay_detail", args=[self.stay.code]))
+        self.assertRedirects(r, reverse("travel:booking_detail", args=[b.code]))
         self.assertEqual(b.owner, self.jody)
         self.assertEqual(b.currency, "EUR")
         self.assertEqual(b.local_start.strftime("%H:%M"), "10:05")

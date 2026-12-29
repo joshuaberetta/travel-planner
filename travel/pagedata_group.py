@@ -110,6 +110,7 @@ def task_row(task, user, today) -> dict:
         "overdue": bool(task.due and not task.done_at and task.due < today),
         "done": bool(task.done_at),
         "done_by": _name(task.done_by) if task.done_at and task.done_by_id else "",
+        "url": url("group_task", task.trip.code, task.pk),
         "edit_url": (
             url("group_task_edit", task.trip.code, task.pk)
             if group.can_change_task(user, task)
@@ -127,6 +128,7 @@ def todo_rows(user) -> list:
             "title": t.title,
             "trip": t.trip.title,
             "url": url("group_trip", t.trip.code) + "?tab=tasks",
+            "page": url("group_task", t.trip.code, t.pk),
             "action": url("group_trip", t.trip.code),
             "due": pagedata.day(t.due, "j M") if t.due else "",
             "overdue": bool(t.due and t.due < today),
@@ -173,6 +175,7 @@ def booking_row(b, user) -> dict:
         "by": _name(b.owner),
         "for": [_name(t.user) for t in b.travellers.all() if t.user_id],
         "mine": mine,
+        "url": url("booking_detail", b.code),
         "edit_url": url("booking_edit", b.code) if mine else None,
     }
 
@@ -218,6 +221,7 @@ def page(request, trip, bound=None) -> dict:
                 "everyone": len(going) == len(everyone),
                 "me_going": any(m.pk == me.pk for m in going),
                 "by": _name(s.added_by) if s.added_by_id else "",
+                "url": url("group_stop", trip.code, s.pk),
                 "edit_url": (
                     url("group_stop_edit", trip.code, s.pk)
                     if group.can_change_stop(user, s)

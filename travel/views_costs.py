@@ -75,6 +75,7 @@ def _cost_row(cost, known, user) -> dict:
         "edit_url": (
             url("group_cost_edit", cost.trip.code, cost.pk) if not cost.is_payment else None
         ),
+        "url": url("group_cost", cost.trip.code, cost.pk),
     }
 
 
@@ -511,7 +512,7 @@ def group_cost_edit(request, code, pk):
     user = request.user
     if cost.is_payment or not costs.can_change(user, cost):
         raise PermissionDenied(_("Only the person who added it, or an organiser, can change it."))
-    back = url("group_costs", trip.code)
+    back = url("group_cost", trip.code, cost.pk)
     here = url("group_cost_edit", trip.code, cost.pk)
     form, errors, status = None, [], 200
     if request.method == "POST":

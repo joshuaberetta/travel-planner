@@ -54,11 +54,16 @@ class Match:
         return self.reach.status if self.reach else ReachOut.Status.PENDING
 
 
+def people(owner):
+    """Everyone the owner may keep notes on: their contacts and those they
+    follow, never themselves."""
+    return access.visible_people(owner).exclude(user=owner)
+
+
 def known_people(owner):
     """The owner's known people whose person they can still see (a contact,
     or someone they follow)."""
-    visible = access.visible_people(owner).exclude(user=owner)
-    return KnownPerson.objects.filter(owner=owner, person__in=visible)
+    return KnownPerson.objects.filter(owner=owner, person__in=people(owner))
 
 
 def _compare(stay, kp: KnownPlace, radius_km: int):

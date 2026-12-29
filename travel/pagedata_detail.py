@@ -1,0 +1,605 @@
+"""Data for the read-only page of one item: a booking, an event, a cost, a
+step, a person, money lent, and what a group trip holds (travel/views_detail.py).
+
+Each page is a title and a list of facts, in the order they help on the way.
+A fact with nothing in it is left out, so an empty field never shows. Who may
+open a page is decided in the view; what is in it is trimmed here to what that
+person already sees elsewhere in the app.
+"""
+
+import re
+
+from django.utils.translation import gettext as _
+from django.utils.translation import pgettext
+
+from . import access, costs, countries, given, group, handovers, money, notify, work
+from . import pagedata_people as people_data
+from .access import Level
+from .dates import format_dates, write
+from .models import Booking
+from .pagedata import BOOKING_ICONS, amount, booking_row, dates, day
+from .pages import url
+from .starred import maps_search
+
+WHEN = "D j M Y, H:i T"
+PHONE = re.compile(r"^\+?[\d\s().-]{6,}$")
+EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def fact(label, value, kind: str = "text", **more) -> dict | None:
+    """One line of the page, or nothing when there is nothing to say."""
+    return {"label": str(label), "kind": kind, "value": value, **more} if value else None
+
+
+def where(label, value: str) -> dict | None:
+    """An address, opening in maps."""
+    return fact(label, value, "map", url=maps_search(value) if value else "")
+
+
+def links(label, items) -> dict | None:
+    return fact(label, [i for i in items if i], "links")
+
+
+def page(title: str, facts, *, back: dict, edit: str | None = None, **more) -> dict:
+    return {
+        "title": title,
+        "kicker": "",
+        "icon": "",
+        "lede": "",
+        "pills": [],
+        "back": back,
+        "edit": edit,
+        "delete": None,
+        "actions": [],
+        # Who else a link to this page opens for: nobody, or those who see the item anyway.
+        "only_you": True,
+        **more,
+        "facts": [f for f in facts if f],
+    }
+
+
+def _sum(value, currency: str) -> str:
+    return f"{amount(value, currency)} {currency}" if value is not None else ""
+
+
+def _trip_link(trip, user) -> dict:
+    """A trip as a link; someone else's is a group trip the user is on."""
+    name = "trip_detail" if trip.owner_id == user.pk else "group_trip"
+    return {"label": trip.title, "url": url(name, trip.code)}
+
+
+def _stay_link(stay, user) -> dict | None:
+    """A stay the user may open, called what they may know it as."""
+    level = access.level_for(user, stay)
+    if level < Level.LOCATION:
+        return None
+    label = stay.label if level >= Level.DETAILS else stay.place.city or stay.place.name
+    return {"label": label, "url": url("stay_detail", stay.code)}
+
+
+# --- A booking -------------------------------------------------------------------
+
+# What a booking's start and end are called, by kind; otherwise "Starts" and "Ends".
+START = {"car": handovers.PICK_UP, "lodging": handovers.CHECK_IN}
+
+
+def _booking_times(b) -> list:
+    if b.kind in Booking.TRANSPORT:
+        start, end = _("Departs"), _("Arrives")
+    elif b.kind in START:
+        start, end = handovers.LABELS[START[b.kind]], handovers.LABELS[handovers.ENDS[b.kind]]
+    else:
+        start, end = _("Starts"), _("Ends")
+    return [
+        fact(start, write(b.local_start, WHEN)),
+        fact(end, write(b.local_end, WHEN) if b.ends_at else ""),
+    ]
+
+
+def _booking_places(b) -> list:
+    if b.kind in (*Booking.TRANSPORT, Booking.Kind.CAR):
+        return [
+            where(pgettext("place", "From"), b.origin),
+            where(pgettext("place", "To"), b.destination),
+        ]
+    return [where(_("Where"), b.destination or b.origin)]
+
+
+def booking(b, user, sight: str) -> dict:
+    """`sight` is access.booking_sight: "owner", "follower" (Full on its stay)
+    or "member" (shared with their group trip). Only the owner sees the cost,
+    the phone number, who it is for and the file; a member of the group trip
+    doesn't see the link or the notes either."""
+    owner, member = sight == access.OWNER, sight == access.MEMBER
+    row = booking_row(b, readonly=not owner)
+    facts = [
+        *_booking_times(b),
+        fact(_("Reference"), b.reference, "copy"),
+        *_booking_places(b),
+        fact(
+            _("Legs"),
+            [f"{leg['route']} · {leg['when']}".strip(" ·") for leg in row["legs"]],
+            "lines",
+        )
+        if not member
+        else None,
+        fact(_("Seat or room"), b.seat),
+        fact(_("Booked with"), b.provider if b.provider != b.name else ""),
+    ]
+    if owner:
+        facts += [
+            fact(_("Phone"), b.phone, "phone"),
+            fact(_("How many people"), str(b.party_size or "")),
+            fact(_("Who it's for"), ", ".join(row["people"])),
+            fact(
+                _("Ticket"),
+                [{"label": b.ticket_name or _("Ticket"), "url": row["ticket_url"]}],
+                "files",
+            )
+            if row["ticket_url"]
+            else None,
+            fact(_("Free cancellation until"), row["cancel_by"]),
+            fact(_("Refund if cancelled by then"), _sum(b.refund, b.currency)),
+            fact(_("Cost"), row["cost"]),
+            links(_("In your spending"), [expense_link(e) for e in b.expenses.all()]),
+        ]
+    if member:
+        facts += [
+            fact(_("Booked by"), notify.display_name(b.owner)),
+            fact(
+                _("Who it's for"),
+                ", ".join(notify.display_name(t.user) for t in b.travellers.all() if t.user_id)
+                or _("Everyone"),
+            ),
+        ]
+    else:
+        facts += [
+            fact(_("Arriving and leaving"), row["stay_times"], "lines"),
+            fact(_("Website"), b.link, "out"),
+            fact(_("Notes"), b.notes, "prose"),
+            links(
+                _("Stay"),
+                [_stay_link(b.stay, user) if b.stay_id else None],
+            ),
+        ]
+    if b.trip_id and (owner or member):
+        facts.append(links(_("Trip"), [_trip_link(b.trip, user)]))
+    due, bookings = row["due"], {"label": _("Bookings"), "url": url("bookings")}
+    if member:
+        back = {"label": b.trip.title, "url": url("group_trip", b.trip.code) + "?tab=bookings"}
+    elif b.stay_id:
+        back = _stay_link(b.stay, user) or bookings
+    elif b.trip_id:
+        back = _trip_link(b.trip, user)
+    else:
+        back = bookings
+    more = {}
+    if owner:
+        more = {
+            "edit": url("booking_edit", b.code),
+            "delete": {
+                "url": url("booking_delete", b.code),
+                "ask": _("Delete this booking?"),
+                "next": back["url"],
+            },
+            "stay_checks": row["stay_checks"],
+        }
+        if b.cost is not None and not b.expenses.all():
+            more["actions"] = [{"label": _("Track the cost"), "url": row["track_url"]}]
+    return page(
+        b.label,
+        facts,
+        back=back,
+        kicker=b.get_kind_display(),
+        icon=BOOKING_ICONS.get(b.kind, "•"),
+        lede=due["text"] if due else "",
+        only_you=owner and not b.stay_id and not b.shared_with_group,
+        **more,
+    )
+
+
+# --- An event --------------------------------------------------------------------
+
+
+def event(e, user, level: Level) -> dict:
+    owner = level == Level.OWNER
+    stay = _stay_link(e.stay, user) if e.stay_id else None
+    place = e.effective_place
+    back = stay or {"label": _("All stays"), "url": url("stay_list")}
+    more = {}
+    if owner:
+        more = {
+            "edit": url("event_edit", e.code),
+            "delete": {
+                "url": url("event_delete", e.code),
+                "ask": _("Delete this event?"),
+                "next": back["url"],
+            },
+        }
+    return page(
+        e.title,
+        [
+            fact(_("When"), dates(e)),
+            where(_("Where"), str(place) if place else ""),
+            fact(_("Who"), e.person.name),
+            fact(_("Website"), e.link, "out"),
+            fact(_("Notes"), e.notes, "prose") if level >= Level.FULL else None,
+            links(_("Stay"), [stay]),
+            links(_("Trip"), [_trip_link(e.trip, user)]) if owner and e.trip_id else None,
+            fact(_("Visible to"), e.get_visibility_display()) if owner else None,
+        ],
+        back=back,
+        kicker=e.get_category_display(),
+        only_you=False,
+        **more,
+    )
+
+
+# --- A cost ----------------------------------------------------------------------
+
+
+def expense_link(e) -> dict:
+    return {"label": e.description, "url": url("expense_detail", e.code)}
+
+
+def _split_lines(e) -> list[str]:
+    split = money.split_of(e)
+    if split is None or not e.actual:
+        return []
+    lost = {p.pk for p in e.lost_with.all()}
+    settled = {p.pk for p in e.settled_with.all()}
+    out = [f"{_('You')}: {_sum(split.mine, e.currency)}"]
+    for p in e.split_with.all():
+        line = f"{p.name}: {_sum(split.each[p.pk], e.currency)}"
+        if p.pk in lost:
+            line += f" ({_('won’t pay back')})"
+        elif p.pk in settled:
+            line += f" ({_('settled')})"
+        out.append(line)
+    if split.n_unnamed:
+        out.append(
+            _("%(count)s not named: %(amount)s each")
+            % {"count": split.n_unnamed, "amount": _sum(split.unnamed, e.currency)}
+        )
+    return out
+
+
+def expense(e, user) -> dict:
+    expected, got, owed, _short = money.back_of(e)
+    trip = e.trip or (e.stay.trip if e.stay_id else None)
+    edit = url("expense_edit", e.code)
+    back = {"label": _("Money"), "url": url("money") + f"?year={e.date.year}"}
+    if e.bucket_id:
+        back = {"label": e.bucket.name, "url": url("money") + f"?budget={e.bucket_id}"}
+    elif trip:
+        back = {"label": _("Money"), "url": url("money") + f"?trip={trip.pk}"}
+    part_for_others = given.amount_of(e) if e.given and e.actual else None
+    return page(
+        e.description,
+        [
+            fact(_("Spent"), _sum(e.actual, e.currency), "big"),
+            fact(_("Budget"), _sum(e.planned, e.currency)),
+            fact(
+                _("Card charged"),
+                _sum(e.charged, e.charged_currency) if e.charged and e.charged_currency else "",
+            ),
+            fact(_("Date"), day(e.date, "D j M Y")),
+            fact(
+                _("It is for"),
+                format_dates(e.covers_from, e.covers_to) if e.covers_from and e.covers_to else "",
+            ),
+            fact(_("Category"), e.own_category or e.get_category_display()),
+            fact(_("Kept in"), e.bucket.name if e.bucket_id else ""),
+            fact(_("Work for"), e.work_for if e.is_work else ""),
+            fact(_("Of which for work"), _sum(e.work_part, e.currency) if e.is_work else ""),
+            fact(_("Business purpose"), e.purpose),
+            fact(_("Work trip or event"), e.work_event),
+            fact(_("Who was there"), e.attendees),
+            fact(_("Paid back to you"), e.get_claim_display() if e.claim else ""),
+            fact(_("Paid back by"), work.payer(e) if e.claim else ""),
+            fact(_("Paid back so far"), _sum(got, e.currency) if got else ""),
+            fact(_("Still owed to you"), _sum(owed, e.currency) if owed else ""),
+            fact(_("Paid back on"), day(e.back_date) if e.claim else ""),
+            fact(_("Paid by"), e.paid_by.name if e.paid_by_id else ""),
+            fact(_("Split"), _split_lines(e), "lines"),
+            fact(
+                _("For others"),
+                f"{e.get_given_display()} · {_sum(part_for_others, e.currency)}"
+                if part_for_others
+                else e.get_given_display()
+                if e.given
+                else "",
+            ),
+            fact(
+                _("Receipts"),
+                [
+                    {"label": r.name or _("Receipt"), "url": url("expense_receipt", r.pk)}
+                    for r in e.receipts.all()
+                ],
+                "files",
+            ),
+            fact(_("Notes"), e.notes, "prose"),
+            links(
+                _("Booking"),
+                [{"label": e.booking.label, "url": url("booking_detail", e.booking.code)}]
+                if e.booking_id
+                else [],
+            ),
+            links(_("Stay"), [_stay_link(e.stay, user)] if e.stay_id else []),
+            links(_("Trip"), [_trip_link(trip, user)] if trip else []),
+        ],
+        back=back,
+        edit=edit,
+        delete={
+            "url": url("expense_delete", e.code),
+            "ask": _("Delete this expense?"),
+            "next": back["url"],
+        },
+        kicker=_("Expense"),
+        pills=[_("Work")] if e.is_work else [],
+    )
+
+
+# --- Something to do --------------------------------------------------------------
+
+
+def todo(f, user) -> dict:
+    here, back = url("todo_detail", f.code), {"label": _("To do"), "url": url("todo")}
+
+    def act(label, action):
+        return {"label": label, "post": url("finding_action", f.pk, action), "next": here}
+
+    actions = (
+        [act(_("Done"), "done"), *([] if f.own else [act(_("Not relevant"), "dismiss")])]
+        if f.state == f.State.OPEN
+        else [act(_("Put back"), "reopen")]
+    )
+    checked = _("%(source)s, checked %(day)s") % {
+        "source": f.get_source_display(),
+        "day": day(f.checked_at),
+    }
+    return page(
+        f.title,
+        [
+            fact(_("By"), day(f.due, "D j M Y"), late=f.overdue and f.state == f.State.OPEN),
+            fact(_("Your note") if f.own else _("Why"), f.detail, "prose"),
+            links(_("Stay"), [_stay_link(f.stay, user)] if f.stay_id else []),
+            links(_("Trip"), [_trip_link(f.trip, user)] if f.trip_id else []),
+            fact(
+                _("Sources"),
+                [
+                    {"label": s.get("title") or s.get("url", ""), "url": s.get("url", "")}
+                    for s in f.sources
+                ],
+                "sources",
+            ),
+            None if f.own else fact(_("Where it comes from"), checked),
+        ],
+        back=back,
+        edit=url("todo_edit", f.pk) if f.own else None,
+        delete={
+            "url": url("todo_delete", f.pk),
+            "ask": _("Delete this step?"),
+            "next": back["url"],
+        }
+        if f.own
+        else None,
+        actions=actions,
+        kicker=_("Your own step") if f.own else f.get_kind_display(),
+        pills=[f.get_state_display()] if f.state != f.State.OPEN else [],
+    )
+
+
+# --- A person --------------------------------------------------------------------
+
+
+def _reach(text: str) -> dict | None:
+    kind = "phone" if PHONE.match(text) else "email" if EMAIL.match(text) else "prose"
+    return fact(_("How to reach them"), text, kind)
+
+
+def person(p, user, record, stays) -> dict:
+    """The user's own page on a contact, or on someone they follow: what they
+    noted, and the stays of theirs the user can see. Nobody else opens it."""
+    contact = p.owner_id == user.pk
+    based = []
+    for kp in record.places.select_related("place") if record else []:
+        more = " · ".join(x for x in (people_data.known_place_dates(kp), kp.note) if x)
+        label = people_data.known_place_label(kp)
+        based.append(f"{label} ({more})" if more else label)
+    linked = p.linked_user.person.name if contact and p.linked_user_id else ""
+    notes = [
+        fact(_("Where they're based"), based, "lines"),
+        *(
+            [
+                _reach(record.reach_out),
+                fact(_("How you know them"), record.how_known),
+                fact(_("Last met"), day(record.last_met, "M Y")),
+                fact(
+                    _("Could you stay with them?"),
+                    record.get_can_host_display() if record.can_host else "",
+                ),
+                fact(_("Tags"), ", ".join(record.tag_list)),
+                fact(_("Reminders"), _("None for them") if record.muted else ""),
+            ]
+            if record
+            else []
+        ),
+    ]
+    facts = [
+        *notes,
+        fact(_("Notes"), p.notes if contact else "", "prose"),
+        fact(
+            _("Nationalities"),
+            ", ".join(str(countries.name(c)) for c in p.nationality_codes) if contact else "",
+        ),
+        fact(_("Has an account"), linked),
+        links(
+            _("Their stays"),
+            [
+                {
+                    "label": s.label if s.level >= Level.DETAILS else s.place.city or s.place.name,
+                    "url": url("stay_detail", s.code),
+                    "note": dates(s),
+                }
+                for s in stays
+            ],
+        ),
+    ]
+    known = url("known_edit", p.pk)
+    return page(
+        p.name,
+        facts,
+        back={"label": _("People"), "url": url("people")},
+        edit=url("contact_edit", p.pk) if contact else known,
+        actions=[
+            *([{"label": _("Where they're based"), "url": known}] if contact else []),
+            *(
+                [{"label": _("+ Stay"), "url": url("stay_create") + f"?person={p.pk}"}]
+                if contact
+                else []
+            ),
+        ],
+        delete=None,
+        confirm_delete=url("contact_delete", p.pk) if contact else None,
+        kicker=_("Your contact") if contact else _("You follow them"),
+        colour=p.colour,
+        empty=_("Nothing noted yet."),
+    )
+
+
+# --- Money lent ------------------------------------------------------------------
+
+
+def loan(state) -> dict:
+    x = state.loan
+    return page(
+        x.to,
+        [
+            fact(_("Still owed to you"), _sum(state.left, x.currency) if state.left else "", "big"),
+            fact(_("Lent"), _sum(x.amount, x.currency)),
+            fact(_("Day it was lent"), day(x.date, "D j M Y")),
+            fact(
+                _("Paid back"),
+                [
+                    " · ".join(v for v in (_sum(r.amount, x.currency), day(r.date), r.note) if v)
+                    for r in x.repayments.all()
+                ],
+                "lines",
+            ),
+            fact(_("Note"), x.note, "prose"),
+        ],
+        back={"label": _("Money"), "url": url("money")},
+        edit=url("loan_edit", x.pk),
+        kicker=_("Money lent"),
+        lede=_("Marked as not coming back.")
+        if x.written_off
+        else _("All of it is back.")
+        if not state.left
+        else "",
+    )
+
+
+# --- On a group trip --------------------------------------------------------------
+
+
+def _group_page(trip, tab, title, facts, **more) -> dict:
+    return page(
+        title,
+        facts,
+        back={"label": trip.title, "url": url("group_trip", trip.code) + f"?tab={tab}"},
+        only_you=False,
+        **more,
+    )
+
+
+def group_stop(trip, s, user) -> dict:
+    going = group.going(s)
+    everyone = len(going) == group.participants(trip).count()
+    names = _("Everyone") if everyone else ", ".join(notify.display_name(m.user) for m in going)
+    return _group_page(
+        trip,
+        "route",
+        s.place.city or s.place.name,
+        [
+            fact(_("When"), group.stop_dates(s)),
+            where(_("Where"), str(s.place)),
+            fact(_("Going"), names),
+            fact(_("Notes"), s.notes, "prose"),
+            fact(_("Added by"), notify.display_name(s.added_by) if s.added_by_id else ""),
+        ],
+        edit=url("group_stop_edit", trip.code, s.pk) if group.can_change_stop(user, s) else None,
+        kicker=_("A stop on the trip"),
+    )
+
+
+def group_task(trip, x, user) -> dict:
+    done = ""
+    if x.done_at:
+        by = notify.display_name(x.done_by) if x.done_by_id else ""
+        done = " · ".join(v for v in (day(x.done_at), by) if v)
+    return _group_page(
+        trip,
+        "tasks",
+        x.title,
+        [
+            fact(_("By"), day(x.due, "D j M Y")),
+            fact(_("Who does it"), notify.display_name(x.assignee) if x.assignee_id else ""),
+            fact(_("Done"), done),
+            fact(_("Notes"), x.notes, "prose"),
+        ],
+        edit=url("group_task_edit", trip.code, x.pk) if group.can_change_task(user, x) else None,
+        kicker=_("A task for the trip"),
+        pills=[_("Done")] if x.done_at else [],
+        empty=_("Nobody has it yet, and no day is set."),
+    )
+
+
+def group_cost(trip, cost, user) -> dict:
+    """A shared cost: all of it is there for everyone on the trip or in the pot."""
+    known = costs.everyone(trip)
+
+    def who(member_id) -> str:
+        m = known[member_id]
+        return _("You") if m.user_id == user.pk else costs.name(m)
+
+    change = not cost.is_payment and costs.can_change(user, cost)
+    return page(
+        cost.description or _("Payment"),
+        [
+            fact(_("Amount"), _sum(cost.amount, cost.currency), "big"),
+            fact(
+                _("Card charged"),
+                _sum(cost.charged, cost.charged_currency)
+                if cost.charged and cost.charged_currency
+                else "",
+            ),
+            fact(_("Date"), day(cost.date, "D j M Y")),
+            fact(_("Paid by"), who(cost.paid_by_id)),
+            fact(
+                _("Paid to") if cost.is_payment else _("Split"),
+                [f"{who(s.member_id)}: {_sum(s.amount, cost.currency)}" for s in cost.shares.all()],
+                "lines",
+            ),
+            None
+            if cost.is_payment
+            else fact(_("Category"), cost.own_category or cost.get_category_display()),
+            fact(_("Label"), cost.label.name if cost.label_id else ""),
+            fact(
+                _("Receipts"),
+                [
+                    {
+                        "label": _("Receipt %(n)s") % {"n": n},
+                        "url": url("group_receipt", trip.code, r.pk),
+                    }
+                    for n, r in enumerate(cost.receipts.all(), 1)
+                ],
+                "files",
+            ),
+            fact(_("Notes"), cost.notes, "prose"),
+        ],
+        back={"label": trip.title, "url": url("group_costs", trip.code)},
+        edit=url("group_cost_edit", trip.code, cost.pk) if change else None,
+        kicker=_("Payment") if cost.is_payment else _("Shared cost"),
+        only_you=False,
+    )

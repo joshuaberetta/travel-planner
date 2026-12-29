@@ -12,7 +12,7 @@ interface StayRow {
 }
 interface EventRow {
   id: number; title: string; link: string; dates: string; person: PersonRef; place: string; category: string;
-  category_label: string; start: string; end: string; edit_url: string | null; delete_url: string | null;
+  category_label: string; start: string; end: string; url: string; edit_url: string | null; delete_url: string | null;
 }
 interface Props { stays: StayRow[]; events: EventRow[]; people: PersonRef[]; today: string }
 
@@ -95,7 +95,7 @@ export default function List({ stays, events, people, today }: Props) {
                     <td className="nowrap">{e.dates}</td>
                     <td><Who person={e.person} /></td>
                     <td>{e.place || "—"}</td>
-                    <td>{e.link ? <Out href={e.link}>{e.title}</Out> : e.title}</td>
+                    <td><a href={e.url}>{e.title}</a>{e.link && <> · <Out href={e.link}>{t("Website")}</Out></>}</td>
                     <td><span className={`pill cat-${e.category}`}>{e.category_label}</span></td>
                     <td className="actions nowrap">
                       {e.edit_url && <a href={e.edit_url}>{t("Edit")}</a>}

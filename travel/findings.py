@@ -13,6 +13,7 @@ from datetime import date
 from urllib.parse import urlparse
 
 from django.db.models import Case, F, IntegerField, Value, When
+from django.urls import reverse
 from django.utils import timezone
 
 from .models import Finding, Stay
@@ -188,4 +189,5 @@ def as_dict(f: Finding) -> dict:
         "due": f.due.isoformat() if f.due else None,
         "sources": f.sources,
         "checked_at": f.checked_at.isoformat(),
+        "url": reverse("travel:todo_detail", args=[f.code]),
     }

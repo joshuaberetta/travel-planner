@@ -17,6 +17,7 @@ from decimal import ROUND_DOWN, Decimal, InvalidOperation
 
 from django.core.files.base import ContentFile
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -81,7 +82,7 @@ def everyone(trip) -> dict:
 def costs(trip):
     return (
         TripCost.objects.filter(trip=trip, deleted_at__isnull=True)
-        .select_related("label")
+        .select_related("label", "trip")
         .prefetch_related("shares", "receipts")
     )
 
@@ -706,6 +707,11 @@ def cost_dict(cost, known: dict) -> dict:
         "receipts": len(cost.receipts.all()),
         "notes": cost.notes,
         **({"label": cost.label.name} if cost.label_id else {}),
+        **(
+            {}
+            if cost.deleted_at
+            else {"url": reverse("travel:group_cost", args=[cost.trip.code, cost.pk])}
+        ),
     }
 
 

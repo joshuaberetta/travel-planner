@@ -8,7 +8,7 @@ import { t, T, tn } from "../../i18n";
 
 export interface Task {
   id: number; title: string; notes: string; assignee: Author | null; mine: boolean; due: string; overdue: boolean;
-  done: boolean; done_by: string; edit_url: string | null;
+  done: boolean; done_by: string; url: string; edit_url: string | null;
 }
 export interface Idea {
   id: number; title: string; notes: string; place: string; status: "open" | "accepted" | "dropped"; status_label: string;
@@ -27,7 +27,7 @@ function TaskRow({ task, me, to }: { task: Task; me: Me; to: string }) {
         </PostButton>
       ) : <span className="g-check still" aria-hidden="true">{task.done && <Icon name="tick" />}</span>}
       <div className="g-task-main">
-        <div className="g-task-title">{task.title}</div>
+        <div className="g-task-title"><a href={task.url}>{task.title}</a></div>
         <Prose text={task.notes} links className="small muted" />
         <div className="small muted g-task-meta">
           {task.done ? (task.done_by ? t("Done by {done_by}", { done_by: task.done_by }) : t("Done"))

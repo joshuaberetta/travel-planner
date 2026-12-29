@@ -85,7 +85,7 @@ class Place(models.Model):
         return ", ".join(bits)
 
 
-class Person(models.Model):
+class Person(CodeMixin, models.Model):
     """Anyone whose travel is tracked.
 
     Either linked to a user account (`user`), or a contact without an account,
@@ -94,6 +94,9 @@ class Person(models.Model):
     only Person.
     """
 
+    code = models.CharField(
+        max_length=8, unique=True, editable=False, help_text=_l("Short random id used in links.")
+    )
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         null=True,
@@ -1513,7 +1516,7 @@ class BillingEvent(models.Model):
         return f"{self.event_type} {self.event_id}"
 
 
-class Finding(models.Model):
+class Finding(CodeMixin, models.Model):
     """One thing to know or do before a trip: from the local checks
     (travel.agent_rules), the research agent (travel.agent) or the user's
     own assistant through the connector. One row per (user, key), updated in
@@ -1546,6 +1549,9 @@ class Finding(models.Model):
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="findings"
+    )
+    code = models.CharField(
+        max_length=8, unique=True, editable=False, help_text=_l("Short random id used in links.")
     )
     key = models.CharField(max_length=120)
     kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.OTHER)

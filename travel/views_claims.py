@@ -242,7 +242,7 @@ def _claim_props(request, claim):
             {
                 **offer,
                 "expenses": [
-                    {**e, "url": url("expense_edit", e["code"])} for e in offer["expenses"]
+                    {**e, "url": url("expense_detail", e["code"])} for e in offer["expenses"]
                 ],
             }
             for offer in claims.money_offers(claim)

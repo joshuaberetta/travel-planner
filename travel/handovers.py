@@ -232,7 +232,7 @@ def rows(user, now: datetime | None = None) -> list[dict]:
                 if b.kind == "lodging" and (b.early_checkin or b.late_checkout)
                 else [],
                 "phone": b.phone,
-                "url": url("booking_edit", b.code),
+                "url": url("booking_detail", b.code),
             }
         )
         before = offset

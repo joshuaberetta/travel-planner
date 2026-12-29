@@ -119,6 +119,7 @@ def _close_todo(user, arguments: dict, channel: str = "mcp") -> dict:
                 {"action": "Dismiss this one instead: it was worked out or looked up."},
             )
         gone = findings.as_dict(finding)
+        gone.pop("url")
         finding.delete()
         return {"deleted": gone}
     finding.state = STATES[action]

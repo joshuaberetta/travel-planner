@@ -8,6 +8,8 @@ from django.db.models import Q
 from django.db.models.functions import Lower
 from django.utils.translation import gettext_lazy as _l
 
+from .codes import CodeMixin
+
 
 class Budget(models.Model):
     owner = models.ForeignKey(
@@ -85,10 +87,13 @@ class Bucket(models.Model):
         return self.name
 
 
-class Loan(models.Model):
+class Loan(CodeMixin, models.Model):
     """Money the owner lent: to a business of their own, or to a person. It
     is never spending, and what comes back is never income. Private."""
 
+    code = models.CharField(
+        max_length=8, unique=True, editable=False, help_text=_l("Short random id used in links.")
+    )
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="loans"
     )

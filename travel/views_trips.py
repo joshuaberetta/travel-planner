@@ -154,7 +154,7 @@ def trip_detail(request, pk):
             "nights": None if stay.date_precision == "month" else stay.nights,
             "person": "" if stay.person.user_id == user.pk else stay.person.name,
             "plans": [
-                {**p, "url": url("booking_edit", p["code"])} for p in journeys.plans(booked, stay)
+                {**p, "url": url("booking_detail", p["code"])} for p in journeys.plans(booked, stay)
             ],
             "gap_before": item.gap_before,
             "overlap_before": item.overlap_before,
@@ -162,6 +162,7 @@ def trip_detail(request, pk):
                 {
                     "id": e.pk,
                     "title": e.title,
+                    "url": url("event_detail", e.code),
                     "dates": pagedata.dates(e),
                     "category": e.category,
                     "category_label": e.get_category_display(),
@@ -199,7 +200,7 @@ def trip_detail(request, pk):
             {
                 "id": e.pk,
                 "title": e.title,
-                "url": url("event_edit", e.code),
+                "url": url("event_detail", e.code),
                 "dates": pagedata.dates(e),
                 "place": e.place.name if e.place else "",
                 "category": e.category,

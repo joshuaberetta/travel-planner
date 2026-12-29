@@ -59,8 +59,7 @@ class KnownPlaceForm(PlacePickerMixin, forms.Form):
 def _person(request, person_pk):
     """A person the user may keep notes on: their contact or someone they
     follow, never themselves."""
-    people = access.visible_people(request.user).exclude(user=request.user)
-    return get_object_or_404(people, pk=person_pk)
+    return get_object_or_404(known.people(request.user), pk=person_pk)
 
 
 @login_required
@@ -93,7 +92,7 @@ def known_edit(request, person_pk):
         elif form.is_valid():
             form.save()
             messages.success(request, _("Saved your notes on %(name)s.") % {"name": person.name})
-            return redirect("travel:known_edit", person_pk=person.pk)
+            return redirect("travel:person_detail", person.code)
     adding = "add_place" in request.POST
     if request.method == "POST":
         # Only the form that was sent shows errors; the other starts afresh.
@@ -122,7 +121,7 @@ def known_edit(request, person_pk):
                 }
                 for kp in record.places.select_related("place")
             ],
-            "back": url("people"),
+            "back": url("person_detail", person.code),
         },
         title=_("%(name)s: where they're based") % {"name": person.name},
         status=422 if request.method == "POST" else 200,

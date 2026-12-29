@@ -10,7 +10,7 @@ import { T, t } from "../../i18n";
 
 export interface Stop {
   id: number; place: string; where: string; country: string; lat: number; lng: number; dates: string; rough: boolean;
-  notes: string; going: number[]; everyone: boolean; me_going: boolean; by: string; edit_url: string | null;
+  notes: string; going: number[]; everyone: boolean; me_going: boolean; by: string; url: string; edit_url: string | null;
   my_stay: { label: string; url: string } | null; has_dates: boolean;
 }
 
@@ -44,7 +44,7 @@ export function GroupRoute({ stops, members, me, to, form, myStays }: Props) {
               <span className="g-step" aria-hidden="true">{i + 1}</span>
               <div className="g-stop-main">
                 <div className="g-stop-head">
-                  <h3>{s.place}</h3>
+                  <h3><a href={s.url}>{s.place}</a></h3>
                   <span className={s.dates ? "g-when" : "g-when muted"}>{s.dates || t("Dates not set")}</span>
                 </div>
                 {s.where !== s.place && <div className="muted small">{s.where}</div>}
