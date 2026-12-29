@@ -71,6 +71,13 @@ msgid_plural "%(count)s added"
 msgstr[0] "%(count)s añadido"
 msgstr[1] "%(count)s añadidos"
 
+#: travel/group.py
+#, python-format
+msgid "%(count)s change to %(title)s waits for a yes: %(what)s"
+msgid_plural "%(count)s changes to %(title)s wait for a yes. The first: %(what)s"
+msgstr[0] "%(count)s cambio en %(title)s espera un sí: %(what)s"
+msgstr[1] "%(count)s cambios en %(title)s esperan un sí. El primero: %(what)s"
+
 #: travel/dashboard.py
 #, python-format
 msgid "%(count)s claim not paid back after %(days)s days"
@@ -159,6 +166,13 @@ msgid "%(count)s stay is now seen by the people following you, at the level you 
 msgid_plural "%(count)s stays are now seen by the people following you, at the level you gave each of them."
 msgstr[0] "%(count)s estancia la ven ahora las personas que te siguen, con el nivel que diste a cada una."
 msgstr[1] "%(count)s estancias las ven ahora las personas que te siguen, con el nivel que diste a cada una."
+
+#: travel/notify.py
+#, python-format
+msgid "%(count)s thing is still to do."
+msgid_plural "%(count)s things are still to do."
+msgstr[0] "Queda %(count)s cosa por hacer."
+msgstr[1] "Quedan %(count)s cosas por hacer."
 
 #: travel/seasons.py
 #, python-format
@@ -587,6 +601,11 @@ msgstr "%(name)s quiere seguir tus planes de viaje."
 #, python-format
 msgid "%(name)s would like to tell you when they travel"
 msgstr "A %(name)s le gustaría avisarte cuando viaja"
+
+#: travel/group.py
+#, python-format
+msgid "%(name)s wrote in %(title)s"
+msgstr "%(name)s escribió en %(title)s"
 
 #: travel/costs.py
 #, python-format
@@ -5322,6 +5341,10 @@ msgstr "Nueva reclamación"
 msgid "New expense"
 msgstr "Nuevo gasto"
 
+#: travel/pages.py
+msgid "New from Vee"
+msgstr "Nuevo de Vee"
+
 #: templates/account/login.html
 #, python-format
 msgid "New here? <a href=\"%(signup)s\">Create an account</a>"
@@ -6374,7 +6397,8 @@ msgstr "Pagos: Paddle (comerciante registrado, «merchant of record»)."
 msgid "Pending"
 msgstr "Pendiente"
 
-#: travel/nav.py travel/pagedata_detail.py travel/views_people.py
+#: travel/nav.py travel/notify.py travel/pagedata_detail.py
+#: travel/views_people.py
 msgid "People"
 msgstr "Personas"
 
@@ -6818,6 +6842,10 @@ msgstr "Recordarme escribir a mi gente (semanas antes)"
 #: travel/pagedata_detail.py
 msgid "Reminders"
 msgstr "Recordatorios"
+
+#: travel/models.py
+msgid "Reminders, overlaps and news from your group trips also arrive as messages from Vee in the app, three a day at most. No extra emails."
+msgstr "Los recordatorios, las coincidencias y las novedades de tus viajes en grupo también llegan como mensajes de Vee en la aplicación, tres al día como máximo. Sin correos de más."
 
 #: travel/group_assistant.py
 #, python-format
@@ -8774,6 +8802,11 @@ msgstr "La investigación no llegó. Vuelve a pedirla más tarde."
 msgid "The research didn't work this time. Try again later."
 msgstr "Esta vez la investigación no funcionó. Inténtalo de nuevo más tarde."
 
+#: travel/bucket_research.py travel/decide_research.py
+#, python-format
+msgid "The research on “%(title)s” is ready"
+msgstr "La búsqueda sobre «%(title)s» está lista"
+
 #: travel/group.py
 msgid "The route: the stops you add here, with their dates and notes"
 msgstr "La ruta: las paradas que añadas aquí, con sus fechas y notas"
@@ -9099,6 +9132,10 @@ msgstr "Timor-Leste"
 #: travel/views_social.py
 msgid "Tip saved."
 msgstr "Consejo guardado."
+
+#: travel/notify.py
+msgid "Tips from friends"
+msgstr "Consejos de amigos"
 
 #: travel/forms_json.py
 msgid "Title"
@@ -9553,6 +9590,10 @@ msgstr "Vee ha agotado su parte de este mes y vuelve el %(date)s."
 msgid "Vee suggested: %(idea)s"
 msgstr "Vee sugirió: %(idea)s"
 
+#: travel/models.py
+msgid "Vee writes to me here"
+msgstr "Vee me escribe aquí"
+
 #: travel/nav.py
 msgid "Vee, your assistant"
 msgstr "Vee, tu asistente"
@@ -9927,7 +9968,7 @@ msgstr "¿Adónde vas la próxima vez?"
 msgid "Where exactly"
 msgstr "Dónde exactamente"
 
-#: travel/views_social.py
+#: travel/notify.py travel/views_social.py
 msgid "Where friends are now"
 msgstr "Dónde están tus amistades ahora"
 

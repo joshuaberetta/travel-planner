@@ -496,6 +496,8 @@ def _answer(asked: TripAsk) -> TripAsk:
     )
     agent.finish(run)
     _finish(asked, reply, error)
+    if not error and (proposals := list(asked.proposals.all())):
+        group.tell_of_proposals(trip, proposals, lambda u, p: not approver(u, p), {user.pk})
     return asked
 
 

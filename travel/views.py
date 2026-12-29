@@ -672,6 +672,8 @@ def profile(request):
         prof.save()
         messages.success(request, _("Profile saved."))
         return redirect("travel:profile")
+    from . import assistant  # it imports the connector, which imports this
+
     has_mfa = Authenticator.objects.filter(user=request.user).exists()
     return render_page(
         request,
@@ -716,6 +718,9 @@ def profile(request):
             "mcp_url": mcp_auth.resource_url(request) if settings.MCP_ENABLED else "",
             "plan": billing.LABELS[billing.plan(request.user)],
             "push": push.state(request.user),
+            "vee": {"on": prof.vee_writes, "url": url("vee_setting")}
+            if assistant.usable(request.user)
+            else None,
             "menu": switches.rows(request.user),
             "boards_url": url("boards") if switches.on(request.user, "boards") else "",
         },
@@ -733,6 +738,15 @@ def menu_switch(request):
         raise Http404
     switches.choose(request.user, {key: request.POST.get("on") == "1"})
     return redirect("travel:profile")
+
+
+@login_required
+@require_POST
+def vee_setting(request):
+    """Whether the app's notices also arrive as messages from Vee (travel/vee.py)."""
+    request.user.profile.vee_writes = request.POST.get("on") == "1"
+    request.user.profile.save(update_fields=["vee_writes"])
+    return redirect(reverse("travel:profile") + "#vee")
 
 
 @login_required

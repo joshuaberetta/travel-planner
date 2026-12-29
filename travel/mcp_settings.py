@@ -93,6 +93,11 @@ SETTINGS = (
     ),
     Setting("getting_started_emails", "A few short emails in the first weeks", FORM),
     Setting(
+        "vee_writes",
+        "Reminders, overlaps and group trip news also arrive as messages from Vee, the "
+        "assistant in the app",
+    ),
+    Setting(
         "language",
         "The language of the app and of emails",
         type="string",

@@ -5,6 +5,7 @@ import { DevicePrompt } from "../components/Device";
 import { Icon } from "../components/Icon";
 import { Dock } from "./Dock";
 import { Form, takeNotes, useRouter, useShared } from "../lib/router";
+import { useUnread } from "../lib/assistant";
 import { remember, toggleTheme } from "../lib/theme";
 import type { Shared } from "../types";
 import { LANGUAGES, language, T, t } from "../../i18n";
@@ -200,6 +201,7 @@ function Menu() {
     remember("sidebar", now ? "small" : "wide");
     setSmall(now);
   };
+  const unread = useUnread();
   const waiting = ["overlaps", "people", "drafts"].some((k) => by(k)?.count);
   const todo = by("todo"), plans = by("plans"), dashboard = by("dashboard");
 
@@ -225,7 +227,7 @@ function Menu() {
           {nav.items.map((i) => (
             <a key={i.key} href={i.url} data-tip={i.label} aria-current={current(i)} className={i.starts ? "starts" : undefined}>
               <Icon name={i.icon} />
-              <span className="label">{i.label}{i.count > 0 && <> <span className="badge" title={i.count_title}>{i.count}</span></>}</span>
+              <span className="label">{i.label}{i.count > 0 && (i.key !== "assistant" || unread) && <> <span className="badge" title={i.count_title}>{i.count}</span></>}</span>
             </a>
           ))}
           <a className="sheet-only starts" href="/profile/#menu"><Icon name="plus" /><span className="label">{t("More for your menu")}</span></a>
@@ -262,7 +264,7 @@ function Menu() {
       <nav className={away && !sheet ? "tabbar away" : "tabbar"} aria-label={t("Quick menu")} inert={sheet} onFocus={() => setAway(false)}>
         {dashboard && <a href={dashboard.url} aria-current={current(dashboard)}><Icon name="home" />{t("Home")}</a>}
         {plans && <a href={plans.url} aria-current={current(plans)}><Icon name="timeline" />{t("Plans")}{plans.count > 0 && <span className="notice"><span className="sr">{t("something new")}</span></span>}</a>}
-        <a className="tab-add" href={user.adds_with_vee ? "/assistant/?add=1" : "/stays/new/"} aria-label={user.adds_with_vee ? t("Add with Vee") : t("Add a stay")}><Icon name="plus" /></a>
+        <a className="tab-add" href={user.adds_with_vee ? "/assistant/?add=1" : "/stays/new/"} aria-label={user.adds_with_vee ? t("Add with Vee") : t("Add a stay")}><Icon name="plus" />{user.adds_with_vee && unread && <span className="notice"><span className="sr">{t("something new")}</span></span>}</a>
         {todo && (
           <a href={todo.url} aria-current={current(todo)}><Icon name="check" />{t("To do")}
             {todo.count > 0 && <span className="notice"><span className="sr"><T text="{count} urgent" count={todo.count} /></span></span>}

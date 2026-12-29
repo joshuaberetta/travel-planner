@@ -45,13 +45,15 @@ function dayOf(iso: string): string {
 
 const same = (a: Thing, b: Thing) => a.kind === b.kind && a.id === b.id;
 
-export function Chat({ assistant, things, about, compact, adding, by_hand }: {
+export function Chat({ assistant, things, about, compact, at, adding, by_hand }: {
   assistant: Assistant;
   /** What can be attached; the dock leaves it out and it is fetched when asked for. */
   things?: Thing[];
   /** What the page being shown is about: offered as an attachment, already on. */
   about?: Thing | null;
   compact?: boolean;
+  /** The message to open at, from a push or Home. */
+  at?: number | null;
   /** Opened to add something. Another object is another opening. */
   adding?: { open: boolean };
   /** The forms, for whoever would rather fill one in. */
@@ -70,6 +72,8 @@ export function Chat({ assistant, things, about, compact, adding, by_hand }: {
   /** How far the reader was from the end, and with which message on top. */
   const place = useRef<{ first?: number; left: number }>({ left: 0 });
   const box = useRef<HTMLTextAreaElement>(null);
+  /** Where to open: at the message asked for, else the first one not read. */
+  const goal = useRef<number | null | undefined>(at ?? state.unread);
 
   // Moving to another page offers that page instead.
   useEffect(() => { setWithPage(true); }, [about?.kind, about?.id]);
@@ -90,10 +94,16 @@ export function Chat({ assistant, things, about, compact, adding, by_hand }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [first]);
   useEffect(() => {
-    const down = () => { const el = scroller(); if (el) el.scrollTop = el.scrollHeight; };
+    const down = () => {
+      const el = scroller(), to = goal.current && document.getElementById(`${compact ? "dock" : "chat"}-${goal.current}`);
+      if (to) to.scrollIntoView({ block: "start" });
+      else if (el) el.scrollTop = el.scrollHeight;
+    };
     down();
     const timer = setTimeout(down, 60); // after the page has put itself at its top
-    return () => clearTimeout(timer);
+    // Only when it opens: what comes next is at the end.
+    const done = setTimeout(() => { goal.current = null; }, 200);
+    return () => { clearTimeout(timer); clearTimeout(done); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [last?.id, last?.status, add]);
   const { older } = assistant;
@@ -152,11 +162,13 @@ export function Chat({ assistant, things, about, compact, adding, by_hand }: {
         {state.turns.map((turn, i) => (
           <Fragment key={turn.id}>
           {(i === 0 || dayOf(turn.at) !== dayOf(state.turns[i - 1].at)) && <p className="chat-day" role="separator">{dayOf(turn.at)}</p>}
-          <div className="chat-turn">
-            <div className="chat-asked">
-              <Text text={turn.asked} />
-              {turn.context.length > 0 && <p className="chat-with">{turn.context.map((label) => <span key={label} className="chip"><Icon name="pin" />{label}</span>)}</p>}
-            </div>
+          <div className="chat-turn" id={`${compact ? "dock" : "chat"}-${turn.id}`}>
+            {!turn.notice && (
+              <div className="chat-asked">
+                <Text text={turn.asked} />
+                {turn.context.length > 0 && <p className="chat-with">{turn.context.map((label) => <span key={label} className="chip"><Icon name="pin" />{label}</span>)}</p>}
+              </div>
+            )}
             <div className={`chat-reply ${turn.status}`}>
               {turn.status === "waiting" && <p className="muted chat-working">{t("Waiting for its turn")}</p>}
               {turn.status === "working" && <p className="muted chat-working under-way"><LogoMark working size={22} />{t("Working on it…")}</p>}
@@ -164,11 +176,15 @@ export function Chat({ assistant, things, about, compact, adding, by_hand }: {
               {turn.status === "failed" && turn === last && !closed && (
                 <button type="button" className="button secondary small" disabled={busy} onClick={() => { void assistant.again(turn.id); }}>{t("Ask again")}</button>
               )}
-              {turn.reply && <Markdown text={turn.reply} />}
-              {turn.items.length > 0 && (
+              {/* A notice holds names and titles as people wrote them: never as formatting or links. */}
+              {turn.reply && (turn.notice ? turn.reply.split("\n\n").map((words, j) => <p key={j} dir="auto">{words}</p>) : <Markdown text={turn.reply} />)}
+              {turn.items.length + (turn.links?.length ?? 0) > 0 && (
                 <ul className="chat-cards">
                   {turn.items.map((item) => (
                     <li key={`${item.kind}${item.id}`}><a href={item.url}><Icon name={ICONS[item.kind] ?? "pin"} /><span><strong>{item.title}</strong>{item.when && <small>{item.when}</small>}</span></a></li>
+                  ))}
+                  {turn.links?.map((row) => (
+                    <li key={row.url + row.title}><a href={row.url}><Icon name={row.icon || "page"} /><span><strong>{row.title}</strong>{row.when && <small>{row.when}</small>}</span></a></li>
                   ))}
                 </ul>
               )}

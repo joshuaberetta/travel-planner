@@ -7,9 +7,9 @@ import { ask } from "../lib/ask";
 import { type ChatState, type Thing, useAssistant } from "@/lib/assistant";
 import { t } from "../../i18n";
 
-interface Props extends ChatState { things: Thing[]; adding: boolean; by_hand: { label: string; url: string }[] }
+interface Props extends ChatState { things: Thing[]; adding: boolean; at: number | null; by_hand: { label: string; url: string }[] }
 
-export default function Assistant({ things, adding, by_hand, ...first }: Props) {
+export default function Assistant({ things, adding, at, by_hand, ...first }: Props) {
   // The + leads here again and again: each time a new object, so it opens anew.
   const opened = useMemo(() => ({ open: adding }), [adding, things]); // eslint-disable-line react-hooks/exhaustive-deps
   const assistant = useAssistant(first);
@@ -21,7 +21,7 @@ export default function Assistant({ things, adding, by_hand, ...first }: Props) 
       <PageHead title="Vee">
         {assistant.state.turns.length > 0 && <button type="button" className="button secondary" disabled={assistant.busy} onClick={clear}>{t("Clear the conversation")}</button>}
       </PageHead>
-      <Chat assistant={assistant} things={things} adding={opened} by_hand={by_hand} />
+      <Chat assistant={assistant} things={things} at={at} adding={opened} by_hand={by_hand} />
     </div>
   );
 }

@@ -64,6 +64,10 @@ class AssistantTurn(models.Model):
     sent = models.DateTimeField(null=True, blank=True, default=timezone.now)
     # The time zone of the browser it was sent from (travel/clock.py).
     tz = models.CharField(max_length=64, blank=True, default="", db_default="")
+    # Written by Vee first, a notice from the app (travel/vee.py): nothing was
+    # asked and no model wrote it. `seen` is when the person had it on screen.
+    notice = models.BooleanField(default=False, db_default=False)
+    seen = models.DateTimeField(null=True, blank=True)
     run = models.ForeignKey(
         "travel.AgentRun", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
@@ -75,6 +79,30 @@ class AssistantTurn(models.Model):
 
     def __str__(self):
         return f"{self.chat.user}: {self.asked[:60]}"
+
+
+class VeeNotice(models.Model):
+    """That a notice was written in someone's conversation, so it never comes
+    twice, also after they delete the message. Holds none of its words."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="vee_notices"
+    )
+    key = models.CharField(max_length=64)
+    kind = models.CharField(max_length=12)
+    urgent = models.BooleanField(default=False)  # doesn't count towards the day's three
+    turn = models.ForeignKey(
+        AssistantTurn, null=True, on_delete=models.SET_NULL, related_name="notices"
+    )
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "key"], name="vee_notice_once"),
+        ]
+
+    def __str__(self):
+        return f"{self.user} {self.created:%Y-%m-%d}"
 
 
 class TripAsk(models.Model):

@@ -43,6 +43,7 @@ from . import (
     jobs,
     mcp,
     services,
+    vee,
     wall,
 )
 from .agent_rules import my_stays
@@ -87,6 +88,54 @@ SHORTER = {
     ),
 }
 
+# To-dos have no Undo, so what it may do with them is less than someone's own
+# assistant may: add one, and tick off, dismiss or reopen. Never delete.
+ADD_TODO = {
+    "name": "add_todo",
+    "description": (
+        "Put a step on the traveller's own to-do list, seen by them alone. Use it when they "
+        "ask, or agree to your offer. It isn't shown under your answer: say that it is on "
+        "their list, linked to its url."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "title": {"type": "string", "maxLength": 200},
+            "due": {"type": "string", "description": "YYYY-MM-DD"},
+            "stay_id": {"type": "integer", "description": "The stay it is for"},
+        },
+        "required": ["title"],
+    },
+}
+CLOSE_TODO = {
+    "name": "close_todo",
+    "description": (
+        "Mark a to-do (id from list_todo or from a notice) as done when the traveller says "
+        "they have dealt with it, dismiss one that doesn't apply, or reopen one. Only on "
+        "their word. It isn't shown under your answer: say what you did."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "id": {"type": "integer"},
+            "action": {"type": "string", "enum": ["done", "dismiss", "reopen"]},
+        },
+        "required": ["id", "action"],
+    },
+}
+
+
+def _todo(name: str, arguments: dict) -> tuple[str, dict]:
+    """The connector's tool behind the two above, and what it is given."""
+    known = {ADD_TODO["name"]: ADD_TODO, CLOSE_TODO["name"]: CLOSE_TODO}[name]
+    given = {k: v for k, v in arguments.items() if k in known["input_schema"]["properties"]}
+    if name == ADD_TODO["name"]:
+        return "save_finding", {**given, "own_step": True}
+    if given.get("action") == "delete":
+        given["action"] = ""
+    return name, given
+
+
 SYSTEM = """\
 You are Vee, a personal travel concierge inside a travel planning app. You look \
 after one traveller's plans: where they are going and when, who they overlap with, \
@@ -123,6 +172,10 @@ what. The tool saves nothing until they have agreed.
 - list_decisions also has decisions someone else asked the traveller to compare: \
 open those with get_shared_decision. Say which option they would go for only when \
 they tell you to; the person who asked reads it in their name.
+- The app's notices (an overlap, a to-do, a travel day) show as messages you \
+wrote first. When the traveller answers one, act on what it is about. "Done" about \
+a to-do ticks it off. You cannot write to them on a date they name: say so and \
+offer to put it on their to-do list with that date.
 - Never mention your tools, their names or ids: say what you can do in plain words.
 - Never guess a person's gender: use their name or "they".
 - Say only what you looked up. If no tool covers something, such as insurance \
@@ -209,7 +262,7 @@ def tools(user) -> list[dict]:
             schema = assistant_consent.with_argument(schema)
         about = SHORTER.get(name, tool.description)
         out.append({"name": tool.name, "description": about, "input_schema": schema})
-    return [*out, assistant_memory.SEARCH, assistant_cards.TOOL]
+    return [*out, ADD_TODO, CLOSE_TODO, assistant_memory.SEARCH, assistant_cards.TOOL]
 
 
 def _run_tool(user, name: str, arguments, channel: str, turn=None) -> tuple[str, bool]:
@@ -224,6 +277,9 @@ def _run_tool(user, name: str, arguments, channel: str, turn=None) -> tuple[str,
     if name == assistant_memory.SEARCH["name"]:
         found = assistant_memory.search(user, arguments)
         return json.dumps(found, ensure_ascii=False), "error" in found
+
+    if name in (ADD_TODO["name"], CLOSE_TODO["name"]):
+        name, arguments = _todo(name, arguments)
 
     def call(given: dict) -> tuple[str, bool]:
         params = {"name": name, "arguments": given}
@@ -549,7 +605,7 @@ def _changed_since(turn) -> str:
     the assistant itself: an undo, an edit on the website, another assistant.
     Without this the model repeats what it looked up before. A stopped turn's
     changes count too: its messages were not kept."""
-    earlier = thread(turn.chat.user).filter(pk__lt=turn.pk)
+    earlier = thread(turn.chat.user).filter(pk__lt=turn.pk, notice=False)
     answered = earlier.filter(status=AssistantTurn.Status.DONE)
     last = answered.last() or earlier.first()
     if last is None:
@@ -829,11 +885,19 @@ def state(user, before: int | None = None) -> dict:
                 "changes": made.get(f"{CHANNEL}:{t.pk}", []),
                 "items": cards[t.pk],
                 "replies": assistant_cards.replies(t),
+                # Written by Vee first: no question above it.
+                "notice": t.notice,
+                "links": [
+                    {k: v for k, v in row.items() if k != "ref"}
+                    for row in (t.extras or {}).get("links", [])
+                ],
             }
             for t in rows
         ],
         "more": more,
         "working": any(t.status in busy for t in rows),
+        # The first message from Vee not read yet: the page opens there.
+        "unread": vee.unread(user).values_list("pk", flat=True).first(),
         "blocked": blocked(user),
         "usage": agent.usage(user)["percent"],
         # A larger plan is no help while everything is paused, or on Max.
@@ -868,6 +932,7 @@ def export_for(user) -> list[dict]:
             "asked": t.asked,
             "attached": [c.get("label", "") for c in t.context],
             "answer": t.reply,
+            "written_first": t.notice,
             "status": t.status,
             "at": t.started,
             "deleted": False,

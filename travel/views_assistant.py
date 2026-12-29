@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 
-from . import assistant, billing, services
+from . import assistant, billing, services, vee
 from .pages import render_page
 
 
@@ -38,6 +38,8 @@ def page(request):
         # and no model is asked until the first message is sent.
         "adding": request.GET.get("add") == "1",
         "by_hand": by_hand,
+        # Where a push or the line on Home opens the conversation.
+        "at": _int(request.GET.get("at")),
     }
     return render_page(request, "Assistant", props, title=_("Assistant"))
 
@@ -51,6 +53,14 @@ def old_page(request, pk: int):
 @require_GET
 def state(request):
     return JsonResponse(assistant.state(request.user, _int(request.GET.get("before"))))
+
+
+@login_required
+@require_POST
+def seen(request):
+    """What Vee wrote first is on the screen now."""
+    vee.read(request.user)
+    return JsonResponse({"unread": None})
 
 
 @login_required

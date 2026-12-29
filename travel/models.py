@@ -383,6 +383,15 @@ class Profile(models.Model):
         default=True,
         help_text=_l("Your bookings for the day, what's still to do and notes on the place."),
     )
+    vee_writes = models.BooleanField(
+        _l("Vee writes to me here"),
+        default=True,
+        db_default=True,
+        help_text=_l(
+            "Reminders, overlaps and news from your group trips also arrive as messages "
+            "from Vee in the app, three a day at most. No extra emails."
+        ),
+    )
     getting_started_emails = models.BooleanField(
         _l("Email me a few tips in my first weeks"), default=True
     )
@@ -1896,6 +1905,7 @@ from .models_assistant import (  # noqa: E402, F401
     AssistantTurn,
     TripAsk,
     TripProposal,
+    VeeNotice,
 )
 from .models_board import Board, BoardChange, Card, CardComment  # noqa: E402, F401
 from .models_bucket import (  # noqa: E402,F401
