@@ -7,6 +7,7 @@ import { zoom as d3zoom, zoomIdentity, type D3ZoomEvent } from "d3-zoom";
 import { HEIGHT, WIDTH, loadWorld, project, type World } from "@/lib/world";
 import { report } from "@/lib/errors";
 import "../../styles/history.css";
+import { LogoMark } from "./LogoMark";
 import { t } from "../../i18n";
 
 interface Props {
@@ -136,6 +137,7 @@ export function BeenMap({ states, names, offMap = {}, words = {}, onPick, label,
           )}
         </g>
       </svg>
+      {!world && !failed && <div className="map-wait"><LogoMark working late size={40} /></div>}
       {failed && <p className="been-map-note">{t("The map didn't load. The lists below still work.")}</p>}
       <p className="been-map-said" aria-live="polite">{said}</p>
       <div className="been-map-zoom">

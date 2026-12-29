@@ -5,6 +5,7 @@ import { FormErrors, type DjangoForm } from "./Form";
 import { type Author, Avatar, type Me, type Member, Said, useFormReset } from "./GroupBits";
 import { BlockButton, type Together } from "@/components/BlockButton";
 import { Icon } from "./Icon";
+import { LogoMark } from "./LogoMark";
 import { finds } from "./plansview";
 import { Form, PostButton, reload } from "../lib/router";
 import { T, t } from "../../i18n";
@@ -51,7 +52,7 @@ function Answer({ m, to }: { m: Message; to: string }) {
       <span className="g-avatar small bot" aria-hidden="true"><Icon name="chat" /></span>
       <div className="g-msg-main">
         <div className="g-msg-head"><b>Vee</b> <span className="muted small">{t("assistant")} · {m.when}</span></div>
-        {ask?.status === "working" ? <div className="muted small">{t("Working on it…")}</div> : <Said text={m.body} handles={new Set()} />}
+        {ask?.status === "working" ? <div className="muted small under-way" role="status"><LogoMark working size={20} />{t("Working on it…")}</div> : <Said text={m.body} handles={new Set()} />}
         {ask && ask.made.length > 0 && (
           <ul className="g-made small">
             {ask.made.map((item) => (

@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { Chat } from "../components/Chat";
 import { Icon } from "../components/Icon";
+import { LogoMark } from "../components/LogoMark";
 import { useAssistant } from "../lib/assistant";
 import { useRouter, useShared } from "../lib/router";
 import { t } from "../../i18n";
@@ -54,7 +55,7 @@ function Window({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) {
     return (
       <div className="dock small">
         <button type="button" className="dock-title" aria-expanded="false" onClick={() => setMode("open")}>
-          {state.working ? <span className="chat-dot" /> : <Icon name="chat" />}<span>Vee</span>
+          {state.working ? <LogoMark working size={18} /> : <Icon name="chat" />}<span>Vee</span>
         </button>
         <button type="button" aria-label={t("Close")} onClick={close}><Icon name="close" /></button>
       </div>
@@ -64,13 +65,13 @@ function Window({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) {
     <section className="dock open" aria-label={t("Assistant")}>
       <header className="dock-head">
         <button type="button" className="dock-title" aria-expanded="true" title={t("Minimise")} onClick={() => setMode("small")}>
-          {state.working ? <span className="chat-dot" /> : <Icon name="chat" />}<span>Vee</span>
+          <Icon name="chat" /><span>Vee</span>
         </button>
         <a href="/assistant/" aria-label={t("Open the full page")} title={t("Open the full page")}><Icon name="fit" /></a>
         <button type="button" aria-label={t("Minimise")} title={t("Minimise")} onClick={() => setMode("small")}><Icon name="minus" /></button>
         <button type="button" aria-label={t("Close")} title={t("Close")} onClick={close}><Icon name="close" /></button>
       </header>
-      {assistant.loaded ? <Chat assistant={assistant} about={shared.about ?? null} compact /> : <p className="muted dock-wait">{t("Loading…")}</p>}
+      {assistant.loaded ? <Chat assistant={assistant} about={shared.about ?? null} compact /> : <p className="muted dock-wait under-way" role="status"><LogoMark working size={22} />{t("Loading…")}</p>}
     </section>
   );
 }

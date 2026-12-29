@@ -8,6 +8,7 @@ import { type D3ZoomEvent, type ZoomBehavior, zoom as d3zoom, zoomIdentity, type
 import { type ReactNode, type Ref, memo, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { HEIGHT, type LngLat, WIDTH, type World, arcPath, loadWorld, project } from "../lib/world";
 import { report } from "../lib/errors";
+import { LogoMark } from "./LogoMark";
 import { t } from "../../i18n";
 
 export interface Pin {
@@ -306,6 +307,7 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
           </g>
         )}
       </svg>
+      {!world && !failed && <div className="map-wait"><LogoMark working late size={40} /></div>}
       {failed && <p className="map-note error">{t("The map couldn't be drawn. Reload the page to try again.")}</p>}
       {children}
     </div>

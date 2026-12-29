@@ -7,6 +7,7 @@ import { Facts, OptionMap, Priorities, RateMark } from "@/components/DecideBits"
 import { DecideSwitch } from "@/components/DecideSwitch";
 import { type DecisionHead, type FixedStay, type Option, type Priority, type Ranked, type Version, WEIGHT_WORDS, money } from "@/components/DecideTypes";
 import { Icon } from "@/components/Icon";
+import { LogoMark } from "@/components/LogoMark";
 import { Form, PostButton, reload } from "@/lib/router";
 import { number, t, T, tn, route } from "../../../i18n";
 
@@ -280,7 +281,7 @@ function ResearchCard({ research, action }: { research: Research; action: string
     <section className="card decide-research" id="research" aria-labelledby="research-h">
       <h2 id="research-h">{t("Research the options")}</h2>
       {research.working ? (
-        <p>{t("Researching… the ratings appear above when it is done. You can leave and come back.")}</p>
+        <p className="under-way" role="status"><LogoMark working size={22} /><span>{t("Researching… the ratings appear above when it is done. You can leave and come back.")}</span></p>
       ) : (
         <>
           <p className="muted small">{t("Vagemo looks up how each open option does on what you tick, for these dates, and saves a rating with its sources. Ratings you set yourself are never changed, and the ranking stays plain arithmetic.")}</p>

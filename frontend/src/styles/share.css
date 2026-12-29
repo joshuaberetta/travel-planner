@@ -12,7 +12,7 @@ dialog.share::backdrop { background: rgb(20 16 10 / .55); }
 .share-pick { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
 .share-pick > div { display: flex; gap: 0.4rem; }
 .share-pick select { max-width: 13rem; }
-.share-view { display: grid; place-items: center; min-height: 12rem; }
+.share-view { position: relative; display: grid; place-items: center; min-height: 12rem; }
 .share-view canvas { display: block; width: auto; max-width: 100%; height: auto; max-height: min(58dvh, 30rem); border: 1px solid var(--line); border-radius: 6px; }
 .share-view[aria-busy="true"] canvas { opacity: .35; }
 .share-go { display: flex; gap: 0.6rem; }

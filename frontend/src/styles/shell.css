@@ -1,6 +1,23 @@
 /* Pieces the app shell adds: the loading bar, messages that can be closed, wide pages. */
 .progress { position: fixed; inset: 0 0 auto; z-index: 70; height: 3px; background: var(--accent); transform: scaleX(0); transform-origin: left; opacity: 0; pointer-events: none; }
 .progress.on { opacity: 1; transform: scaleX(0.85); transition: transform 8s cubic-bezier(.1, .7, .1, 1); }
+/* The logo while something is on its way (components/LogoMark.tsx): the route's
+   dots go and come back one after another, and the red place swells a little. */
+.mark { display: inline-flex; flex: none; line-height: 0; }
+.logo.moving [class^="dot-"] { animation: dot-1 2s ease-in-out infinite; }
+.logo.moving .dot-2 { animation-name: dot-2; } .logo.moving .dot-3 { animation-name: dot-3; } .logo.moving .dot-4 { animation-name: dot-4; }
+.logo.moving .there { transform-box: fill-box; transform-origin: center; animation: there 2s ease-in-out infinite; }
+@keyframes dot-1 { 12%, 16% { opacity: 0; } 26% { opacity: 1; } }
+@keyframes dot-2 { 12%, 25% { opacity: 0; } 35% { opacity: 1; } }
+@keyframes dot-3 { 12%, 34% { opacity: 0; } 44% { opacity: 1; } }
+@keyframes dot-4 { 12%, 43% { opacity: 0; } 53% { opacity: 1; } }
+@keyframes there { 50% { transform: none; } 62% { transform: scale(1.1); } 78% { transform: none; } }
+.mark.late, .opening { animation: late .25s ease-out .6s backwards; }
+@keyframes late { from { opacity: 0; } }
+.opening { position: fixed; inset: 0; display: grid; place-items: center; animation-delay: .3s; pointer-events: none; }
+.opening .logo { width: 56px; height: 56px; }
+.map-wait { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.under-way { display: flex; align-items: center; gap: 0.5rem; }
 .messages { position: fixed; top: 0.9rem; left: 50%; z-index: 60; display: grid; gap: 0.4rem; width: min(34rem, calc(100% - 2rem)); margin: 0; padding: 0; transform: translateX(-50%); }
 .message { display: flex; align-items: flex-start; gap: 0.75rem; margin: 0; box-shadow: var(--shadow-hover); animation: message-in .2s ease-out; }
 .message > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -12,7 +29,7 @@
 .card.locked { display: flex; align-items: center; gap: 0.75rem; background: var(--sunken); }
 .page:focus { outline: none; }
 @media (max-width: 760px) { .container.wide { padding: 1rem 1rem 1.5rem; } }
-@media (prefers-reduced-motion: reduce) { .message { animation: none; } .progress.on { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .message { animation: none; } .progress.on { transition: none; } .logo.moving * { animation: none !important; } }
 
 /* A group of tick boxes or radio buttons in a form */
 fieldset.field { min-width: 0; margin: 0; padding: 0; border: 0; }

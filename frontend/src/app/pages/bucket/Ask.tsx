@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { type Assistant, Months, Usage } from "@/components/BucketBits";
 import { Icon } from "@/components/Icon";
+import { LogoMark } from "@/components/LogoMark";
 import { Locked, PageHead } from "@/components/bits";
 import { Form, PostButton, reload } from "@/lib/router";
 import { t, tn } from "../../../i18n";
@@ -50,7 +51,7 @@ export default function Ask({ thread, assistant, urls }: Props) {
         {thread.map((idea) => (
           <li key={idea.id}>
             <p className="bl-said" dir="auto">{idea.text}</p>
-            {idea.status === "pending" && <p className="muted bl-thinking"><Icon name="chat" /> {t("Thinking…")}</p>}
+            {idea.status === "pending" && <p className="muted under-way" role="status"><LogoMark working size={22} />{t("Thinking…")}</p>}
             {idea.status === "failed" && <p className="error small">{t("That one didn't come back. Ask again.")}</p>}
             {idea.status === "ok" && (
               <div className="bl-answer">

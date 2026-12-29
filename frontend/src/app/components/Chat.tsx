@@ -3,6 +3,7 @@
    assistant's page and by the dock. */
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
+import { LogoMark } from "./LogoMark";
 import { ask } from "../lib/ask";
 import { useShared } from "@/lib/router";
 import type { Assistant, Thing, Turn } from "@/lib/assistant";
@@ -148,7 +149,7 @@ export function Chat({ assistant, things, about, compact }: {
             </div>
             <div className={`chat-reply ${turn.status}`}>
               {turn.status === "waiting" && <p className="muted chat-working">{t("Waiting for its turn")}</p>}
-              {turn.status === "working" && <p className="muted chat-working">{t("Working on it…")}</p>}
+              {turn.status === "working" && <p className="muted chat-working under-way"><LogoMark working size={22} />{t("Working on it…")}</p>}
               {turn.status === "failed" && <p className="chat-error">{turn.error}</p>}
               {turn.status === "failed" && turn === last && !closed && (
                 <button type="button" className="secondary" disabled={busy} onClick={() => { void assistant.again(turn.id); }}>{t("Ask again")}</button>
