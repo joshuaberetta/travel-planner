@@ -1,5 +1,6 @@
 import { type DjangoForm, Fields, FormErrors, PlacePicker } from "@/components/Form";
 import { Form, PostButton, useShared, visit } from "@/lib/router";
+import { ConnectSteps } from "@/components/Connect";
 import { CopyField } from "@/components/CopyField";
 import { Device, type PushState } from "@/components/Device";
 import { T, t } from "../../../i18n";
@@ -103,11 +104,12 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
                 </li>
               ))}
             </ul>
+            {mcp_url && <details className="fold"><summary>{t("Connect another assistant")}</summary><ConnectSteps address={mcp_url} /></details>}
           </>
         ) : (
           <>
-            <p>{t("None.")}{mcp_url && ` ${t("To use your trips from your AI assistant or agent, add this address as a custom MCP connector:")}`}</p>
-            {mcp_url && <CopyField value={mcp_url} label={t("Connector address")} />}
+            <p>{mcp_url ? t("None yet. Connect your AI assistant and it can read and change your plans as you ask it to.") : t("None.")}</p>
+            {mcp_url && <ConnectSteps address={mcp_url} />}
           </>
         )}
         {boards_url && <p className="small"><T text="<a>Handoff boards</a> let your assistant and an outside agent, such as a booking concierge, pass tasks to each other." a={<a href={boards_url} />} /></p>}
