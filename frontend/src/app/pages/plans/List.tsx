@@ -1,20 +1,22 @@
 import { useMemo } from "react";
 import { DeleteButton, Out, PageHead, type PersonRef, Who } from "@/components/bits";
-import { FilterBar, passes, useFilters } from "@/components/filters";
+import { FilterBar, NothingShown, usePlans } from "@/components/filters";
+import { type Filters, type Hidden, type Kept, leftOut, passes } from "@/components/plansview";
+import type { Place } from "../../types";
 import { t, T, tn } from "../../../i18n";
 
 interface StayRow {
   id: number; person: PersonRef; year: number; start: string; end: string; dates: string; nights: number | null; about: boolean;
   level: "busy" | "location" | "details" | "full" | "owner"; overlap: boolean;
   where: string | null; country: string; status: string | null; status_label: string; url: string | null;
-  title: string; category: string; category_label: string; companions: string[];
+  title: string; category: string; category_label: string; companions: string[]; companion_ids: number[]; place: Place | null;
   events: { title: string; dates: string }[]; shared: boolean; edit_url: string | null; delete_url: string | null;
 }
 interface EventRow {
   id: number; title: string; link: string; dates: string; person: PersonRef; place: string; category: string;
   category_label: string; start: string; end: string; url: string; edit_url: string | null; delete_url: string | null;
 }
-interface Props { stays: StayRow[]; events: EventRow[]; people: PersonRef[]; today: string }
+interface Props { stays: StayRow[]; events: EventRow[]; people: PersonRef[]; today: string; me: number | null; saved: Kept | null }
 
 const seesDetails = (s: StayRow) => s.level !== "busy" && s.level !== "location";
 
@@ -54,14 +56,32 @@ function ByYear({ rows }: { rows: StayRow[] }) {
   return <>{years.map((y) => <section key={y}><h2>{y}</h2><Table rows={rows.filter((s) => s.year === y)} /></section>)}</>;
 }
 
-export default function List({ stays, events, people, today }: Props) {
-  const [filters, setFilters] = useFilters();
-  const shown = useMemo(
-    () => stays.filter((s) => passes(filters, { person: s.person.id, start: s.start, end: s.end, category: s.category, status: s.status, overlap: s.overlap, text: `${s.title} ${s.where ?? ""} ${s.country} ${s.events.map((e) => e.title).join(" ")}` })),
-    [stays, filters]);
-  const loose = useMemo(
-    () => events.filter((e) => !filters.overlapping && passes({ ...filters, status: [] }, { person: e.person.id, start: e.start, end: e.end, category: e.category, text: `${e.title} ${e.place}` })),
-    [events, filters]);
+/** The rows to show, and how much is left out. What is over is folded away here, not left out. */
+function sift(stays: StayRow[], events: EventRow[], f: Filters, ids: Set<number>, today: string) {
+  const all = { ...f, past: true };
+  let ideas = 0;
+  const theirs = stays.filter((s) => ids.has(s.person.id) || s.companion_ids.some((id) => ids.has(id)));
+  const shown = theirs.filter((s) => {
+    if (!passes(f, { ...s, text: `${s.title} ${s.where ?? ""} ${s.country} ${s.events.map((e) => e.title).join(" ")}` })) return false;
+    if (!leftOut(all, today, s)) return true;
+    ideas += 1;
+    return false;
+  });
+  const loose = events.filter((e) => ids.has(e.person.id) && !f.overlapping && passes({ ...f, status: [] }, { start: e.start, end: e.end, category: e.category, text: `${e.title} ${e.place}` }));
+  return { shown, loose, ideas, total: theirs.length };
+}
+
+export default function List({ stays, events, people, today, me, saved }: Props) {
+  const source = useMemo(() => ({
+    me, today,
+    // Only people with something of their own here: a name that could match nothing is no choice.
+    people: people.filter((p) => p.id === me || stays.some((s) => s.person.id === p.id) || events.some((e) => e.person.id === p.id)),
+    stays: stays.map((s) => ({ ...s, person: s.person.id, companions: s.companion_ids.map((id) => ({ id })) })),
+  }), [stays, events, people, today, me]);
+  const plans = usePlans("list", source, saved);
+  const { filters, ids, order } = plans;
+  const { shown, loose, ideas, total } = useMemo(() => sift(stays, events, filters, ids, today), [stays, events, filters, ids, today]);
+  const hidden: Hidden = { ideas, past: 0, people: order.length - ids.size };
   // Looking at a set of dates means looking at all of it; otherwise what's over is folded away.
   const dated = !!(filters.start || filters.end);
   const ahead = dated ? shown : shown.filter((s) => s.end >= today);
@@ -69,12 +89,10 @@ export default function List({ stays, events, people, today }: Props) {
   return (
     <>
       <PageHead title={t("Stays")}><a className="button" href="/stays/new/">{t("+ Add a stay")}</a></PageHead>
-      {/* Only people with something of their own here: a name that could match nothing is no filter. */}
-      <FilterBar people={people.filter((p) => stays.some((s) => s.person.id === p.id) || events.some((e) => e.person.id === p.id))}
-        filters={filters} onChange={setFilters} shown={shown.length} total={stays.length} />
+      <FilterBar plans={plans} hidden={hidden} shown={shown.length} total={total} />
       {shown.length === 0 && (
         <p className="empty">
-          {stays.length ? t("No stays match these filters.") : <><T text="No stays yet. <a>Add one</a>." a={<a href="/stays/new/" />} /></>}
+          {stays.length ? <NothingShown plans={plans} hidden={hidden} /> : <><T text="No stays yet. <a>Add one</a>." a={<a href="/stays/new/" />} /></>}
         </p>
       )}
       {ahead.length > 0 ? <ByYear rows={ahead} /> : shown.length > 0 && <p className="muted">{t("Nothing coming up.")}</p>}

@@ -2,17 +2,25 @@
 
 /* --- Filters: chips that are also the legend --- */
 .filterbar { margin: 0 0 0.85rem; }
+.planbar { display: flex; align-items: center; gap: 0.5rem; }
+.planbar .filter-search { flex: 0 1 15rem; min-width: 0; width: auto; }
+.planbar .chip.who { max-width: 17rem; } .chip .cut { overflow: hidden; text-overflow: ellipsis; }
+.planbar .down { transform: rotate(90deg); opacity: 0.6; }
+.who-chips { display: inline-flex; align-items: center; gap: 0.35rem; }
+.chip.small { min-height: 1.75rem; padding: 0 0.5rem; font-size: 0.8rem; } .chip.small .icon { width: 0.8rem; height: 0.8rem; opacity: 0.6; }
+.chip-count { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border-radius: 0.7rem; background: var(--ink); color: var(--card); font-size: 0.74rem; line-height: 1; }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-@media (min-width: 761px) { .chips .filter-search { order: 98; } .chips .chip.clear { order: 99; } }
-@media (max-width: 760px) { .chips .filter-search { flex: none; width: 9.5rem; } }
 .chip { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.1rem; padding: 0 0.75rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--card); color: var(--text); font: inherit; font-size: 0.88rem; white-space: nowrap; cursor: pointer; transition: background .12s, border-color .12s, box-shadow .12s; }
 .chip:hover { border-color: var(--accent); }
 .chip.on { background: var(--accent-tint); border-color: var(--accent); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--accent); }
 .chip .swatch, .chip .dot { margin: 0; flex: none; }
 .chip .icon { width: 1rem; height: 1rem; }
 .chip.clear { border-style: dashed; color: var(--muted); }
-.chip-gap { width: 1px; height: 1.3rem; margin: 0 0.25rem; background: var(--line); }
-.filter-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 0.5rem; padding: 0.7rem 0.9rem; background: var(--card); border: 1.5px solid var(--edge); border-radius: var(--radius); box-shadow: var(--shadow); font-size: 0.9rem; }
+.filter-menu fieldset { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1rem; padding: 0; border: 0; }
+.filter-menu legend { margin-bottom: 0.4rem; padding: 0; color: var(--muted); font-size: 0.84rem; font-weight: 600; }
+.chip-break { flex-basis: 100%; height: 0; }
+.filter-keep { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; padding-top: 0.8rem; border-top: 1px solid var(--line); } .filter-keep .small { flex-basis: 100%; }
+.filter-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; font-size: 0.9rem; }
 .filter-dates label { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--muted); }
 .filter-dates input { font: inherit; min-height: 2.2rem; padding: 0.25rem 0.5rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--card); color: var(--ink); }
 .filter-dates .presets { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; }
@@ -100,8 +108,11 @@
 .stop-open { display: inline-flex; align-items: center; gap: 0.2rem; margin-block: 0.15rem 0.45rem; margin-inline: 3rem 0; font-size: 0.86rem; font-weight: 600; }
 .stop-open .icon { width: 0.9rem; height: 0.9rem; }
 
+@media (max-width: 1100px) { .who-chips { display: none; } }
 @media (max-width: 760px) {
-  .chips { flex-wrap: nowrap; margin-inline: -1rem; padding: 0.1rem 1rem; overflow-x: auto; scrollbar-width: none; } .chips::-webkit-scrollbar { display: none; }
+  .planbar .filter-search { flex: 1 1 5rem; } .planbar .popup { flex: none; min-width: 0; }
+  .planbar .chip { padding: 0 0.6rem; } .planbar > .popup > .chip.who { max-width: 9rem; }
+  .who-chips, .planbar .wide-only, .planbar .who > .icon:first-child { display: none; }
   .chip { min-height: 2.3rem; }
 
   .app .page:has(.mapview) { height: calc(100vh - 3.25rem); height: calc(100dvh - 3.25rem); min-height: 0; padding-bottom: 0; }

@@ -9,12 +9,14 @@
 .jr-face { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; color: var(--on-cat); font-size: 0.85rem; font-weight: 700; box-shadow: 0 0 0 1.5px var(--edge); }
 
 /* Across */
-.jr-frame { display: grid; grid-template-columns: max-content minmax(0, 1fr); background: var(--card); border: 1.5px solid var(--edge); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; }
+.jr-frame { display: grid; grid-template-columns: max-content minmax(0, 1fr); background: var(--card); border: 1.5px solid var(--edge); border-radius: 10px; box-shadow: var(--shadow); overflow: clip; }
 .jr-names { max-width: 9.5rem; padding-inline-start: 0.35rem; }
 .jr-axis-space, .jr-axis { height: 3.6rem; }
-.jr-name { display: flex; align-items: flex-start; gap: 0.6rem; padding-block: 17px 0; padding-inline: 0.75rem 0.9rem; color: var(--ink); font-size: 0.95rem; font-weight: 600; }
+.jr-name { padding-block: 17px 0; padding-inline: 0.75rem 0.9rem; color: var(--ink); font-size: 0.95rem; font-weight: 600; }
+/* Beside its own row for as long as any of the row is on the screen, under the dates. */
+.jr-name > div { position: sticky; top: calc(var(--jr-top) + 4.4rem); display: flex; align-items: flex-start; gap: 0.6rem; }
 .jr-name span:last-child { padding-top: 0.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.jr-scroll { position: relative; overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; outline: none; }
+.jr-scroll { position: relative; overflow: clip; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; outline: none; }
 .jr-scroll:active { cursor: grabbing; }
 .jr-scroll:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 0 8px 8px 0; }
 .jr-back { position: absolute; inset: 0; pointer-events: none; }
@@ -22,8 +24,9 @@
 .jr-back .month { background: linear-gradient(180deg, color-mix(in srgb, var(--accent-tint) 55%, transparent), color-mix(in srgb, var(--accent-tint) 22%, transparent)); }
 .jr-back .tick { top: 3.6rem; width: 0; border-inline-start: 1px dotted var(--field); opacity: 0.55; }
 .jr-back .today { z-index: 3; width: 2px; margin-inline-start: -1px; background: var(--glow); border-radius: 2px; }
-.jr-back .today b { position: absolute; top: 0.45rem; left: 50%; transform: translateX(-50%); padding: 0.1rem 0.5rem; border-radius: 5px; background: var(--glow); color: var(--on-glow); font: 700 0.72rem/1.5 var(--type); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
-.jr-axis { position: relative; }
+.jr-axis .jr-today { position: absolute; z-index: 1; bottom: 1px; transform: translateX(-50%); padding: 0 0.45rem; border-radius: 5px; background: var(--glow); color: var(--on-glow); font: 700 0.7rem/1.5 var(--type); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
+.jr-axis { position: sticky; top: var(--jr-top); z-index: 5; background: color-mix(in srgb, var(--card) 92%, transparent); border-bottom: 1px solid var(--line); }
+.jr { --jr-top: 2.75rem; }
 .jr-axis span { position: absolute; white-space: nowrap; }
 .jr-axis .month { top: 0.7rem; padding-inline-start: 0.8rem; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font: 700 1.12rem/1.3 var(--type); }
 .jr-axis .month small { color: var(--muted); font: 500 0.78rem var(--sans); margin-inline-start: 0.15rem; }
@@ -53,7 +56,11 @@ a.jr-stay:hover { color: var(--on-cat); transform: translate(-1px, -2px); box-sh
 .jr-together { position: absolute; z-index: 4; transform: translate(-50%, -50%); padding: 0.1rem 0.55rem; border-radius: 5px; background: var(--urgent-bg); color: var(--urgent-ink); box-shadow: 0 0 0 2px var(--card); font-size: 0.7rem; font-weight: 650; white-space: nowrap; pointer-events: none; }
 .jr-mark { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 0.35rem; height: 20px; color: var(--cat-ink); font-size: 0.78rem; font-weight: 550; text-decoration: none; white-space: nowrap; }
 .jr-mark i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--cat); box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--cat-edge); }
-a.jr-mark:hover { text-decoration: underline; text-underline-offset: 3px; }
+.jr-mark-text { overflow: hidden; text-overflow: ellipsis; }
+button.jr-mark { padding: 0; border: 0; background: none; font: inherit; font-size: 0.78rem; font-weight: 650; cursor: pointer; }
+.jr-things { position: fixed; z-index: 50; width: 300px; max-height: 45vh; overflow-y: auto; padding: 0.7rem 0.9rem; border: 1.5px solid var(--edge); border-radius: 6px; background: var(--raised); box-shadow: var(--shadow-hover); font-size: 0.86rem; outline: none; }
+.jr-things ul { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; } .jr-things li { display: grid; overflow-wrap: anywhere; color: var(--cat-ink); } .jr-things a { color: inherit; } .jr-things small { color: var(--muted); }
+button.jr-mark:hover, a.jr-mark:hover { text-decoration: underline; text-underline-offset: 3px; }
 .jr-block { position: absolute; z-index: 1; overflow: hidden; border: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 6px; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, transparent) 0 10px, transparent 10px 20px); color: var(--accent-dark); font-size: 0.8rem; text-decoration: none; white-space: nowrap; }
 .jr-block span { display: block; padding: 0.3rem 0.7rem; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; } .jr-block b { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; }
 a.jr-block:hover { background-color: color-mix(in srgb, var(--accent) 8%, transparent); }
@@ -62,6 +69,7 @@ a.jr-block:hover { background-color: color-mix(in srgb, var(--accent) 8%, transp
 
 /* Down (phones) */
 .jr-down .jr-tools { margin-bottom: 0.5rem; }
+.jr-move { display: flex; align-items: center; gap: 0.5rem; margin-inline-end: auto; color: var(--muted); font-size: 0.84rem; } .jr-move .flip { rotate: 180deg; }
 .jr-cols { --gutter: 2.6rem; background: var(--card); border: 1.5px solid var(--edge); border-radius: 10px; box-shadow: var(--shadow); }
 .jr-heads { position: sticky; top: 3rem; z-index: 6; display: grid; grid-template-columns: var(--gutter) repeat(var(--people), minmax(0, 1fr)); gap: 4px; padding-block: 0.6rem 0.5rem; padding-inline: 0 0.5rem; border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; background: var(--card); }
 .jr-head { display: flex; align-items: center; gap: 0.4rem; min-width: 0; color: var(--ink); font-size: 0.85rem; }

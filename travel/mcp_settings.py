@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from django.conf import settings as django_settings
 
-from . import billing, calendar, language, push, switches
+from . import billing, calendar, language, plans_view, push, switches
 from .forms import ProfileForm
 from .mcp import DRY_RUN, INVALID_PARAMS, RpcError, Tool, _schema
 from .models import Profile
@@ -168,6 +168,23 @@ SETTINGS = (
         "The feed also holds the user's bookings",
         field="calendar_include_bookings",
     ),
+    Setting(
+        "timeline_people",
+        "Whose plans the timeline, lines, map and list open with: me (only the user's own), "
+        "near (the user and whoever they will be near), everyone, or a list of person ids "
+        "from list_people. Only what is drawn there: overlaps, emails and your own answers "
+        "still work on everything",
+        OWN,
+        field="plans_view",
+        type="people",
+    ),
+    Setting(
+        "timeline_ideas",
+        "Those pages open with stays that are only ideas shown",
+        OWN,
+        field="plans_view",
+    ),
+    Setting("timeline_past", "Those pages open with what is over shown", OWN, field="plans_view"),
     *(
         Setting(
             f"menu_{key}",
@@ -181,6 +198,8 @@ SETTINGS = (
 )
 BY_KEY = {s.key: s for s in SETTINGS}
 ON_PERSON = ("name", "colour")
+# Three parts of one field, by their name in travel/plans_view.py.
+PLANS_VIEW = {"timeline_people": "people", "timeline_ideas": "ideas", "timeline_past": "past"}
 
 # Changed with a tool of their own: say which, so nothing is kept twice.
 ELSEWHERE = {
@@ -222,6 +241,8 @@ def _read(user, s: Setting):
         return bool(profile.calendar_key)
     if s.key == "notifications_off":
         return sorted(set(profile.push_off or []) & set(push.kinds(user)))
+    if s.key in PLANS_VIEW:
+        return (plans_view.saved(user) or plans_view.STANDARD)[PLANS_VIEW[s.key]]
     if s.kind == MENU:
         return switches.on(user, s.attr)
     return getattr(user.person if s.key in ON_PERSON else profile, s.attr)
@@ -244,6 +265,8 @@ def _checked(s: Setting, value):
         if not isinstance(value, list) or any(v not in s.choices for v in value):
             raise RpcError(INVALID_PARAMS, f"{s.key} is a list of: {', '.join(s.choices)}")
         return sorted(set(value))
+    elif s.type == "people":
+        return value  # checked against who the user can see (plans_view.change)
     else:
         value = str(value).strip()
         if s.key == "language":
@@ -282,6 +305,11 @@ def apply(user, given: dict) -> list[str]:
                 profile.calendar_key = ""
         elif key == "notifications_off":
             push.set_kinds(user, set(push.KINDS) - set(value))
+        elif key in PLANS_VIEW:
+            try:
+                plans_view.change(user, {PLANS_VIEW[key]: value})
+            except plans_view.ViewError as e:
+                raise RpcError(INVALID_PARAMS, f"{key}: {e}") from None
         elif s.kind == MENU:
             switches.choose(user, {s.attr: value})
         elif key == "assistant_research" and value and not billing.has_feature(user, "agent"):
@@ -365,7 +393,9 @@ def _properties() -> dict:
     out = {}
     for s in SETTINGS:
         spec = {"type": s.type, "description": f"{s.about}. {s.others_see}".rstrip(". ")}
-        if s.type == "array":
+        if s.type == "people":
+            spec |= {"type": ["string", "array"], "items": {"type": "integer"}}
+        elif s.type == "array":
             spec["items"] = {"type": "string", "enum": list(s.choices)}
         elif s.choices:
             spec["enum"] = list(s.choices)

@@ -1,4 +1,5 @@
 /* Undecided plans as the server sends them (travel/pagedata_decide.py). */
+import type { Kept } from "./plansview";
 import type { Feed, Place } from "../types";
 import { monthName, msg, number } from "../../i18n";
 
@@ -32,7 +33,7 @@ export interface DecisionHead {
   notes: string; url: string;
 }
 export interface FeedDecision extends DecisionHead { person: number; before: number | null; after: number | null; options: Option[] }
-export type PlansFeed = Feed & { today: string; me?: number | null; decisions?: FeedDecision[] };
+export type PlansFeed = Feed & { today: string; me?: number | null; decisions?: FeedDecision[]; saved?: Kept | null };
 export interface FixedStay { id: number; title: string; place: Place; start: string; end: string; dates: string; url: string }
 export interface Ranked { option: number; points: number; breaks: string[]; catches: string[]; unknown: string[]; rated: number; verdict: string }
 export interface Version { number: number; summary: string; by: string; when: string; url: string }

@@ -1,7 +1,8 @@
 /* Travel lines: everyone's plans as lines through places, and each undecided
    stretch as branches to choose between. */
 import { useMemo, useState } from "react";
-import { countStays, FilterBar, filterFeed, useFilters } from "@/components/filters";
+import { FilterBar, NothingShown, usePlans } from "@/components/filters";
+import { countStays, viewFeed } from "@/components/plansview";
 import type { PlansFeed } from "@/components/DecideTypes";
 import { DecideSwitch } from "@/components/DecideSwitch";
 import { LinesView } from "@/components/LinesView";
@@ -10,8 +11,9 @@ import { T, t } from "../../../i18n";
 export const wide = true;
 
 export default function LinesPage({ feed }: { feed: PlansFeed }) {
-  const [filters, setFilters] = useFilters();
-  const shown = useMemo(() => filterFeed(feed, filters), [feed, filters]);
+  const plans = usePlans("lines", feed, feed.saved);
+  const { filters, ids, order } = plans;
+  const { shown, hidden, total } = useMemo(() => viewFeed(feed, filters, ids, order), [feed, filters, ids, order]);
   const decisions = useMemo(() => feed.decisions ?? [], [feed.decisions]);
   const [focus, setFocus] = useState<Record<string, number>>(() => {
     const asked = Number(new URLSearchParams(location.search).get("option"));
@@ -24,7 +26,7 @@ export default function LinesPage({ feed }: { feed: PlansFeed }) {
   return (
     <>
       <h1 className="sr">{t("Travel lines")}</h1>
-      <FilterBar people={feed.people} filters={filters} onChange={setFilters} shown={countStays(shown.stays)} total={countStays(feed.stays)} />
+      <FilterBar plans={plans} hidden={hidden} shown={countStays(shown.stays)} total={total} />
       {undecided.map((d) => (
         <DecideSwitch key={d.code} decision={d} options={d.options.filter((o) => o.status === "open" && o.stops.length)}
           value={focus[d.code]} onChange={(id) => setFocus({ ...focus, [d.code]: id })} />
@@ -34,7 +36,7 @@ export default function LinesPage({ feed }: { feed: PlansFeed }) {
         empty={
           <p className="empty">
             {feed.stays.length
-              ? t("Nothing matches these filters.")
+              ? <NothingShown plans={plans} hidden={hidden} />
               : <><T text="Nothing planned yet. <a>Add your first stay</a>, or <a2>start with a decision</a2>." a={<a href="/stays/new/" />} a2={<a href="/decide/new/" />} /></>}
           </p>
         } />

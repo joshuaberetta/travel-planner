@@ -40,6 +40,7 @@ urlpatterns = [
     path("", views.timeline, name="timeline"),
     path("map/", views.map_view, name="map"),
     path("stays/", views.stay_list, name="stay_list"),
+    path("plans-default/", views.plans_default, name="plans_default"),
     path("stays/new/", views.stay_create, name="stay_create"),
     path("stays/<code:pk>/", views.stay_detail, name="stay_detail"),
     path("stays/<code:pk>/edit/", views.stay_edit, name="stay_edit"),

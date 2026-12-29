@@ -60,7 +60,9 @@ def stay_row(stay, user) -> dict:
         "title": "",
         "category": "hidden",
         "category_label": "",
+        "place": None,
         "companions": [],
+        "companion_ids": [],
         "events": [],
         "shared": False,
         "edit_url": None,
@@ -73,6 +75,7 @@ def stay_row(stay, user) -> dict:
             status=stay.status,
             status_label=stay.get_status_display(),
             url=url("stay_detail", stay.code),
+            place=present.place_dict(stay.place, coarse=level < Level.DETAILS),
         )
     if level >= Level.DETAILS:
         row.update(
@@ -80,6 +83,7 @@ def stay_row(stay, user) -> dict:
             category=stay.category,
             category_label=stay.get_category_display(),
             companions=[c.name for c in stay.companions.all()],
+            companion_ids=[c.pk for c in stay.companions.all()],
             events=[{"title": e.title, "dates": dates(e)} for e in stay.events.all()],
         )
     if level == Level.OWNER:

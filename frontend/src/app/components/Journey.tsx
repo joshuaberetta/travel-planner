@@ -30,6 +30,11 @@ interface Props {
   /** Undecided stretches, drawn as one soft block each. */
   blocks?: Block[];
   empty?: ReactNode;
+  /** What is over is in the feed too. */
+  past?: boolean;
+  /** Dates asked for, to open at. */
+  from?: string;
+  to?: string;
 }
 
 /* --- What both layouts need --- */
@@ -96,11 +101,72 @@ export function Journey(props: Props) {
 
 /* --- Wide screens: time runs across --- */
 
-function initialView(feed: Feed, today: string): View {
+/** Where the timeline opens: the dates asked for, or from a week ago to about
+    four months ahead. With nothing in that stretch, at the first plan after it. */
+export function initialView(feed: Pick<Feed, "stays" | "events">, today: string, from = "", to = ""): View {
   const now = utc(today);
-  const starts = feed.stays.map((s) => utc(s.start));
-  const first = starts.length ? Math.max(now - 14 * DAY, Math.min(...starts) - 5 * DAY) : now - 14 * DAY;
-  return { start: first, end: first + 120 * DAY };
+  if (from || to) {
+    const start = from ? utc(from) : utc(to) - AHEAD * DAY;
+    return clampView({ start: start - 3 * DAY, end: (to ? utc(to) : start + AHEAD * DAY) + 4 * DAY });
+  }
+  const view = { start: now - 7 * DAY, end: now + AHEAD * DAY };
+  const all = [...feed.stays, ...feed.events].filter((s) => utc(s.end) >= now);
+  const next = Math.min(...all.map((s) => utc(s.start)));
+  return all.length && next > view.end ? { start: next - 7 * DAY, end: next + AHEAD * DAY } : view;
+}
+const AHEAD = 120;   // days
+
+/* --- Marks: events and bookings, in at most two rows --- */
+
+export interface Mark { key: string; x: number; row: number; events: FeedEvent[]; /** Room for a title, in px. */ room?: number; said: string }
+
+const TITLE = 250;   // px: the most a title takes
+const COUNT = 82;    // and "5 more"
+const titleWidth = (e: FeedEvent) => Math.min(TITLE, e.title.length * 6.6 + 26);
+/** What gives way first: checking in and out and picking up, then plain events; a flight or a table at a set time stays longest. */
+const weight = (e: FeedEvent) => (e.handover ? 0 : e.booking ? 2 : 1);
+
+/** Every event with its title when two rows are enough. Otherwise the ones that
+    matter most keep theirs in the first row, and the rest fold into "+5 more". */
+export function titledMarks(events: FeedEvent[], x: (e: FeedEvent) => number): Mark[] {
+  const one = (e: FeedEvent, row: number): Mark => ({ key: `e${e.id}`, x: x(e), row, events: [e], said: e.title });
+  const right = (e: FeedEvent) => x(e) + titleWidth(e);
+  const rows = lanes(events, x, right, 6);
+  if (Math.max(0, ...rows.values()) < 2) return events.map((e) => one(e, rows.get(e)!));
+  const kept: FeedEvent[] = [], rest: FeedEvent[] = [];
+  for (const e of [...events].sort((a, b) => weight(b) - weight(a) || x(a) - x(b))) {
+    (kept.some((k) => x(e) < right(k) + 6 && x(k) < right(e) + 6) ? rest : kept).push(e);
+  }
+  const groups: FeedEvent[][] = [];
+  for (const e of rest.sort((a, b) => x(a) - x(b))) {
+    const group = groups.at(-1);
+    if (group && (x(e) - x(group[0]) < COUNT + 8 || (x(e) - x(group.at(-1)!) < 40 && x(e) - x(group[0]) < 200))) group.push(e);
+    else groups.push([e]);
+  }
+  return [
+    ...kept.map((e) => one(e, 0)),
+    ...groups.map((g, i): Mark => (g.length === 1
+      ? { ...one(g[0], 1), room: groups[i + 1] ? x(groups[i + 1][0]) - x(g[0]) - 8 : undefined }
+      : { key: `m${g[0].id}`, x: x(g[0]), row: 1, events: g, said: tn("+{n} more", "+{n} more", g.length) })),
+  ];
+}
+
+/** One count for each stay's events, with no titles: far out, or for someone else's row.
+    Where there is no room for another, it joins the one before it. */
+export function countMarks(events: FeedEvent[], stays: FeedStay[], x: (e: FeedEvent) => number, rows: number, words: boolean): Mark[] {
+  const stayOf = (e: FeedEvent) => e.stay ?? stays.find((s) => s.start <= e.start && s.end >= e.start)?.id ?? `e${e.id}`;
+  const groups = new Map<number | string, FeedEvent[]>();
+  for (const e of [...events].sort((a, b) => x(a) - x(b))) groups.set(stayOf(e), [...(groups.get(stayOf(e)) ?? []), e]);
+  const wide = words ? COUNT : 46;
+  const ends = Array<number>(rows).fill(-Infinity);
+  const out: Mark[] = [];
+  for (const [key, list] of groups) {
+    const row = ends.findIndex((end) => end + 6 <= x(list[0]));
+    if (row < 0) { out.at(-1)!.events.push(...list); continue; }
+    ends[row] = x(list[0]) + wide;
+    out.push({ key: `c${key}`, x: x(list[0]), row, events: list, said: "" });
+  }
+  return out.map((m) => ({ ...m, said: words ? tn("{n} thing", "{n} things", m.events.length) : `+${m.events.length}` }));
 }
 
 function monthStarts(v: View): number[] {
@@ -116,10 +182,11 @@ function monthStarts(v: View): number[] {
   return out;
 }
 
-function Across({ feed, today, blocks = [] }: Props) {
+function Across({ feed, today, blocks = [], past = false, from = "", to = "" }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
-  const [view, setView] = useState(() => initialView(feed, today));
+  const [view, setView] = useState(() => initialView(feed, today, from, to));
+  const [opened, setOpened] = useState<{ mark: Mark; x: number; y: number } | null>(null);
   const [hover, setHover] = useState<{ x: number; y: number; item: FeedStay | FeedEvent } | null>(null);
   const drag = useRef<{ id: number; x: number; moved: boolean } | null>(null);
   const pinch = useRef(new Map<number, number>());
@@ -133,6 +200,16 @@ function Across({ feed, today, blocks = [] }: Props) {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  // New dates asked for, or the past brought in: go and look at them.
+  const asked = `${from} ${to} ${past}`;
+  const seen = useRef(asked);
+  useEffect(() => {
+    if (seen.current === asked) return;
+    seen.current = asked;
+    const now = utc(today);
+    setView(from || to || !past ? initialView(feed, today, from, to) : { start: now - 60 * DAY, end: now + 60 * DAY });
+  }, [asked, feed, today, from, to, past]);
 
   const span = view.end - view.start;
   const x = (ms: number) => ((ms - view.start) / span) * width;
@@ -239,16 +316,20 @@ function Across({ feed, today, blocks = [] }: Props) {
     onPointerLeave: () => setHover(null),
   });
 
-  // Events sit under a person's stays, in as many rows as it takes at this zoom for their names not to run together.
+  // Events sit under a person's stays, in two rows at most. Your own have their
+  // titles; other people's are a count, as everyone's are from a year up.
+  const far = span >= 364 * DAY;
   let offset = 0;
   const laid = rows.map((r) => {
     const events = feed.events.filter((e) => e.person === r.person.id);
-    const marks = lanes(events, (e) => x(utc(e.start)), (e) => Math.max(x(utc(e.end_exclusive)), x(utc(e.start)) + e.title.length * 6.6 + 26), 6);
-    const markRows = events.length ? Math.max(...marks.values()) + 1 : 0;
+    const at = (e: FeedEvent) => x(utc(e.start));
+    const guest = rows.length > 1 && !r.person.is_me && rows.some((o) => o.person.is_me);
+    const marks = guest ? countMarks(events, r.stays, at, 1, false) : far ? countMarks(events, r.stays, at, 2, true) : titledMarks(events, at);
+    const markRows = marks.length ? Math.max(...marks.map((m) => m.row)) + 1 : 0;
     const height = PAD * 2 + r.lanes * LANE - (LANE - CARD) + markRows * MARK;
     const top = offset;
     offset += height;
-    return { ...r, events, marks, height, top };
+    return { ...r, marks, height, top };
   });
   const rowOf = (person: number) => laid.find((r) => r.person.id === person);
 
@@ -270,7 +351,7 @@ function Across({ feed, today, blocks = [] }: Props) {
           <div className="jr-axis-space" />
           {laid.map((r) => (
             <div key={r.person.id} className="jr-name" style={{ height: r.height }}>
-              <Face person={r.person} /><span>{r.person.is_me ? t("You") : r.person.name}</span>
+              <div><Face person={r.person} /><span>{r.person.is_me ? t("You") : r.person.name}</span></div>
             </div>
           ))}
         </div>
@@ -284,9 +365,10 @@ function Across({ feed, today, blocks = [] }: Props) {
               return new Date(at).getUTCMonth() % 2 === 0 && right > left ? <i key={at} className="month" style={{ left, width: right - left }} /> : null;
             })}
             {ticks.unit !== "month" && ticks.unit !== "quarter" && ticks.minor.map((tick) => <i key={tick.at} className="tick" style={{ left: x(tick.at) }} />)}
-            {now >= view.start && now <= view.end && <i className="today" style={{ left: x(now + DAY / 2) }}><b>{t("Today")}</b></i>}
+            {now >= view.start && now <= view.end && <i className="today" style={{ left: x(now + DAY / 2) }} />}
           </div>
           <div className="jr-axis">
+            {now >= view.start && now <= view.end && <b className="jr-today" style={{ left: x(now + DAY / 2) }}>{t("Today")}</b>}
             {ticks.unit === "day" || ticks.unit === "week"
               ? months.map((at, i) => {
                   const left = Math.max(0, x(at));
@@ -321,7 +403,7 @@ function Across({ feed, today, blocks = [] }: Props) {
               );
             })}
             {laid.map((r) => {
-              const { events, marks } = r;
+              const { marks } = r;
               const under = PAD + r.lanes * LANE - (LANE - CARD) + 4;
               return (
                 <div key={r.person.id} className="jr-row" style={{ height: r.height }}
@@ -363,15 +445,22 @@ function Across({ feed, today, blocks = [] }: Props) {
                       ? <a key={s.id} role="listitem" href={s.url} className={cls} style={style} aria-label={label} draggable={false} {...tip(s)}>{text}</a>
                       : <span key={s.id} role="listitem" className={cls} style={style} aria-label={label} {...tip(s)}>{text}</span>;
                   })}
-                  {events.map((e) => {
-                    const left = x(utc(e.start));
-                    if (left > width + 50 || left < -400) return null;
-                    const style: CSSProperties = { left, top: under + marks.get(e)! * MARK, minWidth: Math.max(0, x(utc(e.end_exclusive)) - left) };
+                  {marks.map((m) => {
+                    if (m.x > width + 50 || m.x < -400) return null;
+                    const e = m.events[0];
+                    const style: CSSProperties = { left: m.x, top: under + m.row * MARK, maxWidth: Math.min(TITLE, Math.max(COUNT, m.room ?? TITLE)) };
                     const cls = `jr-mark cat-${e.category}`;
-                    const inner = <><i aria-hidden="true" />{e.title}</>;
+                    const inner = <><i aria-hidden="true" /><span className="jr-mark-text">{m.said}</span></>;
+                    if (m.said !== e.title || m.events.length > 1) {
+                      return (
+                        <button key={m.key} type="button" className={`${cls} jr-more`} style={style} aria-haspopup="dialog" aria-expanded={opened?.mark.key === m.key}
+                          aria-label={tn("{n} thing, open the list", "{n} things, open the list", m.events.length)}
+                          onClick={(ev) => { const box = ev.currentTarget.getBoundingClientRect(); setHover(null); setOpened(opened?.mark.key === m.key ? null : { mark: m, x: box.left, y: box.bottom }); }}>{inner}</button>
+                      );
+                    }
                     return e.url
-                      ? <a key={e.id} role="listitem" href={e.url} className={cls} style={style} aria-label={`${e.title}, ${e.dates_label}`} draggable={false} {...tip(e)}>{inner}</a>
-                      : <span key={e.id} role="listitem" className={cls} style={style} {...tip(e)}>{inner}</span>;
+                      ? <a key={m.key} role="listitem" href={e.url} className={cls} style={style} aria-label={`${e.title}, ${e.dates_label}`} draggable={false} {...tip(e)}>{inner}</a>
+                      : <span key={m.key} role="listitem" className={cls} style={style} {...tip(e)}>{inner}</span>;
                   })}
                 </div>
               );
@@ -379,7 +468,44 @@ function Across({ feed, today, blocks = [] }: Props) {
           </div>
         </div>
       </div>
-      {hover && <Tip {...hover} />}
+      {hover && !opened && <Tip {...hover} />}
+      {opened && <Things {...opened} onClose={() => setOpened(null)} />}
+    </div>
+  );
+}
+
+/** What is behind a "+5 more", beside it. */
+function Things({ mark, x, y, onClose }: { mark: Mark; x: number; y: number; onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const back = document.activeElement as HTMLElement | null;
+    box.current?.focus({ preventScroll: true });
+    const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") { onClose(); back?.focus({ preventScroll: true }); } };
+    const outside = (ev: Event) => {
+      const at = ev.target as Element;
+      if (!box.current?.contains(at) && !at.closest?.(".jr-more")) onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", outside);
+    addEventListener("scroll", onClose, { passive: true });
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", outside);
+      removeEventListener("scroll", onClose);
+    };
+  }, [onClose]);
+  const up = y > innerHeight * 0.6;
+  return (
+    <div ref={box} className="jr-things" role="dialog" aria-label={tn("{n} thing", "{n} things", mark.events.length)} tabIndex={-1}
+      style={{ left: Math.max(8, Math.min(x, innerWidth - 316)), ...(up ? { bottom: innerHeight - y + 26 } : { top: y + 4 }) }}>
+      <ul>
+        {[...mark.events].sort((a, b) => a.start.localeCompare(b.start)).map((e) => (
+          <li key={e.id} className={`cat-${e.category}`}>
+            {e.url ? <a href={e.url}>{e.title}</a> : <span>{e.title}</span>}
+            <small>{e.dates_label}</small>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -426,8 +552,9 @@ export function bunches<T>(items: T[], at: (item: T) => number, gap = BUNCH): T[
 }
 
 const SCALES = [3, 6, 11];   // px per day
+const COLUMNS = 3;
 
-function Down({ feed, today, blocks = [] }: Props) {
+function Down({ feed, today, blocks = [], past = false, from = "", to = "" }: Props) {
   const [scale, setScale] = useState(1);
   const px = SCALES[scale];
   const now = utc(today);
@@ -436,13 +563,22 @@ function Down({ feed, today, blocks = [] }: Props) {
   const all = [...feed.stays, ...feed.events];
   const starts = [...all.map((s) => utc(s.start)), ...blocks.map((b) => utc(b.start)), now];
   const ends = [...all.map((s) => utc(s.end_exclusive)), ...blocks.map((b) => utc(b.end) + DAY), now + DAY];
-  const start = Math.min(...starts) - 5 * DAY;
+  // Without the past, the page starts at today: a stay you are in now is cut off above.
+  const start = past || from || to ? Math.min(...starts) - 5 * DAY : now - 4 * DAY;
   const last = new Date(Math.max(...ends));
   const end = Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 1);
-  const y = (ms: number) => ((ms - start) / DAY) * px;
+  const y = (ms: number) => Math.max(0, ((ms - start) / DAY) * px);
   const months = monthStarts({ start, end: end - DAY });
   const together = useMemo(() => meetings(feed.stays), [feed]);
-  const column = (person: number) => feed.people.findIndex((p) => p.id === person);
+  // Three people side by side is what a phone can hold: your column stays, the others move along beside it.
+  const fixed = feed.people[0]?.is_me ? 1 : 0;
+  const room = COLUMNS - fixed, others = feed.people.length - fixed;
+  const [moved, setMoved] = useState(0);
+  const first = Math.max(0, Math.min(moved, others - room));
+  const people = [...feed.people.slice(0, fixed), ...feed.people.slice(fixed + first, fixed + first + room)];
+  const move = (by: number) => setMoved(Math.max(0, Math.min(first + by, others - room)));
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const column = (person: number) => people.findIndex((p) => p.id === person);
 
   // Open at today (or at the first plan, if everything is still ahead) rather than at the top of the oldest month.
   useEffect(() => {
@@ -453,15 +589,30 @@ function Down({ feed, today, blocks = [] }: Props) {
   return (
     <div className="jr jr-down">
       <div className="jr-tools">
+        {others > room && (
+          <div className="jr-move" role="group" aria-label={t("People")}>
+            <button type="button" className="chip" aria-label={t("Earlier people")} disabled={first === 0} onClick={() => move(-room)}><Icon name="chevron" className="flip" /></button>
+            <span aria-live="polite">{t("{from}–{to} of {n} people", { from: first + 1, to: Math.min(first + room, others), n: others })}</span>
+            <button type="button" className="chip" aria-label={t("More people")} disabled={first >= others - room} onClick={() => move(room)}><Icon name="chevron" /></button>
+          </div>
+        )}
         <div className="segmented" role="group" aria-label={t("Zoom")}>
           <button type="button" aria-label={t("Zoom out")} disabled={scale === 0} onClick={() => setScale((s) => Math.max(0, s - 1))}><Icon name="minus" /></button>
           <button type="button" aria-label={t("Zoom in")} disabled={scale === SCALES.length - 1} onClick={() => setScale((s) => Math.min(SCALES.length - 1, s + 1))}><Icon name="plus" /></button>
         </div>
       </div>
-      <div className="jr-cols" style={{ "--people": feed.people.length } as CSSProperties}>
+      <div className="jr-cols" style={{ "--people": people.length } as CSSProperties}
+        onTouchStart={(ev) => { swipe.current = ev.touches.length === 1 ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : null; }}
+        onTouchEnd={(ev) => {
+          const from = swipe.current, to = ev.changedTouches[0];
+          swipe.current = null;
+          if (!from || others <= room) return;
+          const dx = (to.clientX - from.x) * (document.documentElement.dir === "rtl" ? -1 : 1), dy = to.clientY - from.y;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > 2 * Math.abs(dy)) move(dx < 0 ? room : -room);
+        }}>
         <div className="jr-heads">
           <span />
-          {feed.people.map((p) => <span key={p.id} className="jr-head"><Face person={p} /><b>{p.is_me ? t("You") : p.name}</b></span>)}
+          {people.map((p) => <span key={p.id} className="jr-head"><Face person={p} /><b>{p.is_me ? t("You") : p.name}</b></span>)}
         </div>
         <div className="jr-body" style={{ height: y(end) }}>
           <div className="jr-months" aria-hidden="true">
@@ -489,7 +640,7 @@ function Down({ feed, today, blocks = [] }: Props) {
               </div>
             );
           }))}
-          {feed.people.map((p, index) => {
+          {people.map((p, index) => {
             const stays = feed.stays.filter((s) => s.person === p.id).sort((a, b) => utc(a.start) - utc(b.start));
             // A stay runs to the morning you leave, so the next one can start that day beside nothing.
             const until = (s: FeedStay) => Math.max(utc(s.start) + DAY, utc(s.end));

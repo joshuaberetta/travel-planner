@@ -37,6 +37,7 @@ from . import (
     mcp_auth,
     overlaps,
     pagedata,
+    plans_view,
     present,
     push,
     services,
@@ -135,12 +136,36 @@ def plans_feed(request) -> dict:
         joint=True,
     )
     data["today"] = pagedata.today()
+    me = getattr(request.user, "person", None)
+    if me and all(p["id"] != me.pk for p in data["people"]):  # nothing of their own yet
+        data["people"].insert(0, pagedata.person(me))
     data["events"] += _travel_marks(request.user, data)
     # Undecided stretches are the viewer's own and nobody else's (travel/decide.py).
     from .pagedata_decide import feed_decisions
 
     data["decisions"] = feed_decisions(request.user)
+    data["saved"] = plans_view.saved(request.user)
     return data
+
+
+@login_required
+@require_POST
+def plans_default(request):
+    """Keep what the plans views show now as the user's own default, or go
+    back to the standard view (travel/plans_view.py)."""
+    if request.POST.get("do") == "forget":
+        plans_view.forget(request.user)
+        said = _("Back to the standard view.")
+    else:
+        try:
+            plans_view.change(request.user, json.loads(request.POST.get("view") or "{}"))
+        except (ValueError, AttributeError, TypeError):
+            messages.error(request, _("That didn't work. Reload the page and try again."))
+            return redirect(_next(request, "travel:timeline"))
+        said = _("Saved. Your plans open like this from now on.")
+    request.user.profile.save(update_fields=["plans_view"])
+    messages.success(request, said)
+    return redirect(_next(request, "travel:timeline"))
 
 
 def _travel_marks(user, data: dict) -> list:
@@ -178,6 +203,7 @@ def _travel_marks(user, data: dict) -> list:
                         "status": "confirmed",
                         "url": reverse("travel:booking_detail", args=[b.code]),
                         "booking": True,
+                        "handover": bool(action),
                         "plan": b.kind in Booking.PLANS,
                     }
                 )
@@ -253,6 +279,8 @@ def stay_list(request):
                 for e in loose
             ],
             "people": plans_people(user),
+            "me": getattr(user, "person", None) and user.person.pk,
+            "saved": plans_view.saved(user),
             "today": pagedata.today(),
         },
         title=_("All stays"),

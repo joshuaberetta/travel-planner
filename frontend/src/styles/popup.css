@@ -1,0 +1,19 @@
+/* A button's panel (components/Popup.tsx): under it, or a sheet from the bottom on a phone. */
+.popup { position: relative; display: inline-flex; }
+.popup-panel { position: absolute; z-index: 40; top: calc(100% + 0.4rem); inset-inline-start: 0; display: flex; flex-direction: column; width: min(23rem, calc(100vw - 2rem)); max-height: min(34rem, 70vh); border: 1.5px solid var(--edge); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-hover); color: var(--text); outline: none; }
+.popup-body { flex: 1; min-height: 0; padding: 0.9rem 1rem 0.4rem; overflow-y: auto; overscroll-behavior: contain; }
+.popup-foot { display: flex; align-items: center; justify-content: flex-end; gap: 0.6rem; padding: 0.6rem 1rem; border-top: 1px solid var(--line); }
+.popup-quick { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.7rem; }
+.popup-search { width: 100%; margin-bottom: 0.4rem; }
+.popup-list { margin: 0; padding: 0; list-style: none; }
+.popup-list label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.5rem; padding: 0 0.3rem; border-radius: var(--radius-s); cursor: pointer; overflow-wrap: anywhere; }
+.popup-list label:hover { background: var(--accent-tint); }
+.popup-list input { flex: none; width: 1.1rem; height: 1.1rem; margin: 0; } .popup-list .dot { flex: none; margin: 0; }
+.popup-scrim { display: none; }
+@media (max-width: 760px) {
+  .popup-scrim { position: fixed; inset: 0; z-index: 49; display: block; background: rgb(20 16 10 / .45); }
+  .popup-panel { position: fixed; z-index: 50; inset: auto 0 0; width: auto; max-height: 80dvh; border-width: 1.5px 0 0; border-radius: 14px 14px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .popup-list label { min-height: 2.9rem; }
+  .popup-done { flex: 1; }
+}
+@media print { .popup { display: none; } }
