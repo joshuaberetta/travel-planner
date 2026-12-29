@@ -59,6 +59,7 @@ How to work:
 - Look things up with the tools before you answer; do not guess what is in \
 their plans. People they follow choose how much to show: never guess what is \
 hidden.
+- Plans can change between questions: look dates and status up again each time.
 - Make a change only when the traveller asks for it. If dates or a place are \
 unclear, ask first. Before adding a stay, check what is already there and \
 update it rather than add a second copy.
@@ -141,6 +142,7 @@ def _run_tool(user, name: str, arguments, channel: str, turn=None) -> tuple[str,
 # --- What can be attached ------------------------------------------------------
 
 MAX_CONTEXT = 5
+MAX_CHANGED = 12  # changes named in the note before a question
 
 
 def _dates(start, end) -> str:
@@ -308,6 +310,44 @@ def delete_chat(user, pk) -> None:
     chats(user).filter(pk=pk).update(closed=True, messages=[])
 
 
+DID = {
+    Change.Action.CREATE: "added",
+    Change.Action.UPDATE: "changed",
+    Change.Action.DELETE: "deleted",
+}
+
+
+def _changed_since(turn) -> str:
+    """What changed in the person's plans since the last answer in this
+    conversation, other than by that conversation itself: an undo, an edit on
+    the website, another assistant. Without this the model repeats what it
+    looked up before. A stopped turn's changes count too: its messages were
+    not kept."""
+    earlier = AssistantTurn.objects.filter(chat_id=turn.chat_id, pk__lt=turn.pk)
+    answered = earlier.filter(status=AssistantTurn.Status.DONE)
+    last = answered.last() or earlier.first()
+    if last is None:
+        return ""
+    known = [f"{CHANNEL}:{pk}" for pk in answered.values_list("pk", flat=True)]
+    changes = (
+        Change.objects.filter(user_id=turn.chat.user_id, created__gt=last.started)
+        .exclude(channel__in=known, reverts=None)
+        .order_by("pk")
+    )
+    what = {}
+    for c in changes:
+        did = "undone" if c.reverts_id else DID.get(c.action, "changed")
+        what[(c.kind, c.item_id)] = f"{c.kind} “{c.label}” (id {c.item_id}, {did})"
+    if not what:
+        return ""
+    names = list(what.values())
+    more = f", and {len(names) - MAX_CHANGED} more" if len(names) > MAX_CHANGED else ""
+    return (
+        f"(Since your last answer these changed: {', '.join(names[:MAX_CHANGED])}{more}. "
+        "Look them up again before you answer.)"
+    )
+
+
 def _content(user, turn, first: bool):
     """What goes to the model for a question. The opening message carries
     the date and the person's name: in the conversation, not the system
@@ -317,6 +357,8 @@ def _content(user, turn, first: bool):
         name = user.person.name if getattr(user, "person", None) else user.get_username()
         note = f"(Today is {timezone.localdate():%A %-d %B %Y}. The traveller is {name}.)"
         blocks.append({"type": "text", "text": note})
+    if changed := _changed_since(turn):
+        blocks.append({"type": "text", "text": changed})
     _kept, attached = _attached(user, turn.context)
     if attached:
         blocks.append({"type": "text", "text": attached})

@@ -1,6 +1,7 @@
 """The assistant page: the tool loop, its limits, and undo. The model is
 scripted; nothing here calls the API."""
 
+import itertools
 import json
 from datetime import timedelta
 from decimal import Decimal
@@ -44,6 +45,12 @@ def reply(*blocks, stop="end_turn", tokens=1000):
     return SimpleNamespace(
         content=list(blocks), stop_reason=stop, usage=usage, model="claude-sonnet-5-6"
     )
+
+
+def ticking(now):
+    """A clock that moves on a second each time it is read."""
+    seconds = itertools.count()
+    return lambda: now + timedelta(seconds=next(seconds))
 
 
 class Script:
@@ -161,6 +168,49 @@ class LoopTests(Base):
         self.assertTrue(after["turns"][0]["changes"][0]["undone"])
         self.assertEqual(Stay.objects.filter(person=self.ann.person).count(), 0)
         self.assertEqual(self.client.post(undo).status_code, 400)  # only once
+
+    def test_it_is_told_what_changed_since_its_last_answer(self):
+        now = timezone.now()
+        clock = mock.patch("django.utils.timezone.now", side_effect=ticking(now))
+        clock.start()
+        self.addCleanup(clock.stop)
+        start = self.today + timedelta(30)
+        stay = {
+            "place": "Lisbon",
+            "start": start.isoformat(),
+            "end": (start + timedelta(6)).isoformat(),
+        }
+        self.ask(
+            "Add a week in Lisbon",
+            reply(use("plan_stay", stay), stop="tool_use"),
+            reply(text("Added.")),
+        )
+        # Its own change is no news.
+        _turn, script = self.ask("Thanks", reply(text("You're welcome.")))
+        self.assertEqual(script.sent[0]["messages"][-1]["content"], "Thanks")
+        assistant.undo(self.ann, Change.objects.get().pk)
+        _turn, script = self.ask("When is that?", reply(text("It isn't planned.")))
+        note, asked = script.sent[0]["messages"][-1]["content"]
+        self.assertIn("Lisbon", note["text"])
+        self.assertIn(", undone)", note["text"])
+        self.assertIn("Look them up again", note["text"])
+        self.assertEqual(asked["text"], "When is that?")
+        # Said once.
+        _turn, script = self.ask("Sure?", reply(text("Yes.")))
+        self.assertEqual(script.sent[0]["messages"][-1]["content"], "Sure?")
+        # An edit on the website, and nobody else's.
+        mine = make_stay(self.ann.person, make_place("Porto", 41.1, -8.6, "PT"))
+        services.save_stay(self.ann, {"title": "Sun"}, mine)
+        theirs = make_stay(self.bob.person, make_place("Tokyo", 35.6, 139.6, "JP"))
+        services.save_stay(self.bob, {"title": "Work"}, theirs)
+        _turn, script = self.ask("And Porto?", reply(text("Yes.")))
+        note = script.sent[0]["messages"][-1]["content"][0]["text"]
+        self.assertIn("Sun", note)
+        self.assertNotIn("Work", note)
+        # A new conversation has nothing old to correct.
+        services.save_stay(self.ann, {"title": "Rain"}, mine)
+        _turn, script = self.ask("Hi", reply(text("Hello.")), chat=None)
+        self.assertNotIn("Since your last", json.dumps(script.sent[0]["messages"]))
 
     def test_undo_here_is_only_for_what_the_assistant_changed(self):
         stay = make_stay(self.ann.person, self.lisbon)
