@@ -17,7 +17,7 @@ from travel.models_group import Block
 from travel.models_whatson import Happening, HappeningSearch
 
 from . import pages
-from .factories import follow, make_place, make_stay, make_user
+from .factories import follow, full_menu, make_place, make_stay, make_user
 
 
 class Base(TestCase):
@@ -85,6 +85,7 @@ class NearTests(Base):
 
     def test_the_page_the_dashboard_and_the_day_before_email(self):
         self.event()
+        full_menu(self.jody)
         self.client.force_login(self.jody)
         (place,) = pages.props(self.client, self.url)["places"]
         self.assertEqual((place["city"], place["days"]), ("Lisbon", 10))

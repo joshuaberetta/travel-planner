@@ -19,7 +19,7 @@ from . import (
     whatson,
 )
 from .models import Status
-from .pages import render_page, url
+from .pages import render_page, shown, url
 
 
 @login_required
@@ -28,7 +28,10 @@ def dashboard_view(request):
     home = user.profile.home_currency
     today = timezone.localdate()
     year = today.year
+    # Bookings come with the plan; the money parts also need their switch.
     has_money = billing.has_feature(user, "money")
+    on = shown(request)
+    money_on = has_money and "money" in on
     agent_rules.sync(user)  # cheap, so the to-dos are never stale
     todo = list(findings.open_for(user))
     props = {
@@ -63,7 +66,7 @@ def dashboard_view(request):
             "venue": h.venue,
             "by": h.added_by.person.name if h.is_meetup and h.added_by_id else "",
         }
-        for spot, h in whatson.soon(user, today)
+        for spot, h in (whatson.soon(user, today) if "whats_on" in on else ())
     ]
     props["on_url"] = url("whats_on")
     props["name_hint"] = dashboard.name_hint(user)
@@ -73,6 +76,7 @@ def dashboard_view(request):
         props["bookings"] = [
             pagedata.booking_row(b, context=True) for b in dashboard.upcoming_bookings(user)
         ]
+    if money_on:
         props["trip_budgets"] = [
             {
                 "title": t["summary"].trip.title,
@@ -93,13 +97,14 @@ def dashboard_view(request):
         # The same figure as on Money: also splits, loans and earlier years.
         back = loans.coming_back(user, home)
         props["totals"]["owed"] = pagedata.amount(back, home) if back else ""
-    else:
-        # Lodging, claims, budgets and settling up all need bookings and money.
+    if not money_on:
         actions = [a for a in actions if a.kind not in MONEY_ACTIONS]
+    if not has_money:  # booking somewhere to stay needs bookings
+        actions = [a for a in actions if a.kind != "lodging"]
     props["actions"] = [pagedata.action_row(a, today) for a in actions]
-    props["all_clear"] = [] if actions else dashboard.all_clear(user, has_money)
+    props["all_clear"] = [] if actions else dashboard.all_clear(user, money_on)
     props["first_steps"] = dashboard.first_steps(user)
     return render_page(request, "Dashboard", props, title=_("Dashboard"))
 
 
-MONEY_ACTIONS = {"lodging", "claim", "chase", "settle", "over_budget"}
+MONEY_ACTIONS = {"claim", "chase", "settle", "over_budget"}

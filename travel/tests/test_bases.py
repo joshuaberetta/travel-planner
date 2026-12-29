@@ -12,7 +12,7 @@ from travel import known, mcp, overlaps
 from travel.models import Change, KnownPerson, KnownPlace, Person, ReachOut, Stay, Trip
 
 from . import pages
-from .factories import follow, make_contact, make_place, make_stay, make_user
+from .factories import follow, invite_to, make_contact, make_place, make_stay, make_user
 
 START = date(2027, 5, 10)
 
@@ -617,6 +617,8 @@ class LastFindingsTests(Base):
             nav = pages.page(self.client, reverse("travel:stay_list"))["shared"]["nav"]
             return [i["key"] for i in nav["items"]]
 
+        self.assertNotIn("threads", keys())
+        invite_to(self.ana, "boards")
         self.assertNotIn("threads", keys())
         Board.objects.create(owner=self.ana, name="Spring")
         self.assertIn("threads", keys())

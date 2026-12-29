@@ -2,7 +2,7 @@
    people who run the site only, so it is in English. */
 import "../../styles/whatson.css";
 import type { ReactNode } from "react";
-import { Form, PostButton } from "@/lib/router";
+import { Form, PostButton, visit } from "@/lib/router";
 
 interface Row {
   id: number; kind: string; kind_label: string; title: string; detail: string; status: string; status_label: string;
@@ -12,6 +12,7 @@ interface Reported { id: number; title: string; reports: number }
 interface Account {
   username: string; name: string; email: string; joined: string; last_signed_in: string | null; plan: string; free_access: boolean; events_open: number | null;
   subscription: string; renews_or_ends: string | null; source: string; suspended: boolean; runs_site: boolean;
+  invited: { key: string; label: string; on: boolean }[];
 }
 interface TestAccounts {
   on: boolean; link_minutes: number; link: { username: string; url: string } | null;
@@ -83,6 +84,16 @@ function Accounts({ q, accounts, limits }: { q: string; accounts: Account[]; lim
                 {a.free_access
                   ? <PostButton to="" data={{ do: "unfree", username: a.username }} className="button small secondary">End free access</PostButton>
                   : <PostButton to="" data={{ do: "free", username: a.username }} className="button small secondary">Give free access</PostButton>}
+              </p>
+            )}
+            {a.invited.length > 0 && (
+              <p className="office-acts">
+                By invitation:
+                {a.invited.map((f) => (
+                  <label className="check" key={f.key}>
+                    <input type="checkbox" checked={f.on} onChange={(ev) => visit("", { method: "post", data: { do: ev.target.checked ? "invite" : "uninvite", username: a.username, feature: f.key }, keepScroll: true })} /> {f.label}
+                  </label>
+                ))}
               </p>
             )}
             <EventLimit limits={limits} account={a} />

@@ -31,6 +31,7 @@ from travel.models_social import CurrentPlace, NoteRecipient, Tip, TipRequest, T
 from . import pages
 from .factories import (
     follow,
+    full_menu,
     make_booking,
     make_contact,
     make_group_trip,
@@ -798,6 +799,7 @@ class MenuTests(Base):
         return pages.page(self.client, reverse(f"travel:{name}"))["shared"]["nav"]
 
     def test_sections_in_order_with_a_gap_before_each_group(self):
+        full_menu(self.jody)
         items = self.nav("dashboard")["items"]
         self.assertEqual(
             [i["key"] for i in items if i["key"] != "money"],
@@ -825,6 +827,7 @@ class MenuTests(Base):
         self.assertEqual([t["label"] for t in nav["tabs"] if t["current"]], ["Right now"])
 
     def test_pages_without_a_tab_follow_their_name(self):
+        full_menu(self.jody)
         for name, key in (("whats_on_add", "whats_on"), ("history_friends", "history")):
             active = [i["key"] for i in self.nav(name)["items"] if i["active"]]
             self.assertEqual(active, [key], name)

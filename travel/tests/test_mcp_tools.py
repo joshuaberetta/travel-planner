@@ -9,7 +9,7 @@ from django.utils import timezone
 from travel import mcp, overlaps, services
 from travel.models import KnownPerson, KnownPlace, Visibility
 
-from .factories import make_contact, make_place, make_stay, make_user, share
+from .factories import invite_to, make_contact, make_place, make_stay, make_user, share
 
 F = Visibility.FRIENDS
 
@@ -20,6 +20,7 @@ class ToolTests(TestCase):
         d = self.today + timedelta(days=10)
         self.window = {"start": d.isoformat(), "end": (d + timedelta(days=6)).isoformat()}
         self.jody = make_user("jody")
+        invite_to(self.jody, "boards")
         self.eve, self.bob, self.carol = make_user("eve"), make_user("bob"), make_user("carol")
         self.lisbon = make_place("Lisbon", 38.72, -9.14, "PT")
         self.cascais = make_place("Cascais", 38.70, -9.42, "PT")  # ~25 km

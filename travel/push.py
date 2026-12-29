@@ -163,9 +163,18 @@ def is_on(user, endpoint) -> bool:
     return PushSubscription.objects.filter(user=user, endpoint=str(endpoint or "")).exists()
 
 
+def kinds(user) -> dict:
+    """The kinds this person can be told about: claims only if invited to them."""
+    from . import switches
+
+    return {k: v for k, v in KINDS.items() if k != "claims" or switches.on(user, "claims")}
+
+
 def set_kinds(user, on) -> list[str]:
     on = set(on if isinstance(on, (list, tuple, set)) else [])
-    user.profile.push_off = sorted(k for k in KINDS if k not in on)
+    asked, off = kinds(user), set(user.profile.push_off or [])
+    # A kind that wasn't shown keeps what it was.
+    user.profile.push_off = sorted(k for k in KINDS if (k not in on if k in asked else k in off))
     user.profile.save(update_fields=["push_off"])
     return user.profile.push_off
 
@@ -176,7 +185,9 @@ def state(user) -> dict:
     return {
         "key": public_key(),
         "devices": user.push_subscriptions.count(),
-        "kinds": [{"id": k, "label": str(label), "on": k not in off} for k, label in KINDS.items()],
+        "kinds": [
+            {"id": k, "label": str(label), "on": k not in off} for k, label in kinds(user).items()
+        ],
     }
 
 

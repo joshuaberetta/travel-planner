@@ -12,7 +12,7 @@ from travel import mcp, services
 from travel.models_board import Board, BoardChange, Card, Party, Via
 
 from . import pages
-from .factories import make_user
+from .factories import invite_to, make_user
 
 A, G, OWNER = Party.ASSISTANT, Party.GUEST, Party.OWNER
 
@@ -21,6 +21,8 @@ class Base(TestCase):
     def setUp(self):
         cache.clear()
         self.jody, self.lian = make_user("jody"), make_user("lian")
+        invite_to(self.jody, "boards")
+        invite_to(self.lian, "boards")
         self.board, self.token = boards.create(self.jody, "Japan in April", "Ka")
         self.url = reverse("travel:board_link", args=[self.token])
 

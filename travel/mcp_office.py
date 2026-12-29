@@ -9,7 +9,7 @@ carries one out. A person decides on /office/.
 from django.db.models import Sum
 from django.utils import timezone
 
-from . import billing, business, insights, office, testset
+from . import billing, business, insights, office, switches, testset
 from .mcp import INVALID_PARAMS, RpcError, Tool, _schema
 from .models import AgentRun, Proposal, Subscription
 from .pages import url
@@ -54,6 +54,7 @@ def _account(user, arguments: dict, channel: str = "mcp") -> dict:
         "last_signed_in": found.last_login.date().isoformat() if found.last_login else None,
         "plan": billing.plan(found),
         "complimentary": found.profile.complimentary,
+        **({"invited": sorted(switches.invited(found))} if testset.may_run(user) else {}),
         "joined_via": found.profile.joined_via,
         "subscription": {
             "status": sub.status,
@@ -138,8 +139,51 @@ def _test_reset(user, arguments: dict, channel: str = "mcp") -> dict:
         raise RpcError(INVALID_PARAMS, str(exc)) from None
 
 
+def _set_invited(user, arguments: dict, channel: str = "mcp") -> dict:
+    _owner(user)
+    key, yes = str(arguments.get("feature") or ""), arguments.get("on")
+    if key not in switches.INVITED_KEYS or not isinstance(yes, bool):
+        raise RpcError(
+            INVALID_PARAMS,
+            f"feature is one of: {', '.join(switches.INVITED_KEYS)}; on is true or false",
+        )
+    try:
+        found = office.account(arguments.get("who"))
+    except office.ServiceError:
+        raise RpcError(INVALID_PARAMS, "No account by that username or email") from None
+    before = sorted(switches.invited(found))
+    after = sorted({*before, key} if yes else set(before) - {key})
+    out = {"username": found.get_username(), "invited_was": before, "invited": after}
+    if arguments.get("dry_run"):
+        return {"dry_run": True, **out}
+    return {**out, "done": office.invite(user, found, key, yes)}
+
+
 # For the owner alone, on any scope: listed for and answered to nobody else (mcp.py).
 OWNER_TOOLS = [
+    Tool(
+        name="set_invited_feature",
+        title="Invite an account to a feature",
+        description=(
+            "For the site's owner. Some features are open only to accounts the owner invited: "
+            "claims (insurance claims) and boards (handoff boards). Opens one to an account, or "
+            "closes it: its pages and tools are then gone for that person, and nothing of "
+            "theirs is deleted. Only at the owner's word. dry_run says what would change."
+        ),
+        input_schema=_schema(
+            {
+                "who": {"type": "string", "description": "Username or email"},
+                "feature": {"type": "string", "enum": list(switches.INVITED_KEYS)},
+                "on": {"type": "boolean"},
+                "dry_run": {"type": "boolean"},
+            },
+            ("who", "feature", "on"),
+        ),
+        scope="write",
+        read_only=False,
+        idempotent=True,
+        run=_set_invited,
+    ),
     Tool(
         name="list_test_accounts",
         title="Test accounts",

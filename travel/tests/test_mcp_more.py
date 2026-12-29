@@ -17,6 +17,7 @@ from travel.models_group import TripIdea, TripMember, TripStop
 
 from .factories import (
     follow,
+    invite_to,
     make_booking,
     make_contact,
     make_group_trip,
@@ -462,6 +463,8 @@ class TidyTests(Base):
 
     def test_a_board_is_paused_resumed_and_closed_by_its_owner(self):
         board, _token = boards.create(self.maya, "Japan", "Concierge")
+        invite_to(self.maya, "boards")
+        invite_to(self.ines, "boards")
         refused = self.call(self.ines, "set_board_state", board=board.pk, state="paused")
         self.assertTrue(self.failed(refused))
         self.call(self.maya, "set_board_state", board=board.pk, state="paused")

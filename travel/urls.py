@@ -105,6 +105,7 @@ urlpatterns = [
     path("profile/", views.profile, name="profile"),
     path("profile/changes/<int:pk>/undo/", views.change_undo, name="change_undo"),
     path("calendar/<str:token>.ics", views.calendar_feed, name="calendar_feed"),
+    path("profile/menu/", views.menu_switch, name="menu_switch"),
     path("profile/calendar/", views.calendar_settings, name="calendar_settings"),
     path("drafts/", views_drafts.draft_list, name="drafts"),
     path("drafts/<int:pk>/confirm/", views_drafts.draft_confirm, name="draft_confirm"),

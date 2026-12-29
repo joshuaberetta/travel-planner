@@ -22,7 +22,7 @@ from travel.management.commands.push_keys import make
 from travel.models import Booking, Follow, PushSubscription
 
 from . import pages
-from .factories import make_place, make_stay, make_user
+from .factories import invite_to, make_place, make_stay, make_user
 
 PUBLIC, PRIVATE = make()
 KEYS = {"VAPID_PUBLIC_KEY": PUBLIC, "VAPID_PRIVATE_KEY": PRIVATE}
@@ -123,6 +123,7 @@ class PushTests(Base):
             self.assertIsNotNone(PushSubscription.objects.get().last_sent)
 
             self.client.force_login(self.ann)
+            invite_to(self.ann, "claims")
             off = self.post("push_kinds", {"on": ["overlaps", "trips", "nonsense"]}).json()["off"]
             self.assertEqual(off, ["claims", "friends", "people"])
             post.reset_mock()

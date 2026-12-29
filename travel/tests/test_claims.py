@@ -15,7 +15,7 @@ from travel.models import Change
 from travel.models_claims import Claim, ClaimFile
 
 from . import pages
-from .factories import follow, make_user
+from .factories import follow, invite_to, make_user
 
 PDF = b"%PDF-1.4\n% a made-up report\n%%EOF\n"
 JPEG = b"\xff\xd8\xff\xe0" + b"made-up photo of a slip " * 4
@@ -40,6 +40,8 @@ class Base(TestCase):
     def setUp(self):
         self.ana = make_user("ana")
         self.bo = make_user("bo")
+        invite_to(self.ana, "claims")
+        invite_to(self.bo, "claims")
         follow(self.bo, self.ana, level="full")
         claims.save_policy(
             self.ana,
@@ -836,6 +838,7 @@ class ConnectorTests(Base):
 
     def test_the_switch_is_on_the_claims_page_and_off_by_default(self):
         cy = make_user("cy")
+        invite_to(cy, "claims")
         self.assertFalse(cy.profile.claims_connector)
         self.client.force_login(cy)
         self.assertFalse(pages.props(self.client, reverse("travel:claims"))["connector"])
