@@ -14,6 +14,7 @@ class HeadersTests(TestCase):
         for part in ("object-src 'none'", "frame-ancestors 'none'", "form-action 'self'"):
             self.assertIn(part, policy)
         self.assertIn("camera=()", reply["Permissions-Policy"])
+        self.assertIn("microphone=(self)", reply["Permissions-Policy"])  # speaking to the assistant
 
     def test_signing_in_to_a_connector_may_end_at_the_client_s_address(self):
         reply = self.client.get("/o/authorize/")

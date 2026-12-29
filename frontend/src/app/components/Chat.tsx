@@ -6,11 +6,16 @@ import { Icon } from "./Icon";
 import { LogoMark } from "./LogoMark";
 import { Markdown } from "./Markdown";
 import { ask } from "../lib/ask";
+import { canSpeak, useSpeech } from "@/lib/speech";
 import { useShared } from "@/lib/router";
 import type { Assistant, Thing, Turn } from "@/lib/assistant";
 import { locale, t } from "../../i18n";
 
 const LINK = /(https?:\/\/[^\s<>"')\]]+)/g;
+
+const KNOWS = "voice-explained";
+const knows = () => { try { return localStorage.getItem(KNOWS) === "1"; } catch { return false; } };
+const learn = () => { try { localStorage.setItem(KNOWS, "1"); } catch { /* asked again next time */ } };
 
 /** What the person wrote: plain, with links made clickable. */
 function Text({ text }: { text: string }) {
@@ -67,6 +72,14 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
   const [picking, setPicking] = useState(false);
   const { user } = useShared();
   const [add, setAdd] = useState(!!adding?.open);
+  const speech = useSpeech((said) => setText(said.slice(0, 2000)));
+  const [asking, setAsking] = useState(false);  // the line about the sound, before the first time
+  const speaking = speech.state !== "off";
+  const speak = () => {
+    if (speaking) { speech.stop(); return; }
+    if (!knows()) { setAsking(true); return; }
+    speech.start(text);
+  };
   const list = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLButtonElement>(null);
   /** How far the reader was from the end, and with which message on top. */
@@ -132,6 +145,7 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
   const submit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
     if (!text.trim() || busy) return;
+    speech.stop();
     if (await send(text, attached)) { setText(""); setPicked([]); setWithPage(false); setPicking(false); setAdd(false); }
   };
   const pick = async () => {
@@ -252,11 +266,29 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
           <button type="button" className="chat-attach" aria-expanded={picking} aria-label={t("Attach from your plans")} title={t("Attach from your plans")} disabled={closed} onClick={pick}><Icon name="plus" /></button>
           <label className="sr-only" htmlFor={compact ? "dock-text" : "chat-text"}>{t("Your question")}</label>
           <textarea id={compact ? "dock-text" : "chat-text"} ref={box} rows={compact ? 1 : 2} maxLength={2000} value={text} disabled={closed} placeholder={t("Ask about your plans…")}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) void submit(e); }} />
+            onChange={(e) => { speech.stop(); setText(e.target.value); }}
+            onKeyDown={(e) => { if (e.key === "Escape" && speaking) { e.stopPropagation(); speech.cancel(); return; } if (e.key === "Enter" && !e.shiftKey) void submit(e); }} />
+          {user?.voice && canSpeak() && (
+            <button type="button" className={`chat-attach chat-mic${speaking ? " on" : ""}`} disabled={closed} aria-pressed={speaking} onClick={speak}
+              aria-label={speaking ? t("Stop listening") : t("Speak your message")} title={speaking ? t("Stop listening") : t("Speak your message")}><Icon name="mic" /></button>
+          )}
           <button type="submit" className="button" disabled={closed || busy || waiting > 2 || !text.trim()}>{t("Send")}</button>
         </div>
       </form>
+      <div className="chat-voice small" role="status">
+        {speech.state === "starting" && <>{t("Waiting for the microphone…")} <button type="button" className="link" onClick={speech.cancel}>{t("Cancel")}</button></>}
+        {speech.state === "listening" && <>{t("Listening. Nothing is sent until you press Send.")} <button type="button" className="link" onClick={speech.cancel}>{t("Cancel")}</button></>}
+        {speech.trouble === "refused" && t("The microphone is blocked for this site. Allow it in your browser's settings for this page, then try again.")}
+        {speech.trouble === "failed" && t("Listening didn't start here. Your phone's keyboard has a microphone of its own that works in this box.")}
+        {speech.trouble === "silent" && t("I didn't hear anything. Try again, or type.")}
+      </div>
+      {asking && (
+        <div className="card chat-note small">
+          <p>{t("Your browser turns what you say into words. Some browsers send the sound to their maker, such as Apple or Google, to do that. Vagemo never gets the sound, only the words you send.")}</p>
+          <button type="button" className="button small" autoFocus onClick={() => { learn(); setAsking(false); speech.start(text); }}>{t("Start speaking")}</button>{" "}
+          <button type="button" className="link" onClick={() => setAsking(false)}>{t("Not now")}</button>
+        </div>
+      )}
       {by_hand && (add || closed) && (
         <p className="small chat-hand"><span className="muted">{t("Add it yourself")}</span>{by_hand.map((form) => <a key={form.url} href={form.url}>{form.label}</a>)}</p>
       )}

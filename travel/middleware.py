@@ -32,7 +32,7 @@ class Headers:
 
     PERMISSIONS = (
         "accelerometer=(), camera=(), geolocation=(self), gyroscope=(), magnetometer=(), "
-        "microphone=(), payment=(self), usb=(), browsing-topics=()"
+        "microphone=(self), payment=(self), usb=(), browsing-topics=()"
     )
 
     def __init__(self, get_response):

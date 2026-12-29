@@ -920,8 +920,8 @@ msgid "<strong>The assistant in a group trip</strong>, if the organiser has it o
 msgstr "<strong>L’assistant dans un voyage de groupe</strong>, si la personne qui organise l’a activé : il ne répond que lorsque quelqu’un l’appelle par son nom dans le fil. Il lit le programme partagé du voyage et les messages récents des membres qui ont donné leur accord, jamais les projets privés de qui que ce soit, et ces éléments sont envoyés au fournisseur d’IA indiqué ci-dessous. Vous choisissez au moment de rejoindre le voyage et pouvez changer d’avis sur la page du voyage ; sans votre accord, vos messages ne sont pas envoyés. Les changements du programme qu’il propose attendent qu’un membre les approuve."
 
 #: templates/legal/privacy.html
-msgid "<strong>The assistant page</strong>, if you use it: your questions and its answers, kept so the conversation can go on, until you delete the conversation or your account. Each question, with what it looks up in your own plans to answer it, is sent to the AI provider named below to write the answer. It works as you and sees only what you can see."
-msgstr "<strong>La page de l'assistant</strong>, si vous l'utilisez : vos questions et ses réponses, conservées pour que la conversation puisse continuer, jusqu'à ce que vous supprimiez la conversation ou votre compte. Chaque question, avec ce qu'il consulte dans vos propres projets pour y répondre, est envoyée au fournisseur d'IA indiqué ci-dessous pour rédiger la réponse. Il agit en votre nom et ne voit que ce que vous pouvez voir."
+msgid "<strong>The assistant page</strong>, if you use it: your questions and its answers, kept so the conversation can go on, until you delete the conversation or your account. Each question, with what it looks up in your own plans to answer it, is sent to the AI provider named below to write the answer. It works as you and sees only what you can see. If you speak a message instead of typing it, your browser turns the sound into words; some browsers send the sound to their maker, such as Apple or Google, to do that. We never receive the sound, only the words you send."
+msgstr "<strong>La page de l'assistant</strong>, si vous l'utilisez : vos questions et ses réponses, conservées pour que la conversation puisse continuer, jusqu'à ce que vous supprimiez la conversation ou votre compte. Chaque question, avec ce qu'il consulte dans vos propres projets pour y répondre, est envoyée au fournisseur d'IA indiqué ci-dessous pour rédiger la réponse. Il agit en votre nom et ne voit que ce que vous pouvez voir. Si vous dictez un message au lieu de l'écrire, votre navigateur transforme le son en texte ; certains navigateurs envoient pour cela le son à leur éditeur, comme Apple ou Google. Nous ne recevons jamais le son, seulement les mots que vous envoyez."
 
 #: templates/legal/privacy.html
 msgid "<strong>Travel businesses</strong> that register interest: the business name, what it offers and where, website and email, used only to contact you about joining as a provider."
@@ -4677,8 +4677,8 @@ msgid "Last updated: 21 December 2026."
 msgstr "Dernière mise à jour : 21 décembre 2026."
 
 #: templates/legal/privacy.html
-msgid "Last updated: 28 December 2026."
-msgstr "Dernière mise à jour : 28 décembre 2026."
+msgid "Last updated: 29 December 2026."
+msgstr "Dernière mise à jour : 29 décembre 2026."
 
 #: travel/flex.py travel/forms.py
 msgid "Late checkout"
@@ -11128,6 +11128,10 @@ msgstr "reporter d’une semaine"
 #, python-format
 msgid "some time in %(month)s"
 msgstr "courant %(month)s"
+
+#: travel/billing.py
+msgid "speaking to the assistant"
+msgstr "parler à l'assistant"
 
 #: travel/said.py
 msgid "started the group trip"

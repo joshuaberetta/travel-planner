@@ -13,8 +13,8 @@ Plans, each paid monthly or yearly:
   Also a small monthly share of the app's own assistant, for looking things up
   in your plans and changing them: no research, guides or ideas.
 - Plus: also bookings and money, following as many people as you like,
-  starting group trips, the weekly research agent, more of the assistant, and
-  the assistant in your group trips.
+  starting group trips, the weekly research agent, more of the assistant,
+  speaking to it, and the assistant in your group trips.
 - Max: also daily checks and research on demand, and more of the assistant
   (a larger monthly budget, dearer questions, longer conversations).
   Complimentary accounts and staff get Max for free.
@@ -61,6 +61,7 @@ FEATURES = {
     "agent_daily": _l("daily checks and research on demand"),
     "assistant": _l("the assistant"),
     "trip_assistant": _l("the assistant in group trips"),
+    "voice": _l("speaking to the assistant"),
 }
 # The plan each feature needs; Plus unless listed here.
 NEEDS = {"connector": FREE, "assistant": FREE, "agent_daily": MAX}
