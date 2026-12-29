@@ -36,8 +36,8 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { /* not ours */ }
-  if (!data.title) return;
-  event.waitUntil(self.registration.showNotification(data.title, {
+  // Something is always shown: an iPhone drops a site that takes a push and shows nothing.
+  event.waitUntil(self.registration.showNotification(data.title || "{{ site|escapejs }}", {
     body: data.body || "", tag: data.tag || undefined, data: { url: data.url || "/" },
     icon: "{{ icon }}", badge: "{{ icon }}",
   }));

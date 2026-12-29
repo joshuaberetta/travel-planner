@@ -23,6 +23,8 @@ export interface State {
   /** Changes when the page should start afresh, not just get new data. */
   key: string;
   busy: boolean;
+  /** Goes up with each message raised in the browser, so it is shown at once. */
+  notes?: number;
   /** The page wants the full width (maps, timelines): it exports `wide`. */
   wide: boolean;
 }
@@ -156,7 +158,7 @@ export const reload = () => visit(location.href, { replace: true, keepScroll: tr
 let notes: Shared["messages"] = [];
 export function notify(text: string, level = "error") {
   notes = [...notes, { level, text }];
-  emit();
+  set({ notes: (state?.notes ?? 0) + 1 });
 }
 export const takeNotes = () => { const n = notes; notes = []; return n; };
 

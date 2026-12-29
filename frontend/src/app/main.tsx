@@ -10,7 +10,7 @@ import "../styles/explore.css";
 import { Ask } from "./components/Ask";
 import { Layout } from "./layout/Layout";
 import { report, watchErrors } from "./lib/errors";
-import { keepOffline } from "./lib/device";
+import { keepOffline, keepSubscribed } from "./lib/device";
 import { SharedProvider, start, useRouter } from "./lib/router";
 import type { PageData } from "./types";
 import { loadLanguage, t } from "../i18n";
@@ -51,6 +51,7 @@ function App() {
 const page = JSON.parse(document.getElementById("page")!.textContent!) as PageData;
 watchErrors(page.shared.csrf, !!page.shared.user);
 keepOffline(!!page.shared.user);
+if (page.shared.user) void keepSubscribed(page.shared.user.push_key, page.shared.csrf).catch(() => { /* tried again next time */ });
 const catalogues = import.meta.glob("../i18n/locales/*.json", { import: "default" });
 // The words first: pages may use them as soon as they load.
 void loadLanguage(page.shared.language, catalogues).then(() => start(page)).then(() => {

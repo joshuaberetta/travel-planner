@@ -13,6 +13,7 @@ from django.core.cache import cache
 
 MAIL_A_DAY = 30  # to addresses that aren't accounts, per account
 MAIL_TO_ONE_A_DAY = 3  # to the same address, per account
+PUSH_TESTS_AN_HOUR = 6  # "send a test notification", per account
 SEARCHES_AN_HOUR = 300  # place lookups typed in, per account
 
 DAY, HOUR = 86400, 3600
@@ -38,6 +39,10 @@ def mail_allowed(user, email: str) -> bool:
 
 def search_allowed(user) -> bool:
     return not _over(f"search:{user.pk}", SEARCHES_AN_HOUR, HOUR)
+
+
+def push_test_allowed(user) -> bool:
+    return not _over(f"push-test:{user.pk}", PUSH_TESTS_AN_HOUR, HOUR)
 
 
 def no_addresses(text: str) -> str:
