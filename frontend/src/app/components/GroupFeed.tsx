@@ -19,7 +19,7 @@ interface Ask {
 export interface FeedAssistant { available: boolean; on: boolean; agreed: boolean; can_switch: boolean; working: boolean }
 
 export interface Message {
-  id: number; kind: "message" | "change" | "bot"; ask: Ask | null; author: Author | null; mine: boolean; body: string; deleted: boolean; when: string;
+  id: number; kind: "message" | "change" | "bot"; ask: Ask | null; author: Author | null; vee?: boolean; mine: boolean; body: string; deleted: boolean; when: string;
   can_delete: boolean; can_report: boolean; reported: boolean; can_reply: boolean; replies: Message[];
   /** Whether its author is still here with you, and whether here is a trip or a pot. */
   together?: Together;
@@ -140,7 +140,7 @@ export function GroupFeed({ messages, assistant, members, me, to, form }: {
       <ol className="g-stream">
         {messages.map((m) => m.kind === "change" ? (
           <li key={m.id} className="g-change small muted">
-            <span><b>{m.author?.name ?? t("Someone")}</b> {m.body}</span> <span>{m.when}</span>
+            <span>{!m.vee && <><b>{m.author?.name ?? t("Someone")}</b>{" "}</>}{m.body}</span> <span>{m.when}</span>
           </li>
         ) : (
           <li key={m.id} className="g-thread">

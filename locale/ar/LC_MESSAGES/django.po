@@ -1894,7 +1894,7 @@ msgstr "سُئل، لا رد بعد"
 msgid "Asked. We'll get back to you by email."
 msgstr "تم الطلب. سنردّ عليك بالبريد الإلكتروني."
 
-#: travel/nav.py travel/views_assistant.py
+#: travel/views_assistant.py
 msgid "Assistant"
 msgstr "المساعد"
 
@@ -6823,6 +6823,10 @@ msgstr "تمت إعادة «%(title)s»."
 msgid "Qatar"
 msgstr "قطر"
 
+#: travel/views_bucket.py
+msgid "Question deleted."
+msgstr "حُذف السؤال."
+
 #: travel/pages.py
 msgid "Questions for you"
 msgstr "أسئلة لك"
@@ -9678,10 +9682,24 @@ msgstr "فانواتو"
 msgid "Vatican City"
 msgstr "الفاتيكان"
 
+#: travel/said.py
+#, python-format
+msgid "Vee added a task for %(name)s: %(task)s"
+msgstr "أضاف Vee مهمة لـ %(name)s: %(task)s"
+
 #: travel/assistant.py
 #, python-format
 msgid "Vee has used up this month's share and is back on %(date)s."
 msgstr "استهلك Vee حصة هذا الشهر وسيعود في %(date)s."
+
+#: travel/said.py
+#, python-format
+msgid "Vee suggested: %(idea)s"
+msgstr "اقترح Vee: %(idea)s"
+
+#: travel/nav.py
+msgid "Vee, your assistant"
+msgstr "Vee، مساعدك"
 
 #: travel/countries.py
 msgid "Venezuela"

@@ -79,6 +79,7 @@
 .bl-example { border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--card); padding: 0.5rem 0.8rem; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
 .bl-example:hover:not(:disabled) { border-color: var(--accent); }
 .bl-thread { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: 1.4rem; }
+.bl-forget { display: block; margin: -0.3rem 0 0.6rem; margin-inline-start: auto; }
 .bl-said { margin: 0 0 0.6rem; margin-inline-start: auto; width: fit-content; max-width: 85%; padding: 0.5rem 0.8rem; border-radius: var(--radius-m); background: var(--accent-tint); color: var(--ink); white-space: pre-wrap; }
 .bl-options { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.7rem; }
 .bl-options h3 { margin: 0 0 0.3rem; font-size: 1.05rem; }

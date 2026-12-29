@@ -16,6 +16,10 @@ interface Props { thread: Idea[]; assistant: Assistant; urls: { list: string; pr
 export default function Ask({ thread, assistant, urls }: Props) {
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
+  // Once it is in the thread it is gone from the box, so that a second press
+  // doesn't ask, and pay, again.
+  const asked = thread[thread.length - 1]?.id;
+  useEffect(() => { setText(""); }, [asked]);
   const waiting = thread.find((i) => i.status === "pending");
   const examples = [
     t("A motorbike trip somewhere in the world. I have two weeks and about $3,000."),
@@ -51,6 +55,10 @@ export default function Ask({ thread, assistant, urls }: Props) {
         {thread.map((idea) => (
           <li key={idea.id}>
             <p className="bl-said" dir="auto">{idea.text}</p>
+            {idea.status !== "pending" && (
+              <PostButton to="" data={{ do: "delete", id: String(idea.id) }} className="link muted small bl-forget" danger
+                confirm={t("Delete this question and its ideas? Adventures you added from it stay on your list.")}>{t("Delete")}</PostButton>
+            )}
             {idea.status === "pending" && <p className="muted under-way" role="status"><LogoMark working size={22} />{t("Thinking…")}</p>}
             {idea.status === "failed" && <p className="error small">{t("That one didn't come back. Ask again.")}</p>}
             {idea.status === "ok" && (

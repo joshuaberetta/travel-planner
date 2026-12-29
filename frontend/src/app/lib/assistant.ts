@@ -2,7 +2,7 @@
    Questions are answered in the background on the server, so sending posts
    and then the hook polls until the answer is in. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { notify, useShared } from "./router";
+import { notify, nowWorks, useShared } from "./router";
 import { t } from "../../i18n";
 
 export interface Thing { kind: string; id: number; label: string }
@@ -36,6 +36,7 @@ export function useAssistant(first: ChatState | null) {
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(first !== null);
   const reading = useRef(false);
+  const failed = useRef(false);
 
   const call = useCallback(async (path: string, body?: unknown) => {
     const response = await fetch(path, {
@@ -49,8 +50,8 @@ export function useAssistant(first: ChatState | null) {
   }, [csrf]);
   const act = async (path: string, body: unknown, change: (s: ChatState) => ChatState = (s) => s) => {
     setBusy(true);
-    try { const next = await call(path, body) as ChatState; setState((now) => newest(change(now), next)); return true; }
-    catch (e) { notify((e as Error).message); return false; }
+    try { const next = await call(path, body) as ChatState; setState((now) => newest(change(now), next)); if (failed.current) nowWorks(); failed.current = false; return true; }
+    catch (e) { failed.current = true; notify((e as Error).message); return false; }
     finally { setBusy(false); }
   };
   const load = useCallback(async () => {

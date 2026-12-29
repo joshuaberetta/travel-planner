@@ -162,6 +162,8 @@ export function notify(text: string, level = "error") {
   notes = [...notes, { level, text }];
   set({ notes: (state?.notes ?? 0) + 1 });
 }
+/** What failed before has worked now: take the error away. */
+export const nowWorks = () => notify("", "clear");
 export const takeNotes = () => { const n = notes; notes = []; return n; };
 
 /* Tell screen readers a new page is showing, and move focus to it. */

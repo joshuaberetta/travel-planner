@@ -234,6 +234,10 @@ def bucket_ask(request):
                     user, idea, int(request.POST.get("index") or -1)
                 )
                 messages.success(request, _("Added “%(title)s”.") % {"title": adventure.title})
+            elif request.POST.get("do") == "delete":
+                idea = get_object_or_404(bucket_research.thread(user), pk=request.POST.get("id"))
+                bucket_research.forget(user, idea)
+                messages.success(request, _("Question deleted."))
             else:
                 bucket_research.ask(user, request.POST.get("text", ""))
         except (bucket_research.ResearchError, bucket.BucketError, ValueError) as exc:

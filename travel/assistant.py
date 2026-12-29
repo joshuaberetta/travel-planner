@@ -36,7 +36,10 @@ from . import (
     assistant_consent,
     assistant_memory,
     billing,
+    bucket,
     clock,
+    decide,
+    group,
     jobs,
     mcp,
     services,
@@ -267,8 +270,8 @@ def things(user) -> list[dict]:
 
 
 def thing(user, kind: str, pk=None, code: str = "") -> dict | None:
-    """One stay or trip of the person's own, by id or by the code in its
-    link; None if it isn't theirs."""
+    """Something of the person's own, or a group trip they are on, by id or by
+    the code in its link; None if it isn't theirs."""
     by = {"code": code} if code else {"pk": pk}
     if kind == "stay":
         stay = my_stays(user).filter(**by).first()
@@ -276,10 +279,40 @@ def thing(user, kind: str, pk=None, code: str = "") -> dict | None:
     if kind == "trip":
         trip = Trip.objects.filter(owner=user, pot=False, **by).first()
         return _trip_thing(trip) if trip else None
-    return None
+    if kind == "group_trip":
+        trip = Trip.objects.filter(pot=False, **by).first()
+        found = trip and group.can_view(user, trip)
+        return {**_trip_thing(trip), "kind": kind} if found else None
+    rows = {"decision": decide.decisions, "adventure": bucket.mine}.get(kind)
+    row = rows(user).filter(**by).first() if rows else None
+    return {"kind": kind, "id": row.pk, "label": row.title} if row else None
 
 
-ABOUT = {"stay_detail": "stay", "trip_detail": "trip"}
+def _read_thing(user, found: dict) -> str:
+    """An attached thing in full, as the person themselves may see it."""
+    kind, pk = found["kind"], found["id"]
+    if kind == "adventure":
+        from . import mcp_bucket  # it imports the connector, as this does
+
+        row = mcp_bucket._row(bucket.mine(user).get(pk=pk), user)
+        return json.dumps(row, ensure_ascii=False, default=str)
+    if kind == "decision":
+        name, arguments = "get_decision", {"decision": str(pk)}
+    elif kind == "group_trip":
+        name, arguments = "get_group_trip", {"code": Trip.objects.get(pk=pk).code}
+    else:
+        name, arguments = "get_item", {"kind": kind, "id": pk}
+    text, failed = _run_tool(user, name, arguments, CHANNEL)
+    return "" if failed else text
+
+
+ABOUT = {
+    "stay_detail": "stay",
+    "trip_detail": "trip",
+    "decision_detail": "decision",
+    "adventure_detail": "adventure",
+    "group_trip": "group_trip",
+}
 
 
 def about(request) -> dict | None:
@@ -289,7 +322,9 @@ def about(request) -> dict | None:
     kind = ABOUT.get(match.url_name) if match and match.app_name == "travel" else None
     if not kind or not usable(request.user):
         return None
-    return thing(request.user, kind, code=str(match.kwargs.get("pk", "")))
+    return thing(
+        request.user, kind, code=str(match.kwargs.get("code") or match.kwargs.get("pk", ""))
+    )
 
 
 def _attached(user, items) -> tuple[list[dict], str]:
@@ -303,10 +338,8 @@ def _attached(user, items) -> tuple[list[dict], str]:
         found = thing(user, str(item.get("kind")), item["id"])
         if found is None or found in kept:
             continue
-        text, failed = _run_tool(
-            user, "get_item", {"kind": found["kind"], "id": found["id"]}, CHANNEL
-        )
-        if not failed:
+        text = _read_thing(user, found)
+        if text:
             kept.append(found)
             texts.append(text)
     if not texts:

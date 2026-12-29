@@ -121,7 +121,8 @@ Rules:
 - You have no web search here: answer from what you know, and keep to things that are \
 well established. Don't invent operators, prices or events. Their list can research \
 each idea afterwards, with sources.
-- title: how they'd write it on a list, e.g. "Motorbike through the Atlas and the Sahara".
+- title: how they'd write it on a list, e.g. "Motorbike through the Atlas and the Sahara". \
+Name only the place you suggest, nothing that isn't part of the trip.
 - place: the country or region, in English, as one name a map search would find \
 ("Morocco", "Ladakh"). country: its ISO 3166-1 alpha-2 code, or "" if it spans several.
 - why: two or three sentences, under 700 characters, on why it fits what they asked, \
@@ -523,6 +524,16 @@ def _answer(idea: IdeaRequest) -> IdeaRequest:
     idea.save()
     agent.finish(run)
     return idea
+
+
+def forget(user, idea: IdeaRequest) -> None:
+    """Delete a question and its options. Adventures added from it stay, and
+    so does what it cost (AgentRun)."""
+    if idea.user_id != user.pk:
+        raise ResearchError(_("That option isn't there any more."))
+    if idea.status == IdeaRequest.Status.PENDING:
+        raise ResearchError(_("Still thinking about your last one. Give it a moment."))
+    idea.delete()
 
 
 def add_option(user, idea: IdeaRequest, index: int) -> Adventure:

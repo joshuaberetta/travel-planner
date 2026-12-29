@@ -1790,7 +1790,7 @@ msgstr "Contacté, pas encore de réponse"
 msgid "Asked. We'll get back to you by email."
 msgstr "Demande envoyée. Nous vous répondrons par e-mail."
 
-#: travel/nav.py travel/views_assistant.py
+#: travel/views_assistant.py
 msgid "Assistant"
 msgstr "Assistant"
 
@@ -6691,6 +6691,10 @@ msgstr "« %(title)s » a été remis."
 msgid "Qatar"
 msgstr "Qatar"
 
+#: travel/views_bucket.py
+msgid "Question deleted."
+msgstr "Question supprimée."
+
 #: travel/pages.py
 msgid "Questions for you"
 msgstr "Questions pour vous"
@@ -9534,10 +9538,24 @@ msgstr "Vanuatu"
 msgid "Vatican City"
 msgstr "Vatican"
 
+#: travel/said.py
+#, python-format
+msgid "Vee added a task for %(name)s: %(task)s"
+msgstr "Vee a ajouté une tâche pour %(name)s : %(task)s"
+
 #: travel/assistant.py
 #, python-format
 msgid "Vee has used up this month's share and is back on %(date)s."
 msgstr "Vee a utilisé sa part de ce mois et revient le %(date)s."
+
+#: travel/said.py
+#, python-format
+msgid "Vee suggested: %(idea)s"
+msgstr "Vee a suggéré : %(idea)s"
+
+#: travel/nav.py
+msgid "Vee, your assistant"
+msgstr "Vee, votre assistant"
 
 #: travel/countries.py
 msgid "Venezuela"

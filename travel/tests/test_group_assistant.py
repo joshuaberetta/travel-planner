@@ -111,6 +111,16 @@ class ChangeTests(Base):
         )
         idea = TripIdea.objects.get()
         self.assertEqual([m["label"] for m in asked.made], ["Book the car", "Hammam"])
+        # The feed says who added it, and for whom.
+        self.client.force_login(self.cy)
+        page = reverse("travel:group_trip", args=[self.trip.code]) + "?tab=feed"
+        feed = pages.props(self.client, page)["feed"]
+        notes = [m for m in feed["messages"] if m["kind"] == "change"]
+        self.assertEqual(
+            [(m["body"], m["vee"], m["author"]) for m in notes if "Vee" in m["body"]],
+            [("Vee added a task for ann: Book the car", True, None),
+             ("Vee suggested: Hammam", True, None)],
+        )  # fmt: skip
         with self.assertRaises(group.Denied):
             group_assistant.undo(self.cy, asked, 0)
         group_assistant.undo(self.bob, asked, 0)

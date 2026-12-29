@@ -152,7 +152,7 @@ export default function DecisionPage(props: Props) {
 
 const history_ = window.history;
 
-function Focus({ option, verdict, decision, priorities, before, after, ratings, has_nationality, colour }: Props & { option: Option; verdict?: Ranked; colour: string }) {
+function Focus({ option, verdict, decision, priorities, before, after, ratings, has_nationality, research, colour }: Props & { option: Option; verdict?: Ranked; colour: string }) {
   const base = `${decision.url}options/${option.id}/`;
   const open = decision.status === "open" && option.status === "open";
   const [rating, setRating] = useState<number | null>(null);
@@ -263,7 +263,7 @@ function Focus({ option, verdict, decision, priorities, before, after, ratings, 
               })}
             </ul>
           )}
-          <p className="muted small">{t("Your own judgement, or ask your AI assistant to research and rate them through the connector. A rating you set is never overwritten.")}</p>
+          <p className="muted small">{decision.status === "open" && research.available ? <T text="Your own judgement, or let <a>the research on this page</a> rate them, with sources. Your own AI assistant can do it too, through the connector. A rating you set is never overwritten." a={<a href="#research" />} /> : t("Your own judgement, or ask your AI assistant to research and rate them through the connector. A rating you set is never overwritten.")}</p>
         </section>
     </section>
   );

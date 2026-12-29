@@ -40,6 +40,8 @@ SENTENCES = [
     noop("removed the stop %(where)s"),
     noop("added a task: %(task)s"),
     noop("added a task for %(name)s: %(task)s"),
+    noop("Vee added a task for %(name)s: %(task)s"),
+    noop("Vee suggested: %(idea)s"),
     noop("finished: %(task)s"),
     noop("suggested: %(idea)s"),
     noop("added “%(idea)s” to the route"),

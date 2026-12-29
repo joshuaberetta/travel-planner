@@ -332,6 +332,18 @@ class IdeasTests(Base):
         self.client.force_login(self.lian)
         self.assertEqual(self.client.get(idea["state_url"]).status_code, 404)
         self.assertEqual(pages.page(self.client, at)["props"]["thread"], [])
+        gone = {"do": "delete", "id": idea["id"]}
+        self.assertEqual(self.client.post(at, gone).status_code, 404)  # not theirs
+        self.client.force_login(self.jody)
+        # Not while it is being answered: the answer would bring it back.
+        IdeaRequest.objects.update(status="pending")
+        self.client.post(at, gone)
+        self.assertTrue(IdeaRequest.objects.exists())
+        IdeaRequest.objects.update(status="ok")
+        self.client.post(at, gone)
+        self.assertFalse(IdeaRequest.objects.exists())
+        self.assertEqual(Adventure.objects.filter(owner=self.jody).count(), 1)  # it stays
+        self.assertEqual(AgentRun.objects.filter(purpose="ideas").count(), 1)  # so does the cost
 
 
 @override_settings(
