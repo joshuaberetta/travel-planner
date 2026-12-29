@@ -2,6 +2,7 @@
    everyone going there then. */
 import { useEffect } from "react";
 import { Back } from "@/components/bits";
+import { LogoMark } from "@/components/LogoMark";
 import { Form, reload } from "@/lib/router";
 import { t } from "../../../i18n";
 
@@ -47,7 +48,7 @@ export default function Guide({ guide, possible, place, season, other_language, 
         <>
           <h1>{place}</h1>
           <p className="lede">{season}</p>
-          {working ? <p className="card guide-wait">{t("Writing the guide… this page fills in when it is ready. You can leave and come back.")}</p> : (
+          {working ? <p className="card guide-wait under-way" role="status"><LogoMark working size={22} /><span>{t("Writing the guide… this page fills in when it is ready. You can leave and come back.")}</span></p> : (
             <>
               <p>{t("Nobody has asked for this guide yet.")}</p>
               {failed && <p className="error">{failed}</p>}
@@ -87,7 +88,7 @@ export default function Guide({ guide, possible, place, season, other_language, 
             <p className="muted small">
               {t("Written with AI from these sources and checked on {date}. It can be wrong or out of date: check opening hours, prices and entry rules on the official pages.", { date: guide.checked })}
             </p>
-            {working ? <p className="muted small">{t("Writing a new version…")}</p>
+            {working ? <p className="muted small under-way" role="status"><LogoMark working size={20} />{t("Writing a new version…")}</p>
               : (guide.stale || other_language) && ask(other_language ? t("Write it in my language") : t("Write a fresh version"))}
             {failed && !working && <p className="error small">{failed}</p>}
             <p className="small"><a href={urls.shelf}>{t("All your guides")}</a></p>

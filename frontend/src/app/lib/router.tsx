@@ -23,6 +23,8 @@ export interface State {
   /** Changes when the page should start afresh, not just get new data. */
   key: string;
   busy: boolean;
+  /** On the way to another page, not saving something. */
+  going?: boolean;
   /** Goes up with each message raised in the browser, so it is shown at once. */
   notes?: number;
   /** The page wants the full width (maps, timelines): it exports `wide`. */
@@ -102,7 +104,7 @@ export async function visit(href: string, options: VisitOptions = {}, back?: { s
   request?.abort();
   const mine = (request = new AbortController());
   if (!back) history.replaceState({ ...history.state, scroll: scrollY }, "");
-  set({ busy: true });
+  set({ busy: true, going: method === "get" && !options.keepScroll });
   let response: Response;
   try {
     response = await fetch(url, {
@@ -114,7 +116,7 @@ export async function visit(href: string, options: VisitOptions = {}, back?: { s
     });
   } catch (err) {
     if ((err as Error).name === "AbortError") return;
-    set({ busy: false });
+    set({ busy: false, going: false });
     notify(t("Couldn't reach the server. Check your connection and try again."));
     return;
   }
@@ -122,7 +124,7 @@ export async function visit(href: string, options: VisitOptions = {}, back?: { s
   if (!response.headers.get("X-Page")) {
     // Not one of our pages: sign-in, an error page, a file. Let the browser show it.
     if (method === "get" || response.redirected) { location.assign(response.url); return; }
-    set({ busy: false });
+    set({ busy: false, going: false });
     notify(response.status === 403
       ? t("That didn't go through. Reload the page and try again.")
       : t("Something went wrong on our side. It has been logged."));
@@ -140,7 +142,7 @@ export async function visit(href: string, options: VisitOptions = {}, back?: { s
   if (back) { /* the browser has already moved */ }
   else if (options.replace || same) history.replaceState({ scroll: options.keepScroll ? scrollY : 0 }, "", target);
   else history.pushState({ scroll: 0 }, "", target);
-  state = { page, ...found, key: keyFor(page), busy: false };
+  state = { page, ...found, key: keyFor(page), busy: false, going: false };
   emit();
   document.title = page.title ? `${page.title} · ${page.shared.site.name}` : page.shared.site.name;
   requestAnimationFrame(() => {

@@ -84,7 +84,6 @@
 .bl-options h3 { margin: 0 0 0.3rem; font-size: 1.05rem; }
 .bl-options .card { display: grid; gap: 0.45rem; justify-items: start; }
 .bl-options p { margin: 0; }
-.bl-thinking { display: flex; align-items: center; gap: 0.4rem; }
 .bl-askform textarea { width: 100%; }
 
 /* The invite link (pages/bucket/Adventure.tsx, InviteLink) */

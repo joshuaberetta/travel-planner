@@ -71,7 +71,7 @@ class PageTests(TestCase):
     def test_first_load_is_html_with_the_page_inside(self):
         make_stay(self.jody.person, make_place("Lisbon"), title="</script><b>x")
         response = self.client.get(reverse("travel:stay_list"))
-        self.assertContains(response, '<div id="root"></div>')
+        self.assertContains(response, '<div id="root"><div class="opening" aria-hidden="true">')
         self.assertContains(response, '<script id="page" type="application/json">')
         # What people type can't close the script tag and run.
         self.assertNotContains(response, "</script><b>x")

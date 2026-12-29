@@ -8,6 +8,7 @@ import { notify } from "@/lib/router";
 import { drawCard, SIZES, type CardSpec, type Size } from "@/lib/sharecard";
 import { loadWorld } from "@/lib/world";
 import grainUrl from "../../assets/grain.png";
+import { LogoMark } from "./LogoMark";
 import { t } from "../../i18n";
 import "../../styles/share.css";
 
@@ -110,6 +111,7 @@ export function ShareCard({ build, choices, filename, label, note, children }: P
           </div>
           <div className={`share-view ${size}`} aria-busy={!ready}>
             {open && <canvas ref={canvas} role="img" aria-label={t("The picture to share")} />}
+            {open && !ready && !failed && <div className="map-wait"><LogoMark working late size={40} /></div>}
             {failed && <p className="muted">{t("The picture couldn't be made. Try again in a moment.")}</p>}
           </div>
           <div className="share-go">

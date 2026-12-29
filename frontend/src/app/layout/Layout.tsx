@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { Logo } from "../../logo";
+import { HeaderMark } from "../components/LogoMark";
 import { here } from "../components/bits";
 import { DevicePrompt } from "../components/Device";
 import { Icon } from "../components/Icon";
@@ -51,6 +51,18 @@ function Progress() {
     return () => clearTimeout(timer);
   }, [busy]);
   return <div className={`progress${show ? " on" : ""}`} aria-hidden="true" />;
+}
+
+/** The header's logo moves too when a page takes long to come. */
+function Mark() {
+  const { going } = useRouter();
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!going) { setSlow(false); return; }
+    const timer = setTimeout(() => setSlow(true), 600);
+    return () => clearTimeout(timer);
+  }, [going]);
+  return <HeaderMark working={slow} />;
 }
 
 function Messages() {
@@ -194,14 +206,14 @@ function Menu() {
     <>
       <a className="skip" href="#main">{t("Skip to content")}</a>
       <header className="phonebar">
-        <a className="brand" href="/"><Logo />{shared.site.name}</a>
+        <a className="brand" href="/"><Mark />{shared.site.name}</a>
         <a href="/profile/" aria-label={t("Your profile")}><Avatar user={user} /></a>
       </header>
 
       <aside className="sidebar" id="sidebar" aria-label={t("Menu")} tabIndex={-1} ref={side}>
         <div className="side-head">
           <a className="brand" href="/" aria-label={shared.site.name}>
-            <Logo /><span className="word">{shared.site.name}</span>
+            <Mark /><span className="word">{shared.site.name}</span>
           </a>
           <button type="button" className="side-toggle" aria-controls="sidebar" aria-expanded={!small}
             aria-label={small ? t("Expand menu") : t("Collapse menu")} onClick={fold}><Icon name="panel" /></button>
@@ -280,7 +292,7 @@ function TopBar() {
   const { site } = useShared();
   return (
     <header className="topbar">
-      <a className="brand" href="/" data-native><Logo />{site.name}</a>
+      <a className="brand" href="/" data-native><Mark />{site.name}</a>
       <nav className="nav-public">
         <LanguagePicker />
         <button type="button" className="theme-button" aria-label={t("Switch between light, sepia and dark")} onClick={toggleTheme}>

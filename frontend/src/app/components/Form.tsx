@@ -4,6 +4,7 @@ import { CurrencySelect } from "./CurrencySelect";
 import { FEW, PeopleField } from "./PeopleField";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { FieldData, FormData_ } from "../types";
+import { LogoMark } from "./LogoMark";
 import { T, t } from "../../i18n";
 
 export type DjangoForm = FormData_ & { place?: { display: string; required: boolean } };
@@ -234,7 +235,7 @@ export function PlacePicker({ form, label = t("Place") }: { form: DjangoForm; la
               if (ev.key === "Enter") { ev.preventDefault(); if (results?.[0]) pick(results[0]); }
             }} />
           <div className="place-results" id={`${id}-results`} aria-live="polite">
-            {state === "searching" && !results && <p className="muted small">{t("Searching…")}</p>}
+            {state === "searching" && !results && <p className="muted small under-way"><LogoMark working late size={18} />{t("Searching…")}</p>}
             {state === "failed" && <p className="error small">{t("The search didn't answer. Try again in a moment.")}</p>}
             {results && results.length > 0 && (
               <ul role="listbox">

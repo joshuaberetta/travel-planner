@@ -15,8 +15,9 @@
   {% app_scripts %}
 </head>
 <body{% if page.shared.user %} class="app"{% endif %}>
-  <div id="root"></div>
-  <noscript><main class="container"><h1>{% blocktranslate with site=page.shared.site.name %}{{ site }} needs JavaScript{% endblocktranslate %}</h1><p>{% translate "Please turn it on in your browser and reload." %}</p></main></noscript>
+  {# The first page replaces it: the logo, once opening takes long enough to notice. Drawn as in LogoMark.tsx. #}
+  <div id="root"><div class="opening" aria-hidden="true"><svg class="logo moving" viewBox="0 0 64 64"><rect x="3" y="3" width="58" height="58" rx="12" fill="none" stroke="currentColor" stroke-width="4"/><path class="dot-1" d="M17 46C19 26 34 17 47 21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 99" stroke-dashoffset="-9"/><path class="dot-2" d="M17 46C19 26 34 17 47 21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 99" stroke-dashoffset="-18"/><path class="dot-3" d="M17 46C19 26 34 17 47 21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 99" stroke-dashoffset="-27"/><path class="dot-4" d="M17 46C19 26 34 17 47 21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 99" stroke-dashoffset="-36"/><circle cx="17" cy="46" r="5" fill="currentColor"/><circle class="there" cx="47" cy="21" r="5.5" fill="var(--accent, #a3311f)"/></svg></div></div>
+  <noscript><style>.opening { display: none; }</style><main class="container"><h1>{% blocktranslate with site=page.shared.site.name %}{{ site }} needs JavaScript{% endblocktranslate %}</h1><p>{% translate "Please turn it on in your browser and reload." %}</p></main></noscript>
   {{ page|json_script:"page" }}
 </body>
 </html>
