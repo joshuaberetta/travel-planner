@@ -127,8 +127,8 @@ class RoleTests(Base):
         }
         want = {
             "organiser": {"trip": 200, "people": 200, "me": 200, "stop": 200, "task": 200},
-            "member": {"trip": 200, "people": 200, "me": 200, "stop": 403, "task": 403},
-            "viewer": {"trip": 200, "people": 200, "me": 200, "stop": 403, "task": 403},
+            "member": {"trip": 200, "people": 200, "me": 200, "stop": 302, "task": 302},
+            "viewer": {"trip": 200, "people": 200, "me": 200, "stop": 302, "task": 302},
         }
         for who in ROLES:
             self.client.force_login(self.people[who])
@@ -448,7 +448,12 @@ class ActionMatrixTests(Base):
             self.assertEqual(pages.post_page(self.client, task_url, data).status_code, want, who)
         # Another member, who didn't add them, can't.
         self.client.force_login(self.tomas)
-        self.assertEqual(self.client.get(stop_url).status_code, 403)
+        got = self.client.get(stop_url, follow=True)
+        self.assertEqual(
+            got.request["PATH_INFO"],
+            reverse("travel:group_stop", args=[self.trip.code, self.stop.pk]),
+        )
+        self.assertContains(got, "can change this")
         self.assertEqual(
             pages.post_page(self.client, task_url, {"task-title": "x"}).status_code, 403
         )

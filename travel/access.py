@@ -229,6 +229,21 @@ def level_for(user, obj, g: Grants | None = None) -> Level:
     return g.event_level(owner, obj.pk, stay_level, obj.visibility, obj.trip_id)
 
 
+def event_viewers(event) -> list[tuple[Follow, Level]]:
+    """Every follower an event opens for, and how much of it each sees: the
+    same rules as `level_for`, asked from the owner's side."""
+    owner = event.person.user_id
+    if owner is None:  # a contact's plans are their keeper's alone
+        return []
+    follows = Follow.objects.filter(followed_id=owner, status=Follow.Status.APPROVED)
+    out = []
+    for follow in follows.select_related("follower__person").order_by("follower__person__name"):
+        level = level_for(follow.follower, event)
+        if level >= Level.DETAILS:
+            out.append((follow, level))
+    return out
+
+
 def with_levels(user, items, g: Grants | None = None):
     """Attach `.level` to each stay or event, for templates and serializers.
     Returns a list."""

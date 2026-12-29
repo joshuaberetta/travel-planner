@@ -98,7 +98,7 @@ export default function Dashboard({ home, year, has_money, todo, todo_count, on,
       {actions.length ? (
         <ul className="actions-list">
           {actions.map((a) => (
-            <li key={a.url + a.text} className={`card action action-${a.kind}`}>
+            <li key={a.url + a.text} data-opens={a.url} className={`card action action-${a.kind}`}>
               <a href={a.url}>{a.text}</a>
               {a.amount && <span className="amount">{a.amount}</span>}
               {a.offer && <a className="partner small" href={a.offer.url} target="_blank" rel="noopener sponsored">{a.offer.text}<span className="muted"> · {t("partner link")}</span></a>}

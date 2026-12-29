@@ -67,11 +67,20 @@ export async function start(page: PageData) {
 function onClick(ev: MouseEvent) {
   if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
   const a = (ev.target as Element).closest?.("a[href]") as HTMLAnchorElement | null;
+  if (!a) return openRow(ev.target as Element);
   if (!a || a.target || a.hasAttribute("download") || a.dataset.native !== undefined) return;
   if (a.origin !== location.origin || NATIVE.test(a.pathname)) return;
   if (a.pathname === location.pathname && a.search === location.search && a.hash) return; // a jump within the page
   ev.preventDefault();
   void visit(a.href);
+}
+/* A card or a row with data-opens opens that page from anywhere on it, except
+   its own links, buttons, boxes to tick and folds, and while text is being
+   selected. Its title stays a link, for the keyboard and screen readers. */
+function openRow(target: Element) {
+  const row = target.closest?.<HTMLElement>("[data-opens]");
+  const own = target.closest?.("button, input, select, textarea, label, details, dialog, [role=button], [data-opens]");
+  if (row && own === row && !getSelection()?.toString()) void visit(row.dataset.opens!);
 }
 /* Pages Django renders itself, and files. */
 const NATIVE = /^\/(accounts|admin|o|static|calendar|mcp)\b|\.(ics|json)$/;

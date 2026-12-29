@@ -442,7 +442,7 @@ def contact_create(request):
             _("Added %(name)s. Say where they're based below, or add stays for them.")
             % {"name": contact.name},
         )
-        return redirect("travel:known_edit", person_pk=contact.pk)
+        return redirect(url("known_edit", contact.pk) + "?new=1")
     return _contact_page(request, form, None)
 
 

@@ -144,7 +144,7 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
           {events.length ? (
             <ul className="events">
               {events.map((e) => (
-                <li key={e.id}>
+                <li key={e.id} data-opens={e.url}>
                   <span className={`pill cat-${e.category}`}>{e.category_label}</span>{" "}
                   <strong><a href={e.url}>{e.title}</a></strong>{" "}
                   <span className="muted">{e.dates}{e.place && ` · ${e.place}`}</span>{e.link && <> · <Out href={e.link}>{t("Website")}</Out></>}

@@ -833,6 +833,12 @@ def event_detail(user, pk) -> dict:
         from . import wallet  # here: it reads what the pages say, which import this module
 
         data |= wallet.for_connector("event", event.code)
+    if event.level == access.Level.OWNER:
+        # Who the event really opens for, whatever its own visibility says.
+        data["seen_by"] = [
+            {"name": f.follower.person.name, "level": level.name.lower()}
+            for f, level in access.event_viewers(event)
+        ]
     return data
 
 

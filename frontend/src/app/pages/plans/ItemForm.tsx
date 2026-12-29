@@ -20,6 +20,7 @@ export default function ItemForm({ kind, heading, form, groups, group_levels, ca
   const f = form.fields;
   const editing = Boolean(f.start_date?.value);
   const [who, setWho] = useState(String(f.person?.value ?? ""));
+  const [stay, setStay] = useState(String(f.stay?.value ?? ""));
   const others = (f.companions?.choices ?? []).filter(([id]) => id !== who);
   return (
     <>
@@ -51,8 +52,10 @@ export default function ItemForm({ kind, heading, form, groups, group_levels, ca
         ) : (
           <>
             <Fields form={form} names={["title", "person"]} />
-            <Field field={f.stay} />
-            <Fields form={form} names={["start_date", "end_date", "date_precision", "category", "visibility"]} />
+            <div onChange={(ev) => setStay((ev.target as unknown as HTMLSelectElement).value)}><Field field={f.stay} /></div>
+            <Fields form={form} names={["start_date", "end_date", "date_precision", "category"]} />
+            {/* Inside a stay the stay decides who sees it: no choice to offer here. */}
+            {stay ? <Field field={{ ...f.visibility, type: "hidden" }} /> : <Field field={f.visibility} label={t("Who sees this")} />}
             <PlacePicker form={form} label={t("Place (if different from the stay)")} />
             <Field field={f.link} />
             {hasChoices(form, "trip", 2) && <Field field={f.trip} />}

@@ -82,7 +82,7 @@ export default function Trip({ trip, urls, legs, steps, travel_after, travel_alo
                 {leg.gap_before > 0 && <li className="gap muted small">{tn("{n} day with nothing planned", "{n} days with nothing planned", leg.gap_before)}</li>}
                 {leg.overlap_before && <li className="gap error small">{t("Overlaps the stay before")}</li>}
                 <TravelDays days={leg.travel_before} />
-                <li className="card leg">
+                <li className="card leg" data-opens={leg.url}>
                   <div>
                     <strong><a href={leg.url}>{leg.label}</a></strong>{" "}
                     <span className="muted">{leg.dates}{leg.nights !== null && ` · ${tn("{n} night", "{n} nights", leg.nights)}`}</span>
@@ -91,7 +91,7 @@ export default function Trip({ trip, urls, legs, steps, travel_after, travel_alo
                   {leg.plans.length > 0 && (
                     <ul className="plans small">
                       {leg.plans.map((p) => (
-                        <li key={p.id}>
+                        <li key={p.id} data-opens={p.url}>
                           <span aria-hidden="true">{p.icon}</span>{" "}
                           <span className="muted">{p.day}, {p.when}</span>{" "}
                           <a href={p.url}>{p.name}</a>
@@ -105,7 +105,7 @@ export default function Trip({ trip, urls, legs, steps, travel_after, travel_alo
                   {leg.events.length > 0 && (
                     <ul className="events small">
                       {leg.events.map((e) => (
-                        <li key={e.id}><span className={`pill cat-${e.category}`}>{e.category_label}</span> <a href={e.url}>{e.title}</a> <span className="muted">{e.dates}</span></li>
+                        <li key={e.id} data-opens={e.url}><span className={`pill cat-${e.category}`}>{e.category_label}</span> <a href={e.url}>{e.title}</a> <span className="muted">{e.dates}</span></li>
                       ))}
                     </ul>
                   )}
@@ -128,7 +128,7 @@ export default function Trip({ trip, urls, legs, steps, travel_after, travel_alo
           <h2>{t("Events on their own")}</h2>
           <ul className="events">
             {loose_events.map((e) => (
-              <li key={e.id}>
+              <li key={e.id} data-opens={e.url}>
                 <span className={`pill cat-${e.category}`}>{e.category_label}</span> <a href={e.url}>{e.title}</a>{" "}
                 <span className="muted">{e.dates}{e.place && ` · ${e.place}`}</span>
               </li>

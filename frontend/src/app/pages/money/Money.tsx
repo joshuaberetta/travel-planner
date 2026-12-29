@@ -218,7 +218,7 @@ export default function Money(p: Props) {
               <ul className="named-list">
                 {p.lent.open.map((l) => (
                   <li key={l.id}>
-                    <div className="card named-budget">
+                    <div className="card named-budget" data-opens={l.url}>
                       <div className="budget-head">
                         <span className="budget-name"><a href={l.url}>{l.to}</a></span>
                         <span className="budget-left"><strong>{l.left}</strong> {t("owed to you")}</span>
@@ -328,7 +328,7 @@ export default function Money(p: Props) {
               </thead>
               <tbody>
                 {p.rows.map((r) => (
-                  <tr key={r.key} className={r.converted ? undefined : "muted"} data-kind={r.kind}>
+                  <tr key={r.key} data-opens={r.url ?? undefined} className={r.converted ? undefined : "muted"} data-kind={r.kind}>
                     <td className="nowrap">{r.date}</td>
                     <td>
                       {r.url ? <a href={r.url}>{r.description}</a> : r.description}

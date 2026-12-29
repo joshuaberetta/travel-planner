@@ -510,9 +510,17 @@ def group_cost_edit(request, code, pk):
     trip = _trip(request, code)
     cost = _cost(trip, pk)
     user = request.user
-    if cost.is_payment or not costs.can_change(user, cost):
-        raise PermissionDenied(_("Only the person who added it, or an organiser, can change it."))
     back = url("group_cost", trip.code, cost.pk)
+    if cost.is_payment or not costs.can_change(user, cost):
+        if request.method == "POST":
+            raise PermissionDenied
+        messages.info(
+            request,
+            _("A payment can't be changed.")
+            if cost.is_payment
+            else _("Only whoever added it, or an organiser, can change this."),
+        )
+        return redirect(back)
     here = url("group_cost_edit", trip.code, cost.pk)
     form, errors, status = None, [], 200
     if request.method == "POST":

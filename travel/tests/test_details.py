@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from travel import costs, findings, loans, mcp, services
+from travel import access, costs, findings, loans, mcp, pots, services
 from travel.models import Event, Expense, Finding, KnownPerson, KnownPlace, Person
 from travel.models_group import TripTask
 
@@ -405,3 +405,165 @@ class ConnectorTests(Base):
         self.opens(sam["url"])
         self.booking()
         self.opens(self.call("list_bookings")["bookings"][0]["url"])
+
+
+class FollowUpTests(Base):
+    """What trying the pages with several accounts showed."""
+
+    def cost(self, trip, **more):
+        everyone = costs.people(trip)
+        return costs.save_cost(
+            self.ana,
+            trip,
+            {
+                "description": "Clay",
+                "amount": Decimal("30"),
+                "currency": "EUR",
+                "date": date(2026, 12, 20),
+                "category": "other",
+                "paid_by": everyone[0].pk,
+                "split": "equal",
+                "parts": {m.pk: None for m in everyone},
+                **more,
+            },
+        )
+
+    def event(self, **more):
+        day = self.stay.start_date
+        return Event.objects.create(
+            **{
+                "person": self.ana.person,
+                "stay": self.stay,
+                "title": "Tile fair",
+                "start_date": day,
+                "end_date": day,
+                "notes": NOTE,
+                **more,
+            }
+        )
+
+    def test_an_event_says_who_really_sees_it(self):
+        inside = self.event()  # left at "Only me", in a stay followers see
+        alone = self.event(stay=None)
+        share(self.ana, self.bo, "full")
+        share(self.ana, self.kit, "details")
+        data = self.see(self.ana, self.url("event_detail", inside.code))
+        self.assertEqual(self.facts(data)["Who sees this"], ["bo, with your notes", "kit"])
+        self.assertFalse(data["only_you"])
+        self.assertNotIn(
+            "Who sees this",
+            self.facts(self.see(self.bo, self.url("event_detail", inside.code))),
+        )
+        data = self.see(self.ana, self.url("event_detail", alone.code))
+        self.assertEqual(self.facts(data)["Who sees this"], ["Only you"])
+        self.assertTrue(data["only_you"])
+        self.stay.visibility = "private"
+        self.stay.save()
+        data = self.see(self.ana, self.url("event_detail", inside.code))
+        self.assertTrue(data["only_you"])
+        self.assertIsNone(self.see(self.bo, self.url("event_detail", inside.code)))
+
+    def test_those_named_are_those_it_opens_for(self):
+        event = self.event()
+        lia = make_user("lia")
+        for user, level in ((self.bo, "full"), (self.kit, "location"), (lia, "details")):
+            share(self.ana, user, level)
+        named = {f.follower_id for f, _level in access.event_viewers(event)}
+        for user in (self.bo, self.kit, lia):
+            opens = self.see(user, self.url("event_detail", event.code)) is not None
+            self.assertEqual(opens, user.pk in named, user)
+
+    def test_the_connector_says_who_sees_an_event(self):
+        event = self.event()
+        share(self.ana, self.bo, "full")
+        got = self.call("get_item", kind="event", id=event.pk)
+        self.assertEqual(got["seen_by"], [{"name": self.bo.person.name, "level": "full"}])
+        theirs = services.event_detail(self.bo, event.pk)
+        self.assertNotIn("seen_by", theirs)
+
+    def test_whoever_has_a_task_ticks_it_off_on_its_page(self):
+        trip = make_group_trip(self.ana, "Tiles together", members=[self.bo])
+        task = TripTask.objects.create(
+            trip=trip, title="Find a kiln", created_by=self.ana, assignee=self.bo
+        )
+        here = self.url("group_task", trip.code, task.pk)
+        data = self.see(self.bo, here)
+        self.assertIsNone(data["edit"])
+        self.assertIsNone(data["delete"])
+        (tick,) = data["actions"]
+        got = self.client.post(tick["post"], {**tick["data"], "next": tick["next"]})
+        self.assertRedirects(got, here)
+        data = self.see(self.bo, here)
+        self.assertEqual(data["pills"], ["Done"])
+        self.assertEqual(data["actions"][0]["label"], "Not done after all")
+
+    def test_delete_works_from_each_page_that_can_be_changed(self):
+        trip = make_group_trip(self.ana, "Tiles together", members=[self.bo])
+        stop = make_stop(trip, make_place("Porto", 41.15, -8.61, "PT"))
+        cost = self.cost(trip)
+        loan = loans.save(
+            self.ana, to="Kiln club", amount="50", currency="EUR", day="2026-12-01", note=""
+        )
+        for page in (
+            self.url("group_stop", trip.code, stop.pk),
+            self.url("group_cost", trip.code, cost.pk),
+            self.url("loan_detail", loan.code),
+        ):
+            with self.subTest(page):
+                gone = self.see(self.ana, page)["delete"]
+                got = self.client.post(gone["url"], {**gone["data"], "next": gone["next"]})
+                self.assertEqual(got.status_code, 302)
+                self.assertIsNone(self.see(self.ana, page))
+
+    def test_a_pot_cost_says_what_it_counts_as_and_opens_from_money(self):
+        pot = pots.create(self.ana, "Flat")
+        pot.pot_currency = "EUR"
+        pot.save()
+        cost = self.cost(pot, currency="GBP", charged=(Decimal("36"), "EUR"))
+        page = self.url("group_cost", pot.code, cost.pk)
+        self.assertIn("36.00 EUR", self.facts(self.see(self.ana, page))["In the pot"])
+        rows = pages.props(self.client, self.url("money") + "?year=2026")["rows"]
+        self.assertEqual([r["url"] for r in rows], [page])
+
+    def test_a_new_contact_leads_to_their_page(self):
+        got = self.client.post(self.url("contact_create"), {"name": "Sam", "colour": "#1f6f8b"})
+        sam = Person.objects.get(name="Sam")
+        self.assertIn("?new=1", got["Location"])
+        data = pages.props(self.client, got["Location"])
+        self.assertTrue(data["new"])
+        self.assertEqual(data["back"], self.url("person_detail", sam.code))
+        got = self.client.post(
+            got["Location"],
+            {
+                "add_place": "1",
+                "kp-scope": "city",
+                "kp-place_name": "Porto",
+                "kp-place_city": "Porto",
+                "kp-place_country": "PT",
+                "kp-place_lat": "41.15",
+                "kp-place_lng": "-8.61",
+            },
+        )
+        self.assertRedirects(got, self.url("person_detail", sam.code))
+
+    def test_late_check_out_has_its_zone_and_the_source_shows(self):
+        b = self.booking(
+            kind="lodging",
+            late_checkout="yes",
+            late_checkout_time="14:00",
+            source="A forwarded email",
+        )
+        facts = self.facts(self.see(self.ana, self.url("booking_detail", b.code)))
+        self.assertIn("until 14:00 WET", " ".join(facts["Arriving and leaving"]))
+        self.assertEqual(facts["Where it comes from"], "A forwarded email")
+        share(self.ana, self.bo, "full")
+        theirs = self.facts(self.see(self.bo, self.url("booking_detail", b.code)))
+        self.assertNotIn("Where it comes from", theirs)
+
+    def test_sums_read_one_way_in_arabic(self):
+        self.ana.profile.language = "ar"
+        self.ana.profile.save()
+        e = self.expense()
+        data = self.see(self.ana, self.url("expense_detail", e.code))
+        big = next(f["value"] for f in data["facts"] if f["kind"] == "big")
+        self.assertEqual(big, "\u200f60.00 EUR")

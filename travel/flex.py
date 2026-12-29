@@ -11,6 +11,7 @@ from django.db import models
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
+from .dates import write
 from .language import amount
 
 CLOCK = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
@@ -111,6 +112,12 @@ def values(obj) -> dict:
     return out
 
 
+def _zoned(obj, time: str, late: bool) -> str:
+    """The time with the zone it is on: a booking's own, at that end of it."""
+    at = (getattr(obj, "local_end", None) if late else None) or getattr(obj, "local_start", None)
+    return f"{time} {write(at, 'T')}" if at else str(time)
+
+
 def lines(obj, currency: str = "", fees: bool = True) -> list[str]:
     """Both as sentences: "Early check-in: yes, from 12:00, 20 EUR". Without
     `fees` for someone else's booking: what it cost stays the owner's."""
@@ -123,7 +130,8 @@ def lines(obj, currency: str = "", fees: bool = True) -> list[str]:
         said = str(Answer(answer).label).lower() if answer else _("not asked yet")
         bits = [said]
         if time:
-            bits.append(when % {"time": time})
+            at = _zoned(obj, time, late=part == "late_checkout")
+            bits.append(when % {"time": at})
         if fees and fee is not None:
             bits.append(
                 _("free")

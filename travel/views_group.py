@@ -16,7 +16,6 @@ from django.http import Http404
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_http_methods
 
 from . import (
@@ -25,6 +24,7 @@ from . import (
     forms_json,
     group,
     group_assistant,
+    pagedata_detail,
     pagedata_group,
     pots,
     services,
@@ -463,10 +463,13 @@ def group_people(request, code):
     )
 
 
-REMOVE = {
-    "stop": _l("Remove this stop for everyone?"),
-    "task": _l("Remove this task for everyone?"),
-}
+def _cannot_change(request, page: str):
+    """An edit link opened by someone on the trip who may only read the item:
+    the item's own page, saying who can change it."""
+    if request.method == "POST":
+        raise PermissionDenied
+    messages.info(request, _("Only whoever added it, or an organiser, can change this."))
+    return redirect(page)
 
 
 def _item_form(request, trip, form, heading, kind, item, save):
@@ -486,7 +489,7 @@ def _item_form(request, trip, form, heading, kind, item, save):
                 "to": url("group_trip", trip.code),
                 "do": f"{kind}_delete",
                 "id": item.pk,
-                "ask": REMOVE[kind],
+                "ask": str(pagedata_detail.REMOVE[kind]),
             },
         },
         title=heading,
@@ -501,7 +504,7 @@ def stop_edit(request, code, pk):
     stop = _one(TripStop, trip, pk)
     stop.trip = trip
     if not group.can_change_stop(request.user, stop):
-        raise PermissionDenied
+        return _cannot_change(request, url("group_stop", trip.code, stop.pk))
     form = StopForm(request.POST or None, instance=stop, trip=trip)
     return _item_form(
         request,
@@ -521,7 +524,7 @@ def task_edit(request, code, pk):
     task = _one(TripTask, trip, pk)
     task.trip = trip
     if not group.can_change_task(request.user, task):
-        raise PermissionDenied
+        return _cannot_change(request, url("group_task", trip.code, task.pk))
     form = TaskForm(request.POST or None, instance=task, trip=trip)
     return _item_form(request, trip, form, _("Edit the task"), "task", task, group.save_task)
 

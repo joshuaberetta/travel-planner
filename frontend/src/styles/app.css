@@ -878,3 +878,6 @@ dialog.ask::backdrop { background: rgb(20 16 10 / .55); }
 .ask-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; margin-top: 0.5rem; }
 .ask-buttons .button { white-space: normal; }
 @media (max-width: 480px) { .ask-buttons .button { flex: 1 1 auto; } }
+/* A card or a row that opens its item's page from anywhere on it (lib/router.tsx). */
+[data-opens] { cursor: pointer; }
+[data-opens] :is(details, label) { cursor: auto; }
