@@ -36,6 +36,7 @@ from . import (
     assistant_consent,
     assistant_memory,
     billing,
+    clock,
     jobs,
     mcp,
     services,
@@ -68,6 +69,21 @@ MONEY_READS = ("list_bookings", "get_budget", "get_group_costs")
 WRITES = ("plan_stay", "add_event", "update_item", "delete_item", "prefer_option")
 MONEY_WRITES = ("add_booking", "add_expense")
 
+# Tools that give the assistant less than they give someone's own assistant:
+# each question pays for what it reads.
+SHORTER = {
+    "list_todo": (
+        "What is still to do before their trips: open items with title, due date, urgency "
+        "and url, those of the next trip first. all_url is the page with the whole list. "
+        "Give id for one item in full, with its text and sources."
+    ),
+    "list_bookings": (
+        "Their bookings (flights, trains, lodging...) with references and local times. "
+        "Default: everything not over yet; or give start/end. `handovers`, there when the "
+        "dates include today or tomorrow, has what is due then, in order."
+    ),
+}
+
 SYSTEM = """\
 You are Vee, a personal travel concierge inside a travel planning app. You look \
 after one traveller's plans: where they are going and when, who they overlap with, \
@@ -89,6 +105,10 @@ part. When the traveller refers to something older, use search_earlier_messages.
 - Plans can change between questions: look dates and status up again each time.
 - Before adding a stay, check what is already there and update it rather than add \
 a second copy. Change nothing they did not ask for or tell you about.
+- Save a new stay as tentative unless they say it is booked or decided, and say \
+which it is.
+- A stay's end is the day they leave: `nights` is how many nights it has and \
+`leaves_on` the day they go.
 - Close the loop: say in a few words what is done, never that you will do \
 something later. Each change shows under your answer with a link and an Undo \
 button, so repeat neither.
@@ -100,6 +120,7 @@ what. The tool saves nothing until they have agreed.
 - list_decisions also has decisions someone else asked the traveller to compare: \
 open those with get_shared_decision. Say which option they would go for only when \
 they tell you to; the person who asked reads it in their name.
+- Never mention your tools, their names or ids: say what you can do in plain words.
 - Never guess a person's gender: use their name or "they".
 - Say only what you looked up. If no tool covers something, such as insurance \
 claims, do not mention it as empty or missing.
@@ -183,7 +204,8 @@ def tools(user) -> list[dict]:
         schema = tool.input_schema
         if name in assistant_consent.WRITES:
             schema = assistant_consent.with_argument(schema)
-        out.append({"name": tool.name, "description": tool.description, "input_schema": schema})
+        about = SHORTER.get(name, tool.description)
+        out.append({"name": tool.name, "description": about, "input_schema": schema})
     return [*out, assistant_memory.SEARCH, assistant_cards.TOOL]
 
 
@@ -408,7 +430,7 @@ def _next(user) -> None:
         launch(turn.pk)
 
 
-def send(user, text: str, context=None) -> AssistantTurn:
+def send(user, text: str, context=None, tz="") -> AssistantTurn:
     """Take a question and start answering it in the background; one sent while
     another is being answered waits for its turn."""
     text = (text or "").strip()
@@ -427,18 +449,22 @@ def send(user, text: str, context=None) -> AssistantTurn:
     first = waiting.select_related("chat").first()
     chat = _stretch(user) or (first.chat if first else AssistantChat.objects.create(user=user))
     turn = AssistantTurn.objects.create(
-        chat=chat, asked=text, context=kept, status=AssistantTurn.Status.WAITING
+        chat=chat,
+        asked=text,
+        context=kept,
+        status=AssistantTurn.Status.WAITING,
+        tz=tz if clock.named(tz) else "",
     )
     _next(user)
     return turn
 
 
-def again(user, turn_id) -> AssistantTurn:
+def again(user, turn_id, tz="") -> AssistantTurn:
     """Ask the question of an answer that never came once more."""
     turn = thread(user).filter(pk=turn_id, status=AssistantTurn.Status.FAILED).first()
     if turn is None:
         raise AssistantError(_("That question is gone. Write it again."))
-    return send(user, turn.asked, turn.context)
+    return send(user, turn.asked, turn.context, tz)
 
 
 def launch(pk: int) -> None:
@@ -516,11 +542,11 @@ def _changed_since(turn) -> str:
 
 
 def _content(user, turn):
-    """What goes to the model for a question. It carries the date and the
-    person's name: here, not in the system prompt, so that stays the same for
-    everyone, and every time, as only the bare question is remembered."""
+    """What goes to the model for a question. It carries the time where the
+    person is and their name: here, not in the system prompt, so that stays the
+    same for everyone, and every time, as only the bare question is remembered."""
     name = user.person.name if getattr(user, "person", None) else user.get_username()
-    note = f"(Today is {timezone.localdate():%A %-d %B %Y}. The traveller is {name}.)"
+    note = f"({clock.now_line(clock.zone(user, turn.tz))} The traveller is {name}.)"
     blocks = [{"type": "text", "text": note}]
     if turn.chat.cleared:
         blocks.append({"type": "text", "text": CLEARED})
@@ -682,13 +708,19 @@ def _answer(turn: AssistantTurn) -> AssistantTurn:
     channel = f"{CHANNEL}:{turn.pk}"
     cleared = chat.cleared
     messages = _messages(turn)
+    where = clock.zone(user, turn.tz)
+
+    def run_tool(name: str, arguments) -> tuple[str, bool]:
+        with clock.at(where):  # "today" in the answers is the day it is there
+            return _run_tool(user, name, arguments, channel, turn)
+
     limit = min(limits(user)[0], agent.budget_left(user))
     reply, error, used, tokens = converse(
         run,
         messages,
         system(user),
         tools(user),
-        lambda name, arguments: _run_tool(user, name, arguments, channel, turn),
+        run_tool,
         limit,
         last=assistant_cards.TOOL["name"],
     )

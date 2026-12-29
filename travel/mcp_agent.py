@@ -7,9 +7,11 @@ they must be about the place only, with sources; a fresh one isn't
 overwritten.
 """
 
+import json
 from datetime import date, timedelta
 
 from django.conf import settings
+from django.urls import reverse
 from django.utils import timezone
 
 from . import agent, agent_rules, findings, services, stayprefs, trips, wall
@@ -42,8 +44,62 @@ def _brief_dict(b: PlaceBrief) -> dict:
     }
 
 
+SHORT = 8000  # characters of the to-do list the app's own assistant reads
+
+
+def _next_trip(user, today) -> tuple[set, object]:
+    """The stays of the next trip (or the one stay), and its trip if it has one."""
+    ahead = agent.my_stays(user, today)
+    first = next((s for s in ahead if s.start_date > today), None) or next(iter(ahead), None)
+    if first is None:
+        return set(), None
+    if first.trip_id is None:
+        return {first.pk}, None
+    return {s.pk for s in ahead if s.trip_id == first.trip_id}, first.trip
+
+
+def _short_todo(user) -> dict:
+    """The open list for the app's own assistant: what is to do and by when, the
+    next trip first. Texts and sources come one item at a time, by its id."""
+    stays, trip = _next_trip(user, timezone.localdate())
+    rows = list(findings.open_for(user))
+
+    def next_up(f) -> bool:
+        return f.stay_id in stays or bool(trip and f.trip_id == trip.pk)
+
+    rows.sort(key=lambda f: not next_up(f))  # keeps urgent first within each
+    items, size, left = [], 0, 0
+    for f in rows:
+        item = {
+            "id": f.pk,
+            "title": f.title,
+            "due": f.due.isoformat() if f.due else None,
+            "urgency": f.urgency,
+            "next_trip": next_up(f),
+            "url": reverse("travel:todo_detail", args=[f.code]),
+        }
+        if f.stay_id and not next_up(f):
+            item["for"] = f.stay.label
+        size += len(json.dumps(item, ensure_ascii=False))
+        if size > SHORT and not next_up(f):
+            left += 1
+            continue
+        items.append(item)
+    out = {"items": items, "all_url": reverse("travel:todo")}
+    if left:
+        out["not_listed"] = f"{left} more, for later trips. They are on the page at all_url."
+    return out
+
+
 def _list_todo(user, arguments: dict, channel: str = "mcp") -> dict:
     agent_rules.sync(user)
+    if arguments.get("id"):
+        finding = Finding.objects.filter(user=user, pk=arguments["id"]).first()
+        if finding is None:
+            raise services.ServiceError("No such item", {"id": "Not on your to-do list."})
+        return {"finding": findings.as_dict(finding), "all_url": reverse("travel:todo")}
+    if channel.startswith("assistant"):
+        return _short_todo(user)
     p = user.profile
     today = timezone.localdate()
     horizon = today + timedelta(days=settings.AGENT_HORIZON_DAYS)
@@ -53,6 +109,7 @@ def _list_todo(user, arguments: dict, channel: str = "mcp") -> dict:
         rows = findings.open_for(user)
     return {
         "findings": [findings.as_dict(f) for f in rows],
+        "all_url": reverse("travel:todo"),
         "traveller": {
             "nationalities": p.nationality_codes,
             "passport_expiry": p.passport_expiry.strftime("%Y-%m") if p.passport_expiry else None,
@@ -413,7 +470,10 @@ TOOLS = [
             "far ahead; the rest are worked out or looked up."
         ),
         input_schema=_schema(
-            {"include_closed": {"type": "boolean", "description": "Also done and dismissed"}}
+            {
+                "include_closed": {"type": "boolean", "description": "Also done and dismissed"},
+                "id": {"type": "integer", "description": "Only this item, in full"},
+            }
         ),
         scope="read",
         run=_list_todo,

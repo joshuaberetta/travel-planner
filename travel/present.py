@@ -11,6 +11,7 @@ from django.utils.translation import gettext as _
 
 from .access import Level
 from .dates import format_dates
+from .models import DatePrecision
 
 HIDDEN_CATEGORY = "hidden"
 
@@ -65,6 +66,10 @@ def stay_dict(stay, level: Level, highlighted: set | frozenset) -> dict | None:
     if level <= Level.NONE:
         return None
     data = {"id": stay.pk, "person": stay.person_id, "level": level.name.lower(), **_dates(stay)}
+    if stay.date_precision == DatePrecision.EXACT:
+        # Said outright, as "until the 10th" is read both ways.
+        data["nights"] = (stay.end_date - stay.start_date).days
+        data["leaves_on"] = data["end"]
     if level == Level.BUSY:
         data.update(title=_("Away"), place=None, category=HIDDEN_CATEGORY, status=None, url=None)
     elif level == Level.LOCATION:

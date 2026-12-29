@@ -62,6 +62,8 @@ class AssistantTurn(models.Model):
     forgotten = models.BooleanField(default=False, db_default=False)
     # When the person sent it: before `started` if it waited for another answer.
     sent = models.DateTimeField(null=True, blank=True, default=timezone.now)
+    # The time zone of the browser it was sent from (travel/clock.py).
+    tz = models.CharField(max_length=64, blank=True, default="", db_default="")
     run = models.ForeignKey(
         "travel.AgentRun", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )

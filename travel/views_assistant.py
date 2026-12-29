@@ -78,12 +78,13 @@ def send(request):
     text = data.get("text")
     try:
         if again := _int(data.get("again")):
-            assistant.again(request.user, again)
+            assistant.again(request.user, again, data.get("tz"))
         else:
             assistant.send(
                 request.user,
                 text if isinstance(text, str) else "",
                 data.get("context"),
+                data.get("tz"),
             )
     except assistant.AssistantError as e:
         return _refused(e)
