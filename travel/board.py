@@ -20,7 +20,7 @@ import hashlib
 import re
 import secrets
 from datetime import date, datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
@@ -30,7 +30,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import flex, stayprefs
+from . import amounts, flex, stayprefs
 from .models_board import Board, BoardChange, Card, CardComment, Offer, Party, Via
 from .services import NotFound, ServiceError
 
@@ -396,15 +396,15 @@ def _offer_values(data: dict, offer: Offer | None) -> dict:
     if "status" in data and str(data["status"] or "").strip():
         out["status"] = _choice(data["status"], Stage, "status")
     if "price" in data:
-        raw = str(data["price"] if data["price"] is not None else "").replace(",", "").strip()
+        raw = str(data["price"] if data["price"] is not None else "").strip()
         if raw:
-            try:
-                price = Decimal(raw).quantize(Decimal("0.01"))
-            except (InvalidOperation, ValueError):
-                raise ServiceError("price must be a number, like 180 or 180.50.") from None
-            if not 0 <= price < Decimal("10000000000"):
+            below = raw.startswith("-")
+            price = amounts.read_amount(raw.removeprefix("-").strip())
+            if price is None:
+                raise ServiceError("price must be a number, like 180 or 180.50.")
+            if (below and price) or price >= Decimal("10000000000"):
                 raise ServiceError("price must be zero or more.")
-            out["price"] = price
+            out["price"] = price.quantize(Decimal("0.01"))
         else:
             out["price"] = None
     if "currency" in data:

@@ -19,6 +19,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from . import claim_templates, vault
+from .amounts import read_amount
 from .claim_templates import CLAIM, PAYMENT, VISIT
 from .dates import short_date
 from .language import money_amount
@@ -63,8 +64,6 @@ def _date(value, what) -> dt.date:
 
 
 def _amount(value, what="") -> Decimal:
-    from .budgets import read_amount  # as typed, in any of the app's languages
-
     try:
         amount = value if isinstance(value, Decimal) else read_amount(value)
         if amount is None:

@@ -11,6 +11,7 @@ from django.db import models
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
+from .amounts import read_amount
 from .dates import write
 from .language import amount
 
@@ -89,8 +90,6 @@ def clean(data: dict, error=ValueError) -> dict:
             if raw is None or not str(raw).strip():
                 out[name] = None
                 continue
-            from .budgets import read_amount  # not at the top: budgets reads the models
-
             fee = read_amount(raw)
             if fee is None:
                 raise error(f"{name} must be a number, like 20 or 0.")

@@ -11,6 +11,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
 from . import access, countries, flex, overlaps
+from .amounts import read_amount, read_ratio
 from .currencies import CURRENCIES
 from .dates import day_month, short_date
 from .geocoding import get_or_create_place
@@ -448,8 +449,6 @@ class AmountField(forms.DecimalField):
     widget = forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"})
 
     def to_python(self, value):
-        from .budgets import read_amount
-
         if isinstance(value, str) and not value.strip().startswith("-"):
             read = read_amount(value)
             if read is not None:
@@ -470,8 +469,6 @@ class RatioField(forms.DecimalField):
     widget = forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"})
 
     def to_python(self, value):
-        from .budgets import read_ratio
-
         if isinstance(value, str) and not value.strip().startswith("-"):
             read = read_ratio(value)
             if read is not None:
@@ -950,7 +947,6 @@ class ExpenseForm(forms.ModelForm):
         from decimal import Decimal, InvalidOperation
 
         from . import costs
-        from .budgets import read_amount
 
         named = list(cleaned.get("split_with") or [])
         ways = cleaned.get("split_ways")
