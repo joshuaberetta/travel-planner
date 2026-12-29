@@ -113,3 +113,4 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .research-pick { border: 0; margin: 0.6rem 0; padding: 0; display: grid; gap: 0.35rem; }
 .research-pick legend { padding: 0; margin-bottom: 0.3rem; font-weight: 600; }
 .research-pick label { display: block; }
+.connect-steps h3 { margin: 0 0 0.4rem; font-size: 1rem; } .connect-steps .copy-row { margin: 1rem 0; } .connect-steps .copy-field { cursor: copy; } .connect-steps ul { margin: 0; padding-inline-start: 1.3rem; }

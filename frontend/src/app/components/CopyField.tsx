@@ -28,8 +28,8 @@ export function CopyField({ value, label }: { value: string; label: string }) {
   };
   return (
     <p className="copy-row">
-      <input type="text" readOnly value={value} className="copy-field" aria-label={label} onFocus={(ev) => ev.target.select()} />
-      <button type="button" className="button secondary small" onClick={copy}>{copied ? t("Copied") : t("Copy")}</button>
+      <input type="text" readOnly value={value} className="copy-field" aria-label={label} onFocus={(ev) => ev.target.select()} onClick={copy} />
+      <button type="button" className="button secondary small" onClick={copy}><span aria-live="polite">{copied ? t("Copied") : t("Copy")}</span></button>
     </p>
   );
 }
