@@ -1,0 +1,147 @@
+"""The assistant shows other people nothing more until the person has agreed."""
+
+import json
+from datetime import timedelta
+
+from django.utils import timezone
+
+from travel import assistant
+from travel.models import AssistantTurn, Change, Event, Follow, Stay
+
+from .factories import make_stay, share
+from .test_assistant import Base, reply, text, use
+
+
+class ConsentTests(Base):
+    def setUp(self):
+        super().setUp()
+        share(self.ann, self.bob, "full")
+        self.stay = make_stay(
+            self.ann.person,
+            self.lisbon,
+            self.today + timedelta(30),
+            self.today + timedelta(36),
+            visibility="private",
+        )
+
+    def seen(self, script, step=1):
+        """What the tool answered in a turn, as the model got it."""
+        return json.loads(script.sent[step]["messages"][-1]["content"][0]["content"])
+
+    def write(self, question, name, arguments, **kwargs):
+        turn, script = self.ask(
+            question,
+            reply(use(name, arguments), stop="tool_use"),
+            reply(text("Is that right?")),
+            **kwargs,
+        )
+        return turn, self.seen(script)
+
+    def open_it(self, **extra):
+        return {"kind": "stay", "id": self.stay.pk, "visibility": "friends", **extra}
+
+    def visibility(self):
+        return Stay.objects.get(pk=self.stay.pk).visibility
+
+    def test_it_asks_first_and_changes_it_after_a_yes(self):
+        _turn, said = self.write("Let my friends know", "update_item", self.open_it())
+        self.assertEqual(self.visibility(), "private")
+        self.assertFalse(Change.objects.exists())
+        self.assertFalse(said["saved"])
+        (who,) = said["who_would_see_it"]
+        self.assertEqual(who["name"], self.bob.person.name)
+        self.assertIn("notes and bookings", who["would_see"])
+        yes = {"kind": "stay", "id": self.stay.pk, "confirmation": said["confirmation"]}
+        turn, _said = self.write("Yes", "update_item", yes)
+        self.assertEqual(self.visibility(), "friends")
+        self.assertEqual(Change.objects.get().channel, f"assistant:{turn.pk}")
+
+    def test_a_code_works_once_later_and_in_its_own_conversation(self):
+        turn, script = self.ask(
+            "Share it",
+            reply(use("update_item", self.open_it()), stop="tool_use"),
+            reply(text("Hm.")),
+        )
+        code = self.seen(script)["confirmation"]
+        yes = self.open_it(confirmation=code)
+        # In the same answer, as if the model agreed with itself.
+        AssistantTurn.objects.filter(pk=turn.pk).update(status="working")
+        self.write("Elsewhere", "update_item", yes, chat=None, user=self.bob)
+        self.assertEqual(self.visibility(), "private")
+        AssistantTurn.objects.filter(pk=turn.pk).update(status="done")
+        self.write("Another conversation", "update_item", yes, chat=None)
+        self.assertEqual(self.visibility(), "private")
+        self.write("Yes", "update_item", yes, chat=turn.chat_id)
+        self.assertEqual(self.visibility(), "friends")
+        Stay.objects.filter(pk=self.stay.pk).update(visibility="private")
+        self.write("Again", "update_item", yes, chat=turn.chat_id)
+        self.assertEqual(self.visibility(), "private")
+
+    def test_a_code_runs_out_and_fails_within_the_same_answer(self):
+        turn, said = self.write("Share it", "update_item", self.open_it())
+        yes = self.open_it(confirmation=said["confirmation"])
+        AssistantTurn.objects.filter(pk=turn.pk).update(
+            started=timezone.now() - timedelta(hours=25)
+        )
+        self.write("Yes", "update_item", yes)
+        self.assertEqual(self.visibility(), "private")
+        turn = AssistantTurn.objects.create(chat=turn.chat, asked="Share it")
+        channel = f"assistant:{turn.pk}"
+        first, _f = assistant._run_tool(self.ann, "update_item", self.open_it(), channel, turn)
+        yes = self.open_it(confirmation=json.loads(first)["confirmation"])
+        again, _f = assistant._run_tool(self.ann, "update_item", yes, channel, turn)
+        self.assertFalse(json.loads(again)["saved"])
+        self.assertEqual(self.visibility(), "private")
+
+    def test_the_change_made_is_the_one_that_was_shown(self):
+        other = make_stay(self.ann.person, self.lisbon, visibility="private")
+        _turn, said = self.write("Share it", "update_item", self.open_it())
+        swapped = {
+            "kind": "stay",
+            "id": other.pk,
+            "visibility": "friends",
+            "confirmation": said["confirmation"],
+        }
+        self.write("Yes", "update_item", swapped)
+        self.assertEqual(self.visibility(), "friends")
+        self.assertEqual(Stay.objects.get(pk=other.pk).visibility, "private")
+
+    def test_showing_less_and_ordinary_changes_need_no_question(self):
+        Stay.objects.filter(pk=self.stay.pk).update(visibility="friends")
+        less = {"kind": "stay", "id": self.stay.pk, "visibility": "private"}
+        self.write("Hide it", "update_item", less)
+        self.assertEqual(self.visibility(), "private")
+        Stay.objects.filter(pk=self.stay.pk).update(visibility="friends")
+        self.write("Rename", "update_item", {"kind": "stay", "id": self.stay.pk, "title": "Sun"})
+        self.assertEqual(Stay.objects.get(pk=self.stay.pk).title, "Sun")
+
+    def test_something_new_for_friends_waits_too(self):
+        start = (self.today + timedelta(60)).isoformat()
+        event = {"title": "Picnic", "start": start, "visibility": "friends"}
+        self.write("Add a picnic my friends can see", "add_event", event)
+        self.assertFalse(Event.objects.exists())
+        self.write("Add a picnic", "add_event", {"title": "Picnic", "start": start})
+        self.assertEqual(Event.objects.get().visibility, "private")
+
+    def test_an_event_in_a_stay_people_see_already_needs_no_question(self):
+        Stay.objects.filter(pk=self.stay.pk).update(visibility="friends")
+        start = self.stay.start_date.isoformat()
+        inside = {"title": "Dinner", "start": start, "stay_id": self.stay.pk}
+        self.write("Add dinner", "add_event", inside)
+        self.assertTrue(Event.objects.filter(title="Dinner", stay=self.stay).exists())
+
+    def test_a_level_that_rises_by_confirming_counts(self):
+        """With a lower level for unconfirmed plans, confirming one shows more."""
+        self.ann.profile.rough_level = "busy"
+        self.ann.profile.save()
+        Stay.objects.filter(pk=self.stay.pk).update(visibility="friends", status="idea")
+        done = {"kind": "stay", "id": self.stay.pk, "status": "confirmed"}
+        _turn, said = self.write("It's booked", "update_item", done)
+        self.assertEqual(Stay.objects.get(pk=self.stay.pk).status, "idea")
+        self.assertIn("notes", said["who_would_see_it"][0]["would_see"])
+
+    def test_nobody_follows_yet(self):
+        Follow.objects.all().delete()
+        _turn, said = self.write("Share it", "update_item", self.open_it())
+        self.assertIn("Nobody follows", said["who_would_see_it"])
+        self.assertEqual(self.visibility(), "private")

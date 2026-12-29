@@ -44,6 +44,9 @@ class AssistantTurn(models.Model):
     used = models.JSONField(default=list, blank=True)  # names of the tools it called
     # What the person attached from their plans: [{"kind", "id", "label"}]
     context = models.JSONField(default=list, blank=True)
+    # Changes it asked about because other people would see more, waiting for
+    # a yes: [{"code", "name", "arguments"}] (travel/assistant_consent.py)
+    pending = models.JSONField(default=list, null=True, blank=True)
     run = models.ForeignKey(
         "travel.AgentRun", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
