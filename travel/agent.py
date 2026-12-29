@@ -18,10 +18,12 @@ import logging
 import re
 from datetime import date, timedelta
 from decimal import Decimal
+from urllib.parse import urlparse
 
 import anthropic
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.db.models import F, Sum
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -46,6 +48,8 @@ PRICES = {
     "claude-sonnet-5": (Decimal("2"), Decimal("10")),
     "claude-haiku-5-5": (Decimal("0.10"), Decimal("0.50")),
 }
+# Above this many prompt tokens a call on these costs more, all of it.
+LONG = {"claude-haiku-5-5": (100_000, Decimal("0.50"), Decimal("2.50"))}
 CHEAP_READS = {"claude-opus-5-6", "claude-opus-5-5", "claude-sonnet-5-6", "claude-sonnet-5-5"}
 WEB_SEARCH_USD = Decimal("0.01")  # $10 per 1,000 searches
 USAGE = (
@@ -265,7 +269,7 @@ def start(user, purpose: str) -> AgentRun:
 def progress(run: AgentRun) -> None:
     """Write down what a run has cost so far, after each call to the model,
     so a restart doesn't lose it."""
-    run.cost_usd = _cost(run.model, run)
+    run.cost_usd = cost(run)
     AgentRun.objects.filter(pk=run.pk).update(
         **{name: getattr(run, name) for name in ("model", "cost_usd", *USAGE)}
     )
@@ -301,7 +305,8 @@ def finish(run: AgentRun) -> AgentRun:
     """Close a run: its cost, and whatever went over the month's budget
     taken off the extra the person bought."""
     run.finished = timezone.now()
-    run.cost_usd = _cost(run.model, run)
+    # What was written down before a restart may know of dearer calls.
+    run.cost_usd = max(cost(run), run.cost_usd)
     if run.user is None:  # the app's own search: nobody's budget
         run.save()
         return run
@@ -356,6 +361,39 @@ def paused(user) -> str:
     if own is not None and own.paused:
         return _("Research is paused on your account.")
     return paused_for_everyone()
+
+
+def _taken(runs) -> Decimal:
+    """What the research going on now may still cost."""
+    most = Decimal(str(settings.AGENT_RUN_MAX_USD))
+    going = runs.filter(finished=None, started__gte=timezone.now() - timedelta(minutes=15))
+    going = going.exclude(purpose__in=[AgentRun.Purpose.CHAT, AgentRun.Purpose.GROUP])
+    left = [max(most - r.cost_usd, Decimal("0")) for r in going if not jobs.gone(r.process)]
+    return sum(left, Decimal("0"))
+
+
+def busy(user) -> str:
+    """Why more research must wait for what is going on now, or "": each run is
+    counted at the most it may cost, so several at once can't pass the limit."""
+    taken = _taken(AgentRun.objects.filter(user=user))
+    if taken and budget_left(user) <= taken:
+        return _("Other research is still going on. Try again when it is done.")
+    cap = Decimal(str(settings.AGENT_GLOBAL_MONTHLY_BUDGET_USD))
+    if cap > 0:
+        everyone = _taken(AgentRun.objects.all())
+        if everyone and spent_by_everyone_this_month() + everyone >= cap:
+            return _("Other research is still going on. Try again when it is done.")
+    return ""
+
+
+def book(user, purpose: str) -> AgentRun:
+    """Open a run for a person if the limits have room for it. One at a time
+    for each person, so two started together don't both take the last of it."""
+    with transaction.atomic():
+        get_user_model().objects.select_for_update().get(pk=user.pk)
+        if reason := over_limit(user) or busy(user):
+            raise AgentError(reason)
+        return start(user, purpose)
 
 
 def over_limit(user) -> str:
@@ -480,8 +518,15 @@ def _client():
     return anthropic.Anthropic()  # ANTHROPIC_API_KEY from the environment
 
 
-def _cost(model: str, run: AgentRun) -> Decimal:
-    price_in, price_out = PRICES.get(model, PRICES["claude-opus-5-6"])
+def cost(run: AgentRun) -> Decimal:
+    """What a run has cost so far."""
+    return _cost(run.model, run) + getattr(run, "long_usd", Decimal("0")).quantize(
+        Decimal("0.0001")
+    )
+
+
+def _cost(model: str, run: AgentRun, prices=None) -> Decimal:
+    price_in, price_out = prices or PRICES.get(model, PRICES["claude-opus-5-6"])
     read = Decimal("0.05") if model in CHEAP_READS else Decimal("0.1")
     tokens_in = (
         Decimal(run.input_tokens)
@@ -493,13 +538,57 @@ def _cost(model: str, run: AgentRun) -> Decimal:
 
 
 def _add_usage(run: AgentRun, usage) -> None:
-    run.input_tokens += usage.input_tokens or 0
-    run.output_tokens += usage.output_tokens or 0
-    run.cache_read_tokens += getattr(usage, "cache_read_input_tokens", 0) or 0
-    run.cache_write_tokens += getattr(usage, "cache_creation_input_tokens", 0) or 0
+    one = AgentRun(
+        input_tokens=usage.input_tokens or 0,
+        output_tokens=usage.output_tokens or 0,
+        cache_read_tokens=getattr(usage, "cache_read_input_tokens", 0) or 0,
+        cache_write_tokens=getattr(usage, "cache_creation_input_tokens", 0) or 0,
+    )
+    for name in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens"):
+        setattr(run, name, getattr(run, name) + getattr(one, name))
+    if run.model in LONG:
+        # Priced by the size of each call, which the run's totals don't show:
+        # keep what the long ones cost on top.
+        most, *dearer = LONG[run.model]
+        if one.input_tokens + one.cache_read_tokens + one.cache_write_tokens > most:
+            more = _cost(run.model, one, dearer) - _cost(run.model, one)
+            run.long_usd = getattr(run, "long_usd", Decimal("0")) + more
     tools = getattr(usage, "server_tool_use", None)
     if tools is not None:
         run.web_searches += getattr(tools, "web_search_requests", 0) or 0
+
+
+def _address(url) -> str:
+    """An address without what differs between two ways to write it."""
+    parsed = urlparse(str(url or "").strip())
+    host = parsed.netloc.lower().removeprefix("www.")
+    query = "&".join(q for q in parsed.query.split("&") if q and not q.startswith("utm_"))
+    return f"{host}{parsed.path.rstrip('/')}{'?' if query else ''}{query}"
+
+
+def _found(blocks) -> set[str]:
+    """The addresses the web searches in an answer returned."""
+    out = set()
+    for block in blocks:
+        rows = getattr(block, "content", None)
+        if block.type == "web_search_tool_result" and isinstance(rows, list):
+            out |= {_address(row.url) for row in rows}
+    return out
+
+
+def _only_found(data, found: set[str]):
+    """The answer without the sources no search of this run returned: a model
+    can write an address that looks right and doesn't exist."""
+    if isinstance(data, list):
+        return [_only_found(item, found) for item in data]
+    if not isinstance(data, dict):
+        return data
+    out = {key: _only_found(value, found) for key, value in data.items()}
+    if isinstance(data.get("sources"), list):
+        out["sources"] = [
+            s for s in data["sources"] if isinstance(s, dict) and _address(s.get("url")) in found
+        ]
+    return out
 
 
 def call(
@@ -523,7 +612,7 @@ def call(
     }
     client = _client()
     messages = [{"role": "user", "content": prompt}]
-    response = None
+    response, found = None, set()
     for _turn in range(MAX_TURNS):
         response = client.beta.messages.create(
             model=settings.AGENT_MODEL,
@@ -539,8 +628,11 @@ def call(
         run.model = response.model or settings.AGENT_MODEL
         _add_usage(run, response.usage)
         progress(run)
+        found |= _found(response.content)
         if response.stop_reason != "pause_turn":
             break
+        if run.cost_usd >= Decimal(str(settings.AGENT_RUN_MAX_USD)):
+            raise AgentError("Stopped: it reached the most one run may cost.")
         # Server-side search loop paused: send it back unchanged to resume.
         messages.append({"role": "assistant", "content": response.content})
     if response.stop_reason == "refusal":
@@ -552,7 +644,11 @@ def call(
         if block.type == "tool_use" and block.name == tool["name"]:
             if not isinstance(block.input, dict):
                 break
-            return block.input
+            if not found and run.web_searches:
+                # It searched, but no addresses came back to check against.
+                log.warning("research run=%s: no search results to check sources by", run.pk)
+                return block.input
+            return _only_found(block.input, found) if search else block.input
     raise AgentError(f"No findings recorded (stopped: {response.stop_reason}).")
 
 
@@ -677,8 +773,8 @@ def running(user) -> bool:
 
 
 def launch(pk: int) -> None:
-    """Research one person's trips now, in the background. Only for the test
-    accounts, which the hourly job leaves out."""
+    """Research one person's trips now, in the background. The hourly job
+    does it instead when this gets lost."""
 
     def work():
         user = get_user_model().objects.select_related("profile", "person").get(pk=pk)

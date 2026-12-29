@@ -1,11 +1,11 @@
 /* One adventure: what it is, who would join, where it could fit, and the
    step from an idea to a trip. */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { around, type Assistant, Avatar, type Card, joining, length, Months, type Research, When, Usage, type Who } from "@/components/BucketBits";
 import { Icon } from "@/components/Icon";
 import { Back, Locked, Out, PageHead, Prose, Sources } from "@/components/bits";
 import { LinkShare } from "@/components/LinkShare";
-import { Form, PostButton } from "@/lib/router";
+import { Form, PostButton, reload } from "@/lib/router";
 import { T, t, tn } from "../../../i18n";
 import "../../../styles/bucket.css";
 
@@ -24,13 +24,20 @@ const money = (n: number, currency: string) => {
    owner can ask for it (a paid feature) and take its months. */
 function Found({ a, research, assistant, pricing }: { a: Card; research: Research | null; assistant: Assistant | null; pricing: string }) {
   const d = research?.data;
+  // While it is going on, look again now and then.
+  const pending = Boolean(research?.pending);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setInterval(() => { void reload(); }, 8000);
+    return () => clearInterval(timer);
+  }, [pending]);
   const kinds: Record<string, string> = { tour: t("Tours"), rental: t("Rental"), guide: t("Guide"), transport: t("Transport"), permit: t("Permits"), community: t("Community"), other: t("Other") };
   const days = d && (d.days_min && d.days_max && d.days_min !== d.days_max ? t("{a} to {b} days", { a: d.days_min, b: d.days_max }) : d.days_max ? tn("{n} day", "{n} days", d.days_max) : "");
   const cost = d && d.cost_currency && d.cost_high ? (d.cost_low && d.cost_low !== d.cost_high ? t("{a} to {b}", { a: money(d.cost_low, d.cost_currency), b: money(d.cost_high, d.cost_currency) }) : money(d.cost_high, d.cost_currency)) : "";
   if (!d && !assistant) return null;
   const ask = assistant && assistant.on && a.status !== "done" && (
     !assistant.has ? <Locked>{t("Research on an adventure (when to go, what it costs, who to write to) is part of Plus.")}</Locked>
-      : research?.pending ? <p className="muted"><Icon name="calendar" /> {t("Research is on its way. It runs within the hour and shows up here.")}</p>
+      : research?.pending ? <p className="muted"><Icon name="calendar" /> {t("Research is on its way. It shows up here in a few minutes.")}</p>
         : assistant.blocked ? <p className="muted small">{assistant.blocked}</p>
           : <PostButton to="" data={{ do: "research" }} className={d ? "button secondary small" : "button secondary"}><Icon name="globe" /> {d ? t("Research it again") : t("Research this")}</PostButton>
   );

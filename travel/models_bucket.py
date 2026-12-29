@@ -209,13 +209,17 @@ class AdventureReport(models.Model):
 class AdventureResearch(models.Model):
     """What the research agent found out about one adventure: when to go,
     what it costs, who runs it, with sources. Asked for (requested_at), then
-    filled in by the next run_agent."""
+    filled in at once in the background, or by the next run_agent."""
 
     adventure = models.OneToOneField(Adventure, on_delete=models.CASCADE, related_name="research")
     requested_at = models.DateTimeField(null=True, blank=True)
     researched_at = models.DateTimeField(null=True, blank=True)
     data = models.JSONField(default=dict, blank=True)
     error = models.CharField(max_length=300, blank=True)
+    # The run doing it, so that the hourly job leaves it alone meanwhile.
+    run = models.ForeignKey(
+        "travel.AgentRun", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
 
     def __str__(self):
         return f"Research: {self.adventure}"

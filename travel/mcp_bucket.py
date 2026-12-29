@@ -389,7 +389,10 @@ def _research(user, arguments: dict, channel: str = "mcp") -> dict:
     try:
         if not isinstance(found, dict):
             bucket_research.request(user, a)
-            return {"asked": True, "note": "Runs within the hour; list_bucket_list has it then."}
+            return {
+                "asked": True,
+                "note": "Started; it takes a few minutes. list_bucket_list has it then.",
+            }
         data = bucket_research.clean(found)
     except bucket_research.ResearchError as exc:
         raise ServiceError(str(exc)) from exc
@@ -587,7 +590,7 @@ TOOLS = [
         description=(
             "Research on one of the user's adventures: when to go, what it costs, "
             "who to contact, paperwork and risks, with sources. Without research it "
-            "asks Vagemo's own research agent (paid plans, within the hour, counted "
+            "asks Vagemo's own research agent (paid plans, done in a few minutes, counted "
             "against the user's monthly research). With research it stores what you "
             "found yourself, which costs the user nothing: write in your own words, "
             "give the sources you read, and only contacts whose website you opened."

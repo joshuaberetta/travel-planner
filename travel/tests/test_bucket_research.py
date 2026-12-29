@@ -166,6 +166,31 @@ class ResearchTests(Base):
         a.refresh_from_db()
         self.assertEqual((a.month_list, a.days), ([10, 11, 3], 12))
 
+    def test_it_starts_at_once_and_only_once(self):
+        a = self.adventure()
+        patch, client = self.with_claude(tool("record_adventure", FOUND))
+        at_once = mock.patch("travel.jobs.launch", side_effect=lambda _name, work: work())
+        with patch, at_once, self.captureOnCommitCallbacks(execute=True):
+            bucket_research.request(self.jody, a)
+        self.assertTrue(AdventureResearch.objects.get(adventure=a).data)
+        with patch:
+            call_command("run_agent", stdout=mock.Mock())
+        self.assertEqual(client.beta.messages.create.call_count, 1)
+        # While it is going on, neither the hourly job nor a second click starts another.
+        with mock.patch("travel.jobs.launch") as launch:
+            with self.captureOnCommitCallbacks(execute=True):
+                row = bucket_research.request(self.jody, a)
+            launch.assert_called_once()
+            self.assertTrue(bucket_research._claim(row))
+            with self.captureOnCommitCallbacks(execute=True):
+                bucket_research.request(self.jody, a)
+            launch.assert_called_once()
+        self.assertEqual(bucket_research.run_waiting(self.jody), [])
+        # Lost with its process: the hourly job does it.
+        patch, client = self.with_claude(tool("record_adventure", FOUND))
+        with patch, mock.patch("travel.jobs.gone", return_value=True):
+            self.assertEqual(len(bucket_research.run_waiting(self.jody)), 1)
+
     def test_nothing_usable_is_kept_as_a_failure_and_still_costs(self):
         a = self.adventure()
         bucket_research.request(self.jody, a)

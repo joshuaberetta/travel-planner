@@ -153,6 +153,20 @@ class GuideTests(Base):
         self.assertEqual(PlaceGuide.objects.count(), 1)
 
 
+class SourceTests(Base):
+    def test_a_part_without_a_source_says_so(self):
+        backed = [{"title": "Metro", "url": "https://example.org/metro", "parts": ["how", "food"]}]
+        kept = guides.clean({**GUIDE, "sources": backed})
+        self.assertEqual(kept["sources"], backed)
+        guide = guides.save("PT", "Lisbon", "mar-may", "en", {**GUIDE, "sources": backed}, "agent")
+        general = {s["key"]: s["general"] for s in guides.guide_dict(guide)["sections"]}
+        self.assertFalse(general["how"])
+        self.assertTrue(general["history"])
+        # An older guide's sources don't say what they are for: nothing is claimed.
+        guide.sources = [{"title": "Metro", "url": "https://example.org/metro"}]
+        self.assertFalse(any(s["general"] for s in guides.guide_dict(guide)["sections"]))
+
+
 class PageTests(Base):
     def test_the_shelf_and_a_guide_page(self):
         self.assertEqual(self.client.get(reverse("travel:guides")).status_code, 302)

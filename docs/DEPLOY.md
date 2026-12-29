@@ -308,6 +308,7 @@ on your Anthropic account, billed per use.
    AGENT_ENABLED=true
    ANTHROPIC_API_KEY=sk-ant-...        # secret: only in .env
    # AGENT_MONTHLY_BUDGET_USD=2.00     # per user per month
+   # AGENT_RUN_MAX_USD=0.75            # the most one piece of research may cost
    # AGENT_EFFORT=high                 # medium is cheaper
    # AGENT_GLOBAL_MONTHLY_BUDGET_USD=50  # stop everyone's research at this; 0 = no ceiling
    ```

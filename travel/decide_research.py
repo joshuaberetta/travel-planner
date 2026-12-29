@@ -39,12 +39,13 @@ Ratings: "strong" (clearly good on this), "fine" (acceptable, nothing special), 
 Rules:
 - Search the web. Judge each option for the dates given: the season matters.
 - Every rating except "unknown" needs at least one source you actually read. Prefer \
-official and well-established sources.
+official and well-established sources, and give their addresses exactly as the search \
+returned them.
 - "unknown" is a good answer. Never guess to fill a gap, and never rate up to be kind.
 - An option with several stops is rated as a whole; say in the note which stop decides it.
-- The note is one or two plain sentences saying why, with figures where you have them \
-("about 14 C and 11 rainy days in March"). No advice on which option to choose: the \
-traveller weighs them.
+- The note is one or two plain sentences, under 350 characters in all, saying why, with \
+figures where you have them ("about 14 C and 11 rainy days in March"). No advice on which \
+option to choose: the traveller weighs them.
 - Rate every option on every priority, by their numbers.
 Record everything once with record_ratings."""
 
@@ -80,7 +81,9 @@ TOOL = {
             },
             "summary": {
                 "type": "string",
-                "description": "Two sentences on what you could and couldn't find out.",
+                "description": (
+                    "Two sentences, under 500 characters, on what you could and couldn't find out."
+                ),
             },
         },
         "required": ["ratings"],
@@ -145,7 +148,11 @@ def request(user, decision: Decision, priority_ids) -> DecisionResearch:
         raise ResearchError(
             _("Pick at most %(n)s things to research at a time.") % {"n": MAX_PRIORITIES}
         )
-    row = DecisionResearch.objects.create(decision=decision, user=user, priorities=chosen)
+    try:
+        run = agent.book(user, AgentRun.Purpose.DECIDE)
+    except agent.AgentError as e:
+        raise ResearchError(str(e)) from None
+    row = DecisionResearch.objects.create(decision=decision, user=user, priorities=chosen, run=run)
     launch(row.pk)
     return row
 
@@ -195,8 +202,7 @@ def _research(row: DecisionResearch) -> DecisionResearch:
     decision, user = row.decision, row.user
     options = open_options(decision)
     priorities = [p for p in askable(decision) if p.pk in set(row.priorities)]
-    run = agent.start(user, AgentRun.Purpose.DECIDE)
-    row.run = run
+    row.run = run = row.run or agent.start(user, AgentRun.Purpose.DECIDE)
     row.save(update_fields=["run"])
     try:
         if not options or not priorities:
@@ -205,7 +211,7 @@ def _research(row: DecisionResearch) -> DecisionResearch:
         row.saved, row.kept = save(user, options, priorities, data.get("ratings"))
         if not row.saved and not row.kept:
             raise agent.AgentError("No usable ratings came back.")
-        row.summary = str(data.get("summary") or "").strip()[:600]
+        row.summary = findings.whole(data.get("summary"), 600)
         run.status, row.status = AgentRun.Status.OK, DecisionResearch.Status.DONE
     except Exception as exc:
         log.exception("decision research=%s failed", row.pk)
@@ -241,7 +247,7 @@ def save(user, options, priorities, ratings) -> tuple[int, int]:
         sources = findings.clean_sources(item.get("sources"))
         if rating != Rating.UNKNOWN and not sources:
             rating = Rating.UNKNOWN  # no source, no claim
-        note = str(item.get("note") or "").strip()
+        note = findings.whole(item.get("note"), 400)  # what a rating holds
         _rating, stored = decide.save_rating(user, option, priority, rating, note, sources, by=BY)
         saved += stored
         kept += not stored

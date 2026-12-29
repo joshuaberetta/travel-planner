@@ -48,7 +48,7 @@ class Command(LoggedCommand):
             if opts["user"] and reason:
                 self.stderr.write(f"No research for {user.username}: {reason}")
             wanted = opts["force"] and agent.upcoming(user) or agent.due(user)
-            if not opts["no_research"] and not reason and wanted:
+            if not opts["no_research"] and not reason and wanted and not agent.running(user):
                 run = agent.research(user)
                 researched += 1
                 cost += run.cost_usd

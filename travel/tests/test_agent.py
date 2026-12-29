@@ -267,6 +267,68 @@ class ResearchTests(Base):
             agent._cost("some-new-model", run), agent._cost(settings.AGENT_MODEL, run)
         )
 
+    def test_a_long_prompt_costs_more_on_a_model_with_two_prices(self):
+        for tokens, price in ((100_000, "0.0100"), (100_001, "0.0500")):
+            run = AgentRun(model="claude-haiku-5-5")
+            agent._add_usage(run, usage(i=tokens, o=0, searches=0))
+            self.assertEqual(agent.cost(run), Decimal(price))
+        # By the size of each call, not of the whole run.
+        run = AgentRun(model="claude-haiku-5-5")
+        for _call in range(3):
+            agent._add_usage(run, usage(i=60_000, o=0, searches=0))
+        self.assertEqual(agent.cost(run), Decimal("0.0180"))
+
+    @override_settings(AGENT_RUN_MAX_USD=0.05)
+    def test_one_run_stops_at_the_most_it_may_cost(self):
+        dear = response(stop="pause_turn", u=usage(searches=6))
+        run, client = self.run_with(dear, record([item()]))
+        self.assertEqual(client.beta.messages.create.call_count, 1)
+        self.assertEqual(run.status, AgentRun.Status.FAILED)
+        self.assertIn("most one run may cost", run.error)
+        self.assertGreater(run.cost_usd, Decimal("0.05"))
+
+    def test_runs_going_on_count_at_the_most_they_may_cost(self):
+        AgentRun.objects.create(user=self.jody, cost_usd=Decimal("1.00"), status="ok")
+        first = agent.book(self.jody, AgentRun.Purpose.GUIDE)
+        # $1.00 left, of which the first may take $0.75: room for one more.
+        second = agent.book(self.jody, AgentRun.Purpose.GUIDE)
+        with self.assertRaisesMessage(agent.AgentError, "still going on"):
+            agent.book(self.jody, AgentRun.Purpose.GUIDE)
+        self.assertEqual(agent.over_limit(self.jody), "")  # not used up, only taken
+        for run in (first, second):
+            agent.finish(run)
+        self.assertEqual(agent.busy(self.jody), "")
+        # One whose process is gone takes nothing.
+        AgentRun.objects.create(user=self.jody, purpose="guide", process="elsewhere:1:1")
+        with mock.patch("travel.jobs.gone", return_value=True):
+            self.assertEqual(agent.busy(self.jody), "")
+
+    def test_a_source_no_search_returned_is_dropped(self):
+        found = SimpleNamespace(
+            type="web_search_tool_result",
+            content=[SimpleNamespace(url="https://geoconsul.gov.ge/en/visa-free/?utm_source=x")],
+        )
+        failed = SimpleNamespace(
+            type="web_search_tool_result", content=SimpleNamespace(error_code="unavailable")
+        )
+        made_up = [{"title": "Looks right", "url": "https://www.geoconsul.gov.ge/en/fees"}]
+        answer = record([item(), item(key="fees", kind="prep", sources=[*made_up, *SOURCE])])
+        answer.content = [found, failed, *answer.content]
+        run, _client = self.run_with(answer)
+        self.assertEqual(run.status, AgentRun.Status.OK, run.error)
+        self.assertEqual(Finding.objects.get(key="agent:fees").sources, SOURCE)
+        # And without any source left, an entry rule isn't saved at all.
+        answer = record([item(key="rule", sources=made_up)])
+        answer.content = [found, *answer.content]
+        self.run_with(answer)
+        self.assertFalse(Finding.objects.filter(key="agent:rule").exists())
+
+    def test_a_text_that_is_too_long_ends_with_a_whole_sentence(self):
+        self.assertEqual(findings.whole("Short.", 50), "Short.")
+        text = "The ferry runs daily. It costs 14.50 euros for a bike. Check theft cover."
+        self.assertEqual(findings.whole(text, 60), text[:54])
+        self.assertEqual(findings.whole("one two three four five", 12), "one two…")
+
     def test_api_error_is_caught(self):
         import anthropic
 
@@ -429,10 +491,14 @@ class PageTests(Base):
         self.client.post(url)
         self.assertFalse(Profile.objects.get(user=self.jody).agent_requested)  # research off
         Profile.objects.filter(user=self.jody).update(agent_research=True)
-        self.client.post(url)
+        with mock.patch("travel.agent.launch") as launch:
+            self.client.post(url)
+        launch.assert_called_once_with(self.jody.pk)  # at once
+        # Kept until it starts: the hourly job does it if it gets lost.
         self.assertTrue(Profile.objects.get(user=self.jody).agent_requested)
+        AgentRun.objects.create(user=self.jody, cost_usd=Decimal("0.50"), status="ok")
         props = pages.props(self.client, reverse("travel:todo_details"))
-        self.assertEqual((props["spent"], props["budget"]), ("0.00", "2.00"))
+        self.assertEqual(props["used"], 25)  # a share, never money
         self.assertEqual(props["blocked"], "")
 
     def test_stay_page_shows_findings_and_briefs(self):

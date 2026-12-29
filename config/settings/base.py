@@ -398,6 +398,9 @@ AGENT_ENABLED = env_bool("AGENT_ENABLED")
 AGENT_MODEL = os.environ.get("AGENT_MODEL", "claude-sonnet-5-6")
 AGENT_EFFORT = os.environ.get("AGENT_EFFORT", "high")  # low, medium, high, xhigh
 # On Free only the assistant spends, and only this much.
+# The most one piece of research may cost: past it no further call is made, and
+# while one runs this much of the month counts as taken.
+AGENT_RUN_MAX_USD = float(os.environ.get("AGENT_RUN_MAX_USD", "0.75"))
 AGENT_FREE_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_FREE_MONTHLY_BUDGET_USD", "0.25"))
 AGENT_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_MONTHLY_BUDGET_USD", "2.00"))
 # On the Max plan: checked daily, with more to spend.

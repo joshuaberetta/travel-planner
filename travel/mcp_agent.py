@@ -393,6 +393,7 @@ def _save_place_guide(user, arguments: dict, channel: str = "mcp") -> dict:
     return {"saved": guides.guide_dict(guide)}
 
 
+GUIDE_PARTS = ["how", "season", "history", "customs", "food", "areas", "trips"]
 GUIDE_KEY = {
     "country": {"type": "string", "description": "Two-letter country code, e.g. PT"},
     "city": {"type": "string"},
@@ -448,7 +449,24 @@ TOOLS = [
                         ("phrase", "meaning"),
                     ),
                 },
-                "sources": SOURCES,
+                "sources": {
+                    "type": "array",
+                    "items": _schema(
+                        {
+                            **SOURCES["items"]["properties"],
+                            "parts": {
+                                "type": "array",
+                                "items": {"type": "string", "enum": GUIDE_PARTS},
+                                "description": (
+                                    "Which sections it backs up (season for season_notes). When "
+                                    "given, a section without any is marked as general knowledge."
+                                ),
+                            },
+                        },
+                        ("title", "url"),
+                    ),
+                    "maxItems": 12,
+                },
             },
             ("country", "city", "season", "how", "history", "customs", "food", "sources"),
         ),
