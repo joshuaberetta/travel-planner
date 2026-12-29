@@ -333,6 +333,8 @@ def office_view(request):
                 messages.success(request, office.test_issue(request.user, pk))
             elif do in ("test_on", "test_off"):
                 messages.success(request, testset.turn(request.user, do == "test_on"))
+            elif do in ("test_ai_on", "test_ai_off"):
+                messages.success(request, testset.turn_ai(request.user, do == "test_ai_on"))
             elif do == "test_reset":
                 messages.success(request, testset.reset(request.user))
             elif do == "test_link":

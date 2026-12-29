@@ -31,7 +31,7 @@ from django.db.models import Sum
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import agent, assistant, billing, group, mcp, mcp_group, notify, services
+from . import agent, assistant, billing, group, mcp, mcp_group, notify, services, wall
 from .dates import format_dates, write
 from .language import comma
 from .models import (
@@ -213,7 +213,9 @@ def blocked(user, trip) -> str:
             "Before the assistant answers you, agree to it reading what you "
             "write in this feed: that is under “Your part” on the trip."
         )
-    if agent.over_limit(trip.owner):
+    if reason := agent.over_limit(trip.owner):
+        if wall.is_test(trip.owner):
+            return reason  # whoever tests should know which limit it was
         return _("The organiser's AI allowance for this month is used up.")
     if _trip_left(trip) <= 0:
         return _("This trip has used its assistant allowance for the month.")
@@ -468,7 +470,12 @@ def _finish(asked: TripAsk, reply: str, error: str) -> None:
 
 
 def answer(pk: int) -> TripAsk:
-    asked = TripAsk.objects.select_related("trip__owner", "asker", "message").get(pk=pk)
+    asked = TripAsk.objects.select_related("trip__owner__profile", "asker", "message").get(pk=pk)
+    with wall.background(asked.trip.owner):
+        return _answer(asked)
+
+
+def _answer(asked: TripAsk) -> TripAsk:
     trip, user = asked.trip, asked.asker
     owner = trip.owner
     run = agent.start(owner, AgentRun.Purpose.GROUP)

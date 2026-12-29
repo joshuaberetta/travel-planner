@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 
 from django.contrib.auth import get_user_model, logout
+from django.db import models
 from django.db.models import Q
 from django.shortcuts import redirect
 
@@ -91,6 +92,44 @@ def acting(user):
         yield
     finally:
         _acting.reset(token)
+
+
+_quiet: ContextVar[bool] = ContextVar("travel_test_account_background", default=False)
+
+
+def in_background() -> bool:
+    """Is this a made-up account's work going on after its page was answered?"""
+    return _quiet.get()
+
+
+@contextmanager
+def background(user):
+    """For work that goes on in a thread of its own: a new thread starts
+    without the marks of the request that started it, so it says again who it
+    is for. For a made-up account no email and no push leaves from it."""
+    token = _quiet.set(is_test(user))
+    try:
+        with acting(user):
+            yield
+    finally:
+        _quiet.reset(token)
+
+
+# --- What is written about places, for everyone ----------------------------------
+
+
+class RealContent(models.Manager):
+    """The usual manager of notes on places that everyone reads: leaves out
+    what a made-up account had written. `all_rows` has both."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(for_test=False)
+
+
+def content(model, user):
+    """The rows of `model` (one with RealContent) this person may read: a
+    made-up account also gets what its own side had written."""
+    return model.all_rows.all() if is_test(user) else model.objects.all()
 
 
 class Wall:

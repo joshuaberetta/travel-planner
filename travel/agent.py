@@ -16,16 +16,19 @@ briefs. Never names, notes, bookings, money or anyone else's plans.
 
 import logging
 import re
+import threading
 from datetime import date, timedelta
 from decimal import Decimal
 
 import anthropic
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.db import connection
 from django.db.models import F, Sum
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import billing, findings, wall
+from . import billing, findings, test_ai, wall
 from .agent_rules import my_stays
 from .models import AgentAllowance, AgentRun, Finding, PlaceBrief
 
@@ -191,8 +194,11 @@ def _month_start():
 
 
 def spent_by_everyone_this_month() -> Decimal:
-    total = AgentRun.objects.filter(started__gte=_month_start()).aggregate(t=Sum("cost_usd"))
-    return total["t"] or Decimal("0")
+    """The whole server's month. The test accounts' part comes from their own
+    count, since a reset deletes their runs."""
+    real = AgentRun.objects.filter(wall.real("user"), started__gte=_month_start())
+    total = real.aggregate(t=Sum("cost_usd"))["t"] or Decimal("0")
+    return total + test_ai.spent()
 
 
 def allowance(user) -> AgentAllowance | None:
@@ -218,7 +224,8 @@ def extra(user) -> Decimal:
 
 
 def budget_left(user) -> Decimal:
-    return max(monthly_budget(user) - spent_this_month(user), Decimal("0")) + extra(user)
+    left = max(monthly_budget(user) - spent_this_month(user), Decimal("0")) + extra(user)
+    return min(left, test_ai.left()) if wall.is_test(user) else left
 
 
 def add_extra(user, usd: Decimal) -> None:
@@ -248,6 +255,10 @@ def finish(run: AgentRun) -> AgentRun:
     taken off the extra the person bought."""
     run.finished = timezone.now()
     run.cost_usd = _cost(run.model, run)
+    if wall.is_test(run.user):
+        test_ai.add(run)
+        if not type(run.user).objects.filter(pk=run.user_id).exists():
+            return run  # reset while it ran: the cost counts, the run went with the account
     run.save()
     over = spent_this_month(run.user) - monthly_budget(run.user)
     take = min(run.cost_usd, max(over, Decimal("0")))
@@ -280,8 +291,8 @@ def blocked(user) -> str:
 def over_limit(user) -> str:
     """The limits on spending, for every kind of research: the person's own
     (paused, or the month's budget and any extra used up) and the server's."""
-    if wall.is_test(user):
-        return _("Research is off for test accounts.")  # made-up people spend nothing
+    if wall.is_test(user) and (reason := test_ai.refusal()):
+        return reason
     own = allowance(user)
     if own is not None and own.paused:
         return _("Research is paused on your account.")
@@ -320,12 +331,13 @@ def due(user, now=None) -> bool:
 # --- Building the request -----------------------------------------------------
 
 
-def briefs_wanted(stays) -> list[tuple[str, str]]:
+def briefs_wanted(stays, user=None) -> list[tuple[str, str]]:
     """Places in the plan with no fresh brief: countries first (useful to
     more people), then cities of stays of a week or more."""
     fresh_after = timezone.now() - timedelta(days=settings.AGENT_BRIEF_DAYS)
     fresh = {
-        (b.country, b.city_key) for b in PlaceBrief.objects.filter(checked_at__gte=fresh_after)
+        (b.country, b.city_key)
+        for b in wall.content(PlaceBrief, user).filter(checked_at__gte=fresh_after)
     }
     wanted, seen = [], set()
     candidates = [(s.place.country, "") for s in stays] + [
@@ -523,18 +535,21 @@ def save_findings(user, items, stays) -> set[str]:
     return keys
 
 
-def save_brief(country, city, summary, on_the_side, sources, by) -> PlaceBrief | None:
+def save_brief(
+    country, city, summary, on_the_side, sources, by, for_test=False
+) -> PlaceBrief | None:
     """Store a shared brief if it passes the checks: a real country code, some
-    text, at least one http(s) source."""
+    text, at least one http(s) source. `for_test` keeps it among the made-up
+    accounts."""
     country = str(country).strip().upper()
     sources = findings.clean_sources(sources)
     summary = str(summary).strip()
     if not COUNTRY.match(country) or len(summary) < 40 or not sources:
         return None
     city = str(city or "").strip()[:120]
-    brief = PlaceBrief.objects.filter(
-        country=country, city_key=city.casefold()
-    ).first() or PlaceBrief(country=country)
+    brief = PlaceBrief.all_rows.filter(
+        country=country, city_key=city.casefold(), for_test=for_test
+    ).first() or PlaceBrief(country=country, for_test=for_test)
     brief.city = city
     brief.summary = summary[:8000]
     brief.on_the_side = str(on_the_side or "").strip()[:6000]
@@ -549,7 +564,7 @@ def research(user) -> AgentRun:
     """One research run for the user. Always returns the logged run."""
     today = timezone.localdate()
     stays = upcoming(user, today)
-    wanted = briefs_wanted(stays)
+    wanted = briefs_wanted(stays, user)
     run = start(user, AgentRun.Purpose.PLAN)
     type(user.profile).objects.filter(pk=user.profile.pk).update(agent_requested=False)
     try:
@@ -566,6 +581,7 @@ def research(user) -> AgentRun:
                 b.get("on_the_side"),
                 b.get("sources"),
                 PlaceBrief.By.AGENT,
+                for_test=wall.is_test(user),
             ):
                 run.briefs += 1
         run.findings = len(keys)
@@ -579,10 +595,38 @@ def research(user) -> AgentRun:
     return finish(run)
 
 
-def briefs_for(place) -> list[PlaceBrief]:
+def running(user) -> bool:
+    """Is a run on this person's trips going on now? One that was lost to a
+    restart stops counting after a while."""
+    return AgentRun.objects.filter(
+        user=user,
+        purpose=AgentRun.Purpose.PLAN,
+        finished=None,
+        started__gte=timezone.now() - timedelta(minutes=15),
+    ).exists()
+
+
+def launch(pk: int) -> None:
+    """Research one person's trips now, in the background. Only for the test
+    accounts, which the hourly job leaves out."""
+
+    def work():
+        try:
+            user = get_user_model().objects.select_related("profile", "person").get(pk=pk)
+            with wall.background(user):
+                research(user)
+        finally:
+            connection.close()
+
+    threading.Thread(target=work, name=f"research-{pk}", daemon=True).start()
+
+
+def briefs_for(place, user=None) -> list[PlaceBrief]:
     """The city's brief and the country's, whichever exist, city first."""
     if not place.country:
         return []
     city = (place.city or place.name).strip().casefold()
-    briefs = {b.city_key: b for b in PlaceBrief.objects.filter(country=place.country)}
+    # Ordered, so that a test account's own comes last and wins.
+    rows = wall.content(PlaceBrief, user).filter(country=place.country).order_by("for_test")
+    briefs = {b.city_key: b for b in rows}
     return [b for b in (briefs.get(city), briefs.get("")) if b is not None]

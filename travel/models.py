@@ -18,6 +18,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.utils.translation import pgettext_lazy
 
+from . import wall
 from .codes import CodeMixin
 from .flex import Flex
 
@@ -1618,10 +1619,17 @@ class PlaceBrief(models.Model):
     checked_at = models.DateTimeField()
     researched_by = models.CharField(max_length=10, choices=By.choices)
     updated = models.DateTimeField(auto_now=True)
+    # Written because a made-up test account asked: only they ever see it.
+    for_test = models.BooleanField(default=False, editable=False)
+
+    objects = wall.RealContent()
+    all_rows = models.Manager()  # noqa: DJ012
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["country", "city_key"], name="brief_unique_place"),
+            models.UniqueConstraint(
+                fields=["country", "city_key", "for_test"], name="brief_unique_place_side"
+            ),
         ]
 
     def __str__(self):
@@ -1870,7 +1878,7 @@ from .models_social import (  # noqa: E402,F401
     TipRequest,
     TravelNote,
 )
-from .models_testset import TestSignIn, TestSwitch  # noqa: E402, F401
+from .models_testset import TestSignIn, TestSpend, TestSwitch  # noqa: E402, F401
 from .models_visa import StayPermit  # noqa: E402, F401
 from .models_whatson import (  # noqa: E402,F401
     AffiliateClick,

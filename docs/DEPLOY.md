@@ -321,6 +321,13 @@ on your Anthropic account, billed per use.
    `AGENT_GLOBAL_MONTHLY_BUDGET_USD` is a ceiling for the whole server. People
    see a share used, never dollars.
 
+   **The test accounts** can use AI only while it is switched on for them in
+   the back office, which lasts a day at a time. Together they may cost
+   `AGENT_TEST_MONTHLY_BUDGET_USD` a month (default 3.00; 0 means no AI for
+   them), inside the server's ceiling. Resetting them doesn't reset the count.
+   Their runs are marked in Admin → Agent runs, and what they have written
+   about a place is never shown to real people.
+
    **Selling extra research.** Create a one-off (not recurring) price in
    Paddle and set `PADDLE_PRICE_CREDITS=pri_...`, `PRICE_CREDITS` (what the
    page shows) and `AGENT_CREDIT_PACK_USD` (the model cost one pack adds;

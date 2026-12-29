@@ -14,17 +14,20 @@ import secrets
 from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from . import costs, group, history, notify, office, pots, switches, wall
+from . import costs, group, history, notify, office, pots, switches, test_ai, wall
 from .models import (
     Expense,
     Follow,
     FollowLevel,
     Place,
+    PlaceBrief,
+    PlaceGuide,
     Stay,
     TestSignIn,
     TestSwitch,
@@ -125,6 +128,7 @@ def state() -> dict:
     """What the back office and the connector show."""
     return {
         "on": is_on(),
+        "ai": test_ai.state(),
         "link_minutes": MINUTES,
         "people": [
             {
@@ -151,7 +155,9 @@ def state() -> dict:
 def turn(by, on: bool) -> str:
     _need(by)
     TestSwitch.objects.update_or_create(
-        pk=1, defaults={"on": bool(on), "changed_at": timezone.now(), "changed_by": by}
+        pk=1,
+        defaults={"on": bool(on), "changed_at": timezone.now(), "changed_by": by}
+        | ({} if on else {"ai_until": None}),
     )
     TestSignIn.objects.all().delete()  # no link made before outlives a change
     log.info("test accounts turned %s by user=%s", "on" if on else "off", by.pk)
@@ -160,6 +166,25 @@ def turn(by, on: bool) -> str:
     if not users().exists():
         _build()
     return "Test accounts are on. Make a sign-in link for the one you want."
+
+
+def turn_ai(by, on: bool) -> str:
+    """AI for the test accounts, for a day at a time (travel/test_ai.py). On
+    the website only: no connector tool comes here."""
+    _need(by)
+    if on:
+        if not is_on():
+            raise TestSetError("Turn the test accounts on first.")
+        if not settings.AGENT_ENABLED:
+            raise TestSetError("AI isn't set up on this server.")
+        if test_ai.budget() <= 0:
+            raise TestSetError("The test accounts' AI budget is 0 on this server.")
+    ends = timezone.now() + timedelta(hours=test_ai.HOURS) if on else None
+    TestSwitch.objects.filter(pk=1).update(ai_until=ends)
+    log.info("AI for test accounts turned %s by user=%s", "on" if on else "off", by.pk)
+    if not on:
+        return "AI is off for the test accounts."
+    return f"AI is on for the test accounts. It turns itself off in {test_ai.HOURS} hours."
 
 
 # --- The people -----------------------------------------------------------------
@@ -189,6 +214,8 @@ def wipe() -> int:
     Trip.objects.filter(owner__in=found).delete()
     for user in found:
         user.delete()
+    for shared in (PlaceBrief, PlaceGuide):  # what was written because they asked
+        shared.all_rows.filter(for_test=True).delete()
     return len(found)
 
 

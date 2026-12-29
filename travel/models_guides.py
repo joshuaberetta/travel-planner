@@ -5,6 +5,8 @@ from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _l
 
+from . import wall
+
 
 class PlaceGuide(models.Model):
     """A short guidebook chapter on one city in one season, in one language:
@@ -36,11 +38,17 @@ class PlaceGuide(models.Model):
         related_name="guides_written",
     )
     updated = models.DateTimeField(auto_now=True)
+    # Written because a made-up test account asked: only they ever see it.
+    for_test = models.BooleanField(default=False, editable=False)
+
+    objects = wall.RealContent()
+    all_rows = models.Manager()  # noqa: DJ012
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["country", "city_key", "season", "language"], name="guide_unique_place"
+                fields=["country", "city_key", "season", "language", "for_test"],
+                name="guide_unique_place_side",
             ),
         ]
 

@@ -103,7 +103,8 @@ def _test_accounts(user, arguments: dict, channel: str = "mcp") -> dict:
     return testset.state() | {
         "note": (
             "Made-up people, walled off from real ones. get_test_sign_in_link opens one in a "
-            "browser; it needs the switch on, which only the owner turns on in the back office."
+            "browser; it needs the switch on, which only the owner turns on in the back office. "
+            "ai says whether they may use AI now and until when; that too is only turned on there."
         )
     }
 

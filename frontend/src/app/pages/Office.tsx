@@ -15,6 +15,7 @@ interface Account {
   invited: { key: string; label: string; on: boolean }[];
 }
 interface TestAccounts {
+  ai: { on: boolean; until: string | null; available: boolean; spent_usd: string; budget_usd: string };
   on: boolean; link_minutes: number; link: { username: string; url: string } | null;
   people: { username: string; name: string; home_currency: string; language: string; plan: string; follows: string[] }[];
 }
@@ -122,6 +123,26 @@ function TestPeople({ t }: { t: TestAccounts }) {
           <PostButton to="" data={{ do: "test_reset" }} danger confirm="Reset the test accounts? Everything they made is deleted and the set is built again. Real accounts are not touched." className="button small secondary">Reset</PostButton>
         )}
       </p>
+      {t.on && (
+        <div className="card office-item">
+          <h3>AI for test accounts {t.ai.on ? <span className="pill">On</span> : <span className="pill">Off</span>}</h3>
+          <p className="muted small">
+            {t.ai.on && t.ai.until
+              ? <>On until {new Date(t.ai.until).toLocaleString("en", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}, then off by itself. </>
+              : "Lets the test accounts use the assistant, research and guides. It turns itself off after a day. "}
+            ${t.ai.spent_usd} of ${t.ai.budget_usd} used this month by all of them together. What they have written about a place is never shown to real people.
+          </p>
+          {t.ai.available || t.ai.on
+            ? (
+              <p className="office-acts">
+                {t.ai.on
+                  ? <PostButton to="" data={{ do: "test_ai_off" }} className="button small secondary">Turn AI off</PostButton>
+                  : <PostButton to="" data={{ do: "test_ai_on" }} confirm={`Turn AI on for the test accounts for a day? It costs real money: about $${t.ai.budget_usd} a month at most.`} className="button small">Turn AI on for a day</PostButton>}
+              </p>
+            )
+            : <p className="muted small">Not available: AI isn't set up on this server, or the test accounts' budget is 0.</p>}
+        </div>
+      )}
       {t.link && (
         <div className="card office-item">
           <h3>Sign-in link for {t.link.username}</h3>

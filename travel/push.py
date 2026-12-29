@@ -29,7 +29,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
-from . import limits
+from . import limits, wall
 from .models_push import PushSubscription
 from .services import ServiceError
 
@@ -218,6 +218,8 @@ def _post(sub: PushSubscription, payload: str) -> int:
 def tell(user, kind: str, title: str, url: str = "", body: str = "") -> int:
     """Push to every device of `user` that wants this kind. Returns how many
     went. Never raises."""
+    if wall.in_background():
+        return 0
     try:
         subs = list(PushSubscription.objects.filter(user=user))
         if not subs:

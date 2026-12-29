@@ -12,7 +12,7 @@ from datetime import date, timedelta
 from django.conf import settings
 from django.utils import timezone
 
-from . import agent, agent_rules, findings, services, stayprefs, trips
+from . import agent, agent_rules, findings, services, stayprefs, trips, wall
 from .mcp import DATE, Tool, _schema
 from .models import Finding, PlaceBrief
 
@@ -230,8 +230,11 @@ def _place_brief(user, arguments: dict, channel: str = "mcp") -> dict:
     if not agent.COUNTRY.match(country):
         raise services.ServiceError("Bad country", {"country": "Two-letter code."})
     city = str(arguments.get("city", "")).strip()
-    found = PlaceBrief.objects.filter(country=country, city_key__in={"", city.casefold()})
-    briefs = sorted(found, key=lambda b: b.city_key == "")
+    rows = wall.content(PlaceBrief, user).filter(
+        country=country, city_key__in={"", city.casefold()}
+    )
+    found = {b.city_key: b for b in rows.order_by("for_test")}  # their own side's wins
+    briefs = sorted(found.values(), key=lambda b: b.city_key == "")
     stale_before = timezone.now() - timedelta(days=settings.AGENT_BRIEF_DAYS)
     result = {"briefs": [{**_brief_dict(b), "stale": b.checked_at < stale_before} for b in briefs]}
     have = {b.city_key for b in briefs}
@@ -296,7 +299,7 @@ def _get_place_guide(user, arguments: dict, channel: str = "mcp") -> dict:
     from . import guides
 
     country, city, season, language = _guide_key(arguments)
-    guide = guides.find(country, city, season, language)
+    guide = guides.find(country, city, season, language, user)
     if guide is None:
         return {
             "guide": None,

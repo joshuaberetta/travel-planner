@@ -22,7 +22,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
-from . import agent, billing, decide, findings
+from . import agent, billing, decide, findings, wall
 from .models import AgentRun, DecisionResearch
 from .models_decide import Decision, Option, Rating, Weight
 
@@ -198,7 +198,12 @@ def prompt_for(user, decision: Decision, options, priorities) -> str:
 
 
 def research(pk: int) -> DecisionResearch:
-    row = DecisionResearch.objects.select_related("decision", "user").get(pk=pk)
+    row = DecisionResearch.objects.select_related("decision", "user__profile").get(pk=pk)
+    with wall.background(row.user):
+        return _research(row)
+
+
+def _research(row: DecisionResearch) -> DecisionResearch:
     decision, user = row.decision, row.user
     options = open_options(decision)
     priorities = [p for p in askable(decision) if p.pk in set(row.priorities)]
@@ -214,7 +219,7 @@ def research(pk: int) -> DecisionResearch:
         row.summary = str(data.get("summary") or "").strip()[:600]
         run.status, row.status = AgentRun.Status.OK, DecisionResearch.Status.DONE
     except Exception as exc:
-        log.exception("decision research=%s failed", pk)
+        log.exception("decision research=%s failed", row.pk)
         run.status, run.error = AgentRun.Status.FAILED, str(exc)[:500]
         row.status = DecisionResearch.Status.FAILED
         row.error = _("The research didn't work this time. Try again later.")

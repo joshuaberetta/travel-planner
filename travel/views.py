@@ -345,7 +345,8 @@ def stay_detail(request, pk):
         props["findings"] = [pagedata.finding_row(f) for f in findings.for_stay(user, stay)]
         props["offers"] = [asdict(o) for o in affiliate.offers(user, stay)]
     if owner:
-        props["briefs"] = [pagedata.brief_row(b) for b in agent.briefs_for(stay.place)]
+        briefs = agent.briefs_for(stay.place, request.user)
+        props["briefs"] = [pagedata.brief_row(b) for b in briefs]
         matches = known.matches_for_stays(user, [stay]).get(stay.pk, [])
         props["known"] = [pagedata.known_match_row(m, known.ACTIONS) for m in matches]
         props["visiting"] = _visiting(user, stay)

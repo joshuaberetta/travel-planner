@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.db.models import F, Sum
 
-from . import agent, billing
+from . import agent, billing, wall
 from .models import (
     AgentAllowance,
     AgentRun,
@@ -62,12 +62,18 @@ class AgentRunAdmin(admin.ModelAdmin):
     """What research costs, per run, for budgets and pricing."""
 
     list_display = [
-        "started", "user", "purpose", "status", "model", "tokens", "web_searches", "cost_usd",
+        "started", "user", "test", "purpose", "status", "model", "tokens", "web_searches",
+        "cost_usd",
     ]  # fmt: skip
-    list_filter = ["purpose", "status", "model"]
+    list_filter = ["user__profile__is_test", "purpose", "status", "model"]
+    list_select_related = ["user__profile"]
     search_fields = ["user__username", "user__email"]
     date_hierarchy = "started"
     readonly_fields = [f.name for f in AgentRun._meta.fields]
+
+    @admin.display(description="Test account", boolean=True)
+    def test(self, run):
+        return wall.is_test(run.user)
 
     @admin.display(description="Tokens in / out")
     def tokens(self, run):
