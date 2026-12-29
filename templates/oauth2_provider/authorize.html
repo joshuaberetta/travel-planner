@@ -4,7 +4,7 @@
 {% block content %}
 <div class="card form narrow">
 {% if not error %}
-  <h1>{% if application.name %}{% blocktranslate trimmed with app=application.name %}Let {{ app }} use your travel planner?{% endblocktranslate %}{% else %}{% translate "Let this app use your travel planner?" %}{% endif %}</h1>
+  <h1>{% if application.name %}{% blocktranslate trimmed with app=application.name %}Let {{ app }} use Vagemo?{% endblocktranslate %}{% else %}{% translate "Let this app use Vagemo?" %}{% endif %}</h1>
   {% consent_scopes form.scope.value as consent %}
   <p>{% blocktranslate trimmed with name=request.user.person.name %}It will act as you, <strong>{{ name }}</strong>, and can:{% endblocktranslate %}</p>
   <ul>

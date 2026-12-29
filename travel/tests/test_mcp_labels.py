@@ -6,6 +6,7 @@ that starts doing more, has to be put in the right one here too.
 """
 
 import base64
+import re
 from datetime import timedelta
 from unittest import mock
 
@@ -17,6 +18,7 @@ from django.utils import timezone
 from travel import claims, mcp, overlaps
 from travel.models import Decision, Profile, Stay, Trip, TripMember
 
+from .factories import make_user
 from .test_testset import Base as TestsetBase
 
 READS = """
@@ -97,6 +99,24 @@ class LabelTests(TestCase):
     def test_each_tool_has_to_say_whether_it_only_reads(self):
         with self.assertRaises(TypeError):
             mcp.Tool("x", "X", "", {}, "read", lambda *a: {})
+
+
+class IntroductionTests(TestCase):
+    """What an assistant is told when it connects."""
+
+    def test_named_vagemo_and_short_enough_to_arrive_whole(self):
+        user = make_user("jody")
+        said = mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "initialize"}, user, {"read"})
+        said = said["result"]
+        self.assertEqual((said["serverInfo"]["name"], said["serverInfo"]["title"]),
+                         ("vagemo", "Vagemo"))  # fmt: skip
+        self.assertLessEqual(len(said["instructions"]), 1800)
+        # What must survive even a shorter cut comes first.
+        self.assertLess(said["instructions"].index("Never book, apply or pay"), 250)
+
+    def test_it_names_only_tools_that_exist(self):
+        for name in re.findall(r"\b[a-z]+_[a-z_]+\b", mcp.INSTRUCTIONS):
+            self.assertTrue(name in mcp.TOOLS or name in ("dry_run", "outside_party"), name)
 
 
 class Writes:

@@ -297,7 +297,7 @@ OAUTH2_PROVIDER = {
     # and a client can do nothing until a signed-in user approves it.
     "DCR_ENABLED": MCP_ENABLED,
     "DCR_REGISTRATION_PERMISSION_CLASSES": ("travel.mcp_auth.AllowedRedirectsDCRPermission",),
-    "OAUTH2_PROTECTED_RESOURCE_NAME": "Travel planner",
+    "OAUTH2_PROTECTED_RESOURCE_NAME": "Vagemo",
 }
 
 # --- Geocoding ---

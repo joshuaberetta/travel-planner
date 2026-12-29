@@ -858,7 +858,7 @@ TOOLS = [
             "cancel an invitation not yet accepted (invitation_id from get_group_trip, or "
             "their username), or hand the whole trip over to another member, who becomes "
             "its organiser and owner. Removing and handing over can't be undone from "
-            "here, so only when the user asks for exactly that."
+            "here, so preview with dry_run, and only when the user asks for exactly that."
         ),
         input_schema=_schema(
             {
