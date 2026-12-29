@@ -7907,10 +7907,6 @@ msgstr "Mesa"
 msgid "Tags"
 msgstr "Etiquetas"
 
-#: travel/nav.py
-msgid "Tailor-made"
-msgstr "A medida"
-
 #: travel/views_trips.py
 msgid "Tailor-made trips"
 msgstr "Viajes a medida"

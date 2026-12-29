@@ -626,10 +626,12 @@ class PageTests(Base):
         plans = next(i for i in nav["items"] if i["key"] == "plans")
         self.assertTrue(plans["active"])
 
-    def test_tailor_made_is_a_placeholder_under_trips(self):
+    def test_tailor_made_opens_but_is_not_in_the_menu(self):
         data = page(self.client, "/tailor-made/")
         self.assertEqual(data["component"], "trips/Tailor")
-        self.assertIn("Tailor-made", [t["label"] for t in data["shared"]["nav"]["tabs"]])
+        nav = data["shared"]["nav"]
+        self.assertNotIn("Tailor-made", [t["label"] for t in nav["tabs"]])
+        self.assertTrue(next(i for i in nav["items"] if i["key"] == "trips")["active"])
 
     def test_timeline_and_map_get_the_block(self):
         d = props(self.client, "/")["feed"]["decisions"][0]
