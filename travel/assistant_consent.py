@@ -1,0 +1,163 @@
+"""The assistant asks before other people see more.
+
+Enforced here, not only asked for in its instructions: a change that would
+open something of the person's plans to followers is run, compared and rolled
+back. What comes back to the model says who would see what, with a code. The
+code works once, for that change only, in a later question of the same
+conversation: after the person has read the answer and written again.
+"""
+
+import json
+import secrets
+from datetime import timedelta
+
+from django.db import transaction
+from django.utils import timezone
+
+from . import access, services
+from .models import AssistantTurn, Change, Follow, Stay, Visibility
+
+ARGUMENT = "confirmation"
+WRITES = ("plan_stay", "add_event", "update_item")
+VALID = timedelta(hours=24)
+SEEN = {
+    access.Level.BUSY: "that they are away, without the place",
+    access.Level.LOCATION: "the city and dates",
+    access.Level.DETAILS: "the title, dates, events and who is along",
+    access.Level.FULL: "everything, with notes and bookings",
+}
+
+
+class _Rollback(Exception):
+    pass
+
+
+def with_argument(schema: dict) -> dict:
+    """The tool's input as the assistant sees it: one more field."""
+    field = {
+        "type": "string",
+        "description": (
+            "Only after the traveller agreed to who will see it: the code from the "
+            "earlier answer. The change is then made as it was shown."
+        ),
+    }
+    return {**schema, "properties": {**schema["properties"], ARGUMENT: field}}
+
+
+def _viewers(obj) -> dict:
+    """{follower id: (name, level)} for everyone who sees a stay or event."""
+    owner = obj.person.user_id
+    if owner is None:  # a contact's plans are their keeper's alone
+        return {}
+    follows = Follow.objects.filter(followed_id=owner, status=Follow.Status.APPROVED)
+    out = {}
+    for follow in follows.select_related("follower__person"):
+        level = access.level_for(follow.follower, obj)
+        if level > access.Level.NONE:
+            out[follow.follower_id] = (follow.follower.person.name, level)
+    return out
+
+
+def _target(user, name: str, arguments: dict):
+    """The item a write would change, or None when it adds one."""
+    if name == "update_item":
+        model = services.KINDS.get(arguments.get("kind") or "stay")
+        pk = arguments.get("id")
+        if model is None or not isinstance(pk, int):
+            return None
+        obj = model.objects.filter(pk=pk).first()
+        return obj if obj and access.can_edit(user, obj) else None
+    ref = arguments.get("external_ref")
+    model = Stay if name == "plan_stay" else services.KINDS["event"]
+    return services.find_by_ref(user, model, ref) if isinstance(ref, str) else None
+
+
+def _opens(change: Change, before: dict) -> tuple[bool, list[dict]]:
+    """Whether a change shows other people more than they saw, and who."""
+    model = services.KINDS.get(change.kind)
+    obj = model.objects.filter(pk=change.item_id).first() if model else None
+    if obj is None or obj.person.user_id is None:
+        return False, []
+    after = _viewers(obj)
+    in_stay = getattr(obj, "stay_id", None) is not None
+    new = change.before is None
+    friends = Visibility.FRIENDS
+    opened = (
+        not in_stay
+        and obj.visibility == friends
+        and (new or change.before.get("visibility") != friends)
+    )
+    more = {pk: seen for pk, seen in after.items() if seen[1] > before.get(pk, ("", 0))[1]}
+    if new and in_stay:
+        return False, []  # added inside a stay that people see already
+    if not opened and not more:
+        return False, []
+    who = [{"name": name, "would_see": SEEN.get(level, "")} for name, level in more.values()]
+    return True, who
+
+
+def _agreed(turn: AssistantTurn, name: str, code) -> dict | None:
+    """The change the person agreed to, taken so that it works only once."""
+    if not isinstance(code, str) or not code:
+        return None
+    earlier = AssistantTurn.objects.select_for_update().filter(
+        chat_id=turn.chat_id,
+        pk__lt=turn.pk,
+        status=AssistantTurn.Status.DONE,
+        started__gt=timezone.now() - VALID,
+    )
+    for row in earlier:
+        for ask in row.pending or []:
+            if secrets.compare_digest(ask["code"], code) and ask["name"] == name:
+                row.pending = [a for a in row.pending if a["code"] != code]
+                row.save(update_fields=["pending"])
+                return ask["arguments"]
+    return None
+
+
+def run(user, turn: AssistantTurn, name: str, arguments: dict, call) -> tuple[str, bool]:
+    """Run a write with `call(arguments)`, unless it would show other people
+    more: then save nothing and say who would see what."""
+    arguments = dict(arguments)
+    code = arguments.pop(ARGUMENT, None)
+    if code:
+        with transaction.atomic():
+            agreed = _agreed(turn, name, code)
+            if agreed is not None:
+                return call(agreed)
+    target = _target(user, name, arguments)
+    before = _viewers(target) if target else {}
+    last = Change.objects.filter(user=user).order_by("-pk").values_list("pk", flat=True).first()
+    who = []
+    try:
+        with transaction.atomic():
+            done = call(arguments)
+            changes = Change.objects.filter(user=user, pk__gt=last or 0, channel=_channel(turn))
+            for change in changes:
+                opens, who = _opens(change, before)
+                if opens:
+                    label = change.label
+                    raise _Rollback
+            return done
+    except _Rollback:
+        pass
+    ask = {"code": secrets.token_urlsafe(6), "name": name, "arguments": arguments}
+    turn.pending = [*(turn.pending or []), ask]
+    turn.save(update_fields=["pending"])
+    answer = {
+        "saved": False,
+        "item": label,
+        "why": (
+            "Nothing was saved, because other people would see more. Tell the traveller "
+            "who would see what and ask if that is right. Only if they say yes in their "
+            "next message, call this tool again with this confirmation."
+        ),
+        "who_would_see_it": who
+        or "Nobody follows them yet; anyone they let follow them later would see it.",
+        ARGUMENT: ask["code"],
+    }
+    return json.dumps(answer, ensure_ascii=False), False
+
+
+def _channel(turn) -> str:
+    return f"assistant:{turn.pk}"

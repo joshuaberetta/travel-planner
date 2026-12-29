@@ -320,7 +320,9 @@ signed-in person; it can add or change stays, events, bookings and expenses,
 each with an Undo under the answer, and nothing that reaches other people.
 It shares the research agent's switch, key and monthly budget
 (`AGENT_ENABLED`, `ANTHROPIC_API_KEY`); its own settings start with
-`ASSISTANT_`. See `travel/assistant.py`.
+`ASSISTANT_`. See `travel/assistant.py`. A change that would show other people
+more is not saved until the person has agreed in a later message
+(`travel/assistant_consent.py`).
 
 **Assistant in group trips**: anyone on a group trip who agreed to it can
 call it in the feed with `@Vee`. It reads the shared plan and the recent
