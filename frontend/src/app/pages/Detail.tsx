@@ -4,6 +4,7 @@ import { Back, Dot, Out, Prose, here } from "@/components/bits";
 import { Copy } from "@/components/CopyField";
 import { type StayCheck, StayChecks } from "@/components/StayChecks";
 import { BlockButton, More } from "@/components/BlockButton";
+import { type ReceiptFile, Receipts } from "@/components/Receipt";
 import { PostButton } from "@/lib/router";
 import { t } from "../../i18n";
 
@@ -13,7 +14,8 @@ type Fact = Base & (
   | { kind: "text" | "big" | "copy" | "phone" | "email" | "out" | "prose"; value: string; late?: boolean }
   | { kind: "map"; value: string; url: string }
   | { kind: "lines"; value: string[] }
-  | { kind: "links" | "files" | "sources"; value: Item[] }
+  | { kind: "links" | "sources"; value: Item[] }
+  | { kind: "receipts"; value: ReceiptFile[] }
 );
 type Sent = Record<string, string | number>;
 interface Action { label: string; url?: string; post?: string; next?: string; data?: Sent }
@@ -39,7 +41,7 @@ function Value({ f }: { f: Fact }) {
     case "prose": return <Prose text={f.value} />;
     case "lines": return <List>{f.value.map((v, i) => <span key={i} dir="auto">{v}</span>)}</List>;
     case "sources": return <List>{f.value.map((v, i) => <Out key={i} href={v.url}>{v.label}</Out>)}</List>;
-    case "files": return <List>{f.value.map((v, i) => <a key={i} href={v.url} target="_blank" rel="noreferrer">{v.label}</a>)}</List>;
+    case "receipts": return null;  // pictures, under the facts
     case "links": return <List>{f.value.map((v, i) => <span key={i}><a href={v.url}>{v.label}</a>{v.note && <span className="muted small"> {v.note}</span>}</span>)}</List>;
     default: return <span className={f.late ? "hot" : undefined} dir="auto">{f.value}</span>;
   }
@@ -62,6 +64,8 @@ function Wallet({ apple, google }: { apple?: string; google?: string }) {
 }
 
 export default function Detail(p: Props) {
+  const facts = p.facts.filter((f) => f.kind !== "receipts");
+  const receipts = p.facts.flatMap((f) => (f.kind === "receipts" ? f.value : []));
   return (
     <div className="narrow detail">
       <Back href={p.back.url}>{p.back.label}</Back>
@@ -76,9 +80,10 @@ export default function Detail(p: Props) {
             : <a key={a.label} className="button secondary" href={a.url}>{a.label}</a>)}
         </div>
       )}
-      {p.facts.length > 0
-        ? <dl className="facts">{p.facts.map((f, i) => <div key={i}><dt>{f.label}</dt><dd><Value f={f} /></dd></div>)}</dl>
+      {facts.length > 0
+        ? <dl className="facts">{facts.map((f, i) => <div key={i}><dt>{f.label}</dt><dd><Value f={f} /></dd></div>)}</dl>
         : p.empty && <p className="empty">{p.empty}</p>}
+      {receipts.length > 0 && <Receipts list={receipts} of={p.title} />}
       {p.stay_checks && p.stay_checks.length > 0 && (
         <section className="card detail-checks">
           <h2>{t("What you wanted checked")}</h2>

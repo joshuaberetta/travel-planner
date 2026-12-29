@@ -325,6 +325,17 @@ class ReceiptTests(WorkBase):
         )
         listed = pages.props(self.client, edit)["receipts"]["list"]
         self.assertEqual([r["name"] for r in listed], ["a.pdf", "b.jpg"])
+        # The picture's size keeps its room; a PDF is only a file to download.
+        self.assertEqual([r["pdf"] for r in listed], [True, False])
+        self.assertEqual((listed[1]["width"], listed[1]["height"]), (40, 30))
+        read = pages.props(self.client, reverse("travel:expense_detail", args=[lunch.code]))
+        [shown] = [f["value"] for f in read["facts"] if f["kind"] == "receipts"]
+        self.assertEqual([r["url"] for r in shown], [r["url"] for r in listed])
+        # A file that is gone doesn't break the page.
+        gone = lunch.receipts.last()
+        gone.file.storage.delete(gone.file.name)
+        listed = pages.props(self.client, edit)["receipts"]["list"]
+        self.assertEqual((listed[1]["width"], listed[1]["height"]), (0, 0))
         self.client.post(upload, {"remove": listed[0]["id"]})
         self.assertEqual(lunch.receipts.count(), 1)
         # Someone else can neither attach nor remove.

@@ -13,7 +13,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.utils.translation import ngettext, pgettext
 
-from . import access, costs, countries, given, group, handovers, money, notify, pots, work
+from . import access, costs, countries, given, group, handovers, money, notify, pots, receipts, work
 from . import pagedata_people as people_data
 from .access import Level
 from .dates import current, format_dates, write
@@ -354,11 +354,8 @@ def expense(e, user) -> dict:
             ),
             fact(
                 _("Receipts"),
-                [
-                    {"label": r.name or _("Receipt"), "url": url("expense_receipt", r.pk)}
-                    for r in e.receipts.all()
-                ],
-                "files",
+                [receipts.shown(r, url("expense_receipt", r.pk)) for r in e.receipts.all()],
+                "receipts",
             ),
             fact(_("Notes"), e.notes, "prose"),
             links(
@@ -690,13 +687,10 @@ def group_cost(trip, cost, user) -> dict:
             fact(
                 _("Receipts"),
                 [
-                    {
-                        "label": _("Receipt %(n)s") % {"n": n},
-                        "url": url("group_receipt", trip.code, r.pk),
-                    }
-                    for n, r in enumerate(cost.receipts.all(), 1)
+                    costs.receipt_shown(r, url("group_receipt", trip.code, r.pk))
+                    for r in cost.receipts.all()
                 ],
-                "files",
+                "receipts",
             ),
             fact(_("Notes"), cost.notes, "prose"),
         ],

@@ -60,10 +60,21 @@ export async function start(page: PageData) {
   history.replaceState({ scroll: 0, ...history.state }, "", location.href);
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   addEventListener("popstate", (ev) => {
+    if (closeTop) { const close = closeTop; closeTop = null; return close(); }
     void visit(location.href, {}, { scroll: (ev.state?.scroll as number) ?? 0 });
   });
   document.addEventListener("click", onClick);
   return state;
+}
+
+/** Something large over the page, which the browser's Back closes, leaving the page
+    as it is. Gives what closes it, and what to call when it is gone. */
+let closeTop: (() => void) | null = null;
+export function overlay(close: () => void): [leave: () => void, drop: () => void] {
+  history.replaceState({ ...history.state, scroll: scrollY }, "");
+  history.pushState({ ...history.state }, "", location.href);
+  closeTop = close;
+  return [() => { if (closeTop === close) history.back(); }, () => { if (closeTop === close) closeTop = null; }];
 }
 
 /* Every link to a page of ours goes through the router, wherever it is

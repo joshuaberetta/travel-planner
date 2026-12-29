@@ -64,7 +64,7 @@ def _cost_row(cost, known, user) -> dict:
         ],
         "notes": cost.notes,
         "receipts": [
-            {"id": r.pk, "url": url("group_receipt", cost.trip.code, r.pk)}
+            {"id": r.pk, **costs.receipt_shown(r, url("group_receipt", cost.trip.code, r.pk))}
             for r in cost.receipts.all()
         ],
         "label": cost.label.name if cost.label_id else "",

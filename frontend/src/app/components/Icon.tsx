@@ -38,6 +38,8 @@ const PATHS: Record<string, React.ReactNode> = {
   star: <path d="M12 4l2.400 5 5.400.700-4 3.800 1 5.400L12 16.300 7.200 18.900l1-5.400-4-3.800 5.400-.700z" />,
   play: <path d="M8 5.500v13l10.500-6.500z" />,
   pause: <path d="M8 5v14M16 5v14" />,
+  clip: <path d="M8 12.5l5.500-5.500a2.500 2.500 0 0 1 3.500 3.500l-7 7a4 4 0 0 1-5.700-5.700l7-7" />,
+  download: <path d="M12 4v11M8 11.500l4 4 4-4M5 20h14" />,
 };
 
 /** Drawings that point along the line of text: mirrored where it runs right to left. */

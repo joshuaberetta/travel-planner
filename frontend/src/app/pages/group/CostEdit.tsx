@@ -1,6 +1,7 @@
 /* Change one shared cost, and add or remove its receipts. */
 import { CostForm, type CostFormData } from "@/components/CostForm";
 import { Back } from "@/components/bits";
+import { Receipt, receiptAlt } from "@/components/Receipt";
 import { PostButton } from "@/lib/router";
 import type { CostRow } from "./Costs";
 import "../../../styles/group.css";
@@ -26,7 +27,7 @@ export default function CostEdit({ cost, form, errors, urls }: Props) {
           <ul className="cost-receipt-list">
             {cost.receipts.map((r, i) => (
               <li key={r.id}>
-                <a href={r.url} target="_blank" rel="noopener"><img src={r.url} alt={t("Receipt {i}", { i: i + 1 })} /></a>
+                <Receipt file={r} alt={receiptAlt(i + 1, cost.description)} look="side" />
                 <PostButton className="button secondary small" to={urls.self} data={{ do: "receipt_delete", id: r.id }} danger confirm={t("Remove this receipt?")}>{t("Remove")}</PostButton>
               </li>
             ))}

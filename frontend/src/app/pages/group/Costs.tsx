@@ -1,5 +1,6 @@
 /* A group trip's shared costs: what was spent, who owes whom, and the list.
    Every member sees this page; members and organisers add to it. */
+import { Receipt, type ReceiptFile, receiptAlt } from "@/components/Receipt";
 import { Pager, type PagerData } from "@/components/Pager";
 import { BudgetCard, type BudgetData } from "@/components/Budget";
 import { CurrencySelect } from "@/components/CurrencySelect";
@@ -14,7 +15,7 @@ export interface CostRow {
   id: number; payment: boolean; description: string; amount: string; currency: string; date: string;
   category: string; paid_by: string; paid_by_you: boolean; in_pot?: string; rough?: boolean; no_rate?: boolean; split: string; notes: string;
   parts: { name: string; you: boolean; amount: string }[];
-  receipts: { id: number; url: string }[];
+  receipts: (ReceiptFile & { id: number })[];
   can_change: boolean; mine?: boolean; url: string; edit_url: string | null; label?: string;
 }
 type Sum = { amount: string; currency: string }[];
@@ -49,11 +50,11 @@ interface Props {
   urls: { self: string; trip: string; csv: string; xlsx: string; pricing: string };
 }
 
-export function Receipts({ list }: { list: CostRow["receipts"] }) {
+function Pictures({ list, of }: { list: CostRow["receipts"]; of: string }) {
   if (!list.length) return null;
   return (
     <span className="cost-receipts">
-      {list.map((r, i) => <a key={r.id} href={r.url} target="_blank" rel="noopener"><img src={r.url} alt={t("Receipt {i}", { i: i + 1 })} loading="lazy" /></a>)}
+      {list.map((r, i) => <Receipt key={r.id} file={r} alt={receiptAlt(i + 1, of)} look="small" />)}
     </span>
   );
 }
@@ -255,7 +256,7 @@ export default function Costs({ trip, pot, budget, locked, can_post, spent, bala
                     </ul>
                   )}
                   {c.notes && <Prose text={c.notes} className="small cost-notes" />}
-                  <Receipts list={c.receipts} />
+                  <Pictures list={c.receipts} of={c.description} />
                   {c.mine && (
                     <details className="fold small cost-mine">
                       <summary>{t("Not a shared cost?")}</summary>
