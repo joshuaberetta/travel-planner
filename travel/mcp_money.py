@@ -1133,6 +1133,7 @@ TOOLS = [
         input_schema=_schema({"past_limit": {"type": "integer", "minimum": 0, "maximum": 50}}),
         scope="read",
         run=_list_trips,
+        read_only=True,
     ),
     Tool(
         name="get_trip",
@@ -1145,6 +1146,7 @@ TOOLS = [
         scope="read",
         run=_get_trip,
         pass_scopes=True,
+        read_only=True,
     ),
     Tool(
         name="save_trip",
@@ -1166,6 +1168,7 @@ TOOLS = [
         scope="write",
         run=_save_trip,
         read_only=False,
+        destructive=True,
     ),
     Tool(
         name="delete_trip",
@@ -1206,6 +1209,7 @@ TOOLS = [
         ),
         scope=BUDGET,
         run=_list_bookings,
+        read_only=True,
     ),
     Tool(
         name="add_booking",
@@ -1241,6 +1245,7 @@ TOOLS = [
         run=_add_booking,
         read_only=False,
         idempotent=True,
+        destructive=True,
     ),
     Tool(
         name="add_expense",
@@ -1273,6 +1278,7 @@ TOOLS = [
         scope=BUDGET,
         run=_add_expense,
         read_only=False,
+        destructive=True,
     ),
     Tool(
         name="get_budget",
@@ -1307,6 +1313,7 @@ TOOLS = [
         ),
         scope=BUDGET,
         run=_get_budget,
+        read_only=True,
     ),
     Tool(
         name="save_expense_categories",
@@ -1330,6 +1337,7 @@ TOOLS = [
         run=_save_expense_categories,
         read_only=False,
         idempotent=True,
+        destructive=True,
     ),
 ]
 

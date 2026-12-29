@@ -220,6 +220,7 @@ TOOLS = [
         input_schema=_schema({"month": {"type": "string", "description": "YYYY-MM"}}),
         scope=BUDGET,
         run=_list,
+        read_only=True,
     ),
     Tool(
         name="save_budget",
@@ -241,6 +242,7 @@ TOOLS = [
         run=_save,
         read_only=False,
         idempotent=True,
+        destructive=True,
     ),
     Tool(
         name="remove_budget",
@@ -295,6 +297,7 @@ TOOLS = [
         run=_save_named,
         read_only=False,
         idempotent=True,
+        destructive=True,
     ),
     Tool(
         name="remove_named_budget",

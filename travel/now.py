@@ -40,7 +40,7 @@ class NowError(Exception):
 
 
 def setting(user) -> CurrentPlace:
-    return CurrentPlace.objects.get_or_create(user=user)[0]
+    return CurrentPlace.objects.filter(user=user).first() or CurrentPlace(user=user)
 
 
 def _spot(place, source: str, since=None, until=None, note: str = "") -> dict:

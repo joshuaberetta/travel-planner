@@ -184,6 +184,7 @@ OWNER_TOOLS = [
         read_only=False,
         idempotent=True,
         run=_set_invited,
+        destructive=True,
     ),
     Tool(
         name="list_test_accounts",
@@ -223,6 +224,7 @@ OWNER_TOOLS = [
         scope="write",
         read_only=False,
         run=_test_reset,
+        destructive=True,
     ),
 ]
 OWNER_ONLY = {t.name for t in OWNER_TOOLS}
@@ -239,6 +241,7 @@ TOOLS = [
         input_schema=_schema({"weeks": {"type": "integer", "minimum": 1, "maximum": 52}}),
         scope=SCOPE,
         run=_figures,
+        read_only=True,
     ),
     Tool(
         name="office_demand",
@@ -265,6 +268,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope=SCOPE,
         run=_reports,
+        read_only=True,
     ),
     Tool(
         name="office_account",
@@ -277,6 +281,7 @@ TOOLS = [
         input_schema=_schema({"who": {"type": "string"}}, ("who",)),
         scope=SCOPE,
         run=_account,
+        read_only=True,
     ),
     Tool(
         name="office_proposals",
@@ -289,6 +294,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope=SCOPE,
         run=_list,
+        read_only=True,
     ),
     Tool(
         name="office_propose",

@@ -135,15 +135,24 @@ class Tool:
     input_schema: dict
     scope: str
     run: object  # callable(user, arguments) -> dict
-    read_only: bool = True
+    # What it does at most, in any mode, for the hints a client shows or asks
+    # by. read_only: stores, queues and sends nothing. destructive: may delete
+    # or overwrite what the user entered, cancel, take access away, or send
+    # someone else a thing that can't be called back; an undo doesn't change
+    # that. open_world: reaches people or pages outside the app.
+    read_only: bool
     destructive: bool = False
+    open_world: bool = False
     idempotent: bool = False
     pass_scopes: bool = False  # run(user, arguments, channel, scopes=...)
 
     def describe(self) -> dict:
-        annotations = {"readOnlyHint": self.read_only, "openWorldHint": False}
+        annotations = {
+            "readOnlyHint": self.read_only,
+            "destructiveHint": self.destructive,
+            "openWorldHint": self.open_world,
+        }
         if not self.read_only:
-            annotations["destructiveHint"] = self.destructive
             annotations["idempotentHint"] = self.idempotent
         return {
             "name": self.name,
@@ -890,6 +899,7 @@ TOOLS = {
             input_schema=_schema(WINDOW),
             scope="read",
             run=_get_overview,
+            read_only=True,
         ),
         Tool(
             name="search",
@@ -908,6 +918,7 @@ TOOLS = {
             scope="read",
             run=_search,
             pass_scopes=True,
+            read_only=True,
         ),
         Tool(
             name="get_item",
@@ -933,6 +944,7 @@ TOOLS = {
             scope="read",
             run=_get_item,
             pass_scopes=True,
+            read_only=True,
         ),
         Tool(
             name="where_is",
@@ -953,6 +965,7 @@ TOOLS = {
             ),
             scope="read",
             run=_where_is,
+            read_only=True,
         ),
         Tool(
             name="who_is_near",
@@ -976,6 +989,7 @@ TOOLS = {
             ),
             scope="read",
             run=_who_is_near,
+            read_only=True,
         ),
         Tool(
             name="list_overlaps",
@@ -992,6 +1006,7 @@ TOOLS = {
             input_schema=_schema({"include_past": {"type": "boolean", "default": False}}),
             scope="read",
             run=_list_overlaps,
+            read_only=True,
         ),
         Tool(
             name="who_do_i_know",
@@ -1014,6 +1029,7 @@ TOOLS = {
             ),
             scope="read",
             run=_who_do_i_know,
+            read_only=True,
         ),
         Tool(
             name="plan_stay",
@@ -1043,6 +1059,7 @@ TOOLS = {
             run=_plan_stay,
             read_only=False,
             idempotent=True,
+            destructive=True,
         ),
         Tool(
             name="add_event",
@@ -1070,6 +1087,7 @@ TOOLS = {
             run=_add_event,
             read_only=False,
             idempotent=True,
+            destructive=True,
         ),
         Tool(
             name="update_item",
@@ -1097,6 +1115,7 @@ TOOLS = {
             scope="write",
             run=_update_item,
             read_only=False,
+            destructive=True,
         ),
         Tool(
             name="delete_item",
@@ -1137,6 +1156,7 @@ TOOLS = {
             scope="read",
             run=_list_changes,
             pass_scopes=True,
+            read_only=True,
         ),
         Tool(
             name="undo_last_change",
@@ -1151,6 +1171,7 @@ TOOLS = {
             run=_undo_last_change,
             pass_scopes=True,
             read_only=False,
+            destructive=True,
         ),
         Tool(
             name="create_drafts",
@@ -1213,6 +1234,7 @@ TOOLS = {
             scope="read",
             run=_list_drafts,
             pass_scopes=True,
+            read_only=True,
         ),
         Tool(
             name="confirm_draft",
@@ -1240,6 +1262,7 @@ TOOLS = {
             run=_confirm_draft,
             pass_scopes=True,
             read_only=False,
+            destructive=True,
         ),
         Tool(
             name="discard_draft",
@@ -1250,6 +1273,7 @@ TOOLS = {
             run=_discard_draft,
             pass_scopes=True,
             read_only=False,
+            destructive=True,
         ),
     ]
 }

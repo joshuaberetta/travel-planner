@@ -383,6 +383,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope="read",
         run=_list,
+        read_only=True,
     ),
     Tool(
         name="get_board",
@@ -401,6 +402,7 @@ TOOLS = [
         ),
         scope="read",
         run=_get,
+        read_only=True,
     ),
     Tool(
         name="add_board_card",
@@ -434,6 +436,8 @@ TOOLS = [
         scope="write",
         run=_add,
         read_only=False,
+        destructive=True,
+        open_world=True,
     ),
     Tool(
         name="comment_on_board_card",
@@ -452,6 +456,8 @@ TOOLS = [
         scope="write",
         run=_comment,
         read_only=False,
+        destructive=True,
+        open_world=True,
     ),
     Tool(
         name="change_board_card",
@@ -476,6 +482,8 @@ TOOLS = [
         run=_change,
         read_only=False,
         idempotent=True,
+        destructive=True,
+        open_world=True,
     ),
     Tool(
         name="save_board_offer",
@@ -508,6 +516,8 @@ TOOLS = [
         scope="write",
         run=_save_offer,
         read_only=False,
+        destructive=True,
+        open_world=True,
     ),
     Tool(
         name="choose_board_offer",
@@ -530,6 +540,8 @@ TOOLS = [
         run=_choose,
         read_only=False,
         idempotent=True,
+        destructive=True,
+        open_world=True,
     ),
     Tool(
         name="list_open_threads",
@@ -543,6 +555,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope="read",
         run=_threads,
+        read_only=True,
     ),
     Tool(
         name="create_board",
@@ -566,6 +579,7 @@ TOOLS = [
         scope="write",
         run=_create,
         read_only=False,
+        open_world=True,
     ),
     Tool(
         name="replace_board_link",
@@ -580,6 +594,7 @@ TOOLS = [
         run=_replace,
         read_only=False,
         destructive=True,
+        open_world=True,
     ),
     Tool(
         name="set_board_state",
@@ -598,6 +613,7 @@ TOOLS = [
         run=_set_state,
         read_only=False,
         destructive=True,
+        open_world=True,
     ),
 ]
 NAMES = frozenset(tool.name for tool in TOOLS)

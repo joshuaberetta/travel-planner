@@ -544,6 +544,7 @@ TOOLS = [
         input_schema=_schema({"receipt_id": {"type": "integer"}}, ("receipt_id",)),
         scope=BUDGET,
         run=_get_receipt,
+        read_only=True,
     ),
     Tool(
         name="remove_expense_receipt",
@@ -555,6 +556,7 @@ TOOLS = [
         scope=BUDGET,
         read_only=False,
         run=_remove_receipt,
+        destructive=True,
     ),
     Tool(
         name="list_work_expenses",
@@ -583,6 +585,7 @@ TOOLS = [
         ),
         scope=BUDGET,
         run=_list_work,
+        read_only=True,
     ),
     Tool(
         name="get_for_others",
@@ -598,6 +601,7 @@ TOOLS = [
         input_schema=_schema({"year": {"type": "integer", "description": "Default: this year"}}),
         scope=BUDGET,
         run=_for_others,
+        read_only=True,
     ),
     Tool(
         name="list_owed_to_me",
@@ -613,6 +617,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope=BUDGET,
         run=_owed,
+        read_only=True,
     ),
     Tool(
         name="save_loan",
@@ -641,6 +646,7 @@ TOOLS = [
         scope=BUDGET,
         read_only=False,
         run=_save_loan,
+        destructive=True,
     ),
     Tool(
         name="record_loan_repayment",
@@ -666,6 +672,7 @@ TOOLS = [
         scope=BUDGET,
         read_only=False,
         run=_repay_loan,
+        destructive=True,
     ),
     Tool(
         name="remove_loan",
@@ -711,6 +718,7 @@ TOOLS = [
         scope=BUDGET,
         read_only=False,
         run=_mark_work,
+        destructive=True,
     ),
     Tool(
         name="set_expense_kind",
@@ -740,5 +748,6 @@ TOOLS = [
         scope=BUDGET,
         read_only=False,
         run=_set_kind,
+        destructive=True,
     ),
 ]

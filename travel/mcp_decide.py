@@ -598,6 +598,7 @@ TOOLS = [
         input_schema=_schema({"include_closed": {"type": "boolean", "default": False}}),
         scope="read",
         run=_list_decisions,
+        read_only=True,
     ),
     Tool(
         name="get_decision",
@@ -611,6 +612,7 @@ TOOLS = [
         input_schema=_schema({"decision": CODE}, ("decision",)),
         scope="read",
         run=_get_decision,
+        read_only=True,
     ),
     Tool(
         name="add_option",
@@ -683,6 +685,7 @@ TOOLS = [
         run=_save_rating,
         read_only=False,
         idempotent=True,
+        destructive=True,
     ),
     Tool(
         name="choose_option",
@@ -706,6 +709,7 @@ TOOLS = [
         scope="write",
         run=_choose_option,
         read_only=False,
+        destructive=True,
     ),
     Tool(
         name="save_decision",
@@ -734,6 +738,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_save_decision,
+        destructive=True,
     ),
     Tool(
         name="save_priority",
@@ -759,6 +764,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_save_priority,
+        destructive=True,
     ),
     Tool(
         name="update_option",
@@ -783,6 +789,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_update_option,
+        destructive=True,
     ),
     Tool(
         name="change_option_stops",
@@ -816,6 +823,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_change_stops,
+        destructive=True,
     ),
     Tool(
         name="set_decision_state",
@@ -863,6 +871,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_share_decision,
+        destructive=True,
     ),
     Tool(
         name="get_shared_decision",
@@ -876,6 +885,7 @@ TOOLS = [
         input_schema=_schema({"decision": CODE}, ("decision",)),
         scope="read",
         run=_get_shared,
+        read_only=True,
     ),
     Tool(
         name="prefer_option",
@@ -899,6 +909,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_prefer,
+        destructive=True,
     ),
     Tool(
         name="suggest_option",
@@ -920,6 +931,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_suggest,
+        destructive=True,
     ),
     Tool(
         name="answer_option_suggestion",
@@ -941,5 +953,6 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_answer_suggestion,
+        destructive=True,
     ),
 ]

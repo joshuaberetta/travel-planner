@@ -355,6 +355,7 @@ TOOLS = [
         input_schema=_schema(GUIDE_KEY, ("country", "city", "season")),
         scope="read",
         run=_get_place_guide,
+        read_only=True,
     ),
     Tool(
         name="save_place_guide",
@@ -397,6 +398,7 @@ TOOLS = [
         scope="write",
         run=_save_place_guide,
         read_only=False,
+        destructive=True,
     ),
     Tool(
         name="list_todo",
@@ -415,6 +417,7 @@ TOOLS = [
         ),
         scope="read",
         run=_list_todo,
+        read_only=False,
     ),
     Tool(
         name="save_finding",
@@ -458,6 +461,7 @@ TOOLS = [
         run=_save_finding,
         read_only=False,
         idempotent=True,
+        destructive=True,
     ),
     Tool(
         name="place_brief",
@@ -471,6 +475,7 @@ TOOLS = [
         input_schema=_schema(PLACE, ("country",)),
         scope="read",
         run=_place_brief,
+        read_only=True,
     ),
     Tool(
         name="save_place_brief",
@@ -493,6 +498,7 @@ TOOLS = [
         scope="write",
         run=_save_place_brief,
         read_only=False,
+        destructive=True,
     ),
     Tool(
         name="close_todo",
@@ -514,5 +520,6 @@ TOOLS = [
         read_only=False,
         idempotent=True,
         run=_close_todo,
+        destructive=True,
     ),
 ]

@@ -217,6 +217,32 @@ def sync(viewer, today: date | None = None) -> tuple[list[Overlap], list[Overlap
     return new, changed
 
 
+def current(viewer, today: date | None = None) -> list[Overlap]:
+    """The viewer's overlaps as sync() would leave them, soonest first, with
+    nothing stored: for a reader that has to leave everything as it was."""
+    now = timezone.now()
+    existing = {(o.my_stay_id, o.their_stay_id): o for o in Overlap.objects.filter(viewer=viewer)}
+    rows = []
+    for key, f in {f.key: f for f in find_overlaps(viewer, today)}.items():
+        row = Overlap(
+            viewer=viewer,
+            my_stay=f.my_stay,
+            their_stay=f.their_stay,
+            kind=f.kind,
+            start_date=f.start_date,
+            end_date=f.end_date,
+            distance_km=f.distance_km,
+            possible=f.possible,
+            together=f.together,
+            changed=now,
+        )
+        old = existing.get(key)
+        if old and all(getattr(old, name) == getattr(row, name) for name in _MATERIAL):
+            row.changed = old.changed
+        rows.append(row)
+    return sorted(rows, key=lambda o: o.start_date)
+
+
 def highlighted_stay_ids(viewer) -> set[int]:
     """Stays (both sides) in the viewer's stored overlaps, leaving out trips
     taken together and people who are only nearby. Used to highlight the

@@ -70,6 +70,7 @@ TOOLS = [
         input_schema=_schema({"person_id": {"type": "integer"}}),
         scope="read",
         run=_list,
+        read_only=True,
     ),
     Tool(
         name="save_stay_limit",
@@ -99,5 +100,6 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_save,
+        destructive=True,
     ),
 ]

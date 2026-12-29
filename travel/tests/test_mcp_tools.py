@@ -125,7 +125,9 @@ class ToolTests(TestCase):
             ],
         )
         for tool in reply["result"]["tools"]:
-            self.assertTrue(tool["annotations"]["readOnlyHint"])
+            # list_todo works the list out afresh and stores it.
+            reads = tool["name"] != "list_todo"
+            self.assertEqual(tool["annotations"]["readOnlyHint"], reads, tool["name"])
         none = mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, self.jody, set())
         self.assertEqual(none["result"]["tools"], [])
         self.assertEqual(self.call("search", scopes=(), query="x")["code"], -32602)

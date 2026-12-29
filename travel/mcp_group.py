@@ -619,6 +619,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope="read",
         run=_list,
+        read_only=True,
     ),
     Tool(
         name="get_group_trip",
@@ -633,6 +634,7 @@ TOOLS = [
         input_schema=_schema({"code": {"type": "string"}}, required=("code",)),
         scope="read",
         run=_get,
+        read_only=True,
     ),
     Tool(
         name="add_group_stop",
@@ -679,6 +681,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_save_task,
+        destructive=True,
     ),
     Tool(
         name="post_group_message",
@@ -700,6 +703,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_post,
+        destructive=True,
     ),
     Tool(
         name="save_group_idea",
@@ -727,6 +731,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_save_idea,
+        destructive=True,
     ),
     Tool(
         name="join_group_stop",
@@ -748,6 +753,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_join_stop,
+        destructive=True,
     ),
     Tool(
         name="invite_to_group_trip",
@@ -771,6 +777,8 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_invite,
+        destructive=True,
+        open_world=True,
     ),
     Tool(
         name="answer_group_invitation",
@@ -786,6 +794,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_answer,
+        destructive=True,
     ),
     Tool(
         name="start_group_trip",
@@ -919,6 +928,7 @@ TOOLS = [
         scope="budget",
         read_only=False,
         run=_share_booking,
+        destructive=True,
     ),
     Tool(
         name="answer_group_proposal",
@@ -941,6 +951,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_proposal,
+        destructive=True,
     ),
     Tool(
         name="delete_group_message",

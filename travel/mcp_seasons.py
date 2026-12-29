@@ -165,6 +165,7 @@ TOOLS = [
         ),
         scope="read",
         run=_suggest,
+        read_only=True,
     ),
     Tool(
         name="get_season_notes",
@@ -176,6 +177,7 @@ TOOLS = [
         input_schema=_schema({"destination": {"type": "string"}}),
         scope="read",
         run=_get,
+        read_only=True,
     ),
     Tool(
         name="weigh_places",
@@ -231,5 +233,6 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_save,
+        destructive=True,
     ),
 ]

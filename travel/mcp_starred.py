@@ -203,6 +203,7 @@ TOOLS = [
         ),
         scope="read",
         run=_list_places,
+        read_only=True,
     ),
     Tool(
         name="save_starred_place",
@@ -223,6 +224,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_save_place,
+        destructive=True,
     ),
     Tool(
         name="save_place_list",
@@ -245,6 +247,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_save_list,
+        destructive=True,
     ),
     Tool(
         name="remove_place_list",
@@ -277,5 +280,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_share_list,
+        destructive=True,
+        open_world=True,
     ),
 ]
