@@ -109,7 +109,9 @@ class ExportTests(TestCase):
         turns = self.file(self.sam)["assistant_conversations"]
         self.assertEqual((turns[0]["asked"], turns[0]["answer"]), ("Which train?", "The early one"))
         self.assertEqual(turns[0]["attached"], ["Autumn rail"])
+        # Of what they deleted, only that it was there.
         self.assertEqual([t["deleted"] for t in turns], [False, True, True])
+        self.assertEqual(set(turns[1]), {"at", "deleted"})
         self.assertEqual(self.file(self.jody)["assistant_conversations"], [])
 
     def test_events_put_up_and_joined(self):

@@ -14,7 +14,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from . import access, services
+from . import access, assistant_memory, services
 from .models import AssistantTurn, Change, Person, Stay, Visibility
 
 ARGUMENT = "confirmation"
@@ -156,8 +156,7 @@ def run(user, turn: AssistantTurn, name: str, arguments: dict, call) -> tuple[st
     except _Rollback:
         pass
     ask = {"code": secrets.token_urlsafe(6), "name": name, "arguments": arguments}
-    turn.pending = [*(turn.pending or []), ask]
-    turn.save(update_fields=["pending"])
+    assistant_memory.write(turn, pending=[*(turn.pending or []), ask])
     answer = {
         "saved": False,
         "item": label,

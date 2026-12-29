@@ -270,9 +270,12 @@ def _settle(user) -> None:
     go on with what waited for them."""
     working = AssistantTurn.objects.filter(chat__user=user, status=AssistantTurn.Status.WORKING)
     for turn, restarted in agent.lost(working, "started", STALE):
-        turn.error = _stopped(turn, RESTARTED if restarted else TOO_LONG)
-        turn.status, turn.finished = AssistantTurn.Status.FAILED, timezone.now()
-        turn.save(update_fields=["error", "status", "finished"])
+        assistant_memory.write(
+            turn,
+            error=_stopped(turn, RESTARTED if restarted else TOO_LONG),
+            status=AssistantTurn.Status.FAILED,
+            finished=timezone.now(),
+        )
     _next(user)
 
 
@@ -314,6 +317,11 @@ def _stretch(user) -> AssistantChat | None:
     return last.chat if (last.finished or last.started) > timezone.now() - PAUSE else None
 
 
+def _lock(user) -> None:
+    """One change at a time to what waits in a person's conversation."""
+    list(get_user_model().objects.select_for_update().filter(pk=user.pk).values("pk"))
+
+
 def _next(user) -> None:
     """Start on the oldest message that waits, unless one is being answered."""
     waiting = thread(user).filter(status=AssistantTurn.Status.WAITING)
@@ -322,7 +330,7 @@ def _next(user) -> None:
     with transaction.atomic():
         # Two requests at the same moment, or a request and an answer that
         # just finished, must not start two.
-        list(get_user_model().objects.select_for_update().filter(pk=user.pk).values("pk"))
+        _lock(user)
         if AssistantTurn.objects.filter(
             chat__user=user, status=AssistantTurn.Status.WORKING
         ).exists():
@@ -383,25 +391,33 @@ def launch(pk: int) -> None:
     jobs.launch(f"assistant-{pk}", lambda: answer(pk))
 
 
+@transaction.atomic
 def delete_turn(user, pk) -> None:
-    """Take one question and its answer out of the conversation: off the page,
-    and out of what the model is told or can find. What it changed in the
-    person's plans stays, and so does its cost."""
+    """Take one question and its answer out of the conversation and erase its
+    words for good. What stays is that there was one and what it cost
+    (AgentRun), so the month's limit holds. What it changed in the person's
+    plans stays too."""
+    _lock(user)
     turn = thread(user).filter(pk=pk).select_related("chat__user").first()
     if turn is None:
         raise AssistantError(_("That message is gone already."))
     if turn.status == AssistantTurn.Status.WORKING:
         raise AssistantError(_("I'm still answering that one. Try again in a moment."))
     AssistantTurn.objects.filter(pk=turn.pk).update(hidden=True)
+    assistant_memory.erase(AssistantTurn.objects.filter(pk=turn.pk))
     chat = turn.chat
     AssistantChat.objects.filter(pk=chat.pk).update(
         messages=[] if chat.cleared else assistant_memory.plain(chat), title=""
     )
 
 
+@transaction.atomic
 def clear(user) -> None:
     """Take the whole conversation away, as `delete_turn` does for one."""
-    chats(user).update(closed=True, messages=[], title="")
+    _lock(user)
+    ids = list(chats(user).select_for_update().values_list("pk", flat=True))
+    AssistantChat.objects.filter(pk__in=ids).update(closed=True, messages=[], title="")
+    assistant_memory.erase(AssistantTurn.objects.filter(chat__in=ids))
 
 
 CLEARED = (
@@ -574,9 +590,12 @@ def _answered(pk: int) -> AssistantTurn:
             if turn.run and turn.run.finished is None:
                 agent.finish(turn.run)
             wrong = _("Something went wrong. Try again in a minute.")
-            turn.status, turn.finished = AssistantTurn.Status.FAILED, timezone.now()
-            turn.error = _stopped(turn, wrong)
-            turn.save(update_fields=["status", "finished", "error"])
+            assistant_memory.write(
+                turn,
+                status=AssistantTurn.Status.FAILED,
+                finished=timezone.now(),
+                error=_stopped(turn, wrong),
+            )
             return turn
 
 
@@ -617,12 +636,15 @@ def _answer(turn: AssistantTurn) -> AssistantTurn:
     if cleared and not error:
         changed = _("What some people share with you has changed, so I looked everything up again.")
         reply = f"{changed}\n\n{reply}"
-    turn.reply, turn.used = reply, used
-    turn.error = _stopped(turn, error) if error else ""
-    turn.status = AssistantTurn.Status.FAILED if error else AssistantTurn.Status.DONE
-    turn.finished = timezone.now()
     # Not the whole row: it may have been marked as forgotten meanwhile.
-    turn.save(update_fields=["reply", "used", "error", "status", "finished"])
+    assistant_memory.write(
+        turn,
+        reply=reply,
+        used=used,
+        error=_stopped(turn, error) if error else "",
+        status=AssistantTurn.Status.FAILED if error else AssistantTurn.Status.DONE,
+        finished=timezone.now(),
+    )
     if not error:
         # A failed turn leaves what is remembered as it was. What it changed
         # still shows. And only the words are kept: the tools' results can
@@ -702,17 +724,18 @@ def undo(user, change_id: int) -> dict:
 
 def export_for(user) -> list[dict]:
     """The person's conversation, for the account export: what they asked and
-    what came back. What they deleted is still kept with its cost, so it is
-    here, marked."""
+    what came back. Of what they deleted only that it was there is left."""
     turns = AssistantTurn.objects.filter(chat__user=user).select_related("chat").order_by("pk")
     return [
-        {
+        {"at": t.started, "deleted": True}
+        if t.hidden or t.chat.closed
+        else {
             "asked": t.asked,
             "attached": [c.get("label", "") for c in t.context],
             "answer": t.reply,
             "status": t.status,
             "at": t.started,
-            "deleted": t.hidden or t.chat.closed,
+            "deleted": False,
         }
         for t in turns
     ]
