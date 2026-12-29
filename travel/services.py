@@ -36,6 +36,7 @@ from .forms import (
 from .geo import haversine_km
 from .known import ORDER, known_people
 from .models import Booking, Change, Event, Expense, KnownPlace, Person, Stay, Trip
+from .plain import plain
 
 log = logging.getLogger(__name__)
 
@@ -720,7 +721,7 @@ def search(user, query: str, start: date | None = None, end: date | None = None)
         if s.level >= access.Level.DETAILS:
             haystack += [place.name, s.title]
         if s.level >= access.Level.FULL:
-            haystack.append(s.notes)
+            haystack += [s.notes, plain(s.notes)]
         if s.level == access.Level.OWNER:
             haystack.append(s.external_ref)
         in_country = bool(country) and place.country == country

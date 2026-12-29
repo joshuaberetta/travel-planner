@@ -2,6 +2,7 @@ from django import template
 from django.utils.translation import gettext as _
 
 from travel import countries, dates
+from travel.plain import plain
 
 register = template.Library()
 
@@ -11,6 +12,7 @@ def date_range(obj) -> str:
     return dates.format_dates(obj.start_date, obj.end_date, getattr(obj, "date_precision", "exact"))
 
 
+register.filter("plain", plain)
 register.filter("short_date", dates.short_date)
 register.filter("month_year", dates.month_year)
 register.filter("country_name", countries.name)

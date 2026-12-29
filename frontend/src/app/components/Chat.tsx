@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { LogoMark } from "./LogoMark";
+import { Markdown } from "./Markdown";
 import { ask } from "../lib/ask";
 import { useShared } from "@/lib/router";
 import type { Assistant, Thing, Turn } from "@/lib/assistant";
@@ -11,13 +12,13 @@ import { locale, t } from "../../i18n";
 
 const LINK = /(https?:\/\/[^\s<>"')\]]+)/g;
 
-/** Plain text with links made clickable; nothing else is interpreted. */
+/** What the person wrote: plain, with links made clickable. */
 function Text({ text }: { text: string }) {
   return (
     <>
       {text.split(/\n{2,}/).map((para, i) => (
         <p key={i}>
-          {para.split(LINK).map((part, j) => (j % 2 ? <a key={j} href={part}>{part.replace(/^https?:\/\/[^/]+/, "") || part}</a> : part))}
+          {para.split(LINK).map((part, j) => (j % 2 ? <a key={j} href={part}>{part.startsWith(`${location.origin}/`) ? part.slice(location.origin.length) : part}</a> : part))}
         </p>
       ))}
     </>
@@ -161,9 +162,9 @@ export function Chat({ assistant, things, about, compact, adding, by_hand }: {
               {turn.status === "working" && <p className="muted chat-working under-way"><LogoMark working size={22} />{t("Working on it…")}</p>}
               {turn.status === "failed" && <p className="chat-error">{turn.error}</p>}
               {turn.status === "failed" && turn === last && !closed && (
-                <button type="button" className="secondary" disabled={busy} onClick={() => { void assistant.again(turn.id); }}>{t("Ask again")}</button>
+                <button type="button" className="button secondary small" disabled={busy} onClick={() => { void assistant.again(turn.id); }}>{t("Ask again")}</button>
               )}
-              {turn.reply && <Text text={turn.reply} />}
+              {turn.reply && <Markdown text={turn.reply} />}
               {turn.items.length > 0 && (
                 <ul className="chat-cards">
                   {turn.items.map((item) => (

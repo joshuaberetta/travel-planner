@@ -130,7 +130,7 @@ export default function Adventure({ adventure: a, audience, invitable, group_tri
         </p>
         <When card={a} />
         {a.tags.length > 0 && <p className="bl-meta">{a.tags.map((g) => <span key={g} className="bl-tag">{g}</span>)}</p>}
-        <Prose text={a.notes} links />
+        <Prose text={a.notes} />
         {a.link && <p className="small"><Out href={a.link}>{a.link}</Out></p>}
         {a.own && a.open && (
           <p className="muted small">

@@ -49,7 +49,7 @@ export default function Trip({ trip, urls, legs, steps, travel_after, travel_alo
             <dd>{route(trip.places)}{trip.countries.length > 0 && <span className="muted"> ({trip.countries.join(", ")})</span>}</dd>
           </>
         )}
-        {trip.notes && <><dt>{t("Notes")}</dt><dd><Prose text={trip.notes} links /></dd></>}
+        {trip.notes && <><dt>{t("Notes")}</dt><dd><Prose text={trip.notes} /></dd></>}
         <dt>{t("Visible to")}</dt><dd>{group?.shared ? t("Only you. The group sees the group trip, not this page.") : t("Only you")}</dd>
       </dl>
 

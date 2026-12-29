@@ -1,7 +1,7 @@
 /* Shared pieces of the group trip pages (pages/group). */
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import type { DjangoForm } from "./Form";
-import { Linked } from "./bits";
+import { Markdown } from "./Markdown";
 import { useRouter } from "../lib/router";
 import { t } from "../../i18n";
 
@@ -53,15 +53,11 @@ export function useFormReset(form: DjangoForm) {
 
 /** Text someone wrote: web addresses become links, and @names of people on the trip stand out. */
 export function Said({ text, handles }: { text: string; handles: Set<string> }) {
-  const parts = text.split(/(@[\w.-]{2,40})/g);
-  return (
-    <div className="g-said">
-      {parts.map((part, i) =>
-        i % 2 && handles.has(part.slice(1).toLowerCase().replace(/[.-]+$/, ""))
-          ? <b key={i} className="mention">{part}</b>
-          : <Linked key={i} text={part} />)}
-    </div>
-  );
+  const names = (words: string) => words.split(/(@[\w.-]{2,40})/g).map((part, i) =>
+    i % 2 && handles.has(part.slice(1).toLowerCase().replace(/[.-]+$/, ""))
+      ? <b key={i} className="mention">{part}</b>
+      : part);
+  return <Markdown text={text} className="g-said" plain={names} />;
 }
 
 /** A section's heading inside a tab, with something to do on the right. */

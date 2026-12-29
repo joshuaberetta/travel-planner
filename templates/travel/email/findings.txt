@@ -4,7 +4,7 @@
 {% for f in items %}
 - {{ f.title }}{% if f.due %} {% blocktranslate trimmed with date=f.due|short_date %}(by {{ date }}){% endblocktranslate %}{% endif %}{% if f.stay %}
   {% blocktranslate trimmed with stay=f.stay.label date=f.stay.start_date|short_date %}For: {{ stay }}, {{ date }}{% endblocktranslate %}{% endif %}
-  {{ f.detail|truncatewords:60 }}{% for s in f.sources|slice:":2" %}
+  {{ f.detail|plain|truncatewords:60 }}{% for s in f.sources|slice:":2" %}
   {% blocktranslate trimmed with url=s.url %}Source: {{ url }}{% endblocktranslate %}{% endfor %}
 {% endfor %}{% if more %}
 {% blocktranslate trimmed count more=more %}And {{ more }} more on your list.{% plural %}And {{ more }} more on your list.{% endblocktranslate %}

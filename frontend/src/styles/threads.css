@@ -12,7 +12,6 @@
 .th-line { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; margin: 0; }
 .th-price { font-weight: 700; font-variant-numeric: tabular-nums; }
 .th-body > p { margin: .1rem 0; }
-.th-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
 .th-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin-top: .4rem !important; }
 .th-end { margin-top: .8rem !important; }
 .th-quiet { background: var(--soon-bg); color: var(--soon-ink); }

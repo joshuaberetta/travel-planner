@@ -4,7 +4,7 @@ import { Pager, type PagerData } from "@/components/Pager";
 import { BudgetCard, type BudgetData } from "@/components/Budget";
 import { CurrencySelect } from "@/components/CurrencySelect";
 import { CostForm, type CostFormData } from "@/components/CostForm";
-import { Back, Empty, Locked } from "@/components/bits";
+import { Back, Empty, Locked, Prose } from "@/components/bits";
 import { Icon } from "@/components/Icon";
 import { Form, PostButton } from "@/lib/router";
 import "../../../styles/group.css";
@@ -254,7 +254,7 @@ export default function Costs({ trip, pot, budget, locked, can_post, spent, bala
                       {c.parts.map((p) => <li key={p.name} className={p.you ? "you" : ""}>{p.you ? t("You") : p.name} <b>{p.amount}</b></li>)}
                     </ul>
                   )}
-                  {c.notes && <p className="small cost-notes">{c.notes}</p>}
+                  {c.notes && <Prose text={c.notes} className="small cost-notes" />}
                   <Receipts list={c.receipts} />
                   {c.mine && (
                     <details className="fold small cost-mine">

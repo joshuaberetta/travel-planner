@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { type Assistant, Months, Usage } from "@/components/BucketBits";
 import { Icon } from "@/components/Icon";
 import { LogoMark } from "@/components/LogoMark";
-import { Locked, PageHead } from "@/components/bits";
+import { Locked, PageHead, Prose } from "@/components/bits";
 import { Form, PostButton, reload } from "@/lib/router";
 import { t, tn } from "../../../i18n";
 import "../../../styles/bucket.css";
@@ -55,7 +55,7 @@ export default function Ask({ thread, assistant, urls }: Props) {
             {idea.status === "failed" && <p className="error small">{t("That one didn't come back. Ask again.")}</p>}
             {idea.status === "ok" && (
               <div className="bl-answer">
-                {idea.reply && <p dir="auto">{idea.reply}</p>}
+                {idea.reply && <Prose text={idea.reply} />}
                 <ul className="bl-options">
                   {idea.options.map((o) => (
                     <li key={o.index} className="card">

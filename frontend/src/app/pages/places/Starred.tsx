@@ -82,7 +82,7 @@ export function PlaceCard({ place, picked, children }: { place: Place; picked?: 
         <span className={`tag ${place.been ? "st-yes" : "st-want"}`}>{place.been ? t("Been there") : t("Want to go")}</span>
         <span className="muted small">{where(place)}</span>
       </p>
-      {place.note && <Prose text={place.note} links />}
+      {place.note && <Prose text={place.note} />}
       <p className="small st-links">
         <Out href={place.map_link}>{t("Open in maps")}</Out>
         {place.link && place.link !== place.map_link && <Out href={place.link}>{t("Link")}</Out>}
