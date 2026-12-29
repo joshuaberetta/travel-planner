@@ -21,13 +21,14 @@ from functools import lru_cache
 from math import cos, radians
 from zoneinfo import ZoneInfo
 
+from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from . import billing, countries
 from .dates import short_date
-from .models import Booking, Finding, Person, Status, Stay, StayPermit
+from .models import Booking, Finding, KnownPlace, Person, Status, Stay, StayPermit
 
 # Countries applying the Schengen rules in full (Bulgaria and Romania since
 # January 2025). Cyprus and Ireland are EU but not Schengen.
@@ -80,6 +81,8 @@ REMIND = (30, 14, 3)  # days before the last legal day
 LONG_VISIT = 15  # days from which an unchecked visit goes on the to-do list
 LONGER_VISIT = 90  # and from which it is marked "do soon"
 TRANSPORT = (Booking.Kind.FLIGHT, Booking.Kind.TRAIN, Booking.Kind.BUS, Booking.Kind.FERRY)
+ENTRY_FROM = 90  # days before a visit from which "check whether you need a visa" shows
+ENTRY_SOON = 45  # and from which it is marked "do soon"
 ONWARD_WITHIN = 14  # days after a visit in which a booking still counts as leaving it
 
 ENTERED, GENERAL, NOT_NEEDED, NOT_CHECKED = "entered", "general_rule", "not_needed", "not_checked"
@@ -732,6 +735,90 @@ def _unchecked(user, pos) -> list[dict]:
     ]
 
 
+def _home_countries(user, visit: Visit) -> set[str]:
+    """Where the traveller lives: a visit there is no trip abroad."""
+    person = visit.person
+    if person.user_id == user.pk:
+        home = user.profile.home_base
+        return {home.country} if home else set()
+    bases = KnownPlace.objects.filter(known__owner=user, known__person=person).select_related(
+        "place"
+    )
+    return {b.place.country for b in bases if b.covers(visit.start, visit.end)}
+
+
+def _entry_known(user, visit: Visit) -> bool:
+    """Has anything been looked up about entering this country for this visit?
+    Research is about the user's own passport, never a contact's."""
+    if visit.person.user_id != user.pk:
+        return False
+    recent = timezone.now() - timedelta(days=ENTRY_FROM * 2)
+    return (
+        Finding.objects.filter(user=user, kind=Finding.Kind.ENTRY, country=visit.country)
+        .exclude(source=Finding.Source.RULES)
+        .filter(Q(stay__in=visit.stays) | Q(stay=None, checked_at__gte=recent))
+        .exists()
+    )
+
+
+def _entry(user, rows, raised) -> list[dict]:
+    """A visit abroad for which no entry rule is held: look it up. It never
+    says that no visa is needed. One at a time for each traveller and country:
+    the next visit gets its own once this one is ticked off or put away. The
+    key holds the dates, so a visit that moves is asked about again and a
+    settled one isn't, though the urgency goes up as it comes near."""
+    settled = set(
+        Finding.objects.filter(user=user, source=Finding.Source.RULES)
+        .exclude(state=Finding.State.OPEN)
+        .filter(key__startswith="visa:")
+        .values_list("key", flat=True)
+    )
+    # A long visit has an item of its own already, which says the same.
+    asked = {
+        (pos["person"].pk, pos["visit"].country)
+        for pos, item in raised
+        if item["key"] not in settled
+    }
+    out = []
+    for pos in rows:
+        visit, person = pos["visit"], pos["person"]
+        ahead = (visit.start - pos["today"]).days
+        if pos["reason"] != "no_rule" or not 0 <= ahead <= ENTRY_FROM:
+            continue
+        if any(p is pos for p, _item in raised) or (person.pk, visit.country) in asked:
+            continue
+        held = set(nationalities(user, person))
+        if visit.country in FREE_MOVEMENT and held & FREE_MOVEMENT:
+            continue
+        if visit.country in _home_countries(user, visit) or _entry_known(user, visit):
+            continue
+        key = f"visa:entry:{person.pk}:{visit.country}:{visit.start}:{visit.end}"
+        if key in settled:
+            continue
+        asked.add((person.pk, visit.country))
+        title = (
+            _("Check whether you need a visa or travel permit for %(where)s")
+            if person.user_id == user.pk
+            else _("Check whether %(name)s needs a visa or travel permit for %(where)s")
+        )
+        out.append(
+            _finding(
+                key,
+                pos,
+                SOON if ahead <= ENTRY_SOON else INFO,
+                title % {"where": visit.where, "name": person.name},
+                _(
+                    "%(site)s hasn't checked the entry rules for this country. Look at the "
+                    "government's own site before you book, and check again a month before "
+                    "you go."
+                )
+                % {"site": settings.SITE_NAME},
+                kind=Finding.Kind.ENTRY,
+            )
+        )
+    return out
+
+
 def _details(user, rows) -> list[dict]:
     """Ask once for what the checks need, saying nothing runs until then."""
     out, asked = [], set()
@@ -788,7 +875,7 @@ def _details(user, rows) -> list[dict]:
 def findings(user, today: date | None = None, now=None) -> list[dict]:
     """Everything the to-do list should say about stay limits now."""
     rows = positions(user, today, now)
-    out = _details(user, rows)
+    out, long_visits = _details(user, rows), []
     for pos in rows:
         if pos["status"] == ENTERED:
             out += _entered(user, pos)
@@ -796,7 +883,8 @@ def findings(user, today: date | None = None, now=None) -> list[dict]:
             # The user's own rolling count is agent_rules.schengen's, as before.
             out += _general(user, pos)
         elif pos["status"] == NOT_CHECKED:
-            out += _unchecked(user, pos)
+            long_visits += [(pos, item) for item in _unchecked(user, pos)]
+    out += [item for _pos, item in long_visits] + _entry(user, rows, long_visits)
     seen, unique = set(), []
     for item in out:  # two visits can share one rolling count: say it once
         if item["key"] not in seen:
