@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from travel import assistant
+from travel import assistant, assistant_consent
 from travel.models import AssistantTurn, Change, Event, Follow, Stay
 
 from .factories import make_stay, share
@@ -69,7 +69,7 @@ class ConsentTests(Base):
         _turn, script = self.ask("And now?", reply(text("Nothing.")))
         self.assertNotIn(said["confirmation"], json.dumps(script.sent[0]["messages"]))
 
-    def test_a_code_works_once_later_and_in_its_own_conversation(self):
+    def test_a_code_works_once_later_and_for_its_own_person(self):
         turn, script = self.ask(
             "Share it",
             reply(use("update_item", self.open_it()), stop="tool_use"),
@@ -79,15 +79,14 @@ class ConsentTests(Base):
         yes = self.open_it(confirmation=code)
         # In the same answer, as if the model agreed with itself.
         AssistantTurn.objects.filter(pk=turn.pk).update(status="working")
-        self.write("Elsewhere", "update_item", yes, chat=None, user=self.bob)
+        self.write("Elsewhere", "update_item", yes, user=self.bob)
         self.assertEqual(self.visibility(), "private")
         AssistantTurn.objects.filter(pk=turn.pk).update(status="done")
-        self.write("Another conversation", "update_item", yes, chat=None)
-        self.assertEqual(self.visibility(), "private")
-        self.write("Yes", "update_item", yes, chat=turn.chat_id)
+        self.later(hours=7)  # also when a new stretch of the conversation starts
+        turn, _said = self.write("Yes", "update_item", yes)
         self.assertEqual(self.visibility(), "friends")
         Stay.objects.filter(pk=self.stay.pk).update(visibility="private")
-        self.write("Again", "update_item", yes, chat=turn.chat_id)
+        self.write("Again", "update_item", yes)
         self.assertEqual(self.visibility(), "private")
 
     def test_a_code_runs_out_and_fails_within_the_same_answer(self):
@@ -104,6 +103,25 @@ class ConsentTests(Base):
         yes = self.open_it(confirmation=json.loads(first)["confirmation"])
         again, _f = assistant._run_tool(self.ann, "update_item", yes, channel, turn)
         self.assertFalse(json.loads(again)["saved"])
+        self.assertEqual(self.visibility(), "private")
+
+    def test_a_message_sent_before_the_question_was_there_is_no_yes(self):
+        turn, said = self.write("Share it", "update_item", self.open_it())
+        yes = self.open_it(confirmation=said["confirmation"])
+        early = AssistantTurn.objects.create(
+            chat=turn.chat, asked="Yes please", sent=turn.finished - timedelta(seconds=9)
+        )
+        self.assertEqual(assistant_consent.waiting(early), "")
+        assistant._run_tool(self.ann, "update_item", yes, f"assistant:{early.pk}", early)
+        self.assertEqual(self.visibility(), "private")
+        AssistantTurn.objects.filter(pk=early.pk).update(status="done")
+        self.write("Yes", "update_item", yes)
+        self.assertEqual(self.visibility(), "friends")
+
+    def test_a_deleted_question_can_no_longer_be_agreed_to(self):
+        turn, said = self.write("Share it", "update_item", self.open_it())
+        assistant.delete_turn(self.ann, turn.pk)
+        self.write("Yes", "update_item", self.open_it(confirmation=said["confirmation"]))
         self.assertEqual(self.visibility(), "private")
 
     def test_the_change_made_is_the_one_that_was_shown(self):

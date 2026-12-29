@@ -224,7 +224,7 @@ class FeatureTests(Base):
                 mock.patch("travel.agent._client", return_value=script),
                 mock.patch("travel.assistant.launch", side_effect=assistant.answer),
             ):
-                return assistant.send(self.ana, "Where am I?", None, None)
+                return assistant.send(self.ana, "Where am I?")
 
         with self.assertRaises(assistant.AssistantError):
             ask()

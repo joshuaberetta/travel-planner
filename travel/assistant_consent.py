@@ -3,8 +3,8 @@
 Enforced here, not only asked for in its instructions: a change that would
 open something of the person's plans to followers is run, compared and rolled
 back. What comes back to the model says who would see what, with a code. The
-code works once, for that change only, in a later question of the same
-conversation: after the person has read the answer and written again.
+code works once, for that change only, in a later question within a
+day: after the person has read the answer and written again.
 """
 
 import json
@@ -85,16 +85,25 @@ def _opens(change: Change, before: dict) -> tuple[bool, list[dict]]:
     return True, who
 
 
+def _earlier(turn: AssistantTurn):
+    """The answers whose questions a message can say yes to: those of the last
+    day that were there to read when the person sent it."""
+    return AssistantTurn.objects.filter(
+        chat__user=turn.chat.user_id,
+        chat__closed=False,
+        hidden=False,
+        pk__lt=turn.pk,
+        status=AssistantTurn.Status.DONE,
+        started__gt=timezone.now() - VALID,
+        finished__lte=turn.sent or turn.started,
+    )
+
+
 def _agreed(turn: AssistantTurn, name: str, code) -> dict | None:
     """The change the person agreed to, taken so that it works only once."""
     if not isinstance(code, str) or not code:
         return None
-    earlier = AssistantTurn.objects.select_for_update().filter(
-        chat_id=turn.chat_id,
-        pk__lt=turn.pk,
-        status=AssistantTurn.Status.DONE,
-        started__gt=timezone.now() - VALID,
-    )
+    earlier = _earlier(turn).select_for_update(of=("self",))
     for row in earlier:
         for ask in row.pending or []:
             if secrets.compare_digest(ask["code"], code) and ask["name"] == name:
@@ -108,12 +117,7 @@ def waiting(turn: AssistantTurn) -> str:
     """What still waits for a yes in this conversation, for the note before the
     next question: a conversation remembers only words, so without this the
     code would be lost and a yes could never save anything."""
-    earlier = AssistantTurn.objects.filter(
-        chat_id=turn.chat_id,
-        pk__lt=turn.pk,
-        status=AssistantTurn.Status.DONE,
-        started__gt=timezone.now() - VALID,
-    )
+    earlier = _earlier(turn)
     asks = [ask for row in earlier.order_by("pk") for ask in row.pending or []][-5:]
     if not asks:
         return ""

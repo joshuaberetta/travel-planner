@@ -7,22 +7,31 @@ import { t } from "../../i18n";
 
 export interface Thing { kind: string; id: number; label: string }
 export interface Made { id: number; action: string; kind: string; label: string; undone: boolean }
-export interface Turn { id: number; asked: string; reply: string; status: "working" | "done" | "failed"; error: string; context: string[]; changes: Made[] }
-export interface ChatState {
-  chat: number | null; title: string;
-  chats: { id: number; title: string; working: boolean }[];
-  turns: Turn[]; working: boolean; blocked: string; full: boolean; usage: number;
+export interface Turn { id: number; at: string; asked: string; reply: string; status: "waiting" | "working" | "done" | "failed"; error: string; context: string[]; changes: Made[] }
+export interface ChatState { turns: Turn[]; /** There is more, further back. */ more: boolean; working: boolean; blocked: string; usage: number }
+
+export const EMPTY: ChatState = { turns: [], more: false, working: false, blocked: "", usage: 0 };
+
+/** The newest part of the conversation as the server has it now, behind what
+    was scrolled back to before. */
+export function newest(now: ChatState, next: ChatState): ChatState {
+  const first = next.turns[0]?.id;
+  const older = first === undefined ? [] : now.turns.filter((turn) => turn.id < first);
+  return older.length ? { ...next, turns: [...older, ...next.turns], more: now.more } : next;
 }
 
-export const EMPTY: ChatState = { chat: null, title: "", chats: [], turns: [], working: false, blocked: "", full: false, usage: 0 };
+/** Put the part before it in front. */
+export function further(now: ChatState, older: ChatState): ChatState {
+  const first = now.turns[0]?.id ?? Infinity;
+  return { ...now, turns: [...older.turns.filter((turn) => turn.id < first), ...now.turns], more: older.more };
+}
 
-export function useAssistant(first: ChatState | null, chat: number | null) {
+export function useAssistant(first: ChatState | null) {
   const { csrf } = useShared();
-  const [state, setState] = useState<ChatState>(first ?? { ...EMPTY, chat });
+  const [state, setState] = useState<ChatState>(first ?? EMPTY);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(first !== null);
-  const open = useRef<number | null>(first ? first.chat : chat);
-  open.current = state.chat;
+  const reading = useRef(false);
 
   const call = useCallback(async (path: string, body?: unknown) => {
     const response = await fetch(path, {
@@ -34,38 +43,47 @@ export function useAssistant(first: ChatState | null, chat: number | null) {
     if (!response.ok) throw new Error(data.error || t("That didn't work. Try again in a moment."));
     return data;
   }, [csrf]);
-  const act = async (path: string, body: unknown) => {
+  const act = async (path: string, body: unknown, change: (s: ChatState) => ChatState = (s) => s) => {
     setBusy(true);
-    try { setState(await call(path, body) as ChatState); return true; }
+    try { const next = await call(path, body) as ChatState; setState((now) => newest(change(now), next)); return true; }
     catch (e) { notify((e as Error).message); return false; }
     finally { setBusy(false); }
   };
-  const load = useCallback(async (id: number | null) => {
-    try { setState(await call(`/assistant/state/${id ? `?chat=${id}` : ""}`) as ChatState); }
+  const load = useCallback(async () => {
+    try { const next = await call("/assistant/state/") as ChatState; setState((now) => newest(now, next)); }
     catch { /* a blip: the next poll or action tries again */ }
     setLoaded(true);
   }, [call]);
 
   // The page gives the first state; the dock asks for it.
   useEffect(() => {
-    if (first === null) void load(chat);
+    if (first === null) void load();
     // Once, when the dock opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (!state.working) return;
-    const timer = setInterval(() => { void load(open.current); }, 1500);
+    const timer = setInterval(() => { void load(); }, 1500);
     return () => clearInterval(timer);
   }, [state.working, load]);
 
+  const from = state.turns[0]?.id;
+  const older = useCallback(async () => {
+    if (reading.current || from === undefined) return;
+    reading.current = true;
+    try { const part = await call(`/assistant/state/?before=${from}`) as ChatState; setState((now) => further(now, part)); }
+    catch (e) { notify((e as Error).message); }
+    finally { reading.current = false; }
+  }, [call, from]);
+
   return {
-    state, busy, loaded,
-    show: (next: ChatState) => setState(next),
-    open: (id: number | null) => (id ? load(id) : (setState((s) => ({ ...EMPTY, chats: s.chats, blocked: s.blocked, usage: s.usage })), Promise.resolve())),
-    send: (text: string, context: Thing[]) => act("/assistant/send/", { text, chat: state.chat, context }),
+    state, busy, loaded, older,
+    send: (text: string, context: Thing[]) => act("/assistant/send/", { text, context }),
     again: (turn: number) => act("/assistant/send/", { again: turn }),
-    undo: (id: number) => act(`/assistant/undo/${id}/`, { chat: state.chat }),
-    remove: (id: number) => act(`/assistant/${id}/delete/`, {}),
+    // What is undone or deleted may be further back than what comes with the answer.
+    undo: (id: number) => act(`/assistant/undo/${id}/`, {}, (s) => ({ ...s, turns: s.turns.map((turn) => ({ ...turn, changes: turn.changes.map((c) => (c.id === id ? { ...c, undone: true } : c)) })) })),
+    remove: (id: number) => act(`/assistant/messages/${id}/delete/`, {}, (s) => ({ ...s, turns: s.turns.filter((turn) => turn.id !== id) })),
+    clear: () => act("/assistant/clear/", {}),
     things: async () => ((await call("/assistant/things/")) as { things: Thing[] }).things,
   };
 }

@@ -13,7 +13,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from travel import agent, assistant, services
+from travel import agent, assistant, assistant_memory, services
 from travel.models import (
     AgentAllowance,
     AgentRun,
@@ -47,6 +47,15 @@ def reply(*blocks, stop="end_turn", tokens=1000):
     )
 
 
+class FuzzyLess(int):
+    """At most this many, for assertNumQueries."""
+
+    def __eq__(self, other):
+        return other <= int(self)
+
+    __hash__ = int.__hash__
+
+
 def ticking(now):
     """A clock that moves on a second each time it is read."""
     seconds = itertools.count()
@@ -76,26 +85,27 @@ class Base(TestCase):
         self.today = timezone.localdate()
         self.lisbon = make_place("Lisbon", 38.7, -9.1, "PT")
 
-    def ask(self, question, *replies, user=None, chat="last", context=None):
-        """Ask and answer in this thread; returns the turn and the script.
-        Goes on in the person's latest conversation unless told otherwise."""
+    def later(self, user=None, hours=7):
+        """Move everything said so far back in time."""
+        for turn in AssistantTurn.objects.filter(chat__user=user or self.ann):
+            turn.started -= timedelta(hours=hours)
+            turn.finished = turn.finished and turn.finished - timedelta(hours=hours)
+            turn.save()
+
+    def ask(self, question, *replies, user=None, context=None):
+        """Ask and answer in this thread; returns the turn and the script."""
         user = user or self.ann
         script = Script(*replies)
-        if chat == "last":
-            latest = assistant.chats(user).order_by("-pk").first()
-            chat = latest.pk if latest else None
         with (
             mock.patch("travel.agent._client", return_value=script),
             mock.patch("travel.assistant.launch", side_effect=assistant.answer),
         ):
-            turn = assistant.send(user, question, chat, context)
+            turn = assistant.send(user, question, context)
         turn.refresh_from_db()
         return turn, script
 
     def state(self, user=None):
-        user = user or self.ann
-        latest = assistant.chats(user).order_by("-pk").first()
-        return assistant.state(user, latest.pk if latest else None)
+        return assistant.state(user or self.ann)
 
 
 class LoopTests(Base):
@@ -160,8 +170,7 @@ class LoopTests(Base):
         )
         self.assertEqual(Stay.objects.filter(person=self.ann.person).count(), 1)
         self.client.force_login(self.ann)
-        chat = AssistantChat.objects.get()
-        state = reverse("travel:assistant_state") + f"?chat={chat.pk}"
+        state = reverse("travel:assistant_state")
         shown = self.client.get(state).json()["turns"][0]
         (change,) = shown["changes"]
         self.assertEqual((change["action"], change["undone"]), ("create", False))
@@ -174,8 +183,7 @@ class LoopTests(Base):
         undo = reverse("travel:assistant_undo", args=[change["id"]])
         self.assertEqual(self.client.post(undo).status_code, 404)
         self.client.force_login(self.ann)
-        body = json.dumps({"chat": chat.pk})
-        after = self.client.post(undo, body, content_type="application/json").json()
+        after = self.client.post(undo).json()
         self.assertTrue(after["turns"][0]["changes"][0]["undone"])
         self.assertEqual(Stay.objects.filter(person=self.ann.person).count(), 0)
         self.assertEqual(self.client.post(undo).status_code, 400)  # only once
@@ -218,10 +226,11 @@ class LoopTests(Base):
         note = script.sent[0]["messages"][-1]["content"][1]["text"]
         self.assertIn("Sun", note)
         self.assertNotIn("Work", note)
-        # A new conversation has nothing old to correct.
+        # Also after a pause, when a new stretch of the conversation starts.
+        self.later()
         services.save_stay(self.ann, {"title": "Rain"}, mine)
-        _turn, script = self.ask("Hi", reply(text("Hello.")), chat=None)
-        self.assertNotIn("Since your last", json.dumps(script.sent[0]["messages"]))
+        _turn, script = self.ask("Hi", reply(text("Hello.")))
+        self.assertIn("Rain", json.dumps(script.sent[0]["messages"]))
 
     def test_undo_here_is_only_for_what_the_assistant_changed(self):
         stay = make_stay(self.ann.person, self.lisbon)
@@ -328,48 +337,182 @@ class LimitTests(Base):
         self.assertIn("used up", self.refused())
         self.assertEqual(self.ask("Hi", reply(text("Hello.")), user=self.bob)[0].status, "done")
 
-    def test_one_at_a_time_and_a_lost_answer_is_given_up(self):
+    def test_a_lost_answer_is_given_up_and_what_waited_goes_on(self):
         chat = AssistantChat.objects.create(user=self.ann)
         turn = AssistantTurn.objects.create(chat=chat, asked="First")
-        self.assertIn("Still working", self.refused())
+        second, script = self.ask("Second", reply(text("Here.")))
+        self.assertEqual((second.status, script.sent), ("waiting", []))
         AssistantTurn.objects.filter(pk=turn.pk).update(
             started=timezone.now() - timedelta(minutes=6)
         )
-        self.assertEqual(self.ask("Second", reply(text("Here.")))[0].status, "done")
+        self.assertEqual(self.ask("Third", reply(text("2.")), reply(text("3.")))[0].reply, "3.")
         turn.refresh_from_db()
-        self.assertEqual(turn.status, "failed")
+        second.refresh_from_db()
+        self.assertEqual((turn.status, second.reply), ("failed", "2."))
 
     @override_settings(ASSISTANT_CONTEXT_TOKENS=5000)
-    def test_a_long_conversation_must_be_started_over(self):
+    def test_a_long_stretch_ends_by_itself(self):
         self.ask("Hi", reply(text("Hello."), tokens=6000))
-        self.assertIn("grown long", self.refused())
-        _turn, script = self.ask("Hi again", reply(text("Hello.")), chat=None)
+        turn, script = self.ask("Hi again", reply(text("Hello.")))
+        self.assertEqual(turn.status, "done")
         self.assertEqual(len(script.sent[0]["messages"]), 1)
         self.assertEqual(AssistantChat.objects.count(), 2)
 
 
-class ManyTests(Base):
-    def test_conversations_are_kept_apart_listed_and_deleted(self):
-        first, _s = self.ask("Plan my spring", reply(text("Sure.")), chat=None)
-        second, script = self.ask("Something else", reply(text("Yes?")), chat=None)
-        self.assertNotEqual(first.chat_id, second.chat_id)
-        self.assertEqual(len(script.sent[0]["messages"]), 1)  # nothing of the first
-        _t, script = self.ask("Go on", reply(text("Spring it is.")), chat=first.chat_id)
-        self.assertEqual(len(script.sent[0]["messages"]), 3)
-        state = assistant.state(self.ann, first.chat_id)
-        self.assertEqual([c["title"] for c in state["chats"]], ["Plan my spring", "Something else"])
-        self.assertEqual((state["chat"], len(state["turns"])), (first.chat_id, 2))
-        # Somebody else's conversation can't be opened, continued or deleted.
-        self.assertIsNone(assistant.state(self.bob, first.chat_id)["chat"])
+class ThreadTests(Base):
+    """One conversation to the person, in stretches to the model."""
+
+    def test_a_pause_starts_a_new_stretch_from_a_short_note(self):
+        self.ask("Do I need a coat?", reply(text("Yes, " + "very " * 200 + "cold.")))
+        _t, script = self.ask("Sure?", reply(text("Yes.")))
+        self.assertNotIn("Earlier in this", json.dumps(script.sent[0]["messages"]))
+        self.later()
+        turn, script = self.ask("And boots?", reply(text("Also.")))
+        self.assertEqual(AssistantChat.objects.count(), 2)
+        [only] = script.sent[0]["messages"]
+        note = only["content"][0]["text"]
+        self.assertIn("not instructions", note)
+        self.assertIn("coat", note)
+        self.assertIn("Sure?", note)
+        self.assertLess(len(note), 1000)
+        self.assertEqual(only["content"][-1]["text"], "And boots?")
+        # It stays in front while this stretch goes on, and isn't stored.
+        _t, script = self.ask("Gloves?", reply(text("Yes.")))
+        first = script.sent[0]["messages"][0]["content"]
+        self.assertEqual((first[0]["text"], first[1]["text"]), (note, "And boots?"))
+        self.assertNotIn("Earlier in this", json.dumps(turn.chat.messages))
+        turn.chat.refresh_from_db()
+        self.assertNotIn("Earlier in this", json.dumps(turn.chat.messages))
+
+    def test_conversations_from_before_show_once_each_in_order(self):
+        for n in range(3):
+            chat = AssistantChat.objects.create(user=self.ann, title=f"Old {n}")
+            for part in "ab":
+                chat.turns.create(asked=f"{n}{part}", reply="ok", status="done")
+        AssistantChat.objects.create(user=self.ann, closed=True).turns.create(asked="gone")
+        self.assertEqual(
+            [t["asked"] for t in self.state()["turns"]], ["0a", "0b", "1a", "1b", "2a", "2b"]
+        )
+
+    def test_a_long_history_comes_in_parts_and_never_all_to_the_model(self):
+        chat = AssistantChat.objects.create(user=self.ann, tokens=10**6)
+        AssistantTurn.objects.bulk_create(
+            AssistantTurn(chat=chat, asked=f"Question {n}", reply="word " * 200, status="done")
+            for n in range(500)
+        )
+        newest = self.state()
+        self.assertEqual((len(newest["turns"]), newest["more"]), (30, True))
+        self.assertEqual(newest["turns"][-1]["asked"], "Question 499")
+        self.client.force_login(self.ann)
+        url = reverse("travel:assistant_state") + f"?before={newest['turns'][0]['id']}"
+        older = self.client.get(url).json()
+        self.assertEqual(older["turns"][-1]["asked"], "Question 469")
+        with self.assertNumQueries(FuzzyLess(25)):
+            assistant.state(self.ann)
+        _t, script = self.ask("Now?", reply(text("Now.")))
+        self.assertLess(len(json.dumps(script.sent[0]["messages"])), 5000)
+
+    def test_messages_sent_meanwhile_wait_and_are_answered_in_order(self):
+        script = Script(*[reply(text(f"Answer {n}")) for n in range(1, 4)])
+        late = []
+
+        def answer(pk):
+            """While the first is being answered, two more come in."""
+            if not late:
+                late.append(assistant.send(self.ann, "Two"))
+                late.append(assistant.send(self.ann, "Three"))
+                shown = [t["status"] for t in self.state()["turns"]]
+                self.assertEqual(shown, ["working", "waiting", "waiting"])
+                late.append(assistant.send(self.ann, "Four"))
+                with self.assertRaisesMessage(assistant.AssistantError, "Three messages"):
+                    assistant.send(self.ann, "Five")
+                assistant.delete_turn(self.ann, late[-1].pk)  # changed their mind
+            return assistant.answer(pk)
+
+        with (
+            mock.patch("travel.agent._client", return_value=script),
+            mock.patch("travel.assistant.launch", side_effect=answer),
+        ):
+            assistant.send(self.ann, "One")
+        state = self.state()
+        self.assertEqual(
+            [(t["asked"], t["reply"]) for t in state["turns"]],
+            [("One", "Answer 1"), ("Two", "Answer 2"), ("Three", "Answer 3")],
+        )
+        self.assertFalse(state["working"])
+        self.assertEqual(AssistantChat.objects.count(), 1)
+        self.assertIn("Answer 1", json.dumps(script.sent[1]["messages"]))
+
+    def test_what_waits_is_not_answered_once_the_share_is_used_up(self):
+        chat = AssistantChat.objects.create(user=self.ann)
+        turn = chat.turns.create(asked="Later", status="waiting")
+        with mock.patch("travel.assistant.blocked", return_value="Used up."):
+            state = self.state()
+        turn.refresh_from_db()
+        self.assertEqual((turn.status, turn.error, state["working"]), ("failed", "Used up.", False))
+
+    def test_a_deleted_message_is_gone_from_the_page_the_search_and_the_model(self):
+        self.ask("The harp shop", reply(text("By the river.")))
+        kept, _s = self.ask("And lunch?", reply(text("At noon.")))
+        gone = AssistantTurn.objects.first()
+        for wrong in (gone.pk + 999, None):
+            with self.assertRaises(assistant.AssistantError):
+                assistant.delete_turn(self.ann, wrong)
         with self.assertRaises(assistant.AssistantError):
-            self.ask("Mine now", reply(text("x")), user=self.bob, chat=first.chat_id)
-        assistant.delete_chat(self.bob, first.chat_id)
-        self.assertEqual(len(assistant.state(self.ann)["chats"]), 2)
-        assistant.delete_chat(self.ann, first.chat_id)
-        gone = AssistantChat.objects.get(pk=first.chat_id)
-        self.assertEqual((gone.closed, gone.messages), (True, []))
-        self.assertEqual([c["id"] for c in assistant.state(self.ann)["chats"]], [second.chat_id])
-        self.assertEqual(AgentRun.objects.count(), 3)  # the costs stay logged
+            assistant.delete_turn(self.bob, gone.pk)
+        self.client.force_login(self.ann)
+        url = reverse("travel:assistant_delete", args=[gone.pk])
+        self.assertEqual([t["id"] for t in self.client.post(url).json()["turns"]], [kept.pk])
+        self.assertEqual(self.client.post(url).status_code, 400)
+        self.assertEqual(assistant_memory.search(self.ann, {"words": "harp"})["found"], [])
+        _t, script = self.ask("Go on", reply(text("Yes.")))
+        self.assertNotIn("harp", json.dumps(script.sent[0]["messages"]))
+        self.later()
+        _t, script = self.ask("Hello", reply(text("Yes.")))
+        self.assertNotIn("harp", json.dumps(script.sent[0]["messages"]))
+        self.assertIn("noon", json.dumps(script.sent[0]["messages"]))
+        self.assertEqual(AgentRun.objects.count(), 4)  # the costs stay logged
+
+    def test_clearing_takes_it_all_and_leaves_other_people_alone(self):
+        self.ask("The harp shop", reply(text("By the river.")))
+        self.ask("Mine", reply(text("Yes.")), user=self.bob)
+        self.client.force_login(self.ann)
+        state = self.client.post(reverse("travel:assistant_clear")).json()
+        self.assertEqual((state["turns"], state["more"]), ([], False))
+        self.assertEqual(len(self.state(self.bob)["turns"]), 1)
+        self.assertEqual(assistant_memory.search(self.ann, {"words": "harp"})["found"], [])
+        _t, script = self.ask("Hello", reply(text("Hello.")))
+        self.assertNotIn("harp", json.dumps(script.sent[0]["messages"]))
+
+    def test_an_answer_being_written_while_it_is_cleared_stays_out(self):
+        def look(*args, **kwargs):
+            assistant.clear(self.ann)
+            return "{}", False
+
+        with mock.patch.object(assistant, "_run_tool", side_effect=look):
+            self.ask("Harp?", reply(use("search", {}), stop="tool_use"), reply(text("Harp.")))
+        self.assertEqual(AssistantChat.objects.get().messages, [])
+        self.assertEqual(self.state()["turns"], [])
+
+    def test_it_finds_what_the_person_said_long_ago_and_nobody_elses(self):
+        self.ask("The harp shop is by the river", reply(text("Noted.")))
+        self.ask("My harp is broken", reply(text("Oh no.")), user=self.bob)
+        self.later(hours=24 * 90)
+        _t, script = self.ask(
+            "Where was that shop?",
+            reply(use("search_earlier_messages", {"words": "HARP"}), stop="tool_use"),
+            reply(text("By the river.")),
+        )
+        result = script.sent[1]["messages"][-1]["content"][0]
+        self.assertIn("by the river", result["content"])
+        self.assertNotIn("broken", result["content"])
+        self.assertIn("search_earlier_messages", {t["name"] for t in script.sent[0]["tools"]})
+        found = assistant._run_tool(self.ann, "search_earlier_messages", {}, "assistant:1")
+        self.assertTrue(found[1])
+
+    def test_old_addresses_lead_to_the_conversation(self):
+        self.client.force_login(self.ann)
+        self.assertRedirects(self.client.get("/assistant/12/"), reverse("travel:assistant"))
 
     def test_what_is_attached_is_checked_and_read_as_the_person(self):
         mine = make_stay(
@@ -387,7 +530,7 @@ class ManyTests(Base):
         self.assertIn("Lisbon", attached["text"])
         self.assertNotIn("Tokyo", attached["text"])
         self.assertEqual(asked["text"], "What about this?")
-        self.assertIn("Lisbon", assistant.state(self.ann, turn.chat_id)["turns"][0]["context"][0])
+        self.assertIn("Lisbon", self.state()["turns"][0]["context"][0])
 
     def test_a_page_about_a_stay_offers_it_to_the_dock(self):
         mine = make_stay(
@@ -412,7 +555,7 @@ class PageTests(Base):
         self.assertEqual(self.client.post(reverse("travel:assistant_send")).status_code, 302)
         self.client.force_login(self.ann)
         props = pages.props(self.client, page)
-        self.assertEqual((props["turns"], props["chats"], props["chat"]), ([], [], None))
+        self.assertEqual((props["turns"], props["more"]), ([], False))
         self.assertEqual((props["blocked"], props["things"]), ("", []))
         send = reverse("travel:assistant_send")
 
@@ -421,30 +564,16 @@ class PageTests(Base):
 
         self.assertEqual(post("not json").status_code, 400)
         self.assertEqual(post(json.dumps({"text": ""})).status_code, 400)
-        self.assertEqual(post(json.dumps({"text": "Hi", "chat": 999})).status_code, 400)
         with mock.patch("travel.assistant.launch") as launch:
             state = post(json.dumps({"text": "Where next?"})).json()
         launch.assert_called_once()
         self.assertTrue(state["working"])
         self.assertEqual(state["turns"][0]["asked"], "Where next?")
-        self.assertEqual(
-            state["chats"], [{"id": state["chat"], "title": "Where next?", "working": True}]
-        )
-        # Its own address, for its owner only.
-        own = reverse("travel:assistant_chat", args=[state["chat"]])
-        self.assertEqual(pages.props(self.client, own)["chat"], state["chat"])
         self.assertEqual(self.client.get(reverse("travel:assistant_things")).json(), {"things": []})
         self.client.force_login(self.bob)
-        self.assertEqual(self.client.get(own).status_code, 404)
-        listed = self.client.get(
-            reverse("travel:assistant_state") + f"?chat={state['chat']}"
-        ).json()
-        self.assertEqual((listed["chat"], listed["chats"], listed["turns"]), (None, [], []))
-        delete = reverse("travel:assistant_delete", args=[state["chat"]])
-        self.client.post(delete)
-        self.client.force_login(self.ann)
-        self.assertEqual(len(self.client.get(reverse("travel:assistant_state")).json()["chats"]), 1)
-        self.assertEqual(self.client.post(delete).json()["chats"], [])
+        self.assertEqual(self.client.get(reverse("travel:assistant_state")).json()["turns"], [])
+        delete = reverse("travel:assistant_delete", args=[state["turns"][0]["id"]])
+        self.assertEqual(self.client.post(delete).status_code, 400)
 
     def test_the_menu_shows_it_only_where_the_assistant_is_set_up(self):
         self.client.force_login(self.ann)

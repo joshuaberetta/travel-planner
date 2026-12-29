@@ -103,12 +103,13 @@ class ExportTests(TestCase):
             chat=chat, asked="Which train?", reply="The early one", status="done",
             context=[{"kind": "trip", "id": 1, "label": "Autumn rail"}],
         )  # fmt: skip
-        AssistantChat.objects.create(user=self.sam, title="Old", closed=True)
-        chats = {c["title"]: c for c in self.file(self.sam)["assistant_conversations"]}
-        [turn] = chats["Trains"]["turns"]
-        self.assertEqual((turn["asked"], turn["answer"]), ("Which train?", "The early one"))
-        self.assertEqual(turn["attached"], ["Autumn rail"])
-        self.assertEqual((chats["Trains"]["deleted"], chats["Old"]["deleted"]), (False, True))
+        chat.turns.create(asked="Taken back", status="done", hidden=True)
+        old = AssistantChat.objects.create(user=self.sam, closed=True)
+        old.turns.create(asked="Cleared", status="done")
+        turns = self.file(self.sam)["assistant_conversations"]
+        self.assertEqual((turns[0]["asked"], turns[0]["answer"]), ("Which train?", "The early one"))
+        self.assertEqual(turns[0]["attached"], ["Autumn rail"])
+        self.assertEqual([t["deleted"] for t in turns], [False, True, True])
         self.assertEqual(self.file(self.jody)["assistant_conversations"], [])
 
     def test_events_put_up_and_joined(self):

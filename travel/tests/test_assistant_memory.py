@@ -56,7 +56,7 @@ class MemoryTests(Base):
         self.assertEqual(turn.reply, "Nothing planned.")
         self.assertIn("And the week after?", sent)
         # The page keeps the answers already read.
-        shown = assistant.state(self.ann, turn.chat_id)["turns"]
+        shown = self.state()["turns"]
         self.assertIn(CANARY, shown[0]["reply"])
 
     def test_nothing_changed_and_the_conversation_goes_on(self):
@@ -211,3 +211,24 @@ class MemoryTests(Base):
         chat.messages = rich
         self.assertEqual(assistant_memory.remembered(chat), words)
         self.assertIn("And the week after?", self.next_request()[1])
+
+    def test_the_one_conversation_leaves_out_what_was_forgotten_before(self):
+        chat = AssistantChat.objects.get()
+        old = chat.turns.get()
+        chat.turns.create(asked="And now?", reply="Now.", status="done")
+        chat.messages = assistant_memory.exchange("And now?", "Now.")
+        chat.save()
+        migration = importlib.import_module("travel.migrations.0113_one_conversation")
+        migration.leave_out_what_was_forgotten(apps, None)
+        old.refresh_from_db()
+        self.assertTrue(old.forgotten)
+        self.assertEqual(chat.turns.filter(forgotten=True).count(), 1)
+
+    def test_a_later_stretch_and_the_search_leave_out_what_was_forgotten(self):
+        self.assertTrue(assistant_memory.search(self.ann, {"words": CANARY})["found"])
+        following.set_level(self.bob, self.follow.pk, "busy")
+        self.assertFalse(assistant_memory.search(self.ann, {"words": CANARY})["found"])
+        self.later()
+        turn, sent = self.next_request()
+        self.assertNotIn(CANARY, sent)
+        self.assertEqual(turn.reply, "Nothing planned.")

@@ -4177,6 +4177,10 @@ msgstr "Me detengo aquí: esta pregunta alcanzó su límite. Vuelve a preguntar 
 msgid "I was stopped, but I had already changed %(what)s. Keep it or undo it?"
 msgstr "Me detuve, pero ya había cambiado %(what)s. ¿Lo dejas o lo deshaces?"
 
+#: travel/assistant.py
+msgid "I'm still answering that one. Try again in a moment."
+msgstr "Todavía estoy respondiendo a ese. Inténtalo de nuevo en un momento."
+
 #: travel/forms_group.py
 msgid "I've read what members will see"
 msgstr "He leído lo que verán los miembros"
@@ -5321,10 +5325,6 @@ msgstr "Nuevo enlace de calendario creado; el anterior ya no funciona."
 #: travel/views_claims.py
 msgid "New claim"
 msgstr "Nueva reclamación"
-
-#: travel/assistant.py
-msgid "New conversation"
-msgstr "Nueva conversación"
 
 #: travel/views_money.py
 msgid "New expense"
@@ -7795,10 +7795,6 @@ msgstr "Aún te deben"
 msgid "Still thinking about your last one. Give it a moment."
 msgstr "Aún pensando en la anterior. Dale un momento."
 
-#: travel/assistant.py
-msgid "Still working on your last question."
-msgstr "Sigo con tu última pregunta."
-
 #: templates/travel/email/day_before.txt templates/travel/email/findings.txt
 #: templates/travel/email/friend_moved.txt
 #: templates/travel/email/friends_nearby.txt
@@ -8050,10 +8046,6 @@ msgstr "Esa reserva está en otro viaje tuyo. Quítala primero de ese."
 msgid "That change was already undone."
 msgstr "Ese cambio ya se deshizo."
 
-#: travel/assistant.py
-msgid "That conversation is gone. Start a new one."
-msgstr "Esa conversación ya no existe. Empieza una nueva."
-
 #: travel/views_bucket.py travel/views_starred.py
 msgid "That didn't work."
 msgstr "Eso no funcionó."
@@ -8182,6 +8174,10 @@ msgstr "Ese elemento ya no existe."
 #: travel/tips.py
 msgid "That latitude and longitude aren't on the map."
 msgstr "Esa latitud y longitud no están en el mapa."
+
+#: travel/assistant.py
+msgid "That message is gone already."
+msgstr "Ese mensaje ya no está."
 
 #: travel/group.py
 msgid "That message isn't in this trip."
@@ -8944,10 +8940,6 @@ msgstr "También se eliminan sus estancias (%(stays)s) y sus eventos (%(events)s
 msgid "This city and around"
 msgstr "Esta ciudad y alrededores"
 
-#: travel/assistant.py
-msgid "This conversation has grown long. Start a new one to go on."
-msgstr "Esta conversación se ha hecho larga. Empieza una nueva para continuar."
-
 #: travel/forms.py
 msgid "This cost is split with others. Under the split, say who won't pay their part back: those parts then count as the treat."
 msgstr "Este gasto está repartido. En el reparto, indica quién no devolverá su parte: esas partes cuentan entonces como la invitación."
@@ -9047,6 +9039,10 @@ msgid "This week: %(count)s new overlap"
 msgid_plural "This week: %(count)s new overlaps"
 msgstr[0] "Esta semana: %(count)s nueva coincidencia"
 msgstr[1] "Esta semana: %(count)s nuevas coincidencias"
+
+#: travel/assistant.py
+msgid "Three messages are waiting already. Let me answer those first."
+msgstr "Ya hay tres mensajes en espera. Déjame responder primero a esos."
 
 #: travel/decide_research.py
 msgid "Tick at least one thing to research."
