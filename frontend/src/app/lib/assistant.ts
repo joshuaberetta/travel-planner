@@ -27,6 +27,9 @@ export function further(now: ChatState, older: ChatState): ChatState {
   return { ...now, turns: [...older.turns.filter((turn) => turn.id < first), ...now.turns], more: older.more };
 }
 
+/** Where the clock is that the person looks at: "today" and "tonight" are theirs. */
+const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } };
+
 export function useAssistant(first: ChatState | null) {
   const { csrf } = useShared();
   const [state, setState] = useState<ChatState>(first ?? EMPTY);
@@ -79,8 +82,8 @@ export function useAssistant(first: ChatState | null) {
 
   return {
     state, busy, loaded, older,
-    send: (text: string, context: Thing[]) => act("/assistant/send/", { text, context }),
-    again: (turn: number) => act("/assistant/send/", { again: turn }),
+    send: (text: string, context: Thing[]) => act("/assistant/send/", { text, context, tz: zone() }),
+    again: (turn: number) => act("/assistant/send/", { again: turn, tz: zone() }),
     // What is undone or deleted may be further back than what comes with the answer.
     undo: (id: number) => act(`/assistant/undo/${id}/`, {}, (s) => ({ ...s, turns: s.turns.map((turn) => ({ ...turn, changes: turn.changes.map((c) => (c.id === id ? { ...c, undone: true } : c)) })) })),
     remove: (id: number) => act(`/assistant/messages/${id}/delete/`, {}, (s) => ({ ...s, turns: s.turns.filter((turn) => turn.id !== id) })),

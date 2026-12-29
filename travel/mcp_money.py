@@ -5,7 +5,7 @@ the `budget` scope, which the user grants separately on the consent page,
 so a connector can plan trips without seeing what anything cost.
 """
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db import transaction
@@ -534,10 +534,14 @@ def _list_bookings(user, arguments: dict, channel="mcp") -> dict:
         # Not over yet: a hire to return tonight has started but still counts.
         now = timezone.now()
         bookings = bookings.filter(Q(starts_at__gte=now) | Q(ends_at__gte=now))
-    return {
-        "bookings": [booking_dict(b) for b in handovers.sort_bookings(bookings[:100])],
-        "handovers": handovers.plain(user),
-    }
+    out = {"bookings": [booking_dict(b) for b in handovers.sort_bookings(bookings[:100])]}
+    today = timezone.localdate()
+    asked = (start is None or start <= today + timedelta(days=1)) and (end is None or end >= today)
+    # The app's own assistant took tonight's check-in for part of a question
+    # about March.
+    if asked or not channel.startswith("assistant"):
+        out["handovers"] = handovers.plain(user)
+    return out
 
 
 def _add_expense(user, arguments: dict, channel="mcp") -> dict:

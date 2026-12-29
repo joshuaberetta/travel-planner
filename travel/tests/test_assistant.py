@@ -3,7 +3,7 @@ scripted; nothing here calls the API."""
 
 import itertools
 import json
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest import mock
@@ -19,6 +19,7 @@ from travel import (
     assistant_memory,
     bucket_research,
     decide_research,
+    findings,
     guides,
     services,
 )
@@ -28,6 +29,7 @@ from travel.models import (
     AssistantChat,
     AssistantTurn,
     Change,
+    Finding,
     Stay,
     Subscription,
     Trip,
@@ -35,6 +37,7 @@ from travel.models import (
 
 from . import pages
 from .factories import make_place, make_stay, make_user, share
+from .test_wall import mcp_call
 
 
 def text(words):
@@ -753,3 +756,121 @@ class PageTests(Base):
             self.assertNotIn("assistant", keys())
             blocked = pages.props(self.client, reverse("travel:assistant"))["blocked"]
             self.assertIn("isn't set up", blocked)
+
+
+class WhenAndWhereTests(Base):
+    """What a question carries, and what the tools give the assistant only."""
+
+    def said(self, script, call=0):
+        blocks = script.sent[call]["messages"][-1]["content"]
+        return next(b["text"] for b in blocks if "Today is" in b["text"])
+
+    def result(self, script):
+        """What the first tool gave back."""
+        return json.loads(script.sent[1]["messages"][-1]["content"][0]["content"])
+
+    def looked_up(self, name, arguments, tz=""):
+        with mock.patch("travel.assistant.launch"):
+            turn = assistant.send(self.ann, "Look it up", tz=tz)
+        script = Script(reply(use(name, arguments), stop="tool_use"), reply(text("Done.")))
+        with mock.patch("travel.agent._client", return_value=script):
+            assistant.answer(turn.pk)
+        return self.result(script)
+
+    def outside(self, name, **arguments):
+        return mcp_call(self.ann, name, **arguments)["structuredContent"]
+
+    def ask_from(self, tz):
+        with mock.patch("travel.assistant.launch"):
+            turn = assistant.send(self.ann, "Who is near?", tz=tz)
+        script = Script(reply(text("Nobody.")))
+        with mock.patch("travel.agent._client", return_value=script):
+            assistant.answer(turn.pk)
+        return self.said(script)
+
+    def test_each_question_carries_the_time_where_the_person_is(self):
+        late = datetime(2026, 12, 25, 23, 30, tzinfo=UTC)
+        with mock.patch("django.utils.timezone.now", return_value=late):
+            said = self.ask_from("Asia/Bangkok")
+        self.assertIn("Saturday 26 December 2026", said)
+        self.assertIn("06:30", said)
+        self.assertIn("Asia/Bangkok", said)
+        # A day later in the same conversation: the new date, not the first one.
+        with mock.patch("django.utils.timezone.now", return_value=late + timedelta(days=1)):
+            self.assertIn("Sunday 27 December 2026", self.ask_from("Asia/Bangkok"))
+
+    def test_without_a_browser_zone_it_goes_by_the_stay_then_by_home(self):
+        self.assertIn("not known", self.ask_from("Nowhere/Else"))
+        self.assertEqual(AssistantTurn.objects.get().tz, "")
+        self.ann.profile.home_base = make_place("Tokyo", 35.6, 139.7, "JP")
+        self.ann.profile.save()
+        self.assertIn("Asia/Tokyo", self.ask_from(""))
+        make_stay(
+            self.ann.person, self.lisbon, self.today - timedelta(1), self.today + timedelta(3)
+        )
+        self.assertIn("Europe/Lisbon", self.ask_from(None))
+
+    def test_today_in_a_lookup_is_the_day_where_the_person_is(self):
+        late = datetime(2026, 12, 25, 23, 30, tzinfo=UTC)
+        with mock.patch("django.utils.timezone.now", return_value=late):
+            self.assertEqual(self.looked_up("where_is", {}, "Asia/Bangkok")["date"], "2026-12-26")
+            self.assertEqual(self.looked_up("where_is", {}, "UTC")["date"], "2026-12-25")
+
+    def test_a_new_stay_is_tentative_unless_it_says_otherwise(self):
+        start = self.today + timedelta(200)
+        stay = {
+            "place": "Lisbon",
+            "start": start.isoformat(),
+            "end": (start + timedelta(7)).isoformat(),
+        }
+        item = self.looked_up("plan_stay", stay)["item"]
+        self.assertEqual(item["status"], "tentative")
+        self.assertEqual((item["nights"], item["leaves_on"]), (7, stay["end"]))
+        Stay.objects.all().delete()
+        item = self.looked_up("plan_stay", {**stay, "status": "confirmed"})["item"]
+        self.assertEqual(item["status"], "confirmed")
+        # Someone's own assistant is told the default, and keeps it.
+        Stay.objects.all().delete()
+        self.assertEqual(self.outside("plan_stay", **stay)["item"]["status"], "confirmed")
+
+    def test_the_to_do_list_is_short_and_starts_with_the_next_trip(self):
+        near = make_stay(
+            self.ann.person, self.lisbon, self.today + timedelta(20), self.today + timedelta(25)
+        )
+        far = make_stay(
+            self.ann.person,
+            make_place("Porto", 41.1, -8.6, "PT"),
+            self.today + timedelta(60),
+            self.today + timedelta(65),
+        )
+        for n in range(120):
+            findings.save(
+                self.ann,
+                f"agent:item-{n}",
+                source=Finding.Source.AGENT,
+                title=f"Sort out thing number {n} before you go",
+                detail="A long text about it. " * 30,
+                stay=near if n % 6 == 0 else far,
+                sources=[{"title": "Official", "url": "https://example.org/rules"}],
+            )
+        short = self.looked_up("list_todo", {})
+        self.assertLess(len(json.dumps(short, ensure_ascii=False)), 10_000)
+        first = [i["title"] for i in short["items"] if i["next_trip"]]
+        self.assertEqual(
+            {f"Sort out thing number {n} before you go" for n in range(0, 120, 6)} - set(first),
+            set(),
+        )
+        self.assertTrue(all(i["next_trip"] for i in short["items"][: len(first)]))
+        self.assertIn("more, for later trips", short["not_listed"])
+        self.assertEqual(short["all_url"], "/todo/")
+        # One item in full, and everything for someone's own assistant.
+        one = self.looked_up("list_todo", {"id": short["items"][0]["id"]})["finding"]
+        self.assertIn("A long text", one["detail"])
+        self.assertGreaterEqual(len(self.outside("list_todo")["findings"]), 120)
+
+    def test_what_is_due_today_comes_only_with_dates_that_include_it(self):
+        march = {"start": "2027-03-01", "end": "2027-03-31"}
+        self.assertNotIn("handovers", self.looked_up("list_bookings", march))
+        self.assertIn("handovers", self.looked_up("list_bookings", {}))
+        now = {"start": self.today.isoformat(), "end": self.today.isoformat()}
+        self.assertIn("handovers", self.looked_up("list_bookings", now))

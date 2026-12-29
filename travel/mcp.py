@@ -527,6 +527,8 @@ def _plan_stay(user, arguments: dict, channel: str = "mcp") -> dict:
         data |= _place_fields(query)
     if existing is None:
         data.setdefault("person", user.person.pk)
+        if channel.startswith("assistant"):
+            data.setdefault("status", Status.TENTATIVE)  # they said nothing of booked
         data = _defaults(Stay, data)
 
     def run(dry):
