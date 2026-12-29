@@ -298,6 +298,8 @@ def money_overview(request):
         request,
         "money/Money",
         {
+            # Nothing entered in any year: what the page is for, and where to start.
+            "empty": plain and not kind and not month and not rows and years == {this_year},
             "trip": (
                 {"id": trip.pk, "title": trip.title, "url": budgets.trip_url(user, trip)}
                 if trip
@@ -611,6 +613,8 @@ def _form_page(request, form, title, expense=None):
             "delete_url": url("expense_delete", expense.code) if expense else None,
             "work_for_names": work.names(request.user),
             "own_categories": money.own_categories(request.user),
+            # Whoever pays as a rule: only someone else is worth opening the fold for.
+            "me": str(request.user.person.pk),
             # Named budgets that leave paid-back costs out: the form says so.
             "budgets_without_back": [
                 str(pk)

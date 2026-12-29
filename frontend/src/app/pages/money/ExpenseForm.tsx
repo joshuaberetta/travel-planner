@@ -7,7 +7,7 @@ import { t, tn } from "../../../i18n";
 
 interface Receipts { upload: string; max: number; is_work: boolean; list: { id: number; name: string; url: string }[] }
 interface Kind { back?: boolean; split?: boolean; now: "personal" | "work"; url: string; pots: { code: string; title: string }[]; budget?: string }
-interface Props { treat_url?: string; given_part?: string; heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null; work_for_names?: string[]; own_categories?: string[]; duplicate?: string[]; budgets_without_back?: string[] }
+interface Props { me?: string; treat_url?: string; given_part?: string; heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null; work_for_names?: string[]; own_categories?: string[]; duplicate?: string[]; budgets_without_back?: string[] }
 
 /** "me: 2, 14: 1" as a map: the form's own boxes send parts by id. */
 function readParts(text: unknown): Record<string, string> {
@@ -19,7 +19,17 @@ function readParts(text: unknown): Record<string, string> {
   return out;
 }
 
-export default function ExpenseForm({ heading, form, cancel, delete_url, receipts, kind, work_for_names, own_categories, duplicate, budgets_without_back, treat_url, given_part }: Props) {
+/** Kept in one fold, which opens by itself when one of these is filled or refused. */
+const MORE = [
+  "own_category", "planned", "given", "given_amount", "given_table", "given_treated", "is_work", "work_for", "work_part", "claim",
+  "back_from", "back_part", "back_got", "back_date", "covers_from", "covers_to", "split_with", "split_ways", "split_parts", "settled_with", "lost_with",
+  "split_unnamed_back", "split_unnamed_lost", "notes", "purpose", "work_event", "attendees", "charged", "charged_currency", "rate",
+];
+/** What the expense belongs to: in the fold, or on the form itself once it says something. */
+const LINKS = ["trip", "stay", "booking", "bucket"];
+const says = (v: unknown) => (Array.isArray(v) ? v.length > 0 : v !== false && !["", "0", "{}", "null", "undefined"].includes(String(v)));
+
+export default function ExpenseForm({ me, heading, form, cancel, delete_url, receipts, kind, work_for_names, own_categories, duplicate, budgets_without_back, treat_url, given_part }: Props) {
   const f = form.fields;
   const some = (name: string, min: number) => (f[name]?.choices?.length ?? 0) >= min;
   const claimFilled = ["purpose", "work_event", "attendees", "charged", "rate"].some((n) => f[n]?.value || f[n]?.errors?.length);
@@ -44,8 +54,13 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
   // For others: a treat can be the parts of those treated at the table.
   const [givenKind, setGivenKind] = useState(String(f.given?.value ?? ""));
   // A refused save: name what to check, open its section and go there (on a phone the page is long).
-  const wrong = Object.values(f).filter((x) => x?.errors?.length).map((x) => `“${x.label}”`);
+  const names: Record<string, string> = { description: t("What was it"), actual: t("Amount") };
+  const wrong = Object.values(f).filter((x) => x?.errors?.length).map((x) => `“${names[x.name] ?? x.label}”`);
   const card = useRef<HTMLDivElement>(null);
+  const linked = LINKS.filter((n) => says(f[n]?.value));
+  const more = MORE.some((n) => says(f[n]?.value) || f[n]?.errors?.length)
+    || ["paid_by", "split_mode", ...LINKS].some((n) => f[n]?.errors?.length)
+    || (says(f.paid_by?.value) && String(f.paid_by?.value) !== me) || !["", "equal"].includes(String(f.split_mode?.value ?? ""));
   useEffect(() => {
     const first = card.current?.querySelector<HTMLElement>('[aria-invalid="true"], small.error');
     if (!first) return;
@@ -69,52 +84,48 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
     if (claim && !box.checked) claim.value = "";
     if (claim) setBack(claim.value);
   };
+  // A box the browser refuses can't be pointed at inside a closed fold.
+  const unfold = (e: React.InvalidEvent<HTMLElement>) => {
+    for (let el = e.target as HTMLElement | null; el; el = el.parentElement) if (el instanceof HTMLDetailsElement) el.open = true;
+  };
   return (
-    <div className="narrow" ref={card}>
+    <div className="narrow" ref={card} onInvalidCapture={unfold}>
       <h1>{heading}</h1>
       <Form className="card form" onChange={onWork}>
         <FormErrors form={form} />
         <AlreadyEntered items={duplicate} />
         <HiddenFields form={form} />
-        <Field field={f.description} />
+        <Field field={f.description} label={names.description} />
         {wrong.length > 0 && <p className="error small" role="alert">{t("Not saved. Check: {fields}.", { fields: wrong.join(", ") })}</p>}
-        <Fields form={form} names={["category", "own_category", "date", "planned", "actual", "currency"]} />
-        <div className="given-fields">
-          <Field field={f.given} />
-          {givenKind === "treat" && (
+        <div className="form-grid">
+          <Field field={f.actual} label={names.actual} />
+          <Fields form={form} names={["currency", "date", "category"]} grid={false} />
+        </div>
+        <Fields form={form} names={linked} />
+        <details className="fold expense-more" open={more || undefined}>
+          <summary>{t("More: work, split, trip, for others")}</summary>
+          <Fields form={form} names={["own_category", "planned"]} />
+          <h2>{t("Work, or paid back")}</h2>
+          <Fields form={form} names={[
+            "is_work", ...(work ? ["work_for", "work_part"] : []), "claim",
+            ...(back ? [...(work ? [] : ["back_from", "back_part"]), "back_got", "back_date"] : []),
+          ]} />
+          {kept && back && <p className="muted small" role="status">{t("Paid back, it won't count in this budget.")}</p>}
+          {(work || back || claimFilled) && (
             <>
-              <Fields form={form} names={["given_table", "given_treated"]} />
-              <p className="muted small">{t("Left empty, all of it counts as the treat, your own meal too. If the cost changes, the treat is worked out again.")}</p>
+              <h3>{t("Details for a work claim")}</h3>
+              <p className="muted small">{t("All optional. Vagemo only keeps them for you: it doesn't make or send the claim.")}</p>
+              <Field field={f.purpose} />
+              <Field field={f.work_event} />
+              <Field field={f.attendees} />
+              <Fields form={form} names={["charged", "charged_currency", "rate"]} />
             </>
           )}
-          {givenKind && given_part && <p className="small" role="status">{t("As saved, {amount} counts as for others.", { amount: given_part })}</p>}
-          {givenKind && <Field field={f.given_amount} />}
-          {givenKind && <p className="muted small">{t("A typed amount stays as typed if the cost changes.")}</p>}
-          {givenKind && back && <p className="muted small">{t("While it is to be paid back, it doesn't count as for others.")}</p>}
-          {treat_url && !givenKind && (
-            <p className="small">{t("Someone's part won't be paid back.")} <button type="button" className="link" onClick={(e) => {
-              // Set here and saved with the rest, so nothing typed is lost.
-              const select = e.currentTarget.form?.elements.namedItem("given");
-              if (select instanceof HTMLSelectElement) select.value = "treat";
-              setGivenKind("treat");
-            }}>{t("Count it as a treat")}</button></p>
-          )}
-        </div>
-        <Fields form={form} names={[
-          "paid_by", "is_work", ...(work ? ["work_for", "work_part"] : []), "claim",
-          ...(back ? [...(work ? [] : ["back_from", "back_part"]), "back_got", "back_date"] : []),
-          ...(some("trip", 2) ? ["trip"] : []), "stay", ...(some("booking", 2) ? ["booking"] : []), ...(f.bucket ? ["bucket"] : []),
-        ]} />
-        {kept && back && <p className="muted small" role="status">{t("Paid back, it won't count in this budget.")}</p>}
-        <details className="fold" open={Boolean(f.covers_from?.value || f.covers_from?.errors?.length || f.covers_to?.errors?.length) || undefined}>
-          <summary>{t("Paid ahead, or for a stretch of time")}</summary>
-          <Fields form={form} names={["covers_from", "covers_to"]} />
-        </details>
-        <details className="fold" open={split || undefined}>
-          <summary>{t("Split it with others")}</summary>
+          <h2>{t("Split it with others")}</h2>
+          <Field field={f.paid_by} />
           {some("split_with", 1) && <Field field={f.split_with} />}
           <Field field={f.split_ways} />
-          {some("split_with", 1) && <Field field={f.split_mode} />}
+          {(withIds.length > 0 || split) && some("split_with", 1) && <Field field={f.split_mode} />}
           {some("split_with", 1) && mode !== "equal" && withIds.length > 0 && (
             <fieldset className="split-parts">
               <legend>{f.split_parts?.label}</legend>
@@ -127,17 +138,34 @@ export default function ExpenseForm({ heading, form, cancel, delete_url, receipt
               {(f.split_parts?.errors ?? []).map((text) => <p key={text} className="error small">{text}</p>)}
             </fieldset>
           )}
-          {some("split_with", 1) && <Fields form={form} names={["settled_with", "lost_with"]} />}
+          {(withIds.length > 0 || split || picked("settled_with") || picked("lost_with")) && some("split_with", 1) && <Fields form={form} names={["settled_with", "lost_with"]} />}
           {(Number(f.split_ways?.value) > 0 || unnamedSaid) && <Fields form={form} names={["split_unnamed_back", "split_unnamed_lost"]} />}
-        </details>
-        <Field field={f.notes} />
-        <details className="fold claim-details" open={claimFilled || undefined}>
-          <summary>{t("Details for a work claim")}</summary>
-          <p className="muted small">{t("All optional. Vagemo only keeps them for you: it doesn't make or send the claim.")}</p>
-          <Field field={f.purpose} />
-          <Field field={f.work_event} />
-          <Field field={f.attendees} />
-          <Fields form={form} names={["charged", "charged_currency", "rate"]} />
+          <h2>{t("Trip and budget")}</h2>
+          <Fields form={form} names={LINKS.filter((n) => !linked.includes(n) && (n === "stay" || n === "bucket" || some(n, 2)))} />
+          <div className="given-fields">
+            <Field field={f.given} />
+            {givenKind === "treat" && (
+              <>
+                <Fields form={form} names={["given_table", "given_treated"]} />
+                <p className="muted small">{t("Left empty, all of it counts as the treat, your own meal too. If the cost changes, the treat is worked out again.")}</p>
+              </>
+            )}
+            {givenKind && given_part && <p className="small" role="status">{t("As saved, {amount} counts as for others.", { amount: given_part })}</p>}
+            {givenKind && <Field field={f.given_amount} />}
+            {givenKind && <p className="muted small">{t("A typed amount stays as typed if the cost changes.")}</p>}
+            {givenKind && back && <p className="muted small">{t("While it is to be paid back, it doesn't count as for others.")}</p>}
+            {treat_url && !givenKind && (
+              <p className="small">{t("Someone's part won't be paid back.")} <button type="button" className="link" onClick={(e) => {
+                // Set here and saved with the rest, so nothing typed is lost.
+                const select = e.currentTarget.form?.elements.namedItem("given");
+                if (select instanceof HTMLSelectElement) select.value = "treat";
+                setGivenKind("treat");
+              }}>{t("Count it as a treat")}</button></p>
+            )}
+          </div>
+          <h2>{t("Paid ahead, or for a stretch of time")}</h2>
+          <Fields form={form} names={["covers_from", "covers_to"]} />
+          <Field field={f.notes} />
         </details>
         <datalist id="own-categories">{(own_categories ?? []).map((n) => <option key={n} value={n} />)}</datalist>
         <datalist id="work-for-names">{(work_for_names ?? []).map((n) => <option key={n} value={n} />)}</datalist>

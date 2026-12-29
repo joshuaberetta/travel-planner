@@ -19,6 +19,8 @@ interface BucketData {
   over: boolean; near: boolean; used_up: boolean; part: number; url: string; edit_url: string; back?: string; counts_back?: boolean; prev_url?: string; next_url?: string;
 }
 interface Props {
+  /** Nothing entered in any year. */
+  empty?: boolean;
   trip: { id: number; title: string; url: string } | null;
   /** One of the user's own budgets by name, when this page is that budget's; and on Money itself, all of them. */
   bucket?: BucketData | null; buckets?: BucketData[]; bucket_new_url?: string;
@@ -106,13 +108,103 @@ function BucketLine({ bucket: b, own }: { bucket: BucketData; own?: boolean }) {
 export default function Money(p: Props) {
   const plain = !p.trip && !p.claim && !p.bucket && !p.given_only;
   const heading = p.given_only ? t("For others {year}", { year: p.year }) : p.claim ? t("Paid back: {claim}", { claim: p.claim.toLowerCase() }) : p.trip ? t("Money: {title}", { title: p.trip.title }) : p.bucket ? t("Money: {title}", { title: p.bucket.name }) : t("Money {year}", { year: p.year });
+  // A tool not used yet waits in one fold below; once used, it stands on the page.
+  const buckets = plain && p.buckets && (p.buckets.length > 0 || p.budget) ? (
+    <section className="named-budgets" aria-labelledby="buckets-title">
+      <div className="budget-top">
+        <h2 id="buckets-title">{t("Other budgets")}</h2>
+        <a className="small" href={p.bucket_new_url}>{t("+ Another budget")}</a>
+      </div>
+      {p.buckets.length > 0
+        ? <ul className="named-list">{p.buckets.map((b) => <li key={b.id}><BucketLine bucket={b} /></li>)}</ul>
+        : <p className="muted small">{t("For money you keep apart, such as a business or a wedding. What you put in one counts there, and not in your personal spending.")}</p>}
+    </section>
+  ) : null;
+  const lent = p.lent ? (
+    <section className="named-budgets" aria-labelledby="lent-title">
+      <div className="budget-top">
+        <h2 id="lent-title">{t("Money lent")}</h2>
+        <a className="small" href={p.lent.new_url}>{t("+ Money lent")}</a>
+      </div>
+      {p.lent.open.length === 0
+        ? <p className="muted small">{t("Lent money to a business of your own, or to a person? Keep it here: it never counts as your spending.")}</p>
+        : (
+          <ul className="named-list">
+            {p.lent.open.map((l) => (
+              <li key={l.id}>
+                <div className="card named-budget" data-opens={l.url}>
+                  <div className="budget-head">
+                    <span className="budget-name"><a href={l.url}>{l.to}</a></span>
+                    <span className="budget-left"><strong>{l.left}</strong> {t("owed to you")}</span>
+                  </div>
+                  <div className="muted small">
+                    {l.back ? t("{amount} lent on {date}, {back} back", { amount: l.amount, date: l.date, back: l.back }) : t("{amount} lent on {date}", { amount: l.amount, date: l.date })}
+                    {l.note && ` · ${l.note}`}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      {p.lent.done.length > 0 && (
+        <p className="muted small">{t("Settled:")} {p.lent.done.map((l, i) => <span key={l.id}>{i > 0 && ", "}<a href={l.url}>{l.to} ({l.amount})</a></span>)}</p>
+      )}
+    </section>
+  ) : null;
+  const pots = p.pots ? (
+    <section className="money-pots" aria-labelledby="pots">
+      <h2 id="pots">{t("Shared pots")}</h2>
+      <p className="muted small">{t("For what you spend with someone all year, on a trip or not: one list you both see, split as you go, with who owes whom. Each person adds from their own account.")}</p>
+      {(p.pots.invitations ?? []).map((i) => (
+        <p key={i.url} className="card">
+          {i.by ? t("{by} invited you to the pot “{trip}”.", { by: i.by, trip: i.trip }) : t("You're invited to the pot “{trip}”.", { trip: i.trip })}{" "}
+          <a className="button small" href={i.url}>{t("Join the pot")}</a>
+        </p>
+      ))}
+      {(p.pots.ended ?? []).map((pot) => (
+        <p key={pot.title} className="card pot-ended">
+          <b>{pot.title}</b> <span className="muted small">{t("Pot ended")}</span><br />
+          {pot.lines.join("; ")}
+        </p>
+      ))}
+      {p.pots.list.length > 0 && (
+        <ul className="actions-list">
+          {p.pots.list.map((pot) => (
+            <li key={pot.url} className="card">
+              <a href={pot.url}><b>{pot.title}</b></a>
+              <span className="muted small">{pot.people.join(", ")}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {p.pots.can_start ? (
+        <Form action={p.pots.new_url} className="form pot-new">
+          <label htmlFor="pot-name" className="sr">{t("Name of a new pot")}</label>
+          <input id="pot-name" name="name" maxLength={200} placeholder={t("Name, such as “Alex and Robin”")} required />
+          <button className="button secondary" type="submit">{t("Start a pot")}</button>
+        </Form>
+      ) : <p className="small"><T text="Shared pots are part of Plus. <a>See the plans</a>" a={<a href={p.pots.pricing} />} /></p>}
+    </section>
+  ) : null;
+  const uses = {
+    buckets: Boolean(p.buckets?.length), lent: Boolean(p.lent && (p.lent.open.length || p.lent.done.length)),
+    pots: Boolean(p.pots && (p.pots.list.length || p.pots.invitations?.length || p.pots.ended?.length)),
+  };
   return (
     <>
-      <PageHead title={heading}><a className="button" href={p.add_url}>{t("+ Expense")}</a></PageHead>
-      <p className="muted small">
+      <PageHead title={heading}>{!p.empty && <a className="button" href={p.add_url}>{t("+ Expense")}</a>}</PageHead>
+      {p.empty ? (
+        <>
+          <p className="lede">{t("Keep what you spend here, on a trip or at home, and see where it goes. Only you see it.")}</p>
+          <p className="form-actions wrap">
+            <a className="button" href={p.add_url}>{t("Add an expense")}</a>
+            {p.budget && !p.budget.lines.length && <a className="button secondary" href={p.budget.edit_url}>{t("Set a monthly budget")}</a>}
+          </p>
+        </>
+      ) : <p className="muted small">
         <T text="Only you see this. Totals are your share, in {home} at each day's ECB rate (change the currency on your <a>profile</a>). Booking costs count as spending unless an expense is linked to the booking." home={p.home} a={<a href="/profile/" />} />
-      </p>
-      {p.claim || p.given_only ? <p className="back"><a href="/money/">{t("← All money")}</a></p>
+      </p>}
+      {p.empty ? null : p.claim || p.given_only ? <p className="back"><a href="/money/">{t("← All money")}</a></p>
         : p.trip ? <p className="back"><a href={p.trip.url}>{back()} {p.trip.title}</a> · <a href="/money/">{t("All money")}</a></p>
         : p.bucket ? <p className="back"><a href="/money/">{t("← All money")}</a></p>
         : (
@@ -133,7 +225,7 @@ export default function Money(p: Props) {
             )}
           </>
         )}
-      {!p.given_only && p.kinds.length > 0 && (
+      {!p.empty && !p.given_only && p.kinds.length > 0 && (
         <nav className="kind-tabs" aria-label={t("Kind of expense")}>
           {p.kinds.map((k) => (
             <a key={k.key} href={k.url} aria-current={k.key === p.kind ? "page" : undefined}>
@@ -143,7 +235,7 @@ export default function Money(p: Props) {
           ))}
         </nav>
       )}
-      {!p.given_only && <MoneySummary totals={p.totals} />}
+      {!p.empty && !p.given_only && <MoneySummary totals={p.totals} />}
       {p.given && (
         <p className="muted small given-line">
           {p.given.month
@@ -155,19 +247,9 @@ export default function Money(p: Props) {
             : <a href={p.given.url}>{t("See them")}</a>}
         </p>
       )}
-      {p.budget && <BudgetCard budget={p.budget} />}
+      {p.budget && (!p.empty || p.budget.lines.length > 0) && <BudgetCard budget={p.budget} />}
       {p.bucket && <BucketLine bucket={p.bucket} own />}
-      {plain && p.buckets && (p.buckets.length > 0 || p.budget) && (
-        <section className="named-budgets" aria-labelledby="buckets-title">
-          <div className="budget-top">
-            <h2 id="buckets-title">{t("Other budgets")}</h2>
-            <a className="small" href={p.bucket_new_url}>{t("+ Another budget")}</a>
-          </div>
-          {p.buckets.length > 0
-            ? <ul className="named-list">{p.buckets.map((b) => <li key={b.id}><BucketLine bucket={b} /></li>)}</ul>
-            : <p className="muted small">{t("For money you keep apart, such as a business or a wedding. What you put in one counts there, and not in your personal spending.")}</p>}
-        </section>
-      )}
+      {uses.buckets && buckets}
       {p.owed_back.items.length > 0 && (
         <section className="owed-back" aria-labelledby="owed-back">
           <h2 id="owed-back">{t("Owed to you")}</h2>
@@ -191,37 +273,7 @@ export default function Money(p: Props) {
         </section>
       )}
 
-      {p.lent && (
-        <section className="named-budgets" aria-labelledby="lent-title">
-          <div className="budget-top">
-            <h2 id="lent-title">{t("Money lent")}</h2>
-            <a className="small" href={p.lent.new_url}>{t("+ Money lent")}</a>
-          </div>
-          {p.lent.open.length === 0
-            ? <p className="muted small">{t("Lent money to a business of your own, or to a person? Keep it here: it never counts as your spending.")}</p>
-            : (
-              <ul className="named-list">
-                {p.lent.open.map((l) => (
-                  <li key={l.id}>
-                    <div className="card named-budget" data-opens={l.url}>
-                      <div className="budget-head">
-                        <span className="budget-name"><a href={l.url}>{l.to}</a></span>
-                        <span className="budget-left"><strong>{l.left}</strong> {t("owed to you")}</span>
-                      </div>
-                      <div className="muted small">
-                        {l.back ? t("{amount} lent on {date}, {back} back", { amount: l.amount, date: l.date, back: l.back }) : t("{amount} lent on {date}", { amount: l.amount, date: l.date })}
-                        {l.note && ` · ${l.note}`}
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          {p.lent.done.length > 0 && (
-            <p className="muted small">{t("Settled:")} {p.lent.done.map((l, i) => <span key={l.id}>{i > 0 && ", "}<a href={l.url}>{l.to} ({l.amount})</a></span>)}</p>
-          )}
-        </section>
-      )}
+      {uses.lent && lent}
 
       {p.balances.length > 0 && (
         <>
@@ -258,43 +310,24 @@ export default function Money(p: Props) {
         <p className="small error">{tn("{n} shared item left out: no exchange rate available right now.", "{n} shared items left out: no exchange rate available right now.", p.balances_missing)}</p>
       )}
 
-      {p.pots && (
-        <section className="money-pots" aria-labelledby="pots">
-          <h2 id="pots">{t("Shared pots")}</h2>
-          <p className="muted small">{t("For what you spend with someone all year, on a trip or not: one list you both see, split as you go, with who owes whom. Each person adds from their own account.")}</p>
-          {(p.pots.invitations ?? []).map((i) => (
-            <p key={i.url} className="card">
-              {i.by ? t("{by} invited you to the pot “{trip}”.", { by: i.by, trip: i.trip }) : t("You're invited to the pot “{trip}”.", { trip: i.trip })}{" "}
-              <a className="button small" href={i.url}>{t("Join the pot")}</a>
-            </p>
-          ))}
-          {(p.pots.ended ?? []).map((pot) => (
-            <p key={pot.title} className="card pot-ended">
-              <b>{pot.title}</b> <span className="muted small">{t("Pot ended")}</span><br />
-              {pot.lines.join("; ")}
-            </p>
-          ))}
-          {p.pots.list.length > 0 && (
-            <ul className="actions-list">
-              {p.pots.list.map((pot) => (
-                <li key={pot.url} className="card">
-                  <a href={pot.url}><b>{pot.title}</b></a>
-                  <span className="muted small">{pot.people.join(", ")}</span>
-                </li>
-              ))}
-            </ul>
+      {uses.pots && pots}
+
+      {plain && !p.kind && !(uses.buckets && uses.lent && uses.pots && p.given) && (
+        <details className="fold money-more">
+          <summary>{t("More money tools")}</summary>
+          {!uses.buckets && buckets}
+          {!uses.lent && lent}
+          {!uses.pots && pots}
+          {!p.given && (
+            <section className="named-budgets" aria-labelledby="given-title">
+              <h2 id="given-title">{t("For others")}</h2>
+              <p className="muted small">{t("A gift, a treat or something you paid for someone? Say so on the expense, under More, and what you spend on others adds up here. Only you see it.")}</p>
+            </section>
           )}
-          {p.pots.can_start ? (
-            <Form action={p.pots.new_url} className="form pot-new">
-              <label htmlFor="pot-name" className="sr">{t("Name of a new pot")}</label>
-              <input id="pot-name" name="name" maxLength={200} placeholder={t("Name, such as “Alex and Robin”")} required />
-              <button className="button secondary" type="submit">{t("Start a pot")}</button>
-            </Form>
-          ) : <p className="small"><T text="Shared pots are part of Plus. <a>See the plans</a>" a={<a href={p.pots.pricing} />} /></p>}
-        </section>
+        </details>
       )}
 
-      {p.rows.length ? (
+      {p.empty ? null : p.rows.length ? (
         <>
           {!p.given_only && <MoneyCharts charts={p.charts} home={p.home} />}
           {!p.given_only && <div className="money-grid">

@@ -695,8 +695,11 @@ ol.legs .plans { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid
 .owed-main { display: flex; align-items: flex-start; gap: 0.6rem; flex: 1 1 14rem; min-width: 0; font-size: 0.9rem; }
 .owed-main input { margin-top: 0.25rem; flex: none; }
 .owed-details { display: block; overflow-wrap: anywhere; }
-.claim-details { margin: 0.5rem 0 1rem; }
-.claim-details summary { cursor: pointer; font-weight: 600; }
+.fold > summary { cursor: pointer; font-weight: 600; }
+.expense-more { margin: 0.5rem 0 1rem; } .expense-more[open] > summary { margin-bottom: 0.8rem; }
+.expense-more h2 { margin: 1.4rem 0 0.6rem; padding-top: 1rem; border-top: 1px dashed var(--line); font-size: 1.05rem; } .expense-more h3 { margin: 1rem 0 0.3rem; font-size: 0.95rem; }
+.expense-more .given-fields { margin-top: 1.4rem; padding-top: 1rem; border-top: 1px dashed var(--line); }
+.money-more { margin: 1.5rem 0; } .money-more[open] > summary { margin-bottom: 1rem; } .money-more h2 { font-size: 1.1rem; }
 .receipt-files { list-style: none; margin: 0 0 0.8rem; padding: 0; display: grid; gap: 0.4rem; }
 .receipt-files li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; }
 .receipt-files a { overflow-wrap: anywhere; min-width: 0; }
