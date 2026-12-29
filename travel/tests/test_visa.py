@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from travel import agent_rules, contacts, mcp, visa
-from travel.models import Finding, Person, StayPermit
+from travel.models import Finding, KnownPerson, KnownPlace, Person, StayPermit
 
 from . import pages
 from .factories import follow, make_booking, make_place, make_stay, make_user
@@ -524,3 +524,126 @@ class PageTests(Base):
         self.assertEqual(StayPermit.objects.get().last_day, day(60))
         self.client.post(url, {"last_day": day(60).isoformat(), "clear": "1"})
         self.assertFalse(StayPermit.objects.exists())
+
+
+class EntryReminderTests(Base):
+    """A visit abroad for which no entry rule is held is said to be unchecked."""
+
+    def setUp(self):
+        super().setUp()
+        self.london = make_place("London", 51.5, -0.12, "GB")
+        self.nationality("ZA")
+
+    def nationality(self, codes):
+        self.ana.profile.nationalities = codes
+        self.ana.profile.save()
+
+    def reminders(self):
+        return list(
+            Finding.objects.filter(user=self.ana, key__startswith="visa:entry").order_by("pk")
+        )
+
+    def test_one_reminder_that_grows_nearer_and_never_says_none_is_needed(self):
+        stay = self.stay(self.london, start=60, days=10)
+        self.sync(-31)  # 91 days before
+        self.assertEqual(self.reminders(), [])
+        self.sync(-30)
+        [f] = self.reminders()
+        self.assertEqual((f.kind, f.urgency, f.stay), ("entry", INFO, stay))
+        self.assertEqual(
+            f.title, "Check whether you need a visa or travel permit for United Kingdom"
+        )
+        self.assertIn("hasn't checked the entry rules", f.detail)
+        self.assertNotIn("not needed", (f.title + f.detail).lower())
+        self.assertEqual(self.sync(14), 0)
+        self.assertEqual(self.sync(15), 1)  # 45 days before
+        self.assertEqual(self.reminders()[0].urgency, SOON)
+        self.sync(61)  # there already
+        self.assertEqual(self.reminders(), [])
+
+    def test_not_where_a_passport_or_free_movement_covers_it(self):
+        spain, cork = make_place("Seville", 37.4, -6, "ES"), make_place("Cork", 51.9, -8.5, "IE")
+        for held, place, asked in (
+            ("IT", spain, 0),
+            ("IT", cork, 0),
+            ("IT", self.london, 1),
+            ("ZA GB", self.london, 0),
+            ("ZA", spain, 0),  # the 90-day count speaks there
+            ("", self.london, 0),  # "add your nationality" is enough
+        ):
+            with self.subTest(held=held, place=place.name):
+                self.ana.person.stays.all().delete()
+                Finding.objects.all().delete()
+                self.nationality(held)
+                self.stay(place, start=60, days=10)
+                self.sync()
+                self.assertEqual(len(self.reminders()), asked)
+        self.nationality("ZA")
+        self.ana.profile.home_base = self.london
+        self.ana.profile.save()
+        self.sync()
+        self.assertEqual(self.reminders(), [])
+
+    def test_settled_holds_until_the_stay_moves(self):
+        for state in (Finding.State.DONE, Finding.State.DISMISSED):
+            with self.subTest(state):
+                self.ana.person.stays.all().delete()
+                Finding.objects.all().delete()
+                stay = self.stay(self.london, start=60, days=10)
+                self.sync()
+                Finding.objects.update(state=state)
+                self.sync(20)  # nearer, so more urgent: still settled
+                self.assertEqual([f.state for f in self.reminders()], [state])
+                stay.end_date += timedelta(days=1)
+                stay.save()
+                self.sync(20)
+                self.assertEqual([f.state for f in self.reminders()], [state, "open"])
+
+    def test_one_at_a_time_for_a_country_and_one_item_for_a_long_stay(self):
+        self.stay(self.london, start=30, days=5)
+        second = self.stay(self.london, start=60, days=5)
+        self.sync()
+        self.assertEqual(len(self.reminders()), 1)
+        Finding.objects.filter(key__startswith="visa:entry").update(state="done")
+        self.sync()
+        self.assertEqual(self.reminders()[1].stay, second)
+        self.ana.person.stays.all().delete()
+        Finding.objects.all().delete()
+        self.stay(self.london, start=30, days=20)
+        self.sync()
+        self.assertIsNotNone(self.found("visa:unchecked"))
+        self.assertEqual(self.reminders(), [])
+        Finding.objects.update(state="done")
+        self.sync()
+        self.assertEqual(self.reminders(), [])
+
+    def test_a_last_legal_day_or_a_saved_entry_finding_replaces_it(self):
+        stay = self.stay(self.london, start=30, days=5)
+        self.sync()
+        self.assertEqual(len(self.reminders()), 1)
+        saved = {
+            "kind": "entry",
+            "title": "Visa needed",
+            "sources": [{"title": "Official", "url": "https://example.gov/visa"}],
+        }
+        self.ok("save_finding", stay_id=stay.pk, **saved)
+        self.sync()
+        self.assertEqual(self.reminders(), [])
+        Finding.objects.all().delete()
+        visa.save_permit(self.ana, stay, self.ana.person, day(90))
+        self.sync()
+        self.assertEqual(self.reminders(), [])
+
+    def test_a_contact_is_named_and_their_home_is_no_trip_abroad(self):
+        cara = self.contact("Cara", "ZA")
+        self.nationality("GB")
+        self.stay(self.london, start=30, days=5).companions.add(cara)
+        self.sync()
+        [f] = self.reminders()
+        self.assertEqual(
+            f.title, "Check whether Cara needs a visa or travel permit for United Kingdom"
+        )
+        known = KnownPerson.objects.create(owner=self.ana, person=cara)
+        KnownPlace.objects.create(known=known, place=self.london)
+        self.sync()
+        self.assertEqual(self.reminders(), [])

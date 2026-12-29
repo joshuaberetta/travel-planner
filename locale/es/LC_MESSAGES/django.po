@@ -680,6 +680,11 @@ msgstr "No se pudo buscar %(query)s: el servicio de búsqueda de lugares lleva u
 msgid "%(query)s could not be looked up: the place lookup service isn't answering right now. This doesn't mean there is no such place. Try again in a minute, or pick a place you have used before."
 msgstr "No se pudo buscar %(query)s: el servicio de búsqueda de lugares no responde ahora mismo. Esto no significa que el lugar no exista. Inténtalo de nuevo en un minuto o elige un lugar que ya hayas usado."
 
+#: travel/visa.py
+#, python-format
+msgid "%(site)s hasn't checked the entry rules for this country. Look at the government's own site before you book, and check again a month before you go."
+msgstr "%(site)s no ha comprobado las normas de entrada de este país. Consulta la web oficial del gobierno antes de reservar y vuelve a comprobarlo un mes antes de viajar."
+
 #: templates/travel/email/newsletter.txt
 #, python-format
 msgid "%(site)s keeps your trips, your friends' and the year ahead on one map:"
@@ -2288,6 +2293,16 @@ msgstr "Entrada"
 #: travel/handovers.py
 msgid "Check out"
 msgstr "Salida"
+
+#: travel/visa.py
+#, python-format
+msgid "Check whether %(name)s needs a visa or travel permit for %(where)s"
+msgstr "Comprueba si %(name)s necesita visado o permiso de viaje: %(where)s"
+
+#: travel/visa.py
+#, python-format
+msgid "Check whether you need a visa or travel permit for %(where)s"
+msgstr "Comprueba si necesitas visado o permiso de viaje: %(where)s"
 
 #: travel/seasons_data.py
 msgid "Cherry blossom, moving north through the month."
