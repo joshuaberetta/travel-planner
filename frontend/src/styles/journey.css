@@ -1,9 +1,9 @@
 /* The timeline (components/Journey.tsx): journeys, not a project chart. */
-.jr { --cat: var(--work); --cat-edge: var(--work-edge); --cat-ink: var(--work-ink); }
-.jr .cat-work { --cat: var(--work); --cat-edge: var(--work-edge); --cat-ink: var(--work-ink); }
-.jr .cat-personal { --cat: var(--personal); --cat-edge: var(--personal-edge); --cat-ink: var(--personal-ink); }
-.jr .cat-joint { --cat: var(--joint); --cat-edge: var(--joint-edge); --cat-ink: var(--joint-ink); }
-.jr .cat-hidden { --cat: var(--line); --cat-edge: var(--field); --cat-ink: var(--muted); }
+.jr { --pill-ink: var(--on-cat); --cat: var(--work); --cat-edge: var(--work-edge); --cat-ink: var(--work-ink); }
+.jr .cat-work { --pill-ink: var(--on-cat); --cat: var(--work); --cat-edge: var(--work-edge); --cat-ink: var(--work-ink); }
+.jr .cat-personal { --pill-ink: var(--on-cat); --cat: var(--personal); --cat-edge: var(--personal-edge); --cat-ink: var(--personal-ink); }
+.jr .cat-joint { --pill-ink: var(--on-cat); --cat: var(--joint); --cat-edge: var(--joint-edge); --cat-ink: var(--joint-ink); }
+.jr .cat-hidden { --pill-ink: var(--on-cat); --cat: var(--line); --cat-edge: var(--field); --cat-ink: var(--muted); }
 .jr-tools { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.7rem; }
 .jr-hint { margin-top: 0.7rem; }
 .jr-face { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; color: var(--on-cat); font-size: 0.85rem; font-weight: 700; box-shadow: 0 0 0 1.5px var(--edge); }

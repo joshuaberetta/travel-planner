@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from travel import access, costs, findings, loans, mcp, pots, services
+from travel import access, calendar, costs, findings, loans, mcp, pots, services
 from travel.models import Event, Expense, Finding, KnownPerson, KnownPlace, Person
 from travel.models_group import TripTask
 
@@ -178,7 +178,7 @@ class BookingTests(Base):
                 ("get_item", {"kind": "booking", "id": b.pk}),
                 ("search", {"query": "Coast"}),
                 ("list_bookings", {}),
-                ("get_group_trip", {"trip": trip.code}),
+                ("get_group_trip", {"code": trip.code}),
                 ("get_overview", {}),
             ):
                 body = {
@@ -207,6 +207,74 @@ class BookingTests(Base):
         # Details shows no booking; the group trip shows its reference.
         self.assertFalse([s for s in seen(lia) if "QX7-TEST" in s])
         self.assertIn("QX7-TEST", seen(self.kit)[2])
+
+    def test_no_feed_or_connector_answer_gives_a_follower_the_manage_link(self):
+        manage = "https://example.com/manage/QX"
+        trip = make_group_trip(self.ana, "Tiles together", members=[self.bo])
+        b = self.booking(link=manage, trip=trip.pk)
+        b.shared_with_group = True
+        b.save()
+        share(self.ana, self.bo, "full")
+        # The calendar, with everything it can hold turned on.
+        prof = self.bo.profile
+        prof.calendar_key = calendar.new_key()
+        prof.calendar_include_following = prof.calendar_include_bookings = True
+        prof.save()
+        self.client.logout()
+        ics = self.client.get(self.url("calendar_feed", calendar.token_for(prof)))
+        ics = ics.content.decode().replace("\r\n ", "")  # long lines are folded
+        self.assertIn("Tile week", ics)
+        self.assertNotIn("example.com/manage", ics)
+        # Every tool that only reads, asked about everything of hers.
+        known = {
+            "id": b.pk,
+            "stay": self.stay.pk,
+            "code": trip.code,
+            "trip": trip.code,
+            "person": self.ana.person.pk,
+            "query": "Coast",
+            "place": "Porto",
+            "date": str(self.stay.start_date),
+        }
+
+        more = {
+            "get_item": [
+                {"kind": "booking", "id": b.pk},
+                {"kind": "stay", "id": self.stay.pk},
+                {"kind": "trip", "id": trip.pk},
+            ],
+            "who_is_near": [{"stay_id": self.stay.pk}],
+            "who_is_along": [{"stay_ids": [self.stay.pk]}],
+        }
+
+        def answers(user):
+            out = {}
+            for tool in mcp.TOOLS.values():
+                if not tool.read_only or tool.scope not in ("read", "budget"):
+                    continue
+                needs = tool.input_schema.get("required", [])
+                asked = more.get(tool.name) or [{k: known[k] for k in needs if k in known}]
+                for arguments in asked:
+                    body = {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "tools/call",
+                        "params": {"name": tool.name, "arguments": arguments},
+                    }
+                    out[tool.name] = out.get(tool.name, "") + json.dumps(
+                        mcp.handle(body, user, ALL, "mcp:Claude")
+                    )
+            return out
+
+        theirs = answers(self.bo)
+        for name, said in theirs.items():
+            self.assertNotIn("example.com/manage", said, name)
+        # It is the link that is left out, not the booking; and its owner has it.
+        self.assertIn("QX7-TEST", theirs["get_item"])
+        self.assertIn("QX7-TEST", theirs["get_group_trip"])
+        hers = answers(self.ana)
+        for name in ("get_item", "list_bookings"):
+            self.assertIn(manage, hers[name])
 
     def test_saving_and_leaving_an_edit_come_back_to_it(self):
         b = self.booking()

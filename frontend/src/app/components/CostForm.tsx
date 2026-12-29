@@ -44,7 +44,12 @@ export function readAmount(text: string): number {
 /** One person's part: an amount is read as the total is; shares and percentages are plain numbers. */
 const part = (mode: string, text: string) => (mode === "amount" ? readAmount(text ?? "") : num(text));
 // Grouped always, as the server writes amounts: Spanish leaves four digits ungrouped otherwise.
-const money = (n: number) => number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" } as Intl.NumberFormatOptions);
+// A currency without cents, such as the yen, gets none, unless the sum has some.
+export function money(n: number, currency = "") {
+  const digits = NO_CENTS.has(currency) && Number.isInteger(n) ? 0 : 2;
+  return number(n, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: "always" } as Intl.NumberFormatOptions);
+}
+const NO_CENTS = new Set("BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX VND VUV XAF XOF XPF".split(" "));
 
 export function CostForm({ form, action, errors, submit, receiptsLeft, extra, duplicate }: {
   form: CostFormData; action: string; errors: string[]; submit: string; receiptsLeft: number; extra?: Record<string, string>; duplicate?: string[];

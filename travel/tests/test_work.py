@@ -395,6 +395,45 @@ class ClaimDetailTests(WorkBase):
         )
         self.assertTrue(self.failed(bad))
 
+    def test_a_charged_currency_without_its_amount_is_asked_about(self):
+        self.client.force_login(self.alex)
+        new = reverse("travel:expense_create")
+        sent = {
+            "description": "Client dinner",
+            "actual": "120",
+            "currency": "GEL",
+            "date": "2026-03-09",
+            "category": "food",
+            "is_work": "on",
+            "claim": "reimbursable",
+            "charged_currency": "USD",
+        }
+        form = pages.post_page(self.client, new, sent).json()["props"]["form"]
+        self.assertFalse(Expense.objects.filter(description="Client dinner").exists())
+        self.assertEqual(
+            form["fields"]["charged"]["errors"],
+            ["Say how much the card was charged, or take the currency off."],
+        )
+        self.assertEqual(form["fields"]["charged_currency"]["value"], "USD")
+        self.assertEqual(form["fields"]["description"]["value"], "Client dinner")
+        # An amount that can't be read has its own message, and only that.
+        odd = pages.post_page(self.client, new, {**sent, "charged": "plenty"})
+        errors = odd.json()["props"]["form"]["fields"]["charged"]["errors"]
+        self.assertEqual(len(errors), 1)
+        self.assertNotIn("Say how much", errors[0])
+        # With its amount it saves; taking that amount off takes the currency too.
+        self.client.post(new, {**sent, "charged": "44.10"})
+        e = Expense.objects.get(description="Client dinner")
+        self.assertEqual((e.charged, e.charged_currency), (D("44.10"), "USD"))
+        self.client.post(reverse("travel:expense_edit", args=[e.code]), {**sent, "charged": ""})
+        e.refresh_from_db()
+        self.assertEqual((e.charged, e.charged_currency), (None, ""))
+        # Through the connector it is said too, not dropped.
+        reply = self.call(
+            self.alex, "add_expense", description="x", actual=1, charged_currency="USD"
+        )
+        self.assertTrue(self.failed(reply))
+
     def test_marking_several_at_once_is_logged_and_checked(self):
         ids = [
             self.expense(

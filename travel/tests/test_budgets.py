@@ -11,7 +11,8 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone, translation
 
-from travel import account_data, budgets, flex, mcp, mcp_money, money
+from travel import account_data, budgets, flex, loans, mcp, mcp_money, money
+from travel.language import amount_box
 from travel.models import Bucket, Budget, Expense, Trip
 
 from . import pages
@@ -187,7 +188,7 @@ class PageTests(Base):
         self.assertEqual(card["days_left"], 7)
         form = pages.props(self.client, reverse("travel:budget"))
         self.assertEqual(
-            (form["total"], form["lines"]), ("500", [{"category": "food", "amount": "100"}])
+            (form["total"], form["lines"]), ("500.00", [{"category": "food", "amount": "100.00"}])
         )
         # A past year shows no budget card; the page still works.
         self.assertIsNone(
@@ -219,7 +220,7 @@ class PageTests(Base):
         self.assertEqual((overall["amount"], overall["left"]), ("1,200.00", "1,100.00"))
         other = Trip.objects.create(owner=self.ana, title="Next one")
         copies = pages.props(self.client, f"{reverse('travel:budget')}?trip={other.pk}")["copies"]
-        self.assertEqual([(c["title"], c["total"]) for c in copies], [("Island loop", "1200")])
+        self.assertEqual([(c["title"], c["total"]) for c in copies], [("Island loop", "1,200.00")])
 
     def test_a_wrong_amount_changes_nothing(self):
         budgets.save_all(self.ana, [("", 300)])
@@ -1119,3 +1120,55 @@ class ThirdLiveTestFixesTests(Base):
         self.client.force_login(self.ana)
         walk(props(self.client, reverse("travel:money") + "?month=2026-12"))
         return found
+
+
+class WrittenAmountTests(Base):
+    """A saved amount fills the form as other pages write it, and saves as it was."""
+
+    BIG = {"en-gb": "2,000.00", "fr": "2\u202f000,00", "es": "2.000,00", "ar": "2,000.00"}
+    ODD = {"en-gb": "1,234.50", "fr": "1\u202f234,50", "es": "1.234,50", "ar": "1,234.50"}
+
+    def reopened(self, lang):
+        self.ana.profile.language = lang
+        self.ana.profile.save()
+        self.client.force_login(self.ana)
+        return pages.props(self.client, reverse("travel:budget"))
+
+    def test_the_budget_form_in_every_language(self):
+        budgets.save_all(self.ana, [("", 2000), ("food", D("1234.50"))])
+        for lang in self.BIG:
+            with self.subTest(lang):
+                form = self.reopened(lang)
+                self.assertEqual(form["total"], self.BIG[lang])
+                self.assertEqual(form["lines"], [{"category": "food", "amount": self.ODD[lang]}])
+                self.client.post(
+                    reverse("travel:budget"),
+                    {
+                        "total": form["total"],
+                        "currency": form["currency"],
+                        "lines": json.dumps(form["lines"]),
+                    },
+                )
+                saved = {b.key: b.amount for b in budgets.monthly(self.ana)}
+                self.assertEqual(saved, {"": D(2000), "food": D("1234.50")})
+
+    def test_a_currency_without_cents_loses_none_that_were_saved(self):
+        self.assertEqual(amount_box(D("2000.00"), "JPY"), "2,000")
+        self.assertEqual(amount_box(D("2000.50"), "JPY"), "2,000.50")
+        self.assertEqual(amount_box(None), "")
+
+    def test_a_named_budget_and_money_lent_too(self):
+        bucket = Bucket.objects.create(
+            owner=self.ana, name="Kiln", amount=D(2000), currency=self.cur
+        )
+        loan = loans.save(
+            self.ana, to="Lian", amount="2000", currency="EUR", day="2026-12-01", note=""
+        )
+        for lang, said in self.BIG.items():
+            with self.subTest(lang):
+                self.reopened(lang)
+                edit = reverse("travel:bucket_edit", args=[bucket.pk])
+                self.assertEqual(pages.props(self.client, edit)["amount"], said)
+                edit = reverse("travel:loan_edit", args=[loan.pk])
+                self.assertEqual(pages.props(self.client, edit)["amount"], said)
+                self.assertEqual(budgets.read_amount(said), D(2000))

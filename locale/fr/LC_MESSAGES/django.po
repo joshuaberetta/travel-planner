@@ -7119,6 +7119,10 @@ msgid "Saved: %(names)s."
 msgstr "Enregistré : %(names)s."
 
 #: travel/forms.py
+msgid "Say how much the card was charged, or take the currency off."
+msgstr "Indiquez le montant débité de la carte, ou retirez la devise."
+
+#: travel/forms.py
 msgid "Say what it cost first."
 msgstr "Indiquez d'abord le coût."
 
