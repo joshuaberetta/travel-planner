@@ -56,6 +56,19 @@ class ConsentTests(Base):
         self.assertEqual(self.visibility(), "friends")
         self.assertEqual(Change.objects.get().channel, f"assistant:{turn.pk}")
 
+    def test_the_next_question_carries_what_waits_for_a_yes(self):
+        """A conversation keeps only words, so the code has to be told again."""
+        _turn, said = self.write("Let my friends know", "update_item", self.open_it())
+        _turn, script = self.ask("Yes", reply(text("Done.")))
+        sent = json.dumps(script.sent[0]["messages"][-1])
+        self.assertIn(said["confirmation"], sent)
+        self.assertIn("Not saved yet", sent)
+        # Once used it is no longer told.
+        yes = {"kind": "stay", "id": self.stay.pk, "confirmation": said["confirmation"]}
+        self.write("Yes", "update_item", yes)
+        _turn, script = self.ask("And now?", reply(text("Nothing.")))
+        self.assertNotIn(said["confirmation"], json.dumps(script.sent[0]["messages"]))
+
     def test_a_code_works_once_later_and_in_its_own_conversation(self):
         turn, script = self.ask(
             "Share it",

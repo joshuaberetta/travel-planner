@@ -9754,6 +9754,10 @@ msgstr "Qué hay que hacer"
 msgid "What reviews say about the bed"
 msgstr "Lo que dicen las reseñas sobre la cama"
 
+#: travel/assistant.py
+msgid "What some people share with you has changed, so I looked everything up again."
+msgstr "Lo que algunas personas comparten contigo ha cambiado, así que lo he vuelto a consultar todo."
+
 #: travel/models.py
 msgid "What they use for this today."
 msgstr "Lo que usan hoy para esto."

@@ -229,6 +229,17 @@ def level_for(user, obj, g: Grants | None = None) -> Level:
     return g.event_level(owner, obj.pk, stay_level, obj.visibility, obj.trip_id)
 
 
+def viewers(obj) -> dict[int, Level]:
+    """{user id: level} for every follower who sees a stay or event, asked
+    from the owner's side with the same rules as `level_for`."""
+    owner = obj.person.user_id
+    if owner is None:  # a contact's plans are their keeper's alone
+        return {}
+    follows = Follow.objects.filter(followed_id=owner, status=Follow.Status.APPROVED)
+    seen = {f.follower_id: level_for(f.follower, obj) for f in follows.select_related("follower")}
+    return {pk: level for pk, level in seen.items() if level > Level.NONE}
+
+
 def event_viewers(event) -> list[tuple[Follow, Level]]:
     """Every follower an event opens for, and how much of it each sees: the
     same rules as `level_for`, asked from the owner's side."""

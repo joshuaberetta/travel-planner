@@ -133,11 +133,20 @@ class LoopTests(Base):
         self.assertGreater(run.cost_usd, 0)
         self.assertEqual(turn.run, run)
 
-        # The next question carries the conversation, unchanged, before it.
+        # The next question carries what was said, and nothing the tools returned.
         _turn, script = self.ask("And after that?", reply(text("Nothing yet.")))
         sent = script.sent[0]["messages"]
-        self.assertEqual(sent[:4], second["messages"] + [sent[3]])
-        self.assertEqual(sent[-1], {"role": "user", "content": "And after that?"})
+        self.assertEqual(
+            sent[:-1],
+            [
+                {"role": "user", "content": "Where am I next?"},
+                {"role": "assistant", "content": "You are in Lisbon next week."},
+            ],
+        )
+        today, asked = sent[-1]["content"]
+        self.assertIn("Today is", today["text"])
+        self.assertEqual(asked["text"], "And after that?")
+        self.assertNotIn("tool_result", json.dumps(sent))
         self.assertEqual(AssistantChat.objects.count(), 1)
 
     def test_a_change_shows_under_the_answer_and_can_be_undone(self):
@@ -187,24 +196,24 @@ class LoopTests(Base):
         )
         # Its own change is no news.
         _turn, script = self.ask("Thanks", reply(text("You're welcome.")))
-        self.assertEqual(script.sent[0]["messages"][-1]["content"], "Thanks")
+        self.assertNotIn("Since your last", json.dumps(script.sent[0]["messages"]))
         assistant.undo(self.ann, Change.objects.get().pk)
         _turn, script = self.ask("When is that?", reply(text("It isn't planned.")))
-        note, asked = script.sent[0]["messages"][-1]["content"]
+        _today, note, asked = script.sent[0]["messages"][-1]["content"]
         self.assertIn("Lisbon", note["text"])
         self.assertIn(", undone)", note["text"])
         self.assertIn("Look them up again", note["text"])
         self.assertEqual(asked["text"], "When is that?")
         # Said once.
         _turn, script = self.ask("Sure?", reply(text("Yes.")))
-        self.assertEqual(script.sent[0]["messages"][-1]["content"], "Sure?")
+        self.assertNotIn("Since your last", json.dumps(script.sent[0]["messages"]))
         # An edit on the website, and nobody else's.
         mine = make_stay(self.ann.person, make_place("Porto", 41.1, -8.6, "PT"))
         services.save_stay(self.ann, {"title": "Sun"}, mine)
         theirs = make_stay(self.bob.person, make_place("Tokyo", 35.6, 139.6, "JP"))
         services.save_stay(self.bob, {"title": "Work"}, theirs)
         _turn, script = self.ask("And Porto?", reply(text("Yes.")))
-        note = script.sent[0]["messages"][-1]["content"][0]["text"]
+        note = script.sent[0]["messages"][-1]["content"][1]["text"]
         self.assertIn("Sun", note)
         self.assertNotIn("Work", note)
         # A new conversation has nothing old to correct.
@@ -259,8 +268,8 @@ class LoopTests(Base):
         self.assertEqual(len(script.sent), 2)
         self.assertEqual(turn.status, "done")
         self.assertIn("too many steps", turn.reply)
-        # The stored conversation still ends on the tool results, so it can go on.
-        self.assertEqual(AssistantChat.objects.get().messages[-1]["role"], "user")
+        # The stored conversation still ends on an answer, so it can go on.
+        self.assertEqual(AssistantChat.objects.get().messages[-1]["role"], "assistant")
 
     @override_settings(ASSISTANT_TURN_USD=0.001)
     def test_one_question_cannot_cost_more_than_its_limit(self):

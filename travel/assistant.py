@@ -22,7 +22,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
-from . import agent, assistant_consent, billing, jobs, mcp, services, wall
+from . import agent, assistant_consent, assistant_memory, billing, jobs, mcp, services, wall
 from .agent_rules import my_stays
 from .models import AgentRun, AssistantChat, AssistantTurn, Change, Trip
 
@@ -326,6 +326,10 @@ def delete_chat(user, pk) -> None:
     chats(user).filter(pk=pk).update(closed=True, messages=[])
 
 
+CLEARED = (
+    "(What some people share with the traveller has changed, so what was said before in "
+    "this conversation was removed. If the question depends on it, ask what they mean.)"
+)
 DID = {
     Change.Action.CREATE: "added",
     Change.Action.UPDATE: "changed",
@@ -364,22 +368,22 @@ def _changed_since(turn) -> str:
     )
 
 
-def _content(user, turn, first: bool):
-    """What goes to the model for a question. The opening message carries
-    the date and the person's name: in the conversation, not the system
-    prompt, so that stays the same for everyone."""
-    blocks = []
-    if first:
-        name = user.person.name if getattr(user, "person", None) else user.get_username()
-        note = f"(Today is {timezone.localdate():%A %-d %B %Y}. The traveller is {name}.)"
-        blocks.append({"type": "text", "text": note})
+def _content(user, turn):
+    """What goes to the model for a question. It carries the date and the
+    person's name: here, not in the system prompt, so that stays the same for
+    everyone, and every time, as only the bare question is remembered."""
+    name = user.person.name if getattr(user, "person", None) else user.get_username()
+    note = f"(Today is {timezone.localdate():%A %-d %B %Y}. The traveller is {name}.)"
+    blocks = [{"type": "text", "text": note}]
+    if turn.chat.cleared:
+        blocks.append({"type": "text", "text": CLEARED})
     if changed := _changed_since(turn):
         blocks.append({"type": "text", "text": changed})
+    if asked := assistant_consent.waiting(turn):
+        blocks.append({"type": "text", "text": asked})
     _kept, attached = _attached(user, turn.context)
     if attached:
         blocks.append({"type": "text", "text": attached})
-    if not blocks:
-        return turn.asked
     return [*blocks, {"type": "text", "text": turn.asked}]
 
 
@@ -392,7 +396,7 @@ def converse(run, messages: list, system: str, tool_list: list, run_tool, limit:
     the model, run the tools it asks for with `run_tool(name, input)`, and go
     round until it has an answer or a limit stops it. Adds to `messages` and
     to the run's usage. Returns (reply, error, tool names used, tokens in the
-    last request)."""
+    first request: the conversation so far with the question)."""
     used, reply, error, tokens = [], "", "", 0
     try:
         client = agent._client()
@@ -424,7 +428,7 @@ def converse(run, messages: list, system: str, tool_list: list, run_tool, limit:
             agent._add_usage(run, response.usage)
             agent.progress(run)
             usage = response.usage
-            tokens = (
+            tokens = tokens or (
                 (usage.input_tokens or 0)
                 + (getattr(usage, "cache_read_input_tokens", 0) or 0)
                 + (getattr(usage, "cache_creation_input_tokens", 0) or 0)
@@ -499,8 +503,10 @@ def _answer(turn: AssistantTurn) -> AssistantTurn:
     turn.run = run
     turn.save(update_fields=["run"])
     channel = f"{CHANNEL}:{turn.pk}"
-    messages = list(chat.messages)
-    messages.append({"role": "user", "content": _content(user, turn, first=not messages)})
+    cleared = chat.cleared
+    messages = assistant_memory.remembered(chat)
+    length = len(messages)
+    messages.append({"role": "user", "content": _content(user, turn)})
     limit = min(limits(user)[0], agent.budget_left(user))
     reply, error, used, tokens = converse(
         run,
@@ -510,13 +516,22 @@ def _answer(turn: AssistantTurn) -> AssistantTurn:
         lambda name, arguments: _run_tool(user, name, arguments, channel, turn),
         limit,
     )
-    chat.tokens = tokens or chat.tokens
-    if not error:
-        # A failed turn leaves the conversation as it was, so it can never
-        # end on a half-finished exchange. What it changed still shows.
-        chat.messages = messages
     agent.finish(run)
-    chat.save()
+    if not error:
+        # A failed turn leaves the conversation as it was. What it changed
+        # still shows. And only the words are kept: the tools' results can
+        # hold what someone hides tomorrow.
+        kept = assistant_memory.exchange(turn.asked, reply) if reply else []
+        before = messages[:length]
+        # Nothing, if someone went on to show less while this was written.
+        AssistantChat.objects.filter(pk=chat.pk, cleared=cleared).update(
+            messages=before + kept, tokens=tokens, cleared=None, updated=timezone.now()
+        )
+        if cleared:
+            changed = _(
+                "What some people share with you has changed, so I looked everything up again."
+            )
+            reply = f"{changed}\n\n{reply}"
     turn.reply, turn.used = reply, used
     turn.error = _stopped(turn, error) if error else ""
     turn.status = AssistantTurn.Status.FAILED if error else AssistantTurn.Status.DONE

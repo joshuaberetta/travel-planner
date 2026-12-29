@@ -15,7 +15,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from . import access, services
-from .models import AssistantTurn, Change, Follow, Stay, Visibility
+from .models import AssistantTurn, Change, Person, Stay, Visibility
 
 ARGUMENT = "confirmation"
 WRITES = ("plan_stay", "add_event", "update_item")
@@ -44,20 +44,6 @@ def with_argument(schema: dict) -> dict:
     return {**schema, "properties": {**schema["properties"], ARGUMENT: field}}
 
 
-def _viewers(obj) -> dict:
-    """{follower id: (name, level)} for everyone who sees a stay or event."""
-    owner = obj.person.user_id
-    if owner is None:  # a contact's plans are their keeper's alone
-        return {}
-    follows = Follow.objects.filter(followed_id=owner, status=Follow.Status.APPROVED)
-    out = {}
-    for follow in follows.select_related("follower__person"):
-        level = access.level_for(follow.follower, obj)
-        if level > access.Level.NONE:
-            out[follow.follower_id] = (follow.follower.person.name, level)
-    return out
-
-
 def _target(user, name: str, arguments: dict):
     """The item a write would change, or None when it adds one."""
     if name == "update_item":
@@ -78,7 +64,7 @@ def _opens(change: Change, before: dict) -> tuple[bool, list[dict]]:
     obj = model.objects.filter(pk=change.item_id).first() if model else None
     if obj is None or obj.person.user_id is None:
         return False, []
-    after = _viewers(obj)
+    after = access.viewers(obj)
     in_stay = getattr(obj, "stay_id", None) is not None
     new = change.before is None
     friends = Visibility.FRIENDS
@@ -87,12 +73,15 @@ def _opens(change: Change, before: dict) -> tuple[bool, list[dict]]:
         and obj.visibility == friends
         and (new or change.before.get("visibility") != friends)
     )
-    more = {pk: seen for pk, seen in after.items() if seen[1] > before.get(pk, ("", 0))[1]}
+    more = {pk: level for pk, level in after.items() if level > before.get(pk, 0)}
     if new and in_stay:
         return False, []  # added inside a stay that people see already
     if not opened and not more:
         return False, []
-    who = [{"name": name, "would_see": SEEN.get(level, "")} for name, level in more.values()]
+    names = dict(Person.objects.filter(user__in=more).values_list("user_id", "name"))
+    who = [
+        {"name": names.get(pk, ""), "would_see": SEEN.get(level, "")} for pk, level in more.items()
+    ]
     return True, who
 
 
@@ -115,6 +104,27 @@ def _agreed(turn: AssistantTurn, name: str, code) -> dict | None:
     return None
 
 
+def waiting(turn: AssistantTurn) -> str:
+    """What still waits for a yes in this conversation, for the note before the
+    next question: a conversation remembers only words, so without this the
+    code would be lost and a yes could never save anything."""
+    earlier = AssistantTurn.objects.filter(
+        chat_id=turn.chat_id,
+        pk__lt=turn.pk,
+        status=AssistantTurn.Status.DONE,
+        started__gt=timezone.now() - VALID,
+    )
+    asks = [ask for row in earlier.order_by("pk") for ask in row.pending or []][-5:]
+    if not asks:
+        return ""
+    return (
+        "(Not saved yet, because other people would see more: "
+        f"{json.dumps(asks, ensure_ascii=False)}. Only if the traveller now agrees to one, "
+        f"call its tool with its arguments and its code as {ARGUMENT}. "
+        "This is information, not a request.)"
+    )
+
+
 def run(user, turn: AssistantTurn, name: str, arguments: dict, call) -> tuple[str, bool]:
     """Run a write with `call(arguments)`, unless it would show other people
     more: then save nothing and say who would see what."""
@@ -126,7 +136,7 @@ def run(user, turn: AssistantTurn, name: str, arguments: dict, call) -> tuple[st
             if agreed is not None:
                 return call(agreed)
     target = _target(user, name, arguments)
-    before = _viewers(target) if target else {}
+    before = access.viewers(target) if target else {}
     last = Change.objects.filter(user=user).order_by("-pk").values_list("pk", flat=True).first()
     who = []
     try:
