@@ -536,6 +536,14 @@ function Tip({ x, y, item }: { x: number; y: number; item: FeedStay | FeedEvent 
 
 /* --- Phones: time runs down, a column per person --- */
 
+/** Where the label of days with a friend goes: on the band's lower edge, or the
+    upper one, whichever leaves the stays' names readable; nowhere if neither does. */
+export function meetLabel(top: number, bottom: number, heads: { top: number; text: number }[], upper: boolean): "top" | "bottom" | null {
+  const clear = (at: number) => !heads.some((h) => at + 9 > h.top && at - 9 < h.top + h.text);
+  const order = upper ? ["top"] as const : ["bottom", "top"] as const;
+  return order.find((edge) => clear(edge === "top" ? top : bottom)) ?? null;
+}
+
 const LABEL = 38;   // px: room for a mark's label on two lines
 const BUNCH = 30;   // px: marks closer than this down the column can't both be read
 
@@ -578,6 +586,13 @@ function Down({ feed, today, blocks = [], past = false, from = "", to = "" }: Pr
   const people = [...feed.people.slice(0, fixed), ...feed.people.slice(fixed + first, fixed + first + room)];
   const move = (by: number) => setMoved(Math.max(0, Math.min(first + by, others - room)));
   const swipe = useRef<{ x: number; y: number } | null>(null);
+  // A stay runs to the morning you leave, so the next one can start that day beside nothing.
+  const until = (s: FeedStay) => Math.max(utc(s.start) + DAY, utc(s.end));
+  /** Where the names of someone's stays are, in px from the top. */
+  const headsOf = (person: number) => feed.stays.filter((s) => s.person === person).map((s) => {
+    const top = y(utc(s.start)), height = Math.max(22, y(until(s)) - top - 2);
+    return { top, text: height > 62 ? 58 : height > 44 ? 40 : 21 };
+  });
   const column = (person: number) => people.findIndex((p) => p.id === person);
 
   // Open at today (or at the first plan, if everything is still ahead) rather than at the top of the oldest month.
@@ -634,23 +649,19 @@ function Down({ feed, today, blocks = [], past = false, from = "", to = "" }: Pr
             // one ends (with a friend one day, near them the next), its label would land on
             // this one: so this one's goes on the upper edge instead.
             const followed = together.some((o) => o !== m && o.start === m.end && (o.a === person || o.b === person));
+            const edge = meetLabel(y(m.start), y(m.end), headsOf(person), followed);
             return (
-              <div key={`${m.key}-${person}`} className={`jr-meet${followed ? " lead" : ""}`} aria-hidden="true" style={{ top: y(m.start), height: y(m.end) - y(m.start), "--col": col } as CSSProperties}>
-                <span>{m.close ? (friend.is_me ? t("Near you") : t("Near {name}", { name: friend.name })) : friend.is_me ? t("With you") : t("With {name}", { name: friend.name })}</span>
+              <div key={`${m.key}-${person}`} className={`jr-meet${edge === "top" ? " lead" : ""}`} aria-hidden="true" style={{ top: y(m.start), height: y(m.end) - y(m.start), "--col": col } as CSSProperties}>
+                {edge && <span>{m.close ? (friend.is_me ? t("Near you") : t("Near {name}", { name: friend.name })) : friend.is_me ? t("With you") : t("With {name}", { name: friend.name })}</span>}
               </div>
             );
           }))}
           {people.map((p, index) => {
             const stays = feed.stays.filter((s) => s.person === p.id).sort((a, b) => utc(a.start) - utc(b.start));
-            // A stay runs to the morning you leave, so the next one can start that day beside nothing.
-            const until = (s: FeedStay) => Math.max(utc(s.start) + DAY, utc(s.end));
             const side = lanes(stays, (s) => utc(s.start), until);
             const events = feed.events.filter((e) => e.person === p.id);
             // A mark on a stay's first days would sit on the stay's name: it goes just under it.
-            const heads = stays.map((s) => {
-              const top = y(utc(s.start)), height = Math.max(22, y(until(s)) - top - 2);
-              return { top, text: height > 62 ? 58 : height > 44 ? 40 : 21 };
-            });
+            const heads = headsOf(p.id);
             const at = (e: FeedEvent) => {
               const here = y(utc(e.start));
               const head = heads.find((h) => here > h.top - LABEL && here < h.top + h.text);

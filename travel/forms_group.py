@@ -159,8 +159,10 @@ class InviteForm(forms.Form):
             (pk, f"{u.person.name} (@{u.get_username()})") for pk, u in self.people.items()
         ]
         if not self.people:
-            self.fields["who"].help_text = _(
-                "Nobody to pick yet: people you follow, or who follow you, show here."
+            self.fields["who"].help_text = (
+                _("Everyone you know here is already on it or invited.")
+                if group.knows_someone(user)
+                else _("Nobody to pick yet: people you follow, or who follow you, show here.")
             )
 
     def clean(self):

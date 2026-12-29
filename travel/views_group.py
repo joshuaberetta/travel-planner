@@ -370,6 +370,9 @@ ACTIONS = {
 }
 
 
+IN_FEED = ("post", "proposal_", "assistant_", "message_")  # actions of the Feed tab
+
+
 def _run(request, fn, *args):
     """Run an action. Returns its result, or None after showing why not."""
     try:
@@ -424,6 +427,8 @@ def group_trip(request, code):
         return _page(request, trip, result)
     if result == "people":
         return redirect(url("group_people", trip.code))
+    if result is None and do.startswith(IN_FEED):
+        result = "feed"  # refused: stay where the button was
     fallback = f"{here}?tab={result}" if result else here
     return redirect(_next(request, fallback))
 

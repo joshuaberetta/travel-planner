@@ -1,8 +1,10 @@
 """One way to read an amount: the same written forms through everything that
 takes one. All amounts are made up."""
 
+import json
 from decimal import Decimal as D
 
+from django.conf import settings
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -47,6 +49,13 @@ class AmountTests(TestCase):
 
     def test_the_reader_itself(self):
         self.check(amounts.read_amount)
+
+    def test_the_page_reads_them_the_same(self):
+        """One list for both: CostForm.test.ts reads it too."""
+        shared = settings.BASE_DIR / "frontend/src/app/components/amounts.json"
+        for text, want in json.loads(shared.read_text(encoding="utf-8")):
+            with self.subTest(text):
+                self.assertEqual(amounts.read_amount(text), None if want is None else D(want))
 
     def test_the_expense_form(self):
         full_menu(self.alex)

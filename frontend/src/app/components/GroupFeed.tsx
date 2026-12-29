@@ -13,7 +13,7 @@ import { T, t } from "../../i18n";
 interface Ask {
   id: number; status: "working" | "done" | "failed";
   made: { n: number; kind: string; label: string; undone: boolean; can_undo: boolean }[];
-  proposals: { id: number; summary: string; status: "open" | "approved" | "declined"; by: string; can_decide: boolean }[];
+  proposals: { id: number; summary: string; status: "open" | "approved" | "declined"; by: string; can_decide: boolean; approver: string }[];
 }
 export interface FeedAssistant { available: boolean; on: boolean; agreed: boolean; can_switch: boolean; working: boolean }
 
@@ -70,7 +70,8 @@ function Answer({ m, to }: { m: Message; to: string }) {
                 <span className="g-proposal-text"><span className="pill">{t("Proposal")}</span> {p.summary}</span>
                 {p.status === "open" ? (p.can_decide && (
                   <span className="g-proposal-act">
-                    <PostButton to={to} data={{ do: "proposal_approve", id: p.id }} className="button small">{t("Approve")}</PostButton>
+                    {p.approver ? <span className="muted small">{p.approver}</span>
+                      : <PostButton to={to} data={{ do: "proposal_approve", id: p.id }} className="button small">{t("Approve")}</PostButton>}
                     <PostButton to={to} data={{ do: "proposal_decline", id: p.id }} className="link muted">{t("Decline")}</PostButton>
                   </span>
                 )) : (

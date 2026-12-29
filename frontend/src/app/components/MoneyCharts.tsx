@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { t, T } from "../../i18n";
+import { number, t, T } from "../../i18n";
+import { money } from "./CostForm";
 
 export interface ChartData {
   months: { label: string; name: string; personal: number; shared: number; work: number }[];
@@ -7,10 +8,8 @@ export interface ChartData {
 }
 
 const KINDS = ["personal", "shared", "work"] as const;
-// Figures in the reader's language: 1,234.50 or 1 234,50.
-const lang = () => document.documentElement.lang || "en";
-const money = (n: number) => n.toLocaleString(lang(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const short = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}K` : n.toLocaleString(lang(), { maximumFractionDigits: 0 }));
+// Figures in the reader's language, as beside the charts: 1,234.50 or 1.234,50.
+const short = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}K` : number(n, { maximumFractionDigits: 0, useGrouping: "always" } as Intl.NumberFormatOptions));
 
 /** A round number at or above `n`, so the axis ends on a clean tick. */
 /** A month's first letter: Arabic dates come wrapped in invisible direction marks. */

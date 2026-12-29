@@ -34,12 +34,20 @@ export function readAmount(text: string): number {
   if (!/^\d[\d.,]*$/.test(s) || /[.,]$/.test(s)) return 0;
   const signs = s.match(/[.,]/g) ?? [];
   if (signs.length === 0) return Number(s);
-  const last = signs[signs.length - 1];
+  // From here on as travel/amounts.py does it; amounts.json holds both to the same answers.
+  const last = signs[signs.length - 1], other = last === "." ? "," : ".";
   const at = s.lastIndexOf(last);
-  const cents = s.slice(at + 1);
-  const sameOnly = signs.every((c) => c === last);
-  if (sameOnly && (signs.length > 1 || cents.length === 3)) return Number(s.replace(/[.,]/g, ""));
-  return Number(`${s.slice(0, at).replace(/[.,]/g, "")}.${cents}`);
+  const whole = s.slice(0, at), cents = s.slice(at + 1);
+  if (whole.includes(other) || signs.length > 1) {
+    // Two kinds of sign, or one kind more than once: thousands, in threes.
+    const mixed = whole.includes(other);
+    if (mixed && (whole.includes(last) || cents.length > 2)) return 0;
+    const groups = mixed ? whole.split(other) : s.split(last);
+    if (groups[0].length > 3 || groups.slice(1).some((g) => g.length !== 3)) return 0;
+    return Number(groups.join("") + (mixed ? `.${cents}` : ""));
+  }
+  if (cents.length === 3 && whole.length <= 3 && whole !== "0") return Number(whole + cents);
+  return cents.length <= 2 || whole === "0" ? Number(`${whole}.${cents}`) : 0;
 }
 /** One person's part: an amount is read as the total is; shares and percentages are plain numbers. */
 const part = (mode: string, text: string) => (mode === "amount" ? readAmount(text ?? "") : num(text));

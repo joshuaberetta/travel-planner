@@ -99,6 +99,16 @@ class RoleTests(ShareBase):
         self.assertEqual(list(access.shared_decisions(self.anna)), [self.decision])
         self.assertEqual(list(access.shared_decisions(self.jody)), [])
 
+    def test_an_option_needs_a_stop_before_it_is_compared(self):
+        empty = self.option("Somewhere warm", [])
+        with self.assertRaises(decide_share.ShareError) as refused:
+            self.ask()
+        self.assertIn("Add a stop first: “Somewhere warm”", str(refused.exception))
+        self.assertFalse(DecisionShare.objects.exists())
+        empty.status = "aside"  # not shown, so it doesn't matter
+        empty.save()
+        self.ask()
+
     def test_only_people_the_owner_knows_can_be_asked(self):
         with self.assertRaises(decide_share.ShareError):
             self.ask(self.zed)

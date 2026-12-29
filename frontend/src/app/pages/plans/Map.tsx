@@ -7,7 +7,7 @@
    between. And an undecided stretch can be looked at one option at a time
    (?decide=<code>&option=<id>): that option's route is drawn dotted, joined to
    the fixed stays either side of it. */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FilterBar, NothingShown, usePlans } from "@/components/filters";
 import { countStays, viewFeed } from "@/components/plansview";
 import { Icon } from "@/components/Icon";
@@ -354,9 +354,12 @@ export default function MapPage({ feed, bases = [] }: { feed: PlansFeed; bases?:
                         <strong>{s.place.name}{s.place.country && s.place.name !== s.place.country ? <small> {s.place.country}</small> : null}</strong>
                         <span>{s.dates_label}</span>
                         <span className="muted">
-                          {(feed.people.length > 1 || !!s.companions?.length) && <>{names([who?.name ?? "", ...(s.companions ?? []).map((c) => c.name)].filter(Boolean))} · </>}
-                          {s.category !== "hidden" && categoryWord(s.category)}{s.status && s.status !== "confirmed" ? ` · ${statusWord(s.status)}` : ""}
-                          {s.overlap && <em className="hot"> · {t("overlap")}</em>}
+                          {[
+                            (feed.people.length > 1 || !!s.companions?.length) && names([who?.name ?? "", ...(s.companions ?? []).map((c) => c.name)].filter(Boolean)),
+                            s.category !== "hidden" && categoryWord(s.category),
+                            s.status && s.status !== "confirmed" && statusWord(s.status),
+                            s.overlap && <em className="hot">{t("overlap")}</em>,
+                          ].filter(Boolean).map((part, n) => <Fragment key={n}>{n > 0 && " · "}{part}</Fragment>)}
                         </span>
                       </span>
                     </button>

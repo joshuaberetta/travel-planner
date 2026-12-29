@@ -146,7 +146,7 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
         <Form action="/account/export/" native className="inline-form">
           <button type="submit" className="button secondary small">{t("Download everything (JSON)")}</button>
         </Form>
-        <p className="muted small">{t("Your stays, events, trips, bookings, money, contacts, people you know, follows, groups and change history, in one file.")}</p>
+        <p className="muted small">{t("Your stays, events, trips, bookings, money, contacts, people you know, follows, groups, boards, starred lists, conversations with the assistant and change history, in one file.")}</p>
         <p><a className="danger" href="/account/delete/">{t("Delete my account")}</a></p>
       </div>
     </>

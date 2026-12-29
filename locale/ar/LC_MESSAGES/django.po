@@ -1338,6 +1338,11 @@ msgstr "إضافة جهة اتصال"
 msgid "Add a stay"
 msgstr "إضافة إقامة"
 
+#: travel/decide_share.py
+#, python-format
+msgid "Add a stop first: “%(option)s” has none."
+msgstr "أضف محطة أولًا: «%(option)s» بلا محطات."
+
 #: travel/views.py travel/views_whatson.py
 msgid "Add an event"
 msgstr "إضافة حدث"
@@ -3456,6 +3461,10 @@ msgstr "كل من هنا ممن هم في المدينة"
 #: travel/models_bucket.py
 msgid "Everyone on the site can find it and add a copy to their own bucket list. They see what's written here and your name, never your plans or who would join."
 msgstr "يمكن لكل من في الموقع العثور عليها وإضافة نسخة إلى قائمة أمنياته. يرون ما كُتب هنا واسمك، ولا يرون خططك ولا من سينضم."
+
+#: travel/forms_group.py
+msgid "Everyone you know here is already on it or invited."
+msgstr "كل من تعرفهم هنا موجودون فيه أو مدعوون بالفعل."
 
 #: travel/budgets.py
 msgid "Everything else"
@@ -6111,6 +6120,10 @@ msgstr "فقط من أتابعهم أو يتابعونني"
 msgid "Only the organiser can add an idea to the route."
 msgstr "لا يمكن إضافة فكرة إلى المسار إلا للمنظّم."
 
+#: travel/group_assistant.py
+msgid "Only the organiser can approve this."
+msgstr "لا يمكن الموافقة على هذا إلا من المنظِّم."
+
 #: travel/group.py
 msgid "Only the organiser can change roles."
 msgstr "لا يمكن تغيير الصفات إلا للمنظّم."
@@ -8754,6 +8767,10 @@ msgstr "الترتيب كما هو: الأقصر بالفعل."
 #, python-format
 msgid "The order of “%(title)s” was %(places)s."
 msgstr "كان ترتيب «%(title)s»: %(places)s."
+
+#: travel/group_assistant.py
+msgid "The organiser or whoever added it can approve this."
+msgstr "يمكن للمنظِّم أو لمن أضافه الموافقة على هذا."
 
 #: travel/group_assistant.py
 msgid "The organiser's AI allowance for this month is used up."

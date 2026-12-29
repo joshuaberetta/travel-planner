@@ -518,6 +518,24 @@ def decide(user, proposal: TripProposal, approve: bool) -> None:
     proposal.save()
 
 
+def approver(user, proposal: TripProposal) -> str:
+    """Who can approve this, when the user can't: the same rules as making the
+    change by hand. "" when they can, or when only trying will tell."""
+    trip, a = proposal.ask.trip, proposal.arguments
+    if proposal.action == "accept_idea":
+        return "" if group.can_manage(user, trip) else _("Only the organiser can approve this.")
+    if proposal.action in ("move_stop", "remove_stop"):
+        found, may = TripStop.objects.filter(trip=trip, pk=a["stop_id"]), group.can_change_stop
+    elif proposal.action in ("change_task", "remove_task"):
+        found, may = TripTask.objects.filter(trip=trip, pk=a["task_id"]), group.can_change_task
+    else:
+        return ""
+    item = found.first()
+    if item is None or may(user, item):
+        return ""
+    return _("The organiser or whoever added it can approve this.")
+
+
 def _apply(user, trip, action: str, a: dict) -> None:
     gone = _("That is no longer on the trip.")
     try:
@@ -637,6 +655,7 @@ def rows(user, trip, reply_ids) -> dict:
                     "status": p.status,
                     "by": notify.display_name(p.decided_by) if p.decided_by_id else "",
                     "can_decide": can_decide and p.status == TripProposal.Status.OPEN,
+                    "approver": approver(user, p) if p.status == TripProposal.Status.OPEN else "",
                 }
                 for p in asked.proposals.all()
             ],
