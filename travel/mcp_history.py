@@ -7,7 +7,7 @@ list is shared stays a choice made in the web app.
 
 from django.contrib.auth import get_user_model
 
-from . import countries, history, leaderboard
+from . import countries, history
 from .geocoding import get_or_create_place
 from .mcp import DRY_RUN, INVALID_PARAMS, RpcError, Tool, _int, _place_or_error, _schema, _text
 from .models_history import VisitedCountry
@@ -22,7 +22,7 @@ def _names(codes) -> list[str]:
 def _get(user, arguments: dict, channel: str = "mcp") -> dict:
     been = history.countries_of(user)
     return {
-        "numbers": history.stats(been),
+        "numbers": {**history.stats(been), **history.extent(user)},
         "countries": [
             {
                 "country": countries.name(b.code),
@@ -54,44 +54,9 @@ def _get(user, arguments: dict, channel: str = "mcp") -> dict:
             "Countries from the user's own past stays count by themselves (from_plans). "
             "The world is 198 countries: the 195, with the United Kingdom counted as "
             "England, Scotland, Wales and Northern Ireland. Territories are listed but "
-            "not in the percentage. get_leaderboard has the share of the world's land. "
+            "not in the percentage. land_percent is the share of the world's land (without "
+            "Antarctica) in those countries. "
             "Sharing the list is switched on or off in the web app."
-        ),
-    }
-
-
-def _leaderboard(user, arguments: dict, channel: str = "mcp") -> dict:
-    found = leaderboard.board(user)
-    return {
-        "you": {
-            row["key"]: {
-                "value": row["value"],
-                "among_friends": row["friends"],
-                "among_all_travellers": row["all"],
-                "standing": row["tier_label"],
-            }
-            for row in found["metrics"]
-        },
-        "badge": found["badge"]["text"] if found["badge"] else "",
-        "friends": [
-            {
-                "name": row["user"].person.name,
-                "you": row["me"],
-                "world_percent": row["world"],
-                "countries": row["countries"],
-                "continents": row["continents"],
-                "capitals": row["capitals"],
-                "lived": row["lived"],
-            }
-            for row in sorted(found["people"], key=lambda r: (-r["world"], -r["countries"]))
-        ],
-        "travellers_counted": found["field"],
-        "url": url("leaderboard"),
-        "hint": (
-            "world is the share of the world's land (without Antarctica) in the countries "
-            "the user has been to. friends are the user and the people who share their "
-            "history with them. Everyone else is only counted: a position among all "
-            f"travellers is given once there are {leaderboard.MIN_FIELD} of them, never a name."
         ),
     }
 
@@ -251,19 +216,6 @@ TOOLS = [
         input_schema=_schema({}),
         scope="read",
         run=_get,
-        read_only=True,
-    ),
-    Tool(
-        name="get_leaderboard",
-        title="How much of the world the user has covered",
-        description=(
-            "The user's travel standing: share of the world's land covered, and countries, "
-            "continents, capital cities and countries lived in, each with their position "
-            "among friends who share their history and, without names, among all travellers."
-        ),
-        input_schema=_schema({}),
-        scope="read",
-        run=_leaderboard,
         read_only=True,
     ),
     Tool(

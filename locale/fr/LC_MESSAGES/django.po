@@ -732,11 +732,6 @@ msgid_plural "%(stays)s past stays in %(count)s countries, about %(rate)s a year
 msgstr[0] "%(stays)s séjours passés dans %(count)s pays, environ %(rate)s par an."
 msgstr[1] "%(stays)s séjours passés dans %(count)s pays, environ %(rate)s par an."
 
-#: travel/leaderboard.py
-#, python-format
-msgid "%(tier)s for %(what)s"
-msgstr "%(tier)s : %(what)s"
-
 #: travel/journeys.py
 #, python-format
 msgid "%(time)s wait"
@@ -2230,10 +2225,6 @@ msgstr "Invitation à %(email)s annulée."
 msgid "Cape Town and the Western Cape"
 msgstr "Le Cap et le Cap-Occidental"
 
-#: travel/leaderboard.py
-msgid "Capital cities"
-msgstr "Capitales"
-
 #: travel/models.py travel/models_board.py
 msgid "Car hire"
 msgstr "Location de voiture"
@@ -2491,10 +2482,6 @@ msgstr "Couleur"
 msgid "Comma-separated, e.g. colleague, host."
 msgstr "Séparés par des virgules, p. ex. collègue, hôte."
 
-#: travel/nav.py travel/views_bucket.py
-msgid "Community"
-msgstr "Communauté"
-
 #: travel/countries.py
 msgid "Comoros"
 msgstr "Comores"
@@ -2545,10 +2532,6 @@ msgstr "Connecter une appli"
 #: templates/base.html templates/legal/contact.html
 msgid "Contact"
 msgstr "Contact"
-
-#: travel/leaderboard.py
-msgid "Continents"
-msgstr "Continents"
 
 #: travel/countries.py
 msgid "Cook Islands"
@@ -2642,14 +2625,6 @@ msgstr "Compté comme une invitation. Vos totaux ne changent pas."
 #, python-format
 msgid "Counted from the stays here only, entry and exit days included; days not entered here aren't counted. %(checked)s Not legal advice: confirm with the official source, and enter the last legal day from the stamp or visa, which always wins."
 msgstr "Compté d’après les seuls séjours saisis ici, jours d’entrée et de sortie compris ; les jours non saisis ici ne sont pas comptés. %(checked)s Ceci n’est pas un conseil juridique : vérifiez auprès de la source officielle et saisissez le dernier jour autorisé d’après le tampon ou le visa, qui l’emporte toujours."
-
-#: travel/leaderboard.py
-msgid "Countries"
-msgstr "Pays"
-
-#: travel/leaderboard.py
-msgid "Countries lived in"
-msgstr "Pays où vous avez vécu"
 
 #: travel/models_seasons.py
 msgid "Country"
@@ -4673,10 +4648,6 @@ msgstr "Départ tardif jusqu’à"
 #: travel/countries.py
 msgid "Latvia"
 msgstr "Lettonie"
-
-#: travel/views_history.py
-msgid "Leaderboard"
-msgstr "Classement"
 
 #: travel/models.py travel/views_known.py
 msgid "Leave blank if always."
@@ -8010,7 +7981,7 @@ msgstr "Thaïlande"
 msgid "Thanks. We'll check it's yours and you'll see it on your organiser page."
 msgstr "Merci. Nous vérifions qu'il est bien à vous, puis vous le verrez sur votre page d'organisateur."
 
-#: travel/views_bucket.py travel/views_whatson.py
+#: travel/views_whatson.py
 msgid "Thanks. We'll take a look."
 msgstr "Merci. Nous allons y jeter un œil."
 
@@ -9201,22 +9172,6 @@ msgstr "Trop nombreux."
 msgid "Took “%(name)s” off."
 msgstr "« %(name)s » retirée."
 
-#: travel/leaderboard.py
-msgid "Top 10"
-msgstr "Top 10"
-
-#: travel/leaderboard.py
-msgid "Top 10%"
-msgstr "Top 10 %"
-
-#: travel/leaderboard.py
-msgid "Top 5"
-msgstr "Top 5"
-
-#: travel/leaderboard.py
-msgid "Top quarter"
-msgstr "Premier quart"
-
 #: travel/models.py
 msgid "Totals count your share, and what they owe shows as owed to you. Only you see this: for a list you both see, use a shared pot."
 msgstr "Les totaux comptent votre part, et ce qu’ils doivent apparaît comme vous étant dû. Vous seul le voyez : pour une liste visible par tous, utilisez une cagnotte partagée."
@@ -10123,10 +10078,6 @@ msgstr "Déplacement ou événement professionnel"
 msgid "Working"
 msgstr "En cours"
 
-#: travel/leaderboard.py
-msgid "World covered"
-msgstr "Monde parcouru"
-
 #: travel/models_bucket.py
 msgid "Would join"
 msgstr "Viendrait"
@@ -10713,10 +10664,6 @@ msgstr "les réservations, les budgets et les dépenses"
 msgid "busy then: book ahead"
 msgstr "affluence à ce moment-là : réservez à l’avance"
 
-#: travel/leaderboard.py
-msgid "capital cities"
-msgstr "capitales"
-
 #: travel/group_assistant.py
 msgid "change its notes"
 msgstr "modifier ses notes"
@@ -10739,10 +10686,6 @@ msgstr "choisi"
 msgid "contact"
 msgstr "contact"
 
-#: travel/leaderboard.py
-msgid "continents visited"
-msgstr "continents visités"
-
 #: travel/claim_packet.py
 msgid "could not be opened: send it separately"
 msgstr "impossible à ouvrir : à envoyer séparément"
@@ -10750,14 +10693,6 @@ msgstr "impossible à ouvrir : à envoyer séparément"
 #: travel/claim_packet.py
 msgid "could not be read"
 msgstr "illisible"
-
-#: travel/leaderboard.py
-msgid "countries lived in"
-msgstr "pays où vous avez vécu"
-
-#: travel/leaderboard.py
-msgid "countries visited"
-msgstr "pays visités"
 
 #: travel/billing.py
 msgid "daily checks and research on demand"
@@ -11172,10 +11107,6 @@ msgstr "via %(app)s"
 #: travel/pagedata_detail.py
 msgid "won’t pay back"
 msgstr "ne remboursera pas"
-
-#: travel/leaderboard.py
-msgid "world covered"
-msgstr "monde parcouru"
 
 #: travel/models_decide.py
 msgid "you, or the assistant that researched it."

@@ -13,7 +13,6 @@ from django.views.decorators.http import require_http_methods
 
 from . import countries, forms_json
 from . import history as service
-from . import leaderboard as boards
 from .forms import PlacePickerMixin
 from .geocoding import get_or_create_place
 from .language import comma
@@ -225,21 +224,3 @@ def history_compare(request, username):
         },
         title=_("You and %(name)s") % {"name": other.person.name},
     )
-
-
-@login_required
-def leaderboard(request):
-    """How much of the world the person has covered, beside the people who
-    share their history with them and, as a position only, everyone else."""
-    found = boards.board(request.user)
-    been = service.countries_of(request.user)
-    props = {
-        **found,
-        "people": [{**_who(row.pop("user")), **row} for row in found["people"]],
-        "been": {code: b.status for code, b in been.items()},
-        "off_map": OFF_MAP,
-        "sharing": service.shares(request.user),
-        "quiet": service.waiting(request.user),
-        "urls": {"history": url("history"), "people": url("people")},
-    }
-    return render_page(request, "history/Leaderboard", props, title=_("Leaderboard"))

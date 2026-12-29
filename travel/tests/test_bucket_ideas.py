@@ -112,24 +112,6 @@ class PlacesTests(Base):
             trip, _invited = bucket.plan(self.ana, a, together=True)
         self.assertEqual([s.place.name for s in trip.stops.all()], ["Hanoi", "Luang Prabang"])
 
-    def test_a_copy_keeps_the_places_and_the_range(self):
-        a = Adventure.objects.create(
-            owner=self.ana,
-            title="The slow road",
-            place=make_place("Hanoi", 21.03, 105.85, "VN"),
-            days=14,
-            days_max=21,
-            season="winter",
-            region="Indochina",
-            community=True,
-        )
-        bucket.set_more_places(a, [make_place("Luang Prabang", 19.89, 102.13, "LA")])
-        mine = bucket.copy(self.ben, a.code)
-        self.assertEqual([p.name for p in mine.places], ["Hanoi", "Luang Prabang"])
-        self.assertEqual(
-            (mine.days, mine.days_max, mine.season, mine.region), (14, 21, "winter", "Indochina")
-        )
-
 
 class RegionTests(Base):
     def test_a_mountain_range_as_a_place_is_flagged(self):

@@ -47,7 +47,6 @@ class AdventureForm(PlacePickerMixin, forms.ModelForm):
             "year",
             "tags",
             "openness",
-            "community",
         ]
         widgets = {
             "notes": forms.Textarea(attrs={"rows": 4}),

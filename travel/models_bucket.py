@@ -81,8 +81,8 @@ class Adventure(CodeMixin, models.Model):
         related_name="adventures",
         help_text=_l("The trip it became."),
     )
-    # Shared with everyone signed in, as inspiration: found on the community
-    # page with its title, place, months, length, notes and the owner's name.
+    # What people chose while there was a page with everyone's shared adventures.
+    # The page is gone and nothing reads this: the choice is kept as it was.
     community = models.BooleanField(
         _l("Share with the community"),
         default=False,
