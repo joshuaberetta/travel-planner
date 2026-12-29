@@ -16,7 +16,7 @@
   --work: #d9b25c; --work-edge: #8a6a1c; --work-ink: #5f4508;
   --personal: #c6d6b4; --personal-edge: #6f8a58; --personal-ink: #35532a;
   --joint: #b98fab; --joint-edge: #8a5c7b; --joint-ink: #5e2f4e;
-  --on-cat: #1f1b16;
+  --on-cat: #1f1b16; --on-neutral: #1f1b16;
   --glow: #b8402b; --on-glow: #faf6ec;
   --bg: #f3eee1; --card: #faf6ec; --sunken: #ebe4d2; --raised: #fdfaf2;
   --ink: #1f1b16; --text: #3a342b; --muted: #665d4e; --line: #d5cbb4; --field: #3a342b; --edge: #1f1b16;
@@ -48,7 +48,7 @@
   --work: #cfa24a; --work-edge: #7d5c14; --work-ink: #553c06;
   --personal: #b9c79a; --personal-edge: #667a48; --personal-ink: #2f4a22;
   --joint: #b08a9c; --joint-edge: #7d546b; --joint-ink: #552a45;
-  --on-cat: #2e2011;
+  --on-cat: #2e2011; --on-neutral: #2e2011;
   --glow: #a83a22; --on-glow: #f7ecd2;
   --bg: #ead9b5; --card: #f3e6c8; --sunken: #dfcca3; --raised: #f7ecd2;
   --ink: #2e2011; --text: #46341f; --muted: #6a543a; --line: #cdb78a; --field: #46341f; --edge: #2e2011;
@@ -70,7 +70,7 @@
   --work: #c9a352; --work-edge: #e3c47f; --work-ink: #e3c47f;
   --personal: #a9bd97; --personal-edge: #c6d6b4; --personal-ink: #c6d6b4;
   --joint: #b08aa3; --joint-edge: #d3b3c8; --joint-ink: #d9bccf;
-  --on-cat: #1f1b16;
+  --on-cat: #1f1b16; --on-neutral: #fbf7ee;
   --glow: #ec8a73; --on-glow: #1b1916;
   --bg: #1b1916; --card: #24211c; --sunken: #151310; --raised: #2c2822;
   --ink: #efe6d3; --text: #d2c8b3; --muted: #a59c88; --line: #40392f; --field: #a59c88; --edge: #cfc5b0;
@@ -279,7 +279,7 @@ button.link.danger, a.danger { color: var(--danger); }
 .cat-work { --pill-ink: var(--on-cat); --cat: var(--work); --cat-edge: var(--work-edge); --cat-ink: var(--work-ink); }
 .cat-personal { --pill-ink: var(--on-cat); --cat: var(--personal); --cat-edge: var(--personal-edge); --cat-ink: var(--personal-ink); }
 .cat-joint { --pill-ink: var(--on-cat); --cat: var(--joint); --cat-edge: var(--joint-edge); --cat-ink: var(--joint-ink); }
-.cat-hidden, .cat-mixed { --pill-ink: var(--on-cat); --cat: var(--neutral); --cat-edge: var(--neutral-edge); --cat-ink: var(--muted); }
+.cat-hidden, .cat-mixed { --pill-ink: var(--on-neutral); --cat: var(--neutral); --cat-edge: var(--neutral-edge); --cat-ink: var(--muted); }
 .pill { display: inline-block; font: 400 0.82rem/1.5 var(--type); padding: 0.1rem 0.5rem; border-radius: var(--radius-s); color: var(--pill-ink, var(--info-ink)); background: var(--cat, var(--info-bg)); }
 .swatch { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 3px; vertical-align: -2px; margin-inline-end: 0.3rem; background: var(--cat, var(--neutral)); }
 .swatch.status-tentative { background: repeating-linear-gradient(135deg, var(--neutral) 0 3px, var(--card) 3px 6px); border: 1px solid var(--neutral); }
