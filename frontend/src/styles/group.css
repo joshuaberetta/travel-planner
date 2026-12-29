@@ -227,7 +227,6 @@
 .cost-parts b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .cost-notes { margin: 0.5rem 0 0; }
 .cost-receipts { display: flex; gap: 0.4rem; margin-top: 0.6rem; }
-.cost-receipts img { display: block; width: 3.25rem; height: 3.25rem; object-fit: cover; border: 1px solid var(--line); border-radius: var(--radius-s); }
 .cost-actions { display: flex; flex-direction: column; gap: 0.1rem; }
 .costs .icon-button, .costs button.icon-button[type] { display: inline-grid; box-shadow: none; place-items: center; width: 2.1rem; height: 2.1rem; padding: 0; border: 1px solid transparent; border-radius: var(--radius-s); background: none; color: var(--muted); cursor: pointer; }
 .costs .icon-button:hover, .costs button.icon-button[type]:hover { background: var(--sunken); color: var(--ink); }
@@ -250,7 +249,6 @@
 .cost-hint { margin: 0.6rem 0 0; }
 .cost-receipt-list { display: flex; flex-wrap: wrap; gap: 0.9rem; }
 .cost-receipt-list li { display: grid; gap: 0.4rem; justify-items: start; }
-.cost-receipt-list img { display: block; width: 9rem; height: 9rem; object-fit: cover; border: 1px solid var(--line); border-radius: var(--radius-m); }
 @media (max-width: 640px) {
   .cost { padding-block: 0.8rem; padding-inline: 0.9rem 0.6rem; }
   .cost-people li { grid-template-columns: minmax(0, 1fr) auto; }

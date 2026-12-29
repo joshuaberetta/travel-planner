@@ -530,6 +530,15 @@ def by_ref(trip, ref: str) -> TripCost | None:
 # --- Receipts -----------------------------------------------------------------
 
 
+def receipt_shown(receipt, address: str) -> dict:
+    """A receipt's picture as a page shows it, with its size to keep its room."""
+    name = f"receipt-{receipt.pk}.jpg"
+    row = {"url": address, "name": name, "pdf": False}
+    if receipt.width and receipt.height:
+        row |= {"width": receipt.width, "height": receipt.height}
+    return row
+
+
 def add_receipt(user, cost, upload) -> TripReceipt:
     """Keep a photo of a receipt. Whatever is uploaded is decoded and saved
     again as a JPEG of at most 2000 pixels a side, which drops anything that

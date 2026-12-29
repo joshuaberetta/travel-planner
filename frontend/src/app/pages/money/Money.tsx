@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { OwedList, type Owed } from "@/components/OwedList";
 import { Pager, type PagerData } from "@/components/Pager";
 import { PageHead } from "@/components/bits";
@@ -355,6 +356,7 @@ export default function Money(p: Props) {
                       {r.claim && <> <span className="small muted">{r.claim}</span></>}
                       {r.given && !p.given_only && <> <span className="small muted">{r.given}</span></>}
                       {r.note && <> <span className="small muted">({r.note})</span></>}
+                      {r.receipts > 0 && <> <span className="receipt-count small muted" title={tn("{n} receipt", "{n} receipts", r.receipts)}><Icon name="clip" /><span aria-hidden="true">{r.receipts}</span><span className="sr">{tn("{n} receipt", "{n} receipts", r.receipts)}</span></span></>}
                       {r.no_receipt && <> <span className="small error">{t("No receipt")}</span></>}
                       {r.from_booking && <> <span className="small muted">{t("(booking)")}</span></>}
                       {r.pot && <> <span className="small muted">{t("your share in {pot}", { pot: r.pot.title })}</span></>}

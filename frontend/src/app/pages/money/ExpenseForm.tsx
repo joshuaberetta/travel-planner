@@ -1,3 +1,4 @@
+import { PdfLink, Receipt, type ReceiptFile, receiptAlt } from "@/components/Receipt";
 import { AlreadyEntered, Field, Fields, FormErrors, type DjangoForm, HiddenFields } from "@/components/Form";
 import { readAmount } from "@/components/CostForm";
 import { FormActions } from "@/components/Money";
@@ -5,7 +6,7 @@ import { Form, PostButton } from "@/lib/router";
 import { useEffect, useRef, useState } from "react";
 import { t, tn } from "../../../i18n";
 
-interface Receipts { upload: string; max: number; is_work: boolean; list: { id: number; name: string; url: string }[] }
+interface Receipts { upload: string; max: number; is_work: boolean; list: (ReceiptFile & { id: number; name: string })[] }
 interface Kind { back?: boolean; split?: boolean; now: "personal" | "work"; url: string; pots: { code: string; title: string }[]; budget?: string }
 interface Props { me?: string; treat_url?: string; given_part?: string; heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null; work_for_names?: string[]; own_categories?: string[]; duplicate?: string[]; budgets_without_back?: string[] }
 
@@ -178,9 +179,9 @@ export default function ExpenseForm({ me, heading, form, cancel, delete_url, rec
             ? <p className={receipts.is_work ? "small error" : "muted small"}>{receipts.is_work ? t("No receipt yet. A claim usually needs one.") : t("No receipt attached.")}</p>
             : (
               <ul className="receipt-files">
-                {receipts.list.map((r) => (
+                {receipts.list.map((r, i) => (
                   <li key={r.id}>
-                    <a href={r.url} target="_blank" rel="noreferrer">{r.name}</a>
+                    {r.pdf ? <PdfLink file={r} /> : <span className="receipt-side"><Receipt file={r} alt={receiptAlt(i + 1, String(f.description?.value ?? "") || t("this expense"))} look="side" /><span dir="auto">{r.name}</span></span>}
                     <PostButton className="link" to={receipts.upload} data={{ remove: r.id }} danger confirm={t("Remove “{name}”?", { name: r.name })}>{t("Remove")}</PostButton>
                   </li>
                 ))}

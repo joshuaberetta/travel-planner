@@ -89,6 +89,22 @@ def media_type(receipt) -> str:
     return "application/pdf" if receipt.file.name.lower().endswith(".pdf") else "image/jpeg"
 
 
+def shown(receipt, address: str) -> dict:
+    """A receipt as a page shows it. A picture's size is read from the start of
+    its file, to keep its room on the page; 0 when the file isn't there."""
+    from PIL import Image
+
+    row = {"url": address, "name": receipt.name, "pdf": True}
+    if media_type(receipt) != "image/jpeg":
+        return row
+    try:
+        with receipt.file.open("rb") as f, Image.open(f) as picture:
+            width, height = picture.size
+    except (OSError, ValueError):
+        width = height = 0
+    return row | {"pdf": False, "width": width, "height": height}
+
+
 def read(receipt) -> bytes:
     with receipt.file.open("rb") as f:
         return f.read()

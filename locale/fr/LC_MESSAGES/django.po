@@ -6769,15 +6769,6 @@ msgstr "En savoir plus : %(url)s"
 msgid "Ready to send"
 msgstr "Prête à envoyer"
 
-#: travel/pagedata_detail.py
-msgid "Receipt"
-msgstr "Reçu"
-
-#: travel/pagedata_detail.py
-#, python-format
-msgid "Receipt %(n)s"
-msgstr "Reçu %(n)s"
-
 #: travel/costs.py travel/pagedata_detail.py
 msgid "Receipts"
 msgstr "Reçus"

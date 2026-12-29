@@ -640,7 +640,7 @@ def _form_page(request, form, title, expense=None):
                     "max": receipts.MAX_RECEIPTS,
                     "is_work": expense.is_work,
                     "list": [
-                        {"id": r.pk, "name": r.name, "url": url("expense_receipt", r.pk)}
+                        {"id": r.pk, **receipts.shown(r, url("expense_receipt", r.pk))}
                         for r in expense.receipts.all()
                     ],
                 }
