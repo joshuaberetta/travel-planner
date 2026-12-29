@@ -14,9 +14,11 @@ interface Props {
   mcp_url: string;
   push: PushState | null;
   plan: string;
+  menu: { key: string; label: string; about: string; on: boolean; plus: boolean }[];
+  boards_url: string;
 }
 
-export default function Profile({ form, home, has_mfa, apps, changes, calendar, mcp_url, plan, push }: Props) {
+export default function Profile({ form, home, has_mfa, apps, changes, calendar, mcp_url, plan, push, menu, boards_url }: Props) {
   const { site } = useShared();
   const setCalendar = (action: string, include?: boolean) =>
     visit(calendar.settings_url, { method: "post", data: { action, ...(include === undefined ? {} : { include: include ? "1" : "" }) }, keepScroll: true });
@@ -33,6 +35,21 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
       <p className="muted small">
         <T text="Your colour is used for your row on the timeline and your route on the map. <a>Change password</a> · <a2>Email addresses</a2>" a={<a href="/accounts/password/change/" />} a2={<a href="/accounts/email/" />} />
       </p>
+
+      <h2 id="menu">{t("More for your menu")}</h2>
+      <div className="card">
+        <p>{t("Turn on what you want in your menu and on Home. Turning something off only takes it out of there: what you saved stays, and links to it still open.")}</p>
+        <ul className="plain">
+          {menu.map((f) => (
+            <li key={f.key}>
+              <label className="check">
+                <input type="checkbox" role="switch" checked={f.on} onChange={(ev) => visit("/profile/menu/", { method: "post", data: { key: f.key, on: ev.target.checked ? "1" : "" }, keepScroll: true })} />{" "}
+                <strong>{f.label}</strong> <span className="muted small" style={{ display: "block", paddingInlineStart: "1.6rem" }}>{f.about}{f.plus && ` ${t("Part of Plus.")}`}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <h2>{t("Two-factor login")}</h2>
       <div className="card">
@@ -93,7 +110,7 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
             {mcp_url && <CopyField value={mcp_url} label={t("Connector address")} />}
           </>
         )}
-        <p className="small"><T text="<a>Handoff boards</a> let your assistant and an outside agent, such as a booking concierge, pass tasks to each other." a={<a href="/boards/" />} /></p>
+        {boards_url && <p className="small"><T text="<a>Handoff boards</a> let your assistant and an outside agent, such as a booking concierge, pass tasks to each other." a={<a href={boards_url} />} /></p>}
       </div>
 
       <h2 id="phone">{t("On your phone")}</h2>

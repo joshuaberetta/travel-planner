@@ -1411,6 +1411,10 @@ msgstr "Ajouté. Cochez maintenant ce qu’il indique."
 msgid "Adds an email button on their overlaps with you."
 msgstr "Ajoute un bouton e-mail sur ses croisements avec vous."
 
+#: travel/switches.py
+msgid "Adventures for someday, alone or with friends."
+msgstr "Des aventures pour un jour, en solo ou entre amis."
+
 #: travel/models.py
 msgid "Advisories and news"
 msgstr "Conseils aux voyageurs et actualités"
@@ -1894,7 +1898,7 @@ msgstr "Y habite depuis"
 msgid "Beaches"
 msgstr "Plages"
 
-#: travel/nav.py
+#: travel/nav.py travel/switches.py
 msgid "Been there"
 msgstr "Lieux visités"
 
@@ -2032,7 +2036,7 @@ msgstr "Reprise de « %(title)s »"
 msgid "Brunei"
 msgstr "Brunei"
 
-#: travel/nav.py travel/views_bucket.py
+#: travel/nav.py travel/switches.py travel/views_bucket.py
 msgid "Bucket list"
 msgstr "Liste d’envies"
 
@@ -3299,6 +3303,10 @@ msgstr "Éthiopie"
 msgid "Europe"
 msgstr "Europe"
 
+#: travel/switches.py
+msgid "Events and meetups where you will be."
+msgstr "Événements et rencontres là où vous serez."
+
 #: travel/onboarding.py
 #, python-format
 msgid "Events are looked up for the days of your stay in %(city)s."
@@ -4166,6 +4174,10 @@ msgstr "Islande"
 msgid "Idea"
 msgstr "Idée"
 
+#: travel/switches.py
+msgid "Ideas for a gap in your plans, by season."
+msgstr "Des idées pour un creux dans vos projets, selon la saison."
+
 #: travel/models.py
 msgid "Ideas for the bucket list"
 msgstr "Des idées pour la liste d’envies"
@@ -4793,7 +4805,7 @@ msgstr "Libye"
 msgid "Liechtenstein"
 msgstr "Liechtenstein"
 
-#: travel/nav.py travel/views_decide.py
+#: travel/nav.py travel/switches.py travel/views_decide.py
 msgid "Lines"
 msgstr "Lignes"
 
@@ -5096,7 +5108,8 @@ msgstr "Moldavie"
 msgid "Monaco"
 msgstr "Monaco"
 
-#: travel/nav.py travel/pagedata_detail.py travel/views_money.py
+#: travel/nav.py travel/pagedata_detail.py travel/switches.py
+#: travel/views_money.py
 msgid "Money"
 msgstr "Argent"
 
@@ -6533,6 +6546,10 @@ msgstr "Lieux desservis."
 msgid "Places to stay"
 msgstr "Hébergements"
 
+#: travel/switches.py
+msgid "Places you recommend or want to go to."
+msgstr "Les lieux que vous recommandez ou où vous voulez aller."
+
 #: travel/wallet.py
 msgid "Plan"
 msgstr "Projet"
@@ -7651,7 +7668,7 @@ msgstr "Le printemps et l’automne sont chauds et clairs. Les villes et le dés
 msgid "Sri Lanka"
 msgstr "Sri Lanka"
 
-#: travel/nav.py travel/views_starred.py
+#: travel/nav.py travel/switches.py travel/views_starred.py
 msgid "Starred places"
 msgstr "Lieux favoris"
 
@@ -8432,6 +8449,10 @@ msgstr "Les vues les plus claires de l’année sur les montagnes."
 #: travel/models_board.py
 msgid "The connector"
 msgstr "Le connecteur"
+
+#: travel/switches.py
+msgid "The countries and cities you have been to."
+msgstr "Les pays et les villes que vous avez visités."
 
 #: travel/decide.py
 msgid "The dates of the stretch have changed."
@@ -9771,6 +9792,10 @@ msgstr "Ce que vous aviez prévu pour ce voyage représente %(amount)s %(currenc
 msgid "What you mean by it, in your own words."
 msgstr "Ce que vous entendez par là, avec vos propres mots."
 
+#: travel/switches.py
+msgid "What you spend, budgets, shared pots and money lent."
+msgstr "Vos dépenses, budgets, pots communs et argent prêté."
+
 #: travel/models.py
 msgid "What your card was charged, if in another currency."
 msgstr "Ce qui a été débité sur votre carte, si c'est dans une autre devise."
@@ -9783,7 +9808,7 @@ msgstr "Ce qui est réservé :"
 msgid "What's next"
 msgstr "La suite"
 
-#: travel/nav.py travel/views_whatson.py
+#: travel/nav.py travel/switches.py travel/views_whatson.py
 msgid "What's on"
 msgstr "À l'affiche"
 
@@ -9877,7 +9902,7 @@ msgstr "D’où ça vient"
 msgid "Where it was bought, so it is managed in the right place."
 msgstr "Où il a été acheté, pour qu’il soit géré au bon endroit."
 
-#: travel/nav.py travel/views_seasons.py
+#: travel/nav.py travel/switches.py travel/views_seasons.py
 msgid "Where next"
 msgstr "Où aller ensuite"
 
@@ -10541,6 +10566,10 @@ msgstr "Votre projet dans Vagemo. Ce n’est pas un billet."
 #: travel/wallet.py
 msgid "Your plan in Vagemo. Not from the place you booked."
 msgstr "Votre projet dans Vagemo. Ce n’est pas un document de l’établissement réservé."
+
+#: travel/switches.py
+msgid "Your plans and friends' as routes side by side."
+msgstr "Vos projets et ceux de vos amis, en itinéraires côte à côte."
 
 #: travel/onboarding.py
 msgid "Your plans are in. They get more useful with a friend or two."

@@ -1511,6 +1511,10 @@ msgstr "تمت الإضافة. حدّد الآن ما يرد فيه."
 msgid "Adds an email button on their overlaps with you."
 msgstr "يضيف زر بريد إلكتروني إلى تقاطعاتهم معك."
 
+#: travel/switches.py
+msgid "Adventures for someday, alone or with friends."
+msgstr "مغامرات ليوم ما، بمفردك أو مع الأصدقاء."
+
 #: travel/models.py
 msgid "Advisories and news"
 msgstr "تحذيرات السفر والأخبار"
@@ -2002,7 +2006,7 @@ msgstr "يقيم هناك منذ"
 msgid "Beaches"
 msgstr "الشواطئ"
 
-#: travel/nav.py
+#: travel/nav.py travel/switches.py
 msgid "Been there"
 msgstr "أماكن زرتها"
 
@@ -2144,7 +2148,7 @@ msgstr "استعادة «%(title)s»"
 msgid "Brunei"
 msgstr "بروناي"
 
-#: travel/nav.py travel/views_bucket.py
+#: travel/nav.py travel/switches.py travel/views_bucket.py
 msgid "Bucket list"
 msgstr "قائمة الأمنيات"
 
@@ -3419,6 +3423,10 @@ msgstr "إثيوبيا"
 msgid "Europe"
 msgstr "أوروبا"
 
+#: travel/switches.py
+msgid "Events and meetups where you will be."
+msgstr "فعاليات ولقاءات حيث ستكون."
+
 #: travel/onboarding.py
 #, python-format
 msgid "Events are looked up for the days of your stay in %(city)s."
@@ -4286,6 +4294,10 @@ msgstr "آيسلندا"
 msgid "Idea"
 msgstr "فكرة"
 
+#: travel/switches.py
+msgid "Ideas for a gap in your plans, by season."
+msgstr "أفكار لفترة فارغة في خططك، حسب الموسم."
+
 #: travel/models.py
 msgid "Ideas for the bucket list"
 msgstr "أفكار لقائمة الأمنيات"
@@ -4917,7 +4929,7 @@ msgstr "ليبيا"
 msgid "Liechtenstein"
 msgstr "ليختنشتاين"
 
-#: travel/nav.py travel/views_decide.py
+#: travel/nav.py travel/switches.py travel/views_decide.py
 msgid "Lines"
 msgstr "الخطوط"
 
@@ -5224,7 +5236,8 @@ msgstr "مولدوفا"
 msgid "Monaco"
 msgstr "موناكو"
 
-#: travel/nav.py travel/pagedata_detail.py travel/views_money.py
+#: travel/nav.py travel/pagedata_detail.py travel/switches.py
+#: travel/views_money.py
 msgid "Money"
 msgstr "المال"
 
@@ -6665,6 +6678,10 @@ msgstr "الأماكن التي يخدمونها."
 msgid "Places to stay"
 msgstr "أماكن الإقامة"
 
+#: travel/switches.py
+msgid "Places you recommend or want to go to."
+msgstr "أماكن توصي بها أو تريد الذهاب إليها."
+
 #: travel/wallet.py
 msgid "Plan"
 msgstr "الخطة"
@@ -7787,7 +7804,7 @@ msgstr "الربيع والخريف دافئان وصافيان. وتشتد ال
 msgid "Sri Lanka"
 msgstr "سريلانكا"
 
-#: travel/nav.py travel/views_starred.py
+#: travel/nav.py travel/switches.py travel/views_starred.py
 msgid "Starred places"
 msgstr "الأماكن المميزة"
 
@@ -8568,6 +8585,10 @@ msgstr "أصفى مشاهد الجبال في السنة."
 #: travel/models_board.py
 msgid "The connector"
 msgstr "الموصّل"
+
+#: travel/switches.py
+msgid "The countries and cities you have been to."
+msgstr "البلدان والمدن التي زرتها."
 
 #: travel/decide.py
 msgid "The dates of the stretch have changed."
@@ -9915,6 +9936,10 @@ msgstr "مجموع ما خططت له لهذه الرحلة يبلغ %(amount)s 
 msgid "What you mean by it, in your own words."
 msgstr "ما تعنيه به، بكلماتك."
 
+#: travel/switches.py
+msgid "What you spend, budgets, shared pots and money lent."
+msgstr "ما تنفقه، والميزانيات، والصناديق المشتركة، والمال الذي أقرضته."
+
 #: travel/models.py
 msgid "What your card was charged, if in another currency."
 msgstr "ما خُصم من بطاقتك، إن كان بعملة أخرى."
@@ -9927,7 +9952,7 @@ msgstr "ما حُجز:"
 msgid "What's next"
 msgstr "ما التالي"
 
-#: travel/nav.py travel/views_whatson.py
+#: travel/nav.py travel/switches.py travel/views_whatson.py
 msgid "What's on"
 msgstr "ماذا يجري"
 
@@ -10021,7 +10046,7 @@ msgstr "المصدر"
 msgid "Where it was bought, so it is managed in the right place."
 msgstr "أين تم الشراء، لتجري الإدارة في المكان الصحيح."
 
-#: travel/nav.py travel/views_seasons.py
+#: travel/nav.py travel/switches.py travel/views_seasons.py
 msgid "Where next"
 msgstr "الوجهة التالية"
 
@@ -10685,6 +10710,10 @@ msgstr "خطتك في Vagemo. ليست تذكرة."
 #: travel/wallet.py
 msgid "Your plan in Vagemo. Not from the place you booked."
 msgstr "خطتك في Vagemo. ليست صادرة عن المكان الذي حجزته."
+
+#: travel/switches.py
+msgid "Your plans and friends' as routes side by side."
+msgstr "خططك وخطط أصدقائك كمسارات جنبًا إلى جنب."
 
 #: travel/onboarding.py
 msgid "Your plans are in. They get more useful with a friend or two."

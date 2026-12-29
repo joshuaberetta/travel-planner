@@ -2,7 +2,6 @@
 making boards and their links (travel/board.py)."""
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -12,6 +11,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from . import board as boards
+from . import switches
 from .models_board import Board, Card, Offer, Party, Via
 from .pages import render_page, url
 from .services import NotFound, ServiceError
@@ -192,7 +192,7 @@ def board_link(request, token):
     return _sealed(response)
 
 
-@login_required
+@switches.invited_only("boards")
 @require_http_methods(["GET", "POST"])
 def threads_view(request):
     """Everything still open across the owner's boards: each need with the
@@ -245,7 +245,7 @@ def threads_view(request):
     )
 
 
-@login_required
+@switches.invited_only("boards")
 @require_http_methods(["GET", "POST"])
 def boards_view(request):
     """The owner's page: make a board, and make, pause or replace its link."""

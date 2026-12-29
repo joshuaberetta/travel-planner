@@ -106,22 +106,67 @@ SECTIONS = [
         "drafts",
     ),
 ]
+# Sections, and tabs within one, with a switch of their own (travel/switches.py).
+SECTION_SWITCH = {
+    "money": "money",
+    "whats_on": "whats_on",
+    "bucket": "bucket",
+    "starred": "starred",
+    "history": "history",
+    "threads": "boards",
+    "claims": "claims",
+}
+TAB_SWITCH = {"lines": "lines", "ideas": "where_next", "claims": "claims"}
+# Claims are a tab of Money, and stand by themselves without it.
+CLAIMS = ("claims", _l("Insurance claims"), "shield", "claims", [], ("claim", "policy"), "drafts")
 MONEY_PAGES = {"money", "bookings", "claims"}
 
 
-def build(current: str, has_money: bool, badges: dict) -> dict:
+def build(current: str, has_money: bool, badges: dict, shown: set | None = None) -> dict:
     """The sidebar's items and the current section's tabs. `current` is the
-    page's url name; `badges` maps a section to (count, what it counts).
-    Drafts only shows while some wait for review, or on its own page."""
+    page's url name; `badges` maps a section to (count, what it counts);
+    `shown` has the switched features that are on (None: all of them).
+    Drafts only shows while some wait for review, or on its own page. A page
+    left out of the menu still opens, with its tabs."""
+
+    def is_on(switch: str | None) -> bool:
+        return shown is None or switch is None or switch in shown
+
     items, tabs = [], []
     # A page named in a section's tabs belongs there, whatever its name starts with.
     owner = next((s[0] for s in SECTIONS if current == s[3] or current in {v[1] for v in s[4]}), "")
+    sections = SECTIONS
+    alone = is_on("claims") and not is_on("money")
+    if alone:
+        sections = [*SECTIONS, CLAIMS]
+        owner = "claims" if current == "claims" else owner
     last = None
-    for key, label, icon, url, views, prefixes, group in SECTIONS:
+    for key, label, icon, url, views, prefixes, group in sections:
         if url in MONEY_PAGES and not has_money:
             continue
         if key == "assistant" and not settings.AGENT_ENABLED:
             continue  # only where the server has one
+        views = [v for v in views if has_money or v[1] not in MONEY_PAGES]
+        if not settings.AGENT_ENABLED:  # guides are written by the server's agent
+            views = [v for v in views if v[1] != "guides"]
+        views = [v for v in views if is_on(TAB_SWITCH.get(v[1])) or v[1] == current]
+        if (
+            current in {url, *(v[1] for v in views)}
+            and len(views) > 1
+            and not (alone and current == "claims")
+        ):
+            tabs = [
+                {
+                    "label": text,
+                    "url": reverse(f"travel:{name}"),
+                    "current": name == current,
+                    # Someone asks what you think: a mark, never a number.
+                    "mark": name == "decisions" and bool(badges.get("plans", (0,))[0]),
+                }
+                for text, name in views
+            ]
+        if not is_on(SECTION_SWITCH.get(key)):
+            continue
         count, title = badges.get(key, (0, ""))
         if key == "drafts" and not count and current != "drafts":
             continue
@@ -132,10 +177,6 @@ def build(current: str, has_money: bool, badges: dict) -> dict:
             and owner != "threads"
         ):
             continue  # only for someone with a handoff board, or on those pages
-        views = [v for v in views if has_money or v[1] not in MONEY_PAGES]
-        if not settings.AGENT_ENABLED:  # guides are written by the server's agent
-            views = [v for v in views if v[1] != "guides"]
-        names = {url, *(v[1] for v in views)}
         by_name = not owner and bool(prefixes) and current.startswith(prefixes)
         items.append(
             {
@@ -151,15 +192,4 @@ def build(current: str, has_money: bool, badges: dict) -> dict:
             }
         )
         last = group
-        if current in names and len(views) > 1:
-            tabs = [
-                {
-                    "label": text,
-                    "url": reverse(f"travel:{name}"),
-                    "current": name == current,
-                    # Someone asks what you think: a mark, never a number.
-                    "mark": name == "decisions" and bool(badges.get("plans", (0,))[0]),
-                }
-                for text, name in views
-            ]
     return {"items": items, "tabs": tabs, "by_key": {i["key"]: i for i in items}}

@@ -110,10 +110,11 @@ export default function Dashboard({ home, year, has_money, todo, todo_count, on,
         <p className="empty">{[t("Nothing needs doing."), ...(all_clear ?? [])].join(" ")}</p>
       )}
 
-      {has_money && bookings && totals ? (
+      {has_money && bookings ? (
         <>
           <h2>{t("Coming up: bookings")}</h2>
           {bookings.length ? <Bookings list={bookings} /> : <p className="muted">{t("Nothing booked in the next 30 days.")}</p>}
+          {totals && <>
           <h2>{t("Spending")}</h2>
           <p className="muted small"><T text="{year}, in {home}. <a>Details</a>" year={year} home={home} a={<a href="/money/" />} /></p>
           {(budget_lines ?? []).length > 0 && (
@@ -149,6 +150,7 @@ export default function Dashboard({ home, year, has_money, todo, todo_count, on,
               </table>
             </div>
           )}
+          </>}
         </>
       ) : (
         <p className="muted small"><T text="Bookings, budgets and spending come with Plus. <a>See plans</a>" a={<a href="/pricing/" />} /></p>

@@ -215,6 +215,7 @@ function Menu() {
               <span className="label">{i.label}{i.count > 0 && <> <span className="badge" title={i.count_title}>{i.count}</span></>}</span>
             </a>
           ))}
+          <a className="sheet-only starts" href="/profile/#menu"><Icon name="plus" /><span className="label">{t("More for your menu")}</span></a>
         </nav>
         <div className="side-foot">
           <div className={open ? "account open" : "account"} ref={account}>

@@ -391,6 +391,10 @@ class Profile(models.Model):
     push_off = models.JSONField(
         default=list, blank=True, help_text="Kinds of notification switched off (travel/push.py)."
     )
+    # {"money": true}: features put in the menu or left out of it, and the
+    # ones this person was invited to (travel/switches.py).
+    menu = models.JSONField(default=dict, blank=True, editable=False)
+    invited = models.JSONField(default=list, blank=True, editable=False)
 
     def __str__(self):
         return f"Profile of {self.user}"

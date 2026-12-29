@@ -8,7 +8,7 @@ from travel import mcp, mcp_settings
 from travel.forms import ProfileForm
 from travel.models import Profile
 
-from .factories import make_user
+from .factories import invite_to, make_user
 
 
 class SettingsConnectorTests(TestCase):
@@ -40,6 +40,7 @@ class SettingsConnectorTests(TestCase):
             | set(mcp_settings.ELSEWHERE)
             | set(mcp_settings.WEBSITE_ONLY)
             | mcp_settings.NOT_SETTINGS
+            | set(mcp_settings.AS_SEVERAL)
         )
         fields = {f.name for f in Profile._meta.get_fields() if f.concrete}
         self.assertEqual(fields - placed, set())
@@ -117,6 +118,8 @@ class SettingsConnectorTests(TestCase):
         self.assertEqual(Profile.objects.get(user=self.kit).calendar_key, "")
 
     def test_an_assistant_cannot_let_itself_into_insurance_claims(self):
+        self.assertNotIn("claim", json.dumps(self.call(self.kit, "get_settings")))
+        invite_to(self.kit, "claims")
         self.assertTrue(self.refused(self.kit, claims_connector=True))
         self.assertIn("claims_connector", self.why)
         self.assertIn(

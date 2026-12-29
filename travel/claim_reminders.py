@@ -13,7 +13,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
-from . import claims, notify, push
+from . import claims, notify, push, switches
 from .language import speaking
 from .models_claims import Claim, ClaimReminder
 
@@ -58,9 +58,11 @@ def send(today: dt.date | None = None) -> int:
     open_claims = (
         Claim.objects.filter(reminders=True, owner__is_active=True)
         .exclude(status__in=Claim.OVER)
-        .select_related("owner", "policy")
+        .select_related("owner__profile", "policy")
     )
     for claim in open_claims:
+        if not switches.on(claim.owner, "claims"):
+            continue  # its page is closed to them
         for what, due in dates(claim):
             days = (due - today).days
             if days not in BEFORE:

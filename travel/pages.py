@@ -18,7 +18,19 @@ from django.urls import reverse
 from django.utils.cache import patch_vary_headers
 from django.utils.translation import gettext as _
 
-from . import assets, billing, board, bucket, decide_share, nav, office, overlaps, push, tips
+from . import (
+    assets,
+    billing,
+    board,
+    bucket,
+    decide_share,
+    nav,
+    office,
+    overlaps,
+    push,
+    switches,
+    tips,
+)
 from .language import current
 from .models import Draft, Finding, Follow
 from .models_board import Board, Card
@@ -99,6 +111,13 @@ def shared(request) -> dict:
     return data
 
 
+def shown(request) -> set:
+    """The switched features in this person's menu, read once for a page."""
+    if not hasattr(request, "_shown"):
+        request._shown = switches.shown(request.user)
+    return request._shown
+
+
 def navigation(request) -> dict:
     """The sidebar and tabs, with counts of what's waiting."""
     user = request.user
@@ -136,7 +155,7 @@ def navigation(request) -> dict:
     }
     match = getattr(request, "resolver_match", None)
     current = match.url_name or "" if match and match.app_name == "travel" else ""
-    built = nav.build(current, billing.has_feature(user, "money"), badges)
+    built = nav.build(current, billing.has_feature(user, "money"), badges, shown(request))
     return {"items": built["items"], "tabs": built["tabs"], "page": current}
 
 

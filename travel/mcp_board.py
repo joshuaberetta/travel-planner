@@ -600,3 +600,4 @@ TOOLS = [
         destructive=True,
     ),
 ]
+NAMES = frozenset(tool.name for tool in TOOLS)

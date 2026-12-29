@@ -24,7 +24,7 @@ from travel.models_decide import (
     Weight,
 )
 
-from .factories import make_place, make_stay, make_user, share
+from .factories import full_menu, make_place, make_stay, make_user, share
 from .pages import page, post_page, props, text
 
 SOON = timezone.localdate() + timedelta(days=60)
@@ -617,6 +617,7 @@ class PageTests(Base):
         self.assertFalse(DecisionVersion.objects.exists())
 
     def test_nav_has_lines_and_decide(self):
+        full_menu(self.jody)
         tabs = page(self.client, "/lines/")["shared"]["nav"]["tabs"]
         self.assertEqual(
             [t["label"] for t in tabs], ["Timeline", "Lines", "Map", "List", "Decide", "Where next"]

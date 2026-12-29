@@ -239,6 +239,13 @@ def limits() -> dict:
     return {"events_open": SiteLimits.now().events_open, "most_events": MOST_EVENTS}
 
 
+def invite(by, target, key, yes: bool) -> str:
+    """Open a feature that is by invitation to one account, or close it."""
+    from . import switches
+
+    return switches.invite(by, target, str(key or ""), yes)
+
+
 def _money(p: Proposal, target) -> str:
     from . import billing
 
@@ -399,10 +406,11 @@ def reports() -> dict:
     return {"events": list(events.values()), "adventures": list(adventures.values())}
 
 
-def accounts(q: str) -> list[dict]:
+def accounts(q: str, by=None) -> list[dict]:
     """Accounts matching a username, email or name, for the people who run
-    the site. Plan and sign-in facts only: never plans or places."""
-    from . import billing
+    the site. Plan and sign-in facts only: never plans or places.
+    The features by invitation are for the site's owner (`by`) alone."""
+    from . import billing, switches
 
     q = _short(q, 100)
     if len(q) < 2:
@@ -431,6 +439,15 @@ def accounts(q: str) -> list[dict]:
                 "plan": billing.LABELS[billing.plan(u)],
                 "free_access": u.profile.complimentary,
                 "events_open": u.profile.events_open,
+                "invited": [
+                    {
+                        "key": key,
+                        "label": switches.BY_KEY[key].label,
+                        "on": key in switches.invited(u),
+                    }
+                    for key in switches.INVITED_KEYS
+                    if by is not None and by.is_superuser
+                ],
                 "subscription": sub.get_status_display() if sub else "",
                 "renews_or_ends": sub.current_period_end.date().isoformat()
                 if sub and sub.current_period_end

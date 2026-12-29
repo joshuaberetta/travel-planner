@@ -42,6 +42,7 @@ from . import (
     services,
     sharing,
     signals,
+    switches,
     visa,
 )
 from . import pagedata_people as people_data
@@ -678,10 +679,23 @@ def profile(request):
             "mcp_url": mcp_auth.resource_url(request) if settings.MCP_ENABLED else "",
             "plan": billing.LABELS[billing.plan(request.user)],
             "push": push.state(request.user),
+            "menu": switches.rows(request.user),
+            "boards_url": url("boards") if switches.on(request.user, "boards") else "",
         },
         title=_("Profile"),
         status=422 if form.is_bound else 200,
     )
+
+
+@login_required
+@require_POST
+def menu_switch(request):
+    """Put a feature in the menu, or leave it out (travel/switches.py)."""
+    key = request.POST.get("key")
+    if key not in switches.CHOICES:
+        raise Http404
+    switches.choose(request.user, {key: request.POST.get("on") == "1"})
+    return redirect("travel:profile")
 
 
 @login_required

@@ -3,7 +3,6 @@ up by its owner, so anyone else gets "not found". Nothing is cached, and a
 file is only ever handed over through the signed-in check in claim_file."""
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect
 from django.utils import timezone
@@ -11,7 +10,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
-from . import billing, claim_packet, claim_templates, claims, services, vault
+from . import billing, claim_packet, claim_templates, claims, services, switches, vault
 from .language import money_amount
 from .models import Expense
 from .models_claims import Claim, ClaimLog, ClaimVisit
@@ -19,8 +18,8 @@ from .pages import render_page, url
 
 
 def private(view):
-    """Signed in, on a plan with money, and never stored by a browser or proxy."""
-    return login_required(billing.requires("money")(never_cache(view)))
+    """Signed in, invited, on a plan with money, and never stored by a browser or proxy."""
+    return switches.invited_only("claims")(billing.requires("money")(never_cache(view)))
 
 
 def _claim(request, code):

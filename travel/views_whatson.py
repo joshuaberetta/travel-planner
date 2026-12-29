@@ -349,10 +349,14 @@ def office_view(request):
                 )
                 if who:
                     return redirect(url("office") + "?" + urlencode({"q": who.get_username()}))
-            elif do in ("suspend", "restore", "free", "unfree"):
+            elif do in ("suspend", "restore", "free", "unfree", "invite", "uninvite"):
                 who = office.account(request.POST.get("username"))
                 if do in ("suspend", "restore"):
                     said = office.suspend(request.user, who, do == "suspend")
+                elif do in ("invite", "uninvite"):
+                    said = office.invite(
+                        request.user, who, request.POST.get("feature"), do == "invite"
+                    )
                 else:
                     said = office.free_access(request.user, who, do == "free")
                 messages.success(request, said)
@@ -366,7 +370,7 @@ def office_view(request):
         "reports": office.reports(),
         "business_url": url("business"),
         "q": q,
-        "accounts": office.accounts(q),
+        "accounts": office.accounts(q, request.user),
         "limits": office.limits(),
         # Shown once: the link works once, and is gone from the page on a reload.
         "test_accounts": (

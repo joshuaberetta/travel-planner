@@ -12,13 +12,13 @@ from dataclasses import dataclass
 
 from django.conf import settings as django_settings
 
-from . import billing, calendar, language, push
+from . import billing, calendar, language, push, switches
 from .forms import ProfileForm
 from .mcp import DRY_RUN, INVALID_PARAMS, RpcError, Tool, _schema
 from .models import Profile
 from .services import ServiceError, preview
 
-PROFILE, PERSON, FORM, OWN = "profile", "person", "form", "own"
+PROFILE, PERSON, FORM, OWN, MENU = "profile", "person", "form", "own", "menu"
 
 
 @dataclass(frozen=True)
@@ -27,7 +27,7 @@ class Setting:
     about: str
     # Where it is kept: a field of the profile, or of the person; FORM for
     # the ones the profile page's form checks; OWN for ones read and written
-    # by the functions below.
+    # by the functions below; MENU for the switches of travel/switches.py.
     kind: str = PROFILE
     field: str = ""
     type: str = "boolean"
@@ -168,6 +168,16 @@ SETTINGS = (
         "The feed also holds the user's bookings",
         field="calendar_include_bookings",
     ),
+    *(
+        Setting(
+            f"menu_{key}",
+            f"{switches.BY_KEY[key].label} in the user's menu and on Home. Its pages and tools "
+            "work either way. Until the user chooses, it shows once there is something in it",
+            MENU,
+            field=key,
+        )
+        for key in switches.CHOICES
+    ),
 )
 BY_KEY = {s.key: s for s in SETTINGS}
 ON_PERSON = ("name", "colour")
@@ -184,6 +194,8 @@ ELSEWHERE = {
     "expense_categories": "save_expense_categories",
     "event_kinds": "set_event_kinds",
 }
+# Kept in one field, shown here as one setting each.
+AS_SEVERAL = {"menu": "menu_money, menu_bucket and so on"}
 # On the website only, and why.
 WEBSITE_ONLY = {
     "password": "Signing in is changed by the user, signed in, on the website.",
@@ -200,7 +212,7 @@ WEBSITE_ONLY = {
 NOT_SETTINGS = {
     "id", "user", "follow_token", "overlaps_seen_at", "calendar_key", "is_test", "events_open",
     "complimentary", "stay_checks", "stay_requests", "agent_requested", "joined_via", "source",
-    "campaign",
+    "campaign", "invited",
 }  # fmt: skip
 
 
@@ -209,12 +221,15 @@ def _read(user, s: Setting):
     if s.key == "calendar_feed":
         return bool(profile.calendar_key)
     if s.key == "notifications_off":
-        return sorted(profile.push_off or [])
+        return sorted(set(profile.push_off or []) & set(push.kinds(user)))
+    if s.kind == MENU:
+        return switches.on(user, s.attr)
     return getattr(user.person if s.key in ON_PERSON else profile, s.attr)
 
 
 def read(user) -> dict:
-    return {s.key: _read(user, s) for s in SETTINGS}
+    menu = switches.choices(user)
+    return {s.key: menu[s.attr] if s.kind == MENU else _read(user, s) for s in SETTINGS}
 
 
 def _checked(s: Setting, value):
@@ -266,7 +281,9 @@ def apply(user, given: dict) -> list[str]:
             elif not value:
                 profile.calendar_key = ""
         elif key == "notifications_off":
-            profile.push_off = value
+            push.set_kinds(user, set(push.KINDS) - set(value))
+        elif s.kind == MENU:
+            switches.choose(user, {s.attr: value})
         elif key == "assistant_research" and value and not billing.has_feature(user, "agent"):
             notes.append("assistant_research is part of Plus: left off.")
         else:
@@ -277,21 +294,32 @@ def apply(user, given: dict) -> list[str]:
 
 def _get(user, arguments: dict, channel: str = "mcp") -> dict:
     values = read(user)
+    claims = switches.on(user, "claims")  # said to nobody who wasn't invited to them
     return {
         "settings": [
             {
                 "setting": s.key,
                 "value": values[s.key],
                 "about": s.about,
-                **({"one_of": list(s.choices)} if s.choices else {}),
+                **({"one_of": _offered(user, s)} if s.choices else {}),
                 **({"other_people_see": s.others_see} if s.others_see else {}),
             }
             for s in SETTINGS
         ],
         "changed_with_another_tool": ELSEWHERE,
-        "on_the_website_only": WEBSITE_ONLY,
-        "assistant_may_work_with_insurance_claims": user.profile.claims_connector,
+        "on_the_website_only": {
+            k: why for k, why in WEBSITE_ONLY.items() if claims or k != "claims_connector"
+        },
+        **(
+            {"assistant_may_work_with_insurance_claims": user.profile.claims_connector}
+            if claims
+            else {}
+        ),
     }
+
+
+def _offered(user, s: Setting) -> list:
+    return list(push.kinds(user) if s.key == "notifications_off" else s.choices)
 
 
 def _update(user, arguments: dict, channel: str = "mcp") -> dict:

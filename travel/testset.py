@@ -19,7 +19,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from . import costs, group, history, notify, office, pots, wall
+from . import costs, group, history, notify, office, pots, switches, wall
 from .models import (
     Expense,
     Follow,
@@ -86,6 +86,9 @@ BEEN = {
 }
 POT = "Test flat share"
 TRIP = "Test trip to Porto"
+# Has every feature in the menu and both by invitation; the rest have a new
+# account's short menu.
+ALL_ON = "test-ana"
 
 
 class TestSetError(ServiceError):
@@ -203,6 +206,9 @@ def _build() -> None:
         profile = user.profile
         profile.is_test, profile.complimentary = True, paid
         profile.home_currency, profile.language = currency, language
+        if username == ALL_ON:
+            profile.menu = dict.fromkeys(switches.CHOICES, True)
+            profile.invited = list(switches.INVITED_KEYS)
         profile.save()
         user.person.name, user.person.colour = name, colour
         user.person.save()

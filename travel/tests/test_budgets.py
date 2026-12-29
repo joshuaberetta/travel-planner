@@ -16,7 +16,7 @@ from travel.language import amount_box
 from travel.models import Bucket, Budget, Expense, Trip
 
 from . import pages
-from .factories import follow, make_contact, make_stay, make_user
+from .factories import follow, full_menu, make_contact, make_stay, make_user
 from .pages import props
 
 
@@ -442,6 +442,7 @@ class LiveTestFixesTests(Base):
         from .factories import make_place, make_stay
 
         home = reverse("travel:dashboard")
+        full_menu(self.ana)
         self.assertEqual(pages.props(self.client, home)["budget_lines"], [])
         budgets.save_all(self.ana, [("", 200), ("food", 50)])
         self.spend(170, "2026-12-05", "groceries")
