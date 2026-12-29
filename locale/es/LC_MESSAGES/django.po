@@ -4786,16 +4786,16 @@ msgstr "Lesoto"
 
 #: templates/oauth2_provider/authorize.html
 #, python-format
-msgid "Let %(app)s use your travel planner?"
-msgstr "¿Permitir que %(app)s use tu planificador de viajes?"
+msgid "Let %(app)s use Vagemo?"
+msgstr "¿Permitir que %(app)s use Vagemo?"
 
 #: travel/models.py
 msgid "Let my connected assistant work with my insurance claims"
 msgstr "Permitir que mi asistente conectado trabaje con mis reclamaciones al seguro"
 
 #: templates/oauth2_provider/authorize.html
-msgid "Let this app use your travel planner?"
-msgstr "¿Permitir que esta aplicación use tu planificador de viajes?"
+msgid "Let this app use Vagemo?"
+msgstr "¿Permitir que esta aplicación use Vagemo?"
 
 #: travel/countries.py
 msgid "Liberia"

@@ -4910,16 +4910,16 @@ msgstr "ليسوتو"
 
 #: templates/oauth2_provider/authorize.html
 #, python-format
-msgid "Let %(app)s use your travel planner?"
-msgstr "هل تريد السماح لـ%(app)s باستخدام مخطط سفرك؟"
+msgid "Let %(app)s use Vagemo?"
+msgstr "هل تريد السماح لـ%(app)s باستخدام Vagemo؟"
 
 #: travel/models.py
 msgid "Let my connected assistant work with my insurance claims"
 msgstr "السماح لمساعدي المتصل بالعمل على مطالبات التأمين الخاصة بي"
 
 #: templates/oauth2_provider/authorize.html
-msgid "Let this app use your travel planner?"
-msgstr "هل تريد السماح لهذا التطبيق باستخدام مخطط سفرك؟"
+msgid "Let this app use Vagemo?"
+msgstr "هل تريد السماح لهذا التطبيق باستخدام Vagemo؟"
 
 #: travel/countries.py
 msgid "Liberia"

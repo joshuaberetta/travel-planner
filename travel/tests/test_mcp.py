@@ -76,7 +76,7 @@ class ConnectorFlow(TestCase):
             "resource": "http://testserver/mcp",
         }
         page = self.client.get("/o/authorize/", params)
-        self.assertContains(page, "Let Claude use your travel planner?")
+        self.assertContains(page, "Let Claude use Vagemo?")
         form = {k: v for k, v in page.context["form"].initial.items() if v is not None}
         self.consent_page = page
         if grant is not None:

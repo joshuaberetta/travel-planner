@@ -189,9 +189,10 @@ class InvitedTests(Base):
         self.assertLessEqual(both, self.tools(self.robin))
         self.assertIn("Unknown tool", json.dumps(self.call(self.kit, "list_boards")))
         self.assertIn("Unknown tool", json.dumps(self.call(self.kit, "list_policies")))
-        for user, told in ((self.kit, False), (self.robin, True)):
+        for user in (self.kit, self.robin):  # the instructions name neither, to anyone
             said = mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "initialize"}, user, {"read"})
-            self.assertEqual("Handoff boards" in said["result"]["instructions"], told)
+            for word in ("board", "claim"):
+                self.assertNotIn(word, said["result"]["instructions"].lower())
         # The claims switch for assistants still applies on top.
         self.robin.profile.claims_connector = False
         self.robin.profile.save()

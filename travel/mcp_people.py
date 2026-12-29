@@ -507,7 +507,7 @@ TOOLS = [
             "user's private record of someone who has an account; that followed person's "
             "row names it as private_record. What they entered themselves is under their "
             "own id; what they told the user, and the user's own notes, are on the "
-            "contact, and are never shown to them."
+            "contact, and are never shown to them or copied to them unless the user asks."
         ),
         input_schema=_schema({}),
         scope="read",
