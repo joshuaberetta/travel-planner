@@ -103,12 +103,12 @@ class InTheirLanguageTests(TestCase):
         self.ana.profile.passport_expiry = date(2036, 1, 1)
         self.ana.profile.save()
         make_stay(self.ana.person, make_place(), date(2027, 1, 1), date(2027, 5, 30))
-        self.assertEqual(agent_rules.sync(self.ana, date(2026, 12, 1)), 1)
-        before = Finding.objects.get()
+        self.assertGreater(agent_rules.sync(self.ana, date(2026, 12, 1)), 0)
+        before = Finding.objects.get(key__startswith="rules:")
         self.ana.profile.language = "es"
         self.ana.profile.save()
         self.assertEqual(agent_rules.sync(self.ana, date(2026, 12, 1)), 0)  # nothing to email again
-        after = Finding.objects.get()
+        after = Finding.objects.get(key__startswith="rules:")
         self.assertEqual((after.pk, after.fingerprint), (before.pk, before.fingerprint))
         self.assertNotEqual(after.title, before.title)
 

@@ -396,10 +396,14 @@ def todo(f, user) -> dict:
         if f.state == f.State.OPEN
         else [act(_("Put back"), "reopen")]
     )
-    checked = _("%(source)s, checked %(day)s") % {
-        "source": f.get_source_display(),
-        "day": day(f.checked_at),
-    }
+    if f.source == f.Source.RULES:
+        # Nobody looked anything up: don't call it checked.
+        origin = _("Worked out from your plan on %(day)s") % {"day": day(f.checked_at)}
+    else:
+        origin = _("%(source)s, checked %(day)s") % {
+            "source": f.get_source_display(),
+            "day": day(f.checked_at),
+        }
     return page(
         f.title,
         [
@@ -415,7 +419,7 @@ def todo(f, user) -> dict:
                 ],
                 "sources",
             ),
-            None if f.own else fact(_("Where it comes from"), checked),
+            None if f.own else fact(_("Where it comes from"), origin),
         ],
         back=back,
         edit=url("todo_edit", f.pk) if f.own else None,

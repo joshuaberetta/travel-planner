@@ -117,11 +117,12 @@ class RulesTests(Base):
     def test_gone_when_the_plan_changes(self):
         s = self.stay(self.paris, 10, 95)
         agent_rules.sync(self.jody)
-        self.assertTrue(Finding.objects.filter(user=self.jody).exists())
+        limits = Finding.objects.filter(user=self.jody, kind=Finding.Kind.STAY_LIMIT)
+        self.assertTrue(limits.exists())
         s.end_date = s.start_date + timedelta(days=20)
         s.save()
         agent_rules.sync(self.jody)
-        self.assertFalse(Finding.objects.filter(user=self.jody).exists())
+        self.assertFalse(limits.exists())
 
     def test_passport(self):
         tbilisi = make_place("Tbilisi", 41.7, 44.8, "GE")

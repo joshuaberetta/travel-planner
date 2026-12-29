@@ -36,6 +36,11 @@ msgstr "%(action)s: %(what)s"
 
 #: travel/visa.py
 #, python-format
+msgid "%(area)s (%(country)s)"
+msgstr "%(area)s (%(country)s)"
+
+#: travel/visa.py
+#, python-format
 msgid "%(booking)s leaves on %(leaves)s, and the last legal day is %(day)s. Move the booking or get an extension. %(closing)s"
 msgstr "%(booking)s sale el %(leaves)s, y el último día legal es el %(day)s. Cambia la reserva o consigue una prórroga. %(closing)s"
 
@@ -3253,6 +3258,11 @@ msgstr "Introduce una fecha válida."
 #: travel/views_people.py
 msgid "Enter their email address."
 msgstr "Escribe su dirección de correo."
+
+#: travel/visa.py
+#, python-format
+msgid "Entry and stay limit not checked: %(days)s days in %(where)s"
+msgstr "Entrada y límite de estancia sin comprobar: %(days)s días en %(where)s"
 
 #: travel/models.py
 msgid "Entry and visas"
@@ -10109,6 +10119,11 @@ msgstr "Trabajo para"
 #: travel/models.py travel/pagedata_detail.py
 msgid "Work trip or event"
 msgstr "Viaje o evento de trabajo"
+
+#: travel/pagedata_detail.py
+#, python-format
+msgid "Worked out from your plan on %(day)s"
+msgstr "Calculado a partir de tu plan el %(day)s"
 
 #: travel/models_guides.py
 msgid "Working"
