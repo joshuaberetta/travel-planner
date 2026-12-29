@@ -528,6 +528,31 @@ class Invite(models.Model):
         return f"{self.inviter} invited {self.email}"
 
 
+class FollowAsk(models.Model):
+    """What someone typed to ask to follow a person, and what came of it, if
+    anything. The one who asked sees only their own words, the same whether
+    they reached an account, an inbox or nobody (travel.following.waiting)."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="follow_asks"
+    )
+    typed = models.CharField(max_length=254)
+    follow = models.ForeignKey(
+        Follow, null=True, blank=True, on_delete=models.SET_NULL, related_name="asks"
+    )
+    invite = models.ForeignKey(
+        Invite, null=True, blank=True, on_delete=models.SET_NULL, related_name="asks"
+    )
+    created = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["created", "pk"]
+        constraints = [models.UniqueConstraint(fields=["user", "typed"], name="follow_ask_once")]
+
+    def __str__(self):
+        return f"{self.user} asked for {self.typed}"
+
+
 class DatedItem(CodeMixin, models.Model):
     """Fields common to stays and events."""
 

@@ -90,7 +90,6 @@ def people(request):
     i_follow = follows.filter(follower=me, status=Follow.Status.APPROVED)
     i_follow_ids = set(follows.filter(follower=me).values_list("followed_id", flat=True))
     requests = follows.filter(followed=me, status=Follow.Status.REQUESTED)
-    pending = follows.filter(follower=me, status=Follow.Status.REQUESTED)
     known_places = (
         KnownPlace.objects.filter(known__in=known.known_people(me))
         .select_related("known__person", "place")
@@ -120,9 +119,16 @@ def people(request):
             "followers": [row(f, f.follower) for f in followers],
             # Whoever you follow is in i_follow_ids, so no "follow back" here.
             "following": [row(f, f.followed) for f in i_follow],
+            # What they typed, never whom it reached (following.waiting); and
+            # by name only those whose name they knew when asking.
             "pending": [
-                {"id": f.pk, "name": f.followed.person.name, "url": url("follow_remove", f.pk)}
-                for f in pending
+                {"id": f"a{a.pk}", "name": a.typed, "url": url("follow_ask_cancel", a.pk)}
+                for a in following.waiting(me)
+            ]
+            + [
+                {"id": f"f{f.pk}", "name": f.followed.person.name}
+                | {"url": url("follow_remove", f.pk)}
+                for f in following.named_requests(me)
             ],
             "invites": [
                 {
@@ -131,7 +137,7 @@ def people(request):
                     "sent": data.day(i.created, "j M"),
                     "url": url("invite_cancel", i.pk),
                 }
-                for i in invites.pending(Invite.objects.filter(inviter=me))
+                for i in invites.pending(Invite.objects.filter(inviter=me, asks=None))
             ],
             "invites_enabled": invites.invites_enabled(),
             "link": link_url(me),
@@ -281,6 +287,14 @@ def follow_remove(request, pk):
 
 @login_required
 @require_POST
+def follow_ask_cancel(request, pk):
+    _found(following.cancel, request.user, pk)
+    messages.success(request, _("Done."))
+    return redirect("travel:people")
+
+
+@login_required
+@require_POST
 def person_block(request, user_id):
     """Block someone who follows you, asked to, or whom you follow. Anyone
     else reads as not there, so this can't be used to find accounts."""
@@ -308,7 +322,11 @@ def person_unblock(request, user_id):
 @login_required
 @require_POST
 def invite_cancel(request, pk):
-    invite = get_object_or_404(Invite, pk=pk, inviter=request.user, accepted_at__isnull=True)
+    # One sent by asking to follow is cancelled as that request, not here: an
+    # answer from here would say that the address has no account.
+    invite = get_object_or_404(
+        Invite, pk=pk, inviter=request.user, accepted_at__isnull=True, asks=None
+    )
     invite.delete()
     messages.success(request, _("Cancelled the invite to %(email)s.") % {"email": invite.email})
     return redirect("travel:people")

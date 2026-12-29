@@ -95,8 +95,10 @@ def export(user) -> dict:
         "expenses": _rows(Expense.objects.filter(owner=user)),
         "following": [
             {"user": f.followed.username, "status": f.status, "level": f.level}
-            for f in Follow.objects.filter(follower=user).select_related("followed")
+            for f in Follow.objects.filter(follower=user, asks=None).select_related("followed")
         ],
+        # In their own words: whether there is such an account isn't said.
+        "asked_to_follow": [{"typed": a.typed, "asked": a.created} for a in user.follow_asks.all()],
         "followers": [
             {"user": f.follower.username, "status": f.status, "level": f.level}
             for f in Follow.objects.filter(followed=user).select_related("follower")
@@ -143,7 +145,7 @@ def _the_rest(user) -> dict:
     return {
         "invites_sent": [
             {"to": i.email, "sent": i.created, "accepted": i.accepted_at}
-            for i in Invite.objects.filter(inviter=user)
+            for i in Invite.objects.filter(inviter=user, asks=None)
         ],
         "guides_asked_for": [
             {"city": g.city, "country": g.country, "season": g.season, "asked": g.created}
@@ -246,6 +248,7 @@ EXPORTED = {
     "Expense": "expenses",
     "Finding": "to_do",
     "Follow": "following",
+    "FollowAsk": "asked_to_follow",
     "GuideRequest": "guides_asked_for",
     "Happening": "events_added",
     "HappeningGoing": "events_joining",

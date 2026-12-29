@@ -171,7 +171,7 @@ def _who(u) -> dict:
 
 def _list_follows(user, arguments: dict, channel: str = "mcp") -> dict:
     theirs = Follow.objects.filter(followed=user).select_related("follower__person")
-    mine = Follow.objects.filter(follower=user).select_related("followed__person")
+    mine = Follow.objects.filter(follower=user, asks=None).select_related("followed__person")
     asked = Follow.Status.REQUESTED
     return {
         "requests_waiting": [
@@ -190,8 +190,13 @@ def _list_follows(user, arguments: dict, channel: str = "mcp") -> dict:
             }
             for f in mine
         ],
+        # In the user's own words. Whether they reached anyone isn't known.
+        "you_asked_to_follow": [
+            {"request_id": a.pk, "asked_for": a.typed} for a in following.waiting(user)
+        ],
         "invites_sent": [
-            {"email": i.email} for i in invites.pending(Invite.objects.filter(inviter=user))
+            {"email": i.email}
+            for i in invites.pending(Invite.objects.filter(inviter=user, asks=None))
         ],
         "blocked": [_who(u) for u in group.blocked_people(user)],
         "levels": {str(k): v for k, v in LEVELS.items()},
@@ -265,6 +270,15 @@ def _set_access(user, arguments: dict, channel: str = "mcp") -> dict:
 
 
 def _remove_follow(user, arguments: dict, channel: str = "mcp") -> dict:
+    if arguments.get("request_id") is not None:
+        pk = _int(arguments, "request_id", required=True)
+        ask = following.waiting(user).filter(pk=pk).first()
+        if ask is None:
+            raise RpcError(INVALID_PARAMS, "No request with that request_id (see list_follows)")
+        if arguments.get("dry_run"):
+            return {"dry_run": True, "would": f"Take back the request to {ask.typed}."}
+        following.cancel(user, ask.pk)
+        return {"saved": "cancelled", "asked_for": ask.typed}
     follow = _follow(following.between, user, arguments, "No follow with that follow_id")
     theirs = follow.followed_id == user.pk
     other = (follow.follower if theirs else follow.followed).person.name
@@ -634,6 +648,8 @@ TOOLS = [
         description=(
             "Follow requests waiting for the user's answer, their followers with what "
             "each one sees (busy, location, details or full), the people they follow, "
+            "what they typed to ask someone and is unanswered (never whether it reached "
+            "an account), "
             "invites they sent by email, and whom they blocked."
         ),
         input_schema=_schema({}),
@@ -689,11 +705,15 @@ TOOLS = [
         description=(
             "End a follow (follow_id from list_follows): decline a request, remove a "
             "follower so they no longer see the user's plans, cancel the user's own "
-            "request, or unfollow someone. No email is sent."
+            "request (with request_id from you_asked_to_follow instead), or unfollow "
+            "someone. No email is sent."
         ),
         input_schema=_schema(
-            {"follow_id": {"type": "integer"}, "dry_run": DRY_RUN},
-            ("follow_id",),
+            {
+                "follow_id": {"type": "integer"},
+                "request_id": {"type": "integer"},
+                "dry_run": DRY_RUN,
+            },
         ),
         scope="write",
         read_only=False,
