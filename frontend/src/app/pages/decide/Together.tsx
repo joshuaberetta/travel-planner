@@ -1,6 +1,7 @@
 /* The owner's side of comparing with named people: exactly what they will
    see, who is asked, what each said, and stopping at once. */
 import { Back, Dot } from "@/components/bits";
+import { PeopleField } from "@/components/PeopleField";
 import type { DecisionHead } from "@/components/DecideTypes";
 import { SharedOptions, type SharedView } from "@/components/SharedDecision";
 import { Form, PostButton } from "@/lib/router";
@@ -42,10 +43,7 @@ export default function Together(p: Props) {
         {p.can_ask.length > 0 ? (
           <Form action={p.url} className="together-ask">
             <input type="hidden" name="do" value="invite" />
-            <fieldset>
-              <legend>{t("Ask someone")}</legend>
-              {p.can_ask.map((u) => <label key={u.id} className="check"><input type="checkbox" name="p" value={u.id} /> {u.name}</label>)}
-            </fieldset>
+            <PeopleField key={p.with.length} legend={t("Ask someone")} name="p" choices={p.can_ask.map((u) => [String(u.id), u.name])} />
             <p className="muted small">{t("Look at what they will see, below, before you share.")}</p>
             <button type="submit" className="button">{t("Share with them")}</button>
           </Form>

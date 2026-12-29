@@ -65,6 +65,7 @@ INPUT_TYPES = {
 
 
 # Every form field that holds a currency code, whichever form it is on.
+PEOPLE = {"Person", "User", "TripMember"}
 CURRENCY_FIELDS = {"currency", "home_currency", "charged_currency", "budget_currency"}
 
 
@@ -129,6 +130,10 @@ def field(bound) -> dict:
     }
     if hasattr(bound.field, "choices"):
         data["choices"] = _choices(bound.field)
+    who = getattr(getattr(bound.field, "queryset", None), "model", None)
+    if kind == "checkboxes" and who is not None and who.__name__ in PEOPLE:
+        # With many of them the page offers a search instead of a box for each.
+        data["picker"] = "people"
     if bound.name in CURRENCY_FIELDS:
         # Chosen from the list, never typed: the page adds the names, and puts
         # the user's own currencies first.

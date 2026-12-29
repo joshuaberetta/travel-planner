@@ -6,6 +6,7 @@ import { BeenMap } from "@/components/BeenMap";
 import { FormErrors, PlacePicker, type DjangoForm } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import { PageHead } from "@/components/bits";
+import { useSome } from "@/components/some";
 import { ShareCard } from "@/components/ShareCard";
 import { INK } from "@/lib/sharecard";
 import { Form, PostButton, notify } from "@/lib/router";
@@ -38,6 +39,7 @@ export default function History({ countries, continents, off_map, been, cities, 
   const [ticked, setTicked] = useState(saved);
   const [seen, setSeen] = useState(been);
   if (seen !== been) { setSeen(been); setTicked(saved); }  // the server's answer replaces what was pending
+  const some = useSome(friends, (f) => f.name, 8, 9);
   const [query, setQuery] = useState("");
   const [only, setOnly] = useState(false);
 
@@ -262,8 +264,9 @@ export default function History({ countries, continents, off_map, been, cities, 
           </PostButton>
         </div>
         {friends.length > 0 ? (
+          <>{some.search}
           <ul className="been-friend-list">
-            {friends.map((f) => (
+            {some.rows.map((f) => (
               <li key={f.username}>
                 <a className="card been-friend" href={f.url}>
                   <span className="avatar" style={{ background: f.colour }}>{f.name[0]}</span>
@@ -277,6 +280,7 @@ export default function History({ countries, continents, off_map, been, cities, 
               </li>
             ))}
           </ul>
+          {some.more}</>
         ) : (
           <p className="muted">
             {t("Nobody to compare with yet.")}{" "}{quiet > 0

@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { BeenMap } from "@/components/BeenMap";
 import { Icon } from "@/components/Icon";
+import { OnePerson } from "@/components/PeoplePicker";
+import { useSome } from "@/components/some";
 import { Dot, Out, PageHead, Prose } from "@/components/bits";
 import { Form, PostButton } from "@/lib/router";
 import { list, msg, T, t, tn } from "../../../i18n";
@@ -69,6 +71,7 @@ export default function Friends({ countries, off_map, mine, sharing, friends, qu
   }, [shown, mine]);
   const waiting = useMemo(() => new Set(sent.filter((q) => q.status === "open").map((q) => `${q.who.username}|${q.country}`)), [sent]);
   const here = code ? friends.filter((f) => f.codes.includes(code)) : [];
+  const some = useSome(here, (f) => f.name);
   const tipsHere = code ? tips.filter((t) => t.country === code) : [];
   const pick = (c: string) => { setCode(c); setAsking(null); };
   const fresh = Object.values(states).filter((s) => s === "theirs").length;
@@ -104,16 +107,8 @@ export default function Friends({ countries, off_map, mine, sharing, friends, qu
 
       {friends.length > 0 ? (
         <>
-          <ul className="social-people">
-            <li><button type="button" className="been-chip" aria-pressed={who === null} onClick={() => setWho(null)}>{t("All friends")}</button></li>
-            {friends.map((f) => (
-              <li key={f.username}>
-                <button type="button" className="been-chip" aria-pressed={who === f.username} onClick={() => setWho(who === f.username ? null : f.username)}>
-                  <Dot colour={f.colour} />{f.name}<span className="muted small">{f.codes.length}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <OnePerson title={t("Whose countries to show")} all={t("All friends")} value={who} onChange={setWho}
+            people={friends.map((f) => ({ key: f.username, name: f.name, colour: f.colour, count: f.codes.length }))} />
           <div className="social-top">
             <BeenMap states={states} names={names} offMap={off_map} onPick={pick}
               words={{ theirs: who ? t("new to you") : t("a friend has been"), both: t("you too") }} label={t("World map of the countries your friends have been to")}>
@@ -127,8 +122,9 @@ export default function Friends({ countries, off_map, mine, sharing, friends, qu
                 <>
                   <h2>{names[code] ?? code}</h2>
                   {here.length === 0 && <p className="muted">{mine.includes(code) ? t("None of your friends has this on their list, but you've been.") : t("None of your friends has this on their list.")}</p>}
+                  {some.search}
                   <ul>
-                    {here.map((f) => {
+                    {some.rows.map((f) => {
                       const cities = f.cities.filter((c) => c.country === code).map((c) => c.name);
                       const asked = waiting.has(`${f.username}|${code}`);
                       return (
@@ -159,6 +155,7 @@ export default function Friends({ countries, off_map, mine, sharing, friends, qu
                       );
                     })}
                   </ul>
+                  {some.more}
                   {tipsHere.length > 0 && <><h3>{t("Tips")}</h3><ul>{tipsHere.map((t) => <TipCard key={t.id} tip={t} />)}</ul></>}
                 </>
               ) : (

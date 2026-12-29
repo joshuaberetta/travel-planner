@@ -48,7 +48,7 @@ export interface FieldData {
   value: string | string[] | boolean | null;
   choices?: [string, string][];
   /** A text field better filled by picking: `choices` are what to pick from. */
-  picker?: "countries" | "currency";
+  picker?: "countries" | "currency" | "people";
   errors: string[];
   attrs: Record<string, string | number | boolean>;
 }
