@@ -1,5 +1,6 @@
-/* People: who follows you and how much they see, who you follow, contacts you
-   keep plans for yourself, and your private notes on where people are based. */
+/* People, in the order someone new needs them: requests waiting, following
+   someone, who you follow and who follows you, then contacts you keep plans for
+   yourself, and your private notes on where people are based. */
 import { Fragment } from "react";
 import { Dot, type PersonRef } from "@/components/bits";
 import { Icon } from "@/components/Icon";
@@ -41,16 +42,6 @@ export default function People({ requests, followers, following, pending, invite
     <>
       <h1>{t("People")}</h1>
 
-      {only_me > 0 && (
-        <div className="card notice-card">
-          <p>{tn("{n} upcoming stay of yours is set to “Only me”, so nobody following you sees it.", "{n} upcoming stays of yours are set to “Only me”, so nobody following you sees them.", only_me)}</p>
-          <p className="form-actions">
-            <PostButton to={urls.share_stays} className="button small"
-              confirm={t("Let everyone following you see these stays, each at the level you gave them?")}>{t("Let followers see them")}</PostButton>
-            <a href={urls.plans}>{t("Choose one by one")}</a>
-          </p>
-        </div>
-      )}
       {requests.length > 0 && (
         <section className="card highlight">
           <h2>{t("Requests to follow you")}</h2>
@@ -71,47 +62,61 @@ export default function People({ requests, followers, following, pending, invite
         </section>
       )}
 
-      <section className="card">
-        <div className="card-head">
-          <h2>{t("Contacts")}</h2>
-          <a className="button small" href={urls.add_contact}>{t("+ Add contact")}</a>
+      {only_me > 0 && (
+        <div className="card notice-card">
+          <p>{tn("{n} upcoming stay of yours is set to “Only me”, so nobody following you sees it.", "{n} upcoming stays of yours are set to “Only me”, so nobody following you sees them.", only_me)}</p>
+          <p className="form-actions">
+            <PostButton to={urls.share_stays} className="button small"
+              confirm={t("Let everyone following you see these stays, each at the level you gave them?")}>{t("Let followers see them")}</PostButton>
+            <a href={urls.plans}>{t("Choose one by one")}</a>
+          </p>
         </div>
-        <p className="muted small">{t("People without an account whose plans you keep yourself, such as a partner who isn't on here yet. Only you see them.")}</p>
-        {contacts.length ? (
-          <>{mine.search}
-          <ul className="people">
-            {mine.rows.map((c) => (
-              <li key={c.id} data-opens={c.url}>
-                <span><Dot colour={c.colour} /><strong><a href={c.url}>{c.name}</a></strong></span>
-                <span className="muted small">{[c.based, c.stays > 0 ? tn("{n} stay", "{n} stays", c.stays) : c.based ? "" : t("no stays yet")].filter(Boolean).join(" · ")}</span>
-                {c.linked && <span className="pill" title={t("Your private notes on someone who has an account. Only you see them.")}>{t("your private notes")}</span>}
-                <span className="row-links">
-                  <a className="small" href={c.add_stay_url}>{t("+ Stay")}</a>
-                  <a className="small" href={c.edit_url}>{t("Edit")}</a>
-                  <a className="small" href={c.url}>{t("Where they're based")}</a>
-                  <a className="small danger" href={c.delete_url}>{t("Delete")}</a>
-                </span>
-              </li>
-            ))}
-          </ul>
-          {mine.more}</>
-        ) : <p className="muted">{t("None yet.")}</p>}
-      </section>
-
-      <section className="card" id="by-place">
-        <h2>{t("People I know, by place")}</h2>
+      )}
+      <section className="card">
+        <h2>{t("Follow someone")}</h2>
+        <Form action={urls.follow} className="inline-form" key={pending.length + invites.length}>
+          <input type="text" name="who" maxLength={254} required aria-label={t("Username or email")}
+            placeholder={t("e.g. their-username or name@example.com")} autoCapitalize="none" autoCorrect="off" />
+          <button type="submit" className="button">{t("Send request")}</button>
+        </Form>
         <p className="muted small">
-          <T text="Private: where friends and colleagues are based, so you get a reminder to reach out before a trip near them (set how early on your <a>profile</a>). Add places from a contact or someone you follow. Only you see this." a={<a href={urls.profile} />} />
+          {t("They'll get an email and choose what you see.")}
+          {invites_enabled && ` ${t("Not on here yet? Enter their email address and they'll get an invite to join.")}`}
         </p>
-        {places.search}
-        {known.length ? places.rows.map((c) => (
-          <p key={c.country}><strong>{c.country}</strong>:{" "}
-            {c.people.map((p, i) => (
-              <Fragment key={p.url + p.where}>{i > 0 && ", "}<a href={p.url}>{p.name}</a> <span className="muted small">({p.where}{p.dates && `, ${p.dates}`})</span></Fragment>
+        {following.length === 0 && (
+          <p className="muted small"><T text="Not on Vagemo? <a>Add them as a contact</a>, put in their dates, and overlaps work the same way." a={<a href={urls.add_contact} />} /></p>
+        )}
+        {pending.length > 0 && (
+          <p className="small">{t("Waiting for:")}{" "}
+            {pending.map((f, i) => (
+              <Fragment key={f.id}>{i > 0 && ", "}{f.name} <PostButton to={f.url} className="link small">{t("cancel")}</PostButton></Fragment>
             ))}
           </p>
-        )) : <p className="muted">{t("Nobody yet.")}</p>}
-        {places.more}
+        )}
+        {invites.length > 0 && (
+          <p className="small">{t("Invited:")}{" "}
+            {invites.map((v, i) => (
+              <Fragment key={v.id}>{i > 0 && ", "}{v.email} <span className="muted">({v.sent})</span> <PostButton to={v.url} className="link small">{t("cancel")}</PostButton></Fragment>
+            ))}
+          </p>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>{t("Your follow link")}</h2>
+        {link ? (
+          <>
+            <LinkShare label={t("Post it anywhere: a story, a bio, a chat")} url={link} title={t("Follow my travels")} text={t("Follow my travels on Vagemo:")}>
+              <PostButton to={urls.link} data={{ do: "off" }} className="link muted">{t("Turn the link off")}</PostButton>
+            </LinkShare>
+            <p className="muted small">{t("Whoever opens it sees your name and can ask to follow you; someone new makes a free account first. Nobody sees anything until you approve them here and choose what they see.")}</p>
+          </>
+        ) : (
+          <>
+            <p className="muted">{t("One link for your story, your bio or a chat. People who open it can ask to follow you, and you approve each one.")}</p>
+            <PostButton to={urls.link} data={{ do: "on" }} className="button secondary"><Icon name="share" />{t("Make my follow link")}</PostButton>
+          </>
+        )}
       </section>
 
       <div className="two-col">
@@ -156,47 +161,46 @@ export default function People({ requests, followers, following, pending, invite
       </div>
 
       <section className="card">
-        <h2>{t("Follow someone")}</h2>
-        <Form action={urls.follow} className="inline-form" key={pending.length + invites.length}>
-          <input type="text" name="who" maxLength={254} required aria-label={t("Username or email")}
-            placeholder={t("e.g. their-username or name@example.com")} autoCapitalize="none" autoCorrect="off" />
-          <button type="submit" className="button">{t("Send request")}</button>
-        </Form>
-        <p className="muted small">
-          {t("They'll get an email and choose what you see.")}
-          {invites_enabled && ` ${t("Not on here yet? Enter their email address and they'll get an invite to join.")}`}
-        </p>
-        {pending.length > 0 && (
-          <p className="small">{t("Waiting for:")}{" "}
-            {pending.map((f, i) => (
-              <Fragment key={f.id}>{i > 0 && ", "}{f.name} <PostButton to={f.url} className="link small">{t("cancel")}</PostButton></Fragment>
+        <div className="card-head">
+          <h2>{t("Contacts")}</h2>
+          <a className="button small" href={urls.add_contact}>{t("+ Add contact")}</a>
+        </div>
+        <p className="muted small">{t("People without an account whose plans you keep yourself, such as a partner who isn't on here yet. Only you see them.")}</p>
+        {contacts.length ? (
+          <>{mine.search}
+          <ul className="people">
+            {mine.rows.map((c) => (
+              <li key={c.id} data-opens={c.url}>
+                <span><Dot colour={c.colour} /><strong><a href={c.url}>{c.name}</a></strong></span>
+                <span className="muted small">{[c.based, c.stays > 0 ? tn("{n} stay", "{n} stays", c.stays) : c.based ? "" : t("no stays yet")].filter(Boolean).join(" · ")}</span>
+                {c.linked && <span className="pill" title={t("Your private notes on someone who has an account. Only you see them.")}>{t("your private notes")}</span>}
+                <span className="row-links">
+                  <a className="small" href={c.add_stay_url}>{t("+ Stay")}</a>
+                  <a className="small" href={c.edit_url}>{t("Edit")}</a>
+                  <a className="small" href={c.url}>{t("Where they're based")}</a>
+                  <a className="small danger" href={c.delete_url}>{t("Delete")}</a>
+                </span>
+              </li>
             ))}
-          </p>
-        )}
-        {invites.length > 0 && (
-          <p className="small">{t("Invited:")}{" "}
-            {invites.map((v, i) => (
-              <Fragment key={v.id}>{i > 0 && ", "}{v.email} <span className="muted">({v.sent})</span> <PostButton to={v.url} className="link small">{t("cancel")}</PostButton></Fragment>
-            ))}
-          </p>
-        )}
+          </ul>
+          {mine.more}</>
+        ) : <p className="muted">{t("None yet.")}</p>}
       </section>
 
-      <section className="card">
-        <h2>{t("Your follow link")}</h2>
-        {link ? (
-          <>
-            <LinkShare label={t("Post it anywhere: a story, a bio, a chat")} url={link} title={t("Follow my travels")} text={t("Follow my travels on Vagemo:")}>
-              <PostButton to={urls.link} data={{ do: "off" }} className="link muted">{t("Turn the link off")}</PostButton>
-            </LinkShare>
-            <p className="muted small">{t("Whoever opens it sees your name and can ask to follow you; someone new makes a free account first. Nobody sees anything until you approve them here and choose what they see.")}</p>
-          </>
-        ) : (
-          <>
-            <p className="muted">{t("One link for your story, your bio or a chat. People who open it can ask to follow you, and you approve each one.")}</p>
-            <PostButton to={urls.link} data={{ do: "on" }} className="button secondary"><Icon name="share" />{t("Make my follow link")}</PostButton>
-          </>
-        )}
+      <section className="card" id="by-place">
+        <h2>{t("People I know, by place")}</h2>
+        <p className="muted small">
+          <T text="Private: where friends and colleagues are based, so you get a reminder to reach out before a trip near them (set how early on your <a>profile</a>). Add places from a contact or someone you follow. Only you see this." a={<a href={urls.profile} />} />
+        </p>
+        {places.search}
+        {known.length ? places.rows.map((c) => (
+          <p key={c.country}><strong>{c.country}</strong>:{" "}
+            {c.people.map((p, i) => (
+              <Fragment key={p.url + p.where}>{i > 0 && ", "}<a href={p.url}>{p.name}</a> <span className="muted small">({p.where}{p.dates && `, ${p.dates}`})</span></Fragment>
+            ))}
+          </p>
+        )) : <p className="muted">{t("Nobody yet.")}</p>}
+        {places.more}
       </section>
 
       <p className="muted small">{t("Followers only see stays you mark “People I let follow me”. Notes and bookings are shown only to followers you gave Full.")}</p>
