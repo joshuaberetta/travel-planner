@@ -1773,14 +1773,6 @@ msgstr "Solicitado"
 msgid "Asked for a research run; the next run_agent picks it up."
 msgstr "Se pidió una ejecución de investigación; la próxima run_agent se encarga de ella."
 
-#: travel/views_bucket.py
-msgid "Asked for research. It runs within the hour and shows up on this page."
-msgstr "Investigación solicitada. Se hace en menos de una hora y aparece en esta página."
-
-#: travel/views_agent.py
-msgid "Asked for research. It runs within the hour; findings go on your list."
-msgstr "Investigación solicitada. Se ejecuta en menos de una hora; los hallazgos van a tu lista."
-
 #: travel/views_people.py
 #, python-format
 msgid "Asked to follow %(name)s."
@@ -6198,6 +6190,10 @@ msgstr "Otro"
 msgid "Other people on this trip (joint trips)."
 msgstr "Otras personas en este viaje (viajes conjuntos)."
 
+#: travel/agent.py
+msgid "Other research is still going on. Try again when it is done."
+msgstr "Todavía hay otra búsqueda en curso. Vuelve a intentarlo cuando termine."
+
 #: travel/dashboard.py
 msgid "Others owe you"
 msgstr "Otros te deben"
@@ -6942,6 +6938,10 @@ msgstr "Investigación para una decisión"
 msgid "Research has started. In a few minutes, findings go on your list."
 msgstr "La investigación ha empezado. En unos minutos, los resultados se añadirán a tu lista."
 
+#: travel/views_bucket.py
+msgid "Research has started. It shows up here in a few minutes."
+msgstr "La búsqueda ha empezado. Aparecerá aquí en unos minutos."
+
 #: travel/agent.py
 msgid "Research is paused for everyone until the 1st."
 msgstr "La investigación está en pausa para todos hasta el día 1."
@@ -6961,6 +6961,10 @@ msgstr "La investigación sobre una decisión forma parte de Plus y Max."
 #: travel/decide_research.py
 msgid "Research on this is already running."
 msgstr "Ya hay una investigación en curso sobre esto."
+
+#: travel/views_agent.py
+msgid "Research on your trips is already going on."
+msgstr "Ya hay una búsqueda en curso sobre tus viajes."
 
 #: travel/decide_research.py
 #, python-format

@@ -8,6 +8,7 @@ the "no alert fatigue" rule: each finding once, then only on real change.
 """
 
 import hashlib
+import re
 import secrets
 from datetime import date
 from urllib.parse import urlparse
@@ -27,9 +28,10 @@ URGENCY_ORDER = Case(
 # Facts that must come with an official source; without one they are dropped.
 NEEDS_SOURCE = {Finding.Kind.ENTRY, Finding.Kind.ADVISORY, Finding.Kind.HEALTH}
 MAX_SOURCES = 5
+SENTENCE_END = re.compile(r"[.!?؟。]+[\"”’)»]*(?=\s|$)|\n")
 
 
-def clean_sources(raw) -> list[dict]:
+def clean_sources(raw, most: int = MAX_SOURCES) -> list[dict]:
     """[{title, url}] with http(s) URLs only, at most a few."""
     out = []
     for item in raw or []:
@@ -41,9 +43,22 @@ def clean_sources(raw) -> list[dict]:
             continue
         title = str(item.get("title", "")).strip()[:200] or parsed.netloc
         out.append({"title": title, "url": url})
-        if len(out) == MAX_SOURCES:
+        if len(out) == most:
             break
     return out
+
+
+def whole(text, most: int) -> str:
+    """At most so many characters, ending with a whole sentence, or if the
+    first is longer than that, a whole word."""
+    text = str(text or "").strip()
+    if len(text) <= most:
+        return text
+    cut = text[: most + 1]
+    ends = [m.end() for m in SENTENCE_END.finditer(cut) if m.end() <= most]
+    if ends and ends[-1] >= most // 4:
+        return cut[: ends[-1]].strip()
+    return cut[: most - 1].rsplit(None, 1)[0].rstrip(" ,;:(") + "…"
 
 
 def fingerprint(title: str, detail: str, urgency: str, due: date | None) -> str:

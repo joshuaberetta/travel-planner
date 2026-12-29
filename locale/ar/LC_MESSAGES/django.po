@@ -1877,14 +1877,6 @@ msgstr "تم طلبه"
 msgid "Asked for a research run; the next run_agent picks it up."
 msgstr "طُلب تشغيل بحث؛ يتولاه تشغيل run_agent التالي."
 
-#: travel/views_bucket.py
-msgid "Asked for research. It runs within the hour and shows up on this page."
-msgstr "طُلب البحث. يُجرى خلال ساعة ويظهر في هذه الصفحة."
-
-#: travel/views_agent.py
-msgid "Asked for research. It runs within the hour; findings go on your list."
-msgstr "تم طلب البحث. سيُجرى خلال ساعة، وستُضاف النتائج إلى قائمتك."
-
 #: travel/views_people.py
 #, python-format
 msgid "Asked to follow %(name)s."
@@ -6330,6 +6322,10 @@ msgstr "أخرى"
 msgid "Other people on this trip (joint trips)."
 msgstr "أشخاص آخرون في هذه الرحلة (رحلات مشتركة)."
 
+#: travel/agent.py
+msgid "Other research is still going on. Try again when it is done."
+msgstr "ما زال بحث آخر جاريًا. حاول مجددًا عند انتهائه."
+
 #: travel/dashboard.py
 msgid "Others owe you"
 msgstr "آخرون مدينون لك"
@@ -7074,6 +7070,10 @@ msgstr "بحث خاص بقرار"
 msgid "Research has started. In a few minutes, findings go on your list."
 msgstr "بدأ البحث. ستُضاف النتائج إلى قائمتك خلال بضع دقائق."
 
+#: travel/views_bucket.py
+msgid "Research has started. It shows up here in a few minutes."
+msgstr "بدأ البحث. ستظهر النتائج هنا خلال بضع دقائق."
+
 #: travel/agent.py
 msgid "Research is paused for everyone until the 1st."
 msgstr "البحث متوقف للجميع حتى اليوم الأول من الشهر."
@@ -7093,6 +7093,10 @@ msgstr "البحث الخاص بقرار جزء من Plus وMax."
 #: travel/decide_research.py
 msgid "Research on this is already running."
 msgstr "البحث في هذا جارٍ بالفعل."
+
+#: travel/views_agent.py
+msgid "Research on your trips is already going on."
+msgstr "البحث عن رحلاتك جارٍ بالفعل."
 
 #: travel/decide_research.py
 #, python-format

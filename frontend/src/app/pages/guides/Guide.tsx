@@ -8,7 +8,7 @@ import { t } from "../../../i18n";
 
 interface Chapter {
   city: string; country: string; season: string; language: string;
-  sections: { key: string; title: string; text: string }[];
+  sections: { key: string; title: string; text: string; /** No source backs it up. */ general: boolean }[];
   phrases: { phrase: string; meaning: string; say: string }[]; phrase_language: string;
   sources: { title: string; url: string }[]; checked: string; stale: boolean;
 }
@@ -69,6 +69,7 @@ export default function Guide({ guide, possible, place, season, other_language, 
             <section key={s.key} id={s.key}>
               <h2>{s.title}</h2>
               <Prose text={s.text} />
+              {s.general && <p className="muted small">{t("From general knowledge: check before you rely on it.")}</p>}
             </section>
           ))}
           {guide.phrases.length > 0 && (

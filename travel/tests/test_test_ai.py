@@ -271,9 +271,8 @@ class FeatureTests(Base):
             bucket_research.request(self.ana, adventure)
         self.ai()
         with mock.patch("travel.bucket_research.launch_research") as launch:
-            row = bucket_research.request(self.ana, adventure)
             bucket_research.request(self.ana, adventure)
-        launch.assert_called_once_with(row.pk)
+        launch.assert_called_once_with(self.ana.pk)
 
     def test_ideas(self):
         with self.assertRaises(bucket_research.ResearchError):

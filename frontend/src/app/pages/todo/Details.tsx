@@ -5,14 +5,14 @@ import { Fields, FormErrors, type DjangoForm, HiddenFields } from "@/components/
 import { Form, PostButton } from "@/lib/router";
 import { t, T, tn } from "../../../i18n";
 
-interface Run { id: number; started: string; status: string; ok: boolean; findings: number; briefs: number; cost: string; error: string }
+interface Run { id: number; started: string; status: string; ok: boolean; findings: number; briefs: number; error: string }
 interface Props {
   form: DjangoForm; passports?: { code: string; name: string; expires: string }[]; runs: Run[]; blocked: string; agent_on: boolean; has_agent: boolean; research_on: boolean;
-  spent: string; budget: string;
+  used: number;
   matters?: { priorities: Priority[]; suggested: string[]; weights: [string, string][] };
 }
 
-export default function Details({ form, passports = [], runs, blocked, agent_on, has_agent, research_on, spent, budget, matters }: Props) {
+export default function Details({ form, passports = [], runs, blocked, agent_on, has_agent, research_on, used, matters }: Props) {
   return (
     <>
       <Back href="/todo/">{t("To do")}</Back>
@@ -63,7 +63,7 @@ export default function Details({ form, passports = [], runs, blocked, agent_on,
         ) : (
           <>
             <p>
-              {research_on ? t("On: it researches weekly, and within the hour after you change a stay.") : t("Off. Turn it on above.")}{" "}<T text="Used this month: ${spent} of ${budget}." spent={spent} budget={budget} />
+              {research_on ? t("On: it researches weekly, and within the hour after you change a stay.") : t("Off. Turn it on above.")}{" "}{t("Used this month: {percent}% of your plan's research.", { percent: used })}
             </p>
             {blocked ? <p className="muted small">{blocked}</p>
               : <PostButton to="/todo/research/" className="button secondary">{t("Research now")}</PostButton>}
@@ -74,7 +74,7 @@ export default function Details({ form, passports = [], runs, blocked, agent_on,
                   {runs.map((r) => (
                     <li key={r.id}>
                       <span>
-                        {r.started}: {r.status}{r.ok && `, ${tn("{n} finding", "{n} findings", r.findings)}, ${tn("{n} brief", "{n} briefs", r.briefs)}`} (${r.cost})
+                        {r.started}: {r.status}{r.ok && `, ${tn("{n} finding", "{n} findings", r.findings)}, ${tn("{n} brief", "{n} briefs", r.briefs)}`}
                         {r.error && <span className="muted"> {r.error}</span>}
                       </span>
                     </li>

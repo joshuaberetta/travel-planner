@@ -34,7 +34,8 @@ from .models import AgentRun, Booking, Event, GuideRequest, PlaceGuide
 log = logging.getLogger(__name__)
 
 STALE = timedelta(minutes=6)  # a request still "working" after this was lost
-MAX_TEXT = 2400
+MAX_TEXT = 3600  # asked for: 2,400
+MAX_SOURCES = 12
 MAX_PHRASES = 24
 
 SEASONS = {
@@ -60,13 +61,16 @@ place, not about any person.
 
 Rules:
 - Search the web and rely on official and well-established sources. Give the pages you \
-used as sources.
+used as sources, at most twelve, exactly as the search returned their addresses, and for \
+each the parts it backs up. Every part with a price, a rule, a tax or an opening time \
+needs at least one source: search for those parts too.
 - Never invent opening hours, prices, phone numbers or addresses. Where those matter, \
 say what to look up and name the official source.
 - No booking links, no advertising, no superlatives you can't support.
-- Each section is two to four short paragraphs, no headings. **Bold** a place or dish \
-worth remembering, and use a list (lines starting with "- ") only for three or more \
-things of one kind. Say something specific to this city and this season, not what is true anywhere.
+- Each section is two to four short paragraphs, under 2,400 characters, no headings. \
+**Bold** a place or dish worth remembering, and use a list (lines starting with "- ") \
+only for three or more things of one kind. Say something specific to this city and this \
+season, not what is true anywhere.
 - Phrases: about twenty that a visitor really uses there, in the main local language, \
 each with its meaning and how to say it written for a speaker of the guide's language. \
 If the local language is the guide's language, give local expressions worth knowing.
@@ -103,8 +107,15 @@ GUIDE_TOOL = {
                 "type": "array",
                 "items": {
                     "type": "object",
-                    "properties": {"title": {"type": "string"}, "url": {"type": "string"}},
-                    "required": ["url"],
+                    "properties": {
+                        "title": {"type": "string"},
+                        "url": {"type": "string"},
+                        "parts": {
+                            "type": "array",
+                            "items": {"type": "string", "enum": [k for k, _name in SECTIONS]},
+                        },
+                    },
+                    "required": ["url", "parts"],
                 },
             },
         },
@@ -251,7 +262,29 @@ def blocked(user) -> str:
 
 
 def _text(raw, most: int = MAX_TEXT) -> str:
-    return str(raw or "").strip()[:most]
+    return findings.whole(raw, most)
+
+
+def _sources(raw) -> list[dict]:
+    """The sources, each with the parts of the guide it backs up, if it says."""
+    parts = {}
+    for item in raw if isinstance(raw, list) else []:
+        if isinstance(item, dict) and isinstance(item.get("parts"), list):
+            named = [key for key, _label in SECTIONS if key in item["parts"]]
+            parts[str(item.get("url", "")).strip()] = named
+    return [
+        {**s, "parts": parts[s["url"]]} if s["url"] in parts else s
+        for s in findings.clean_sources(raw, MAX_SOURCES)
+    ]
+
+
+def unbacked(guide: PlaceGuide) -> set[str]:
+    """The parts no source backs up. Nothing for a guide written before the
+    sources said which part they are for."""
+    said = [s["parts"] for s in guide.sources if "parts" in s]
+    if not said:
+        return set()
+    return {key for key in guide.sections if not any(key in parts for parts in said)}
 
 
 def clean(data: dict) -> dict | None:
@@ -259,7 +292,7 @@ def clean(data: dict) -> dict | None:
     little text, or no source."""
     sections = {key: _text(data.get(key)) for key, _label in SECTIONS}
     sections = {k: v for k, v in sections.items() if len(v) >= 80}
-    sources = findings.clean_sources(data.get("sources"))
+    sources = _sources(data.get("sources"))
     if len(sections) < 4 or not sources:
         return None
     phrases = []
@@ -349,8 +382,12 @@ def request(user, stay) -> GuideRequest:
     _settle(user)
     if GuideRequest.objects.filter(user=user, status=GuideRequest.Status.WORKING).exists():
         raise GuideError(_("Another guide is still being written. Try again in a minute."))
+    try:
+        run = agent.book(user, AgentRun.Purpose.GUIDE)
+    except agent.AgentError as e:
+        raise GuideError(str(e)) from None
     row = GuideRequest.objects.create(
-        user=user, country=country, city=city, season=season, language=language
+        user=user, country=country, city=city, season=season, language=language, run=run
     )
     launch(row.pk)
     return row
@@ -382,8 +419,7 @@ def write(pk: int) -> GuideRequest:
 
 
 def _write(row: GuideRequest) -> GuideRequest:
-    run = agent.start(row.user, AgentRun.Purpose.GUIDE)
-    row.run = run
+    row.run = run = row.run or agent.start(row.user, AgentRun.Purpose.GUIDE)
     row.save(update_fields=["run"])
     try:
         data = agent.call(prompt_for(row), run, system=SYSTEM, tool=GUIDE_TOOL)
@@ -413,13 +449,19 @@ def _write(row: GuideRequest) -> GuideRequest:
 
 
 def guide_dict(guide: PlaceGuide) -> dict:
+    general = unbacked(guide)
     return {
         "city": guide.city,
         "country": countries.name(guide.country),
         "season": str(SEASONS.get(guide.season, guide.season)),
         "language": guide.language,
         "sections": [
-            {"key": key, "title": str(label), "text": guide.sections[key]}
+            {
+                "key": key,
+                "title": str(label),
+                "text": guide.sections[key],
+                "general": key in general,  # no source: what is generally known
+            }
             for key, label in SECTIONS
             if guide.sections.get(key)
         ],

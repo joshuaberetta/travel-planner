@@ -4,7 +4,7 @@ and ideas from a sentence.
 Research: Claude, with web search, looks into one adventure and records when
 to go, what it costs, who runs or rents what, the paperwork and the risks,
 with sources. Asked for on the adventure's page (or when one is added, for
-people who turned research on), done by the next hourly `run_agent`.
+people who turned research on), done at once in the background, or by the next hourly `run_agent`.
 
 Ideas: someone writes what they are dreaming about ("a motorbike trip
 somewhere, two weeks, $3,000") and gets a few options to add to their list.
@@ -23,6 +23,8 @@ from datetime import timedelta
 
 import anthropic
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -46,7 +48,10 @@ Use web search. Read several independent sources: official tourism and governmen
 pages, operators' own sites, recent trip reports. Then call record_adventure once.
 
 Rules:
-- Write in your own words; never copy sentences from a source. List the sources you used.
+- Write in your own words; never copy sentences from a source. List the sources you used, \
+with their addresses exactly as the search returned them.
+- Keep to these lengths, in whole sentences: summary 2,000 characters, season 800, \
+cost_note 600, paperwork 1,200, risks 1,200, a contact's note 300, a step 240.
 - best_months: the months (1-12) that suit this trip, for the weather, roads, passes, \
 seasons or crowds. season: one or two sentences on why, and what the other months are like.
 - days_min and days_max: how long people usually take for it. 0 if you can't tell.
@@ -119,8 +124,8 @@ each idea afterwards, with sources.
 - title: how they'd write it on a list, e.g. "Motorbike through the Atlas and the Sahara".
 - place: the country or region, in English, as one name a map search would find \
 ("Morocco", "Ladakh"). country: its ISO 3166-1 alpha-2 code, or "" if it spans several.
-- why: two or three sentences on why it fits what they asked, including the budget and \
-time if they gave them. Be honest when it is a stretch.
+- why: two or three sentences, under 700 characters, on why it fits what they asked, \
+including the budget and time if they gave them. Be honest when it is a stretch.
 - months: the months (1-12) that suit it. days: a sensible length within the time they have.
 - budget: one short line, rough, in the currency they used, e.g. "about $2,500 without flights".
 - reply: one or two friendly sentences introducing the options, or asking the one \
@@ -204,14 +209,14 @@ def _int(raw, most: int) -> int:
 
 
 def _text(raw, most: int) -> str:
-    return str(raw or "").strip()[:most]
+    return findings.whole(raw, most)
 
 
 def clean(data: dict) -> dict:
     """What came back, checked: only http(s) links, sane numbers, capped
     lengths. Raises ResearchError when there is nothing usable."""
     sources = findings.clean_sources(data.get("sources"))
-    summary = _text(data.get("summary"), 2000)
+    summary = _text(data.get("summary"), 3000)
     if len(summary) < 40 or not sources:
         raise ResearchError("Nothing usable came back (no summary or no sources).")
     contacts = []
@@ -222,7 +227,7 @@ def clean(data: dict) -> dict:
                 {
                     "name": _text(c.get("name"), 120),
                     "kind": c.get("kind") if c.get("kind") in KINDS else "other",
-                    "note": _text(c.get("note"), 300),
+                    "note": _text(c.get("note"), 450),
                     "url": link[0]["url"],
                 }
             )
@@ -233,49 +238,54 @@ def clean(data: dict) -> dict:
     return {
         "summary": summary,
         "best_months": _months(data.get("best_months")),
-        "season": _text(data.get("season"), 800),
+        "season": _text(data.get("season"), 1200),
         "days_min": min(days_min, days_max) if days_min and days_max else days_min or days_max,
         "days_max": max(days_min, days_max),
         "cost_low": min(low, high) if low and high else low or high,
         "cost_high": max(low, high),
         "cost_currency": currency if len(currency) == 3 and currency.isalpha() else "",
-        "cost_note": _text(data.get("cost_note"), 600),
+        "cost_note": _text(data.get("cost_note"), 900),
         "contacts": contacts[:6],
-        "steps": [_text(s, 240) for s in steps if _text(s, 240)][:6],
-        "paperwork": _text(data.get("paperwork"), 1200),
-        "risks": _text(data.get("risks"), 1200),
+        "steps": [_text(s, 360) for s in steps if _text(s, 360)][:6],
+        "paperwork": _text(data.get("paperwork"), 1800),
+        "risks": _text(data.get("risks"), 1800),
         "sources": sources,
     }
 
 
 def request(user, adventure: Adventure) -> AdventureResearch:
-    """Ask for research on your own adventure; the next run does it."""
+    """Ask for research on your own adventure. It starts at once in the
+    background; run_agent does what got lost or had to wait."""
     if adventure.owner_id != user.pk:
         raise ResearchError(_("Only the person whose adventure it is can ask for research."))
     reason = blocked(user)
     if reason:
         raise ResearchError(reason)
     row, _created = AdventureResearch.objects.get_or_create(adventure=adventure)
-    busy = row.requested_at and row.requested_at > timezone.now() - STALE
     row.requested_at = timezone.now()
     row.error = ""
     row.save(update_fields=["requested_at", "error"])
-    if wall.is_test(user) and not busy:
-        launch_research(row.pk)  # the hourly job leaves the test accounts out
+    if not _going(row):
+        launch_research(user.pk)
     return row
 
 
+def _going(row: AdventureResearch) -> bool:
+    """Whether it is being researched now."""
+    run = row.run
+    return bool(run and run.finished is None and not jobs.gone(run.process))
+
+
 def launch_research(pk: int) -> None:
-    """Research one adventure now, in the background: for a test account."""
+    """Do a person's waiting research now, in the background."""
 
     def work():
-        row = AdventureResearch.objects.select_related(
-            "adventure__place", "adventure__owner__profile"
-        ).get(pk=pk)
-        with wall.background(row.adventure.owner):
-            research(row)
+        user = get_user_model().objects.select_related("profile", "person").get(pk=pk)
+        with wall.background(user):
+            run_waiting(user)
 
-    jobs.launch(f"adventure-{pk}", work)
+    # After the adventure and the ask are really there for another thread.
+    transaction.on_commit(lambda: jobs.launch(f"adventures-{pk}", work))
 
 
 def request_if_wanted(user, adventure: Adventure) -> bool:
@@ -290,7 +300,7 @@ def request_if_wanted(user, adventure: Adventure) -> bool:
 def waiting(user):
     return (
         AdventureResearch.objects.filter(adventure__owner=user, requested_at__isnull=False)
-        .select_related("adventure", "adventure__place", "adventure__owner")
+        .select_related("adventure", "adventure__place", "adventure__owner", "run")
         .order_by("requested_at")
     )
 
@@ -317,11 +327,26 @@ def prompt_for(adventure: Adventure) -> str:
     return "\n".join(lines)
 
 
+def _claim(row: AdventureResearch) -> bool:
+    """Take one piece of waiting research, unless another process has it or
+    there is no room for it in the limits now."""
+    with transaction.atomic():
+        now = AdventureResearch.objects.select_for_update().filter(pk=row.pk).first()
+        if now is None or now.requested_at is None or _going(now):
+            return False
+        try:
+            row.run = agent.book(row.adventure.owner, AgentRun.Purpose.ADVENTURE)
+        except agent.AgentError:
+            return False
+        row.save(update_fields=["run"])
+        return True
+
+
 def research(row: AdventureResearch) -> AgentRun:
     """Research one adventure and store what came back. Always returns the
     logged run; a failure is kept on the row for its owner to see."""
     adventure = row.adventure
-    run = agent.start(adventure.owner, AgentRun.Purpose.ADVENTURE)
+    run = row.run
     row.requested_at = None
     try:
         data = agent.call(prompt_for(adventure), run, system=RESEARCH_SYSTEM, tool=RESEARCH_TOOL)
@@ -338,13 +363,14 @@ def research(row: AdventureResearch) -> AgentRun:
 
 
 def run_waiting(user) -> list[AgentRun]:
-    """What run_agent calls: the person's waiting research, a few at a time,
-    stopping when their budget does."""
+    """The person's waiting research, a few at a time, stopping when their
+    budget does. Each is taken first: the hourly run_agent comes by too."""
     runs = []
     for row in waiting(user)[:PER_PASS]:
         if blocked(user):
             break
-        runs.append(research(row))
+        if _claim(row):
+            runs.append(research(row))
     return runs
 
 
@@ -403,7 +429,11 @@ def ask(user, text: str) -> IdeaRequest:
         raise ResearchError(reason)
     if thread(user).filter(status=IdeaRequest.Status.PENDING).exists():
         raise ResearchError(_("Still thinking about your last one. Give it a moment."))
-    idea = IdeaRequest.objects.create(user=user, text=text)
+    try:
+        run = agent.book(user, AgentRun.Purpose.IDEAS)
+    except agent.AgentError as e:
+        raise ResearchError(str(e)) from None
+    idea = IdeaRequest.objects.create(user=user, text=text, run=run)
     launch(idea.pk)
     return idea
 
@@ -441,7 +471,7 @@ def clean_options(raw) -> list[dict]:
                 "title": title,
                 "place": _text(o.get("place"), 120),
                 "country": country if agent.COUNTRY.match(country) else "",
-                "why": _text(o.get("why"), 700),
+                "why": _text(o.get("why"), 1050),
                 "months": _months(o.get("months")),
                 "days": _int(o.get("days"), 730),
                 "budget": _text(o.get("budget"), 160),
@@ -460,8 +490,7 @@ def answer(pk: int) -> IdeaRequest | None:
 
 def _answer(idea: IdeaRequest) -> IdeaRequest:
     user = idea.user
-    run = agent.start(user, AgentRun.Purpose.IDEAS)
-    idea.run = run
+    idea.run = run = idea.run or agent.start(user, AgentRun.Purpose.IDEAS)
     idea.save(update_fields=["run"])
     have = "; ".join(a.title for a in bucket.mine(user)[:30])
     earlier = _earlier(idea)
@@ -483,7 +512,7 @@ def _answer(idea: IdeaRequest) -> IdeaRequest:
             search=False,
             effort=settings.AGENT_IDEAS_EFFORT,
         )
-        idea.reply = _text(data.get("reply"), 800)
+        idea.reply = _text(data.get("reply"), 1200)
         idea.options = clean_options(data.get("options"))
         idea.status = IdeaRequest.Status.OK
         run.status = AgentRun.Status.OK

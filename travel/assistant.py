@@ -561,7 +561,7 @@ def _content(user, turn):
 
 
 def _spent(run) -> Decimal:
-    return agent._cost(run.model, run)
+    return agent.cost(run)
 
 
 def converse(

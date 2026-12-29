@@ -376,9 +376,7 @@ def _plan(request, adventure):
 
 def _research(request, adventure):
     bucket_research.request(request.user, adventure)
-    messages.success(
-        request, _("Asked for research. It runs within the hour and shows up on this page.")
-    )
+    messages.success(request, _("Research has started. It shows up here in a few minutes."))
 
 
 def _use_research(request, adventure):

@@ -110,7 +110,7 @@ class LostTests(Base):
         self.assertEqual(turn["error"], "Vagemo restarted while I was working. Ask again.")
         lost.run.refresh_from_db()
         self.assertIsNotNone(lost.run.finished)
-        self.assertEqual(lost.run.cost_usd, Decimal("0.0400"))  # its tokens, priced
+        self.assertEqual(lost.run.cost_usd, Decimal("0.0500"))  # what was written down
         alive.refresh_from_db()
         self.assertEqual(alive.status, "working")
         self.assertIsNone(AgentRun.objects.get(pk=alive.run_id).finished)

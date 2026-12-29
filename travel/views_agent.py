@@ -23,7 +23,6 @@ from . import (
     pagedata_decide,
     pagedata_group,
     stayprefs,
-    wall,
 )
 from .dates import write
 from .forms import OwnStepForm, TravelDetailsForm
@@ -103,7 +102,6 @@ def _run_row(r) -> dict:
         "ok": r.status == "ok",
         "findings": r.findings,
         "briefs": r.briefs,
-        "cost": f"{r.cost_usd:.2f}",
         "error": r.error[:120],
     }
 
@@ -129,8 +127,7 @@ def _details_page(request, form):
             "agent_on": agent.configured(),
             "has_agent": billing.has_feature(user, "agent"),
             "research_on": user.profile.agent_research,
-            "spent": f"{agent.spent_this_month(user):.2f}",
-            "budget": f"{agent.monthly_budget(user):.2f}",
+            "used": agent.usage(user)["percent"],  # a share, never money
             "matters": pagedata_decide.standing_card(user),
         },
         title=_("Travel details"),
@@ -204,16 +201,16 @@ def research_now(request):
         messages.error(request, reason)
     elif not agent.upcoming(request.user):
         messages.info(request, _("Nothing to research: add an upcoming stay first."))
-    elif wall.is_test(request.user):  # the hourly job leaves them out
-        if not agent.running(request.user):
-            agent.launch(request.user.pk)
+    elif agent.running(request.user):
+        messages.info(request, _("Research on your trips is already going on."))
+    elif reason := agent.busy(request.user):
+        messages.info(request, reason)
+    else:
+        # Kept until it starts, so that the hourly job does it if it gets lost.
+        Profile.objects.filter(user=request.user).update(agent_requested=True)
+        agent.launch(request.user.pk)
         messages.success(
             request, _("Research has started. In a few minutes, findings go on your list.")
-        )
-    else:
-        Profile.objects.filter(user=request.user).update(agent_requested=True)
-        messages.success(
-            request, _("Asked for research. It runs within the hour; findings go on your list.")
         )
     return redirect("travel:todo_details")
 
