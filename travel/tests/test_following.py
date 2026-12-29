@@ -1,16 +1,20 @@
 """One set of rules for following: the same cases through every way of asking.
 The outcome is the same whichever way it comes in."""
 
+from datetime import timedelta
+
 from django.contrib.messages import get_messages
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from travel import follow_link, following, invites
-from travel.models import Follow, Invite
+from travel.models import Follow, FollowAsk, Invite
 from travel.models_group import Block
 
 from .factories import follow
+from .pages import props
 from .test_wall import mcp_call, person
 
 ASKED = "wants to follow your travel plans"
@@ -197,3 +201,108 @@ class AnsweringTests(TestCase):
                 act(self.sam, "end", f)
                 self.assertFalse(Follow.objects.exists())
                 self.assertEqual(len(mail.outbox), 1)
+
+
+@override_settings(SIGNUP_MODE="invite")
+class SameLookTests(TestCase):
+    """What the People page and the connector show after asking says nothing of
+    whether the name or address reached an account."""
+
+    def setUp(self):
+        self.sam, self.jody, self.ana = person("sam"), person("jody"), person("ana")
+        Block.objects.create(blocker=self.ana, blocked=self.sam)
+        self.asked = [
+            "jody", self.jody.email, "@ana", self.ana.email, "nobody-here", "nobody@example.com",
+        ]  # fmt: skip
+        self.client.force_login(self.sam)
+
+    def ask_all(self):
+        for who in self.asked:
+            self.client.post(reverse("travel:follow_request"), {"who": who})
+
+    def page(self):
+        return props(self.client, "/people/")
+
+    def test_only_what_was_typed(self):
+        self.ask_all()
+        page = self.page()
+        self.assertEqual([p["name"] for p in page["pending"]], self.asked)
+        self.assertEqual({len(p) for p in page["pending"]}, {3})
+        self.assertEqual({p["url"].split("/")[2] for p in page["pending"]}, {"asks"})
+        self.assertEqual((page["invites"], page["following"], page["blocked"]), ([], [], []))
+        listed = mcp_call(self.sam, "list_follows")["structuredContent"]
+        self.assertEqual([a["asked_for"] for a in listed["you_asked_to_follow"]], self.asked)
+        self.assertEqual((listed["you_follow"], listed["invites_sent"]), ([], []))
+        from travel.account_data import export
+
+        data = export(self.sam)
+        self.assertEqual((data["following"], data["invites_sent"]), ([], []))
+        self.assertEqual([a["typed"] for a in data["asked_to_follow"]], self.asked)
+
+    def test_the_follow_behind_it_cannot_be_looked_up(self):
+        self.ask_all()
+        pk = Follow.objects.get().pk
+        self.assertEqual(self.client.post(f"/people/follows/{pk}/remove/").status_code, 404)
+        self.assertEqual(self.client.post(f"/people/block/{self.jody.pk}/").status_code, 404)
+        for tool in ("remove_follow", "block_person"):
+            said = str(mcp_call(self.sam, tool, follow_id=pk, dry_run=True))
+            self.assertIn("No follow with that", said)
+        self.assertTrue(Follow.objects.exists())
+
+    def test_each_can_be_cancelled(self):
+        self.ask_all()
+        self.assertTrue(Follow.objects.exists() and Invite.objects.exists())
+        answers = set()
+        for row in self.page()["pending"]:
+            r = self.client.post(row["url"])
+            answers.add((r.status_code, *self_said(r)))
+        self.assertEqual(len(answers), 1)
+        self.assertEqual(self.page()["pending"], [])
+        self.assertFalse(Follow.objects.exists() or Invite.objects.exists())
+        # By the connector too, and only their own.
+        self.client.post(reverse("travel:follow_request"), {"who": "jody"})
+        pk = FollowAsk.objects.get().pk
+        self.assertIn("No request", str(mcp_call(self.ana, "remove_follow", request_id=pk)))
+        mcp_call(self.sam, "remove_follow", request_id=pk)
+        self.assertFalse(Follow.objects.exists())
+
+    def test_declined_looks_the_same_and_all_go_together(self):
+        self.ask_all()
+        following.end(self.jody, Follow.objects.get().pk)
+        self.assertEqual([p["name"] for p in self.page()["pending"]], self.asked)
+        FollowAsk.objects.update(created=timezone.now() - timedelta(days=15))
+        self.assertEqual(self.page()["pending"], [])
+
+    def test_an_old_request_still_open_does_not_get_a_name(self):
+        self.ask_all()
+        FollowAsk.objects.update(created=timezone.now() - timedelta(days=15))
+        self.assertTrue(Follow.objects.exists())
+        self.assertEqual(self.page()["pending"], [])
+        # The other person can still answer.
+        following.approve(self.jody, Follow.objects.get().pk, "busy")
+        self.assertEqual([f["person"]["name"] for f in self.page()["following"]], ["jody"])
+
+    def test_let_in_the_line_gives_way_to_the_name(self):
+        self.client.post(reverse("travel:follow_request"), {"who": "jody"})
+        following.approve(self.jody, Follow.objects.get().pk, "busy")
+        page = self.page()
+        self.assertEqual(page["pending"], [])
+        self.assertEqual(len(page["following"]), 1)
+
+    def test_asking_twice_is_one_line(self):
+        self.ask_all()
+        self.ask_all()
+        self.assertEqual([p["name"] for p in self.page()["pending"]], self.asked)
+        self.assertEqual(Follow.objects.count(), 1)
+
+    def test_a_name_known_when_asking_is_shown(self):
+        follow(self.jody, self.sam)
+        self.client.post(f"/people/follow-back/{self.jody.pk}/")
+        [row] = self.page()["pending"]
+        self.assertEqual(row["name"], "jody")
+        self.client.post(row["url"])
+        self.assertEqual(self.page()["pending"], [])
+
+
+def self_said(response):
+    return [str(m) for m in get_messages(response.wsgi_request)][-1:]

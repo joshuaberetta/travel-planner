@@ -18,7 +18,7 @@ interface FollowRow {
 interface Contact extends PersonRef { url: string; stays: number; based: string; linked: string; add_stay_url: string; edit_url: string; known_url: string; delete_url: string }
 interface Props {
   requests: FollowRow[]; followers: FollowRow[]; following: FollowRow[];
-  pending: { id: number; name: string; url: string }[];
+  pending: { id: string; name: string; url: string }[];
   invites: { id: number; email: string; sent: string; url: string }[];
   invites_enabled: boolean; link: string; only_me?: number;
   levels: [string, string][];

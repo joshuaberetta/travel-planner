@@ -12,16 +12,19 @@ answer as for a request that was sent.
 """
 
 import re
+from datetime import timedelta
 
 from allauth.account.models import EmailAddress
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from . import billing, invites, notify, wall
-from .models import Follow, FollowLevel
+from .models import Follow, FollowAsk, FollowLevel
 from .models_group import Block
 from .services import NotFound
 
@@ -90,7 +93,9 @@ def _check(user, other) -> None:
 def ask(user, who: str, site=notify.Site, dry_run: bool = False) -> Follow | None:
     """Ask to follow someone by username or email address. An address nobody
     has gets an invitation instead, where those are on. None when nobody was
-    asked: the answer to the person is the same either way."""
+    asked: the answer to the person is the same either way, and so is the
+    line they get in their list (`waiting`)."""
+    typed = str(who or "").strip()
     who = _name(who)
     target = find_user(who)
     if target is None and not _could_be_someone(who):
@@ -99,12 +104,58 @@ def ask(user, who: str, site=notify.Site, dry_run: bool = False) -> Follow | Non
     if dry_run:
         return None
     if target is not None:
-        return ask_account(user, target, site)
+        follow = ask_account(user, target, site)
+        if follow is None or follow.status == Follow.Status.REQUESTED:
+            _note(user, typed, follow=follow)
+        return follow
+    invite = None
     if "@" in who:
         invite, token = invites.create(user, who)
         if invite is not None:
             notify.invite(invite, token, site)
+        else:
+            invite = invites.waiting_for(user, who)
+    _note(user, typed, invite=invite)
     return None
+
+
+def _note(user, typed: str, follow=None, invite=None) -> None:
+    FollowAsk.objects.update_or_create(
+        user=user,
+        typed=typed[:254],
+        defaults={"follow": follow, "invite": invite, "created": timezone.now()},
+    )
+
+
+def waiting(user):
+    """What the user asked for and has no answer to, in their own words. A
+    line goes when they are let in or cancel, and otherwise after the days an
+    invitation lasts, whatever came of it: one that stayed longer, or went
+    when the other person declined, would say there is an account."""
+    since = timezone.now() - timedelta(days=settings.INVITE_DAYS)
+    return FollowAsk.objects.filter(user=user, created__gte=since)
+
+
+def named_requests(user):
+    """The user's own requests to people whose name they knew when asking (by
+    a follow link, or following back)."""
+    return Follow.objects.filter(
+        follower=user, status=Follow.Status.REQUESTED, asks=None
+    ).select_related("followed__person")
+
+
+@transaction.atomic
+def cancel(user, pk) -> FollowAsk:
+    """Take back what was asked for, whatever it led to. Nobody is told."""
+    ask = FollowAsk.objects.filter(user=user, pk=pk).first()
+    if ask is None:
+        raise NotFound("No such request")
+    if ask.invite_id and ask.invite.accepted_at is None:
+        ask.invite.delete()
+    if ask.follow_id and ask.follow.status == Follow.Status.REQUESTED:
+        ask.follow.delete()
+    ask.delete()
+    return ask
 
 
 def _could_be_someone(who: str) -> bool:
@@ -157,6 +208,7 @@ def approve(user, pk, level: str, site=notify.Site) -> Follow:
     follow.status = Follow.Status.APPROVED
     follow.approved_at = timezone.now()
     follow.save()
+    follow.asks.all().delete()  # they are told, and see the name from here on
     notify.follow_approved(follow, site)
     return follow
 
@@ -171,10 +223,17 @@ def set_level(user, pk, level: str) -> Follow:
     return follow
 
 
+def _unanswered(user) -> Q:
+    asked = FollowAsk.objects.filter(user=user, follow__isnull=False).values("follow_id")
+    return Q(follower=user, status=Follow.Status.REQUESTED, pk__in=asked)
+
+
 def between(user, pk) -> Follow:
-    """A follow this user is on either side of."""
+    """A follow this user is on either side of. A request they made by typing
+    a name or address reads as not there: it is in `waiting`, in their words."""
     follow = (
         Follow.objects.filter(Q(follower=user) | Q(followed=user), pk=pk)
+        .exclude(_unanswered(user))
         .select_related("follower__person", "followed__person")
         .first()
     )
@@ -190,6 +249,7 @@ def partner(user, user_id):
         Follow.objects.filter(
             Q(follower=user, followed_id=user_id) | Q(followed=user, follower_id=user_id)
         )
+        .exclude(_unanswered(user))
         .select_related("follower__person", "followed__person")
         .first()
     )
@@ -201,10 +261,10 @@ def partner(user, user_id):
 def part(user, other) -> None:
     """End every follow and request between two people, both ways. A follower
     leaves the other's sharing groups with it."""
-    for pk in Follow.objects.filter(
+    for follow in Follow.objects.filter(
         Q(follower=user, followed=other) | Q(follower=other, followed=user)
-    ).values_list("pk", flat=True):
-        end(user, pk)
+    ):
+        follow.delete()
 
 
 def end(user, pk) -> Follow:

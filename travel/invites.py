@@ -60,6 +60,11 @@ def create(inviter, email, contact=None) -> tuple[Invite | None, str | None]:
     return invite, token
 
 
+def waiting_for(inviter, email) -> Invite | None:
+    """The invite of theirs already waiting for this address."""
+    return pending(Invite.objects.filter(inviter=inviter, email=email.strip().lower())).first()
+
+
 def find(token: str) -> Invite | None:
     if not invites_enabled():
         return None
@@ -110,5 +115,6 @@ def accept(invite: Invite, user, site=notify.Site) -> Follow | None:
     except following.CantFollow:  # the inviter's plan has no room for one more
         return None
     if follow is not None:
+        invite.asks.update(follow=follow)
         notify.invite_accepted(invite, user, site)
     return follow

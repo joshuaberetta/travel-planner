@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from travel import invites
-from travel.models import Follow, Invite
+from travel.models import Follow, FollowAsk, Invite
 
 from .factories import make_user
 from .pages import props
@@ -153,13 +153,17 @@ class InviteTests(TestCase):
     def test_cancel_invite(self):
         link = self.invite()
         invite = Invite.objects.get()
-        self.assertContains(self.client.get(reverse("travel:people")), "lian@example.com")
+        ask = FollowAsk.objects.get()
+        self.assertContains(self.client.get(reverse("travel:people")), ask.typed)
+        # By the invite itself it isn't there: that would say who has an account.
+        own = self.client.post(reverse("travel:invite_cancel", args=[invite.pk]))
+        self.assertEqual(own.status_code, 404)
         other = make_user("eve")
         self.client.force_login(other)
-        resp = self.client.post(reverse("travel:invite_cancel", args=[invite.pk]))
+        resp = self.client.post(reverse("travel:follow_ask_cancel", args=[ask.pk]))
         self.assertEqual(resp.status_code, 404)
         self.client.force_login(self.jody)
-        self.client.post(reverse("travel:invite_cancel", args=[invite.pk]))
+        self.client.post(reverse("travel:follow_ask_cancel", args=[ask.pk]))
         self.assertFalse(Invite.objects.exists())
         self.client.logout()
         self.assertEqual(self.client.get(link).status_code, 404)
