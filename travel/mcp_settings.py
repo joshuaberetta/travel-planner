@@ -387,6 +387,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope="read",
         run=_get,
+        read_only=True,
     ),
     Tool(
         name="update_settings",
@@ -417,5 +418,6 @@ TOOLS = [
         run=_update,
         read_only=False,
         idempotent=True,
+        destructive=True,
     ),
 ]

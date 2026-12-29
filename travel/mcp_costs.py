@@ -606,6 +606,7 @@ TOOLS = [
         input_schema=_schema({"code": TRIP}, ("code",)),
         scope=BUDGET,
         run=_get,
+        read_only=True,
     ),
     Tool(
         name="save_group_cost",
@@ -707,6 +708,7 @@ TOOLS = [
         scope=BUDGET,
         read_only=False,
         run=_save,
+        destructive=True,
     ),
     Tool(
         name="delete_group_cost",
@@ -740,6 +742,7 @@ TOOLS = [
         scope=BUDGET,
         read_only=False,
         run=_set_currency,
+        destructive=True,
     ),
     Tool(
         name="restore_group_cost",
@@ -792,6 +795,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope=BUDGET,
         run=_list_pots,
+        read_only=True,
     ),
     Tool(
         name="get_pot",
@@ -813,6 +817,7 @@ TOOLS = [
         ),
         scope=BUDGET,
         run=_get_pot,
+        read_only=True,
     ),
     Tool(
         name="create_pot",
@@ -838,6 +843,7 @@ TOOLS = [
         scope=BUDGET,
         read_only=False,
         run=_create_pot,
+        destructive=True,
     ),
     Tool(
         name="save_pot_label",
@@ -861,6 +867,7 @@ TOOLS = [
         scope=BUDGET,
         read_only=False,
         run=_save_label,
+        destructive=True,
     ),
     Tool(
         name="move_costs_to_pot",
@@ -877,5 +884,6 @@ TOOLS = [
         scope=BUDGET,
         read_only=False,
         run=_move,
+        destructive=True,
     ),
 ]

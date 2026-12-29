@@ -384,6 +384,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope="read",
         run=_together,
+        read_only=True,
     ),
     Tool(
         name="get_tips",
@@ -397,6 +398,7 @@ TOOLS = [
         input_schema=_schema({"country": TEXT}),
         scope="read",
         run=_get_tips,
+        read_only=True,
     ),
     Tool(
         name="ask_for_tips",
@@ -419,6 +421,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_ask,
+        destructive=True,
     ),
     Tool(
         name="save_tip",
@@ -447,6 +450,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_save_tip,
+        destructive=True,
     ),
     Tool(
         name="remove_tip",
@@ -481,6 +485,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope="read",
         run=_friends_now,
+        read_only=True,
     ),
     Tool(
         name="set_current_city",
@@ -507,6 +512,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_set_city,
+        destructive=True,
     ),
     Tool(
         name="get_travel_notes",
@@ -519,6 +525,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope="read",
         run=_get_notes,
+        read_only=True,
     ),
     Tool(
         name="save_travel_notes",
@@ -542,6 +549,9 @@ TOOLS = [
         ),
         scope="write",
         run=_save_notes,
+        read_only=False,
+        destructive=True,
+        open_world=True,
     ),
     Tool(
         name="say_arrived",
@@ -555,5 +565,8 @@ TOOLS = [
         input_schema=_schema({"city": TEXT, "dry_run": DRY_RUN}),
         scope="write",
         run=_arrived,
+        read_only=False,
+        destructive=True,
+        open_world=True,
     ),
 ]

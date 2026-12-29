@@ -507,6 +507,7 @@ TOOLS = [
         ),
         scope="read",
         run=_list,
+        read_only=True,
     ),
     Tool(
         name="save_adventure",
@@ -539,6 +540,7 @@ TOOLS = [
         read_only=False,
         idempotent=True,
         run=_save,
+        destructive=True,
     ),
     Tool(
         name="save_adventures",
@@ -597,6 +599,8 @@ TOOLS = [
         read_only=False,
         idempotent=True,
         run=_research,
+        destructive=True,
+        open_world=True,
     ),
     Tool(
         name="invite_to_adventure",
@@ -614,6 +618,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_invite,
+        destructive=True,
     ),
     Tool(
         name="answer_adventure",
@@ -636,6 +641,7 @@ TOOLS = [
         read_only=False,
         idempotent=True,
         run=_answer,
+        destructive=True,
     ),
     Tool(
         name="plan_adventure",
@@ -663,5 +669,6 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_plan,
+        destructive=True,
     ),
 ]

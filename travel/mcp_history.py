@@ -251,6 +251,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope="read",
         run=_get,
+        read_only=True,
     ),
     Tool(
         name="get_leaderboard",
@@ -263,6 +264,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope="read",
         run=_leaderboard,
+        read_only=True,
     ),
     Tool(
         name="compare_travel_history",
@@ -275,6 +277,7 @@ TOOLS = [
         input_schema=_schema({"username": {"type": "string"}}, ("username",)),
         scope="read",
         run=_compare,
+        read_only=True,
     ),
     Tool(
         name="add_visited",
@@ -298,6 +301,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_add,
+        destructive=True,
     ),
     Tool(
         name="remove_visited",

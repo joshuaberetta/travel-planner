@@ -440,6 +440,7 @@ TOOLS = [
         read_only=False,
         idempotent=True,
         run=_save_base,
+        destructive=True,
     ),
     Tool(
         name="remove_home_base",
@@ -478,6 +479,7 @@ TOOLS = [
         read_only=False,
         idempotent=True,
         run=_save_notes,
+        destructive=True,
     ),
     Tool(
         name="who_is_along",
@@ -497,6 +499,7 @@ TOOLS = [
         ),
         scope="read",
         run=_along,
+        read_only=True,
     ),
     Tool(
         name="convert_base_stays",

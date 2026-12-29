@@ -217,6 +217,7 @@ TOOLS = [
         ),
         scope="read",
         run=_list,
+        read_only=True,
     ),
     Tool(
         name="add_whats_on",
@@ -267,6 +268,7 @@ TOOLS = [
         read_only=False,
         idempotent=True,
         run=_join,
+        destructive=True,
     ),
     Tool(
         name="remove_whats_on",
@@ -294,5 +296,6 @@ TOOLS = [
         read_only=False,
         idempotent=True,
         run=_likes,
+        destructive=True,
     ),
 ]

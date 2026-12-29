@@ -35,7 +35,7 @@ from .forms import (
 )
 from .geo import haversine_km
 from .known import ORDER, known_people
-from .models import Booking, Change, Event, Expense, KnownPlace, Overlap, Person, Stay, Trip
+from .models import Booking, Change, Event, Expense, KnownPlace, Person, Stay, Trip
 
 log = logging.getLogger(__name__)
 
@@ -967,19 +967,16 @@ def who_is_near(user, lat: float, lng: float, start: date, end: date, radius_km:
 
 
 def list_overlaps(user, include_past: bool = False) -> list[dict]:
-    """Stored overlaps between the user's stays and people they follow,
-    refreshed first, each trimmed to the level the viewer may see."""
-    overlaps.sync(user)
+    """Overlaps between the user's stays and people they follow, worked out
+    now and each trimmed to the level the viewer may see. Stores nothing."""
     highlighted = overlaps.highlighted_stay_ids(user)
     levels = access.grants(user)
     seen = user.profile.overlaps_seen_at
-    rows = Overlap.objects.filter(viewer=user).select_related(
-        "my_stay__place", "their_stay__place", "their_stay__person"
-    )
-    if not include_past:
-        rows = rows.filter(end_date__gte=timezone.localdate())
+    today = timezone.localdate()
     out = []
-    for o in rows.order_by("start_date"):
+    for o in overlaps.current(user):
+        if o.end_date < today and not include_past:
+            continue
         level = access.level_for(user, o.their_stay, levels)
         if level < access.Level.LOCATION:
             continue

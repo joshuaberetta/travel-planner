@@ -403,6 +403,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope=BUDGET,
         run=_list_policies,
+        read_only=True,
     ),
     Tool(
         name="save_policy",
@@ -430,6 +431,7 @@ TOOLS = [
         scope=BUDGET,
         run=_save_policy,
         read_only=False,
+        destructive=True,
     ),
     Tool(
         name="list_claims",
@@ -439,6 +441,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope=BUDGET,
         run=_list_claims,
+        read_only=True,
     ),
     Tool(
         name="get_claim",
@@ -449,6 +452,7 @@ TOOLS = [
         input_schema=_schema({"claim": CLAIM}, ("claim",)),
         scope=BUDGET,
         run=_get_claim,
+        read_only=True,
     ),
     Tool(
         name="save_claim",
@@ -500,6 +504,7 @@ TOOLS = [
         scope=BUDGET,
         run=_save_claim,
         read_only=False,
+        destructive=True,
     ),
     Tool(
         name="claim_missing",
@@ -509,6 +514,7 @@ TOOLS = [
         input_schema=_schema({"claim": CLAIM}, ("claim",)),
         scope=BUDGET,
         run=_missing,
+        read_only=True,
     ),
     Tool(
         name="add_claim_document",
@@ -550,6 +556,7 @@ TOOLS = [
         run=_check_document,
         read_only=False,
         idempotent=True,
+        destructive=True,
     ),
     Tool(
         name="get_claim_document",
@@ -559,6 +566,7 @@ TOOLS = [
         input_schema=_schema({"file_id": FILE}, ("file_id",)),
         scope=BUDGET,
         run=_get_document,
+        read_only=True,
     ),
     Tool(
         name="build_claim_packet",
@@ -576,6 +584,7 @@ TOOLS = [
         ),
         scope=BUDGET,
         run=_packet,
+        read_only=True,
     ),
     Tool(
         name="log_claim_message",
@@ -620,6 +629,7 @@ TOOLS = [
         scope=BUDGET,
         run=_apply_to_expenses,
         read_only=False,
+        destructive=True,
     ),
     Tool(
         name="delete_claim_document",

@@ -512,6 +512,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope="read",
         run=_list_people,
+        read_only=True,
     ),
     Tool(
         name="add_contact",
@@ -566,6 +567,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope="read",
         run=lambda user, arguments, channel="mcp": {"details": _my_details(user)},
+        read_only=True,
     ),
     Tool(
         name="update_my_details",
@@ -622,6 +624,7 @@ TOOLS = [
         run=_update_my_details,
         read_only=False,
         idempotent=True,
+        destructive=True,
     ),
     Tool(
         name="check_plan",
@@ -635,6 +638,7 @@ TOOLS = [
         input_schema=_schema({**WINDOW, "person_id": {"type": "integer"}}),
         scope="read",
         run=_check_plan,
+        read_only=True,
     ),
     Tool(
         name="list_follows",
@@ -647,6 +651,7 @@ TOOLS = [
         input_schema=_schema({}),
         scope="read",
         run=_list_follows,
+        read_only=True,
     ),
     Tool(
         name="follow_someone",
@@ -664,6 +669,8 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_follow_someone,
+        destructive=True,
+        open_world=True,
     ),
     Tool(
         name="set_follower_access",
@@ -686,6 +693,7 @@ TOOLS = [
         scope="write",
         read_only=False,
         run=_set_access,
+        destructive=True,
     ),
     Tool(
         name="remove_follow",
