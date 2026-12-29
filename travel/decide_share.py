@@ -18,7 +18,7 @@ from django.utils.translation import gettext as _
 from . import access, decide, wall
 from .dates import format_dates
 from .geo import distance_km
-from .models import Follow
+from .models import Change, Follow
 from .models_decide import (
     Decision,
     DecisionShare,
@@ -28,6 +28,7 @@ from .models_decide import (
 )
 from .services import NotFound, ServiceError
 
+LOGGED_AS = "preference"  # in the log of changes; the item is the decision
 MAX_GUESTS = 12
 MAX_OPEN_SUGGESTIONS = 5  # per guest, per decision
 
@@ -95,7 +96,9 @@ def share(owner, decision: Decision, people) -> list[DecisionShare]:
 
 
 def _forget(decision: Decision, users) -> None:
-    """What these people said on the decision goes with their access."""
+    """What these people said on the decision goes with their access, and with
+    it what their own log of changes says of its options."""
+    Change.objects.filter(user__in=users, kind=LOGGED_AS, item_id=decision.pk).delete()
     OptionPreference.objects.filter(option__decision=decision, user__in=users).delete()
     OptionSuggestion.objects.filter(
         decision=decision, by__in=users, status=OptionSuggestion.Status.OPEN
@@ -136,25 +139,69 @@ def _shown_options(decision: Decision) -> list[Option]:
 
 
 @transaction.atomic
-def prefer(user, decision: Decision, option_pk, comment: str = "") -> OptionPreference:
+def prefer(
+    user, decision: Decision, option_pk, comment: str = "", channel: str = "web"
+) -> OptionPreference:
     """One preference a person: saying it for another option moves it."""
     for_guest(user, decision.code)
     _open(decision)
     option = next((o for o in _shown_options(decision) if str(o.pk) == str(option_pk)), None)
     if option is None:
         raise NotFound(_("No such option."))
+    before = _said(user, decision)
     OptionPreference.objects.filter(option__decision=decision, user=user).exclude(
         option=option
     ).delete()
     found, _made = OptionPreference.objects.update_or_create(
         option=option, user=user, defaults={"comment": " ".join(str(comment or "").split())[:200]}
     )
+    _log(user, decision, channel, before, option.title)
     return found
 
 
-def unprefer(user, decision: Decision) -> None:
+@transaction.atomic
+def unprefer(user, decision: Decision, channel: str = "web") -> None:
     for_guest(user, decision.code)
-    OptionPreference.objects.filter(option__decision=decision, user=user).delete()
+    held = OptionPreference.objects.filter(option__decision=decision, user=user)
+    before, title = _said(user, decision), held.values_list("option__title", flat=True).first()
+    held.delete()
+    _log(user, decision, channel, before, title or "")
+
+
+def _said(user, decision: Decision) -> dict | None:
+    row = OptionPreference.objects.filter(option__decision=decision, user=user).first()
+    return {"option": row.option_id, "comment": row.comment} if row else None
+
+
+def _log(user, decision: Decision, channel: str, before, label: str) -> None:
+    after = _said(user, decision)
+    if after == before:
+        return
+    action = Change.Action.UPDATE if before and after else None
+    Change.objects.create(
+        user=user,
+        channel=channel[:80],
+        action=action or (Change.Action.CREATE if after else Change.Action.DELETE),
+        kind=LOGGED_AS,
+        item_id=decision.pk,
+        label=label[:300],
+        before=before,
+        after=after,
+    )
+
+
+def undo(user, change: Change, channel: str = "web") -> dict:
+    """Back to what they said before, for services.undo, which has checked
+    that it is their latest change here. Refused like any other when they are
+    no longer asked, or it is decided."""
+    decision = access.shared_decisions(user).filter(pk=change.item_id).first()
+    if decision is None:
+        _fail(_("No such decision."))
+    if change.before is None:
+        unprefer(user, decision, channel)
+    else:
+        prefer(user, decision, change.before["option"], change.before["comment"], channel)
+    return {"undone": change.action, "kind": change.kind, "id": decision.pk}
 
 
 def suggest(user, decision: Decision, title: str, note: str = "") -> OptionSuggestion:

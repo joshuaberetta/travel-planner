@@ -10959,6 +10959,10 @@ msgstr "doit"
 msgid "possible: plans not final"
 msgstr "possible : projets pas encore définitifs"
 
+#: travel/views.py
+msgid "preferred option"
+msgstr "option préférée"
+
 #: travel/seasons.py
 msgid "prices at their highest"
 msgstr "prix au plus haut"

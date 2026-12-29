@@ -558,7 +558,9 @@ KINDS = {
     "expense": _l("expense"),
     "trip": _l("trip"),
     "contact": _l("contact"),
+    "preference": _l("preferred option"),
 }
+UNDOABLE = {*services.LOGGED, "preference"}
 
 
 @login_required
@@ -684,7 +686,7 @@ def profile(request):
                     "undone": bool(c.undone_at),
                     # A base change is listed but can't be put back from here.
                     "undo": ""
-                    if c.undone_at or c.reverts_id or c.kind not in services.LOGGED
+                    if c.undone_at or c.reverts_id or c.kind not in UNDOABLE
                     else url("change_undo", c.pk),
                     "how": _("on the web")
                     if c.channel == "web"

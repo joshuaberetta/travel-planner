@@ -11107,6 +11107,10 @@ msgstr "مستحق عليه"
 msgid "possible: plans not final"
 msgstr "محتمل: الخطط غير نهائية"
 
+#: travel/views.py
+msgid "preferred option"
+msgstr "الخيار المفضّل"
+
 #: travel/seasons.py
 msgid "prices at their highest"
 msgstr "الأسعار في أعلى مستوياتها"
