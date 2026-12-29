@@ -12,21 +12,22 @@ wording for the same check (travel/mcp_money.py).
 
 from datetime import date as Date
 from datetime import timedelta
-from decimal import Decimal, InvalidOperation
 
 from django.utils.translation import gettext as _
 
-from . import dates
+from . import amounts, dates
 from .models import Booking, Expense
 from .models_costs import TripCost
 
 
 def lines(user, amount, currency, day, trip=None, booking=None) -> list[str]:
     """A line for each entry that looks like this one; none if it can't be told."""
+    amount = amounts.read_amount(amount)
+    if amount is None:
+        return []
     try:
-        amount = Decimal(str(amount).replace(",", "."))
         day = day if isinstance(day, Date) else Date.fromisoformat(str(day))
-    except (InvalidOperation, TypeError, ValueError):
+    except (TypeError, ValueError):
         return []
     code = str(currency or "").strip().upper()
     near = (day - timedelta(days=1), day + timedelta(days=1))

@@ -22,6 +22,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from . import billing, group, notify, receipts
+from .amounts import read_amount
 from .language import amount as show
 from .models_costs import MAX_RECEIPTS, TripCost, TripCostShare, TripReceipt
 from .models_group import TripMember
@@ -145,8 +146,6 @@ def _part(value, mode: str) -> Decimal:
     """One person's part. An amount is read as amounts are typed ("1,000" is
     a thousand); shares and percentages stay plain numbers."""
     if mode == Split.AMOUNT and isinstance(value, str) and value.strip():
-        from .budgets import read_amount
-
         read = read_amount(value)
         if read is None:
             raise CostError(_("%(what)s needs a number.") % {"what": _("Each part")})
@@ -212,8 +211,6 @@ def _amount(value) -> Decimal:
     if isinstance(value, str):
         # As people type it in any of the app's languages: "1.500" and
         # "1 500" are fifteen hundred, as on the expense and budget forms.
-        from .budgets import read_amount
-
         read = read_amount(value)
         if read is None:
             raise CostError(_("%(what)s needs a number.") % {"what": _("The amount")})

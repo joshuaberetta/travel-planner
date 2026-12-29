@@ -11,7 +11,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import budgets, money
+from . import amounts, money
 from .currencies import CURRENCIES
 from .models_budget import Loan, LoanRepayment
 from .services import ServiceError
@@ -32,7 +32,7 @@ class State:
 
 
 def _amount(value) -> Decimal:
-    amount = value if isinstance(value, Decimal) else budgets.read_amount(str(value or ""))
+    amount = value if isinstance(value, Decimal) else amounts.read_amount(str(value or ""))
     if amount is None:
         raise LoanError(_("Write the amount as a number, such as 300 or 1,500.50."))
     if amount <= 0:
