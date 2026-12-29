@@ -13,17 +13,16 @@ a web request may.
 
 import json
 import logging
-import threading
 from datetime import timedelta
 from decimal import Decimal
 
 import anthropic
 from django.conf import settings
-from django.db import connection
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _l
 
-from . import agent, assistant_consent, billing, mcp, services, wall
+from . import agent, assistant_consent, billing, jobs, mcp, services, wall
 from .agent_rules import my_stays
 from .models import AgentRun, AssistantChat, AssistantTurn, Change, Trip
 
@@ -77,6 +76,10 @@ How to write: plain text, no Markdown, no headings or tables. Short \
 paragraphs; a list as lines starting with "- ". Give dates like 8 Jan 2027. \
 When an item has a url, put the full url on its own line so it can be opened. \
 Answer in the language the traveller writes in. Be brief."""
+
+
+RESTARTED = _l("Vagemo restarted while I was working. Ask again.")
+TOO_LONG = _l("That took too long and was stopped. Ask again.")
 
 
 class AssistantError(Exception):
@@ -241,16 +244,26 @@ def get_chat(user, pk) -> AssistantChat | None:
 
 def _settle(user) -> None:
     """Mark turns lost to a restart as failed, so the page stops waiting."""
-    lost = AssistantTurn.objects.filter(
-        chat__user=user,
-        status=AssistantTurn.Status.WORKING,
-        started__lt=timezone.now() - STALE,
+    working = AssistantTurn.objects.filter(chat__user=user, status=AssistantTurn.Status.WORKING)
+    for turn, restarted in agent.lost(working, "started", STALE):
+        turn.error = _stopped(turn, RESTARTED if restarted else TOO_LONG)
+        turn.status, turn.finished = AssistantTurn.Status.FAILED, timezone.now()
+        turn.save(update_fields=["error", "status", "finished"])
+
+
+def _stopped(turn, why) -> str:
+    """What to say about an answer that never came: first what it had changed
+    by then, which stays unless the person undoes it."""
+    changes = Change.objects.filter(
+        user_id=turn.chat.user_id, channel=f"{CHANNEL}:{turn.pk}", reverts=None, undone_at=None
     )
-    lost.update(
-        status=AssistantTurn.Status.FAILED,
-        error=_("That took too long and was stopped. Ask again."),
-        finished=timezone.now(),
-    )
+    labels = list(dict.fromkeys(c.label[:60] for c in changes.order_by("pk")))
+    if not labels:
+        return str(why)
+    said = _("I was stopped, but I had already changed %(what)s. Keep it or undo it?") % {
+        "what": ", ".join(labels[:2]) + (f" (+{len(labels) - 2})" if len(labels) > 2 else "")
+    }
+    return f"{said} {why}"[:300]
 
 
 def limits(user) -> tuple[Decimal, int]:
@@ -279,12 +292,11 @@ def send(user, text: str, chat_id=None, context=None) -> AssistantTurn:
     if reason:
         raise AssistantError(reason)
     _settle(user)
-    working = AssistantTurn.objects.filter(chat__user=user, status=AssistantTurn.Status.WORKING)
-    if working.exists():
-        raise AssistantError(_("Still working on your last question."))
     chat = get_chat(user, chat_id)
     if chat_id and chat is None:
         raise AssistantError(_("That conversation is gone. Start a new one."))
+    if chat and chat.turns.filter(status=AssistantTurn.Status.WORKING).exists():
+        raise AssistantError(_("Still working on your last question."))
     if full(chat):
         raise AssistantError(_("This conversation has grown long. Start a new one to go on."))
     kept, _text = _attached(user, context)
@@ -295,14 +307,18 @@ def send(user, text: str, chat_id=None, context=None) -> AssistantTurn:
     return turn
 
 
-def launch(pk: int) -> None:
-    def work():
-        try:
-            answer(pk)
-        finally:
-            connection.close()
+def again(user, turn_id) -> AssistantTurn:
+    """Ask the question of an answer that never came once more."""
+    turn = AssistantTurn.objects.filter(
+        pk=turn_id, chat__in=chats(user), status=AssistantTurn.Status.FAILED
+    ).first()
+    if turn is None:
+        raise AssistantError(_("That question is gone. Write it again."))
+    return send(user, turn.asked, turn.chat_id, turn.context)
 
-    threading.Thread(target=work, name=f"assistant-{pk}", daemon=True).start()
+
+def launch(pk: int) -> None:
+    jobs.launch(f"assistant-{pk}", lambda: answer(pk))
 
 
 def delete_chat(user, pk) -> None:
@@ -406,6 +422,7 @@ def converse(run, messages: list, system: str, tool_list: list, run_tool, limit:
             )
             run.model = response.model or settings.ASSISTANT_MODEL
             agent._add_usage(run, response.usage)
+            agent.progress(run)
             usage = response.usage
             tokens = (
                 (usage.input_tokens or 0)
@@ -461,7 +478,18 @@ def answer(pk: int) -> AssistantTurn:
     """Answer one question in a person's own conversation."""
     turn = AssistantTurn.objects.select_related("chat__user__profile").get(pk=pk)
     with wall.background(turn.chat.user):
-        return _answer(turn)
+        try:
+            return _answer(turn)
+        except Exception:
+            # Never leave the page waiting for an answer that won't come.
+            log.exception("assistant turn=%s failed", turn.pk)
+            if turn.run and turn.run.finished is None:
+                agent.finish(turn.run)
+            wrong = _("Something went wrong. Try again in a minute.")
+            turn.status, turn.finished = AssistantTurn.Status.FAILED, timezone.now()
+            turn.error = _stopped(turn, wrong)
+            turn.save(update_fields=["status", "finished", "error"])
+            return turn
 
 
 def _answer(turn: AssistantTurn) -> AssistantTurn:
@@ -469,6 +497,7 @@ def _answer(turn: AssistantTurn) -> AssistantTurn:
     run = agent.start(user, AgentRun.Purpose.CHAT)
     run.model = settings.ASSISTANT_MODEL
     turn.run = run
+    turn.save(update_fields=["run"])
     channel = f"{CHANNEL}:{turn.pk}"
     messages = list(chat.messages)
     messages.append({"role": "user", "content": _content(user, turn, first=not messages)})
@@ -488,7 +517,8 @@ def _answer(turn: AssistantTurn) -> AssistantTurn:
         chat.messages = messages
     agent.finish(run)
     chat.save()
-    turn.reply, turn.error, turn.used = reply, error[:300], used
+    turn.reply, turn.used = reply, used
+    turn.error = _stopped(turn, error) if error else ""
     turn.status = AssistantTurn.Status.FAILED if error else AssistantTurn.Status.DONE
     turn.finished = timezone.now()
     turn.save()

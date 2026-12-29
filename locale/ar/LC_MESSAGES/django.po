@@ -4269,6 +4269,11 @@ msgstr "توقفت هنا: تطلّب ذلك خطوات كثيرة. اسأل م�
 msgid "I stopped here: this question reached its limit. Ask again to go on."
 msgstr "توقفت هنا: بلغ هذا السؤال حدّه. اسأل مجددًا للمتابعة."
 
+#: travel/assistant.py
+#, python-format
+msgid "I was stopped, but I had already changed %(what)s. Keep it or undo it?"
+msgstr "توقفتُ، لكنني كنت قد غيّرت %(what)s. هل تُبقيه أم تتراجع عنه؟"
+
 #: travel/forms_group.py
 msgid "I've read what members will see"
 msgstr "قرأتُ ما سيراه الأعضاء"
@@ -8355,8 +8360,11 @@ msgstr "لا يمكن تقديم هذا الاقتراح."
 msgid "That proposal is already decided."
 msgstr "حُسم هذا الاقتراح بالفعل."
 
-#: travel/assistant.py travel/decide_research.py travel/group_assistant.py
-#: travel/guides.py
+#: travel/assistant.py
+msgid "That question is gone. Write it again."
+msgstr "لم يعد هذا السؤال موجودًا. اكتبه من جديد."
+
+#: travel/agent.py travel/assistant.py
 msgid "That took too long and was stopped. Ask again."
 msgstr "استغرق ذلك وقتًا طويلًا فأُوقف. اسأل مجددًا."
 
@@ -9618,6 +9626,14 @@ msgstr "أوزبكستان"
 #: travel/wallet.py
 msgid "Vagemo plan"
 msgstr "خطة Vagemo"
+
+#: travel/agent.py
+msgid "Vagemo restarted before this was done. Ask again."
+msgstr "أُعيد تشغيل Vagemo قبل أن يكتمل هذا. اطلبه مجددًا."
+
+#: travel/assistant.py
+msgid "Vagemo restarted while I was working. Ask again."
+msgstr "أُعيد تشغيل Vagemo بينما كنت أعمل. اسأل مجددًا."
 
 #: travel/countries.py
 msgid "Vanuatu"

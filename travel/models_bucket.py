@@ -239,6 +239,9 @@ class IdeaRequest(models.Model):
     reply = models.TextField(blank=True)
     options = models.JSONField(default=list, blank=True)
     added = models.JSONField(default=list, blank=True, help_text="Indexes of options added.")
+    run = models.ForeignKey(
+        "travel.AgentRun", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:

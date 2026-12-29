@@ -1684,6 +1684,8 @@ class AgentRun(models.Model):
         SEASONS = "seasons", _l("Seasons")
 
     purpose = models.CharField(max_length=10, choices=Purpose.choices, default=Purpose.PLAN)
+    # The server process doing it (travel/jobs.py), to tell when it was lost.
+    process = models.CharField(max_length=120, blank=True, default="", db_default="")
 
     class Meta:
         ordering = ["-started"]
@@ -1878,6 +1880,7 @@ from .models_bucket import (  # noqa: E402,F401
     IdeaRequest,
 )
 from .models_guides import DecisionResearch, GuideRequest, PlaceGuide  # noqa: E402, F401
+from .models_jobs import Worker  # noqa: E402, F401
 from .models_push import PushSubscription  # noqa: E402, F401
 from .models_seasons import Destination, SeasonNote  # noqa: E402,F401
 from .models_social import (  # noqa: E402,F401

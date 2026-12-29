@@ -14,15 +14,12 @@ plain arithmetic. A rating without a source is saved as "unknown".
 """
 
 import logging
-import threading
 from datetime import timedelta
 
-from django.db import connection
-from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
-from . import agent, billing, decide, findings, wall
+from . import agent, billing, decide, findings, jobs, wall
 from .models import AgentRun, DecisionResearch
 from .models_decide import Decision, Option, Rating, Weight
 
@@ -121,14 +118,11 @@ def blocked(user, decision: Decision) -> str:
 
 
 def _settle(decision: Decision) -> None:
-    DecisionResearch.objects.filter(
-        decision=decision,
-        status=DecisionResearch.Status.WORKING,
-        created__lt=timezone.now() - STALE,
-    ).update(
-        status=DecisionResearch.Status.FAILED,
-        error=_("That took too long and was stopped. Ask again."),
-    )
+    working = decision.research.filter(status=DecisionResearch.Status.WORKING)
+    for row, restarted in agent.lost(working, "created", STALE):
+        row.status = DecisionResearch.Status.FAILED
+        row.error = agent.RESTARTED if restarted else agent.TOO_LONG
+        row.save(update_fields=["status", "error"])
 
 
 def working(decision: Decision) -> bool:
@@ -157,13 +151,7 @@ def request(user, decision: Decision, priority_ids) -> DecisionResearch:
 
 
 def launch(pk: int) -> None:
-    def work():
-        try:
-            research(pk)
-        finally:
-            connection.close()
-
-    threading.Thread(target=work, name=f"decide-{pk}", daemon=True).start()
+    jobs.launch(f"decide-{pk}", lambda: research(pk))
 
 
 def _where(stay) -> str:
@@ -209,6 +197,7 @@ def _research(row: DecisionResearch) -> DecisionResearch:
     priorities = [p for p in askable(decision) if p.pk in set(row.priorities)]
     run = agent.start(user, AgentRun.Purpose.DECIDE)
     row.run = run
+    row.save(update_fields=["run"])
     try:
         if not options or not priorities:
             raise agent.AgentError("Nothing left to research.")

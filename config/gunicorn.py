@@ -9,6 +9,7 @@ link characters is replaced, and the query is dropped.
 import re
 
 from gunicorn.glogging import Logger
+from gunicorn.workers.sync import SyncWorker
 
 bind = "0.0.0.0:8000"
 workers = 2
@@ -21,6 +22,21 @@ limit_request_fields = 60
 # Recycle workers now and then, so a slow leak never builds up.
 max_requests = 2000
 max_requests_jitter = 200
+
+
+class Worker(SyncWorker):
+    """Before it goes, a worker finishes what it does in the background (an
+    answer, a guide): a few minutes when it is recycled, the graceful timeout
+    when the app stops."""
+
+    def run(self):
+        super().run()
+        from travel import jobs  # here: only once the app is loaded
+
+        jobs.wait(self.notify)
+
+
+worker_class = Worker
 
 _KEY = re.compile(r"[A-Za-z0-9_-]{20,}")
 

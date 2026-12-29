@@ -4149,6 +4149,11 @@ msgstr "Je m'arrête ici : cela demandait trop d'étapes. Reposez la question po
 msgid "I stopped here: this question reached its limit. Ask again to go on."
 msgstr "Je m'arrête ici : cette question a atteint sa limite. Reposez-la pour continuer."
 
+#: travel/assistant.py
+#, python-format
+msgid "I was stopped, but I had already changed %(what)s. Keep it or undo it?"
+msgstr "J’ai été interrompu, mais j’avais déjà modifié %(what)s. Garder ou annuler ?"
+
 #: travel/forms_group.py
 msgid "I've read what members will see"
 msgstr "J’ai lu ce que les membres verront"
@@ -8219,8 +8224,11 @@ msgstr "Cette proposition ne peut pas être faite."
 msgid "That proposal is already decided."
 msgstr "Cette proposition a déjà reçu une réponse."
 
-#: travel/assistant.py travel/decide_research.py travel/group_assistant.py
-#: travel/guides.py
+#: travel/assistant.py
+msgid "That question is gone. Write it again."
+msgstr "Cette question n’est plus là. Écrivez-la de nouveau."
+
+#: travel/agent.py travel/assistant.py
 msgid "That took too long and was stopped. Ask again."
 msgstr "Cela a pris trop de temps et a été arrêté. Reposez la question."
 
@@ -9474,6 +9482,14 @@ msgstr "Ouzbékistan"
 #: travel/wallet.py
 msgid "Vagemo plan"
 msgstr "Projet Vagemo"
+
+#: travel/agent.py
+msgid "Vagemo restarted before this was done. Ask again."
+msgstr "Vagemo a redémarré avant la fin. Refaites la demande."
+
+#: travel/assistant.py
+msgid "Vagemo restarted while I was working. Ask again."
+msgstr "Vagemo a redémarré pendant que je travaillais. Reposez la question."
 
 #: travel/countries.py
 msgid "Vanuatu"

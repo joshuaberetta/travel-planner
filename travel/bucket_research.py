@@ -19,16 +19,14 @@ budget (agent.over_limit).
 """
 
 import logging
-import threading
 from datetime import timedelta
 
 import anthropic
 from django.conf import settings
-from django.db import connection
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import agent, billing, bucket, countries, findings, services, wall
+from . import agent, billing, bucket, countries, findings, jobs, services, wall
 from .dates import write
 from .forms_bucket import AdventureForm
 from .models import AgentRun
@@ -271,16 +269,13 @@ def launch_research(pk: int) -> None:
     """Research one adventure now, in the background: for a test account."""
 
     def work():
-        try:
-            row = AdventureResearch.objects.select_related(
-                "adventure__place", "adventure__owner__profile"
-            ).get(pk=pk)
-            with wall.background(row.adventure.owner):
-                research(row)
-        finally:
-            connection.close()
+        row = AdventureResearch.objects.select_related(
+            "adventure__place", "adventure__owner__profile"
+        ).get(pk=pk)
+        with wall.background(row.adventure.owner):
+            research(row)
 
-    threading.Thread(target=work, name=f"adventure-{pk}", daemon=True).start()
+    jobs.launch(f"adventure-{pk}", work)
 
 
 def request_if_wanted(user, adventure: Adventure) -> bool:
@@ -390,10 +385,10 @@ def for_page(adventure: Adventure, viewer) -> dict | None:
 def thread(user):
     """The person's asks and answers, oldest first; a pending one that never
     got its answer (the server restarted) is marked failed."""
-    cutoff = timezone.now() - STALE
-    IdeaRequest.objects.filter(
-        user=user, status=IdeaRequest.Status.PENDING, created__lt=cutoff
-    ).update(status=IdeaRequest.Status.FAILED)
+    pending = IdeaRequest.objects.filter(user=user, status=IdeaRequest.Status.PENDING)
+    for row, _restarted in agent.lost(pending, "created", STALE):
+        row.status = IdeaRequest.Status.FAILED
+        row.save(update_fields=["status"])
     return IdeaRequest.objects.filter(user=user)
 
 
@@ -418,13 +413,7 @@ def launch(pk: int) -> None:
     A thread, not a queue: an answer lost to a restart is marked failed by
     thread() and costs the person one more click."""
 
-    def work():
-        try:
-            answer(pk)
-        finally:
-            connection.close()
-
-    threading.Thread(target=work, name=f"idea-{pk}", daemon=True).start()
+    jobs.launch(f"idea-{pk}", lambda: answer(pk))
 
 
 def _earlier(idea: IdeaRequest) -> str:
@@ -472,6 +461,8 @@ def answer(pk: int) -> IdeaRequest | None:
 def _answer(idea: IdeaRequest) -> IdeaRequest:
     user = idea.user
     run = agent.start(user, AgentRun.Purpose.IDEAS)
+    idea.run = run
+    idea.save(update_fields=["run"])
     have = "; ".join(a.title for a in bucket.mine(user)[:30])
     earlier = _earlier(idea)
     prompt = "\n".join(
