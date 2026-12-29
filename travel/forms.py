@@ -1054,6 +1054,13 @@ class ExpenseForm(forms.ModelForm):
             profile = getattr(self.user, "profile", None)
             cleaned["charged_currency"] = profile.home_currency if profile else "EUR"
         if cleaned.get("charged") is None:
+            # Typed without its amount: ask for it. One that was there before goes
+            # with the amount taken off.
+            typed = cleaned.get("charged_currency") and "charged_currency" in self.changed_data
+            if typed and "charged" not in self.errors:
+                self.add_error(
+                    "charged", _("Say how much the card was charged, or take the currency off.")
+                )
             cleaned["charged_currency"] = ""
         if cleaned.get("planned") is None and cleaned.get("actual") is None:
             raise forms.ValidationError(_("Give a budget, what it cost, or both."))

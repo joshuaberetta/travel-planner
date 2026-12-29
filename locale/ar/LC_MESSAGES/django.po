@@ -7255,6 +7255,10 @@ msgid "Saved: %(names)s."
 msgstr "تم حفظ: %(names)s."
 
 #: travel/forms.py
+msgid "Say how much the card was charged, or take the currency off."
+msgstr "اذكر المبلغ المخصوم من البطاقة، أو أزل العملة."
+
+#: travel/forms.py
 msgid "Say what it cost first."
 msgstr "اذكر التكلفة أولًا."
 

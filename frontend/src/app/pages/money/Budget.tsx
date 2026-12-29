@@ -1,4 +1,5 @@
 import { Back } from "@/components/bits";
+import { money, readAmount } from "@/components/CostForm";
 import { Form, PostButton } from "@/lib/router";
 import { useState } from "react";
 import { t } from "../../../i18n";
@@ -12,20 +13,6 @@ interface Props {
 }
 
 /** Set a budget in a few seconds: a total, and a line for any category that should have its own. */
-/** An amount as typed, read as the server reads it (budgets.read_amount): "1,500",
- *  "1.500" and "1 500" are fifteen hundred, "1.500,50" and "1,500.50" fifteen hundred and a half. */
-function readAmount(text: string): number {
-  const s = text.replace(/[\s'\u2019]/g, "");
-  if (!/^\d([\d.,]*\d)?$/.test(s)) return 0;
-  const last = Math.max(s.lastIndexOf("."), s.lastIndexOf(","));
-  if (last < 0) return Number(s);
-  const signs = s.replace(/\d/g, "");
-  const cents = s.slice(last + 1), whole = s.slice(0, last).replace(/[.,]/g, "");
-  const both = signs.includes(".") && signs.includes(",");
-  if (!both && (signs.length > 1 || (cents.length === 3 && whole !== "0"))) return Number(whole + cents);
-  return Number(`${whole}.${cents}`);
-}
-
 export default function Budget(p: Props) {
   const [total, setTotal] = useState(p.total);
   const [currency, setCurrency] = useState(p.currency);
@@ -37,8 +24,6 @@ export default function Budget(p: Props) {
   // One of the user's own counts inside its fixed category when that has a line too: not twice.
   const nested = (l: LineData) => { const parent = p.inside?.[l.category.toLowerCase()]; return Boolean(parent) && taken.has(parent!.toLowerCase()); };
   const sum = lines.reduce((a, l) => a + (nested(l) ? 0 : readAmount(l.amount)), 0);
-  const lang = typeof document === "undefined" ? undefined : document.documentElement.lang || undefined;
-  const shown = (n: number) => n.toLocaleString(lang, { maximumFractionDigits: 2 });
   const whole = readAmount(total);
   const rest = whole - sum;
   const copy = (title: string) => {
@@ -89,8 +74,8 @@ export default function Budget(p: Props) {
         {lines.length > 0 && whole > 0 && (
           <p className="muted small">
             {rest >= 0
-              ? t("Everything else: {amount} {currency}.", { amount: shown(rest), currency })
-              : t("The categories add up to {amount} {currency} more than the total.", { amount: shown(-rest), currency })}
+              ? t("Everything else: {amount} {currency}.", { amount: money(rest, currency), currency })
+              : t("The categories add up to {amount} {currency} more than the total.", { amount: money(-rest, currency), currency })}
           </p>
         )}
         {p.copies.length > 0 && (

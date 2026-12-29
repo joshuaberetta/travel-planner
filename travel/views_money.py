@@ -2,7 +2,6 @@
 
 import json
 from datetime import date
-from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -36,6 +35,7 @@ from . import (
 )
 from .currencies import CURRENCIES
 from .dates import write
+from .language import amount_box
 from .models import Booking, Expense, Stay, Trip
 from .models_budget import Bucket, Loan
 from .pages import render_page, url
@@ -1018,7 +1018,7 @@ def loan_edit(request, pk=None):
             "back": url("loan_detail", loan.code) if loan else url("money"),
             "is_new": loan is None,
             "to": loan.to if loan else "",
-            "amount": f"{loan.amount:.2f}".removesuffix(".00") if loan else "",
+            "amount": amount_box(loan.amount, loan.currency) if loan else "",
             "currency": loan.currency if loan else home,
             "date": (loan.date if loan else timezone.localdate()).isoformat(),
             "today": timezone.localdate().isoformat(),
@@ -1096,7 +1096,7 @@ def bucket_edit(request, pk=None):
             "name": bucket.name if bucket else "",
             "period": bucket.period if bucket else Bucket.Period.MONTH,
             "amount": (
-                f"{bucket.amount:.2f}".removesuffix(".00") if bucket and bucket.amount else ""
+                amount_box(bucket.amount, bucket.currency) if bucket and bucket.amount else ""
             ),
             "currency": bucket.currency if bucket else home,
             "closed": bool(bucket and bucket.closed),
@@ -1161,17 +1161,14 @@ def budget(request):
     currency = have[0].currency if have else home
     amount = pagedata.amount
 
-    def plain(value) -> str:
-        return f"{value:.2f}".removesuffix(".00") if value is not None else ""
-
     fixed = [{"value": key, "label": str(label)} for key, label in Expense.Kind.choices]
     own = [{"value": name, "label": name} for name in money.own_categories(user)]
     if trip:
         start = budgets.suggest_trip(user, trip, currency)
-        suggest = {"": plain(start)} if start else {}
+        suggest = {"": start} if start else {}
         hint = _("What you had planned for this trip adds up to %(amount)s %(currency)s.")
     else:
-        suggest = {k: plain(v) for k, v in budgets.suggest_monthly(user, currency).items()}
+        suggest = budgets.suggest_monthly(user, currency)
         hint = _("Your last few months came to about %(amount)s %(currency)s a month.")
     copies = []
     for other in budgets.trips_with(user) if trip else []:
@@ -1182,8 +1179,12 @@ def budget(request):
             {
                 "title": other.title,
                 "currency": theirs[0].currency,
-                "total": next((plain(b.amount) for b in theirs if not b.key), ""),
-                "lines": [{"category": b.key, "amount": plain(b.amount)} for b in theirs if b.key],
+                "total": next((amount_box(b.amount, b.currency) for b in theirs if not b.key), ""),
+                "lines": [
+                    {"category": b.key, "amount": amount_box(b.amount, b.currency)}
+                    for b in theirs
+                    if b.key
+                ],
             }
         )
     return render_page(
@@ -1194,14 +1195,18 @@ def budget(request):
             "month": write(budgets.month_of(), "F"),
             "currency": currency,
             "currencies": sorted(CURRENCIES),
-            "total": next((plain(b.amount) for b in have if not b.key), ""),
-            "lines": [{"category": b.key, "amount": plain(b.amount)} for b in have if b.key],
+            "total": next((amount_box(b.amount, b.currency) for b in have if not b.key), ""),
+            "lines": [
+                {"category": b.key, "amount": amount_box(b.amount, b.currency)}
+                for b in have
+                if b.key
+            ],
             "categories": fixed + own,
             # One of the user's own counts inside its fixed category when that has a line.
             "inside": budgets.parents(user),
-            "suggest": suggest,
+            "suggest": {k: amount_box(v, currency) for k, v in suggest.items() if v is not None},
             "hint": (
-                hint % {"amount": amount(Decimal(suggest[""])), "currency": currency}
+                hint % {"amount": amount(suggest[""]), "currency": currency}
                 if suggest.get("")
                 else ""
             ),

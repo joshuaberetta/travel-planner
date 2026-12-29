@@ -123,6 +123,15 @@ def money_amount(value, currency: str = "") -> str:
     return amount(value, 0 if currency in WHOLE_UNITS else 2)
 
 
+def amount_box(value, currency: str = "") -> str:
+    """A saved sum as a form's box shows it, written as on every other page.
+    A currency without cents still shows any that were saved: none is lost."""
+    if value is None:
+        return ""
+    places = 0 if currency in WHOLE_UNITS and value == int(value) else 2
+    return amount(value, places)
+
+
 def amount(value, places: int = 2) -> str:
     """A number with the reader's separators: 1,234.50 or 1 234,50."""
     text = f"{value:,.{places}f}"

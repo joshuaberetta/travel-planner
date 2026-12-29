@@ -1,3 +1,4 @@
+import { OwedList, type Owed } from "@/components/OwedList";
 import { Pager, type PagerData } from "@/components/Pager";
 import { PageHead } from "@/components/bits";
 import { BudgetCard, MonthLinks, type BudgetData } from "@/components/Budget";
@@ -30,7 +31,7 @@ interface Props {
   owed_back: {
     by: { name: string; total: string }[];
     total: string; paid_back: string; mark_url: string; back: string;
-    items: { id: number; date: string; description: string; amount: string; claimed: boolean; status: string; got?: string; work_for: string; details: string; receipts: number; url: string; edit_url: string }[];
+    items: Owed[];
   };
   balances: { person: string; owes_you: boolean; size: string; items: number; what: string; settle_url: string; edit_url: string }[];
   split_owed?: string; split_owing?: string;
@@ -181,23 +182,7 @@ export default function Money(p: Props) {
           )}
           <Form action={p.owed_back.mark_url} className="form">
             <input type="hidden" name="next" value={p.owed_back.back} />
-            <ul className="owed-list">
-              {p.owed_back.items.map((o) => (
-                <li key={o.id} className="card">
-                  <label className="owed-pick">
-                    <input type="checkbox" name="ids" value={o.id} />
-                    <span>
-                      <b>{o.description}</b> <span className="muted small">{o.date}</span>
-                      {(o.work_for || o.details) && <span className="muted small owed-details">{[o.work_for, o.details].filter(Boolean).join(" · ")}</span>}
-                    </span>
-                  </label>
-                  <span className="amount">{o.amount}{o.got && <span className="muted small owed-details">{t("{amount} is back already", { amount: o.got })}</span>}</span>
-                  <span className={o.claimed ? "pill" : "pill cat-work"}>{o.claimed ? t("Asked for") : t("Not asked for yet")}</span>
-                  <span className={o.receipts ? "muted small" : "small error"}>{o.receipts ? tn("{n} receipt", "{n} receipts", o.receipts) : t("No receipt")}</span>
-                  <a className="small" href={o.url} aria-label={t("Details: {name}", { name: o.description })}>{t("Details")}</a>
-                </li>
-              ))}
-            </ul>
+            <OwedList items={p.owed_back.items} />
             <div className="form-actions wrap">
               <button type="submit" name="status" value="claimed" className="button secondary small">{t("Mark ticked as asked for")}</button>
               <button type="submit" name="status" value="reimbursed" className="button secondary small">{t("Mark ticked as paid back")}</button>

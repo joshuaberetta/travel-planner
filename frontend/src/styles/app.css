@@ -275,11 +275,11 @@ button.link.danger, a.danger { color: var(--danger); }
 .dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; margin-inline-end: 0.35rem; vertical-align: baseline; }
 
 /* Category and status swatches */
-.cat-work { --cat: var(--work); --cat-edge: var(--work-edge); --cat-ink: var(--work-ink); }
-.cat-personal { --cat: var(--personal); --cat-edge: var(--personal-edge); --cat-ink: var(--personal-ink); }
-.cat-joint { --cat: var(--joint); --cat-edge: var(--joint-edge); --cat-ink: var(--joint-ink); }
-.cat-hidden, .cat-mixed { --cat: var(--neutral); --cat-edge: var(--neutral-edge); --cat-ink: var(--muted); }
-.pill { display: inline-block; font: 400 0.82rem/1.5 var(--type); padding: 0.1rem 0.5rem; border-radius: var(--radius-s); color: var(--on-cat); background: var(--cat, var(--info-bg)); }
+.cat-work { --pill-ink: var(--on-cat); --cat: var(--work); --cat-edge: var(--work-edge); --cat-ink: var(--work-ink); }
+.cat-personal { --pill-ink: var(--on-cat); --cat: var(--personal); --cat-edge: var(--personal-edge); --cat-ink: var(--personal-ink); }
+.cat-joint { --pill-ink: var(--on-cat); --cat: var(--joint); --cat-edge: var(--joint-edge); --cat-ink: var(--joint-ink); }
+.cat-hidden, .cat-mixed { --pill-ink: var(--on-cat); --cat: var(--neutral); --cat-edge: var(--neutral-edge); --cat-ink: var(--muted); }
+.pill { display: inline-block; font: 400 0.82rem/1.5 var(--type); padding: 0.1rem 0.5rem; border-radius: var(--radius-s); color: var(--pill-ink, var(--info-ink)); background: var(--cat, var(--info-bg)); }
 .swatch { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 3px; vertical-align: -2px; margin-inline-end: 0.3rem; background: var(--cat, var(--neutral)); }
 .swatch.status-tentative { background: repeating-linear-gradient(135deg, var(--neutral) 0 3px, var(--card) 3px 6px); border: 1px solid var(--neutral); }
 .swatch.status-idea { background: var(--card); border: 1.5px dashed var(--neutral); }
@@ -699,9 +699,10 @@ ol.legs .plans { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid
 @media (max-width: 560px) { .kind-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .owed-back { margin: 1.5rem 0 2rem; }
 .owed-list { list-style: none; margin: 0 0 0.8rem; padding: 0; display: grid; gap: 0.5rem; }
-.owed-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; }
-.owed-pick { display: flex; align-items: flex-start; gap: 0.6rem; flex: 1 1 14rem; min-width: 0; margin: 0; font-weight: normal; }
-.owed-pick input { margin-top: 0.25rem; flex: none; }
+/* The whole card is the box's label, so a tap anywhere on it ticks it. */
+.owed-list .owed-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; margin: 0; font-weight: normal; font-size: 1rem; cursor: pointer; }
+.owed-main { display: flex; align-items: flex-start; gap: 0.6rem; flex: 1 1 14rem; min-width: 0; font-size: 0.9rem; }
+.owed-main input { margin-top: 0.25rem; flex: none; }
 .owed-details { display: block; overflow-wrap: anywhere; }
 .claim-details { margin: 0.5rem 0 1rem; }
 .claim-details summary { cursor: pointer; font-weight: 600; }

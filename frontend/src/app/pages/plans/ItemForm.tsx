@@ -58,7 +58,8 @@ export default function ItemForm({ kind, heading, form, groups, group_levels, ca
             {stay ? <Field field={{ ...f.visibility, type: "hidden" }} /> : <Field field={f.visibility} label={t("Who sees this")} />}
             <PlacePicker form={form} label={t("Place (if different from the stay)")} />
             <Field field={f.link} />
-            {hasChoices(form, "trip", 2) && <Field field={f.trip} />}
+            {/* It goes with its stay's trip too. */}
+            {hasChoices(form, "trip", 2) && (stay ? <Field field={{ ...f.trip, type: "hidden" }} /> : <Field field={f.trip} />)}
           </>
         )}
         <Field field={f.notes} />
