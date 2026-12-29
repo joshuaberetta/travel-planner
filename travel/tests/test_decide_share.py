@@ -38,14 +38,14 @@ PRIVATE = (
     "Colombia",  # the option set aside
     "Too far this time",  # why it was set aside
     "Lisbon",  # the owner's stay before the stretch
-    "cy",  # who else was asked
+    "cyprian",  # who else was asked; too long to turn up in a random code
 )
 
 
 class ShareBase(Base):
     def setUp(self):
         super().setUp()
-        self.cy = make_user("cy")
+        self.cy = make_user("cyprian")
         self.zed = make_user("zed")  # a stranger: follows nobody here
         for friend in (self.anna, self.cy):
             friend.email = f"{friend.username}@example.com"
@@ -139,7 +139,7 @@ class GuestViewTests(ShareBase):
     def test_the_owner_is_shown_exactly_that_before_sharing(self):
         got = props(self.client, self.together)
         self.assertEqual(got["with"], [])
-        self.assertEqual(sorted(u["name"] for u in got["can_ask"]), ["anna", "cy"])
+        self.assertEqual(sorted(u["name"] for u in got["can_ask"]), ["anna", "cyprian"])
         self.ask()
         seen = decide_share.view(self.decision, self.anna)
         for row in seen["options"]:
@@ -225,7 +225,7 @@ class GuestActionTests(ShareBase):
         self.assertEqual(seen["your_preference"]["option_id"], self.spain.pk)
         # The owner sees who, and why.
         said = decide_share.for_owner(self.decision)["preferences"]
-        self.assertEqual(sorted(p["name"] for p in said), ["anna", "cy"])
+        self.assertEqual(sorted(p["name"] for p in said), ["anna", "cyprian"])
         # An option set aside can't be preferred: a guest doesn't see it.
         self.assertEqual(
             self.client.post(self.do, {"do": "prefer", "option": self.aside.pk}).status_code, 404
@@ -270,7 +270,7 @@ class GuestActionTests(ShareBase):
         self.client.post(self.do, {"do": "leave"})
         self.assertEqual(self.client.get(self.page).status_code, 404)
         self.assertFalse(OptionPreference.objects.filter(user=self.anna).exists())
-        self.assertEqual([u.username for u in decide_share.guests(self.decision)], ["cy"])
+        self.assertEqual([u.username for u in decide_share.guests(self.decision)], ["cyprian"])
 
 
 class OwnerPageTests(ShareBase):
@@ -362,7 +362,7 @@ class ConnectorTests(ShareBase):
         self.refused(self.anna, "choose_option", decision=code, option_id=self.italy.pk)
         self.refused(self.anna, "update_option", decision=code, option_id=self.italy.pk, title="x")
         self.refused(self.anna, "add_option", decision=code, title="Sneaked in")
-        self.refused(self.anna, "share_decision", decision=code, usernames=["cy"])
+        self.refused(self.anna, "share_decision", decision=code, usernames=["cyprian"])
         self.refused(
             self.anna,
             "answer_option_suggestion",
@@ -422,7 +422,7 @@ class AfterTheLiveTestTests(ShareBase):
             self.assertNotIn("Made-up why", seen)
         # The owner sees who said what.
         said = decide_share.for_owner(self.decision)["preferences"]
-        self.assertEqual(sorted(p["name"] for p in said), ["anna", "cy"])
+        self.assertEqual(sorted(p["name"] for p in said), ["anna", "cyprian"])
 
     def test_the_stays_a_choice_made_are_not_a_clash_with_it(self):
         self.assertEqual(decide.checks(self.jody, self.decision, self.italy)["clashes"], [])
