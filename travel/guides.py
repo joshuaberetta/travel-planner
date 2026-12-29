@@ -27,7 +27,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.utils.translation import ngettext
 
-from . import agent, billing, countries, findings
+from . import agent, billing, countries, findings, wall
 from .agent_rules import my_stays
 from .dates import write as show_date
 from .language import current
@@ -223,10 +223,15 @@ def key_for(stay) -> tuple[str, str, str] | None:
     return place.country.upper(), city[:120], season_of(stay.start_date)
 
 
-def find(country: str, city: str, season: str, language: str | None = None) -> PlaceGuide | None:
-    """The guide in this language, or else the English one."""
-    found = PlaceGuide.objects.filter(
-        country=country.upper(), city_key=city.strip().casefold(), season=season
+def find(
+    country: str, city: str, season: str, language: str | None = None, user=None
+) -> PlaceGuide | None:
+    """The guide in this language, or else the English one. `user` is who
+    reads it: a test account also finds what its own side had written."""
+    found = (
+        wall.content(PlaceGuide, user)
+        .filter(country=country.upper(), city_key=city.strip().casefold(), season=season)
+        .order_by("for_test")
     )
     wanted = language or _language()
     by_language = {g.language: g for g in found}
@@ -286,8 +291,11 @@ def can_replace(user, guide: PlaceGuide) -> bool:
     )
 
 
-def save(country, city, season, language, data: dict, by: str, writer=None) -> PlaceGuide | None:
-    """Store a shared guide if it passes the checks."""
+def save(
+    country, city, season, language, data: dict, by: str, writer=None, for_test=False
+) -> PlaceGuide | None:
+    """Store a shared guide if it passes the checks. `for_test` keeps it among
+    the made-up accounts."""
     country, city = str(country).strip().upper(), str(city or "").strip()[:120]
     if not agent.COUNTRY.match(country) or not city or season not in SEASONS:
         return None
@@ -296,9 +304,8 @@ def save(country, city, season, language, data: dict, by: str, writer=None) -> P
     kept = clean(data)
     if kept is None:
         return None
-    guide = PlaceGuide.objects.filter(
-        country=country, city_key=city.casefold(), season=season, language=language
-    ).first() or PlaceGuide(country=country, season=season, language=language)
+    key = {"country": country, "season": season, "language": language, "for_test": for_test}
+    guide = PlaceGuide.all_rows.filter(city_key=city.casefold(), **key).first() or PlaceGuide(**key)
     guide.city = city
     guide.sections, guide.phrases = kept["sections"], kept["phrases"]
     guide.phrase_language, guide.sources = kept["phrase_language"], kept["sources"]
@@ -335,7 +342,7 @@ def request(user, stay) -> GuideRequest:
         raise GuideError(_("This stay's place has no city to write a guide about."))
     country, city, season = key
     language = _language()
-    existing = find(country, city, season, language)
+    existing = find(country, city, season, language, user)
     if existing and existing.language == language and not stale(existing):
         raise GuideError(_("This guide is already written."))
     reason = blocked(user)
@@ -377,17 +384,30 @@ def prompt_for(row: GuideRequest) -> str:
 
 
 def write(pk: int) -> GuideRequest:
-    row = GuideRequest.objects.select_related("user").get(pk=pk)
+    row = GuideRequest.objects.select_related("user__profile").get(pk=pk)
+    with wall.background(row.user):
+        return _write(row)
+
+
+def _write(row: GuideRequest) -> GuideRequest:
     run = agent.start(row.user, AgentRun.Purpose.GUIDE)
     row.run = run
     try:
         data = agent.call(prompt_for(row), run, system=SYSTEM, tool=GUIDE_TOOL)
-        guide = save(row.country, row.city, row.season, row.language, data, PlaceGuide.By.AGENT)
+        guide = save(
+            row.country,
+            row.city,
+            row.season,
+            row.language,
+            data,
+            PlaceGuide.By.AGENT,
+            for_test=wall.is_test(row.user),
+        )
         if guide is None:
             raise agent.AgentError("The guide came back without enough text or sources.")
         run.status, row.status = AgentRun.Status.OK, GuideRequest.Status.DONE
     except Exception as exc:
-        log.exception("guide request=%s failed", pk)
+        log.exception("guide request=%s failed", row.pk)
         run.status, run.error = AgentRun.Status.FAILED, str(exc)[:500]
         row.status = GuideRequest.Status.FAILED
         row.error = _("The guide couldn't be written this time. Try again later.")
@@ -424,7 +444,7 @@ def for_stay(user, stay) -> dict:
     if key is None:
         return {"guide": None, "possible": False, "working": False, "blocked": "", "failed": ""}
     country, city, season = key
-    guide = find(country, city, season)
+    guide = find(country, city, season, user=user)
     busy = working(user, country, city, season)
     last = GuideRequest.objects.filter(
         user=user, country=country, city__iexact=city, season=season
@@ -457,7 +477,7 @@ def shelf(user, today: date | None = None) -> list[dict]:
                 "place": f"{city}, {countries.name(country)}",
                 "season": str(SEASONS[season]),
                 "start": show_date(stay.start_date, "j M Y"),
-                "written": find(country, city, season) is not None,
+                "written": find(country, city, season, user=user) is not None,
             }
         )
     return rows

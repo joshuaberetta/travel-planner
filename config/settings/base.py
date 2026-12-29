@@ -403,6 +403,9 @@ AGENT_MAX_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_MAX_MONTHLY_BUDGET_US
 # A ceiling on what everyone's research may cost in a calendar month, in USD.
 # 0 is no ceiling. When it is reached, research stops for everyone until the 1st.
 AGENT_GLOBAL_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_GLOBAL_MONTHLY_BUDGET_USD", "0"))
+# What all the made-up test accounts together may cost in a month, inside the
+# ceiling above, while AI is switched on for them in the back office. 0 = none.
+AGENT_TEST_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_TEST_MONTHLY_BUDGET_USD", "3.00"))
 # Extra research, bought once (a Paddle one-off price): what a pack adds to the
 # buyer's allowance in USD of model cost, and the price shown for it.
 AGENT_CREDIT_PACK_USD = float(os.environ.get("AGENT_CREDIT_PACK_USD", "3.00"))

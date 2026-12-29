@@ -1297,6 +1297,10 @@ msgstr "تكلفة عمل. إذا كانت تُرد إليك فاذكر ذلك �
 msgid "A year at most. Split a longer stretch in two."
 msgstr "سنة كحد أقصى. يمكن تقسيم الفترة الأطول إلى اثنتين."
 
+#: travel/test_ai.py
+msgid "AI is off for test accounts. It is turned on in the back office."
+msgstr "الذكاء الاصطناعي متوقف لحسابات التجربة. يُشغَّل من صفحة إدارة الموقع."
+
 #: travel/forms_bucket.py
 msgid "About how many days"
 msgstr "كم يومًا تقريبًا"
@@ -7055,9 +7059,9 @@ msgstr "لا يمكن إجراء البحث على هذا الخادم بعد."
 msgid "Research for a decision"
 msgstr "بحث خاص بقرار"
 
-#: travel/agent.py
-msgid "Research is off for test accounts."
-msgstr "البحث متوقف للحسابات التجريبية."
+#: travel/views_agent.py
+msgid "Research has started. In a few minutes, findings go on your list."
+msgstr "بدأ البحث. ستُضاف النتائج إلى قائمتك خلال بضع دقائق."
 
 #: travel/agent.py
 msgid "Research is paused for everyone until the 1st."
@@ -8917,6 +8921,10 @@ msgstr "محطة الرحلة الجماعية التي تمثل هذه الإق
 #: travel/decide.py
 msgid "The stops have changed."
 msgstr "تغيّرت المحطات."
+
+#: travel/test_ai.py
+msgid "The test accounts' AI budget for this month is used up."
+msgstr "نفدت ميزانية الذكاء الاصطناعي لحسابات التجربة هذا الشهر."
 
 #: travel/claim_templates.py
 msgid "The total matches what you paid"

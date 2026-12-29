@@ -28,7 +28,7 @@ from django.db import connection
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import agent, billing, bucket, countries, findings, services
+from . import agent, billing, bucket, countries, findings, services, wall
 from .dates import write
 from .forms_bucket import AdventureForm
 from .models import AgentRun
@@ -258,10 +258,29 @@ def request(user, adventure: Adventure) -> AdventureResearch:
     if reason:
         raise ResearchError(reason)
     row, _created = AdventureResearch.objects.get_or_create(adventure=adventure)
+    busy = row.requested_at and row.requested_at > timezone.now() - STALE
     row.requested_at = timezone.now()
     row.error = ""
     row.save(update_fields=["requested_at", "error"])
+    if wall.is_test(user) and not busy:
+        launch_research(row.pk)  # the hourly job leaves the test accounts out
     return row
+
+
+def launch_research(pk: int) -> None:
+    """Research one adventure now, in the background: for a test account."""
+
+    def work():
+        try:
+            row = AdventureResearch.objects.select_related(
+                "adventure__place", "adventure__owner__profile"
+            ).get(pk=pk)
+            with wall.background(row.adventure.owner):
+                research(row)
+        finally:
+            connection.close()
+
+    threading.Thread(target=work, name=f"adventure-{pk}", daemon=True).start()
 
 
 def request_if_wanted(user, adventure: Adventure) -> bool:
@@ -446,6 +465,11 @@ def answer(pk: int) -> IdeaRequest | None:
     idea = IdeaRequest.objects.select_related("user", "user__profile").filter(pk=pk).first()
     if idea is None or idea.status != IdeaRequest.Status.PENDING:
         return idea
+    with wall.background(idea.user):
+        return _answer(idea)
+
+
+def _answer(idea: IdeaRequest) -> IdeaRequest:
     user = idea.user
     run = agent.start(user, AgentRun.Purpose.IDEAS)
     have = "; ".join(a.title for a in bucket.mine(user)[:30])

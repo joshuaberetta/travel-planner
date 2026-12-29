@@ -23,7 +23,7 @@ from django.db import connection
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import agent, billing, mcp, services
+from . import agent, billing, mcp, services, wall
 from .agent_rules import my_stays
 from .models import AgentRun, AssistantChat, AssistantTurn, Change, Trip
 
@@ -407,7 +407,12 @@ def converse(run, messages: list, system: str, tool_list: list, run_tool, limit:
 
 def answer(pk: int) -> AssistantTurn:
     """Answer one question in a person's own conversation."""
-    turn = AssistantTurn.objects.select_related("chat__user").get(pk=pk)
+    turn = AssistantTurn.objects.select_related("chat__user__profile").get(pk=pk)
+    with wall.background(turn.chat.user):
+        return _answer(turn)
+
+
+def _answer(turn: AssistantTurn) -> AssistantTurn:
     chat, user = turn.chat, turn.chat.user
     run = agent.start(user, AgentRun.Purpose.CHAT)
     run.model = settings.ASSISTANT_MODEL

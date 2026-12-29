@@ -23,6 +23,7 @@ from . import (
     pagedata_decide,
     pagedata_group,
     stayprefs,
+    wall,
 )
 from .dates import write
 from .forms import OwnStepForm, TravelDetailsForm
@@ -42,10 +43,10 @@ GROUPS = [
 ]
 
 
-def _briefs(stays) -> list:
+def _briefs(stays, user) -> list:
     seen, out = set(), []
     for stay in stays:
-        for brief in agent.briefs_for(stay.place):
+        for brief in agent.briefs_for(stay.place, user):
             if brief.pk not in seen:
                 seen.add(brief.pk)
                 out.append(brief)
@@ -85,7 +86,7 @@ def todo(request):
             "closed": [pagedata.finding_row(f, show_stay=True) for f in closed],
             "has_stays": bool(stays),
             "needs_nationality": bool(stays) and not user.profile.nationalities,
-            "briefs": [pagedata.brief_row(b) for b in _briefs(stays)],
+            "briefs": [pagedata.brief_row(b) for b in _briefs(stays, user)],
             "agent_on": agent.configured(),
             "group_tasks": pagedata_group.todo_rows(user),
             "handovers": handovers.rows(user) if billing.has_feature(user, "money") else [],
@@ -203,6 +204,12 @@ def research_now(request):
         messages.error(request, reason)
     elif not agent.upcoming(request.user):
         messages.info(request, _("Nothing to research: add an upcoming stay first."))
+    elif wall.is_test(request.user):  # the hourly job leaves them out
+        if not agent.running(request.user):
+            agent.launch(request.user.pk)
+        messages.success(
+            request, _("Research has started. In a few minutes, findings go on your list.")
+        )
     else:
         Profile.objects.filter(user=request.user).update(agent_requested=True)
         messages.success(

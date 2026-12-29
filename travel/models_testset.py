@@ -13,9 +13,22 @@ class TestSwitch(models.Model):
     changed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    # AI for the test accounts works until this moment (see travel/test_ai.py).
+    ai_until = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return "Test accounts: on" if self.on else "Test accounts: off"
+
+
+class TestSpend(models.Model):
+    """What the test accounts' AI cost in one month. Belongs to no account, so
+    resetting them doesn't set it back to nothing."""
+
+    month = models.DateField(unique=True)  # its first day
+    usd = models.DecimalField(max_digits=10, decimal_places=4, default=0)
+
+    def __str__(self):
+        return f"Test accounts, {self.month:%Y-%m}: ${self.usd}"
 
 
 class TestSignIn(models.Model):

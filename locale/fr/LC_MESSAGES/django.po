@@ -1201,6 +1201,10 @@ msgstr "Un frais professionnel. S’il est remboursé, indiquez-le sous Rembours
 msgid "A year at most. Split a longer stretch in two."
 msgstr "Un an au maximum. Divisez une période plus longue en deux."
 
+#: travel/test_ai.py
+msgid "AI is off for test accounts. It is turned on in the back office."
+msgstr "L'IA est désactivée pour les comptes de test. Elle s'active dans l'administration du site."
+
 #: travel/forms_bucket.py
 msgid "About how many days"
 msgstr "Environ combien de jours"
@@ -6923,9 +6927,9 @@ msgstr "Ce serveur ne permet pas encore de lancer des recherches."
 msgid "Research for a decision"
 msgstr "Recherches pour une décision"
 
-#: travel/agent.py
-msgid "Research is off for test accounts."
-msgstr "La recherche est désactivée pour les comptes de test."
+#: travel/views_agent.py
+msgid "Research has started. In a few minutes, findings go on your list."
+msgstr "La recherche a commencé. Dans quelques minutes, les résultats seront ajoutés à votre liste."
 
 #: travel/agent.py
 msgid "Research is paused for everyone until the 1st."
@@ -8781,6 +8785,10 @@ msgstr "L’étape d’un voyage de groupe dont ce séjour est votre part."
 #: travel/decide.py
 msgid "The stops have changed."
 msgstr "Les étapes ont changé."
+
+#: travel/test_ai.py
+msgid "The test accounts' AI budget for this month is used up."
+msgstr "Le budget IA des comptes de test pour ce mois est épuisé."
 
 #: travel/claim_templates.py
 msgid "The total matches what you paid"
