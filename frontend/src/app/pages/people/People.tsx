@@ -3,6 +3,7 @@
 import { Fragment } from "react";
 import { Dot, type PersonRef } from "@/components/bits";
 import { Icon } from "@/components/Icon";
+import { byName, useSome } from "@/components/some";
 import { LinkShare } from "@/components/LinkShare";
 import { Form, PostButton, visit } from "@/lib/router";
 import { t, T, tn } from "../../../i18n";
@@ -32,6 +33,10 @@ function Levels({ levels, value, onChange }: { levels: [string, string][]; value
 }
 
 export default function People({ requests, followers, following, pending, invites, invites_enabled, link, levels, contacts, known, urls, only_me = 0 }: Props) {
+  const mine = useSome(byName(contacts), (c) => `${c.name} ${c.based}`);
+  const theirs = useSome(byName(following), (f) => `${f.person.name} ${f.username}`);
+  const ours = useSome(byName(followers), (f) => `${f.person.name} ${f.username}`);
+  const places = useSome(known, (c) => `${c.country} ${c.people.map((p) => `${p.name} ${p.where}`).join(" ")}`);
   return (
     <>
       <h1>{t("People")}</h1>
@@ -73,8 +78,9 @@ export default function People({ requests, followers, following, pending, invite
         </div>
         <p className="muted small">{t("People without an account whose plans you keep yourself, such as a partner who isn't on here yet. Only you see them.")}</p>
         {contacts.length ? (
+          <>{mine.search}
           <ul className="people">
-            {contacts.map((c) => (
+            {mine.rows.map((c) => (
               <li key={c.id} data-opens={c.url}>
                 <span><Dot colour={c.colour} /><strong><a href={c.url}>{c.name}</a></strong></span>
                 <span className="muted small">{[c.based, c.stays > 0 ? tn("{n} stay", "{n} stays", c.stays) : c.based ? "" : t("no stays yet")].filter(Boolean).join(" · ")}</span>
@@ -88,6 +94,7 @@ export default function People({ requests, followers, following, pending, invite
               </li>
             ))}
           </ul>
+          {mine.more}</>
         ) : <p className="muted">{t("None yet.")}</p>}
       </section>
 
@@ -96,21 +103,24 @@ export default function People({ requests, followers, following, pending, invite
         <p className="muted small">
           <T text="Private: where friends and colleagues are based, so you get a reminder to reach out before a trip near them (set how early on your <a>profile</a>). Add places from a contact or someone you follow. Only you see this." a={<a href={urls.profile} />} />
         </p>
-        {known.length ? known.map((c) => (
+        {places.search}
+        {known.length ? places.rows.map((c) => (
           <p key={c.country}><strong>{c.country}</strong>:{" "}
             {c.people.map((p, i) => (
               <Fragment key={p.url + p.where}>{i > 0 && ", "}<a href={p.url}>{p.name}</a> <span className="muted small">({p.where}{p.dates && `, ${p.dates}`})</span></Fragment>
             ))}
           </p>
         )) : <p className="muted">{t("Nobody yet.")}</p>}
+        {places.more}
       </section>
 
       <div className="two-col">
         <section className="card">
           <h2>{t("You follow")}</h2>
           {following.length ? (
+            <>{theirs.search}
             <ul className="people">
-              {following.map((f) => (
+              {theirs.rows.map((f) => (
                 <li key={f.id} data-opens={f.url}>
                   <span><Dot colour={f.person.colour} /><strong><a href={f.url}>{f.person.name}</a></strong></span>
                   <span className="muted small"><T text="shows you: {level_name}" level_name={f.level_name} /></span>
@@ -119,13 +129,15 @@ export default function People({ requests, followers, following, pending, invite
                 </li>
               ))}
             </ul>
+            {theirs.more}</>
           ) : <p className="muted">{t("Nobody yet.")}</p>}
         </section>
         <section className="card">
           <div className="card-head"><h2>{t("Following you")}</h2><a className="small" href={urls.sharing}>{t("Groups and preview")}</a></div>
           {followers.length ? (
+            <>{ours.search}
             <ul className="people">
-              {followers.map((f) => (
+              {ours.rows.map((f) => (
                 <li key={f.id}>
                   <span><Dot colour={f.person.colour} /><strong>{f.person.name}</strong></span>
                   <span className="inline-form" key={f.level}>
@@ -138,6 +150,7 @@ export default function People({ requests, followers, following, pending, invite
                 </li>
               ))}
             </ul>
+            {ours.more}</>
           ) : <p className="muted">{t("Nobody yet.")}</p>}
         </section>
       </div>

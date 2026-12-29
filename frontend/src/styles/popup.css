@@ -7,7 +7,9 @@
 .popup-search { width: 100%; margin-bottom: 0.4rem; }
 .popup-list { margin: 0; padding: 0; list-style: none; }
 .popup-list label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.5rem; padding: 0 0.3rem; border-radius: var(--radius-s); cursor: pointer; overflow-wrap: anywhere; }
-.popup-list label:hover { background: var(--accent-tint); }
+.popup-list button { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 2.5rem; padding: 0 0.5rem; border: 0; border-radius: var(--radius-s); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; overflow-wrap: anywhere; } .popup-list button .muted { margin-inline-start: auto; }
+.popup-list button[aria-pressed="true"] { font-weight: 650; background: var(--accent-tint); }
+.popup-list button:hover, .popup-list label:hover { background: var(--accent-tint); }
 .popup-list input { flex: none; width: 1.1rem; height: 1.1rem; margin: 0; } .popup-list .dot { flex: none; margin: 0; }
 .popup-scrim { display: none; }
 @media (max-width: 760px) {

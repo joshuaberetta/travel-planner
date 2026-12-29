@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { type MapHandle, type Pin, WorldMap } from "@/components/WorldMap";
 import { Icon } from "@/components/Icon";
+import { OnePerson } from "@/components/PeoplePicker";
 import { Dot, PageHead } from "@/components/bits";
 import { ShareCard } from "@/components/ShareCard";
 import { INK } from "@/lib/sharecard";
@@ -76,16 +77,8 @@ export default function Together({ places, people, names, urls }: Props) {
         <span className="muted small">{t("Only you see this")}</span>
         <ShareCard key={who ?? "all"} filename="travelled-together" build={card} choices={[{ key: "all", label: t("All the years") }, ...years.map((y) => ({ key: String(y), label: String(y) }))]} />
       </PageHead>
-      <ul className="social-people">
-        <li><button type="button" className="been-chip" aria-pressed={who === null} onClick={() => choose(null)}>{t("Everyone")}</button></li>
-        {people.map((p) => (
-          <li key={p.key}>
-            <button type="button" className="been-chip" aria-pressed={who === p.key} onClick={() => choose(who === p.key ? null : p.key)}>
-              <Dot colour={p.colour} />{p.name}<span className="muted small">{p.places}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <OnePerson title={t("Who you travelled with")} all={t("Everyone")} value={who} onChange={choose}
+        people={people.map((p) => ({ key: p.key, name: p.name, colour: p.colour, count: p.places }))} />
 
       <div className="social-top">
         <WorldMap ref={map} key={who ?? "all"} className="social-map" pins={pins} countries={shown.map((p) => p.country)} selected={picked}

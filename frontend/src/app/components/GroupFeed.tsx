@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FormErrors, type DjangoForm } from "./Form";
 import { type Author, Avatar, type Me, type Member, Said, useFormReset } from "./GroupBits";
 import { Icon } from "./Icon";
+import { finds } from "./plansview";
 import { Form, PostButton, reload } from "../lib/router";
 import { T, t } from "../../i18n";
 
@@ -128,12 +129,6 @@ export function GroupFeed({ messages, assistant, members, me, to, form }: {
   }, [stamp]);
 
   const reply = (m: Message) => { setReplyTo(m); box.current?.focus(); };
-  const mention = (handle: string) => {
-    const el = box.current;
-    if (!el) return;
-    el.value = `${el.value}${el.value && !/\s$/.test(el.value) ? " " : ""}@${handle} `;
-    el.focus();
-  };
 
   return (
     <section className="g-feed">
@@ -155,7 +150,7 @@ export function GroupFeed({ messages, assistant, members, me, to, form }: {
         ))}
       </ol>
       <div ref={end} className="g-end" />
-      {form ? <Composer form={form} to={to} members={members} replyTo={replyTo} clearReply={() => setReplyTo(null)} box={box} mention={mention} />
+      {form ? <Composer form={form} to={to} members={members} replyTo={replyTo} clearReply={() => setReplyTo(null)} box={box} />
         : <p className="muted small g-readonly">{t("You're on this trip as view-only, so you can read the feed but not write in it.")}</p>}
       {assistant.available && (assistant.on || assistant.can_switch) && (
         <p className="muted small g-feed-foot g-feed-assistant">
@@ -175,15 +170,38 @@ export function GroupFeed({ messages, assistant, members, me, to, form }: {
   );
 }
 
-function Composer({ form, to, members, replyTo, clearReply, box, mention }: {
+/** The name being written after an "@" at the end of this text, or null. */
+export const typing = (text: string) => text.match(/(?:^|\s)@([^\s@]{0,30})$/)?.[1] ?? null;
+
+function Composer({ form, to, members, replyTo, clearReply, box }: {
   form: DjangoForm; to: string; members: Member[]; replyTo: Message | null; clearReply: () => void;
-  box: React.RefObject<HTMLTextAreaElement | null>; mention: (handle: string) => void;
+  box: React.RefObject<HTMLTextAreaElement | null>;
 }) {
   const reset = useFormReset(form);
-  const [names, setNames] = useState(false);
-  useEffect(() => { clearReply(); setNames(false); }, [reset.key]);  // eslint-disable-line react-hooks/exhaustive-deps
+  // What is typed after an "@", up to the cursor; null while no name is being written.
+  const [asked, setAsked] = useState<string | null>(null);
+  useEffect(() => { clearReply(); setAsked(null); }, [reset.key]);  // eslint-disable-line react-hooks/exhaustive-deps
   const others = members.filter((m) => !m.you);
   const body = form.fields.body;
+  const names = asked === null ? [] : others.filter((m) => finds(asked, `${m.handle} ${m.name}`)).slice(0, 6);
+  const look = (el: HTMLTextAreaElement) => setAsked(typing(el.value.slice(0, el.selectionStart)));
+  /** Puts the name in where "@" was typed, or starts one at the end. */
+  const mention = (handle: string) => {
+    const el = box.current;
+    if (!el) return;
+    const at = el.selectionStart, before = el.value.slice(0, at).replace(/@[^\s@]*$/, "");
+    el.setRangeText(`@${handle} `, before.length, at, "end");
+    setAsked(null);
+    el.focus();
+  };
+  const start = () => {
+    const el = box.current;
+    if (!el) return;
+    if (asked !== null) { setAsked(null); el.focus(); return; }
+    el.setRangeText(`${el.value.slice(0, el.selectionStart).match(/\S$/) ? " " : ""}@`, el.selectionStart, el.selectionEnd, "end");
+    el.focus();
+    look(el);
+  };
   return (
     <Form action={to} keepScroll className="g-composer" key={reset.key} onSubmitCapture={reset.onSubmitCapture}>
       <input type="hidden" name="do" value="post" />
@@ -196,19 +214,24 @@ function Composer({ form, to, members, replyTo, clearReply, box, mention }: {
           <button type="button" className="link" onClick={clearReply}>{t("Cancel")}</button>
         </div>
       )}
-      {names && (
-        <div className="g-names chips">
-          {others.map((m) => <button key={m.id} type="button" className="chip" onClick={() => mention(m.handle)}>@{m.handle}</button>)}
+      {names.length > 0 && (
+        <div className="g-names chips" role="group" aria-label={t("Mention someone")}>
+          {names.map((m) => <button key={m.id} type="button" className="chip" onClick={() => mention(m.handle)}>@{m.handle}</button>)}
         </div>
       )}
       <div className="g-composer-row">
         {others.length > 0 && (
-          <button type="button" className="g-at" aria-pressed={names} aria-label={t("Mention someone")} title={t("Mention someone: they get an email")} onClick={() => setNames(!names)}>@</button>
+          <button type="button" className="g-at" aria-pressed={asked !== null} aria-label={t("Mention someone")} title={t("Mention someone: they get an email")} onClick={start}>@</button>
         )}
         <textarea ref={box} name={body.html_name} rows={1} required maxLength={4000} defaultValue={String(body.value ?? "")}
           placeholder={replyTo ? t("Write a reply…") : t("Write to the group…")} aria-label={t("Message")}
-          onInput={(ev) => { const el = ev.currentTarget; el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 160)}px`; }}
-          onKeyDown={(ev) => { if (ev.key === "Enter" && (ev.metaKey || ev.ctrlKey)) ev.currentTarget.form?.requestSubmit(); }} />
+          onSelect={(ev) => look(ev.currentTarget)}
+          onInput={(ev) => { const el = ev.currentTarget; look(el); el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 160)}px`; }}
+          onKeyDown={(ev) => {
+            if (names.length > 0 && ev.key === "Escape") { ev.preventDefault(); setAsked(null); return; }
+            if (names.length > 0 && asked && ev.key === "Tab" && !ev.shiftKey) { ev.preventDefault(); mention(names[0].handle); return; }
+            if (ev.key === "Enter" && (ev.metaKey || ev.ctrlKey)) ev.currentTarget.form?.requestSubmit();
+          }} />
         <button type="submit" className="button g-send" aria-label={t("Send")}><Icon name="chevron" className="up" /></button>
       </div>
     </Form>

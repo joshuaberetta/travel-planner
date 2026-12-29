@@ -910,6 +910,7 @@
  "Me": "أنا",
  "Means": "المعنى",
  "Meetup · {name}": "لقاء · {name}",
+ "Members of {name}": "أعضاء {name}",
  "Mention someone": "الإشارة إلى شخص",
  "Mention someone: they get an email": "الإشارة إلى شخص: تصله رسالة بريد إلكتروني",
  "Menu": "القائمة",
@@ -1490,6 +1491,14 @@
  "Search stays…": "ابحث في الإقامات…",
  "Search your list by title, place or notes": "ابحث في قائمتك بالعنوان أو المكان أو الملاحظات",
  "Search your list…": "ابحث في قائمتك…",
+ "Search {n} people…": {
+  "few": "البحث بين {n} أشخاص…",
+  "many": "البحث بين {n} شخصًا…",
+  "one": "البحث في شخص واحد…",
+  "two": "البحث بين شخصين…",
+  "zero": "البحث بين {n} شخص…",
+  "other": "البحث بين {n} شخص…"
+ },
  "Searching…": "جارٍ البحث…",
  "Seasons shift and festivals move, so check dates before you book. Notes come from Vagemo's season bank: about places, never about anyone's plans.": "تتبدل المواسم وتتغير مواعيد المهرجانات، لذا يلزم التحقق من التواريخ قبل الحجز. الملاحظات من بنك المواسم في Vagemo: عن الأماكن، وليست أبدًا عن خطط أي شخص.",
  "Secret link": "الرابط السري",
@@ -1561,6 +1570,7 @@
  "Sharing": "المشاركة",
  "Show": "عرض",
  "Show all stays": "عرض كل الإقامات",
+ "Show all {n}": "إظهار الكل ({n})",
  "Show as a table": "اعرض كجدول",
  "Show earlier stays": "عرض الإقامات الأقدم",
  "Show everyone": "إظهار الجميع",
@@ -2025,9 +2035,12 @@
  "Who sees this <span>(optional)</span>": "من يرى هذا <span>(اختياري)</span>",
  "Who to write to": "من تراسل",
  "Who uses the link": "من يستخدم الرابط",
+ "Who you travelled with": "من سافرت معهم",
  "Who you're comparing with": "مع من تقارن",
  "Who's in": "من سينضم",
  "Whoever opens it sees your name and can ask to follow you; someone new makes a free account first. Nobody sees anything until you approve them here and choose what they see.": "من يفتحه يرى اسمك ويستطيع طلب متابعتك؛ والجديد ينشئ حسابًا مجانيًا أولًا. لا يرى أحد شيئًا حتى توافق عليه هنا وتختار ما يراه.",
+ "Whose countries to show": "بلدان من تُعرض",
+ "Whose overlaps to show": "تقاطعات من تُعرض",
  "Whose plans to show": "خطط من تُعرض",
  "Why": "السبب",
  "Why (optional)": "السبب (اختياري)",
@@ -2836,6 +2849,14 @@
   "two": "خياران، لم يُحسم",
   "zero": "لا خيارات، لم يُحسم",
   "other": "{n} خيار، لم يُحسم"
+ },
+ "{n} overlaps": {
+  "few": "{n} تقاطعات",
+  "many": "{n} تقاطعًا",
+  "one": "تقاطع واحد",
+  "two": "تقاطعان",
+  "zero": "{n} تقاطع",
+  "other": "{n} تقاطع"
  },
  "{n} past": "{n} مما انتهى",
  "{n} people": {

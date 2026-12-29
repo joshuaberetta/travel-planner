@@ -1,6 +1,7 @@
 /* Django forms, drawn by React. The server describes each field
    (travel/forms_json.py); values are posted back as an ordinary form. */
 import { CurrencySelect } from "./CurrencySelect";
+import { FEW, PeopleField } from "./PeopleField";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { FieldData, FormData_ } from "../types";
 import { T, t } from "../../i18n";
@@ -57,6 +58,13 @@ export function Field({ field, label, children }: { field: FieldData | undefined
         </label>
         {notes}
       </div>
+    );
+  }
+  if (field.picker === "people" && field.choices && field.choices.length > FEW) {
+    return (
+      <PeopleField legend={text} name={field.html_name} choices={field.choices} value={(field.value as string[]) ?? []} required={field.required} className={classes}>
+        {notes}
+      </PeopleField>
     );
   }
   if (many) {

@@ -116,6 +116,7 @@ def overlap_row(o) -> dict:
         "kind_label": overlaps.kind_text(o),
         "possible": o.possible,
         "new": o.is_new,
+        "start": o.start_date.isoformat(),
         "month": day(o.start_date, "F Y"),
         "when": when,
         "distance": (_("%(distance_km)s km apart") % {"distance_km": o.distance_km})

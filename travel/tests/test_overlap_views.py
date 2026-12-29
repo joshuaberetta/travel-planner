@@ -58,6 +58,8 @@ class OverlapPageTests(TestCase):
         [friend] = props(self.client, reverse("travel:overlaps"))["friends"]
         self.assertEqual((friend["reach_out"], friend["mailto"]), ("", ""))
         self.assertEqual(friend["overlaps"][0]["theirs"]["label"], "Brussels, BE")
+        # When it starts, so the page can put everyone's in one order.
+        self.assertRegex(friend["overlaps"][0]["start"], r"^\d{4}-\d\d-\d\d$")
 
     def test_details_level_shows_title(self):
         self.follow.level = "details"

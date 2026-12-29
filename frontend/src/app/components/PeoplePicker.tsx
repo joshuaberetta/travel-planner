@@ -88,3 +88,37 @@ export function PeoplePicker({ people, value, ids, near, onChange }: {
     </>
   );
 }
+
+/** One person, or everyone: the menu with a search in place of a row of names. */
+export function OnePerson({ people, value, all, title, onChange }: {
+  people: { key: string; name: string; colour: string; count?: number }[];
+  value: string | null; all: string; title: string; onChange: (key: string | null) => void;
+}) {
+  const [q, setQ] = useState("");
+  const [shut, setShut] = useState(0);
+  const picked = people.find((p) => p.key === value);
+  // Choosing is all there is to do here: it closes the menu.
+  const choose = (key: string | null) => { onChange(key); setShut(shut + 1); };
+  const listed = people.filter((p) => !q.trim() || finds(q, p.name));
+  return (
+    <div className="one-person">
+      <Popup key={shut} back={shut > 0} className={`who${picked ? " on" : ""}`} title={title} onOpen={() => setQ("")}
+        label={<>{picked ? <span className="dot" style={{ background: picked.colour }} /> : <Icon name="people" />}<span className="cut">{picked?.name ?? `${all} (${people.length})`}</span><Icon name="chevron" className="down" /></>}>
+        {people.length >= SEARCH_FROM && (
+          <input type="search" className="popup-search" data-focus value={q} placeholder={t("Search people…")} aria-label={t("Search people by name")} onChange={(ev) => setQ(ev.target.value)} />
+        )}
+        <ul className="popup-list">
+          {!q.trim() && <li><button type="button" aria-pressed={!picked} onClick={() => choose(null)}>{all}</button></li>}
+          {listed.map((p) => (
+            <li key={p.key}>
+              <button type="button" aria-pressed={p.key === value} onClick={() => choose(p.key)}>
+                <span className="dot" style={{ background: p.colour }} aria-hidden="true" /><span>{p.name}</span>{p.count !== undefined && <span className="muted small">{p.count}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {listed.length === 0 && <p className="muted small">{t("Nobody by that name.")}</p>}
+      </Popup>
+    </div>
+  );
+}

@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { useSome } from "./some";
 import { PostButton } from "../lib/router";
 import { CopyField } from "./CopyField";
 import { Dot, Linked, type LinkRef, type PersonRef, type Source, Prose, Sources, here } from "./bits";
@@ -17,9 +18,11 @@ export function KnownMatches({ list }: { list: KnownMatch[] }) {
   const act = (m: KnownMatch, action: string, label: string) => (
     <PostButton to={m.action_url} data={{ action, next: here() }} className="link small">{label}</PostButton>
   );
+  const some = useSome(list, (m) => m.person.name, 8, 9);
   return (
+    <>{some.search}
     <ul className="known-matches">
-      {list.map((m) => (
+      {some.rows.map((m) => (
         <li key={`${m.stay.url}${m.id}`} className={`status-${m.status}`}>
           <div>
             <Dot colour={m.person.colour} /><strong>{m.person.name}</strong>{" "}
@@ -54,6 +57,7 @@ export function KnownMatches({ list }: { list: KnownMatch[] }) {
         </li>
       ))}
     </ul>
+    {some.more}</>
   );
 }
 

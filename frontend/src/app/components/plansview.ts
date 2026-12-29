@@ -136,7 +136,8 @@ interface Going { id: number; person: number; start: string; end: string; status
 export interface Source { people: FeedPerson[]; stays: Going[]; me?: number | null; today: string }
 
 const NEAR_KM = 150;
-function apart(a: At, b: At) {
+/** Kilometres between two places. */
+export function apart(a: At, b: At) {
   const rad = Math.PI / 180;
   const h = Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(h));

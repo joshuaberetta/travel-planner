@@ -405,8 +405,14 @@ ul.people li:last-child { border-bottom: 0; }
 
 /* Overlaps */
 .swatch.has-overlap { background: var(--card); box-shadow: 0 0 0 2px var(--glow); }
-.overlap-friend h2 .dot { margin-inline-end: .4rem; }
-.overlap-friend .reach { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+.overlaps .reach { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+.overlap-month > summary { cursor: pointer; } .overlap-month[open] > summary { margin-bottom: 0.4rem; }
+.one-person { margin: 0 0 0.8rem; }
+/* Lists of people that can be long: a search above, "Show all" below. */
+.some-search { display: block; width: 100%; max-width: 20rem; margin: 0.4rem 0 0.5rem; }
+.form .pick-search { width: 100%; max-width: 20rem; margin-bottom: 0.5rem; }
+fieldset > div > label[hidden] { display: none !important; }
+fieldset > .pick-open { max-height: 13rem; overflow-y: auto; }
 h3.month { font: 400 .82rem var(--type); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 1rem 0 .25rem; }
 ul.overlaps { list-style: none; padding: 0; margin: 0; }
 ul.overlaps li { padding: .6rem 0; border-top: 1px solid var(--line); display: grid; gap: .2rem; }

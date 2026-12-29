@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { type Pin, WorldMap } from "@/components/WorldMap";
 import { FormErrors, PlacePicker, type DjangoForm } from "@/components/Form";
 import { Icon } from "@/components/Icon";
+import { useSome } from "@/components/some";
+import { apart } from "@/components/plansview";
 import { Dot, Linked, PageHead } from "@/components/bits";
 import { copyLink } from "@/components/LinkShare";
 import { ShareCard } from "@/components/ShareCard";
@@ -64,6 +66,10 @@ export default function Now({ me, audience, friends, notes, days, city_form, has
     pins: spot ? [{ lng: spot.lng, lat: spot.lat }] : [], items: [t("Follow my travels on Vagemo")],
     more: (n: number) => tn("and {n} more", "and {n} more", n),
   });
+  // Whoever is in the same country first, then the nearest; without a city of your own, by name.
+  const near = useMemo(() => [...friends].sort((a, b) => (spot
+    ? Number(b.country === spot.country) - Number(a.country === spot.country) || apart(spot, a) - apart(spot, b) : 0) || a.name.localeCompare(b.name)), [friends, spot]);
+  const some = useSome(near, (f) => `${f.name} ${f.city} ${f.country_name}`, 8, 9);
   const [picked, setPicked] = useState<string | null>(null);
   const [setting, setSetting] = useState(me.mode === "manual" || !!city_form.errors?.length);
   const [length, setLength] = useState(days.default);
@@ -106,8 +112,9 @@ export default function Now({ me, audience, friends, notes, days, city_form, has
       <section>
         <h2>{t("Friends")}</h2>
         {friends.length > 0 ? (
+          <>{some.search}
           <ul className="social-rows">
-            {friends.map((f) => (
+            {some.rows.map((f) => (
               <li key={f.username} className="card social-row">
                 <span className="avatar" style={{ background: f.colour }}>{f.name[0]}</span>
                 <span className="social-row-main">
@@ -123,6 +130,7 @@ export default function Now({ me, audience, friends, notes, days, city_form, has
               </li>
             ))}
           </ul>
+          {some.more}</>
         ) : (
           <p className="muted">
             <T text="Nobody you follow is showing where they are. It's each person's own choice, off to begin with: you'll see them here when they switch it on and let you see their locations. Find people on <a>People</a>."

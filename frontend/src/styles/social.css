@@ -7,8 +7,6 @@
 .social-top > .card { margin: 0; }
 .social-side h2 { margin: 0 0 0.3rem; font-size: 1.15rem; }
 .social-side ul { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
-.social-people { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.8rem; padding: 0; list-style: none; }
-.social-people .been-chip .dot { width: 0.6rem; height: 0.6rem; }
 .social-rows { list-style: none; margin: 0.8rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
 .social-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; }
 .social-row .avatar { margin: 0; }

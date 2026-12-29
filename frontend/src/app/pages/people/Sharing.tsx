@@ -1,6 +1,7 @@
 /* Sharing: groups of followers, how much unconfirmed plans show, and a
    preview of your plans as one follower sees them. */
 import { Back, type LinkRef, type PersonRef } from "@/components/bits";
+import { PeopleField } from "@/components/PeopleField";
 import { Form, PostButton, visit } from "@/lib/router";
 import { msg, t, T } from "../../../i18n";
 
@@ -55,9 +56,7 @@ export default function Sharing({ groups, followers, rough_levels, rough_level, 
             {followers.length > 0 && (
               <Form className="members" keepScroll key={g.members.join()}>
                 <input type="hidden" name="action" value="members" /><input type="hidden" name="group" value={g.id} />
-                {followers.map((f) => (
-                  <label key={f.id}><input type="checkbox" name="members" value={f.id} defaultChecked={g.members.includes(f.id)} /> {f.person.name}</label>
-                ))}
+                <PeopleField legend={<span className="sr">{t("Members of {name}", { name: g.name })}</span>} name="members" value={g.members.map(String)} choices={followers.map((f) => [String(f.id), f.person.name])} />
                 <button type="submit" className="button small">{t("Save members")}</button>
               </Form>
             )}

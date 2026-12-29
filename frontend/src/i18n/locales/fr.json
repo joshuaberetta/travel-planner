@@ -880,6 +880,7 @@
  "Me": "Moi",
  "Means": "Signification",
  "Meetup · {name}": "Rencontre · {name}",
+ "Members of {name}": "Membres de {name}",
  "Mention someone": "Mentionner quelqu’un",
  "Mention someone: they get an email": "Mentionner quelqu’un : la personne reçoit un e-mail",
  "Menu": "Menu",
@@ -1445,6 +1446,11 @@
  "Search stays…": "Chercher des séjours…",
  "Search your list by title, place or notes": "Chercher dans votre liste par titre, lieu ou notes",
  "Search your list…": "Chercher dans votre liste…",
+ "Search {n} people…": {
+  "many": "Rechercher parmi {n} personnes…",
+  "one": "Rechercher parmi {n} personne…",
+  "other": "Rechercher parmi {n} personnes…"
+ },
  "Searching…": "Recherche…",
  "Seasons shift and festivals move, so check dates before you book. Notes come from Vagemo's season bank: about places, never about anyone's plans.": "Les saisons varient et les festivals changent de date : vérifiez avant de réserver. Les notes viennent du carnet des saisons de Vagemo : elles parlent de lieux, jamais des projets de qui que ce soit.",
  "Secret link": "Lien secret",
@@ -1513,6 +1519,7 @@
  "Sharing": "Partage",
  "Show": "Afficher",
  "Show all stays": "Afficher tous les séjours",
+ "Show all {n}": "Tout afficher ({n})",
  "Show as a table": "Afficher en tableau",
  "Show earlier stays": "Afficher les séjours précédents",
  "Show everyone": "Afficher tout le monde",
@@ -1956,9 +1963,12 @@
  "Who sees this <span>(optional)</span>": "Qui voit ceci <span>(facultatif)</span>",
  "Who to write to": "À qui écrire",
  "Who uses the link": "Qui utilise le lien",
+ "Who you travelled with": "Avec qui vous avez voyagé",
  "Who you're comparing with": "Avec qui vous comparez",
  "Who's in": "Qui vient",
  "Whoever opens it sees your name and can ask to follow you; someone new makes a free account first. Nobody sees anything until you approve them here and choose what they see.": "Quiconque l'ouvre voit votre nom et peut demander à vous suivre ; une nouvelle personne crée d'abord un compte gratuit. Personne ne voit rien tant que vous ne l'avez pas approuvé ici en choisissant ce qu'il voit.",
+ "Whose countries to show": "Pays à afficher : de qui",
+ "Whose overlaps to show": "Croisements à afficher : avec qui",
  "Whose plans to show": "Projets à afficher",
  "Why": "Pourquoi",
  "Why (optional)": "Pourquoi (facultatif)",
@@ -2605,6 +2615,11 @@
   "many": "{n} options, à décider",
   "one": "{n} option, à décider",
   "other": "{n} options, à décider"
+ },
+ "{n} overlaps": {
+  "many": "{n} croisements",
+  "one": "{n} croisement",
+  "other": "{n} croisements"
  },
  "{n} past": "{n} au passé",
  "{n} people": {

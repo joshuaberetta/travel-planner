@@ -7,16 +7,19 @@ import "../../styles/popup.css";
 /** Where typing in a field would bring up a keyboard over the panel. */
 export const touch = () => matchMedia("(max-width: 760px), (pointer: coarse)").matches;
 
-export function Popup({ label, title, className = "", panelClass = "", children, footer, onOpen }: {
+export function Popup({ label, title, className = "", panelClass = "", children, footer, onOpen, back = false }: {
   /** What the button says, and what the panel is called. */
   label: ReactNode; title: string; className?: string; panelClass?: string;
   children: ReactNode; footer?: ReactNode; onOpen?: () => void;
+  /** Drawn anew after a choice closed it: the button takes the focus back. */
+  back?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const id = useId();
+  useEffect(() => { if (back) button.current?.focus({ preventScroll: true }); }, [back]);
   const close = useCallback((back = true) => { setOpen(false); if (back) button.current?.focus({ preventScroll: true }); }, []);
 
   useEffect(() => {

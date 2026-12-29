@@ -880,6 +880,7 @@
  "Me": "Yo",
  "Means": "Significa",
  "Meetup · {name}": "Quedada · {name}",
+ "Members of {name}": "Miembros de {name}",
  "Mention someone": "Mencionar a alguien",
  "Mention someone: they get an email": "Menciona a alguien: recibirá un correo",
  "Menu": "Menú",
@@ -1445,6 +1446,11 @@
  "Search stays…": "Buscar estancias…",
  "Search your list by title, place or notes": "Buscar en tu lista por título, lugar o notas",
  "Search your list…": "Buscar en tu lista…",
+ "Search {n} people…": {
+  "many": "Buscar entre {n} personas…",
+  "one": "Buscar entre {n} persona…",
+  "other": "Buscar entre {n} personas…"
+ },
  "Searching…": "Buscando…",
  "Seasons shift and festivals move, so check dates before you book. Notes come from Vagemo's season bank: about places, never about anyone's plans.": "Las temporadas varían y los festivales cambian de fecha, así que comprueba las fechas antes de reservar. Las notas vienen del banco de temporadas de Vagemo: hablan de lugares, nunca de los planes de nadie.",
  "Secret link": "Enlace secreto",
@@ -1513,6 +1519,7 @@
  "Sharing": "Compartir",
  "Show": "Mostrar",
  "Show all stays": "Mostrar todas las estancias",
+ "Show all {n}": "Mostrar todo ({n})",
  "Show as a table": "Mostrar como tabla",
  "Show earlier stays": "Mostrar estancias anteriores",
  "Show everyone": "Mostrar a todos",
@@ -1956,9 +1963,12 @@
  "Who sees this <span>(optional)</span>": "Quién ve esto <span>(opcional)</span>",
  "Who to write to": "A quién escribir",
  "Who uses the link": "Quién usa el enlace",
+ "Who you travelled with": "Con quién viajaste",
  "Who you're comparing with": "Con quién comparas",
  "Who's in": "Quién se apunta",
  "Whoever opens it sees your name and can ask to follow you; someone new makes a free account first. Nobody sees anything until you approve them here and choose what they see.": "Quien lo abra ve tu nombre y puede pedir seguirte; alguien nuevo crea antes una cuenta gratis. Nadie ve nada hasta que lo apruebes aquí y elijas lo que ve.",
+ "Whose countries to show": "De quién mostrar los países",
+ "Whose overlaps to show": "Con quién mostrar las coincidencias",
  "Whose plans to show": "De quién mostrar los planes",
  "Why": "Por qué",
  "Why (optional)": "Por qué (opcional)",
@@ -2605,6 +2615,11 @@
   "many": "{n} opciones, por decidir",
   "one": "{n} opción, por decidir",
   "other": "{n} opciones, por decidir"
+ },
+ "{n} overlaps": {
+  "many": "{n} coincidencias",
+  "one": "{n} coincidencia",
+  "other": "{n} coincidencias"
  },
  "{n} past": "{n} del pasado",
  "{n} people": {
