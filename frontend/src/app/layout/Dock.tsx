@@ -11,16 +11,19 @@ import { t } from "../../i18n";
 type Mode = "closed" | "open" | "small";
 const KEY = "assistant-dock";
 
-function saved(): { mode: Mode; chat: number | null } {
+function saved(): Mode {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) || "{}");
-    return { mode: raw.mode === "open" || raw.mode === "small" ? raw.mode : "closed", chat: typeof raw.chat === "number" ? raw.chat : null };
-  } catch { return { mode: "closed", chat: null }; }
+    const { mode } = JSON.parse(localStorage.getItem(KEY) || "{}");
+    return mode === "open" || mode === "small" ? mode : "closed";
+  } catch { return "closed"; }
+}
+function keep(mode: Mode) {
+  try { localStorage.setItem(KEY, JSON.stringify({ mode })); } catch { /* private mode */ }
 }
 
 export function Dock() {
   const { page } = useRouter();
-  const [mode, setMode] = useState<Mode>(() => saved().mode);
+  const [mode, setMode] = useState<Mode>(saved);
   // On the assistant's own page the dock would be a second copy of it.
   if (page.component === "Assistant") return null;
   if (mode === "closed") {
@@ -35,13 +38,11 @@ export function Dock() {
 
 function Window({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) {
   const shared = useShared();
-  const assistant = useAssistant(null, saved().chat);
+  const assistant = useAssistant(null);
   const { state } = assistant;
 
-  useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify({ mode, chat: state.chat })); } catch { /* private mode */ }
-  }, [mode, state.chat]);
-  const close = () => { try { localStorage.setItem(KEY, JSON.stringify({ mode: "closed", chat: state.chat })); } catch { /* private mode */ } setMode("closed"); };
+  useEffect(() => { keep(mode); }, [mode]);
+  const close = () => { keep("closed"); setMode("closed"); };
   useEffect(() => {
     if (mode !== "open") return;
     const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") setMode("small"); };
@@ -49,12 +50,11 @@ function Window({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [mode, setMode]);
 
-  const title = state.title || t("New conversation");
   if (mode === "small") {
     return (
       <div className="dock small">
         <button type="button" className="dock-title" aria-expanded="false" onClick={() => setMode("open")}>
-          {state.working ? <span className="chat-dot" /> : <Icon name="chat" />}<span>{title}</span>
+          {state.working ? <span className="chat-dot" /> : <Icon name="chat" />}<span>Vee</span>
         </button>
         <button type="button" aria-label={t("Close")} onClick={close}><Icon name="close" /></button>
       </div>
@@ -64,19 +64,9 @@ function Window({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) {
     <section className="dock open" aria-label={t("Assistant")}>
       <header className="dock-head">
         <button type="button" className="dock-title" aria-expanded="true" title={t("Minimise")} onClick={() => setMode("small")}>
-          {state.working ? <span className="chat-dot" /> : <Icon name="chat" />}<span>{title}</span>
+          {state.working ? <span className="chat-dot" /> : <Icon name="chat" />}<span>Vee</span>
         </button>
-        {state.chats.length > 0 && (
-          <label className="dock-chats" title={t("Conversations")}>
-            <Icon name="list" />
-            <select aria-label={t("Conversations")} value={state.chat ?? ""} onChange={(e) => assistant.open(e.target.value ? Number(e.target.value) : null)}>
-              <option value="">{t("New conversation")}</option>
-              {state.chats.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-            </select>
-          </label>
-        )}
-        <button type="button" aria-label={t("New conversation")} title={t("New conversation")} disabled={state.chat === null} onClick={() => assistant.open(null)}><Icon name="plus" /></button>
-        <a href={state.chat ? `/assistant/${state.chat}/` : "/assistant/"} aria-label={t("Open the full page")} title={t("Open the full page")}><Icon name="fit" /></a>
+        <a href="/assistant/" aria-label={t("Open the full page")} title={t("Open the full page")}><Icon name="fit" /></a>
         <button type="button" aria-label={t("Minimise")} title={t("Minimise")} onClick={() => setMode("small")}><Icon name="minus" /></button>
         <button type="button" aria-label={t("Close")} title={t("Close")} onClick={close}><Icon name="close" /></button>
       </header>

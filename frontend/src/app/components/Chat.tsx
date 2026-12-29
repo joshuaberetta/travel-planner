@@ -1,10 +1,12 @@
-/* A conversation with the assistant: the questions and answers, and the box
-   to ask the next one, with things from your plans attached. Used by the
+/* The conversation with the assistant: one thread, the newest at the bottom,
+   and the box to write the next message, with things from your plans attached. Used by the
    assistant's page and by the dock. */
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
-import type { Assistant, Thing } from "@/lib/assistant";
-import { t } from "../../i18n";
+import { ask } from "../lib/ask";
+import { useShared } from "@/lib/router";
+import type { Assistant, Thing, Turn } from "@/lib/assistant";
+import { locale, t } from "../../i18n";
 
 const LINK = /(https?:\/\/[^\s<>"')\]]+)/g;
 
@@ -28,6 +30,15 @@ function verb(action: string, kind: string) {
   return t("Changed");
 }
 
+/** "Today", "Yesterday" or the date, where the day changes. */
+function dayOf(iso: string): string {
+  const at = new Date(iso), now = new Date();
+  const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 864e5);
+  if (days === 0) return t("Today");
+  if (days === 1) return t("Yesterday");
+  return at.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", ...(at.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
+}
+
 const same = (a: Thing, b: Thing) => a.kind === b.kind && a.id === b.id;
 
 export function Chat({ assistant, things, about, compact }: {
@@ -44,17 +55,60 @@ export function Chat({ assistant, things, about, compact }: {
   const [withPage, setWithPage] = useState(true);
   const [choices, setChoices] = useState<Thing[] | null>(things ?? null);
   const [picking, setPicking] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
+  const { user } = useShared();
+  const list = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLButtonElement>(null);
+  /** How far the reader was from the end, and with which message on top. */
+  const place = useRef<{ first?: number; left: number }>({ left: 0 });
   const box = useRef<HTMLTextAreaElement>(null);
 
   // Moving to another page offers that page instead.
   useEffect(() => { setWithPage(true); }, [about?.kind, about?.id]);
   const attached = [...(about && withPage ? [about] : []), ...picked.filter((p) => !about || !same(p, about))].slice(0, 5);
-  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [state.turns.length, state.working, state.chat]);
+
+  // In the dock the messages scroll; on the assistant's own page the page does.
+  const scroller = () => (compact ? list.current : document.scrollingElement) as HTMLElement | null;
+  const first = state.turns[0]?.id, last = state.turns[state.turns.length - 1];
+  useLayoutEffect(() => {
+    const el = scroller();
+    // Older messages came in above: stay where one was reading.
+    if (el && place.current.first !== undefined && first !== undefined && first < place.current.first) el.scrollTop = el.scrollHeight - place.current.left;
+    place.current.first = first;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [first]);
+  useEffect(() => {
+    const down = () => { const el = scroller(); if (el) el.scrollTop = el.scrollHeight; };
+    down();
+    const timer = setTimeout(down, 60); // after the page has put itself at its top
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [last?.id, last?.status]);
+  const { older } = assistant;
+  const further = () => {
+    const el = scroller();
+    if (el) place.current.left = el.scrollHeight - el.scrollTop;
+    void older();
+  };
+  useEffect(() => {
+    const button = top.current;
+    if (!button) return;
+    let watch: IntersectionObserver | undefined;
+    // Not before the first scroll to the end.
+    const timer = setTimeout(() => {
+      watch = new IntersectionObserver((seen) => { if (seen.some((s) => s.isIntersecting)) further(); });
+      watch.observe(button);
+    }, 400);
+    return () => { clearTimeout(timer); watch?.disconnect(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.more, older]);
+
+  const remove = async (turn: Turn) => {
+    if (await ask(t("Delete this message and its answer? This can't be undone. What it changed in your plans stays."), t("Delete"), true)) await assistant.remove(turn.id);
+  };
 
   const submit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
-    if (!text.trim() || busy || state.working) return;
+    if (!text.trim() || busy) return;
     if (await send(text, attached)) { setText(""); setPicked([]); setWithPage(false); setPicking(false); }
   };
   const pick = async () => {
@@ -65,31 +119,36 @@ export function Chat({ assistant, things, about, compact }: {
     if (about && same(thing, about)) { setWithPage((on) => !on); return; }
     setPicked((old) => (old.some((o) => same(o, thing)) ? old.filter((o) => !same(o, thing)) : [...old, thing]));
   };
-  const closed = !!state.blocked || state.full;
+  const closed = !!state.blocked;
+  const waiting = state.turns.filter((turn) => turn.status === "waiting").length;
 
   return (
     <div className={compact ? "chat-box compact" : "chat-box"}>
-      <div className="chat" aria-live="polite">
+      <div className="chat" aria-live="polite" ref={list}>
+        {state.more && <button type="button" ref={top} className="link chat-older" onClick={further}>{t("Show earlier messages")}</button>}
         {state.turns.length === 0 && !state.blocked && (
           <div className="chat-empty muted">
-            <p>{t("Ask about your own plans, or ask for a change: a stay, an event, a booking. Anything it changes shows under its answer with an Undo.")}</p>
+            <p>{t("Hello, I'm Vee. Ask me about your plans, or tell me what to add or change. Whatever I change shows under my answer with an Undo.")}</p>
             <ul>
-              {[t("Where am I in February, and who is nearby?"), t("Add a week in Porto from 12 February."), t("What do I still need to sort out before my next trip?")].map((example) => (
+              {[t("Add a week in Porto from 12 February."), t("Where am I in February, and who is nearby?"), user?.has_money ? t("What have I booked for my next trip?") : t("What do I still need to sort out before my next trip?")].map((example) => (
                 <li key={example}><button type="button" className="link" onClick={() => { setText(example); box.current?.focus(); }}>{example}</button></li>
               ))}
             </ul>
           </div>
         )}
-        {state.turns.map((turn) => (
-          <div key={turn.id} className="chat-turn">
+        {state.turns.map((turn, i) => (
+          <Fragment key={turn.id}>
+          {(i === 0 || dayOf(turn.at) !== dayOf(state.turns[i - 1].at)) && <p className="chat-day" role="separator">{dayOf(turn.at)}</p>}
+          <div className="chat-turn">
             <div className="chat-asked">
               <Text text={turn.asked} />
               {turn.context.length > 0 && <p className="chat-with">{turn.context.map((label) => <span key={label} className="chip"><Icon name="pin" />{label}</span>)}</p>}
             </div>
             <div className={`chat-reply ${turn.status}`}>
+              {turn.status === "waiting" && <p className="muted chat-working">{t("Waiting for its turn")}</p>}
               {turn.status === "working" && <p className="muted chat-working">{t("Working on it…")}</p>}
               {turn.status === "failed" && <p className="chat-error">{turn.error}</p>}
-              {turn.status === "failed" && turn === state.turns[state.turns.length - 1] && !closed && (
+              {turn.status === "failed" && turn === last && !closed && (
                 <button type="button" className="secondary" disabled={busy} onClick={() => { void assistant.again(turn.id); }}>{t("Ask again")}</button>
               )}
               {turn.reply && <Text text={turn.reply} />}
@@ -106,16 +165,18 @@ export function Chat({ assistant, things, about, compact }: {
                 </ul>
               )}
             </div>
+            {turn.status !== "working" && (
+              <button type="button" className="chat-delete" disabled={busy} aria-label={t("Delete this message")} title={t("Delete this message")} onClick={() => { void remove(turn); }}><Icon name="trash" /></button>
+            )}
           </div>
+          </Fragment>
         ))}
-        <div ref={end} />
       </div>
 
       {state.blocked ? (
         <p className="card chat-note">{state.blocked} <a href="/pricing/">{t("See the plans")}</a></p>
-      ) : state.full ? (
-        <p className="card chat-note">{t("This conversation has grown long. Start a new one to go on.")}</p>
       ) : null}
+      <div className="chat-foot">
       <form className="chat-form" onSubmit={submit}>
         {attached.length > 0 && (
           <p className="chat-attached">
@@ -143,13 +204,14 @@ export function Chat({ assistant, things, about, compact }: {
           <textarea id={compact ? "dock-text" : "chat-text"} ref={box} rows={compact ? 1 : 2} maxLength={2000} value={text} disabled={closed} placeholder={t("Ask about your plans…")}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) void submit(e); }} />
-          <button type="submit" className="button" disabled={closed || busy || state.working || !text.trim()}>{t("Send")}</button>
+          <button type="submit" className="button" disabled={closed || busy || waiting > 2 || !text.trim()}>{t("Send")}</button>
         </div>
       </form>
       <p className="muted small chat-fine">
         {t("Your question and what it looks up in your plans are sent to an AI model to write the answer. It can be wrong: check dates before you rely on them.")}
         {state.usage >= 80 && <> {t("You have used {percent}% of this month's AI allowance.", { percent: state.usage })}</>}
       </p>
+      </div>
     </div>
   );
 }

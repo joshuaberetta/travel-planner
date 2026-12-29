@@ -105,8 +105,7 @@ class LostTests(Base):
 
     def test_an_answer_of_a_dead_process_is_given_up_at_once_and_only_that(self):
         lost, alive = self.working(process=dead()), self.working()
-        state = assistant.state(self.ann, lost.chat_id)
-        (turn,) = state["turns"]
+        turn = assistant.state(self.ann)["turns"][0]
         self.assertEqual(turn["status"], "failed")
         self.assertEqual(turn["error"], "Vagemo restarted while I was working. Ask again.")
         lost.run.refresh_from_db()
@@ -118,7 +117,7 @@ class LostTests(Base):
 
     def test_it_can_be_asked_again_as_it_was(self):
         lost = self.working(process=dead())
-        assistant.state(self.ann, lost.chat_id)
+        assistant.state(self.ann)
         with mock.patch("travel.assistant.launch"):
             turn = assistant.again(self.ann, lost.pk)
         self.assertEqual((turn.asked, turn.chat_id), (lost.asked, lost.chat_id))
@@ -126,13 +125,6 @@ class LostTests(Base):
             assistant.again(self.bob, lost.pk)
         with self.assertRaises(assistant.AssistantError):  # that one is being answered
             assistant.again(self.ann, turn.pk)
-
-    def test_another_conversation_takes_a_question_meanwhile(self):
-        busy = self.working()
-        with self.assertRaises(assistant.AssistantError):
-            self.ask("And June?", reply(text("x")), chat=busy.chat_id)
-        turn, _script = self.ask("Something else", reply(text("Yes.")), chat=None)
-        self.assertEqual(turn.status, "done")
 
     def test_a_stopped_answer_says_first_what_it_had_changed(self):
         start = self.today + timedelta(30)
@@ -150,12 +142,12 @@ class LostTests(Base):
         self.assertTrue(turn.error.startswith("I was stopped, but I had already changed Lisbon"))
         self.assertIn("Keep it or undo it?", turn.error)
         self.assertEqual(Stay.objects.count(), 1)
-        shown = assistant.state(self.ann, turn.chat_id)["turns"][0]
+        shown = assistant.state(self.ann)["turns"][0]
         self.assertEqual(len(shown["changes"]), 1)  # with its Undo
         # The same for one lost to a restart.
         AssistantTurn.objects.filter(pk=turn.pk).update(status="working", error="")
         AgentRun.objects.update(process=dead())
-        shown = assistant.state(self.ann, turn.chat_id)["turns"][0]
+        shown = assistant.state(self.ann)["turns"][0]
         self.assertIn("already changed Lisbon", shown["error"])
         self.assertTrue(shown["error"].endswith("Ask again."))
 

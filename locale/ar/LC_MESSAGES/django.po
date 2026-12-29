@@ -4297,6 +4297,10 @@ msgstr "توقفت هنا: بلغ هذا السؤال حدّه. اسأل مجد�
 msgid "I was stopped, but I had already changed %(what)s. Keep it or undo it?"
 msgstr "توقفتُ، لكنني كنت قد غيّرت %(what)s. هل تُبقيه أم تتراجع عنه؟"
 
+#: travel/assistant.py
+msgid "I'm still answering that one. Try again in a moment."
+msgstr "ما زلت أجيب عن هذه الرسالة. حاول مرة أخرى بعد لحظات."
+
 #: travel/forms_group.py
 msgid "I've read what members will see"
 msgstr "قرأتُ ما سيراه الأعضاء"
@@ -5449,10 +5453,6 @@ msgstr "تم إنشاء رابط تقويم جديد؛ ولم يعد القدي�
 #: travel/views_claims.py
 msgid "New claim"
 msgstr "مطالبة جديدة"
-
-#: travel/assistant.py
-msgid "New conversation"
-msgstr "محادثة جديدة"
 
 #: travel/views_money.py
 msgid "New expense"
@@ -7931,10 +7931,6 @@ msgstr "ما زال مستحقًا لك"
 msgid "Still thinking about your last one. Give it a moment."
 msgstr "ما زال يفكّر في سؤالك السابق. انتظر لحظة."
 
-#: travel/assistant.py
-msgid "Still working on your last question."
-msgstr "ما زلت أعمل على سؤالك الأخير."
-
 #: templates/travel/email/day_before.txt templates/travel/email/findings.txt
 #: templates/travel/email/friend_moved.txt
 #: templates/travel/email/friends_nearby.txt
@@ -8186,10 +8182,6 @@ msgstr "هذا الحجز ضمن رحلة أخرى من رحلاتك. يلزم �
 msgid "That change was already undone."
 msgstr "تم التراجع عن هذا التغيير بالفعل."
 
-#: travel/assistant.py
-msgid "That conversation is gone. Start a new one."
-msgstr "لم تعد تلك المحادثة موجودة. ابدأ محادثة جديدة."
-
 #: travel/views_bucket.py travel/views_starred.py
 msgid "That didn't work."
 msgstr "لم ينجح ذلك."
@@ -8318,6 +8310,10 @@ msgstr "لم يعد هذا العنصر موجودًا."
 #: travel/tips.py
 msgid "That latitude and longitude aren't on the map."
 msgstr "خط العرض وخط الطول هذان ليسا على الخريطة."
+
+#: travel/assistant.py
+msgid "That message is gone already."
+msgstr "لم تعد هذه الرسالة موجودة."
 
 #: travel/group.py
 msgid "That message isn't in this trip."
@@ -9080,10 +9076,6 @@ msgstr "يؤدي هذا أيضًا إلى حذف ما يخص جهة الاتصا
 msgid "This city and around"
 msgstr "هذه المدينة وما حولها"
 
-#: travel/assistant.py
-msgid "This conversation has grown long. Start a new one to go on."
-msgstr "طالت هذه المحادثة. ابدأ محادثة جديدة للمتابعة."
-
 #: travel/forms.py
 msgid "This cost is split with others. Under the split, say who won't pay their part back: those parts then count as the treat."
 msgstr "هذه التكلفة مقسومة مع آخرين. في القسمة، اذكر من لن يردّ حصته: تُحسب تلك الحصص عندها دعوةً على حسابك."
@@ -9187,6 +9179,10 @@ msgstr[2] "هذا الأسبوع: تقاطعان جديدان"
 msgstr[3] "هذا الأسبوع: %(count)s تقاطعات جديدة"
 msgstr[4] "هذا الأسبوع: %(count)s تقاطعًا جديدًا"
 msgstr[5] "هذا الأسبوع: %(count)s تقاطع جديد"
+
+#: travel/assistant.py
+msgid "Three messages are waiting already. Let me answer those first."
+msgstr "هناك ثلاث رسائل في الانتظار بالفعل. دعني أجيب عنها أولًا."
 
 #: travel/decide_research.py
 msgid "Tick at least one thing to research."

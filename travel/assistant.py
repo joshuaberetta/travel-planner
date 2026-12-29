@@ -1,5 +1,10 @@
-"""The assistant (milestone J2): chat about your own plans, on its own page
-and in a dock on every other page.
+"""The assistant: one conversation about your own plans, on its own page and
+in a dock on every other page.
+
+It is one thread to the person. To the model it goes in stretches
+(AssistantChat): a new one starts after a pause or when the last has grown
+long, from a short note of what was said before, so a question costs about
+the same after a year as on the first day.
 
 The model gets a short list of the connector's tools (travel/mcp.py) and
 runs them as the signed-in person, so it sees and changes exactly what they
@@ -18,6 +23,8 @@ from decimal import Decimal
 
 import anthropic
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
@@ -32,8 +39,9 @@ CHANNEL = "assistant"
 BINDING_BETA = "thinking-binding-controls-2026-08-01"
 MAX_QUESTION = 2000
 STALE = timedelta(minutes=5)  # a turn still "working" after this was lost to a restart
-SHOWN = 30  # turns on the page
-LISTED = 40  # conversations in the list
+SHOWN = 30  # turns on the page, and as many again each time one scrolls up
+PAUSE = timedelta(hours=6)  # after this long a new stretch starts
+MOST_WAITING = 3  # messages sent while another is being answered
 
 # What it may read, and the few things it may change. Every change here is
 # logged (services.LOGGED) and has an Undo button under the answer.
@@ -58,6 +66,8 @@ How to work:
 - Look things up with the tools before you answer; do not guess what is in \
 their plans. People they follow choose how much to show: never guess what is \
 hidden.
+- This is one conversation that goes on for months, and you only have its recent \
+part. When the traveller refers to something older, use search_earlier_messages.
 - Plans can change between questions: look dates and status up again each time.
 - Make a change only when the traveller asks for it. If dates or a place are \
 unclear, ask first. Before adding a stay, check what is already there and \
@@ -124,7 +134,7 @@ def tools(user) -> list[dict]:
         if name in assistant_consent.WRITES:
             schema = assistant_consent.with_argument(schema)
         out.append({"name": tool.name, "description": tool.description, "input_schema": schema})
-    return out
+    return [*out, assistant_memory.SEARCH]
 
 
 def _run_tool(user, name: str, arguments, channel: str, turn=None) -> tuple[str, bool]:
@@ -134,6 +144,9 @@ def _run_tool(user, name: str, arguments, channel: str, turn=None) -> tuple[str,
     allowed = {t["name"] for t in tools(user)}
     if name not in allowed or not isinstance(arguments, dict):
         return json.dumps({"error": "No such tool, or its input is not an object."}), True
+    if name == assistant_memory.SEARCH["name"]:
+        found = assistant_memory.search(user, arguments)
+        return json.dumps(found, ensure_ascii=False), "error" in found
 
     def call(given: dict) -> tuple[str, bool]:
         params = {"name": name, "arguments": given}
@@ -231,7 +244,7 @@ def _attached(user, items) -> tuple[list[dict], str]:
     return kept, lead + "\n" + "\n".join(texts)
 
 
-# --- The conversations ---------------------------------------------------------
+# --- The conversation ----------------------------------------------------------
 
 
 def usable(user) -> bool:
@@ -241,20 +254,26 @@ def usable(user) -> bool:
 
 
 def chats(user):
+    """The stretches of the person's conversation."""
     return AssistantChat.objects.filter(user=user, closed=False)
 
 
-def get_chat(user, pk) -> AssistantChat | None:
-    return chats(user).filter(pk=pk).first() if pk else None
+def thread(user):
+    """Everything in the person's conversation, oldest first."""
+    return AssistantTurn.objects.filter(chat__user=user, chat__closed=False, hidden=False).order_by(
+        "pk"
+    )
 
 
 def _settle(user) -> None:
-    """Mark turns lost to a restart as failed, so the page stops waiting."""
+    """Mark turns lost to a restart as failed, so the page stops waiting, and
+    go on with what waited for them."""
     working = AssistantTurn.objects.filter(chat__user=user, status=AssistantTurn.Status.WORKING)
     for turn, restarted in agent.lost(working, "started", STALE):
         turn.error = _stopped(turn, RESTARTED if restarted else TOO_LONG)
         turn.status, turn.finished = AssistantTurn.Status.FAILED, timezone.now()
         turn.save(update_fields=["error", "status", "finished"])
+    _next(user)
 
 
 def _stopped(turn, why) -> str:
@@ -286,9 +305,50 @@ def full(chat) -> bool:
     return chat is not None and chat.tokens >= limits(chat.user)[1]
 
 
-def send(user, text: str, chat_id=None, context=None) -> AssistantTurn:
-    """Take a question, in a conversation or starting a new one, and start
-    answering it in the background."""
+def _stretch(user) -> AssistantChat | None:
+    """The stretch of the conversation that goes on, or None for a new one."""
+    asked = AssistantTurn.objects.filter(chat__user=user, chat__closed=False)
+    last = asked.exclude(status=AssistantTurn.Status.WAITING).select_related("chat").last()
+    if last is None or full(last.chat):
+        return None
+    return last.chat if (last.finished or last.started) > timezone.now() - PAUSE else None
+
+
+def _next(user) -> None:
+    """Start on the oldest message that waits, unless one is being answered."""
+    waiting = thread(user).filter(status=AssistantTurn.Status.WAITING)
+    if not waiting.exists():
+        return
+    with transaction.atomic():
+        # Two requests at the same moment, or a request and an answer that
+        # just finished, must not start two.
+        list(get_user_model().objects.select_for_update().filter(pk=user.pk).values("pk"))
+        if AssistantTurn.objects.filter(
+            chat__user=user, status=AssistantTurn.Status.WORKING
+        ).exists():
+            return
+        turn = waiting.select_related("chat").first()
+        if turn is None:
+            return
+        others = turn.chat.turns.exclude(status=AssistantTurn.Status.WAITING)
+        if chat := _stretch(user):
+            turn.chat = chat
+        elif others.exists():
+            turn.chat = AssistantChat.objects.create(user=user)
+        turn.started = timezone.now()
+        reason = blocked(user)  # the month's share may be used up by now
+        turn.status = AssistantTurn.Status.FAILED if reason else AssistantTurn.Status.WORKING
+        turn.error = reason[:300]
+        turn.save(update_fields=["chat", "started", "status", "error"])
+    if reason:
+        _next(user)
+    else:
+        launch(turn.pk)
+
+
+def send(user, text: str, context=None) -> AssistantTurn:
+    """Take a question and start answering it in the background; one sent while
+    another is being answered waits for its turn."""
     text = (text or "").strip()
     if not text:
         raise AssistantError(_("Write a question first."))
@@ -298,38 +358,50 @@ def send(user, text: str, chat_id=None, context=None) -> AssistantTurn:
     if reason:
         raise AssistantError(reason)
     _settle(user)
-    chat = get_chat(user, chat_id)
-    if chat_id and chat is None:
-        raise AssistantError(_("That conversation is gone. Start a new one."))
-    if chat and chat.turns.filter(status=AssistantTurn.Status.WORKING).exists():
-        raise AssistantError(_("Still working on your last question."))
-    if full(chat):
-        raise AssistantError(_("This conversation has grown long. Start a new one to go on."))
+    waiting = thread(user).filter(status=AssistantTurn.Status.WAITING)
+    if waiting.count() >= MOST_WAITING:
+        raise AssistantError(_("Three messages are waiting already. Let me answer those first."))
     kept, _text = _attached(user, context)
-    if chat is None:
-        chat = AssistantChat.objects.create(user=user, title=" ".join(text.split())[:120])
-    turn = AssistantTurn.objects.create(chat=chat, asked=text, context=kept)
-    launch(turn.pk)
+    first = waiting.select_related("chat").first()
+    chat = _stretch(user) or (first.chat if first else AssistantChat.objects.create(user=user))
+    turn = AssistantTurn.objects.create(
+        chat=chat, asked=text, context=kept, status=AssistantTurn.Status.WAITING
+    )
+    _next(user)
     return turn
 
 
 def again(user, turn_id) -> AssistantTurn:
     """Ask the question of an answer that never came once more."""
-    turn = AssistantTurn.objects.filter(
-        pk=turn_id, chat__in=chats(user), status=AssistantTurn.Status.FAILED
-    ).first()
+    turn = thread(user).filter(pk=turn_id, status=AssistantTurn.Status.FAILED).first()
     if turn is None:
         raise AssistantError(_("That question is gone. Write it again."))
-    return send(user, turn.asked, turn.chat_id, turn.context)
+    return send(user, turn.asked, turn.context)
 
 
 def launch(pk: int) -> None:
     jobs.launch(f"assistant-{pk}", lambda: answer(pk))
 
 
-def delete_chat(user, pk) -> None:
-    """Take a conversation off the person's list. Its costs stay logged."""
-    chats(user).filter(pk=pk).update(closed=True, messages=[])
+def delete_turn(user, pk) -> None:
+    """Take one question and its answer out of the conversation: off the page,
+    and out of what the model is told or can find. What it changed in the
+    person's plans stays, and so does its cost."""
+    turn = thread(user).filter(pk=pk).select_related("chat__user").first()
+    if turn is None:
+        raise AssistantError(_("That message is gone already."))
+    if turn.status == AssistantTurn.Status.WORKING:
+        raise AssistantError(_("I'm still answering that one. Try again in a moment."))
+    AssistantTurn.objects.filter(pk=turn.pk).update(hidden=True)
+    chat = turn.chat
+    AssistantChat.objects.filter(pk=chat.pk).update(
+        messages=[] if chat.cleared else assistant_memory.plain(chat), title=""
+    )
+
+
+def clear(user) -> None:
+    """Take the whole conversation away, as `delete_turn` does for one."""
+    chats(user).update(closed=True, messages=[], title="")
 
 
 CLEARED = (
@@ -344,17 +416,16 @@ DID = {
 
 
 def _changed_since(turn) -> str:
-    """What changed in the person's plans since the last answer in this
-    conversation, other than by that conversation itself: an undo, an edit on
-    the website, another assistant. Without this the model repeats what it
-    looked up before. A stopped turn's changes count too: its messages were
-    not kept."""
-    earlier = AssistantTurn.objects.filter(chat_id=turn.chat_id, pk__lt=turn.pk)
+    """What changed in the person's plans since the last answer, other than by
+    the assistant itself: an undo, an edit on the website, another assistant.
+    Without this the model repeats what it looked up before. A stopped turn's
+    changes count too: its messages were not kept."""
+    earlier = thread(turn.chat.user).filter(pk__lt=turn.pk)
     answered = earlier.filter(status=AssistantTurn.Status.DONE)
     last = answered.last() or earlier.first()
     if last is None:
         return ""
-    known = [f"{CHANNEL}:{pk}" for pk in answered.values_list("pk", flat=True)]
+    known = [f"{CHANNEL}:{pk}" for pk in answered.values_list("pk", flat=True).order_by("-pk")[:20]]
     changes = (
         Change.objects.filter(user_id=turn.chat.user_id, created__gt=last.started)
         .exclude(channel__in=known, reverts=None)
@@ -485,7 +556,14 @@ def converse(run, messages: list, system: str, tool_list: list, run_tool, limit:
 
 
 def answer(pk: int) -> AssistantTurn:
-    """Answer one question in a person's own conversation."""
+    """Answer one question in a person's own conversation, then go on with
+    what was sent meanwhile."""
+    turn = _answered(pk)
+    _next(turn.chat.user)
+    return turn
+
+
+def _answered(pk: int) -> AssistantTurn:
     turn = AssistantTurn.objects.select_related("chat__user__profile").get(pk=pk)
     with wall.background(turn.chat.user):
         try:
@@ -502,6 +580,21 @@ def answer(pk: int) -> AssistantTurn:
             return turn
 
 
+def _messages(turn) -> list:
+    """What the model gets for a question, after what is remembered."""
+    kept = assistant_memory.remembered(turn.chat)
+    messages = [*kept, {"role": "user", "content": _content(turn.chat.user, turn)}]
+    if earlier := assistant_memory.earlier(turn):
+        # In front of the stretch each time, so the start of the request stays
+        # the same from one question to the next (the prompt cache).
+        first = messages[0]["content"]
+        if isinstance(first, str):
+            first = [{"type": "text", "text": first}]
+        lead = {"type": "text", "text": earlier}
+        messages[0] = {"role": "user", "content": [lead, *first]}
+    return messages
+
+
 def _answer(turn: AssistantTurn) -> AssistantTurn:
     chat, user = turn.chat, turn.chat.user
     run = agent.start(user, AgentRun.Purpose.CHAT)
@@ -510,9 +603,7 @@ def _answer(turn: AssistantTurn) -> AssistantTurn:
     turn.save(update_fields=["run"])
     channel = f"{CHANNEL}:{turn.pk}"
     cleared = chat.cleared
-    messages = assistant_memory.remembered(chat)
-    length = len(messages)
-    messages.append({"role": "user", "content": _content(user, turn)})
+    messages = _messages(turn)
     limit = min(limits(user)[0], agent.budget_left(user))
     reply, error, used, tokens = converse(
         run,
@@ -523,26 +614,26 @@ def _answer(turn: AssistantTurn) -> AssistantTurn:
         limit,
     )
     agent.finish(run)
-    if not error:
-        # A failed turn leaves the conversation as it was. What it changed
-        # still shows. And only the words are kept: the tools' results can
-        # hold what someone hides tomorrow.
-        kept = assistant_memory.exchange(turn.asked, reply) if reply else []
-        before = messages[:length]
-        # Nothing, if someone went on to show less while this was written.
-        AssistantChat.objects.filter(pk=chat.pk, cleared=cleared).update(
-            messages=before + kept, tokens=tokens, cleared=None, updated=timezone.now()
-        )
-        if cleared:
-            changed = _(
-                "What some people share with you has changed, so I looked everything up again."
-            )
-            reply = f"{changed}\n\n{reply}"
+    if cleared and not error:
+        changed = _("What some people share with you has changed, so I looked everything up again.")
+        reply = f"{changed}\n\n{reply}"
     turn.reply, turn.used = reply, used
     turn.error = _stopped(turn, error) if error else ""
     turn.status = AssistantTurn.Status.FAILED if error else AssistantTurn.Status.DONE
     turn.finished = timezone.now()
-    turn.save()
+    # Not the whole row: it may have been marked as forgotten meanwhile.
+    turn.save(update_fields=["reply", "used", "error", "status", "finished"])
+    if not error:
+        # A failed turn leaves what is remembered as it was. What it changed
+        # still shows. And only the words are kept: the tools' results can
+        # hold what someone hides tomorrow. Nothing, if someone went on to
+        # show less while this was written, or the person cleared it all.
+        AssistantChat.objects.filter(pk=chat.pk, cleared=cleared, closed=False).update(
+            messages=assistant_memory.plain(chat),
+            tokens=tokens,
+            cleared=None,
+            updated=timezone.now(),
+        )
     return turn
 
 
@@ -559,49 +650,42 @@ def _change(c) -> dict:
     }
 
 
-def state(user, chat_id=None) -> dict:
-    """Everything the page or the dock shows: the list of conversations and
-    the open one's questions and answers."""
+def state(user, before: int | None = None) -> dict:
+    """What the page or the dock shows: the newest questions and answers, or
+    those just before the one given."""
     _settle(user)
-    chat = get_chat(user, chat_id)
-    turns = []
-    if chat is not None:
-        rows = list(chat.turns.order_by("-pk")[:SHOWN])[::-1]
-        made = {}
-        channels = [f"{CHANNEL}:{t.pk}" for t in rows]
-        ours = Change.objects.filter(user=user, channel__in=channels, reverts=None)
-        for c in ours.order_by("pk"):
-            made.setdefault(c.channel, []).append(_change(c))
-        for t in rows:
-            turns.append(
-                {
-                    "id": t.pk,
-                    "asked": t.asked,
-                    "reply": t.reply,
-                    "status": t.status,
-                    "error": t.error,
-                    "context": [c.get("label", "") for c in t.context],
-                    "changes": made.get(f"{CHANNEL}:{t.pk}", []),
-                }
-            )
-    busy = set(
-        AssistantTurn.objects.filter(
-            chat__user=user, status=AssistantTurn.Status.WORKING
-        ).values_list("chat_id", flat=True)
-    )
-    listed = [
-        {"id": c.pk, "title": c.title or _("New conversation"), "working": c.pk in busy}
-        for c in chats(user).only("title")[:LISTED]
-    ]
+    rows = thread(user)
+    if before:
+        rows = rows.filter(pk__lt=before)
+    rows = list(rows.order_by("-pk")[: SHOWN + 1])
+    more, rows = len(rows) > SHOWN, rows[:SHOWN][::-1]
+    made = {}
+    channels = [f"{CHANNEL}:{t.pk}" for t in rows]
+    ours = Change.objects.filter(user=user, channel__in=channels, reverts=None)
+    for c in ours.order_by("pk"):
+        made.setdefault(c.channel, []).append(_change(c))
+    busy = (AssistantTurn.Status.WORKING, AssistantTurn.Status.WAITING)
     return {
-        "chat": chat.pk if chat else None,
-        "title": chat.title if chat else "",
-        "chats": listed,
-        "turns": turns,
-        "working": any(t["status"] == AssistantTurn.Status.WORKING for t in turns),
+        "turns": [
+            {
+                "id": t.pk,
+                "at": (t.sent or t.started).isoformat(),
+                "asked": t.asked,
+                "reply": t.reply,
+                "status": t.status,
+                "error": t.error,
+                "context": [c.get("label", "") for c in t.context],
+                "changes": made.get(f"{CHANNEL}:{t.pk}", []),
+            }
+            for t in rows
+        ],
+        "more": more,
+        "working": any(t.status in busy for t in rows),
         "blocked": blocked(user),
-        "full": full(chat),
         "usage": agent.usage(user)["percent"],
+        # For a tab still open on the page of before the conversations became one.
+        "chat": None,
+        "chats": [],
     }
 
 
@@ -617,24 +701,18 @@ def undo(user, change_id: int) -> dict:
 
 
 def export_for(user) -> list[dict]:
-    """The person's conversations, for the account export: what they asked and
-    what came back. One they deleted is still kept with its cost, so it is
+    """The person's conversation, for the account export: what they asked and
+    what came back. What they deleted is still kept with its cost, so it is
     here, marked."""
+    turns = AssistantTurn.objects.filter(chat__user=user).select_related("chat").order_by("pk")
     return [
         {
-            "title": chat.title,
-            "started": chat.created,
-            "deleted": chat.closed,
-            "turns": [
-                {
-                    "asked": t.asked,
-                    "attached": [c.get("label", "") for c in t.context],
-                    "answer": t.reply,
-                    "status": t.status,
-                    "at": t.started,
-                }
-                for t in chat.turns.all()
-            ],
+            "asked": t.asked,
+            "attached": [c.get("label", "") for c in t.context],
+            "answer": t.reply,
+            "status": t.status,
+            "at": t.started,
+            "deleted": t.hidden or t.chat.closed,
         }
-        for chat in AssistantChat.objects.filter(user=user).prefetch_related("turns")
+        for t in turns
     ]

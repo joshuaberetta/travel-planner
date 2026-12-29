@@ -508,7 +508,7 @@ class InTheAssistantTests(ShareBase):
                 self.anna, reply(use("prefer_option", arguments), stop="tool_use"),
                 reply(text("Done.")),
             )  # fmt: skip
-            state = assistant.state(self.anna, turn.chat_id)
+            state = assistant.state(self.anna)
             return state["turns"][-1]["changes"][0]
 
         first = pick(self.italy, comment="Trains")

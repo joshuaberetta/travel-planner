@@ -16,23 +16,20 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .device-kinds { border: 0; padding: 0; margin: 0.75rem 0 0.25rem; display: grid; gap: 0.35rem; } .device-kinds legend { padding: 0; margin-bottom: 0.35rem; } .device-kinds label { display: flex; gap: 0.5rem; align-items: center; }
 
 /* The assistant: its page, the chat, and the dock */
-.assistant { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-.assistant-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
-.assistant-list li { display: flex; align-items: center; border-radius: 8px; }
-.assistant-list li.on { background: var(--ink); }
-.assistant-list li.on button { color: var(--card); }
-.assistant-list li:not(.on):hover { background: var(--sunken); }
-.assistant-open { flex: 1; min-width: 0; text-align: start; background: none; border: 0; padding: 0.5rem 0.65rem; font: inherit; color: var(--text); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.assistant-delete { background: none; border: 0; padding: 0.4rem 0.5rem; color: var(--muted); cursor: pointer; opacity: 0; }
-.assistant-list li:hover .assistant-delete, .assistant-delete:focus-visible, .assistant-list li.on .assistant-delete { opacity: 1; }
-.assistant-delete svg { width: 1rem; height: 1rem; }
-.assistant-main { max-width: 46rem; }
-@media (max-width: 760px) {
-  .assistant { grid-template-columns: minmax(0, 1fr); }
-  .assistant-list ul { display: flex; overflow-x: auto; gap: 0.4rem; padding-bottom: 0.25rem; }
-  .assistant-list li { flex: none; max-width: 14rem; border: 1.5px solid var(--line); }
-  .assistant-delete { opacity: 1; }
+.assistant { max-width: 46rem; margin-inline: auto; }
+.assistant .chat-foot { position: sticky; bottom: 0; z-index: 2; margin-inline: -0.5rem; padding: 0.6rem 0.5rem 0.4rem; background: var(--bg); }
+.assistant .chat { min-height: calc(100dvh - 24rem); align-content: end; }
+@media (max-width: 899px) {
+  .assistant .chat-foot { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
 }
+.chat-foot .chat-fine { margin: 0.4rem 0 0; font-size: 0.75rem; line-height: 1.35; }
+.chat-day { justify-self: center; margin: 0; color: var(--muted); font-size: 0.8rem; }
+.chat-older { justify-self: center; font-size: 0.85rem; }
+.chat-delete { justify-self: start; display: inline-grid; place-items: center; width: 2rem; height: 1.6rem; margin-top: -0.3rem; padding: 0; background: none; border: 0; color: var(--muted); cursor: pointer; opacity: 0; }
+.chat-turn:hover .chat-delete, .chat-delete:focus-visible { opacity: 1; }
+.chat-delete:hover { color: var(--danger); }
+.chat-delete svg { width: 0.95rem; height: 0.95rem; }
+@media (hover: none) { .chat-delete { opacity: 0.7; } }
 
 .chat { display: grid; gap: 1.25rem; margin: 0 0 1rem; }
 .chat-turn { display: grid; gap: 0.5rem; }
@@ -75,9 +72,6 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .dock svg { width: 1.05rem; height: 1.05rem; }
 .dock .dock-title { flex: 1; min-width: 0; display: flex !important; justify-content: flex-start; gap: 0.5rem; padding-inline: 0.5rem; font: 600 0.9rem/1 var(--sans); }
 .dock-title span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dock-chats { position: relative; display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; border-radius: 6px; cursor: pointer; }
-.dock-chats:hover { background: color-mix(in srgb, var(--card) 18%, transparent); }
-.dock-chats select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .dock .chat-box { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0.75rem; }
 .dock .chat { flex: 1; min-height: 0; overflow-y: auto; align-content: start; gap: 0.9rem; margin: 0 0 0.6rem; font-size: 0.94rem; }
 .dock .chat-fine { font-size: 0.72rem; line-height: 1.35; margin: 0.4rem 0 0; }

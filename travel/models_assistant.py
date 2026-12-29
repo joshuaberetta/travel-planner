@@ -1,26 +1,28 @@
-"""The assistant (milestone J2): a person's conversations, and each question
-with its answer. See travel/assistant.py."""
+"""The assistant: each person has one conversation with it, kept in stretches,
+and each question with its answer. See travel/assistant.py."""
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _l
 from django.utils.translation import pgettext_lazy
 
 
 class AssistantChat(models.Model):
-    """A conversation. `messages` is what it remembers and the model reads
+    """A stretch of a person's one conversation: what the model is sent at a
+    time. The page shows them all as one. `messages` is what it remembers and the model reads
     before the next question: each question and its answer, never what the
     tools returned (travel/assistant_memory.py)."""
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="assistant_chats"
     )
-    title = models.CharField(max_length=120, blank=True)  # from the first question
+    title = models.CharField(max_length=120, blank=True)  # no longer used
     messages = models.JSONField(default=list, blank=True)
     tokens = models.PositiveIntegerField(default=0)  # size of the last request
     # Emptied because what other people share went down; None once that was said.
     cleared = models.DateTimeField(null=True, blank=True)
-    closed = models.BooleanField(default=False)  # deleted by the person: hidden
+    closed = models.BooleanField(default=False)  # cleared by the person: hidden
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
@@ -35,6 +37,7 @@ class AssistantTurn(models.Model):
     """One thing the person asked and what came back."""
 
     class Status(models.TextChoices):
+        WAITING = "waiting"  # sent while another was being answered
         WORKING = "working"
         DONE = "done"
         FAILED = "failed"
@@ -50,6 +53,12 @@ class AssistantTurn(models.Model):
     # Changes it asked about because other people would see more, waiting for
     # a yes: [{"code", "name", "arguments"}] (travel/assistant_consent.py)
     pending = models.JSONField(default=list, null=True, blank=True)
+    # Deleted by the person: not on the page, and never sent to the model again.
+    hidden = models.BooleanField(default=False, db_default=False)
+    # Said before other people showed less: on the page, never to the model.
+    forgotten = models.BooleanField(default=False, db_default=False)
+    # When the person sent it: before `started` if it waited for another answer.
+    sent = models.DateTimeField(null=True, blank=True, default=timezone.now)
     run = models.ForeignKey(
         "travel.AgentRun", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
