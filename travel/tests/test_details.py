@@ -1,5 +1,6 @@
 """The read-only page of each item: its own link, what it shows and to whom."""
 
+import json
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -149,6 +150,63 @@ class BookingTests(Base):
         for hidden in ("42.50", "+351", NOTE, "example.com", "edit/"):
             self.assertNotIn(hidden, said)
         self.assertIsNone(self.see(self.kit, url))
+
+    def test_the_manage_link_is_its_owners_alone(self):
+        manage = "https://example.com/manage/QX"
+        trip = make_group_trip(self.ana, "Tiles together", members=[self.kit])
+        lia = make_user("lia")
+        b = self.booking(link=manage, trip=trip.pk)
+        b.shared_with_group = True
+        b.save()
+        share(self.ana, self.bo, "full")
+        share(self.ana, lia, "details")
+        urls = [
+            self.url("booking_detail", b.code),
+            self.url("stay_detail", self.stay.code),
+            self.url("group_trip", trip.code) + "?tab=bookings",
+            self.url("dashboard"),
+            self.url("bookings"),
+        ]
+
+        def seen(user):
+            """All each page says to them, and all the connector does."""
+            self.client.force_login(user)
+            out = [self.client.get(u, HTTP_X_PAGE="1").content.decode() for u in urls]
+            out += [self.client.get(u).content.decode() for u in urls]
+            for tool, arguments in (
+                ("get_item", {"kind": "stay", "id": self.stay.pk}),
+                ("get_item", {"kind": "booking", "id": b.pk}),
+                ("search", {"query": "Coast"}),
+                ("list_bookings", {}),
+                ("get_group_trip", {"trip": trip.code}),
+                ("get_overview", {}),
+            ):
+                body = {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "tools/call",
+                    "params": {"name": tool, "arguments": arguments},
+                }
+                out.append(json.dumps(mcp.handle(body, user, ALL, "mcp:Claude")))
+            return out
+
+        mine = seen(self.ana)
+        self.assertIn(manage, mine[0])
+        self.assertIn(manage, mine[1])
+        self.assertIn(manage, mine[11])  # get_item on the booking
+        for user in (self.bo, lia, self.kit):
+            for said in seen(user):
+                self.assertNotIn(manage, said, user)
+        # A follower with Full still has the rest of it, the reference included.
+        theirs = seen(self.bo)
+        for said in (theirs[0], theirs[1], theirs[10]):
+            self.assertIn("QX7-TEST", said)
+            self.assertNotIn("42.50", said)
+        for page in theirs[:2]:
+            self.assertIn(NOTE, page)
+        # Details shows no booking; the group trip shows its reference.
+        self.assertFalse([s for s in seen(lia) if "QX7-TEST" in s])
+        self.assertIn("QX7-TEST", seen(self.kit)[2])
 
     def test_saving_and_leaving_an_edit_come_back_to_it(self):
         b = self.booking()

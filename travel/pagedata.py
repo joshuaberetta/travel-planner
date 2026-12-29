@@ -161,7 +161,8 @@ def booking_row(b, *, readonly: bool = False, context: bool = False) -> dict:
             stayprefs.report(b.owner, b) if b.kind == "lodging" and not readonly else []
         ),
         "phone": "" if readonly else b.phone,
-        "link": b.link,
+        # Whoever holds the manage link can often change or cancel: its owner's alone.
+        "link": "" if readonly else b.link,
         "notes": b.notes,
         "cost": None,
         "edit_url": None,

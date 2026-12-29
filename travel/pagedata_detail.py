@@ -127,8 +127,9 @@ def _booking_places(b) -> list:
 def booking(b, user, sight: str) -> dict:
     """`sight` is access.booking_sight: "owner", "follower" (Full on its stay)
     or "member" (shared with their group trip). Only the owner sees the cost,
-    the phone number, who it is for and the file; a member of the group trip
-    doesn't see the link or the notes either."""
+    the phone number, who it is for, the file and the link, which often lets
+    whoever holds it change the booking; a member of the group trip doesn't see
+    the notes either."""
     owner, member = sight == access.OWNER, sight == access.MEMBER
     row = booking_row(b, readonly=not owner)
     facts = [
@@ -175,7 +176,7 @@ def booking(b, user, sight: str) -> dict:
     else:
         facts += [
             fact(_("Arriving and leaving"), row["stay_times"], "lines"),
-            fact(_("Website"), b.link, "out"),
+            fact(_("Website"), row["link"], "out"),
             fact(_("Notes"), b.notes, "prose"),
             links(
                 _("Stay"),

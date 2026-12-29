@@ -887,7 +887,11 @@ BOOKING_PROPS = {
     "late_checkout_fee": {**AMOUNT, "description": "In the booking's currency; 0 if free"},
     "cost": AMOUNT,
     "currency": {"type": "string", "description": "ISO code, e.g. EUR"},
-    "link": {"type": "string", "format": "uri"},
+    "link": {
+        "type": "string",
+        "format": "uri",
+        "description": "The manage-booking page. Only the user sees it, never a follower.",
+    },
     "source": {"type": "string", "description": "Where it came from, e.g. 'Email from TAP'"},
     "trip_id": {"type": "integer"},
     "stay_id": {"type": "integer"},
