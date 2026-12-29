@@ -48,6 +48,9 @@ export default function Ideas(p: Props) {
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const asked = useMemo(() => new Set(p.places[0]?.months.map((m) => m.month) ?? []), [p.places]);
   const room = p.max_picks;
+  // Said once above the cards when most are starter notes, and on a card only when it differs from the rest.
+  const starters = p.places.filter((d) => !d.sources.length).length;
+  const mostly = starters * 2 > p.places.length;
 
   function show(s = start, e = end) {
     const q = new URLSearchParams({ asked: "1", cheap: cheap ? "1" : "0", quiet: quiet ? "1" : "0" });
@@ -117,6 +120,7 @@ export default function Ideas(p: Props) {
               {["best", "good", "fair", "avoid"].map((r) => <li key={r}><i className={`is-${r}`} />{t(RATING[r])}</li>)}
             </ul>
           </div>
+          {mostly && <p className="muted small">{starters === p.places.length ? t("Starter notes, not yet checked against sources.") : t("Starter notes, not yet checked against sources, except where a card names its sources.")}</p>}
           <ul className="idea-list">
             {p.places.map((d) => {
               const on = picked.has(d.id);
@@ -136,11 +140,13 @@ export default function Ideas(p: Props) {
                   </ul>
                   <Year year={d.year} asked={asked} />
                   {d.climate && <p className="muted small">{d.climate}</p>}
-                  <p className="muted small idea-src">
-                    {d.sources.length
-                      ? <><T text="Checked {checked}:" checked={d.checked} />{" "}{d.sources.slice(0, 3).map((s, i) => <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a></span>)}</>
-                      : t("Starter notes, not yet checked against sources.")}
-                  </p>
+                  {(d.sources.length > 0 || !mostly) && (
+                    <p className="muted small idea-src">
+                      {d.sources.length
+                        ? <><T text="Checked {checked}:" checked={d.checked} />{" "}{d.sources.slice(0, 3).map((s, i) => <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a></span>)}</>
+                        : t("Starter notes, not yet checked against sources.")}
+                    </p>
+                  )}
                   {d.taken ? <p className="muted small"><Icon name="tick" />{" "}{t("Already an option")}</p> : (
                     <label className="idea-pick">
                       <input type="checkbox" name="place" value={d.id} checked={on} disabled={!on && picked.size >= room} onChange={() => pick(d.id)} />

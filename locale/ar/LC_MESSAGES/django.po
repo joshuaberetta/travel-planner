@@ -8043,10 +8043,6 @@ msgstr "طاولة"
 msgid "Tags"
 msgstr "الوسوم"
 
-#: travel/nav.py
-msgid "Tailor-made"
-msgstr "رحلات مصممة لك"
-
 #: travel/views_trips.py
 msgid "Tailor-made trips"
 msgstr "رحلات مصممة لك"
