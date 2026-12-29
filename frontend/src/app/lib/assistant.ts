@@ -9,9 +9,9 @@ export interface Thing { kind: string; id: number; label: string }
 export interface Made { id: number; action: string; kind: string; label: string; undone: boolean; url: string }
 export interface Card { kind: string; id: number; title: string; when: string; url: string }
 export interface Turn { id: number; at: string; asked: string; reply: string; status: "waiting" | "working" | "done" | "failed"; error: string; context: string[]; changes: Made[]; items: Card[]; /** Answers to tap, sent as one's own message. */ replies: string[] }
-export interface ChatState { turns: Turn[]; /** There is more, further back. */ more: boolean; working: boolean; blocked: string; usage: number }
+export interface ChatState { turns: Turn[]; /** There is more, further back. */ more: boolean; working: boolean; blocked: string; usage: number; /** The plans, when a larger one has more of the assistant. */ more_on: string }
 
-export const EMPTY: ChatState = { turns: [], more: false, working: false, blocked: "", usage: 0 };
+export const EMPTY: ChatState = { turns: [], more: false, working: false, blocked: "", usage: 0, more_on: "" };
 
 /** The newest part of the conversation as the server has it now, behind what
     was scrolled back to before. */

@@ -25,6 +25,7 @@ import anthropic
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
@@ -41,6 +42,7 @@ from . import (
     wall,
 )
 from .agent_rules import my_stays
+from .dates import write
 from .models import AgentRun, AssistantChat, AssistantTurn, Change, Trip
 
 log = logging.getLogger(__name__)
@@ -116,6 +118,18 @@ answers. For anything else with a url, put the full url on its own line. Answer 
 the language the traveller writes in."""
 
 
+ON_FREE = """
+
+This traveller is on the Free plan. Bookings, budgets and spending, research on \
+places and trips, guides, and ideas for the bucket list are part of Plus, and you \
+have no tools for them here. If they ask for one, say so in one line and offer what \
+you can do."""
+
+
+def system(user) -> str:
+    return SYSTEM + ON_FREE if agent.on_free(user) else SYSTEM
+
+
 RESTARTED = _l("Vagemo restarted while I was working. Ask again.")
 TOO_LONG = _l("That took too long and was stopped. Ask again.")
 
@@ -132,8 +146,21 @@ def blocked(user) -> str:
     if not agent.configured():
         return _("The assistant isn't set up on this server.")
     if not billing.has_feature(user, "assistant"):
-        return _("The assistant is part of Plus and Max.")
-    return agent.over_limit(user)
+        return _("The assistant isn't part of your plan.")
+    if reason := agent.paused(user):
+        return reason
+    if agent.budget_left(user) <= 0:
+        back = (timezone.localdate().replace(day=1) + timedelta(days=32)).replace(day=1)
+        return _("Vee has used up this month's share and is back on %(date)s.") % {
+            "date": write(back, "j F")
+        }
+    return ""
+
+
+def can_add(user) -> bool:
+    """Whether the + on a phone leads to the assistant. Also when the month is
+    used up: the page then says so and has the forms to add things by hand."""
+    return usable(user) and not agent.paused(user)
 
 
 def _scopes(user) -> set:
@@ -320,8 +347,10 @@ def _stopped(turn, why) -> str:
 
 def limits(user) -> tuple[Decimal, int]:
     """The most one question may cost and how long a conversation may grow.
-    Lower on Plus; the month's budget is lower there too (agent.py)."""
-    if billing.enabled() and billing.plan(user) != billing.MAX:
+    Lower on Plus and lowest on Free, as the month's budget is (agent.py)."""
+    if agent.on_free(user):
+        turn, tokens = settings.ASSISTANT_FREE_TURN_USD, settings.ASSISTANT_FREE_CONTEXT_TOKENS
+    elif billing.enabled() and billing.plan(user) != billing.MAX:
         turn, tokens = settings.ASSISTANT_PLUS_TURN_USD, settings.ASSISTANT_PLUS_CONTEXT_TOKENS
     else:
         turn, tokens = settings.ASSISTANT_TURN_USD, settings.ASSISTANT_CONTEXT_TOKENS
@@ -656,7 +685,7 @@ def _answer(turn: AssistantTurn) -> AssistantTurn:
     reply, error, used, tokens = converse(
         run,
         messages,
-        SYSTEM,
+        system(user),
         tools(user),
         lambda name, arguments: _run_tool(user, name, arguments, channel, turn),
         limit,
@@ -741,6 +770,10 @@ def state(user, before: int | None = None) -> dict:
         "working": any(t.status in busy for t in rows),
         "blocked": blocked(user),
         "usage": agent.usage(user)["percent"],
+        # A larger plan is no help while everything is paused, or on Max.
+        "more_on": reverse("travel:pricing")
+        if billing.enabled() and billing.plan(user) != billing.MAX
+        else "",
         # For a tab still open on the page of before the conversations became one.
         "chat": None,
         "chats": [],

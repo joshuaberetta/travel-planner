@@ -107,6 +107,7 @@ export default function Pricing({ prices, plan, paying, on_sale, checkout, credi
             <li>{t("Join group trips you're invited to")}</li>
             <li>{t("A before-trip to-do list: Schengen days and passport validity")}</li>
             <li>{t("The connector for your own AI assistant (MCP): ask about your plans and change them by chat")}</li>
+            {site.agent && <li>{t("The assistant in the app: ask about your plans and change them by chat, a little each month")}</li>}
             <li>{t("Export or delete your data any time")}</li>
           </ul>
           {plan === "free" && user && site.billing ? <p className="plan-now"><strong>{t("Your plan.")}</strong></p>
@@ -123,7 +124,7 @@ export default function Pricing({ prices, plan, paying, on_sale, checkout, credi
             <li>{t("Trips with bookings, budgets and spending; settle up with friends")}</li>
             {site.agent && <li>{t("The research agent, weekly: entry rules, advisories and place briefs for your trips, with sources")}</li>}
             {site.agent && <li>{t("Ideas for your bucket list from a sentence, and research on each adventure: when, what it costs, who to write to")}</li>}
-            {site.agent && <li>{t("The assistant in the app: ask about your plans and change them by chat, on every page")}</li>}
+            {site.agent && <li>{t("More of the assistant each month, also for your bookings and spending")}</li>}
             {site.agent && <li>{t("The assistant in your group trips: anyone who agrees can call it in the feed; changes to the plan wait for approval")}</li>}
             {site.agent && <li>{t("A guide for each place you're going to, written for the season: customs, phrases, food, neighbourhoods, with sources")}</li>}
             {site.agent && <li>{t("Research for undecided plans: each option rated on what matters to you, with sources")}</li>}

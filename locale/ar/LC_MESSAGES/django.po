@@ -2119,7 +2119,7 @@ msgstr "السفر المحجوز يغادر %(where)s بعد آخر يوم قا
 msgid "Booked with"
 msgstr "الحجز لدى"
 
-#: travel/forms_json.py travel/pagedata_detail.py
+#: travel/forms_json.py travel/pagedata_detail.py travel/views_assistant.py
 msgid "Booking"
 msgstr "حجز"
 
@@ -3483,7 +3483,7 @@ msgstr "تواريخ محددة"
 msgid "Exchange rate"
 msgstr "سعر الصرف"
 
-#: travel/pagedata_detail.py
+#: travel/pagedata_detail.py travel/views_assistant.py
 msgid "Expense"
 msgstr "مصروف"
 
@@ -7872,7 +7872,7 @@ msgstr "البداية"
 msgid "Status"
 msgstr "الحالة"
 
-#: travel/forms_json.py travel/pagedata_detail.py
+#: travel/forms_json.py travel/pagedata_detail.py travel/views_assistant.py
 msgid "Stay"
 msgstr "الإقامة"
 
@@ -8555,10 +8555,6 @@ msgstr "المساعد في رحلة جماعية"
 msgid "The assistant is busy. Try again in a minute."
 msgstr "المساعد مشغول. حاول مجددًا بعد دقيقة."
 
-#: travel/assistant.py
-msgid "The assistant is part of Plus and Max."
-msgstr "المساعد جزء من Plus وMax."
-
 #: travel/group_assistant.py
 msgid "The assistant is still answering the last question on this trip."
 msgstr "ما زال المساعد يجيب عن آخر سؤال في هذه الرحلة."
@@ -8566,6 +8562,10 @@ msgstr "ما زال المساعد يجيب عن آخر سؤال في هذه ا�
 #: travel/group_assistant.py
 msgid "The assistant is switched off for this trip."
 msgstr "المساعد متوقف لهذه الرحلة."
+
+#: travel/assistant.py
+msgid "The assistant isn't part of your plan."
+msgstr "المساعد غير متاح في باقتك."
 
 #: travel/assistant.py travel/bucket_research.py travel/group_assistant.py
 msgid "The assistant isn't set up on this server."
@@ -9673,6 +9673,11 @@ msgstr "فانواتو"
 #: travel/countries.py
 msgid "Vatican City"
 msgstr "الفاتيكان"
+
+#: travel/assistant.py
+#, python-format
+msgid "Vee has used up this month's share and is back on %(date)s."
+msgstr "استهلك Vee حصة هذا الشهر وسيعود في %(date)s."
 
 #: travel/countries.py
 msgid "Venezuela"
@@ -11242,6 +11247,10 @@ msgstr "منطقة شنغن"
 #: travel/billing.py
 msgid "the assistant"
 msgstr "المساعد"
+
+#: travel/billing.py
+msgid "the assistant in group trips"
+msgstr "المساعد في الرحلات الجماعية"
 
 #: travel/billing.py
 msgid "the connector for AI assistants"

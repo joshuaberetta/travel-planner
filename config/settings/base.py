@@ -397,6 +397,8 @@ FREE_FOLLOW_LIMIT = int(os.environ.get("FREE_FOLLOW_LIMIT", "5"))
 AGENT_ENABLED = env_bool("AGENT_ENABLED")
 AGENT_MODEL = os.environ.get("AGENT_MODEL", "claude-sonnet-5-6")
 AGENT_EFFORT = os.environ.get("AGENT_EFFORT", "high")  # low, medium, high, xhigh
+# On Free only the assistant spends, and only this much.
+AGENT_FREE_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_FREE_MONTHLY_BUDGET_USD", "0.25"))
 AGENT_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_MONTHLY_BUDGET_USD", "2.00"))
 # On the Max plan: checked daily, with more to spend.
 AGENT_MAX_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_MAX_MONTHLY_BUDGET_USD", "5.00"))
@@ -449,6 +451,9 @@ ASSISTANT_TURN_USD = float(os.environ.get("ASSISTANT_TURN_USD", "0.50"))  # most
 # get the ones above). The month's budget is the research agent's, per plan.
 ASSISTANT_PLUS_TURN_USD = float(os.environ.get("ASSISTANT_PLUS_TURN_USD", "0.20"))
 ASSISTANT_PLUS_CONTEXT_TOKENS = int(os.environ.get("ASSISTANT_PLUS_CONTEXT_TOKENS", "40000"))
+# And on Free lower again.
+ASSISTANT_FREE_TURN_USD = float(os.environ.get("ASSISTANT_FREE_TURN_USD", "0.05"))
+ASSISTANT_FREE_CONTEXT_TOKENS = int(os.environ.get("ASSISTANT_FREE_CONTEXT_TOKENS", "20000"))
 # A conversation this large must be started over (tokens in its last request).
 ASSISTANT_CONTEXT_TOKENS = int(os.environ.get("ASSISTANT_CONTEXT_TOKENS", "120000"))
 # What the assistant is called: in a group trip's feed (@Vee), on its

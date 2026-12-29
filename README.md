@@ -310,10 +310,11 @@ booking. The address is an https template with `{city}`, `{country}`,
 `https://partner.example/search?q={city}&from={checkin}&to={checkout}&ref=YOUR_ID`.
 Clicks go through `/go/` and are counted; unset, nothing is shown.
 
-**Assistant** (`/assistant/`, Plus and Max; Plus has a lower cost per
-question and shorter conversations): chats about your own plans, as many
-conversations as you like, on their own page and in a dock at the bottom of
-every other page that minimises to a bar. A stay or trip can be attached to
+**Assistant** (`/assistant/`, every plan; Plus has a lower cost per question
+than Max, and Free the lowest, with a small month of its own
+(`AGENT_FREE_MONTHLY_BUDGET_USD`) and no research, guides, bookings or money):
+one conversation about your own plans, on its own page and in a dock at the
+bottom of every other page that minimises to a bar. A stay or trip can be attached to
 a question, and the page you are on is offered. The
 model gets a short list of the connector's tools and runs them as the
 signed-in person; it can add or change stays, events, bookings and expenses,

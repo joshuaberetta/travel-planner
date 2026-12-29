@@ -32,6 +32,10 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .chat-cards small { color: var(--muted); }
 .chat-replies { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; }
 .chat-replies .button { padding: 0.4rem 0.8rem; font-size: 0.92rem; text-align: start; white-space: normal; }
+.chat-add h2 { margin: 0 0 0.35rem; font-size: 1.15rem; }
+.chat-add ul { margin: 0 0 0.5rem; padding: 0; list-style: none; display: grid; gap: 0.3rem; }
+.chat-add .link { text-align: start; }
+.chat-hand { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.5rem 0 0; }
 .chat-day { justify-self: center; margin: 0; color: var(--muted); font-size: 0.8rem; }
 .chat-older { justify-self: center; font-size: 0.85rem; }
 .chat-delete { justify-self: start; display: inline-grid; place-items: center; width: 2rem; height: 1.6rem; margin-top: -0.3rem; padding: 0; background: none; border: 0; color: var(--muted); cursor: pointer; opacity: 0; }
