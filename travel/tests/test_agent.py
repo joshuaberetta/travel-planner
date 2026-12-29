@@ -36,7 +36,7 @@ def usage(i=1000, o=500, searches=2):
 
 def response(stop="tool_use", content=None, u=None):
     return SimpleNamespace(
-        stop_reason=stop, content=content or [], usage=u or usage(), model="claude-opus-5-6"
+        stop_reason=stop, content=content or [], usage=u or usage(), model="claude-sonnet-5-6"
     )
 
 
@@ -218,8 +218,8 @@ class ResearchTests(Base):
         self.assertEqual(list(PlaceBrief.objects.values_list("country", flat=True)), ["GE"])
         self.assertEqual(run.briefs, 1)
         self.assertEqual(run.web_searches, 2)
-        # 1000 in x $4 + 500 out x $20 per million, plus 2 searches at $0.01
-        self.assertEqual(run.cost_usd, Decimal("0.0340"))
+        # 1000 in x $2 + 500 out x $10 per million, plus 2 searches at $0.01
+        self.assertEqual(run.cost_usd, Decimal("0.0270"))
         kwargs = client.beta.messages.create.call_args.kwargs
         prompt = kwargs["messages"][0]["content"]
         self.assertIn("Nationalities: ZA", prompt)
@@ -227,7 +227,7 @@ class ResearchTests(Base):
         self.assertIn("Tbilisi, GE\n", prompt + "\n")  # city brief asked for (60 nights)
         self.assertNotIn("4321", prompt)  # notes never sent
         self.assertNotIn("jody", prompt)
-        self.assertEqual(kwargs["model"], "claude-opus-5-6")
+        self.assertEqual(kwargs["model"], "claude-sonnet-5-6")
         self.assertEqual(kwargs["fallbacks"], "default")
         self.assertNotIn("tool_choice", kwargs)
 
@@ -256,8 +256,15 @@ class ResearchTests(Base):
     def test_the_model_in_use_has_its_own_price(self):
         self.assertIn(settings.AGENT_MODEL, agent.PRICES)
         run = AgentRun(cache_read_tokens=1_000_000)
+        self.assertEqual(agent._cost("claude-sonnet-5-6", run), Decimal("0.1000"))
         self.assertEqual(agent._cost("claude-opus-5-6", run), Decimal("0.2000"))
         self.assertEqual(agent._cost("claude-opus-4-8", run), Decimal("0.5000"))
+
+    def test_a_model_without_a_price_is_never_guessed_too_cheap(self):
+        run = AgentRun(input_tokens=1_000_000, output_tokens=1_000_000)
+        self.assertGreater(
+            agent._cost("some-new-model", run), agent._cost(settings.AGENT_MODEL, run)
+        )
 
     def test_api_error_is_caught(self):
         import anthropic

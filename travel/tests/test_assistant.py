@@ -42,7 +42,7 @@ def reply(*blocks, stop="end_turn", tokens=1000):
         cache_creation_input_tokens=0, server_tool_use=None,
     )  # fmt: skip
     return SimpleNamespace(
-        content=list(blocks), stop_reason=stop, usage=usage, model="claude-opus-5-6"
+        content=list(blocks), stop_reason=stop, usage=usage, model="claude-sonnet-5-6"
     )
 
 
