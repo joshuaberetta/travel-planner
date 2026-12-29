@@ -902,7 +902,9 @@ TOOLS = {
             description=(
                 "One stay or event by id (ids come from the other tools). Companions "
                 "and events from Details level; notes and bookings from Full. Also your "
-                "trips, and with money access your bookings and expenses. " + LEVELS
+                "trips, and with money access your bookings and expenses. wallet_cards, when "
+                "there, are links that put a booking or an event in Apple Wallet or Google "
+                "Wallet. " + LEVELS
             ),
             input_schema=_schema(
                 {

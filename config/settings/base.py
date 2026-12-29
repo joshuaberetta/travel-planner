@@ -317,6 +317,16 @@ GEOCODER_TIMEOUT = float(os.environ.get("GEOCODER_TIMEOUT", "6"))
 # Seconds before the one second try when the geocoder times out or errs.
 GEOCODER_RETRY_PAUSE = float(os.environ.get("GEOCODER_RETRY_PAUSE", "1"))
 
+# Cards for Apple Wallet and Google Wallet (travel/wallet.py). Each is off until
+# its keys are set. The files are given as base64 text, so they fit in .env.
+APPLE_WALLET_PASS_TYPE_ID = os.environ.get("APPLE_WALLET_PASS_TYPE_ID", "").strip()
+APPLE_WALLET_TEAM_ID = os.environ.get("APPLE_WALLET_TEAM_ID", "").strip()
+APPLE_WALLET_P12 = os.environ.get("APPLE_WALLET_P12", "").strip()
+APPLE_WALLET_P12_PASSWORD = os.environ.get("APPLE_WALLET_P12_PASSWORD", "")
+APPLE_WALLET_WWDR = os.environ.get("APPLE_WALLET_WWDR", "").strip()
+GOOGLE_WALLET_ISSUER_ID = os.environ.get("GOOGLE_WALLET_ISSUER_ID", "").strip()
+GOOGLE_WALLET_KEY = os.environ.get("GOOGLE_WALLET_KEY", "").strip()
+
 # Exchange rates for budget totals: daily ECB reference rates via
 # Frankfurter (free, no key). Each day is fetched once and kept.
 FX_RATES_URL = os.environ.get("FX_RATES_URL", "https://api.frankfurter.dev/v1")

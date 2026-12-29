@@ -2080,7 +2080,7 @@ msgstr "حجزه"
 msgid "Booked travel leaves %(where)s after the last legal day"
 msgstr "السفر المحجوز يغادر %(where)s بعد آخر يوم قانوني"
 
-#: travel/pagedata_detail.py
+#: travel/pagedata_detail.py travel/wallet.py
 msgid "Booked with"
 msgstr "الحجز لدى"
 
@@ -3713,7 +3713,7 @@ msgstr "أصدقاء، من تكاليف مقسومة"
 msgid "From"
 msgstr "من"
 
-#: travel/models.py travel/pagedata_detail.py
+#: travel/models.py travel/pagedata_detail.py travel/wallet.py
 msgctxt "place"
 msgid "From"
 msgstr "من"
@@ -3938,6 +3938,10 @@ msgstr "من المفيد معرفته"
 #: travel/models.py
 msgid "Google Play"
 msgstr "Google Play"
+
+#: travel/views_wallet.py
+msgid "Google Wallet didn't answer. Try again in a moment."
+msgstr "لم يستجب Google Wallet. حاول مجددًا بعد لحظات."
 
 #: travel/seasons_data.py
 msgid "Granite towers, glaciers and wind, at Torres del Paine and Fitz Roy."
@@ -6151,6 +6155,10 @@ msgstr[3] "أُعيد الفتح. أُزيلت %(count)s إقامات ناتجة
 msgstr[4] "أُعيد الفتح. أُزيلت %(count)s إقامة ناتجة عن الاختيار."
 msgstr[5] "أُعيد الفتح. أُزيلت %(count)s إقامة ناتجة عن الاختيار."
 
+#: travel/wallet.py
+msgid "Open in Vagemo"
+msgstr "افتح في Vagemo"
+
 #: templates/travel/email/pot_invite.txt
 msgid "Open the invitation to join. It works once. If you don't have an account yet, the link lets you make one, and joining is free:"
 msgstr "افتح الدعوة للانضمام. تعمل مرة واحدة. إن لم يكن لديك حساب بعد، يتيح لك الرابط إنشاء واحد، والانضمام مجاني:"
@@ -6596,6 +6604,10 @@ msgstr "الأماكن التي يخدمونها."
 msgid "Places to stay"
 msgstr "أماكن الإقامة"
 
+#: travel/wallet.py
+msgid "Plan"
+msgstr "الخطة"
+
 #: travel/forms.py
 msgid "Planned"
 msgstr "المخطط"
@@ -6794,7 +6806,7 @@ msgid "Record payments you made or received yourself."
 msgstr "لا يمكنك تسجيل سوى الدفعات التي دفعتها أو استلمتها بنفسك."
 
 #: templates/pwa/offline.html travel/pagedata_detail.py
-#: travel/pagedata_people.py
+#: travel/pagedata_people.py travel/wallet.py
 msgid "Reference"
 msgstr "المرجع"
 
@@ -7261,7 +7273,7 @@ msgid "Seasons shift and festivals move: check dates before you book."
 msgstr "تتبدل المواسم وتتغير مواعيد المهرجانات: يلزم التحقق من التواريخ قبل الحجز."
 
 #: templates/pwa/offline.html travel/models.py travel/pagedata_detail.py
-#: travel/pagedata_people.py
+#: travel/pagedata_people.py travel/wallet.py
 msgid "Seat or room"
 msgstr "المقعد أو الغرفة"
 
@@ -9085,7 +9097,7 @@ msgstr "العنوان"
 msgid "To"
 msgstr "إلى"
 
-#: travel/models.py travel/pagedata_detail.py
+#: travel/models.py travel/pagedata_detail.py travel/wallet.py
 msgctxt "place"
 msgid "To"
 msgstr "إلى"
@@ -9511,6 +9523,10 @@ msgstr "المعتاد"
 msgid "Uzbekistan"
 msgstr "أوزبكستان"
 
+#: travel/wallet.py
+msgid "Vagemo plan"
+msgstr "خطة Vagemo"
+
 #: travel/countries.py
 msgid "Vanuatu"
 msgstr "فانواتو"
@@ -9832,7 +9848,7 @@ msgstr "ماذا يجري"
 msgid "What's on in %(city)s while you're there"
 msgstr "ما يجري في %(city)s أثناء وجودك هناك"
 
-#: travel/pagedata_detail.py
+#: travel/pagedata_detail.py travel/wallet.py
 msgid "When"
 msgstr "متى"
 
@@ -9869,7 +9885,7 @@ msgstr "متى وقع آخر حدث طُبّق هنا."
 msgid "When they last read the feed."
 msgstr "متى قرأ الموجز آخر مرة."
 
-#: travel/pagedata_detail.py
+#: travel/pagedata_detail.py travel/wallet.py
 msgid "Where"
 msgstr "أين"
 
@@ -10565,6 +10581,18 @@ msgstr "جواز سفرك من %(country)s ينتهي في %(expiry)s. %(stay)s 
 #: travel/views_billing.py
 msgid "Your plan"
 msgstr "باقتك"
+
+#: travel/wallet.py
+msgid "Your plan in Vagemo. Not a boarding pass."
+msgstr "خطتك في Vagemo. ليست بطاقة صعود."
+
+#: travel/wallet.py
+msgid "Your plan in Vagemo. Not a ticket."
+msgstr "خطتك في Vagemo. ليست تذكرة."
+
+#: travel/wallet.py
+msgid "Your plan in Vagemo. Not from the place you booked."
+msgstr "خطتك في Vagemo. ليست صادرة عن المكان الذي حجزته."
 
 #: travel/onboarding.py
 msgid "Your plans are in. They get more useful with a friend or two."

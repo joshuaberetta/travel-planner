@@ -83,13 +83,17 @@ def _stay_link(stay, user) -> dict | None:
 START = {"car": handovers.PICK_UP, "lodging": handovers.CHECK_IN}
 
 
-def _booking_times(b) -> list:
+def booking_ends(b) -> tuple:
+    """What this kind of booking calls its start and its end."""
     if b.kind in Booking.TRANSPORT:
-        start, end = _("Departs"), _("Arrives")
-    elif b.kind in START:
-        start, end = handovers.LABELS[START[b.kind]], handovers.LABELS[handovers.ENDS[b.kind]]
-    else:
-        start, end = _("Starts"), _("Ends")
+        return _("Departs"), _("Arrives")
+    if b.kind in START:
+        return handovers.LABELS[START[b.kind]], handovers.LABELS[handovers.ENDS[b.kind]]
+    return _("Starts"), _("Ends")
+
+
+def _booking_times(b) -> list:
+    start, end = booking_ends(b)
     return [
         fact(start, write(b.local_start, WHEN)),
         fact(end, write(b.local_end, WHEN) if b.ends_at else ""),

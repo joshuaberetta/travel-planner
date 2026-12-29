@@ -829,6 +829,10 @@ def event_detail(user, pk) -> dict:
         raise NotFound(_("No such event."))
     data = event_dict_for(user, event)
     data["person"] = _person(event.person)
+    if event.level >= access.Level.FULL:
+        from . import wallet  # here: it reads what the pages say, which import this module
+
+        data |= wallet.for_connector("event", event.code)
     return data
 
 

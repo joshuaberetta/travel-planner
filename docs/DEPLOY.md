@@ -479,3 +479,58 @@ variable replaces them. `MCP_REDIRECT_PREFIXES` does the same for addresses
 that end in an id. Add its site to `MCP_ALLOWED_ORIGINS` if it calls from a
 browser. Then `docker compose up -d`. Only add addresses you have checked
 belong to the assistant's maker.
+
+## Wallet cards
+
+A booking's or an event's page can offer "Add to Apple Wallet" and "Add to
+Google Wallet". Each button stays hidden until its keys are in `.env`. The
+card is Vagemo's own note of the plan, not a boarding pass or a ticket.
+Never commit these files or paste them in a chat.
+
+### Apple
+
+Needs a paid Apple Developer membership and a Mac.
+
+1. At developer.apple.com, open **Account**. Under **Membership details**,
+   copy the **Team ID** to `APPLE_WALLET_TEAM_ID`.
+2. **Certificates, Identifiers & Profiles > Identifiers > +**, choose **Pass
+   Type IDs**, and register one, such as `pass.com.vagemo.plan`. Put it in
+   `APPLE_WALLET_PASS_TYPE_ID`.
+3. On the Mac, open **Keychain Access > Certificate Assistant > Request a
+   Certificate From a Certificate Authority**, and save the request to disk.
+4. **Certificates > +**, choose **Pass Type ID Certificate**, pick the
+   identifier, upload the request, and download the certificate. Open it, so
+   it goes into Keychain Access.
+5. In Keychain Access, under **My Certificates**, export that certificate
+   (with the key under it) as a `.p12` file. Give it a password of letters and
+   digits, and put that in `APPLE_WALLET_P12_PASSWORD`.
+6. `base64 -i pass.p12 | tr -d '\n' | pbcopy` copies the file as text. Paste it
+   in `APPLE_WALLET_P12`.
+7. From apple.com/certificateauthority, download **Worldwide Developer
+   Relations - G4**. Do the same with it for `APPLE_WALLET_WWDR`.
+
+The certificate runs out after about a year. The button then hides itself;
+make a new one with steps 3 to 6. `wallet_check` shows the date.
+
+### Google
+
+1. At pay.google.com/business/console, sign up for the **Google Wallet API**
+   and copy the **Issuer ID** to `GOOGLE_WALLET_ISSUER_ID`.
+2. At console.cloud.google.com, make a project, enable the **Google Wallet
+   API**, add a **service account**, and create a **JSON key** for it.
+3. `base64 -i key.json | tr -d '\n' | pbcopy`, and paste it in
+   `GOOGLE_WALLET_KEY`.
+4. Back in the Wallet console, under **Users**, invite the service account's
+   email address as a **Developer**.
+5. Until Google approves the issuer (**Request publishing access**), only test
+   accounts named in the console can add a card.
+
+Tapping the Google button sends that card's text to Google. Say so in the
+privacy policy before turning it on.
+
+### Then
+
+```
+docker compose up -d
+docker compose exec web python manage.py wallet_check
+```

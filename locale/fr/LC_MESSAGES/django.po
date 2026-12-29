@@ -1968,7 +1968,7 @@ msgstr "Réservé par"
 msgid "Booked travel leaves %(where)s after the last legal day"
 msgstr "Le départ réservé de %(where)s est après le dernier jour autorisé"
 
-#: travel/pagedata_detail.py
+#: travel/pagedata_detail.py travel/wallet.py
 msgid "Booked with"
 msgstr "Réservé auprès de"
 
@@ -3593,7 +3593,7 @@ msgstr "Amis, pour des dépenses partagées"
 msgid "From"
 msgstr "Du"
 
-#: travel/models.py travel/pagedata_detail.py
+#: travel/models.py travel/pagedata_detail.py travel/wallet.py
 msgctxt "place"
 msgid "From"
 msgstr "De"
@@ -3818,6 +3818,10 @@ msgstr "Bon à savoir"
 #: travel/models.py
 msgid "Google Play"
 msgstr "Google Play"
+
+#: travel/views_wallet.py
+msgid "Google Wallet didn't answer. Try again in a moment."
+msgstr "Google Wallet n’a pas répondu. Réessayez dans un instant."
 
 #: travel/seasons_data.py
 msgid "Granite towers, glaciers and wind, at Torres del Paine and Fitz Roy."
@@ -6019,6 +6023,10 @@ msgid_plural "Open again. Removed the %(count)s stays the choice made."
 msgstr[0] "À nouveau ouverte. Le séjour créé par ce choix a été supprimé."
 msgstr[1] "À nouveau ouverte. Les %(count)s séjours créés par ce choix ont été supprimés."
 
+#: travel/wallet.py
+msgid "Open in Vagemo"
+msgstr "Ouvrir dans Vagemo"
+
 #: templates/travel/email/pot_invite.txt
 msgid "Open the invitation to join. It works once. If you don't have an account yet, the link lets you make one, and joining is free:"
 msgstr "Ouvrez l'invitation pour rejoindre le pot. Elle fonctionne une seule fois. Si vous n'avez pas encore de compte, le lien permet d'en créer un, et c'est gratuit :"
@@ -6464,6 +6472,10 @@ msgstr "Lieux desservis."
 msgid "Places to stay"
 msgstr "Hébergements"
 
+#: travel/wallet.py
+msgid "Plan"
+msgstr "Projet"
+
 #: travel/forms.py
 msgid "Planned"
 msgstr "Prévu"
@@ -6662,7 +6674,7 @@ msgid "Record payments you made or received yourself."
 msgstr "Enregistrez les paiements que vous avez vous-même faits ou reçus."
 
 #: templates/pwa/offline.html travel/pagedata_detail.py
-#: travel/pagedata_people.py
+#: travel/pagedata_people.py travel/wallet.py
 msgid "Reference"
 msgstr "Référence"
 
@@ -7125,7 +7137,7 @@ msgid "Seasons shift and festivals move: check dates before you book."
 msgstr "Les saisons varient et les festivals changent de date : vérifiez avant de réserver."
 
 #: templates/pwa/offline.html travel/models.py travel/pagedata_detail.py
-#: travel/pagedata_people.py
+#: travel/pagedata_people.py travel/wallet.py
 msgid "Seat or room"
 msgstr "Siège ou chambre"
 
@@ -8945,7 +8957,7 @@ msgstr "Titre"
 msgid "To"
 msgstr "Au"
 
-#: travel/models.py travel/pagedata_detail.py
+#: travel/models.py travel/pagedata_detail.py travel/wallet.py
 msgctxt "place"
 msgid "To"
 msgstr "À"
@@ -9367,6 +9379,10 @@ msgstr "Habituels"
 msgid "Uzbekistan"
 msgstr "Ouzbékistan"
 
+#: travel/wallet.py
+msgid "Vagemo plan"
+msgstr "Projet Vagemo"
+
 #: travel/countries.py
 msgid "Vanuatu"
 msgstr "Vanuatu"
@@ -9688,7 +9704,7 @@ msgstr "À l'affiche"
 msgid "What's on in %(city)s while you're there"
 msgstr "Ce qui se passe à %(city)s pendant votre séjour"
 
-#: travel/pagedata_detail.py
+#: travel/pagedata_detail.py travel/wallet.py
 msgid "When"
 msgstr "Quand"
 
@@ -9725,7 +9741,7 @@ msgstr "Date du dernier événement appliqué ici."
 msgid "When they last read the feed."
 msgstr "Date de dernière lecture du fil."
 
-#: travel/pagedata_detail.py
+#: travel/pagedata_detail.py travel/wallet.py
 msgid "Where"
 msgstr "Où"
 
@@ -10421,6 +10437,18 @@ msgstr "Votre passeport %(country)s expire le %(expiry)s. %(stay)s (%(dates)s) s
 #: travel/views_billing.py
 msgid "Your plan"
 msgstr "Votre formule"
+
+#: travel/wallet.py
+msgid "Your plan in Vagemo. Not a boarding pass."
+msgstr "Votre projet dans Vagemo. Ce n’est pas une carte d’embarquement."
+
+#: travel/wallet.py
+msgid "Your plan in Vagemo. Not a ticket."
+msgstr "Votre projet dans Vagemo. Ce n’est pas un billet."
+
+#: travel/wallet.py
+msgid "Your plan in Vagemo. Not from the place you booked."
+msgstr "Votre projet dans Vagemo. Ce n’est pas un document de l’établissement réservé."
 
 #: travel/onboarding.py
 msgid "Your plans are in. They get more useful with a friend or two."
