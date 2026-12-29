@@ -29,14 +29,16 @@ from travel.models import (
     AssistantChat,
     AssistantTurn,
     Change,
+    Decision,
     Finding,
     Stay,
     Subscription,
     Trip,
 )
+from travel.models_bucket import Adventure
 
 from . import pages
-from .factories import make_place, make_stay, make_user, share
+from .factories import make_group_trip, make_place, make_stay, make_user, share
 from .test_wall import mcp_call
 
 
@@ -874,3 +876,26 @@ class WhenAndWhereTests(Base):
         self.assertIn("handovers", self.looked_up("list_bookings", {}))
         now = {"start": self.today.isoformat(), "end": self.today.isoformat()}
         self.assertIn("handovers", self.looked_up("list_bookings", now))
+
+    def test_other_pages_can_be_asked_about_too(self):
+        day = self.today + timedelta(30)
+        decision = Decision.objects.create(
+            owner=self.ann, title="Spring", start_date=day, end_date=day + timedelta(9)
+        )
+        adventure = Adventure.objects.create(owner=self.ann, title="Walk a long trail")
+        trip = make_group_trip(self.ann, title="Friends in Porto")
+        pages_of = {
+            "decision": reverse("travel:decision_detail", args=[decision.code]),
+            "adventure": reverse("travel:adventure_detail", args=[adventure.code]),
+            "group_trip": reverse("travel:group_trip", args=[trip.code]),
+        }
+        self.client.force_login(self.ann)
+        for kind, address in pages_of.items():
+            about = pages.page(self.client, address)["shared"]["about"]
+            self.assertEqual(about["kind"], kind)
+            attach = [{"kind": kind, "id": about["id"]}]
+            _turn, script = self.ask("What of this?", reply(text("Yes.")), context=attach)
+            self.assertIn(about["label"], json.dumps(script.sent[0]["messages"][-1]))
+            # Somebody else's is left out without a word.
+            turn, _script = self.ask("And this?", reply(text("?")), user=self.bob, context=attach)
+            self.assertEqual(turn.context, [])

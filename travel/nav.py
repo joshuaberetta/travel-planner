@@ -10,7 +10,7 @@ from django.utils.translation import gettext_lazy as _l
 # (key, label, icon, url name, tabs, other pages in the section by name prefix, group)
 SECTIONS = [
     ("dashboard", _l("Dashboard"), "home", "dashboard", [], (), "home"),
-    ("assistant", _l("Assistant"), "chat", "assistant", [], ("assistant_",), "home"),
+    ("assistant", _l("Vee, your assistant"), "chat", "assistant", [], ("assistant_",), "home"),
     (
         "plans",
         _l("Plans"),

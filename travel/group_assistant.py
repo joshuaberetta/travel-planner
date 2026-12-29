@@ -420,12 +420,14 @@ def _run_tool(asked: TripAsk, name: str, arguments) -> tuple[str, bool]:
             keep = {
                 k: arguments[k] for k in ("title", "notes", "due", "assignee") if k in arguments
             }
-            done = _call(mcp_group._save_task, user, {**keep, "code": trip.code})
+            with group.by_vee():
+                done = _call(mcp_group._save_task, user, {**keep, "code": trip.code})
             asked.made.append({"kind": "task", "id": done["id"], "label": done["title"]})
             return _json({"added": "task", "id": done["id"]}), False
         if name == "add_idea":
             keep = {k: arguments[k] for k in ("title", "notes", "place") if k in arguments}
-            done = _call(mcp_group._save_idea, user, {**keep, "code": trip.code})
+            with group.by_vee():
+                done = _call(mcp_group._save_idea, user, {**keep, "code": trip.code})
             label = str(keep.get("title", ""))[:200]
             asked.made.append({"kind": "idea", "id": done["id"], "label": label})
             return _json({"added": "idea", "id": done["id"]}), False

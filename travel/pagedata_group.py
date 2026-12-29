@@ -146,6 +146,8 @@ def _message(m, user, can_post, organiser, reported, here) -> dict:
         "id": m.pk,
         "kind": m.kind,
         "author": _person(m.author),
+        # Its words name Vee already.
+        "vee": m.author_id is None and m.kind == "change" and m.body.startswith("Vee "),
         "mine": mine,
         "body": "" if deleted else _words(m),
         "deleted": deleted,

@@ -92,7 +92,8 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
   .dock-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .dock { inset: auto 0.5rem calc(4.6rem + env(safe-area-inset-bottom)) 0.5rem; width: auto; border-bottom: 1.5px solid var(--edge); border-radius: 12px; }
   .dock.small { width: auto; inset-inline-start: auto; max-width: 14rem; }
-  .dock.open { height: min(34rem, calc(100dvh - 9rem)); }
+  /* The page behind stays in view. */
+  .dock.open { height: min(26rem, 56dvh); }
 }
 @media print { .dock, .dock-button { display: none; } }
 

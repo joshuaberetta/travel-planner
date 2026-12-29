@@ -19,7 +19,8 @@ shows when, where and the reference, never the cost.
 import logging
 import re
 import statistics
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
+from contextvars import ContextVar
 from datetime import timedelta
 
 from django.conf import settings
@@ -373,8 +374,23 @@ def span(trip):
 MENTION = re.compile(r"(?<![\w@])@([\w.-]{2,40})")
 
 
+_VEE = ContextVar("vee", default=False)
+
+
+@contextmanager
+def by_vee():
+    """What is done meanwhile, Vee does for the person who asked."""
+    token = _VEE.set(True)
+    try:
+        yield
+    finally:
+        _VEE.reset(token)
+
+
 def note(trip, user, text: str) -> TripMessage:
-    """A change note in the feed: "<name> <text>"."""
+    """A change note in the feed: "<name> <text>", or "Vee <text>"."""
+    if _VEE.get():
+        user, text = None, f"Vee {text}"
     return TripMessage.objects.create(
         trip=trip, author=user, kind=TripMessage.Kind.CHANGE, body=text[:4000]
     )
@@ -1089,7 +1105,8 @@ def save_task(user, form) -> TripTask:
         task.created_by = user
     task = form.save()
     if new:
-        who = f" for {notify.display_name(task.assignee)}" if task.assignee_id else ""
+        whose = task.assignee or (user if _VEE.get() else None)
+        who = f" for {notify.display_name(whose)}" if whose else ""
         note(task.trip, user, f"added a task{who}: {task.title}")
     return task
 
