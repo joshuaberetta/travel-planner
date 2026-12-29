@@ -613,7 +613,13 @@ body:has(main.entrance) .site-footer { border: 0; margin-top: 0; }
 input[type="email"], input[type="url"], input[type="tel"], .copy-field, code { direction: ltr; }
 [dir="rtl"] :is(input[type="email"], input[type="url"], input[type="tel"]) { text-align: right; }
 [dir="rtl"] :is(.jr-text *, .jr-block *, .jr-mark *, .jr-together, .jr-month span, .jr-axis span, .ln-name, .ln text) { unicode-bidi: plaintext; text-align: left; }
-:lang(ar) .jr-down .jr-month span { font-size: 0.78rem; }
+/* "janv." and "févr.", and some Arabic months, are longer than others. */
+:is(:lang(fr), :lang(ar)) .jr-down .jr-cols { --gutter: 3rem; }
+:is(:lang(fr), :lang(ar)) .jr-down .jr-month span { font-size: 0.78rem; padding-inline-start: 0.35rem; }
+:lang(ar) .jr-down .jr-month span { font-size: 0.72rem; }
+/* Arabic letters reach lower than Latin ones, and a list cuts off what doesn't fit its own
+   line, whose height can't be set: so the box gets taller, with less of it as padding. */
+:lang(ar) select { min-height: 3rem; padding-block: 0.25rem; }
 
 ol.travel-parts { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
 ol.travel-parts .wait { padding-inline-start: 1.4rem; font-style: italic; }

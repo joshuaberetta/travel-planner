@@ -276,6 +276,33 @@ class PageTests(Base):
             self.post(**{"do": "post", "msg-body": "@Vee hi again"})
             launch.assert_called_once()
 
+    def test_approve_shows_only_to_those_who_may(self):
+        self.call(
+            "@Vee drop Fes",
+            reply(
+                use("propose", {"action": "remove_stop", "stop_id": self.fes.pk}), stop="tool_use"
+            ),
+            reply(text("Proposed.")),
+        )
+        proposal = TripProposal.objects.get()
+
+        def seen(user):
+            self.client.force_login(user)
+            feed = pages.props(self.client, self.url() + "?tab=feed")["feed"]
+            [found] = feed["messages"][-1]["replies"][0]["ask"]["proposals"]
+            return found["approver"]
+
+        self.assertEqual(seen(self.ann), "")  # organises the trip and added the stop
+        self.assertEqual(seen(self.bob), "The organiser or whoever added it can approve this.")
+        # Tried all the same, the change is refused and the page stays on the feed.
+        answer = self.post(do="proposal_approve", id=proposal.pk)
+        self.assertIn("tab=feed", answer.url)
+        proposal.refresh_from_db()
+        self.assertEqual(proposal.status, "open")
+        proposal.action, proposal.arguments = "accept_idea", {"idea_id": 1}
+        proposal.save()
+        self.assertEqual(seen(self.bob), "Only the organiser can approve this.")
+
     def test_a_proposal_from_another_trip_cannot_be_decided_here(self):
         other = make_group_trip(self.cy, title="Other")
         asked, _s = self.call(

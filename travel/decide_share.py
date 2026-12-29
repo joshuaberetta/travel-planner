@@ -83,6 +83,9 @@ def share(owner, decision: Decision, people) -> list[DecisionShare]:
     asked already and someone who blocked the owner."""
     _owned(owner, decision)
     people = list(people)
+    empty = next((o for o in _shown_options(decision) if not o.stops.exists()), None)
+    if empty is not None:
+        _fail(_("Add a stop first: “%(option)s” has none.") % {"option": empty.title})
     if not people:
         _fail(_("Choose who to compare with."))
     for person in people:

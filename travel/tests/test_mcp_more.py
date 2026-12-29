@@ -224,7 +224,10 @@ class GroupTripTests(Base):
             summary="Add Fes to the route",
         )
         waiting = self.call(self.maya, "get_group_trip", code=code)["proposals_waiting"]
-        self.assertEqual(waiting, [{"id": proposal.pk, "summary": "Add Fes to the route"}])
+        self.assertEqual(
+            waiting,
+            [{"id": proposal.pk, "summary": "Add Fes to the route", "you_can_approve": True}],
+        )
         refused = self.call(
             self.vera, "answer_group_proposal", code=code, proposal_id=proposal.pk, approve=True
         )

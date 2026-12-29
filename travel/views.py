@@ -577,6 +577,14 @@ def change_undo(request, pk):
     return redirect(url("profile") + "#changes")
 
 
+def made_with(channel: str) -> str:
+    """Where a change was made: "web", "mcp:<app>" or "assistant:<answer>"."""
+    source, _sep, app = channel.partition(":")
+    if source == "web":
+        return _("on the web")
+    return _("via %(app)s") % {"app": "Vee" if source == "assistant" else app or channel}
+
+
 def change_text(change) -> str:
     """One line of the log of recent changes: Added stay “Lisbon”."""
     return _("%(action)s %(kind)s “%(label)s”") % {
@@ -688,9 +696,7 @@ def profile(request):
                     "undo": ""
                     if c.undone_at or c.reverts_id or c.kind not in UNDOABLE
                     else url("change_undo", c.pk),
-                    "how": _("on the web")
-                    if c.channel == "web"
-                    else _("via %(app)s") % {"app": c.channel[4:]},
+                    "how": made_with(c.channel),
                     "ago": timesince(c.created),
                 }
                 for c in services.recent_changes(request.user, 10)

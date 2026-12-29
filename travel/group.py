@@ -608,24 +608,31 @@ def _room(trip):
         )
 
 
-def invitable(user, trip):
-    """People the organiser can pick: those they follow or who follow them
-    (approved), who aren't already on the trip or invited, and who haven't
-    blocked them."""
-    from django.contrib.auth import get_user_model
-
+def _known(user) -> set[int]:
+    """Those they follow or who follow them (approved), and haven't blocked them."""
     approved = Follow.Status.APPROVED
     ids = set(
         Follow.objects.filter(follower=user, status=approved).values_list("followed_id", flat=True)
     ) | set(
         Follow.objects.filter(followed=user, status=approved).values_list("follower_id", flat=True)
     )
-    ids -= set(
+    return ids - set(Block.objects.filter(blocked=user).values_list("blocker_id", flat=True))
+
+
+def knows_someone(user) -> bool:
+    return bool(_known(user))
+
+
+def invitable(user, trip):
+    """People the organiser can pick: those they know (`_known`) who aren't
+    already on the trip or invited."""
+    from django.contrib.auth import get_user_model
+
+    ids = _known(user) - set(
         TripMember.objects.filter(trip=trip, user__isnull=False)
         .exclude(status=Status.LEFT)
         .values_list("user_id", flat=True)
     )
-    ids -= set(Block.objects.filter(blocked=user).values_list("blocker_id", flat=True))
     return (
         get_user_model()
         .objects.filter(wall.side(user), pk__in=ids)

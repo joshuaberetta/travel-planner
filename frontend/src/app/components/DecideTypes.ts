@@ -48,4 +48,4 @@ export const shortSpan = (start: string, end: string) => {
   return `${sameMonth ? +start.slice(8, 10) : shortDay(start)}–${shortDay(end)}`;
 };
 export const money = (amount: string | null, currency: string) =>
-  amount === null ? "" : `${currency ? `${currency} ` : ""}${number(Number(amount), { maximumFractionDigits: 0 })}`;
+  amount === null ? "" : `${currency ? `${currency} ` : ""}${number(Number(amount), { minimumFractionDigits: Number(amount) % 1 ? 2 : 0, maximumFractionDigits: 2, useGrouping: "always" } as Intl.NumberFormatOptions)}`;

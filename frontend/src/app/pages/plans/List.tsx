@@ -33,7 +33,7 @@ function Table({ rows }: { rows: StayRow[] }) {
               <td className="where">{s.where ? <>{s.where}{s.country && <> <span className="muted">{s.country}</span></>}</> : <span className="muted">—</span>}</td>
               <td className="what">
                 {seesDetails(s) ? <a href={s.url!}>{s.title || s.where || "—"}</a>
-                  : s.url ? <a href={s.url}>{t("View")}</a> : <span className="muted">{t("Away")}</span>}
+                  : s.url ? <a href={s.url}>{s.where || t("Away")}</a> : <span className="muted">{t("Away")}</span>}
                 {s.overlap && <span className="pill overlap-pill" title={t("A friend plans to be here or close by at the same time")}>{t("overlap")}</span>}
                 {s.events.map((e) => <span key={e.title + e.dates}><br /><span className="muted small">◆ {e.title} ({e.dates})</span></span>)}
               </td>

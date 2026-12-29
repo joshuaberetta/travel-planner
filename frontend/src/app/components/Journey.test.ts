@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FeedEvent, FeedStay } from "../types";
 import { DAY, utc } from "../lib/time";
-import { bunches, countMarks, initialView, meetings, nights, titledMarks } from "./Journey";
+import { bunches, countMarks, initialView, meetLabel, meetings, nights, titledMarks } from "./Journey";
 
 const stay = (id: number, person: number, start: string, end: string, lat: number, lng: number, overlap = true): FeedStay => ({
   id, person, level: "full", start, end, end_exclusive: end, date_precision: "exact", dates_label: "", title: "", category: "personal",
@@ -86,5 +86,17 @@ describe("where the timeline opens", () => {
     const asked = initialView(one("2027-10-01", "2027-10-09"), today, "2026-01-01", "2026-12-31");
     expect(asked.start).toBeLessThan(utc("2026-01-01"));
     expect(asked.end).toBeGreaterThan(utc("2026-12-31"));
+  });
+});
+
+describe("the label of days with a friend", () => {
+  const heads = [{ top: 100, text: 58 }, { top: 400, text: 40 }];
+  it("hangs on the lower edge where it covers no name", () => {
+    expect(meetLabel(150, 300, heads, false)).toBe("bottom");
+  });
+  it("moves to the upper edge, or stays away, rather than cover one", () => {
+    expect(meetLabel(250, 410, heads, false)).toBe("top");
+    expect(meetLabel(110, 410, heads, false)).toBeNull();
+    expect(meetLabel(110, 300, heads, true)).toBeNull();
   });
 });

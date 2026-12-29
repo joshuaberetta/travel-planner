@@ -85,7 +85,11 @@ def _get(user, arguments: dict, channel: str = "mcp") -> dict:
         for m in group.joined(trip).select_related("user__person")
     }
     data["proposals_waiting"] = [
-        {"id": p.pk, "summary": p.summary}
+        {
+            "id": p.pk,
+            "summary": p.summary,
+            "you_can_approve": group.can_post(user, trip) and not group_assistant.approver(user, p),
+        }
         for p in TripProposal.objects.filter(ask__trip=trip, status=TripProposal.Status.OPEN)
     ]
     data["hint"] = (

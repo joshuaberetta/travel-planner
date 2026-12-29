@@ -166,6 +166,8 @@ class LoopTests(Base):
         (change,) = shown["changes"]
         self.assertEqual((change["action"], change["undone"]), ("create", False))
         self.assertIn("Lisbon", change["label"])
+        [row] = pages.props(self.client, "/profile/")["changes"]
+        self.assertEqual(row["how"], "via Vee")
 
         # Not somebody else's, and not through another person's session.
         self.client.force_login(self.bob)

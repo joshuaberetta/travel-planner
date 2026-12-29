@@ -53,7 +53,7 @@ export function SharedOptions({ view, under }: { view: SharedView; under?: (o: S
             {o.stops.map((s, i) => <li key={i}><strong>{s.place.name}</strong> <span className="muted">{s.dates} · {tn("{n} night", "{n} nights", s.nights)}</span></li>)}
           </ul>
           <p className="muted small">
-            {tn("{n} night", "{n} nights", o.nights)}
+            {o.stops.length > 0 && tn("{n} night", "{n} nights", o.nights)}
             {o.countries.length > 0 && ` · ${tn("{n} country", "{n} countries", o.countries.length)}`}
             {o.km > 0 && ` · ${t("{km} km between stops", { km: o.km.toLocaleString() })}`}
           </p>
