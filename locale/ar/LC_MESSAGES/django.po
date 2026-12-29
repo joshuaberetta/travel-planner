@@ -997,8 +997,8 @@ msgid "<strong>The assistant in a group trip</strong>, if the organiser has it o
 msgstr "<strong>المساعد في الرحلة الجماعية</strong>، إذا فعّله المنظّم: لا يجيب إلا عندما يستدعيه أحد باسمه في الموجز. يقرأ خطة الرحلة المشتركة والرسائل الأخيرة للأعضاء الذين وافقوا على ذلك، ولا يقرأ أبدًا الخطط الخاصة لأي شخص، ويُرسل ما يقرؤه إلى مزوّد الذكاء الاصطناعي المذكور أدناه. تختار عند انضمامك، ويمكنك تغيير اختيارك في صفحة الرحلة؛ ولا تُرسل رسائلك دون موافقتك. أما التغييرات التي يقترحها على الخطة فتنتظر موافقة أحد الأعضاء."
 
 #: templates/legal/privacy.html
-msgid "<strong>The assistant page</strong>, if you use it: your questions and its answers, kept so the conversation can go on, until you delete your account. Each question, with what it looks up in your own plans to answer it, is sent to the AI provider named below to write the answer. It works as you and sees only what you can see."
-msgstr "<strong>صفحة المساعد</strong>، إن استخدمتها: أسئلتك وإجاباته، تُحفظ لتستمر المحادثة، إلى أن تحذف حسابك. يُرسل كل سؤال، مع ما يطّلع عليه في خططك للإجابة عنه، إلى مزوّد الذكاء الاصطناعي المذكور أدناه لكتابة الإجابة. يعمل باسمك ولا يرى إلا ما يمكنك رؤيته."
+msgid "<strong>The assistant page</strong>, if you use it: your questions and its answers, kept so the conversation can go on, until you delete the conversation or your account. Each question, with what it looks up in your own plans to answer it, is sent to the AI provider named below to write the answer. It works as you and sees only what you can see."
+msgstr "<strong>صفحة المساعد</strong>، إن استخدمتها: أسئلتك وإجاباته، تُحفظ لتستمر المحادثة، إلى أن تحذف المحادثة أو حسابك. يُرسل كل سؤال، مع ما يطّلع عليه في خططك للإجابة عنه، إلى مزوّد الذكاء الاصطناعي المذكور أدناه لكتابة الإجابة. يعمل باسمك ولا يرى إلا ما يمكنك رؤيته."
 
 #: templates/legal/privacy.html
 msgid "<strong>Travel businesses</strong> that register interest: the business name, what it offers and where, website and email, used only to contact you about joining as a provider."

@@ -59,6 +59,26 @@ def forget(user_ids) -> None:
     ).update(forgotten=True)
 
 
+def erase(turns) -> None:
+    """Erase the words of these questions and answers for good: what was
+    asked, attached, answered and proposed. The dates stay, and the cost,
+    which is in AgentRun."""
+    turns.update(asked="", reply="", context=[], pending=None, error="", used=[])
+
+
+def write(turn, **fields) -> None:
+    """Save what came of a question, unless the person cleared the
+    conversation meanwhile: then only that it ended."""
+    with transaction.atomic():
+        chat = AssistantChat.objects.select_for_update().get(pk=turn.chat_id)
+        if chat.closed:
+            fields = {k: v for k, v in fields.items() if k in ("status", "finished")}
+        for name, value in fields.items():
+            setattr(turn, name, value)
+        if fields:
+            turn.save(update_fields=list(fields))
+
+
 def _overlaps_again(user_ids) -> None:
     """The badge in the menu and the mark on a stay count what was noted, and
     that is otherwise refreshed only by a saved stay or the Overlaps page."""
