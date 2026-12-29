@@ -10,7 +10,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.utils import timezone
 
-from . import contacts, limits, wall
+from . import contacts, limits, notify, wall
 from .models import Follow, Invite
 
 log = logging.getLogger(__name__)
@@ -87,12 +87,16 @@ def _is_theirs(invite, user) -> bool:
     )
 
 
-def accept(invite: Invite, user) -> Follow | None:
-    """Mark the invite used and put the inviter's follow request in place."""
+def accept(invite: Invite, user, site=notify.Site) -> Follow | None:
+    """Mark the invite used and put the inviter's follow request in place, by
+    the same rules as any other (travel.following). The inviter hears that
+    their invite was used when a request is now waiting."""
+    from . import following  # here: asking by address makes invites
+
     invite.accepted_at = timezone.now()
     invite.accepted_by = user
     invite.save(update_fields=["accepted_at", "accepted_by"])
-    if invite.inviter_id == user.pk or not wall.same_side(invite.inviter, user):
+    if invite.inviter_id == user.pk or following.refused(invite.inviter, user):
         return None
     log.info("invite accepted id=%s user=%s", invite.pk, user.pk)
     contact = invite.contact
@@ -101,5 +105,10 @@ def accept(invite: Invite, user) -> Follow | None:
         # shown or given to the new account unless the inviter chooses to.
         contacts.link(contact, user)
         log.info("contact linked invite=%s user=%s", invite.pk, user.pk)
-    follow, _new = Follow.objects.get_or_create(follower=invite.inviter, followed=user)
+    try:
+        follow = following.ask_account(invite.inviter, user, site)
+    except following.CantFollow:  # the inviter's plan has no room for one more
+        return None
+    if follow is not None:
+        notify.invite_accepted(invite, user, site)
     return follow

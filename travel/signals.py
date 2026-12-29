@@ -93,10 +93,7 @@ def accept_invite(sender, request, user, **kwargs):
     if invite is None:
         return
     request.session.pop(invites.SESSION_KEY, None)
-    follow = invites.accept(invite, user)
-    notify.invite_accepted(invite, user, request)
-    if follow is not None:
-        notify.follow_requested(follow, request)
+    invites.accept(invite, user, request)
 
 
 def resync_for(person) -> None:

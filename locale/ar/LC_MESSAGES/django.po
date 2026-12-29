@@ -8446,7 +8446,7 @@ msgstr "النص طويل جدًا: 4,000 حرف كحد أقصى."
 msgid "That's too long: keep it under 1,000 characters."
 msgstr "هذا طويل جدًا: اجعله أقل من 1000 حرف."
 
-#: travel/follow_link.py travel/views_people.py
+#: travel/views_people.py
 msgid "That's you."
 msgstr "هذا حسابك أنت."
 
@@ -8462,7 +8462,7 @@ msgstr "هذه رسالتك أنت. يمكنك حذفها بدلًا من ذلك
 msgid "The Atlas valleys are green and in blossom."
 msgstr "وديان الأطلس خضراء ومزهرة."
 
-#: travel/follow_link.py travel/views_people.py
+#: travel/views_people.py
 #, python-format
 msgid "The Free plan follows up to %(max)s people. Plus has no limit: see Pricing."
 msgstr "تتيح الباقة المجانية متابعة ما يصل إلى %(max)s أشخاص. أما Plus فبلا حد: التفاصيل في صفحة الأسعار."
