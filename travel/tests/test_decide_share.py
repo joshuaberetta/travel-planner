@@ -277,7 +277,7 @@ class OwnerPageTests(ShareBase):
     def test_share_tells_them_and_stop_ends_it(self):
         self.client.post(self.together, {"do": "invite", "p": [self.anna.pk, self.cy.pk]})
         self.assertEqual(
-            sorted(m.to[0] for m in mail.outbox), ["anna@example.com", "cy@example.com"]
+            sorted(m.to[0] for m in mail.outbox), ["anna@example.com", "cyprian@example.com"]
         )
         body = mail.outbox[0].body
         self.assertIn("Spring: where?", body)
