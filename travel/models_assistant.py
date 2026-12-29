@@ -53,6 +53,9 @@ class AssistantTurn(models.Model):
     # Changes it asked about because other people would see more, waiting for
     # a yes: [{"code", "name", "arguments"}] (travel/assistant_consent.py)
     pending = models.JSONField(default=list, null=True, blank=True)
+    # Cards and replies to tap under the answer (travel/assistant_cards.py):
+    # {"items": [{"kind", "id"}], "replies": [...]}
+    extras = models.JSONField(default=dict, null=True, blank=True)
     # Deleted by the person: not on the page, and never sent to the model again.
     hidden = models.BooleanField(default=False, db_default=False)
     # Said before other people showed less: on the page, never to the model.

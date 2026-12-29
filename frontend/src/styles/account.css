@@ -23,6 +23,15 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
   .assistant .chat-foot { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
 }
 .chat-foot .chat-fine { margin: 0.4rem 0 0; font-size: 0.75rem; line-height: 1.35; }
+.chat-cards { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
+.chat-cards a { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1.5px solid var(--line); border-radius: 8px; background: var(--raised); color: var(--text); text-decoration: none; }
+.chat-cards a:hover { border-color: var(--ink); }
+.chat-cards svg { flex: none; width: 1.1rem; height: 1.1rem; }
+.chat-cards span { min-width: 0; display: grid; }
+.chat-cards strong { overflow-wrap: anywhere; font-weight: 600; }
+.chat-cards small { color: var(--muted); }
+.chat-replies { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; }
+.chat-replies .button { padding: 0.4rem 0.8rem; font-size: 0.92rem; text-align: start; white-space: normal; }
 .chat-day { justify-self: center; margin: 0; color: var(--muted); font-size: 0.8rem; }
 .chat-older { justify-self: center; font-size: 0.85rem; }
 .chat-delete { justify-self: start; display: inline-grid; place-items: center; width: 2rem; height: 1.6rem; margin-top: -0.3rem; padding: 0; background: none; border: 0; color: var(--muted); cursor: pointer; opacity: 0; }

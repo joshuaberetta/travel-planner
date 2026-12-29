@@ -30,6 +30,8 @@ function verb(action: string, kind: string) {
   return t("Changed");
 }
 
+const ICONS: Record<string, string> = { stay: "pin", event: "calendar", booking: "ticket", trip: "case" };
+
 /** "Today", "Yesterday" or the date, where the day changes. */
 function dayOf(iso: string): string {
   const at = new Date(iso), now = new Date();
@@ -152,11 +154,18 @@ export function Chat({ assistant, things, about, compact }: {
                 <button type="button" className="secondary" disabled={busy} onClick={() => { void assistant.again(turn.id); }}>{t("Ask again")}</button>
               )}
               {turn.reply && <Text text={turn.reply} />}
+              {turn.items.length > 0 && (
+                <ul className="chat-cards">
+                  {turn.items.map((item) => (
+                    <li key={`${item.kind}${item.id}`}><a href={item.url}><Icon name={ICONS[item.kind] ?? "pin"} /><span><strong>{item.title}</strong>{item.when && <small>{item.when}</small>}</span></a></li>
+                  ))}
+                </ul>
+              )}
               {turn.changes.length > 0 && (
                 <ul className="chat-changes">
                   {turn.changes.map((c) => (
                     <li key={c.id} className={c.undone ? "undone" : ""}>
-                      <span>{verb(c.action, c.kind)}: {c.label}</span>
+                      <span>{verb(c.action, c.kind)}: {c.url && !c.undone ? <a href={c.url}>{c.label}</a> : c.label}</span>
                       {c.undone ? <span className="muted small">{t("Undone")}</span> : (
                         <button type="button" className="link" disabled={busy} onClick={() => undo(c.id)}>{t("Undo")}</button>
                       )}
@@ -165,6 +174,11 @@ export function Chat({ assistant, things, about, compact }: {
                 </ul>
               )}
             </div>
+            {turn === last && turn.replies.length > 0 && !closed && (
+              <p className="chat-replies">
+                {turn.replies.map((words) => <button key={words} type="button" className="button secondary" disabled={busy} onClick={() => { void send(words, []); }}>{words}</button>)}
+              </p>
+            )}
             {turn.status !== "working" && (
               <button type="button" className="chat-delete" disabled={busy} aria-label={t("Delete this message")} title={t("Delete this message")} onClick={() => { void remove(turn); }}><Icon name="trash" /></button>
             )}
