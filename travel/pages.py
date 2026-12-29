@@ -18,7 +18,7 @@ from django.urls import reverse
 from django.utils.cache import patch_vary_headers
 from django.utils.translation import gettext as _
 
-from . import assets, billing, board, bucket, decide_share, nav, office, overlaps, tips
+from . import assets, billing, board, bucket, decide_share, nav, office, overlaps, push, tips
 from .language import current
 from .models import Draft, Finding, Follow
 from .models_board import Board, Card
@@ -92,6 +92,7 @@ def shared(request) -> dict:
             "plan": billing.plan(user),
             "assistant": assistant.usable(user),
             "currencies": _currencies(user),
+            "push_key": push.public_key(),  # public: what a browser subscribes with
         }
         data["about"] = assistant.about(request)
         data["nav"] = navigation(request)

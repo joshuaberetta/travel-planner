@@ -51,7 +51,10 @@ def manifest(request):
 @require_GET
 def service_worker(request):
     response = render(
-        request, "pwa/sw.js", {"icon": static("img/icon-192.png")}, content_type="text/javascript"
+        request,
+        "pwa/sw.js",
+        {"icon": static("img/icon-192.png"), "site": settings.SITE_NAME},
+        content_type="text/javascript",
     )
     response["Cache-Control"] = "no-cache"
     response["Service-Worker-Allowed"] = "/"
@@ -119,3 +122,21 @@ def push_unsubscribe(request):
 @require_POST
 def push_kinds(request):
     return JsonResponse({"ok": True, "off": push.set_kinds(request.user, _json(request).get("on"))})
+
+
+@login_required
+@require_POST
+def push_device(request):
+    return JsonResponse({"on": push.is_on(request.user, _json(request).get("endpoint"))})
+
+
+@login_required
+@require_POST
+def push_test(request):
+    endpoint = _json(request).get("endpoint")
+    try:
+        push.test(request.user, endpoint)
+    except ServiceError as exc:
+        on = push.is_on(request.user, endpoint)
+        return JsonResponse({"error": str(exc), "on": on}, status=400)
+    return JsonResponse({"ok": True, "on": True})

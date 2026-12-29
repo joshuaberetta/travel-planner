@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Logo } from "../../logo";
 import { here } from "../components/bits";
+import { DevicePrompt } from "../components/Device";
 import { Icon } from "../components/Icon";
 import { Dock } from "./Dock";
 import { Form, takeNotes, useRouter, useShared } from "../lib/router";
@@ -28,7 +29,11 @@ export function Layout({ children, wide }: { children: ReactNode; wide?: boolean
       <div className="page" id="main" tabIndex={-1}>
         {shared.nav && shared.nav.tabs.length > 0 && <Tabs tabs={shared.nav.tabs} />}
         <Messages />
-        <main className={wide ? "container wide" : "container"}>{children}</main>
+        <main className={wide ? "container wide" : "container"}>
+          {/* On the page the Home Screen app opens on. */}
+          {shared.user && /^\/(\?|$)/.test(shown.url) && <DevicePrompt />}
+          {children}
+        </main>
         <Footer />
       </div>
       {shared.user?.assistant && <Dock />}
@@ -66,10 +71,10 @@ function Messages() {
   }, [fade]);
   useEffect(() => { show([...page.shared.messages, ...takeNotes()], true); }, [page, show]);
   // Messages raised in the browser arrive without a new page.
-  const { busy } = useRouter();
+  const { busy, notes } = useRouter();
   useEffect(() => {
     show(takeNotes());
-  }, [busy, show]);
+  }, [busy, notes, show]);
   if (!list.length) return null;
   return (
     <div className="messages" aria-live="polite">

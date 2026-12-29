@@ -352,8 +352,9 @@ own ratings are never changed. See `travel/decide_research.py`.
 so it can be added to a phone's Home Screen. The worker keeps one page for
 offline, `/offline/` (next stays and bookings), and drops it at sign-out.
 Notifications (web push) go out with the emails, with a switch per kind in
-the profile; they are off until `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`
-are set (`python manage.py push_keys` prints a pair). See `travel/push.py`.
+the profile, on each device where someone turns them on. Nothing needs setting
+up: the key pair is made from `DJANGO_SECRET_KEY`, unless `VAPID_PRIVATE_KEY`
+is set (`python manage.py push_keys` prints a pair). See `travel/push.py`.
 
 **Handoff boards**: `/boards/` makes a board and a secret link (`/b/<secret>/`,
 plain HTML, no scripts) for an outside agent such as a booking concierge; the

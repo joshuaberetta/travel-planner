@@ -96,7 +96,7 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
         <p className="small"><T text="<a>Handoff boards</a> let your assistant and an outside agent, such as a booking concierge, pass tasks to each other." a={<a href="/boards/" />} /></p>
       </div>
 
-      <h2>{t("On your phone")}</h2>
+      <h2 id="phone">{t("On your phone")}</h2>
       <Device push={push} />
 
       {changes.length > 0 && (

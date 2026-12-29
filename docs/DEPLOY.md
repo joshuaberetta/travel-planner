@@ -118,7 +118,8 @@ MCP_ENABLED=true
 
 `.env` holds your secrets. It stays on the droplet and is never committed.
 Email (Resend), backups and error emails can be added later; the README covers
-each one.
+each one. Notifications on phones need nothing here: their key is made from
+`DJANGO_SECRET_KEY`.
 
 ## 5. Start it
 

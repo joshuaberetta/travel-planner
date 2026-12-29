@@ -218,17 +218,17 @@ ADMINS = [
 # Who hears about new waiting-list entries and new accounts: "a@b.c, d@e.f".
 # Defaults to the DJANGO_ADMINS addresses; with neither, the superusers hear
 # at the address on their account (travel/notify.py).
-# Web push (travel/push.py): off until both keys are set. Make a pair with
-# `python manage.py push_keys`. The subject is how a push service reaches us.
 # Claim documents are encrypted where they are kept (travel/vault.py). A Fernet
 # key of its own; without one the key is derived from the secret key, and
 # changing either makes the stored files unreadable.
 CLAIMS_FILE_KEY = os.environ.get("CLAIMS_FILE_KEY", "")
+# Web push (travel/push.py) makes its own key pair from the secret key. To use
+# another, set the private one (`python manage.py push_keys` prints a pair); the
+# public one is worked out from it. The subject is how a push service reaches
+# us: a mailto: or https: address, by default the address mail is sent from.
 VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
 VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
-VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "") or "mailto:" + DEFAULT_FROM_EMAIL.split("<")[
-    -1
-].strip(">")
+VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "")
 SIGNUP_ALERTS_TO = env_list("SIGNUP_ALERTS_TO") or [addr for _, addr in ADMINS]
 
 # --- Claude connector: MCP server with OAuth (django-oauth-toolkit) ---

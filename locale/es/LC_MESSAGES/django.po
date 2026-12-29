@@ -5809,6 +5809,14 @@ msgstr "No hay nada que investigar: añade primero una próxima estancia."
 msgid "Nothing was chosen."
 msgstr "No se eligió nada."
 
+#: travel/push.py
+msgid "Notifications aren't on for this device. Turn them on again."
+msgstr "Las notificaciones no están activadas en este dispositivo. Actívalas de nuevo."
+
+#: travel/push.py
+msgid "Notifications work on this device."
+msgstr "Las notificaciones funcionan en este dispositivo."
+
 #: travel/seasons_data.py
 msgid "Oaxaca"
 msgstr "Oaxaca"
@@ -7941,6 +7949,11 @@ msgstr "Términos del servicio"
 msgid "Test accounts can't send travel notes."
 msgstr "Las cuentas de prueba no pueden enviar notas de viaje."
 
+#: travel/push.py
+#, python-format
+msgid "Test from %(site)s"
+msgstr "Prueba de %(site)s"
+
 #: travel/claim_templates.py
 msgid "Test results"
 msgstr "Resultados de las pruebas"
@@ -8236,6 +8249,10 @@ msgstr "Eso es antes de que empiece (comprueba las zonas horarias)."
 #: travel/forms_group.py
 msgid "That's before the day you join."
 msgstr "Eso es antes del día en que te unes."
+
+#: travel/push.py
+msgid "That's enough tests for now. Try again in an hour."
+msgstr "Ya son bastantes pruebas por ahora. Inténtalo de nuevo en una hora."
 
 #: travel/group.py
 msgid "That's too long: 4,000 characters at most."
@@ -8611,6 +8628,15 @@ msgstr "La receta no nombra cada medicamento."
 #: travel/claim_templates.py
 msgid "The proof of payment doesn't match the invoice's amount, date and payee."
 msgstr "El justificante de pago no coincide con el importe, la fecha y el beneficiario de la factura."
+
+#: travel/push.py
+msgid "The push service didn't answer. Try again in a moment."
+msgstr "El servicio de notificaciones no respondió. Inténtalo de nuevo en un momento."
+
+#: travel/push.py
+#, python-format
+msgid "The push service refused the notification (code %(code)s)."
+msgstr "El servicio de notificaciones rechazó la notificación (código %(code)s)."
 
 #: travel/forms_decide.py
 msgid "The question"
