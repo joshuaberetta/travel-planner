@@ -1,7 +1,7 @@
 /* The guide for one stay: the chapter on its place and season, shared by
    everyone going there then. */
 import { useEffect } from "react";
-import { Back } from "@/components/bits";
+import { Back, Prose } from "@/components/bits";
 import { LogoMark } from "@/components/LogoMark";
 import { Form, reload } from "@/lib/router";
 import { t } from "../../../i18n";
@@ -68,7 +68,7 @@ export default function Guide({ guide, possible, place, season, other_language, 
           {guide.sections.map((s) => (
             <section key={s.key} id={s.key}>
               <h2>{s.title}</h2>
-              {s.text.split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>)}
+              <Prose text={s.text} />
             </section>
           ))}
           {guide.phrases.length > 0 && (

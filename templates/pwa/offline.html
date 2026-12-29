@@ -1,4 +1,4 @@
-{% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as RTL %}<!DOCTYPE html>
+{% load i18n travel_tags %}{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as RTL %}<!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE }}" dir="{% if RTL %}rtl{% else %}ltr{% endif %}">
 <head>
 <meta charset="utf-8">
@@ -28,7 +28,7 @@
     {% for s in stays %}<li>
       <b>{{ s.place.name }}</b>{% if s.title %} · {{ s.title }}{% endif %}
       <p class="muted">{{ s.start_date|date:"D j M" }} – {{ s.end_date|date:"D j M Y" }}</p>
-      {% if s.notes %}<p>{{ s.notes|linebreaksbr }}</p>{% endif %}
+      {% if s.notes %}<p>{{ s.notes|plain|linebreaksbr }}</p>{% endif %}
     </li>{% endfor %}
   </ul>{% else %}<p class="muted">{% translate "Nothing planned in the next two months." %}</p>{% endif %}
 

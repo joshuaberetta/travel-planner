@@ -2,7 +2,7 @@ import { useState } from "react";
 /* Open threads: every open card on your handoff boards, by trip. A card that is a need shows
    the places asked as branches off its line: open ones run on, dropped ones are cut short,
    and the one taken joins the line again. */
-import { Empty, PageHead } from "@/components/bits";
+import { Empty, PageHead, Prose } from "@/components/bits";
 import { type StayCheck, StayChecks } from "@/components/StayChecks";
 import { PostButton } from "@/lib/router";
 import { locale, t, tn } from "../../../i18n";
@@ -66,7 +66,7 @@ function Branch({ o, n, shut }: { o: Offer; n: Need; shut: boolean }) {
         )}
         <StayChecks checks={o.stay_checks} />
         {o.dropped_why && <p className="muted small">{o.dropped_why}</p>}
-        {o.notes && <p className="small th-notes">{o.notes}</p>}
+        {o.notes && <Prose text={o.notes} className="small th-notes" />}
         {!shut && kind === "live" && (
           <p className="th-acts">
             <PostButton to="" data={{ do: "choose", ...data }} confirm={t("Take {vendor} and drop the others? Nothing is booked or paid by this.", { vendor: o.vendor })} className="button small">{t("Choose this")}</PostButton>

@@ -3,7 +3,7 @@
    server does the real sums; what each person pays is previewed here. */
 import { CurrencySelect } from "@/components/CurrencySelect";
 import { useMemo, useState } from "react";
-import { AlreadyEntered, FormErrors } from "@/components/Form";
+import { AlreadyEntered, FormErrors, MARKS_HINT } from "@/components/Form";
 import { Form } from "@/lib/router";
 import { number, T, t, tn } from "../../i18n";
 
@@ -161,7 +161,8 @@ export function CostForm({ form, action, errors, submit, receiptsLeft, extra, du
       </fieldset>
 
       <p><label htmlFor="cost-notes"><T text="Notes <span>(optional)</span>" span={<span className="muted" />} /></label>
-        <textarea id="cost-notes" name="notes" rows={2} defaultValue={v.notes} maxLength={2000} /></p>
+        <textarea id="cost-notes" name="notes" rows={2} defaultValue={v.notes} maxLength={2000} aria-describedby="cost-notes-help" />
+        <small className="muted" id="cost-notes-help">{MARKS_HINT()}</small></p>
 
       {receiptsLeft > 0 && (
         <p>

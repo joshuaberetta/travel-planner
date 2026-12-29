@@ -32,13 +32,17 @@ export function AlreadyEntered({ items }: { items?: string[] }) {
   );
 }
 
+export const MARKS_HINT = () => t("**bold**, - list and links work here.");
+
 /** One field: label, control, help and errors. `children` replaces the help text. */
 export function Field({ field, label, children }: { field: FieldData | undefined; label?: string; children?: ReactNode }) {
   const id = useId();
   const [changed, setChanged] = useState(false);
   if (!field) return null;
   if (field.type === "hidden") return <input type="hidden" name={field.html_name} defaultValue={String(field.value ?? "")} />;
-  const describe = field.help || field.errors.length ? `${id}-help` : undefined;
+  // The longer notes, shown with the marks in Markdown.tsx.
+  const help = children ?? (field.help || (field.type === "textarea" && /(^|-)(notes|detail)$/.test(field.html_name) ? MARKS_HINT() : ""));
+  const describe = help || field.errors.length ? `${id}-help` : undefined;
   const text = label ?? field.label;
   const many = field.type === "checkboxes" || field.type === "radio";
   // The server's complaint is about what was sent: once the field is changed it no longer applies.
@@ -47,7 +51,7 @@ export function Field({ field, label, children }: { field: FieldData | undefined
   const classes = `field${errors.length ? " has-error" : ""}${many || field.type === "checkbox" ? " checks" : ""}`;
   const notes = (
     <span id={describe}>
-      {(children || field.help) && <small className="muted">{children ?? field.help}</small>}
+      {help && <small className="muted">{help}</small>}
       {errors.map((e) => <small key={e} className="error">{e}</small>)}
     </span>
   );

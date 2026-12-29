@@ -64,8 +64,9 @@ used as sources.
 - Never invent opening hours, prices, phone numbers or addresses. Where those matter, \
 say what to look up and name the official source.
 - No booking links, no advertising, no superlatives you can't support.
-- Each section is two to four short paragraphs of plain text: no Markdown, no headings, \
-no lists. Say something specific to this city and this season, not what is true anywhere.
+- Each section is two to four short paragraphs, no headings. **Bold** a place or dish \
+worth remembering, and use a list (lines starting with "- ") only for three or more \
+things of one kind. Say something specific to this city and this season, not what is true anywhere.
 - Phrases: about twenty that a visitor really uses there, in the main local language, \
 each with its meaning and how to say it written for a speaker of the guide's language. \
 If the local language is the guide's language, give local expressions worth knowing.

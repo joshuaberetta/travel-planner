@@ -36,7 +36,7 @@ function Value({ f }: { f: Fact }) {
     case "email": return <a href={`mailto:${f.value}`} dir="ltr">{f.value}</a>;
     case "out": return <Out href={f.value}>{f.value.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}</Out>;
     case "map": return <Out href={f.url}><span dir="auto">{f.value}</span></Out>;
-    case "prose": return <Prose text={f.value} links />;
+    case "prose": return <Prose text={f.value} />;
     case "lines": return <List>{f.value.map((v, i) => <span key={i} dir="auto">{v}</span>)}</List>;
     case "sources": return <List>{f.value.map((v, i) => <Out key={i} href={v.url}>{v.label}</Out>)}</List>;
     case "files": return <List>{f.value.map((v, i) => <a key={i} href={v.url} target="_blank" rel="noreferrer">{v.label}</a>)}</List>;

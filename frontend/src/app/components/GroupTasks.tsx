@@ -28,7 +28,7 @@ function TaskRow({ task, me, to }: { task: Task; me: Me; to: string }) {
       ) : <span className="g-check still" aria-hidden="true">{task.done && <Icon name="tick" />}</span>}
       <div className="g-task-main">
         <div className="g-task-title"><a href={task.url}>{task.title}</a></div>
-        <Prose text={task.notes} links className="small muted" />
+        <Prose text={task.notes} className="small muted" />
         <div className="small muted g-task-meta">
           {task.done ? (task.done_by ? t("Done by {done_by}", { done_by: task.done_by }) : t("Done"))
             : <>
@@ -113,7 +113,7 @@ function IdeaCard({ i, to }: { i: Idea; to: string }) {
       <div className="g-idea-main">
         <h3>{i.title}</h3>
         {i.place && <div className="small"><Icon name="pin" className="inline" /> {i.place}</div>}
-        <Prose text={i.notes} links className="small" />
+        <Prose text={i.notes} className="small" />
         <div className="small muted">
           {i.by && <><T text="Suggested by {by}" by={i.by} /></>}
           {i.status !== "open" && <> · <span className={`pill ${i.status === "accepted" ? "new" : "possible"}`}>{i.status_label}</span></>}

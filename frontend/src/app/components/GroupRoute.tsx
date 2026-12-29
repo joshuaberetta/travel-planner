@@ -48,7 +48,7 @@ export function GroupRoute({ stops, members, me, to, form, myStays }: Props) {
                   <span className={s.dates ? "g-when" : "g-when muted"}>{s.dates || t("Dates not set")}</span>
                 </div>
                 {s.where !== s.place && <div className="muted small">{s.where}</div>}
-                <Prose text={s.notes} links className="small g-notes" />
+                <Prose text={s.notes} className="small g-notes" />
                 <div className="g-going">
                   <Avatars small people={s.going.map((id) => byId.get(id)).filter((m): m is Member => !!m)} />
                   <span className="small muted">{s.everyone ? t("Everyone") : t("{going} of {all} going", { going: s.going.length, all: members.filter((m) => m.role !== "viewer").length })}</span>

@@ -44,8 +44,9 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .chat-delete svg { width: 0.95rem; height: 0.95rem; }
 @media (hover: none) { .chat-delete { opacity: 0.7; } }
 
-.chat { display: grid; gap: 1.25rem; margin: 0 0 1rem; }
-.chat-turn { display: grid; gap: 0.5rem; }
+.chat { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; margin: 0 0 1rem; }
+.chat-turn { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.chat-reply .md-table, .chat-reply .md pre { width: auto; min-width: 0; }
 .chat-asked { justify-self: end; max-width: 85%; background: var(--ink); color: var(--card); padding: 0.6rem 0.9rem; border-radius: 12px 12px 2px 12px; }
 .chat-asked p, .chat-reply p { margin: 0 0 0.5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-asked p:last-child, .chat-reply p:last-child { margin-bottom: 0; }

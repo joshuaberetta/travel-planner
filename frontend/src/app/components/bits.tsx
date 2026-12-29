@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { PostButton } from "../lib/router";
 import { Icon } from "./Icon";
+import { Markdown } from "./Markdown";
 import { T, t, back } from "../../i18n";
 
 export interface PersonRef { id: number; name: string; colour: string }
@@ -24,10 +25,9 @@ export function Out({ href, children }: { href: string; children: ReactNode }) {
   return safe ? <a href={safe} target="_blank" rel="noopener noreferrer">{children}</a> : <>{children}</>;
 }
 
-/** Text someone typed, keeping its line breaks. With `links`, web addresses in it become links. */
-export function Prose({ text, links, className = "prose" }: { text: string; links?: boolean; className?: string }) {
-  if (!text) return null;
-  return <div className={className} dir="auto" style={{ whiteSpace: "pre-line" }}>{links ? <Linked text={text} /> : text}</div>;
+/** A longer text someone typed, such as notes: line breaks, links, and the marks in Markdown.tsx. */
+export function Prose({ text, className = "prose" }: { text: string; className?: string }) {
+  return <Markdown text={text} className={className} />;
 }
 
 export function Linked({ text }: { text: string }) {

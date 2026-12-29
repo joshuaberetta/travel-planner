@@ -119,7 +119,7 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
               <dd>{stay.visibility}{stay.has_group_levels && urls && <span className="muted small">{" "}<T text="(with group levels: <a>see the form</a>)" a={<a href={urls.edit} />} /></span>}</dd>
             </>
           )}
-          {stay.notes && <><dt>{t("Notes")}</dt><dd><Prose text={stay.notes} links /></dd></>}
+          {stay.notes && <><dt>{t("Notes")}</dt><dd><Prose text={stay.notes} /></dd></>}
         </dl>
         <WorldMap className="mini-map" label={t("Map: {label}", { label: stay.map.label })} start={stay.map} countries={[stay.map.country]}
           pins={[{
@@ -148,7 +148,7 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
                   <span className={`pill cat-${e.category}`}>{e.category_label}</span>{" "}
                   <strong><a href={e.url}>{e.title}</a></strong>{" "}
                   <span className="muted">{e.dates}{e.place && ` · ${e.place}`}</span>{e.link && <> · <Out href={e.link}>{t("Website")}</Out></>}
-                  <Prose text={e.notes} className="small" links />
+                  <Prose text={e.notes} className="small" />
                   {e.edit_url && <> <a href={e.edit_url}>{t("Edit")}</a></>}
                   {e.delete_url && <> <DeleteButton to={e.delete_url} ask={t("Delete {title}?", { title: e.title })} /></>}
                 </li>

@@ -56,15 +56,15 @@ export default function DecisionPage(props: Props) {
           <a className="button secondary" href={`${decision.url}edit/`}><Icon name="edit" />{" "}{t("Edit")}</a>
         </div>
       </header>
-      {(decision.notes || decision.budget || decision.max_flight_hours) && (
+      {!!(decision.budget || decision.max_flight_hours) && (
         <p className="decide-limits">
           {decision.budget && <span className="tag"><T text="Budget {budget}" budget={money(decision.budget, decision.currency)} /></span>}
           {decision.max_flight_hours && <span className="tag"><T text="Flights up to {max_flight_hours} h" max_flight_hours={number(decision.max_flight_hours)} /></span>}
           {before && <span className="tag"><T text="After {name}" name={before.place.name} /></span>}
           {after && <span className="tag"><T text="Before {name}" name={after.place.name} /></span>}
-          {decision.notes && <span className="muted">{decision.notes}</span>}
         </p>
       )}
+      {decision.notes && <Prose text={decision.notes} className="muted decide-notes" />}
 
       {decision.status === "decided" && chosen && (
         <section className="card decided">
@@ -177,7 +177,7 @@ function Focus({ option, verdict, decision, priorities, before, after, ratings, 
             {verdict.catches.map((c) => <li key={c}><span aria-hidden="true">!</span> {c}</li>)}
           </ul>
         )}
-        {option.notes && <Prose text={option.notes} links />}
+        {option.notes && <Prose text={option.notes} />}
         <div className="focus-route">
           <OptionMap option={option} before={before} after={after} colour={colour} />
           <ol className="route-list">

@@ -40,7 +40,7 @@ function TipCard({ tip }: { tip: Tip }) {
           ? <span className="muted small">{t("In your starred places")}</span>
           : <PostButton to="" data={{ do: "tip_save", id: tip.id }} className="link">{t("Save to my places")}</PostButton>)}
       </span>
-      <Prose text={tip.body} links />
+      <Prose text={tip.body} />
     </li>
   );
 }

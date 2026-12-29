@@ -510,6 +510,19 @@ dl.levels dd { margin: 0; }
 .plans .card { margin-top: 0; }
 .plans ul { padding-inline-start: 1.2rem; }
 .plan-price { font: 700 1.8rem/1.2 var(--type); color: var(--ink); }
+.md { overflow-wrap: anywhere; }
+.md > *, .md blockquote > * { margin: 0 0 0.6em; }
+.md > :last-child, .md blockquote > :last-child { margin-bottom: 0; }
+.md p, .md li { white-space: pre-line; }
+.md ul, .md ol { padding-inline-start: 1.4em; }
+.md li > ul, .md li > ol { margin: 0; }
+.md li { margin: 0.15em 0; }
+.md blockquote { padding: 0.1em 0.9em; color: var(--muted); background: color-mix(in srgb, currentColor 7%, transparent); border-radius: 6px; }
+.md pre, .md-table { overflow-x: auto; }
+/* Its width never pushes the page wider: it scrolls in the room there is. */
+.md-table, .md pre { width: 0; min-width: 100%; }
+.md-table table { width: auto; font-size: 0.95em; }
+.md-table :is(th, td) { padding: 0.3em 0.7em; text-align: start; vertical-align: top; overflow-wrap: normal; }
 .prose-page { max-width: 46rem; }
 .prose-page h2 { margin-top: 1.6rem; }
 .draft-note { background: var(--soon-bg); color: var(--soon-ink); border-radius: 6px; padding: 0.5rem 0.8rem; }
