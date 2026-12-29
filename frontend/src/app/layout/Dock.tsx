@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Chat } from "../components/Chat";
 import { Icon } from "../components/Icon";
 import { LogoMark } from "../components/LogoMark";
-import { useAssistant } from "../lib/assistant";
+import { useAssistant, useUnread } from "../lib/assistant";
 import { useRouter, useShared } from "../lib/router";
 import { t } from "../../i18n";
 
@@ -24,6 +24,7 @@ function keep(mode: Mode) {
 
 export function Dock() {
   const { page } = useRouter();
+  const unread = useUnread();
   const [mode, setMode] = useState<Mode>(saved);
   // On the assistant's own page the dock would be a second copy of it.
   if (page.component === "Assistant") return null;
@@ -31,6 +32,7 @@ export function Dock() {
     return (
       <button type="button" className="dock-button" onClick={() => setMode("open")}>
         <Icon name="chat" /><span>{t("Ask Vee")}</span>
+        {unread && <i className="notice"><i className="sr">{t("something new")}</i></i>}
       </button>
     );
   }

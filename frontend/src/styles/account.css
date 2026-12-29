@@ -87,7 +87,14 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .dock .chat { flex: 1; min-height: 0; overflow-y: auto; align-content: start; gap: 0.9rem; margin: 0 0 0.6rem; font-size: 0.94rem; }
 .dock .chat-fine { font-size: 0.72rem; line-height: 1.35; margin: 0.4rem 0 0; }
 .dock-wait { padding: 1rem; }
+.dock-button .notice { position: absolute; top: 0.1rem; inset-inline-end: 0.35rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--glow); box-shadow: 0 0 0 2px var(--card); }
+.vee-line { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 1rem; padding: 0.55rem 0.8rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--muted); text-decoration: none; }
+.vee-line.new { border-color: var(--edge); color: var(--ink); }
+.vee-line span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vee-line svg { flex: none; width: 1.1rem; height: 1.1rem; }
+[dir="rtl"] .vee-line svg:last-child { transform: scaleX(-1); }
 @media (max-width: 760px) {
+  .dock-button .notice { display: none; } /* the + has it */
   .dock-button { inset: auto 0.9rem calc(5rem + env(safe-area-inset-bottom)) auto; padding: 0.7rem; }
   .dock-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .dock { inset: auto 0.5rem calc(4.6rem + env(safe-area-inset-bottom)) 0.5rem; width: auto; border-bottom: 1.5px solid var(--edge); border-radius: 12px; }

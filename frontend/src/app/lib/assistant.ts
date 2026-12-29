@@ -1,15 +1,15 @@
 /* Talking to the assistant: one hook shared by its page and the dock.
    Questions are answered in the background on the server, so sending posts
    and then the hook polls until the answer is in. */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { notify, nowWorks, useShared } from "./router";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { notify, nowWorks, useRouter, useShared } from "./router";
 import { t } from "../../i18n";
 
 export interface Thing { kind: string; id: number; label: string }
 export interface Made { id: number; action: string; kind: string; label: string; undone: boolean; url: string }
 export interface Card { kind: string; id: number; title: string; when: string; url: string }
-export interface Turn { id: number; at: string; asked: string; reply: string; status: "waiting" | "working" | "done" | "failed"; error: string; context: string[]; changes: Made[]; items: Card[]; /** Answers to tap, sent as one's own message. */ replies: string[] }
-export interface ChatState { turns: Turn[]; /** There is more, further back. */ more: boolean; working: boolean; blocked: string; usage: number; /** The plans, when a larger one has more of the assistant. */ more_on: string }
+export interface Turn { id: number; /** Written by Vee first: a notice, with no question above it. */ notice?: boolean; links?: { title: string; url: string; when: string; icon: string }[]; at: string; asked: string; reply: string; status: "waiting" | "working" | "done" | "failed"; error: string; context: string[]; changes: Made[]; items: Card[]; /** Answers to tap, sent as one's own message. */ replies: string[] }
+export interface ChatState { turns: Turn[]; /** The first of what Vee wrote that wasn't read yet. */ unread?: number | null; /** There is more, further back. */ more: boolean; working: boolean; blocked: string; usage: number; /** The plans, when a larger one has more of the assistant. */ more_on: string }
 
 export const EMPTY: ChatState = { turns: [], more: false, working: false, blocked: "", usage: 0, more_on: "" };
 
@@ -29,6 +29,16 @@ export function further(now: ChatState, older: ChatState): ChatState {
 
 /** Where the clock is that the person looks at: "today" and "tonight" are theirs. */
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } };
+
+/* Read since this page came: its marks in the menu, made with the page, go. */
+let readOn: unknown = null;
+const listeners = new Set<() => void>();
+const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+export function useUnread(): boolean {
+  const { page } = useRouter();
+  const read = useSyncExternalStore(subscribe, () => readOn);
+  return read !== page && !!page.shared.nav?.items.find((i) => i.key === "assistant")?.count;
+}
 
 export function useAssistant(first: ChatState | null) {
   const { csrf } = useShared();
@@ -71,6 +81,14 @@ export function useAssistant(first: ChatState | null) {
     const timer = setInterval(() => { void load(); }, 1500);
     return () => clearInterval(timer);
   }, [state.working, load]);
+
+  // What Vee wrote is read once it is on the screen.
+  const { page } = useRouter();
+  useEffect(() => {
+    if (!state.unread) return;
+    void call("/assistant/seen/", {}).then(() => { readOn = page; listeners.forEach((l) => l()); }).catch(() => { /* still unread */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.unread, call]);
 
   const from = state.turns[0]?.id;
   const older = useCallback(async () => {

@@ -14,12 +14,14 @@ interface Props {
   calendar: { url: string; following: boolean; bookings: boolean; settings_url: string };
   mcp_url: string;
   push: PushState | null;
+  /** Whether the app's notices also come as messages from Vee; null where there is no assistant. */
+  vee: { on: boolean; url: string } | null;
   plan: string;
   menu: { key: string; label: string; about: string; on: boolean; plus: boolean }[];
   boards_url: string;
 }
 
-export default function Profile({ form, home, has_mfa, apps, changes, calendar, mcp_url, plan, push, menu, boards_url }: Props) {
+export default function Profile({ form, home, has_mfa, apps, changes, calendar, mcp_url, plan, push, vee, menu, boards_url }: Props) {
   const { site } = useShared();
   const setCalendar = (action: string, include?: boolean) =>
     visit(calendar.settings_url, { method: "post", data: { action, ...(include === undefined ? {} : { include: include ? "1" : "" }) }, keepScroll: true });
@@ -117,6 +119,18 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
 
       <h2 id="phone">{t("On your phone")}</h2>
       <Device push={push} />
+
+      {vee && (
+        <>
+          <h2 id="vee">Vee</h2>
+          <div className="card">
+            <p><label className="check">
+              <input type="checkbox" checked={vee.on} onChange={(ev) => visit(vee.url, { method: "post", data: { on: ev.target.checked ? "1" : "" }, keepScroll: true })} />{" "}{t("Vee writes to me here")}
+            </label></p>
+            <p className="muted small">{t("Reminders, overlaps and news from your group trips also arrive as messages from Vee in the app, three a day at most. No extra emails.")}</p>
+          </div>
+        </>
+      )}
 
       {changes.length > 0 && (
         <>

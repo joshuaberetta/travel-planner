@@ -16,10 +16,12 @@ plain arithmetic. A rating without a source is saved as "unknown".
 import logging
 from datetime import timedelta
 
+from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
-from . import agent, billing, decide, findings, jobs, wall
+from . import agent, billing, decide, findings, jobs, vee, wall
+from .language import speaking
 from .models import AgentRun, DecisionResearch
 from .models_decide import Decision, Option, Rating, Weight
 
@@ -220,6 +222,17 @@ def _research(row: DecisionResearch) -> DecisionResearch:
         row.error = _("The research didn't work this time. Try again later.")
     agent.finish(run)
     row.save()
+    if row.status == DecisionResearch.Status.DONE:
+        with speaking(user):
+            page = reverse("travel:decision_detail", args=[decision.code])
+            ref = f"decision {decision.pk}"
+            vee.write(
+                user,
+                "research",
+                _("The research on “%(title)s” is ready") % {"title": decision.title},
+                links=[vee.link(decision.title, page, icon="branch", ref=ref)],
+                once=f"decision run {run.pk}",
+            )
     return row
 
 

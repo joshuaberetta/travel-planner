@@ -287,6 +287,7 @@ EXPORTED = {
     "VisitedCountry": "travel_history",
 }
 NOT_EXPORTED = {
+    "VeeNotice": "only that a notice was shown; its words are in the conversation",
     "Overlap": "worked out again from the stays, which are in the file",
     "PlaceGuide": "a guide everyone reads; it only notes whose assistant sent it in",
     "PotLabel": "a shared pot's label; the ones on the person's costs are with those costs",

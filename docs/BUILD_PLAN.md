@@ -1583,6 +1583,16 @@ later "book it".
 - Whether Claude itself gains a calling tool that could be used through the
   connector instead (bring your own agent, as with research).
 
+## Ideas for later: the assistant
+
+Left out on purpose when the assistant became one conversation that also
+writes first (`travel/vee.py`):
+
+- **Remembering preferences between conversations**, such as "always a window
+  seat", with a page to read and delete them.
+- **Background tasks that run for hours**, reporting back in the thread.
+- **An emailed summary** of what it did or noticed.
+
 ## Idea for later: reverse marketplace (research first)
 
 Added 21 Dec 2026. A concept to research, not a planned phase.

@@ -25,12 +25,14 @@ import anthropic
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import agent, billing, bucket, countries, findings, jobs, services, wall
+from . import agent, billing, bucket, countries, findings, jobs, services, vee, wall
 from .dates import write
 from .forms_bucket import AdventureForm
+from .language import speaking
 from .models import AgentRun
 from .models_bucket import Adventure, AdventureResearch, IdeaRequest
 
@@ -360,6 +362,17 @@ def research(row: AdventureResearch) -> AgentRun:
         run.error = f"{type(e).__name__}: {e}"[:1000]
         row.error = _("The research didn't come back. Ask again later.")
     row.save()
+    if not row.error:
+        user, title = adventure.owner, adventure.title
+        with speaking(user):
+            page = reverse("travel:adventure_detail", args=[adventure.code])
+            vee.write(
+                user,
+                "research",
+                _("The research on “%(title)s” is ready") % {"title": title},
+                links=[vee.link(title, page, icon="star", ref=f"adventure {adventure.code}")],
+                once=f"adventure run {run.pk}",
+            )
     return agent.finish(run)
 
 

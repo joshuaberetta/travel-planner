@@ -8,6 +8,7 @@ from django.utils.translation import gettext as _
 
 from . import (
     agent_rules,
+    assistant,
     billing,
     budgets,
     dashboard,
@@ -16,6 +17,7 @@ from . import (
     loans,
     money,
     pagedata,
+    vee,
     whatson,
 )
 from .models import Status
@@ -103,6 +105,7 @@ def dashboard_view(request):
         actions = [a for a in actions if a.kind != "lodging"]
     props["actions"] = [pagedata.action_row(a, today) for a in actions]
     props["all_clear"] = [] if actions else dashboard.all_clear(user, money_on)
+    props["vee"] = vee.latest(user) if assistant.usable(user) else None
     props["first_steps"] = dashboard.first_steps(user)
     return render_page(request, "Dashboard", props, title=_("Dashboard"))
 

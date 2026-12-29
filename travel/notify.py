@@ -15,7 +15,8 @@ from django.utils import translation
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
-from . import push
+from . import push, vee
+from .dates import day_month
 from .language import ENGLISH, comma, known, speaking, to_reader
 from .mail import EmailMessage, send_mail
 
@@ -30,8 +31,17 @@ class Site:
         return site_url(path)
 
 
+def _tell(user, kind: str, subject: str, url: str, title: str = "", text: str = "", **more):
+    """The same notice as a message from Vee and as a push. A push opens the
+    conversation at that message, if there is one."""
+    links = more.pop("links", None) or [vee.link(title or subject, url, icon=more.pop("icon", ""))]
+    more.pop("icon", None)
+    at = vee.write(user, kind, text or subject, links=links, **more)
+    push.tell(user, kind, subject, at or url)
+
+
 def _send(to_user, subject, template, context, request):
-    push.tell(to_user, "people", subject, reverse("travel:people"))
+    _tell(to_user, "people", subject, reverse("travel:people"), title=_("People"), icon="people")
     if not to_user.email:
         return False
     context = {
@@ -197,8 +207,16 @@ def overlaps_email(user, items, digest: bool) -> bool:
         subject = ngettext(
             "%(count)s new overlap with %(who)s", "%(count)s new overlaps with %(who)s", len(items)
         ) % {"count": len(items), "who": who}
+    page = reverse("travel:overlaps")
+    at = vee.write(
+        user,
+        "overlaps",
+        subject,
+        links=[vee.link(f"{i['friend']} · {i['place']}", page, i["when"], "people") for i in items],
+        once=repr([(i["friend"], i["place"], i["when"]) for i in items]),
+    )
     if not digest:
-        push.tell(user, "overlaps", subject, reverse("travel:overlaps"))
+        push.tell(user, "overlaps", subject, at or page)
     body = render_to_string(
         "travel/email/overlaps.txt",
         {
@@ -269,6 +287,17 @@ def reach_out_email(user, matches) -> bool:
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         },
     )
+    vee.write(
+        user,
+        "reach_out",
+        subject,
+        links=[
+            vee.link(m.known.person.name, reverse("travel:overlaps"), icon="people")
+            for m in matches
+        ],
+        items=[{"kind": "stay", "id": pk} for pk in dict.fromkeys(m.stay.pk for m in matches)],
+        once=repr(sorted((m.known.pk, m.stay.pk) for m in matches)),
+    )
     try:
         message.send()
     except Exception:  # noqa: BLE001 - one failure must not stop the batch
@@ -320,6 +349,24 @@ def findings_email(user, items, digest: bool, more: int = 0) -> bool:
             "List-Unsubscribe": f"<{unsubscribe}>",
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         },
+    )
+    vee.write(
+        user,
+        "todo",
+        subject,
+        links=[
+            vee.link(
+                f.title,
+                reverse("travel:todo_detail", args=[f.code]),
+                day_month(f.due) if f.due else "",
+                "check",
+                f"to-do {f.pk}",
+            )
+            for f in items
+        ],
+        # A visa or a stay limit has a date that doesn't wait for tomorrow.
+        urgent=not digest and any(f.kind in (f.Kind.ENTRY, f.Kind.STAY_LIMIT) for f in items),
+        once=repr(sorted((f.pk, f.fingerprint) for f in items)),
     )
     try:
         message.send()
@@ -493,9 +540,11 @@ def _path(url) -> str:
     return url[len(settings.SITE_URL) :] if url.startswith(settings.SITE_URL + "/") else ""
 
 
-def _plain(to_user, subject: str, template: str, context: dict) -> bool:
+def _plain(
+    to_user, subject: str, template: str, context: dict, title: str = "", icon: str = "page"
+) -> bool:
     """An email outside a web request (the connector sends these too)."""
-    push.tell(to_user, "people", subject, _path(context.get("url")))
+    _tell(to_user, "people", subject, _path(context.get("url")), title=title, icon=icon)
     if not to_user.email:
         return False
     body = render_to_string(template, {**context, "to": to_user})
@@ -523,6 +572,8 @@ def tip_asked(req) -> bool:
                 "message": req.message,
                 "url": site_url(reverse("travel:history_friends")),
             },
+            title=_("Tips from friends"),
+            icon="chat",
         )
 
 
@@ -542,6 +593,8 @@ def tip_answered(tip) -> bool:
                 "tip": tip,
                 "url": site_url(reverse("travel:history_friends")),
             },
+            title=_("Tips from friends"),
+            icon="chat",
         )
 
 
@@ -618,7 +671,31 @@ def day_before_email(user, where: str, content: dict) -> bool:
         },
     )
     subject = _("Tomorrow: %(place)s") % {"place": where}
-    push.tell(user, "trips", subject, reverse("travel:todo"))
+    left = [f for f in content.get("todo", ()) if f.state == f.State.OPEN]
+    text = f"{subject}."
+    if left:
+        text += " " + ngettext(
+            "%(count)s thing is still to do.", "%(count)s things are still to do.", len(left)
+        ) % {"count": len(left)}
+    at = vee.write(
+        user,
+        "trips",
+        text,
+        items=[{"kind": "stay", "id": content["stay"].pk}],
+        links=[
+            vee.link(
+                f.title,
+                reverse("travel:todo_detail", args=[f.code]),
+                day_month(f.due) if f.due else "",
+                "check",
+                f"to-do {f.pk}",
+            )
+            for f in left
+        ],
+        urgent=True,
+        once=f"stay {content['stay'].pk} {content['stay'].start_date}",
+    )
+    push.tell(user, "trips", subject, at or reverse("travel:todo"))
     return _to_address(user.email, subject, body, stop)
 
 
@@ -651,7 +728,15 @@ def friend_moved(user, friend: dict, close: str) -> bool:
         subject = _("%(name)s is in %(country)s") % said
         line = _("%(name)s is in %(city)s, %(country)s.") % said
     urls = _friends_urls(user)
-    push.tell(user, "friends", subject, reverse("travel:history_now"))
+    _tell(
+        user,
+        "friends",
+        subject,
+        reverse("travel:history_now"),
+        title=_("Where friends are now"),
+        text=line,
+        icon="people",
+    )
     body = render_to_string(
         "travel/email/friend_moved.txt", {"line": line, "note": friend.get("note", ""), **urls}
     )
@@ -681,7 +766,10 @@ def friends_nearby(user, spot: dict, there: list[tuple[dict, str]]) -> bool:
         "country": spot["country_name"]
     }
     urls = _friends_urls(user)
-    push.tell(user, "friends", subject, reverse("travel:history_now"))
+    page = reverse("travel:history_now")
+    _tell(
+        user, "friends", subject, page, links=[vee.link(row, page, icon="people") for row in rows]
+    )
     body = render_to_string("travel/email/friends_nearby.txt", {"line": line, "rows": rows, **urls})
     return _to_address(user.email, subject, body, urls["unsubscribe_url"])
 
@@ -703,6 +791,7 @@ def adventure_invited(interest) -> bool:
             _("%(name)s asks if you'd join: %(title)s") % {"name": name, "title": adventure.title},
             "travel/email/adventure_invited.txt",
             {"name": name, "adventure": adventure, "url": _adventure_url(adventure)},
+            title=adventure.title,
         )
 
 
@@ -721,6 +810,7 @@ def decision_shared(share) -> bool:
                 "title": decision.title,
                 "url": site_url(reverse("travel:decision_detail", args=[decision.code])),
             },
+            title=decision.title,
         )
 
 
@@ -739,4 +829,5 @@ def adventure_joined(interest) -> bool:
                 "note": interest.note,
                 "url": _adventure_url(adventure),
             },
+            title=adventure.title,
         )

@@ -3,6 +3,7 @@ import { Handovers, type HandoverDay } from "@/components/Handovers";
 import { PageHead } from "@/components/bits";
 import { Findings, type FindingData } from "@/components/Finding";
 import { MoneySummary, type TotalsData } from "@/components/Money";
+import { Icon } from "@/components/Icon";
 import { KindMark } from "@/components/KindMark";
 import { locale, t, T, tn } from "../../i18n";
 import "../../styles/whatson.css";
@@ -21,16 +22,24 @@ interface Props {
   trip_budgets: TripBudget[]; budget_lines?: BudgetLine[];
   totals: TotalsData | null;
   all_clear?: string[];
+  /** The newest message from Vee not read yet, or no words when there is none. */
+  vee?: { text: string; url: string } | null;
   first_steps?: { done: boolean; title: string; text: string; url: string }[];
 }
 
 const away = (days: number) => (days < 0 ? t("overdue") : days === 0 ? t("today") : days === 1 ? t("tomorrow") : tn("in {n} day", "in {n} days", days));
 
-export default function Dashboard({ home, year, has_money, todo, todo_count, on, on_url, next_stay, actions, name_hint, bookings, handovers, trip_budgets, budget_lines, totals, all_clear, first_steps }: Props) {
+export default function Dashboard({ home, year, has_money, todo, todo_count, on, on_url, next_stay, actions, name_hint, bookings, handovers, trip_budgets, budget_lines, totals, all_clear, vee, first_steps }: Props) {
   const steps = first_steps ?? [];
   return (
     <>
       <PageHead title={t("Dashboard")} />
+
+      {vee && (
+        <a className={vee.text ? "vee-line new" : "vee-line"} href={vee.url}>
+          <Icon name="chat" /><span dir="auto">{vee.text ? <><strong>Vee</strong> {vee.text}</> : t("Ask or add anything")}</span><Icon name="chevron" />
+        </a>
+      )}
 
       {next_stay ? (
         <section className="card next-up">

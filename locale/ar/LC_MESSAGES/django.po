@@ -75,6 +75,17 @@ msgstr[3] "أُضيف %(count)s"
 msgstr[4] "أُضيف %(count)s"
 msgstr[5] "أُضيف %(count)s"
 
+#: travel/group.py
+#, python-format
+msgid "%(count)s change to %(title)s waits for a yes: %(what)s"
+msgid_plural "%(count)s changes to %(title)s wait for a yes. The first: %(what)s"
+msgstr[0] "لا تغييرات في %(title)s تنتظر موافقة. %(what)s"
+msgstr[1] "تغيير واحد في %(title)s ينتظر موافقة: %(what)s"
+msgstr[2] "تغييران في %(title)s ينتظران موافقة. الأول: %(what)s"
+msgstr[3] "%(count)s تغييرات في %(title)s تنتظر موافقة. الأول: %(what)s"
+msgstr[4] "%(count)s تغييرًا في %(title)s ينتظر موافقة. الأول: %(what)s"
+msgstr[5] "%(count)s تغيير في %(title)s ينتظر موافقة. الأول: %(what)s"
+
 #: travel/dashboard.py
 #, python-format
 msgid "%(count)s claim not paid back after %(days)s days"
@@ -211,6 +222,17 @@ msgstr[2] "إقامتان صارتا مرئيتين لمن يتابعونك، ب
 msgstr[3] "%(count)s إقامات صارت مرئية لمن يتابعونك، بالمستوى الذي منحته لكل منهم."
 msgstr[4] "%(count)s إقامة صارت مرئية لمن يتابعونك، بالمستوى الذي منحته لكل منهم."
 msgstr[5] "%(count)s إقامة صارت مرئية لمن يتابعونك، بالمستوى الذي منحته لكل منهم."
+
+#: travel/notify.py
+#, python-format
+msgid "%(count)s thing is still to do."
+msgid_plural "%(count)s things are still to do."
+msgstr[0] "لم يبق شيء للقيام به."
+msgstr[1] "بقي أمر واحد للقيام به."
+msgstr[2] "بقي أمران للقيام بهما."
+msgstr[3] "بقيت %(count)s أمور للقيام بها."
+msgstr[4] "بقي %(count)s أمرًا للقيام به."
+msgstr[5] "بقي %(count)s أمر للقيام به."
 
 #: travel/seasons.py
 #, python-format
@@ -675,6 +697,11 @@ msgstr "طلب من %(name)s لمتابعة خطط سفرك."
 #, python-format
 msgid "%(name)s would like to tell you when they travel"
 msgstr "يودّ %(name)s إخبارك عند سفره"
+
+#: travel/group.py
+#, python-format
+msgid "%(name)s wrote in %(title)s"
+msgstr "كتب %(name)s في %(title)s"
 
 #: travel/costs.py
 #, python-format
@@ -5450,6 +5477,10 @@ msgstr "مطالبة جديدة"
 msgid "New expense"
 msgstr "مصروف جديد"
 
+#: travel/pages.py
+msgid "New from Vee"
+msgstr "جديد من Vee"
+
 #: templates/account/login.html
 #, python-format
 msgid "New here? <a href=\"%(signup)s\">Create an account</a>"
@@ -6506,7 +6537,8 @@ msgstr "المدفوعات: Paddle (التاجر المسجّل، merchant of re
 msgid "Pending"
 msgstr "قيد الانتظار"
 
-#: travel/nav.py travel/pagedata_detail.py travel/views_people.py
+#: travel/nav.py travel/notify.py travel/pagedata_detail.py
+#: travel/views_people.py
 msgid "People"
 msgstr "الأشخاص"
 
@@ -6950,6 +6982,10 @@ msgstr "تذكيري بالتواصل (قبل كم أسبوعًا)"
 #: travel/pagedata_detail.py
 msgid "Reminders"
 msgstr "التذكيرات"
+
+#: travel/models.py
+msgid "Reminders, overlaps and news from your group trips also arrive as messages from Vee in the app, three a day at most. No extra emails."
+msgstr "تصل التذكيرات والتقاطعات وأخبار رحلاتك الجماعية أيضًا كرسائل من Vee في التطبيق، ثلاث في اليوم على الأكثر. دون رسائل بريد إضافية."
 
 #: travel/group_assistant.py
 #, python-format
@@ -8910,6 +8946,11 @@ msgstr "لم يصل البحث. اطلبه مجددًا لاحقًا."
 msgid "The research didn't work this time. Try again later."
 msgstr "لم ينجح البحث هذه المرة. حاول مجددًا لاحقًا."
 
+#: travel/bucket_research.py travel/decide_research.py
+#, python-format
+msgid "The research on “%(title)s” is ready"
+msgstr "البحث عن «%(title)s» جاهز"
+
 #: travel/group.py
 msgid "The route: the stops you add here, with their dates and notes"
 msgstr "المسار: المحطات التي تضيفها هنا، بتواريخها وملاحظاتها"
@@ -9239,6 +9280,10 @@ msgstr "تيمور - ليشتي"
 #: travel/views_social.py
 msgid "Tip saved."
 msgstr "حُفظت النصيحة."
+
+#: travel/notify.py
+msgid "Tips from friends"
+msgstr "نصائح من الأصدقاء"
 
 #: travel/forms_json.py
 msgid "Title"
@@ -9697,6 +9742,10 @@ msgstr "استهلك Vee حصة هذا الشهر وسيعود في %(date)s."
 msgid "Vee suggested: %(idea)s"
 msgstr "اقترح Vee: %(idea)s"
 
+#: travel/models.py
+msgid "Vee writes to me here"
+msgstr "يكتب لي Vee هنا"
+
 #: travel/nav.py
 msgid "Vee, your assistant"
 msgstr "Vee، مساعدك"
@@ -10071,7 +10120,7 @@ msgstr "إلى أين وجهتك القادمة؟"
 msgid "Where exactly"
 msgstr "أين بالضبط"
 
-#: travel/views_social.py
+#: travel/notify.py travel/views_social.py
 msgid "Where friends are now"
 msgstr "أين أصدقاؤك الآن"
 

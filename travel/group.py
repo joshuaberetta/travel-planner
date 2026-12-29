@@ -31,8 +31,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
+from django.utils.translation import ngettext
 
-from . import billing, limits, notify, services, wall
+from . import billing, limits, notify, services, vee, wall
 from .language import amount, speaking
 from .mail import send_mail
 from .models import Booking, Event, Expense, Follow, Place, Stay, Trip
@@ -433,6 +434,7 @@ def post(user, trip, body: str, parent: TripMessage | None = None) -> TripMessag
         message.mentions.set([m.user for m in mentioned.values()])
         for member in mentioned.values():
             _mention_email(member, message)
+    _tell_of(message, mentioned)
     Trip.objects.filter(pk=trip.pk).update(updated=timezone.now())
     return message
 
@@ -527,18 +529,64 @@ def _email(to: str, subject: str, template: str, context: dict) -> bool:
     return True
 
 
+def _to_thread(user, trip, text: str, tab: str, once: str) -> None:
+    """News from a trip as a message from Vee. The caller has set the language."""
+    page = reverse("travel:group_trip", args=[trip.code]) + f"?tab={tab}"
+    ref = f"group trip {trip.code}"
+    vee.write(
+        user, "group", text, links=[vee.link(trip.title, page, icon="case", ref=ref)], once=once
+    )
+
+
+def _hearers(trip, but=()):
+    """Who hears of what is new on a trip: joined, and not muted."""
+    return [m for m in joined(trip) if not m.muted and m.user_id not in but]
+
+
+def _tell_of(message, mentioned) -> None:
+    """The first message of a day on a trip is news to the others; what
+    follows is there when they open it. What was written isn't repeated."""
+    author = message.author_id
+    deaf = set(Block.objects.filter(blocked=author).values_list("blocker_id", flat=True))
+    name, trip = notify.display_name(message.author), message.trip
+    for member in _hearers(trip, {author, *mentioned, *deaf}):
+        with speaking(member.user):
+            text = _("%(name)s wrote in %(title)s") % {"name": name, "title": trip.title}
+            _to_thread(member.user, trip, text, "feed", f"feed {trip.pk} {timezone.localdate()}")
+
+
+def tell_of_proposals(trip, proposals, may, but=()) -> None:
+    """Vee proposed changes to a trip: news to who can approve one of them."""
+    for member in _hearers(trip, but):
+        mine = [p for p in proposals if can_post(member.user, trip) and may(member.user, p)]
+        if not mine:
+            continue
+        with speaking(member.user):
+            text = ngettext(
+                "%(count)s change to %(title)s waits for a yes: %(what)s",
+                "%(count)s changes to %(title)s wait for a yes. The first: %(what)s",
+                len(mine),
+            ) % {"count": len(mine), "title": trip.title, "what": mine[0].summary}
+            _to_thread(member.user, trip, text, "feed", f"proposal {mine[0].pk}")
+
+
 def _mention_email(member, message) -> bool:
     """Tell someone they were mentioned, unless they muted the trip or have
     blocked the writer."""
-    if member.muted or not member.user.email:
+    if member.muted:
         return False
     if Block.objects.filter(blocker=member.user, blocked=message.author).exists():
         return False
     name = notify.display_name(message.author)
     with speaking(member.user):
+        subject = _("%(name)s mentioned you in %(title)s") % {
+            "name": name,
+            "title": message.trip.title,
+        }
+        _to_thread(member.user, message.trip, subject, "feed", once=f"mention {message.pk}")
         return _email(
             member.user.email,
-            _("%(name)s mentioned you in %(title)s") % {"name": name, "title": message.trip.title},
+            subject,
             "travel/email/group_mention.txt",
             {
                 "to": member.user,
@@ -766,14 +814,17 @@ def _invite_email(member, to: str) -> bool:
     # By email alone, their language isn't known: the inviter's is the best guess.
     pot = member.trip.pot
     with speaking(member.user) if member.user_id else nullcontext():
+        subject = (
+            _("%(name)s invited you to share costs in %(title)s")
+            if pot
+            else _("%(name)s invited you to plan %(title)s")
+        ) % {"name": name, "title": title}
+        if member.user_id:
+            page = reverse("travel:group_join", args=[member.token])
+            vee.write(member.user, "people", subject, links=[vee.link(title, page, icon="case")])
         return _email(
             to,
-            (
-                _("%(name)s invited you to share costs in %(title)s")
-                if pot
-                else _("%(name)s invited you to plan %(title)s")
-            )
-            % {"name": name, "title": title},
+            subject,
             "travel/email/pot_invite.txt" if pot else "travel/email/group_invite.txt",
             {
                 "name": name,

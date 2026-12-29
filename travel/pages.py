@@ -30,6 +30,7 @@ from . import (
     push,
     switches,
     tips,
+    vee,
 )
 from .language import current
 from .models import Draft, Finding, Follow
@@ -130,6 +131,7 @@ def navigation(request) -> dict:
     )
     badges = {
         "todo": (urgent, _("Urgent")),
+        "assistant": (vee.unread(user).count(), _("New from Vee")),
         "overlaps": (overlaps.new_count(user), _("New overlaps")),
         "people": (
             Follow.objects.filter(followed=user, status=Follow.Status.REQUESTED).count(),

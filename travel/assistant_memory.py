@@ -18,7 +18,7 @@ from django.db.models.signals import m2m_changed, post_delete, post_save, pre_de
 from django.dispatch import receiver
 from django.utils import timezone
 
-from . import access, overlaps
+from . import access, overlaps, vee
 from .models import (
     AssistantChat,
     AssistantTurn,
@@ -45,6 +45,7 @@ def forget(user_ids) -> None:
     if not user_ids:
         return
     transaction.on_commit(lambda: _overlaps_again(user_ids))
+    vee.take_back(user_ids)
     spoken = AssistantTurn.objects.filter(
         chat__user__in=user_ids,
         status__in=[AssistantTurn.Status.DONE, AssistantTurn.Status.WORKING],
@@ -97,7 +98,7 @@ def plain(chat) -> list[dict]:
     """A conversation as it is remembered: each question and its answer."""
     out = []
     for turn in sayable(chat.user).filter(chat=chat):
-        out += exchange(turn.asked, turn.reply)
+        out += exchange(*vee.for_model(turn)) if turn.notice else exchange(turn.asked, turn.reply)
     return out
 
 
@@ -123,12 +124,22 @@ def earlier(turn) -> str:
     is deleted or forgotten since is no longer in it."""
     first = turn.chat.turns.order_by("pk").values_list("pk", flat=True).first()
     before = sayable(turn.chat.user).filter(pk__lt=first).exclude(chat=turn.chat)
-    rows = list(before.order_by("-pk")[:TOLD])[::-1]
+    # Notices don't take the place of what the two said to each other.
+    rows, said = [], 0
+    for row in before.order_by("-pk")[: 2 * TOLD]:
+        rows.insert(0, row)
+        said += not row.notice
+        if said == TOLD:
+            break
     if not rows:
         return ""
     said = [
-        f"[{timezone.localtime(r.started):%-d %b %Y}] Traveller: {_short(r.asked, 150)}\n"
-        f"You: {_short(r.reply, 310)}"
+        f"[{timezone.localtime(r.started):%-d %b %Y}] "
+        + (
+            _short(vee.for_model(r)[0], 600)
+            if r.notice
+            else f"Traveller: {_short(r.asked, 150)}\nYou: {_short(r.reply, 310)}"
+        )
         for r in rows
     ]
     return (
