@@ -6,6 +6,5 @@ from . import views_history as v
 
 urlpatterns = [
     path("been/", v.history, name="history"),
-    path("been/leaderboard/", v.leaderboard, name="leaderboard"),
     path("been/with/<str:username>/", v.history_compare, name="history_compare"),
 ]

@@ -10,7 +10,6 @@ to be the only data there. Running it again replaces the demo stays.
 
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from random import Random
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
@@ -22,7 +21,6 @@ from django.utils import timezone
 from travel import (
     bucket,
     costs,
-    countries,
     decide,
     group,
     history,
@@ -164,9 +162,6 @@ BEEN = {
     "tomas": "US CA MX CU CO PE AR CL BR JP TH VN ID IN SG AU NZ XE ES ZA HK",
 }
 LIVED = {"maya": "DE PT", "ines": "FR MX", "tomas": "XE AR"}
-# People who are only counted on the leaderboard: enough of them that a
-# position among all travellers shows. Nobody follows them and they share nothing.
-CROWD = 24
 BEEN_CITIES = {"maya": ["lisbon", "berlin", "capetown", "athens"], "tomas": ["tokyo", "london"]}
 
 
@@ -601,7 +596,6 @@ class Command(BaseCommand):
             for key in BEEN_CITIES.get(username, []):
                 history.add_city(user, places[key])
             history.set_sharing(user, True)
-        self.crowd()
         self.social(users, persons, places)
         self.bucket(users, places)
         self.whats_on(users, places)
@@ -610,13 +604,6 @@ class Command(BaseCommand):
         profile.overlaps_seen_at = timezone.now()  # no "new" pills in the screenshots
         profile.save(update_fields=["overlaps_seen_at"])
         self.stdout.write(self.style.SUCCESS("Demo ready: sign in as maya, tomas or ines."))
-
-    def crowd(self):
-        pick = Random(2027)
-        world = sorted(c for c in countries.ALL if countries.listed(c))
-        for n in range(CROWD):
-            user, _made = get_user_model().objects.get_or_create(username=f"traveller{n + 1:02}")
-            history.set_countries(user, pick.sample(world, pick.randint(3, 30)))
 
     def social(self, users, persons, places):
         """Trips already taken with others, tips and questions between the
@@ -753,8 +740,6 @@ class Command(BaseCommand):
                     status="done" if done else "someday",
                 )
         maya, tomas, ines = users["maya"], users["tomas"], users["ines"]
-        # The others share theirs with everyone (the Community page).
-        Adventure.objects.filter(owner__in=[tomas, ines]).update(community=True)
         bucket.answer(tomas, made["Motorbike through the Sahara"], True, "I'll bring the tent")
         bucket.answer(ines, made["Motorbike through the Sahara"], True)
         bucket.answer(tomas, made["The Karakoram Highway by motorbike"], True, "Not before June")

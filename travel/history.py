@@ -17,12 +17,15 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import countries
+from . import capitals, countries
+from .areas import KM2
 from .models import Follow, Profile, Status, Stay
 from .models_history import VisitedCity, VisitedCountry
 
 LIVED, VISITED = VisitedCountry.Status.LIVED, VisitedCountry.Status.VISITED
 MAX_CITIES = 2000
+# The land that can be ticked, without Antarctica: nobody's holiday should need it.
+LAND = sum(km2 for code, km2 in KM2.items() if countries.listed(code) and code != "AQ")
 
 
 class HistoryError(Exception):
@@ -119,6 +122,17 @@ def stats(codes) -> dict:
         "percent": round(100 * len(sovereign) / countries.WORLD),
         "continents": sum(1 for row in by if row["places"]),
         "by_continent": by,
+    }
+
+
+def extent(user) -> dict:
+    """The share of the world's land in the countries someone has been to, so
+    Brazil counts for more than Luxembourg, and how many capitals they've seen."""
+    codes = countries.tidy(codes_of(user))
+    seen = {c["country"] for c in cities_of(user) if capitals.capital_of(c["country"], c["name"])}
+    return {
+        "land_percent": round(100 * sum(KM2.get(c, 0) for c in codes if c != "AQ") / LAND, 2),
+        "capital_cities": len(seen),
     }
 
 

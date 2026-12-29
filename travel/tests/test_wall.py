@@ -20,14 +20,13 @@ from travel import (
     follow_link,
     group,
     invites,
-    leaderboard,
     mcp,
     notes,
     office,
     pots,
     wall,
 )
-from travel.models import Follow, Person, Place, Stay, TestSwitch, VisitedCountry
+from travel.models import Follow, Person, Place, Stay, TestSwitch
 
 User = get_user_model()
 LOCMEM = "django.core.mail.backends.locmem.EmailBackend"
@@ -167,12 +166,6 @@ class SharedPagesTests(WallBase):
     def adventure(self, owner, title):
         return bucket.Adventure.objects.create(owner=owner, title=title, community=True)
 
-    def test_community_adventures_are_two_separate_lists(self):
-        self.adventure(self.ana, "Made-up ridge walk")
-        self.adventure(self.sam, "Real coast path")
-        self.assertEqual([a.title for a in bucket.community(self.robin)], ["Real coast path"])
-        self.assertEqual([a.title for a in bucket.community(self.bo)], ["Made-up ridge walk"])
-
     def test_an_adventure_link_does_not_cross(self):
         made = self.adventure(self.ana, "Made-up ridge walk")
         made.share_token = "t" * 30
@@ -182,18 +175,6 @@ class SharedPagesTests(WallBase):
         self.assertEqual(bucket.link_for(self.bo, made.share_token), made)
         with self.assertRaises(Exception):  # noqa: B017 - not found, whatever its class
             bucket.join_by_link(self.robin, made)
-
-    def test_each_side_is_ranked_among_its_own(self):
-        for user, codes in ((self.ana, "FR ES IT PT DE"), (self.robin, "FR"), (self.sam, "FR ES")):
-            for code in codes.split():
-                VisitedCountry.objects.create(user=user, country=code)
-        leaderboard.everyone(fresh=True)
-        with mock.patch.object(leaderboard, "MIN_FIELD", 1):
-            robin = {m["key"]: m for m in leaderboard.board(self.robin)["metrics"]}
-            ana = {m["key"]: m for m in leaderboard.board(self.ana)["metrics"]}
-        # Robin is ranked with Sam alone: Ana's five countries are not in the field.
-        self.assertEqual(robin["countries"]["all"], {"position": 2, "of": 2})
-        self.assertEqual(ana["countries"]["all"], {"position": 1, "of": 1})
 
 
 class MoneyAndCountsTests(WallBase):

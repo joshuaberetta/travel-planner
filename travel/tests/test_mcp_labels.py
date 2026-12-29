@@ -24,7 +24,7 @@ from .test_testset import Base as TestsetBase
 READS = """
 build_claim_packet check_plan claim_missing compare_travel_history friends_now get_board
 get_budget get_claim get_claim_document get_decision get_expense_receipt get_for_others
-get_group_costs get_group_trip get_item get_leaderboard get_my_details get_overview
+get_group_costs get_group_trip get_item get_my_details get_overview
 get_place_guide get_pot get_season_notes get_settings get_shared_decision get_tips
 get_travel_history get_travel_notes get_travelled_together get_trip list_boards
 list_bookings list_bucket_list list_budgets list_changes list_claims list_decisions
