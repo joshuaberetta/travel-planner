@@ -178,7 +178,9 @@ PLACE_PROPS = {
         "maxLength": 255,
         "description": (
             "Google's id for the place (such as ChIJ...), so that its map link opens exactly "
-            "that place. Only one you looked up, never a guess; empty text removes it"
+            "that place and not a list of branches. If you can look places up, do so and "
+            "always send it, above all for a chain. Only one you looked up, never a guess; "
+            "empty text removes it. A full Google Maps link in link that carries it sets it too"
         ),
     },
     "been": {

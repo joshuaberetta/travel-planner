@@ -43,6 +43,63 @@ def spot_in(link: str):
     return None
 
 
+# Google's own id for the place, in a link to it.
+PLACE_ID = re.compile(r"(?:query_place_id=|place_id:|place_id%3A|!19s)([A-Za-z0-9_-]{10,255})")
+LONGEST_LINK = 200
+
+
+def place_id_in(link: str) -> str:
+    """Google's id for the place when a link to Google Maps carries it."""
+    found = PLACE_ID.search(link or "") if GOOGLE_MAPS.match(link or "") else None
+    return found[1] if found else ""
+
+
+def short_link(link: str) -> str:
+    """A Google Maps link as copied from a computer is often too long to keep.
+    What makes it so is not needed once its spot and id are read."""
+    if len(link) <= LONGEST_LINK or not GOOGLE_MAPS.match(link):
+        return link
+    short = re.split(r"/data=|\?", link)[0]
+    if "/maps/place/" in short and len(short) <= LONGEST_LINK:
+        return short
+    spot, google_id = spot_in(link), place_id_in(link)
+    if not spot:
+        return link
+    return maps_search(f"{spot[0]},{spot[1]}", google_id)
+
+
+# Google Maps reads "market from the gate" as a way to go, not as a name.
+BRACKETS = re.compile(r"\s*(?:\([^()]*\)|\[[^\[\]]*\]|（[^（）]*）)")
+FROM, TO = r"from|depuis|desde|من", r"to|vers|jusqu['’]|hasta|hacia|إلى"
+# After a comma or a dash it is never part of the name, so the short words count there too.
+SET_OFF = re.compile(
+    rf"\s*(?:[,;:،؛]|\s[-–—])\s*(?:(?:{FROM}|{TO}|de|du|des|del|à|au|aux|al)\s|jusqu['’]|à\s)",
+    re.IGNORECASE,
+)
+WAY = re.compile(rf"\s(?:{FROM})\s(?=.*\s(?:{TO})\s)", re.IGNORECASE)
+LOOSE = re.compile(rf"\s(?:{FROM}|{TO})\s")
+NOT_A_WAY = {"next", "close", "up", "how", "near", "back"}  # "next to the station"
+
+
+def search_name(title: str) -> str:
+    """A place's name as Google Maps should search for it: without what is in
+    brackets, and without where it runs from or to. "Farm to Table" is a name."""
+    name = " ".join(BRACKETS.sub(" ", title).split()) or title.strip()
+    found = SET_OFF.search(name)
+    if found and found.start():
+        name = name[: found.start()]
+    found = WAY.search(name)
+    if found and len(name[: found.start()].split()) > 1:
+        name = name[: found.start()]
+    for found in LOOSE.finditer(name):
+        # Described rather than named: "night market from the gate", not "Love from Above".
+        before = name[: found.start()].split()
+        if len(before) > 1 and before[-1][0].islower() and before[-1].lower() not in NOT_A_WAY:
+            name = name[: found.start()]
+            break
+    return name.strip(" ,;:،؛-–—") or title.strip()
+
+
 def maps_search(where: str, google_id: str = "") -> str:
     """An address as a link that opens in maps, the phone's own app included.
     With Google's id for the place it opens that one, whatever else has the name."""
@@ -57,8 +114,8 @@ GOOGLE_MAPS = re.compile(
 )
 # A link to a bare spot: Google shows its numbers there, not the place.
 BARE_SPOT = re.compile(
-    r"(?:[?&](?:q|query|ll|center)=|/maps/(?:search|place)/)"
-    r"-?\d{1,2}(?:\.\d+)?(?:,|%2C)(?:\+|%20)*-?\d{1,3}(?:\.\d+)?(?:[/&?#]|$)",
+    r"(?:[?&](?:q|query|ll|center)=|/maps/(?:search/|place/|@))"
+    r"-?\d{1,2}(?:\.\d+)?(?:,|%2C)(?:\+|%20)*-?\d{1,3}(?:\.\d+)?(?:[/&?#,]|$)",
     re.IGNORECASE,
 )
 # What maps apps call a spot nobody named: searching for it finds nothing.
@@ -69,13 +126,22 @@ UNNAMED = {
 }  # fmt: skip
 
 
+def bare_spot(link: str) -> bool:
+    """A link that says no more than the pin does."""
+    return bool(BARE_SPOT.search(link or "") or SPOTS[3].search(link or ""))
+
+
 def map_link(tip: Tip) -> str:
     """Opens the place itself in Google Maps: the owner's own link to it there,
     else a search by its name, and by its spot only when it has no real name."""
     if GOOGLE_MAPS.match(tip.link) and not BARE_SPOT.search(tip.link):
-        return tip.link
+        # Google's id is surer than a link that has only the name.
+        only_named = "/maps/place/" in tip.link and "data=" not in tip.link
+        if not (tip.google_place_id and only_named):
+            return tip.link
     named = any(c.isalpha() for c in tip.title) and tip.title.strip().lower() not in UNNAMED
-    where = ", ".join(p for p in (tip.title, tip.city, countries.name(tip.country)) if p)
+    title = tip.title if tip.google_place_id else search_name(tip.title)
+    where = ", ".join(p for p in (title, tip.city, countries.name(tip.country)) if p)
     if not named and tip.lat is not None and tip.lng is not None:
         where = f"{tip.lat},{tip.lng}"
     return maps_search(where, tip.google_place_id)
@@ -83,10 +149,21 @@ def map_link(tip: Tip) -> str:
 
 def save(user, data: dict, pk=None) -> Tip:
     """Add a starred place, or change one. A map link that carries the spot
-    fills in the pin when none is given."""
+    fills in the pin when none is given, and Google's id for the place too."""
     data = dict(data)
+    link = str(data.get("link") or "").strip()
+    if link:
+        if found := place_id_in(link):
+            data.setdefault("google_place_id", found)
+        data["link"] = short_link(link)
+    if pk is not None and "link" in data and "google_place_id" not in data:
+        # Another link: the id that came with the old one goes with it.
+        old = Tip.objects.filter(pk=pk, author=user).first()
+        if old and old.google_place_id and old.link != data["link"]:
+            if place_id_in(old.link) == old.google_place_id:
+                data["google_place_id"] = ""
     if data.get("lat") in ("", None) and data.get("lng") in ("", None):
-        spot = spot_in(data.get("link", ""))
+        spot = spot_in(link)
         if spot:
             data["lat"], data["lng"] = spot
         elif pk is not None:
@@ -192,6 +269,7 @@ def place_dict(tip: Tip, also=()) -> dict:
         "kind_label": str(tips.KINDS[tip.kind]),
         "note": tip.body,
         "link": tip.link,
+        "bare_link": bare_spot(tip.link),
         "map_link": map_link(tip),
         "google_place_id": tip.google_place_id,
         "lat": tip.lat,
@@ -316,7 +394,7 @@ def public(token: str) -> dict | None:
                 "kind": tip.kind,
                 "kind_label": str(tips.KINDS[tip.kind]),
                 "note": tip.body,
-                "link": tip.link,
+                "link": "" if bare_spot(tip.link) else tip.link,
                 "map_link": map_link(tip),
                 "lat": tip.lat,
                 "lng": tip.lng,

@@ -18,6 +18,26 @@ export function together<D extends Dot>(dots: D[]): D[][] {
   return groups;
 }
 
+/** The same with where each group is drawn: a number sits in the middle of its pins and is
+    larger than they are, so it can reach a pin none of them did. Until nothing touches. */
+export function settled<D extends Dot>(dots: D[], number: number): D[][] {
+  let groups = dots.map((d) => [d]);
+  for (;;) {
+    const drawn = groups.map((these, i) => {
+      const [sx, sy] = middle(these);
+      return { key: String(i), r: these.length > 1 ? number : these[0].r, sx, sy };
+    });
+    const next = together(drawn).map((these) => these.flatMap((d) => groups[Number(d.key)]));
+    if (next.length === groups.length) return next;
+    groups = next;
+  }
+}
+
+/** How far around each dot a tap still counts: up to `most`, and never onto another dot. */
+export function reach(dots: Dot[], most: (d: Dot) => number): number[] {
+  return dots.map((d) => dots.reduce((far, o) => o === d ? far : Math.min(far, Math.max(d.r, Math.hypot(o.sx - d.sx, o.sy - d.sy) - o.r)), most(d)));
+}
+
 export function middle(dots: { sx: number; sy: number }[]): [number, number] {
   return [dots.reduce((sum, d) => sum + d.sx, 0) / dots.length, dots.reduce((sum, d) => sum + d.sy, 0) / dots.length];
 }

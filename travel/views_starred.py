@@ -147,5 +147,7 @@ def shared_view(request, token: str):
         title=_("%(name)s: places from %(by)s") % {"name": data["name"], "by": data["by"]},
     )
     response["X-Robots-Tag"] = "noindex, nofollow"
-    response["Referrer-Policy"] = "no-referrer"
+    # Not "no-referrer": with it a browser posts the page's own forms as from
+    # nowhere (Origin: null), and choosing a language is refused.
+    response["Referrer-Policy"] = "same-origin"
     return response
