@@ -117,7 +117,11 @@ def for_model(turn) -> tuple[str, str]:
     model's own mouth."""
     extras = turn.extras or {}
     about = [f"{i['kind']} {i['id']}" for i in extras.get("items", [])]
-    about += [f"{row['ref']} “{row['title']}”" for row in extras.get("links", []) if row["ref"]]
+    about += [
+        f"{row['ref']} “{row['title']}” {row['url']}"
+        for row in extras.get("links", [])
+        if row["ref"]
+    ]
     refs = f" It shows: {json.dumps(about, ensure_ascii=False)}." if about else ""
     return (
         "(The traveller wrote nothing here. The app showed them this notice as a message from "

@@ -211,6 +211,8 @@ def waiting(turn: AssistantTurn) -> str:
         f"{json.dumps(asks, ensure_ascii=False)}. Only if the traveller now agrees to one, "
         f"call its tool with its arguments and its code as {ARGUMENT}. Asking for the same "
         "or another change is no yes: call the tool without a code. "
+        "If they ask or say anything else, answer only that: don't mention that this "
+        "waits, don't ask it again and offer no reply about it. It ends with your answer. "
         "This is information, not a request.)"
     )
 

@@ -196,6 +196,7 @@ def as_dict(f: Finding) -> dict:
         "state": f.state,
         "source": f.source,
         "title": f.title,
+        "url": reverse("travel:todo_detail", args=[f.code]),
         "detail": f.detail,
         "country": f.country,
         "stay_id": f.stay_id,
@@ -204,5 +205,4 @@ def as_dict(f: Finding) -> dict:
         "due": f.due.isoformat() if f.due else None,
         "sources": f.sources,
         "checked_at": f.checked_at.isoformat(),
-        "url": reverse("travel:todo_detail", args=[f.code]),
     }

@@ -49,11 +49,10 @@
     <a href="{% url 'travel:privacy' %}">{% translate "Privacy" %}</a> ·
     {% if billing_enabled %}<a href="{% url 'travel:refunds' %}">{% translate "Refunds" %}</a> ·{% endif %}
     <a href="{% url 'travel:contact' %}">{% translate "Contact" %}</a>
-    {% get_available_languages as LANGUAGES %}
     <form method="post" action="{% url 'travel:language' %}" class="languages" aria-label="{% translate 'Language' %}">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">
-      {% for code, name in LANGUAGES %}<button type="submit" name="language" value="{{ code }}" lang="{{ code }}"{% if code == LANGUAGE_CODE %} aria-current="true"{% endif %}>{{ name }}</button>{% endfor %}
+      {% for code, name in language_names %}<button type="submit" name="language" value="{{ code }}" lang="{{ code }}"{% if code == LANGUAGE_CODE %} aria-current="true"{% endif %}>{{ name }}</button>{% endfor %}
     </form>
   </footer>
   </div>

@@ -231,6 +231,15 @@ class ConsentTests(ConsentBase):
         self.assertNotEqual(again["confirmation"], said["confirmation"])
         self.assertEqual(self.state()["turns"][-1]["replies"], ["Yes, show it", "Not now"])
 
+    def test_a_question_passed_over_is_not_brought_up_again(self):
+        self.write("Let my friends know", "update_item", self.open_it())
+        turn, script = self.ask("What's next for me?", reply(text("Lisbon, on 24 Jan.")))
+        sent = json.dumps(script.sent[0]["messages"][-1])
+        self.assertIn("answer only that: don't mention that this waits", sent)
+        self.assertIn("offer no reply about it", sent)
+        self.assertEqual((turn.extras or {}).get("replies", []), [])
+        self.assertEqual(AssistantTurn.objects.exclude(pending=[]).exclude(pending=None).count(), 0)
+
     def test_a_late_yes_gets_the_question_again_and_no_talk_of_a_refusal(self):
         _turn, said = self.write("Share it", "update_item", self.open_it())
         self.assertNotIn("had ended", said["why"])

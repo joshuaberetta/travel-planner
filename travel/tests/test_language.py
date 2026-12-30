@@ -56,6 +56,30 @@ class WhichLanguageTests(TestCase):
             page(self.client, "/", HTTP_ACCEPT_LANGUAGE="es")["shared"]["language"], "ar"
         )
 
+    def test_a_legal_page_shows_the_language_its_link_asks_for(self):
+        ana = make_user("ana")
+        for code in language.CODES:
+            ana.profile.language = code
+            ana.profile.save()
+            self.client.cookies.clear()
+            self.client.force_login(ana)
+            for url in language.LEGAL:
+                with self.subTest(code=code, url=url):
+                    self.assertEqual(self.said_in(url), code)
+                    r = self.client.get(f"{url}?lang=en")
+                    self.assertContains(r, 'lang="en-gb"')
+                    self.assertEqual(r.headers["Content-Language"], "en-gb")
+                    self.assertNotIn(settings.LANGUAGE_COOKIE_NAME, r.cookies)
+            ana.profile.refresh_from_db()
+            self.assertEqual(ana.profile.language, code)
+            self.assertEqual(self.said_in(language.LEGAL[0]), code)
+
+    def test_the_footer_names_each_language_in_itself(self):
+        for code in language.CODES:
+            r = self.client.get(f"/terms/?lang={code}")
+            for _code, name in settings.LANGUAGES:
+                self.assertContains(r, f">{name}</button>")
+
     def test_switching_goes_nowhere_else_and_ignores_nonsense(self):
         r = self.client.post("/language/", {"language": "fr", "next": "https://evil.example/"})
         self.assertRedirects(r, "/", fetch_redirect_response=False)

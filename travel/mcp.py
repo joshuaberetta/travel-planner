@@ -135,7 +135,16 @@ def _date(arguments: dict, key: str) -> date | None:
 
 def _get_overview(user, arguments: dict, channel: str = "mcp") -> dict:
     start, end = _window(arguments)
-    return services.overview(user, start, end)
+    from . import mcp_agent
+
+    out = services.overview(user, start, end)
+    names = {p["id"]: p["name"] for p in out["people"]}
+    for row in (*out["stays"], *out["events"]):
+        # Said on each row: with only an id, someone else's stay was taken for theirs.
+        row["mine"] = row["person"] == out["me"]
+        row["whose"] = names.get(row["person"], "")
+    out["to_do"] = mcp_agent.first_todo(user)
+    return out
 
 
 def _window(arguments, default_days: int | None = None):
@@ -856,7 +865,10 @@ TOOLS = {
             title="Who is where",
             description=(
                 "Trips (stays) and events for you and the people you follow, "
-                "between two optional dates. " + LEVELS + " Start here."
+                "between two optional dates. A stay or event is the user's own only if mine is "
+                "true; else it belongs to the person in whose, even at the same place and "
+                "dates, and the user is along only if companions names them. to_do has the "
+                "first open to-dos: name one as a link to its url. " + LEVELS + " Start here."
             ),
             input_schema=_schema(WINDOW),
             scope="read",
