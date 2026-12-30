@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from travel.mcp import DATE, DRY_RUN, INVALID_PARAMS, RpcError, Tool, _int, _schema, _text
 
-from . import checks, imports, seal, worth
+from . import checks, goal, imports, seal, worth
 from .models import Check, Holding
 
 SCOPE = "private_money"
@@ -41,6 +41,7 @@ def _get(user, arguments: dict, channel: str = "mcp") -> dict:
         "days_since_newest": (timezone.localdate() - newest.check.date).days if newest else None,
         "earlier_checks": [checks.as_data(s, values=False) for s in history[-2 : -2 - most : -1]],
         "checks": len(history),
+        "this_months_check_is_due": goal.check_is_due(user),
         "imports": [
             {
                 "code": x["code"],
@@ -238,6 +239,41 @@ def _undo_import(user, arguments: dict, channel: str = "mcp") -> dict:
             raise worth.WorthError("No import of theirs with that code.")
         return {"dry_run": True, "would_delete_checks": mine["checks"]}
     return {"deleted": imports.undo(user, code), "url": "/worth/"}
+
+
+def _get_goal(user, arguments: dict, channel: str = "mcp") -> dict:
+    _open()
+    found = goal.standing(user)
+    return {"goal": goal.as_data(found) if found else None, "url": "/worth/"}
+
+
+def _save_goal(user, arguments: dict, channel: str = "mcp") -> dict:
+    _open()
+    dry = bool(arguments.get("dry_run"))
+    names = {
+        "amount": "amount", "target_date": "target_date", "monthly_amount": "monthly",
+        "low_return": "low", "high_return": "high", "yearly_share_taken_out": "share",
+        "cost_of_living": "living", "monthly_income": "income",
+    }  # fmt: skip
+    given = {field: arguments[k] for k, field in names.items() if arguments.get(k) is not None}
+    with transaction.atomic():
+        if _flag(arguments, "close"):
+            if given:
+                raise RpcError(INVALID_PARAMS, "close goes alone")
+            goal.close(user)
+            data = {"closed": True}
+        else:
+            try:
+                saved = goal.save(user, **given)
+            except checks.Problems as exc:
+                words = {field: k for k, field in names.items()}
+                raise worth.WorthError(
+                    " ".join(f"{words.get(k, k)}: {what}" for k, what in exc.by_line.items())
+                ) from None
+            data = {"goal": goal.as_data(goal.standing(user, goal=saved))}
+        if dry:
+            transaction.set_rollback(True)
+    return {**({"dry_run": True} if dry else {}), **data, "url": "/worth/"}
 
 
 FIGURE = {"type": ["string", "number"]}
@@ -452,5 +488,55 @@ TOOLS = [
         read_only=False,
         destructive=True,
         idempotent=False,
+    ),
+    Tool(
+        name="get_freedom_goal",
+        title="Freedom goal",
+        description=(
+            "The amount the user wants to have one day, what counts towards it now (from the "
+            "newest net worth check), when it could be reached at their low and at their high "
+            "yearly return, what each month would need for their target date, and what the target "
+            "would pay a month next to what their life costs. All in today's money: returns are "
+            "after inflation. Say the range and never one date, and don't give financial advice. "
+            f"Say so when the check is old. {PRIVATE}"
+        ),
+        input_schema=_schema({}),
+        scope=SCOPE,
+        run=_get_goal,
+        read_only=True,
+    ),
+    Tool(
+        name="save_freedom_goal",
+        title="Set the freedom goal",
+        description=(
+            "Set the user's freedom goal, or change it: only what you give changes. A new one "
+            "needs amount, monthly_amount, low_return and high_return, all as the user says: "
+            "never choose a return or a share for them. Empty text clears target_date, "
+            "yearly_share_taken_out, cost_of_living or monthly_income; without a cost_of_living "
+            "Vagemo takes their monthly budget, or else their average spending. close puts the "
+            f"goal aside so that another can start. Preview with dry_run first. {PRIVATE}"
+        ),
+        input_schema=_schema(
+            {
+                "amount": {**FIGURE, "description": "The target, in the main currency"},
+                "monthly_amount": {**FIGURE, "description": "What they plan to put in a month"},
+                "target_date": DATE,
+                "low_return": {**FIGURE, "description": "Percent a year after inflation"},
+                "high_return": {**FIGURE, "description": "Percent a year after inflation"},
+                "yearly_share_taken_out": {
+                    **FIGURE,
+                    "description": "Percent of it they would live on each year",
+                },
+                "cost_of_living": {**FIGURE, "description": "A month"},
+                "monthly_income": {**FIGURE, "description": "A month, after tax"},
+                "close": {"type": "boolean"},
+                "dry_run": DRY_RUN,
+            }
+        ),
+        scope=SCOPE,
+        run=_save_goal,
+        read_only=False,
+        destructive=True,
+        idempotent=True,
     ),
 ]

@@ -17,12 +17,12 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from travel import assets, plug
 from travel.currencies import CURRENCIES
 from travel.dates import write
-from travel.language import amount_box
+from travel.language import amount, amount_box
 from travel.pages import render_page
 from travel.services import ServiceError
 
-from . import checks, imports, seal, worth
-from .models import Check, CheckValue, Holding
+from . import checks, goal, imports, seal, worth
+from .models import Check, CheckValue, Goal, Holding
 
 SCRIPT = "src/freedom/index.tsx"
 
@@ -84,6 +84,54 @@ def _state(s: checks.State) -> dict:
     }
 
 
+def _goal(user, history) -> dict | None:
+    """The goal as the page shows it."""
+    found = goal.standing(user, history)
+    if found is None:
+        return None
+    number = lambda n: None if n is None else float(n)  # noqa: E731
+    g = found.goal
+    return {
+        "amount": number(g.amount),
+        "currency": g.currency,
+        "have": number(found.have),
+        "from_label": write(found.day, "j M Y") if found.day else "",
+        "age": found.age if found.old else 0,
+        "monthly": number(g.monthly),
+        "target_label": write(g.target_date, "j M Y") if g.target_date else "",
+        "target_date": g.target_date.isoformat() if g.target_date else "",
+        "ways": [
+            {
+                "yearly": number(w.yearly),
+                "months": w.months,
+                "label": write(w.day, "F Y") if w.day else "",
+                "needed": number(w.needed),
+            }
+            for w in found.ways
+        ],
+        "share": number(g.share),
+        "pays": number(found.pays),
+        "living": number(found.living),
+        "living_from": found.living_from,
+        "average_months": found.spent.months,
+        "partly": found.spent.partly,
+        "income": number(g.income),
+        "left_by_budget": number(found.left_by_budget),
+        "left_last_month": number(found.left_last_month),
+        "targets": [
+            {"label": write(t.date, "j M Y"), "amount": number(t.amount)} for t in goal.targets(g)
+        ],
+        "line": [
+            {
+                "date": p["day"].isoformat(),
+                "label": write(p["day"], "M Y"),
+                **{k: number(p.get(k)) for k in ("have", "low", "high")},
+            }
+            for p in goal.line(found, history)
+        ],
+    }
+
+
 @private
 @require_GET
 def worth_page(request):
@@ -103,6 +151,18 @@ def worth_page(request):
             "checks": [_state(s) for s in history],
             # Those in another main currency, of a day with no rate.
             "not_shown": every - len(history),
+            "check_due": goal.check_is_due(request.user),
+            "goal_url": reverse("freedom:goal"),
+            "goal": _goal(request.user, history),
+            "closed_goals": [
+                {
+                    "id": g.pk,
+                    "amount": float(g.amount),
+                    "currency": g.currency,
+                    "closed": write(g.closed, "j M Y"),
+                }
+                for g in Goal.objects.filter(owner=request.user, closed__isnull=False)
+            ],
             "import_url": reverse("freedom:import"),
             "imports": [
                 {
@@ -358,4 +418,71 @@ def import_page(request):
         },
         _("Add earlier months"),
         422 if error else 200,
+    )
+
+
+GOAL_FIELDS = (
+    "amount", "monthly", "target_date", "low", "high", "share", "living", "income",
+)  # fmt: skip
+
+
+@private
+@require_http_methods(["GET", "POST"])
+def goal_page(request):
+    """Set the goal, change it, put it aside, or delete one put aside."""
+    user, post, wrong = request.user, request.POST, {}
+    if request.method == "POST":
+        do = post.get("do", "save")
+        try:
+            if do == "close":
+                goal.close(user)
+                messages.success(request, _("Goal closed."))
+            elif do == "remove":
+                goal.remove(user, post.get("id", ""))
+                messages.success(request, _("Goal deleted."))
+            else:
+                goal.save(user, **{k: post.get(k, "") for k in GOAL_FIELDS})
+                messages.success(request, _("Saved."))
+            return redirect("freedom:worth")
+        except checks.Problems as exc:
+            wrong = exc.by_line
+        except ServiceError as exc:
+            messages.error(request, str(exc))
+            return redirect("freedom:worth")
+    held = goal.current(user)
+    currency = held.currency if held else user.profile.home_currency
+    today = timezone.localdate()
+
+    def shown(key):
+        if request.method == "POST":
+            return post.get(key, "")
+        value = getattr(held, key, None)
+        if value is None:
+            return ""
+        if key == "target_date":
+            return value.isoformat()
+        if key in ("low", "high", "share"):
+            return amount(value.normalize(), max(0, -value.normalize().as_tuple().exponent))
+        return amount_box(value, currency)
+
+    budget = goal.living.monthly_budget(user, currency, today)
+    spent = goal.living.spending(user, currency, today)
+    title = _("Change your goal") if held else _("Your freedom goal")
+    return page(
+        request,
+        "GoalForm",
+        {
+            "title": title,
+            "back": reverse("freedom:worth"),
+            "currency": currency,
+            "is_new": held is None,
+            "today": today.isoformat(),
+            "values": {k: shown(k) for k in GOAL_FIELDS},
+            "wrong": wrong,
+            "budget": amount_box(budget, currency),
+            "average": amount_box(spent.average, currency),
+            "average_months": spent.months,
+        },
+        title,
+        422 if wrong else 200,
     )

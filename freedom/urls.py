@@ -14,6 +14,7 @@ def _both(route: str, view, name: str) -> list:
 urlpatterns = [
     *_both("worth", views.worth_page, "worth"),
     *_both("worth/account", views.account, "account"),
+    *_both("worth/goal", views.goal_page, "goal"),
     *_both("worth/import", views.import_page, "import"),
     *_both("worth/check", views.check, "check"),
     *_both("worth/check/<slug:code>", views.check, "check_edit"),

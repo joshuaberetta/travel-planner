@@ -58,12 +58,20 @@ msgid "Change this check"
 msgstr "تعديل هذا الكشف"
 
 #: freedom/views.py
+msgid "Change your goal"
+msgstr "تغيير هدفك"
+
+#: freedom/views.py
 msgid "Check deleted."
 msgstr "حُذف الكشف."
 
 #: freedom/imports.py freedom/worth.py
 msgid "Choose a currency from the list."
 msgstr "اختر عملة من القائمة."
+
+#: freedom/goal.py
+msgid "Choose a day that is still to come."
+msgstr "اختر يومًا لم يأتِ بعد."
 
 #: freedom/imports.py freedom/worth.py
 msgid "Choose a kind from the list."
@@ -92,6 +100,14 @@ msgstr "سمِّ الحساب."
 #: freedom/checks.py
 msgid "Give the total of at least one account."
 msgstr "اكتب إجمالي حساب واحد على الأقل."
+
+#: freedom/views.py
+msgid "Goal closed."
+msgstr "أُغلق الهدف."
+
+#: freedom/views.py
+msgid "Goal deleted."
+msgstr "حُذف الهدف."
 
 #: freedom/models.py
 msgid "Invested"
@@ -133,6 +149,10 @@ msgstr "لا يوجد حساب لك بهذا الرمز."
 #: freedom/checks.py
 msgid "No check of yours with that code."
 msgstr "لا يوجد كشف لك بهذا الرمز."
+
+#: freedom/goal.py
+msgid "No goal of yours like that."
+msgstr "لا يوجد لك هدف كهذا."
 
 #: freedom/imports.py
 msgid "No import of yours with that code."
@@ -186,6 +206,10 @@ msgstr "هذا كثير دفعة واحدة. قسّمه إلى أجزاء."
 msgid "The first line needs the headings, with one called Date."
 msgstr "يجب أن يحوي السطر الأول العناوين، وأحدها التاريخ."
 
+#: freedom/goal.py
+msgid "The high return is below the low one."
+msgstr "العائد المرتفع أقل من المنخفض."
+
 #: freedom/views.py
 msgid "The import was taken out again."
 msgstr "أُزيل الاستيراد."
@@ -201,6 +225,10 @@ msgstr "يوجد كشف لهذا اليوم بالفعل."
 #: freedom/checks.py
 msgid "There is a check for that day already. Change that one instead."
 msgstr "يوجد كشف لهذا اليوم بالفعل. عدّل ذلك الكشف."
+
+#: freedom/goal.py
+msgid "There is no goal to close."
+msgstr "لا يوجد هدف لإغلاقه."
 
 #: freedom/imports.py
 #, python-format
@@ -233,7 +261,15 @@ msgstr "كشف هذا الشهر"
 msgid "Two columns have the same heading."
 msgstr "عمودان لهما العنوان نفسه."
 
-#: freedom/checks.py freedom/imports.py
+#: freedom/goal.py
+msgid "Write a percentage above 0, up to 20."
+msgstr "اكتب نسبة أكبر من 0 وحتى 20."
+
+#: freedom/goal.py
+msgid "Write a percentage between -20 and 20."
+msgstr "اكتب نسبة بين -20 و20."
+
+#: freedom/checks.py freedom/goal.py freedom/imports.py
 msgid "Write an amount, such as 250."
 msgstr "اكتب مبلغًا، مثل 250."
 
@@ -248,4 +284,8 @@ msgstr "اكتب المبلغ المستحق دون علامة ناقص. سيُ�
 #: freedom/worth.py
 msgid "You have an account by that name already."
 msgstr "لديك حساب بهذا الاسم بالفعل."
+
+#: freedom/views.py
+msgid "Your freedom goal"
+msgstr "هدف حريتك المالية"
 

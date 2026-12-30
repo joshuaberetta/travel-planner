@@ -10,7 +10,7 @@ from travel.currencies import CURRENCIES
 from travel.services import ServiceError
 
 from . import seal
-from .models import Holding
+from .models import Goal, Holding
 
 MOST = 60
 KINDS = tuple(Holding.Kind.values)
@@ -142,13 +142,16 @@ def as_data(holding: Holding) -> dict:
 
 def export_for(user) -> dict:
     """For the account download, whether or not they are still invited."""
-    if not Holding.objects.filter(owner=user).exists():
+    if not (
+        Holding.objects.filter(owner=user).exists() or Goal.objects.filter(owner=user).exists()
+    ):
         return {}
     if not seal.key_fits():
         return {"unreadable": "Kept, but sealed with a key the server doesn't have now."}
-    from . import checks
+    from . import checks, goal
 
     return {
         "accounts": [as_data(h) for h in holdings(user)],
         "checks": [checks.as_data(s) for s in checks.history(user)],
+        "goals": goal.export_for(user),
     }

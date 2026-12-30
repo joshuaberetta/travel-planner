@@ -11,8 +11,8 @@ from django.test import SimpleTestCase
 ROOT = Path(settings.BASE_DIR)
 # What this part may use of travel. Keep it short: it is what a change there can break.
 MAY_USE = {
-    "amounts", "assets", "codes", "currencies", "dates", "language", "loans", "mcp", "money",
-    "pages", "plug", "services",
+    "amounts", "assets", "budgets", "codes", "currencies", "dates", "language", "loans", "mcp",
+    "money", "pages", "plug", "services",
 }  # fmt: skip
 
 

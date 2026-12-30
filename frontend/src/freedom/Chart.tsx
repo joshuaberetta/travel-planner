@@ -78,7 +78,7 @@ export function Chart({ checks, currency, names }: { checks: State[]; currency: 
             </div>
           ))}
           {shown && (
-            <div className="chart-tip" role="status" style={x(shown) < 0.5 ? { insetInlineStart: `${x(shown) * 100}%` } : { insetInlineEnd: `${100 - x(shown) * 100}%` }}>
+            <div className="chart-tip" role="status" style={x(shown) < 0.5 ? { insetInlineEnd: 0 } : { insetInlineStart: 0 }}>
               <strong>{shown.label}</strong>
               {used.map((k) => <div key={k}><i style={key(k)} />{names[k]}<b><bdi>{money(shown.kinds[k], currency)}</bdi></b></div>)}
               <div className="tip-total">{t("Total")}<b><bdi>{money(shown.total, currency)}</bdi></b></div>
