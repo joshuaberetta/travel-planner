@@ -7847,6 +7847,10 @@ msgstr "Arrêté. Ils ne peuvent plus l’ouvrir."
 msgid "Straight away"
 msgstr "Tout de suite"
 
+#: templates/legal/privacy.html
+msgid "Street maps come from OpenFreeMap through our own server; it receives the area shown, not who you are."
+msgstr "Les plans des rues viennent d’OpenFreeMap et passent par notre propre serveur ; ce service reçoit la zone affichée, pas votre identité."
+
 #: travel/models_decide.py
 msgid "Strong"
 msgstr "Fort"
