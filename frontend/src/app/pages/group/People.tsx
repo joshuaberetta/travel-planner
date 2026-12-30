@@ -61,12 +61,16 @@ export default function People({ trip, me, members, pending, pending_count, room
                         {m.role === "viewer" ? t("Make a member") : t("Make view-only")}
                       </PostButton>
                       <PostButton to={urls.trip} data={{ do: "hand_over", id: m.id }}
-                        confirm={t("Hand “{title}” over to {name}? They become the organiser and the trip becomes theirs. You stay on as a member. Your own stays, expenses, notes and unshared bookings leave the trip and stay in your account.", { title: trip.title, name: m.name })}>
-                        {t("Hand the trip over")}
+                        confirm={trip.pot
+                          ? t("Hand “{title}” over to {name}? They run the pot from then on. You stay in it as a member, and its costs stay as they are.", { title: trip.title, name: m.name })
+                          : t("Hand “{title}” over to {name}? They become the organiser and the trip becomes theirs. You stay on as a member. Your own stays, expenses, notes and unshared bookings leave the trip and stay in your account.", { title: trip.title, name: m.name })}>
+                        {trip.pot ? t("Hand the pot over") : t("Hand the trip over")}
                       </PostButton>
                       <PostButton to={urls.trip} data={{ do: "member_remove", id: m.id }} className="danger"
-                        confirm={t("Remove {name}? They lose access at once. Their own bookings and stays go with them.", { name: m.name })}>
-                        {t("Remove from the trip")}
+                        confirm={trip.pot
+                          ? t("Remove {name}? They lose access at once. The costs they added and their share of the others stay in the pot.", { name: m.name })
+                          : t("Remove {name}? They lose access at once. Their own bookings and stays go with them.", { name: m.name })}>
+                        {trip.pot ? t("Remove from the pot") : t("Remove from the trip")}
                       </PostButton>
                     </>
                   )}

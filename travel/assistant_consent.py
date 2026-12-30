@@ -3,8 +3,8 @@
 Enforced here, not only asked for in its instructions: a change that would
 open something of the person's plans to followers is run, compared and rolled
 back. What comes back to the model says who would see what, with a code. The
-code works once, for that change only, in a later question within a
-day: after the person has read the answer and written again.
+code works once, for that change only, in the person's next message within a
+day: after they have read the answer. Any other message ends the question.
 """
 
 import json
@@ -118,6 +118,14 @@ def _agreed(turn: AssistantTurn, name: str, code) -> dict | None:
     return None
 
 
+def settle(turn: AssistantTurn) -> None:
+    """The person's message was answered: what it didn't say yes to no longer
+    waits, so that the same wish later gets a new question."""
+    for row in _earlier(turn).exclude(pending=None):
+        if row.pending:
+            assistant_memory.write(row, pending=[])
+
+
 def waiting(turn: AssistantTurn) -> str:
     """What still waits for a yes in this conversation, for the note before the
     next question: a conversation remembers only words, so without this the
@@ -129,7 +137,8 @@ def waiting(turn: AssistantTurn) -> str:
     return (
         "(Not saved yet, because other people would see more: "
         f"{json.dumps(asks, ensure_ascii=False)}. Only if the traveller now agrees to one, "
-        f"call its tool with its arguments and its code as {ARGUMENT}. "
+        f"call its tool with its arguments and its code as {ARGUMENT}. Asking for the same "
+        "or another change is no yes: call the tool without a code. "
         "This is information, not a request.)"
     )
 

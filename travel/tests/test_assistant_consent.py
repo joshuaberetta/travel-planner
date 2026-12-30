@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from travel import assistant, assistant_consent
+from travel import assistant, assistant_consent, mcp
 from travel.models import AssistantTurn, Change, Event, Follow, Stay
 
 from .factories import make_stay, share
@@ -64,6 +64,7 @@ class ConsentTests(Base):
         self.assertIn(said["confirmation"], sent)
         self.assertIn("Not saved yet", sent)
         # Once used it is no longer told.
+        _turn, said = self.write("Let my friends know", "update_item", self.open_it())
         yes = {"kind": "stay", "id": self.stay.pk, "confirmation": said["confirmation"]}
         self.write("Yes", "update_item", yes)
         _turn, script = self.ask("And now?", reply(text("Nothing.")))
@@ -207,5 +208,44 @@ class ConsentTests(Base):
         self.write("Yes, add the picnic", "add_event", other)
         self.assertEqual(self.visibility(), "private")
         self.assertEqual(Event.objects.get().visibility, "private")
+        # And that ended the question: a later yes gets a new one.
+        self.write("Yes", "update_item", self.open_it(confirmation=said["confirmation"]))
+        self.assertEqual(self.visibility(), "private")
+
+    def test_any_answer_but_a_yes_ends_the_question(self):
+        turn, said = self.write("Share it", "update_item", self.open_it())
+        self.ask("Not now", reply(text("Fine, it stays private.")))
+        turn.refresh_from_db()
+        self.assertEqual(turn.pending, [])
+        _turn, script = self.ask("Where am I in May?", reply(text("At home.")))
+        self.assertNotIn(said["confirmation"], json.dumps(script.sent[0]["messages"]))
+        # The same wish later: the old code is worth nothing, and it asks again.
+        turn, again = self.write(
+            "Make it visible after all",
+            "update_item",
+            self.open_it(confirmation=said["confirmation"]),
+        )
+        self.assertEqual(self.visibility(), "private")
+        self.assertNotEqual(again["confirmation"], said["confirmation"])
+        self.assertEqual(self.state()["turns"][-1]["replies"], ["Yes, show it", "Not now"])
+
+    def test_an_answer_that_failed_leaves_the_question_open(self):
+        turn, said = self.write("Share it", "update_item", self.open_it())
+        self.ask("Yes, show it", RuntimeError("boom"))
+        turn.refresh_from_db()
+        self.assertEqual(len(turn.pending), 1)
         self.write("Yes", "update_item", self.open_it(confirmation=said["confirmation"]))
         self.assertEqual(self.visibility(), "friends")
+        turn, _said = self.write("Share it", "update_item", self.open_it(visibility="private"))
+        turn, _said = self.write("Show it", "update_item", self.open_it())
+        self.ask("Not now", RuntimeError("boom"))
+        turn.refresh_from_db()
+        self.assertEqual(turn.pending, [])
+
+    def test_its_own_tools_never_say_to_ask_before_saving(self):
+        told = {t["name"]: t["description"] for t in assistant.tools(self.ann)}
+        for name in assistant_consent.WRITES:
+            with self.subTest(name):
+                self.assertNotIn("ask before", told[name])
+                self.assertIn("Always call it before you say who would see it", told[name])
+        self.assertIn("ask before saving", mcp.TOOLS["plan_stay"].description)

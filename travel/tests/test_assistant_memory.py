@@ -89,7 +89,24 @@ class MemoryTests(Base):
     def test_a_block(self):
         group.block(self.bob, self.ann)
         self.assertTrue(Block.objects.exists())
-        self.assert_forgotten()
+        # Nobody is told of a block, and so neither side is told of a change.
+        turn, sent = self.next_request()
+        self.assertNotIn(CANARY, sent)
+        self.assertNotIn("some people share", sent)
+        self.assertIn("is not kept", sent)
+        self.assertEqual(turn.reply, "Nothing planned.")
+        turn, sent = self.next_request("Sure?")
+        self.assertIn("And the week after?", sent)
+        self.assertNotIn("is not kept", sent)
+
+    def test_nothing_is_said_where_nothing_was_asked_before(self):
+        AssistantTurn.objects.update(notice=True)
+        following.end(self.bob, self.follow.pk)
+        self.assertEqual(AssistantChat.objects.get().messages, [])
+        turn, sent = self.next_request()
+        self.assertNotIn(CANARY, sent)
+        self.assertNotIn("some people share", sent)
+        self.assertEqual(turn.reply, "Nothing planned.")
 
     def test_a_block_by_someone_who_showed_nothing_gives_no_hint(self):
         Follow.objects.all().delete()
