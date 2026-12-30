@@ -27,6 +27,7 @@ from . import (
     nav,
     office,
     overlaps,
+    plug,
     push,
     switches,
     tips,
@@ -43,7 +44,11 @@ def wants_data(request) -> bool:
     return bool(request.headers.get(HEADER))
 
 
-def render_page(request, component: str, props: dict | None = None, *, title="", status=200):
+def render_page(
+    request, component: str, props: dict | None = None, *, title="", status=200, module=""
+):
+    """`module` is a script of its own that holds the component, for a page whose
+    code the app doesn't carry (assets.module)."""
     page = {
         "component": component,
         "props": props or {},
@@ -52,6 +57,8 @@ def render_page(request, component: str, props: dict | None = None, *, title="",
         "version": assets.version(),
         "shared": shared(request),
     }
+    if module:
+        page["module"] = module
     if wants_data(request):
         response = JsonResponse(page, status=status, encoder=DjangoJSONEncoder)
         response[HEADER] = "1"
@@ -160,7 +167,8 @@ def navigation(request) -> dict:
     match = getattr(request, "resolver_match", None)
     current = match.url_name or "" if match and match.app_name == "travel" else ""
     built = nav.build(current, billing.has_feature(user, "money"), badges, shown(request))
-    return {"items": built["items"], "tabs": built["tabs"], "page": current}
+    items = [*built["items"], *plug.menu(user, match.app_name if match else "")]
+    return {"items": items, "tabs": built["tabs"], "page": current}
 
 
 def url(name: str, *args) -> str:

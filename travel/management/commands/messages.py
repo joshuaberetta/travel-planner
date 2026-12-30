@@ -17,6 +17,7 @@ import re
 from datetime import UTC, datetime
 from pathlib import Path
 
+from django.apps import apps
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.utils.translation.template import templatize
@@ -51,11 +52,35 @@ ROOT = Path(settings.BASE_DIR)
 EPOCH = datetime(2026, 1, 1, tzinfo=UTC)
 
 
+def books():
+    """(folder of the catalogues, its texts): the app's own, and one for each
+    app beside it, which keeps its words with it (travel/plug.py)."""
+    yield ROOT / "locale", list(texts())
+    for app in apps.get_app_configs():
+        folder = Path(app.path)
+        if folder.parent == ROOT and app.name != "travel":
+            yield folder / "locale", list(texts_in(folder.glob("**/*.py")))
+
+
 def texts():
     """(where, text or (one, many), context) for everything to translate."""
+    yield from texts_in([*ROOT.glob("travel/**/*.py"), *ROOT.glob("templates/**/*.*")])
+    from travel import countries
+    from travel.seasons_data import STARTER
+
+    for country in countries.ALL.values():
+        yield "travel/countries.py", country.name, None
+    for row in STARTER:
+        for text in (row[0], row[7], row[8], *row[12].values()):
+            yield "travel/seasons_data.py", text, None
+    for text in settings.OAUTH2_PROVIDER["SCOPES"].values():
+        yield "config/settings/base.py", text, None
+
+
+def texts_in(paths):
     from babel.messages.extract import extract
 
-    for path in sorted([*ROOT.glob("travel/**/*.py"), *ROOT.glob("templates/**/*.*")]):
+    for path in sorted(paths):
         where = str(path.relative_to(ROOT))
         if "/tests/" in where or "/migrations/" in where:
             continue
@@ -69,16 +94,6 @@ def texts():
             "python", io.BytesIO(source.encode()), KEYWORDS, options={"encoding": "utf-8"}
         ):
             yield where, text, context
-    from travel import countries
-    from travel.seasons_data import STARTER
-
-    for country in countries.ALL.values():
-        yield "travel/countries.py", country.name, None
-    for row in STARTER:
-        for text in (row[0], row[7], row[8], *row[12].values()):
-            yield "travel/seasons_data.py", text, None
-    for text in settings.OAUTH2_PROVIDER["SCOPES"].values():
-        yield "config/settings/base.py", text, None
 
 
 def problem(message) -> str:
@@ -112,12 +127,11 @@ class Command(BaseCommand):
             from babel.messages.pofile import read_po, write_po
         except ImportError as exc:
             raise CommandError("Install requirements-dev.txt first: this needs Babel.") from exc
-        found = list(texts())
         wrong = 0
-        for code, _name in settings.LANGUAGES:
+        for home, found, (code, _name) in [(*b, x) for b in books() for x in settings.LANGUAGES]:
             if code == settings.LANGUAGE_CODE:
                 continue
-            folder = ROOT / "locale" / code / "LC_MESSAGES"
+            folder = home / code / "LC_MESSAGES"
             po, mo = folder / "django.po", folder / "django.mo"
             old = Catalog(locale=code)
             if po.exists():

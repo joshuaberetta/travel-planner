@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "anymail",
     "oauth2_provider",
     "travel",
+    "freedom",
 ]
 
 MIDDLEWARE = [
@@ -228,6 +229,9 @@ ADMINS = [
 # key of its own; without one the key is derived from the secret key, and
 # changing either makes the stored files unreadable.
 CLAIMS_FILE_KEY = os.environ.get("CLAIMS_FILE_KEY", "")
+# Net worth and the freedom goal (freedom/) are off without a Fernet key of
+# their own: names and amounts are sealed with it, and losing it loses them.
+PRIVATE_MONEY_KEY = os.environ.get("PRIVATE_MONEY_KEY", "").strip()
 # Web push (travel/push.py) makes its own key pair from the secret key. To use
 # another, set the private one (`python manage.py push_keys` prints a pair); the
 # public one is worked out from it. The subject is how a push service reaches
@@ -276,6 +280,7 @@ OAUTH2_PROVIDER = {
         "office": "Run the site: read its figures and reports, and propose actions",
     },
     "DEFAULT_SCOPES": ["read"],
+    "SCOPES_BACKEND_CLASS": "travel.scopes.Scopes",
     "PKCE_REQUIRED": True,
     "ACCESS_TOKEN_EXPIRE_SECONDS": 3600,
     "REFRESH_TOKEN_EXPIRE_SECONDS": 60 * 60 * 24 * 60,

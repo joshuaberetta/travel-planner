@@ -19,7 +19,7 @@ from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
 from django.utils import timezone
 
-from . import access, drafts, geocoding, plan_checks, present, services, wall
+from . import access, drafts, geocoding, plan_checks, plug, present, services, wall
 from .models import (
     Booking,
     Category,
@@ -1293,7 +1293,9 @@ def _tools_list(user, scopes, params, channel) -> dict:
     hidden = _hidden(user)
     return {
         "tools": [
-            t.describe() for t in TOOLS.values() if t.scope in scopes and t.name not in hidden
+            t.describe()
+            for t in [*TOOLS.values(), *plug.tools(user).values()]
+            if t.scope in scopes and t.name not in hidden
         ]
     }
 
@@ -1340,7 +1342,8 @@ def _unknown_fields(schema: dict, value, path: str = "") -> dict:
 
 
 def _tools_call(user, scopes, params, channel) -> dict:
-    tool = TOOLS.get(params.get("name"))
+    name = params.get("name")
+    tool = TOOLS.get(name) or plug.tools(user).get(name)
     if tool is None or tool.scope not in scopes or tool.name in _hidden(user):
         raise RpcError(INVALID_PARAMS, f"Unknown tool: {params.get('name')}")
     arguments = params.get("arguments") or {}

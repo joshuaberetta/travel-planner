@@ -22,6 +22,7 @@ from . import (
     loans,
     notes,
     now,
+    plug,
     starred,
     tips,
     whatson,
@@ -133,6 +134,7 @@ def export(user) -> dict:
         "assistant_conversations": assistant.export_for(user),
         "starred_lists": starred.export_for(user),
         **whatson.export_for(user),
+        **plug.export_for(user),
         **_the_rest(user),
     }
 

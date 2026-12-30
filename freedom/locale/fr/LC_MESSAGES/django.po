@@ -1,0 +1,88 @@
+# Made by `python manage.py messages`; edit the msgstr lines.
+msgid ""
+msgstr ""
+"Project-Id-Version: Vagemo VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-01-01 00:00+0000\n"
+"PO-Revision-Date: 2026-01-01 00:00+0000\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: fr\n"
+"Language-Team: fr <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=n > 1;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: freedom/views.py
+msgid "Account closed."
+msgstr "Compte clôturé."
+
+#: freedom/views.py
+msgid "Account open again."
+msgstr "Compte rouvert."
+
+#: freedom/views.py
+msgid "Account removed."
+msgstr "Compte retiré."
+
+#: freedom/models.py
+msgid "Cash"
+msgstr "Liquidités"
+
+#: freedom/worth.py
+msgid "Choose a currency from the list."
+msgstr "Choisissez une devise dans la liste."
+
+#: freedom/worth.py
+msgid "Choose a kind from the list."
+msgstr "Choisissez un type dans la liste."
+
+#: freedom/models.py
+msgid "Debt"
+msgstr "Dette"
+
+#: freedom/worth.py
+msgid "Give the account a name."
+msgstr "Donnez un nom au compte."
+
+#: freedom/models.py
+msgid "Invested"
+msgstr "Investi"
+
+#: freedom/models.py
+msgid "Locked away"
+msgstr "Bloqué"
+
+#: freedom/apps.py freedom/views.py
+msgid "Net worth"
+msgstr "Patrimoine net"
+
+#: freedom/worth.py
+msgid "No account of yours with that code."
+msgstr "Aucun de vos comptes n’a ce code."
+
+#: freedom/models.py
+msgid "Owed to me"
+msgstr "On me doit"
+
+#: freedom/views.py
+msgid "Saved."
+msgstr "Enregistré."
+
+#: freedom/apps.py
+msgid "See and change your net worth and freedom goal"
+msgstr "Voir et modifier votre patrimoine net et votre objectif de liberté financière"
+
+#: freedom/worth.py
+msgid "That is as many accounts as fit."
+msgstr "Vous avez atteint le nombre maximal de comptes."
+
+#: freedom/worth.py
+msgid "Write the day as year-month-day, such as 2026-03-14."
+msgstr "Écrivez le jour sous la forme année-mois-jour, par exemple 2026-03-14."
+
+#: freedom/worth.py
+msgid "You have an account by that name already."
+msgstr "Vous avez déjà un compte de ce nom."
+

@@ -1,4 +1,5 @@
 import react from "@vitejs/plugin-react";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
@@ -11,7 +12,14 @@ export default defineConfig({
     outDir: "dist/app",
     emptyOutDir: true,
     manifest: true,
-    rollupOptions: { input: "src/app/main.tsx" },
+    // Besides the app itself: scripts that only some pages name (travel/plug.py).
+    // Nothing imports them, so nobody else's browser learns of them.
+    rollupOptions: {
+      input: ["src/app/main.tsx", "src/freedom/index.tsx"].filter((f) => existsSync(fileURLToPath(new URL(f, import.meta.url)))),
+      preserveEntrySignatures: "exports-only",
+      // Named by content alone: a name would say what is in it.
+      output: { entryFileNames: (chunk) => (chunk.name === "main" ? "assets/main-[hash].js" : "assets/[hash].js") },
+    },
   },
   server: { origin: "http://localhost:5173", cors: true },
   test: { environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"] },

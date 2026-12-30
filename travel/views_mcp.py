@@ -11,7 +11,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from oauth2_provider.oauth2_backends import get_oauthlib_core
 
-from . import billing, mcp, mcp_auth, office, testset, wall
+from . import billing, mcp, mcp_auth, office, plug, testset, wall
 
 
 def _origin_allowed(origin: str) -> bool:
@@ -73,6 +73,7 @@ def endpoint(request):
         scopes.discard("budget")
     if not office.allowed(user):
         scopes.discard("office")
+    scopes -= set(plug.all_scopes()) - set(plug.scopes(user))
     if wall.is_test(user) and (user.is_staff or user.is_superuser or not testset.is_on()):
         return _rpc_error(403, mcp.INVALID_REQUEST, "This account is suspended.")
     channel = f"mcp:{token.application.name or 'app'}" if token.application else "mcp"

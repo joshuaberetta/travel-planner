@@ -1,7 +1,7 @@
 from django import template
 from django.utils.translation import gettext as _
 
-from travel import countries, dates
+from travel import countries, dates, plug
 from travel.plain import plain
 
 register = template.Library()
@@ -19,7 +19,7 @@ register.filter("country_name", countries.name)
 
 
 @register.simple_tag
-def consent_scopes(requested: str) -> dict:
+def consent_scopes(requested: str, user=None) -> dict:
     """For the consent page: the scopes asked for without `budget` (which the
     user opts into with a checkbox, off by default) and their descriptions."""
     from django.conf import settings
@@ -30,4 +30,5 @@ def consent_scopes(requested: str) -> dict:
         "base": " ".join(base),
         "descriptions": [_(names[s]) for s in base],
         "budget": _(names["budget"]),
+        "more": [(scope, str(what)) for scope, what in plug.scopes(user).items()],
     }

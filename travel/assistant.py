@@ -42,6 +42,7 @@ from . import (
     group,
     jobs,
     mcp,
+    plug,
     refer,
     services,
     vee,
@@ -239,7 +240,7 @@ you can do."""
 
 
 def system(user) -> str:
-    return SYSTEM + ON_FREE if agent.on_free(user) else SYSTEM
+    return (SYSTEM + ON_FREE if agent.on_free(user) else SYSTEM) + plug.for_vee(user)
 
 
 RESTARTED = _l("Vagemo restarted while I was working. Ask again.")

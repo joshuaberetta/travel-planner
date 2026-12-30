@@ -544,3 +544,62 @@ privacy policy before turning it on.
 docker compose up -d
 docker compose exec web python manage.py wallet_check
 ```
+
+## Net worth (off until you switch it on)
+
+A private page for the people you invite, kept in a folder of its own
+(`freedom/`). It needs two things: a key on the server, and an invitation. Until
+both are there it doesn't exist for anyone: its addresses answer "not found", and
+no menu, search, connected app or public list mentions it.
+
+### Switch it on
+
+This makes the key on the server and puts it in `.env` without showing it. It
+stops if there is one already:
+
+```sh
+cd /opt/travel
+sudo sh -c '
+  if grep -q "^PRIVATE_MONEY_KEY=." .env; then echo "There is a key already. Nothing changed."; exit 1; fi
+  key=$(docker compose exec -T web python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+  if [ ${#key} -ne 44 ]; then echo "No key was made. Nothing changed."; exit 1; fi
+  printf "\nPRIVATE_MONEY_KEY=%s\n" "$key" >> .env && echo "Key added."
+'
+sudo docker compose up -d web
+sudo docker compose exec web python manage.py shell -c "from freedom import seal; print('on' if seal.key_fits() else 'off')"
+```
+
+The last line should say `on`. Then open the back office, find the account and
+tick "Net worth and freedom goal". Only that page can: a connected app can't.
+
+An app that is connected already doesn't get to the page. To let one, connect it
+again and tick the box for it.
+
+### The key
+
+- Names, notes and amounts are sealed with it, so a backup alone shows none of
+  them. Dates, currencies and kinds of account are not sealed.
+- **Lose the key and they are gone.** No one can bring them back. Keep a copy
+  where you keep passwords, and not beside the backups, which it would open.
+  To read it once for that: `sudo grep ^PRIVATE_MONEY_KEY /opt/travel/.env`.
+  Don't paste it into a chat.
+- Don't change it. With another key the page says that it can't open the figures,
+  and saves nothing. Put the first one back and everything is there again.
+- Restoring a backup on a new server needs the same key in its `.env`.
+
+### Switch it off, or take it out
+
+Taking the tick away in the back office closes the page at once and keeps what
+is stored. So does removing the key.
+
+To take it out for good, for instance before handing the app to someone else:
+
+1. Each person downloads what they want to keep (profile, "Download everything").
+2. Drop its tables, on the server, while its code is still there:
+   `sudo docker compose exec web python manage.py migrate freedom zero`
+3. In the code, delete `freedom/`, `frontend/src/freedom/` and the `"freedom"`
+   line of `INSTALLED_APPS`, and deploy. Nothing else names it; the setting
+   `PRIVATE_MONEY_KEY` in `config/settings/base.py` can go too.
+4. Delete the `PRIVATE_MONEY_KEY` line from `.env`, and your copy of the key.
+   Older backups still hold the sealed rows, which nothing opens any more.
+   Delete those backups as well if they are part of what is handed over.

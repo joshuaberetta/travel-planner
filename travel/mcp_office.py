@@ -54,7 +54,11 @@ def _account(user, arguments: dict, channel: str = "mcp") -> dict:
         "last_signed_in": found.last_login.date().isoformat() if found.last_login else None,
         "plan": billing.plan(found),
         "complimentary": found.profile.complimentary,
-        **({"invited": sorted(switches.invited(found))} if testset.may_run(user) else {}),
+        **(
+            {"invited": sorted(switches.invited(found) & set(switches.INVITED_KEYS))}
+            if testset.may_run(user)
+            else {}
+        ),
         "joined_via": found.profile.joined_via,
         "subscription": {
             "status": sub.status,
@@ -152,7 +156,7 @@ def _set_invited(user, arguments: dict, channel: str = "mcp") -> dict:
         found = office.account(arguments.get("who"))
     except office.ServiceError:
         raise RpcError(INVALID_PARAMS, "No account by that username or email") from None
-    before = sorted(switches.invited(found))
+    before = sorted(switches.invited(found) & set(switches.INVITED_KEYS))
     after = sorted({*before, key} if yes else set(before) - {key})
     out = {"username": found.get_username(), "invited_was": before, "invited": after}
     if arguments.get("dry_run"):

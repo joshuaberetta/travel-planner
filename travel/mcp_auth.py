@@ -23,6 +23,8 @@ from oauth2_provider.models import (
 from oauth2_provider.views import AuthorizationView
 from oauth2_provider.www_authenticate import build_bearer_challenge
 
+from . import plug
+
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 CALLBACK_ID = re.compile(r"[A-Za-z0-9_-]{1,200}")
 
@@ -32,10 +34,9 @@ class Consent(AuthorizationView):
     has to choose by ticking a box is added here, from the boxes themselves:
     the page has no script."""
 
-    ALSO = ("budget",)
-
     def form_valid(self, form):
-        ticked = set(self.request.POST.getlist("also")) & set(self.ALSO)
+        offered = {"budget", *plug.scopes(self.request.user)}
+        ticked = set(self.request.POST.getlist("also")) & offered
         asked = form.cleaned_data["scope"].split()
         form.cleaned_data["scope"] = " ".join([*asked, *sorted(ticked - set(asked))])
         return super().form_valid(form)

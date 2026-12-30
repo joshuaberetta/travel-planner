@@ -10,7 +10,7 @@ import {
   createContext, useContext, useSyncExternalStore,
 } from "react";
 import type { PageData, Shared } from "../types";
-import { t } from "../../i18n";
+import { language, t } from "../../i18n";
 import { ask } from "./ask";
 
 type Module = { default: ComponentType<never>; wide?: boolean };
@@ -46,7 +46,17 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const set = (next: Partial<State>) => { state = { ...state, ...next }; emit(); };
 
-export async function resolve(name: string) {
+/** What a script outside the app gives (PageData.module). */
+export interface Outside { page: (name: string) => Module | undefined; words: (language: string) => Promise<void> }
+
+export async function resolve({ component: name, module: from }: Pick<PageData, "component" | "module">) {
+  if (from) {
+    const outside = (await import(/* @vite-ignore */ from)) as Outside;
+    const found = outside.page(name);
+    if (!found) throw new Error(`No page called ${name}`);
+    await outside.words(language());
+    return { Component: found.default as unknown as State["Component"], wide: !!found.wide };
+  }
   const load = loaders[`../pages/${name}.tsx`];
   if (!load) throw new Error(`No page called ${name}`);
   const module = await load();
@@ -56,7 +66,7 @@ export async function resolve(name: string) {
 const keyFor = (page: PageData) => `${page.component} ${new URL(page.url, location.origin).pathname}`;
 
 export async function start(page: PageData) {
-  state = { page, ...(await resolve(page.component)), key: keyFor(page), busy: false };
+  state = { page, ...(await resolve(page)), key: keyFor(page), busy: false };
   history.replaceState({ scroll: 0, ...history.state }, "", location.href);
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   addEventListener("popstate", (ev) => {
@@ -145,7 +155,7 @@ export async function visit(href: string, options: VisitOptions = {}, back?: { s
   // A new release, or another language (chosen in another tab): start afresh.
   const stale = page.version !== state.page.version || page.shared.language !== state.page.shared.language;
   if (stale && method === "get") { location.assign(response.url); return; }
-  const found = await resolve(page.component);
+  const found = await resolve(page);
   if (mine !== request) return;
   const target = new URL(response.url);
   target.hash = url.hash;

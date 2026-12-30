@@ -442,10 +442,10 @@ def accounts(q: str, by=None) -> list[dict]:
                 "invited": [
                     {
                         "key": key,
-                        "label": switches.BY_KEY[key].label,
+                        "label": label,
                         "on": key in switches.invited(u),
                     }
-                    for key in switches.INVITED_KEYS
+                    for key, label in switches.invitable().items()
                     if by is not None and by.is_superuser
                 ],
                 "subscription": sub.get_status_display() if sub else "",
