@@ -7,7 +7,49 @@
 	request_body {
 		max_size 35MB
 	}
-	reverse_proxy web:8000
+	# The street map: free tiles made from OpenStreetMap, no key (OpenFreeMap).
+	# They come through here, so a visitor's browser asks nobody but this site:
+	# the tile server sees this server and which square was asked for, nothing
+	# about who asked. If it doesn't answer, the map stays a plain drawing.
+	# The same block is in deploy/gate/Caddyfile.
+	@map {
+		method GET HEAD
+		path_regexp map "^/map-tiles/(planet/latest/[0-9]{1,2}/[0-9]{1,8}/[0-9]{1,8}[.]pbf|fonts/[A-Za-z ]{1,60}/[0-9]{1,5}-[0-9]{1,5}[.]pbf)$"
+		not header Sec-Fetch-Site cross-site
+	}
+	handle @map {
+		rewrite * /{re.map.1}?
+		reverse_proxy https://tiles.openfreemap.org {
+			header_up Host {upstream_hostport}
+			header_up -Cookie
+			header_up -Authorization
+			header_up -Referer
+			header_up -Origin
+			header_up -User-Agent
+			header_up -Accept-Language
+			header_up -Sec-*
+			header_up -X-*
+			header_up -Forwarded
+			header_up -Via
+			header_down -Set-Cookie
+			header_down -Report-To
+			header_down -Nel
+			header_down -Alt-Svc
+			header_down -Cf-*
+			header_down -Access-Control-*
+			header_down X-Content-Type-Options nosniff
+			transport http {
+				dial_timeout 3s
+				response_header_timeout 10s
+			}
+		}
+	}
+	handle /map-tiles/* {
+		respond 404
+	}
+	handle {
+		reverse_proxy web:8000
+	}
 	header {
 		-Server
 	}

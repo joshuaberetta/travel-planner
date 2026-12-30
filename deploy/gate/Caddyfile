@@ -9,26 +9,68 @@
 }
 
 :8080 {
-	reverse_proxy {
-		# Every running copy of the app, looked up fresh.
-		dynamic a web 8000 {
-			refresh 1s
-			dial_timeout 1s
+	# The street map: free tiles made from OpenStreetMap, no key (OpenFreeMap).
+	# They come through here, so a visitor's browser asks nobody but this site:
+	# the tile server sees this server and which square was asked for, nothing
+	# about who asked. If it doesn't answer, the map stays a plain drawing.
+	# The same block is in deploy/Caddyfile.
+	@map {
+		method GET HEAD
+		path_regexp map "^/map-tiles/(planet/latest/[0-9]{1,2}/[0-9]{1,8}/[0-9]{1,8}[.]pbf|fonts/[A-Za-z ]{1,60}/[0-9]{1,5}-[0-9]{1,5}[.]pbf)$"
+		not header Sec-Fetch-Site cross-site
+	}
+	handle @map {
+		rewrite * /{re.map.1}?
+		reverse_proxy https://tiles.openfreemap.org {
+			header_up Host {upstream_hostport}
+			header_up -Cookie
+			header_up -Authorization
+			header_up -Referer
+			header_up -Origin
+			header_up -User-Agent
+			header_up -Accept-Language
+			header_up -Sec-*
+			header_up -X-*
+			header_up -Forwarded
+			header_up -Via
+			header_down -Set-Cookie
+			header_down -Report-To
+			header_down -Nel
+			header_down -Alt-Svc
+			header_down -Cf-*
+			header_down -Access-Control-*
+			header_down X-Content-Type-Options nosniff
+			transport http {
+				dial_timeout 3s
+				response_header_timeout 10s
+			}
 		}
-		lb_policy round_robin
-		# A copy that isn't listening yet, or has just stopped: wait and try another.
-		lb_try_duration 30s
-		lb_try_interval 250ms
-		# Forms wait too, not only page views. Nothing has been sent to the app
-		# when no copy is up or one refuses, so trying again repeats nothing.
-		lb_retry_match {
-			method GET HEAD POST PUT PATCH DELETE OPTIONS
+	}
+	handle /map-tiles/* {
+		respond 404
+	}
+	handle {
+		reverse_proxy {
+			# Every running copy of the app, looked up fresh.
+			dynamic a web 8000 {
+				refresh 1s
+				dial_timeout 1s
+			}
+			lb_policy round_robin
+			# A copy that isn't listening yet, or has just stopped: wait and try another.
+			lb_try_duration 30s
+			lb_try_interval 250ms
+			# Forms wait too, not only page views. Nothing has been sent to the app
+			# when no copy is up or one refuses, so trying again repeats nothing.
+			lb_retry_match {
+				method GET HEAD POST PUT PATCH DELETE OPTIONS
+			}
+			# The host's Caddy already wrote these. Pass them on as they came, so the
+			# app still sees the visitor's address and that the visit was over HTTPS.
+			header_up X-Forwarded-For {header.X-Forwarded-For}
+			header_up X-Forwarded-Proto {header.X-Forwarded-Proto}
+			header_up X-Forwarded-Host {header.X-Forwarded-Host}
 		}
-		# The host's Caddy already wrote these. Pass them on as they came, so the
-		# app still sees the visitor's address and that the visit was over HTTPS.
-		header_up X-Forwarded-For {header.X-Forwarded-For}
-		header_up X-Forwarded-Proto {header.X-Forwarded-Proto}
-		header_up X-Forwarded-Host {header.X-Forwarded-Host}
 	}
 	handle_errors {
 		header Retry-After 30
