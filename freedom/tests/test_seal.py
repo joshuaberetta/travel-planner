@@ -9,8 +9,8 @@ from django.core.management import call_command
 from django.db import connection
 from django.test import override_settings
 
-from freedom import checks, imports, seal, worth
-from freedom.models import Check, Holding, KeyMark
+from freedom import checks, goal, imports, seal, worth
+from freedom.models import Check, Goal, GoalTarget, Holding, KeyMark
 from travel import account_data
 from travel.tests import pages
 from travel.tests.factories import invite_to, make_user
@@ -69,6 +69,11 @@ class SealTests(Base):
             r = self.client.post("/worth/import/", paste | token | accept, HTTP_X_PAGE="1")
             seen = r.json()["props"] if r.status_code == 422 else seen
         self.assertEqual(Check.objects.count(), 3)
+        plan = {"amount": "918273.64", "monthly": "1357.91", "low": "0", "high": "4"}
+        self.client.post("/worth/goal/", plan | {"living": "2468.13", "income": "x"})  # refused
+        self.client.post("/worth/goal/", plan | {"living": "2468.13", "income": "4826.17"})
+        self.data(self.robin, "save_freedom_goal", amount=827364.55)
+        self.assertEqual(GoalTarget.objects.count(), 1)
         self.client.get("/worth/")
         self.client.get("/search/?q=Zumbrax")
         dump = io.StringIO()
@@ -78,6 +83,7 @@ class SealTests(Base):
                 "Zumbrax",
                 "Quellmar",
                 *("Brimwick", "Vorlund", "41837", "41937"),
+                *("918273", "1357.91", "2468.13", "4826.17", "827364"),
                 *("73519", "80462", "6248.39", "51937"),
             ):
                 self.assertNotIn(private, text)
@@ -125,9 +131,12 @@ class SealTests(Base):
         found = account_data.export(self.robin)["freedom"]["accounts"]
         self.assertEqual((found[0]["name"], found[0]["locked_until"]), (self.NAME, "2040-01-01"))
         self.assertEqual(account_data.export(self.robin)["freedom"]["checks"], [])
+        goal.save(self.robin, amount="9", monthly="1", low="0", high="1", income="3")
+        goals = account_data.export(self.robin)["freedom"]["goals"]
+        self.assertEqual((goals[0]["amount"], goals[0]["monthly_income"]), ("9.00", "3.00"))
         self.assertNotIn("freedom", account_data.export(self.kit))
         account_data.delete_account(self.robin)
-        self.assertEqual(Holding.objects.count(), 0)
+        self.assertEqual(Holding.objects.count() + Goal.objects.count(), 0)
 
     def test_an_account_can_be_deleted_whatever_the_key(self):
         for key in (OTHER_KEY, ""):
@@ -138,7 +147,9 @@ class SealTests(Base):
                 checks.save(user, "2026-12-01", {h.code: checks.Given("5")})
                 sheet = imports.parse("Date,Old one,Total\n2026-11-01,5,5\n")
                 said = {"Old one": {"kind": "cash"}}
+                goal.save(user, amount="9", monthly="1", low="0", high="1")
                 imports.save(user, sheet, said, imports.look(user, sheet, said).token)
                 with override_settings(PRIVATE_MONEY_KEY=key):
                     account_data.delete_account(user)
-                self.assertEqual(Holding.objects.count() + Check.objects.count(), 0)
+                left = [m.objects.count() for m in (Holding, Check, Goal, GoalTarget)]
+                self.assertEqual(sum(left), 0)

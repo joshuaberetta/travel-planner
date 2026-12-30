@@ -58,12 +58,20 @@ msgid "Change this check"
 msgstr "Cambiar este registro"
 
 #: freedom/views.py
+msgid "Change your goal"
+msgstr "Cambiar tu objetivo"
+
+#: freedom/views.py
 msgid "Check deleted."
 msgstr "Registro eliminado."
 
 #: freedom/imports.py freedom/worth.py
 msgid "Choose a currency from the list."
 msgstr "Elige una moneda de la lista."
+
+#: freedom/goal.py
+msgid "Choose a day that is still to come."
+msgstr "Elige un día que esté por venir."
 
 #: freedom/imports.py freedom/worth.py
 msgid "Choose a kind from the list."
@@ -92,6 +100,14 @@ msgstr "Ponle un nombre a la cuenta."
 #: freedom/checks.py
 msgid "Give the total of at least one account."
 msgstr "Indica el total de al menos una cuenta."
+
+#: freedom/views.py
+msgid "Goal closed."
+msgstr "Objetivo cerrado."
+
+#: freedom/views.py
+msgid "Goal deleted."
+msgstr "Objetivo eliminado."
 
 #: freedom/models.py
 msgid "Invested"
@@ -133,6 +149,10 @@ msgstr "Ninguna cuenta tuya tiene ese código."
 #: freedom/checks.py
 msgid "No check of yours with that code."
 msgstr "Ningún registro tuyo tiene ese código."
+
+#: freedom/goal.py
+msgid "No goal of yours like that."
+msgstr "No tienes un objetivo así."
 
 #: freedom/imports.py
 msgid "No import of yours with that code."
@@ -186,6 +206,10 @@ msgstr "Es demasiado de una vez. Hazlo por partes."
 msgid "The first line needs the headings, with one called Date."
 msgstr "La primera línea debe tener los encabezados, uno de ellos llamado Fecha."
 
+#: freedom/goal.py
+msgid "The high return is below the low one."
+msgstr "El rendimiento alto es menor que el bajo."
+
 #: freedom/views.py
 msgid "The import was taken out again."
 msgstr "Se quitó la importación."
@@ -201,6 +225,10 @@ msgstr "Ya hay un registro de ese día."
 #: freedom/checks.py
 msgid "There is a check for that day already. Change that one instead."
 msgstr "Ya hay un registro de ese día. Cambia ese."
+
+#: freedom/goal.py
+msgid "There is no goal to close."
+msgstr "No hay ningún objetivo que cerrar."
 
 #: freedom/imports.py
 #, python-format
@@ -233,7 +261,15 @@ msgstr "El registro de este mes"
 msgid "Two columns have the same heading."
 msgstr "Dos columnas tienen el mismo encabezado."
 
-#: freedom/checks.py freedom/imports.py
+#: freedom/goal.py
+msgid "Write a percentage above 0, up to 20."
+msgstr "Escribe un porcentaje mayor que 0, hasta 20."
+
+#: freedom/goal.py
+msgid "Write a percentage between -20 and 20."
+msgstr "Escribe un porcentaje entre -20 y 20."
+
+#: freedom/checks.py freedom/goal.py freedom/imports.py
 msgid "Write an amount, such as 250."
 msgstr "Escribe un importe, por ejemplo 250."
 
@@ -248,4 +284,8 @@ msgstr "Escribe lo que debes, sin signo menos. Se resta solo."
 #: freedom/worth.py
 msgid "You have an account by that name already."
 msgstr "Ya tienes una cuenta con ese nombre."
+
+#: freedom/views.py
+msgid "Your freedom goal"
+msgstr "Tu objetivo de libertad"
 

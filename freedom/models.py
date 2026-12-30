@@ -112,3 +112,49 @@ class CheckValue(models.Model):
 
     def __str__(self):
         return f"{self.check_of_id}/{self.holding_id}"
+
+
+class Goal(models.Model):
+    """An amount to have one day, and the numbers to look ahead with. One open
+    goal a person."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, related_name="+")
+    currency = models.CharField(max_length=3)
+    amount = SealedAmount()
+    monthly = SealedAmount()  # what they plan to put in
+    target_date = models.DateField(null=True, blank=True)
+    # Percent a year after inflation.
+    low = models.DecimalField(max_digits=5, decimal_places=2)
+    high = models.DecimalField(max_digits=5, decimal_places=2)
+    # Percent of it taken out in a year, once it is there.
+    share = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    living = SealedAmount(null=True, blank=True)  # a month; empty: from Vagemo's budget
+    income = SealedAmount(null=True, blank=True)  # a month
+    created = models.DateTimeField(auto_now_add=True)
+    closed = models.DateField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["owner"], condition=models.Q(closed__isnull=True), name="one_open_goal"
+            ),
+        ]
+
+    def __str__(self):
+        return str(self.pk)
+
+
+class GoalTarget(models.Model):
+    """The amount from this day on: one row for each time it changed."""
+
+    goal = models.ForeignKey(Goal, models.CASCADE, related_name="targets")
+    amount = SealedAmount()
+    date = models.DateField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["goal", "date"], name="one_target_a_day"),
+        ]
+
+    def __str__(self):
+        return str(self.pk)

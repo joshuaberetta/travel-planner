@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { Form, PostButton } from "@/lib/router";
 import { number, t, T, tn } from "../i18n";
 import { Chart } from "./Chart";
+import { Goal, type GoalData } from "./Goal";
 
 interface Holding {
   code: string; name: string; currency: string; kind: string; kind_label: string;
@@ -19,6 +20,7 @@ export interface State {
 }
 interface Props {
   checks: State[]; currency: string; check_url: string; not_shown: number;
+  check_due: boolean; goal: GoalData | null; goal_url: string; closed_goals: { id: number; amount: number; currency: string; closed: string }[];
   import_url: string; imports: { code: string; checks: number; made: string; first: string; last: string }[];
   holdings: Holding[]; kinds: [string, string][]; currencies: string[]; home: string; account_url: string;
 }
@@ -32,8 +34,10 @@ export default function Worth(p: Props) {
       <h1>{t("Net worth")}</h1>
       <p className="lede">{t("One total for each account. Only you see it: no follower, no trip and not Vee. Names and amounts are stored sealed.")}</p>
       {now && <Now now={now} currency={p.currency} />}
-      {open.length > 0 && <p><a className={`button${now ? " secondary" : ""}`} href={p.check_url}>{now ? t("Add a check") : t("Add the first check")}</a></p>}
+      {p.check_due && <p className="fw-old">{t("Add this month's check.")}</p>}
+      {open.length > 0 && <p><a className={`button${now && !p.check_due ? " secondary" : ""}`} href={p.check_url}>{now ? t("Add a check") : t("Add the first check")}</a></p>}
       {p.checks.length > 1 && <Chart checks={p.checks} currency={p.currency} names={Object.fromEntries(p.kinds)} />}
+      {(open.length > 0 || p.goal) && <Goal goal={p.goal} url={p.goal_url} />}
       {now && <History checks={p.checks} />}
       {p.not_shown > 0 && <p className="muted small">{t("Checks from before you changed your main currency, on days without an exchange rate, are not shown: {count}.", { count: p.not_shown })}</p>}
       <Earlier {...p} />
@@ -58,6 +62,19 @@ export default function Worth(p: Props) {
                   <PostButton to={p.account_url} data={{ do: "open", code: h.code }} className="link">{t("Open again")}</PostButton>
                   {!h.used && <PostButton to={p.account_url} data={{ do: "remove", code: h.code }} className="link danger" confirm={t("Remove this account for good?")}>{t("Remove")}</PostButton>}
                 </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {p.closed_goals.length > 0 && (
+        <details>
+          <summary>{t("Closed goals")}</summary>
+          <ul className="fw-list">
+            {p.closed_goals.map((g) => (
+              <li key={g.id} className="fw-row">
+                <span className="fw-name"><bdi>{money(g.amount, g.currency)} {g.currency}</bdi> <small className="muted">{t("Closed on {day}", { day: g.closed })}</small></span>
+                <span className="fw-acts"><PostButton to={p.goal_url} data={{ do: "remove", id: g.id }} className="link danger" confirm={t("Delete this closed goal for good?")}>{t("Delete")}</PostButton></span>
               </li>
             ))}
           </ul>
