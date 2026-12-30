@@ -8,9 +8,11 @@ links. Never the private note, who recommended it, or anything about the
 owner's trips, dates or whereabouts.
 """
 
+import base64
 import re
 import secrets
-from urllib.parse import quote
+import struct
+from urllib.parse import quote, unquote_plus
 
 from django.db import IntegrityError, transaction
 from django.urls import reverse
@@ -45,24 +47,54 @@ def spot_in(link: str):
 
 # Google's own id for the place, in a link to it.
 PLACE_ID = re.compile(r"(?:query_place_id=|place_id:|place_id%3A|!19s)([A-Za-z0-9_-]{10,255})")
+# The place as a computer's address bar has it: two numbers, which make up the id.
+NUMBERS = re.compile(
+    r"(?:!1s|[?&]ftid=)0x([0-9a-f]{1,16})(?::|%3A)0x([0-9a-f]{1,16})(?=[!?&#/]|$)", re.IGNORECASE
+)
 LONGEST_LINK = 200
 
 
 def place_id_in(link: str) -> str:
     """Google's id for the place when a link to Google Maps carries it."""
-    found = PLACE_ID.search(link or "") if GOOGLE_MAPS.match(link or "") else None
-    return found[1] if found else ""
+    if not GOOGLE_MAPS.match(link or ""):
+        return ""
+    found = PLACE_ID.search(link)
+    if found and not _cut_off(link, found):
+        return found[1]
+    # A way there has such numbers for each stop, and none is the place.
+    found = NUMBERS.search(link) if "/maps/dir" not in link else None
+    if found and not _cut_off(link, found):
+        a, b = int(found[1], 16), int(found[2], 16)
+        if a and b:  # 0x0 is what Google writes when it has only half
+            raw = b"\x0a\x12\x09" + struct.pack("<Q", a) + b"\x11" + struct.pack("<Q", b)
+            return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+    return ""
+
+
+def _cut_off(link: str, found) -> bool:
+    """Long links used to be kept up to their 200th character, so what stands
+    at the very end of one may be only a part."""
+    return len(link) == LONGEST_LINK and found.end() == len(link)
 
 
 def short_link(link: str) -> str:
     """A Google Maps link as copied from a computer is often too long to keep.
-    What makes it so is not needed once its spot and id are read."""
+    What makes it so is not needed once its spot and id are read. With an id
+    it becomes a link that opens that place."""
     if len(link) <= LONGEST_LINK or not GOOGLE_MAPS.match(link):
         return link
+    google_id, named = place_id_in(link), re.search(r"/maps/place/([^/?@]+)", link)
+    if google_id and named:
+        # The name is there to be read: the id decides what opens.
+        name = unquote_plus(named[1])
+        while len(short := maps_search(name, google_id)) > LONGEST_LINK and name:
+            name = name[:-1]
+        if name.strip():
+            return short
     short = re.split(r"/data=|\?", link)[0]
     if "/maps/place/" in short and len(short) <= LONGEST_LINK:
         return short
-    spot, google_id = spot_in(link), place_id_in(link)
+    spot = spot_in(link)
     if not spot:
         return link
     return maps_search(f"{spot[0]},{spot[1]}", google_id)
@@ -78,6 +110,7 @@ SET_OFF = re.compile(
 )
 WAY = re.compile(rf"\s(?:{FROM})\s(?=.*\s(?:{TO})\s)", re.IGNORECASE)
 LOOSE = re.compile(rf"\s(?:{FROM}|{TO})\s")
+HOLDS_WAY = re.compile(rf"(?:^|\s)(?:(?:{FROM}|{TO})(?:\s|$)|jusqu['’])", re.IGNORECASE)
 NOT_A_WAY = {"next", "close", "up", "how", "near", "back"}  # "next to the station"
 
 
@@ -126,6 +159,18 @@ UNNAMED = {
 }  # fmt: skip
 
 
+def _only_named(link: str) -> bool:
+    """A link to a place by its name alone, which Google opens as an empty page."""
+    return bool(GOOGLE_MAPS.match(link or "")) and "/maps/place/" in link and "data=" not in link
+
+
+def spare_link(tip: Tip) -> bool:
+    """Not worth showing beside "Open in maps", which goes there or does better."""
+    google = bool(GOOGLE_MAPS.match(tip.link or ""))
+    known = tip.google_place_id or place_id_in(tip.link)
+    return bare_spot(tip.link) or _only_named(tip.link) or (google and bool(known))
+
+
 def bare_spot(link: str) -> bool:
     """A link that says no more than the pin does."""
     return bool(BARE_SPOT.search(link or "") or SPOTS[3].search(link or ""))
@@ -134,17 +179,22 @@ def bare_spot(link: str) -> bool:
 def map_link(tip: Tip) -> str:
     """Opens the place itself in Google Maps: the owner's own link to it there,
     else a search by its name, and by its spot only when it has no real name."""
+    google_id = tip.google_place_id or place_id_in(tip.link)
     if GOOGLE_MAPS.match(tip.link) and not BARE_SPOT.search(tip.link):
-        # Google's id is surer than a link that has only the name.
-        only_named = "/maps/place/" in tip.link and "data=" not in tip.link
-        if not (tip.google_place_id and only_named):
+        # Google's id is surer than a link that names the place, and a link cut
+        # off or without its data opens nothing.
+        broken = _only_named(tip.link) or len(tip.link) == LONGEST_LINK
+        if "/maps/place/" not in tip.link or not (google_id or broken):
             return tip.link
     named = any(c.isalpha() for c in tip.title) and tip.title.strip().lower() not in UNNAMED
-    title = tip.title if tip.google_place_id else search_name(tip.title)
+    title = tip.title if google_id else search_name(tip.title)
+    if not google_id and HOLDS_WAY.search(title):
+        # In quotes it is read as a name, and not as a way from one place to another.
+        title = f'"{title.replace(chr(34), " ").strip()}"'
     where = ", ".join(p for p in (title, tip.city, countries.name(tip.country)) if p)
     if not named and tip.lat is not None and tip.lng is not None:
         where = f"{tip.lat},{tip.lng}"
-    return maps_search(where, tip.google_place_id)
+    return maps_search(where, google_id)
 
 
 def save(user, data: dict, pk=None) -> Tip:
@@ -269,7 +319,7 @@ def place_dict(tip: Tip, also=()) -> dict:
         "kind_label": str(tips.KINDS[tip.kind]),
         "note": tip.body,
         "link": tip.link,
-        "bare_link": bare_spot(tip.link),
+        "bare_link": spare_link(tip),
         "map_link": map_link(tip),
         "google_place_id": tip.google_place_id,
         "lat": tip.lat,
@@ -394,7 +444,7 @@ def public(token: str) -> dict | None:
                 "kind": tip.kind,
                 "kind_label": str(tips.KINDS[tip.kind]),
                 "note": tip.body,
-                "link": "" if bare_spot(tip.link) else tip.link,
+                "link": "" if spare_link(tip) else tip.link,
                 "map_link": map_link(tip),
                 "lat": tip.lat,
                 "lng": tip.lng,

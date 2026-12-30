@@ -40,6 +40,8 @@ export interface MapHandle {
   fit: (animate?: boolean, keys?: string[]) => void;
   flyTo: (lng: number, lat: number, minZoom?: number) => void;
   zoomBy: (factor: number) => void;
+  /** Frame everything again, but only if this pin can't be seen now. */
+  reveal: (key: string) => void;
 }
 
 /** Space, in px, taken by things laid over the map: "the middle" is the middle of what's left. */
@@ -66,6 +68,8 @@ interface Props {
   look?: string[];
   /** How far in the first look may go to fit pins that are close together, in px per map unit (see scaleOf). */
   closest?: number;
+  /** What the page lets through, such as a chosen list: when it changes, the map frames its pins again. */
+  view?: string;
   /** Wait before the first look, e.g. until the page knows its inset. */
   hold?: boolean;
   label: string;
@@ -114,7 +118,7 @@ const Arcs = memo(function Arcs({ arcs, picked }: { arcs: Arc[]; picked: boolean
   );
 });
 
-export function WorldMap({ pins, arcs = [], countries = [], selected = null, onSelect, start, movers, look: first, closest = TOWN, group, full, fixed, inset, hold, label, className = "", children, ref }: Props) {
+export function WorldMap({ pins, arcs = [], countries = [], selected = null, onSelect, start, movers, look: first, closest = TOWN, group, full, fixed, inset, hold, view, label, className = "", children, ref }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const layer = useRef<SVGGElement>(null);
@@ -201,11 +205,19 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
       const sel = select(svg.current);
       if (still()) sel.call(z.scaleBy, factor, around); else sel.transition().duration(250).call(z.scaleBy, factor, around);
     },
+    reveal(key) {
+      const pin = placed.find((p) => p.key === key), { inset: pad = {}, size: [w, h], t: now } = live.current;
+      if (!pin || !w || !looked.current) return;
+      const [x, y] = now.apply([pin.x, pin.y]), edge = 12;
+      const seen = x > (pad.left ?? 0) + edge && x < w - (pad.right ?? 0) - edge && y > (pad.top ?? 0) + edge && y < h - (pad.bottom ?? 0) - edge;
+      if (!seen) handle.current.fit(true);
+    },
   };
   useImperativeHandle(ref, () => ({
     fit: (...a) => handle.current.fit(...a),
     flyTo: (...a) => handle.current.flyTo(...a),
     zoomBy: (...a) => handle.current.zoomBy(...a),
+    reveal: (...a) => handle.current.reveal(...a),
   }), []);
 
   // The world may slide out from under what is laid over the map, and no further.
@@ -292,6 +304,16 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
       looked.current = true;
     }
   }, [size, placed, start, hold]);  // eslint-disable-line react-hooks/exhaustive-deps -- look() reads the latest values itself
+
+  // Something else was chosen to look at. Any other change leaves the map where the person put it.
+  const viewed = useRef(view);
+  useEffect(() => {
+    if (viewed.current === view) return;
+    viewed.current = view;
+    if (!looked.current) return;
+    setFanned("");
+    handle.current.fit(true);
+  }, [view]);
 
   const [w, h] = size;
   const small = w < 480;
