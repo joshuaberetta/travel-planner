@@ -70,6 +70,55 @@ class PlaceTests(Base):
         self.assertIsNone(tip.lat)
         self.assertIn("Playa%20de%20Sonabia", starred.map_link(tip))
 
+    def test_open_in_maps_opens_the_place_and_not_its_numbers(self):
+        search = "https://www.google.com/maps/search/?api=1&query="
+        named = f"{search}Playa%20de%20Sonabia%2C%20Liendo%2C%20Cantabria%2C%20Spain"
+        spot = {"lat": "43.4128", "lng": "-3.3301"}
+        link = lambda **extra: starred.map_link(self.beach(**{"link": "", **spot, **extra}))  # noqa: E731
+        self.assertEqual(link(), named)
+        self.assertEqual(
+            link(google_place_id="ChIJmadeUp_12-x"), f"{named}&query_place_id=ChIJmadeUp_12-x"
+        )
+        # Their own Google Maps link points at the right place already.
+        for own in (MAPS, "https://maps.app.goo.gl/madeUp1", "https://www.google.es/maps?cid=12"):
+            self.assertEqual(link(link=own), own)
+        # A page about it is no map, and a link to bare numbers opens only those.
+        for other in (
+            "https://sonabia.example/maps",
+            "https://google.com.maps.example/maps/",
+            f"{search}43.4128,-3.3301",
+            "https://maps.google.com/?q=43.4128,-3.3301",
+            "https://www.google.com/maps/place/43.4128,-3.3301/@43.4,-3.3,17z",
+        ):
+            self.assertEqual(link(link=other), named, other)
+        # Nothing to search for: its spot.
+        for title in ("Dropped pin", "43.4128, -3.3301"):
+            self.assertEqual(link(title=title), f"{search}43.4128%2C-3.3301")
+
+    def test_a_google_place_id_is_checked_kept_and_dropped_when_the_pin_moves(self):
+        tip = self.beach(google_place_id=" ChIJmadeUp_12-x ")
+        self.assertEqual(tip.google_place_id, "ChIJmadeUp_12-x")
+        for bad in ("short", "ChIJ&query=other", "ChIJ made up 1"):
+            with self.assertRaises(tips.TipError):
+                self.beach(google_place_id=bad)
+        spot = {"lat": "43.4130", "lng": "-3.3300"}
+        self.assertTrue(starred.save(self.maya, spot, tip.pk).google_place_id)
+        mine, _new = starred.save_from(self.tomas, tip)
+        self.assertEqual(mine.google_place_id, "ChIJmadeUp_12-x")
+        spot = {"lat": "41.1", "lng": "-8.6"}
+        self.assertEqual(starred.save(self.maya, spot, tip.pk).google_place_id, "")
+
+    def test_the_connector_sets_and_returns_the_google_place_id(self):
+        tip = self.beach(link="")
+        saved = self.ok("save_starred_place", place_id=tip.pk, google_place_id="ChIJmadeUp_12-x")
+        self.assertEqual(saved["place"]["google_place_id"], "ChIJmadeUp_12-x")
+        (row,) = self.ok("list_starred_places")["places"]
+        self.assertEqual(row["google_place_id"], "ChIJmadeUp_12-x")
+        self.assertIn("query_place_id=ChIJmadeUp_12-x", row["map_link"])
+        self.assertTrue(
+            self.call("save_starred_place", place_id=tip.pk, google_place_id="no")["isError"]
+        )
+
     def test_given_coordinates_win_and_bad_ones_are_refused(self):
         tip = self.beach(lat="43.5", lng="-3.4")
         self.assertEqual((tip.lat, tip.lng), (43.5, -3.4))

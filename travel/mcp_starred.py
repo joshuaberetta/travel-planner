@@ -24,6 +24,9 @@ def _row(tip: Tip, also=()) -> dict:
         "link": d["link"],
         "lat": d["lat"],
         "lng": d["lng"],
+        "google_place_id": d["google_place_id"],
+        # Where "Open in maps" goes.
+        "map_link": d["map_link"],
         "been": d["been"],
         # The user's own, never on a shared list.
         "recommended_by": d["recommended_by"],
@@ -72,7 +75,7 @@ def _save_place(user, arguments: dict, channel: str = "mcp") -> dict:
         names.get(k, k): arguments[k]
         for k in (
             "title", "city", "kind", "note_for_friends", "link", "lat", "lng", "been",
-            "recommended_by", "private_note",
+            "recommended_by", "private_note", "google_place_id",
         )
         if k in arguments
     }  # fmt: skip
@@ -170,6 +173,14 @@ PLACE_PROPS = {
     "link": {"type": "string", "description": "A map link or the place's own page"},
     "lat": {"type": "number"},
     "lng": {"type": "number"},
+    "google_place_id": {
+        "type": "string",
+        "maxLength": 255,
+        "description": (
+            "Google's id for the place (such as ChIJ...), so that its map link opens exactly "
+            "that place. Only one you looked up, never a guess; empty text removes it"
+        ),
+    },
     "been": {
         "type": "boolean",
         "description": "false for somewhere the user was told about and hasn't been. Default true",

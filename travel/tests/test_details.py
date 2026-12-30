@@ -118,6 +118,20 @@ class BookingTests(Base):
         self.assertEqual(facts["Stay"][0]["url"], self.url("stay_detail", self.stay.code))
         self.assertEqual(data["edit"], self.url("booking_edit", b.code))
 
+    def test_a_venue_opens_in_maps_with_the_town_it_is_in(self):
+        def link(user, b):
+            data = self.see(user, self.url("booking_detail", b.code))
+            return next(f["url"] for f in data["facts"] if f["label"] == "Where")
+
+        search = "https://www.google.com/maps/search/?api=1&query="
+        table = {"kind": "restaurant", "origin": "", "stay": self.stay.pk}
+        b = self.booking(**table, destination="Casa Inventada")
+        self.assertEqual(link(self.ana, b), f"{search}Casa%20Inventada%2C%20Porto%2C%20Portugal")
+        b = self.booking(
+            **table, reference="OTHER-1", destination="Casa Inventada, Porto, Portugal"
+        )
+        self.assertEqual(link(self.ana, b), f"{search}Casa%20Inventada%2C%20Porto%2C%20Portugal")
+
     def test_empty_fields_are_left_out(self):
         b = self.booking(phone="", notes="", ends_at="", cost="", currency="", reference="")
         facts = self.facts(self.see(self.ana, self.url("booking_detail", b.code)))
@@ -313,6 +327,17 @@ class EventTests(Base):
             notes=NOTE,
         )
         self.link = self.url("event_detail", self.event.code)
+
+    def test_its_place_opens_in_maps_by_name(self):
+        self.event.place = make_place("Azulejo Hall", 41.15, -8.61, "PT")
+        self.event.place.city = "Porto"
+        self.event.place.save()
+        self.event.save()
+        facts = self.see(self.ana, self.link)["facts"]
+        self.assertEqual(
+            next(f["url"] for f in facts if f["label"] == "Where").split("query=")[1],
+            "Azulejo%20Hall%2C%20Porto%2C%20Portugal",
+        )
 
     def test_each_level_sees_what_it_sees_elsewhere(self):
         self.assertIn(NOTE, pages.text(self.see(self.ana, self.link)))

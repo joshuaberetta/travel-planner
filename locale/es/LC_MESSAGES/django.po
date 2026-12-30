@@ -8170,6 +8170,10 @@ msgstr "Es demasiado largo. No pases de 2000 caracteres."
 msgid "That is your own account."
 msgstr "Esa es tu propia cuenta."
 
+#: travel/tips.py
+msgid "That isn't a Google place id."
+msgstr "Eso no es un identificador de lugar de Google."
+
 #: travel/history.py travel/tips.py
 msgid "That isn't a country or territory we know."
 msgstr "No conocemos ningún país o territorio con ese nombre."

@@ -134,6 +134,8 @@ class Tip(models.Model):
     # Where the pin goes on a map. Without it the place is only listed.
     lat = models.FloatField(null=True, blank=True)
     lng = models.FloatField(null=True, blank=True)
+    # Google's own id for the place, so that "Open in maps" opens exactly it.
+    google_place_id = models.CharField(max_length=255, blank=True, default="", db_default="")
     been = models.BooleanField(default=True)
     recommended_by = models.CharField(max_length=120, blank=True)
     private_note = models.TextField(max_length=1000, blank=True)

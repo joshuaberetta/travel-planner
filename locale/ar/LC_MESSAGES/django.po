@@ -8314,6 +8314,10 @@ msgstr "هذا طويل جدًا. اجعله أقل من 2000 حرف."
 msgid "That is your own account."
 msgstr "هذا حسابك أنت."
 
+#: travel/tips.py
+msgid "That isn't a Google place id."
+msgstr "هذا ليس معرّف مكان من Google."
+
 #: travel/history.py travel/tips.py
 msgid "That isn't a country or territory we know."
 msgstr "هذا ليس بلدًا أو إقليمًا نعرفه."

@@ -32,9 +32,21 @@ def fact(label, value, kind: str = "text", **more) -> dict | None:
     return {"label": str(label), "kind": kind, "value": value, **more} if value else None
 
 
-def where(label, value: str) -> dict | None:
-    """An address, opening in maps."""
-    return fact(label, value, "map", url=maps_search(value) if value else "")
+def where(label, value: str, town=None) -> dict | None:
+    """An address, opening in maps. `town`: a place in the town it is in, said
+    to maps as well where the address leaves the town out."""
+    asked = [value]
+    for part in (town.city, countries.name(town.country)) if town else ():
+        if part and part.lower() not in ", ".join(asked).lower():
+            asked.append(part)
+    return fact(label, value, "map", url=maps_search(", ".join(asked)) if value else "")
+
+
+def at(place) -> dict | None:
+    """One of our places, opening in maps by its name."""
+    if place is None:
+        return None
+    return where(_("Where"), str(place)) | {"url": where("", place.name, place)["url"]}
 
 
 def links(label, items) -> dict | None:
@@ -116,13 +128,13 @@ def _booking_times(b) -> list:
     ]
 
 
-def _booking_places(b) -> list:
+def _booking_places(b, town) -> list:
     if b.kind in (*Booking.TRANSPORT, Booking.Kind.CAR):
         return [
             where(pgettext("place", "From"), b.origin),
             where(pgettext("place", "To"), b.destination),
         ]
-    return [where(_("Where"), b.destination or b.origin)]
+    return [where(_("Where"), b.destination or b.origin, town)]
 
 
 def booking(b, user, sight: str) -> dict:
@@ -136,7 +148,8 @@ def booking(b, user, sight: str) -> dict:
     facts = [
         *_booking_times(b),
         fact(_("Reference"), b.reference, "copy"),
-        *_booking_places(b),
+        # A member of the group trip may not see the stay it is in.
+        *_booking_places(b, b.stay.place if b.stay_id and not member else None),
         fact(
             _("Legs"),
             [f"{leg['route']} · {leg['when']}".strip(" ·") for leg in row["legs"]],
@@ -262,7 +275,7 @@ def event(e, user, level: Level) -> dict:
         e.title,
         [
             fact(_("When"), dates(e)),
-            where(_("Where"), str(place) if place else ""),
+            at(place),
             fact(_("Who"), e.person.name),
             fact(_("Website"), e.link, "out"),
             fact(_("Notes"), e.notes, "prose") if level >= Level.FULL else None,
@@ -596,7 +609,7 @@ def group_stop(trip, s, user) -> dict:
         s.place.city or s.place.name,
         [
             fact(_("When"), group.stop_dates(s)),
-            where(_("Where"), str(s.place)),
+            at(s.place),
             fact(_("Going"), names),
             fact(_("Notes"), s.notes, "prose"),
             fact(_("Added by"), notify.display_name(s.added_by) if s.added_by_id else ""),
