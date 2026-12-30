@@ -285,14 +285,14 @@ export default function MapPage({ feed, bases = [] }: { feed: PlansFeed; bases?:
       <h1 className="sr">{t("Map")}</h1>
       <FilterBar plans={plans} hidden={hidden} shown={countStays(shown.stays)} total={total} />
       <div className={`mapview${listOpen && stays.length ? " with-list" : ""}${day !== null ? " scrubbing" : ""}${deciding && option ? " deciding" : ""}`}>
-        <WorldMap ref={map} pins={pins} arcs={arcs} movers={movers} countries={[...stays.map((s) => s.place.country), ...(option?.stops.map((s) => s.place.country) ?? [])]} inset={inset ?? undefined} hold={inset === null}
+        <WorldMap full ref={map} pins={pins} arcs={arcs} movers={movers} countries={[...stays.map((s) => s.place.country), ...(option?.stops.map((s) => s.place.country) ?? [])]} inset={inset ?? undefined} hold={inset === null}
           selected={current ? placeKey(current) : null} onSelect={selectPin} label={t("Map of stays")}>
           <div className="map-controls">
             {bases.length > 0 && (
               <button type="button" aria-pressed={withBases} aria-label={t("Where people are based")} title={t("Where people are based (only you see this)")} onClick={() => setWithBases(!withBases)}><Icon name="home" /></button>
             )}
-            <button type="button" aria-label={t("Zoom in")} title={t("Zoom in")} onClick={() => map.current?.zoomBy(1.8)}><Icon name="plus" /></button>
-            <button type="button" aria-label={t("Zoom out")} title={t("Zoom out")} onClick={() => map.current?.zoomBy(1 / 1.8)}><Icon name="minus" /></button>
+            <button type="button" aria-label={t("Zoom in")} title={t("Zoom in")} onClick={() => map.current?.zoomBy(2)}><Icon name="plus" /></button>
+            <button type="button" aria-label={t("Zoom out")} title={t("Zoom out")} onClick={() => map.current?.zoomBy(1 / 2)}><Icon name="minus" /></button>
             <button type="button" aria-label={t("Show all stays")} title={t("Show all stays")} onClick={() => { select(null); map.current?.fit(true); }}><Icon name="fit" /></button>
           </div>
           {deciding && option && (

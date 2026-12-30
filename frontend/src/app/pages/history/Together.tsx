@@ -81,7 +81,7 @@ export default function Together({ places, people, names, urls }: Props) {
         people={people.map((p) => ({ key: p.key, name: p.name, colour: p.colour, count: p.places }))} />
 
       <div className="social-top">
-        <WorldMap ref={map} key={who ?? "all"} className="social-map" pins={pins} countries={shown.map((p) => p.country)} selected={picked}
+        <WorldMap ref={map} key={who ?? "all"} className="social-map" group pins={pins} countries={shown.map((p) => p.country)} selected={picked}
           onSelect={setPicked} label={t("World map of the places you've been with other people")} />
         <div className="card social-side">
           {place ? (

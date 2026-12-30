@@ -324,7 +324,7 @@ def stay_page(stay, user) -> dict:
         "map": {
             "lat": place["lat"],
             "lng": place["lng"],
-            "zoom": 5 if details else 3.5,
+            "zoom": 1000 if details else 3.5,  # the town, or only the part of the world
             "label": stay.place.name if details else label,
             "country": stay.place.country,
         },

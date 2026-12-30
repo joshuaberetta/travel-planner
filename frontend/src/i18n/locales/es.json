@@ -1537,6 +1537,7 @@
  "Show earlier messages": "Mostrar mensajes anteriores",
  "Show earlier stays": "Mostrar estancias anteriores",
  "Show everyone": "Mostrar a todos",
+ "Show everything": "Mostrar todo",
  "Show it for": "Mostrarla durante",
  "Show on timeline": "Ver en la cronología",
  "Show only": "Mostrar solo",
@@ -1732,6 +1733,7 @@
  "The research agent, weekly: entry rules, advisories and place briefs for your trips, with sources": "El agente de investigación, cada semana: normas de entrada, avisos y fichas de lugares para tus viajes, con fuentes",
  "The rest won't come back": "El resto no volverá",
  "The search didn't answer. Try again in a moment.": "La búsqueda no respondió. Inténtalo de nuevo en un momento.",
+ "The streets couldn't be loaded.": "No se pudieron cargar las calles.",
  "The trips you'd like to make someday, before there are any dates. See where each could fit among <a>your plans</a>, open one to friends to find out who'd join, and turn it into a trip when it firms up.": "Los viajes que te gustaría hacer algún día, antes de que tengan fechas. Mira dónde podría encajar cada uno entre <a>tus planes</a>, abre alguno a tus amistades para saber quién se apunta y conviértelo en viaje cuando se concrete.",
  "The year, month by month": "El año, mes a mes",
  "Their account": "Su cuenta",
@@ -1868,6 +1870,7 @@
  "Use these dates": "Usar estas fechas",
  "Use these months": "Usar estos meses",
  "Use this order": "Usar este orden",
+ "Use two fingers to move the map": "Usa dos dedos para mover el mapa",
  "Used this month: {percent}% of your plan's research.": "Usado este mes: {percent} % de la búsqueda de tu plan.",
  "Username or email": "Nombre de usuario o correo",
  "Vagemo drafts the trip": "Vagemo prepara un borrador del viaje",
@@ -2682,6 +2685,7 @@
   "one": "{n} lugar",
   "other": "{n} lugares"
  },
+ "{n} places close together: {names}": "{n} lugares muy cerca unos de otros: {names}",
  "{n} receipts": {
   "many": "{n} recibos",
   "one": "{n} recibo",

@@ -2,6 +2,7 @@ from django.urls import path, register_converter
 from django.views.generic import TemplateView
 
 from . import (
+    map_tiles,
     urls_bucket,
     urls_decide,
     urls_group,
@@ -103,6 +104,12 @@ urlpatterns = [
     path("events/<code:pk>/edit/", views.event_edit, name="event_edit"),
     path("events/<code:pk>/delete/", views.event_delete, name="event_delete"),
     path("places/search/", views.place_search, name="place_search"),
+    path("map-tiles/planet/latest/<int:z>/<int:x>/<int:y>.pbf", map_tiles.tile, name="map_tile"),
+    path(
+        "map-tiles/fonts/<str:font>/<int:start>-<int:end>.pbf",
+        map_tiles.letters,
+        name="map_letters",
+    ),
     path("profile/", views.profile, name="profile"),
     path("profile/changes/<int:pk>/undo/", views.change_undo, name="change_undo"),
     path("calendar/<str:token>.ics", views.calendar_feed, name="calendar_feed"),

@@ -1582,6 +1582,7 @@
  "Show earlier messages": "عرض الرسائل السابقة",
  "Show earlier stays": "عرض الإقامات الأقدم",
  "Show everyone": "إظهار الجميع",
+ "Show everything": "إظهار الكل",
  "Show it for": "مدة الإظهار",
  "Show on timeline": "عرض على الخط الزمني",
  "Show only": "عرض هذه فقط",
@@ -1792,6 +1793,7 @@
  "The research agent, weekly: entry rules, advisories and place briefs for your trips, with sources": "وكيل البحث، أسبوعيًا: قواعد الدخول وتحذيرات السفر ونبذات الأماكن لرحلاتك، مع المصادر",
  "The rest won't come back": "الباقي لن يعود",
  "The search didn't answer. Try again in a moment.": "لم يستجب البحث. يُرجى المحاولة مرة أخرى بعد قليل.",
+ "The streets couldn't be loaded.": "تعذّر تحميل الشوارع.",
  "The trips you'd like to make someday, before there are any dates. See where each could fit among <a>your plans</a>, open one to friends to find out who'd join, and turn it into a trip when it firms up.": "الرحلات التي تودّ القيام بها يومًا ما، قبل أن تكون لها تواريخ. شاهد أين يمكن أن تندرج كل واحدة ضمن <a>خططك</a>، وافتح إحداها للأصدقاء لتعرف من سينضم، وحوّلها إلى رحلة عندما تتبلور.",
  "The year, month by month": "السنة شهرًا بشهر",
  "Their account": "حسابهم",
@@ -1934,6 +1936,7 @@
  "Use these dates": "استخدام هذه التواريخ",
  "Use these months": "استخدم هذه الأشهر",
  "Use this order": "استخدام هذا الترتيب",
+ "Use two fingers to move the map": "استخدم إصبعين لتحريك الخريطة",
  "Used this month: {percent}% of your plan's research.": "المستخدم هذا الشهر: {percent}% من أبحاث باقتك.",
  "Username or email": "اسم المستخدم أو البريد الإلكتروني",
  "Vagemo drafts the trip": "يُعدّ Vagemo مسودة الرحلة",
@@ -2931,6 +2934,7 @@
   "zero": "لا أماكن",
   "other": "{n} مكان"
  },
+ "{n} places close together: {names}": "{n} أماكن متقاربة: {names}",
  "{n} receipts": {
   "few": "{n} إيصالات",
   "many": "{n} إيصالًا",

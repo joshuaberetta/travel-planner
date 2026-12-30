@@ -408,8 +408,9 @@ one near them (`travel/whereabouts.py`); each person can switch that off.
 
 - No secrets in the repository: `.env` is git-ignored.
 - Frontend libraries are npm dependencies bundled by Vite, so the
-  pages make no third-party requests; from the server there are place search (Photon), daily exchange rates for budget totals
-  and street map tiles (OpenFreeMap, passed on by Caddy under `/map-tiles/`, see `deploy/gate/Caddyfile`)
+  pages make no third-party requests; from the server there are place search (Photon), street
+  map tiles (OpenFreeMap, under `/map-tiles/`: passed on by Caddy, or by
+  `travel/map_tiles.py` where there is no gate) and daily exchange rates for budget totals
   (Frankfurter, ECB reference rates; only a date is sent, and each day is
   fetched once and kept). Set `GEOCODER_USER_AGENT` to include a contact, as
   Photon's fair-use terms ask. With `GEOAPIFY_API_KEY` set, place search uses

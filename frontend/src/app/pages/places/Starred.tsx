@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { CopyField } from "@/components/CopyField";
 import { Icon } from "@/components/Icon";
-import { type Pin, WorldMap } from "@/components/WorldMap";
+import { type Pin, STREETS, WorldMap } from "@/components/WorldMap";
 import { Empty, Out, PageHead, Prose } from "@/components/bits";
 import { Form, PostButton } from "@/lib/router";
 import { list as joined, t, T, tn } from "../../../i18n";
@@ -164,7 +164,7 @@ export default function Starred({ places, lists, kinds, countries, urls }: Props
       )}
 
       {pins.length > 0 && (
-        <WorldMap className="social-map st-map" closest={40} pins={pins} countries={[...new Set(shown.map((p) => p.country))]} selected={picked}
+        <WorldMap className="social-map st-map" closest={STREETS} group pins={pins} countries={[...new Set(shown.map((p) => p.country))]} selected={picked}
           onSelect={(key) => { setPicked(key); if (key) document.getElementById(`place-${key}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }}
           label={t("Map of your starred places")} />
       )}
