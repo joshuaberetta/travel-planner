@@ -153,6 +153,45 @@ def take_back(user_ids) -> None:
     assistant_memory.erase(rows)
 
 
+def unsay(user, url: str, title: str) -> None:
+    """An invitation is withdrawn: what Vee wrote about it goes, read or not,
+    words and all. Other notices in the same message stay."""
+    from . import assistant_memory
+
+    start = url.rstrip("/").rsplit("/", 1)[0] + "/"  # one sent again has a new address
+    rows = AssistantTurn.objects.filter(chat__user=user, notice=True, hidden=False)
+    for turn in rows.filter(notices__kind="people").distinct().select_related("chat"):
+        links = (turn.extras or {}).get("links", [])
+        gone = [
+            row
+            for row in links
+            if row["url"] == url or (row["url"].startswith(start) and row["title"] == title[:200])
+        ]
+        if not gone:
+            continue
+        parts = turn.reply.split("\n\n")
+        notices = list(turn.notices.order_by("pk"))
+        names = {row["title"] for row in gone}
+        about = [
+            i
+            for i, notice in enumerate(notices)
+            if notice.kind == "people"
+            and any(n in part for n in names for part in parts[i : i + 1])
+        ]
+        if len(parts) != len(notices) or not about or len(about) == len(parts):
+            one = AssistantTurn.objects.filter(pk=turn.pk)
+            one.update(hidden=True)
+            assistant_memory.erase(one)
+        else:
+            turn.reply = "\n\n".join(p for i, p in enumerate(parts) if i not in about)
+            turn.extras = {**turn.extras, "links": [row for row in links if row not in gone]}
+            turn.save(update_fields=["reply", "extras"])
+            VeeNotice.objects.filter(pk__in=[notices[i].pk for i in about]).update(turn=None)
+        if turn.chat.messages:
+            left = assistant_memory.plain(turn.chat)
+            AssistantChat.objects.filter(pk=turn.chat_id).update(messages=left)
+
+
 def latest(user) -> dict:
     """The line on Home: the newest message not read yet, or none."""
     turn = unread(user).last()

@@ -7,10 +7,11 @@ from datetime import timedelta
 
 from django.apps import apps
 from django.core import mail
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from travel import access, following, group, now, overlaps
+from travel import access, following, group, now, overlaps, pots, vee
 from travel.models import (
     AssistantChat,
     AssistantTurn,
@@ -21,7 +22,7 @@ from travel.models import (
     FollowLevel,
     Overlap,
 )
-from travel.models_group import Block
+from travel.models_group import Block, TripMember
 
 from .factories import follow, make_group_trip, make_place, make_stay, make_stop, share
 from .pages import props
@@ -256,3 +257,119 @@ class BlockTests(TestCase):
         group.block(self.robin, self.kit)
         share(self.robin, self.kit, "full")
         self.sees_nothing(self.kit, self.robin)
+
+
+@override_settings(MCP_ENABLED=True)
+class OpenInvitationTests(TestCase):
+    """robin asks kit along, to a trip or a pot; one blocks the other before
+    kit has answered."""
+
+    def setUp(self):
+        self.robin, self.kit, self.sam = person("robin"), person("kit"), person("sam")
+        follow(self.kit, self.robin)
+        self.trip = make_group_trip(self.robin, title="Porto in spring")
+        self.pot = pots.create(self.robin, "Flat costs")
+
+    def confirmed(self):
+        from allauth.account.models import EmailAddress
+
+        EmailAddress.objects.create(user=self.kit, email="Kit@example.com", verified=True)
+
+    def ask(self, trip, by_email=False):
+        if by_email:
+            return group.invite_email(self.robin, trip, "kit@example.com")
+        return group.invite_user(self.robin, trip, self.kit)
+
+    def is_gone(self, member, trip):
+        self.assertEqual(list(group.invitations(self.kit)), [])
+        self.assertIsNone(group.find_invitation(self.kit, member.token))
+        for act in (group.accept, group.decline):
+            with self.assertRaises(group.Denied):
+                act(self.kit, member)
+        self.assertIsNone(group.role(self.kit, trip))
+        self.assertNotIn(trip.title, told(self.kit, "list_group_trips"))
+        self.assertNotIn("result", mcp_call(self.kit, "answer_group_invitation", code=trip.code))
+        self.client.force_login(self.kit)
+        self.assertNotIn(trip.title, self.client.get("/trips/").content.decode())
+        url = group.join_url(member)
+        for answer in (self.client.get(url), self.client.post(url)):
+            self.assertEqual(answer.status_code, 404)
+        withdrawn = url.replace(member.token, "x" * len(member.token))
+        said = [self.client.get(u, HTTP_X_PAGE="1").json()["props"] for u in (url, withdrawn)]
+        self.assertEqual(said[0], said[1])
+        self.client.force_login(self.robin)
+        self.assertFalse(group.pending(trip).exists())
+
+    def test_it_is_gone_whoever_blocks(self):
+        self.confirmed()
+        for a, b in ((self.robin, self.kit), (self.kit, self.robin)):
+            for trip in (self.trip, self.pot):
+                for by_email in (False, True):
+                    with self.subTest(blocker=a.username, trip=trip.title, by_email=by_email):
+                        Block.objects.all().delete()
+                        Follow.objects.all().delete()
+                        cache.clear()  # the day's limit on emails to one address
+                        follow(self.kit, self.robin)
+                        member = self.ask(trip, by_email)
+                        self.assertEqual(list(group.invitations(self.kit)), [member])
+                        group.block(a, b)
+                        self.assertFalse(TripMember.objects.filter(pk=member.pk).exists())
+                        self.is_gone(member, trip)
+
+    def test_one_left_open_or_passed_on_as_a_link_is_no_use(self):
+        for a, b in ((self.robin, self.kit), (self.kit, self.robin)):
+            Block.objects.all().delete()
+            for member in (
+                TripMember.objects.create(trip=self.trip, status="invited", invited_by=self.robin),
+                # Asked by someone else on it: it is still robin's trip.
+                TripMember.objects.create(trip=self.trip, status="invited", invited_by=self.sam),
+            ):
+                with self.subTest(blocker=a.username, by=member.invited_by.username):
+                    self.assertIsNotNone(group.find_invitation(self.kit, member.token))
+                    Block.objects.get_or_create(blocker=a, blocked=b)
+                    self.assertIsNone(group.find_invitation(self.kit, member.token))
+                    with self.assertRaises(group.Denied):
+                        group.accept(self.kit, member)
+                    # For anyone else the link works as before.
+                    self.assertIsNotNone(group.find_invitation(self.sam, member.token))
+                    Block.objects.all().delete()
+
+    def test_who_had_joined_stays_and_so_do_other_invitations(self):
+        group.accept(self.kit, self.ask(self.trip))
+        follow(self.sam, self.robin)
+        other = group.invite_user(self.robin, self.trip, self.sam)
+        theirs = make_group_trip(self.sam, title="Lakes")
+        follow(self.kit, self.sam)
+        third = group.invite_user(self.sam, theirs, self.kit)
+        group.block(self.robin, self.kit)
+        for user in (self.robin, self.kit):
+            self.assertTrue(group.can_view(user, type(self.trip).objects.get(pk=self.trip.pk)))
+        self.assertEqual(list(group.invitations(self.sam)), [other])
+        self.assertEqual(list(group.invitations(self.kit)), [third])
+
+    def test_an_old_pair(self):
+        self.confirmed()
+        members = [self.ask(self.trip), self.ask(self.pot, by_email=True)]
+        joined = TripMember.objects.filter(status="joined").count()
+        chat = AssistantChat.objects.create(user=self.kit)
+        links = [vee.link("Porto in spring", f"/join/{members[0].token}/")]
+        turn = AssistantTurn.objects.create(
+            chat=chat, reply="robin asks.", status="done", notice=True, extras={"links": links}
+        )
+        said = [{"role": "user", "content": "Hi"}, {"role": "assistant", "content": "Hello"}]
+        about = [
+            dict(role=r, content=c)
+            for r, c in zip(("user", "assistant"), vee.for_model(turn), strict=True)
+        ]
+        AssistantChat.objects.filter(pk=chat.pk).update(messages=about + said)
+        Follow.objects.all().delete()  # as they were left before 0111
+        Block.objects.create(blocker=self.robin, blocked=self.kit)
+        AssistantChat.objects.filter(pk=chat.pk).update(messages=about + said)
+        old = importlib.import_module("travel.migrations.0119_withdraw_blocked_invitations")
+        old.withdraw(apps, None)
+        old.withdraw(apps, None)
+        self.assertFalse(TripMember.objects.filter(status="invited").exists())
+        self.assertEqual(TripMember.objects.filter(status="joined").count(), joined)
+        turn.refresh_from_db()
+        chat.refresh_from_db()
+        self.assertEqual((turn.hidden, turn.reply, chat.messages), (True, "", said))

@@ -309,7 +309,8 @@ def _block_person(user, arguments: dict, channel: str = "mcp") -> dict:
     would = (
         f"Block {name}: they stop seeing the user's plans and the user stops seeing theirs. "
         "The user won't see what they write on any trip, and they can't follow or invite the "
-        "user. They aren't told."
+        "user. Invitations to a group trip or pot still open between them are withdrawn. They "
+        "aren't told."
     )
     if group.together(user, other):
         would += (
@@ -727,10 +728,11 @@ TOOLS = [
             "Block someone who follows the user, asked to, or whom the user follows "
             "(follow_id from list_follows). The follows between them end both ways, "
             "neither sees the other's plans, the user no longer sees what they write on "
-            "any trip, and they can't follow or invite the user. They aren't told. What is "
-            "on a trip they share is still seen by everyone there. Only when the user asks; "
-            "tell them this first (dry_run says it). With unblock and the username from "
-            "list_follows it is undone; no follow comes back."
+            "any trip, and they can't follow or invite the user. Invitations to a group trip or "
+            "pot still open between them are withdrawn. They aren't told. What is on a trip "
+            "they share is still seen by everyone there. Only when the user asks; tell them "
+            "this first (dry_run says it). With unblock and the username from list_follows it "
+            "is undone; no follow comes back."
         ),
         input_schema=_schema(
             {
