@@ -6,3 +6,46 @@
 .fw-acts .link { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .fw-turn .icon { transform: rotate(-90deg); }
 .fw-turn.down .icon { transform: rotate(90deg); }
+
+/* The kinds of account, in the order they are stacked. Debt is a quiet, hatched
+   grey: it is told apart by hanging below the line, not by its colour. */
+:root { --fw-invested: #4c8a3c; --fw-locked: #9a4f86; --fw-cash: #b3760a; --fw-owed: #2f74b8; --fw-debt: var(--muted); }
+:root[data-theme="sepia"] { --fw-invested: #467f37; --fw-locked: #9a4f86; --fw-cash: #a86c06; --fw-owed: #2c6cab; }
+:root[data-theme="dark"] { --fw-invested: #5fa04c; --fw-locked: #b773a6; --fw-cash: #b98420; --fw-owed: #4d8fd1; }
+.fw-now p { margin: 0 0 .4rem; }
+.fw-now .fw-big { font: 700 clamp(1.7rem, 8vw, 2.4rem)/1.15 var(--type); color: var(--ink); font-variant-numeric: tabular-nums; }
+.fw-big small { font-size: 1rem; color: var(--muted); }
+.fw-split { display: flex; flex-wrap: wrap; gap: .6rem 1.6rem; margin: .8rem 0 0; padding-top: .8rem; border-top: 1px solid var(--line); }
+.fw-split div { margin: 0; } .fw-split dt { font-size: .85rem; color: var(--muted); }
+.fw-split dd { margin: 0; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.fw .fw-chart { margin: 1.2rem 0; }
+.fw-chart .columns-ticks { height: 14rem; }
+.fw-plot { position: relative; height: 14rem; touch-action: pan-y; }
+.fw-plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.fw-plot .fw-zero { border-top: 1px solid var(--muted); }
+.fw-col { position: absolute; inset-block: 0; translate: -50% 0; pointer-events: none; }
+[dir="rtl"] .fw-col { translate: 50% 0; }
+.fw-side { position: absolute; inset-inline: 0; display: flex; flex-direction: column; gap: 1px; }
+.fw-side.up { flex-direction: column-reverse; }
+.fw-part { flex: none; min-height: 1px; background: var(--k); }
+.fw-side.up .fw-part:last-child { border-radius: 3px 3px 0 0; } .fw-side:not(.up) .fw-part:last-child { border-radius: 0 0 3px 3px; }
+.fw-part.fw-debt, .chart-key.fw-debt { background: repeating-linear-gradient(45deg, var(--k) 0 2px, transparent 2px 4px); outline: 1px solid var(--k); outline-offset: -1px; }
+.fw-total { position: absolute; inset-inline: -3px; height: 2px; margin-bottom: -1px; background: var(--ink); box-shadow: 0 0 0 1px var(--card); }
+.fw-total-key { width: .9rem; height: 2px; background: var(--ink); }
+.fw-col.on .fw-part { filter: brightness(1.15); }
+.fw-names { grid-column: 2; position: relative; height: 1.2rem; margin-top: .3rem; font-size: .75rem; color: var(--muted); }
+.fw-names span { position: absolute; translate: -50% 0; white-space: nowrap; } [dir="rtl"] .fw-names span { translate: 50% 0; }
+.fw-names .start { inset-inline-start: 0; translate: 0 0 !important; } .fw-names .end { inset-inline-end: 0; translate: 0 0 !important; }
+.fw-table :is(td, th):not(:first-child) { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fw-table small { display: block; overflow-wrap: anywhere; }
+.fw-line { border: 0; border-bottom: 1px solid var(--line); margin: 0; padding: .8rem 0; min-width: 0; display: grid; gap: .3rem; justify-items: start; }
+.fw-line > * { margin: 0; }
+.fw-amount { display: flex; align-items: center; gap: .5rem; width: 100%; max-width: 18rem; }
+.fw-amount input { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+.fw-value { display: grid; gap: .3rem; } .fw-small { font-size: .85rem; }
+.fw-wrong { display: block; } .fw-line.wrong input { border-color: var(--danger); }
+.fw-since { font-style: italic; }
+@media (forced-colors: active) { .fw-part, .fw-total, .chart-key { forced-color-adjust: none; } }
+.fw-help { display: block; margin-top: .3rem; }
+.fw-table td:first-child a { white-space: nowrap; }
+@media (max-width: 480px) { .fw .table-wrap .fw-table { display: table; font-size: .85rem; } .fw .table-wrap .fw-table :is(td, th) { padding-inline: .4rem; } }

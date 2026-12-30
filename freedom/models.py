@@ -4,7 +4,7 @@ from django.utils.translation import gettext_lazy as _l
 
 from travel.codes import CodeMixin
 
-from .seal import SealedText
+from .seal import SealedAmount, SealedText
 
 
 class KeyMark(models.Model):
@@ -43,3 +43,54 @@ class Holding(CodeMixin, models.Model):
 
     def __str__(self):
         return self.code  # never the name: this is what ends up in logs and error reports
+
+
+class Check(CodeMixin, models.Model):
+    """One look at everything on one day. Its total is worked out from its
+    values when it is read, never stored."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, related_name="+")
+    code = models.CharField(max_length=12, unique=True, editable=False)
+    date = models.DateField()
+    currency = models.CharField(max_length=3)  # the main one of the time
+    # Put in since the check before, less what was taken out. Empty: not said.
+    new_money = SealedAmount(null=True, blank=True)
+    note = SealedText(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["date"]
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "date"], name="one_check_a_day"),
+        ]
+
+    def __str__(self):
+        return self.code
+
+
+class CheckValue(models.Model):
+    """What one account was worth that day. A debt is written as it is owed,
+    without a minus. `value` is kept in the check's currency as it was then:
+    a rate that changes later changes nothing here."""
+
+    class Source(models.TextChoices):
+        SAME = "same", "The same currency"
+        DAY = "day", "The rate of that day"
+        NEAR = "near", "The nearest earlier rate"
+        TYPED = "typed", "Typed by the user"
+
+    check_of = models.ForeignKey(Check, models.CASCADE, related_name="values")
+    holding = models.ForeignKey(Holding, models.CASCADE, related_name="values")
+    amount = SealedAmount()
+    value = SealedAmount()
+    rate = models.DecimalField(max_digits=24, decimal_places=10, null=True, blank=True)
+    rate_source = models.CharField(max_length=10, choices=Source.choices)
+
+    class Meta:
+        ordering = ["holding__position", "holding_id"]
+        constraints = [
+            models.UniqueConstraint(fields=["check_of", "holding"], name="one_value_an_account"),
+        ]
+
+    def __str__(self):
+        return f"{self.check_of_id}/{self.holding_id}"

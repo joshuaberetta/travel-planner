@@ -10,17 +10,19 @@ from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext as _
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from travel import assets, plug
 from travel.currencies import CURRENCIES
 from travel.dates import write
+from travel.language import amount_box
 from travel.pages import render_page
 from travel.services import ServiceError
 
-from . import seal, worth
-from .models import Holding
+from . import checks, seal, worth
+from .models import Check, CheckValue, Holding
 
 SCRIPT = "src/freedom/index.tsx"
 
@@ -38,6 +40,8 @@ def private(view):
     def inner(request, *args, **kwargs):
         if "freedom" not in {p.key for p in plug.open_to(request.user)}:
             raise Http404
+        # An error is emailed to whoever runs the site, with what was posted. Not this.
+        request.sensitive_post_parameters = "__ALL__"
         if seal.key_fits():
             response = view(request, *args, **kwargs)
         else:
@@ -62,20 +66,149 @@ def _row(h: Holding) -> dict:
     }
 
 
+def _state(s: checks.State) -> dict:
+    """One check, for the figures, the chart and the table. Numbers, not text:
+    the page writes them as the reader does."""
+    number = lambda n: None if n is None else float(n)  # noqa: E731
+    return {
+        "url": reverse("freedom:check_edit", args=[s.check.code]),
+        "date": s.check.date.isoformat(),
+        "label": write(s.check.date, "j M Y"),
+        "total": number(s.total),
+        "kinds": {k: number(v) for k, v in s.by_kind.items()},
+        "free": number(s.free),
+        "change": number(s.change),
+        "new_money": number(s.new_money),
+        "market": number(s.market),
+        "note": s.check.note or "",
+    }
+
+
 @private
 @require_GET
 def worth_page(request):
+    history = checks.history(request.user)
+    every = Check.objects.filter(owner=request.user).count()
     return page(
         request,
         "Worth",
         {
-            "holdings": [_row(h) for h in worth.holdings(request.user)],
+            "holdings": [{**_row(h), "used": worth.used(h)} for h in worth.holdings(request.user)],
             "kinds": [[value, str(label)] for value, label in Holding.Kind.choices],
             "currencies": sorted(CURRENCIES),
             "home": request.user.profile.home_currency,
             "account_url": reverse("freedom:account"),
+            "check_url": reverse("freedom:check"),
+            "currency": history[-1].currency if history else request.user.profile.home_currency,
+            "checks": [_state(s) for s in history],
+            # Those in another main currency, of a day with no rate.
+            "not_shown": every - len(history),
         },
         _("Net worth"),
+    )
+
+
+@private
+@require_http_methods(["GET", "POST"])
+def check(request, code=""):
+    """Add a check, change one or delete it. What is wrong is shown on the form
+    itself, with everything typed still there."""
+    user, post = request.user, request.POST
+    found = None
+    if code:
+        found = Check.objects.filter(owner=user, code=code).first()
+        if found is None:
+            raise Http404
+    wrong: dict = {}
+    if request.method == "POST":
+        if post.get("do") == "remove" and found:
+            checks.remove(user, code)
+            messages.success(request, _("Check deleted."))
+            return redirect("freedom:worth")
+        given = {
+            h.code: checks.Given(
+                post.get(f"amount-{h.code}"),
+                post.get(f"value-{h.code}"),
+                f"out-{h.code}" in post,
+            )
+            for h in worth.holdings(user)
+            if f"amount-{h.code}" in post
+        }
+        try:
+            checks.save(
+                user, post.get("date"), given, post.get("new_money", ""), post.get("note", ""), code
+            )
+        except checks.Problems as exc:
+            wrong = {**exc.by_line, "": str(exc)}
+        except ServiceError as exc:
+            wrong = {"": str(exc)}
+        else:
+            messages.success(request, _("Saved."))
+            return redirect("freedom:worth")
+    currency = found.currency if found else user.profile.home_currency
+    held = {v.holding_id: v for v in found.values.all()} if found else {}
+    last = {} if found else checks.last_amounts(user)
+    lines = []
+    for h in worth.holdings(user):
+        if h.closed and h.pk not in held:
+            continue
+        old, value, since = held.get(h.pk), "", ""
+        amount = old.amount if old else None
+        if old and old.rate_source == CheckValue.Source.TYPED:
+            value = amount_box(old.value, currency)
+        if h.pk in last:
+            amount, since = last[h.pk][0], write(last[h.pk][1], "j M Y")
+        shown = {
+            "amount": amount_box(amount, h.currency),
+            "value": value,
+            "out": bool(found and old is None),
+        }
+        if request.method == "POST":
+            shown = {
+                "amount": post.get(f"amount-{h.code}", ""),
+                "value": post.get(f"value-{h.code}", ""),
+                "out": f"out-{h.code}" in post,
+            }
+            # Still last month's, unless it was changed before sending.
+            if h.pk not in last or shown["amount"] != amount_box(amount, h.currency):
+                since = ""
+        offer = None
+        if h.kind == Holding.Kind.OWED and not found:
+            offer = checks.lent(user, h.currency)
+        lines.append(
+            {
+                **_row(h),
+                **shown,
+                "since": since,
+                "error": wrong.get(h.code, ""),
+                "lent": amount_box(offer, h.currency),
+            }
+        )
+    typed = request.method == "POST"
+    title = _("Change this check") if found else _("This month's check")
+    return page(
+        request,
+        "Check",
+        {
+            "title": title,
+            "back": reverse("freedom:worth"),
+            "currency": currency,
+            "today": timezone.localdate().isoformat(),
+            "date": post.get("date", "")
+            if typed
+            else (found.date if found else timezone.localdate()).isoformat(),
+            "new_money": post.get("new_money", "")
+            if typed
+            else amount_box(found.new_money if found else None, currency),
+            "note": post.get("note", "") if typed else (found.note or "" if found else ""),
+            "first": not Check.objects.filter(owner=user).exists(),
+            "lines": lines,
+            "error": wrong.get("", ""),
+            "new_money_error": wrong.get("new_money", ""),
+            "is_new": found is None,
+        },
+        title,
+        422 if wrong else 200,
     )
 
 

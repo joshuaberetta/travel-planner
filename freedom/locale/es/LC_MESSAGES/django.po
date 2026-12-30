@@ -14,6 +14,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
+#: freedom/worth.py
+msgid "A debt can't become something else once it has totals. Add a new account."
+msgstr "Una deuda no puede pasar a ser otra cosa cuando ya tiene totales. Añade una cuenta nueva."
+
 #: freedom/views.py
 msgid "Account closed."
 msgstr "Cuenta cerrada."
@@ -30,6 +34,14 @@ msgstr "Cuenta quitada."
 msgid "Cash"
 msgstr "Efectivo"
 
+#: freedom/views.py
+msgid "Change this check"
+msgstr "Cambiar este registro"
+
+#: freedom/views.py
+msgid "Check deleted."
+msgstr "Registro eliminado."
+
 #: freedom/worth.py
 msgid "Choose a currency from the list."
 msgstr "Elige una moneda de la lista."
@@ -38,17 +50,37 @@ msgstr "Elige una moneda de la lista."
 msgid "Choose a kind from the list."
 msgstr "Elige un tipo de la lista."
 
+#: freedom/checks.py
+msgid "Choose the day of this check."
+msgstr "Elige el día de este registro."
+
 #: freedom/models.py
 msgid "Debt"
 msgstr "Deuda"
+
+#: freedom/checks.py
+msgid "Give its total, or leave it out of this check."
+msgstr "Indica su total o déjala fuera de este registro."
 
 #: freedom/worth.py
 msgid "Give the account a name."
 msgstr "Ponle un nombre a la cuenta."
 
+#: freedom/checks.py
+msgid "Give the total of at least one account."
+msgstr "Indica el total de al menos una cuenta."
+
 #: freedom/models.py
 msgid "Invested"
 msgstr "Invertido"
+
+#: freedom/worth.py
+msgid "It is in earlier checks. Close it instead: they stay as they are."
+msgstr "Está en registros anteriores. Mejor ciérrala: seguirán como están."
+
+#: freedom/worth.py
+msgid "Its earlier totals are in its present currency. Close it and add a new one."
+msgstr "Sus totales anteriores están en su moneda actual. Ciérrala y añade una nueva."
 
 #: freedom/models.py
 msgid "Locked away"
@@ -58,9 +90,13 @@ msgstr "Bloqueado"
 msgid "Net worth"
 msgstr "Patrimonio neto"
 
-#: freedom/worth.py
+#: freedom/checks.py freedom/worth.py
 msgid "No account of yours with that code."
 msgstr "Ninguna cuenta tuya tiene ese código."
+
+#: freedom/checks.py
+msgid "No check of yours with that code."
+msgstr "Ningún registro tuyo tiene ese código."
 
 #: freedom/models.py
 msgid "Owed to me"
@@ -74,13 +110,46 @@ msgstr "Guardado."
 msgid "See and change your net worth and freedom goal"
 msgstr "Ver y cambiar tu patrimonio neto y tu objetivo de libertad financiera"
 
+#: freedom/checks.py
+msgid "Some lines need a look. Nothing was saved."
+msgstr "Hay líneas que revisar. No se ha guardado nada."
+
+#: freedom/checks.py
+msgid "That day hasn't come yet."
+msgstr "Ese día aún no ha llegado."
+
 #: freedom/worth.py
 msgid "That is as many accounts as fit."
 msgstr "No caben más cuentas."
 
+#: freedom/checks.py
+msgid "That is as many checks as fit."
+msgstr "No caben más registros."
+
+#: freedom/checks.py
+msgid "There is a check for that day already. Change that one instead."
+msgstr "Ya hay un registro de ese día. Cambia ese."
+
+#: freedom/checks.py
+#, python-format
+msgid "There is no rate for that day. Type its value in %(currency)s."
+msgstr "No hay tipo de cambio de ese día. Escribe su valor en %(currency)s."
+
+#: freedom/views.py
+msgid "This month's check"
+msgstr "El registro de este mes"
+
+#: freedom/checks.py
+msgid "Write an amount, such as 250."
+msgstr "Escribe un importe, por ejemplo 250."
+
 #: freedom/worth.py
 msgid "Write the day as year-month-day, such as 2026-03-14."
 msgstr "Escribe el día como año-mes-día, por ejemplo 2026-03-14."
+
+#: freedom/checks.py
+msgid "Write what is owed, without a minus. It is taken off for you."
+msgstr "Escribe lo que debes, sin signo menos. Se resta solo."
 
 #: freedom/worth.py
 msgid "You have an account by that name already."
