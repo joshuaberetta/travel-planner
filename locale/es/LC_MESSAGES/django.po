@@ -5748,7 +5748,7 @@ msgstr "No es para otros"
 msgid "Not in the pot yet: %(names)s. Everyone on the trip's costs has to be."
 msgstr "Aún no están en el bote: %(names)s. Todas las personas de los gastos del viaje deben estar."
 
-#: travel/assistant_cards.py
+#: travel/assistant.py travel/assistant_cards.py
 msgid "Not now"
 msgstr "Ahora no"
 

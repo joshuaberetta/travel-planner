@@ -75,8 +75,29 @@ WRITES = ("plan_stay", "add_event", "update_item", "delete_item", "prefer_option
 MONEY_WRITES = ("add_booking", "add_expense")
 
 # Tools that give the assistant less than they give someone's own assistant:
-# each question pays for what it reads.
+# each question pays for what it reads. And those that may show others more: told
+# to ask before saving, it asked twice, as assistant_consent asks by itself.
+SHOWING = (
+    " Setting visibility to friends saves nothing the first time. It answers with who would "
+    "see what. Always call it before you say who would see it."
+)
 SHORTER = {
+    "plan_stay": (
+        "Add a stay: the traveller (or one of their contacts, person_id) in a place from "
+        "start to end. Place is plain text ('Tbilisi', 'Hotel X, Lisbon'). New stays are "
+        "private unless visibility is 'friends'. With external_ref (a booking reference), "
+        "calling again updates the same stay. dry_run previews. The answer's warnings list a "
+        "stay this may duplicate or clash with: say so and fix it." + mcp.PLACE_NOTE + SHOWING
+    ),
+    "add_event": (
+        "Add a dated event (a talk, a dinner, a flight), inside one of the traveller's stays "
+        "(stay_id) or on its own. end defaults to start. external_ref and dry_run work as for "
+        "plan_stay." + SHOWING
+    ),
+    "update_item": (
+        "Change some fields of one of the traveller's stays or events; fields you leave out "
+        "stay as they are. The answer lists what changed. dry_run previews." + SHOWING
+    ),
     "list_todo": (
         "What is still to do before their trips: open items with title, due date, urgency "
         "and url, those of the next trip first. all_url is the page with the whole list. "
@@ -164,7 +185,9 @@ which it is.
 `leaves_on` the day they go.
 - Close the loop: say in a few words what is done, never that you will do \
 something later. Each change shows under your answer with a link and an Undo \
-button, so repeat neither.
+button, so repeat neither, and never say where something is shown, such as "above".
+- When you moved something, give its new dates and nothing about the old ones or \
+the days it no longer covers.
 - If what you looked up shows one clear next step, such as a night with no bed or \
 two plans that clash, offer it in one sentence. Otherwise offer nothing.
 - Ask before you delete anything.
@@ -178,6 +201,9 @@ they tell you to; the person who asked reads it in their name.
 wrote first. When the traveller answers one, act on what it is about. "Done" about \
 a to-do ticks it off. You cannot write to them on a date they name: say so and \
 offer to put it on their to-do list with that date.
+- You cannot add to the bucket list yourself. When they ask, say so and offer \
+both: [the bucket list](/someday/) to add it there, and [Ask for ideas](/someday/ask/) \
+to have ideas like it looked up.
 - Never mention your tools, their names or ids: say what you can do in plain words.
 - Never guess a person's gender, in any language: use their name or "they", such \
 as "Ana's stay, their dates". A result says so beside the name.
@@ -596,6 +622,11 @@ CLEARED = (
     "(What some people share with the traveller has changed, so what was said before in "
     "this conversation was removed. If the question depends on it, ask what they mean.)"
 )
+# After a block, whose people aren't told: only that there is nothing to go on.
+NOT_KEPT = (
+    "(What was said before in this conversation is not kept. If the question depends on it, "
+    "ask what they mean, and don't guess why.)"
+)
 DID = {
     Change.Action.CREATE: "added",
     Change.Action.UPDATE: "changed",
@@ -642,6 +673,8 @@ def _content(user, turn):
     blocks = [{"type": "text", "text": note}]
     if turn.chat.cleared:
         blocks.append({"type": "text", "text": CLEARED})
+    elif not turn.chat.messages and assistant_memory.dropped(turn):
+        blocks.append({"type": "text", "text": NOT_KEPT})
     if changed := _changed_since(turn):
         blocks.append({"type": "text", "text": changed})
     if asked := assistant_consent.waiting(turn):
@@ -834,12 +867,17 @@ def _answer(turn: AssistantTurn) -> AssistantTurn:
         # still shows. And only the words are kept: the tools' results can
         # hold what someone hides tomorrow. Nothing, if someone went on to
         # show less while this was written, or the person cleared it all.
-        AssistantChat.objects.filter(pk=chat.pk, cleared=cleared, closed=False).update(
-            messages=assistant_memory.plain(chat),
-            tokens=tokens,
-            cleared=None,
-            updated=timezone.now(),
-        )
+        with transaction.atomic():
+            # Locked first: a block empties the memory without a mark (`cleared`).
+            AssistantChat.objects.select_for_update().get(pk=chat.pk)
+            AssistantChat.objects.filter(pk=chat.pk, cleared=cleared, closed=False).update(
+                messages=assistant_memory.plain(chat),
+                tokens=tokens,
+                cleared=None,
+                updated=timezone.now(),
+            )
+    if not error or turn.asked.strip() == _("Not now"):
+        assistant_consent.settle(turn)
     return turn
 
 

@@ -5884,7 +5884,7 @@ msgstr "ليس للآخرين"
 msgid "Not in the pot yet: %(names)s. Everyone on the trip's costs has to be."
 msgstr "ليسوا في الصندوق بعد: %(names)s. يجب أن يكون فيه كل من في تكاليف الرحلة."
 
-#: travel/assistant_cards.py
+#: travel/assistant.py travel/assistant_cards.py
 msgid "Not now"
 msgstr "ليس الآن"
 

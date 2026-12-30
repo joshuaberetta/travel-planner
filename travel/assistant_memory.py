@@ -37,10 +37,11 @@ APPROVED = Follow.Status.APPROVED
 TOLD = 6  # exchanges a new stretch of the conversation is told of
 
 
-def forget(user_ids) -> None:
+def forget(user_ids, quiet=False) -> None:
     """These people see less than before. Empty the memory of their
-    conversations: the next answer says so (assistant._answer), and one being
-    written now isn't kept either. And work their overlaps out again."""
+    conversations: the next answer says so (assistant._answer) where something
+    was asked before, and one being written now isn't kept either. And work
+    their overlaps out again. `quiet` after a block, which nobody is told of."""
     user_ids = [pk for pk in set(user_ids) if pk]
     if not user_ids:
         return
@@ -49,10 +50,12 @@ def forget(user_ids) -> None:
     spoken = AssistantTurn.objects.filter(
         chat__user__in=user_ids,
         status__in=[AssistantTurn.Status.DONE, AssistantTurn.Status.WORKING],
-    ).values("chat_id")
-    AssistantChat.objects.filter(pk__in=spoken, closed=False).update(
-        messages=[], tokens=0, cleared=timezone.now()
     )
+    chats = AssistantChat.objects.filter(closed=False)
+    chats.filter(pk__in=spoken.values("chat_id")).update(messages=[], tokens=0)
+    if not quiet:
+        asked = spoken.filter(notice=False).values("chat_id")
+        chats.filter(pk__in=asked).update(cleared=timezone.now())
     # For what later stretches are told of this one, and for the search in it.
     AssistantTurn.objects.filter(
         chat__user__in=user_ids,
@@ -100,6 +103,13 @@ def plain(chat) -> list[dict]:
     for turn in sayable(chat.user).filter(chat=chat):
         out += exchange(*vee.for_model(turn)) if turn.notice else exchange(turn.asked, turn.reply)
     return out
+
+
+def dropped(turn) -> bool:
+    """Whether questions before this one, still on the page, are no longer
+    remembered."""
+    before = turn.chat.turns.filter(pk__lt=turn.pk, hidden=False, notice=False)
+    return before.filter(forgotten=True, status=AssistantTurn.Status.DONE).exists()
 
 
 def sayable(user):
@@ -241,7 +251,9 @@ def _follow_saving(sender, instance, **kwargs):
 @receiver(post_delete, sender=Follow)
 def _follow_gone(sender, instance, **kwargs):
     if instance.status == APPROVED:
-        forget([instance.follower_id])
+        pair = (instance.follower_id, instance.followed_id)
+        blocked = Block.objects.filter(blocker__in=pair, blocked__in=pair).exists()
+        forget([instance.follower_id], quiet=blocked)
 
 
 @receiver(pre_save, sender=Profile)
@@ -351,11 +363,11 @@ def _blocked(sender, instance, created, **kwargs):
     if not created:
         return
     blocker, blocked = instance.blocker_id, instance.blocked_id
-    forget([blocker])
+    forget([blocker], quiet=True)
     # The other person isn't told, so only if they really saw something.
     if (
         Follow.objects.filter(follower_id=blocked, followed_id=blocker, status=APPROVED).exists()
         or DecisionShare.objects.filter(user_id=blocked, decision__owner_id=blocker).exists()
         or AdventureInterest.objects.filter(user_id=blocked, adventure__owner_id=blocker).exists()
     ):
-        forget([blocked])
+        forget([blocked], quiet=True)
