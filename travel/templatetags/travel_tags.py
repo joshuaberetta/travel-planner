@@ -28,7 +28,6 @@ def consent_scopes(requested: str) -> dict:
     base = [s for s in (requested or "").split() if s in names and s != "budget"] or ["read"]
     return {
         "base": " ".join(base),
-        "with_budget": " ".join([*base, "budget"]),
         "descriptions": [_(names[s]) for s in base],
         "budget": _(names["budget"]),
     }

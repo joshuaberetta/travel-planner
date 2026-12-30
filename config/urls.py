@@ -2,22 +2,26 @@ from django.contrib import admin
 from django.urls import include, path
 from oauth2_provider import urls as oauth_urls
 
+from travel.mcp_auth import Consent
 from travel.views import client_error, healthz
 from travel.views_mcp import endpoint as mcp_endpoint
 
 # OAuth for the Claude connector: authorize, token, revoke and client
 # registration under /o/, and the discovery documents at the site root,
 # where RFC 8414 and RFC 9728 put them. One namespace, as the toolkit expects.
-_OAUTH_VIEWS = {"authorize", "token", "revoke-token", "dcr-register", "dcr-register-management"}
+_OAUTH_VIEWS = {"token", "revoke-token", "dcr-register", "dcr-register-management"}
 oauth_patterns = [
     *oauth_urls.metadata_urlpatterns,
     path(
         "o/",
         include(
             [
-                p
-                for p in oauth_urls.base_urlpatterns + oauth_urls.dcr_urlpatterns
-                if p.name in _OAUTH_VIEWS
+                path("authorize/", Consent.as_view(), name="authorize"),
+                *(
+                    p
+                    for p in oauth_urls.base_urlpatterns + oauth_urls.dcr_urlpatterns
+                    if p.name in _OAUTH_VIEWS
+                ),
             ]
         ),
     ),
