@@ -8,6 +8,7 @@ day: after they have read the answer. Any other message ends the question.
 """
 
 import json
+import re
 import secrets
 from datetime import timedelta
 
@@ -28,10 +29,6 @@ SEEN = {
 }
 
 
-class _Rollback(Exception):
-    pass
-
-
 def with_argument(schema: dict) -> dict:
     """The tool's input as the assistant sees it: one more field."""
     field = {
@@ -42,6 +39,71 @@ def with_argument(schema: dict) -> dict:
         ),
     }
     return {**schema, "properties": {**schema["properties"], ARGUMENT: field}}
+
+
+# For what is there already. With update_item alone the model looked the stay up
+# and then asked in its own words, before it knew who would see it.
+SHOW = {
+    "name": "show_to_followers",
+    "description": (
+        "Call this at once when the traveller asks to show, share or let others see a stay or "
+        "event that is already in their plans; look its id up first if you don't have it. Never "
+        "ask them anything before you have called it. It saves nothing the first time: it "
+        "answers with who would see what, and you ask with that."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "kind": {"type": "string", "enum": ["stay", "event"]},
+            "id": {"type": "integer"},
+        },
+        "required": ["kind", "id"],
+    },
+}
+SHOW["input_schema"] = with_argument(SHOW["input_schema"])
+
+# A wish to show something to the people who follow them, in the app's languages.
+# Only a net: too wide costs one more look at an answer, too narrow a second question.
+_TO_SHOW = re.compile(
+    r"\b(show\w*|shar(e|ed|es|ing)|see|sees|visible|tell|know"
+    r"|montr\w+|partag\w+|voi[ert]\w*|savoir|sache\w*"
+    r"|muestr\w+|mostr\w+|ense[ñn]\w+|compart\w+|ve[ra]n?|vean|sepan?)\b"
+    r"|أظهر|اظهر|إظهار|اعرض|شارك|مشاركة|يرى|يرو|ترى|مرئي",
+    re.IGNORECASE,
+)
+_TO_WHOM = re.compile(
+    r"\b(follow\w*|friends?|everyone|people|others"
+    r"|abonn\w+|amie?s?|suiv\w+|gens|autres"
+    r"|seguidor\w*|siguen|amig\w+|gente|dem[áa]s)\b"
+    r"|متابع|أصدقا|اصدقا|الآخرين|الناس",
+    re.IGNORECASE,
+)
+REMARK = (
+    "(From the app, not from the traveller, who has not seen your answer: you asked before you "
+    "looked up who would see it. If they want something in their plans shown to others, call "
+    f"{SHOW['name']} for it now and ask once with what it answers. If that is not what they "
+    "asked, or you must know first which one they mean, give your answer again as it was. Don't "
+    "mention this remark.)"
+)
+
+
+class _Rollback(Exception):
+    pass
+
+
+def showing(arguments: dict) -> tuple[str, dict]:
+    """The write behind `show_to_followers`, so that its code works for both."""
+    given = {k: v for k, v in arguments.items() if k in ("kind", "id", ARGUMENT)}
+    return "update_item", {**given, "visibility": Visibility.FRIENDS.value}
+
+
+def unasked(turn: AssistantTurn, reply: str) -> str:
+    """What to say to an answer that asks whether to show something without
+    having looked up who would see it, or "" when it is fine."""
+    asks = reply.rstrip(' \n*_)"”»').endswith(("?", "؟"))
+    if not asks or turn.pending or not _TO_WHOM.search(turn.asked):
+        return ""
+    return REMARK if _TO_SHOW.search(turn.asked) else ""
 
 
 def _target(user, name: str, arguments: dict):
