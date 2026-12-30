@@ -21,7 +21,7 @@ from travel.language import amount_box
 from travel.pages import render_page
 from travel.services import ServiceError
 
-from . import checks, seal, worth
+from . import checks, imports, seal, worth
 from .models import Check, CheckValue, Holding
 
 SCRIPT = "src/freedom/index.tsx"
@@ -103,6 +103,17 @@ def worth_page(request):
             "checks": [_state(s) for s in history],
             # Those in another main currency, of a day with no rate.
             "not_shown": every - len(history),
+            "import_url": reverse("freedom:import"),
+            "imports": [
+                {
+                    "code": x["code"],
+                    "checks": x["checks"],
+                    "made": write(timezone.localdate(x["made"]), "j M Y"),
+                    "first": write(x["first"], "j M Y"),
+                    "last": write(x["last"], "j M Y"),
+                }
+                for x in imports.held(request.user)
+            ],
         },
         _("Net worth"),
     )
@@ -204,6 +215,7 @@ def check(request, code=""):
             "first": not Check.objects.filter(owner=user).exists(),
             "lines": lines,
             "error": wrong.get("", ""),
+            "given_total": amount_box(found.given_total if found else None, currency),
             "new_money_error": wrong.get("new_money", ""),
             "is_new": found is None,
         },
@@ -243,3 +255,107 @@ def account(request):
     except ServiceError as exc:
         messages.error(request, str(exc))
     return redirect("freedom:worth")
+
+
+def _said(request) -> dict[str, dict]:
+    """What the form says of the accounts that are new, by name."""
+    post, out = request.POST, {}
+    for key, name in post.items():
+        if key.startswith("name-") and key[5:].isdigit():
+            kind = post.get(f"kind-{key[5:]}", "")
+            currency = post.get(f"currency-{key[5:]}", "")
+            out[name] = {"skip": True} if kind == "skip" else {"kind": kind, "currency": currency}
+    return out
+
+
+def _guess(sheet: imports.Sheet, name: str) -> dict:
+    """Something to start from for a new account; the page asks about each."""
+    figures = [
+        imports.number(r.value or r.amount or "")
+        for r in sheet.rows
+        if r.account.casefold() == name.casefold()
+    ]
+    below = [f < 0 for f in figures if f]
+    return {"kind": Holding.Kind.DEBT if below and all(below) else Holding.Kind.INVESTED}
+
+
+@private
+@require_http_methods(["GET", "POST"])
+def import_page(request):
+    """Earlier months from a list: paste, look, save. Nothing is kept between
+    the steps; the page sends the whole list along each time."""
+    user, post, do = request.user, request.POST, request.POST.get("do", "look")
+    if request.method == "POST" and do == "undo":
+        try:
+            imports.undo(user, post.get("code", ""))
+            messages.success(request, _("The import was taken out again."))
+        except ServiceError as exc:
+            messages.error(request, str(exc))
+        return redirect("freedom:worth")
+    pasted, own = post.get("text", ""), post.get("figures") == "own"
+    error, found, said = "", None, {}
+    if request.method == "POST":
+        try:
+            sheet, said = imports.parse(pasted, own), _said(request)
+            found = imports.look(user, sheet, said)
+            if found.unknown:
+                said |= {name: _guess(sheet, name) for name in found.unknown}
+                found = imports.look(user, sheet, said)
+            if do == "save":
+                imports.save(user, sheet, said, post.get("token", ""), "accept" in post)
+                messages.success(request, _("Saved."))
+                return redirect("freedom:worth")
+        except ServiceError as exc:
+            error = str(exc)
+    number = lambda n: None if n is None else float(n)  # noqa: E731
+    main = user.profile.home_currency
+    return page(
+        request,
+        "Import",
+        {
+            "back": reverse("freedom:worth"),
+            "text": pasted,
+            "own": own,
+            "currency": main,
+            "error": error,
+            "kinds": [[value, str(label)] for value, label in Holding.Kind.choices],
+            "currencies": sorted(CURRENCIES),
+            "accounts": [
+                {
+                    "name": name,
+                    "kind": "skip" if about.get("skip") else str(about.get("kind") or "invested"),
+                    "currency": about.get("currency") or main,
+                }
+                for name, about in said.items()
+            ],
+            "preview": found
+            and {
+                "token": found.token,
+                "off": len(found.off),
+                "problems": found.problems[:40],
+                "more_problems": max(len(found.problems) - 40, 0),
+                "days": [
+                    {
+                        "date": d.date.isoformat(),
+                        "label": write(d.date, "j M Y"),
+                        "given": number(d.given),
+                        "sum": number(d.sum),
+                        "difference": number(d.difference),
+                        "off": d.off,
+                        "lines": [
+                            {
+                                "name": x.holding.name,
+                                "worth": number(x.worth),
+                                "amount": number(x.amount),
+                                "currency": x.holding.currency,
+                            }
+                            for x in d.lines
+                        ],
+                    }
+                    for d in found.days
+                ],
+            },
+        },
+        _("Add earlier months"),
+        422 if error else 200,
+    )

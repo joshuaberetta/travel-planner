@@ -4,7 +4,7 @@ import { money } from "@/components/CostForm";
 import { CurrencySelect } from "@/components/CurrencySelect";
 import { Icon } from "@/components/Icon";
 import { Form, PostButton } from "@/lib/router";
-import { number, t, T } from "../i18n";
+import { number, t, T, tn } from "../i18n";
 import { Chart } from "./Chart";
 
 interface Holding {
@@ -19,6 +19,7 @@ export interface State {
 }
 interface Props {
   checks: State[]; currency: string; check_url: string; not_shown: number;
+  import_url: string; imports: { code: string; checks: number; made: string; first: string; last: string }[];
   holdings: Holding[]; kinds: [string, string][]; currencies: string[]; home: string; account_url: string;
 }
 
@@ -35,6 +36,7 @@ export default function Worth(p: Props) {
       {p.checks.length > 1 && <Chart checks={p.checks} currency={p.currency} names={Object.fromEntries(p.kinds)} />}
       {now && <History checks={p.checks} />}
       {p.not_shown > 0 && <p className="muted small">{t("Checks from before you changed your main currency, on days without an exchange rate, are not shown: {count}.", { count: p.not_shown })}</p>}
+      <Earlier {...p} />
       <h2>{t("Accounts")}</h2>
       {open.length === 0 && <p className="muted">{t("Add the accounts you want to follow: a broker, a pension, a savings account, a loan. No account numbers are needed.")}</p>}
       <ul className="fw-list">
@@ -115,6 +117,29 @@ function History({ checks }: { checks: State[] }) {
       </div>
       {!all && rows.length > 12 && <p><button type="button" className="link" onClick={() => setAll(true)}>{t("Show all {count}", { count: rows.length })}</button></p>}
     </section>
+  );
+}
+
+function Earlier({ import_url, imports }: Props) {
+  return (
+    <>
+      <p><a href={import_url}>{t("Add earlier months from a list")}</a></p>
+      {imports.length > 0 && (
+        <details>
+          <summary>{t("Months you added from a list")}</summary>
+          <ul className="fw-list">
+            {imports.map((x) => (
+              <li key={x.code} className="fw-row">
+                <span className="fw-name">{tn("{n} check", "{n} checks", x.checks)} <small className="muted">{t("{first} to {last}, added on {made}", x)}</small></span>
+                <span className="fw-acts">
+                  <PostButton to={import_url} data={{ do: "undo", code: x.code }} className="link danger" confirm={t("Take out all these checks, also those you changed since, and the accounts that came with them? This can't be undone.")}>{t("Take them out")}</PostButton>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
   );
 }
 

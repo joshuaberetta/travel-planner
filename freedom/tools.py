@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from travel.mcp import DATE, DRY_RUN, INVALID_PARAMS, RpcError, Tool, _int, _schema, _text
 
-from . import checks, seal, worth
+from . import checks, imports, seal, worth
 from .models import Check, Holding
 
 SCOPE = "private_money"
@@ -41,6 +41,16 @@ def _get(user, arguments: dict, channel: str = "mcp") -> dict:
         "days_since_newest": (timezone.localdate() - newest.check.date).days if newest else None,
         "earlier_checks": [checks.as_data(s, values=False) for s in history[-2 : -2 - most : -1]],
         "checks": len(history),
+        "imports": [
+            {
+                "code": x["code"],
+                "made": timezone.localdate(x["made"]).isoformat(),
+                "first": x["first"].isoformat(),
+                "last": x["last"].isoformat(),
+                "checks": x["checks"],
+            }
+            for x in imports.held(user)
+        ],
         "url": "/worth/",
     }
 
@@ -139,6 +149,98 @@ def _delete_check(user, arguments: dict, channel: str = "mcp") -> dict:
     checks.remove(user, code)
     return {"deleted": out}
 
+
+def _sheet(arguments: dict) -> tuple[imports.Sheet, dict]:
+    """`rows`, `days` and `accounts`, as the importer takes them."""
+    sheet, accounts = imports.Sheet(), {}
+    lists = {k: arguments.get(k) or [] for k in ("rows", "days", "accounts")}
+    for key, rows in lists.items():
+        if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+            raise RpcError(INVALID_PARAMS, f"{key} is a list of objects")
+    for r in lists["rows"]:
+        sheet.rows.append(
+            imports.Row(_date(r), str(r.get("account") or ""), r.get("value"), r.get("amount"))
+        )
+    for r in lists["days"]:
+        for key in ("total", "new_money", "note"):
+            if r.get(key) is not None:
+                imports._about(sheet, _date(r), key, r[key])
+    for r in lists["accounts"]:
+        if not str(r.get("name") or "").strip():
+            raise RpcError(INVALID_PARAMS, "Each of accounts has a name")
+        accounts[str(r["name"])] = {
+            "kind": r.get("kind"),
+            "currency": r.get("currency"),
+            "counts": _flag(r, "counts_towards_goal"),
+            "locked_until": r.get("locked_until"),
+            "closed": _flag(r, "closed"),
+        }
+    return sheet, accounts
+
+
+def _date(row: dict):
+    if not (day := worth._day(row.get("date"))):
+        raise worth.WorthError("Every row needs a date, such as 2026-03-14.")
+    return day
+
+
+def _import(user, arguments: dict, channel: str = "mcp") -> dict:
+    _open()
+    sheet, accounts = _sheet(arguments)
+    if not arguments.get("dry_run"):
+        if not _text(arguments, "preview"):
+            raise worth.WorthError(
+                "Call this with dry_run first, show the user what it says, and send the preview "
+                "it gives once they say yes. Nothing was saved."
+            )
+        made = imports.save(
+            user,
+            sheet,
+            accounts,
+            _text(arguments, "preview"),
+            bool(_flag(arguments, "accept_differences")),
+        )
+        mine = next(x for x in imports.held(user) if x["code"] == made.code)
+        return {"import": made.code, "checks": mine["checks"], "url": "/worth/"}
+    found = imports.look(user, sheet, accounts)
+    return {
+        "dry_run": True,
+        "preview": found.token or None,
+        "currency": found.currency,
+        "problems": found.problems[:40],
+        "problems_count": len(found.problems),
+        # Ask the user what these are, and send them in `accounts`.
+        "accounts_nobody_described": found.unknown,
+        "accounts_to_add": [
+            {k: v for k, v in worth.as_data(h).items() if k != "code"} for h in found.new
+        ],
+        "days_that_differ": [d.date.isoformat() for d in found.off],
+        "days_without_own_total": sum(d.given is None for d in found.days),
+        "days": [
+            {
+                "date": d.date.isoformat(),
+                "own_total": checks.text(d.given),
+                "vagemo_total": checks.text(d.sum),
+                "difference": checks.text(d.difference),
+                "accounts": len(d.lines),
+            }
+            for d in found.days
+        ],
+    }
+
+
+def _undo_import(user, arguments: dict, channel: str = "mcp") -> dict:
+    _open()
+    code = _text(arguments, "import")
+    if arguments.get("dry_run"):
+        mine = next((x for x in imports.held(user) if x["code"] == code), None)
+        if mine is None:
+            raise worth.WorthError("No import of theirs with that code.")
+        return {"dry_run": True, "would_delete_checks": mine["checks"]}
+    return {"deleted": imports.undo(user, code), "url": "/worth/"}
+
+
+FIGURE = {"type": ["string", "number"]}
 
 TOOLS = [
     Tool(
@@ -249,6 +351,104 @@ TOOLS = [
         input_schema=_schema({"check": {"type": "string"}, "dry_run": DRY_RUN}, ("check",)),
         scope=SCOPE,
         run=_delete_check,
+        read_only=False,
+        destructive=True,
+        idempotent=False,
+    ),
+    Tool(
+        name="import_net_worth",
+        title="Add earlier months to net worth",
+        description=(
+            "Put in many earlier checks in one go, from the user's own list or spreadsheet. "
+            "First call it with dry_run: it saves nothing and shows the user's own total next to "
+            "the sum Vagemo makes for each day. Show the user the days that differ and what "
+            "accounts would be added, and ask. Only after their yes, call it again with the same "
+            "rows, days and accounts, and the preview code the dry run gave. Days that differ by "
+            "more than 1 stop it unless the user accepts them (accept_differences). Copy figures "
+            "as they are; never fill a gap or correct one yourself. All is saved, or nothing; "
+            f"undo_net_worth_import takes it out again. {PRIVATE}"
+        ),
+        input_schema=_schema(
+            {
+                "rows": {
+                    "type": "array",
+                    "description": "One for each account and day",
+                    "items": _schema(
+                        {
+                            "date": DATE,
+                            "account": {
+                                "type": "string",
+                                "description": "The code or name of one, or the name of a new one",
+                            },
+                            "value": {**FIGURE, "description": "Worth in the main currency"},
+                            "amount": {
+                                **FIGURE,
+                                "description": "In the account's own currency. Give either or both",
+                            },
+                        },
+                        ("date", "account"),
+                    ),
+                },
+                "days": {
+                    "type": "array",
+                    "description": "What the list says of a whole day",
+                    "items": _schema(
+                        {
+                            "date": DATE,
+                            "total": {
+                                **FIGURE,
+                                "description": "The user's own total, in the main currency",
+                            },
+                            "new_money": {
+                                **FIGURE,
+                                "description": "Put in since the day before in the list",
+                            },
+                            "note": {"type": "string"},
+                        },
+                        ("date",),
+                    ),
+                },
+                "accounts": {
+                    "type": "array",
+                    "description": "What each new account is, as the user says",
+                    "items": _schema(
+                        {
+                            "name": {"type": "string"},
+                            "kind": {"type": "string", "enum": list(Holding.Kind.values)},
+                            "currency": {"type": "string"},
+                            "counts_towards_goal": {"type": "boolean"},
+                            "locked_until": DATE,
+                            "closed": {"type": "boolean"},
+                        },
+                        ("name", "kind", "currency"),
+                    ),
+                },
+                "preview": {"type": "string", "description": "From the dry run the user saw"},
+                "accept_differences": {
+                    "type": "boolean",
+                    "description": "Only when the user saw the differences and said yes",
+                },
+                "dry_run": DRY_RUN,
+            },
+            ("rows",),
+        ),
+        scope=SCOPE,
+        run=_import,
+        read_only=False,
+        destructive=False,
+        idempotent=False,
+    ),
+    Tool(
+        name="undo_net_worth_import",
+        title="Take out an import of net worth",
+        description=(
+            "Delete every check of one import (its code is in get_net_worth), also those changed "
+            "since, and the accounts it added that no other check has. It can't be undone: "
+            "preview with dry_run and ask the user first."
+        ),
+        input_schema=_schema({"import": {"type": "string"}, "dry_run": DRY_RUN}, ("import",)),
+        scope=SCOPE,
+        run=_undo_import,
         read_only=False,
         destructive=True,
         idempotent=False,

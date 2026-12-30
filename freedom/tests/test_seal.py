@@ -9,7 +9,7 @@ from django.core.management import call_command
 from django.db import connection
 from django.test import override_settings
 
-from freedom import checks, seal, worth
+from freedom import checks, imports, seal, worth
 from freedom.models import Check, Holding, KeyMark
 from travel import account_data
 from travel.tests import pages
@@ -61,6 +61,14 @@ class SealTests(Base):
             leave_out=[first.code],
         )
         self.assertEqual(Check.objects.count(), 2)
+        paste = {"text": "Date\tVorlund Fund\tTotal\n2026-11-01\t41837.55\t41937.66\n"}
+        seen = self.client.post("/worth/import/", paste, HTTP_X_PAGE="1").json()["props"]
+        paste |= {"name-0": "Vorlund Fund", "kind-0": "cash", "currency-0": "EUR"}
+        for accept in ({}, {"accept": "on"}):  # refused, then saved
+            token = {"token": seen["preview"]["token"], "do": "save"}
+            r = self.client.post("/worth/import/", paste | token | accept, HTTP_X_PAGE="1")
+            seen = r.json()["props"] if r.status_code == 422 else seen
+        self.assertEqual(Check.objects.count(), 3)
         self.client.get("/worth/")
         self.client.get("/search/?q=Zumbrax")
         dump = io.StringIO()
@@ -69,7 +77,7 @@ class SealTests(Base):
             for private in (
                 "Zumbrax",
                 "Quellmar",
-                "Brimwick",
+                *("Brimwick", "Vorlund", "41837", "41937"),
                 *("73519", "80462", "6248.39", "51937"),
             ):
                 self.assertNotIn(private, text)
@@ -128,6 +136,9 @@ class SealTests(Base):
                 invite_to(user, "freedom")
                 h = worth.save(user, name=self.NAME)
                 checks.save(user, "2026-12-01", {h.code: checks.Given("5")})
+                sheet = imports.parse("Date,Old one,Total\n2026-11-01,5,5\n")
+                said = {"Old one": {"kind": "cash"}}
+                imports.save(user, sheet, said, imports.look(user, sheet, said).token)
                 with override_settings(PRIVATE_MONEY_KEY=key):
                     account_data.delete_account(user)
                 self.assertEqual(Holding.objects.count() + Check.objects.count(), 0)

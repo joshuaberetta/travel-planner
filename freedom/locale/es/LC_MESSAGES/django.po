@@ -14,6 +14,21 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
+#: freedom/imports.py
+#, python-format
+msgid "%(day)s has no figures of accounts."
+msgstr "%(day)s no tiene cifras de cuentas."
+
+#: freedom/imports.py
+#, python-format
+msgid "%(day)s has two different totals, notes or amounts put in."
+msgstr "%(day)s tiene dos totales, notas o aportaciones diferentes."
+
+#: freedom/imports.py
+#, python-format
+msgid "%(day)s: a figure has no account."
+msgstr "%(day)s: una cifra no tiene cuenta."
+
 #: freedom/worth.py
 msgid "A debt can't become something else once it has totals. Add a new account."
 msgstr "Una deuda no puede pasar a ser otra cosa cuando ya tiene totales. Añade una cuenta nueva."
@@ -30,6 +45,10 @@ msgstr "Cuenta abierta de nuevo."
 msgid "Account removed."
 msgstr "Cuenta quitada."
 
+#: freedom/views.py
+msgid "Add earlier months"
+msgstr "Añadir meses anteriores"
+
 #: freedom/models.py
 msgid "Cash"
 msgstr "Efectivo"
@@ -42,11 +61,11 @@ msgstr "Cambiar este registro"
 msgid "Check deleted."
 msgstr "Registro eliminado."
 
-#: freedom/worth.py
+#: freedom/imports.py freedom/worth.py
 msgid "Choose a currency from the list."
 msgstr "Elige una moneda de la lista."
 
-#: freedom/worth.py
+#: freedom/imports.py freedom/worth.py
 msgid "Choose a kind from the list."
 msgstr "Elige un tipo de la lista."
 
@@ -57,6 +76,10 @@ msgstr "Elige el día de este registro."
 #: freedom/models.py
 msgid "Debt"
 msgstr "Deuda"
+
+#: freedom/imports.py
+msgid "Exchange rates for these days are still being fetched. Look again."
+msgstr "Aún se están buscando los tipos de cambio de estos días. Vuelve a mirar."
 
 #: freedom/checks.py
 msgid "Give its total, or leave it out of this check."
@@ -74,13 +97,26 @@ msgstr "Indica el total de al menos una cuenta."
 msgid "Invested"
 msgstr "Invertido"
 
+#: freedom/imports.py
+msgid "It has two figures in the same currency."
+msgstr "Tiene dos cifras en la misma moneda."
+
 #: freedom/worth.py
 msgid "It is in earlier checks. Close it instead: they stay as they are."
 msgstr "Está en registros anteriores. Mejor ciérrala: seguirán como están."
 
+#: freedom/imports.py
+msgid "It is there twice for that day."
+msgstr "Aparece dos veces ese día."
+
 #: freedom/worth.py
 msgid "Its earlier totals are in its present currency. Close it and add a new one."
 msgstr "Sus totales anteriores están en su moneda actual. Ciérrala y añade una nueva."
+
+#: freedom/imports.py
+#, python-format
+msgid "Line %(n)s: write the day as year-month-day, such as 2026-03-14."
+msgstr "Línea %(n)s: escribe el día como año-mes-día, por ejemplo 2026-03-14."
 
 #: freedom/models.py
 msgid "Locked away"
@@ -98,9 +134,17 @@ msgstr "Ninguna cuenta tuya tiene ese código."
 msgid "No check of yours with that code."
 msgstr "Ningún registro tuyo tiene ese código."
 
+#: freedom/imports.py
+msgid "No import of yours with that code."
+msgstr "Ninguna importación tuya tiene ese código."
+
 #: freedom/models.py
 msgid "Owed to me"
 msgstr "Me deben"
+
+#: freedom/imports.py
+msgid "Paste the headings and at least one row."
+msgstr "Pega los encabezados y al menos una fila."
 
 #: freedom/views.py
 msgid "Saved."
@@ -114,32 +158,82 @@ msgstr "Ver y cambiar tu patrimonio neto y tu objetivo de libertad financiera"
 msgid "Some lines need a look. Nothing was saved."
 msgstr "Hay líneas que revisar. No se ha guardado nada."
 
-#: freedom/checks.py
+#: freedom/imports.py
+msgid "Some totals differ. Say that this is all right, or change the figures."
+msgstr "Algunos totales difieren. Di que está bien o cambia las cifras."
+
+#: freedom/imports.py
+msgid "Something needs a look first. Nothing was saved."
+msgstr "Antes hay algo que revisar. No se guardó nada."
+
+#: freedom/checks.py freedom/imports.py
 msgid "That day hasn't come yet."
 msgstr "Ese día aún no ha llegado."
 
-#: freedom/worth.py
+#: freedom/imports.py freedom/worth.py
 msgid "That is as many accounts as fit."
 msgstr "No caben más cuentas."
 
-#: freedom/checks.py
+#: freedom/checks.py freedom/imports.py
 msgid "That is as many checks as fit."
 msgstr "No caben más registros."
+
+#: freedom/imports.py
+msgid "That is too much for one go. Do it in parts."
+msgstr "Es demasiado de una vez. Hazlo por partes."
+
+#: freedom/imports.py
+msgid "The first line needs the headings, with one called Date."
+msgstr "La primera línea debe tener los encabezados, uno de ellos llamado Fecha."
+
+#: freedom/views.py
+msgid "The import was taken out again."
+msgstr "Se quitó la importación."
+
+#: freedom/imports.py
+msgid "There are no figures in this."
+msgstr "Aquí no hay cifras."
+
+#: freedom/imports.py
+msgid "There is a check for that day already."
+msgstr "Ya hay un registro de ese día."
 
 #: freedom/checks.py
 msgid "There is a check for that day already. Change that one instead."
 msgstr "Ya hay un registro de ese día. Cambia ese."
+
+#: freedom/imports.py
+#, python-format
+msgid "There is no rate for that day. Give both %(own)s and %(main)s."
+msgstr "No hay tipo de cambio para ese día. Da el importe en %(own)s y en %(main)s."
 
 #: freedom/checks.py
 #, python-format
 msgid "There is no rate for that day. Type its value in %(currency)s."
 msgstr "No hay tipo de cambio de ese día. Escribe su valor en %(currency)s."
 
+#: freedom/imports.py
+#, python-format
+msgid "These columns aren't known: %(names)s. Take them out."
+msgstr "Estas columnas no se reconocen: %(names)s. Quítalas."
+
+#: freedom/imports.py
+msgid "This couldn't be read as rows and columns."
+msgstr "No se pudo leer como filas y columnas."
+
+#: freedom/imports.py
+msgid "This isn't what the preview showed. Look at it again."
+msgstr "Esto no es lo que mostraba la vista previa. Vuelve a mirarla."
+
 #: freedom/views.py
 msgid "This month's check"
 msgstr "El registro de este mes"
 
-#: freedom/checks.py
+#: freedom/imports.py
+msgid "Two columns have the same heading."
+msgstr "Dos columnas tienen el mismo encabezado."
+
+#: freedom/checks.py freedom/imports.py
 msgid "Write an amount, such as 250."
 msgstr "Escribe un importe, por ejemplo 250."
 

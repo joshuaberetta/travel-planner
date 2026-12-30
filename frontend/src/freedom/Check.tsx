@@ -10,7 +10,7 @@ interface Line {
 }
 interface Props {
   title: string; back: string; currency: string; today: string; date: string; new_money: string; note: string;
-  first: boolean; is_new: boolean; lines: Line[]; error: string; new_money_error: string;
+  first: boolean; is_new: boolean; lines: Line[]; error: string; given_total: string; new_money_error: string;
 }
 
 export default function Check(p: Props) {
@@ -40,6 +40,7 @@ export default function Check(p: Props) {
             )}
             <p><label htmlFor="fw-note">{t("Note")}</label>
               <input id="fw-note" name="note" defaultValue={p.note} maxLength={300} autoComplete="off" /></p>
+            {p.given_total && <p className="muted">{t("Your own total for this day was {amount}.", { amount: `${p.given_total} ${p.currency}` })}</p>}
             <div className="form-actions">
               <button type="submit" className="button">{t("Save")}</button>
               <a href={p.back}>{t("Cancel")}</a>
