@@ -203,6 +203,14 @@ class FirstVisitTests(TestCase):
         follow(self.kit, make_user("ana"))
         self.assertEqual(self.props()["first_steps"], [])
 
+    def test_someone_asking_to_follow_you_is_not_your_step(self):
+        ana = make_user("ana")
+        asked = follow(ana, self.kit, approved=False)
+        self.assertFalse(self.props()["first_steps"][2]["done"])
+        asked.status = "approved"
+        asked.save()
+        self.assertTrue(self.props()["first_steps"][2]["done"])
+
     def test_no_steps_for_an_older_account_with_plans(self):
         self.kit.date_joined = timezone.now() - timedelta(days=90)
         self.kit.save()

@@ -148,7 +148,7 @@ function Tour({ label, slides }: { label: string; slides: Slide[] }) {
       <div className="tour-steps">
         <button type="button" onClick={() => go(at - 1)} disabled={at === 0} aria-label={t("Previous")}><i /></button>
         <span aria-hidden="true" dir="ltr">{at + 1} / {slides.length}</span>
-        <button type="button" onClick={() => go(at + 1)} disabled={at === slides.length - 1} aria-label={t("Next")}><i /></button>
+        <button type="button" onClick={() => go(at + 1)} disabled={at === slides.length - 1} aria-label={t("Next##slide")}><i /></button>
       </div>
     </div>
   );
@@ -414,11 +414,11 @@ function Assistant() {
           <p className="board-head"><b>{t("A car in Faro")}</b><span>{t("4 – 7 May")}</span></p>
           <p className="board-sides"><span>{t("5 asked")}</span><span>{t("2 in play")}</span><span>{t("3 dropped")}</span></p>
           <ol>
-            <li className="taken"><b>Sol Cars</b><span className="pill">{t("Chosen")}</span><span className="sum">€180</span><span className="meta">{t("3 days, full cover · held until Friday")}</span></li>
-            <li className="live"><b>Ria Rent</b><span className="pill">{t("Quoted")}</span><span className="sum">€165</span><span className="meta">{t("3 days, excess €900")}</span></li>
+            <li className="taken"><b>Sol Cars</b><span className="pill">{t("Chosen")}</span><span className="sum">{t("€{amount}", { amount: 180 })}</span><span className="meta">{t("3 days, full cover · held until Friday")}</span></li>
+            <li className="live"><b>Ria Rent</b><span className="pill">{t("Quoted")}</span><span className="sum">{t("€{amount}", { amount: 165 })}</span><span className="meta">{t("3 days, excess €900")}</span></li>
             <li className="cut"><b>Faro Wheels</b><span className="pill">{t("No answer")}</span><span className="meta">{t("Asked by text three days ago")}</span></li>
             <li className="cut"><b>Algarve Auto</b><span className="pill">{t("Full")}</span></li>
-            <li className="cut"><b>Costa Drive</b><span className="pill">{t("Dropped")}</span><span className="sum">€140</span><span className="meta">{t("Manual only")}</span></li>
+            <li className="cut"><b>Costa Drive</b><span className="pill">{t("Dropped")}</span><span className="sum">{t("€{amount}", { amount: 140 })}</span><span className="meta">{t("Manual only")}</span></li>
           </ol>
           <p className="branch-end">{t("Joins your plan as a draft booking")}</p>
         </div>

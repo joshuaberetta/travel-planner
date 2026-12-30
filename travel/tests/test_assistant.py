@@ -696,6 +696,47 @@ class UnderAnswerTests(Base):
         services.delete(self.ann, mine)
         self.assertEqual(len(self.state()["turns"][-1]["items"]), 1)
 
+    def test_cards_come_by_date_and_not_beside_their_own_change(self):
+        later = make_stay(
+            self.ann.person,
+            make_place("Porto", 41.15, -8.61, "PT"),
+            self.today + timedelta(40),
+            self.today + timedelta(45),
+        )
+        first = make_stay(
+            self.ann.person, self.lisbon, self.today + timedelta(5), self.today + timedelta(9)
+        )
+        undated = Trip.objects.create(owner=self.ann, title="Someday")
+        trip = Trip.objects.create(owner=self.ann, title="Spring")
+        make_stay(
+            self.ann.person,
+            self.lisbon,
+            self.today + timedelta(20),
+            self.today + timedelta(22),
+            trip=trip,
+        )
+        items = [
+            {"kind": "trip", "id": undated.pk},
+            {"kind": "stay", "id": later.pk},
+            {"kind": "trip", "id": trip.pk},
+            {"kind": "stay", "id": first.pk},
+        ]
+        self.ask("What's next?", self.show(items=items))
+        cards = [(c["kind"], c["id"]) for c in self.state()["turns"][-1]["items"]]
+        self.assertEqual(
+            cards,
+            [("stay", first.pk), ("trip", trip.pk), ("stay", later.pk), ("trip", undated.pk)],
+        )
+        renamed = {"kind": "stay", "id": first.pk, "title": "Sun"}
+        self.ask(
+            "Call it Sun",
+            reply(use("update_item", renamed), stop="tool_use"),
+            self.show("Done.", items=[items[3], items[1]]),
+        )
+        turn = self.state()["turns"][-1]
+        self.assertEqual([c["id"] for c in turn["items"]], [later.pk])
+        self.assertEqual(len(turn["changes"]), 1)
+
     def test_a_call_without_words_goes_on(self):
         turn, script = self.ask(
             "Hi",

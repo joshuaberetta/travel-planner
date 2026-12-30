@@ -31,7 +31,7 @@ function Found({ a, research, assistant, pricing }: { a: Card; research: Researc
     const timer = setInterval(() => { void reload(); }, 8000);
     return () => clearInterval(timer);
   }, [pending]);
-  const kinds: Record<string, string> = { tour: t("Tours"), rental: t("Rental"), guide: t("Guide"), transport: t("Transport"), permit: t("Permits"), community: t("Community"), other: t("Other") };
+  const kinds: Record<string, string> = { tour: t("Tours"), rental: t("Rental"), guide: t("Guide"), transport: t("Transport"), permit: t("Permits"), community: t("Community"), stay: t("Lodging") };
   const days = d && (d.days_min && d.days_max && d.days_min !== d.days_max ? t("{a} to {b} days", { a: d.days_min, b: d.days_max }) : d.days_max ? tn("{n} day", "{n} days", d.days_max) : "");
   const cost = d && d.cost_currency && d.cost_high ? (d.cost_low && d.cost_low !== d.cost_high ? t("{a} to {b}", { a: money(d.cost_low, d.cost_currency), b: money(d.cost_high, d.cost_currency) }) : money(d.cost_high, d.cost_currency)) : "";
   if (!d && !assistant) return null;
@@ -60,7 +60,7 @@ function Found({ a, research, assistant, pricing }: { a: Card; research: Researc
               <>
                 <h3>{t("Who to write to")}</h3>
                 <ul className="bl-contacts">
-                  {d.contacts.map((c) => <li key={c.url}><span className="bl-tag">{kinds[c.kind] ?? kinds.other}</span> <Out href={c.url}>{c.name}</Out>{c.note && <span className="muted small"> · {c.note}</span>}</li>)}
+                  {d.contacts.map((c) => <li key={c.url}>{kinds[c.kind] && <><span className="bl-tag">{kinds[c.kind]}</span> </>}<Out href={c.url}>{c.name}</Out>{c.note && <span className="muted small"> · {c.note}</span>}</li>)}
                 </ul>
                 <p className="muted small">{t("Found on the web, not vetted or recommended by Vagemo. Check them yourself before you pay anyone.")}</p>
               </>

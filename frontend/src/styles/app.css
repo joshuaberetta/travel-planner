@@ -392,6 +392,9 @@ main form .check, main form label.check, .form .checks label { display: inline-b
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .card-head h2 { margin: 0; }
 form.narrow { max-width: 32rem; }
+/* As wide as the list boxes above and below them. */
+.card.form .field > input:not([type=checkbox], [type=radio], [type=color], [type=date], [type=file]) { max-width: 100%; }
+
 div.narrow { max-width: 36rem; }
 ul.plain { list-style: none; padding: 0; margin: 0 0 .5rem; }
 ul.plain li { display: flex; gap: .75rem; align-items: center; justify-content: space-between; padding: .25rem 0; }
@@ -534,12 +537,13 @@ table.table th, table.table td { text-align: start; padding: 0.35rem 0.5rem; bor
 
 /* To-do list: a date block, what to do, and a tick; the reasoning opens on demand */
 ul.findings { display: grid; gap: 0.6rem; padding: 0; margin: 0 0 1rem; list-style: none; }
-ul.findings li.finding { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) auto; align-items: start; justify-content: normal; gap: 0 1rem; padding: 0.85rem 1rem; }
+ul.findings li.finding { display: grid; grid-template-columns: minmax(3.25rem, auto) minmax(0, 1fr) auto; align-items: start; justify-content: normal; gap: 0 1rem; padding: 0.85rem 1rem; }
 .finding { background: var(--card); border: 1.5px solid var(--edge); border-radius: var(--radius); box-shadow: var(--shadow); }
 .urgency-urgent { --tone: var(--urgent-bg); --tone-ink: var(--urgent-ink); }
 .urgency-soon { --tone: var(--soon-bg); --tone-ink: var(--soon-ink); }
 .urgency-info { --tone: var(--info-bg); --tone-ink: var(--info-ink); }
 .when { display: grid; place-content: center; justify-items: center; height: 3.25rem; border: 1.5px solid var(--tone-ink); border-radius: var(--radius-s); background: var(--tone); color: var(--tone-ink); font: 700 0.72rem/1.2 var(--type); text-transform: uppercase; letter-spacing: 0.06em; transform: rotate(-2deg); }
+.when.word { width: max-content; min-width: 3.25rem; max-width: 6rem; padding: 0 0.35rem; letter-spacing: 0.02em; }
 .when b { font: 700 1.35rem/1.05 var(--type); }
 .finding h3 { margin: 0.1rem 0 0.1rem; font-size: 1rem; line-height: 1.35; }
 .finding .meta { font-size: 0.88rem; color: var(--muted); }

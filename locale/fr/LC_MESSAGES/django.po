@@ -1036,7 +1036,7 @@ msgstr "Une étape fixe reste à sa place quand les ordres sont comparés."
 
 #: travel/dashboard.py
 msgid "A friend you travel with. You each choose what the other sees, and you hear when your plans cross."
-msgstr "Un ami avec qui tu voyages. Chacun choisit ce que l'autre voit, et tu es prévenu quand vos projets se croisent."
+msgstr "Un ami avec qui vous voyagez. Chacun choisit ce que l'autre voit, et vous êtes prévenu quand vos projets se croisent."
 
 #: travel/forms.py
 msgid "A friend's stay this close to yours counts as an overlap."
@@ -4894,7 +4894,7 @@ msgstr "Hébergement"
 
 #: travel/dashboard.py
 msgid "Lodging is sorted for your coming stays."
-msgstr "L'hébergement est réglé pour tes prochains séjours."
+msgstr "L'hébergement est réglé pour vos prochains séjours."
 
 #: travel/seasons_data.py
 msgid "Long days, and before the midges arrive."
@@ -7360,7 +7360,7 @@ msgstr "Écartée"
 
 #: travel/dashboard.py
 msgid "Set your home base"
-msgstr "Indique ton port d'attache"
+msgstr "Indiquez votre port d'attache"
 
 #: travel/said.py
 #, python-format
@@ -10023,7 +10023,7 @@ msgstr "Où loger"
 
 #: travel/dashboard.py
 msgid "Where you live. Stays near it don't count as trips, and you aren't reminded to book lodging there."
-msgstr "Là où tu vis. Les séjours tout près ne comptent pas comme des voyages, et on ne te rappelle pas d'y réserver un hébergement."
+msgstr "Là où vous vivez. Les séjours tout près ne comptent pas comme des voyages, et on ne vous rappelle pas d'y réserver un hébergement."
 
 #: travel/views_history.py
 msgid "Where you've been"
@@ -10697,7 +10697,7 @@ msgstr "Votre voyage : %(stay)s, %(date)s"
 
 #: travel/dashboard.py
 msgid "Your work claims are in."
-msgstr "Tes notes de frais sont déposées."
+msgstr "Vos notes de frais sont déposées."
 
 #: travel/countries.py
 msgid "Zambia"

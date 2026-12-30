@@ -430,6 +430,13 @@ class PageTests(Base):
         resp = self.client.get(reverse("travel:todo"))
         self.assertContains(resp, "Get insurance")
         self.assertContains(resp, "Georgia MFA")
+        # "Looked up by the research agent" only where it does look things up.
+        with override_settings(**ON):
+            for on in (True, False):
+                self.jody.profile.agent_research = on
+                self.jody.profile.save()
+                shown = pages.props(self.client, reverse("travel:todo"))["researched"]
+                self.assertEqual(shown, on)
         nav = pages.page(self.client, reverse("travel:todo"))["shared"]["nav"]
         todo = next(i for i in nav["items"] if i["key"] == "todo")
         self.assertEqual((todo["count"], todo["count_title"]), (1, "Urgent"))  # nav badge

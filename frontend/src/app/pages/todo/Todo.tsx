@@ -13,12 +13,13 @@ interface Props {
   has_stays: boolean;
   needs_nationality: boolean;
   briefs: Brief[];
-  agent_on: boolean;
+  /** Research to-dos are on for this person. */
+  researched: boolean;
   group_tasks?: GroupTask[];
   handovers?: HandoverDay[];
 }
 
-export default function Todo({ open_count, groups, own, closed, has_stays, needs_nationality, briefs, agent_on, group_tasks = [], handovers }: Props) {
+export default function Todo({ open_count, groups, own, closed, has_stays, needs_nationality, briefs, researched, group_tasks = [], handovers }: Props) {
   const { site } = useShared();
   return (
     <>
@@ -47,7 +48,7 @@ export default function Todo({ open_count, groups, own, closed, has_stays, needs
         <p className="card"><T text="Add your nationality in <a>travel details</a> and {name} can check entry rules too." a={<a href="/todo/details/" />} name={site.name} /></p>
       )}
       <p className="muted small">
-        {agent_on ? t("Worked out from your plan and looked up by the research agent.") : t("Worked out from your plan.")}{" "}<T text="Nothing is booked or paid for you. Always confirm visa, entry and health rules with the official source; this is not legal or medical advice. <a>Travel details</a>" a={<a href="/todo/details/" />} />
+        {researched ? t("Worked out from your plan and looked up by the research agent.") : t("Worked out from your plan.")}{" "}<T text="Nothing is booked or paid for you. Always confirm visa, entry and health rules with the official source; this is not legal or medical advice. <a>Travel details</a>" a={<a href="/todo/details/" />} />
       </p>
       {briefs.length > 0 && <><h2>{t("Place briefs")}</h2><Briefs list={briefs} /></>}
       {closed.length > 0 && (

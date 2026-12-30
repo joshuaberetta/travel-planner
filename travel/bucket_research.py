@@ -41,7 +41,7 @@ log = logging.getLogger(__name__)
 PER_PASS = 3  # adventures researched for one person in one run_agent
 STALE = timedelta(minutes=4)  # an idea request with no answer after this has failed
 MAX_TEXT = 1000
-KINDS = ["tour", "rental", "guide", "transport", "permit", "community", "other"]
+KINDS = ["tour", "rental", "guide", "transport", "stay", "permit", "community", "other"]
 
 RESEARCH_SYSTEM = """You research one travel idea from someone's bucket list, so that they \
 can decide whether, when and how to do it. It has no dates yet.
@@ -61,7 +61,8 @@ seasons or crowds. season: one or two sentences on why, and what the other month
 flights from home, in cost_currency (the person's currency if given). cost_note: what \
 that covers and the biggest items. Use 0 and say so if you found no figures; never guess.
 - contacts: up to six operators, rental firms, guides or associations worth writing to, \
-each with what they offer and their own website. Only ones you found on the web, with \
+each with what they offer and their own website. kind is stay for a hut, a lodge or \
+another place to sleep. Only ones you found on the web, with \
 the link you read. Don't rank them and don't promise quality.
 - steps: three to six things to arrange, in order, each one short sentence.
 - paperwork: visas, permits, licences, insurance, for the nationalities given. Say when \

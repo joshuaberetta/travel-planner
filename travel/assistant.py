@@ -873,7 +873,10 @@ def state(user, before: int | None = None) -> dict:
     links = assistant_cards.links(user, ours)
     for c in ours:
         made.setdefault(c.channel, []).append(_change(c, links))
-    cards = assistant_cards.rows(user, rows)
+    changed = {t.pk: set() for t in rows}
+    for c in ours:
+        changed[int(c.channel.rpartition(":")[2])].add((c.kind, c.item_id))
+    cards = assistant_cards.rows(user, rows, changed)
     busy = (AssistantTurn.Status.WORKING, AssistantTurn.Status.WAITING)
     return {
         "turns": [

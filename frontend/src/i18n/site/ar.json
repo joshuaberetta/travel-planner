@@ -169,8 +169,8 @@
  "Example of open threads for one booking": "مثال على المسارات المفتوحة لحجز واحد",
  "Example of the assistant docked on a page": "مثال على المساعد مثبّتًا أسفل صفحة",
  "Example trips and what each one needs": "رحلات توضيحية وما تحتاج إليه كل منها",
- "Expected price · or €{yearly} per person a year": "السعر المتوقع · أو €{yearly} للشخص سنوياً",
- "Expected price · €{yearly} per person, paid once a year": "السعر المتوقع · €{yearly} للشخص، تُدفع مرة في السنة",
+ "Expected price · or €{yearly} per person a year": "السعر المتوقع · أو {yearly} € للشخص سنوياً",
+ "Expected price · €{yearly} per person, paid once a year": "السعر المتوقع · {yearly} € للشخص، تُدفع مرة في السنة",
  "Find out what's on before you land": "اعرف ما يجري قبل أن تصل",
  "Find out who'd come": "اعرف من سيأتي",
  "Flight price watching and live alerts <em>being built</em>": "مراقبة أسعار الرحلات الجوية وتنبيهات مباشرة <em>قيد التطوير</em>",
@@ -265,6 +265,7 @@
  "Needs you": "بانتظارك",
  "New stays are private until you share them. People ask to follow you, and you pick how much each one sees. Here is one stay at each level:": "الإقامات الجديدة خاصة حتى تشاركها. يطلب الناس متابعتك، ولك تحديد مقدار ما يراه كل منهم. هذه إقامة واحدة بكل مستوى:",
  "Next": "التالي",
+ "Next##slide": "الشريحة التالية",
  "No Schengen days used; a long flight": "لا تُستهلك أيام شنغن؛ رحلة طيران طويلة",
  "No answer": "لا رد",
  "Nobody you follow": "لا أحد ممن تتابعهم",
@@ -497,11 +498,11 @@
  "https://": "https://",
  "month by month": "شهرًا بشهر",
  "noun, Esperanto": "اسم، من الإسبرانتو",
- "or €{yearly} a year": "أو €{yearly} في السنة",
+ "or €{yearly} a year": "أو {yearly} € في السنة",
  "per person a month": "للشخص شهرياً",
  "until 5 June": "حتى 5 يونيو",
  "vagemo": "vagemo",
  "vah-GEH-mo <span>/vaˈɡemo/</span>": "فا-غِه-مو <span>/vaˈɡemo/</span>",
  "€{amount}": "{amount} €",
- "€{yearly} paid once a year · <span>{saving}% less</span>": "€{yearly} تُدفع مرة في السنة · <span>أقل بنسبة {saving}%</span>"
+ "€{yearly} paid once a year · <span>{saving}% less</span>": "{yearly} € تُدفع مرة في السنة · <span>أقل بنسبة {saving}%</span>"
 }
