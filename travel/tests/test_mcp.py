@@ -4,14 +4,16 @@ OAuth code flow with PKCE, the MCP endpoint, refresh rotation, disconnect."""
 import base64
 import hashlib
 import json
+import re
 import secrets
 from datetime import date, timedelta
+from html import unescape
 from urllib.parse import parse_qs, urlsplit
 
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.utils import timezone
-from oauth2_provider.models import RefreshToken
+from oauth2_provider.models import Grant, RefreshToken
 
 from travel import mcp_auth
 from travel.models import Visibility
@@ -138,6 +140,31 @@ class ConnectorFlow(TestCase):
             for t in self.rpc(tokens["access_token"], "tools/list").json()["result"]["tools"]
         ]
         self.assertIn("add_booking", names)
+
+    def test_ticking_the_box_is_enough_to_grant_the_budget(self):
+        """What a browser posts: the page's own inputs, with the box ticked or not."""
+        client_id = self.register().json()["client_id"]
+        self.authorize(client_id, "read write budget")
+        page = self.consent_page.content.decode()
+        inputs = re.findall(r'<input type="(hidden|checkbox)" name="(\w+)" value="([^"]*)"', page)
+        self.assertIn(("checkbox", "also", "budget"), inputs)
+        self.client.login(username="jody", password="pw-jody-123")
+        for ticked, granted in ((False, "read write"), (True, "read write budget")):
+            form = {n: unescape(v) for kind, n, v in inputs if kind == "hidden" or ticked}
+            done = self.client.post("/o/authorize/", {**form, "allow": "Authorize"})
+            code = parse_qs(urlsplit(done["Location"]).query)["code"][0]
+            self.assertEqual(Grant.objects.get(code=code).scope, granted)
+
+    def test_a_box_that_is_not_on_the_page_grants_nothing(self):
+        client_id = self.register().json()["client_id"]
+        self.authorize(client_id, "read")
+        self.client.login(username="jody", password="pw-jody-123")
+        form = {k: v for k, v in self.consent_page.context["form"].initial.items() if v}
+        done = self.client.post(
+            "/o/authorize/", {**form, "also": ["office", "made-up"], "allow": "Authorize"}
+        )
+        code = parse_qs(urlsplit(done["Location"]).query)["code"][0]
+        self.assertEqual(Grant.objects.get(code=code).scope, "read")
 
     def test_discovery(self):
         r = self.client.post("/mcp", "{}", content_type="application/json", **MCP_HEADERS)
