@@ -136,8 +136,12 @@ SITE_NAME = os.environ.get("SITE_NAME", "Travel").strip() or "Travel"
 # The public homepage (site/), when there is one, e.g. https://vagemo.com. Its
 # waiting-list form posts to /newsletter/, which is off without this.
 HOME_URL = os.environ.get("HOME_URL", "").strip().rstrip("/")
-# Where people can write to (shown on the contact and legal pages).
-CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip()
+# Where people can write to (shown on the contact and legal pages). Vagemo's own
+# address only where the site is Vagemo itself, not on another copy of it.
+VAGEMO = SITE_URL == "https://app.vagemo.com" or HOME_URL == "https://vagemo.com"
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip() or (
+    "hello@vagemo.com" if VAGEMO else ""
+)
 # Who runs the site, as named in the terms and privacy policy.
 LEGAL_OPERATOR = os.environ.get("LEGAL_OPERATOR", "").strip()
 # The legal pages show a "draft" note until this is set.
