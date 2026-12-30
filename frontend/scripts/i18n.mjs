@@ -4,7 +4,8 @@
 //                          and drop text the code no longer uses
 //   npm run i18n -- --check  fail if any text is missing, stale or malformed
 //
-// The app and the homepage have a catalogue each, so neither loads the other's.
+// The app, the homepage and a part with a script of its own have a catalogue
+// each, so none loads another's.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,7 +16,8 @@ const LANGUAGES = ["fr", "es", "ar"];
 const CATALOGUES = [
   { name: "app", from: ["app", "i18n"], to: "i18n/locales" },
   { name: "homepage", from: ["site"], to: "i18n/site" },
-];
+  { name: "freedom", from: ["freedom"], to: "freedom/locales" },
+].filter((c) => c.from.every((d) => fs.existsSync(path.join(src, d))));
 
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? walk(path.join(dir, e.name)) : /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [path.join(dir, e.name)] : []);

@@ -20,6 +20,7 @@ from django.db.models import Exists, Q
 from django.http import Http404
 from django.utils.translation import gettext_lazy as _l
 
+from . import plug
 from .models import (
     Adventure,
     Budget,
@@ -117,7 +118,7 @@ def choices(user) -> dict[str, bool]:
 
 def invited(user) -> set[str]:
     held = user.profile.invited
-    return set(held if isinstance(held, list) else ()) & set(INVITED_KEYS)
+    return set(held if isinstance(held, list) else ()) & {*INVITED_KEYS, *plug.keys()}
 
 
 def shown(user) -> set[str]:
@@ -142,16 +143,23 @@ def invite(by, target, key: str, yes: bool) -> str:
     """Open an invited feature to an account, or close it again."""
     if not (by.is_superuser and by.is_active) or by.profile.is_test:
         raise ServiceError("Only the person who runs the site can do that.")
-    if key not in INVITED_KEYS:
-        raise ServiceError(f"Give one of: {', '.join(INVITED_KEYS)}.")
-    held = invited(target)
+    labels = invitable()
+    if key not in labels:
+        raise ServiceError(f"Give one of: {', '.join(labels)}.")
+    # As it is stored, so an invitation to something that is off for now stays.
+    held = set(target.profile.invited if isinstance(target.profile.invited, list) else ())
     target.profile.invited = sorted(held | {key} if yes else held - {key})
     target.profile.save(update_fields=["invited"])
     log.info("account %s %s=%s by user=%s", target.pk, key, yes, by.pk)
-    name, label = target.get_username(), BY_KEY[key].label
+    name, label = target.get_username(), labels[key]
     if yes:
         return f"{name} can now use {label}."
     return f"{name} can no longer open {label}. Nothing was deleted."
+
+
+def invitable() -> dict[str, str]:
+    """Every feature that is by invitation, with its name: for the back office."""
+    return {key: BY_KEY[key].label for key in INVITED_KEYS} | {p.key: p.about for p in plug.parts()}
 
 
 def tools(key: str) -> frozenset:

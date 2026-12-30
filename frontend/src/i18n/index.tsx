@@ -49,6 +49,11 @@ export async function loadLanguage(code: string, files: Record<string, () => Pro
   setLanguage(code, words);
 }
 
+/** More words, for a page whose own aren't in the app's catalogue. */
+export function addWords(words: Catalogue) {
+  if (current !== "en-gb") catalogue = { ...words, ...catalogue };
+}
+
 /** Marks text that is translated later, where it is shown: `const NAMES = [msg("Work")]`, then `t(name)`. */
 export const msg = (key: string) => key;
 

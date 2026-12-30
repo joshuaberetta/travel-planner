@@ -1,0 +1,88 @@
+# Made by `python manage.py messages`; edit the msgstr lines.
+msgid ""
+msgstr ""
+"Project-Id-Version: Vagemo VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-01-01 00:00+0000\n"
+"PO-Revision-Date: 2026-01-01 00:00+0000\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: ar\n"
+"Language-Team: ar <LL@li.org>\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: freedom/views.py
+msgid "Account closed."
+msgstr "أُغلق الحساب."
+
+#: freedom/views.py
+msgid "Account open again."
+msgstr "أُعيد فتح الحساب."
+
+#: freedom/views.py
+msgid "Account removed."
+msgstr "أُزيل الحساب."
+
+#: freedom/models.py
+msgid "Cash"
+msgstr "نقد"
+
+#: freedom/worth.py
+msgid "Choose a currency from the list."
+msgstr "اختر عملة من القائمة."
+
+#: freedom/worth.py
+msgid "Choose a kind from the list."
+msgstr "اختر نوعًا من القائمة."
+
+#: freedom/models.py
+msgid "Debt"
+msgstr "دين"
+
+#: freedom/worth.py
+msgid "Give the account a name."
+msgstr "سمِّ الحساب."
+
+#: freedom/models.py
+msgid "Invested"
+msgstr "مستثمر"
+
+#: freedom/models.py
+msgid "Locked away"
+msgstr "مجمّد"
+
+#: freedom/apps.py freedom/views.py
+msgid "Net worth"
+msgstr "صافي الثروة"
+
+#: freedom/worth.py
+msgid "No account of yours with that code."
+msgstr "لا يوجد حساب لك بهذا الرمز."
+
+#: freedom/models.py
+msgid "Owed to me"
+msgstr "مستحق لي"
+
+#: freedom/views.py
+msgid "Saved."
+msgstr "تم الحفظ."
+
+#: freedom/apps.py
+msgid "See and change your net worth and freedom goal"
+msgstr "عرض صافي ثروتك وهدف حريتك المالية وتعديلهما"
+
+#: freedom/worth.py
+msgid "That is as many accounts as fit."
+msgstr "هذا أقصى عدد من الحسابات."
+
+#: freedom/worth.py
+msgid "Write the day as year-month-day, such as 2026-03-14."
+msgstr "اكتب اليوم بصيغة سنة-شهر-يوم، مثل 2026-03-14."
+
+#: freedom/worth.py
+msgid "You have an account by that name already."
+msgstr "لديك حساب بهذا الاسم بالفعل."
+

@@ -52,6 +52,15 @@ def _url(file: str) -> str:
     return f"{settings.STATIC_URL}app/{file}"
 
 
+def module(entry: str) -> str:
+    """The address of another entry of the build: a script that a page names,
+    and that nothing else in the app mentions."""
+    if settings.VITE_DEV_SERVER:
+        return f"{settings.VITE_DEV_SERVER}/{entry}"
+    found = _manifest()[0].get(entry)
+    return _url(found["file"]) if found else ""
+
+
 def styles() -> str:
     """The stylesheet alone, for pages rendered by Django (sign-in, errors)."""
     if settings.VITE_DEV_SERVER:

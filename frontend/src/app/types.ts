@@ -27,6 +27,8 @@ export interface Shared {
 
 export interface PageData<P = Record<string, unknown>> {
   component: string;
+  /** The script that holds the component, when the app itself doesn't. */
+  module?: string;
   props: P;
   title: string;
   url: string;
