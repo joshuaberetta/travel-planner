@@ -941,8 +941,8 @@ def place_found(
     return fields, label, found.check()
 
 
-def place_fields(query: str) -> tuple[dict, str]:
-    fields, label, _check = place_found(query)
+def place_fields(query: str, country: str = "") -> tuple[dict, str]:
+    fields, label, _check = place_found(query, country)
     return fields, label
 
 

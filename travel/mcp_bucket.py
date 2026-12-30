@@ -11,7 +11,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
-from . import bucket, bucket_research, geocoding, notify, services
+from . import bucket, bucket_research, countries, geocoding, notify, services
 from .forms_bucket import AdventureForm
 from .mcp import DRY_RUN, INVALID_PARAMS, RpcError, Tool, _date, _int, _schema, _text
 from .mcp import _checked as _place_checked
@@ -179,11 +179,38 @@ def _names(arguments: dict, key: str, most: int) -> list[str] | None:
 TOWNS = {"city", "town", "village", "municipality", "saved", "island", "country", "state"}
 
 
-def _look_up(name: str):
+def _country(arguments: dict) -> str:
+    given = _text(arguments, "country")
+    code = countries.find(given) if given else ""
+    if code is None:
+        raise RpcError(INVALID_PARAMS, f"Don't know the country {given!r}")
+    return code
+
+
+def _look_up(name: str, country: str = ""):
     """The saved place for a name, or None when the name is a region: a
     mountain range or a desert has no one spot, and "the Alps" looked up as a
-    place lands on whatever shares the name."""
-    found = services.find_place(name)
+    place lands on whatever shares the name. With a country only a place there
+    will do; without one there, None: it is kept as the region too."""
+    found = services.find_place(name, country)
+    if country:
+        want = geocoding.squash(name.split(",")[0])
+        other = found and want not in geocoding.squash(found.place.name)
+        if found is None or (other and found.place.kind == "venue"):
+            land = countries.name(country)
+            _place_checked(
+                name,
+                {
+                    "found": "",
+                    "saved_as": "region",
+                    "why": [
+                        f"No place called “{name}” was found in {land}, so it is kept with "
+                        "its name and country and no pin on the map. Tell the user."
+                    ],
+                    "others": [],
+                },
+            )
+            return None
     the = name.lower().startswith("the ")
     wide = found is not None and found.place.kind in geocoding.WIDE
     if wide or (the and (found is None or found.place.kind not in TOWNS)):
@@ -200,7 +227,7 @@ def _look_up(name: str):
             },
         )
         return None
-    place, check = services.place_object(name)
+    place, check = services.place_object(name, country)
     _place_checked(name, check)
     return place
 
@@ -262,14 +289,17 @@ def _prepared(user, arguments: dict, instance=None):
     else:
         keep_more = names is None
     more = None
+    country = _country(arguments)
+    if country and names is None and instance is None and not data.get("region"):
+        data["region"] = countries.name(country)
     if names is not None:
         for key in [k for k in data if k.startswith("place_")]:
             del data[key]
-        looked = [(name, _look_up(name)) for name in names]
+        looked = [(name, _look_up(name, country)) for name in names]
         found = [place for _name, place in looked if place is not None]
         areas = [name for name, place in looked if place is None]
         if areas and not data.get("region"):
-            data["region"] = ", ".join(areas)[:120]
+            data["region"] = bucket.named(", ".join(areas), country)
         if found:
             data["place_id"] = found[0].pk
         if not keep_more or not found:
@@ -482,6 +512,10 @@ FIELDS = {
     "notes": TEXT,
     "place": TEXT,
     "places": {**NAMES, "maxItems": AdventureForm.MAX_PLACES},
+    "country": {
+        "type": "string",
+        "description": "The country of place or places, two letters, when all are in one",
+    },
     "region": {"type": "string", "maxLength": 120},
     "link": TEXT,
     "best_months": {"type": "array", "items": {"type": "string", "enum": MONTHS}},
@@ -519,7 +553,9 @@ TOOLS = [
             "With id it changes one of the user's adventures, giving only what "
             "changes; without, it adds one (title needed). places are names to look "
             "up, in order, for a trip across several (place takes one and leaves the "
-            "others; an empty one clears them). A mountain range, a desert or a coast "
+            "others; an empty one clears them). Give country whenever you know it, such as "
+            "from an idea you were given: only a place there is then taken, and without one "
+            "the name and country are kept with no pin. A mountain range, a desert or a coast "
             "has no single pin: give it as region, with or without places in it; a "
             "place that looks like one comes back under place_check. best_months are "
             "the months it suits, or season when only that is known; when_unknown "

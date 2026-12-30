@@ -1,5 +1,7 @@
 """Date helpers shared by templates, JSON, emails and the MCP server."""
 
+from datetime import timedelta
+
 from django.utils import dateformat
 from django.utils import dates as names
 from django.utils.translation import gettext as _
@@ -13,6 +15,20 @@ MONTHS = {
     "es": "ene feb mar abr may jun jul ago sept oct nov dic".split(),
     "ar": ("يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر").split(),
 }
+
+
+def whole_months(start, end) -> bool:
+    """From the first of a month to the last day of one, or to the first of
+    the next as the day of leaving."""
+    first_after = (end + timedelta(1)).day == 1 or (end.day == 1 and end > start)
+    return start.day == 1 and first_after
+
+
+def precision_after(precision: str, start, end) -> str:
+    """How firm dates are once they moved: what was kept by the month and got
+    other days has exact ones now."""
+    dated = precision == "month" and start and end and not whole_months(start, end)
+    return "exact" if dated else precision
 
 
 def one_piece(text: str) -> str:

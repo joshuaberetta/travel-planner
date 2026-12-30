@@ -24,7 +24,7 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import billing, group, services, wall
+from . import billing, countries, group, services, wall
 from .models import Follow, FollowLevel, Status, Stay, Trip
 from .models_bucket import Adventure, AdventureInterest, AdventurePlace
 from .models_group import new_token
@@ -176,6 +176,12 @@ def where(adventure) -> str:
     if adventure.region and adventure.region not in names:
         return f"{adventure.region}: {' → '.join(names)}" if names else adventure.region
     return " → ".join(names)
+
+
+def named(place: str, country: str = "") -> str:
+    """A place nobody could find, as the region: its name and country."""
+    land = countries.name(country) if country else ""
+    return (f"{place}, {land}" if land and land.casefold() != place.casefold() else place)[:120]
 
 
 def tags_of(user) -> list[str]:

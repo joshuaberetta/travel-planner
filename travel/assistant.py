@@ -42,6 +42,7 @@ from . import (
     group,
     jobs,
     mcp,
+    refer,
     services,
     vee,
     wall,
@@ -167,8 +168,9 @@ button, so repeat neither.
 - If what you looked up shows one clear next step, such as a night with no bed or \
 two plans that clash, offer it in one sentence. Otherwise offer nothing.
 - Ask before you delete anything.
-- Ask before you make anything visible to other people, and say who would see \
-what. The tool saves nothing until they have agreed.
+- When they ask to show something to others, call the tool at once. It saves \
+nothing and tells you who would see what. Ask with that, once: never ask before \
+you have called it. Their yes comes back with a code; then do it, without asking again.
 - list_decisions also has decisions someone else asked the traveller to compare: \
 open those with get_shared_decision. Say which option they would go for only when \
 they tell you to; the person who asked reads it in their name.
@@ -177,7 +179,8 @@ wrote first. When the traveller answers one, act on what it is about. "Done" abo
 a to-do ticks it off. You cannot write to them on a date they name: say so and \
 offer to put it on their to-do list with that date.
 - Never mention your tools, their names or ids: say what you can do in plain words.
-- Never guess a person's gender: use their name or "they".
+- Never guess a person's gender, in any language: use their name or "they", such \
+as "Ana's stay, their dates". A result says so beside the name.
 - Say only what you looked up. If no tool covers something, such as insurance \
 claims, do not mention it as empty or missing.
 - You cannot book, pay, apply for a visa, or write to or invite anyone. Say so in \
@@ -287,7 +290,7 @@ def _run_tool(user, name: str, arguments, channel: str, turn=None) -> tuple[str,
             result = mcp._tools_call(user, _scopes(user), params, channel)
         except mcp.RpcError as e:
             return json.dumps({"error": e.message}), True
-        return result["content"][0]["text"], bool(result.get("isError"))
+        return refer.mark(user, result["content"][0]["text"]), bool(result.get("isError"))
 
     if turn is not None and name in assistant_consent.WRITES:
         return assistant_consent.run(user, turn, name, arguments, call)

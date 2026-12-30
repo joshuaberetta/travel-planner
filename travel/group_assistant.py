@@ -30,7 +30,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from . import agent, assistant, billing, group, jobs, mcp, mcp_group, notify, services, wall
-from .dates import format_dates, write
+from .dates import format_dates, precision_after, write
 from .language import comma
 from .models import (
     AgentRun,
@@ -554,7 +554,10 @@ def _apply(user, trip, action: str, a: dict) -> None:
                 raise ValueError(_("Only the organiser or whoever added a stop can move it."))
             stop.start_date = date.fromisoformat(a["start_date"])
             stop.end_date = date.fromisoformat(a["end_date"])
-            stop.save(update_fields=["start_date", "end_date"])
+            stop.date_precision = precision_after(
+                stop.date_precision, stop.start_date, stop.end_date
+            )
+            stop.save(update_fields=["start_date", "end_date", "date_precision"])
             group.note(trip, user, f"changed the stop {stop.place.city or stop.place.name}")
         elif action == "remove_stop":
             stop = TripStop.objects.filter(trip=trip, pk=a["stop_id"]).first()

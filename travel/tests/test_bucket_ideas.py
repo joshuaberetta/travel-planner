@@ -8,8 +8,8 @@ from unittest import mock
 from django.test import TestCase
 from django.urls import reverse
 
-from travel import bucket, geocoding, mcp
-from travel.models_bucket import Adventure
+from travel import bucket, bucket_research, geocoding, mcp
+from travel.models_bucket import Adventure, IdeaRequest
 
 from . import pages
 from .factories import make_place, make_stay, make_user
@@ -24,6 +24,11 @@ ANSWERS = {
             "Atlas Mountains", 31.06, -7.92, "MA", value="mountain_range", key="natural", osm=14
         )
     ],
+    "rosenfels": [
+        feature("Rosenfels", 47.9, 11.1, "DE", value="village", osm=21),
+        feature("Rosenfels", 46.4, 11.6, "IT", value="village", osm=22),
+    ],
+    "eichberg": [feature("Eichberg", 47.3, 9.5, "CH", value="village", osm=23)],
     "ushuaia": [feature("Ushuaia", -54.8, -68.3, "AR", osm=15)],
 }
 
@@ -232,3 +237,45 @@ class BulkTests(Base):
         many = [{"title": f"Idea {n}"} for n in range(51)]
         self.assertIn("code", self.call("save_adventures", adventures=many))
         self.assertIn("code", self.call("save_adventures", adventures=[]))
+
+
+class CountryTests(Base):
+    """The same name in two countries, and one that is only in another."""
+
+    def test_the_country_given_decides_between_two(self):
+        made = self.call("save_adventure", title="Hut to hut", place="Rosenfels", country="IT")
+        self.assertIn(", IT", made["adventure"]["place"])
+        by_name = self.call("save_adventure", title="Again", places=["Rosenfels"], country="Italy")
+        self.assertIn(", IT", by_name["adventure"]["place"])
+        # Without one it is a guess, and the answer says so.
+        guess = self.call("save_adventure", title="Any", place="Rosenfels")
+        self.assertIn("also in", " ".join(guess["place_check"][0]["why"]))
+
+    def test_none_there_keeps_the_name_and_country_and_no_pin(self):
+        made = self.call("save_adventure", title="Hut to hut", place="Eichberg", country="IT")
+        self.assertIn("no pin", " ".join(made["place_check"][0]["why"]))
+        made = made["adventure"]
+        self.assertEqual((made["place"], made["region"]), ("", "Eichberg, Italy"))
+
+    def test_a_country_nobody_knows_is_refused(self):
+        said = self.call("save_adventure", title="Hut to hut", place="Hanoi", country="Nowhere")
+        self.assertIn("country", said["message"])
+        self.assertFalse(Adventure.objects.exists())
+
+    def test_an_idea_from_the_page_keeps_to_its_country(self):
+        def option(place, country):
+            return {
+                "title": place, "place": place, "country": country, "why": "", "months": [],
+                "days": None, "budget": "",
+            }  # fmt: skip
+
+        idea = IdeaRequest.objects.create(
+            user=self.ana,
+            text="Walks",
+            status="ok",
+            options=[option("Rosenfels", "IT"), option("Eichberg", "IT")],
+        )
+        found = bucket_research.add_option(self.ana, idea, 0)
+        self.assertEqual(found.place.country, "IT")
+        kept = bucket_research.add_option(self.ana, idea, 1)
+        self.assertEqual((kept.place, kept.region), (None, "Eichberg, Italy"))
