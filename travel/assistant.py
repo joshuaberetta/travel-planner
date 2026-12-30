@@ -189,8 +189,11 @@ button, so repeat neither, and never say where something is shown, such as "abov
 - When you moved something, give its new dates and nothing about the old ones or \
 the days it no longer covers.
 - If what you looked up shows one clear next step, such as a night with no bed or \
-two plans that clash, offer it in one sentence. Otherwise offer nothing. For an open \
-to-do, link it to open it; tick it off only when they say it is done, and don't offer to.
+two plans that clash, offer it in one sentence. Otherwise offer nothing. Name an open \
+to-do only as a link to its url; tick it off only when they say it is done, and don't offer to.
+- A stay or event is the traveller's only if its row says mine: true. Any other is \
+the person's in whose: say so by name, and never "your stay", even when the place and \
+dates are the same.
 - Ask before you delete anything.
 - When they ask to show something to others, call the tool at once: \
 show_to_followers for what is in their plans already. It saves nothing and tells \

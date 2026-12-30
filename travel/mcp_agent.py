@@ -58,6 +58,16 @@ def _next_trip(user, today) -> tuple[set, object]:
     return {s.pk for s in ahead if s.trip_id == first.trip_id}, first.trip
 
 
+def first_todo(user, most: int = 5) -> dict:
+    """What the overview says of the to-do list: its first open items, those of
+    the next trip before others, each with the address that opens it. Looking
+    around saves nothing, so the rules aren't run again here, as `list_todo` does."""
+    whole = _short_todo(user)
+    keep = ("id", "title", "url", "due")
+    items = [{k: i[k] for k in keep} for i in whole["items"][:most]]
+    return {"items": items, "open": findings.open_for(user).count(), "all_url": whole["all_url"]}
+
+
 def _short_todo(user) -> dict:
     """The open list for the app's own assistant: what is to do and by when, the
     next trip first. Texts and sources come one item at a time, by its id."""
@@ -73,10 +83,10 @@ def _short_todo(user) -> dict:
         item = {
             "id": f.pk,
             "title": f.title,
+            "url": reverse("travel:todo_detail", args=[f.code]),
             "due": f.due.isoformat() if f.due else None,
             "urgency": f.urgency,
             "next_trip": next_up(f),
-            "url": reverse("travel:todo_detail", args=[f.code]),
         }
         if f.stay_id and not next_up(f):
             item["for"] = f.stay.label

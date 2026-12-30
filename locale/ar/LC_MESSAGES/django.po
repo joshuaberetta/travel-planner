@@ -6342,7 +6342,7 @@ msgstr "من تنظيم"
 
 #: travel/models_group.py
 msgid "Organiser"
-msgstr "منظّم"
+msgstr "التنظيم"
 
 #: travel/claim_templates.py
 msgid "Originals are accepted untranslated if they can be read."

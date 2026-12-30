@@ -10,11 +10,11 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 
-from travel import dashboard, geocoding, journeys, mcp, plan_checks, seasons
-from travel.models import Booking, Draft, Trip
+from travel import dashboard, findings, geocoding, journeys, mcp, plan_checks, seasons
+from travel.models import Booking, Draft, Event, Trip
 from travel.models_history import VisitedCountry
 
-from .factories import make_contact, make_place, make_stay, make_user
+from .factories import follow, make_contact, make_place, make_stay, make_user
 
 
 def feature(name, lat, lng, code, value="city", key="place", osm=1, country=""):
@@ -374,6 +374,35 @@ class TogetherTests(Base):
         self.assertEqual((hers["joint_of"], hers["editable"]), (stay.pk, False))
         overview = self.call("get_overview", start="2027-04-01", end="2027-10-01")
         self.assertEqual(overview["stays"][0]["companions"][0]["name"], "Ka")
+
+
+class OverviewTests(Base):
+    def test_each_row_says_whose_it_is(self):
+        maya = make_user("maya")
+        follow(self.jody, maya, "details")
+        place = make_place("Porto", 41.15, -8.61, "PT")
+        days = (date(2027, 1, 11), date(2027, 1, 15))
+        own = make_stay(self.jody.person, place, *days)
+        theirs = make_stay(maya.person, place, *days, visibility="friends")
+        Event.objects.create(
+            person=maya.person, stay=theirs, title="Dinner", start_date=days[0], end_date=days[0]
+        )
+        said = self.call("get_overview")
+        rows = {r["id"]: (r["mine"], r["whose"]) for r in said["stays"]}
+        self.assertEqual(rows[own.pk], (True, self.jody.person.name))
+        self.assertEqual(rows[theirs.pk], (False, maya.person.name))
+        (event,) = said["events"]
+        self.assertEqual((event["mine"], event["whose"]), (False, maya.person.name))
+
+    def test_open_to_dos_come_with_their_address(self):
+        kept = findings.save_own(self.jody, title="Book the train")
+        done = findings.save_own(self.jody, title="Buy a map")
+        done.state = done.State.DONE
+        done.save()
+        findings.save_own(make_user("maya"), title="Not theirs")
+        (row,) = self.call("get_overview")["to_do"]["items"]
+        self.assertEqual(row["title"], "Book the train")
+        self.assertTrue(row["url"].endswith(f"/todo/{kept.code}/"))
 
 
 class HistoryAndSearchTests(Base):

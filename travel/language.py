@@ -19,6 +19,9 @@ SHORT = {code.split("-")[0]: code for code in CODES}
 COOKIE_AGE = 365 * 24 * 3600
 # For machines, not people: the assistant's connector reads and is tested in
 # English, and answers in whatever language the person is writing in.
+# Their English version is the one that applies: ?lang= shows any of them in
+# another language for that view, whatever the person's own choice is.
+LEGAL = ("/terms/", "/privacy/", "/contact/", "/refunds/")
 ALWAYS_ENGLISH = ("/mcp", "/oauth/register", "/oauth/token", "/.well-known/", "/healthz")
 
 
@@ -53,15 +56,21 @@ def to_reader(send):
     return wrapped
 
 
+def _signed_in(request) -> bool:
+    user = getattr(request, "user", None)
+    return user is not None and user.is_authenticated
+
+
 def for_request(request) -> str:
     if request.path.startswith(ALWAYS_ENGLISH):
         return ENGLISH
-    user = getattr(request, "user", None)
-    if user is not None and user.is_authenticated:
-        chosen = known(getattr(getattr(user, "profile", None), "language", ""))
+    asked = known(request.GET.get("lang"))
+    if asked and request.path in LEGAL:
+        return asked
+    if _signed_in(request):
+        chosen = known(getattr(getattr(request.user, "profile", None), "language", ""))
         if chosen:
             return chosen
-    asked = known(request.GET.get("lang"))
     return (
         asked
         or known(request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME))
@@ -96,7 +105,8 @@ class Language:
         response.headers.setdefault("Content-Language", code)
         if not request.path.startswith(ALWAYS_ENGLISH):
             patch_vary_headers(response, ["Accept-Language", "Cookie"])
-            if known(request.GET.get("lang")) == code:
+            only_here = request.path in LEGAL and _signed_in(request)
+            if known(request.GET.get("lang")) == code and not only_here:
                 remember(response, code)
         return response
 
