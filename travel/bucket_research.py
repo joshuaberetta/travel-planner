@@ -567,10 +567,11 @@ def add_option(user, idea: IdeaRequest, index: int) -> Adventure:
     }
     if option["place"]:
         try:
-            fields, _label = services.place_fields(option["place"])
+            fields, _label = services.place_fields(option["place"], option["country"])
             data.update(fields)
         except services.ServiceError:
-            pass  # no such place found: the idea still goes on the list, off the map
+            # No such place there: the idea still goes on the list, off the map.
+            data["region"] = bucket.named(option["place"], option["country"])
     form = AdventureForm(data)
     if not form.is_valid():
         raise ResearchError(_("Couldn't add that one. Add it by hand instead."))

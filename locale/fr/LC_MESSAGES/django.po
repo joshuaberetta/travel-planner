@@ -5748,6 +5748,10 @@ msgstr "Pas pour les autres"
 msgid "Not in the pot yet: %(names)s. Everyone on the trip's costs has to be."
 msgstr "Pas encore dans le pot : %(names)s. Toutes les personnes des dépenses du voyage doivent y être."
 
+#: travel/assistant_cards.py
+msgid "Not now"
+msgstr "Pas maintenant"
+
 #: travel/decide.py
 msgid "Not on this decision."
 msgstr "Absent de cette décision."
@@ -10252,6 +10256,10 @@ msgstr "Yémen"
 #: travel/flex.py
 msgid "Yes"
 msgstr "Oui"
+
+#: travel/assistant_cards.py
+msgid "Yes, show it"
+msgstr "Oui, montre-le"
 
 #: travel/models.py
 msgid "Yes, they've offered"

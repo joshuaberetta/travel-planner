@@ -13,7 +13,7 @@ from django.utils.translation import gettext_lazy as _l
 from . import access, countries, flex, overlaps
 from .amounts import read_amount, read_ratio
 from .currencies import CURRENCIES
-from .dates import day_month, short_date
+from .dates import day_month, precision_after, short_date
 from .geocoding import get_or_create_place
 from .language import amount, current
 from .models import (
@@ -102,6 +102,16 @@ class DatePrecisionMixin:
 
     def clean_date_precision(self):
         return self.cleaned_data.get("date_precision") or DatePrecision.EXACT
+
+    def clean(self):
+        cleaned = super().clean()
+        # Kept by the month, then moved to other days: it has days now.
+        old, precision = self.instance, cleaned.get("date_precision")
+        start, end = cleaned.get("start_date"), cleaned.get("end_date")
+        moved = old.pk and (start, end) != (old.start_date, old.end_date)
+        if moved and old.date_precision == precision:
+            cleaned["date_precision"] = precision_after(precision, start, end)
+        return cleaned
 
 
 class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):

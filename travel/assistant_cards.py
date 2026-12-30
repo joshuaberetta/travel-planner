@@ -3,8 +3,9 @@ items as cards, and up to three replies to tap. The model names them with one
 tool, which looks nothing up and changes nothing."""
 
 from django.urls import reverse
+from django.utils.translation import gettext as _
 
-from . import assistant_memory, billing, pagedata, services
+from . import assistant_consent, assistant_memory, billing, pagedata, services
 from .models import Booking, Event, Stay, Trip
 
 MOST_ITEMS = 6
@@ -20,8 +21,8 @@ TOOL = {
         "or up to three short replies they can tap, sent as their own message. Write your "
         "answer in the same message as this call: nothing is said after it. Replies are for a "
         "question with a few likely answers, in the traveller's words and language, such as "
-        "“Yes, add it” or “The week after”. Never offer a reply that agrees to other people "
-        "seeing more, or to deleting."
+        "“Yes, add it” or “The week after”. Never offer a reply that agrees to deleting. Under "
+        "a question about showing something to others the app puts the replies itself."
     ),
     "input_schema": {
         "type": "object",
@@ -100,13 +101,13 @@ def rows(user, turns) -> dict:
 
 
 def replies(turn) -> list[str]:
-    """None under a question about who may see something: that yes is written
-    by hand, having read it."""
-    return (
-        []
-        if turn.pending or turn.status != turn.Status.DONE
-        else (turn.extras or {}).get("replies", [])
-    )
+    """What to tap under an answer. Under a question about who may see
+    something the two are always the app's own, never the model's."""
+    if turn.status != turn.Status.DONE:
+        return []
+    if turn.pending:
+        return [_("Yes, show it"), _("Not now")] if assistant_consent.open_still(turn) else []
+    return (turn.extras or {}).get("replies", [])
 
 
 def _card(kind: str, obj) -> dict:

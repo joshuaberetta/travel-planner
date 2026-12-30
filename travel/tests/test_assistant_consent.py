@@ -176,3 +176,36 @@ class ConsentTests(Base):
         _turn, said = self.write("Share it", "update_item", self.open_it())
         self.assertIn("Nobody follows", said["who_would_see_it"])
         self.assertEqual(self.visibility(), "private")
+
+    def test_one_question_with_buttons_and_one_yes(self):
+        """For a stay, an event and a change to a stay: asked once, done once."""
+        start = (self.today + timedelta(60)).isoformat()
+        new = {"place": "Lisbon", "start": start, "end": start, "visibility": "friends"}
+        event = {"title": "Picnic", "start": start, "visibility": "friends"}
+        cases = [
+            ("plan_stay", new, lambda: Stay.objects.filter(start_date=start).count()),
+            ("add_event", event, lambda: Event.objects.count()),
+            ("update_item", self.open_it(), lambda: int(self.visibility() == "friends")),
+        ]
+        for name, arguments, made in cases:
+            with self.subTest(name):
+                _turn, said = self.write("Show it", name, arguments)
+                self.assertEqual(made(), 0)
+                self.assertIn("ask once", said["why"])
+                replies = self.state()["turns"][-1]["replies"]
+                self.assertEqual(replies, ["Yes, show it", "Not now"])
+                yes = {**arguments, "confirmation": said["confirmation"]}
+                turn, _said = self.write(replies[0], name, yes)
+                self.assertEqual(made(), 1)
+                self.assertEqual((turn.pending or [], turn.reply), ([], "Is that right?"))
+                self.assertEqual(self.state()["turns"][-1]["replies"], [])
+
+    def test_a_yes_to_something_else_leaves_the_code_unused(self):
+        _turn, said = self.write("Share it", "update_item", self.open_it())
+        start = (self.today + timedelta(60)).isoformat()
+        other = {"title": "Picnic", "start": start, "confirmation": said["confirmation"]}
+        self.write("Yes, add the picnic", "add_event", other)
+        self.assertEqual(self.visibility(), "private")
+        self.assertEqual(Event.objects.get().visibility, "private")
+        self.write("Yes", "update_item", self.open_it(confirmation=said["confirmation"]))
+        self.assertEqual(self.visibility(), "friends")

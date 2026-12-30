@@ -99,6 +99,11 @@ def _earlier(turn: AssistantTurn):
     )
 
 
+def open_still(turn: AssistantTurn) -> bool:
+    """Whether a yes to this answer's question would still count."""
+    return bool(turn.pending) and turn.started > timezone.now() - VALID
+
+
 def _agreed(turn: AssistantTurn, name: str, code) -> dict | None:
     """The change the person agreed to, taken so that it works only once."""
     if not isinstance(code, str) or not code:
@@ -162,8 +167,9 @@ def run(user, turn: AssistantTurn, name: str, arguments: dict, call) -> tuple[st
         "item": label,
         "why": (
             "Nothing was saved, because other people would see more. Tell the traveller "
-            "who would see what and ask if that is right. Only if they say yes in their "
-            "next message, call this tool again with this confirmation."
+            "who would see what and ask once if that is right; the app shows the replies "
+            "to tap. Only if they say yes in their next message, call this tool again with "
+            "this confirmation: that saves it, so don't ask a second time."
         ),
         "who_would_see_it": who
         or "Nobody follows them yet; anyone they let follow them later would see it.",

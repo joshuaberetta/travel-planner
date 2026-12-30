@@ -712,15 +712,18 @@ class UnderAnswerTests(Base):
             self.state()["turns"][-1]["replies"], ["The first week", "The second", "Later"]
         )
 
-    def test_a_yes_to_other_people_seeing_more_is_never_a_button(self):
+    def test_a_yes_to_other_people_seeing_more_has_the_apps_own_buttons(self):
         share(self.ann, self.bob, "full")
         stay = make_stay(self.ann.person, self.lisbon, visibility="private")
         change = {"kind": "stay", "id": stay.pk, "visibility": "friends"}
         self.ask(
             "Share it",
             reply(use("update_item", change), stop="tool_use"),
-            self.show("Bob would see it all. Is that right?", replies=["Yes", "No"]),
+            self.show("Bob would see it all. Is that right?", replies=["Sure", "No"]),
         )
+        self.assertEqual(self.state()["turns"][-1]["replies"], ["Yes, show it", "Not now"])
+        # Once a yes no longer counts there is nothing to tap.
+        AssistantTurn.objects.update(started=timezone.now() - timedelta(hours=25))
         self.assertEqual(self.state()["turns"][-1]["replies"], [])
 
     def test_a_change_links_to_what_it_changed(self):

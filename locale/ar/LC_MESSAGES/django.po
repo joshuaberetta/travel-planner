@@ -5884,6 +5884,10 @@ msgstr "ليس للآخرين"
 msgid "Not in the pot yet: %(names)s. Everyone on the trip's costs has to be."
 msgstr "ليسوا في الصندوق بعد: %(names)s. يجب أن يكون فيه كل من في تكاليف الرحلة."
 
+#: travel/assistant_cards.py
+msgid "Not now"
+msgstr "ليس الآن"
+
 #: travel/decide.py
 msgid "Not on this decision."
 msgstr "ليس ضمن هذا القرار."
@@ -10404,6 +10408,10 @@ msgstr "اليمن"
 #: travel/flex.py
 msgid "Yes"
 msgstr "نعم"
+
+#: travel/assistant_cards.py
+msgid "Yes, show it"
+msgstr "نعم، اعرضه"
 
 #: travel/models.py
 msgid "Yes, they've offered"

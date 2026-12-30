@@ -34,6 +34,7 @@ from django.utils.translation import gettext_lazy as _l
 from django.utils.translation import ngettext
 
 from . import billing, limits, notify, services, vee, wall
+from .dates import precision_after
 from .language import amount, speaking
 from .mail import send_mail
 from .models import Booking, Event, Expense, Follow, Place, Stay, Trip
@@ -1055,6 +1056,7 @@ def change_stop(user, stop, place=None, dates=None, notes=None) -> TripStop:
         stop.place = place
     if dates is not None:
         stop.start_date, stop.end_date = dates
+        stop.date_precision = precision_after(stop.date_precision, *dates)
     if notes is not None:
         stop.notes = notes
     stop.save()
