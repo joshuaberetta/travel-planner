@@ -1,9 +1,9 @@
 /* Starred places: somewhere you recommend, or were told about and want to
    go. A list and a map, grouped into named lists you can share by link. */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CopyField } from "@/components/CopyField";
 import { Icon } from "@/components/Icon";
-import { type Pin, STREETS, WorldMap } from "@/components/WorldMap";
+import { type MapHandle, type Pin, STREETS, WorldMap } from "@/components/WorldMap";
 import { Empty, Out, PageHead, Prose } from "@/components/bits";
 import { Form, PostButton } from "@/lib/router";
 import { list as joined, t, T, tn } from "../../../i18n";
@@ -103,6 +103,12 @@ export default function Starred({ places, lists, kinds, countries, urls }: Props
   const [editing, setEditing] = useState<number | null>(null);
   const shown = useMemo(() => places.filter((p) => (list === "all" || p.lists?.includes(list)) && (!kind || p.kind === kind) && (!been || p.been === (been === "yes"))), [places, list, kind, been]);
   const pins = useMemo(() => pinsOf(shown), [shown]);
+  // A place just added may be somewhere the map doesn't show now.
+  const map = useRef<MapHandle>(null), last = newest(places), known = useRef(last);
+  useEffect(() => {
+    if (last > known.current) map.current?.reveal(String(last));
+    known.current = last;
+  }, [last]);
   const current = lists.find((l) => l.id === list);
 
   return (
@@ -166,7 +172,7 @@ export default function Starred({ places, lists, kinds, countries, urls }: Props
       )}
 
       {pins.length > 0 && (
-        <WorldMap className="social-map st-map" closest={STREETS} group pins={pins} countries={[...new Set(shown.map((p) => p.country))]} selected={picked}
+        <WorldMap className="social-map st-map" ref={map} view={`${list}|${kind}|${been}`} closest={STREETS} group pins={pins} countries={[...new Set(shown.map((p) => p.country))]} selected={picked}
           onSelect={(key) => { setPicked(key); if (key) document.getElementById(`place-${key}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }}
           label={t("Map of your starred places")} />
       )}

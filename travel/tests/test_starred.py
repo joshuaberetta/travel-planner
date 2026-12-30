@@ -2,6 +2,7 @@
 shared by link. The link shows the note for friends and nothing private."""
 
 import json
+from urllib.parse import quote, unquote
 
 from django.test import Client, TestCase
 from django.urls import reverse
@@ -80,7 +81,7 @@ class PlaceTests(Base):
             link(google_place_id="ChIJmadeUp_12-x"), f"{named}&query_place_id=ChIJmadeUp_12-x"
         )
         # Their own Google Maps link points at the right place already.
-        for own in (MAPS, "https://maps.app.goo.gl/madeUp1", "https://www.google.es/maps?cid=12"):
+        for own in ("https://maps.app.goo.gl/madeUp1", "https://www.google.es/maps?cid=12"):
             self.assertEqual(link(link=own), own)
         # A page about it is no map, and a link to bare numbers opens only those.
         for other in (
@@ -90,6 +91,7 @@ class PlaceTests(Base):
             "https://maps.google.com/?q=43.4128,-3.3301",
             "https://www.google.com/maps/place/43.4128,-3.3301/@43.4,-3.3,17z",
             "https://www.google.com/maps/@43.4128,-3.3301,17z",
+            MAPS,  # a name without its data opens an empty page
         ):
             self.assertEqual(link(link=other), named, other)
         # What a computer copies names the place, but has no id: with one, that wins.
@@ -132,7 +134,9 @@ class PlaceTests(Base):
         self.client.post("/starred/", form | {"link": f"{long}ChIJmadeUp_12-x?entry=ttu&hl=en"})
         tip = Tip.objects.get()
         self.assertEqual(tip.google_place_id, "ChIJmadeUp_12-x")
-        self.assertEqual(tip.link, MAPS)  # the rest is too long to keep
+        # The rest is too long to keep, and not needed to open the place.
+        self.assertIn("/maps/search/?api=1&query=", tip.link)
+        self.assertEqual(starred.place_id_in(tip.link), "ChIJmadeUp_12-x")
         self.assertEqual((tip.lat, tip.lng), (43.41, -3.33))
         self.assertIn("query_place_id=ChIJmadeUp_12-x", starred.map_link(tip))
         # Saving again keeps it.
@@ -162,7 +166,77 @@ class PlaceTests(Base):
         )
         self.assertLess(len(tip.link), 200)
         self.assertEqual((tip.lat, tip.google_place_id), (43.4, "ChIJmadeUp_12-x"))
+        self.assertEqual(starred.place_id_in(tip.link), "ChIJmadeUp_12-x")
         self.assertTrue(starred.place_dict(tip)["bare_link"])
+
+    def test_a_link_from_the_address_bar_brings_the_id_its_numbers_make(self):
+        numbers, known = "0x1122334455667788:0x99aabbccddeeff00", "ChIJiHdmVUQzIhERAP_u3cy7qpk"
+        data = f"data=!4m16!1m9!3m8!1s{numbers}!2s{{0}}!8m2!3d43.4!4d-3.3!9m1!1b1!16s?entry=ttu"
+        for title, name in (("Harbour Kitchen", "Harbour+Kitchen"), ("ร้านลม", quote("ร้านลมริมน้ำ"))):
+            link = f"https://www.google.com/maps/place/{name}/@43.4,-3.3,17z/{data.format(name)}"
+            link += f"&g_ep={'A' * 90}"
+            tip = self.beach(title=title, link=link)
+            self.assertEqual((tip.google_place_id, tip.lat), (known, 43.4))
+            self.assertLessEqual(len(tip.link), 200)
+            opened = starred.map_link(tip)
+            self.assertTrue(opened.endswith(f"&query_place_id={known}"))
+            self.assertIn(f"query={quote(title)}", opened)
+            self.assertTrue(starred.place_dict(tip)["bare_link"])
+            # The id goes when its link does.
+            tip = starred.save(self.maya, {"link": "https://bar.example/"}, tip.pk)
+            self.assertEqual(tip.google_place_id, "")
+
+    def test_which_numbers_make_an_id(self):
+        place = "https://www.google.com/maps/place/Bar+Falso/data=!4m2!3m1!1s"
+        known = "ChIJiHdmVUQzIhERAP_u3cy7qpk"
+        for link, found in {
+            f"{place}0x1122334455667788:0x99aabbccddeeff00": known,
+            f"{place}0x1122334455667788%3A0x99AABBCCDDEEFF00?hl=en": known,
+            "https://maps.google.com/?q=Bar&ftid=0x1122334455667788:0x99aabbccddeeff00": known,
+            # Google's own id counts more than what the numbers make.
+            f"{place}0x1:0x2!19sChIJmadeUp_12-x": "ChIJmadeUp_12-x",
+            f"{place}0x0:0x99aabbccddeeff00": "",
+            f"{place}0x11223344556677889:0x1": "",
+            "https://www.google.com/maps/dir/A/B/data=!1m5!1s0x1:0x2!1m5!1s0x3:0x4": "",
+            "https://bar.example/maps/data=!1s0x1:0x2": "",
+        }.items():
+            self.assertEqual(starred.place_id_in(link), found, link)
+        # Kept before now up to its 200th character: what is left of the number is wrong.
+        cut = f"https://www.google.com/maps/place/{'x' * 130}/data=!4m2!3m1!1s0x1122:0x"
+        cut += "9" * (200 - len(cut))
+        self.assertEqual(len(cut), 200)
+        self.assertEqual(starred.place_id_in(cut), "")
+        self.assertIn("/maps/search/", starred.map_link(self.beach(link=cut)))
+
+    def test_a_name_that_reads_as_a_way_is_searched_for_in_quotes(self):
+        for title, quoted in {
+            "Craft Market from Old Gate": True,
+            "Farm to Table": True,
+            "Marché Neuf depuis Porte Vieille": True,
+            "Route vers Nulle Part": True,
+            "Mercado Nuevo desde Puerta Vieja": True,
+            "Camino hasta Ninguna Parte": True,
+            "سوقنا إلى البحر": True,
+            "Night market from the Old Gate": False,  # cut before the word already
+            "Fromagerie Tomato": False,
+        }.items():
+            opened = unquote(starred.map_link(self.beach(link="", title=title)))
+            name = starred.search_name(title)
+            self.assertIn(f'query="{name}", Liendo' if quoted else f"query={name}, Liendo", opened)
+        tip = self.beach(link="", title='The "Road" to Nowhere', google_place_id="ChIJmadeUp_12-x")
+        self.assertNotIn("query=%22", starred.map_link(tip))  # the id is enough
+
+    def test_a_google_link_is_not_shown_beside_open_in_maps_once_there_is_an_id(self):
+        spare = lambda **more: starred.place_dict(self.beach(**more))["bare_link"]  # noqa: E731
+        app, known = "https://maps.app.goo.gl/madeUp1", {"google_place_id": "ChIJmadeUp_12-x"}
+        for link, without in (
+            (app, False),
+            (MAPS, True),
+            ("https://www.google.es/maps?cid=1", False),
+        ):
+            self.assertEqual(spare(link=link), without, link)
+            self.assertTrue(spare(link=link, **known), link)
+        self.assertFalse(spare(link="https://bar.example/", **known))
 
     def test_a_google_place_id_is_checked_kept_and_dropped_when_the_pin_moves(self):
         tip = self.beach(google_place_id=" ChIJmadeUp_12-x ")
