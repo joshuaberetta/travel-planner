@@ -12,7 +12,7 @@ from .factories import make_stay, share
 from .test_assistant import Base, reply, text, use
 
 
-class ConsentTests(Base):
+class ConsentBase(Base):
     def setUp(self):
         super().setUp()
         share(self.ann, self.bob, "full")
@@ -43,6 +43,8 @@ class ConsentTests(Base):
     def visibility(self):
         return Stay.objects.get(pk=self.stay.pk).visibility
 
+
+class ConsentTests(ConsentBase):
     def test_it_asks_first_and_changes_it_after_a_yes(self):
         _turn, said = self.write("Let my friends know", "update_item", self.open_it())
         self.assertEqual(self.visibility(), "private")
@@ -249,3 +251,72 @@ class ConsentTests(Base):
                 self.assertNotIn("ask before", told[name])
                 self.assertIn("Always call it before you say who would see it", told[name])
         self.assertIn("ask before saving", mcp.TOOLS["plan_stay"].description)
+
+
+class ShowTests(ConsentBase):
+    """Asked to show what is in the plans already: one question, with who."""
+
+    WISHES = (
+        "Let my followers see my Lisbon stay.",
+        "Show my Lisbon stay to my followers.",
+        "Montre mon séjour à Lisbonne à mes abonnés.",
+        "Deja que mis seguidores vean mi estancia en Lisboa.",
+        "اعرض إقامتي في لشبونة لمن هم من متابعيّ",
+    )
+
+    def show(self, **extra):
+        return use("show_to_followers", {"kind": "stay", "id": self.stay.pk, **extra})
+
+    def looked_up(self):
+        return reply(use("get_item", {"kind": "stay", "id": self.stay.pk}), stop="tool_use")
+
+    def test_the_tool_saves_nothing_and_says_who_would_see_it(self):
+        turn, script = self.ask(
+            self.WISHES[0], reply(self.show(), stop="tool_use"), reply(text("Show it to Bob?"))
+        )
+        said = self.seen(script)
+        self.assertFalse(said["saved"])
+        self.assertEqual(said["who_would_see_it"][0]["name"], self.bob.person.name)
+        self.assertEqual((self.visibility(), len(script.sent)), ("private", 2))
+        self.assertEqual(self.state()["turns"][-1]["replies"], ["Yes, show it", "Not now"])
+        # The code works with either tool, once.
+        yes = self.show(confirmation=said["confirmation"])
+        self.ask("Yes, show it", reply(yes, stop="tool_use"), reply(text("Bob sees it now.")))
+        self.assertEqual(self.visibility(), "friends")
+        turn.refresh_from_db()
+        self.assertEqual(turn.pending, [])
+
+    def test_a_question_in_its_own_words_is_sent_back_before_it_is_shown(self):
+        for before in (False, True):
+            for wish in self.WISHES:
+                with self.subTest(wish=wish, before=before):
+                    assistant.clear(self.ann)
+                    if before:
+                        self.ask("Where am I in May?", reply(text("At home.")))
+                    turn, script = self.ask(
+                        wish,
+                        self.looked_up(),
+                        reply(
+                            text("Followers would see the dates. Share it?"),
+                            use("show_under_answer", {"replies": ["Yes, share it"]}),
+                            stop="tool_use",
+                        ),
+                        reply(self.show(), stop="tool_use"),
+                        reply(text("Bob would see everything. Show it?")),
+                    )
+                    self.assertIn("From the app", json.dumps(script.sent[2]["messages"][-1]))
+                    self.assertEqual(turn.reply, "Bob would see everything. Show it?")
+                    shown = self.state()["turns"][-1]["replies"]
+                    self.assertEqual(shown, ["Yes, show it", "Not now"])
+                    self.assertEqual(self.visibility(), "private")
+
+    def test_it_is_sent_back_once_and_only_for_such_a_wish(self):
+        which = reply(text("Which of the two?"))
+        turn, script = self.ask(self.WISHES[0], which, which)
+        self.assertEqual((turn.reply, len(script.sent)), ("Which of the two?", 2))
+        for asked, said in (
+            ("Add a week in Lisbon", "From which day?"),
+            ("Who can see my Lisbon stay? My followers?", "Nobody yet."),
+        ):
+            _turn, script = self.ask(asked, reply(text(said)))
+            self.assertEqual(len(script.sent), 1)

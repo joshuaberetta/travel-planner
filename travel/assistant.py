@@ -191,8 +191,9 @@ the days it no longer covers.
 - If what you looked up shows one clear next step, such as a night with no bed or \
 two plans that clash, offer it in one sentence. Otherwise offer nothing.
 - Ask before you delete anything.
-- When they ask to show something to others, call the tool at once. It saves \
-nothing and tells you who would see what. Ask with that, once: never ask before \
+- When they ask to show something to others, call the tool at once: \
+show_to_followers for what is in their plans already. It saves nothing and tells \
+you who would see what. Ask with that, once: never ask before \
 you have called it. Their yes comes back with a code; then do it, without asking again.
 - list_decisions also has decisions someone else asked the traveller to compare: \
 open those with get_shared_decision. Say which option they would go for only when \
@@ -291,6 +292,7 @@ def tools(user) -> list[dict]:
             schema = assistant_consent.with_argument(schema)
         about = SHORTER.get(name, tool.description)
         out.append({"name": tool.name, "description": about, "input_schema": schema})
+    out.append(assistant_consent.SHOW)
     return [*out, ADD_TODO, CLOSE_TODO, assistant_memory.SEARCH, assistant_cards.TOOL]
 
 
@@ -309,6 +311,8 @@ def _run_tool(user, name: str, arguments, channel: str, turn=None) -> tuple[str,
 
     if name in (ADD_TODO["name"], CLOSE_TODO["name"]):
         name, arguments = _todo(name, arguments)
+    if name == assistant_consent.SHOW["name"]:
+        name, arguments = assistant_consent.showing(arguments)
 
     def call(given: dict) -> tuple[str, bool]:
         params = {"name": name, "arguments": given}
@@ -690,15 +694,38 @@ def _spent(run) -> Decimal:
 
 
 def converse(
-    run, messages: list, system: str, tool_list: list, run_tool, limit: Decimal, last: str = ""
+    run,
+    messages: list,
+    system: str,
+    tool_list: list,
+    run_tool,
+    limit: Decimal,
+    last: str = "",
+    remark=None,
 ):
     """The model loop the assistant shares with the one in group trips: call
     the model, run the tools it asks for with `run_tool(name, input)`, and go
     round until it has an answer or a limit stops it. Adds to `messages` and
     to the run's usage. A tool named `last` only adds to an answer: with words
-    beside it, the answer is done. Returns (reply, error, tool names used, tokens in the
-    first request: the conversation so far with the question)."""
+    beside it, the answer is done. `remark(reply)` may send an answer back once,
+    with the words it returns: only the next one is then shown. Returns
+    (reply, error, tool names used, tokens in the first request: the conversation
+    so far with the question)."""
     used, reply, error, tokens = [], "", "", 0
+
+    def sent_back() -> bool:
+        nonlocal remark
+        said = remark(reply) if remark and reply and _spent(run) < limit else ""
+        if not said:
+            return False
+        remark = None
+        block = {"type": "text", "text": said}
+        if messages[-1]["role"] == "user":  # the results of its last tools
+            messages[-1]["content"].append(block)
+        else:
+            messages.append({"role": "user", "content": [block]})
+        return True
+
     try:
         client = agent._client()
         for _step in range(settings.ASSISTANT_MAX_STEPS):
@@ -744,6 +771,8 @@ def converse(
             )
             reply = "\n\n".join(b.text for b in response.content if b.type == "text").strip()
             if response.stop_reason != "tool_use":
+                if sent_back():
+                    continue
                 break
             results = []
             for block in response.content:
@@ -757,6 +786,8 @@ def converse(
                 results.append(result)
             messages.append({"role": "user", "content": results})
             if reply and all(b.name == last for b in response.content if b.type == "tool_use"):
+                if sent_back():
+                    continue
                 break
             if _spent(run) >= limit:
                 reply = reply or _(
@@ -848,6 +879,7 @@ def _answer(turn: AssistantTurn) -> AssistantTurn:
         run_tool,
         limit,
         last=assistant_cards.TOOL["name"],
+        remark=lambda reply: assistant_consent.unasked(turn, reply),
     )
     agent.finish(run)
     if cleared and not error:
