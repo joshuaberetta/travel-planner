@@ -105,7 +105,7 @@ export default function Now({ me, audience, friends, notes, days, city_form, has
       </PageHead>
 
       {pins.length > 0 && (
-        <WorldMap className="social-map" pins={pins} countries={[...friends.map((f) => f.country), ...(me.spot ? [me.spot.country] : [])]}
+        <WorldMap className="social-map" group pins={pins} countries={[...friends.map((f) => f.country), ...(me.spot ? [me.spot.country] : [])]}
           selected={picked} onSelect={setPicked} label={t("World map of where your friends are now")} />
       )}
 

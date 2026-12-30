@@ -50,7 +50,7 @@ export default function BucketMap({ placed, unplaced, urls }: Props) {
       </PageHead>
       {placed.length > 0 ? (
         <div className="social-top">
-          <WorldMap className="social-map bl-bigmap" pins={pins} countries={placed.flatMap((c) => c.places.flatMap((p) => (p.country ? [p.country] : [])))}
+          <WorldMap className="social-map bl-bigmap" group pins={pins} countries={placed.flatMap((c) => c.places.flatMap((p) => (p.country ? [p.country] : [])))}
             selected={picked} onSelect={(key) => setPicked(key ? key.split(":")[0] : null)} label={t("World map of the adventures on your bucket list")} />
           <div className="card social-side bl-card">
             {card ? <Picked card={card} /> : (

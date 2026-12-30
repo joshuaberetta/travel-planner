@@ -1537,6 +1537,7 @@
  "Show earlier messages": "Afficher les messages précédents",
  "Show earlier stays": "Afficher les séjours précédents",
  "Show everyone": "Afficher tout le monde",
+ "Show everything": "Tout afficher",
  "Show it for": "L’afficher pendant",
  "Show on timeline": "Voir dans la chronologie",
  "Show only": "Afficher seulement",
@@ -1732,6 +1733,7 @@
  "The research agent, weekly: entry rules, advisories and place briefs for your trips, with sources": "L’agent de recherche, chaque semaine : règles d’entrée, conseils aux voyageurs et fiches pratiques pour vos voyages, avec les sources",
  "The rest won't come back": "Le reste ne reviendra pas",
  "The search didn't answer. Try again in a moment.": "La recherche n’a pas répondu. Réessayez dans un instant.",
+ "The streets couldn't be loaded.": "Impossible de charger les rues.",
  "The trips you'd like to make someday, before there are any dates. See where each could fit among <a>your plans</a>, open one to friends to find out who'd join, and turn it into a trip when it firms up.": "Les voyages que vous aimeriez faire un jour, avant qu’il y ait des dates. Voyez où chacun pourrait trouver sa place parmi <a>vos projets</a>, ouvrez-en un à vos proches pour savoir qui viendrait, et faites-en un voyage quand il se précise.",
  "The year, month by month": "L’année, mois par mois",
  "Their account": "Leur compte",
@@ -1868,6 +1870,7 @@
  "Use these dates": "Utiliser ces dates",
  "Use these months": "Utiliser ces mois",
  "Use this order": "Utiliser cet ordre",
+ "Use two fingers to move the map": "Utilisez deux doigts pour déplacer la carte",
  "Used this month: {percent}% of your plan's research.": "Utilisé ce mois-ci : {percent} % des recherches de votre formule.",
  "Username or email": "Nom d’utilisateur ou e-mail",
  "Vagemo drafts the trip": "Vagemo prépare une proposition de voyage",
@@ -2682,6 +2685,7 @@
   "one": "{n} lieu",
   "other": "{n} lieux"
  },
+ "{n} places close together: {names}": "{n} lieux proches les uns des autres : {names}",
  "{n} receipts": {
   "many": "{n} reçus",
   "one": "{n} reçu",

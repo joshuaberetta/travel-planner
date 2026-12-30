@@ -51,7 +51,7 @@ export function OptionMap({ option, before, after, colour, ghosts, className = "
 }) {
   const { pins, arcs, look, countries } = route(option, before, after, colour, ghosts);
   if (!option.stops.length) return <p className="empty option-map">{t("No stops yet, so nothing to draw.")}</p>;
-  return <WorldMap key={`${option.id}:${option.stops.map((s) => s.id).join()}`} pins={pins} arcs={arcs} countries={countries} look={look}
+  return <WorldMap key={`${option.id}:${option.stops.map((s) => s.id).join()}`} pins={pins} arcs={arcs} countries={countries} look={look} fixed={!!ghosts} closest={ghosts ? 7 : undefined}
     className={`option-map ${className}`} label={t("Map of {title}: {stops}", { title: option.title, stops: inOrder(option.stops.map((s) => s.place.name)) })} />;
 }
 

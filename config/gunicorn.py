@@ -42,7 +42,10 @@ _KEY = re.compile(r"[A-Za-z0-9_-]{20,}")
 
 
 def without_secrets(path: str) -> str:
-    return _KEY.sub("[key]", path.split("?", 1)[0])
+    path = path.split("?", 1)[0]
+    if path.startswith("/map-tiles/"):
+        return "/map-tiles/[square]"  # where someone is looking on the map
+    return _KEY.sub("[key]", path)
 
 
 class AccessLog(Logger):
