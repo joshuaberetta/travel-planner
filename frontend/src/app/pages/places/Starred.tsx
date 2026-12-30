@@ -14,7 +14,7 @@ export const wide = true;
 
 export interface Place {
   id: number; title: string; city: string; country: string; country_name: string; kind: string; kind_label: string;
-  note: string; link: string; map_link: string; lat: number | null; lng: number | null; been: boolean;
+  note: string; link: string; map_link: string; google_place_id?: string; lat: number | null; lng: number | null; been: boolean;
   recommended_by?: string; private_note?: string; lists?: number[]; spot?: string; also?: string[];
 }
 interface List { id: number; name: string; intro: string; count: number; shared: boolean; link: string }

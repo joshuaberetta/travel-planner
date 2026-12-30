@@ -11,6 +11,8 @@ history (travel.history.can_see) while that holds; and the person whose
 question it answers. Nobody else, and never someone either side has blocked.
 """
 
+import re
+
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -132,6 +134,10 @@ def withdraw(user, pk):
     TipRequest.objects.filter(pk=pk, asker=user, status=TipRequest.Status.OPEN).delete()
 
 
+# Google says only that an id is text without a fixed length.
+GOOGLE_ID = re.compile(r"[A-Za-z0-9_-]{10,255}")
+
+
 def _extras(values: dict) -> dict:
     """The parts that make a tip a starred place, checked: the spot on the
     map, whether the author has been, who told them, and a note to self."""
@@ -148,6 +154,11 @@ def _extras(values: dict) -> dict:
             if not (-90 <= lat <= 90 and -180 <= lng <= 180):
                 raise TipError(_("That latitude and longitude aren't on the map."))
             out["lat"], out["lng"] = round(lat, 6), round(lng, 6)
+    if "google_place_id" in values:
+        found = str(values["google_place_id"] or "").strip()
+        if found and not GOOGLE_ID.fullmatch(found):
+            raise TipError(_("That isn't a Google place id."))
+        out["google_place_id"] = found
     if "been" in values:
         out["been"] = bool(values["been"])
     if "recommended_by" in values:
@@ -297,6 +308,7 @@ def export_for(user) -> dict:
                 "link": t.link,
                 "lat": t.lat,
                 "lng": t.lng,
+                "google_place_id": t.google_place_id,
                 "been": t.been,
                 "recommended_by": t.recommended_by,
                 "private_note": t.private_note,
@@ -330,6 +342,13 @@ def export_for(user) -> dict:
     }
 
 
+def _moved(old, new) -> bool:
+    """Whether a pin went somewhere else, not only a little closer to right."""
+    if None in old or None in new:
+        return False
+    return any(abs(a - b) > 0.02 for a, b in zip(old, new, strict=True))
+
+
 def edit_tip(user, pk, **changes) -> Tip:
     """Change one's own tip: any of title, body, kind, city, link, country,
     and what makes it a starred place (see _extras)."""
@@ -349,8 +368,12 @@ def edit_tip(user, pk, **changes) -> Tip:
         raise TipError(_("Give the tip a name: the place or the thing."))
     if changes.get("country"):
         tip.country = _country(changes["country"])
-    for key, value in _extras(changes).items():
+    spot = tip.lat, tip.lng
+    extras = _extras(changes)
+    for key, value in extras.items():
         setattr(tip, key, value)
+    if "google_place_id" not in extras and _moved(spot, (tip.lat, tip.lng)):
+        tip.google_place_id = ""  # it was for where the pin used to be
     tip.save()
     # The shared place follows its first star's edits until someone else has
     # saved it; after that each person's copy changes alone.

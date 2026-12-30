@@ -43,19 +43,42 @@ def spot_in(link: str):
     return None
 
 
-def maps_search(where: str) -> str:
-    """An address as a link that opens in maps, the phone's own app included."""
-    return f"https://www.google.com/maps/search/?api=1&query={quote(where)}"
+def maps_search(where: str, google_id: str = "") -> str:
+    """An address as a link that opens in maps, the phone's own app included.
+    With Google's id for the place it opens that one, whatever else has the name."""
+    link = f"https://www.google.com/maps/search/?api=1&query={quote(where)}"
+    return f"{link}&query_place_id={google_id}" if google_id else link
+
+
+GOOGLE_MAPS = re.compile(
+    r"https?://(?:(?:www\.)?google\.[a-z.]{2,6}/maps\b|maps\.google\.[a-z.]{2,6}(?:/|\?|$)"
+    r"|maps\.app\.goo\.gl/|goo\.gl/maps/)",
+    re.IGNORECASE,
+)
+# A link to a bare spot: Google shows its numbers there, not the place.
+BARE_SPOT = re.compile(
+    r"(?:[?&](?:q|query|ll|center)=|/maps/(?:search|place)/)"
+    r"-?\d{1,2}(?:\.\d+)?(?:,|%2C)(?:\+|%20)*-?\d{1,3}(?:\.\d+)?(?:[/&?#]|$)",
+    re.IGNORECASE,
+)
+# What maps apps call a spot nobody named: searching for it finds nothing.
+UNNAMED = {
+    "dropped pin", "pinned location", "unnamed road", "repère placé", "lieu épinglé",
+    "chemin sans nom", "marcador", "marcador colocado", "ubicación marcada", "calle sin nombre",
+    "دبوس تم إدراجه", "موقع محدد", "طريق بدون اسم",
+}  # fmt: skip
 
 
 def map_link(tip: Tip) -> str:
-    """Somewhere to open the place on a map: its own link, else its spot."""
-    if tip.link:
+    """Opens the place itself in Google Maps: the owner's own link to it there,
+    else a search by its name, and by its spot only when it has no real name."""
+    if GOOGLE_MAPS.match(tip.link) and not BARE_SPOT.search(tip.link):
         return tip.link
-    if tip.lat is not None and tip.lng is not None:
-        return f"https://www.google.com/maps/search/?api=1&query={tip.lat},{tip.lng}"
+    named = any(c.isalpha() for c in tip.title) and tip.title.strip().lower() not in UNNAMED
     where = ", ".join(p for p in (tip.title, tip.city, countries.name(tip.country)) if p)
-    return maps_search(where)
+    if not named and tip.lat is not None and tip.lng is not None:
+        where = f"{tip.lat},{tip.lng}"
+    return maps_search(where, tip.google_place_id)
 
 
 def save(user, data: dict, pk=None) -> Tip:
@@ -130,6 +153,7 @@ def save_from(user, source: Tip) -> tuple[Tip, bool]:
             link=source.link,
             lat=source.lat,
             lng=source.lng,
+            google_place_id=source.google_place_id,
             been=False,
             recommended_by=source.author.person.name,
             spot=source.spot,
@@ -169,6 +193,7 @@ def place_dict(tip: Tip, also=()) -> dict:
         "note": tip.body,
         "link": tip.link,
         "map_link": map_link(tip),
+        "google_place_id": tip.google_place_id,
         "lat": tip.lat,
         "lng": tip.lng,
         "been": tip.been,
