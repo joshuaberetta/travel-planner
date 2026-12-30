@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fan, together } from "./groups";
+import { fan, middle, reach, settled, together } from "./groups";
 import { arcPath, arcPoint, flat, scaleOf, unflat, zoomOf } from "./world";
 
 vi.mock("maplibre-gl", () => ({ Map: class {}, setWorkerUrl: () => {} }));
@@ -32,6 +32,21 @@ describe("pins that cover each other", () => {
     const far = [dot("a", 0), dot("b", 10), dot("c", 200)];
     expect(together(far).map((g) => g.map((d) => d.key))).toEqual([["a", "b"], ["c"]]);
     expect(together(far.map((d) => ({ ...d, sx: d.sx * 4 }))).length).toBe(3);
+  });
+  it("are grouped again until no number touches a pin", () => {
+    // The number for a and b is drawn between them, over c, which neither of them touched.
+    const near = [dot("a", 0), dot("b", 17), dot("c", 8.5, 20)];
+    expect(together(near).length).toBe(2);
+    expect(settled(near, 11).length).toBe(1);
+    const many = Array.from({ length: 80 }, (_, i) => dot(`p${i}`, (i * 37) % 211, (i * 53) % 193));
+    const drawn = settled(many, 11).map((these) => ({ r: these.length > 1 ? 11 : 7, at: middle(these) }));
+    expect(drawn.length).toBeGreaterThan(1);
+    drawn.forEach((a, i) => drawn.slice(i + 1).forEach((b) => {
+      expect(Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1])).toBeGreaterThanOrEqual(a.r + b.r);
+    }));
+  });
+  it("never take a tap on another pin", () => {
+    expect(reach([dot("a", 0), dot("b", 23), dot("c", 200)], () => 20)).toEqual([16, 16, 20]);
   });
   it("fan out clear of each other", () => {
     for (const n of [2, 5, 12]) {

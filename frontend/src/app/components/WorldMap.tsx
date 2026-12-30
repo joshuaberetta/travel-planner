@@ -7,7 +7,7 @@ import { select } from "d3-selection";
 import "d3-transition";
 import { type D3ZoomEvent, type ZoomBehavior, zoom as d3zoom, zoomIdentity, type ZoomTransform } from "d3-zoom";
 import { type ReactNode, type Ref, memo, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { fan, middle, together } from "../lib/groups";
+import { fan, middle, reach, settled } from "../lib/groups";
 import type { Streets } from "../lib/streets";
 import { FLAT_BOTTOM, FLAT_TOP, type LngLat, WIDTH, type World, arcPath, flat, loadFlatWorld, scaleOf, unflat, zoomOf } from "../lib/world";
 import { report } from "../lib/errors";
@@ -78,6 +78,8 @@ const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** A town and what is around it; and a few streets, for places within one town. */
 export const TOWN = scaleOf(10), STREETS = scaleOf(15.5);
+/** How large a number for several pins is drawn. */
+const NUMBER = 11;
 const DEEPEST = scaleOf(19);
 /** Px at the side the zoom buttons are on: no pin may open under them. */
 const BUTTONS = 48;
@@ -301,7 +303,7 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
       return { ...p, r, sx, sy, wide: p.label.length * 7 + 4, side: "" as "" | "start" | "end", from: null as [number, number] | null, all: null as string[] | null };
     });
     if (group) {
-      at = together([...at].sort((a, b) => Number(b.key === selected) - Number(a.key === selected))).flatMap((these) => {
+      at = settled([...at].sort((a, b) => Number(b.key === selected) - Number(a.key === selected)), NUMBER).flatMap((these) => {
         if (these.length === 1) return these;
         const all = these.map((p) => p.key).sort(), [sx, sy] = middle(these), key = all.join("+");
         if (key === fanned) {
@@ -312,7 +314,7 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
         }
         const [one] = these, label = `${one.label} +${these.length - 1}`;
         return [{
-          ...one, key, all, sx, sy, r: 11, count: these.length, label, wide: label.length * 7 + 4,
+          ...one, key, all, sx, sy, r: NUMBER, count: these.length, label, wide: label.length * 7 + 4,
           ring: these.every((p) => p.ring === one.ring) ? one.ring : null,
           className: `many${one.key === selected ? " on" : ""}`,
           title: t("{n} places close together: {names}", { n: these.length, names: these.map((p) => p.label).join(", ") }),
@@ -342,8 +344,10 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
         if (x > 4 && x + p.wide < w - 4 && (p.key === selected || free(box))) { p.side = side; boxes.push(box); break; }
       }
     }
-    // Side pins are drawn first, so a main pin and its number stay on top and take the tap.
-    return [...at.filter((p) => p.aside), ...main];
+    // Side pins are drawn first and numbers last, so those stay on top and take the tap.
+    const layer = (p: { aside?: boolean; count?: number }) => (p.aside ? 0 : (p.count ?? 1) > 1 ? 2 : 1);
+    const all = [...at].sort((a, b) => layer(a) - layer(b)), taps = reach(all, (d) => ((d as (typeof all)[0]).aside ? 12 : 20));
+    return all.map((p, i) => ({ ...p, tap: taps[i] }));
   }, [placed, zoomed, selected, small, w, h, group, fanned, fixed]);
 
   // A tap on several pins drawn as one brings them apart: closer in, or around the spot they share.
@@ -428,7 +432,7 @@ export function WorldMap({ pins, arcs = [], countries = [], selected = null, onS
               <circle className="fill" r={p.r} style={p.ring ? { stroke: p.ring } : undefined} />
               {(p.count ?? 1) > 1 && <text className="count" dy="0.35em">{p.count}</text>}
               {p.side && <text className="name" dy="0.35em" textAnchor={p.side} x={p.side === "start" ? p.r + 5 : -p.r - 5}>{p.label}</text>}
-              {interactive && <circle className="hit" r={p.aside ? 12 : 20} />}
+              {interactive && <circle className="hit" r={p.tap} />}
             </g>
           ))}
         </g>

@@ -3,7 +3,7 @@ shared by link. The link shows the note for friends and nothing private."""
 
 import json
 
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 from travel import history, mcp, starred, tips
@@ -89,11 +89,80 @@ class PlaceTests(Base):
             f"{search}43.4128,-3.3301",
             "https://maps.google.com/?q=43.4128,-3.3301",
             "https://www.google.com/maps/place/43.4128,-3.3301/@43.4,-3.3,17z",
+            "https://www.google.com/maps/@43.4128,-3.3301,17z",
         ):
             self.assertEqual(link(link=other), named, other)
+        # What a computer copies names the place, but has no id: with one, that wins.
+        self.assertIn("query_place_id=", link(link=MAPS, google_place_id="ChIJmadeUp_12-x"))
         # Nothing to search for: its spot.
         for title in ("Dropped pin", "43.4128, -3.3301"):
             self.assertEqual(link(title=title), f"{search}43.4128%2C-3.3301")
+
+    def test_the_search_is_for_a_name_and_not_for_a_way_there(self):
+        for title, asked in {
+            "Sunday craft market, from the Old Gate (Rua Falsa)": "Sunday craft market",
+            "Night market from the Old Gate": "Night market",
+            "Night Market from Old Gate to River Stage": "Night Market",
+            "Sunset walk - to the lighthouse": "Sunset walk",
+            "Marché du soir, de la porte au quai": "Marché du soir",
+            "Marché du soir depuis la porte": "Marché du soir",
+            "Mercado nocturno, desde la puerta": "Mercado nocturno",
+            "Paseo largo hasta el faro": "Paseo largo",
+            "سوق الليل، من الباب القديم": "سوق الليل",
+            "سوق الليل من الباب إلى النهر": "سوق الليل",
+            # Names, and kept whole.
+            "Farm to Table": "Farm to Table",
+            "Love Letters from Above": "Love Letters from Above",
+            "The Road to Nowhere": "The Road to Nowhere",
+            "Café next to the station": "Café next to the station",
+            "Salon de thé à la menthe": "Salon de thé à la menthe",
+            "Tapas, Vino y Más": "Tapas, Vino y Más",
+            "(untitled)": "(untitled)",
+        }.items():
+            self.assertEqual(starred.search_name(title), asked)
+        # With Google's id nothing is searched for, so nothing is cut.
+        tip = self.beach(link="", title="Night market from the Old Gate")
+        self.assertNotIn("from", starred.map_link(tip))
+        tip.google_place_id = "ChIJmadeUp_12-x"
+        self.assertIn("from", starred.map_link(tip))
+
+    def test_a_pasted_google_link_brings_its_id(self):
+        long = f"{MAPS}/data=!4m6!3m5!1s0x0:0x{'1' * 90}!8m2!3d43.41!4d-3.33!16s%2Fg%2F1!19s"
+        form = {"do": "place", "title": "Bar Falso", "country": "ES", "kind": "eat", "been": "yes"}
+        self.client.post("/starred/", form | {"link": f"{long}ChIJmadeUp_12-x?entry=ttu&hl=en"})
+        tip = Tip.objects.get()
+        self.assertEqual(tip.google_place_id, "ChIJmadeUp_12-x")
+        self.assertEqual(tip.link, MAPS)  # the rest is too long to keep
+        self.assertEqual((tip.lat, tip.lng), (43.41, -3.33))
+        self.assertIn("query_place_id=ChIJmadeUp_12-x", starred.map_link(tip))
+        # Saving again keeps it.
+        self.client.post("/starred/", form | {"id": tip.pk, "link": tip.link, "city": "Liendo"})
+        tip.refresh_from_db()
+        self.assertEqual(tip.google_place_id, "ChIJmadeUp_12-x")
+        search = "https://www.google.com/maps/search/?api=1&query=Bar&query_place_id="
+        self.client.post("/starred/", form | {"id": tip.pk, "link": f"{search}ChIJmadeUp_34-y"})
+        tip.refresh_from_db()
+        self.assertEqual(tip.google_place_id, "ChIJmadeUp_34-y")
+        # The id came with that link, and goes with it.
+        self.client.post("/starred/", form | {"id": tip.pk, "link": "https://bar.example/"})
+        tip.refresh_from_db()
+        self.assertEqual(tip.google_place_id, "")
+        # Only from Google, and one given by hand counts more.
+        self.assertEqual(
+            self.beach(link="https://bar.example/?query_place_id=ChIJmadeUp_12-x").google_place_id,
+            "",
+        )
+        own = self.beach(link=f"{search}ChIJmadeUp_34-y", google_place_id="ChIJmadeUp_12-x")
+        self.assertEqual(own.google_place_id, "ChIJmadeUp_12-x")
+
+    def test_a_long_link_with_a_long_name_keeps_its_spot_and_id(self):
+        name = "%E0%B8%95" * 40
+        tip = self.beach(
+            link=f"https://www.google.com/maps/place/{name}/@43.4,-3.3,17z/data=!19sChIJmadeUp_12-x"
+        )
+        self.assertLess(len(tip.link), 200)
+        self.assertEqual((tip.lat, tip.google_place_id), (43.4, "ChIJmadeUp_12-x"))
+        self.assertTrue(starred.place_dict(tip)["bare_link"])
 
     def test_a_google_place_id_is_checked_kept_and_dropped_when_the_pin_moves(self):
         tip = self.beach(google_place_id=" ChIJmadeUp_12-x ")
@@ -214,6 +283,25 @@ class ListTests(Base):
         self.assertIn("noindex", response["X-Robots-Tag"])
         self.assertContains(response, "Playa de Sonabia")
         self.assertContains(response, "nudist beach")
+
+    def test_choosing_a_language_on_a_shared_list_works_signed_out(self):
+        starred.share(self.maya, self.list.pk)
+        visitor = Client(enforce_csrf_checks=True)
+        page = visitor.get(self.url())
+        # With "no-referrer" a browser sends "Origin: null", which is refused.
+        self.assertEqual(page["Referrer-Policy"], "same-origin")
+        form = {"language": "fr", "next": self.url()}
+        form["csrfmiddlewaretoken"] = visitor.cookies["csrftoken"].value
+        refused = visitor.post("/language/", form, HTTP_ORIGIN="null")
+        self.assertEqual(refused.status_code, 403)
+        done = visitor.post("/language/", form, HTTP_ORIGIN="http://testserver")
+        self.assertRedirects(done, self.url())
+        self.assertEqual(visitor.get(self.url())["Content-Language"], "fr")
+
+    def test_a_link_to_a_bare_spot_is_not_shown(self):
+        starred.save(self.maya, {"link": "https://www.google.com/maps?q=43.4,-3.3"}, self.tip.pk)
+        starred.share(self.maya, self.list.pk)
+        self.assertEqual(starred.public(PlaceList.objects.get().token)["places"][0]["link"], "")
 
     def test_the_shared_page_never_carries_what_is_private(self):
         make_stay(self.maya.person, make_place("Bilbao", 43.26, -2.93, "ES"), title="Bilbao week")

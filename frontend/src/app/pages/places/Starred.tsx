@@ -14,7 +14,7 @@ export const wide = true;
 
 export interface Place {
   id: number; title: string; city: string; country: string; country_name: string; kind: string; kind_label: string;
-  note: string; link: string; map_link: string; google_place_id?: string; lat: number | null; lng: number | null; been: boolean;
+  note: string; link: string; bare_link?: boolean; map_link: string; google_place_id?: string; lat: number | null; lng: number | null; been: boolean;
   recommended_by?: string; private_note?: string; lists?: number[]; spot?: string; also?: string[];
 }
 interface List { id: number; name: string; intro: string; count: number; shared: boolean; link: string }
@@ -23,6 +23,8 @@ interface Props {
 }
 
 export const where = (p: Place) => [p.city, p.country_name].filter(Boolean).join(", ");
+
+const newest = (rows: { id: number }[]) => Math.max(0, ...rows.map((r) => r.id));
 
 export function pinsOf(places: Place[]): Pin[] {
   return places.filter((p) => p.lat !== null && p.lng !== null).map((p) => ({
@@ -45,7 +47,7 @@ function PlaceForm({ place, lists, kinds, countries }: { place?: Place; lists: L
       </label>
       <label>{t("City or area (optional)")}<input name="city" maxLength={120} defaultValue={place?.city} /></label>
       <label>{t("What kind")}<select name="kind" defaultValue={place?.kind ?? "do"}>{kinds.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></label>
-      <label className="full">{t("Link (optional)")}<input name="link" type="url" maxLength={200} defaultValue={place?.link} placeholder="https://" />
+      <label className="full">{t("Link (optional)")}<input name="link" type="url" maxLength={2000} defaultValue={place?.link} placeholder="https://" />
         <span className="muted small">{t("A map link or the place's own page. A full Google Maps link also sets the pin.")}</span>
       </label>
       <label>{t("Latitude (optional)")}<input name="lat" inputMode="decimal" defaultValue={place?.lat ?? ""} /></label>
@@ -85,7 +87,7 @@ export function PlaceCard({ place, picked, children }: { place: Place; picked?: 
       {place.note && <Prose text={place.note} />}
       <p className="small st-links">
         <Out href={place.map_link}>{t("Open in maps")}</Out>
-        {place.link && place.link !== place.map_link && <Out href={place.link}>{t("Link")}</Out>}
+        {place.link && !place.bare_link && place.link !== place.map_link && <Out href={place.link}>{t("Link")}</Out>}
         {place.lat === null && <span className="muted">{t("No pin yet")}</span>}
       </p>
       {children}
@@ -193,11 +195,12 @@ export default function Starred({ places, lists, kinds, countries, urls }: Props
 
       <details className="st-add" open={places.length === 0}>
         <summary>{t("Star a place")}</summary>
-        <PlaceForm lists={lists} kinds={kinds} countries={countries} />
+        {/* A new one each time something is added, so the form is empty again. */}
+        <PlaceForm key={newest(places)} lists={lists} kinds={kinds} countries={countries} />
       </details>
       <details className="st-add">
         <summary>{t("Make a list")}</summary>
-        <Form className="form tip-form card" keepScroll>
+        <Form key={newest(lists)} className="form tip-form card" keepScroll>
           <input type="hidden" name="do" value="list" />
           <label>{t("Name")}<input name="name" maxLength={80} required placeholder={t("Cape Town")} /></label>
           <label className="full">{t("A line at the top (optional)")}<input name="intro" maxLength={300} /></label>
