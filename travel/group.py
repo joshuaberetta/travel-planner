@@ -208,24 +208,25 @@ def my_trips(user):
     )
 
 
-def invitations(user):
-    """Invitations waiting for this person: made for their account, or sent
-    to an address they have confirmed is theirs."""
+def _sent_to(user) -> Q:
+    """Invitations made for this account, or sent to an address they have
+    confirmed is theirs."""
     from allauth.account.models import EmailAddress
 
-    mine = [
-        e.lower()
-        for e in EmailAddress.objects.filter(user=user, verified=True).values_list(
-            "email", flat=True
-        )
-        if e
-    ]
-    blocked = Block.objects.filter(blocker=user).values_list("blocked_id", flat=True)
+    known = EmailAddress.objects.filter(user=user, verified=True).values_list("email", flat=True)
+    mine = [e.lower() for e in known if e]
+    return Q(user=user) | Q(user__isnull=True, email__in=mine)
+
+
+def invitations(user):
+    """Invitations waiting for this person. One from someone they blocked, or
+    who blocked them, isn't there; nor one to such a person's trip."""
+    apart = wall.unreachable_ids(user)
     return (
-        TripMember.objects.filter(status=Status.INVITED, trip__shared=True)
+        TripMember.objects.filter(_sent_to(user), status=Status.INVITED, trip__shared=True)
         .filter(wall.side(user, "trip__owner"))
-        .filter(Q(user=user) | Q(user__isnull=True, email__in=mine))
-        .exclude(invited_by__in=blocked)
+        .exclude(invited_by__in=apart)
+        .exclude(trip__owner__in=apart)
         .select_related("trip", "invited_by__person")
         .order_by("-created")
     )
@@ -465,14 +466,30 @@ def report(user, message, reason: str = ""):
 def block(user, other):
     """`user` stops seeing what `other` writes, on every trip, `other` can no
     longer invite or follow them, and neither sees the other's own plans any
-    more. What is on a trip they share stays seen by everyone there. `other`
-    isn't told."""
+    more. An invitation still open between the two is withdrawn. What is on a
+    trip they share stays seen by everyone there. `other` isn't told."""
     from . import following
 
     if other.pk == user.pk:
         raise GroupError(_("You can't block yourself."))
     Block.objects.get_or_create(blocker=user, blocked=other)
     following.part(user, other)
+    _withdraw(user, other)
+    _withdraw(other, user)
+
+
+def _withdraw(host, guest):
+    """Take back the open invitations from one person, or to their trips and
+    pots, to another, and what Vee wrote about them."""
+    # Locked: one being accepted right now is either joined first, and stays,
+    # or gone.
+    rows = TripMember.objects.select_for_update(of=("self",)).filter(
+        Q(invited_by=host) | Q(trip__owner=host), _sent_to(guest), status=Status.INVITED
+    )
+    for member in rows.select_related("trip"):
+        path = reverse("travel:group_join", args=[member.token])
+        vee.unsay(guest, path, limits.no_addresses(member.trip.title))
+        member.delete()
 
 
 def blocked_people(user):
@@ -840,8 +857,12 @@ def find_invitation(user, token: str) -> TripMember | None:
     """The invitation behind a link, if this person may use it: it is still
     open, the trip is still shared, and it wasn't sent to someone else's
     account."""
+    return _usable(user, TripMember.objects.all(), token)
+
+
+def _usable(user, rows, token: str) -> TripMember | None:
     member = (
-        TripMember.objects.filter(token=token, status=Status.INVITED, trip__shared=True)
+        rows.filter(token=token, status=Status.INVITED, trip__shared=True)
         .select_related("trip", "invited_by__person")
         .first()
     )
@@ -849,17 +870,17 @@ def find_invitation(user, token: str) -> TripMember | None:
         return None
     if not wall.same_side(user, member.trip.owner):
         return None  # a trip stays on one side of the wall
-    if (
-        member.invited_by_id
-        and Block.objects.filter(blocker=user, blocked_id=member.invited_by_id).exists()
-    ):
-        return None
+    if {member.invited_by_id, member.trip.owner_id} & wall.unreachable_ids(user):
+        return None  # a block either way: as if it had been withdrawn
     return member
 
 
 @transaction.atomic
 def accept(user, member) -> TripMember:
-    if find_invitation(user, member.token) is None:
+    # Looked up again and locked: it may have been withdrawn since.
+    rows = TripMember.objects.select_for_update(of=("self",))
+    member = _usable(user, rows, member.token)
+    if member is None:
         raise Denied(_("That invitation is no longer open."))
     trip = member.trip
     mine = TripMember.objects.filter(trip=trip, user=user).exclude(pk=member.pk).first()

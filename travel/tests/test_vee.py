@@ -276,3 +276,44 @@ class ThreadTests(Vee):
     @override_settings(AGENT_ENABLED=False)
     def test_nothing_where_there_is_no_assistant(self):
         self.assertEqual(self.tell("News"), "")
+
+
+class WithdrawnInvitationTests(Vee):
+    """bob asks ann along; when one blocks the other, what Vee wrote goes."""
+
+    def setUp(self):
+        super().setUp()
+        follow(self.ann, self.bob)
+        self.trip = make_group_trip(self.bob, title="Porto in spring")
+
+    def test_read_or_not_and_whoever_blocks(self):
+        for a, b in ((self.ann, self.bob), (self.bob, self.ann)):
+            for seen in (False, True):
+                with self.subTest(blocker=a.username, seen=seen):
+                    Block.objects.all().delete()
+                    VeeNotice.objects.all().delete()
+                    Follow.objects.all().delete()
+                    follow(self.ann, self.bob)
+                    group.invite_user(self.bob, self.trip, self.ann)
+                    self.assertEqual(self.wrote(), ["bob invited you to plan Porto in spring."])
+                    if seen:
+                        vee.read(self.ann)
+                    group.block(a, b)
+                    self.assertEqual(self.wrote(), [])
+                    self.assertFalse(vee.unread(self.ann).exists())
+                    self.assertFalse(AssistantTurn.objects.filter(reply__contains="Porto").exists())
+                    chat = AssistantTurn.objects.last().chat
+                    self.assertNotIn("Porto", json.dumps(chat.messages))
+
+    def test_other_news_in_the_same_message_stays(self):
+        for day in range(3):
+            self.tell(f"News {day}", kind="entry")
+        group.invite_user(self.bob, self.trip, self.ann)
+        self.tell("More news", kind="entry")
+        self.assertIn("Porto", self.wrote()[-1])
+        vee.read(self.ann)
+        group.block(self.bob, self.ann)
+        self.assertEqual(self.wrote(), ["News 0.", "News 1.", "News 2.\n\nMore news."])
+        turn = AssistantTurn.objects.last()
+        self.assertEqual(turn.extras["links"], [])
+        self.assertNotIn("Porto", json.dumps(turn.chat.messages))
