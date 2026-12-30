@@ -14,6 +14,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
+#: freedom/worth.py
+msgid "A debt can't become something else once it has totals. Add a new account."
+msgstr "لا يمكن أن يصبح الدين شيئًا آخر بعد أن تكون له إجماليات. أضف حسابًا جديدًا."
+
 #: freedom/views.py
 msgid "Account closed."
 msgstr "أُغلق الحساب."
@@ -30,6 +34,14 @@ msgstr "أُزيل الحساب."
 msgid "Cash"
 msgstr "نقد"
 
+#: freedom/views.py
+msgid "Change this check"
+msgstr "تعديل هذا الكشف"
+
+#: freedom/views.py
+msgid "Check deleted."
+msgstr "حُذف الكشف."
+
 #: freedom/worth.py
 msgid "Choose a currency from the list."
 msgstr "اختر عملة من القائمة."
@@ -38,17 +50,37 @@ msgstr "اختر عملة من القائمة."
 msgid "Choose a kind from the list."
 msgstr "اختر نوعًا من القائمة."
 
+#: freedom/checks.py
+msgid "Choose the day of this check."
+msgstr "اختر يوم هذا الكشف."
+
 #: freedom/models.py
 msgid "Debt"
 msgstr "دين"
+
+#: freedom/checks.py
+msgid "Give its total, or leave it out of this check."
+msgstr "اكتب إجماليه أو استبعده من هذا الكشف."
 
 #: freedom/worth.py
 msgid "Give the account a name."
 msgstr "سمِّ الحساب."
 
+#: freedom/checks.py
+msgid "Give the total of at least one account."
+msgstr "اكتب إجمالي حساب واحد على الأقل."
+
 #: freedom/models.py
 msgid "Invested"
 msgstr "مستثمر"
+
+#: freedom/worth.py
+msgid "It is in earlier checks. Close it instead: they stay as they are."
+msgstr "هو مدرج في كشوف سابقة. أغلقه بدلًا من ذلك: ستبقى كما هي."
+
+#: freedom/worth.py
+msgid "Its earlier totals are in its present currency. Close it and add a new one."
+msgstr "إجمالياته السابقة بعملته الحالية. أغلقه وأضف حسابًا جديدًا."
 
 #: freedom/models.py
 msgid "Locked away"
@@ -58,9 +90,13 @@ msgstr "مجمّد"
 msgid "Net worth"
 msgstr "صافي الثروة"
 
-#: freedom/worth.py
+#: freedom/checks.py freedom/worth.py
 msgid "No account of yours with that code."
 msgstr "لا يوجد حساب لك بهذا الرمز."
+
+#: freedom/checks.py
+msgid "No check of yours with that code."
+msgstr "لا يوجد كشف لك بهذا الرمز."
 
 #: freedom/models.py
 msgid "Owed to me"
@@ -74,13 +110,46 @@ msgstr "تم الحفظ."
 msgid "See and change your net worth and freedom goal"
 msgstr "عرض صافي ثروتك وهدف حريتك المالية وتعديلهما"
 
+#: freedom/checks.py
+msgid "Some lines need a look. Nothing was saved."
+msgstr "بعض الأسطر تحتاج إلى مراجعة. لم يُحفظ شيء."
+
+#: freedom/checks.py
+msgid "That day hasn't come yet."
+msgstr "لم يأتِ هذا اليوم بعد."
+
 #: freedom/worth.py
 msgid "That is as many accounts as fit."
 msgstr "هذا أقصى عدد من الحسابات."
 
+#: freedom/checks.py
+msgid "That is as many checks as fit."
+msgstr "هذا أقصى عدد من الكشوف."
+
+#: freedom/checks.py
+msgid "There is a check for that day already. Change that one instead."
+msgstr "يوجد كشف لهذا اليوم بالفعل. عدّل ذلك الكشف."
+
+#: freedom/checks.py
+#, python-format
+msgid "There is no rate for that day. Type its value in %(currency)s."
+msgstr "لا يوجد سعر صرف لذلك اليوم. اكتب قيمته بعملة %(currency)s."
+
+#: freedom/views.py
+msgid "This month's check"
+msgstr "كشف هذا الشهر"
+
+#: freedom/checks.py
+msgid "Write an amount, such as 250."
+msgstr "اكتب مبلغًا، مثل 250."
+
 #: freedom/worth.py
 msgid "Write the day as year-month-day, such as 2026-03-14."
 msgstr "اكتب اليوم بصيغة سنة-شهر-يوم، مثل 2026-03-14."
+
+#: freedom/checks.py
+msgid "Write what is owed, without a minus. It is taken off for you."
+msgstr "اكتب المبلغ المستحق دون علامة ناقص. سيُخصم تلقائيًا."
 
 #: freedom/worth.py
 msgid "You have an account by that name already."

@@ -2,15 +2,18 @@
 
 import io
 import logging
+from unittest import mock
 
+from django.core import mail
 from django.core.management import call_command
 from django.db import connection
 from django.test import override_settings
 
-from freedom import seal, worth
-from freedom.models import Holding, KeyMark
+from freedom import checks, seal, worth
+from freedom.models import Check, Holding, KeyMark
 from travel import account_data
 from travel.tests import pages
+from travel.tests.factories import invite_to, make_user
 
 from .base import OTHER_KEY, Base
 
@@ -37,13 +40,49 @@ class SealTests(Base):
         self.client.post("/worth/account/", {"name": self.NAME, "currency": "CHF"})  # refused
         self.data(self.robin, "save_net_worth_account", name="Quellmar Pension", kind="locked")
         self.call(self.robin, "save_net_worth_account", name="Quellmar Pension")  # refused
-        self.assertEqual(len(worth.holdings(self.robin)), 2)
+        first, second = worth.holdings(self.robin)
+        self.assertEqual((first.currency, second.name), ("CHF", "Quellmar Pension"))
+        form = {
+            "date": "2026-12-01",
+            f"amount-{first.code}": "73519.84",
+            f"value-{first.code}": "80462.17",
+            f"amount-{second.code}": "",
+            "new_money": "6248.39",
+            "note": "Brimwick",
+        }
+        self.assertEqual(self.client.post("/worth/check/", form).status_code, 422)
+        self.client.post("/worth/check/", {**form, f"out-{second.code}": "on"})
+        rows = [{"account": second.code, "amount": 51937.26}]
+        self.data(
+            self.robin,
+            "save_net_worth_check",
+            date="2026-12-02",
+            values=rows,
+            leave_out=[first.code],
+        )
+        self.assertEqual(Check.objects.count(), 2)
+        self.client.get("/worth/")
+        self.client.get("/search/?q=Zumbrax")
         dump = io.StringIO()
         call_command("dumpdata", "freedom", stdout=dump)
         for text in (stored(), said.getvalue(), dump.getvalue()):
-            self.assertNotIn("Zumbrax", text)
-            self.assertNotIn("Quellmar", text)
+            for private in (
+                "Zumbrax",
+                "Quellmar",
+                "Brimwick",
+                *("73519", "80462", "6248.39", "51937"),
+            ):
+                self.assertNotIn(private, text)
         self.assertIn("gAAAA", dump.getvalue())
+
+    @override_settings(ADMINS=[("Admin", "admin@example.org")], DEBUG=False)
+    def test_an_error_report_holds_nothing_that_was_typed(self):
+        self.client.raise_request_exception = False
+        with mock.patch("freedom.checks.save", side_effect=RuntimeError("boom")):
+            r = self.client.post("/worth/check/", {"date": "2026-12-01", "note": "Brimwick"})
+        self.assertEqual(r.status_code, 500)
+        self.assertIn("boom", mail.outbox[0].body)
+        self.assertNotIn("Brimwick", mail.outbox[0].body)
 
     def test_a_dump_can_be_loaded_again(self):
         worth.save(self.robin, name=self.NAME)
@@ -77,6 +116,18 @@ class SealTests(Base):
         self.robin.profile.save()
         found = account_data.export(self.robin)["freedom"]["accounts"]
         self.assertEqual((found[0]["name"], found[0]["locked_until"]), (self.NAME, "2040-01-01"))
+        self.assertEqual(account_data.export(self.robin)["freedom"]["checks"], [])
         self.assertNotIn("freedom", account_data.export(self.kit))
         account_data.delete_account(self.robin)
         self.assertEqual(Holding.objects.count(), 0)
+
+    def test_an_account_can_be_deleted_whatever_the_key(self):
+        for key in (OTHER_KEY, ""):
+            with self.subTest(key=key):
+                user = make_user(f"bo{len(key)}")
+                invite_to(user, "freedom")
+                h = worth.save(user, name=self.NAME)
+                checks.save(user, "2026-12-01", {h.code: checks.Given("5")})
+                with override_settings(PRIVATE_MONEY_KEY=key):
+                    account_data.delete_account(user)
+                self.assertEqual(Holding.objects.count() + Check.objects.count(), 0)

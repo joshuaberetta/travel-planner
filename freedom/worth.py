@@ -75,10 +75,19 @@ def save(
         given = str(currency).strip().upper()
         if given not in CURRENCIES:
             raise WorthError(_("Choose a currency from the list."))
+        if not new and given != holding.currency and used(holding):
+            raise WorthError(
+                _("Its earlier totals are in its present currency. Close it and add a new one.")
+            )
         holding.currency = given
     if kind is not None:
         if kind not in KINDS:
             raise WorthError(_("Choose a kind from the list."))
+        debt = Holding.Kind.DEBT
+        if not new and (kind == debt) != (holding.kind == debt) and used(holding):
+            raise WorthError(
+                _("A debt can't become something else once it has totals. Add a new account.")
+            )
         holding.kind = kind
     if counts is not None:
         holding.counts = bool(counts)
@@ -107,8 +116,16 @@ def move(user, code, up: bool) -> None:
         Holding.objects.filter(pk=row.pk).update(position=place)
 
 
+def used(holding) -> bool:
+    """Whether a check has a total for it."""
+    return holding.pk is not None and holding.values.exists()
+
+
 def remove(user, code) -> None:
-    get(user, code).delete()
+    holding = get(user, code)
+    if used(holding):
+        raise WorthError(_("It is in earlier checks. Close it instead: they stay as they are."))
+    holding.delete()
 
 
 def as_data(holding: Holding) -> dict:
@@ -129,4 +146,9 @@ def export_for(user) -> dict:
         return {}
     if not seal.key_fits():
         return {"unreadable": "Kept, but sealed with a key the server doesn't have now."}
-    return {"accounts": [as_data(h) for h in holdings(user)]}
+    from . import checks
+
+    return {
+        "accounts": [as_data(h) for h in holdings(user)],
+        "checks": [checks.as_data(s) for s in checks.history(user)],
+    }

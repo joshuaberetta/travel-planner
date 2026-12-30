@@ -1,25 +1,40 @@
-/* Net worth: for now, the accounts whose totals will make it up. */
+/* Net worth: the newest total, how it got there, and the accounts behind it. */
 import { useState } from "react";
+import { money } from "@/components/CostForm";
 import { CurrencySelect } from "@/components/CurrencySelect";
 import { Icon } from "@/components/Icon";
 import { Form, PostButton } from "@/lib/router";
-import { t } from "../i18n";
+import { number, t, T } from "../i18n";
+import { Chart } from "./Chart";
 
 interface Holding {
   code: string; name: string; currency: string; kind: string; kind_label: string;
-  counts: boolean; locked_until: string; locked_label: string; closed: boolean;
+  counts: boolean; locked_until: string; locked_label: string; closed: boolean; used: boolean;
+}
+/** One check with its sums, in the main currency. Debts have their minus. */
+export interface State {
+  url: string; date: string; label: string; total: number; free: number; note: string;
+  kinds: Record<"invested" | "locked" | "cash" | "owed" | "debt", number>;
+  change: number | null; new_money: number | null; market: number | null;
 }
 interface Props {
+  checks: State[]; currency: string; check_url: string; not_shown: number;
   holdings: Holding[]; kinds: [string, string][]; currencies: string[]; home: string; account_url: string;
 }
 
 export default function Worth(p: Props) {
   const open = p.holdings.filter((h) => !h.closed), closed = p.holdings.filter((h) => h.closed);
   const [editing, setEditing] = useState(open.length ? "" : "new");
+  const now = p.checks[p.checks.length - 1];
   return (
-    <div className="narrow">
+    <div className="narrow fw">
       <h1>{t("Net worth")}</h1>
       <p className="lede">{t("One total for each account. Only you see it: no follower, no trip and not Vee. Names and amounts are stored sealed.")}</p>
+      {now && <Now now={now} currency={p.currency} />}
+      {open.length > 0 && <p><a className={`button${now ? " secondary" : ""}`} href={p.check_url}>{now ? t("Add a check") : t("Add the first check")}</a></p>}
+      {p.checks.length > 1 && <Chart checks={p.checks} currency={p.currency} names={Object.fromEntries(p.kinds)} />}
+      {now && <History checks={p.checks} />}
+      {p.not_shown > 0 && <p className="muted small">{t("Checks from before you changed your main currency, on days without an exchange rate, are not shown: {count}.", { count: p.not_shown })}</p>}
       <h2>{t("Accounts")}</h2>
       {open.length === 0 && <p className="muted">{t("Add the accounts you want to follow: a broker, a pension, a savings account, a loan. No account numbers are needed.")}</p>}
       <ul className="fw-list">
@@ -39,7 +54,7 @@ export default function Worth(p: Props) {
                 <span className="fw-name">{h.name} <small className="muted">{h.currency} · {h.kind_label}</small></span>
                 <span className="fw-acts">
                   <PostButton to={p.account_url} data={{ do: "open", code: h.code }} className="link">{t("Open again")}</PostButton>
-                  <PostButton to={p.account_url} data={{ do: "remove", code: h.code }} className="link danger" confirm={t("Remove this account for good?")}>{t("Remove")}</PostButton>
+                  {!h.used && <PostButton to={p.account_url} data={{ do: "remove", code: h.code }} className="link danger" confirm={t("Remove this account for good?")}>{t("Remove")}</PostButton>}
                 </span>
               </li>
             ))}
@@ -47,6 +62,59 @@ export default function Worth(p: Props) {
         </details>
       )}
     </div>
+  );
+}
+
+/** For the table: without cents, so that it fits a phone. Each check has them. */
+const whole = (n: number) => number(n, { maximumFractionDigits: 0, useGrouping: "always" } as Intl.NumberFormatOptions);
+const plus = (n: number) => (Math.round(n) > 0 ? "+" : "") + whole(n);
+const signed = (n: number, currency: string) => <bdi>{n > 0 ? "+" : ""}{money(n, currency)}</bdi>;
+
+function Now({ now, currency }: { now: State; currency: string }) {
+  return (
+    <section className="card fw-now" aria-label={t("The newest check")}>
+      <p className="muted">{now.label}</p>
+      <p className="fw-big"><bdi>{money(now.total, currency)}</bdi> <small>{currency}</small></p>
+      {now.change !== null && (
+        <p>
+          <T text="{change} since the check before." change={signed(now.change, currency)} />{" "}
+          {now.new_money !== null && now.market !== null
+            ? <T text="You put in {added}; prices and rates did the other {market}." added={signed(now.new_money, currency)} market={signed(now.market, currency)} />
+            : <span className="muted">{t("Say what you put in to see what the market did.")}</span>}
+        </p>
+      )}
+      <dl className="fw-split">
+        <div><dt>{t("Free, after debts")}</dt><dd><bdi>{money(now.free, currency)}</bdi></dd></div>
+        {now.kinds.locked !== 0 && <div><dt>{t("Locked away")}</dt><dd><bdi>{money(now.kinds.locked, currency)}</bdi></dd></div>}
+        {now.kinds.owed !== 0 && <div><dt>{t("Owed to you")}</dt><dd><bdi>{money(now.kinds.owed, currency)}</bdi></dd></div>}
+      </dl>
+    </section>
+  );
+}
+
+function History({ checks }: { checks: State[] }) {
+  const [all, setAll] = useState(false);
+  const rows = checks.toReversed();
+  return (
+    <section>
+      <h2>{t("Checks")}</h2>
+      <div className="table-wrap">
+        <table className="money fw-table">
+          <thead><tr><th>{t("Day")}</th><th>{t("Total")}</th><th>{t("Difference")}</th><th>{t("Put in")}</th></tr></thead>
+          <tbody>
+            {(all ? rows : rows.slice(0, 12)).map((c) => (
+              <tr key={c.url}>
+                <td><a href={c.url}>{c.label}</a>{c.note && <small className="muted">{c.note}</small>}</td>
+                <td><bdi>{whole(c.total)}</bdi></td>
+                <td><bdi>{c.change === null ? "" : plus(c.change)}</bdi></td>
+                <td><bdi>{c.new_money === null ? "" : plus(c.new_money)}</bdi></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!all && rows.length > 12 && <p><button type="button" className="link" onClick={() => setAll(true)}>{t("Show all {count}", { count: rows.length })}</button></p>}
+    </section>
   );
 }
 
@@ -82,10 +150,10 @@ function Edit({ holding: h, kinds, currencies, home, account_url, done }: Props 
       <div className="form-grid">
         <p><label htmlFor={`fw-kind-${id}`}>{t("Kind")}</label>
           <select id={`fw-kind-${id}`} name="kind" value={kind} onChange={(ev) => { setKind(ev.target.value); if (!h) setCounts(ev.target.value === "invested"); }}>
-            {kinds.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            {kinds.filter(([value]) => !h?.used || (value === "debt") === (h.kind === "debt")).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></p>
         <p><label htmlFor={`fw-cur-${id}`}>{t("Currency")}</label>
-          <CurrencySelect id={`fw-cur-${id}`} name="currency" codes={currencies} defaultValue={h?.currency ?? home} /></p>
+          <CurrencySelect id={`fw-cur-${id}`} name="currency" codes={h?.used ? [h.currency] : currencies} defaultValue={h?.currency ?? home} /></p>
       </div>
       {(kind === "locked" || h?.locked_until) && (
         <p><label htmlFor={`fw-until-${id}`}>{t("Locked until (if you know)")}</label>

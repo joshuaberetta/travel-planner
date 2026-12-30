@@ -4,10 +4,11 @@
 import type { Outside } from "@/lib/router";
 import { addWords, type Catalogue } from "../i18n";
 import css from "./freedom.css?inline";
+import * as Check from "./Check";
 import * as Locked from "./Locked";
 import * as Worth from "./Worth";
 
-const PAGES: Record<string, unknown> = { Locked, Worth };
+const PAGES: Record<string, unknown> = { Check, Locked, Worth };
 const catalogues = import.meta.glob("./locales/*.json", { import: "default" }) as Record<string, () => Promise<Catalogue>>;
 let loaded = "";
 
