@@ -1,4 +1,4 @@
-"""The address people can write to, on the contact and legal pages."""
+"""The address people can write to and who runs the site, on the contact and legal pages."""
 
 import os
 import subprocess
@@ -11,11 +11,12 @@ ADDRESS = "hello@vagemo.com"
 
 
 class DefaultTests(SimpleTestCase):
-    def address(self, **env):
+    def setting(self, name, **env):
         keep = {k: v for k, v in os.environ.items() if k not in ("SITE_URL", "HOME_URL")}
-        code = "from config.settings import base; print(base.CONTACT_EMAIL)"
+        code = f"from config.settings import base; print(base.{name})"
         # Set to empty rather than left out, so a .env on this machine can't fill it.
-        env = {**keep, "CONTACT_EMAIL": "", "SITE_URL": "", "HOME_URL": "", **env}
+        empty = dict.fromkeys(("CONTACT_EMAIL", "LEGAL_OPERATOR", "SITE_URL", "HOME_URL"), "")
+        env = {**keep, **empty, **env}
         done = subprocess.run(
             [sys.executable, "-c", code],
             cwd=settings.BASE_DIR,
@@ -25,6 +26,15 @@ class DefaultTests(SimpleTestCase):
             check=True,
         )
         return done.stdout.strip()
+
+    def address(self, **env):
+        return self.setting("CONTACT_EMAIL", **env)
+
+    def test_who_runs_it_is_named_on_vagemo_alone_unless_set(self):
+        live = {"SITE_URL": "https://app.vagemo.com"}
+        self.assertTrue(self.setting("LEGAL_OPERATOR", **live))
+        self.assertEqual(self.setting("LEGAL_OPERATOR", **live, LEGAL_OPERATOR="Acme"), "Acme")
+        self.assertEqual(self.setting("LEGAL_OPERATOR", SITE_URL="https://travel.example.com"), "")
 
     def test_only_vagemo_itself_has_one_by_default(self):
         self.assertEqual(self.address(SITE_URL="https://app.vagemo.com/"), ADDRESS)
@@ -45,3 +55,11 @@ class PageTests(TestCase):
                     shown = self.client.get(f"/{page}/", headers={"accept-language": language})
                     self.assertContains(shown, f'<a href="mailto:{ADDRESS}">{ADDRESS}</a>')
                     self.assertContains(shown, f'lang="{language}')
+
+    @override_settings(LEGAL_OPERATOR="Sam Example")
+    def test_the_name_shows_in_every_language(self):
+        for page in ("contact", "privacy", "terms"):
+            for language in ("en", "fr", "es", "ar"):
+                with self.subTest(page=page, language=language):
+                    shown = self.client.get(f"/{page}/", headers={"accept-language": language})
+                    self.assertContains(shown, "Sam Example")
