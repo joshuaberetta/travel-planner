@@ -59,7 +59,10 @@ def history(user) -> list[State]:
     older one in another currency is changed at the rate of its own day, and
     left out when there is none."""
     found = list(
-        Check.objects.filter(owner=user).order_by("date").prefetch_related("values__holding")
+        Check.objects.filter(owner=user)
+        .order_by("date")
+        .select_related("import_of")
+        .prefetch_related("values__holding")
     )
     out: list[State] = []
     memo: dict = {}
@@ -291,6 +294,10 @@ def as_data(state: State, values: bool = True) -> dict:
         "new_money": text(state.new_money),
         "change_not_put_in": text(state.market),
     }
+    if state.check.import_of_id:
+        out["import"] = state.check.import_of.code
+        if state.check.given_total is not None:
+            out["own_total_given"] = text(state.check.given_total)  # in the check's currency
     if values:
         out["note"] = state.check.note or ""
         out["values"] = [

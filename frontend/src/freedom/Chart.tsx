@@ -32,7 +32,8 @@ export function Chart({ checks, currency, names }: { checks: State[]; currency: 
   const time = (c: State) => Date.parse(c.date) / DAY;
   const first = time(checks[0]), span = Math.max(1, time(checks[checks.length - 1]) - first);
   // Half a column of room at both ends.
-  const x = (c: State) => 0.04 + 0.92 * ((time(c) - first) / span);
+  const on = (day: number) => 0.04 + 0.92 * ((day - first) / span);
+  const x = (c: State) => on(time(c));
   const near = Math.min(...checks.slice(1).map((c, i) => x(c) - x(checks[i])));
   const used = KINDS.filter((k) => checks.some((c) => c.kinds[k] !== 0));
   const shown = at === null ? null : checks[at];
@@ -50,7 +51,11 @@ export function Chart({ checks, currency, names }: { checks: State[]; currency: 
     ev.preventDefault();
     setAt(Math.min(checks.length - 1, Math.max(0, (at ?? checks.length - 1) + by)));
   };
-  const years = checks.filter((c, i) => i > 0 && c.date.slice(0, 4) !== checks[i - 1].date.slice(0, 4));
+  // Where each year starts, with room for its name on a phone.
+  const from = Number(checks[0].date.slice(0, 4)), to = Number(checks[checks.length - 1].date.slice(0, 4));
+  const every = Math.max(1, Math.ceil((0.13 * span) / 365 / 0.92));
+  const years = Array.from({ length: to - from }, (_, i) => to - i).filter((_, i) => i % every === 0)
+    .map((y) => ({ y, at: on(Date.UTC(y, 0, 1) / DAY) }));
   return (
     <figure className="chart card fw-chart">
       <h2>{t("Over time")}</h2>
@@ -82,7 +87,7 @@ export function Chart({ checks, currency, names }: { checks: State[]; currency: 
         </div>
         <div className="fw-names" aria-hidden="true">
           {years.length > 0
-            ? years.map((c) => <span key={c.date} style={{ insetInlineStart: `${x(c) * 100}%` }}>{c.date.slice(0, 4)}</span>)
+            ? years.map(({ y, at: spot }) => <span key={y} style={{ insetInlineStart: `${spot * 100}%` }}>{y}</span>)
             : [checks[0], checks[checks.length - 1]].map((c, i) => <span key={c.date} className={i ? "end" : "start"}>{c.label}</span>)}
         </div>
       </div>

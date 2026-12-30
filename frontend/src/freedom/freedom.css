@@ -49,3 +49,11 @@
 .fw-help { display: block; margin-top: .3rem; }
 .fw-table td:first-child a { white-space: nowrap; }
 @media (max-width: 480px) { .fw .table-wrap .fw-table { display: table; font-size: .85rem; } .fw .table-wrap .fw-table :is(td, th) { padding-inline: .4rem; } }
+.fw-paste { font-family: var(--mono, monospace); font-size: .85rem; white-space: pre; overflow-x: auto; }
+.fw-choice legend { padding: 0; }
+.fw-choice { border: 0; padding: 0; margin: 0 0 1rem; display: grid; gap: .3rem; }
+.fw-list-box > summary { font-weight: 600; margin-bottom: .6rem; }
+.fw-pair { display: flex; flex-wrap: wrap; gap: .5rem; width: 100%; } .fw-pair > * { flex: 1 1 9rem; min-width: 0; }
+.fw-scroll { max-height: 26rem; overflow-y: auto; }
+.fw-off td { font-weight: 600; } .fw-off td:last-child { color: var(--danger); }
+.fw-sub td { font-weight: 400; font-size: .85rem; } .fw-sub td:first-child { padding-inline-start: 1.2rem; }

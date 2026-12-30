@@ -16,6 +16,17 @@ class KeyMark(models.Model):
         return "key mark"
 
 
+class Import(CodeMixin, models.Model):
+    """Earlier months put in together, so that they can be taken out together."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, related_name="+")
+    code = models.CharField(max_length=12, unique=True, editable=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.code
+
+
 class Holding(CodeMixin, models.Model):
     """An account, or anything else with a worth: one total each month, never
     what is in it. No account numbers and no logins."""
@@ -36,6 +47,9 @@ class Holding(CodeMixin, models.Model):
     locked_until = models.DateField(null=True, blank=True)
     position = models.PositiveIntegerField(default=0)
     closed = models.BooleanField(default=False)
+    import_of = models.ForeignKey(
+        Import, models.SET_NULL, null=True, blank=True, related_name="+"
+    )  # the one it was added by
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -56,6 +70,9 @@ class Check(CodeMixin, models.Model):
     # Put in since the check before, less what was taken out. Empty: not said.
     new_money = SealedAmount(null=True, blank=True)
     note = SealedText(null=True, blank=True)
+    # The user's own total for that day, when it came from their list.
+    given_total = SealedAmount(null=True, blank=True)
+    import_of = models.ForeignKey(Import, models.SET_NULL, null=True, blank=True, related_name="+")
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -78,6 +95,7 @@ class CheckValue(models.Model):
         DAY = "day", "The rate of that day"
         NEAR = "near", "The nearest earlier rate"
         TYPED = "typed", "Typed by the user"
+        IMPORTED = "imported", "From the user's own list"
 
     check_of = models.ForeignKey(Check, models.CASCADE, related_name="values")
     holding = models.ForeignKey(Holding, models.CASCADE, related_name="values")
