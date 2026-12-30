@@ -24,7 +24,8 @@ TOOL = {
         "or up to three short replies they can tap, sent as their own message. Write your "
         "answer in the same message as this call: nothing is said after it. Replies are for a "
         "question with a few likely answers, in the traveller's words and language, such as "
-        "“Yes, add it” or “The week after”. Never offer a reply that agrees to deleting. Under "
+        "“Yes, add it” or “The week after”. Never offer a reply that agrees to deleting, or that "
+        "says a to-do is done: link the to-do in your answer for them to open instead. Under "
         "a question about showing something to others the app puts the replies itself."
     ),
     "input_schema": {

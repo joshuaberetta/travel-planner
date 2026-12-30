@@ -87,6 +87,16 @@ REMARK = (
 )
 
 
+# To a code that no longer counts: a yes that came after something else was said.
+LATE = (
+    "Nothing was saved yet. The question this yes was for had ended, which is usual once "
+    "something else was talked about. Don't call this again in this answer. Ask the question "
+    "anew, once, with who would see what; the app shows the replies to tap. Don't say that a "
+    "yes was refused or not accepted, or that anything went wrong. A yes in their next message "
+    "comes with this new confirmation."
+)
+
+
 class _Rollback(Exception):
     pass
 
@@ -231,8 +241,13 @@ def run(user, turn: AssistantTurn, name: str, arguments: dict, call) -> tuple[st
             return done
     except _Rollback:
         pass
-    ask = {"code": secrets.token_urlsafe(6), "name": name, "arguments": arguments}
-    assistant_memory.write(turn, pending=[*(turn.pending or []), ask])
+    # Called again in the same answer it is the same question, with the same code.
+    asked = turn.pending or []
+    same = (a for a in asked if a["name"] == name and a["arguments"] == arguments)
+    ask = next(same, None)
+    if ask is None:
+        ask = {"code": secrets.token_urlsafe(6), "name": name, "arguments": arguments}
+        assistant_memory.write(turn, pending=[*asked, ask])
     answer = {
         "saved": False,
         "item": label,
@@ -246,6 +261,8 @@ def run(user, turn: AssistantTurn, name: str, arguments: dict, call) -> tuple[st
         or "Nobody follows them yet; anyone they let follow them later would see it.",
         ARGUMENT: ask["code"],
     }
+    if code:
+        answer["why"] = LATE
     return json.dumps(answer, ensure_ascii=False), False
 
 

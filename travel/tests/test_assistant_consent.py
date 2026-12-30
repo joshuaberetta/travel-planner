@@ -231,6 +231,27 @@ class ConsentTests(ConsentBase):
         self.assertNotEqual(again["confirmation"], said["confirmation"])
         self.assertEqual(self.state()["turns"][-1]["replies"], ["Yes, show it", "Not now"])
 
+    def test_a_late_yes_gets_the_question_again_and_no_talk_of_a_refusal(self):
+        _turn, said = self.write("Share it", "update_item", self.open_it())
+        self.assertNotIn("had ended", said["why"])
+        self.ask("Where am I in May?", reply(text("At home.")))
+        late = use("update_item", self.open_it(confirmation=said["confirmation"]))
+        turn, script = self.ask(
+            "Yes, show it",
+            reply(late, stop="tool_use"),
+            reply(late, stop="tool_use"),
+            reply(text("Bob would see everything. Show it?")),
+        )
+        first, again = self.seen(script, 1), self.seen(script, 2)
+        self.assertIn("Ask the question anew", first["why"])
+        self.assertIn("Don't call this again", first["why"])
+        # Called twice all the same: one question, one code.
+        self.assertEqual(first["confirmation"], again["confirmation"])
+        self.assertEqual(len(turn.pending), 1)
+        self.assertEqual(self.visibility(), "private")
+        self.write("Yes", "update_item", self.open_it(confirmation=again["confirmation"]))
+        self.assertEqual(self.visibility(), "friends")
+
     def test_an_answer_that_failed_leaves_the_question_open(self):
         turn, said = self.write("Share it", "update_item", self.open_it())
         self.ask("Yes, show it", RuntimeError("boom"))
