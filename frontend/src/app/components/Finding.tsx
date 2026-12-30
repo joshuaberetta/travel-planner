@@ -20,7 +20,7 @@ export function Finding({ f }: { f: FindingData }) {
   const next = { next: here() };
   return (
     <li data-opens={f.url} className={`finding urgency-${f.urgency}`}>
-      <span className="when">{f.due ? <><b>{f.due_day}</b>{f.due_month}</> : t(WHEN[f.urgency])}</span>
+      <span className={f.due ? "when" : "when word"}>{f.due ? <><b>{f.due_day}</b>{f.due_month}</> : t(WHEN[f.urgency])}</span>
       <div>
         <h3><a href={f.url}>{f.title}</a></h3>
         <div className="meta">

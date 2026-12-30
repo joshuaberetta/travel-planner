@@ -2,10 +2,13 @@
 items as cards, and up to three replies to tap. The model names them with one
 tool, which looks nothing up and changes nothing."""
 
+from datetime import date
+
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import assistant_consent, assistant_memory, billing, pagedata, services
+from . import assistant_consent, assistant_memory, billing, group, pagedata, services
 from .models import Booking, Event, Stay, Trip
 
 MOST_ITEMS = 6
@@ -82,22 +85,39 @@ def find(user, kind, ids) -> dict:
     return rows.in_bulk([pk for pk in ids if isinstance(pk, int)])
 
 
-def rows(user, turns) -> dict:
-    """The cards of these turns as they are now, by turn. One deleted since is
-    left out."""
+def rows(user, turns, changed: dict | None = None) -> dict:
+    """The cards of these turns as they are now, by turn, the first in time
+    first. One deleted since is left out, and so is what the answer changed
+    itself: `changed` is (kind, id) by turn, and has its own line."""
+    changed = changed or {}
     wanted: dict = {}
     for turn in turns:
         for ref in (turn.extras or {}).get("items", []):
             wanted.setdefault(ref["kind"], set()).add(ref["id"])
     found = {kind: find(user, kind, ids) for kind, ids in wanted.items()}
-    return {
-        turn.pk: [
-            _card(ref["kind"], obj)
+    out = {}
+    for turn in turns:
+        shown = [
+            (ref["kind"], obj)
             for ref in (turn.extras or {}).get("items", [])
             if (obj := found[ref["kind"]].get(ref["id"]))
+            and (ref["kind"], ref["id"]) not in changed.get(turn.pk, ())
         ]
-        for turn in turns
-    }
+        out[turn.pk] = [_card(*one) for one in sorted(shown, key=_starts)]
+    return out
+
+
+def _starts(shown) -> tuple:
+    """To sort by: when it begins, and what has no dates last."""
+    kind, obj = shown
+    if kind == "booking":
+        day = timezone.localdate(obj.starts_at)
+    elif kind == "trip":
+        day = group.span(obj)[0] if obj.shared else None
+        day = day or min((s.start_date for s in obj.stays.all()), default=None)
+    else:
+        day = obj.start_date
+    return (day is None, day or date.max)
 
 
 def replies(turn) -> list[str]:

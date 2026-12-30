@@ -101,6 +101,9 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 @media (max-width: 760px) {
   .dock-button .notice { display: none; } /* the + has it */
   .dock-button { inset: auto 0.9rem calc(5rem + env(safe-area-inset-bottom)) auto; padding: 0.7rem; }
+  /* Not beside the box to write in on a group trip: it would lie on Send at some
+     point of the scroll. The + below opens the assistant, and @Vee calls it there. */
+  body:has(.g-composer) .dock-button { display: none; }
   .dock-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .dock { inset: auto 0.5rem calc(4.6rem + env(safe-area-inset-bottom)) 0.5rem; width: auto; border-bottom: 1.5px solid var(--edge); border-radius: 12px; }
   .dock.small { width: auto; inset-inline-start: auto; max-width: 14rem; }

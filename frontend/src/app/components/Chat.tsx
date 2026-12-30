@@ -22,7 +22,7 @@ function Text({ text }: { text: string }) {
   return (
     <>
       {text.split(/\n{2,}/).map((para, i) => (
-        <p key={i}>
+        <p key={i} dir="auto">
           {para.split(LINK).map((part, j) => (j % 2 ? <a key={j} href={part}>{part.startsWith(`${location.origin}/`) ? part.slice(location.origin.length) : part}</a> : part))}
         </p>
       ))}
@@ -107,6 +107,7 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [first]);
   useEffect(() => {
+    if (!state.turns.length) return; // nothing said yet: from the top
     const down = () => {
       const el = scroller(), to = goal.current && document.getElementById(`${compact ? "dock" : "chat"}-${goal.current}`);
       if (to) to.scrollIntoView({ block: "start" });

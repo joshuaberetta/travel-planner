@@ -290,6 +290,8 @@ FIRST_DAYS = 30
 def first_steps(user) -> list[dict]:
     """Three things to start with, for an account with no plans yet or in
     its first month. Empty once all are done, or later on."""
+    from django.db.models import Q
+
     from .models import Follow
 
     has_stay = Stay.objects.filter(person__user=user).exists()
@@ -313,7 +315,10 @@ def first_steps(user) -> list[dict]:
             "url": reverse("travel:profile"),
         },
         {
-            "done": Follow.objects.filter(follower=user).exists(),
+            # Someone else asking to follow them is not their step yet.
+            "done": Follow.objects.filter(
+                Q(follower=user) | Q(followed=user, status=Follow.Status.APPROVED)
+            ).exists(),
             "title": _("Follow someone"),
             "text": _(
                 "A friend you travel with. You each choose what the other sees, and "

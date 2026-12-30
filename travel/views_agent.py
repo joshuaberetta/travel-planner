@@ -86,7 +86,9 @@ def todo(request):
             "has_stays": bool(stays),
             "needs_nationality": bool(stays) and not user.profile.nationalities,
             "briefs": [pagedata.brief_row(b) for b in _briefs(stays, user)],
-            "agent_on": agent.configured(),
+            "researched": agent.configured()
+            and user.profile.agent_research
+            and billing.has_feature(user, "agent"),
             "group_tasks": pagedata_group.todo_rows(user),
             "handovers": handovers.rows(user) if billing.has_feature(user, "money") else [],
         },
