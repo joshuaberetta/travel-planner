@@ -456,6 +456,13 @@ ul.bookings { list-style: none; padding: 0; display: grid; grid-template-columns
 .booking-head { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
 .booking-head .spacer { flex: 1; }
 .booking .kind { width: 1.4rem; text-align: center; }
+ul.bookings.short > .card { padding-block: 0.65rem; }
+ul.bookings.short .booking-head strong { max-width: calc(100% - 2rem); }
+.booking .ref { overflow-wrap: anywhere; }
+.type-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1rem; }
+.type-chips a { display: inline-flex; align-items: center; min-height: 2.4rem; padding: 0 0.8rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--card); color: var(--text); font-size: 0.9rem; text-decoration: none; }
+.type-chips a:hover { border-color: var(--ink); }
+.type-chips a[aria-current] { border-color: var(--ink); background: var(--ink); color: var(--card); font-weight: 600; }
 code.ref { font-family: var(--type); font-size: 0.9rem; background: var(--sunken); border: 1px solid var(--line); border-radius: 4px; padding: 0 0.3rem; }
 details.past summary { cursor: pointer; }
 details.past summary h2 { display: inline; }

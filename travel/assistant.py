@@ -106,7 +106,9 @@ SHORTER = {
     ),
     "list_bookings": (
         "Their bookings (flights, trains, lodging...) with references and local times. "
-        "Default: everything not over yet; or give start/end. `handovers`, there when the "
+        "Default: everything not over yet; or give start/end. type gives one sort only: stays "
+        "(lodging), transport (flight, train, bus, ferry, transfer), car (car hire), "
+        "restaurants, activities (experience, ticket) or other. `handovers`, there when the "
         "dates include today or tomorrow, has what is due then, in order."
     ),
 }

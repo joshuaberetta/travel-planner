@@ -180,6 +180,7 @@ def booking_row(b, *, readonly: bool = False, context: bool = False) -> dict:
             row["ticket_url"] = url("booking_ticket", b.code)
         if b.cancel_by:
             row["cancel_by"] = write(b.local_cancel_by, "D j M Y, H:i T")
+            row["cancel_ahead"] = b.cancel_by > timezone.now()
         if b.cost is not None:
             row["cost"] = f"{money_amount(b.cost, b.currency)} {b.currency}"
             row["track_url"] = url("expense_create") + f"?booking={b.pk}"

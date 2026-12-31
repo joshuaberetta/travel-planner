@@ -7,7 +7,7 @@ export interface BookingData {
   provider: string; seat: string; where: string; party_size: number | null; phone: string; stay_times: string[]; stay_checks?: StayCheck[]; link: string; notes: string; cost: string | null;
   edit_url: string | null; track_url: string | null; stay: LinkRef | null; trip: LinkRef | null;
   name: string; route: string; people: string[]; legs: { icon: string; route: string; when: string }[];
-  cancel_by: string | null; ticket_url: string | null;
+  cancel_by: string | null; cancel_ahead?: boolean; ticket_url: string | null;
   due?: { text: string; soon: boolean; passed: boolean } | null;
 }
 
@@ -40,6 +40,30 @@ export function TravelDays({ days }: { days: TravelDay[] }) {
         </li>
       ))}
     </>
+  );
+}
+
+/** A booking in a line or two, for the page that lists them all: the rest is on its own page. */
+export function BookingRows({ list }: { list: BookingData[] }) {
+  return (
+    <ul className="bookings short">
+      {list.map((b) => (
+        <li key={b.id} className="card booking" data-opens={b.url}>
+          <div className="booking-head">
+            <span className="kind" title={b.kind_label} aria-hidden="true">{b.icon}</span>
+            <strong><a href={b.url}>{b.name}</a></strong>
+            {b.reference && <code className="ref">{b.reference}</code>}
+          </div>
+          <div className="small">
+            {b.when}
+            {(b.route || b.where) && ` · ${b.route || b.where}`}
+            {b.ticket_url && <> · <a href={b.ticket_url} target="_blank" rel="noreferrer">{t("Ticket")}</a></>}
+          </div>
+          {b.due && <div className={`small booking-due${b.due.soon || b.due.passed ? " soon" : ""}`}><strong>{b.due.text}</strong>{b.due.passed && <> <span className="pill late">{t("time has passed")}</span></>}</div>}
+          {b.cancel_ahead && b.cancel_by && <div className="small muted"><T text="Free cancellation until {when}" when={b.cancel_by} /></div>}
+        </li>
+      ))}
+    </ul>
   );
 }
 

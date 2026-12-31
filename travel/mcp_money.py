@@ -13,7 +13,18 @@ from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
-from . import budgets, flex, handovers, journeys, money, services, stayprefs, trips, wallet
+from . import (
+    booking_types,
+    budgets,
+    flex,
+    handovers,
+    journeys,
+    money,
+    services,
+    stayprefs,
+    trips,
+    wallet,
+)
 from .forms import TripForm
 from .mcp import (
     DATE,
@@ -526,6 +537,12 @@ def _add_booking(user, arguments: dict, channel="mcp") -> dict:
 def _list_bookings(user, arguments: dict, channel="mcp") -> dict:
     start, end = _window(arguments)
     bookings = Booking.objects.filter(owner=user)
+    kinds = ()
+    if arguments.get("type"):
+        if arguments["type"] not in booking_types.TYPES:
+            raise RpcError(INVALID_PARAMS, f"type is one of {', '.join(booking_types.TYPES)}")
+        kinds = booking_types.kinds(arguments["type"])
+        bookings = bookings.filter(kind__in=kinds)
     if start:
         bookings = bookings.filter(starts_at__date__gte=start)
     if end:
@@ -540,7 +557,7 @@ def _list_bookings(user, arguments: dict, channel="mcp") -> dict:
     # The app's own assistant took tonight's check-in for part of a question
     # about March.
     if asked or not channel.startswith("assistant"):
-        out["handovers"] = handovers.plain(user)
+        out["handovers"] = handovers.plain(user, kinds=kinds)
     return out
 
 
@@ -1198,7 +1215,10 @@ TOOLS = [
         description=(
             "Your bookings (flights, trains, lodging...) with references and local "
             "times. Default: everything not over yet, so a hire still to return and a "
-            "room still to check out of are included; or give start/end. `handovers` "
+            "room still to check out of are included; or give start/end. type gives one "
+            "sort only: stays (lodging), transport (flight, train, bus, ferry, "
+            "transfer), car (car hire), restaurants, activities (experience, ticket) or "
+            "other. `handovers` "
             "has what is due today and tomorrow where each happens (pick_up, return, "
             "check_in, check_out, depart, and table or activity with `until`), in order, "
             "with the booking's notes. wallet_cards, when there, are links that put the "
@@ -1209,6 +1229,11 @@ TOOLS = [
             {
                 "start": {**DATE, "description": "First day (YYYY-MM-DD)"},
                 "end": {**DATE, "description": "Last day (YYYY-MM-DD)"},
+                "type": {
+                    "type": "string",
+                    "enum": list(booking_types.TYPES),
+                    "description": "Only bookings of this sort; leave out for all",
+                },
             }
         ),
         scope=BUDGET,

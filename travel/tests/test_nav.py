@@ -22,7 +22,8 @@ class NavTests(SimpleTestCase):
             "map": "plans",
             "stay_edit": "plans",
             "event_create": "plans",
-            "bookings": "trips",
+            "bookings": "bookings",
+            "booking_edit": "bookings",
             "trip_detail": "trips",
             "expense_edit": "money",
             "sharing": "people",
@@ -42,7 +43,7 @@ class NavTests(SimpleTestCase):
     def test_without_money(self):
         built = nav.build("trips", False, {})
         self.assertNotIn("money", built["by_key"])
-        self.assertNotIn("Bookings", [t["label"] for t in built["tabs"]])
+        self.assertNotIn("bookings", built["by_key"])
 
     def test_drafts_show_only_when_waiting(self):
         self.assertNotIn("drafts", nav.build("map", True, {})["by_key"])

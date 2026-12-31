@@ -239,8 +239,9 @@ def rows(user, now: datetime | None = None) -> list[dict]:
     return [groups[d] for d in ("today", "tomorrow") if d in groups]
 
 
-def plain(user, now: datetime | None = None) -> list[dict]:
-    """The same for the connector: plain data, no wording to translate."""
+def plain(user, now: datetime | None = None, kinds: tuple[str, ...] = ()) -> list[dict]:
+    """The same for the connector: plain data, no wording to translate. `kinds`
+    keeps only those of bookings of these kinds."""
     return [
         {
             "day": day,
@@ -257,4 +258,5 @@ def plain(user, now: datetime | None = None) -> list[dict]:
             "notes": h.booking.notes,
         }
         for day, h in soon(user, now)
+        if not kinds or h.booking.kind in kinds
     ]

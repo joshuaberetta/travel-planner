@@ -807,6 +807,7 @@ class MenuTests(Base):
                 "dashboard",
                 "plans",
                 "trips",
+                "bookings",
                 "todo",
                 "whats_on",
                 "bucket",
