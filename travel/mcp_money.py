@@ -9,7 +9,6 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
@@ -548,9 +547,9 @@ def _list_bookings(user, arguments: dict, channel="mcp") -> dict:
     if end:
         bookings = bookings.filter(starts_at__date__lte=end)
     if start is None and end is None:
-        # Not over yet: a hire to return tonight has started but still counts.
-        now = timezone.now()
-        bookings = bookings.filter(Q(starts_at__gte=now) | Q(ends_at__gte=now))
+        # Not over yet, by the rule of the bookings page: a hire to return tonight
+        # still counts, and so does a dinner with no end that began an hour ago.
+        bookings = bookings.filter(booking_types.not_over(timezone.now()))
     out = {"bookings": [booking_dict(b) for b in handovers.sort_bookings(bookings[:100])]}
     today = timezone.localdate()
     asked = (start is None or start <= today + timedelta(days=1)) and (end is None or end >= today)

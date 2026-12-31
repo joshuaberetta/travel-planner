@@ -109,6 +109,32 @@ class BookingTypesTests(TestCase):
         )
         return answer["result"].get("structuredContent") if "result" in answer else answer["error"]
 
+    def test_a_new_booking_starts_as_the_type_looked_at(self):
+        self.one_of_each()
+        add = reverse("travel:booking_create")
+        starts = {"transport": "", "activities": "?kind=experience", "car": "?kind=car"}
+        for key, kind in starts.items():
+            self.assertEqual(self.page(key)["add_url"], add + kind, key)
+        self.assertEqual(self.page()["add_url"], add)
+        form = pages.props(self.client, self.page("activities")["add_url"])
+        self.assertIn('"experience"', str(form).replace("'", '"'))
+
+    def test_a_dinner_with_no_end_is_on_until_the_same_hour_everywhere(self):
+        now = timezone.now()
+        for hours, title in ((1, "Began an hour ago"), (5, "Began five hours ago")):
+            make_booking(
+                self.robin,
+                kind="restaurant",
+                title=title,
+                starts_at=now - timedelta(hours=hours),
+                ends_at=None,
+            )
+        page = self.page()
+        self.assertEqual([b["label"] for b in page["upcoming"]], ["Began an hour ago"])
+        self.assertEqual([b["label"] for b in page["past"]], ["Began five hours ago"])
+        found = self.ask(self.robin)["bookings"]
+        self.assertEqual([b["title"] for b in found], ["Began an hour ago"])
+
     def test_the_connector_has_the_same_types(self):
         self.one_of_each()
         now = timezone.now()
