@@ -25,6 +25,7 @@ from . import (
     pots,
     receipts,
     vaccine_checks,
+    visa_checks,
     work,
 )
 from . import pagedata_people as people_data
@@ -419,7 +420,11 @@ def todo(f, user) -> dict:
         if f.state == f.State.OPEN
         else [act(_("Put back"), "reopen")]
     )
-    mine = vaccine_checks.remarks(user, [f]).get(f.pk, {})
+    visas = visa_checks.remarks(user, [f]).get(f.pk, {})
+    mine = visas or vaccine_checks.remarks(user, [f]).get(f.pk, {})
+    kept = (_("From your visas"), _("Visas"), "visas")
+    if not visas:
+        kept = (_("From your vaccinations"), _("Vaccinations"), "vaccines")
     if f.source == f.Source.RULES:
         # Nobody looked anything up: don't call it checked.
         origin = _("Worked out from your plan on %(day)s") % {"day": day(f.checked_at)}
@@ -434,11 +439,11 @@ def todo(f, user) -> dict:
             fact(_("By"), day(f.due, "D j M Y"), late=f.overdue and f.state == f.State.OPEN),
             fact(_("Your note") if f.own else _("Why"), f.detail, "prose"),
             fact(
-                _("From your vaccinations"),
+                kept[0],
                 [f"{r['name']}: {r['says']}" for r in mine.get("health", ())],
                 "lines",
             ),
-            links("", [{"label": _("Vaccinations"), "url": url("vaccines")}] if mine else []),
+            links("", [{"label": kept[1], "url": url(kept[2])}] if mine else []),
             links(_("Stay"), [_stay_link(f.stay, user)] if f.stay_id else []),
             links(_("Trip"), [_trip_link(f.trip, user)] if f.trip_id else []),
             fact(

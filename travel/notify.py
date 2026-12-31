@@ -15,7 +15,7 @@ from django.utils import translation
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
-from . import push, vaccine_checks, vee
+from . import push, vaccine_checks, vee, visa_checks
 from .dates import day_month
 from .language import ENGLISH, comma, known, speaking, to_reader
 from .mail import EmailMessage, send_mail
@@ -312,7 +312,7 @@ def findings_email(user, items, digest: bool, more: int = 0) -> bool:
     a weekly digest. Private to the user."""
     if not user.email or not items:
         return False
-    items = [vaccine_checks.quiet(f) for f in items]
+    items = [visa_checks.quiet(vaccine_checks.quiet(f)) for f in items]
     unsubscribe = site_url(reverse("travel:unsubscribe", args=[unsubscribe_token(user, "agent")]))
     if digest:
         total = len(items) + more

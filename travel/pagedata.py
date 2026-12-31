@@ -8,7 +8,7 @@ than the feed or the connector would.
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import countries, flex, handovers, journeys, present, stayprefs, vaccine_checks
+from . import countries, flex, handovers, journeys, present, stayprefs, vaccine_checks, visa_checks
 from .access import Level
 from .dates import format_dates, write
 from .language import current, money_amount
@@ -196,8 +196,8 @@ def booking_row(b, *, readonly: bool = False, context: bool = False) -> dict:
 
 def finding_rows(user, found, *, show_stay: bool = False) -> list[dict]:
     """The user's own to-dos, for their own eyes: with what their vaccinations
-    say to the ones about those. Never for anyone else or for an assistant."""
-    more = vaccine_checks.remarks(user, found)
+    and visas say to the ones about those. Never for anyone else or for an assistant."""
+    more = vaccine_checks.remarks(user, found) | visa_checks.remarks(user, found)
     return [finding_row(f, show_stay=show_stay) | more.get(f.pk, {}) for f in found]
 
 
