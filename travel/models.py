@@ -171,6 +171,10 @@ class Profile(models.Model):
         FOLLOW = "follow", _l("Someone's follow link")
         ADVENTURE = "adventure", _l("An adventure's link")
 
+    class ReceiptImages(models.TextChoices):
+        PHOTO = "photo", _l("Photo, in colour")
+        SCAN = "scan", _l("Small black-and-white scan")
+
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile"
     )
@@ -256,6 +260,12 @@ class Profile(models.Model):
         blank=True,
         choices=settings.LANGUAGES,
         help_text=_l("The app and our emails. Empty: whatever the browser asks for."),
+    )
+    receipt_images = models.CharField(
+        max_length=5,
+        choices=ReceiptImages.choices,
+        default=ReceiptImages.PHOTO,
+        help_text=_l("How the picture of a receipt is kept, from now on."),
     )
     home_currency = models.CharField(
         max_length=3,

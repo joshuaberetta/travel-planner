@@ -679,6 +679,7 @@ def profile(request):
             "reach_out_weeks": prof.reach_out_weeks,
             "getting_started_emails": prof.getting_started_emails,
             "home_currency": prof.home_currency,
+            "receipt_images": prof.receipt_images,
         },
     )
     home = HomeBaseForm(request.POST or None, prefix="home")
@@ -694,6 +695,7 @@ def profile(request):
         prof.reach_out_weeks = form.cleaned_data["reach_out_weeks"]
         prof.getting_started_emails = form.cleaned_data["getting_started_emails"]
         prof.home_currency = form.cleaned_data["home_currency"]
+        prof.receipt_images = form.cleaned_data["receipt_images"] or prof.receipt_images
         place_data = home.clean_place(home.cleaned_data)
         prof.home_base = get_or_create_place(place_data) if place_data else None
         prof.save()

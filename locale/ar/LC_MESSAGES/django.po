@@ -4527,6 +4527,10 @@ msgstr "صيف حار وجاف مع رياح قوية في يوليو وأغسط
 msgid "Hot, humid summers and cold, grey winters. Spring and autumn are made for walking."
 msgstr "صيف حار رطب وشتاء بارد غائم. والربيع والخريف مثاليان للمشي."
 
+#: travel/forms.py
+msgid "How a receipt you attach from now on is kept. With a scan, the photo itself is not kept. PDFs and the receipts you already have stay as they are."
+msgstr "كيف يُحفظ الإيصال الذي ترفقه من الآن فصاعدًا. مع النسخة بالأبيض والأسود لا تُحفظ الصورة نفسها. ملفات PDF والإيصالات الموجودة لديك تبقى كما هي."
+
 #: travel/stayprefs.py
 msgid "How clean it is"
 msgstr "مدى النظافة"
@@ -4554,6 +4558,10 @@ msgstr "عدد الأشخاص"
 #: travel/forms.py travel/models.py
 msgid "How much of it was for others"
 msgstr "كم منه كان للآخرين"
+
+#: travel/models.py
+msgid "How the picture of a receipt is kept, from now on."
+msgstr "كيف تُحفظ صورة الإيصال من الآن فصاعدًا."
 
 #: travel/guides.py
 msgid "How the place works"
@@ -7075,6 +7083,10 @@ msgstr "الهاتف"
 msgid "Phone call"
 msgstr "مكالمة هاتفية"
 
+#: travel/models.py
+msgid "Photo, in colour"
+msgstr "صورة بالألوان"
+
 #: travel/forms_group.py
 msgid "Pick a level to share."
 msgstr "يلزم اختيار مستوى لمشاركته."
@@ -7159,6 +7171,10 @@ msgstr "قيد التنفيذ"
 #: travel/said.py
 msgid "Picked up again"
 msgstr "استئناف القرار"
+
+#: travel/forms.py
+msgid "Pictures of receipts"
+msgstr "صور الإيصالات"
 
 #: travel/countries.py
 msgid "Pitcairn Islands"
@@ -8239,6 +8255,10 @@ msgstr "سلوفاكيا"
 #: travel/countries.py travel/seasons_data.py
 msgid "Slovenia"
 msgstr "سلوفينيا"
+
+#: travel/models.py
+msgid "Small black-and-white scan"
+msgstr "نسخة صغيرة بالأبيض والأسود"
 
 #: templates/travel/email/reach_out.txt
 #, python-format

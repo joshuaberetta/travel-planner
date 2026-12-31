@@ -11,13 +11,14 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
-from PIL import Image
+from PIL import Image, ImageChops
 
-from travel import mcp, receipt_links
-from travel.models import Expense, ExpenseReceipt, ReceiptUpload
+from travel import mcp, receipt_links, receipts
+from travel.models import Expense, ExpenseReceipt, Profile, ReceiptUpload
 
+from . import pages
 from .factories import share
-from .test_work import PDF, WorkBase, picture
+from .test_work import PDF, WorkBase, b64, picture
 
 TO = reverse("travel:receipt_upload")
 ABOUT = reverse("travel:receipt_upload_about")
@@ -208,3 +209,163 @@ class SaidInTheToolsTests(Base):
         self.assertNotIn("receipts", planned)
         dry = self.call(self.alex, "add_expense", description="Tea", actual=2, dry_run=True)
         self.assertNotIn("receipts", dry)
+
+
+def till_photo(faint=False, sideways=False) -> bytes:
+    """A made-up phone photo of a receipt on a table: colour, uneven light,
+    and print that is dark or (a thermal receipt) faint. `sideways` is how a
+    phone stores a photo taken upright: turned, with a note of which way up."""
+    from PIL import ImageDraw
+
+    table, paper_colour = (120, 96, 70), (214, 212, 208) if faint else (226, 222, 214)
+    photo = Image.new("RGB", (900, 1500), table)
+    paper = Image.new("RGB", (600, 1200), paper_colour)
+    draw = ImageDraw.Draw(paper)
+    ink = (168, 166, 170) if faint else (40, 40, 45)
+    for row in range(8):  # lines of print: bars the width of a line of text
+        draw.rectangle((60, 80 + row * 90, 540, 92 + row * 90), fill=ink)
+    photo.paste(paper, (150, 150))
+    shade = Image.linear_gradient("L").resize((900, 1500)).point(lambda v: 150 + v * 105 // 255)
+    photo = Image.composite(photo, Image.new("RGB", photo.size, "black"), shade)
+    out = io.BytesIO()
+    if sideways:
+        exif = Image.Exif()
+        exif[0x0112] = 6  # "turn me a quarter clockwise to see me upright"
+        photo.rotate(90, expand=True).save(out, "JPEG", quality=90, exif=exif)
+    else:
+        photo.save(out, "JPEG", quality=90)
+    return out.getvalue()
+
+
+class ScanTests(Base):
+    """Someone who chose scans gets a small black-and-white copy, on every way in."""
+
+    def scans(self, user=None):
+        Profile.objects.filter(user=user or self.alex).update(receipt_images="scan")
+
+    def kept(self, expense=None):
+        with self.receipts(expense).last().file.open("rb") as f:
+            image = Image.open(f)
+            image.load()
+        return image
+
+    def ways_in(self):
+        """Each way a picture arrives, as (name, function that sends one)."""
+
+        def connector(data):
+            out = self.call(
+                self.alex,
+                "add_expense_receipt",
+                expense_id=self.lunch["id"],
+                content_base64=b64(data),
+            )
+            self.assertFalse(self.failed(out), out)
+            return out
+
+        def link(data):
+            self.assertEqual(self.send(self.link()["token"], data, "till.jpg").status_code, 201)
+
+        def website(data):
+            self.client.force_login(self.alex)
+            code = Expense.objects.get(pk=self.lunch["id"]).code
+            file = SimpleUploadedFile("till.jpg", data)
+            self.client.post(reverse("travel:expense_receipts", args=[code]), {"receipts": file})
+
+        return (("connector", connector), ("link", link), ("website", website))
+
+    def test_both_values_on_each_way_in(self):
+        for name, send in self.ways_in():
+            with self.subTest(name):
+                Profile.objects.filter(user=self.alex).update(receipt_images="photo")
+                send(till_photo())
+                photo = self.kept()
+                self.assertEqual((photo.mode, photo.size), ("RGB", (900, 1500)))
+                self.scans()
+                send(till_photo())
+                scan = self.kept()
+                self.assertEqual((scan.mode, scan.size), ("L", (600, 1000)))
+                self.assertLess(self.receipts().last().size, self.receipts().first().size / 2)
+
+    def test_the_connector_says_how_it_was_kept(self):
+        self.scans()
+        _name, connector = self.ways_in()[0]
+        self.assertIn("black-and-white scan", connector(till_photo())["note"])
+        self.assertNotIn("scan", connector(PDF)["note"])
+
+    def test_a_sideways_phone_photo_comes_out_upright(self):
+        self.scans()
+        self.send(self.link()["token"], till_photo(sideways=True), "IMG_0002.jpg")
+        scan = self.kept()
+        self.assertEqual(scan.size, (600, 1000))  # taller than wide, as the receipt is
+        self.assertEqual(dict(scan.getexif()), {})
+        # The lines of print run across: one row of the picture is paper or print, not both.
+        line, gap = scan.getpixel((300, 158)), scan.getpixel((300, 190))
+        self.assertLess(line, 60)
+        self.assertGreater(gap, 230)
+
+    def test_a_faint_thermal_receipt_is_readable_and_the_light_evened_out(self):
+        self.scans()
+        self.send(self.link()["token"], till_photo(faint=True), "till.jpg")
+        scan = self.kept()
+        for row in (0, 7):  # the first line and the last, in different light
+            y = round((150 + 86 + row * 90) / 1.5)
+            self.assertLess(scan.getpixel((300, y)), 70, row)  # print: dark
+            self.assertGreater(scan.getpixel((300, y + 25)), 235, row)  # paper: white
+
+    def test_a_pdf_stays_as_it_is(self):
+        self.scans()
+        self.send(self.link()["token"], PDF, "till.pdf")
+        with self.receipts().get().file.open("rb") as f:
+            self.assertEqual(f.read(), PDF)
+
+    def test_a_small_scan_is_not_made_worse_by_going_through_again(self):
+        self.scans()
+        self.send(self.link()["token"], till_photo(faint=True), "till.jpg")
+        first = self.kept()
+        with self.receipts().get().file.open("rb") as f:
+            again = f.read()
+        other = self.expense(self.alex, description="Taxi", actual=30)
+        self.send(self.link(expense=other["id"])["token"], again, "till.jpg")
+        second = self.kept(other["id"])
+        self.assertEqual(second.size, first.size)
+        worst = max(ImageChops.difference(first, second).getdata())
+        self.assertLess(worst, 40)  # saved once more as a JPEG, and nothing else done to it
+
+    def test_one_persons_setting_is_not_anothers(self):
+        self.scans(self.robin)
+        self.send(self.link()["token"], till_photo(), "till.jpg")
+        self.assertEqual(self.kept().mode, "RGB")
+        theirs = self.expense(self.robin, description="Snack", actual=4)
+        token = self.link(self.robin, theirs["id"])["token"]
+        self.send(token, till_photo(), "till.jpg")
+        self.assertEqual(self.kept(theirs["id"]).mode, "L")
+
+    def test_receipts_already_there_are_left_alone(self):
+        self.send(self.link()["token"], till_photo(), "till.jpg")
+        before = receipts.read(self.receipts().get())
+        self.scans()
+        self.assertEqual(receipts.read(self.receipts().get()), before)
+
+    def test_the_setting_on_the_website_and_in_the_connector(self):
+        seen = self.call(self.alex, "get_settings")
+        [row] = [s for s in seen["settings"] if s["setting"] == "receipt_images"]
+        self.assertEqual((row["value"], list(row["one_of"])), ("photo", ["photo", "scan"]))
+        out = self.call(self.alex, "update_settings", settings={"receipt_images": "scan"})
+        self.assertFalse(self.failed(out), out)
+        self.assertEqual(Profile.objects.get(user=self.alex).receipt_images, "scan")
+        bad = self.call(self.alex, "update_settings", settings={"receipt_images": "tiny"})
+        self.assertTrue(self.failed(bad), bad)
+        self.client.force_login(self.alex)
+        form = pages.props(self.client, reverse("travel:profile"))["form"]
+        field = form["fields"]["receipt_images"]
+        self.assertEqual(field["value"], "scan")
+        data = {name: f["value"] for name, f in form["fields"].items()}
+        self.client.post(reverse("travel:profile"), {**data, "receipt_images": "photo"})
+        self.assertEqual(Profile.objects.get(user=self.alex).receipt_images, "photo")
+        # A form sent without it (an older page) changes nothing.
+        data.pop("receipt_images")
+        Profile.objects.filter(user=self.alex).update(receipt_images="scan")
+        self.client.post(reverse("travel:profile"), data)
+        self.assertEqual(Profile.objects.get(user=self.alex).receipt_images, "scan")
+        for name in ("add_expense_receipt", "get_receipt_upload_link"):
+            self.assertIn("receipt_images", mcp.TOOLS[name].description)
