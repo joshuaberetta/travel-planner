@@ -159,11 +159,12 @@ class PushTests(Base):
         )
         with mock.patch("pywebpush.requests.post") as post:
             post.return_value = mock.Mock(status_code=201)
-            self.assertEqual(push._post(sub, json.dumps({"title": "Hi"})), 201)
+            self.assertEqual(push._post(sub, json.dumps({"title": "A title long enough"})), 201)
         sent = post.call_args
         self.assertEqual(sent.args[0], DEVICE["endpoint"])
         self.assertTrue(sent.kwargs["headers"]["authorization"].lower().startswith("vapid "))
-        self.assertNotIn(b"Hi", sent.kwargs["data"])  # encrypted for the device
+        # Encrypted for the device. Long, so that it can't turn up in the bytes by chance.
+        self.assertNotIn(b"A title long enough", sent.kwargs["data"])
 
 
 class TestButtonTests(Base):
