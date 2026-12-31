@@ -160,14 +160,25 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
   };
   const closed = !!state.blocked;
   // One row at rest; the text on top and the buttons under it once there is something in it.
-  const open = inside || !!text || attached.length > 0;
+  // Also while the list to attach from is open: a press on it must not find it moved.
+  const open = inside || picking || !!text || attached.length > 0;
+  const [turned, setTurned] = useState(0);  // the screen changed its size: a turned phone, the keyboard
+  useEffect(() => {
+    const again = () => setTurned((n) => n + 1);
+    window.addEventListener("resize", again);
+    window.visualViewport?.addEventListener("resize", again);
+    return () => { window.removeEventListener("resize", again); window.visualViewport?.removeEventListener("resize", again); };
+  }, []);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
     el.style.height = "auto";
-    // As tall as what is typed, to two fifths of what the keyboard leaves, then it scrolls.
-    if (open) el.style.height = `${Math.min(el.scrollHeight, Math.round((window.visualViewport?.height ?? window.innerHeight) * 0.4))}px`;
-  }, [text, open]);
+    // As tall as what is typed, to two fifths of what the keyboard leaves, and in the
+    // dock a third of the dock, so the conversation keeps its room. Then it scrolls.
+    const screen = (window.visualViewport?.height ?? window.innerHeight) * 0.4;
+    const dock = compact ? (el.closest(".dock")?.clientHeight ?? 0) / 3 : 0;
+    if (open) el.style.height = `${Math.min(el.scrollHeight, Math.round(dock ? Math.min(screen, dock) : screen))}px`;
+  }, [text, open, turned, compact]);
   const waiting = state.turns.filter((turn) => turn.status === "waiting").length;
 
   return (

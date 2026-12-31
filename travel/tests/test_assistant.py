@@ -527,6 +527,18 @@ class ThreadTests(Base):
         self.client.force_login(self.ann)
         self.assertRedirects(self.client.get("/assistant/12/"), reverse("travel:assistant"))
 
+    def test_what_can_be_attached_has_its_dates_in_their_language(self):
+        from django.utils import translation
+
+        make_stay(
+            self.ann.person, self.lisbon, self.today + timedelta(3), self.today + timedelta(60)
+        )
+        english = assistant.things(self.ann)[0]["label"]
+        with translation.override("ar"):
+            arabic = assistant.things(self.ann)[0]["label"]
+        self.assertIn("Feb", english)
+        self.assertNotRegex(arabic, "Jan|Feb|Dec")
+
     def test_what_is_attached_is_checked_and_read_as_the_person(self):
         mine = make_stay(
             self.ann.person, self.lisbon, self.today + timedelta(3), self.today + timedelta(9)

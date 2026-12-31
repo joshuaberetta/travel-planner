@@ -49,7 +49,7 @@ from . import (
     wall,
 )
 from .agent_rules import my_stays
-from .dates import write
+from .dates import format_dates, write
 from .models import AgentRun, AssistantChat, AssistantTurn, Change, Trip
 
 log = logging.getLogger(__name__)
@@ -340,16 +340,12 @@ MAX_CONTEXT = 5
 MAX_CHANGED = 12  # changes named in the note before a question
 
 
-def _dates(start, end) -> str:
-    return f"{start:%-d %b} – {end:%-d %b %Y}"
-
-
 def _stay_thing(stay) -> dict:
     place = stay.place.city or stay.place.name
     return {
         "kind": "stay",
         "id": stay.pk,
-        "label": f"{place}, {_dates(stay.start_date, stay.end_date)}",
+        "label": f"{place}, {format_dates(stay.start_date, stay.end_date)}",
     }
 
 
