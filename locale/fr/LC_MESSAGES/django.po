@@ -920,6 +920,10 @@ msgid "<strong>Money lent</strong>, if you note it: who you lent to, how much, w
 msgstr "<strong>Argent prêté</strong>, si vous le notez : à qui vous avez prêté, combien, quand, et ce qui est revenu. Vous seul le voyez ; l’autre personne n’est pas prévenue et ne voit rien."
 
 #: templates/legal/privacy.html
+msgid "<strong>Net worth</strong>, if you were invited to it: your accounts, their totals and your goal. Names, notes and amounts are encrypted before they are stored. No other user sees them, and a connected assistant only if you switch that on."
+msgstr "<strong>Patrimoine net</strong>, si vous y avez été invité : vos comptes, leurs totaux et votre objectif. Les noms, les notes et les montants sont chiffrés avant d'être enregistrés. Aucun autre utilisateur ne les voit, et un assistant connecté seulement si vous l'activez."
+
+#: templates/legal/privacy.html
 msgid "<strong>Notifications on a device</strong>, if you turn them on: the address your browser's push service (Apple, Google, Mozilla or Microsoft) gives us for that device. A notification passes through that service and says no more than an email's subject line. Turning them off removes the address. On a device where you are signed in, a copy of your next stays and bookings is kept in the browser for reading offline, and removed when you sign out."
 msgstr "<strong>Notifications sur un appareil</strong>, si vous les activez : l'adresse que le service de notifications de votre navigateur (Apple, Google, Mozilla ou Microsoft) nous donne pour cet appareil. Une notification passe par ce service et n'en dit pas plus que l'objet d'un e-mail. Les désactiver supprime l'adresse. Sur un appareil où vous êtes connecté, une copie de vos prochains séjours et réservations est conservée dans le navigateur pour être lue hors ligne, et supprimée à la déconnexion."
 
