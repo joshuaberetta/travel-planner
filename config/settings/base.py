@@ -232,10 +232,11 @@ CLAIMS_FILE_KEY = os.environ.get("CLAIMS_FILE_KEY", "")
 # Net worth and the freedom goal (freedom/) are off without a Fernet key of
 # their own: names and amounts are sealed with it, and losing it loses them.
 PRIVATE_MONEY_KEY = os.environ.get("PRIVATE_MONEY_KEY", "").strip()
-# Travel vaccinations (travel/vaccines.py): off until this is on, and they need
-# the key above too, since they are sealed with it. Never kept unsealed.
-VACCINATIONS_ENABLED = env_bool("VACCINATIONS_ENABLED")
-# The visas a traveller holds (travel/held_visas.py): the same two conditions.
+# Travel vaccinations (travel/vaccines.py): this can switch them off, and they
+# need the key above too, since they are sealed with it. Never kept unsealed.
+VACCINATIONS_ENABLED = env_bool("VACCINATIONS_ENABLED", True)
+# The visas a traveller holds (travel/held_visas.py): off until this is on, and
+# sealed with the same key.
 VISAS_ENABLED = env_bool("VISAS_ENABLED")
 # Web push (travel/push.py) makes its own key pair from the secret key. To use
 # another, set the private one (`python manage.py push_keys` prints a pair); the
