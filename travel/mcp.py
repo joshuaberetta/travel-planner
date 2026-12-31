@@ -62,7 +62,8 @@ INSTRUCTIONS = (
     "suggest_places when the user has a gap or asks where to go; list_decisions for dates "
     "not decided; list_group_trips for trips planned together; list_pots for spending "
     "shared all year; create_drafts for a booking email. Bookings and money need the "
-    "budget permission. After adding or changing something, give the user its url: it "
+    "budget permission. A shared photo or PDF of a receipt goes on its expense, unasked. "
+    "After adding or changing something, give the user its url: it "
     "opens the item's own page, only for people who may already see it."
 )
 BUDGET = "budget"

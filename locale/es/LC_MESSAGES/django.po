@@ -1173,6 +1173,10 @@ msgstr "Un pago va de una persona a otra."
 msgid "A personal invitation"
 msgstr "Una invitación personal"
 
+#: templates/receipts/upload.html
+msgid "A photo or a PDF of the receipt"
+msgstr "Una foto o un PDF del recibo"
+
 #: travel/models.py
 msgid "A place guide"
 msgstr "Una guía de un lugar"
@@ -1325,6 +1329,10 @@ msgstr "Añadir un contacto"
 #: travel/views_vaccines.py
 msgid "Add a dose"
 msgstr "Añadir una dosis"
+
+#: templates/receipts/upload.html
+msgid "Add a receipt"
+msgstr "Añadir un recibo"
 
 #: travel/dashboard.py travel/views.py
 msgid "Add a stay"
@@ -1929,6 +1937,10 @@ msgstr "Como máximo, Ocupado"
 #: travel/models.py
 msgid "At most Location"
 msgstr "Como máximo, Ubicación"
+
+#: templates/receipts/upload.html
+msgid "Attach it"
+msgstr "Adjuntar"
 
 #: travel/views_money.py
 #, python-format
@@ -6334,6 +6346,10 @@ msgstr "Cuando tengas tu cuenta, tú eliges cuánto ve %(name)s, si es que ve al
 msgid "One entry"
 msgstr "Una entrada"
 
+#: templates/receipts/upload.html
+msgid "One moment…"
+msgstr "Un momento…"
+
 #: travel/starred.py
 msgid "One of those isn't a starred place of yours."
 msgstr "Uno de ellos no es un sitio destacado tuyo."
@@ -7843,9 +7859,17 @@ msgstr "Enviar un aviso cuando salgo"
 msgid "Send a reply to someone"
 msgstr "Enviar una respuesta a alguien"
 
+#: travel/views_receipt_upload.py
+msgid "Send the receipt as a file, in the field “file”."
+msgstr "Envía el recibo como archivo, en el campo «file»."
+
 #: travel/onboarding.py
 msgid "Send your follow link to someone you travel with. You choose how much each person sees, and you'll hear when you're in the same place."
 msgstr "Envía tu enlace de seguimiento a alguien con quien viajas. Tú eliges cuánto ve cada persona, y te avisaremos cuando coincidáis en el mismo lugar."
+
+#: templates/receipts/upload.html
+msgid "Sending…"
+msgstr "Enviando…"
 
 #: travel/countries.py
 msgid "Senegal"
@@ -8617,6 +8641,10 @@ msgstr "Ese cambio ya se deshizo."
 msgid "That didn't work."
 msgstr "Eso no funcionó."
 
+#: templates/receipts/upload.html
+msgid "That didn't work. Check your connection and try again."
+msgstr "No ha funcionado. Comprueba tu conexión e inténtalo de nuevo."
+
 #: travel/views.py
 msgid "That didn't work. Reload the page and try again."
 msgstr "No ha funcionado. Recarga la página e inténtalo de nuevo."
@@ -8634,7 +8662,7 @@ msgid "That file is empty."
 msgstr "Ese archivo está vacío."
 
 #: travel/claims.py travel/receipts.py travel/views_bookings.py
-#: travel/views_claims.py travel/views_money.py
+#: travel/views_claims.py travel/views_money.py travel/views_receipt_upload.py
 msgid "That file is over 10 MB. Try a smaller one."
 msgstr "Ese archivo supera los 10 MB. Prueba con uno más pequeño."
 
@@ -9332,6 +9360,10 @@ msgstr "La pregunta, p. ej. «Junio y julio: ¿dónde?»"
 msgid "The ratings of “%(title)s” have changed."
 msgstr "Las valoraciones de «%(title)s» han cambiado."
 
+#: templates/receipts/upload.html
+msgid "The receipt is attached. You can close this page."
+msgstr "El recibo está adjunto. Puedes cerrar esta página."
+
 #: travel/claims.py
 msgid "The renewal needs a number of days."
 msgstr "La renovación necesita un número de días."
@@ -9619,6 +9651,10 @@ msgstr "Esto ya no se está decidiendo."
 msgid "This is the day you entered from the stamp or visa. If it has been extended, change it on the stay and the reminders start again."
 msgstr "Es el día que introdujiste según el sello o el visado. Si se ha prorrogado, cámbialo en la estancia y los recordatorios vuelven a empezar."
 
+#: templates/receipts/upload.html travel/receipt_links.py
+msgid "This link doesn't work any more. Ask for a new one."
+msgstr "Este enlace ya no funciona. Pide uno nuevo."
+
 #: travel/agent.py
 msgid "This month's research is used up; it starts again on the 1st."
 msgstr "La investigación de este mes se ha agotado; vuelve a empezar el día 1."
@@ -9643,6 +9679,10 @@ msgstr "Esta ya no está por decidir."
 #: templates/404.html
 msgid "This page doesn't exist, or it isn't shared with you."
 msgstr "Esta página no existe o no está compartida contigo."
+
+#: templates/receipts/upload.html
+msgid "This page needs JavaScript to read the link."
+msgstr "Esta página necesita JavaScript para leer el enlace."
 
 #: travel/held_visas.py
 msgid "This passport needs a visa, and none that is valid is on your list."
@@ -9860,6 +9900,14 @@ msgstr "Demasiadas opciones."
 #: travel/decide.py
 msgid "Too many stops."
 msgstr "Demasiadas paradas."
+
+#: travel/views_receipt_upload.py
+msgid "Too many tries. Wait an hour and try again."
+msgstr "Demasiados intentos. Espera una hora e inténtalo de nuevo."
+
+#: travel/receipt_links.py
+msgid "Too many upload links in an hour. Try again later."
+msgstr "Demasiados enlaces de subida en una hora. Inténtalo más tarde."
 
 #: travel/decide.py
 msgid "Too many."
@@ -10107,6 +10155,10 @@ msgstr "Hasta"
 #: travel/pagedata_people.py
 msgid "Untitled"
 msgstr "Sin título"
+
+#: templates/receipts/upload.html
+msgid "Up to 10 MB. Only you will see it. A photo is kept without where it was taken."
+msgstr "Hasta 10 MB. Solo tú lo verás. Una foto se guarda sin el lugar donde se tomó."
 
 #: travel/vaccines.py
 #, python-format
