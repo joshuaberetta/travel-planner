@@ -167,7 +167,8 @@ class MoneyTests(TestCase):
         self.assertEqual(props["years"][:2], [2025, 2026])
 
     def test_others_never_see_money(self):
-        self.add()
+        # An amount no row's number comes to: "255" also stood in the page as an id, now and then.
+        self.add(actual="98765")
         e = Expense.objects.get()
         self.client.force_login(self.eve)
         for name in ("expense_edit", "expense_delete"):
@@ -181,7 +182,8 @@ class MoneyTests(TestCase):
             pages.props(self.client, reverse("travel:money") + "?year=2026")["rows"], []
         )
         page = self.client.get(reverse("travel:stay_detail", args=[self.stay.code]))
-        self.assertFalse(pages.mentions(page, "255"))
+        for figure in ("98765", "98,765", "98 765", "98.765"):
+            self.assertFalse(pages.mentions(page, figure), figure)
 
     def test_delete_and_undo_keeps_split(self):
         lian = make_contact(self.jody)
