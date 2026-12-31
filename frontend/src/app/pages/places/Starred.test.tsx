@@ -1,9 +1,11 @@
-import { fireEvent, render } from "@testing-library/react";
-import { beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { SharedProvider } from "@/lib/router";
 import Starred, { type Place } from "./Starred";
 
 vi.mock("../../lib/world", async (actual) => ({ ...(await actual<object>()), loadFlatWorld: () => new Promise(() => { /* no outlines here */ }) }));
+// Taken down after each test: work React still has waiting must not outlive the page it is for.
+afterEach(cleanup);
 
 const place = (id: number, lng: number, lat: number, more: Partial<Place> = {}): Place => ({
   id, title: `Spot ${id}`, city: "", country: "PT", country_name: "Portugal", kind: "eat", kind_label: "Eat", note: "", link: "", map_link: "https://maps.example/",
