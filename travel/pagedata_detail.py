@@ -13,7 +13,20 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.utils.translation import ngettext, pgettext
 
-from . import access, costs, countries, given, group, handovers, money, notify, pots, receipts, work
+from . import (
+    access,
+    costs,
+    countries,
+    given,
+    group,
+    handovers,
+    money,
+    notify,
+    pots,
+    receipts,
+    vaccine_checks,
+    work,
+)
 from . import pagedata_people as people_data
 from .access import Level
 from .dates import current, format_dates, write
@@ -406,6 +419,7 @@ def todo(f, user) -> dict:
         if f.state == f.State.OPEN
         else [act(_("Put back"), "reopen")]
     )
+    mine = vaccine_checks.remarks(user, [f]).get(f.pk, {})
     if f.source == f.Source.RULES:
         # Nobody looked anything up: don't call it checked.
         origin = _("Worked out from your plan on %(day)s") % {"day": day(f.checked_at)}
@@ -415,10 +429,16 @@ def todo(f, user) -> dict:
             "day": day(f.checked_at),
         }
     return page(
-        f.title,
+        mine.get("title") or f.title,
         [
             fact(_("By"), day(f.due, "D j M Y"), late=f.overdue and f.state == f.State.OPEN),
             fact(_("Your note") if f.own else _("Why"), f.detail, "prose"),
+            fact(
+                _("From your vaccinations"),
+                [f"{r['name']}: {r['says']}" for r in mine.get("health", ())],
+                "lines",
+            ),
+            links("", [{"label": _("Vaccinations"), "url": url("vaccines")}] if mine else []),
             links(_("Stay"), [_stay_link(f.stay, user)] if f.stay_id else []),
             links(_("Trip"), [_trip_link(f.trip, user)] if f.trip_id else []),
             fact(

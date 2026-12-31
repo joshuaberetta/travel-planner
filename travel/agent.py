@@ -1,6 +1,8 @@
 """The research agent (milestone G): Claude, with web search, reads the
 upcoming plan and records findings (entry rules, documents, advisories) and
-missing place briefs, each with official sources.
+missing place briefs, each with official sources. It is asked for countries'
+vaccination rules too, by country alone: nothing of what the traveller keeps
+about their own vaccinations is ever sent (travel/vaccines.py).
 
 A workflow, not an open-ended agent: one request per user (resumed if the
 server pauses it), and the model answers by calling `record_findings` once.
@@ -29,7 +31,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
-from . import billing, findings, jobs, test_ai, wall
+from . import billing, findings, jobs, test_ai, vaccine_rules, wall
 from .agent_rules import my_stays
 from .models import AgentAllowance, AgentRun, Finding, PlaceBrief
 
@@ -472,7 +474,7 @@ def _stay_line(s) -> str:
     )
 
 
-def build_prompt(user, stays, wanted, today: date) -> str:
+def build_prompt(user, stays, wanted, today: date, vaccines=None) -> str:
     p = user.profile
     nat = ", ".join(p.nationality_codes) or "not given (ask them to add it; say so once)"
     dated = [(c, d) for c, d in p.passports() if d]
@@ -507,6 +509,8 @@ def build_prompt(user, stays, wanted, today: date) -> str:
             lines.append(f"For on_the_side, cover among others: {p.interests[:200]}.")
     else:
         lines.append("Place briefs to write: none (briefs: []).")
+    if vaccines is not None:
+        lines += ["", *vaccine_rules.ask(vaccines)]
     lines += ["", "Research, then call record_findings once with everything."]
     return "\n".join(lines)
 
@@ -730,10 +734,18 @@ def research(user) -> AgentRun:
     today = timezone.localdate()
     stays = upcoming(user, today)
     wanted = briefs_wanted(stays, user)
+    vaccines = vaccine_rules.wanted(stays, user)
     run = start(user, AgentRun.Purpose.PLAN)
     type(user.profile).objects.filter(pk=user.profile.pk).update(agent_requested=False)
     try:
-        result = call(build_prompt(user, stays, wanted, today), run)
+        result = call(
+            build_prompt(user, stays, wanted, today, vaccines),
+            run,
+            tool=RECORD_TOOL if vaccines is None else vaccine_rules.with_rules(RECORD_TOOL),
+        )
+        for item in result.get("vaccines") or []:
+            if str(item.get("country", "")).upper() in (vaccines or ()):
+                vaccine_rules.save(item, for_test=wall.is_test(user))
         keys = save_findings(user, result.get("findings") or [], stays)
         findings.retire(user, Finding.Source.AGENT, keys)
         asked = {(c, city.casefold()) for c, city in wanted}

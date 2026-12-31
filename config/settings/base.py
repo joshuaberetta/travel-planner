@@ -441,6 +441,9 @@ INSIGHTS_MIN_GROUP = int(os.environ.get("INSIGHTS_MIN_GROUP", "5"))
 AGENT_IDEAS_EFFORT = os.environ.get("AGENT_IDEAS_EFFORT", "medium")
 AGENT_MAX_SEARCHES = int(os.environ.get("AGENT_MAX_SEARCHES", "12"))
 AGENT_BRIEFS_PER_RUN = int(os.environ.get("AGENT_BRIEFS_PER_RUN", "2"))
+# Countries whose vaccination rules one run looks up, and refresh after.
+AGENT_VACCINES_PER_RUN = int(os.environ.get("AGENT_VACCINES_PER_RUN", "4"))
+AGENT_VACCINES_DAYS = int(os.environ.get("AGENT_VACCINES_DAYS", "60"))
 AGENT_BRIEF_DAYS = int(os.environ.get("AGENT_BRIEF_DAYS", "90"))  # refresh after
 AGENT_RUN_DAYS = int(os.environ.get("AGENT_RUN_DAYS", "7"))  # full run at most this often
 # What's on: how far ahead events are looked for, how many city-months one

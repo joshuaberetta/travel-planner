@@ -370,7 +370,7 @@ def stay_detail(request, pk):
             "bases": [{"value": v, "label": str(label)} for v, label in StayPermit.Basis.choices],
         }
     if level >= access.Level.FULL:
-        props["findings"] = [pagedata.finding_row(f) for f in findings.for_stay(user, stay)]
+        props["findings"] = pagedata.finding_rows(user, findings.for_stay(user, stay))
         props["offers"] = [asdict(o) for o in affiliate.offers(user, stay)]
     if owner:
         briefs = agent.briefs_for(stay.place, request.user)

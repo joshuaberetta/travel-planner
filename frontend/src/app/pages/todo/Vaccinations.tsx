@@ -1,8 +1,39 @@
+import { Sources, type Source } from "@/components/bits";
 import { t } from "../../../i18n";
 
 interface Dose { code: string; date: string; number: string; until: string; certificate: boolean; note: string; url: string }
 export interface Vaccine { name: string; state: string; says: string; certificate: boolean; doses: Dose[]; next: string }
-interface Props { locked: boolean; vaccines: Vaccine[]; new: string }
+interface Need { name: string; required: boolean; applies: string; why: string; state: string; says: string }
+export interface Going { country: string; dates: string; url: string; checked: string; needs: Need[]; sources: Source[] }
+interface Props { locked: boolean; vaccines: Vaccine[]; trips: Going[]; new: string }
+
+/** What a coming trip asks for, the required apart from the recommended, and what the record says to it. */
+function Trip({ trip }: { trip: Going }) {
+  const group = (heading: string, list: Need[]) => list.length > 0 && (
+    <>
+      <h3>{heading}</h3>
+      <ul className="vx-says">
+        {list.map((n) => (
+          <li key={n.name + n.why}>
+            <b dir="auto">{n.name}</b> {n.says && <span className={`vx-state ${n.state}`}>{n.says}</span>}
+            {n.why && <span className="muted small vx-note" dir="auto">{n.why}</span>}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+  return (
+    <li className="card vx">
+      <div className="vx-top"><h2><a href={trip.url}>{trip.country}</a></h2><span className="muted small">{trip.dates}</span></div>
+      {trip.needs.length === 0 && <p>{t("The official source asks for nothing.")}</p>}
+      {group(t("Required to enter"), trip.needs.filter((n) => n.required && n.applies === "yes"))}
+      {group(t("Required for some"), trip.needs.filter((n) => n.required && n.applies === "depends"))}
+      {group(t("Recommended, not required"), trip.needs.filter((n) => !n.required && n.applies !== "no"))}
+      {group(t("Not needed on your route"), trip.needs.filter((n) => n.applies === "no"))}
+      <p className="muted small">{t("Checked {day}", { day: trip.checked })}{trip.sources.length > 0 && " · "}<Sources list={trip.sources} /></p>
+    </li>
+  );
+}
 
 function One({ v }: { v: Vaccine }) {
   const [last, ...earlier] = v.doses;
@@ -24,7 +55,8 @@ function One({ v }: { v: Vaccine }) {
 }
 
 /** The traveller's own vaccinations: nobody else ever sees this page. */
-export default function Vaccinations({ locked, vaccines, new: add }: Props) {
+export default function Vaccinations({ locked, vaccines, trips, new: add }: Props) {
+  const waiting = [...new Set(trips.filter((g) => !g.checked).map((g) => g.country))];
   return (
     <div className="narrow">
       <h1>{t("Vaccinations")}</h1>
@@ -35,6 +67,8 @@ export default function Vaccinations({ locked, vaccines, new: add }: Props) {
           {vaccines.length > 0 ? <ul className="vx-list">{vaccines.map((v) => <One key={v.doses[0].code} v={v} />)}</ul>
             : <p className="empty">{t("Nothing here yet. Add what is on your vaccination card, one dose at a time.")}</p>}
           <p><a className="button" href={add}>{t("Add a dose")}</a></p>
+          {trips.length > 0 && <><h2>{t("For your coming trips")}</h2><ul className="vx-list">{trips.filter((g) => g.checked).map((g) => <Trip key={g.url} trip={g} />)}</ul></>}
+          {waiting.length > 0 && <p className="muted small">{t("Not looked up yet, so this says nothing about what they ask for: {countries}. Research does that.", { countries: waiting.join(", ") })}</p>}
         </>
       )}
       <p className="muted small">{t("Not medical advice. A travel clinic can tell you what to take, and when.")}</p>
