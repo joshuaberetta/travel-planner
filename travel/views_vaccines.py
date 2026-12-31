@@ -23,7 +23,7 @@ def _locked(request):
     return render_page(
         request,
         "todo/Vaccinations",
-        {"locked": True, "vaccines": [], "trips": [], "new": ""},
+        {"locked": True, "vaccines": [], "trips": [], "new": "", "research": "", "official": ""},
         title=_("Vaccinations"),
         status=503,
     )
@@ -73,6 +73,8 @@ def _dose_row(d) -> dict:
         if d.dose
         else "",
         "until": short_date(d.until) if d.until else "",
+        # For a course that isn't finished the date is that of the next dose.
+        "next": not d.finished,
         "certificate": d.certificate,
         "note": d.note,
         "url": url("vaccine_edit", d.code),
@@ -89,6 +91,14 @@ def _trip(t) -> dict:
         # Each page once, whichever vaccine it is about.
         "sources": list({s["url"]: s for n in [*t["needs"], t] for s in n["sources"]}.values()),
     }
+
+
+def _researched(user) -> bool:
+    from . import agent, billing
+
+    return bool(
+        agent.configured() and user.profile.agent_research and billing.has_feature(user, "agent")
+    )
 
 
 @private
@@ -112,6 +122,10 @@ def vaccines_page(request):
                 for v in vaccines.record(request.user)
             ],
             "trips": [_trip(t) for t in vaccine_checks.trips(request.user)],
+            # Where a country nobody looked up yet can be looked up: by this
+            # person's research, or else at the official list.
+            "research": url("todo_details") + "#research" if _researched(request.user) else "",
+            "official": vaccines.WHO,
         },
         title=_("Vaccinations"),
     )

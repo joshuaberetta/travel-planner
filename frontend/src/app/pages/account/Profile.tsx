@@ -19,9 +19,11 @@ interface Props {
   plan: string;
   menu: { key: string; label: string; about: string; on: boolean; plus: boolean }[];
   boards_url: string;
+  /** What else the download holds, of what this person can open. */
+  kept_too: string;
 }
 
-export default function Profile({ form, home, has_mfa, apps, changes, calendar, mcp_url, plan, push, vee, menu, boards_url }: Props) {
+export default function Profile({ form, home, has_mfa, apps, changes, calendar, mcp_url, plan, push, vee, menu, boards_url, kept_too }: Props) {
   const { site } = useShared();
   const setCalendar = (action: string, include?: boolean) =>
     visit(calendar.settings_url, { method: "post", data: { action, ...(include === undefined ? {} : { include: include ? "1" : "" }) }, keepScroll: true });
@@ -160,7 +162,7 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
         <Form action="/account/export/" native className="inline-form">
           <button type="submit" className="button secondary small">{t("Download everything (JSON)")}</button>
         </Form>
-        <p className="muted small">{t("Your stays, events, trips, bookings, money, contacts, people you know, follows, groups, boards, starred lists, conversations with the assistant and change history, in one file.")}</p>
+        <p className="muted small">{t("Your stays, events, trips, bookings, money, contacts, people you know, follows, groups, boards, starred lists, conversations with the assistant and change history, in one file.")}{kept_too && <>{" "}{t("Also, if you keep them here: {things}.", { things: kept_too })}</>}</p>
         <p><a className="danger" href="/account/delete/">{t("Delete my account")}</a></p>
       </div>
     </>
