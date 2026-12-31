@@ -964,6 +964,10 @@ msgid "<strong>Undecided plans</strong>, if you add them: the options you are we
 msgstr "<strong>Projets à décider</strong>, si vous en ajoutez : les options entre lesquelles vous hésitez, ce qui compte pour vous dans votre choix, vos évaluations et les versions précédentes de chacun, pour que vous puissiez y revenir."
 
 #: templates/legal/privacy.html
+msgid "<strong>Vaccinations</strong>, if you add them: each vaccine, its dates and doses, when the next one is due, whether you have the certificate, and your note (never certificate or ID numbers). This is health data. The list is encrypted before it is stored. No other user sees it, our own assistant and research agent do not read it, and an assistant you connect sees it only if you switch that on."
+msgstr "<strong>Vaccinations</strong>, si vous les ajoutez : chaque vaccin, ses dates et ses doses, la date du prochain rappel, si vous avez le certificat, et votre note (jamais de numéro de certificat ni de pièce d'identité). Ce sont des données de santé. La liste est chiffrée avant d'être enregistrée. Aucun autre utilisateur ne la voit, notre propre assistant et notre agent de recherche ne la lisent pas, et un assistant que vous connectez ne la voit que si vous l'activez."
+
+#: templates/legal/privacy.html
 msgid "<strong>Waiting list and newsletter</strong>, if you join: your email address and when you joined, used only to tell you when sign-up opens and to send a weekly newsletter about where to go. Every newsletter has a link that stops it. Ask us to remove it at any time."
 msgstr "<strong>Liste d’attente et newsletter</strong>, si vous vous y inscrivez : votre adresse e-mail et la date de votre inscription, utilisées uniquement pour vous prévenir de l’ouverture des inscriptions et pour envoyer une newsletter hebdomadaire sur les endroits où aller. Chaque newsletter contient un lien qui permet de l’arrêter. Vous pouvez nous demander à tout moment de supprimer ces données."
 
@@ -4956,8 +4960,8 @@ msgid "Last updated: 21 December 2026."
 msgstr "Dernière mise à jour : 21 décembre 2026."
 
 #: templates/legal/privacy.html
-msgid "Last updated: 29 December 2026."
-msgstr "Dernière mise à jour : 29 décembre 2026."
+msgid "Last updated: 31 December 2026."
+msgstr "Dernière mise à jour : 31 décembre 2026."
 
 #: travel/flex.py travel/forms.py
 msgid "Late checkout"
