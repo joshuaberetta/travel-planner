@@ -786,10 +786,20 @@ msgstr "%(title)s dépasse son budget"
 msgid "%(used)s days would be used in the %(window)s days up to %(on)s; the limit is %(limit)s in any %(window)s. %(tail)s"
 msgstr "%(used)s jours seraient utilisés sur les %(window)s jours jusqu’au %(on)s ; la limite est de %(limit)s sur toute période de %(window)s. %(tail)s"
 
+#: travel/held_visas.py
+#, python-format
+msgid "%(used)s of %(allowed)s days used by the end of this stay"
+msgstr "%(used)s jours utilisés sur %(allowed)s à la fin de ce séjour"
+
 #: travel/visa.py
 #, python-format
 msgid "%(used)s of %(limit)s days would be used in the %(window)s days up to %(on)s. %(tail)s"
 msgstr "%(used)s jours sur %(limit)s seraient utilisés sur les %(window)s jours jusqu’au %(on)s. %(tail)s"
+
+#: travel/held_visas.py
+#, python-format
+msgid "%(used)s of the %(allowed)s days the visa allows"
+msgstr "%(used)s des %(allowed)s jours que permet le visa"
 
 #: travel/costs.py
 #, python-format
@@ -1229,6 +1239,10 @@ msgstr "Une invitation, un cadeau ou un don. Cela reste votre propre dépense, d
 msgid "A whole number from 1 to 20."
 msgstr "Un nombre entier de 1 à 20."
 
+#: travel/held_visas.py
+msgid "A whole number of days."
+msgstr "Un nombre entier de jours."
+
 #: travel/forms.py
 msgid "A work cost. If it is paid back, say so under Paid back to you: it then shows as owed to you, not as your spending."
 msgstr "Un frais professionnel. S’il est remboursé, indiquez-le sous Remboursé : il apparaît alors comme dû, et non comme votre dépense."
@@ -1286,6 +1300,10 @@ msgstr "Ajouter un séjour"
 #, python-format
 msgid "Add a stop first: “%(option)s” has none."
 msgstr "Ajoutez d'abord une étape : « %(option)s » n'en a aucune."
+
+#: travel/views_visas.py
+msgid "Add a visa"
+msgstr "Ajouter un visa"
 
 #: travel/views.py travel/views_whatson.py
 msgid "Add an event"
@@ -1773,6 +1791,14 @@ msgstr "Rôle"
 msgid "As far as the law allows, we're not liable for indirect losses, and our total liability is limited to what you paid us in the last 12 months. Nothing here limits rights you have as a consumer that can't be limited."
 msgstr "Dans la mesure permise par la loi, nous ne sommes pas responsables des pertes indirectes, et notre responsabilité totale est limitée à ce que vous nous avez payé au cours des 12 derniers mois. Rien ici ne limite les droits dont vous disposez en tant que consommateur ou consommatrice et qui ne peuvent pas être limités."
 
+#: travel/views_visas.py
+msgid "As on the visa. Leave it empty if it doesn't say."
+msgstr "Comme indiqué sur le visa. Laissez vide s'il n'en dit rien."
+
+#: travel/held_visas.py
+msgid "As you entered it from the stamp or visa"
+msgstr "Tel que vous l'avez saisi d'après le tampon ou le visa"
+
 #: travel/countries.py
 msgid "Asia"
 msgstr "Asie"
@@ -1966,6 +1992,11 @@ msgid_plural "Before your trips: %(count)s things to check"
 msgstr[0] "Avant vos voyages : %(count)s point à vérifier"
 msgstr[1] "Avant vos voyages : %(count)s points à vérifier"
 
+#: travel/held_visas.py
+#, python-format
+msgid "Begins on %(day)s"
+msgstr "Commence le %(day)s"
+
 #: travel/models_bucket.py
 msgid "Being planned"
 msgstr "En préparation"
@@ -2154,6 +2185,10 @@ msgstr "Burundi"
 msgid "Bus or coach"
 msgstr "Bus ou car"
 
+#: travel/held_visas.py
+msgid "Business"
+msgstr "Affaires"
+
 #: travel/models_whatson.py
 msgid "Business name"
 msgstr "Nom de l'entreprise"
@@ -2321,6 +2356,10 @@ msgstr "Modification"
 #: travel/views_vaccines.py
 msgid "Change a dose"
 msgstr "Modifier une dose"
+
+#: travel/views_visas.py
+msgid "Change a visa"
+msgstr "Modifier un visa"
 
 #: templates/travel/email/reach_out.txt
 #, python-format
@@ -2714,6 +2753,10 @@ msgstr "Compté d’après les seuls séjours saisis ici, jours d’entrée et d
 msgid "Country"
 msgstr "Pays"
 
+#: travel/views_visas.py
+msgid "Country or area"
+msgstr "Pays ou zone"
+
 #: travel/views_known.py
 msgid "Counts for"
 msgstr "Compte pour"
@@ -2816,6 +2859,10 @@ msgstr "Le Jour des morts, au début du mois."
 #: travel/guides.py
 msgid "Day trips"
 msgstr "Excursions à la journée"
+
+#: travel/views_visas.py
+msgid "Days allowed for each visit"
+msgstr "Jours autorisés par visite"
 
 #: travel/guides.py
 msgid "December to February"
@@ -2929,7 +2976,7 @@ msgstr "Dépense supprimée : « %(title)s »."
 msgid "Deleted “%(title)s”. Its stays are still in your plan."
 msgstr "Voyage supprimé : « %(title)s ». Ses séjours sont toujours dans votre programme."
 
-#: travel/views_vaccines.py
+#: travel/views_vaccines.py travel/views_visas.py
 msgid "Deleted."
 msgstr "Supprimé."
 
@@ -3280,6 +3327,10 @@ msgstr "L’Égypte et le Nil"
 msgid "El Salvador"
 msgstr "Salvador"
 
+#: travel/held_visas.py
+msgid "Electronic travel authorisation"
+msgstr "Autorisation de voyage électronique"
+
 #: travel/models_board.py
 msgid "Email"
 msgstr "E-mail"
@@ -3349,6 +3400,11 @@ msgstr "Fin du service"
 msgid "Ends"
 msgstr "Fin"
 
+#: travel/held_visas.py
+#, python-format
+msgid "Ends on %(day)s"
+msgstr "Se termine le %(day)s"
+
 #: travel/countries.py
 msgid "England"
 msgstr "Angleterre"
@@ -3364,6 +3420,10 @@ msgstr "Saisissez une date valide."
 #: travel/views_people.py
 msgid "Enter their email address."
 msgstr "Saisissez son adresse e-mail."
+
+#: travel/views_visas.py
+msgid "Entries"
+msgstr "Entrées"
 
 #: travel/visa.py
 #, python-format
@@ -3471,6 +3531,11 @@ msgstr "Dépense"
 #: travel/models_seasons.py
 msgid "Expensive"
 msgstr "Cher"
+
+#: travel/held_visas.py
+#, python-format
+msgid "Expired on %(day)s"
+msgstr "Expiré le %(day)s"
 
 #: travel/models_visa.py
 msgid "Extension"
@@ -3959,6 +4024,10 @@ msgstr "Indiquez l’année en chiffres, comme 2019."
 msgid "Give their name."
 msgstr "Indiquez son nom."
 
+#: travel/held_visas.py
+msgid "Give this date, from the visa."
+msgstr "Indiquez cette date, d'après le visa."
+
 #: travel/pagedata_detail.py
 msgid "Going"
 msgstr "Participants"
@@ -4415,6 +4484,10 @@ msgstr "Dans le fuseau horaire de la réservation."
 msgid "In the booking's own time zone. It shows on your dashboard before it passes."
 msgstr "Dans le fuseau horaire de la réservation. Elle apparaît sur votre tableau de bord avant l'échéance."
 
+#: travel/views_visas.py
+msgid "In the passport of"
+msgstr "Dans le passeport de"
+
 #: travel/pagedata_detail.py
 msgid "In the pot"
 msgstr "Dans le pot"
@@ -4697,6 +4770,11 @@ msgstr "Garder ma session ouverte"
 msgid "Keep this stop where it is when comparing orders."
 msgstr "Garder cette étape à sa place quand les ordres sont comparés."
 
+#: travel/held_visas.py
+#, python-format
+msgid "Keep this under %(n)s characters."
+msgstr "Restez sous %(n)s caractères."
+
 #: travel/vaccines.py
 msgid "Keep this under 300 characters."
 msgstr "300 caractères au maximum."
@@ -4877,6 +4955,10 @@ msgstr "Laissez vide pour utiliser toute la période."
 #: travel/visa.py
 msgid "Leave passport and visa numbers out: only the date is needed."
 msgstr "N’indiquez pas de numéro de passeport ou de visa : seule la date est nécessaire."
+
+#: travel/held_visas.py
+msgid "Leave passport, visa and application numbers out."
+msgstr "N'indiquez pas de numéro de passeport, de visa ni de demande."
 
 #: travel/forms_group.py
 msgid "Leave the dates empty if you don't know yet."
@@ -5639,6 +5721,10 @@ msgstr "Pas d’hébergement à réserver"
 msgid "No note goes out by itself."
 msgstr "Aucun mot ne part automatiquement."
 
+#: travel/views_visas.py
+msgid "No passport, visa or application numbers."
+msgstr "Pas de numéro de passeport, de visa ni de demande."
+
 #: travel/models.py
 msgid "No reminders or suggestions."
 msgstr "Pas de rappels ni de suggestions."
@@ -5946,7 +6032,7 @@ msgstr "Non reconnu : %(names)s."
 msgid "Not relevant"
 msgstr "Sans objet"
 
-#: travel/models_group.py
+#: travel/models_group.py travel/views_visas.py
 msgid "Not said"
 msgstr "Non précisé"
 
@@ -5981,7 +6067,7 @@ msgid "Not your expenses: %(names)s."
 msgstr "Ce ne sont pas vos dépenses : %(names)s."
 
 #: travel/forms.py travel/models_claims.py travel/pagedata_detail.py
-#: travel/views_known.py travel/views_vaccines.py
+#: travel/views_known.py travel/views_vaccines.py travel/views_visas.py
 msgid "Note"
 msgstr "Note"
 
@@ -6109,6 +6195,10 @@ msgstr "Pendant que vous y êtes :"
 #, python-format
 msgid "Once you're in, you choose how much %(name)s sees, if anything. Nothing you add is shared unless you say so."
 msgstr "Une fois votre compte créé, vous choisissez ce que %(name)s voit, le cas échéant. Rien de ce que vous ajoutez n’est partagé sans votre accord."
+
+#: travel/held_visas.py
+msgid "One entry"
+msgstr "Une entrée"
 
 #: travel/starred.py
 msgid "One of those isn't a starred place of yours."
@@ -6389,8 +6479,9 @@ msgstr "Organisation"
 msgid "Originals are accepted untranslated if they can be read."
 msgstr "Les originaux sont acceptés sans traduction s’ils sont lisibles."
 
-#: travel/booking_types.py travel/models.py travel/models_board.py
-#: travel/models_claims.py travel/models_whatson.py travel/pagedata_people.py
+#: travel/booking_types.py travel/held_visas.py travel/models.py
+#: travel/models_board.py travel/models_claims.py travel/models_whatson.py
+#: travel/pagedata_people.py
 msgid "Other"
 msgstr "Autre"
 
@@ -6706,9 +6797,13 @@ msgstr "Choisissez au plus %(n)s critères à rechercher à la fois."
 msgid "Pick each passport. Only you see this."
 msgstr "Choisissez chaque passeport. Vous seul le voyez."
 
-#: travel/views_vaccines.py
+#: travel/views_vaccines.py travel/views_visas.py
 msgid "Pick one"
 msgstr "Choisir"
+
+#: travel/held_visas.py
+msgid "Pick one from the list."
+msgstr "Choisissez dans la liste."
 
 #: travel/decide.py
 msgid "Pick one of the weights."
@@ -6721,6 +6816,14 @@ msgstr "Choisissez quelqu’un qui a rejoint le voyage."
 #: travel/decide.py
 msgid "Pick strong, fine, weak or unknown."
 msgstr "Choisissez fort, correct, faible ou inconnu."
+
+#: travel/held_visas.py
+msgid "Pick the country of the passport."
+msgstr "Choisissez le pays du passeport."
+
+#: travel/held_visas.py
+msgid "Pick the country or area it is for."
+msgstr "Choisissez le pays ou la zone concernés."
 
 #: travel/handovers.py
 msgid "Pick up"
@@ -7216,6 +7319,10 @@ msgid_plural "Researched and saved %(count)s ratings."
 msgstr[0] "%(count)s évaluation recherchée et enregistrée."
 msgstr[1] "%(count)s évaluations recherchées et enregistrées."
 
+#: travel/held_visas.py
+msgid "Residence"
+msgstr "Résidence"
+
 #: travel/models_visa.py
 msgid "Residence or other permit"
 msgstr "Titre de séjour ou autre permis"
@@ -7407,7 +7514,7 @@ msgstr "Voyage enregistré : « %(trip)s »."
 
 #: travel/views_agent.py travel/views_decide.py travel/views_group.py
 #: travel/views_money.py travel/views_sharing.py travel/views_starred.py
-#: travel/views_vaccines.py travel/views_whatson.py
+#: travel/views_vaccines.py travel/views_visas.py travel/views_whatson.py
 msgid "Saved."
 msgstr "Enregistré."
 
@@ -7485,6 +7592,10 @@ msgstr "Indiquez à qui l’argent a été prêté."
 msgid "Say yes or no here: %(url)s"
 msgstr "Dites oui ou non ici : %(url)s"
 
+#: travel/held_visas.py
+msgid "Schengen area"
+msgstr "Espace Schengen"
+
 #: travel/countries.py
 msgid "Scotland"
 msgstr "Écosse"
@@ -7522,6 +7633,10 @@ msgstr "Voir et modifier vos réservations, vos budgets et vos dépenses"
 #: travel/vaccines.py
 msgid "See and change your vaccinations"
 msgstr "Voir et modifier vos vaccinations"
+
+#: travel/held_visas.py
+msgid "See and change your visas, and those you keep for contacts"
+msgstr "Voir et modifier vos visas, et ceux que vous gardez pour vos contacts"
 
 #: travel/models_social.py
 msgid "See and do"
@@ -7615,6 +7730,10 @@ msgstr "Un temps stable, les couleurs d’automne autour de Queenstown, et la fo
 #: travel/models.py
 msgid "Settled with"
 msgstr "Comptes réglés avec"
+
+#: travel/held_visas.py
+msgid "Several entries"
+msgstr "Plusieurs entrées"
 
 #: travel/seasons_data.py
 msgid "Seville, Granada and Córdoba: Moorish palaces, orange trees and late dinners, linked by fast trains."
@@ -8384,6 +8503,10 @@ msgstr "C’est le nombre maximal de budgets. Supprimez-en un d’abord."
 msgid "That is as many loans as fit. Remove one first."
 msgstr "C’est le nombre maximal de prêts. Supprimez-en un d’abord."
 
+#: travel/held_visas.py
+msgid "That is before it begins."
+msgstr "C'est avant son début."
+
 #: travel/forms.py
 msgid "That is fewer than you and the people you chose."
 msgstr "C’est moins que vous et les personnes choisies."
@@ -8547,6 +8670,10 @@ msgstr "Cela a pris trop de temps et a été arrêté. Reposez la question."
 #: travel/pots.py
 msgid "That trip has no costs to move."
 msgstr "Ce voyage n'a aucune dépense à déplacer."
+
+#: travel/held_visas.py
+msgid "That visa isn't on your list."
+msgstr "Ce visa n'est pas dans votre liste."
 
 #: travel/claims.py
 msgid "That would take this claim over 150 MB."
@@ -8765,6 +8892,10 @@ msgstr "Le connecteur"
 msgid "The countries and cities you have been to."
 msgstr "Les pays et les villes que vous avez visités."
 
+#: travel/views_visas.py
+msgid "The country only."
+msgstr "Le pays seulement."
+
 #: travel/decide.py
 msgid "The dates of the stretch have changed."
 msgstr "Les dates de la période ont changé."
@@ -8772,6 +8903,10 @@ msgstr "Les dates de la période ont changé."
 #: travel/push.py
 msgid "The day before a trip"
 msgstr "La veille d'un voyage"
+
+#: travel/held_visas.py
+msgid "The day the visa ends"
+msgstr "Le jour où le visa se termine"
 
 #: travel/claim_templates.py
 msgid "The doctor signed and stamped it"
@@ -9525,6 +9660,10 @@ msgstr "« %(name)s » retirée."
 msgid "Totals count your share, and what they owe shows as owed to you. Only you see this: for a list you both see, use a shared pot."
 msgstr "Les totaux comptent votre part, et ce qu’ils doivent apparaît comme vous étant dû. Vous seul le voyez : pour une liste visible par tous, utilisez une cagnotte partagée."
 
+#: travel/held_visas.py
+msgid "Tourist"
+msgstr "Tourisme"
+
 #: travel/models.py
 msgid "Tours, guides or activities"
 msgstr "Circuits, guides ou activités"
@@ -9540,6 +9679,10 @@ msgstr "Train"
 #: travel/models.py travel/models_board.py
 msgid "Transfer or taxi"
 msgstr "Transfert ou taxi"
+
+#: travel/held_visas.py
+msgid "Transit"
+msgstr "Transit"
 
 #: travel/booking_types.py travel/models.py
 msgid "Transport"
@@ -9638,6 +9781,10 @@ msgstr "Tuvalu"
 msgid "Two continents, a thousand years of mosques and palaces, and ferries across the Bosphorus."
 msgstr "Deux continents, mille ans de mosquées et de palais, et des ferries sur le Bosphore."
 
+#: travel/held_visas.py
+msgid "Two entries"
+msgstr "Deux entrées"
+
 #: travel/seasons_data.py
 msgid "Two monsoons: the south and west coasts are best from December to March, the east from May to September."
 msgstr "Deux moussons : les côtes sud et ouest sont à leur meilleur de décembre à mars, la côte est de mai à septembre."
@@ -9646,7 +9793,7 @@ msgstr "Deux moussons : les côtes sud et ouest sont à leur meilleur de décem
 msgid "Two-letter country codes, e.g. “ZA, GB”. Only you see this."
 msgstr "Codes pays à deux lettres, p. ex. « ZA, GB ». Vous seul le voyez."
 
-#: travel/costs.py
+#: travel/costs.py travel/views_visas.py
 msgid "Type"
 msgstr "Type"
 
@@ -9851,6 +9998,19 @@ msgstr "Vagemo a redémarré avant la fin. Refaites la demande."
 msgid "Vagemo restarted while I was working. Ask again."
 msgstr "Vagemo a redémarré pendant que je travaillais. Reposez la question."
 
+#: travel/views_visas.py
+msgid "Valid from"
+msgstr "Valable à partir du"
+
+#: travel/views_visas.py
+msgid "Valid until"
+msgstr "Valable jusqu'au"
+
+#: travel/held_visas.py
+#, python-format
+msgid "Valid until %(day)s"
+msgstr "Valable jusqu'au %(day)s"
+
 #: travel/views_vaccines.py
 msgid "Valid until, or next dose due"
 msgstr "Valable jusqu'au, ou prochaine dose"
@@ -9946,6 +10106,10 @@ msgstr "Les membres en lecture seule ne rejoignent pas les étapes."
 #: travel/models_visa.py
 msgid "Visa"
 msgstr "Visa"
+
+#: travel/held_visas.py travel/nav.py travel/views_visas.py
+msgid "Visas"
+msgstr "Visas"
 
 #: travel/models.py
 msgid "Visas and fees"
@@ -10420,6 +10584,10 @@ msgstr "La personne qui utilise le lien"
 msgid "Whoever was paid"
 msgstr "La personne qui a été payée"
 
+#: travel/views_visas.py
+msgid "Whose it is"
+msgstr "À qui il est"
+
 #: travel/pagedata_detail.py
 msgid "Why"
 msgstr "Pourquoi"
@@ -10481,7 +10649,8 @@ msgstr "Retirée"
 msgid "Won't pay back"
 msgstr "Ne remboursera pas"
 
-#: travel/models.py travel/pagedata_detail.py travel/views_money.py
+#: travel/held_visas.py travel/models.py travel/pagedata_detail.py
+#: travel/views_money.py
 msgid "Work"
 msgstr "Travail"
 
@@ -10526,7 +10695,7 @@ msgstr "Écrivez d’abord quelque chose."
 msgid "Write the amount as a number, such as 300 or 1,500.50."
 msgstr "Écrivez le montant en chiffres, par exemple 300 ou 1 500,50."
 
-#: travel/vaccines.py
+#: travel/held_visas.py travel/vaccines.py
 msgid "Write the date as year-month-day, like 2027-03-01."
 msgstr "Écrivez la date sous la forme année-mois-jour, par exemple 2027-03-01."
 
@@ -10574,7 +10743,7 @@ msgstr "Oui, montre-le"
 msgid "Yes, they've offered"
 msgstr "Oui, c’est proposé"
 
-#: travel/nav.py travel/pagedata_detail.py
+#: travel/nav.py travel/pagedata_detail.py travel/views_visas.py
 msgid "You"
 msgstr "Vous"
 
@@ -10901,6 +11070,10 @@ msgstr "Ces derniers mois, vous avez dépensé environ %(amount)s %(currency)s p
 #: travel/vaccines.py
 msgid "Your list is full. Take out a dose you no longer need."
 msgstr "Votre liste est pleine. Retirez une dose dont vous n'avez plus besoin."
+
+#: travel/held_visas.py
+msgid "Your list is full. Take out one that has expired."
+msgstr "Votre liste est pleine. Retirez-en un qui a expiré."
 
 #: travel/models.py
 msgid "Your list of countries and cities, to compare with theirs. Never your notes or the years."
@@ -11390,6 +11563,11 @@ msgstr "sur le web"
 msgid "owes"
 msgstr "doit"
 
+#: travel/held_visas.py
+#, python-format
+msgid "passport of %(country)s"
+msgstr "passeport de %(country)s"
+
 #: templates/travel/email/overlaps.txt
 msgid "possible: plans not final"
 msgstr "possible : projets pas encore définitifs"
@@ -11606,6 +11784,11 @@ msgstr "jusqu’à %(end)s"
 #, python-format
 msgid "until %(time)s"
 msgstr "jusqu’à %(time)s"
+
+#: travel/held_visas.py
+#, python-format
+msgid "up to %(n)s days a visit"
+msgstr "jusqu'à %(n)s jours par visite"
 
 #: travel/views.py
 #, python-format

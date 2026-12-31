@@ -6,6 +6,7 @@ class TravelConfig(AppConfig):
     name = "travel"
 
     def ready(self):
-        from . import assistant_memory, signals, vaccines  # noqa: F401
+        from . import assistant_memory, held_visas, signals, vaccines  # noqa: F401
 
         vaccines.register()
+        held_visas.register()

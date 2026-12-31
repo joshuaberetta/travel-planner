@@ -30,6 +30,7 @@ from . import (
     views_sharing,
     views_trips,
     views_vaccines,
+    views_visas,
     views_wallet,
 )
 from .codes import CodeConverter
@@ -181,6 +182,10 @@ urlpatterns = [
     path("vaccinations/new/", views_vaccines.dose_new, name="vaccine_new"),
     path("vaccinations/<code:pk>/", views_vaccines.dose_edit, name="vaccine_edit"),
     path("vaccinations/<code:pk>/delete/", views_vaccines.dose_delete, name="vaccine_delete"),
+    path("visas/", views_visas.visas_page, name="visas"),
+    path("visas/new/", views_visas.visa_new, name="visa_new"),
+    path("visas/<code:pk>/", views_visas.visa_edit, name="visa_edit"),
+    path("visas/<code:pk>/delete/", views_visas.visa_delete, name="visa_delete"),
     path("todo/research/", views_agent.research_now, name="todo_research"),
     path("todo/new/", views_agent.step_create, name="todo_new"),
     path("todo/<code:pk>/", views_detail.todo_detail, name="todo_detail"),

@@ -31,6 +31,7 @@ from . import (
     forms_json,
     geocoding,
     handovers,
+    held_visas,
     journeys,
     known,
     limits,
@@ -367,6 +368,7 @@ def stay_detail(request, pk):
             "rows": limits,
             "save": url("stay_limit", stay.code),
             "details": url("todo_details"),
+            "visas": url("visas") if held_visas.is_on() else "",
             "bases": [{"value": v, "label": str(label)} for v, label in StayPermit.Basis.choices],
         }
     if level >= access.Level.FULL:
