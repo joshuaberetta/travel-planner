@@ -623,3 +623,14 @@ ever stored unsealed instead.
 - What each country asks for is looked up during the normal research runs, for up
   to `AGENT_VACCINES_PER_RUN` countries at a time (4), again after
   `AGENT_VACCINES_DAYS` (60).
+
+## Visas
+
+The visas each traveller holds, for themself and their contacts, and the days
+they have left. It needs `VISAS_ENABLED=1` and the same key as vaccinations, and
+without either it doesn't exist for anyone. The visas are sealed with that key.
+Setting it to 0, then `sudo docker compose up -d web`, switches it off and keeps
+what is stored; people's downloads still have it. The privacy page has to say
+that visas are kept before this is switched on.
+
+Never in it: passport, visa and application numbers, or files.

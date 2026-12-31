@@ -5,7 +5,7 @@ from django.conf import settings
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _l
 
-from . import vaccines
+from . import held_visas, vaccines
 
 # Sections come in groups, set apart in the sidebar: planning a trip, finding
 # things to do, the people you travel with or follow, and the record.
@@ -47,10 +47,11 @@ SECTIONS = [
         [
             (_l("To do"), "todo"),
             (_l("Vaccinations"), "vaccines"),
+            (_l("Visas"), "visas"),
             (_l("Guides"), "guides"),
             (_l("Travel details"), "todo_details"),
         ],
-        ("todo_", "vaccine_"),
+        ("todo_", "vaccine_", "visa_"),
         "plan",
     ),
     (
@@ -158,6 +159,8 @@ def build(current: str, has_money: bool, badges: dict, shown: set | None = None)
             views = [v for v in views if v[1] != "guides"]
         if not vaccines.is_on():
             views = [v for v in views if v[1] != "vaccines"]
+        if not held_visas.is_on():
+            views = [v for v in views if v[1] != "visas"]
         views = [v for v in views if is_on(TAB_SWITCH.get(v[1])) or v[1] == current]
         if (
             current in {url, *(v[1] for v in views)}

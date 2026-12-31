@@ -23,7 +23,7 @@ interface Limit {
   last_legal_day: string | null; basis?: string; note?: string; extended_from?: string | null; days_left?: number; days_past?: number;
   onward?: { booking_id: number; leaves: string } | null;
 }
-interface Limits { rows: Limit[]; save: string; details: string; bases: { value: string; label: string }[] }
+interface Limits { rows: Limit[]; save: string; details: string; visas?: string; bases: { value: string; label: string }[] }
 interface Props {
   limits?: Limits;
   stay: StayData;
@@ -43,7 +43,7 @@ function StayLimits({ limits }: { limits: Limits }) {
   return (
     <section className="stay-limits">
       <h2>{t("How long you can stay")}</h2>
-      <p className="muted small">{t("Enter the last legal day from the passport stamp or visa. It beats any general rule, and reminders run from it. Only you see this; never enter a passport number.")}</p>
+      <p className="muted small">{t("Enter the last legal day from the passport stamp or visa. It beats any general rule, and reminders run from it. Only you see this; never enter a passport number.")}{limits.visas && <> <a href={limits.visas}>{t("Your visas and days left")}</a></>}</p>
       <ul className="limit-list">
         {limits.rows.map((row) => (
           <li key={row.person_id} className={`card limit limit-${row.status}`}>

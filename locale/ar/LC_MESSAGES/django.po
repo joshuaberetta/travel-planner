@@ -890,10 +890,20 @@ msgstr "تجاوز الميزانية: %(title)s"
 msgid "%(used)s days would be used in the %(window)s days up to %(on)s; the limit is %(limit)s in any %(window)s. %(tail)s"
 msgstr "سيُستخدم %(used)s يومًا خلال %(window)s يومًا حتى %(on)s؛ الحدّ %(limit)s في أي %(window)s يومًا. %(tail)s"
 
+#: travel/held_visas.py
+#, python-format
+msgid "%(used)s of %(allowed)s days used by the end of this stay"
+msgstr "%(used)s من %(allowed)s يومًا مستخدمة بنهاية هذه الإقامة"
+
 #: travel/visa.py
 #, python-format
 msgid "%(used)s of %(limit)s days would be used in the %(window)s days up to %(on)s. %(tail)s"
 msgstr "سيُستخدم %(used)s من %(limit)s يومًا خلال %(window)s يومًا حتى %(on)s. %(tail)s"
+
+#: travel/held_visas.py
+#, python-format
+msgid "%(used)s of the %(allowed)s days the visa allows"
+msgstr "%(used)s من %(allowed)s يومًا تسمح بها التأشيرة"
 
 #: travel/costs.py
 #, python-format
@@ -1333,6 +1343,10 @@ msgstr "دعوة أو هدية أو تبرّع. يبقى من إنفاقك أن�
 msgid "A whole number from 1 to 20."
 msgstr "عدد صحيح من 1 إلى 20."
 
+#: travel/held_visas.py
+msgid "A whole number of days."
+msgstr "عدد صحيح من الأيام."
+
 #: travel/forms.py
 msgid "A work cost. If it is paid back, say so under Paid back to you: it then shows as owed to you, not as your spending."
 msgstr "تكلفة عمل. إذا كانت تُرد إليك فاذكر ذلك تحت «يُرد إليك»: تظهر عندها كمبلغ مستحق لك لا كإنفاق منك."
@@ -1390,6 +1404,10 @@ msgstr "إضافة إقامة"
 #, python-format
 msgid "Add a stop first: “%(option)s” has none."
 msgstr "أضف محطة أولًا: «%(option)s» بلا محطات."
+
+#: travel/views_visas.py
+msgid "Add a visa"
+msgstr "إضافة تأشيرة"
 
 #: travel/views.py travel/views_whatson.py
 msgid "Add an event"
@@ -1885,6 +1903,14 @@ msgstr "بصفة"
 msgid "As far as the law allows, we're not liable for indirect losses, and our total liability is limited to what you paid us in the last 12 months. Nothing here limits rights you have as a consumer that can't be limited."
 msgstr "في حدود ما يسمح به القانون، لا نتحمل المسؤولية عن الخسائر غير المباشرة، وتقتصر مسؤوليتنا الإجمالية على ما دفعته لنا خلال آخر 12 شهرًا. ولا يحدّ أي شيء هنا من حقوقك كمستهلك التي لا يجوز الحد منها."
 
+#: travel/views_visas.py
+msgid "As on the visa. Leave it empty if it doesn't say."
+msgstr "كما هو مكتوب في التأشيرة. اتركه فارغًا إن لم يُذكر."
+
+#: travel/held_visas.py
+msgid "As you entered it from the stamp or visa"
+msgstr "كما أدخلته من الختم أو التأشيرة"
+
 #: travel/countries.py
 msgid "Asia"
 msgstr "آسيا"
@@ -2086,6 +2112,11 @@ msgstr[3] "قبل رحلاتك: %(count)s أمور للتحقق منها"
 msgstr[4] "قبل رحلاتك: %(count)s أمرًا للتحقق منه"
 msgstr[5] "قبل رحلاتك: %(count)s أمر للتحقق منه"
 
+#: travel/held_visas.py
+#, python-format
+msgid "Begins on %(day)s"
+msgstr "تبدأ في %(day)s"
+
 #: travel/models_bucket.py
 msgid "Being planned"
 msgstr "قيد التخطيط"
@@ -2278,6 +2309,10 @@ msgstr "بوروندي"
 msgid "Bus or coach"
 msgstr "حافلة"
 
+#: travel/held_visas.py
+msgid "Business"
+msgstr "أعمال"
+
 #: travel/models_whatson.py
 msgid "Business name"
 msgstr "اسم النشاط التجاري"
@@ -2445,6 +2480,10 @@ msgstr "تغيير"
 #: travel/views_vaccines.py
 msgid "Change a dose"
 msgstr "تغيير جرعة"
+
+#: travel/views_visas.py
+msgid "Change a visa"
+msgstr "تعديل تأشيرة"
 
 #: templates/travel/email/reach_out.txt
 #, python-format
@@ -2842,6 +2881,10 @@ msgstr "محسوبة من الإقامات المسجّلة هنا فقط، مع
 msgid "Country"
 msgstr "البلد"
 
+#: travel/views_visas.py
+msgid "Country or area"
+msgstr "البلد أو المنطقة"
+
 #: travel/views_known.py
 msgid "Counts for"
 msgstr "يشمل"
@@ -2944,6 +2987,10 @@ msgstr "يوم الموتى، في بداية الشهر."
 #: travel/guides.py
 msgid "Day trips"
 msgstr "رحلات ليوم واحد"
+
+#: travel/views_visas.py
+msgid "Days allowed for each visit"
+msgstr "الأيام المسموح بها في كل زيارة"
 
 #: travel/guides.py
 msgid "December to February"
@@ -3057,7 +3104,7 @@ msgstr "تم حذف «%(title)s»."
 msgid "Deleted “%(title)s”. Its stays are still in your plan."
 msgstr "تم حذف «%(title)s». وما زالت إقاماتها في خطتك."
 
-#: travel/views_vaccines.py
+#: travel/views_vaccines.py travel/views_visas.py
 msgid "Deleted."
 msgstr "تم الحذف."
 
@@ -3408,6 +3455,10 @@ msgstr "مصر والنيل"
 msgid "El Salvador"
 msgstr "السلفادور"
 
+#: travel/held_visas.py
+msgid "Electronic travel authorisation"
+msgstr "تصريح سفر إلكتروني"
+
 #: travel/models_board.py
 msgid "Email"
 msgstr "بريد إلكتروني"
@@ -3477,6 +3528,11 @@ msgstr "إنهاء الخدمة"
 msgid "Ends"
 msgstr "النهاية"
 
+#: travel/held_visas.py
+#, python-format
+msgid "Ends on %(day)s"
+msgstr "تنتهي في %(day)s"
+
 #: travel/countries.py
 msgid "England"
 msgstr "إنجلترا"
@@ -3492,6 +3548,10 @@ msgstr "أدخل تاريخًا صحيحًا."
 #: travel/views_people.py
 msgid "Enter their email address."
 msgstr "يلزم إدخال البريد الإلكتروني لهذا الشخص."
+
+#: travel/views_visas.py
+msgid "Entries"
+msgstr "عدد مرات الدخول"
 
 #: travel/visa.py
 #, python-format
@@ -3599,6 +3659,11 @@ msgstr "مصروف"
 #: travel/models_seasons.py
 msgid "Expensive"
 msgstr "مكلف"
+
+#: travel/held_visas.py
+#, python-format
+msgid "Expired on %(day)s"
+msgstr "انتهت في %(day)s"
 
 #: travel/models_visa.py
 msgid "Extension"
@@ -4087,6 +4152,10 @@ msgstr "تُكتب السنة رقمًا، مثل 2019."
 msgid "Give their name."
 msgstr "اكتب اسمه."
 
+#: travel/held_visas.py
+msgid "Give this date, from the visa."
+msgstr "أدخل هذا التاريخ من التأشيرة."
+
 #: travel/pagedata_detail.py
 msgid "Going"
 msgstr "المشاركون"
@@ -4543,6 +4612,10 @@ msgstr "بالمنطقة الزمنية للحجز."
 msgid "In the booking's own time zone. It shows on your dashboard before it passes."
 msgstr "بالمنطقة الزمنية للحجز. يظهر في لوحتك قبل انقضائه."
 
+#: travel/views_visas.py
+msgid "In the passport of"
+msgstr "في جواز سفر"
+
 #: travel/pagedata_detail.py
 msgid "In the pot"
 msgstr "في الصندوق"
@@ -4825,6 +4898,11 @@ msgstr "إبقاء تسجيل دخولي"
 msgid "Keep this stop where it is when comparing orders."
 msgstr "إبقاء هذه المحطة في مكانها عند مقارنة الترتيبات."
 
+#: travel/held_visas.py
+#, python-format
+msgid "Keep this under %(n)s characters."
+msgstr "اجعله أقل من %(n)s حرفًا."
+
 #: travel/vaccines.py
 msgid "Keep this under 300 characters."
 msgstr "لا تتجاوز 300 حرف."
@@ -5005,6 +5083,10 @@ msgstr "يُترك فارغًا لاستخدام الفترة كلها."
 #: travel/visa.py
 msgid "Leave passport and visa numbers out: only the date is needed."
 msgstr "لا تُدخل أرقام جواز السفر أو التأشيرة: التاريخ وحده يكفي."
+
+#: travel/held_visas.py
+msgid "Leave passport, visa and application numbers out."
+msgstr "لا تكتب أرقام جواز السفر أو التأشيرة أو الطلب."
 
 #: travel/forms_group.py
 msgid "Leave the dates empty if you don't know yet."
@@ -5775,6 +5857,10 @@ msgstr "لا مبيت لحجزه"
 msgid "No note goes out by itself."
 msgstr "لا يُرسل أي إشعار تلقائيًا."
 
+#: travel/views_visas.py
+msgid "No passport, visa or application numbers."
+msgstr "بلا أرقام جواز سفر أو تأشيرة أو طلب."
+
 #: travel/models.py
 msgid "No reminders or suggestions."
 msgstr "لا تذكيرات ولا اقتراحات."
@@ -6082,7 +6168,7 @@ msgstr "لم يتم التعرف على: %(names)s."
 msgid "Not relevant"
 msgstr "لا ينطبق"
 
-#: travel/models_group.py
+#: travel/models_group.py travel/views_visas.py
 msgid "Not said"
 msgstr "غير محدد"
 
@@ -6117,7 +6203,7 @@ msgid "Not your expenses: %(names)s."
 msgstr "ليست من مصروفاتك: %(names)s."
 
 #: travel/forms.py travel/models_claims.py travel/pagedata_detail.py
-#: travel/views_known.py travel/views_vaccines.py
+#: travel/views_known.py travel/views_vaccines.py travel/views_visas.py
 msgid "Note"
 msgstr "ملاحظة"
 
@@ -6245,6 +6331,10 @@ msgstr "أثناء وجودك هناك:"
 #, python-format
 msgid "Once you're in, you choose how much %(name)s sees, if anything. Nothing you add is shared unless you say so."
 msgstr "بعد الدخول، يمكنك اختيار مقدار ما يظهر لـ%(name)s، إن أردت إظهار أي شيء. لا يُشارَك أي شيء تضيفه ما لم تقرر ذلك."
+
+#: travel/held_visas.py
+msgid "One entry"
+msgstr "دخول واحد"
 
 #: travel/starred.py
 msgid "One of those isn't a starred place of yours."
@@ -6529,8 +6619,9 @@ msgstr "التنظيم"
 msgid "Originals are accepted untranslated if they can be read."
 msgstr "تُقبل المستندات الأصلية دون ترجمة إذا كانت مقروءة."
 
-#: travel/booking_types.py travel/models.py travel/models_board.py
-#: travel/models_claims.py travel/models_whatson.py travel/pagedata_people.py
+#: travel/booking_types.py travel/held_visas.py travel/models.py
+#: travel/models_board.py travel/models_claims.py travel/models_whatson.py
+#: travel/pagedata_people.py
 msgid "Other"
 msgstr "أخرى"
 
@@ -6846,9 +6937,13 @@ msgstr "الحد الأقصى لما يُبحث فيه في المرة الوا�
 msgid "Pick each passport. Only you see this."
 msgstr "اختر كل جواز سفر. أنت وحدك ترى هذا."
 
-#: travel/views_vaccines.py
+#: travel/views_vaccines.py travel/views_visas.py
 msgid "Pick one"
 msgstr "اختر"
+
+#: travel/held_visas.py
+msgid "Pick one from the list."
+msgstr "اختر من القائمة."
 
 #: travel/decide.py
 msgid "Pick one of the weights."
@@ -6861,6 +6956,14 @@ msgstr "يلزم اختيار شخص انضم إلى الرحلة."
 #: travel/decide.py
 msgid "Pick strong, fine, weak or unknown."
 msgstr "يلزم اختيار قوي أو مقبول أو ضعيف أو غير معروف."
+
+#: travel/held_visas.py
+msgid "Pick the country of the passport."
+msgstr "اختر بلد جواز السفر."
+
+#: travel/held_visas.py
+msgid "Pick the country or area it is for."
+msgstr "اختر البلد أو المنطقة التي تخصها."
 
 #: travel/handovers.py
 msgid "Pick up"
@@ -7360,6 +7463,10 @@ msgstr[3] "اكتمل البحث وحُفظت %(count)s تقييمات."
 msgstr[4] "اكتمل البحث وحُفظ %(count)s تقييمًا."
 msgstr[5] "اكتمل البحث وحُفظ %(count)s تقييم."
 
+#: travel/held_visas.py
+msgid "Residence"
+msgstr "إقامة"
+
 #: travel/models_visa.py
 msgid "Residence or other permit"
 msgstr "تصريح إقامة أو غيره"
@@ -7551,7 +7658,7 @@ msgstr "تم حفظ «%(trip)s»."
 
 #: travel/views_agent.py travel/views_decide.py travel/views_group.py
 #: travel/views_money.py travel/views_sharing.py travel/views_starred.py
-#: travel/views_vaccines.py travel/views_whatson.py
+#: travel/views_vaccines.py travel/views_visas.py travel/views_whatson.py
 msgid "Saved."
 msgstr "تم الحفظ."
 
@@ -7629,6 +7736,10 @@ msgstr "اذكر لمن أُقرض المال."
 msgid "Say yes or no here: %(url)s"
 msgstr "أجب بنعم أو لا هنا: %(url)s"
 
+#: travel/held_visas.py
+msgid "Schengen area"
+msgstr "منطقة شنغن"
+
 #: travel/countries.py
 msgid "Scotland"
 msgstr "اسكتلندا"
@@ -7666,6 +7777,10 @@ msgstr "عرض حجوزاتك وميزانياتك وإنفاقك وتعديله
 #: travel/vaccines.py
 msgid "See and change your vaccinations"
 msgstr "عرض تطعيماتك وتغييرها"
+
+#: travel/held_visas.py
+msgid "See and change your visas, and those you keep for contacts"
+msgstr "الاطلاع على تأشيراتك وتعديلها، وتلك التي تحتفظ بها لجهات اتصالك"
 
 #: travel/models_social.py
 msgid "See and do"
@@ -7759,6 +7874,10 @@ msgstr "طقس مستقر، وألوان الخريف حول كوينزتاون�
 #: travel/models.py
 msgid "Settled with"
 msgstr "تمت التسوية مع"
+
+#: travel/held_visas.py
+msgid "Several entries"
+msgstr "عدة مرات دخول"
 
 #: travel/seasons_data.py
 msgid "Seville, Granada and Córdoba: Moorish palaces, orange trees and late dinners, linked by fast trains."
@@ -8528,6 +8647,10 @@ msgstr "هذا أقصى عدد من الميزانيات. احذف واحدة أ
 msgid "That is as many loans as fit. Remove one first."
 msgstr "هذا أقصى عدد من القروض. احذف واحداً أولاً."
 
+#: travel/held_visas.py
+msgid "That is before it begins."
+msgstr "هذا قبل بدايتها."
+
 #: travel/forms.py
 msgid "That is fewer than you and the people you chose."
 msgstr "هذا أقل منك ومن الأشخاص الذين اخترتهم."
@@ -8691,6 +8814,10 @@ msgstr "استغرق ذلك وقتًا طويلًا فأُوقف. اسأل مج�
 #: travel/pots.py
 msgid "That trip has no costs to move."
 msgstr "ليس لتلك الرحلة تكاليف لنقلها."
+
+#: travel/held_visas.py
+msgid "That visa isn't on your list."
+msgstr "هذه التأشيرة ليست في قائمتك."
 
 #: travel/claims.py
 msgid "That would take this claim over 150 MB."
@@ -8909,6 +9036,10 @@ msgstr "الموصّل"
 msgid "The countries and cities you have been to."
 msgstr "البلدان والمدن التي زرتها."
 
+#: travel/views_visas.py
+msgid "The country only."
+msgstr "البلد فقط."
+
 #: travel/decide.py
 msgid "The dates of the stretch have changed."
 msgstr "تغيّرت تواريخ الفترة."
@@ -8916,6 +9047,10 @@ msgstr "تغيّرت تواريخ الفترة."
 #: travel/push.py
 msgid "The day before a trip"
 msgstr "اليوم السابق للرحلة"
+
+#: travel/held_visas.py
+msgid "The day the visa ends"
+msgstr "يوم انتهاء التأشيرة"
 
 #: travel/claim_templates.py
 msgid "The doctor signed and stamped it"
@@ -9677,6 +9812,10 @@ msgstr "أُزيلت «%(name)s»."
 msgid "Totals count your share, and what they owe shows as owed to you. Only you see this: for a list you both see, use a shared pot."
 msgstr "تحتسب المجاميع حصتك، وما عليهم يظهر كمستحق لك. أنت فقط من يرى هذا: لقائمة يراها الجميع استخدم صندوقاً مشتركاً."
 
+#: travel/held_visas.py
+msgid "Tourist"
+msgstr "سياحة"
+
 #: travel/models.py
 msgid "Tours, guides or activities"
 msgstr "جولات أو إرشاد أو أنشطة"
@@ -9692,6 +9831,10 @@ msgstr "قطار"
 #: travel/models.py travel/models_board.py
 msgid "Transfer or taxi"
 msgstr "نقل أو سيارة أجرة"
+
+#: travel/held_visas.py
+msgid "Transit"
+msgstr "عبور"
 
 #: travel/booking_types.py travel/models.py
 msgid "Transport"
@@ -9790,6 +9933,10 @@ msgstr "توفالو"
 msgid "Two continents, a thousand years of mosques and palaces, and ferries across the Bosphorus."
 msgstr "قارتان، وألف عام من المساجد والقصور، وعبّارات عبر البوسفور."
 
+#: travel/held_visas.py
+msgid "Two entries"
+msgstr "دخولان"
+
 #: travel/seasons_data.py
 msgid "Two monsoons: the south and west coasts are best from December to March, the east from May to September."
 msgstr "موسمان للرياح الموسمية: الساحلان الجنوبي والغربي في أفضل حالاتهما من ديسمبر إلى مارس، والشرقي من مايو إلى سبتمبر."
@@ -9798,7 +9945,7 @@ msgstr "موسمان للرياح الموسمية: الساحلان الجنو�
 msgid "Two-letter country codes, e.g. “ZA, GB”. Only you see this."
 msgstr "رموز الدول من حرفين، مثل «ZA, GB». لا يراه أحد سواك."
 
-#: travel/costs.py
+#: travel/costs.py travel/views_visas.py
 msgid "Type"
 msgstr "النوع"
 
@@ -10003,6 +10150,19 @@ msgstr "أُعيد تشغيل Vagemo قبل أن يكتمل هذا. اطلبه �
 msgid "Vagemo restarted while I was working. Ask again."
 msgstr "أُعيد تشغيل Vagemo بينما كنت أعمل. اسأل مجددًا."
 
+#: travel/views_visas.py
+msgid "Valid from"
+msgstr "صالحة من"
+
+#: travel/views_visas.py
+msgid "Valid until"
+msgstr "صالحة حتى"
+
+#: travel/held_visas.py
+#, python-format
+msgid "Valid until %(day)s"
+msgstr "صالحة حتى %(day)s"
+
 #: travel/views_vaccines.py
 msgid "Valid until, or next dose due"
 msgstr "صالح حتى، أو موعد الجرعة التالية"
@@ -10098,6 +10258,10 @@ msgstr "أعضاء الاطلاع فقط لا ينضمون إلى المحطات
 #: travel/models_visa.py
 msgid "Visa"
 msgstr "تأشيرة"
+
+#: travel/held_visas.py travel/nav.py travel/views_visas.py
+msgid "Visas"
+msgstr "التأشيرات"
 
 #: travel/models.py
 msgid "Visas and fees"
@@ -10572,6 +10736,10 @@ msgstr "مستخدم الرابط"
 msgid "Whoever was paid"
 msgstr "من استلم الدفعة"
 
+#: travel/views_visas.py
+msgid "Whose it is"
+msgstr "لمن هي"
+
 #: travel/pagedata_detail.py
 msgid "Why"
 msgstr "السبب"
@@ -10633,7 +10801,8 @@ msgstr "مسحوبة"
 msgid "Won't pay back"
 msgstr "لن يسدّد"
 
-#: travel/models.py travel/pagedata_detail.py travel/views_money.py
+#: travel/held_visas.py travel/models.py travel/pagedata_detail.py
+#: travel/views_money.py
 msgid "Work"
 msgstr "عمل"
 
@@ -10678,7 +10847,7 @@ msgstr "يلزم كتابة شيء أولًا."
 msgid "Write the amount as a number, such as 300 or 1,500.50."
 msgstr "اكتب المبلغ كرقم، مثل 300 أو 1,500.50."
 
-#: travel/vaccines.py
+#: travel/held_visas.py travel/vaccines.py
 msgid "Write the date as year-month-day, like 2027-03-01."
 msgstr "اكتب التاريخ هكذا: سنة-شهر-يوم، مثل 2027-03-01."
 
@@ -10726,7 +10895,7 @@ msgstr "نعم، اعرضه"
 msgid "Yes, they've offered"
 msgstr "نعم، عرض ذلك"
 
-#: travel/nav.py travel/pagedata_detail.py
+#: travel/nav.py travel/pagedata_detail.py travel/views_visas.py
 msgid "You"
 msgstr "أنت"
 
@@ -11053,6 +11222,10 @@ msgstr "بلغ إنفاقك في الأشهر القليلة الماضية نح
 #: travel/vaccines.py
 msgid "Your list is full. Take out a dose you no longer need."
 msgstr "قائمتك ممتلئة. احذف جرعة لم تعد بحاجة إليها."
+
+#: travel/held_visas.py
+msgid "Your list is full. Take out one that has expired."
+msgstr "قائمتك ممتلئة. احذف واحدة منتهية."
 
 #: travel/models.py
 msgid "Your list of countries and cities, to compare with theirs. Never your notes or the years."
@@ -11546,6 +11719,11 @@ msgstr "على الويب"
 msgid "owes"
 msgstr "مستحق عليه"
 
+#: travel/held_visas.py
+#, python-format
+msgid "passport of %(country)s"
+msgstr "جواز سفر %(country)s"
+
 #: templates/travel/email/overlaps.txt
 msgid "possible: plans not final"
 msgstr "محتمل: الخطط غير نهائية"
@@ -11762,6 +11940,11 @@ msgstr "حتى %(end)s"
 #, python-format
 msgid "until %(time)s"
 msgstr "حتى %(time)s"
+
+#: travel/held_visas.py
+#, python-format
+msgid "up to %(n)s days a visit"
+msgstr "حتى %(n)s يومًا في كل زيارة"
 
 #: travel/views.py
 #, python-format

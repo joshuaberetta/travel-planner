@@ -4,11 +4,8 @@ address here is one that doesn't exist.
 What a page says after saving never names a vaccine: those messages wait in the
 session, which is stored as it is."""
 
-from functools import wraps
-
 from django import forms
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect
 from django.utils import timezone
@@ -16,41 +13,23 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import forms_json, vaccine_checks, vaccines
+from . import forms_json, vaccine_checks, vaccines, views_private
 from .dates import short_date
 from .forms import DATE_WIDGET
 from .pages import render_page, url
 
 
-def private(view):
-    """Signed in, with a key that fits, and kept by no browser or proxy."""
+def _locked(request):
+    return render_page(
+        request,
+        "todo/Vaccinations",
+        {"locked": True, "vaccines": [], "trips": [], "new": ""},
+        title=_("Vaccinations"),
+        status=503,
+    )
 
-    @wraps(view)
-    def inner(request, *args, **kwargs):
-        # An error is emailed to whoever runs the site, with what was posted. Not this.
-        request.sensitive_post_parameters = "__ALL__"
-        if vaccines.readable():
-            response = view(request, *args, **kwargs)
-        else:
-            response = render_page(
-                request,
-                "todo/Vaccinations",
-                {"locked": True, "vaccines": [], "trips": [], "new": ""},
-                title=_("Vaccinations"),
-                status=503,
-            )
-        response["Cache-Control"] = "private, no-store"
-        return response
 
-    signed_in = login_required(inner)
-
-    @wraps(view)
-    def outer(request, *args, **kwargs):
-        if not vaccines.is_on():
-            raise Http404
-        return signed_in(request, *args, **kwargs)
-
-    return outer
+private = views_private.private(vaccines, _locked)
 
 
 class DoseForm(forms.Form):

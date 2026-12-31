@@ -916,9 +916,9 @@ dialog.ask::backdrop { background: rgb(20 16 10 / .55); }
 .vx-list > li { margin: 0; } .vx h2 { margin: 0; font-size: 1.15rem; } .vx > p { margin: 0.5rem 0 0; }
 .vx-top { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; justify-content: space-between; }
 .vx-state { display: inline-block; font: 400 0.82rem/1.5 var(--type); padding: 0.1rem 0.5rem; border-radius: var(--radius-s); background: var(--info-bg); color: var(--info-ink); }
-.vx-state.due, .vx-state.missing, .vx-state.runs_out { background: var(--urgent-bg); color: var(--urgent-ink); }
-.vx-state.soon, .vx-state.unfinished, .vx-state.not_listed { background: var(--soon-bg); color: var(--soon-ink); }
-.vx-state.ok, .vx-state.no_end, .vx-state.covered { background: var(--ok-bg); color: var(--ok-ink); }
+.vx-state.expired, .vx-state.due, .vx-state.missing, .vx-state.runs_out { background: var(--urgent-bg); color: var(--urgent-ink); }
+.vx-state.ending, .vx-state.soon, .vx-state.unfinished, .vx-state.not_listed { background: var(--soon-bg); color: var(--soon-ink); }
+.vx-state.valid, .vx-state.ok, .vx-state.no_end, .vx-state.covered { background: var(--ok-bg); color: var(--ok-ink); }
 .vx-doses { list-style: none; padding: 0; margin: 0.5rem 0 0; }
 .vx-doses li { display: flex; flex-wrap: wrap; gap: 0.15rem 0.75rem; align-items: baseline; justify-content: space-between; margin: 0; padding: 0.2rem 0; }
 .vx-note { flex-basis: 100%; white-space: pre-line; overflow-wrap: anywhere; }

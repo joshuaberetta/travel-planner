@@ -18,6 +18,7 @@ from . import (
     decide,
     decide_share,
     group,
+    held_visas,
     history,
     loans,
     notes,
@@ -118,6 +119,7 @@ def export(user) -> dict:
         "subscription": _rows(Subscription.objects.filter(user=user)),
         "to_do": _rows(Finding.objects.filter(user=user)),
         "vaccinations": vaccines.export_for(user),
+        "visas": held_visas.export_for(user),
         "stay_limits": _rows(StayPermit.objects.filter(owner=user)),
         "research_runs": _rows(AgentRun.objects.filter(user=user)),
         "group_trips": group.export_for(user),
@@ -288,6 +290,7 @@ EXPORTED = {
     "TripStop": "group_trips",
     "TripTask": "group_trips",
     "VaccineDose": "vaccinations",
+    "HeldVisa": "visas",
     "VisitedCity": "travel_history",
     "VisitedCountry": "travel_history",
 }
