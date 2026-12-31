@@ -37,8 +37,8 @@
  "Delete this closed goal for good?": "Supprimer définitivement cet objectif clos ?",
  "Difference": "Écart",
  "Empty: your average spending here over {n} whole months, {amount}.": {
-  "one": "Vide : vos dépenses moyennes ici sur {n} mois entier, {amount}.",
   "many": "Vide : vos dépenses moyennes ici sur {n} mois entiers, {amount}.",
+  "one": "Vide : vos dépenses moyennes ici sur {n} mois entier, {amount}.",
   "other": "Vide : vos dépenses moyennes ici sur {n} mois entiers, {amount}."
  },
  "Empty: your monthly budget here, {amount}.": "Vide : votre budget mensuel ici, {amount}.",
@@ -50,6 +50,7 @@
  "High": "Haut",
  "How the goal changed": "Les changements de l’objectif",
  "Income less last month's spending": "Revenu moins les dépenses du mois dernier",
+ "Income less what your life costs": "Revenu moins ce que coûte votre vie",
  "Income less your budget": "Revenu moins votre budget",
  "Kind": "Type",
  "Leave it out of this check": "Ne pas l’inclure dans ce relevé",
@@ -69,10 +70,12 @@
  "Not an account: leave it out": "Pas un compte : laisser de côté",
  "Not within 50 years": "Pas dans les 50 ans",
  "Note": "Note",
+ "Nothing to take off what you earn yet. <a>Add what your life costs</a>, or set a monthly budget.": "Rien à déduire de vos revenus pour l'instant. <a>Indiquez ce que coûte votre vie</a>, ou fixez un budget mensuel.",
  "Now": "Maintenant",
  "One total for each account. Only you see it: no follower, no trip and not Vee. Names and amounts are stored sealed.": "Un total par compte. Personne d’autre n’y a accès : ni vos abonnés, ni vos voyages, ni Vee. Les noms et les montants sont enregistrés chiffrés.",
  "Only the days that differ": "Seulement les jours qui diffèrent",
  "Open again": "Rouvrir",
+ "Open that day's check": "Ouvrir le relevé de ce jour",
  "Over time": "Évolution",
  "Owed to you": "On vous doit",
  "Paste them from your own spreadsheet. You see every sum next to your own total before anything is saved.": "Collez-les depuis votre propre tableur. Vous voyez chaque somme à côté de votre total avant tout enregistrement.",
@@ -100,8 +103,8 @@
  "Take them out": "Les retirer",
  "Taking out {share} a year, the goal pays {pays} a month.": "En retirant {share} par an, l’objectif rapporte {pays} par mois.",
  "That check is {n} days old. A new one makes this better.": {
-  "one": "Ce relevé date de {n} jour. Un nouveau rendrait ceci plus juste.",
   "many": "Ce relevé date de {n} jours. Un nouveau rendrait ceci plus juste.",
+  "one": "Ce relevé date de {n} jour. Un nouveau rendrait ceci plus juste.",
   "other": "Ce relevé date de {n} jours. Un nouveau rendrait ceci plus juste."
  },
  "The amount to have": "Le montant à avoir",
@@ -130,6 +133,7 @@
  "Work it out again": "Recalculer",
  "Worth in {currency}, if you want to type it": "Valeur en {currency}, si vous voulez la saisir",
  "You can take them all out again in one go.": "Vous pourrez tous les retirer d’un coup.",
+ "You put in {added}. Not in both checks: {accounts}. So what prices and rates did can't be told apart.": "Vous avez versé {added}. Absent de l'un des deux relevés : {accounts}. L'effet des cours et des taux ne peut donc pas être isolé.",
  "You put in {added}; prices and rates did the other {market}.": "Vous avez versé {added} ; les cours et les taux ont fait le reste : {market}.",
  "Your figures can't be opened.": "Vos chiffres ne peuvent pas être ouverts.",
  "Your life costs {living} a month, from {source}.": "Votre vie coûte {living} par mois, d’après {source}.",
@@ -143,8 +147,8 @@
  "of {amount}": "sur {amount}",
  "the cost of living you typed": "le coût de la vie que vous avez saisi",
  "your average spending over {n} whole months": {
-  "one": "vos dépenses moyennes sur {n} mois entier",
   "many": "vos dépenses moyennes sur {n} mois entiers",
+  "one": "vos dépenses moyennes sur {n} mois entier",
   "other": "vos dépenses moyennes sur {n} mois entiers"
  },
  "your monthly budget": "votre budget mensuel",
@@ -168,8 +172,8 @@
   "other": "{n} jours n’ont pas de total à comparer."
  },
  "{n} months": {
-  "one": "{n} mois",
   "many": "{n} mois",
+  "one": "{n} mois",
   "other": "{n} mois"
  },
  "{n} totals differ. Save the sums as they are here, and keep my own totals beside them.": {
@@ -178,8 +182,8 @@
   "other": "{n} totaux diffèrent. Enregistrer les sommes telles qu’elles sont ici, et garder mes propres totaux à côté."
  },
  "{n} years": {
-  "one": "{n} an",
   "many": "{n} ans",
+  "one": "{n} an",
   "other": "{n} ans"
  },
  "{part} of the way, with the accounts that count. From your check of {day}.": "{part} du chemin, avec les comptes pris en compte. D’après votre relevé du {day}.",

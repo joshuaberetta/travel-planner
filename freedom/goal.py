@@ -194,6 +194,7 @@ class Standing:
     living_from: str  # typed, budget, spending or ""
     budget: Decimal | None
     spent: living.Spent
+    left_by_living: Decimal | None = None  # by the cost of living typed for the goal
     left_by_budget: Decimal | None = None
     left_last_month: Decimal | None = None
 
@@ -260,6 +261,8 @@ def standing(user, history=None, goal=None) -> Standing | None:
         spent=spent,
     )
     if goal.income is not None:
+        if goal.living is not None:
+            out.left_by_living = (goal.income - goal.living).quantize(CENT)
         out.left_by_budget = None if budget is None else (goal.income - budget).quantize(CENT)
         out.left_last_month = None if spent.last is None else goal.income - spent.last
     return out
@@ -316,6 +319,7 @@ def as_data(found: Standing) -> dict:
         "average_spent_a_month": text(found.spent.average),
         "average_over_months": found.spent.months if found.spent.average is not None else 0,
         "monthly_income": text(g.income),
+        "left_to_put_in_by_typed_cost_of_living": text(found.left_by_living),
         "left_to_put_in_by_budget": text(found.left_by_budget),
         "left_last_month_by_spending": text(found.left_last_month),
         "target_changes": [

@@ -11,7 +11,7 @@ export interface GoalData {
   amount: number; currency: string; have: number | null; from_label: string; age: number; monthly: number;
   target_label: string; target_date: string; ways: Way[]; share: number | null; pays: number | null;
   living: number | null; living_from: string; average_months: number; partly: boolean; income: number | null;
-  left_by_budget: number | null; left_last_month: number | null;
+  left_by_living: number | null; left_by_budget: number | null; left_last_month: number | null;
   targets: { label: string; amount: number }[]; line: Point[];
 }
 
@@ -76,10 +76,17 @@ export function Goal({ goal: g, url }: { goal: GoalData | null; url: string }) {
           {g.living_from === "spending" && g.partly && <p className="muted small">{t("Some costs had no exchange rate and are not in it.")}</p>}
         </>
       )}
-      {(g.left_by_budget !== null || g.left_last_month !== null) && (
+      {g.income !== null && g.left_by_living === null && g.left_by_budget === null && g.left_last_month === null && (
+        <>
+          <h3>{t("Left to put in")}</h3>
+          <p className="muted"><T text="Nothing to take off what you earn yet. <a>Add what your life costs</a>, or set a monthly budget." a={<a href={url} />} /></p>
+        </>
+      )}
+      {(g.left_by_living !== null || g.left_by_budget !== null || g.left_last_month !== null) && (
         <>
           <h3>{t("Left to put in")}</h3>
           <dl className="fw-split fw-left">
+            {g.left_by_living !== null && <div><dt>{t("Income less what your life costs")}</dt><dd><bdi>{money(g.left_by_living, g.currency)}</bdi></dd></div>}
             {g.left_by_budget !== null && <div><dt>{t("Income less your budget")}</dt><dd><bdi>{money(g.left_by_budget, g.currency)}</bdi></dd></div>}
             {g.left_last_month !== null && <div><dt>{t("Income less last month's spending")}</dt><dd><bdi>{money(g.left_last_month, g.currency)}</bdi></dd></div>}
           </dl>

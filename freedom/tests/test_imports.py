@@ -75,12 +75,23 @@ class LookTests(Money):
         self.save(found)
         november, december = checks.history(self.robin)
         self.assertEqual((november.total, december.total), (Decimal("11500.50"), Decimal("10400")))
-        self.assertEqual((december.new_money, december.market), (Decimal(500), Decimal("-1600.50")))
+        # Old savings is in November alone, so the market isn't told apart from it.
+        self.assertEqual((december.new_money, december.market), (Decimal(500), None))
+        self.assertEqual(december.only_one, ["Old savings"])
         self.assertEqual(november.check.given_total, Decimal("11500.50"))
         # The pension was given in the main currency: what it is in francs is worked out.
         row = CheckValue.objects.get(check_of__date=NOV, holding=self.pension)
         self.assertEqual((row.value, row.amount), (Decimal(1000), Decimal(900)))
         self.assertEqual(row.rate_source, "imported")
+
+    def test_an_early_month_without_an_account_says_nothing_of_the_market(self):
+        gap = (
+            "Date\tFunds\tPension\tPut in\n2026-11-28\t10,000\t\t\n2026-12-20\t10300\t1,000\t500\n"
+        )
+        self.save(self.look(gap))
+        december = checks.history(self.robin)[-1]
+        self.assertEqual(december.only_one, ["Pension"])
+        self.assertEqual((december.new_money, december.market), (Decimal("500.00"), None))
 
     def test_a_difference_over_one_stops_until_it_is_accepted(self):
         found = self.look(WIDE.replace("11,500.50", "11,501.50"))

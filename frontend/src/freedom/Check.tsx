@@ -10,7 +10,7 @@ interface Line {
 }
 interface Props {
   title: string; back: string; currency: string; today: string; date: string; new_money: string; note: string;
-  first: boolean; is_new: boolean; lines: Line[]; error: string; given_total: string; new_money_error: string;
+  first: boolean; is_new: boolean; same_day_url?: string; lines: Line[]; error: string; given_total: string; new_money_error: string;
 }
 
 export default function Check(p: Props) {
@@ -21,7 +21,7 @@ export default function Check(p: Props) {
       <h1>{p.title}</h1>
       {(p.error || wrong.length > 0) && (
         <div className="card error box" role="alert">
-          <p>{p.error || t("Some lines need a look. Nothing was saved.")}</p>
+          <p>{p.error || t("Some lines need a look. Nothing was saved.")}{p.same_day_url && <>{" "}<a href={p.same_day_url}>{t("Open that day's check")}</a></>}</p>
           {wrong.length > 0 && <ul>{wrong.map((l) => <li key={l.code}><a href={`#fw-a-${l.code}`}>{l.name}</a>: {l.error}</li>)}</ul>}
         </div>
       )}

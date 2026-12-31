@@ -286,7 +286,9 @@ TOOLS = [
             "The user's net worth: the accounts it is made of, the newest check with the worth of "
             "each account, and the totals of earlier ones, newest first. Amounts are in the "
             "user's main currency. change_not_put_in is the change less new_money: prices, "
-            f"interest and exchange rates. Give check for one check in full. {PRIVATE}"
+            "interest and exchange rates. It is empty, with change_not_put_in_reason, when the "
+            "two checks don't hold the same accounts. Give check for one check in full. "
+            f"{PRIVATE}"
         ),
         input_schema=_schema(
             {

@@ -1,3 +1,4 @@
+import json
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -168,3 +169,16 @@ class LivingTests(Base):
         self.assertEqual((found.left_by_budget, found.left_last_month), (D(1200), D(2000)))
         goal.save(self.robin, living="1500")
         self.assertEqual(where(), (D(1500), "typed"))
+        self.assertEqual(goal.standing(self.robin).left_by_living, D(1500))
+
+    def test_what_is_earned_less_the_cost_typed_with_no_budget_and_no_spending(self):
+        goal.save(self.robin, amount="20000", monthly="0", low="0", high="0", income="3000")
+        found = goal.standing(self.robin)
+        left = (found.left_by_living, found.left_by_budget, found.left_last_month)
+        self.assertEqual(left, (None, None, None))  # the page then says what is missing
+        goal.save(self.robin, living="1900.50")
+        self.assertEqual(goal.standing(self.robin).left_by_living, D("1099.50"))
+        shown = pages.props(self.client, "/worth/")["goal"]
+        self.assertEqual((shown["left_by_living"], shown["left_by_budget"]), (1099.5, None))
+        read = self.data(self.robin, "get_freedom_goal")
+        self.assertIn('"left_to_put_in_by_typed_cost_of_living": "1099.50"', json.dumps(read))

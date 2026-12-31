@@ -1,5 +1,5 @@
 /* Net worth: the newest total, how it got there, and the accounts behind it. */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { money } from "@/components/CostForm";
 import { CurrencySelect } from "@/components/CurrencySelect";
 import { Icon } from "@/components/Icon";
@@ -16,7 +16,7 @@ interface Holding {
 export interface State {
   url: string; date: string; label: string; total: number; free: number; note: string;
   kinds: Record<"invested" | "locked" | "cash" | "owed" | "debt", number>;
-  change: number | null; new_money: number | null; market: number | null;
+  change: number | null; new_money: number | null; market: number | null; only_one?: string[];
 }
 interface Props {
   checks: State[]; currency: string; check_url: string; not_shown: number;
@@ -28,6 +28,9 @@ interface Props {
 export default function Worth(p: Props) {
   const open = p.holdings.filter((h) => !h.closed), closed = p.holdings.filter((h) => h.closed);
   const [editing, setEditing] = useState(open.length ? "" : "new");
+  // Saved: the accounts are other than they were, so the form has done its work.
+  const held = JSON.stringify(p.holdings);
+  useEffect(() => setEditing(open.length ? "" : "new"), [held]); // eslint-disable-line react-hooks/exhaustive-deps
   const now = p.checks[p.checks.length - 1];
   return (
     <div className="narrow fw">
@@ -97,7 +100,9 @@ function Now({ now, currency }: { now: State; currency: string }) {
       {now.change !== null && (
         <p>
           <T text="{change} since the check before." change={signed(now.change, currency)} />{" "}
-          {now.new_money !== null && now.market !== null
+          {now.new_money !== null && now.only_one?.length
+            ? <T text="You put in {added}. Not in both checks: {accounts}. So what prices and rates did can't be told apart." added={signed(now.new_money, currency)} accounts={<bdi>{now.only_one.join(", ")}</bdi>} />
+            : now.new_money !== null && now.market !== null
             ? <T text="You put in {added}; prices and rates did the other {market}." added={signed(now.new_money, currency)} market={signed(now.market, currency)} />
             : <span className="muted">{t("Say what you put in to see what the market did.")}</span>}
         </p>
