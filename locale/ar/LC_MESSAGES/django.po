@@ -1076,6 +1076,10 @@ msgid "<strong>Vaccinations</strong>, if you add them: each vaccine, its dates a
 msgstr "<strong>التطعيمات</strong>، إن أضفتها: كل لقاح وتواريخه وجرعاته، وموعد الجرعة التالية، وما إذا كانت لديك الشهادة، وملاحظتك (بلا أرقام شهادات أو هويات أبدًا). هذه بيانات صحية. تُشفَّر القائمة قبل حفظها. لا يراها أي مستخدم آخر، ولا يقرؤها مساعدنا ولا وكيل البحث لدينا، ولا يراها مساعد تربطه إلا إذا فعّلت ذلك."
 
 #: templates/legal/privacy.html
+msgid "<strong>Visas</strong>, if you add them, for you and for your contacts: the country or area, the type, the passport country, dates, entries, days allowed and your note (never passport, visa or application numbers, or files). They are encrypted before they are stored. No other user sees them, and neither does the contact. Our own assistant and research agent do not read them: to look up entry rules, the research agent gets only the destination and passport countries of coming trips. An assistant you connect sees them only if you switch that on."
+msgstr "<strong>التأشيرات</strong>، إن أضفتها، لك ولجهات اتصالك: البلد أو المنطقة، والنوع، وبلد جواز السفر، والتواريخ، ومرات الدخول، والأيام المسموح بها، وملاحظتك (بلا أرقام جوازات أو تأشيرات أو طلبات، وبلا ملفات أبدًا). تُشفَّر قبل حفظها. لا يراها أي مستخدم آخر، ولا جهة الاتصال نفسها. لا يقرؤها مساعدنا ولا وكيل البحث لدينا: للبحث عن قواعد الدخول، يتلقى وكيل البحث بلدان الوجهة وجواز السفر للرحلات القادمة فقط. ولا يراها مساعد تربطه إلا إذا فعّلت ذلك."
+
+#: templates/legal/privacy.html
 msgid "<strong>Waiting list and newsletter</strong>, if you join: your email address and when you joined, used only to tell you when sign-up opens and to send a weekly newsletter about where to go. Every newsletter has a link that stops it. Ask us to remove it at any time."
 msgstr "<strong>قائمة الانتظار والنشرة البريدية</strong>، إذا انضممت إليهما: عنوان بريدك الإلكتروني ووقت انضمامك، ولا يُستخدمان إلا لإخبارك بفتح التسجيل ولإرسال نشرة أسبوعية عن الوجهات. تتضمن كل نشرة رابطًا لإيقافها. ويمكنك أن تطلب منا إزالة عنوانك في أي وقت."
 
