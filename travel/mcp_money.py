@@ -668,10 +668,13 @@ def _add_expense(user, arguments: dict, channel="mcp") -> dict:
             saved.external_ref = ref
             saved.save(update_fields=["external_ref"])
         left = budgets.touched(user, saved) if saved.actual is not None else []
+        # A new expense with no receipt: for the assistant, never a warning to show.
+        bare = existing is None and saved.actual is not None and not dry
         return {
             **_saved(saved, dry, matched),
             **({"filled_in": filled} if filled else {}),
             **({"budgets_left": left} if left else {}),
+            **({"receipts": "0; attach one if the user shared a photo or PDF"} if bare else {}),
         }
 
     return _run_write(arguments, run)
@@ -1284,6 +1287,10 @@ TOOLS = [
             "with booking_id instead of entering a booking's cost twice. "
             "Where a budget is set (save_budget), the answer's budgets_left says what "
             "is left in each budget the expense counts against. "
+            "When the user shares a photo or PDF of a receipt or a payment, also attach it "
+            "to the expense, without asking first (add_expense_receipt for a small picture, "
+            "get_receipt_upload_link for the original); if one receipt was split over "
+            "several expenses, attach it to the main one. "
             "A quick entry is enough (“600 for dinner”): what is not said is filled in "
             "and listed in filled_in: today's date, the currency where the user is "
             "staying that day (else their home currency) and a category from the words. "

@@ -1213,6 +1213,24 @@ class ExpenseReceipt(models.Model):
         return self.name
 
 
+class ReceiptUpload(models.Model):
+    """A link that takes one file as a receipt for one expense: made through
+    the connector, for an assistant or the person to send the original photo
+    to. It works once and for a short while, and only its hash is kept."""
+
+    expense = models.ForeignKey(Expense, on_delete=models.CASCADE, related_name="upload_links")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    token_hash = models.CharField(max_length=64, unique=True)
+    created = models.DateTimeField(auto_now_add=True)
+    expires = models.DateTimeField()
+    used = models.DateTimeField(null=True, blank=True)
+    # Files sent to it that were refused: a few, and it stops working.
+    refused = models.PositiveSmallIntegerField(default=0)
+
+    def __str__(self):
+        return f"upload link {self.pk}"
+
+
 class ExchangeRate(models.Model):
     """One day's reference rates, per euro (ECB, via Frankfurter), cached so
     each day is fetched once."""

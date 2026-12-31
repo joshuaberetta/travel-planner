@@ -300,6 +300,7 @@ NOT_EXPORTED = {
     "PlaceGuide": "a guide everyone reads; it only notes whose assistant sent it in",
     "PotLabel": "a shared pot's label; the ones on the person's costs are with those costs",
     "Proposal": "the site's own office records, which note who decided",
+    "ReceiptUpload": "one-time upload links: a hash and when it ran out; the receipt is exported",
     "TestSignIn": "sign-in links for the made-up test accounts",
     "TestSwitch": "a setting of the site, which notes who changed it",
     "TripProposal": "a suggestion to a whole group trip, which notes who answered it",

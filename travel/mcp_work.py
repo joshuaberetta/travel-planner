@@ -14,7 +14,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.db.models import Q
 
-from . import costs, group, loans, money, pots, receipts, services, work
+from . import costs, group, loans, money, pots, receipt_links, receipts, services, work
 from .mcp import DATE, DRY_RUN, INVALID_PARAMS, RpcError, Tool, _date, _int, _schema, _text
 from .mcp_money import BUDGET, _money, expense_dict
 from .models import Expense, ExpenseReceipt
@@ -76,6 +76,27 @@ def _add_receipt(user, arguments: dict, channel: str = "mcp") -> dict:
         "expense_id": expense.pk,
         "receipts": ExpenseReceipt.objects.filter(expense=expense).count(),
         "note": "Only the user sees it. A photo is kept as a JPEG without its location data.",
+    }
+
+
+def _upload_link(user, arguments: dict, channel: str = "mcp") -> dict:
+    expense = _own(user, _int(arguments, "expense_id", required=True))
+    token, row = _run(lambda: receipt_links.make(user, expense))
+    to = receipt_links.address()
+    return {
+        "expense_id": expense.pk,
+        "upload_to": to,
+        "token": token,
+        "command": f"curl -sS -F token={token} -F file=@/path/to/receipt.jpg {to}",
+        "page_for_the_user": f"{to}#{token}",
+        "expires_at": row.expires.isoformat(),
+        "note": (
+            "Works once, for this expense only. With a shell that reaches this address, send "
+            "the original file with the command (the answer is JSON: attached, or error with "
+            "the reason; a refused file can be sent again a few times). Otherwise give the "
+            "user page_for_the_user: there they pick or take the photo themselves. Show the "
+            "link or token to nobody else."
+        ),
     }
 
 
@@ -516,7 +537,12 @@ TOOLS = [
         title="Attach a receipt to an expense",
         description=(
             "Attach a photo or a PDF of a receipt to one of the user's own expenses "
-            "(not a pot cost). Send the file's bytes in base64. Only the user sees it."
+            "(not a pot cost). Whenever the user shares a photo or PDF of a receipt or a "
+            "payment, attach it to its expense without asking first; one receipt split over "
+            "several expenses goes on the main one. Leave a full card number, expiry date or "
+            "security code out of the picture where one shows. Send the file's bytes in "
+            "base64: that suits small pictures only. For the original photo, or any file too "
+            "long to write out, use get_receipt_upload_link. Only the user sees it."
         ),
         input_schema=_schema(
             {
@@ -533,6 +559,23 @@ TOOLS = [
         scope=BUDGET,
         read_only=False,
         run=_add_receipt,
+    ),
+    Tool(
+        name="get_receipt_upload_link",
+        title="Get a link to upload a receipt",
+        description=(
+            "A one-time link that takes the original file of a receipt (a PDF, or a JPEG, PNG "
+            "or WebP picture, up to 10 MB) for one of the user's own expenses, when it is too "
+            "large to send as base64 with add_expense_receipt. It works once and for 15 "
+            "minutes. The answer has the command to send the file with from a shell, and a "
+            "page for the user to pick or take the photo themselves when you can't reach the "
+            "address. Leave a full card number, expiry date or security code out of the "
+            "picture where one shows. Only the user sees the receipt."
+        ),
+        input_schema=_schema({"expense_id": EXPENSE_ID}, ("expense_id",)),
+        scope=BUDGET,
+        read_only=False,
+        run=_upload_link,
     ),
     Tool(
         name="get_expense_receipt",

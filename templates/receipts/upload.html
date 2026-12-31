@@ -1,0 +1,43 @@
+{% load i18n static %}{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as LANGUAGE_BIDI %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}"{% if LANGUAGE_BIDI %} dir="rtl"{% endif %}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>{% translate "Add a receipt" %}</title>
+<style>
+body { font: 17px/1.5 system-ui, sans-serif; max-width: 30rem; margin: 0 auto; padding: 1.2rem; color: #1c1a17; background: #faf7f0; }
+h1 { font-size: 1.4rem; margin: 0 0 .6rem; }
+.card { border: 1.5px solid #1c1a17; border-radius: 8px; padding: .8rem 1rem; margin: 0 0 1rem; background: #fffdf7; }
+.card b { display: block; overflow-wrap: anywhere; } .small { color: #5d574d; font-size: .9rem; }
+label { display: block; font-weight: 600; margin: 0 0 .4rem; } input[type=file] { width: 100%; box-sizing: border-box; font: inherit; }
+button { font: inherit; font-weight: 600; margin-top: 1rem; padding: .6rem 1.1rem; min-height: 44px; border: 1.5px solid #1c1a17; border-radius: 6px; background: #1c1a17; color: #fff; cursor: pointer; }
+button[disabled] { opacity: .5; cursor: default; }
+.msg { border: 1.5px solid #1c1a17; padding: .5rem .8rem; border-radius: 8px; background: #fff; font-weight: 600; }
+.msg.bad { border-color: #a3311f; color: #a3311f; }
+[hidden] { display: none; }
+</style>
+</head>
+<body>
+<h1>{% translate "Add a receipt" %}</h1>
+<noscript><p class="msg bad">{% translate "This page needs JavaScript to read the link." %}</p></noscript>
+<p id="wait" class="small">{% translate "One moment…" %}</p>
+<p id="result" class="msg" role="status" hidden></p>
+<form id="form" hidden>
+  <div class="card"><b id="name" dir="auto"></b><span id="facts" class="small"></span></div>
+  <label for="file">{% translate "A photo or a PDF of the receipt" %}</label>
+  <input id="file" name="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+  <p class="small">{% translate "Up to 10 MB. Only you will see it. A photo is kept without where it was taken." %}</p>
+  <button id="send" type="submit">{% translate "Attach it" %}</button>
+</form>
+<p id="texts" hidden
+   data-gone="{% translate "This link doesn't work any more. Ask for a new one." %}"
+   data-sending="{% translate "Sending…" %}"
+   data-done="{% translate "The receipt is attached. You can close this page." %}"
+   data-failed="{% translate "That didn't work. Check your connection and try again." %}"
+   data-about="{% url 'travel:receipt_upload_about' %}"
+   data-to="{% url 'travel:receipt_upload' %}"></p>
+<script src="{% static 'js/receipt-upload.js' %}"></script>
+</body>
+</html>
