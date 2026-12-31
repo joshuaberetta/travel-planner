@@ -1,7 +1,5 @@
 """Bookings (D2): flights, trains, lodging and the like. Owner-only."""
 
-from datetime import timedelta
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, Http404
@@ -57,11 +55,12 @@ def booking_list(request):
     kinds = booking_types.kinds(chosen) if chosen else ()
     if chosen:
         mine = [b for b in mine if b.kind in kinds]
-    # Over once it has ended; with no end given, a few hours after it began.
     now = timezone.now()
 
     def over(b):
-        return (b.ends_at or b.starts_at + timedelta(hours=4)) < now
+        return booking_types.is_over(b, now)
+
+    first = booking_types.starts_as(chosen) if chosen else ""
 
     upcoming = handovers.sort_bookings(b for b in mine if not over(b))
     past = sorted(
@@ -86,8 +85,8 @@ def booking_list(request):
             ]
             if len(types) > 1 or chosen
             else [],
-            # Where a type is one kind, a new booking starts as that.
-            "add_url": url("booking_create") + (f"?kind={kinds[0]}" if len(kinds) == 1 else ""),
+            # A new booking starts as the type being looked at.
+            "add_url": url("booking_create") + (f"?kind={first}" if first else ""),
         },
         title=_("Bookings"),
     )

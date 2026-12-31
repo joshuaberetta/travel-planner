@@ -25,7 +25,9 @@ export default function Bookings({ upcoming, past, past_total, pager, type, type
         <>
           <h2>{t("Upcoming")}</h2>
           {upcoming.length ? <BookingRows list={upcoming} />
-            : <p className="empty"><T text="Nothing booked ahead. <a>Add a booking</a>." a={<a href={add_url} />} /></p>}
+            : <p className="empty">{type
+              ? <T text="Nothing of this type ahead. <a>Add a booking</a>." a={<a href={add_url} />} />
+              : <T text="Nothing booked ahead. <a>Add a booking</a>." a={<a href={add_url} />} />}</p>}
           {past.length > 0 && (
             <details className="past" id="past" open={Boolean(pager && pager.page > 1) || undefined}>
               <summary><h2><T text="Past ({count})" count={past_total} /></h2></summary>
