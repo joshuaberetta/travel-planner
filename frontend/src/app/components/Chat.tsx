@@ -85,6 +85,7 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
   /** How far the reader was from the end, and with which message on top. */
   const place = useRef<{ first?: number; left: number }>({ left: 0 });
   const box = useRef<HTMLTextAreaElement>(null);
+  const [inside, setInside] = useState(false);  // the box or one of its buttons has the focus
   /** Where to open: at the message asked for, else the first one not read. */
   const goal = useRef<number | null | undefined>(at ?? state.unread);
 
@@ -158,6 +159,15 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
     setPicked((old) => (old.some((o) => same(o, thing)) ? old.filter((o) => !same(o, thing)) : [...old, thing]));
   };
   const closed = !!state.blocked;
+  // One row at rest; the text on top and the buttons under it once there is something in it.
+  const open = inside || !!text || attached.length > 0;
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = "auto";
+    // As tall as what is typed, to two fifths of what the keyboard leaves, then it scrolls.
+    if (open) el.style.height = `${Math.min(el.scrollHeight, Math.round((window.visualViewport?.height ?? window.innerHeight) * 0.4))}px`;
+  }, [text, open]);
   const waiting = state.turns.filter((turn) => turn.status === "waiting").length;
 
   return (
@@ -169,7 +179,7 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
             <p>{t("Hello, I'm Vee. Ask me about your plans, or tell me what to add or change. Whatever I change shows under my answer with an Undo.")}</p>
             <ul>
               {[t("Add a week in Porto from 12 February."), t("Where am I in February, and who is nearby?"), user?.has_money ? t("What have I booked for my next trip?") : t("What do I still need to sort out before my next trip?")].map((example) => (
-                <li key={example}><button type="button" className="link" onClick={() => { setText(example); box.current?.focus(); }}>{example}</button></li>
+                <li key={example}><button type="button" className="chat-pill" onClick={() => { setText(example); box.current?.focus(); }}>{example}</button></li>
               ))}
             </ul>
           </div>
@@ -218,7 +228,7 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
             </div>
             {turn === last && turn.replies.length > 0 && !closed && (
               <p className="chat-replies">
-                {turn.replies.map((words) => <button key={words} type="button" className="button secondary" disabled={busy} onClick={() => { void send(words, []); }}>{words}</button>)}
+                {turn.replies.map((words) => <button key={words} type="button" className="chat-pill" disabled={busy} onClick={() => { void send(words, []); }}>{words}</button>)}
               </p>
             )}
             {turn.status !== "working" && (
@@ -236,23 +246,13 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
           <h2>{t("What would you like to add?")}</h2>
           <ul>
             {[t("Add a week in Porto from 12 February."), t("A concert in Lisbon on 3 May."), ...(user?.has_money ? [t("Dinner last night, 42 euros.")] : [])].map((example) => (
-              <li key={example}><button type="button" className="link" onClick={() => { setText(example); box.current?.focus(); }}>{example}</button></li>
+              <li key={example}><button type="button" className="chat-pill" onClick={() => { setText(example); box.current?.focus(); }}>{example}</button></li>
             ))}
           </ul>
         </div>
       )}
       <div className="chat-foot">
       <form className="chat-form" onSubmit={submit}>
-        {attached.length > 0 && (
-          <p className="chat-attached">
-            {attached.map((thing) => (
-              <span key={`${thing.kind}${thing.id}`} className="chip">
-                <Icon name="pin" />{thing.label}
-                <button type="button" aria-label={t("Remove {label}", { label: thing.label })} onClick={() => toggle(thing)}><Icon name="close" /></button>
-              </span>
-            ))}
-          </p>
-        )}
         {picking && choices && (
           <ul className="chat-pick" aria-label={t("Attach from your plans")}>
             {choices.length === 0 && <li className="muted">{t("Nothing to attach yet: add a stay or a trip first.")}</li>}
@@ -263,17 +263,32 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
             ))}
           </ul>
         )}
-        <div className="chat-row">
-          <button type="button" className="chat-attach" aria-expanded={picking} aria-label={t("Attach from your plans")} title={t("Attach from your plans")} disabled={closed} onClick={pick}><Icon name="plus" /></button>
+        {/* A press on a button here leaves the focus where it is: the box keeps its shape under the finger. */}
+        <div className={`chat-field${open ? " open" : ""}`}
+          onFocus={() => setInside(true)}
+          onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setInside(false); }}
+          onMouseDown={(e) => { if (e.target instanceof Element && e.target.closest("button")) e.preventDefault(); }}
+          onClick={(e) => { if (e.target === e.currentTarget) box.current?.focus(); }}>
+          {attached.length > 0 && (
+            <p className="chat-attached">
+              {attached.map((thing) => (
+                <span key={`${thing.kind}${thing.id}`} className="chip">
+                  <Icon name="pin" />{thing.label}
+                  <button type="button" aria-label={t("Remove {label}", { label: thing.label })} onClick={() => toggle(thing)}><Icon name="close" /></button>
+                </span>
+              ))}
+            </p>
+          )}
           <label className="sr-only" htmlFor={compact ? "dock-text" : "chat-text"}>{t("Your question")}</label>
-          <textarea id={compact ? "dock-text" : "chat-text"} ref={box} rows={compact ? 1 : 2} maxLength={2000} value={text} disabled={closed} placeholder={t("Ask about your plans…")}
+          <textarea id={compact ? "dock-text" : "chat-text"} ref={box} rows={1} maxLength={2000} value={text} disabled={closed} placeholder={t("Ask about your plans…")}
             onChange={(e) => { speech.stop(); setText(e.target.value); }}
             onKeyDown={(e) => { if (e.key === "Escape" && speaking) { e.stopPropagation(); speech.cancel(); return; } if (e.key === "Enter" && !e.shiftKey) void submit(e); }} />
+          <button type="button" className="chat-tool chat-attach" aria-expanded={picking} aria-label={t("Attach from your plans")} title={t("Attach from your plans")} disabled={closed} onClick={pick}><Icon name="plus" /></button>
           {user?.voice && canSpeak() && (
-            <button type="button" className={`chat-attach chat-mic${speaking ? " on" : ""}`} disabled={closed} aria-pressed={speaking} onClick={speak}
+            <button type="button" className={`chat-tool chat-mic${speaking ? " on" : ""}`} disabled={closed} aria-pressed={speaking} onClick={speak}
               aria-label={speaking ? t("Stop listening") : t("Speak your message")} title={speaking ? t("Stop listening") : t("Speak your message")}><Icon name="mic" /></button>
           )}
-          <button type="submit" className="button" disabled={closed || busy || waiting > 2 || !text.trim()}>{t("Send")}</button>
+          <button type="submit" className="chat-tool chat-send" aria-label={t("Send")} title={t("Send")} disabled={closed || busy || waiting > 2 || !text.trim()}><Icon name="up" /></button>
         </div>
       </form>
       <div className="chat-voice small" role="status">

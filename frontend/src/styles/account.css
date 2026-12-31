@@ -30,11 +30,15 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .chat-cards span { min-width: 0; display: grid; }
 .chat-cards strong { overflow-wrap: anywhere; font-weight: 600; }
 .chat-cards small { color: var(--muted); }
-.chat-replies { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; }
-.chat-replies .button { padding: 0.4rem 0.8rem; font-size: 0.92rem; text-align: start; white-space: normal; }
+.chat-replies { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; margin: 0; }
+/* What can be said next, on the side of the one who says it. */
+.chat-pill { max-width: 85%; min-height: 2.75rem; padding: 0.45rem 0.95rem; border: 1.5px solid var(--ink); border-radius: 1.4rem; background: none; color: var(--text); font: inherit; font-size: 0.92rem; line-height: 1.35; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.chat-pill:hover:not(:disabled) { background: var(--raised); }
+.chat-empty li, .chat-add li { max-width: 85%; }
+.chat-empty .chat-pill, .chat-add .chat-pill { max-width: 100%; }
+.chat-pill:disabled { opacity: 0.55; cursor: default; }
 .chat-add h2 { margin: 0 0 0.35rem; font-size: 1.15rem; }
-.chat-add ul { margin: 0 0 0.5rem; padding: 0; list-style: none; display: grid; gap: 0.3rem; }
-.chat-add .link { text-align: start; }
+.chat-add ul { margin: 0 0 0.5rem; padding: 0; list-style: none; display: grid; justify-items: end; gap: 0.4rem; }
 .chat-hand { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.5rem 0 0; }
 .chat-day { justify-self: center; margin: 0; color: var(--muted); font-size: 0.8rem; }
 .chat-older { justify-self: center; font-size: 0.85rem; }
@@ -56,23 +60,37 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .chat-changes { list-style: none; margin: 0.6rem 0 0; padding: 0.5rem 0 0; border-top: 1px dashed var(--line); display: grid; gap: 0.3rem; font-size: 0.92em; }
 .chat-changes li { display: flex; gap: 0.75rem; justify-content: space-between; align-items: baseline; }
 .chat-changes li.undone span:first-child { text-decoration: line-through; opacity: 0.7; }
-.chat-empty ul { margin: 0.5rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
-.chat-empty .link { text-align: start; }
+.chat-empty ul { margin: 0.6rem 0 0; padding: 0; list-style: none; display: grid; justify-items: end; gap: 0.4rem; }
 .chat-box .chip { display: inline-flex; align-items: center; gap: 0.3rem; max-width: 100%; padding: 0.15rem 0.5rem; border: 1px solid currentColor; border-radius: 999px; font-size: 0.82rem; line-height: 1.5; }
 .chat-box .chip svg { width: 0.85rem; height: 0.85rem; flex: none; }
 .chat-box .chip button { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; display: inline-flex; }
 .chat-with { margin-top: 0.4rem !important; display: flex; flex-wrap: wrap; gap: 0.3rem; opacity: 0.85; }
-.chat-attached { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.4rem; }
+.chat-attached { grid-area: chips; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0.35rem 0.5rem 0; }
 .chat-pick { list-style: none; margin: 0 0 0.5rem; padding: 0.5rem 0.75rem; max-height: 11rem; overflow-y: auto; border: 1.5px solid var(--line); border-radius: 8px; background: var(--raised); display: grid; gap: 0.3rem; font-size: 0.92rem; }
-.chat-row { display: flex; gap: 0.5rem; align-items: flex-end; }
+/* One box: the text, and the buttons inside it with no edge of their own. */
+.chat-field { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "chips chips chips chips" "plus text mic send"; align-items: center; column-gap: 0.1rem; padding: 0.2rem; border: 1.5px solid var(--field); border-radius: 1.6rem; background: var(--raised); cursor: text; }
+.chat-field.open { grid-template-areas: "chips chips chips chips" "text text text text" "plus . mic send"; border-radius: 1.25rem; }
+.chat-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.chat-field textarea { grid-area: text; display: block; width: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0.55rem 0.35rem; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; resize: none; overflow-y: auto; font: inherit; line-height: 1.4; color: var(--text); }
+.chat-field textarea:focus-visible { outline: none; border: 0; box-shadow: none; }
+.chat-field.open textarea { padding: 0.6rem 0.75rem 0.3rem; }
+@media (max-width: 899px) { .chat-field textarea { font-size: 16px; } }  /* no zoom on focus on iPhone */
+.chat-tool { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; }
+.chat-tool:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.chat-tool:disabled { cursor: default; opacity: 0.45; }
+.chat-tool svg { width: 1.25rem; height: 1.25rem; }
+.chat-attach { grid-area: plus; }
+.chat-mic { grid-area: mic; }
+.chat-mic.on { background: var(--accent); color: var(--card); }
+/* Over the look every form gives its own button. */
+.chat-field .chat-send, main form .chat-field button.chat-send[type=submit]:not(.link):not(.button) { grid-area: send; position: relative; z-index: 0; width: 2.75rem; height: 2.75rem; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--card); }
+.chat-send::before { content: ""; position: absolute; inset: 0.175rem; z-index: -1; border-radius: 50%; background: var(--ink); }
+.chat-send:hover:not(:disabled)::before { background: var(--accent); }
+.chat-field .chat-send:disabled, main form .chat-field button.chat-send[type=submit]:disabled { color: var(--muted); opacity: 1; }
+.chat-send:disabled::before { background: var(--line); }
 .chat-voice:empty { display: none; }
 .chat-voice { margin-top: 0.4rem; }
 .chat-form ~ .chat-note { margin-top: 0.6rem; }
-.chat-row textarea { flex: 1; min-width: 0; min-height: 2.6rem; resize: vertical; font: inherit; color: var(--text); background: var(--raised); border: 1.5px solid var(--field); border-radius: 8px; padding: 0.6rem 0.75rem; }
-.chat-attach { flex: none; width: 2.6rem; height: 2.6rem; display: grid; place-items: center; border: 1.5px solid var(--field); border-radius: 8px; background: var(--raised); color: var(--text); cursor: pointer; }
-.chat-attach svg { width: 1.1rem; height: 1.1rem; }
-.chat-mic svg { width: 1.2rem; height: 1.2rem; }
-.chat-mic.on { background: var(--accent); border-color: var(--accent); color: var(--card); }
 .chat-fine { margin-top: 0.5rem; }
 .chat-note { margin: 0 0 0.75rem; }
 
