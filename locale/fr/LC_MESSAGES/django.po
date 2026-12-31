@@ -6354,6 +6354,14 @@ msgstr "Uniquement pour les personnes qui ont choisi de vous montrer la ville o�
 msgid "Only if one exists. Skip it otherwise."
 msgstr "Seulement s’il y en a un. Sinon, ignorez-le."
 
+#: travel/held_visas.py
+msgid "Only if they may enter without a visa. Not checked for their passport."
+msgstr "Seulement si cette personne peut entrer sans visa. Non vérifié pour son passeport."
+
+#: travel/held_visas.py
+msgid "Only if you may enter without a visa. Not checked for your passport."
+msgstr "Seulement si vous pouvez entrer sans visa. Non vérifié pour votre passeport."
+
 #: travel/models_whatson.py
 msgid "Only if you run it: your name or your business's. It's shown on the event."
 msgstr "Seulement si vous l'organisez : votre nom ou celui de votre entreprise. Il est affiché sur l'événement."
@@ -7408,6 +7416,10 @@ msgstr "La recherche a commencé. Dans quelques minutes, les résultats seront a
 #: travel/views_bucket.py
 msgid "Research has started. It shows up here in a few minutes."
 msgstr "La recherche a commencé. Elle apparaîtra ici dans quelques minutes."
+
+#: travel/agent.py
+msgid "Research is off in your travel details."
+msgstr "La recherche est désactivée dans vos informations de voyage."
 
 #: travel/agent.py
 msgid "Research is paused for everyone until the 1st."
@@ -9321,6 +9333,14 @@ msgstr "Le rapport n’est pas sur le papier à en-tête de la clinique."
 msgid "The report isn't signed and stamped by the doctor."
 msgstr "Le rapport n’est pas signé et tamponné par le médecin."
 
+#: travel/agent.py
+msgid "The research agent is part of Plus."
+msgstr "L'agent de recherche fait partie de Plus."
+
+#: travel/agent.py
+msgid "The research agent isn't set up on this server."
+msgstr "L'agent de recherche n'est pas configuré sur ce serveur."
+
 #: travel/bucket_research.py
 msgid "The research didn't come back. Ask again later."
 msgstr "La recherche n’a pas abouti. Redemandez plus tard."
@@ -9584,6 +9604,10 @@ msgstr "Cette décision n’est plus à prendre."
 #: templates/404.html
 msgid "This page doesn't exist, or it isn't shared with you."
 msgstr "Cette page n’existe pas, ou n’est pas partagée avec vous."
+
+#: travel/held_visas.py
+msgid "This passport needs a visa, and none that is valid is on your list."
+msgstr "Ce passeport exige un visa, et aucun visa valide ne figure dans votre liste."
 
 #: travel/pots.py
 msgid "This pot already has a label with that name."

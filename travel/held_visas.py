@@ -272,6 +272,8 @@ def visa_for(visas, visit) -> Held | None:
 
 
 ENTERED, BY_VISA, BY_RULE = "entered", "visa", "rule"
+# The general rule for visitors is theirs only if they may enter without a visa.
+NOT_LOOKED_UP, NO_VISA = "not_looked_up", "no_visa"
 
 
 @dataclass
@@ -283,21 +285,34 @@ class Limit:
     last: date | None  # the last legal day; None: over before it begins
     allowed: int | None = None
     used: int | None = None
+    yours: bool = True  # the user's own visit, not a contact's
+
+    @property
+    def known(self) -> bool:
+        """Whether there is a limit at all: not where nobody knows that this
+        passport may go there without a visa."""
+        return self.basis not in (NOT_LOOKED_UP, NO_VISA)
 
     @property
     def spare(self) -> int | None:
         """Days between the end of the plan and the last legal day."""
-        return (self.last - self.visit.end).days if self.last else None
+        return (self.last - self.visit.end).days if self.last and self.known else None
 
     @property
     def over(self) -> bool:
-        return self.last is None or self.spare < 0
+        return self.known and (self.last is None or self.spare < 0)
 
     @property
     def says(self) -> str:
         values = {"used": self.used, "allowed": self.allowed}
         if self.basis == ENTERED:
             return _("As you entered it from the stamp or visa")
+        if self.basis == NOT_LOOKED_UP:
+            if self.yours:
+                return _("Only if you may enter without a visa. Not checked for your passport.")
+            return _("Only if they may enter without a visa. Not checked for their passport.")
+        if self.basis == NO_VISA:
+            return _("This passport needs a visa, and none that is valid is on your list.")
         if self.basis == BY_VISA:
             if self.allowed is None:
                 return _("The day the visa ends")
@@ -329,6 +344,22 @@ def rule_limit(user, visit, stays, visas, rule) -> Limit:
     return Limit(visit, BY_RULE, last_by_rule(present, rule, visit.start), rule.limit, used)
 
 
+def _without_visa(user, visit) -> str:
+    """Whether this traveller may go there with no visa: "" if a passport of
+    theirs may, else why the general rule can't be taken as theirs."""
+    from . import visa_rules  # it stands on this module
+
+    passports = visa.nationalities(user, visit.person)
+    if any(visa_rules.free_to_go(visit.country, p) for p in passports):
+        return ""
+    rules = visa_rules.held([visa_rules.pair(visit.country, p) for p in passports], user)
+    kinds = [row.rule["kind"] for row in rules.values()]
+    # A travel authorisation is not a visa: the visitor's count is theirs too.
+    if {visa_rules.FREE, visa_rules.ETA} & set(kinds):
+        return ""
+    return NO_VISA if len(kinds) == len(passports) else NOT_LOOKED_UP
+
+
 def _limit(user, visit, stays, visas, today, now) -> Limit | dict:
     pos = visa.position(user, visit, today, now, stays)
     if pos["status"] == visa.ENTERED:
@@ -342,9 +373,22 @@ def _limit(user, visit, stays, visas, today, now) -> Limit | dict:
         days = held.days if last < held.end else None
         limits.append(Limit(visit, BY_VISA, last, days, visit.days if days else None))
     if pos["status"] == visa.GENERAL and not (held and held.long_stay):
+        if not held and (why := _without_visa(user, visit)):
+            # Nothing says they may be there at all: no day, and none to spare.
+            return Limit(visit, why, None, yours=visit.person.user_id == user.pk)
         limits.append(rule_limit(user, visit, stays, visas, pos["rule"]))
     # Both hold: whichever ends first.
     return min(limits, key=lambda x: x.last or date.min) if limits else pos
+
+
+def limit_for(user, visit, now=None) -> Limit | None:
+    """The limit of one visit as the Visas page has it, for the stay's own page."""
+    if not (is_on() and readable()):
+        return None
+    stays = list(visa.stays_of(user, visit.person))
+    mine = [v for r in _rows(user) if (v := _held(r)).person.pk == visit.person.pk]
+    found = _limit(user, visit, stays, mine, None, now)
+    return found if isinstance(found, Limit) else None
 
 
 def days_left(user, today: date | None = None, now=None) -> list[Days]:
@@ -407,9 +451,12 @@ def days_data(user, row: Days) -> dict:
                 "from": x.visit.start.isoformat(),
                 "to": x.visit.end.isoformat(),
                 "basis": x.basis,
+                "limit_known": x.known,
+                "says": x.says,
                 "last_legal_day": x.last.isoformat() if x.last else None,
                 "days_allowed": x.allowed,
                 "days_used": x.used,
+                "days_to_spare": x.spare,
                 "over": x.over,
             }
             for x in row.limits

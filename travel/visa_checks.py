@@ -31,14 +31,15 @@ def _is_home(user, visit) -> bool:
 
 
 def coming(user, today: date | None = None) -> list:
-    """Every coming visit abroad of the user and their contacts, ideas aside."""
+    """Every visit abroad of the user and their contacts that is under way or
+    still to come, ideas aside."""
     today = today or timezone.localdate()
     last = today + timedelta(days=settings.AGENT_HORIZON_DAYS)
     return [
         visit
         for who in visa.travellers(user)
         for visit in visa.visits(who, visa.stays_of(user, who, since=today))
-        if visit.country and today <= visit.start <= last and not _is_home(user, visit)
+        if visit.country and visit.start <= last and not _is_home(user, visit)
     ]
 
 
@@ -288,7 +289,7 @@ def _of_one(user, who, visas, today: date) -> list[Trip]:
     stays = list(visa.stays_of(user, who))
     every = [v for v in visa.visits(who, stays) if v.country and not _is_home(user, v)]
     last = today + timedelta(days=settings.AGENT_HORIZON_DAYS)
-    if not any(today <= v.start <= last for v in every):
+    if not any(v.end >= today and v.start <= last for v in every):
         return []
     mine = [v for v in visas if v.person.pk == who.pk]
     passports = visa.nationalities(user, who)
@@ -303,7 +304,7 @@ def _of_one(user, who, visas, today: date) -> list[Trip]:
         on, without = trip.held, options and options[0].kind in (OWN, visa_rules.FREE)
         if on and on.start <= visit.start <= on.end and not (without and options[0].enough == YES):
             used[on.code] += 1
-        if today <= visit.start <= last:
+        if visit.end >= today and visit.start <= last:
             _answer(trip, options, visa.permit_for(user, visit), today)
             trip.lines = _more(user, trip)
             out.append(trip)
@@ -344,6 +345,7 @@ def as_data(user) -> list[dict]:
                 "where": held_visas.where(t.visit),
                 "from": t.visit.start.isoformat(),
                 "to": t.visit.end.isoformat(),
+                "under_way": t.visit.start < timezone.localdate(),
                 "tentative": t.tentative,
                 "status": t.status,
                 "says": str(t.says),
@@ -370,6 +372,7 @@ def row(user, t: Trip, today: date) -> dict:
         HAVE: _("Already have"),
         NOT_CHECKED: _("Not checked"),
     }
+    here = t.visit.start < today  # under way: the day to apply by is behind them
     return {
         "who": "" if t.visit.person.user_id == user.pk else t.visit.person.name,
         "where": held_visas.where(t.visit),
@@ -380,10 +383,11 @@ def row(user, t: Trip, today: date) -> dict:
         "says": str(t.says),
         "passport": _passport(t.option.passport) if t.option and t.status != HAVE else "",
         "lines": t.lines,
+        "under_way": here,
         "opens": short_date(t.opens) if t.opens and t.opens > today else "",
-        "by": short_date(t.by) if t.by else "",
+        "by": short_date(t.by) if t.by and not here else "",
         "late": bool(t.by and t.by < today),
-        "no_date": t.applies and not t.by,
+        "no_date": t.applies and not t.by and not here,
         "next": next_step(t),
         "sources": t.sources,
         "checked": short_date(t.checked) if t.checked else "",
@@ -456,6 +460,8 @@ def _apply_text(trip: Trip) -> dict:
 
 def _todo(user, trip: Trip, today: date) -> dict | None:
     visit, option = trip.visit, trip.option
+    if visit.start < today:
+        return None  # under way: nothing to apply for before going any more
     if trip.status != NEEDED or not (option or trip.held):
         return None  # nothing to do, or a day typed by hand, which has its own (visa._entered)
     ahead = (visit.start - today).days
@@ -507,7 +513,7 @@ def todos(user, today: date) -> tuple[list[dict], set[str]]:
         .values_list("key", "urgency")
     )
     out = [f | {"urgency": closed.get(f["key"], f["urgency"])} for f in out]
-    known = {key(t.visit) for t in every if t.status != NOT_CHECKED}
+    known = {key(t.visit) for t in every if t.status != NOT_CHECKED and t.visit.start >= today}
     return out, known | {key(limit.visit) for _key, limit in present}
 
 

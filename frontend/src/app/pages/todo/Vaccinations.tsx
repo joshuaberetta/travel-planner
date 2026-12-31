@@ -74,7 +74,7 @@ export default function Vaccinations({ locked, vaccines, trips, new: add, resear
             <p className="muted small">
               {research
                 ? <T text="Not looked up yet, so this says nothing about what they ask for: {countries}. <a>Research</a> does that." countries={waiting.join(", ")} a={<a href={research} />} />
-                : <T text="Not looked up yet, so this says nothing about what they ask for: {countries}. The WHO has <a>what each country requires</a>." countries={waiting.join(", ")} a={<a href={official} rel="noopener noreferrer" target="_blank" />} />}
+                : <T text="Not looked up yet, so this says nothing about what they ask for: {countries}. The WHO has <a>what each country requires</a>, in a list from 2022." countries={waiting.join(", ")} a={<a href={official} rel="noopener noreferrer" target="_blank" />} />}
             </p>
           )}
         </>

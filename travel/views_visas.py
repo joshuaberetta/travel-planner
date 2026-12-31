@@ -79,6 +79,7 @@ def _limit(x) -> dict:
         "last": short_date(x.last) if x.last else "",
         "says": x.says,
         "over": x.over,
+        "known": x.known,
         "left": x.spare,
     }
 
@@ -138,10 +139,21 @@ def _form_page(request, form, heading, code=""):
             "form": forms_json.describe(form),
             "back": url("visas"),
             "delete": url("visa_delete", code) if code else "",
+            # A new one: whose passport it is in follows whose visa it is.
+            "passports": {} if code else _passports(request.user),
         },
         title=heading,
         status=422 if form.is_bound else 200,
     )
+
+
+def _passports(user) -> dict[str, str]:
+    """{traveller: the country of their passport, where they have just one}."""
+    out = {}
+    for who in visa.travellers(user):
+        held = visa.nationalities(user, who)
+        out[str(who.pk)] = held[0] if len(held) == 1 else ""
+    return out
 
 
 @private

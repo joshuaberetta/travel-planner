@@ -1574,7 +1574,7 @@ msgstr "Ya no está."
 
 #: travel/visa_checks.py
 msgid "Already have"
-msgstr "Ya lo tienes"
+msgstr "Visado en regla"
 
 #: templates/account/signup_closed.html
 #, python-format
@@ -6354,6 +6354,14 @@ msgstr "Solo para quienes han decidido mostrarte la ciudad en la que están."
 msgid "Only if one exists. Skip it otherwise."
 msgstr "Solo si existe. Si no, omítelo."
 
+#: travel/held_visas.py
+msgid "Only if they may enter without a visa. Not checked for their passport."
+msgstr "Solo si puede entrar sin visado. No se ha comprobado para su pasaporte."
+
+#: travel/held_visas.py
+msgid "Only if you may enter without a visa. Not checked for your passport."
+msgstr "Solo si puedes entrar sin visado. No se ha comprobado para tu pasaporte."
+
 #: travel/models_whatson.py
 msgid "Only if you run it: your name or your business's. It's shown on the event."
 msgstr "Solo si lo organizas tú: tu nombre o el de tu negocio. Se muestra en el evento."
@@ -7408,6 +7416,10 @@ msgstr "La investigación ha empezado. En unos minutos, los resultados se añadi
 #: travel/views_bucket.py
 msgid "Research has started. It shows up here in a few minutes."
 msgstr "La búsqueda ha empezado. Aparecerá aquí en unos minutos."
+
+#: travel/agent.py
+msgid "Research is off in your travel details."
+msgstr "La investigación está desactivada en tus datos de viaje."
 
 #: travel/agent.py
 msgid "Research is paused for everyone until the 1st."
@@ -9321,6 +9333,14 @@ msgstr "El informe no está en papel con membrete de la clínica."
 msgid "The report isn't signed and stamped by the doctor."
 msgstr "El informe no lleva la firma y el sello del médico."
 
+#: travel/agent.py
+msgid "The research agent is part of Plus."
+msgstr "El agente de investigación forma parte de Plus."
+
+#: travel/agent.py
+msgid "The research agent isn't set up on this server."
+msgstr "El agente de investigación no está configurado en este servidor."
+
 #: travel/bucket_research.py
 msgid "The research didn't come back. Ask again later."
 msgstr "La investigación no llegó. Vuelve a pedirla más tarde."
@@ -9584,6 +9604,10 @@ msgstr "Esta ya no está por decidir."
 #: templates/404.html
 msgid "This page doesn't exist, or it isn't shared with you."
 msgstr "Esta página no existe o no está compartida contigo."
+
+#: travel/held_visas.py
+msgid "This passport needs a visa, and none that is valid is on your list."
+msgstr "Este pasaporte necesita visado, y no hay ninguno válido en tu lista."
 
 #: travel/pots.py
 msgid "This pot already has a label with that name."

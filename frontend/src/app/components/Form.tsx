@@ -37,7 +37,8 @@ export const MARKS_HINT = () => t("**bold**, - list and links work here.");
 /** One field: label, control, help and errors. `children` replaces the help text. */
 export function Field({ field, label, children }: { field: FieldData | undefined; label?: string; children?: ReactNode }) {
   const id = useId();
-  const [changed, setChanged] = useState(false);
+  // The answer the field was changed after. Another answer brings its own complaints.
+  const [changedAfter, setChangedAfter] = useState<FieldData | null>(null);
   if (!field) return null;
   if (field.type === "hidden") return <input type="hidden" name={field.html_name} defaultValue={String(field.value ?? "")} />;
   // The longer notes, shown with the marks in Markdown.tsx.
@@ -46,8 +47,8 @@ export function Field({ field, label, children }: { field: FieldData | undefined
   const text = label ?? field.label;
   const many = field.type === "checkboxes" || field.type === "radio";
   // The server's complaint is about what was sent: once the field is changed it no longer applies.
-  const errors = changed ? [] : field.errors;
-  const fix = errors.length ? () => setChanged(true) : undefined;
+  const errors = changedAfter === field ? [] : field.errors;
+  const fix = errors.length ? () => setChangedAfter(field) : undefined;
   const classes = `field${errors.length ? " has-error" : ""}${many || field.type === "checkbox" ? " checks" : ""}`;
   const notes = (
     <span id={describe}>

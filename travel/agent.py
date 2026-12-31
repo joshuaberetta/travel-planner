@@ -338,11 +338,11 @@ def upcoming(user, today: date | None = None) -> list:
 def blocked(user) -> str:
     """Why the agent can't research for this user now, or "" if it can."""
     if not configured():
-        return "The research agent isn't set up on this server."
+        return _("The research agent isn't set up on this server.")
     if not billing.has_feature(user, "agent"):
-        return "The research agent is part of Plus."
+        return _("The research agent is part of Plus.")
     if not user.profile.agent_research:
-        return "Research is off in your travel details."
+        return _("Research is off in your travel details.")
     return over_limit(user)
 
 

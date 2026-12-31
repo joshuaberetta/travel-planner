@@ -1,9 +1,9 @@
 /* Net worth: the newest total, how it got there, and the accounts behind it. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { money } from "@/components/CostForm";
 import { CurrencySelect } from "@/components/CurrencySelect";
 import { Icon } from "@/components/Icon";
-import { Form, PostButton } from "@/lib/router";
+import { Form, PostButton, useShared } from "@/lib/router";
 import { number, t, T, tn } from "../i18n";
 import { Chart } from "./Chart";
 import { Goal, type GoalData } from "./Goal";
@@ -28,9 +28,15 @@ interface Props {
 export default function Worth(p: Props) {
   const open = p.holdings.filter((h) => !h.closed), closed = p.holdings.filter((h) => h.closed);
   const [editing, setEditing] = useState(open.length ? "" : "new");
-  // Saved: the accounts are other than they were, so the form has done its work.
-  const held = JSON.stringify(p.holdings);
-  useEffect(() => setEditing(open.length ? "" : "new"), [held]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The form closes when its own save went through, and at nothing else: moving
+  // another account, or a save that was refused, leaves what was typed.
+  const sent = useRef(false), { messages } = useShared();
+  useEffect(() => {
+    if (!sent.current) return;
+    sent.current = false;
+    if (!messages.some((m) => m.level.includes("error"))) setEditing(p.holdings.some((h) => !h.closed) ? "" : "new");
+  }, [p.holdings]); // eslint-disable-line react-hooks/exhaustive-deps
+  const saving = () => { sent.current = true; };
   const now = p.checks[p.checks.length - 1];
   return (
     <div className="narrow fw">
@@ -48,11 +54,11 @@ export default function Worth(p: Props) {
       {open.length === 0 && <p className="muted">{t("Add the accounts you want to follow: a broker, a pension, a savings account, a loan. No account numbers are needed.")}</p>}
       <ul className="fw-list">
         {open.map((h, n) => editing === h.code
-          ? <li key={h.code}><Edit {...p} holding={h} done={() => setEditing("")} /></li>
+          ? <li key={h.code} onSubmit={saving}><Edit {...p} holding={h} done={() => setEditing("")} /></li>
           : <Row key={h.code} {...p} holding={h} first={n === 0} last={n === open.length - 1} edit={() => setEditing(h.code)} />)}
       </ul>
       {editing === "new"
-        ? <Edit {...p} done={() => setEditing("")} />
+        ? <div onSubmit={saving}><Edit {...p} done={() => setEditing("")} /></div>
         : <p><button type="button" className="button secondary" onClick={() => setEditing("new")}>{t("Add an account")}</button></p>}
       {closed.length > 0 && (
         <details>

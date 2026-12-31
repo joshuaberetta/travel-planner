@@ -22,6 +22,8 @@ interface Limit {
   person_id: number; name: string; you: boolean; where: string; status: string; reason: string; message: string;
   last_legal_day: string | null; basis?: string; note?: string; extended_from?: string | null; days_left?: number; days_past?: number;
   onward?: { booking_id: number; leaves: string } | null;
+  /** As the Visas page has it, the visas held counted in. */
+  by_visa?: { last: string; says: string; known: boolean; over: boolean; left: number | null };
 }
 interface Limits { rows: Limit[]; save: string; details: string; visas?: string; bases: { value: string; label: string }[] }
 interface Props {
@@ -50,10 +52,19 @@ function StayLimits({ limits }: { limits: Limits }) {
             <p>
               <strong>{row.you ? t("You") : row.name}</strong>{" "}
               <span className={`pill ${row.status === "not_checked" ? "kind" : ""}`}>
-                {row.status === "entered" ? t("Last legal day entered") : row.status === "not_checked" ? t("Not checked") : row.status === "general_rule" ? t("General rule only") : t("No limit looked for")}
+                {row.status === "entered" ? t("Last legal day entered") : row.status === "not_checked" || row.by_visa?.known === false ? t("Not checked") : row.status === "general_rule" ? t("General rule only") : t("No limit looked for")}
               </span>
             </p>
-            <p>{row.message}</p>
+            {row.by_visa?.known === false ? <p>{row.by_visa.says}</p> : <p>{row.message}</p>}
+            {row.by_visa?.known && (
+              <p>
+                <span className={`pill ${row.by_visa.over ? "kind" : ""}`}>{row.by_visa.last ? t("Last legal day {day}", { day: row.by_visa.last }) : t("No days left when it begins")}</span>{" "}
+                <span className="muted small">
+                  {row.by_visa.says}
+                  {row.by_visa.left !== null && <> · {row.by_visa.left < 0 ? tn("your plan runs {n} day past it", "your plan runs {n} days past it", -row.by_visa.left) : tn("{n} day to spare after your plan", "{n} days to spare after your plan", row.by_visa.left)}</>}
+                </span>
+              </p>
+            )}
             {row.status === "entered" && (
               <p className="small muted">
                 {(row.days_left ?? 0) >= 0 ? tn("{n} day left", "{n} days left", row.days_left ?? 0) : t("Past the last legal day")}

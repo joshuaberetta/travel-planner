@@ -363,10 +363,10 @@ class RollingWindowTests(Base):
         profile.save()
         stay = self.stay(self.paris, start=10, days=120)
         self.sync()
-        self.assertEqual(self.found("rules:schengen-90-180").urgency, URGENT)
+        self.assertEqual(self.found(f"rules:schengen-90-180:{stay.pk}").urgency, URGENT)
         visa.save_permit(self.ana, stay, self.ana.person, day(200), StayPermit.Basis.VISA)
         self.sync()
-        self.assertIsNone(self.found("rules:schengen-90-180"))
+        self.assertIsNone(self.found(f"rules:schengen-90-180:{stay.pk}"))
         self.assertEqual(visa.for_stay(self.ana, stay)[0]["status"], visa.ENTERED)
 
     def test_a_contact_with_no_nationality_is_not_checked(self):

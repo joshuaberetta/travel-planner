@@ -98,11 +98,32 @@ class RulesTests(Base):
         self.stay(self.paris, 10, 59)  # 60 days
         berlin = self.stay(self.berlin, 80, 39)  # 40 days, within 180
         agent_rules.sync(self.jody)
-        f = Finding.objects.get(user=self.jody, key="rules:schengen-90-180")
+        f = Finding.objects.get(user=self.jody, key=f"rules:schengen-90-180:{berlin.pk}")
         self.assertEqual(f.urgency, Finding.Urgency.URGENT)
         self.assertEqual(f.stay, berlin)
         self.assertIn("100 days", f.detail)
         self.assertTrue(f.sources[0]["url"].startswith("https://eur-lex"))
+
+    def test_a_second_trip_over_the_limit_has_a_warning_of_its_own(self):
+        first = self.stay(self.paris, 10, 99)  # 100 days: over from the 91st
+        second = self.stay(self.berlin, 150, 99)  # back after 40 days away, and over again
+        agent_rules.sync(self.jody)
+        over = Finding.objects.filter(user=self.jody, key__startswith="rules:schengen-90-180")
+        self.assertEqual({f.stay for f in over}, {first, second})
+        self.assertEqual({f.urgency for f in over}, {Finding.Urgency.URGENT})
+        self.assertEqual(len({f.title for f in over}), 2)  # each from its own day
+        # Dismissing the first says nothing about the second, also once the
+        # first is put right.
+        one = over.get(stay=first)
+        one.state = Finding.State.DISMISSED
+        one.save()
+        first.end_date = first.start_date + timedelta(days=20)
+        first.save()
+        agent_rules.sync(self.jody)
+        left = Finding.objects.filter(
+            user=self.jody, key__startswith="rules:schengen-90-180", state=Finding.State.OPEN
+        )
+        self.assertEqual([f.stay for f in left], [second])
 
     def test_close_to_the_limit_and_free_movement(self):
         self.stay(self.paris, 10, 81)  # 82 days
@@ -175,6 +196,20 @@ class ResearchTests(Base):
         p.agent_research = True
         p.interests = "yoga"
         p.save()
+
+    def test_why_it_cannot_run_is_said_in_their_language(self):
+        from django.utils import translation
+
+        p = self.jody.profile
+        p.agent_research = False
+        p.save()
+        on = mock.patch.object(agent, "configured", return_value=True)
+        paid = mock.patch.object(agent.billing, "has_feature", return_value=True)
+        with on, paid:
+            self.assertEqual(agent.blocked(self.jody), "Research is off in your travel details.")
+            with translation.override("es"):
+                said = agent.blocked(self.jody)
+        self.assertEqual(said, "La investigación está desactivada en tus datos de viaje.")
 
     def run_with(self, *responses):
         client = fake_client(*responses)

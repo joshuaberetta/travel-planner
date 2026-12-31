@@ -133,7 +133,7 @@
  "Work it out again": "Calcular de nuevo",
  "Worth in {currency}, if you want to type it": "Valor en {currency}, si quieres escribirlo",
  "You can take them all out again in one go.": "Puedes quitarlos todos de una vez.",
- "You put in {added}. Not in both checks: {accounts}. So what prices and rates did can't be told apart.": "Aportaste {added}. No está en los dos registros: {accounts}. Por eso no se puede separar lo que hicieron los precios y los tipos.",
+ "You put in {added}. Not in both checks: {accounts}. So what prices and rates did can't be told apart.": "Aportaste {added}. No está en los dos registros: {accounts}. Por eso no se puede separar lo que hicieron los precios y los tipos de cambio.",
  "You put in {added}; prices and rates did the other {market}.": "Aportaste {added}; los precios y los tipos de cambio hicieron el resto: {market}.",
  "Your figures can't be opened.": "Tus cifras no se pueden abrir.",
  "Your life costs {living} a month, from {source}.": "Tu vida cuesta {living} al mes, según {source}.",
