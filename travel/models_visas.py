@@ -39,6 +39,9 @@ class VisaRules(models.Model):
     rule = models.JSONField(default=dict)  # see travel/visa_rules.py
     sources = models.JSONField(default=list)
     checked_at = models.DateTimeField()
+    # When research last tried to look it up, whether or not it found anything.
+    # With nothing kept beside it, a try that found no official source.
+    tried_at = models.DateTimeField(null=True, blank=True)
     # Looked up because a made-up test account asked: only they ever see it.
     for_test = models.BooleanField(default=False, editable=False)
 

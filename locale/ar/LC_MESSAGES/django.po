@@ -940,6 +940,11 @@ msgstr "%(what)s: هذا المبلغ ليس رقمًا."
 msgid "%(where)s: %(says)s"
 msgstr "%(where)s: %(says)s"
 
+#: travel/visa_checks.py
+#, python-format
+msgid "%(where)s: check whether a travel authorisation applies"
+msgstr "%(where)s: تحقق مما إذا كان يُشترط تصريح سفر"
+
 #: travel/claims.py
 #, python-format
 msgid "%(who)s%(what)s missing."
@@ -1347,6 +1352,10 @@ msgstr "وقت مثل 12:00."
 #: travel/models.py
 msgid "A travel agency or trip organiser"
 msgstr "وكالة سفر أو منظّم رحلات"
+
+#: travel/visa_checks.py
+msgid "A travel authorisation may apply, and its status wasn't confirmed."
+msgstr "قد يُشترط تصريح سفر، ولم يُتأكد من وضعه."
 
 #: travel/visa_checks.py
 msgid "A travel document needs a look"
@@ -2564,6 +2573,10 @@ msgstr "التغييرات"
 msgid "Charged in"
 msgstr "خُصم بعملة"
 
+#: travel/visa_checks.py
+msgid "Check before you go"
+msgstr "تحقق قبل السفر"
+
 #: travel/handovers.py
 msgid "Check in"
 msgstr "تسجيل الوصول"
@@ -2571,6 +2584,14 @@ msgstr "تسجيل الوصول"
 #: travel/handovers.py
 msgid "Check out"
 msgstr "تسجيل المغادرة"
+
+#: travel/visa_checks.py
+msgid "Check the government's own site."
+msgstr "راجع موقع الحكومة نفسه."
+
+#: travel/visa_checks.py
+msgid "Check the official site before you go."
+msgstr "راجع الموقع الرسمي قبل السفر."
 
 #: travel/vaccines.py
 msgid "Check this date: it can't be in the future."
@@ -5342,6 +5363,11 @@ msgstr "أطول رحلة طيران، بالساعات"
 #: travel/visa_checks.py
 msgid "Look up on the official site how long it allows."
 msgstr "تحقق في الموقع الرسمي من المدة المسموح بها."
+
+#: travel/visa_checks.py
+#, python-format
+msgid "Looked up on %(day)s, no official source found"
+msgstr "بُحث عنها في %(day)s ولم يُعثر على مصدر رسمي"
 
 #: travel/decide.py
 msgid "Low cost"

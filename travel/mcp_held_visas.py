@@ -113,7 +113,9 @@ TOOLS = [
         description=(
             "For each visit abroad of the user and their contacts that is under way (under_way) "
             "or coming: whether a visa is "
-            "not_needed, needed, already held (have) or not_checked, on which passport, what kind "
+            "not_needed, needed, already held (have), check (nothing found that is needed, but "
+            "something such as a new travel authorisation is left open: never say it is fine) or "
+            "not_checked, on which passport, what kind "
             "it is, when to apply and by when, how long the passport must be valid, what is wrong "
             "with a visa that doesn't cover it, and the official sources with the day they were "
             "read. " + PRIVATE

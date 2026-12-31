@@ -13,8 +13,8 @@ Asked for by country alone, and kept for everyone going there. A rule is:
 Whether it applies to someone, and whether they have it, is worked out here in
 the app (travel/vaccine_checks.py), never by the model."""
 
-import copy
 from datetime import timedelta
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.utils import timezone
@@ -34,47 +34,68 @@ def wanted(stays, user) -> list[str] | None:
     from .models_vaccines import VaccineRules
 
     since = timezone.now() - timedelta(days=settings.AGENT_VACCINES_DAYS)
-    fresh = set(
-        wall.content(VaccineRules, user)
-        .filter(checked_at__gte=since)
-        .values_list("country", flat=True)
-    )
+    # Rules stand for a while, a try that found nothing for a few days.
+    lately = findings.tried_lately()
+    fresh = {
+        r.country
+        for r in wall.content(VaccineRules, user)
+        if (_found(r) and r.checked_at >= since) or (r.tried_at and r.tried_at >= lately)
+    }
     found = dict.fromkeys(s.place.country for s in stays if s.place.country not in fresh)
     return list(found)[: settings.AGENT_VACCINES_PER_RUN]
 
 
+def _found(row) -> bool:
+    """Whether a source on health was read: it may well ask for nothing. One
+    that stands on a trade site is looked up again."""
+    every = [*row.sources, *(s for r in row.rules for s in r.get("sources", []))]
+    return bool(every) and every == _on_health(every)
+
+
+# Governments' sites for exporters: official, and not about health.
+TRADE = ("trade.gov", "export.gov", "great.gov.uk", "tradecommissioner.gc.ca")
+
+
+def _on_health(sources: list[dict]) -> list[dict]:
+    def host(source):
+        return (urlsplit(source.get("url", "")).hostname or "").lower()
+
+    return [s for s in sources if not any(host(s) == t or host(s).endswith("." + t) for t in TRADE)]
+
+
+# In the run that writes the to-do list: these are not its to write.
+NOT_FINDINGS = (
+    "Vaccinations: don't record any as findings, and leave out to-do items about them. The "
+    "app writes those itself."
+)
+
+
 def ask(wanted: list[str]) -> list[str]:
-    """What the agent is told, in the lines of its prompt."""
-    lines = [
-        "Vaccinations: don't record any as findings, and leave out to-do items about them. The "
-        "app writes those itself, from `vaccines`."
-    ]
-    if not wanted:
-        return [*lines, "Vaccination rules to look up: none (vaccines: [])."]
+    """What the agent is told when it looks these up, in the lines of its prompt."""
     return [
-        *lines,
-        f"Vaccination rules to look up, one entry each: {', '.join(wanted)}.",
-        "For each, from official sources only (the WHO's country list, the country's own health "
-        "ministry or embassy, a government's travel health pages): the vaccines REQUIRED by law "
-        "to enter, and those only RECOMMENDED for travellers. Never put a recommendation under "
-        "required. They are for any traveller, not this one.",
+        f"Vaccination rules to look up, one entry in `vaccines` each: {', '.join(wanted)}.",
+        "For each, from official sources only: the vaccines REQUIRED by law to enter, and those "
+        "only RECOMMENDED for travellers. Never put a recommendation under required. They are "
+        "for any traveller, not this one.",
+        "- Sources, in this order of preference: the WHO; the country's own health ministry or "
+        "embassy; a government's travel health service for its own citizens. Never a trade, "
+        "business, airline, insurer or travel agency site, even a government's.",
         "- applies: everyone; arriving_from, when it depends on where someone comes from, with "
         "every such country in from_countries as two-letter codes (leave it empty if the source "
-        "names none); or some, with who in a few words.",
+        "names none); or some, with who in a few words, in English.",
         "- recent_days: how many days back a stay there still counts. transit_hours: how long "
         "a change of planes there counts from. days_before: how long before arrival it must be "
         "given to count. course_days: how long the whole course takes if it needs several doses. "
         "0 for what the source doesn't say.",
         "- An entry with no rules says that you read an official source and it asks for nothing. "
-        "If you found no official source for a country, leave the country out.",
+        "Search for each country in turn. If you found no official source for one, leave the "
+        "country out.",
     ]
 
 
-def with_rules(tool: dict) -> dict:
-    """The agent's recording tool, with a place for these."""
-    tool = copy.deepcopy(tool)
-    schema = tool["input_schema"]
-    sources = schema["properties"]["findings"]["items"]["properties"]["sources"]
+def entry_schema() -> dict:
+    """One entry of `vaccines` in the recording tool."""
+    sources = findings.SOURCES_SCHEMA
     rule = {
         "vaccine": {"type": "string", "enum": [*KEYS, vaccines.OTHER]},
         "name": {"type": "string"},
@@ -88,23 +109,13 @@ def with_rules(tool: dict) -> dict:
         "course_days": {"type": "integer"},
         "sources": sources,
     }
-    entry = {
-        "country": {"type": "string"},
-        "rules": {"type": "array", "items": _whole(rule)},
-        "sources": sources,
-    }
-    schema["properties"]["vaccines"] = {"type": "array", "items": _whole(entry)}
-    schema["required"] = [*schema["required"], "vaccines"]
-    return tool
-
-
-def _whole(properties: dict) -> dict:
-    return {
-        "type": "object",
-        "properties": properties,
-        "required": list(properties),
-        "additionalProperties": False,
-    }
+    return findings.whole_schema(
+        {
+            "country": {"type": "string"},
+            "rules": {"type": "array", "items": findings.whole_schema(rule)},
+            "sources": sources,
+        }
+    )
 
 
 def _number(raw, most: int) -> int:
@@ -116,7 +127,7 @@ def _clean(raw) -> dict | None:
     if not isinstance(raw, dict):
         return None
     vaccine, name = raw.get("vaccine"), findings.whole(raw.get("name"), 80)
-    sources = findings.clean_sources(raw.get("sources"), 3)
+    sources = _on_health(findings.clean_sources(raw.get("sources"), 3))
     applies = raw.get("applies")
     if (
         vaccine not in {*KEYS, vaccines.OTHER}
@@ -144,9 +155,10 @@ def _clean(raw) -> dict | None:
     }
 
 
-def save(item: dict, for_test: bool = False):
-    """Keep what was found on one country. Nothing is kept when a requirement
-    can't be, since what is left would read as if there were none."""
+def keep(item: dict, for_test: bool = False) -> tuple[object, str]:
+    """Keep what was found on one country: (the row, "") or (None, why not).
+    Nothing is kept when a requirement can't be, since what is left would read
+    as if there were none."""
     from .models_vaccines import VaccineRules
 
     country = str(item.get("country", "")).strip().upper()
@@ -156,21 +168,57 @@ def save(item: dict, for_test: bool = False):
         if cleaned := _clean(one):
             rules.append(cleaned)
         elif not isinstance(one, dict) or one.get("level") != RECOMMENDED:
-            return None
-    sources = findings.clean_sources(item.get("sources"))
-    if country not in countries.ALL or not (rules or sources):
-        return None
+            unfound = isinstance(one, dict) and one.get(findings.UNFOUND)
+            return None, "requirement_source_not_in_search" if unfound else "requirement_unusable"
+    sources = _on_health(findings.clean_sources(item.get("sources")))
+    if country not in countries.ALL:
+        return None, "unknown_country"
+    if not (rules or sources):
+        return None, "source_not_in_search" if item.get(findings.UNFOUND) else "no_source"
+    now = timezone.now()
     row, _new = VaccineRules.all_rows.update_or_create(
         country=country,
         for_test=for_test,
-        defaults={"rules": rules, "sources": sources, "checked_at": timezone.now()},
+        defaults={"rules": rules, "sources": sources, "checked_at": now, "tried_at": now},
     )
-    return row
+    return row, ""
 
 
-def held(codes, user) -> dict:
-    """{country: its rules}, for those that somebody looked up."""
+def save(item: dict, for_test: bool = False):
+    return keep(item, for_test)[0]
+
+
+def mark_tried(codes, for_test: bool = False) -> None:
+    """These were looked for and nothing came of it. What was known stays."""
+    from .models_vaccines import VaccineRules
+
+    now = timezone.now()
+    for country in codes:
+        row, new = VaccineRules.all_rows.get_or_create(
+            country=country,
+            for_test=for_test,
+            defaults={"rules": [], "sources": [], "checked_at": now, "tried_at": now},
+        )
+        if not new:
+            VaccineRules.all_rows.filter(pk=row.pk).update(tried_at=now)
+
+
+def _rows(codes, user) -> dict:
     from .models_vaccines import VaccineRules
 
     rows = wall.content(VaccineRules, user).filter(country__in=set(codes))
     return {row.country: row for row in rows.order_by("for_test")}  # a test account's own wins
+
+
+def held(codes, user) -> dict:
+    """{country: its rules}, for those that somebody looked up and found."""
+    return {c: row for c, row in _rows(codes, user).items() if _found(row)}
+
+
+def tried(codes, user) -> dict:
+    """{country: the day}, for those looked for with nothing found."""
+    return {
+        c: timezone.localdate(row.tried_at)
+        for c, row in _rows(codes, user).items()
+        if not _found(row) and row.tried_at
+    }

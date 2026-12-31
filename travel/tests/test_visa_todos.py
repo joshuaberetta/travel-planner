@@ -10,7 +10,7 @@ from django.core import mail
 from django.test import Client, override_settings
 from django.urls import reverse
 
-from travel import agent, agent_rules, calendar, findings, mcp, notifications, visa
+from travel import agent, agent_rules, calendar, findings, mcp, notifications, visa, visa_checks
 from travel.models import Finding
 
 from . import pages
@@ -83,6 +83,47 @@ class ApplyTests(Base):
         self.assertEqual(len(self.todo()), 1)
         saved = {"source": Finding.Source.CONNECTOR, "kind": "entry", "country": "TH"}
         findings.save(self.robin, "th", title="Visa", stay=stay, **saved)
+        self.assertEqual(self.todo(), [])
+
+    def test_a_note_about_entering_is_no_proof_that_the_visa_was_looked_up(self):
+        stay = self.stay("TH", "2027-02-20", "2027-03-01")
+        about = {"kind": "entry", "country": "TH", "stay": stay}
+        findings.save(
+            self.robin, "agent:th-form", source="agent", title="Fill in the arrival card", **about
+        )
+        asks = [f for f in self.todo() if "Check whether you need" in f.title]
+        self.assertEqual(len(asks), 1)  # no visa rule was found, so it still asks
+        # Nor does a connected app's item about something else.
+        saved, _new = findings.save(
+            self.robin, "th-card", source="connector", title="Arrival card", **about
+        )
+        self.assertEqual(len([f for f in self.todo() if "Check whether" in f.title]), 1)
+        # One about the visa itself does, and so does a rule for their passport.
+        saved.title = "E-visa for Thailand: apply online"
+        saved.save()
+        self.assertEqual([f for f in self.todo() if "Check whether" in f.title], [])
+        saved.delete()
+        self.rule("TH", "AU", "free", days=30)
+        self.assertEqual([f for f in self.todo() if "Check whether" in f.title], [])
+
+    def test_visa_free_with_something_left_open_is_to_check_and_not_fine(self):
+        self.stay("FR", "2027-02-01", "2027-02-10")
+        self.rule("schengen", "AU", "free", days=90, unsure=True, note="ETIAS may apply")
+        trip = self.only()
+        self.assertEqual((trip.status, str(trip.says)), ("check", "Visa-free for 90 days"))
+        row = visa_checks.row(self.robin, trip, TODAY)
+        self.assertEqual(row["status_label"], "Check before you go")
+        self.assertIn(
+            "A travel authorisation may apply, and its status wasn't confirmed.", row["lines"]
+        )
+        self.assertIn("ETIAS may apply.", row["lines"])
+        item = self.one()
+        self.assertIn("check whether a travel authorisation applies", item.title)
+        self.assertEqual(item.urgency, "soon")
+        self.assertIn("Check the official site before you go.", item.detail)
+        # With nothing open it is "Not needed", and there is nothing to do.
+        self.rule("schengen", "AU", "free", days=90)
+        self.assertEqual(self.only().status, "not_needed")
         self.assertEqual(self.todo(), [])
 
     def test_a_visa_free_stay_that_is_too_long(self):

@@ -101,11 +101,13 @@ TOOLS = [
         name="check_vaccinations",
         title="Vaccinations for coming trips",
         description=(
-            "For each coming trip abroad: the vaccines the country requires for entry and, apart "
-            "from those, the ones only recommended, with sources and the day they were checked; "
+            "For each trip abroad that is under way (under_way) or coming: the vaccines the "
+            "country requires for entry and, apart from those, the ones only recommended, with "
+            "sources and the day they were checked; "
             "whether a requirement applies on the user's route; and how the user's own record "
             "stands: covered, missing (a dose is still to come, or was given too late), "
-            "runs_out, or not_listed. " + PRIVATE
+            "runs_out, or not_listed. Where looked_up is false nothing is known: "
+            "nothing_found_on is the day research looked and found no official source. " + PRIVATE
         ),
         input_schema=_schema({}),
         scope=vaccines.SCOPE,

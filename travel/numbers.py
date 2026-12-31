@@ -11,6 +11,7 @@ import re
 
 _SEP = r"(?:,(?!\s)|[\s_:./\-\u2010-\u2015\u2212]){1,3}"
 _RUN = re.compile(rf"\d+(?:{_SEP}\d+)+")
+_BETWEEN = re.compile(r"\D+")
 _WORD = re.compile(r"[^\W_]+")
 _BREAK = " , "  # where a date stood: what is on its two sides doesn't join up
 # 2026-11-08 and 08/11/2026 or 08.11.26, where the day and the month can be ones.
@@ -32,12 +33,14 @@ def _is_day(found) -> bool:
     return (1 <= a <= 31 and 1 <= b <= 12) or (1 <= a <= 12 and 1 <= b <= 31)
 
 
-def _schedule(groups: list[str]) -> bool:
-    """Days or doses counted up, like 0 7 21 28: short, rising, and not all of
-    one width as the groups of a number read out are."""
+def _schedule(run: str, groups: list[str]) -> bool:
+    """Days or doses counted up, like 0 7 21 28: rising, none above a year,
+    one kind of separator throughout, and not all of one width as the groups
+    of a number read out are."""
     values = [int(g) for g in groups]
     return (
-        all(len(g) <= 3 for g in groups)
+        max(values) <= 365
+        and len(set(_BETWEEN.findall(run))) == 1
         and len({len(g) for g in groups}) > 1
         and all(a < b for a, b in zip(values, values[1:], strict=False))
     )
@@ -51,6 +54,6 @@ def has_number(text: str) -> bool:
         return True
     for run in _RUN.findall(text):
         groups = re.findall(r"\d+", run)
-        if sum(map(len, groups)) >= 6 and not _schedule(groups):
+        if sum(map(len, groups)) >= 6 and not _schedule(run, groups):
             return True
     return False

@@ -20,6 +20,7 @@ from .dates import format_dates, short_date
 from .models import Finding, Status
 
 NOT_NEEDED, NEEDED, HAVE, NOT_CHECKED = "not_needed", "needed", "have", "not_checked"
+CHECK = "check"  # nothing found that is needed, and something left open
 OWN = "own"  # their own country or free movement: easier than any rule
 ALLOWED = {"single": 1, "double": 2}
 MARGIN = 7  # days added to how long an application takes, where no last day is given
@@ -74,6 +75,7 @@ class Trip:
     held: held_visas.Held | None = None  # the visa that covers it, or fails to
     problem: str = ""  # what is wrong with that one
     waiting: list = field(default_factory=list)  # passports nobody has looked up
+    tried: date | None = None  # when those were looked for, and nothing was found
 
     @property
     def tentative(self) -> bool:
@@ -215,10 +217,19 @@ def _answer(trip: Trip, options, permit, today: date) -> None:
             trip.says = _("It runs past the last legal day you entered, %(day)s") % {"day": day}
     elif best and best.kind == OWN:
         trip.status, trip.says = NOT_NEEDED, _("Free to go and stay")
-    elif best and best.kind == visa_rules.FREE and best.enough == YES:
-        trip.status = NOT_NEEDED
+    elif (
+        best
+        and best.kind == visa_rules.FREE
+        and best.enough == YES
+        and not (
+            best.rule.get("unsure") and trip.held and not trip.problem  # then the visa held says it
+        )
+    ):
         days = best.rule["days"]
         trip.says = _("Visa-free for %(n)s days") % {"n": days} if days else _("Visa-free")
+        # "Not needed" only when nothing is open: a travel authorisation that
+        # may have come in is for the traveller to check.
+        trip.status = CHECK if best.rule.get("unsure") else NOT_NEEDED
     elif trip.held and not trip.problem:
         trip.status = HAVE
         trip.says = held_visas.TYPES[trip.held.type] + " · " + held_visas.area_name(trip.held.area)
@@ -237,6 +248,11 @@ def _answer(trip: Trip, options, permit, today: date) -> None:
         trip.status, trip.says = NEEDED, _needed(best)
     elif trip.held:
         trip.status, trip.says = NEEDED, _("The visa held isn't enough")
+    elif trip.waiting and trip.tried:
+        trip.reason = "tried"
+        trip.says = _("Looked up on %(day)s, no official source found") % {
+            "day": short_date(trip.tried)
+        }
     elif trip.waiting:
         trip.reason, trip.says = "rule", _("Nobody has looked this up yet")
     else:
@@ -257,6 +273,8 @@ def _more(user, trip: Trip) -> list[str]:
             out.append(_("Other Schengen countries only for short visits, up to 90 days in 180."))
     rule = option.rule if option and trip.status != HAVE else {}
     if rule:
+        if trip.status == CHECK:
+            out.append(_("A travel authorisation may apply, and its status wasn't confirmed."))
         if option.kind != visa_rules.FREE and option.enough == NO and not trip.problem:
             out.append(
                 _("It allows %(allowed)s days a visit, and this one is %(days)s.")
@@ -293,11 +311,15 @@ def _of_one(user, who, visas, today: date) -> list[Trip]:
         return []
     mine = [v for v in visas if v.person.pk == who.pk]
     passports = visa.nationalities(user, who)
-    rules = visa_rules.held([visa_rules.pair(v.country, p) for v in every for p in passports], user)
+    pairs = [visa_rules.pair(v.country, p) for v in every for p in passports]
+    rules, tried = visa_rules.held(pairs, user), visa_rules.tried(pairs, user)
     out, used = [], Counter()
     for visit in every:
         options, waiting = _options(user, visit, stays, mine, rules)
         trip = Trip(visit, waiting=waiting)
+        looked = [tried.get(visa_rules.pair(visit.country, p)) for p in waiting]
+        if waiting and all(looked):  # one still to look up can be: "nobody has yet"
+            trip.tried = max(looked)
         # One that has expired already is of no use to a trip still to come.
         usable = mine if visit.start < today else [v for v in mine if v.end >= today]
         trip.held, trip.problem = _held_for(usable, visit, used)
@@ -323,6 +345,10 @@ def next_step(trip: Trip) -> str:
     """What to do where nothing could be said."""
     if trip.reason == "nationality":
         return _("Enter the nationality, and it can be looked up.")
+    if trip.reason == "tried":
+        return _("Check the government's own site.")
+    if trip.status == CHECK:
+        return _("Check the official site before you go.")
     if trip.reason == "rule":
         return _(
             "Research on the To do page looks it up. Until then, look at the government's own site."
@@ -371,6 +397,7 @@ def row(user, t: Trip, today: date) -> dict:
         NEEDED: _("Needed"),
         HAVE: _("Already have"),
         NOT_CHECKED: _("Not checked"),
+        CHECK: _("Check before you go"),
     }
     here = t.visit.start < today  # under way: the day to apply by is behind them
     return {
@@ -462,6 +489,15 @@ def _todo(user, trip: Trip, today: date) -> dict | None:
     visit, option = trip.visit, trip.option
     if visit.start < today:
         return None  # under way: nothing to apply for before going any more
+    if trip.status == CHECK:
+        if _quiet_ones(user, trip):
+            return _item(key(visit), visit, Finding.Urgency.SOON, **_neutral())
+        title = _("%(where)s: check whether a travel authorisation applies") % {
+            "where": visit.entered_at
+        }
+        lines = [*trip.lines, _("Check the official site before you go.")]
+        text = {"title": title, "detail": "\n".join(lines)}
+        return _item(key(visit), visit, Finding.Urgency.SOON, None, trip.sources, **text)
     if trip.status != NEEDED or not (option or trip.held):
         return None  # nothing to do, or a day typed by hand, which has its own (visa._entered)
     ahead = (visit.start - today).days
@@ -472,7 +508,7 @@ def _todo(user, trip: Trip, today: date) -> dict | None:
         first = trip.opens or (trip.by or visit.start) - timedelta(SHOWN_BEFORE)
         if trip.applies and today < first:
             return None
-        if visa._entry_known(user, visit):
+        if visa.from_connected(user, visit):
             return None  # a connected app has put it on the list already
     near = ahead <= TOO_NEAR or (trip.by and (trip.by - today).days <= LAST_CALL)
     urgency = Finding.Urgency.URGENT if near else Finding.Urgency.SOON

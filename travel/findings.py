@@ -10,9 +10,10 @@ the "no alert fatigue" rule: each finding once, then only on real change.
 import hashlib
 import re
 import secrets
-from datetime import date
+from datetime import date, timedelta
 from urllib.parse import urlparse
 
+from django.conf import settings
 from django.db.models import Case, F, IntegerField, Value, When
 from django.urls import reverse
 from django.utils import timezone
@@ -29,6 +30,34 @@ URGENCY_ORDER = Case(
 NEEDS_SOURCE = {Finding.Kind.ENTRY, Finding.Kind.ADVISORY, Finding.Kind.HEALTH}
 MAX_SOURCES = 5
 SENTENCE_END = re.compile(r"[.!?؟。]+[\"”’)»]*(?=\s|$)|\n")
+
+
+# How the research model is asked to give its sources.
+SOURCES_SCHEMA = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {"title": {"type": "string"}, "url": {"type": "string"}},
+        "required": ["title", "url"],
+        "additionalProperties": False,
+    },
+}
+# What agent.call leaves on an entry whose sources no search of the run returned.
+UNFOUND = "sources_not_found"
+
+
+def whole_schema(properties: dict) -> dict:
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
+        "additionalProperties": False,
+    }
+
+
+def tried_lately():
+    """Since when a look-up that found nothing still stands."""
+    return timezone.now() - timedelta(days=settings.AGENT_RULES_RETRY_DAYS)
 
 
 def clean_sources(raw, most: int = MAX_SOURCES) -> list[dict]:
