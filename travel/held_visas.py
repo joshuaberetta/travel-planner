@@ -316,6 +316,19 @@ class Days:
     unchecked: list  # visits abroad with no limit known
 
 
+def rule_limit(user, visit, stays, visas, rule) -> Limit:
+    """How far a visit may run by a general rule for visitors."""
+    covered = []
+    for v in visa.visits(visit.person, stays):
+        # Days lived there on a residence or work visa aren't a visitor's days.
+        own = visa_for(visas, v)
+        if (own and own.long_stay) or visa.permit_for(user, v):
+            covered += v.stays
+    present = visa.days_in(stays, rule, covered)
+    used = visa.count(present, rule, visit.start)["used"]
+    return Limit(visit, BY_RULE, last_by_rule(present, rule, visit.start), rule.limit, used)
+
+
 def _limit(user, visit, stays, visas, today, now) -> Limit | dict:
     pos = visa.position(user, visit, today, now, stays)
     if pos["status"] == visa.ENTERED:
@@ -329,17 +342,7 @@ def _limit(user, visit, stays, visas, today, now) -> Limit | dict:
         days = held.days if last < held.end else None
         limits.append(Limit(visit, BY_VISA, last, days, visit.days if days else None))
     if pos["status"] == visa.GENERAL and not (held and held.long_stay):
-        rule = pos["rule"]
-        others = [v for v in visa.visits(visit.person, stays) if visa.permit_for(user, v)]
-        covered = [s for v in others for s in v.stays]
-        # Days lived there on a residence or work visa aren't a visitor's days.
-        for v in visa.visits(visit.person, stays):
-            own = visa_for(visas, v)
-            covered += v.stays if own and own.long_stay else []
-        present = visa.days_in(stays, rule, covered)
-        used = visa.count(present, rule, visit.start)["used"]
-        last = last_by_rule(present, rule, visit.start)
-        limits.append(Limit(visit, BY_RULE, last, rule.limit, used))
+        limits.append(rule_limit(user, visit, stays, visas, pos["rule"]))
     # Both hold: whichever ends first.
     return min(limits, key=lambda x: x.last or date.min) if limits else pos
 

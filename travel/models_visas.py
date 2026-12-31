@@ -1,8 +1,10 @@
-"""Visas a traveller holds, sealed."""
+"""Visas a traveller holds, sealed, and what each country asks of a passport,
+which is about the two countries and nobody in particular."""
 
 from django.conf import settings
 from django.db import models
 
+from . import wall
 from .codes import CodeMixin
 from .sealing import SealedData
 
@@ -25,3 +27,30 @@ class HeldVisa(CodeMixin, models.Model):
 
     def __str__(self):
         return self.code  # never what it is: this is what ends up in logs and error reports
+
+
+class VisaRules(models.Model):
+    """What a country asks of the passport of another, looked up by the
+    research agent from official sources: shared by everyone, like a place
+    brief."""
+
+    destination = models.CharField(max_length=10)  # a country, or "schengen"
+    passport = models.CharField(max_length=2)
+    rule = models.JSONField(default=dict)  # see travel/visa_rules.py
+    sources = models.JSONField(default=list)
+    checked_at = models.DateTimeField()
+    # Looked up because a made-up test account asked: only they ever see it.
+    for_test = models.BooleanField(default=False, editable=False)
+
+    objects = wall.RealContent()
+    all_rows = models.Manager()  # noqa: DJ012
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["destination", "passport", "for_test"], name="visa_rules_one_a_pair"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.destination} for {self.passport}"

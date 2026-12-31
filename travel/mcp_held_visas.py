@@ -4,7 +4,7 @@ ticks it on the consent page (travel/plug.py)."""
 
 from django.db import transaction
 
-from . import held_visas
+from . import held_visas, visa_checks
 from .mcp import DATE, DRY_RUN, INVALID_PARAMS, RpcError, Tool, _int, _schema, _text
 from .pages import url
 
@@ -42,6 +42,20 @@ def _list(user, arguments: dict, channel: str = "mcp") -> dict:
             "Worked out from the stays in Vagemo and what the user typed. A last legal day they "
             "entered beats everything else. not_checked means exactly that: never call it fine. "
             "Not legal advice: the user must confirm with the official source."
+        ),
+        "url": url("visas"),
+    }
+
+
+def _check(user, arguments: dict, channel: str = "mcp") -> dict:
+    _open()
+    return {
+        "trips": visa_checks.as_data(user),
+        "note": (
+            "Worked out by Vagemo from the passports, the visas held and each country's rules, "
+            "for the user and their contacts. not_checked means that nobody has looked it up or "
+            "something is missing: never call it fine, and never fill it in from memory. Rules "
+            "change: the user must confirm with the official source before applying or going."
         ),
         "url": url("visas"),
     }
@@ -89,6 +103,21 @@ TOOLS = [
         input_schema=_schema({}),
         scope=held_visas.SCOPE,
         run=_list,
+        read_only=True,
+    ),
+    Tool(
+        name="check_visas",
+        title="Visas for coming trips",
+        description=(
+            "For each coming visit abroad of the user and their contacts: whether a visa is "
+            "not_needed, needed, already held (have) or not_checked, on which passport, what kind "
+            "it is, when to apply and by when, how long the passport must be valid, what is wrong "
+            "with a visa that doesn't cover it, and the official sources with the day they were "
+            "read. " + PRIVATE
+        ),
+        input_schema=_schema({}),
+        scope=held_visas.SCOPE,
+        run=_check,
         read_only=True,
     ),
     Tool(
