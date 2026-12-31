@@ -28,7 +28,7 @@ export default function Vaccination({ heading, form, back, delete: remove }: { h
           <a href={back}>{t("Cancel")}</a>
         </div>
       </Form>
-      {remove && <p><PostButton to={remove} className="link danger" confirm={t("Delete this dose?")}>{t("Delete")}</PostButton></p>}
+      {remove && <p><PostButton to={remove} className="link danger" confirm={t("Delete this dose? This can't be undone.")}>{t("Delete")}</PostButton></p>}
     </div>
   );
 }

@@ -637,6 +637,17 @@ def event_delete(request, pk):
     return confirm_delete(request, event, "event", _event_page(event))
 
 
+def _kept_too(user) -> str:
+    """What the download also holds, named only where this person can open it:
+    a part that is by invitation is never mentioned to anyone else."""
+    from . import plug, switches
+
+    names = [p.label for p in plug.open_to(user)]
+    if "claims" in switches.invited(user):
+        names.append(_(switches.BY_KEY["claims"].label))
+    return ", ".join(str(n).lower() for n in names)
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def profile(request):
@@ -681,6 +692,7 @@ def profile(request):
         request,
         "account/Profile",
         {
+            "kept_too": _kept_too(request.user),
             "form": forms_json.describe(form),
             "home": forms_json.describe(home),
             "has_mfa": has_mfa,

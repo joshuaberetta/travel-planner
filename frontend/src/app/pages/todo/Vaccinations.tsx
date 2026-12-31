@@ -1,11 +1,11 @@
 import { Sources, type Source } from "@/components/bits";
-import { t } from "../../../i18n";
+import { T, t } from "../../../i18n";
 
-interface Dose { code: string; date: string; number: string; until: string; certificate: boolean; note: string; url: string }
+interface Dose { code: string; date: string; number: string; until: string; next?: boolean; certificate: boolean; note: string; url: string }
 export interface Vaccine { name: string; state: string; says: string; certificate: boolean; doses: Dose[]; next: string }
 interface Need { name: string; required: boolean; applies: string; why: string; state: string; says: string }
 export interface Going { country: string; dates: string; url: string; checked: string; needs: Need[]; sources: Source[] }
-interface Props { locked: boolean; vaccines: Vaccine[]; trips: Going[]; new: string }
+interface Props { locked: boolean; vaccines: Vaccine[]; trips: Going[]; new: string; research: string; official: string }
 
 /** What a coming trip asks for, the required apart from the recommended, and what the record says to it. */
 function Trip({ trip }: { trip: Going }) {
@@ -39,7 +39,7 @@ function One({ v }: { v: Vaccine }) {
   const [last, ...earlier] = v.doses;
   const line = (d: Dose) => (
     <li key={d.code}>
-      <span>{[d.date, d.number, d.until && t("until {day}", { day: d.until }), d.certificate && t("certificate")].filter(Boolean).join(" · ")}</span>
+      <span>{[d.date, d.number, d.until && (d.next ? t("next dose {day}", { day: d.until }) : t("until {day}", { day: d.until })), d.certificate && t("certificate")].filter(Boolean).join(" · ")}</span>
       <a className="small" href={d.url} aria-label={t("Change the dose of {day}", { day: d.date })}>{t("Change")}</a>
       {d.note && <span className="muted small vx-note" dir="auto">{d.note}</span>}
     </li>
@@ -55,7 +55,8 @@ function One({ v }: { v: Vaccine }) {
 }
 
 /** The traveller's own vaccinations: nobody else ever sees this page. */
-export default function Vaccinations({ locked, vaccines, trips, new: add }: Props) {
+export default function Vaccinations({ locked, vaccines, trips, new: add, research, official }: Props) {
+  const looked = trips.filter((g) => g.checked);
   const waiting = [...new Set(trips.filter((g) => !g.checked).map((g) => g.country))];
   return (
     <div className="narrow">
@@ -67,8 +68,15 @@ export default function Vaccinations({ locked, vaccines, trips, new: add }: Prop
           {vaccines.length > 0 ? <ul className="vx-list">{vaccines.map((v) => <One key={v.doses[0].code} v={v} />)}</ul>
             : <p className="empty">{t("Nothing here yet. Add what is on your vaccination card, one dose at a time.")}</p>}
           <p><a className="button" href={add}>{t("Add a dose")}</a></p>
-          {trips.length > 0 && <><h2>{t("For your coming trips")}</h2><ul className="vx-list">{trips.filter((g) => g.checked).map((g) => <Trip key={g.url} trip={g} />)}</ul></>}
-          {waiting.length > 0 && <p className="muted small">{t("Not looked up yet, so this says nothing about what they ask for: {countries}. Research does that.", { countries: waiting.join(", ") })}</p>}
+          {trips.length > 0 && <h2>{t("For your coming trips")}</h2>}
+          {looked.length > 0 && <ul className="vx-list">{looked.map((g) => <Trip key={g.url} trip={g} />)}</ul>}
+          {waiting.length > 0 && (
+            <p className="muted small">
+              {research
+                ? <T text="Not looked up yet, so this says nothing about what they ask for: {countries}. <a>Research</a> does that." countries={waiting.join(", ")} a={<a href={research} />} />
+                : <T text="Not looked up yet, so this says nothing about what they ask for: {countries}. The WHO has <a>what each country requires</a>." countries={waiting.join(", ")} a={<a href={official} rel="noopener noreferrer" target="_blank" />} />}
+            </p>
+          )}
         </>
       )}
       <p className="muted small">{t("Not medical advice. A travel clinic can tell you what to take, and when.")}</p>

@@ -73,6 +73,41 @@ class RecordTests(Base):
         self.assertIsNone(d.until)
         self.assertEqual(vaccines.record(self.robin, TODAY)[0].says, "No end date")
 
+    def test_no_certificate_or_id_number_in_the_name_or_the_note(self):
+        refused = [
+            {"vaccine": "other", "name": "INVENTADA XX1234567"},
+            {"vaccine": "other", "name": "Made-up 12 34 56 78"},
+            {"note": "MADEUP 12 34 56 78 90"},
+            {"note": "card 123.456.789"},
+            {"note": "no 12-34-56"},
+            {"note": "ref AB12345"},
+            {"note": "lot 2026 123456"},
+        ]
+        for given in refused:
+            field = "name" if "name" in given else "note"
+            with self.subTest(given), self.assertRaises(vaccines.VaccineError) as caught:
+                self.dose(**{"vaccine": "typhoid", "name": "", **given})
+            self.assertEqual(list(caught.exception.errors), [field])
+            # The connector's save tool refuses the same.
+            reply = self.call(
+                "save_vaccination", **{"vaccine": "typhoid", "date": "2026-01-10", **given}
+            )
+            self.assertTrue(reply.get("isError") or "message" in reply, reply)
+        self.assertEqual(vaccines.doses(self.robin), [])
+        allowed = [
+            {"vaccine": "other", "name": "COVID-19"},
+            {"vaccine": "other", "name": "Meningitis ACWY"},
+            {"vaccine": "other", "name": "Made-up fever 2"},
+            {"note": "Second dose on 2026-11-08, third on 08.11.2027"},
+            {"note": "Given 12/03/2026 at the clinic, room 12, 2 doses"},
+            {"note": "Booster in 2031 or 2032"},
+            {"note": "Dose 2 of 3, 0.5 ml"},
+        ]
+        for given in allowed:
+            with self.subTest(given):
+                self.dose(**{"vaccine": "typhoid", **given})
+        self.assertEqual(len(vaccines.doses(self.robin)), len(allowed))
+
     def test_what_makes_no_sense_is_refused_by_field(self):
         good = {"vaccine": "typhoid", "date": "2026-01-10"}
         for wrong, field in (
@@ -116,6 +151,35 @@ class RecordTests(Base):
 class PageTests(Base):
     def post(self, name, data, *args, client=None):
         return pages.post_page(client or self.client, reverse(f"travel:{name}", args=args), data)
+
+    def test_an_unfinished_course_shows_its_date_as_the_next_dose(self):
+        self.dose("rabies", "2026-11-08", dose=2, of=3, until="2027-09-01")
+        self.dose("typhoid", "2024-02-01", until="2027-02-01")
+        rows = pages.props(self.client, reverse("travel:vaccines"))["vaccines"]
+        by = {v["name"]: v["doses"][0] for v in rows}
+        self.assertEqual((by["Rabies"]["until"], by["Rabies"]["next"]), ("1 Sep 2027", True))
+        self.assertFalse(by["Typhoid"]["next"])
+
+    def test_where_a_country_can_be_looked_up(self):
+        props = pages.props(self.client, reverse("travel:vaccines"))
+        self.assertEqual((props["research"], props["official"]), ("", vaccines.WHO))
+        self.robin.profile.agent_research = True
+        self.robin.profile.complimentary = True
+        self.robin.profile.save()
+        with override_settings(AGENT_ENABLED=True, ANTHROPIC_API_KEY="made-up"):
+            props = pages.props(self.client, reverse("travel:vaccines"))
+        self.assertEqual(props["research"], reverse("travel:todo_details") + "#research")
+
+    def test_the_download_is_described_by_what_this_person_has(self):
+        kept = pages.props(self.client, reverse("travel:profile"))["kept_too"]
+        self.assertEqual(kept, "vaccinations, visas")  # nothing by invitation is named
+        self.robin.profile.invited = ["claims"]
+        self.robin.profile.save()
+        kept = pages.props(self.client, reverse("travel:profile"))["kept_too"]
+        self.assertEqual(kept, "vaccinations, visas, insurance claims")
+        with override_settings(VACCINATIONS_ENABLED=False, VISAS_ENABLED=False):
+            kept = pages.props(self.client, reverse("travel:profile"))["kept_too"]
+        self.assertEqual(kept, "insurance claims")
 
     def test_adding_changing_and_deleting(self):
         given = {"vaccine": "rabies", "date": "2026-11-01", "dose": "1", "of": "3"}

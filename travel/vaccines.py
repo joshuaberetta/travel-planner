@@ -51,7 +51,21 @@ COVERS = {"hepatitis_ab": {"hepatitis_a", "hepatitis_b"}}
 MOST = 200  # doses a person can keep
 SOON = 60  # days before a date from which it is said to be coming up
 NUMBER = re.compile(r"[A-Za-z0-9-]{6,}")
-DAY = re.compile(r"\b\d{4}-\d\d?-\d\d?\b|\b\d\d?-\d\d?-\d{4}\b")
+DAY = re.compile(r"\b\d{4}([-./])\d\d?\1\d\d?\b|\b\d\d?([-./])\d\d?\2\d{4}\b")
+YEAR = re.compile(r"\b(?:19|20)\d\d\b")
+SPACED = re.compile(r"\d(?:[ .\-/]{0,2}\d)+")  # digits with spaces, dots or dashes between
+WHO = "https://www.who.int/travel-advice"
+
+
+def has_number(text: str) -> bool:
+    """Whether this holds what is shaped like a certificate or ID number: five
+    digits in one word, or six in a row however they are spaced. A date isn't one."""
+    text = DAY.sub(" ", text or "")
+    if any(sum(c.isdigit() for c in w) >= 5 for w in NUMBER.findall(text)):
+        return True
+    runs = SPACED.findall(YEAR.sub(" , ", text))
+    return any(sum(c.isdigit() for c in run) >= 6 for run in runs)
+
 
 DUE, COMING, UP_TO_DATE, NO_END, UNFINISHED = "due", "soon", "ok", "no_end", "unfinished"
 
@@ -181,6 +195,8 @@ def save(user, given: dict, code: str = "") -> Dose:
         problems["name"] = [_("Write which vaccine it was.")]
     elif len(name) > 80:
         problems["name"] = [_("Keep this under 80 characters.")]
+    elif vaccine == OTHER and has_number(name):
+        problems["name"] = [_("Leave certificate and ID numbers out: they aren't needed here.")]
     on = _day(new.get("date"), "date", problems)
     if on is None:
         problems.setdefault("date", [_("Give the date of this dose, from your card.")])
@@ -197,7 +213,7 @@ def save(user, given: dict, code: str = "") -> Dose:
     note = str(new.get("note") or "").strip()
     if len(note) > 300:
         problems["note"] = [_("Keep this under 300 characters.")]
-    elif any(sum(c.isdigit() for c in w) >= 5 for w in NUMBER.findall(DAY.sub(" ", note))):
+    elif has_number(note):
         problems["note"] = [_("Leave certificate and ID numbers out: they aren't needed here.")]
     if problems:
         raise VaccineError(" ".join(p for ps in problems.values() for p in ps), problems)

@@ -55,7 +55,7 @@ export default function Details({ form, passports = [], runs, blocked, agent_on,
       )}
 
       {agent_on && <h2>{t("Research agent")}</h2>}
-      {agent_on && <div className="card">
+      {agent_on && <div className="card" id="research">
         {!has_agent ? (
           <p>
             <T text="The research agent looks up entry rules, documents and advisories for each upcoming trip, with sources, and writes place briefs. It's part of <a>Plus</a>." a={<a href="/pricing/" />} />
