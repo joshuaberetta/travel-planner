@@ -5,6 +5,8 @@ from django.conf import settings
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _l
 
+from . import vaccines
+
 # Sections come in groups, set apart in the sidebar: planning a trip, finding
 # things to do, the people you travel with or follow, and the record.
 # (key, label, icon, url name, tabs, other pages in the section by name prefix, group)
@@ -41,8 +43,13 @@ SECTIONS = [
         _l("To do"),
         "check",
         "todo",
-        [(_l("To do"), "todo"), (_l("Guides"), "guides"), (_l("Travel details"), "todo_details")],
-        ("todo_",),
+        [
+            (_l("To do"), "todo"),
+            (_l("Vaccinations"), "vaccines"),
+            (_l("Guides"), "guides"),
+            (_l("Travel details"), "todo_details"),
+        ],
+        ("todo_", "vaccine_"),
         "plan",
     ),
     (
@@ -148,6 +155,8 @@ def build(current: str, has_money: bool, badges: dict, shown: set | None = None)
         views = [v for v in views if has_money or v[1] not in MONEY_PAGES]
         if not settings.AGENT_ENABLED:  # guides are written by the server's agent
             views = [v for v in views if v[1] != "guides"]
+        if not vaccines.is_on():
+            views = [v for v in views if v[1] != "vaccines"]
         views = [v for v in views if is_on(TAB_SWITCH.get(v[1])) or v[1] == current]
         if (
             current in {url, *(v[1] for v in views)}

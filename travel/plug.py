@@ -6,8 +6,9 @@ it, its place in the menu, its pages, connector tools and permission, and what
 goes into the account download. This package never names one, so taking a part
 out is taking its folder out (and its line in INSTALLED_APPS).
 
-A part is open only to the people invited to it (travel/switches.py), and only
-while `ready` says that the server has what it needs. For anyone else there is
+A part is open only to the people invited to it (travel/switches.py), or, if it
+says so, to everyone; and only while `ready` says that the server has what it
+needs. For anyone else there is
 no sign of it: its addresses, tools and permission are unknown ones, and its
 code and words are not in the files that every page loads.
 """
@@ -23,16 +24,18 @@ class Part:
     key: str  # the invitation's name, on Profile.invited
     about: str  # its name in the back office, which is in English
     label: str  # its name in the menu
-    icon: str
-    app: str  # its url namespace
-    home: str  # the url name of its first page
-    urls: str  # its urlconf
     ready: Callable[[], bool]
     # What of a person's goes into the download of their account. Asked for
     # everyone, invited or not: what is kept is theirs.
     export: Callable[[object], dict]
     scope: str  # the connector permission its tools need, never a default
     scope_label: str
+    icon: str = ""
+    # Its own pages. None of these for one whose pages are the app's (travel/urls.py).
+    app: str = ""  # its url namespace
+    home: str = ""  # the url name of its first page
+    urls: str = ""  # its urlconf
+    everyone: bool = False  # open without an invitation
     tools: Callable[[], list] = field(default=list)
     # What Vee is told, for someone who asks about it there. Vee gets no tool.
     vee: str = ""
@@ -50,20 +53,25 @@ def parts() -> list[Part]:
     return [p for p in _PARTS.values() if p.ready()]
 
 
+def by_invitation() -> list[Part]:
+    return [p for p in parts() if not p.everyone]
+
+
 def keys() -> set[str]:
-    return {p.key for p in parts()}
+    return {p.key for p in by_invitation()}
 
 
 def urlpatterns() -> list:
-    return [path("", include(p.urls)) for p in _PARTS.values()]
+    return [path("", include(p.urls)) for p in _PARTS.values() if p.urls]
 
 
 def open_to(user) -> list[Part]:
-    """The parts this person was invited to."""
+    """The parts this person may open."""
     if not getattr(user, "is_authenticated", False):
         return []
     held = user.profile.invited
-    return [p for p in parts() if isinstance(held, list) and p.key in held]
+    held = held if isinstance(held, list) else ()
+    return [p for p in parts() if p.everyone or p.key in held]
 
 
 def menu(user, app_name: str) -> list[dict]:
@@ -81,6 +89,7 @@ def menu(user, app_name: str) -> list[dict]:
             "starts": True,
         }
         for p in open_to(user)
+        if p.home
     ]
 
 

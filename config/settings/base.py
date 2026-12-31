@@ -232,6 +232,9 @@ CLAIMS_FILE_KEY = os.environ.get("CLAIMS_FILE_KEY", "")
 # Net worth and the freedom goal (freedom/) are off without a Fernet key of
 # their own: names and amounts are sealed with it, and losing it loses them.
 PRIVATE_MONEY_KEY = os.environ.get("PRIVATE_MONEY_KEY", "").strip()
+# Travel vaccinations (travel/vaccines.py): off until this is on, and they need
+# the key above too, since they are sealed with it. Never kept unsealed.
+VACCINATIONS_ENABLED = env_bool("VACCINATIONS_ENABLED")
 # Web push (travel/push.py) makes its own key pair from the secret key. To use
 # another, set the private one (`python manage.py push_keys` prints a pair); the
 # public one is worked out from it. The subject is how a push service reaches
