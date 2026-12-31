@@ -281,8 +281,7 @@ OAUTH2_PROVIDER = {
         "read": "See your trips and what people you follow share with you",
         "write": "Add and change your own trips",
         "budget": "See and change your bookings, budgets and spending",
-        # Only honoured for people who run the site (travel.office.allowed).
-        "office": "Run the site: read its figures and reports, and propose actions",
+        # "office", for people who run the site, is in travel/scopes.py: not listed here.
     },
     "DEFAULT_SCOPES": ["read"],
     "SCOPES_BACKEND_CLASS": "travel.scopes.Scopes",

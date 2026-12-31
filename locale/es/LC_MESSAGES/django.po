@@ -846,6 +846,10 @@ msgstr "%(who)sFalta: %(what)s."
 msgid "(by %(date)s)"
 msgstr "(fecha límite: %(date)s)"
 
+#: templates/oauth2_provider/authorize.html
+msgid "(off unless you tick it)"
+msgstr "(desactivado salvo que lo marques)"
+
 #: travel/pagedata_detail.py
 msgid "+ Stay"
 msgstr "+ Estancia"
@@ -4695,6 +4699,10 @@ msgstr "Nombra al médico que te atendió"
 msgid "It needs a title, a kind and a day."
 msgstr "Hace falta un título, un tipo y un día."
 
+#: templates/oauth2_provider/authorize.html
+msgid "It reads the site's figures, reports and Team sign-ups, looks up accounts, gives or ends free access, and proposes other actions that you approve in the back office."
+msgstr "Lee las cifras del sitio, los avisos y los registros del plan Team, consulta cuentas, da o quita el acceso gratuito y propone otras acciones que tú apruebas en la administración del sitio."
+
 #: travel/visa_checks.py
 #, python-format
 msgid "It runs past the last legal day you entered, %(day)s"
@@ -7490,9 +7498,9 @@ msgstr "Rtveli, la vendimia, en Kajetia."
 msgid "Rules change: confirm with the official source before you apply or book."
 msgstr "Las normas cambian: confírmalo con la fuente oficial antes de solicitar o reservar."
 
-#: config/settings/base.py
-msgid "Run the site: read its figures and reports, and propose actions"
-msgstr "Gestionar el sitio: leer sus cifras y denuncias, y proponer acciones"
+#: templates/oauth2_provider/authorize.html
+msgid "Run the site"
+msgstr "Gestionar el sitio"
 
 #: templates/legal/privacy.html
 msgid "Running the service you signed up for (contract); emails you opted into (consent, withdrawable any time); security logs and keeping the service working (legitimate interest)."

@@ -31,7 +31,7 @@ list_bookings list_bucket_list list_budgets list_changes list_claims list_decisi
 list_drafts list_follows list_group_trips list_open_threads list_overlaps list_owed_to_me
 list_people list_policies list_pots list_starred_places list_stay_limits list_test_accounts
 list_trips list_work_expenses office_account office_demand office_figures office_proposals
-office_reports place_brief search suggest_places whats_on where_is who_do_i_know
+office_reports office_team_signups place_brief search suggest_places whats_on where_is who_do_i_know
 who_is_along who_is_near
 """
 CHANGES = """
@@ -47,6 +47,7 @@ remove_follow remove_home_base remove_loan remove_named_budget remove_place_list
 remove_visited remove_whats_on reset_test_accounts save_adventure save_budget save_claim
 save_decision save_expense_categories save_finding save_group_cost save_group_idea
 save_group_task save_home_base save_loan save_named_budget save_person_notes
+office_free_access office_test_ai
 save_place_brief save_place_guide save_place_list save_policy save_pot_label save_priority
 save_rating save_season_notes save_starred_place save_stay_limit save_tip save_trip
 set_current_city set_decision_state set_event_kinds set_expense_kind set_follower_access

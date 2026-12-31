@@ -19,8 +19,12 @@ figures are counts only for that reason.
 Through the app's own connector (the MCP server travellers use), with the
 extra `office` scope. The scope only works for people who run the site:
 superusers, and staff given "Can change proposal" in the admin. Connect the
-orchestrator (Claude or similar) to the connector signed in as such a person
-and ask for the `office` scope.
+orchestrator (Claude or similar) to the connector signed in as such a person,
+and on the page that asks whether to allow it tick **Run the site**. The box is
+there for those people only, and starts unticked. The scope isn't in the public
+list, and an app that asks for it by name gets it only through that box. An app
+that is connected already has to be disconnected (profile, connected apps) and
+connected again to get it.
 
 | Tool | What it does |
 | --- | --- |
@@ -28,12 +32,16 @@ and ask for the `office` scope.
 | `office_demand` | Where travellers are heading: totals by country, month and city, small groups left out |
 | `office_reports` | Reported events, meetups and community adventures still open |
 | `office_account` | An account's plan and subscription state, by email or username |
+| `office_team_signups` | Companies that asked to hear about the Team plan, newest first |
 | `office_proposals` | The approval queue: waiting, approved and to do, recently decided |
 | `office_propose` | Put an action in front of a person. Changes nothing |
 | `office_mark_done` | Record that approved work was carried out |
+| `office_free_access` | Superusers only, at their word: give or end free access for one account, named in full. `dry_run` first |
+| `office_test_ai` | Superusers only, at their word: AI for the test accounts, on for a day or off |
 
-No tool removes content, changes an account, sends anything or spends
-anything. Those are proposals. A person decides them at `/office/` (linked
+The last two act at once, because each is undone by the same tool; every use is
+logged with who and through which app. No other tool removes content, changes an
+account, sends anything or spends anything. Those are proposals. A person decides them at `/office/` (linked
 as "Back office" in the menu for those allowed), and their name stays on the
 decision. The app then does these itself: taking an event off, keeping it,
 featuring it; blocking or keeping a community adventure; suspending or

@@ -3,6 +3,7 @@ from django.utils.translation import gettext as _
 
 from travel import countries, dates, plug
 from travel.plain import plain
+from travel.scopes import runs_the_site
 
 register = template.Library()
 
@@ -30,5 +31,6 @@ def consent_scopes(requested: str, user=None) -> dict:
         "base": " ".join(base),
         "descriptions": [_(names[s]) for s in base],
         "budget": _(names["budget"]),
+        "office": runs_the_site(user),
         "more": [(scope, str(what)) for scope, what in plug.scopes(user).items()],
     }

@@ -27,6 +27,11 @@
     <label class="checks"><input type="checkbox" name="also" value="{{ scope }}">
       {% blocktranslate trimmed with what=what|lower %}Also: {{ what }} <span class="muted small">(off unless you tick it)</span>{% endblocktranslate %}</label>
     {% endfor %}
+    {% if consent.office %}
+    <label class="checks"><input type="checkbox" name="also" value="office">
+      {% translate "Run the site" %} <span class="muted small">{% translate "(off unless you tick it)" %}</span></label>
+    <p class="muted small">{% translate "It reads the site's figures, reports and Team sign-ups, looks up accounts, gives or ends free access, and proposes other actions that you approve in the back office." %}</p>
+    {% endif %}
     {{ form.non_field_errors }}
     <div class="form-actions">
       <button type="submit" class="button" name="allow" value="Authorize">{% translate "Allow" %}</button>

@@ -24,6 +24,7 @@ from oauth2_provider.views import AuthorizationView
 from oauth2_provider.www_authenticate import build_bearer_challenge
 
 from . import plug
+from .scopes import OFFICE, runs_the_site
 
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 CALLBACK_ID = re.compile(r"[A-Za-z0-9_-]{1,200}")
@@ -34,10 +35,21 @@ class Consent(AuthorizationView):
     has to choose by ticking a box is added here, from the boxes themselves:
     the page has no script."""
 
+    def dispatch(self, request, *args, **kwargs):
+        # Running the site is never an app's to ask for: only the box gives it.
+        # An app that still names it, from an older list, connects without.
+        query = request.GET.copy()
+        asked = query.get("scope", "").split()
+        if OFFICE in asked:
+            query["scope"] = " ".join(s for s in asked if s != OFFICE) or "read"
+            request.GET, request.META["QUERY_STRING"] = query, query.urlencode()
+        return super().dispatch(request, *args, **kwargs)
+
     def form_valid(self, form):
-        offered = {"budget", *plug.scopes(self.request.user)}
+        user = self.request.user
+        offered = {"budget", *plug.scopes(user), *([OFFICE] if runs_the_site(user) else [])}
         ticked = set(self.request.POST.getlist("also")) & offered
-        asked = form.cleaned_data["scope"].split()
+        asked = [s for s in form.cleaned_data["scope"].split() if s != OFFICE] or ["read"]
         form.cleaned_data["scope"] = " ".join([*asked, *sorted(ticked - set(asked))])
         return super().form_valid(form)
 
