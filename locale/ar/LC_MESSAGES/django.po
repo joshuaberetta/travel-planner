@@ -1024,6 +1024,10 @@ msgid "<strong>Money lent</strong>, if you note it: who you lent to, how much, w
 msgstr "<strong>المال المُقرَض</strong>، إذا دوّنته: لمن أقرضت، وكم، ومتى، وما الذي عاد. لا يراه أحد غيرك؛ ولا يُبلَّغ الشخص الآخر ولا يرى شيئًا."
 
 #: templates/legal/privacy.html
+msgid "<strong>Net worth</strong>, if you were invited to it: your accounts, their totals and your goal. Names, notes and amounts are encrypted before they are stored. No other user sees them, and a connected assistant only if you switch that on."
+msgstr "<strong>صافي الثروة</strong>، إن دُعيت إليها: حساباتك ومجاميعها وهدفك. تُشفَّر الأسماء والملاحظات والمبالغ قبل حفظها. لا يراها أي مستخدم آخر، ولا يراها مساعد متصل إلا إذا فعّلت ذلك."
+
+#: templates/legal/privacy.html
 msgid "<strong>Notifications on a device</strong>, if you turn them on: the address your browser's push service (Apple, Google, Mozilla or Microsoft) gives us for that device. A notification passes through that service and says no more than an email's subject line. Turning them off removes the address. On a device where you are signed in, a copy of your next stays and bookings is kept in the browser for reading offline, and removed when you sign out."
 msgstr "<strong>الإشعارات على جهاز</strong>، إذا فعّلتها: العنوان الذي تعطينا إياه خدمة الإشعارات في متصفحك (Apple أو Google أو Mozilla أو Microsoft) لذلك الجهاز. يمرّ الإشعار عبر تلك الخدمة ولا يقول أكثر من عنوان رسالة بريد. إيقافها يحذف العنوان. على جهاز سجّلت الدخول فيه، تُحفظ في المتصفح نسخة من إقاماتك وحجوزاتك القادمة للقراءة دون اتصال، وتُحذف عند تسجيل الخروج."
 
