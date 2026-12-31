@@ -1,3 +1,4 @@
+import json
 from datetime import date
 from decimal import Decimal
 from unittest import mock
@@ -59,6 +60,36 @@ class SumTests(Money):
         self.assertEqual(december.by_kind["locked"], Decimal("1000.00"))
         self.assertEqual(december.by_kind["debt"], Decimal("-1400.00"))
         self.assertEqual(sum(december.by_kind.values()), december.total)
+
+    def test_an_account_left_out_of_the_newer_check_is_not_taken_for_the_market(self):
+        checks.save(self.robin, NOV, self.given("10,000", "900", "2000", "1500"))
+        lines = self.given("10300", None, "2000", "1500")
+        lines[self.pension.code] = G(left_out=True)
+        checks.save(self.robin, DEC, lines, "500")
+        december = checks.history(self.robin)[-1]
+        self.assertEqual(december.only_one, ["Pension"])
+        self.assertEqual((december.change, december.market), (Decimal("-700.00"), None))
+        shown = pages.props(self.client, "/worth/")["checks"][-1]
+        self.assertEqual((shown["change"], shown["market"]), (-700.0, None))
+        self.assertEqual((shown["new_money"], shown["only_one"]), (500.0, ["Pension"]))
+        read = self.data(self.robin, "get_net_worth")
+        self.assertIn('"change_not_put_in": null', json.dumps(read))
+        self.assertIn("Pension", json.dumps(read))
+        self.assertIn("change_not_put_in_reason", json.dumps(read))
+
+    def test_an_account_first_added_later_is_not_taken_for_the_market(self):
+        lines = self.given("10,000", None, "2000", "0")
+        lines[self.pension.code] = G(left_out=True)
+        checks.save(self.robin, NOV, lines)
+        checks.save(self.robin, DEC, self.given("10300", "950", "2000", "0"), "500")
+        december = checks.history(self.robin)[-1]
+        # The loan holds nothing in either, so it is in neither.
+        self.assertEqual(december.only_one, ["Pension"])
+        self.assertEqual((december.change, december.market), (Decimal("1300.00"), None))
+
+    def test_the_same_accounts_in_both_still_say_what_the_market_did(self):
+        december = self.two()[-1]
+        self.assertEqual((december.only_one, december.market), ([], Decimal("400.00")))
 
     def test_without_what_was_put_in_nothing_is_said_of_the_market(self):
         self.two()
@@ -185,6 +216,19 @@ class PageTests(Money):
         self.assertEqual(pages.props(self.client, "/worth/")["checks"][0]["note"], "Bonus month")
         self.client.post(url, {"do": "remove"})
         self.assertEqual(Check.objects.count(), 0)
+
+    def test_a_day_that_has_a_check_points_to_it(self):
+        form = {
+            "date": "2026-11-28",
+            **self.form(funds="100", pension="90", savings="5", study="3"),
+        }
+        self.client.post("/worth/check/", form)
+        there = pages.props(self.client, "/worth/")["checks"][0]["url"]
+        again = pages.post_page(self.client, "/worth/check/", form)
+        self.assertEqual(again.status_code, 422)
+        self.assertEqual(again.json()["props"]["same_day_url"], there)
+        self.assertEqual(pages.props(self.client, "/worth/check/")["same_day_url"], "")
+        self.assertEqual(Check.objects.count(), 1)
 
     def test_a_mistake_keeps_what_was_typed_and_leaves_nothing_in_the_session(self):
         form = {

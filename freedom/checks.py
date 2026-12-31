@@ -46,10 +46,23 @@ class State:
         return None if self.before is None else self.total - self.before.total
 
     @property
+    def only_one(self) -> list[str]:
+        """The accounts that hold something in this check or the one before, and
+        aren't in the other: their whole worth would pass for a change."""
+        if self.before is None:
+            return []
+        mine = {row.holding_id: row.holding.name for row, here in self.rows if here}
+        theirs = {row.holding_id: row.holding.name for row, here in self.before.rows if here}
+        return sorted(
+            name for pk, name in (mine | theirs).items() if (pk in mine) != (pk in theirs)
+        )
+
+    @property
     def market(self) -> Decimal | None:
         """The part of the change that wasn't put in: prices, interest, rates.
-        Only when the user said how much was put in."""
-        if self.change is None or self.new_money is None:
+        Only when the user said how much was put in, and both checks hold the
+        same accounts."""
+        if self.change is None or self.new_money is None or self.only_one:
             return None
         return self.change - self.new_money
 
@@ -294,6 +307,12 @@ def as_data(state: State, values: bool = True) -> dict:
         "new_money": text(state.new_money),
         "change_not_put_in": text(state.market),
     }
+    if state.new_money is not None and state.only_one:
+        out["change_not_put_in_reason"] = (
+            "Not in both this check and the one before: "
+            + ", ".join(state.only_one)
+            + ". So what prices and rates did can't be told apart from what was put in."
+        )
     if state.check.import_of_id:
         out["import"] = state.check.import_of.code
         if state.check.given_total is not None:

@@ -80,6 +80,7 @@ def _state(s: checks.State) -> dict:
         "change": number(s.change),
         "new_money": number(s.new_money),
         "market": number(s.market),
+        "only_one": s.only_one,
         "note": s.check.note or "",
     }
 
@@ -116,6 +117,7 @@ def _goal(user, history) -> dict | None:
         "average_months": found.spent.months,
         "partly": found.spent.partly,
         "income": number(g.income),
+        "left_by_living": number(found.left_by_living),
         "left_by_budget": number(found.left_by_budget),
         "left_last_month": number(found.left_last_month),
         "targets": [
@@ -191,6 +193,7 @@ def check(request, code=""):
         if found is None:
             raise Http404
     wrong: dict = {}
+    same_day = ""
     if request.method == "POST":
         if post.get("do") == "remove" and found:
             checks.remove(user, code)
@@ -211,6 +214,11 @@ def check(request, code=""):
             )
         except checks.Problems as exc:
             wrong = {**exc.by_line, "": str(exc)}
+            # A day that has its check already: the way to that one.
+            day = post.get("date", "")
+            other = Check.objects.filter(owner=user, date=day) if checks.is_day(day) else None
+            if other is not None and (there := other.exclude(code=code).first()):
+                same_day = reverse("freedom:check_edit", args=[there.code])
         except ServiceError as exc:
             wrong = {"": str(exc)}
         else:
@@ -278,6 +286,7 @@ def check(request, code=""):
             "given_total": amount_box(found.given_total if found else None, currency),
             "new_money_error": wrong.get("new_money", ""),
             "is_new": found is None,
+            "same_day_url": same_day,
         },
         title,
         422 if wrong else 200,

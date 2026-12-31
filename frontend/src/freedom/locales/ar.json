@@ -37,11 +37,11 @@
  "Delete this closed goal for good?": "هل تريد حذف هذا الهدف المغلق نهائيًا؟",
  "Difference": "الفرق",
  "Empty: your average spending here over {n} whole months, {amount}.": {
-  "zero": "إن تُرك فارغًا: متوسط إنفاقك هنا خلال هذه الفترة، {amount}.",
-  "one": "إن تُرك فارغًا: متوسط إنفاقك هنا خلال شهر كامل، {amount}.",
-  "two": "إن تُرك فارغًا: متوسط إنفاقك هنا خلال شهرين كاملين، {amount}.",
   "few": "إن تُرك فارغًا: متوسط إنفاقك هنا خلال {n} أشهر كاملة، {amount}.",
   "many": "إن تُرك فارغًا: متوسط إنفاقك هنا خلال {n} شهرًا كاملًا، {amount}.",
+  "one": "إن تُرك فارغًا: متوسط إنفاقك هنا خلال شهر كامل، {amount}.",
+  "two": "إن تُرك فارغًا: متوسط إنفاقك هنا خلال شهرين كاملين، {amount}.",
+  "zero": "إن تُرك فارغًا: متوسط إنفاقك هنا خلال هذه الفترة، {amount}.",
   "other": "إن تُرك فارغًا: متوسط إنفاقك هنا خلال {n} شهر كامل، {amount}."
  },
  "Empty: your monthly budget here, {amount}.": "إن تُرك فارغًا: ميزانيتك الشهرية هنا، {amount}.",
@@ -53,6 +53,7 @@
  "High": "مرتفع",
  "How the goal changed": "كيف تغيّر الهدف",
  "Income less last month's spending": "الدخل ناقص إنفاق الشهر الماضي",
+ "Income less what your life costs": "الدخل ناقص تكلفة معيشتك",
  "Income less your budget": "الدخل ناقص ميزانيتك",
  "Kind": "النوع",
  "Leave it out of this check": "استبعاده من هذا الكشف",
@@ -72,10 +73,12 @@
  "Not an account: leave it out": "ليس حسابًا: اتركه",
  "Not within 50 years": "ليس خلال 50 عامًا",
  "Note": "ملاحظة",
+ "Nothing to take off what you earn yet. <a>Add what your life costs</a>, or set a monthly budget.": "لا شيء يُطرح من دخلك بعد. <a>أضف تكلفة معيشتك</a>، أو حدّد ميزانية شهرية.",
  "Now": "الآن",
  "One total for each account. Only you see it: no follower, no trip and not Vee. Names and amounts are stored sealed.": "إجمالي واحد لكل حساب. لا يراه أحد غيرك: لا المتابعون ولا الرحلات ولا Vee. تُحفظ الأسماء والمبالغ مشفّرة.",
  "Only the days that differ": "الأيام المختلفة فقط",
  "Open again": "إعادة الفتح",
+ "Open that day's check": "افتح كشف ذلك اليوم",
  "Over time": "عبر الزمن",
  "Owed to you": "مستحق لك",
  "Paste them from your own spreadsheet. You see every sum next to your own total before anything is saved.": "ألصقها من جدولك. ترى كل مجموع بجانب إجماليك قبل حفظ أي شيء.",
@@ -106,11 +109,11 @@
  "Take them out": "إزالتها",
  "Taking out {share} a year, the goal pays {pays} a month.": "بسحب {share} سنويًا، يوفّر الهدف {pays} شهريًا.",
  "That check is {n} days old. A new one makes this better.": {
-  "zero": "مضى على ذلك الكشف أقل من يوم. كشف جديد يجعل هذا أدق.",
-  "one": "مضى على ذلك الكشف يوم واحد. كشف جديد يجعل هذا أدق.",
-  "two": "مضى على ذلك الكشف يومان. كشف جديد يجعل هذا أدق.",
   "few": "مضى على ذلك الكشف {n} أيام. كشف جديد يجعل هذا أدق.",
   "many": "مضى على ذلك الكشف {n} يومًا. كشف جديد يجعل هذا أدق.",
+  "one": "مضى على ذلك الكشف يوم واحد. كشف جديد يجعل هذا أدق.",
+  "two": "مضى على ذلك الكشف يومان. كشف جديد يجعل هذا أدق.",
+  "zero": "مضى على ذلك الكشف أقل من يوم. كشف جديد يجعل هذا أدق.",
   "other": "مضى على ذلك الكشف {n} يوم. كشف جديد يجعل هذا أدق."
  },
  "The amount to have": "المبلغ المطلوب",
@@ -139,6 +142,7 @@
  "Work it out again": "احسب من جديد",
  "Worth in {currency}, if you want to type it": "القيمة بعملة {currency}، إن أردت كتابتها",
  "You can take them all out again in one go.": "يمكنك إزالتها كلها دفعة واحدة.",
+ "You put in {added}. Not in both checks: {accounts}. So what prices and rates did can't be told apart.": "أضفت {added}. غير موجود في الكشفين معًا: {accounts}. لذا لا يمكن فصل أثر الأسعار وأسعار الصرف.",
  "You put in {added}; prices and rates did the other {market}.": "أضفت {added}؛ والباقي من الأسعار وأسعار الصرف: {market}.",
  "Your figures can't be opened.": "لا يمكن فتح أرقامك.",
  "Your life costs {living} a month, from {source}.": "تكلفة معيشتك {living} شهريًا، وفق {source}.",
@@ -152,11 +156,11 @@
  "of {amount}": "من {amount}",
  "the cost of living you typed": "تكلفة المعيشة التي كتبتها",
  "your average spending over {n} whole months": {
-  "zero": "متوسط إنفاقك خلال هذه الفترة",
-  "one": "متوسط إنفاقك خلال شهر كامل",
-  "two": "متوسط إنفاقك خلال شهرين كاملين",
   "few": "متوسط إنفاقك خلال {n} أشهر كاملة",
   "many": "متوسط إنفاقك خلال {n} شهرًا كاملًا",
+  "one": "متوسط إنفاقك خلال شهر كامل",
+  "two": "متوسط إنفاقك خلال شهرين كاملين",
+  "zero": "متوسط إنفاقك خلال هذه الفترة",
   "other": "متوسط إنفاقك خلال {n} شهر كامل"
  },
  "your monthly budget": "ميزانيتك الشهرية",
@@ -189,11 +193,11 @@
   "other": "{n} يوم بلا إجمالي منك للمقارنة."
  },
  "{n} months": {
-  "zero": "أقل من شهر",
-  "one": "شهر واحد",
-  "two": "شهران",
   "few": "{n} أشهر",
   "many": "{n} شهرًا",
+  "one": "شهر واحد",
+  "two": "شهران",
+  "zero": "أقل من شهر",
   "other": "{n} شهر"
  },
  "{n} totals differ. Save the sums as they are here, and keep my own totals beside them.": {
@@ -205,11 +209,11 @@
   "other": "{n} إجمالي مختلف. احفظ المجاميع كما هي هنا وأبقِ إجمالياتي بجانبها."
  },
  "{n} years": {
-  "zero": "أقل من سنة",
-  "one": "سنة واحدة",
-  "two": "سنتان",
   "few": "{n} سنوات",
   "many": "{n} سنة",
+  "one": "سنة واحدة",
+  "two": "سنتان",
+  "zero": "أقل من سنة",
   "other": "{n} سنة"
  },
  "{part} of the way, with the accounts that count. From your check of {day}.": "{part} من الطريق، بالحسابات المحسوبة. وفق كشفك في {day}.",

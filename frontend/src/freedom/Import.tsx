@@ -62,7 +62,7 @@ export default function Import(p: Props) {
               <section>
                 <input type="hidden" name="token" value={seen.token} />
                 {seen.off > 0 && (
-                  <p><label className="check"><input type="checkbox" name="accept" required /> {tn("{n} total differs. Save the sums as they are here, and keep my own total beside them.", "{n} totals differ. Save the sums as they are here, and keep my own totals beside them.", seen.off)}</label></p>
+                  <p><label className="check"><input key={seen.token} type="checkbox" name="accept" required /> {tn("{n} total differs. Save the sums as they are here, and keep my own total beside them.", "{n} totals differ. Save the sums as they are here, and keep my own totals beside them.", seen.off)}</label></p>
                 )}
                 <div className="form-actions">
                   <button type="submit" name="do" value="save" className="button">{tn("Save {n} check", "Save {n} checks", seen.days.length)}</button>
