@@ -627,9 +627,9 @@ ever stored unsealed instead.
 ## Visas
 
 The visas each traveller holds, for themself and their contacts, and the days
-they have left. It needs `VISAS_ENABLED=1` and the same key as vaccinations, and
-without either it doesn't exist for anyone. The visas are sealed with that key.
-Setting it to 0, then `sudo docker compose up -d web`, switches it off and keeps
+they have left. It needs the same key as vaccinations, and `VISAS_ENABLED` not to
+be 0. Until then it doesn't exist for anyone. The visas are sealed with that key.
+`VISAS_ENABLED=0` in `.env`, then `sudo docker compose up -d web`, switches it off and keeps
 what is stored; people's downloads still have it. The privacy page says that
 visas are kept.
 
