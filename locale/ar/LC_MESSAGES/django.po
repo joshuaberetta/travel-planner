@@ -1316,6 +1316,10 @@ msgstr "دعوة على حسابك"
 msgid "A treat, a gift or a donation. It stays your own spending, in its category; this only adds up what you spend on others. Only you see it."
 msgstr "دعوة أو هدية أو تبرّع. يبقى من إنفاقك أنت، في فئته؛ وهذا يجمع فقط ما تنفقه على الآخرين. لا يراه أحد سواك."
 
+#: travel/vaccines.py
+msgid "A whole number from 1 to 20."
+msgstr "عدد صحيح من 1 إلى 20."
+
 #: travel/forms.py
 msgid "A work cost. If it is paid back, say so under Paid back to you: it then shows as owed to you, not as your spending."
 msgstr "تكلفة عمل. إذا كانت تُرد إليك فاذكر ذلك تحت «يُرد إليك»: تظهر عندها كمبلغ مستحق لك لا كإنفاق منك."
@@ -1360,6 +1364,10 @@ msgstr "إضافة %(place)s إلى المسار (%(when)s)"
 #: travel/views_people.py
 msgid "Add a contact"
 msgstr "إضافة جهة اتصال"
+
+#: travel/views_vaccines.py
+msgid "Add a dose"
+msgstr "إضافة جرعة"
 
 #: travel/dashboard.py travel/views.py
 msgid "Add a stay"
@@ -1743,6 +1751,10 @@ msgstr "ما زال دليل آخر قيد الكتابة. حاول مجددًا
 #: travel/claim_templates.py
 msgid "Another insurer"
 msgstr "شركة تأمين أخرى"
+
+#: travel/views_vaccines.py
+msgid "Another one"
+msgstr "لقاح آخر"
 
 #: templates/travel/email/group_mention.txt
 #, python-format
@@ -2155,6 +2167,16 @@ msgstr "الحجوزات التي يعلّمها أصحابها كمشتركة: 
 msgid "Bookings you haven't marked as shared"
 msgstr "الحجوزات التي لم تعلّمها كمشتركة"
 
+#: travel/vaccines.py
+#, python-format
+msgid "Booster or renewal due on %(day)s"
+msgstr "موعد الجرعة المعززة أو التجديد: %(day)s"
+
+#: travel/vaccines.py
+#, python-format
+msgid "Booster or renewal was due on %(day)s"
+msgstr "كان موعد الجرعة المعززة أو التجديد في %(day)s"
+
 #: travel/countries.py
 msgid "Bosnia and Herzegovina"
 msgstr "البوسنة والهرسك"
@@ -2309,6 +2331,10 @@ msgstr "بحسب القاعدة العامة، سيُستخدم %(used)s من %(
 msgid "By the stays here you are still there. %(closing)s"
 msgstr "بحسب الإقامات المسجّلة هنا ما زلت هناك. %(closing)s"
 
+#: travel/vaccines.py
+msgid "COVID-19"
+msgstr "كوفيد-19"
+
 #: travel/countries.py
 msgid "Cabo Verde"
 msgstr "الرأس الأخضر"
@@ -2403,6 +2429,10 @@ msgctxt "message"
 msgid "Change"
 msgstr "تغيير"
 
+#: travel/views_vaccines.py
+msgid "Change a dose"
+msgstr "تغيير جرعة"
+
 #: templates/travel/email/reach_out.txt
 #, python-format
 msgid "Change how early you hear: %(url)s"
@@ -2446,6 +2476,10 @@ msgstr "تسجيل الوصول"
 msgid "Check out"
 msgstr "تسجيل المغادرة"
 
+#: travel/vaccines.py
+msgid "Check this date: it can't be in the future."
+msgstr "تحقق من هذا التاريخ: لا يمكن أن يكون في المستقبل."
+
 #: travel/visa.py
 #, python-format
 msgid "Check whether %(name)s needs a visa or travel permit for %(where)s"
@@ -2460,6 +2494,14 @@ msgstr "تحقق مما إذا كنت تحتاج إلى تأشيرة أو تصر
 msgid "Cherry blossom, moving north through the month."
 msgstr "أزهار الكرز، تتقدم شمالًا على مدار الشهر."
 
+#: travel/vaccines.py
+msgid "Chickenpox"
+msgstr "جدري الماء"
+
+#: travel/vaccines.py
+msgid "Chikungunya"
+msgstr "شيكونغونيا"
+
 #: travel/countries.py
 msgid "Chile"
 msgstr "تشيلي"
@@ -2467,6 +2509,10 @@ msgstr "تشيلي"
 #: travel/countries.py
 msgid "China"
 msgstr "الصين"
+
+#: travel/vaccines.py
+msgid "Cholera"
+msgstr "الكوليرا"
 
 #: travel/forms.py travel/loans.py
 msgid "Choose a currency from the list."
@@ -2849,6 +2895,10 @@ msgstr "لوحة المعلومات"
 msgid "Date"
 msgstr "التاريخ"
 
+#: travel/views_vaccines.py
+msgid "Date given"
+msgstr "تاريخ أخذها"
+
 #: travel/models.py
 msgid "Dates are"
 msgstr "دقة التواريخ"
@@ -2994,6 +3044,14 @@ msgstr "تم حذف «%(title)s»."
 msgid "Deleted “%(title)s”. Its stays are still in your plan."
 msgstr "تم حذف «%(title)s». وما زالت إقاماتها في خطتك."
 
+#: travel/views_vaccines.py
+msgid "Deleted."
+msgstr "تم الحذف."
+
+#: travel/vaccines.py
+msgid "Dengue"
+msgstr "حمى الضنك"
+
 #: travel/countries.py
 msgid "Denmark"
 msgstr "الدانمرك"
@@ -3105,6 +3163,25 @@ msgstr "تم."
 #: travel/views_people.py
 msgid "Done. If they have an account, they've been sent your request; if you gave an email address with no account yet, they've been sent an invite."
 msgstr "تم. إذا كان لهذا الشخص حساب، فقد أُرسل إليه طلبك؛ وإذا أدخلت عنوان بريد إلكتروني بلا حساب بعد، فقد أُرسلت إليه دعوة."
+
+#: travel/views_vaccines.py
+#, python-format
+msgid "Dose %(dose)s"
+msgstr "الجرعة %(dose)s"
+
+#: travel/views_vaccines.py
+#, python-format
+msgid "Dose %(dose)s of %(of)s"
+msgstr "الجرعة %(dose)s من %(of)s"
+
+#: travel/vaccines.py
+#, python-format
+msgid "Dose %(dose)s of %(of)s, no date for the next one"
+msgstr "الجرعة %(dose)s من %(of)s، بلا موعد للجرعة التالية"
+
+#: travel/views_vaccines.py
+msgid "Dose number"
+msgstr "رقم الجرعة"
 
 #: templates/legal/privacy.html
 msgid "Download everything as a file from your profile, and correct anything by editing it."
@@ -3599,6 +3676,10 @@ msgstr "رحلة طيران"
 msgid "Flight and train times, check-in and check-out, with references. Off by default: your calendar provider would store them too."
 msgstr "مواعيد رحلات الطيران والقطارات، وتسجيل الوصول والمغادرة، مع الأرقام المرجعية. متوقف افتراضيًا: لأن مزوّد التقويم لديك سيخزّنها أيضًا."
 
+#: travel/vaccines.py
+msgid "Flu"
+msgstr "الإنفلونزا"
+
 #: travel/seasons_data.py
 msgid "Fog lifts from the coast and the vineyards are harvesting."
 msgstr "ينقشع الضباب عن الساحل وتبدأ مزارع الكروم الحصاد."
@@ -3814,6 +3895,10 @@ msgstr "من ملاحظات أولية لم تُراجع على المصادر �
 msgid "From there you get a to-do list for the trip, what's on while you're there, and who you know nearby."
 msgstr "بعدها تحصل على قائمة مهام للرحلة، وما يجري أثناء وجودك هناك، ومن تعرفهم في الجوار."
 
+#: travel/views_vaccines.py
+msgid "From your card or your clinic. Leave it empty if there is none."
+msgstr "من بطاقتك أو عيادتك. اتركه فارغًا إن لم يوجد."
+
 #: travel/seasons_data.py
 msgid "Fruit trees blossom along the Hardangerfjord and the waterfalls are full."
 msgstr "تزهر أشجار الفاكهة على امتداد مضيق هاردانغر وتبلغ الشلالات ذروة غزارتها."
@@ -3948,6 +4033,10 @@ msgstr "تُكتب التواريخ بالصيغة YYYY-MM-DD."
 #: travel/forms_decide.py
 msgid "Give the date it is fixed from."
 msgstr "يلزم تحديد التاريخ الذي تثبت منه."
+
+#: travel/vaccines.py
+msgid "Give the date of this dose, from your card."
+msgstr "اكتب تاريخ هذه الجرعة من بطاقتك."
 
 #: travel/forms_bucket.py
 msgid "Give the first place above, then the others here."
@@ -4120,6 +4209,18 @@ msgstr "ما زال الخلنج مزهرًا، ويبدأ موسم تزاوج �
 #: travel/models_board.py
 msgid "Held for you"
 msgstr "محجوز لك مؤقتًا"
+
+#: travel/vaccines.py
+msgid "Hepatitis A"
+msgstr "التهاب الكبد أ"
+
+#: travel/vaccines.py
+msgid "Hepatitis A and B, combined"
+msgstr "التهاب الكبد أ وب، لقاح مشترك"
+
+#: travel/vaccines.py
+msgid "Hepatitis B"
+msgstr "التهاب الكبد ب"
 
 #: travel/views_seasons.py
 msgid "Here they are, side by side. Add more, or rate them."
@@ -4302,6 +4403,10 @@ msgstr "هنغاريا"
 #: travel/seasons_data.py
 msgid "Huts and lifts open from mid-June to late September. Snow from December to March; quiet and partly shut in between."
 msgstr "الأكواخ والمصاعد الجبلية مفتوحة من منتصف يونيو إلى أواخر سبتمبر. والثلج من ديسمبر إلى مارس؛ وما بينهما هادئ ومغلق جزئيًا."
+
+#: travel/views_vaccines.py
+msgid "I have the certificate"
+msgstr "لدي الشهادة"
 
 #: travel/assistant.py
 msgid "I stopped here: that took too many steps. Ask again to go on."
@@ -4641,6 +4746,10 @@ msgstr "جامايكا"
 msgid "Japan"
 msgstr "اليابان"
 
+#: travel/vaccines.py
+msgid "Japanese encephalitis"
+msgstr "التهاب الدماغ الياباني"
+
 #: travel/countries.py
 msgid "Jersey"
 msgstr "جيرسي"
@@ -4698,6 +4807,14 @@ msgstr "إبقاء تسجيل دخولي"
 #: travel/models_decide.py
 msgid "Keep this stop where it is when comparing orders."
 msgstr "إبقاء هذه المحطة في مكانها عند مقارنة الترتيبات."
+
+#: travel/vaccines.py
+msgid "Keep this under 300 characters."
+msgstr "لا تتجاوز 300 حرف."
+
+#: travel/vaccines.py
+msgid "Keep this under 80 characters."
+msgstr "لا تتجاوز 80 حرفًا."
 
 #: templates/legal/terms.html
 msgid "Keep your password safe; we recommend turning on two-factor login."
@@ -4835,6 +4952,10 @@ msgstr "اتركه فارغًا إن كان ما زال هناك."
 #: travel/models.py
 msgid "Leave blank to use your default."
 msgstr "يُترك فارغًا لاستخدام إعدادك الافتراضي."
+
+#: travel/vaccines.py
+msgid "Leave certificate and ID numbers out: they aren't needed here."
+msgstr "لا تكتب أرقام الشهادات أو الهويات: لا حاجة إليها هنا."
 
 #: travel/forms_bucket.py
 msgid "Leave empty for “someday”."
@@ -5178,6 +5299,10 @@ msgstr "مايوت"
 msgid "Meadows in flower."
 msgstr "المروج مزهرة."
 
+#: travel/vaccines.py
+msgid "Measles, mumps and rubella"
+msgstr "الحصبة والنكاف والحصبة الألمانية"
+
 #: travel/seasons_data.py
 msgid "Medellín's flower festival."
 msgstr "مهرجان الزهور في ميديلين."
@@ -5209,6 +5334,10 @@ msgstr "عضو: يمكنه إضافة التكاليف وتعديلها"
 #: travel/forms_group.py
 msgid "Member: can add to the route, tasks, ideas and the feed"
 msgstr "عضو: يمكنه الإضافة إلى المسار والمهام والأفكار والموجز"
+
+#: travel/vaccines.py
+msgid "Meningococcal meningitis (ACWY)"
+msgstr "التهاب السحايا بالمكورات (ACWY)"
 
 #: travel/forms_group.py travel/models_group.py
 msgid "Message"
@@ -5506,6 +5635,16 @@ msgstr "تقاطعات جديدة هذا الأسبوع مع من تتابعهم
 msgid "New trip"
 msgstr "رحلة جديدة"
 
+#: travel/vaccines.py
+#, python-format
+msgid "Next dose due on %(day)s"
+msgstr "موعد الجرعة التالية: %(day)s"
+
+#: travel/vaccines.py
+#, python-format
+msgid "Next dose was due on %(day)s"
+msgstr "كان موعد الجرعة التالية في %(day)s"
+
 #: travel/countries.py
 msgid "Nicaragua"
 msgstr "نيكاراغوا"
@@ -5565,6 +5704,10 @@ msgstr "لا توجد فئة باسم «%(name)s». استخدم إحدى الف
 msgid "No category called “%(name)s”. Your own are: %(names)s."
 msgstr "لا توجد فئة باسم «%(name)s». فئاتك هي: %(names)s."
 
+#: travel/views_vaccines.py
+msgid "No certificate or ID numbers."
+msgstr "بلا أرقام شهادات أو هويات."
+
 #: travel/views_social.py
 msgid "No email the day before a trip."
 msgstr "لا رسالة في اليوم السابق للرحلة."
@@ -5580,6 +5723,10 @@ msgstr "لا رسائل عندما يكون شخص تتابعه قريبًا."
 #: travel/views_social.py
 msgid "No emails when someone you follow reaches another country."
 msgstr "لا رسائل عندما يصل شخص تتابعه إلى بلد آخر."
+
+#: travel/vaccines.py
+msgid "No end date"
+msgstr "بلا تاريخ انتهاء"
 
 #: travel/pots.py
 #, python-format
@@ -5944,7 +6091,7 @@ msgid "Not your expenses: %(names)s."
 msgstr "ليست من مصروفاتك: %(names)s."
 
 #: travel/forms.py travel/models_claims.py travel/pagedata_detail.py
-#: travel/views_known.py
+#: travel/views_known.py travel/views_vaccines.py
 msgid "Note"
 msgstr "ملاحظة"
 
@@ -6369,6 +6516,10 @@ msgstr "آخرون مدينون لك"
 msgid "Others see your plans only at the level you choose. Private is the default."
 msgstr "لا يرى الآخرون خططك إلا بالمستوى الذي تختاره. والخصوصية هي الوضع الافتراضي."
 
+#: travel/views_vaccines.py
+msgid "Out of how many"
+msgstr "من أصل كم جرعة"
+
 #: travel/models_whatson.py
 msgid "Outdoors"
 msgstr "في الهواء الطلق"
@@ -6648,6 +6799,10 @@ msgstr "يلزم اختيار مكان من نتائج البحث."
 msgid "Pick a time zone from the list, e.g. Europe/Lisbon."
 msgstr "يلزم اختيار منطقة زمنية من القائمة، مثل Europe/Lisbon."
 
+#: travel/vaccines.py
+msgid "Pick a vaccine from the list, or “Another one”."
+msgstr "اختر لقاحًا من القائمة، أو «لقاح آخر»."
+
 #: travel/decide_research.py
 #, python-format
 msgid "Pick at most %(n)s things to research at a time."
@@ -6656,6 +6811,10 @@ msgstr "الحد الأقصى لما يُبحث فيه في المرة الوا�
 #: travel/forms_json.py
 msgid "Pick each passport. Only you see this."
 msgstr "اختر كل جواز سفر. أنت وحدك ترى هذا."
+
+#: travel/views_vaccines.py
+msgid "Pick one"
+msgstr "اختر"
 
 #: travel/decide.py
 msgid "Pick one of the weights."
@@ -6781,6 +6940,10 @@ msgstr "محضر الشرطة"
 msgid "Policy wording NI4.0.1E (May 2026) and what its claims staff ask for"
 msgstr "نص وثيقة التأمين NI4.0.1E (مايو 2026) وما يطلبه موظفو المطالبات لديها"
 
+#: travel/vaccines.py
+msgid "Polio"
+msgstr "شلل الأطفال"
+
 #: travel/countries.py
 msgid "Portugal"
 msgstr "البرتغال"
@@ -6884,6 +7047,10 @@ msgstr "هادئ"
 #: travel/models_board.py
 msgid "Quoted"
 msgstr "قُدّم سعر"
+
+#: travel/vaccines.py
+msgid "Rabies"
+msgstr "داء الكلب"
 
 #: travel/seasons_data.py
 msgid "Rajasthan"
@@ -7331,7 +7498,7 @@ msgstr "تم حفظ «%(trip)s»."
 
 #: travel/views_agent.py travel/views_decide.py travel/views_group.py
 #: travel/views_money.py travel/views_sharing.py travel/views_starred.py
-#: travel/views_whatson.py
+#: travel/views_vaccines.py travel/views_whatson.py
 msgid "Saved."
 msgstr "تم الحفظ."
 
@@ -7392,6 +7559,10 @@ msgstr "اذكر متى تنتهي الفترة، أو كل كم تتجدد وث
 msgid "Say where you went."
 msgstr "اذكر المكان الذي ذهبت إليه."
 
+#: travel/vaccines.py
+msgid "Say which dose this one was."
+msgstr "حدد رقم هذه الجرعة."
+
 #: travel/claims.py
 msgid "Say who the insurer is."
 msgstr "اذكر اسم شركة التأمين."
@@ -7438,6 +7609,10 @@ msgstr "المقعد أو الغرفة: %(seat)s"
 #: config/settings/base.py
 msgid "See and change your bookings, budgets and spending"
 msgstr "عرض حجوزاتك وميزانياتك وإنفاقك وتعديلها"
+
+#: travel/vaccines.py
+msgid "See and change your vaccinations"
+msgstr "عرض تطعيماتك وتغييرها"
 
 #: travel/models_social.py
 msgid "See and do"
@@ -8184,6 +8359,10 @@ msgstr "تجربة من %(site)s"
 msgid "Test results"
 msgstr "نتائج الفحوص"
 
+#: travel/vaccines.py
+msgid "Tetanus and diphtheria"
+msgstr "الكزاز والخناق"
+
 #: travel/models_board.py
 msgid "Text or chat"
 msgstr "رسالة نصية أو محادثة"
@@ -8236,6 +8415,10 @@ msgstr "لم ينجح ذلك. أعد تحميل الصفحة وحاول مرة �
 #: travel/notes.py
 msgid "That doesn't look like an email address."
 msgstr "هذا لا يبدو عنوان بريد إلكتروني."
+
+#: travel/vaccines.py
+msgid "That dose isn't on your list."
+msgstr "هذه الجرعة ليست في قائمتك."
 
 #: travel/claims.py travel/receipts.py
 msgid "That file is empty."
@@ -8309,6 +8492,10 @@ msgstr "هذا العدد من الزيارات يفوق ما تتسع له مط
 #: travel/group_assistant.py
 msgid "That is no longer on the trip."
 msgstr "لم يعد ذلك ضمن الرحلة."
+
+#: travel/vaccines.py
+msgid "That is not after the dose itself."
+msgstr "هذا التاريخ ليس بعد الجرعة نفسها."
 
 #: travel/assistant.py
 msgid "That is too long. Keep it under 2,000 characters."
@@ -9045,6 +9232,10 @@ msgstr "إقاماته"
 msgid "Their stays as they share them with you. Off by default: your calendar provider would store them too."
 msgstr "إقاماتهم كما يشاركونها معك. متوقف افتراضيًا: لأن مزوّد التقويم لديك سيخزّنها أيضًا."
 
+#: travel/vaccines.py
+msgid "There can't be fewer doses than this one."
+msgstr "لا يمكن أن يكون العدد أقل من رقم هذه الجرعة."
+
 #: travel/claim_templates.py
 msgid "There is a result for each test on the invoice"
 msgstr "توجد نتيجة لكل فحص مذكور في الفاتورة"
@@ -9247,6 +9438,10 @@ msgstr "حدّد أولًا النفقات المراد تعليمها."
 #: travel/forms_group.py
 msgid "Tick this to share the trip."
 msgstr "يلزم تحديد هذا المربع لمشاركة الرحلة."
+
+#: travel/vaccines.py
+msgid "Tick-borne encephalitis"
+msgstr "التهاب الدماغ المنقول بالقراد"
 
 #: travel/models.py
 msgid "Ticket"
@@ -9552,6 +9747,10 @@ msgstr "اكتب مبلغاً أولاً."
 msgid "Type your username to confirm"
 msgstr "للتأكيد، يلزم كتابة اسم المستخدم الخاص بك"
 
+#: travel/vaccines.py
+msgid "Typhoid"
+msgstr "التيفوئيد"
+
 #: travel/countries.py
 msgid "Türkiye"
 msgstr "تركيا"
@@ -9637,6 +9836,11 @@ msgstr "حتى"
 msgid "Untitled"
 msgstr "بلا عنوان"
 
+#: travel/vaccines.py
+#, python-format
+msgid "Up to date until %(day)s"
+msgstr "سارٍ حتى %(day)s"
+
 #: travel/models.py
 msgid "Upcoming trips"
 msgstr "الرحلات القادمة"
@@ -9710,6 +9914,14 @@ msgstr "المعتاد"
 msgid "Uzbekistan"
 msgstr "أوزبكستان"
 
+#: travel/nav.py travel/vaccines.py travel/views_vaccines.py
+msgid "Vaccinations"
+msgstr "التطعيمات"
+
+#: travel/views_vaccines.py
+msgid "Vaccine"
+msgstr "اللقاح"
+
 #: travel/wallet.py
 msgid "Vagemo plan"
 msgstr "خطة Vagemo"
@@ -9721,6 +9933,10 @@ msgstr "أُعيد تشغيل Vagemo قبل أن يكتمل هذا. اطلبه �
 #: travel/assistant.py
 msgid "Vagemo restarted while I was working. Ask again."
 msgstr "أُعيد تشغيل Vagemo بينما كنت أعمل. اسأل مجددًا."
+
+#: travel/views_vaccines.py
+msgid "Valid until, or next dose due"
+msgstr "صالح حتى، أو موعد الجرعة التالية"
 
 #: travel/countries.py
 msgid "Vanuatu"
@@ -10211,6 +10427,10 @@ msgstr "بأي عملة هذا؟"
 msgid "Which currency?"
 msgstr "أي عملة؟"
 
+#: travel/views_vaccines.py
+msgid "Which one"
+msgstr "أي لقاح"
+
 #: travel/seasons_data.py
 msgid "White villages, clear water and ferries between them: the Cyclades and their neighbours."
 msgstr "قرى بيضاء ومياه صافية وعبّارات بينها: جزر سيكلادس وجوارها."
@@ -10389,6 +10609,10 @@ msgstr "يلزم كتابة شيء أولًا."
 msgid "Write the amount as a number, such as 300 or 1,500.50."
 msgstr "اكتب المبلغ كرقم، مثل 300 أو 1,500.50."
 
+#: travel/vaccines.py
+msgid "Write the date as year-month-day, like 2027-03-01."
+msgstr "اكتب التاريخ هكذا: سنة-شهر-يوم، مثل 2027-03-01."
+
 #: travel/loans.py
 msgid "Write the day as year-month-day, such as 2026-03-14."
 msgstr "اكتب التاريخ بصيغة سنة-شهر-يوم، مثل 2026-03-14."
@@ -10405,9 +10629,17 @@ msgstr "الكتابة إلى المجموعة…"
 msgid "Write what you're dreaming about first."
 msgstr "اكتب أولًا ما تحلم به."
 
+#: travel/vaccines.py
+msgid "Write which vaccine it was."
+msgstr "اكتب اسم اللقاح."
+
 #: travel/guides.py
 msgid "Writing a guide is part of Plus and Max."
 msgstr "كتابة دليل جزء من Plus وMax."
+
+#: travel/vaccines.py
+msgid "Yellow fever"
+msgstr "الحمى الصفراء"
 
 #: travel/countries.py
 msgid "Yemen"
@@ -10748,6 +10980,10 @@ msgstr "فكرتك"
 #, python-format
 msgid "Your last few months came to about %(amount)s %(currency)s a month."
 msgstr "بلغ إنفاقك في الأشهر القليلة الماضية نحو %(amount)s %(currency)s شهريًا."
+
+#: travel/vaccines.py
+msgid "Your list is full. Take out a dose you no longer need."
+msgstr "قائمتك ممتلئة. احذف جرعة لم تعد بحاجة إليها."
 
 #: travel/models.py
 msgid "Your list of countries and cities, to compare with theirs. Never your notes or the years."

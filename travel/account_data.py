@@ -25,6 +25,7 @@ from . import (
     plug,
     starred,
     tips,
+    vaccines,
     whatson,
 )
 from .models import (
@@ -116,6 +117,7 @@ def export(user) -> dict:
         "change_history": _rows(Change.objects.filter(user=user)),
         "subscription": _rows(Subscription.objects.filter(user=user)),
         "to_do": _rows(Finding.objects.filter(user=user)),
+        "vaccinations": vaccines.export_for(user),
         "stay_limits": _rows(StayPermit.objects.filter(owner=user)),
         "research_runs": _rows(AgentRun.objects.filter(user=user)),
         "group_trips": group.export_for(user),
@@ -285,6 +287,7 @@ EXPORTED = {
     "TripReceipt": "group_costs",
     "TripStop": "group_trips",
     "TripTask": "group_trips",
+    "VaccineDose": "vaccinations",
     "VisitedCity": "travel_history",
     "VisitedCountry": "travel_history",
 }

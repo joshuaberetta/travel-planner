@@ -12,7 +12,7 @@ ROOT = Path(settings.BASE_DIR)
 # What this part may use of travel. Keep it short: it is what a change there can break.
 MAY_USE = {
     "amounts", "assets", "budgets", "codes", "currencies", "dates", "language", "loans", "mcp",
-    "money", "pages", "plug", "services",
+    "money", "pages", "plug", "sealing", "services",
 }  # fmt: skip
 
 

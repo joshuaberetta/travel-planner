@@ -159,7 +159,9 @@ def invite(by, target, key: str, yes: bool) -> str:
 
 def invitable() -> dict[str, str]:
     """Every feature that is by invitation, with its name: for the back office."""
-    return {key: BY_KEY[key].label for key in INVITED_KEYS} | {p.key: p.about for p in plug.parts()}
+    return {key: BY_KEY[key].label for key in INVITED_KEYS} | {
+        p.key: p.about for p in plug.by_invitation()
+    }
 
 
 def tools(key: str) -> frozenset:
