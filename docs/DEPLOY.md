@@ -611,8 +611,8 @@ To take it out for good, for instance before handing the app to someone else:
 ## Vaccinations
 
 Each traveller's own list of vaccinations, and what their coming trips ask for.
-It needs two things: `VACCINATIONS_ENABLED=1`, and the key made under "Net
-worth". Without either it doesn't exist for anyone: no page, no menu item, no
+It needs the key made under "Net worth", and `VACCINATIONS_ENABLED` not to be 0.
+Until then it doesn't exist for anyone: no page, no menu item, no
 connected app's tool, and the research agent isn't asked about it. Nothing is
 ever stored unsealed instead.
 

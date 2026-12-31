@@ -5,8 +5,8 @@ it: no follower at any level, no trip or pot, no shared page, no calendar feed,
 not Vee, and not the research agent. A connected app gets to it only with a
 permission of its own that the owner ticks.
 
-It is off until the site switches it on (settings.VACCINATIONS_ENABLED) and the
-server has the key. It is never kept unsealed instead.
+It is off until the server has the key, and the site can switch it off
+(settings.VACCINATIONS_ENABLED). It is never kept unsealed instead.
 
 What is typed is what is kept: a date for the next dose comes from the
 traveller's card or clinic, and the app never fills one in or suggests one."""
