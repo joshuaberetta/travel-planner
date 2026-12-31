@@ -235,9 +235,9 @@ PRIVATE_MONEY_KEY = os.environ.get("PRIVATE_MONEY_KEY", "").strip()
 # Travel vaccinations (travel/vaccines.py): this can switch them off, and they
 # need the key above too, since they are sealed with it. Never kept unsealed.
 VACCINATIONS_ENABLED = env_bool("VACCINATIONS_ENABLED", True)
-# The visas a traveller holds (travel/held_visas.py): off until this is on, and
-# sealed with the same key.
-VISAS_ENABLED = env_bool("VISAS_ENABLED")
+# The visas a traveller holds (travel/held_visas.py): the same. This can switch
+# them off, and they are sealed with that key.
+VISAS_ENABLED = env_bool("VISAS_ENABLED", True)
 # Web push (travel/push.py) makes its own key pair from the secret key. To use
 # another, set the private one (`python manage.py push_keys` prints a pair); the
 # public one is worked out from it. The subject is how a push service reaches

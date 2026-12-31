@@ -6,8 +6,8 @@ follower at any level, no trip or pot, no shared page, no calendar feed, no
 contact with an account, not Vee, and not the research agent. A connected app
 gets to them only with a permission of its own that the owner ticks.
 
-It is off until the site switches it on (settings.VISAS_ENABLED) and the server
-has the key. Never a passport, visa or application number, and no files.
+It is off until the server has the key, and the site can switch it off
+(settings.VISAS_ENABLED). Never a passport, visa or application number, and no files.
 
 The days left stand on what the app has held all along (travel/visa.py): a last
 legal day typed from a stamp beats everything here."""
