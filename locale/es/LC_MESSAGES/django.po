@@ -224,6 +224,11 @@ msgstr "%(country)s (país)"
 msgid "%(country)s (expires %(expiry)s)"
 msgstr "%(country)s (caduca el %(expiry)s)"
 
+#: travel/vaccine_checks.py
+#, python-format
+msgid "%(covered)s, but the certificate isn't ticked"
+msgstr "%(covered)s, pero el certificado no está marcado"
+
 #: travel/pagedata_people.py
 #, python-format
 msgid "%(distance_km)s km apart"
@@ -1066,6 +1071,14 @@ msgstr "Un viaje en grupo: sus miembros (travel.models_group) ven su ruta, sus t
 #: travel/forms_decide.py
 msgid "A hard limit. Leave empty for none."
 msgstr "Un límite firme. Déjalo vacío si no hay ninguno."
+
+#: travel/vaccine_checks.py
+msgid "A health reminder is due"
+msgstr "Toca un recordatorio de salud"
+
+#: travel/vaccine_checks.py
+msgid "A health to-do is due"
+msgstr "Hay una tarea de salud pendiente"
 
 #: travel/stayprefs.py
 msgid "A late checkout"
@@ -3771,6 +3784,10 @@ msgstr "A partir de ahí tendrás una lista de tareas para el viaje, lo que hay 
 msgid "From your card or your clinic. Leave it empty if there is none."
 msgstr "Según tu cartilla o tu centro. Déjalo vacío si no hay ninguna."
 
+#: travel/pagedata_detail.py
+msgid "From your vaccinations"
+msgstr "Según tus vacunas"
+
 #: travel/seasons_data.py
 msgid "Fruit trees blossom along the Hardangerfjord and the waterfalls are full."
 msgstr "Los frutales florecen a orillas del Hardangerfjord y las cascadas bajan llenas."
@@ -5895,6 +5912,15 @@ msgstr "No es para otros"
 msgid "Not in the pot yet: %(names)s. Everyone on the trip's costs has to be."
 msgstr "Aún no están en el bote: %(names)s. Todas las personas de los gastos del viaje deben estar."
 
+#: travel/vaccine_checks.py
+msgid "Not medical advice. Check the official source, and ask a travel clinic what to take."
+msgstr "Esto no es consejo médico. Consulta la fuente oficial y pregunta en un centro de vacunación internacional qué ponerte."
+
+#: travel/vaccine_checks.py
+#, python-format
+msgid "Not needed on your route: %(vaccines)s."
+msgstr "No hace falta en tu ruta: %(vaccines)s."
+
 #: travel/assistant.py travel/assistant_cards.py
 msgid "Not now"
 msgstr "Ahora no"
@@ -6263,6 +6289,10 @@ msgctxt "status"
 msgid "Open"
 msgstr "Abierta"
 
+#: travel/vaccine_checks.py
+msgid "Open Vaccinations, under To do, to see which. Only you can."
+msgstr "Abre Vacunas, en Pendientes, para ver cuál. Solo puedes tú."
+
 #: travel/views_decide.py
 msgid "Open again."
 msgstr "Abierta de nuevo."
@@ -6297,6 +6327,10 @@ msgstr "Hilos abiertos"
 #: travel/models_bucket.py
 msgid "Open to friends: they can say they'd join"
 msgstr "Abierta a mis amistades: pueden decir que se apuntan"
+
+#: travel/vaccine_checks.py
+msgid "Open your list to see it."
+msgstr "Abre tu lista para verla."
 
 #: travel/said.py
 #, python-format
@@ -6948,6 +6982,11 @@ msgstr "Recibos"
 msgid "Receipts can be JPEG, PNG or WebP pictures."
 msgstr "Los recibos pueden ser imágenes JPEG, PNG o WebP."
 
+#: travel/vaccine_checks.py
+#, python-format
+msgid "Recommended, not required: %(vaccines)s."
+msgstr "Recomendado, no obligatorio: %(vaccines)s."
+
 #: travel/costs.py
 msgid "Record payments you made or received yourself."
 msgstr "Registra pagos que hayas hecho o recibido tú."
@@ -7102,6 +7141,16 @@ msgstr "Denuncia enviada. Lo revisaremos. También puedes bloquear a la persona.
 #: travel/models.py
 msgid "Requested"
 msgstr "Solicitada"
+
+#: travel/vaccine_checks.py
+#, python-format
+msgid "Required for some: %(vaccines)s."
+msgstr "Obligatorio para algunos: %(vaccines)s."
+
+#: travel/vaccine_checks.py
+#, python-format
+msgid "Required to enter: %(vaccines)s."
+msgstr "Obligatorio para entrar: %(vaccines)s."
 
 #: travel/models.py travel/models_guides.py travel/models_seasons.py
 #: travel/models_whatson.py
@@ -7900,6 +7949,11 @@ msgstr "Sri Lanka"
 #: travel/nav.py travel/switches.py travel/views_starred.py
 msgid "Starred places"
 msgstr "Sitios destacados"
+
+#: travel/vaccine_checks.py
+#, python-format
+msgid "Start at least %(days)s days before: one of these needs that."
+msgstr "Empieza al menos %(days)s días antes: una de ellas lo necesita."
 
 #: travel/forms_json.py
 msgid "Start date"
@@ -9762,9 +9816,15 @@ msgstr "Habituales"
 msgid "Uzbekistan"
 msgstr "Uzbekistán"
 
-#: travel/nav.py travel/vaccines.py travel/views_vaccines.py
+#: travel/nav.py travel/pagedata_detail.py travel/vaccines.py
+#: travel/views_vaccines.py
 msgid "Vaccinations"
 msgstr "Vacunas"
+
+#: travel/vaccine_checks.py
+#, python-format
+msgid "Vaccinations for %(country)s"
+msgstr "Vacunas para %(country)s"
 
 #: travel/views_vaccines.py
 msgid "Vaccine"
@@ -10955,6 +11015,11 @@ msgstr "Zanzíbar"
 msgid "Zimbabwe"
 msgstr "Zimbabue"
 
+#: travel/vaccine_checks.py
+#, python-format
+msgid "a dose is missing: you have %(dose)s of %(of)s"
+msgstr "falta una dosis: tienes %(dose)s de %(of)s"
+
 #: travel/pagedata_detail.py
 #, python-format
 msgid "about %(amount)s"
@@ -11027,6 +11092,11 @@ msgstr "fuera en esas fechas, en %(place)s"
 msgid "base"
 msgstr "base"
 
+#: travel/vaccine_checks.py
+#, python-format
+msgid "because you come from %(countries)s"
+msgstr "porque vienes de %(countries)s"
+
 #: travel/views.py
 msgid "booking"
 msgstr "reserva"
@@ -11053,6 +11123,11 @@ msgstr "cambió un gasto: %(what)s"
 msgid "changed the stop %(where)s"
 msgstr "cambió la parada %(where)s"
 
+#: travel/vaccine_checks.py
+#, python-format
+msgid "changing planes for %(hours)s hours or more in a country with a risk counts too"
+msgstr "una escala de %(hours)s horas o más en un país con riesgo también cuenta"
+
 #: travel/pagedata_people.py
 msgid "chosen"
 msgstr "elegido"
@@ -11069,6 +11144,15 @@ msgstr "no se pudo abrir: envíalo por separado"
 msgid "could not be read"
 msgstr "no se pudo leer"
 
+#: travel/vaccine_checks.py
+msgid "covered"
+msgstr "cubierto"
+
+#: travel/vaccine_checks.py
+#, python-format
+msgid "covered until %(day)s"
+msgstr "cubierto hasta el %(day)s"
+
 #: travel/billing.py
 msgid "daily checks and research on demand"
 msgstr "comprobaciones diarias e investigación cuando la pidas"
@@ -11082,6 +11166,10 @@ msgstr "eliminó un gasto: %(what)s"
 #, python-format
 msgid "deleted a payment: %(what)s"
 msgstr "eliminó un pago: %(what)s"
+
+#: travel/vaccine_checks.py
+msgid "depends on where you arrive from"
+msgstr "depende de dónde llegues"
 
 #: travel/claims.py
 msgid "document"
@@ -11191,6 +11279,11 @@ msgstr "asignarla a %(name)s"
 msgid "give it to nobody"
 msgstr "no asignarla a nadie"
 
+#: travel/vaccine_checks.py
+#, python-format
+msgid "given too late: it counts from %(day)s"
+msgstr "puesta demasiado tarde: cuenta desde el %(day)s"
+
 #: travel/said.py
 #, python-format
 msgid "handed the trip over to %(name)s"
@@ -11247,6 +11340,11 @@ msgstr "ya nos vimos"
 msgid "nearby, %(distance_km)s km"
 msgstr "cerca, a %(distance_km)s km"
 
+#: travel/vaccine_checks.py
+#, python-format
+msgid "needed for your trip to %(country)s"
+msgstr "necesaria para tu viaje a %(country)s"
+
 #: travel/group_assistant.py
 msgid "no dates yet"
 msgstr "aún sin fechas"
@@ -11266,6 +11364,10 @@ msgstr "ninguna todavía"
 #: travel/flex.py
 msgid "not asked yet"
 msgstr "aún sin preguntar"
+
+#: travel/vaccine_checks.py
+msgid "not on your list"
+msgstr "no está en tu lista"
 
 #: travel/known.py
 msgid "not this trip"
@@ -11342,6 +11444,16 @@ msgstr "quitó la parada %(where)s"
 #, python-format
 msgid "rename it “%(title)s”"
 msgstr "cambiarle el nombre a «%(title)s»"
+
+#: travel/vaccine_checks.py
+#, python-format
+msgid "runs out on %(day)s, before this trip"
+msgstr "caduca el %(day)s, antes de este viaje"
+
+#: travel/vaccine_checks.py
+#, python-format
+msgid "runs out on %(day)s, during this trip"
+msgstr "caduca el %(day)s, durante este viaje"
 
 #: travel/pagedata.py
 msgid "same country"

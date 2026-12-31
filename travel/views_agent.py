@@ -60,12 +60,11 @@ def todo(request):
     every = list(findings.open_for(user))
     # Their own steps stand apart from what was worked out or looked up.
     rows = [f for f in every if not f.own]
+    shown = {r["id"]: r for r in pagedata.finding_rows(user, rows, show_stay=True)}
     groups = [
         {
             "label": label,
-            "items": [
-                pagedata.finding_row(f, show_stay=True) for f in rows if f.urgency == urgency
-            ],
+            "items": [shown[f.pk] for f in rows if f.urgency == urgency],
         }
         for urgency, label in GROUPS
     ]
@@ -82,7 +81,7 @@ def todo(request):
             "open_count": len(rows),
             "own": [pagedata.finding_row(f, show_stay=True) for f in findings.own_open(user)],
             "groups": [g for g in groups if g["items"]],
-            "closed": [pagedata.finding_row(f, show_stay=True) for f in closed],
+            "closed": pagedata.finding_rows(user, list(closed), show_stay=True),
             "has_stays": bool(stays),
             "needs_nationality": bool(stays) and not user.profile.nationalities,
             "briefs": [pagedata.brief_row(b) for b in _briefs(stays, user)],

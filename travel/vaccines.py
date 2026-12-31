@@ -218,11 +218,21 @@ def save(user, given: dict, code: str = "") -> Dose:
     row = row or VaccineDose(owner=user)
     row.data = data
     row.save()
+    _changed(user)
     return _dose(row)
 
 
 def remove(user, code: str) -> None:
     _row(user, code).delete()
+    _changed(user)
+
+
+def _changed(user) -> None:
+    """Reminders follow the record, not the next daily run."""
+    from . import agent_rules
+
+    if is_on():
+        agent_rules.sync(user)
 
 
 # --- Each vaccine once ----------------------------------------------------------

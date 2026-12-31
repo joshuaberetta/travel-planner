@@ -40,7 +40,7 @@ def dashboard_view(request):
         "home": home,
         "year": year,
         "has_money": has_money,
-        "todo": [pagedata.finding_row(f, show_stay=True) for f in todo[:3]],
+        "todo": pagedata.finding_rows(user, todo[:3], show_stay=True),
         "todo_count": len(todo),
         "next_stay": None,
         "bookings": None,

@@ -4,7 +4,7 @@ owner ticks it on the consent page (travel/plug.py)."""
 
 from django.db import transaction
 
-from . import vaccines
+from . import vaccine_checks, vaccines
 from .mcp import DATE, DRY_RUN, INVALID_PARAMS, RpcError, Tool, _schema, _text
 from .pages import url
 
@@ -28,6 +28,21 @@ def _list(user, arguments: dict, channel: str = "mcp") -> dict:
     return {
         "vaccinations": [vaccines.as_data(v) for v in vaccines.record(user)],
         "note": "Not medical advice: a travel clinic says what someone should take, and when.",
+        "url": url("vaccines"),
+    }
+
+
+def _check(user, arguments: dict, channel: str = "mcp") -> dict:
+    _open()
+    return {
+        "trips": vaccine_checks.as_data(user),
+        "note": (
+            "Worked out by Vagemo from the order of the user's stays, each country's rules and "
+            "their own record. looked_up false means nobody has checked that country: never say "
+            "nothing is needed. Changing planes is not in the plan, so ask about it where a rule "
+            "names it. Requirements change: the user must confirm them with the official source. "
+            "Not medical advice: a travel clinic says what someone should take."
+        ),
         "url": url("vaccines"),
     }
 
@@ -80,6 +95,21 @@ TOOLS = [
         input_schema=_schema({}),
         scope=vaccines.SCOPE,
         run=_list,
+        read_only=True,
+    ),
+    Tool(
+        name="check_vaccinations",
+        title="Vaccinations for coming trips",
+        description=(
+            "For each coming trip abroad: the vaccines the country requires for entry and, apart "
+            "from those, the ones only recommended, with sources and the day they were checked; "
+            "whether a requirement applies on the user's route; and how the user's own record "
+            "stands: covered, missing (a dose is still to come, or was given too late), "
+            "runs_out, or not_listed. " + PRIVATE
+        ),
+        input_schema=_schema({}),
+        scope=vaccines.SCOPE,
+        run=_check,
         read_only=True,
     ),
     Tool(

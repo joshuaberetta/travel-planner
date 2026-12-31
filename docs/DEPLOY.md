@@ -587,10 +587,13 @@ again and tick the box for it.
   and saves nothing. Put the first one back and everything is there again.
 - Restoring a backup on a new server needs the same key in its `.env`.
 
+The list of vaccinations is sealed with the same key ("Vaccinations", below), so
+all of the above holds for that too.
+
 ### Switch it off, or take it out
 
 Taking the tick away in the back office closes the page at once and keeps what
-is stored. So does removing the key.
+is stored. So does removing the key, but that closes the vaccinations as well.
 
 To take it out for good, for instance before handing the app to someone else:
 
@@ -599,7 +602,24 @@ To take it out for good, for instance before handing the app to someone else:
    `sudo docker compose exec web python manage.py migrate freedom zero`
 3. In the code, delete `freedom/`, `frontend/src/freedom/` and the `"freedom"`
    line of `INSTALLED_APPS`, and deploy. Nothing else names it; the setting
-   `PRIVATE_MONEY_KEY` in `config/settings/base.py` can go too.
-4. Delete the `PRIVATE_MONEY_KEY` line from `.env`, and your copy of the key.
+   `PRIVATE_MONEY_KEY` in `config/settings/base.py` stays: vaccinations use it.
+4. If vaccinations are off as well, delete the `PRIVATE_MONEY_KEY` line from
+   `.env`, and your copy of the key.
    Older backups still hold the sealed rows, which nothing opens any more.
    Delete those backups as well if they are part of what is handed over.
+
+## Vaccinations
+
+Each traveller's own list of vaccinations, and what their coming trips ask for.
+It needs two things: `VACCINATIONS_ENABLED=1`, and the key made under "Net
+worth". Without either it doesn't exist for anyone: no page, no menu item, no
+connected app's tool, and the research agent isn't asked about it. Nothing is
+ever stored unsealed instead.
+
+- The whole record is sealed, down to which vaccine it is. With another key the
+  page says that the list can't be opened, and nothing is shown or saved.
+- `VACCINATIONS_ENABLED=0` in `.env`, then `sudo docker compose up -d web`,
+  switches it off and keeps what is stored. People's downloads still have it.
+- What each country asks for is looked up during the normal research runs, for up
+  to `AGENT_VACCINES_PER_RUN` countries at a time (4), again after
+  `AGENT_VACCINES_DAYS` (60).

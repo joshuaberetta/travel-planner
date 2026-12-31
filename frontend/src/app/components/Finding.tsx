@@ -9,6 +9,8 @@ export interface FindingData {
   due: string | null; due_day: string; due_month: string; due_label: string; overdue: boolean;
   sources: Source[];
   stay: (LinkRef & { start: string }) | null;
+  /** What the reader's own vaccinations say to it; on their own pages only. */
+  health?: { name: string; state: string; says: string }[];
   own?: boolean; trip?: LinkRef | null;
   urls: { done: string; dismiss: string; reopen: string; edit?: string };
 }
@@ -30,6 +32,12 @@ export function Finding({ f }: { f: FindingData }) {
           {f.due && !f.stay && f.trip && " · "}
           {!f.stay && f.trip && <T text="For <a>{label}</a>" a={<a href={f.trip.url} />} label={f.trip.label} />}
         </div>
+        {f.health && (
+          <ul className="vx-says">
+            {f.health.map((h) => <li key={h.name}><b dir="auto">{h.name}</b> <span className={`vx-state ${h.state}`}>{h.says}</span></li>)}
+            <li><a className="small" href="/vaccinations/">{t("Your vaccinations")}</a></li>
+          </ul>
+        )}
         {f.own ? (
           <>
             {f.detail && <details><summary>{t("Your note")}</summary><Prose text={f.detail} /></details>}

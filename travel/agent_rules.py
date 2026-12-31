@@ -11,7 +11,7 @@ from django.db.models import Q
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
-from . import findings, present, visa
+from . import findings, present, vaccine_checks, visa
 from .dates import day_month, format_dates, short_date
 from .language import ENGLISH, speaking
 from .models import Finding, Status, Stay
@@ -267,6 +267,7 @@ def check(user, today: date | None = None) -> list[dict]:
         schengen(user, today, nationalities)
         + passport(user, today, profile.passports())
         + visa.findings(user, today if fixed else None)
+        + vaccine_checks.findings(user, today)
     )
 
 

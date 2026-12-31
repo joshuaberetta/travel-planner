@@ -4,6 +4,7 @@ country asks for, which is about the country and nobody in it."""
 from django.conf import settings
 from django.db import models
 
+from . import wall
 from .codes import CodeMixin
 from .sealing import SealedData
 
@@ -32,3 +33,29 @@ class VaccineDose(CodeMixin, models.Model):
 
     def __str__(self):
         return self.code  # never what it is: this is what ends up in logs and error reports
+
+
+class VaccineRules(models.Model):
+    """What one country asks of those who arrive, and what is recommended for
+    going there, looked up by the research agent from official sources. About
+    the country and nobody in it: shared by everyone, like a place brief."""
+
+    country = models.CharField(max_length=2)
+    rules = models.JSONField(default=list)  # see travel/vaccine_rules.py
+    sources = models.JSONField(default=list)
+    checked_at = models.DateTimeField()
+    # Looked up because a made-up test account asked: only they ever see it.
+    for_test = models.BooleanField(default=False, editable=False)
+
+    objects = wall.RealContent()
+    all_rows = models.Manager()  # noqa: DJ012
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["country", "for_test"], name="vaccine_rules_one_a_country"
+            ),
+        ]
+
+    def __str__(self):
+        return self.country
