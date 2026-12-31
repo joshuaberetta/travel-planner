@@ -541,9 +541,20 @@ and shares what they choose; an admin sees no more than a member.
   "paid until" are set in the back office; each member gets everything in
   Plus. No online checkout until the first teams have used it.
 
-Not now: checkout and invoices for teams, single sign-on, admin reports on
-members, approval of trips, expense policies, and anything that shows a
-manager more than a colleague sees.
+Not now: checkout and invoices for teams, admin reports on members, approval
+of trips, expense policies, and anything that shows a manager more than a
+colleague sees.
+
+Later, on request (nothing is built; only single sign-on is on the homepage,
+under "Ideas"):
+
+- **Single sign-on.**
+- **A separate copy for one company**, run by us, in the region they choose.
+  Looked at first, since updates stay with us.
+- **Self-hosting by the company.** Only when a company of 50 or more asks for
+  it on a yearly contract. Needs a licence for it, a supported way to install
+  and update, and someone to answer for support. Single sign-on would probably
+  come before it.
 
 ## Also built in December 2026
 
