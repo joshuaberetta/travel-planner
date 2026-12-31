@@ -6490,6 +6490,14 @@ msgstr "فقط لمن اختاروا أن يُظهروا لك المدينة ا�
 msgid "Only if one exists. Skip it otherwise."
 msgstr "فقط إن وُجد. وإلا فتجاوزه."
 
+#: travel/held_visas.py
+msgid "Only if they may enter without a visa. Not checked for their passport."
+msgstr "فقط إن كان يحق لهذا الشخص الدخول بلا تأشيرة. لم يُتحقق من ذلك لجواز سفره."
+
+#: travel/held_visas.py
+msgid "Only if you may enter without a visa. Not checked for your passport."
+msgstr "فقط إن كان يحق لك الدخول بلا تأشيرة. لم يُتحقق من ذلك لجواز سفرك."
+
 #: travel/models_whatson.py
 msgid "Only if you run it: your name or your business's. It's shown on the event."
 msgstr "فقط إن كنت أنت المنظِّم: اسمك أو اسم نشاطك التجاري. يظهر على الفعالية."
@@ -7548,6 +7556,10 @@ msgstr "بدأ البحث. ستُضاف النتائج إلى قائمتك خل�
 #: travel/views_bucket.py
 msgid "Research has started. It shows up here in a few minutes."
 msgstr "بدأ البحث. ستظهر النتائج هنا خلال بضع دقائق."
+
+#: travel/agent.py
+msgid "Research is off in your travel details."
+msgstr "البحث متوقف في تفاصيل سفرك."
 
 #: travel/agent.py
 msgid "Research is paused for everyone until the 1st."
@@ -9465,6 +9477,14 @@ msgstr "التقرير ليس على ورق العيادة الرسمي."
 msgid "The report isn't signed and stamped by the doctor."
 msgstr "التقرير غير موقّع ومختوم من الطبيب."
 
+#: travel/agent.py
+msgid "The research agent is part of Plus."
+msgstr "وكيل البحث جزء من خطة Plus."
+
+#: travel/agent.py
+msgid "The research agent isn't set up on this server."
+msgstr "وكيل البحث غير مُعَدّ على هذا الخادم."
+
 #: travel/bucket_research.py
 msgid "The research didn't come back. Ask again later."
 msgstr "لم يصل البحث. اطلبه مجددًا لاحقًا."
@@ -9728,6 +9748,10 @@ msgstr "لم يعد هذا القرار غير محسوم."
 #: templates/404.html
 msgid "This page doesn't exist, or it isn't shared with you."
 msgstr "هذه الصفحة غير موجودة، أو ليست مشتركة معك."
+
+#: travel/held_visas.py
+msgid "This passport needs a visa, and none that is valid is on your list."
+msgstr "هذا الجواز يحتاج إلى تأشيرة، ولا توجد تأشيرة سارية في قائمتك."
 
 #: travel/pots.py
 msgid "This pot already has a label with that name."

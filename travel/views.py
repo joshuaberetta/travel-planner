@@ -48,6 +48,7 @@ from . import (
     visa,
 )
 from . import pagedata_people as people_data
+from .dates import short_date
 from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search_checked
 from .models import (
@@ -362,7 +363,20 @@ def stay_detail(request, pk):
         ]
     # Stay limits are the user's own, for themself and their contacts: never
     # part of what a follower's level shows.
-    limits = [visa.as_dict(user, pos) for pos in visa.for_stay(user, stay)]
+    limits = []
+    for pos in visa.for_stay(user, stay):
+        row = visa.as_dict(user, pos)
+        # What the Visas page says of this visit, the visas held included.
+        found = None if pos["permit"] else held_visas.limit_for(user, pos["visit"])
+        if found:
+            row["by_visa"] = {
+                "last": short_date(found.last) if found.last and found.known else "",
+                "says": found.says,
+                "known": found.known,
+                "over": found.over,
+                "left": found.spare,
+            }
+        limits.append(row)
     if limits:
         props["limits"] = {
             "rows": limits,

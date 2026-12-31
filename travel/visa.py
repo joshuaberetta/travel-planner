@@ -26,7 +26,7 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import billing, countries
+from . import billing, countries, numbers
 from .dates import short_date
 from .models import Booking, Finding, KnownPlace, Person, Status, Stay, StayPermit
 
@@ -273,16 +273,13 @@ def permit_for(user, visit: Visit) -> StayPermit | None:
 
 # --- The last legal day ------------------------------------------------------
 
-_NUMBER = re.compile(r"[A-Za-z0-9]{7,}")
-
 
 def _no_numbers(note: str) -> str:
     """A note is for words ("tourist stamp"). Anything shaped like a document
     number is refused, so one is never stored by accident."""
     note = " ".join((note or "").split())[:120]
-    for word in _NUMBER.findall(note):
-        if sum(ch.isdigit() for ch in word) >= 5:
-            raise VisaError(_("Leave passport and visa numbers out: only the date is needed."))
+    if numbers.has_number(note):
+        raise VisaError(_("Leave passport and visa numbers out: only the date is needed."))
     return note
 
 

@@ -98,7 +98,9 @@ TOOLS = [
             "The visas and permits the user keeps for themself and their contacts, each with its "
             "state (valid, ending within 60 days, coming, expired), and days_left: for each "
             "traveller, how far their present and coming visits may run, by the day they "
-            "entered, by a visa they hold, or by the Schengen rule. " + PRIVATE
+            "entered, by a visa they hold, or by the Schengen rule. Where limit_known is false "
+            "nobody knows that their passport may enter without a visa, so there is no last "
+            "legal day and none to spare: says tells why. " + PRIVATE
         ),
         input_schema=_schema({}),
         scope=held_visas.SCOPE,
@@ -107,9 +109,10 @@ TOOLS = [
     ),
     Tool(
         name="check_visas",
-        title="Visas for coming trips",
+        title="Visas for trips now and coming",
         description=(
-            "For each coming visit abroad of the user and their contacts: whether a visa is "
+            "For each visit abroad of the user and their contacts that is under way (under_way) "
+            "or coming: whether a visa is "
             "not_needed, needed, already held (have) or not_checked, on which passport, what kind "
             "it is, when to apply and by when, how long the passport must be valid, what is wrong "
             "with a visa that doesn't cover it, and the official sources with the day they were "

@@ -22,6 +22,7 @@ SCHENGEN_SOURCE = visa.BY_ZONE["schengen"].source
 WINDOW, LIMIT, WARN_AT = 180, 90, 80
 PASSPORT_MONTHS = 6
 RULES = Finding.Source.RULES
+SCHENGEN_KEY = "rules:schengen-90-180"
 
 
 def my_stays(user, since: date | None = None):
@@ -69,14 +70,31 @@ def schengen(user, today: date, nationalities) -> list[dict]:
     rough = any(s.status != Status.CONFIRMED for s in stays)
     plan = _("your plan (including tentative stays and ideas)") if rough else _("your plan")
     if first_over:
-        stay = present_on[first_over]
+        # Each trip that goes over has a warning of its own, named after the
+        # stay it begins in: one that is put right, or dismissed, says nothing
+        # of a later one.
+        out, days, trip = [], sorted(present_on), None
+        for n, d in enumerate(days):
+            if n and (d - days[n - 1]).days > 1:  # away the day before: another trip
+                trip = None
+            if d < today:
+                continue
+            used = sum(1 for x in present_on if d - timedelta(WINDOW - 1) <= x <= d)
+            if used <= LIMIT:
+                continue
+            if trip is None:
+                stay = present_on[d]
+                trip = {"over": d, "stay": stay, "days": used, "worst": d}
+                out.append(trip)
+            elif used > trip["days"]:
+                trip["days"], trip["worst"] = used, d
         return [
             {
-                "key": "rules:schengen-90-180",
+                "key": f"{SCHENGEN_KEY}:{t['stay'].pk}",
                 "kind": Finding.Kind.STAY_LIMIT,
                 "urgency": Finding.Urgency.URGENT,
                 "title": _("Over the Schengen 90-day limit from %(date)s")
-                % {"date": short_date(first_over)},
+                % {"date": short_date(t["over"])},
                 "detail": _(
                     "By %(plan)s, you'd be in the Schengen area %(days)s days in the 180 days "
                     "up to %(worst)s; the limit is 90 in any 180. It first goes over on "
@@ -87,22 +105,23 @@ def schengen(user, today: date, nationalities) -> list[dict]:
                 )
                 % {
                     "plan": plan,
-                    "days": worst,
-                    "worst": short_date(worst_day),
-                    "over": day_month(first_over),
-                    "stay": stay.label,
-                    "place": stay.place.name,
+                    "days": t["days"],
+                    "worst": short_date(t["worst"]),
+                    "over": day_month(t["over"]),
+                    "stay": t["stay"].label,
+                    "place": t["stay"].place.name,
                 },
-                "country": stay.place.country,
-                "stay": stay,
-                "due": stay.start_date,
+                "country": t["stay"].place.country,
+                "stay": t["stay"],
+                "due": t["stay"].start_date,
                 "sources": [SCHENGEN_SOURCE],
             }
+            for t in out
         ]
     stay = present_on[worst_day]
     return [
         {
-            "key": "rules:schengen-90-180",
+            "key": SCHENGEN_KEY,
             "kind": Finding.Kind.STAY_LIMIT,
             "urgency": Finding.Urgency.SOON,
             "title": _("Close to the Schengen limit: %(days)s of 90 days") % {"days": worst},
