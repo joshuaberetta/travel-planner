@@ -286,6 +286,15 @@ class ProfileForm(forms.Form):
         label=_l("Home currency"),
         help_text=_l("Budgets and spending are totalled in this, e.g. EUR."),
     )
+    receipt_images = forms.ChoiceField(
+        choices=Profile.ReceiptImages.choices,
+        required=False,  # left out: stays as it was
+        label=_l("Pictures of receipts"),
+        help_text=_l(
+            "How a receipt you attach from now on is kept. With a scan, the photo itself "
+            "is not kept. PDFs and the receipts you already have stay as they are."
+        ),
+    )
 
     def clean_home_currency(self):
         value = self.cleaned_data["home_currency"].strip().upper()

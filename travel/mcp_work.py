@@ -71,11 +71,17 @@ def _add_receipt(user, arguments: dict, channel: str = "mcp") -> dict:
             transaction.set_rollback(True)
         return {"dry_run": True, "would": would}
     made = _run(lambda: receipts.add(user, expense, name, data))
+    kept = receipts.kept_as(user) if receipts.media_type(made) == "image/jpeg" else ""
     return {
         "attached": {"id": made.pk, "name": made.name, "size": made.size},
         "expense_id": expense.pk,
         "receipts": ExpenseReceipt.objects.filter(expense=expense).count(),
-        "note": "Only the user sees it. A photo is kept as a JPEG without its location data.",
+        "note": "Only the user sees it. "
+        + (
+            "A photo is kept as a small black-and-white scan, as the user's settings say."
+            if kept == "scan"
+            else "A photo is kept as a JPEG without its location data."
+        ),
     }
 
 
@@ -542,7 +548,10 @@ TOOLS = [
             "several expenses goes on the main one. Leave a full card number, expiry date or "
             "security code out of the picture where one shows. Send the file's bytes in "
             "base64: that suits small pictures only. For the original photo, or any file too "
-            "long to write out, use get_receipt_upload_link. Only the user sees it."
+            "long to write out, use get_receipt_upload_link. Send the picture as it is: the "
+            "server keeps it the way the user's receipt_images setting says (photo, or a "
+            "small black-and-white scan it makes itself), so never shrink or convert it "
+            "yourself. Only the user sees it."
         ),
         input_schema=_schema(
             {
@@ -570,7 +579,9 @@ TOOLS = [
             "minutes. The answer has the command to send the file with from a shell, and a "
             "page for the user to pick or take the photo themselves when you can't reach the "
             "address. Leave a full card number, expiry date or security code out of the "
-            "picture where one shows. Only the user sees the receipt."
+            "picture where one shows. The server keeps a picture the way the user's "
+            "receipt_images setting says (photo, or a small black-and-white scan). Only the "
+            "user sees the receipt."
         ),
         input_schema=_schema({"expense_id": EXPENSE_ID}, ("expense_id",)),
         scope=BUDGET,

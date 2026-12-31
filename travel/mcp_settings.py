@@ -62,6 +62,14 @@ SETTINGS = (
         "home_currency", "Budgets and spending are totalled in this, e.g. EUR", FORM, type="string"
     ),
     Setting(
+        "receipt_images",
+        "How the picture of a receipt attached from now on is kept: photo (in colour, up to "
+        "2000 px) or scan (a small black-and-white copy made by the server; the photo is not "
+        "kept). PDFs and receipts already there stay as they are",
+        type="string",
+        choices=_choices("receipt_images"),
+    ),
+    Setting(
         "overlap_radius_km", "A friend's stay this close counts as an overlap", FORM, type="integer"
     ),
     Setting(

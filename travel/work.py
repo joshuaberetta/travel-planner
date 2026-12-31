@@ -164,7 +164,9 @@ def from_pot(user, pot, cost, kind: str, channel="web", work_for="") -> Expense:
             with receipt.image.open("rb") as f:
                 body = f.read()
             try:
-                receipts.add(user, expense, receipt.image.name.rsplit("/", 1)[-1], body)
+                receipts.add(
+                    user, expense, receipt.image.name.rsplit("/", 1)[-1], body, as_it_is=True
+                )
             except receipts.ReceiptError:
                 pass  # one that no longer reads: the expense still moves
             receipt.delete()
