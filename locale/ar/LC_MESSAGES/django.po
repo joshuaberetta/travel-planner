@@ -950,6 +950,10 @@ msgstr "%(who)s%(what)s: ناقص."
 msgid "(by %(date)s)"
 msgstr "(قبل %(date)s)"
 
+#: templates/oauth2_provider/authorize.html
+msgid "(off unless you tick it)"
+msgstr "(متوقف ما لم تحدده)"
+
 #: travel/pagedata_detail.py
 msgid "+ Stay"
 msgstr "+ إقامة"
@@ -4823,6 +4827,10 @@ msgstr "يذكر اسم الطبيب المعالج"
 msgid "It needs a title, a kind and a day."
 msgstr "يلزم عنوان ونوع ويوم."
 
+#: templates/oauth2_provider/authorize.html
+msgid "It reads the site's figures, reports and Team sign-ups, looks up accounts, gives or ends free access, and proposes other actions that you approve in the back office."
+msgstr "يقرأ أرقام الموقع والبلاغات وتسجيلات خطة Team، ويبحث عن الحسابات، ويمنح الوصول المجاني أو ينهيه، ويقترح إجراءات أخرى توافق عليها أنت من صفحة إدارة الموقع."
+
 #: travel/visa_checks.py
 #, python-format
 msgid "It runs past the last legal day you entered, %(day)s"
@@ -7634,9 +7642,9 @@ msgstr "رتفيلي، موسم قطاف العنب، في كاخيتي."
 msgid "Rules change: confirm with the official source before you apply or book."
 msgstr "القواعد تتغير: تأكد من المصدر الرسمي قبل تقديم الطلب أو الحجز."
 
-#: config/settings/base.py
-msgid "Run the site: read its figures and reports, and propose actions"
-msgstr "إدارة الموقع: قراءة أرقامه وبلاغاته واقتراح إجراءات"
+#: templates/oauth2_provider/authorize.html
+msgid "Run the site"
+msgstr "إدارة الموقع"
 
 #: templates/legal/privacy.html
 msgid "Running the service you signed up for (contract); emails you opted into (consent, withdrawable any time); security logs and keeping the service working (legitimate interest)."

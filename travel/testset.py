@@ -171,8 +171,8 @@ def turn(by, on: bool) -> str:
 
 
 def turn_ai(by, on: bool) -> str:
-    """AI for the test accounts, for a day at a time (travel/test_ai.py). On
-    the website only: no connector tool comes here."""
+    """AI for the test accounts, for a day at a time (travel/test_ai.py): from
+    the back office, or by an app the owner let run the site (office_test_ai)."""
     _need(by)
     if on:
         if not is_on():
