@@ -15,6 +15,7 @@ from . import (
     agent,
     agent_rules,
     billing,
+    clock,
     countries,
     findings,
     forms_json,
@@ -95,10 +96,11 @@ def todo(request):
     )
 
 
-def _run_row(r) -> dict:
+def _run_row(r, where=None) -> dict:
     return {
         "id": r.pk,
-        "started": write(timezone.localtime(r.started), "j M Y H:i"),
+        # On the person's own clock, where anything tells which that is.
+        "started": write(timezone.localtime(r.started, where), "j M Y H:i"),
         "status": r.get_status_display(),
         "ok": r.status == "ok",
         "findings": r.findings,
@@ -123,7 +125,11 @@ def _details_page(request, form):
                 )
                 for d in [date.fromisoformat(d) if d else None]
             ],
-            "runs": [_run_row(r) for r in AgentRun.objects.filter(user=user)[:5]],
+            # Research on their trips only: a question to Vee is not a run of it.
+            "runs": [
+                _run_row(r, clock.zone(user))
+                for r in AgentRun.objects.filter(user=user, purpose=AgentRun.Purpose.PLAN)[:5]
+            ],
             "blocked": agent.blocked(user) or "",
             "agent_on": agent.configured(),
             "has_agent": billing.has_feature(user, "agent"),

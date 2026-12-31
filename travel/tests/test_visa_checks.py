@@ -201,18 +201,20 @@ class ResearchTests(Base):
     def test_only_the_two_countries_are_asked_about(self):
         wanted = visa_rules.wanted(self.robin)
         self.assertEqual(wanted, [("TH", "AU"), ("TH", "IE"), ("TH", "BR"), ("schengen", "BR")])
-        stays = agent.upcoming(self.robin)
-        before = agent.build_prompt(self.robin, stays, [], TODAY, None, wanted)
+        before = "\n".join(visa_rules.ask(wanted))
         self.assertIn("destination schengen, passport BR", before)
         self.assertNotIn("Ana", before)
         self.visa(note="From the embassy")
         self.assertEqual(visa_rules.wanted(self.robin), wanted)
-        self.assertEqual(agent.build_prompt(self.robin, stays, [], TODAY, None, wanted), before)
+        # The run that writes the to-do list is told to leave visas alone, and no more.
+        main = agent.build_prompt(self.robin, agent.upcoming(self.robin), [], TODAY, None, wanted)
+        self.assertIn("don't record as a finding whether a visa", main)
+        self.assertNotIn("passport BR", main)
 
     def test_not_again_until_it_is_old_and_not_while_off(self):
         row = self.rule("TH", "AU")
         self.assertNotIn(("TH", "AU"), visa_rules.wanted(self.robin))
-        row.checked_at = timezone.now() - timedelta(days=31)
+        row.checked_at = row.tried_at = timezone.now() - timedelta(days=31)
         row.save()
         self.assertIn(("TH", "AU"), visa_rules.wanted(self.robin))
         with override_settings(AGENT_VISAS_PER_RUN=1):
@@ -220,31 +222,105 @@ class ResearchTests(Base):
         with override_settings(VISAS_ENABLED=False):
             self.assertIsNone(visa_rules.wanted(self.robin))
 
+    def research(self, visas):
+        """A run in which the model gives these for every visa it is asked."""
+        asked = []
+
+        def call(prompt, run, **more):
+            asked.append((more.get("tool", agent.RECORD_TOOL), more.get("searches"), prompt))
+            if more.get("tool", agent.RECORD_TOOL)["name"] == "record_rules":
+                return {"visas": visas}
+            return {"findings": [], "briefs": []}
+
+        with mock.patch("travel.agent.call", side_effect=call):
+            run = agent.research(self.robin)
+        return run, asked
+
     @override_settings(AGENT_ENABLED=True)
     def test_a_run_keeps_what_it_was_asked_for(self):
         entry = {"kind": "free", "days": 30, "sources": WHO}
-        answer = {
-            "findings": [],
-            "briefs": [],
-            "visas": [
-                {"destination": "TH", "passport": "AU", **entry},
-                {"destination": "JP", "passport": "AU", **entry},  # not asked
-                "nonsense",
-            ],
-        }
-        with mock.patch("travel.agent.call", return_value=answer) as call:
-            agent.research(self.robin)
-        self.assertEqual([r.destination for r in VisaRules.objects.all()], ["TH"])
-        schema = call.call_args.kwargs["tool"]["input_schema"]
-        self.assertIn("visas", schema["required"])
+        visas = [
+            {"destination": "TH", "passport": "AU", **entry},
+            {"destination": "JP", "passport": "AU", **entry},  # not asked
+            "nonsense",
+        ]
+        run, asked = self.research(visas)
+        self.assertEqual(run.status, "ok")
+        self.assertEqual(
+            list(visa_rules.held([("TH", "AU"), ("JP", "AU")], self.robin)), [("TH", "AU")]
+        )
+        # Four pairs, two at a time, each call with searches of its own; then the rest.
+        rules = [a for a in asked if "visas" in a[0]["input_schema"]["properties"]]
+        self.assertEqual([searches for _tool, searches, _prompt in rules], [6, 6])
+        self.assertIn("destination TH, passport AU; destination TH, passport IE.", rules[0][2])
+        self.assertEqual(list(rules[0][0]["input_schema"]["properties"]), ["visas"])
+        self.assertEqual(asked[-1][0], agent.RECORD_TOOL)
         self.assertNotIn("visas", agent.RECORD_TOOL["input_schema"]["properties"])
+
+    @override_settings(AGENT_ENABLED=True)
+    def test_what_was_asked_and_not_returned_is_logged_and_marked_as_tried(self):
+        entry = {"kind": "free", "days": 30, "sources": WHO}
+        with self.assertLogs("travel.agent", "INFO") as logs:
+            self.research([{"destination": "TH", "passport": "AU", **entry}])
+        said = "\n".join(logs.output)
+        self.assertIn("visas asked=TH/AU,TH/IE kept=TH/AU not_returned=TH/IE notes=-", said)
+        self.assertIn("visas asked=TH/BR,schengen/BR kept=- not_returned=TH/BR,schengen/BR", said)
+        self.assertNotIn("Ana", said)
+        self.assertNotIn("robin", said)
+        pairs = [("TH", "AU"), ("TH", "IE"), ("TH", "BR"), ("schengen", "BR")]
+        self.assertEqual(set(visa_rules.tried(pairs, self.robin)), set(pairs) - {("TH", "AU")})
+        self.assertEqual(set(visa_rules.tried(pairs, self.robin).values()), {TODAY})
+        # Not paid for again at once, and still not an answer.
+        self.assertEqual(visa_rules.wanted(self.robin), [])
+        mine = next(
+            t for t in self.trips() if t.visit.person == self.ana and t.visit.country == "FR"
+        )
+        self.assertEqual((mine.status, mine.reason), ("not_checked", "tried"))
+        self.assertEqual(str(mine.says), "Looked up on 25 Dec 2026, no official source found")
+        self.assertEqual(visa_checks.next_step(mine), "Check the government's own site.")
+        # After a few days it is asked again.
+        VisaRules.all_rows.update(tried_at=timezone.now() - timedelta(days=8))
+        self.assertEqual(len(visa_rules.wanted(self.robin)), 3)
+
+    @override_settings(AGENT_ENABLED=True)
+    def test_a_rule_whose_source_was_dropped_is_logged(self):
+        # As agent.call leaves an entry whose pages no search returned.
+        gone = {"kind": "free", "days": 30, "sources": [], "sources_not_found": 2}
+        none = {"kind": "free", "days": 30, "sources": []}
+        with self.assertLogs("travel.agent", "INFO") as logs:
+            self.research(
+                [
+                    {"destination": "TH", "passport": "AU", **gone},
+                    {"destination": "TH", "passport": "IE", **none},
+                ]
+            )
+        said = "\n".join(logs.output)
+        self.assertIn("notes=TH/AU:source_not_in_search,TH/IE:no_source", said)
+        self.assertIn("visas asked=TH/AU,TH/IE kept=- not_returned=-", said)
+        self.assertEqual(visa_rules.held([("TH", "AU")], self.robin), {})
+
+    def test_an_address_written_another_way_is_still_the_page_found(self):
+        found = {agent._address("https://www.Visas.example.org/Rules/index.html?utm_source=x")}
+        data = {
+            "visas": [{"sources": [{"title": "T", "url": "http://visas.example.org/rules/#how"}]}]
+        }
+        self.assertEqual(len(agent._only_found(data, found)["visas"][0]["sources"]), 1)
+        other = {"visas": [{"sources": [{"title": "T", "url": "https://visas.example.org/other"}]}]}
+        kept = agent._only_found(other, found)["visas"][0]
+        self.assertEqual((kept["sources"], kept["sources_not_found"]), ([], 1))
 
     def test_what_cant_be_relied_on_isnt_kept(self):
         self.assertIsNone(self.rule("XX", "AU"))
         self.assertIsNone(self.rule("TH", "schengen"))
         self.assertIsNone(self.rule("TH", "AU", "maybe"))
         self.assertIsNone(self.rule("TH", "AU", sources=[]))
-        self.assertIsNone(self.rule("TH", "AU", earliest_days=10, latest_days=30))
+
+    def test_days_to_apply_that_dont_fit_are_left_out_and_the_rule_is_kept(self):
+        item = {"destination": "TH", "passport": "AU", "kind": "e_visa", "days": 30, "sources": WHO}
+        row, why = visa_rules.keep(item | {"earliest_days": 10, "latest_days": 30})
+        self.assertEqual(why, "days_to_apply_left_out")
+        self.assertEqual((row.rule["kind"], row.rule["days"]), ("e_visa", 30))
+        self.assertEqual((row.rule["earliest_days"], row.rule["latest_days"]), (0, 0))
 
     def test_a_test_accounts_lookup_stays_among_them(self):
         self.rule("TH", "AU", "free", for_test=True)

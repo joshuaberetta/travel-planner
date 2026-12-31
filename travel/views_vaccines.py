@@ -87,6 +87,8 @@ def _trip(t) -> dict:
         "dates": t["dates"],
         "url": url("stay_detail", t["visit"].stays[0].code),
         "checked": short_date(timezone.localdate(t["checked"])) if t["checked"] else "",
+        "tried": short_date(t["tried"]) if t["tried"] else "",
+        "under_way": t["under_way"],
         "needs": [{k: v for k, v in n.items() if k != "sources"} for n in t["needs"]],
         # Each page once, whichever vaccine it is about.
         "sources": list({s["url"]: s for n in [*t["needs"], t] for s in n["sources"]}.values()),

@@ -18,7 +18,6 @@ it. A rule is:
 What it comes to for a trip is worked out in travel/visa_checks.py, never by
 the model."""
 
-import copy
 from datetime import timedelta
 
 from django.conf import settings
@@ -53,11 +52,13 @@ def wanted(user) -> list[tuple[str, str]] | None:
     from .visa_checks import coming
 
     since = timezone.now() - timedelta(days=settings.AGENT_VISAS_DAYS)
-    fresh = set(
-        wall.content(VisaRules, user)
-        .filter(checked_at__gte=since)
-        .values_list("destination", "passport")
-    )
+    # A rule stands for a while, a try that found nothing for a few days.
+    lately = findings.tried_lately()
+    fresh = {
+        (r.destination, r.passport)
+        for r in wall.content(VisaRules, user)
+        if (r.rule and r.checked_at >= since) or (r.tried_at and r.tried_at >= lately)
+    }
     pairs = {}
     for visit in coming(user):
         passports = visa.nationalities(user, visit.person)
@@ -66,19 +67,19 @@ def wanted(user) -> list[tuple[str, str]] | None:
     return [p for p in pairs if p not in fresh][: settings.AGENT_VISAS_PER_RUN]
 
 
+# In the run that writes the to-do list: these are not its to write.
+NOT_FINDINGS = (
+    "Visas: don't record as a finding whether a visa or travel authorisation is needed, or "
+    "when to apply, and leave out to-do items about that. The app writes those itself. "
+    "Registration after arrival and other duties are still findings."
+)
+
+
 def ask(wanted) -> list[str]:
-    """What the agent is told, in the lines of its prompt."""
-    lines = [
-        "Visas: don't record as a finding whether a visa or travel authorisation is needed, or "
-        "when to apply, and leave out to-do items about that. The app writes those itself, from "
-        "`visas`. Registration after arrival and other duties are still findings."
-    ]
-    if not wanted:
-        return [*lines, "Visa rules to look up: none (visas: [])."]
+    """What the agent is told when it looks these up, in the lines of its prompt."""
     pairs = "; ".join(f"destination {to}, passport {of}" for to, of in wanted)
     return [
-        *lines,
-        f"Visa rules to look up, one entry each: {pairs}.",
+        f"Visa rules to look up, one entry in `visas` each: {pairs}.",
         '"schengen" is the whole Schengen area. For each, for a short tourist visit with an '
         "ordinary passport of that country and nobody in particular, from official sources only "
         "(the destination's immigration or foreign ministry, its embassy or official visa "
@@ -89,37 +90,32 @@ def ask(wanted) -> list[str]:
         "counted from arrival or departure. processing_days: how long an application officially "
         "takes. earliest_days and latest_days: how many days before arrival one can first apply, "
         "and should have applied at the latest. 0 for what the source doesn't say: never guess.",
-        "- note: a condition that decides it, such as arriving by air only; or empty.",
-        "- If you found no official source for one, leave it out.",
+        "- unsure: true when a travel authorisation or another new requirement may apply to this "
+        "passport and you could not confirm from an official source whether it is in force yet; "
+        "say which in note. Otherwise false.",
+        "- note: a condition that decides it, such as arriving by air only; or empty. In English.",
+        "- Search for each pair in turn. If you found no official source for one, leave it out.",
     ]
 
 
-def with_rules(tool: dict) -> dict:
-    """The agent's recording tool, with a place for these."""
-    tool = copy.deepcopy(tool)
-    schema = tool["input_schema"]
-    entry = {
-        "destination": {"type": "string"},
-        "passport": {"type": "string"},
-        "kind": {"type": "string", "enum": list(KINDS)},
-        "days": {"type": "integer"},
-        "passport_days": {"type": "integer"},
-        "passport_from": {"type": "string", "enum": [ARRIVAL, DEPARTURE]},
-        "processing_days": {"type": "integer"},
-        "earliest_days": {"type": "integer"},
-        "latest_days": {"type": "integer"},
-        "note": {"type": "string"},
-        "sources": schema["properties"]["findings"]["items"]["properties"]["sources"],
-    }
-    whole = {
-        "type": "object",
-        "properties": entry,
-        "required": list(entry),
-        "additionalProperties": False,
-    }
-    schema["properties"]["visas"] = {"type": "array", "items": whole}
-    schema["required"] = [*schema["required"], "visas"]
-    return tool
+def entry_schema() -> dict:
+    """One entry of `visas` in the recording tool."""
+    return findings.whole_schema(
+        {
+            "destination": {"type": "string"},
+            "passport": {"type": "string"},
+            "kind": {"type": "string", "enum": list(KINDS)},
+            "days": {"type": "integer"},
+            "passport_days": {"type": "integer"},
+            "passport_from": {"type": "string", "enum": [ARRIVAL, DEPARTURE]},
+            "processing_days": {"type": "integer"},
+            "earliest_days": {"type": "integer"},
+            "latest_days": {"type": "integer"},
+            "unsure": {"type": "boolean"},
+            "note": {"type": "string"},
+            "sources": findings.SOURCES_SCHEMA,
+        }
+    )
 
 
 def of(item) -> tuple[str, str]:
@@ -135,24 +131,26 @@ def _number(raw, most: int) -> int:
     return min(max(raw, 0), most) if isinstance(raw, int) and not isinstance(raw, bool) else 0
 
 
-def save(item: dict, for_test: bool = False):
-    """Keep what was found on one pair, or nothing when it can't be relied on."""
+def keep(item: dict, for_test: bool = False) -> tuple[object, str]:
+    """Keep what was found on one pair: (the row, "") or (None, why not). A rule
+    whose days to apply don't fit each other is kept without them, and says so."""
     from .models_visas import VisaRules
 
     to, passport = of(item)
     sources = findings.clean_sources(item.get("sources") if isinstance(item, dict) else None)
     codes = held_visas.country_codes()
-    if (
-        (to != held_visas.SCHENGEN and to not in codes)
-        or passport not in codes
-        or item.get("kind") not in KINDS
-        or not sources
-    ):
-        return None
+    if (to != held_visas.SCHENGEN and to not in codes) or passport not in codes:
+        return None, "unknown_country"
+    if item.get("kind") not in KINDS:
+        return None, "unknown_kind"
+    if not sources:
+        return None, "source_not_in_search" if item.get(findings.UNFOUND) else "no_source"
     earliest = _number(item.get("earliest_days"), 730)
     latest = _number(item.get("latest_days"), 365)
+    why = ""
     if earliest and latest > earliest:
-        return None  # it makes no sense, so nothing of it can be relied on
+        # They make no sense together, so neither is relied on. The rest is.
+        earliest, latest, why = 0, 0, "days_to_apply_left_out"
     rule = {
         "kind": item["kind"],
         "days": _number(item.get("days"), 3650),
@@ -163,19 +161,41 @@ def save(item: dict, for_test: bool = False):
         "processing_days": _number(item.get("processing_days"), 365),
         "earliest_days": earliest,
         "latest_days": latest,
+        "unsure": item.get("unsure") is True,
         "note": findings.whole(item.get("note"), 200),
     }
+    now = timezone.now()
     row, _new = VisaRules.all_rows.update_or_create(
         destination=to,
         passport=passport,
         for_test=for_test,
-        defaults={"rule": rule, "sources": sources, "checked_at": timezone.now()},
+        defaults={"rule": rule, "sources": sources, "checked_at": now, "tried_at": now},
     )
-    return row
+    return row, why
 
 
-def held(pairs, user) -> dict:
-    """{(destination, passport): the row}, for those that somebody looked up."""
+def save(item: dict, for_test: bool = False):
+    """Keep what was found on one pair, or nothing when it can't be relied on."""
+    return keep(item, for_test)[0]
+
+
+def mark_tried(pairs, for_test: bool = False) -> None:
+    """These were looked for and nothing came of it. What was known stays."""
+    from .models_visas import VisaRules
+
+    now = timezone.now()
+    for to, passport in pairs:
+        row, new = VisaRules.all_rows.get_or_create(
+            destination=to,
+            passport=passport,
+            for_test=for_test,
+            defaults={"rule": {}, "sources": [], "checked_at": now, "tried_at": now},
+        )
+        if not new:
+            VisaRules.all_rows.filter(pk=row.pk).update(tried_at=now)
+
+
+def _rows(pairs, user) -> dict:
     from .models_visas import VisaRules
 
     pairs = set(pairs)
@@ -183,3 +203,18 @@ def held(pairs, user) -> dict:
     # A test account's own wins.
     found = {(r.destination, r.passport): r for r in rows.order_by("for_test")}
     return {p: row for p, row in found.items() if p in pairs}
+
+
+def held(pairs, user) -> dict:
+    """{(destination, passport): the row}, for those that somebody looked up
+    and found."""
+    return {p: row for p, row in _rows(pairs, user).items() if row.rule}
+
+
+def tried(pairs, user) -> dict:
+    """{(destination, passport): the day}, for those looked for with nothing found."""
+    return {
+        p: timezone.localdate(row.tried_at)
+        for p, row in _rows(pairs, user).items()
+        if not row.rule and row.tried_at
+    }

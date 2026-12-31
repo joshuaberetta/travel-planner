@@ -773,13 +773,35 @@ def _entry_known(user, visit: Visit) -> bool:
     Research is about the user's own passport, never a contact's."""
     if visit.person.user_id != user.pk:
         return False
+    from . import held_visas, visa_rules
+
+    if held_visas.is_on():
+        # With the Visas page, a note about entering in general proves nothing
+        # about the visa: only a rule for one of their passports does, or an
+        # item about the visa itself from an app they connected.
+        pairs = [visa_rules.pair(visit.country, p) for p in nationalities(user, visit.person)]
+        return bool(visa_rules.held(pairs, user)) or from_connected(user, visit)
+    return _entry_items(user, visit).exclude(source=Finding.Source.RULES).exists()
+
+
+def _entry_items(user, visit: Visit):
     recent = timezone.now() - timedelta(days=ENTRY_FROM * 2)
-    return (
-        Finding.objects.filter(user=user, kind=Finding.Kind.ENTRY, country__in=visit.countries)
-        .exclude(source=Finding.Source.RULES)
-        .filter(Q(stay__in=visit.stays) | Q(stay=None, checked_at__gte=recent))
-        .exists()
-    )
+    return Finding.objects.filter(
+        user=user, kind=Finding.Kind.ENTRY, country__in=visit.countries
+    ).filter(Q(stay__in=visit.stays) | Q(stay=None, checked_at__gte=recent))
+
+
+ABOUT_A_VISA = re.compile(
+    r"visa|visado|visto|visum|authori[sz]ation|autori[sz]a|e-?ta\b|permit|تأشير", re.I
+)
+
+
+def from_connected(user, visit: Visit) -> bool:
+    """Has an app the user connected put the visa for this visit on the list?"""
+    if visit.person.user_id != user.pk:
+        return False
+    items = _entry_items(user, visit).filter(source=Finding.Source.CONNECTOR)
+    return any(ABOUT_A_VISA.search(f"{f.title} {f.detail}") for f in items)
 
 
 def _entry(user, rows, raised) -> list[dict]:

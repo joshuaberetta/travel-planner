@@ -68,9 +68,10 @@ def _on(user) -> bool:
     return vaccines.is_on() and vaccines.readable()
 
 
-def visits(user, today: date) -> list[Visit]:
-    """The coming ones, soonest first, ideas aside. Each knows the ones before
-    it, a year back, which is the order that a requirement can depend on."""
+def visits(user, today: date, under_way: bool = False) -> list[Visit]:
+    """The coming ones, soonest first, ideas aside, and with `under_way` the
+    one going on now. Each knows the ones before it, a year back, which is the
+    order that a requirement can depend on."""
     from .agent_rules import my_stays
 
     home = user.profile.home_base.country if user.profile.home_base else ""
@@ -89,7 +90,7 @@ def visits(user, today: date) -> list[Visit]:
             v.country == visit.country and v.end >= lately for v in visit.before
         )
     last = today + timedelta(days=settings.AGENT_HORIZON_DAYS)
-    return [v for v in out if today <= v.start <= last]
+    return [v for v in out if (v.end if under_way else v.start) >= today and v.start <= last]
 
 
 @dataclass
@@ -300,8 +301,8 @@ def reminders(user, today: date, coming, rules) -> list[Reminder]:
     return out
 
 
-def _coming(user, today: date):
-    coming = visits(user, today)
+def _coming(user, today: date, under_way: bool = False):
+    coming = visits(user, today, under_way)
     return coming, vaccine_rules.held([v.country for v in coming], user)
 
 
@@ -375,8 +376,11 @@ def remarks(user, found) -> dict[int, dict]:
 
 def trips(user, today: date | None = None) -> list[dict]:
     """Every coming trip with what it asks for, for the page and the connector
-    tool. A country nobody has looked up says so."""
-    coming, rules = _coming(user, today or timezone.localdate())
+    tool, the one under way too. A country nobody has looked up says so, and
+    one that was looked for in vain says when."""
+    today = today or timezone.localdate()
+    coming, rules = _coming(user, today, under_way=True)
+    tried = vaccine_rules.tried([v.country for v in coming], user)
     doses, out = vaccines.doses(user), []
     for visit in coming:
         found = rules.get(visit.country)
@@ -405,6 +409,8 @@ def trips(user, today: date | None = None) -> list[dict]:
                 "needs": rows,
                 "sources": found.sources if found else [],
                 "checked": found.checked_at if found else None,
+                "tried": None if found else tried.get(visit.country),
+                "under_way": visit.start < today,
             }
         )
     return out
@@ -416,7 +422,10 @@ def as_data(user) -> list[dict]:
             "country": t["country"],
             "start": t["visit"].start,
             "end": t["visit"].end,
+            "under_way": t["under_way"],
             "looked_up": t["checked"] is not None,
+            # Looked for on that day, and no official source was found.
+            "nothing_found_on": t["tried"],
             "checked_on": timezone.localdate(t["checked"]) if t["checked"] else None,
             "vaccines": [
                 {

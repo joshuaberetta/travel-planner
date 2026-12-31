@@ -263,7 +263,8 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
         </div>
       )}
       <div className="chat-foot">
-      <form className="chat-form" onSubmit={submit}>
+      <form className="chat-form" onSubmit={submit}
+        onKeyDown={(e) => { if (e.key === "Escape" && picking) { e.stopPropagation(); setPicking(false); box.current?.focus(); } }}>
         {picking && choices && (
           <ul className="chat-pick" aria-label={t("Attach from your plans")}>
             {choices.length === 0 && <li className="muted">{t("Nothing to attach yet: add a stay or a trip first.")}</li>}

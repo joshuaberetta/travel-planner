@@ -449,6 +449,10 @@ AGENT_VACCINES_DAYS = int(os.environ.get("AGENT_VACCINES_DAYS", "60"))
 # The same for visa rules, one for each destination and passport.
 AGENT_VISAS_PER_RUN = int(os.environ.get("AGENT_VISAS_PER_RUN", "4"))
 AGENT_VISAS_DAYS = int(os.environ.get("AGENT_VISAS_DAYS", "30"))
+# The rules are looked up apart from the rest, a few at a time: how many searches
+# one such call may make, and how long a try that found nothing stands.
+AGENT_RULE_SEARCHES = int(os.environ.get("AGENT_RULE_SEARCHES", "6"))
+AGENT_RULES_RETRY_DAYS = int(os.environ.get("AGENT_RULES_RETRY_DAYS", "7"))
 AGENT_BRIEF_DAYS = int(os.environ.get("AGENT_BRIEF_DAYS", "90"))  # refresh after
 AGENT_RUN_DAYS = int(os.environ.get("AGENT_RUN_DAYS", "7"))  # full run at most this often
 # What's on: how far ahead events are looked for, how many city-months one

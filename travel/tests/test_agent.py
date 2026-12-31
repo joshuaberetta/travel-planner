@@ -197,6 +197,35 @@ class ResearchTests(Base):
         p.interests = "yoga"
         p.save()
 
+    def test_what_is_for_them_alone_is_asked_for_in_their_language(self):
+        text = agent.build_prompt(self.jody, [self.stay_], [], self.today)
+        self.assertIn("every finding in English. Write place briefs in English.", text)
+        p = self.jody.profile
+        p.language = "es"
+        p.save()
+        text = agent.build_prompt(self.jody, [self.stay_], [], self.today)
+        self.assertIn("every finding in Spanish. Write place briefs in English.", text)
+
+    def test_recent_runs_are_research_only_and_on_their_own_clock(self):
+        from django.urls import reverse
+
+        from travel.models import AgentRun
+
+        from . import pages
+
+        when = timezone.now().replace(hour=20, minute=30)
+        for purpose in ("plan", "chat"):
+            run = AgentRun.objects.create(user=self.jody, purpose=purpose, status="ok")
+            AgentRun.objects.filter(pk=run.pk).update(started=when)
+        self.client.force_login(self.jody)
+        runs = pages.props(self.client, reverse("travel:todo_details"))["runs"]
+        self.assertEqual(len(runs), 1)  # the question to the assistant is not one
+        self.assertTrue(runs[0]["started"].endswith("20:30"))
+        # Staying in Tbilisi now, four hours ahead: the next day, half past midnight.
+        self.stay(self.tbilisi, -1, 5)
+        runs = pages.props(self.client, reverse("travel:todo_details"))["runs"]
+        self.assertTrue(runs[0]["started"].endswith("00:30"), runs[0]["started"])
+
     def test_why_it_cannot_run_is_said_in_their_language(self):
         from django.utils import translation
 

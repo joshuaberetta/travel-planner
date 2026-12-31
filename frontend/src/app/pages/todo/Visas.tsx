@@ -1,5 +1,5 @@
 import { Sources, type Source } from "@/components/bits";
-import { T, t, tn } from "../../../i18n";
+import { language, T, t, tn } from "../../../i18n";
 
 interface Held { code: string; who: string; area: string; state: string; says: string; dates: string; facts: string[]; note: string; url: string }
 interface Limit { where: string; dates: string; url: string; last: string; says: string; over: boolean; known: boolean; left: number | null }
@@ -85,7 +85,7 @@ export default function Visas({ locked, visas, trips, days, new: add }: Props) {
             : <p className="empty">{t("No valid visa here. Add one you hold, for you or someone you travel with.")}</p>}
           <p><a className="button" href={add}>{t("Add a visa")}</a></p>
           {old.length > 0 && <details className="past"><summary><T text="Expired ({count})" count={old.length} /></summary><ul className="vx-list">{old.map((v) => <One key={v.code} v={v} />)}</ul></details>}
-          {trips.length > 0 && <><h2>{t("Trips now and coming")}</h2><ul className="vx-list">{trips.map((g) => <Trip key={g.url + g.who} g={g} />)}</ul><p className="muted small">{t("Rules change. Confirm with the official source before you apply or book.")}</p></>}
+          {trips.length > 0 && <><h2>{t("Trips now and coming")}</h2><ul className="vx-list">{trips.map((g) => <Trip key={g.url + g.who} g={g} />)}</ul><p className="muted small">{t("Rules change. Confirm with the official source before you apply or book.")}{!language().startsWith("en") && <>{" "}{t("Notes taken from the sources are in English, as they are shared.")}</>}</p></>}
           {days.length > 0 && <><h2>{t("Days left")}</h2><ul className="vx-list">{days.map((d) => <DaysLeft key={d.edit} d={d} />)}</ul></>}
         </>
       )}

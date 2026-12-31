@@ -21,7 +21,7 @@ import logging
 import re
 from datetime import date, timedelta
 from decimal import Decimal
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 import anthropic
 from django.conf import settings
@@ -32,7 +32,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
-from . import billing, findings, jobs, test_ai, vaccine_rules, visa_rules, wall
+from . import billing, findings, jobs, language, test_ai, vaccine_rules, visa_rules, wall
 from .agent_rules import my_stays
 from .models import AgentAllowance, AgentRun, Finding, PlaceBrief
 
@@ -59,6 +59,9 @@ USAGE = (
     "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "web_searches",
 )  # fmt: skip
 MAX_TURNS = 4  # resumes after pause_turn
+RULES_AT_ONCE = 2  # visa or vaccination rules looked up in one call
+# The languages as the model is told them.
+WRITTEN = {"en": "English", "fr": "French", "es": "Spanish", "ar": "Arabic"}
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 KINDS = [k for k, _ in Finding.Kind.choices]
 URGENCIES = [u for u, _ in Finding.Urgency.choices]
@@ -111,15 +114,7 @@ on_the_side: co-working spaces, studios, gyms, classes and activities, prices \
 as "about ..., as of <month year>". Nothing about the traveller in a brief.
 """
 
-_SOURCES = {
-    "type": "array",
-    "items": {
-        "type": "object",
-        "properties": {"title": {"type": "string"}, "url": {"type": "string"}},
-        "required": ["title", "url"],
-        "additionalProperties": False,
-    },
-}
+_SOURCES = findings.SOURCES_SCHEMA
 RECORD_TOOL = {
     "name": "record_findings",
     "description": (
@@ -511,10 +506,17 @@ def build_prompt(user, stays, wanted, today: date, vaccines=None, visas=None) ->
     else:
         lines.append("Place briefs to write: none (briefs: []).")
     if vaccines is not None:
-        lines += ["", *vaccine_rules.ask(vaccines)]
+        lines += ["", vaccine_rules.NOT_FINDINGS]
     if visas is not None:
-        lines += ["", *visa_rules.ask(visas)]
-    lines += ["", "Research, then call record_findings once with everything."]
+        lines += ["", visa_rules.NOT_FINDINGS]
+    # What is for this person alone is in their language. A brief is read by
+    # every traveller going there, so those are in one.
+    name = WRITTEN.get(language.of(user), "English")
+    lines += [
+        "",
+        f"Write the title and detail of every finding in {name}. Write place briefs in English.",
+        "Research, then call record_findings once with everything.",
+    ]
     return "\n".join(lines)
 
 
@@ -566,11 +568,14 @@ def _add_usage(run: AgentRun, usage) -> None:
 
 
 def _address(url) -> str:
-    """An address without what differs between two ways to write it."""
+    """An address without what differs between two ways to write it: the
+    scheme, "www.", capitals, a slash or an index page at the end, how a letter
+    is escaped, and whatever follows a ? or a #. A page that no search returned
+    still doesn't match."""
     parsed = urlparse(str(url or "").strip())
     host = parsed.netloc.lower().removeprefix("www.")
-    query = "&".join(q for q in parsed.query.split("&") if q and not q.startswith("utm_"))
-    return f"{host}{parsed.path.rstrip('/')}{'?' if query else ''}{query}"
+    path = re.sub(r"/(index|default)\.[a-z]{3,5}$", "", unquote(parsed.path).lower().rstrip("/"))
+    return f"{host}{path.rstrip('/')}"
 
 
 def _found(blocks) -> set[str]:
@@ -595,6 +600,8 @@ def _only_found(data, found: set[str]):
         out["sources"] = [
             s for s in data["sources"] if isinstance(s, dict) and _address(s.get("url")) in found
         ]
+        if data["sources"] and not out["sources"]:
+            out[findings.UNFOUND] = len(data["sources"])  # so that it can be said why
     return out
 
 
@@ -605,6 +612,7 @@ def call(
     tool: dict | None = None,
     search: bool = True,
     effort: str | None = None,
+    searches: int | None = None,
 ) -> dict:
     """Ask Claude; returns the input of the recording tool (record_findings
     unless another is given). Fills in the run's usage as it goes, so a
@@ -615,7 +623,7 @@ def call(
     web_search = {
         "type": "web_search_20260318",
         "name": "web_search",
-        "max_uses": settings.AGENT_MAX_SEARCHES,
+        "max_uses": searches or settings.AGENT_MAX_SEARCHES,
     }
     client = _client()
     messages = [{"role": "user", "content": prompt}]
@@ -732,28 +740,96 @@ def save_brief(
     return brief
 
 
+RULES_SYSTEM = """\
+You look up entry rules for a travel planner: what a country asks of visitors. \
+What you record is kept for every traveller going there, so it is about the \
+country and the passport, never about a person. Search the web for each one \
+you are asked for, read official sources only, and record what they say by \
+calling record_rules once at the end. Every entry must cite at least one \
+official page that your searches returned, with its address exactly as the \
+search gave it. Never guess: leave out what you could not find, and put 0 for \
+a number the source doesn't give. This is not legal or medical advice.
+"""
+
+
+def _rules_tool(name: str, entry: dict) -> dict:
+    return {
+        "name": "record_rules",
+        "description": "Save the rules you found. Call once, after searching.",
+        "strict": True,
+        "input_schema": findings.whole_schema({name: {"type": "array", "items": entry}}),
+    }
+
+
+def _say(what) -> str:
+    return "/".join(what) if isinstance(what, tuple) else str(what)
+
+
+def _look_up(run, name: str, wanted: list, rules, for_test: bool) -> None:
+    """Look up visa or vaccination rules in calls of their own, a few at a
+    time, so that the searches of one don't run out on another. What was asked,
+    what came back and why something was dropped goes to the log: countries
+    and passports only, never a person."""
+    of = rules.of if name == "visas" else lambda item: str(item.get("country", "")).strip().upper()
+    tool = _rules_tool(name, rules.entry_schema())
+    for at in range(0, len(wanted), RULES_AT_ONCE):
+        some = wanted[at : at + RULES_AT_ONCE]
+        said = ",".join(map(_say, some))
+        if run.cost_usd >= Decimal(str(settings.AGENT_RUN_MAX_USD)):
+            log.warning(
+                "research run=%s %s asked=%s not tried: the run's budget", run.pk, name, said
+            )
+            continue
+        try:
+            result = call(
+                "\n".join(rules.ask(some)),
+                run,
+                system=RULES_SYSTEM,
+                tool=tool,
+                searches=settings.AGENT_RULE_SEARCHES,
+            )
+        except (AgentError, anthropic.AnthropicError) as e:
+            # Not marked as tried: nothing was looked at, so it is asked again.
+            log.error(
+                "research run=%s %s asked=%s failed: %s", run.pk, name, said, type(e).__name__
+            )
+            continue
+        kept, notes = [], {}
+        for item in result.get(name) or []:
+            if not isinstance(item, dict) or of(item) not in some or of(item) in kept:
+                continue
+            row, why = rules.keep(item, for_test=for_test)
+            if row:
+                kept.append(of(item))
+            if why:
+                notes[of(item)] = why
+        missing = [one for one in some if one not in kept]
+        rules.mark_tried(missing, for_test=for_test)
+        log.info(
+            "research run=%s %s asked=%s kept=%s not_returned=%s notes=%s",
+            run.pk,
+            name,
+            said,
+            ",".join(map(_say, kept)) or "-",
+            ",".join(_say(one) for one in missing if one not in notes) or "-",
+            ",".join(f"{_say(one)}:{why}" for one, why in notes.items()) or "-",
+        )
+
+
 def research(user) -> AgentRun:
     """One research run for the user. Always returns the logged run."""
     today = timezone.localdate()
     stays = upcoming(user, today)
     wanted = briefs_wanted(stays, user)
     vaccines, visas = vaccine_rules.wanted(stays, user), visa_rules.wanted(user)
-    tool = RECORD_TOOL if vaccines is None else vaccine_rules.with_rules(RECORD_TOOL)
-    tool = tool if visas is None else visa_rules.with_rules(tool)
     run = start(user, AgentRun.Purpose.PLAN)
     type(user.profile).objects.filter(pk=user.profile.pk).update(agent_requested=False)
     try:
-        result = call(
-            build_prompt(user, stays, wanted, today, vaccines, visas),
-            run,
-            tool=tool,
-        )
-        for item in result.get("vaccines") or []:
-            if str(item.get("country", "")).upper() in (vaccines or ()):
-                vaccine_rules.save(item, for_test=wall.is_test(user))
-        for item in result.get("visas") or []:
-            if visa_rules.of(item) in (visas or ()):
-                visa_rules.save(item, for_test=wall.is_test(user))
+        # The rules first, each in a call of its own: the pages that say
+        # whether someone may go stand on them.
+        _look_up(run, "visas", visas or [], visa_rules, wall.is_test(user))
+        _look_up(run, "vaccines", vaccines or [], vaccine_rules, wall.is_test(user))
+        result = call(build_prompt(user, stays, wanted, today, vaccines, visas), run)
         keys = save_findings(user, result.get("findings") or [], stays)
         findings.retire(user, Finding.Source.AGENT, keys)
         asked = {(c, city.casefold()) for c, city in wanted}

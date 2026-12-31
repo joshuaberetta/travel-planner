@@ -836,6 +836,11 @@ msgstr "%(what)s: ese importe no es un número."
 msgid "%(where)s: %(says)s"
 msgstr "%(where)s: %(says)s"
 
+#: travel/visa_checks.py
+#, python-format
+msgid "%(where)s: check whether a travel authorisation applies"
+msgstr "%(where)s: comprueba si se aplica una autorización de viaje"
+
 #: travel/claims.py
 #, python-format
 msgid "%(who)s%(what)s missing."
@@ -1243,6 +1248,10 @@ msgstr "Una hora como 12:00."
 #: travel/models.py
 msgid "A travel agency or trip organiser"
 msgstr "Una agencia de viajes o un organizador de viajes"
+
+#: travel/visa_checks.py
+msgid "A travel authorisation may apply, and its status wasn't confirmed."
+msgstr "Puede aplicarse una autorización de viaje, y no se ha confirmado su estado."
 
 #: travel/visa_checks.py
 msgid "A travel document needs a look"
@@ -2440,6 +2449,10 @@ msgstr "Cambios"
 msgid "Charged in"
 msgstr "Cargado en"
 
+#: travel/visa_checks.py
+msgid "Check before you go"
+msgstr "Compruébalo antes de viajar"
+
 #: travel/handovers.py
 msgid "Check in"
 msgstr "Entrada"
@@ -2447,6 +2460,14 @@ msgstr "Entrada"
 #: travel/handovers.py
 msgid "Check out"
 msgstr "Salida"
+
+#: travel/visa_checks.py
+msgid "Check the government's own site."
+msgstr "Consulta el sitio web del gobierno."
+
+#: travel/visa_checks.py
+msgid "Check the official site before you go."
+msgstr "Consulta el sitio oficial antes de viajar."
 
 #: travel/vaccines.py
 msgid "Check this date: it can't be in the future."
@@ -5210,6 +5231,11 @@ msgstr "Vuelo más largo, en horas"
 #: travel/visa_checks.py
 msgid "Look up on the official site how long it allows."
 msgstr "Mira en el sitio oficial cuánto tiempo permite."
+
+#: travel/visa_checks.py
+#, python-format
+msgid "Looked up on %(day)s, no official source found"
+msgstr "Consultado el %(day)s, sin encontrar ninguna fuente oficial"
 
 #: travel/decide.py
 msgid "Low cost"

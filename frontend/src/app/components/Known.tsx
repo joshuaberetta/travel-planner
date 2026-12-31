@@ -3,7 +3,7 @@ import { useSome } from "./some";
 import { PostButton } from "../lib/router";
 import { CopyField } from "./CopyField";
 import { Dot, Linked, type LinkRef, type PersonRef, type Source, Prose, Sources, here } from "./bits";
-import { T, t } from "../../i18n";
+import { language, T, t } from "../../i18n";
 
 export interface KnownMatch {
   id: number; person: PersonRef; where: string; note: string; last_met: string; tags: string[]; reach_out: string;
@@ -74,6 +74,7 @@ export function Briefs({ list }: { list: Brief[] }) {
           {b.on_the_side && <><h3>{t("On the side")}</h3><Prose text={b.on_the_side} className="prose small" /></>}
           <p className="muted small">
             <T text="By the {by}, shared by everyone planning to go there. Prices are rough and change; check before relying on them." by={b.by} />
+            {!language().startsWith("en") && <>{" "}{t("Written in English, as it is shared.")}</>}
             {b.sources.length > 0 && <>{" "}{t("Sources:")}{" "}<Sources list={b.sources} /></>}
           </p>
         </details>

@@ -30,7 +30,6 @@ from travel import (
 )
 from travel.models import Finding
 from travel.models_decide import Decision, Option, OptionStop
-from travel.models_vaccines import VaccineRules
 
 from . import pages
 from .factories import (
@@ -478,9 +477,11 @@ class ResearchTests(Base):
         self.stay(self.india, "2027-02-11")
 
     def prompt(self):
+        """What the model is sent in a run: for the to-do list, and for the rules."""
         stays = agent.upcoming(self.robin)
         wanted = vaccine_rules.wanted(stays, self.robin)
-        return agent.build_prompt(self.robin, stays, [], TODAY, wanted), wanted
+        text = agent.build_prompt(self.robin, stays, [], TODAY, wanted)
+        return text + "\n" + "\n".join(vaccine_rules.ask(wanted) if wanted else []), wanted
 
     def test_asked_by_country_and_nothing_of_the_record(self):
         self.dose("other", name="Made-up fever", note="Secret-note", until="2027-01-10")
@@ -488,7 +489,7 @@ class ResearchTests(Base):
         agent_rules.sync(self.robin)
         text, wanted = self.prompt()
         self.assertEqual(wanted, ["KE", "IN"])
-        self.assertIn("one entry each: KE, IN.", text)
+        self.assertIn("one entry in `vaccines` each: KE, IN.", text)
         for word in ("Made-up fever", "Secret-note", "holera", "2027-01-10", "health reminder"):
             self.assertNotIn(word, text)
 
@@ -501,7 +502,7 @@ class ResearchTests(Base):
     def test_only_what_nobody_has_looked_up_lately(self):
         row = self.rules("KE", rule("typhoid"))
         self.assertEqual(self.prompt()[1], ["IN"])
-        row.checked_at = timezone.now() - timedelta(days=61)
+        row.checked_at = row.tried_at = timezone.now() - timedelta(days=61)
         row.save()
         self.assertEqual(self.prompt()[1], ["KE", "IN"])
 
@@ -513,21 +514,65 @@ class ResearchTests(Base):
 
     @override_settings(AGENT_ENABLED=True)
     def test_a_run_keeps_what_it_was_asked_for(self):
-        answer = {
-            "findings": [],
-            "briefs": [],
-            "vaccines": [
-                {"country": "IN", "rules": [yellow("KE")], "sources": WHO},
-                {"country": "ES", "rules": [], "sources": WHO},  # not asked
-            ],
-        }
-        with mock.patch("travel.agent.call", return_value=answer) as call:
+        found = [
+            {"country": "IN", "rules": [yellow("KE")], "sources": WHO},
+            {"country": "ES", "rules": [], "sources": WHO},  # not asked
+        ]
+        tools = []
+
+        def call(prompt, run, **more):
+            tools.append(more.get("tool", agent.RECORD_TOOL))
+            rules = tools[-1]["name"] == "record_rules"
+            return {"vaccines": found} if rules else {"findings": [], "briefs": []}
+
+        with (
+            mock.patch("travel.agent.call", side_effect=call),
+            self.assertLogs("travel.agent", "INFO") as logs,
+        ):
             agent.research(self.robin)
-        self.assertEqual([r.country for r in VaccineRules.objects.all()], ["IN"])
-        schema = call.call_args.kwargs["tool"]["input_schema"]
-        self.assertIn("vaccines", schema["required"])
+        self.assertEqual(list(vaccine_rules.held(["IN", "KE", "ES"], self.robin)), ["IN"])
+        self.assertEqual(list(tools[0]["input_schema"]["properties"]), ["vaccines"])
         self.assertNotIn("vaccines", agent.RECORD_TOOL["input_schema"]["properties"])
         self.assertEqual(self.says()["Yellow fever"][0], "yes")
+        # Kenya was asked for and didn't come back: logged, and marked as tried.
+        self.assertIn(
+            "vaccines asked=KE,IN kept=IN not_returned=KE notes=-", "\n".join(logs.output)
+        )
+        self.assertEqual(vaccine_rules.tried(["KE", "IN"], self.robin), {"KE": TODAY})
+        self.assertEqual(vaccine_rules.wanted(agent.upcoming(self.robin), self.robin), [])
+        trips = {t["visit"].country: t for t in vaccine_checks.trips(self.robin, TODAY)}
+        self.assertEqual((trips["KE"]["checked"], trips["KE"]["tried"]), (None, TODAY))
+        page = pages.props(self.client, reverse("travel:vaccines"))["trips"]
+        kenya = next(t for t in page if t["country"] == "Kenya")
+        self.assertEqual((kenya["checked"], kenya["tried"]), ("", "25 Dec 2026"))
+        data = {t["country"]: t for t in vaccine_checks.as_data(self.robin)}
+        self.assertEqual(
+            (data["Kenya"]["looked_up"], data["Kenya"]["nothing_found_on"]), (False, TODAY)
+        )
+
+    def test_a_trip_under_way_is_on_the_page_and_asks_for_no_to_do(self):
+        self.stay(self.kenya, "2026-12-20", 8)
+        self.rules("KE", rule("typhoid", "required"))
+        first = vaccine_checks.trips(self.robin, TODAY)[0]
+        self.assertEqual(
+            (first["visit"].start.isoformat(), first["under_way"]), ("2026-12-20", True)
+        )
+        starts = [v.start.isoformat() for v in vaccine_checks.visits(self.robin, TODAY)]
+        self.assertNotIn("2026-12-20", starts)  # what the to-do list is written from
+
+    def test_a_trade_site_is_no_source_on_health(self):
+        trade = [{"title": "Country guide", "url": "https://www.trade.gov/guides/in-health"}]
+        # A requirement that stands on it alone: nothing is kept, and it says why.
+        item = {"country": "IN", "rules": [yellow("KE", sources=trade)], "sources": WHO}
+        self.assertEqual(vaccine_rules.keep(item), (None, "requirement_unusable"))
+        kept = self.rules("IN", yellow("KE", sources=[*trade, *WHO]))
+        self.assertEqual(kept.rules[0]["sources"], WHO)
+        self.assertIn("Never a trade", "\n".join(vaccine_rules.ask(["IN"])))
+        # One stored before, with such a source, is looked up again.
+        kept.rules[0]["sources"] = trade
+        kept.tried_at = None
+        kept.save()
+        self.assertIn("IN", vaccine_rules.wanted(agent.upcoming(self.robin), self.robin))
 
     def test_what_cant_be_relied_on_isnt_kept(self):
         save = vaccine_rules.save
