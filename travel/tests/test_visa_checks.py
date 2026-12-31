@@ -299,6 +299,81 @@ class ResearchTests(Base):
         self.assertIn("visas asked=TH/AU,TH/IE kept=- not_returned=-", said)
         self.assertEqual(visa_rules.held([("TH", "AU")], self.robin), {})
 
+    def run_where_rules(self, answer):
+        """A run in which each look-up of rules ends as `answer` says: a dict
+        to return, or an error to raise."""
+
+        def call(prompt, run, **more):
+            if more.get("tool", agent.RECORD_TOOL)["name"] != "record_rules":
+                return {"findings": [], "briefs": [], "not_reached": []}
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        with (
+            mock.patch("travel.agent.call", side_effect=call),
+            self.assertLogs("travel.agent", "INFO") as logs,
+        ):
+            run = agent.research(self.robin)
+        return run, "\n".join(logs.output)
+
+    PAIRS = [("TH", "AU"), ("TH", "IE"), ("TH", "BR"), ("schengen", "BR")]
+
+    @override_settings(AGENT_ENABLED=True)
+    def test_an_ordinary_end_after_a_search_with_nothing_recorded_is_a_try(self):
+        run, said = self.run_where_rules(agent.NothingRecorded("No findings", searched=True))
+        self.assertEqual(run.status, "ok")
+        self.assertIn("visas asked=TH/AU,TH/IE kept=- not_returned=TH/AU,TH/IE", said)
+        self.assertEqual(set(visa_rules.tried(self.PAIRS, self.robin)), set(self.PAIRS))
+        self.assertEqual(visa_rules.failed(self.PAIRS, self.robin), {})
+        mine = next(t for t in self.trips() if t.visit.person == self.robin.person)
+        self.assertEqual(str(mine.says), "Looked up on 25 Dec 2026, no official source found")
+        self.assertEqual(visa_rules.wanted(self.robin), [])
+
+    @override_settings(AGENT_ENABLED=True)
+    def test_a_look_up_that_broke_off_is_said_and_asked_again(self):
+        for error in (
+            agent.NothingRecorded("No findings", searched=False),
+            agent.AgentError("The model declined this request."),
+            agent.AgentError("The answer came back malformed."),
+        ):
+            with self.subTest(error=str(error)):
+                _run, said = self.run_where_rules(error)
+                self.assertIn("visas asked=TH/AU,TH/IE failed:", said)
+                self.assertEqual(visa_rules.tried(self.PAIRS, self.robin), {})
+                self.assertEqual(set(visa_rules.failed(self.PAIRS, self.robin)), set(self.PAIRS))
+                self.assertEqual(len(visa_rules.wanted(self.robin)), 4)
+        mine = next(t for t in self.trips() if t.visit.person == self.robin.person)
+        self.assertEqual((mine.status, mine.reason), ("not_checked", "failed"))
+        self.assertEqual(str(mine.says), "The look-up on 25 Dec 2026 didn't finish")
+        self.assertIn("tries again", visa_checks.next_step(mine))
+        # A later run that looks and finds nothing says that instead.
+        self.run_where_rules({"visas": []})
+        self.assertEqual(visa_rules.failed(self.PAIRS, self.robin), {})
+        self.assertEqual(set(visa_rules.tried(self.PAIRS, self.robin)), set(self.PAIRS))
+
+    def test_the_prompt_asks_for_the_newest_way_to_apply(self):
+        text = "\n".join(visa_rules.ask([("TH", "AU")]))
+        self.assertIn("own e-visa or immigration portal", text)
+        self.assertIn("Prefer the newest page", text)
+        self.assertIn("disagree on how to apply, set unsure to true", text)
+        self.assertIn("Search for this rule by itself", text)
+        self.assertNotIn("Ghana", text)
+
+    def test_a_stored_rule_without_days_isnt_called_unchecked(self):
+        self.rule("TH", "AU", "embassy", days=0)
+        (mine,) = [
+            d for d in held_visas.days_left(self.robin, TODAY) if d.person == self.robin.person
+        ]
+        self.assertEqual([v.country for v in mine.no_days], ["TH"])
+        self.assertEqual(mine.unchecked, [])
+        self.client.force_login(self.robin)
+        days = pages.props(self.client, reverse("travel:visas"))["days"][0]
+        self.assertEqual((days["no_days"], days["unchecked"]), (["Thailand"], []))
+        data = held_visas.days_data(self.robin, mine)
+        self.assertEqual([d["where"] for d in data["days_not_in_source"]], ["Thailand"])
+        self.assertEqual(data["not_checked"], [])
+
     def test_an_address_written_another_way_is_still_the_page_found(self):
         found = {agent._address("https://www.Visas.example.org/Rules/index.html?utm_source=x")}
         data = {

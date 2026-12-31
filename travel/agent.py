@@ -32,7 +32,17 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
-from . import billing, findings, jobs, language, test_ai, vaccine_rules, visa_rules, wall
+from . import (
+    billing,
+    countries,
+    findings,
+    jobs,
+    language,
+    test_ai,
+    vaccine_rules,
+    visa_rules,
+    wall,
+)
 from .agent_rules import my_stays
 from .models import AgentAllowance, AgentRun, Finding, PlaceBrief
 
@@ -112,6 +122,10 @@ around, emergency numbers, safety linked to an official advisory; for cities \
 also neighbourhoods for a month's stay, airport transport, typical prices). \
 on_the_side: co-working spaces, studios, gyms, classes and activities, prices \
 as "about ..., as of <month year>". Nothing about the traveller in a brief.
+- If your searches run out before you got to a place, record nothing about \
+it: no finding that says it is still to be researched, and no date you did \
+not read. Put its two-letter country code in not_reached instead; the app \
+says so itself and the next run goes on there. Otherwise not_reached is [].
 """
 
 _SOURCES = findings.SOURCES_SCHEMA
@@ -169,8 +183,9 @@ RECORD_TOOL = {
                     "additionalProperties": False,
                 },
             },
+            "not_reached": {"type": "array", "items": {"type": "string"}},
         },
-        "required": ["findings", "briefs"],
+        "required": ["findings", "briefs", "not_reached"],
         "additionalProperties": False,
     },
 }
@@ -182,6 +197,16 @@ TOO_LONG = _l("That took too long and was stopped. Ask again.")
 
 class AgentError(Exception):
     pass
+
+
+class NothingRecorded(AgentError):
+    """The model ended in the ordinary way without recording anything.
+    `searched` says whether it had searched first: then it looked, and found
+    nothing to record."""
+
+    def __init__(self, message: str, searched: bool):
+        super().__init__(message)
+        self.searched = searched
 
 
 # --- Who, when, how much ------------------------------------------------------
@@ -627,7 +652,7 @@ def call(
     }
     client = _client()
     messages = [{"role": "user", "content": prompt}]
-    response, found = None, set()
+    response, found, before = None, set(), run.web_searches
     for _turn in range(MAX_TURNS):
         response = client.beta.messages.create(
             model=settings.AGENT_MODEL,
@@ -664,7 +689,10 @@ def call(
                 log.warning("research run=%s: no search results to check sources by", run.pk)
                 return block.input
             return _only_found(block.input, found) if search else block.input
-    raise AgentError(f"No findings recorded (stopped: {response.stop_reason}).")
+    message = f"No findings recorded (stopped: {response.stop_reason})."
+    if response.stop_reason == "end_turn":
+        raise NothingRecorded(message, searched=run.web_searches > before)
+    raise AgentError(message)
 
 
 # --- Saving what came back ----------------------------------------------------
@@ -765,35 +793,67 @@ def _say(what) -> str:
     return "/".join(what) if isinstance(what, tuple) else str(what)
 
 
-def _look_up(run, name: str, wanted: list, rules, for_test: bool) -> None:
+class Purse:
+    """What one run may spend, and what of it is kept for its last call."""
+
+    def __init__(self, run, most: Decimal):
+        self.run, self.most = run, most
+        reserve = Decimal(str(settings.AGENT_MAIN_RESERVE_USD))
+        # With little to spend, half each rather than nothing for the rules.
+        self.for_rules = max(most - reserve, most / 2)
+        self.dearest = Decimal(str(settings.AGENT_RULE_CALL_USD))
+
+    def room_for_rules(self) -> bool:
+        """Is there room for one more look-up, reckoned at the dearest so far?"""
+        return self.run.cost_usd + self.dearest <= self.for_rules
+
+    def spent_on_one(self, before: Decimal) -> None:
+        self.dearest = max(self.dearest, self.run.cost_usd - before)
+
+    def room_for_the_rest(self) -> bool:
+        return self.run.cost_usd < self.most
+
+
+def _look_up(run, name: str, wanted: list, rules, for_test: bool, purse: Purse) -> list:
     """Look up visa or vaccination rules in calls of their own, a few at a
-    time, so that the searches of one don't run out on another. What was asked,
-    what came back and why something was dropped goes to the log: countries
-    and passports only, never a person."""
+    time, so that the searches of one don't run out on another. Returns those
+    left for the next run, when this one's money for rules is spent. What was
+    asked, what came back and why something was dropped goes to the log:
+    countries and passports only, never a person."""
     of = rules.of if name == "visas" else lambda item: str(item.get("country", "")).strip().upper()
-    tool = _rules_tool(name, rules.entry_schema())
+    tool, left = _rules_tool(name, rules.entry_schema()), []
     for at in range(0, len(wanted), RULES_AT_ONCE):
         some = wanted[at : at + RULES_AT_ONCE]
         said = ",".join(map(_say, some))
-        if run.cost_usd >= Decimal(str(settings.AGENT_RUN_MAX_USD)):
-            log.warning(
-                "research run=%s %s asked=%s not tried: the run's budget", run.pk, name, said
-            )
+        if not purse.room_for_rules():
+            log.warning("research run=%s %s asked=%s left for the next run", run.pk, name, said)
+            left += some
             continue
+        before = run.cost_usd
         try:
             result = call(
                 "\n".join(rules.ask(some)),
                 run,
                 system=RULES_SYSTEM,
                 tool=tool,
+                effort=settings.AGENT_RULE_EFFORT,
                 searches=settings.AGENT_RULE_SEARCHES,
             )
         except (AgentError, anthropic.AnthropicError) as e:
-            # Not marked as tried: nothing was looked at, so it is asked again.
-            log.error(
-                "research run=%s %s asked=%s failed: %s", run.pk, name, said, type(e).__name__
-            )
-            continue
+            purse.spent_on_one(before)
+            if isinstance(e, NothingRecorded) and e.searched:
+                # It searched and ended in the ordinary way with nothing to
+                # record: looked, and found nothing.
+                result = {}
+            else:
+                # Not marked as tried: nothing was looked at, so it is asked
+                # again, and the page says that it broke off.
+                rules.mark_failed(some, for_test=for_test)
+                log.error(
+                    "research run=%s %s asked=%s failed: %s", run.pk, name, said, type(e).__name__
+                )
+                continue
+        purse.spent_on_one(before)
         kept, notes = [], {}
         for item in result.get(name) or []:
             if not isinstance(item, dict) or of(item) not in some or of(item) in kept:
@@ -814,6 +874,13 @@ def _look_up(run, name: str, wanted: list, rules, for_test: bool) -> None:
             ",".join(_say(one) for one in missing if one not in notes) or "-",
             ",".join(f"{_say(one)}:{why}" for one, why in notes.items()) or "-",
         )
+    return left
+
+
+def _places(stays, codes) -> list[str]:
+    """Those of the codes that are in the plan, in its order, each once."""
+    codes = {str(c).strip().upper() for c in codes if isinstance(c, str)}
+    return list(dict.fromkeys(s.place.country for s in stays if s.place.country in codes))
 
 
 def research(user) -> AgentRun:
@@ -822,15 +889,36 @@ def research(user) -> AgentRun:
     stays = upcoming(user, today)
     wanted = briefs_wanted(stays, user)
     vaccines, visas = vaccine_rules.wanted(stays, user), visa_rules.wanted(user)
+    # Never more than is left of the person's month, whatever a run may cost.
+    most = min(Decimal(str(settings.AGENT_RUN_MAX_USD)), budget_left(user))
     run = start(user, AgentRun.Purpose.PLAN)
     type(user.profile).objects.filter(pk=user.profile.pk).update(agent_requested=False)
+    purse, test = Purse(run, most), wall.is_test(user)
     try:
         # The rules first, each in a call of its own: the pages that say
         # whether someone may go stand on them.
-        _look_up(run, "visas", visas or [], visa_rules, wall.is_test(user))
-        _look_up(run, "vaccines", vaccines or [], vaccine_rules, wall.is_test(user))
+        left = _look_up(run, "visas", visas or [], visa_rules, test, purse)
+        waiting = set(visa_checks_countries(stays, left))
+        waiting |= set(_look_up(run, "vaccines", vaccines or [], vaccine_rules, test, purse))
+        if not purse.room_for_the_rest():
+            # The to-do list stays as it was: nothing was looked at for it.
+            log.warning("research run=%s: no room left for the to-do list", run.pk)
+            run.not_reached = _places(stays, [s.place.country for s in stays])
+            run.status = AgentRun.Status.OK
+            return finish(run)
         result = call(build_prompt(user, stays, wanted, today, vaccines, visas), run)
-        keys = save_findings(user, result.get("findings") or [], stays)
+        unreached = _places(stays, result.get("not_reached") or [])
+        # What it didn't get to is said in one line, not as a to-do with a date.
+        found = [
+            f
+            for f in result.get("findings") or []
+            if not (
+                isinstance(f, dict)
+                and str(f.get("country", "")).upper() in unreached
+                and not f.get("sources")
+            )
+        ]
+        keys = save_findings(user, found, stays)
         findings.retire(user, Finding.Source.AGENT, keys)
         asked = {(c, city.casefold()) for c, city in wanted}
         for b in result.get("briefs") or []:
@@ -842,9 +930,10 @@ def research(user) -> AgentRun:
                 b.get("on_the_side"),
                 b.get("sources"),
                 PlaceBrief.By.AGENT,
-                for_test=wall.is_test(user),
+                for_test=test,
             ):
                 run.briefs += 1
+        run.not_reached = _places(stays, [*unreached, *waiting])
         run.findings = len(keys)
         run.status = AgentRun.Status.OK
     except (AgentError, anthropic.AnthropicError) as e:
@@ -854,6 +943,24 @@ def research(user) -> AgentRun:
         )
         run.error = f"{type(e).__name__}: {e}"[:1000]
     return finish(run)
+
+
+def visa_checks_countries(stays, pairs) -> list[str]:
+    """The countries in the plan that these (destination, passport) pairs are about."""
+    from . import visa
+
+    zones = {to for to, _passport in pairs}
+    return [s.place.country for s in stays if visa.zone(s.place.country) in zones]
+
+
+def not_reached(user) -> list[str]:
+    """The countries that the last run on this person's trips didn't get to."""
+    last = (
+        AgentRun.objects.filter(user=user, purpose=AgentRun.Purpose.PLAN)
+        .exclude(finished=None)
+        .first()
+    )
+    return [countries.name(c) for c in (last.not_reached if last else []) if c in countries.ALL]
 
 
 def running(user) -> bool:

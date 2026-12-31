@@ -7,6 +7,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest import mock
 
+from cryptography.fernet import Fernet
 from django.conf import settings
 from django.core import mail
 from django.core.management import call_command
@@ -14,7 +15,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from travel import agent, agent_rules, findings, mcp, notify
+from travel import agent, agent_rules, findings, mcp, notify, vaccine_rules
 from travel.models import AgentRun, Finding, PlaceBrief, Profile, Stay
 
 from . import pages
@@ -225,6 +226,89 @@ class ResearchTests(Base):
         self.stay(self.tbilisi, -1, 5)
         runs = pages.props(self.client, reverse("travel:todo_details"))["runs"]
         self.assertTrue(runs[0]["started"].endswith("00:30"), runs[0]["started"])
+
+    def test_an_ordinary_end_without_the_tool_says_whether_it_had_searched(self):
+        for searches, searched in ((2, True), (0, False)):
+            run = AgentRun.objects.create(user=self.jody)
+            said = response("end_turn", [SimpleNamespace(type="text", text="Nothing.")])
+            said.usage = usage(searches=searches)
+            with mock.patch.object(agent, "_client", return_value=fake_client(said)):
+                with self.assertRaises(agent.NothingRecorded) as raised:
+                    agent.call("Look it up", run)
+            self.assertEqual(raised.exception.searched, searched)
+        # Any other end is no "looked and found nothing".
+        run = AgentRun.objects.create(user=self.jody)
+        cut = response("max_tokens", [SimpleNamespace(type="text", text="Nothing.")])
+        with mock.patch.object(agent, "_client", return_value=fake_client(cut)):
+            with self.assertRaises(agent.AgentError) as raised:
+                agent.call("Look it up", run)
+        self.assertNotIsInstance(raised.exception, agent.NothingRecorded)
+
+    def rules_run(self, cost_of_a_rule_call, **settings_):
+        """A run with four vaccination rules to look up, each look-up at this
+        cost: (the run, what was asked of the model in order)."""
+        for n, code in enumerate(("KE", "IN", "TH")):
+            self.stay(make_place(f"Place {code}", 1.0, 30.0 + n, code), 100 + 20 * n, 5)
+        asked = []
+
+        def call(prompt, run, **more):
+            rules = more.get("tool", agent.RECORD_TOOL)["name"] == "record_rules"
+            asked.append("rules" if rules else "rest")
+            run.cost_usd += Decimal(str(cost_of_a_rule_call if rules else 0.2))
+            if rules:
+                return {"vaccines": []}
+            return {
+                "findings": [item(key="later", country="KE", sources=[])],
+                "briefs": [],
+                "not_reached": ["KE", "XX"],
+            }
+
+        self.key = Fernet.generate_key().decode()
+        on = {
+            **ON,
+            "VACCINATIONS_ENABLED": True,
+            "VISAS_ENABLED": False,
+            "PRIVATE_MONEY_KEY": self.key,
+            **settings_,
+        }
+        with override_settings(**on), mock.patch("travel.agent.call", side_effect=call):
+            with self.assertLogs("travel.agent", "INFO"):
+                return agent.research(self.jody), asked
+
+    def test_part_of_a_runs_money_is_kept_for_the_to_do_list(self):
+        # Two look-ups of rules were wanted. The first cost 0.40: a second like
+        # it would leave less than is kept for the last call, so it waits.
+        run, asked = self.rules_run(0.40)
+        self.assertEqual(asked, ["rules", "rest"])
+        self.assertLessEqual(run.cost_usd, Decimal("0.75"))
+        self.assertEqual(run.status, "ok")
+        # Said in one line for the countries left, with no to-do in their place.
+        self.assertEqual(run.not_reached, ["KE", "IN", "TH"])
+        self.assertEqual(agent.not_reached(self.jody), ["Kenya", "India", "Thailand"])
+        self.assertFalse(Finding.objects.filter(user=self.jody, key="agent:later").exists())
+        self.client.force_login(self.jody)
+        shown = pages.props(self.client, reverse("travel:todo"))["not_reached"]
+        self.assertEqual(shown, ["Kenya", "India", "Thailand"])
+        # The next run goes on with what was left.
+        with override_settings(VACCINATIONS_ENABLED=True, PRIVATE_MONEY_KEY=self.key):
+            wanted = vaccine_rules.wanted(agent.upcoming(self.jody), self.jody)
+        self.assertEqual(wanted, ["IN", "TH"])
+
+    def test_cheap_look_ups_all_run(self):
+        run, asked = self.rules_run(0.10)
+        self.assertEqual(asked, ["rules", "rules", "rest"])
+        self.assertEqual(run.not_reached, ["KE"])  # only what the last call named
+
+    def test_a_run_never_starts_its_last_call_over_the_cap(self):
+        run, asked = self.rules_run(0.80)
+        self.assertEqual(asked, ["rules"])
+        self.assertEqual((run.status, run.findings), ("ok", 0))
+        self.assertEqual(len(run.not_reached), 4)
+
+    def test_a_run_spends_no_more_than_is_left_of_the_month(self):
+        # 0.30 left of the month: half for the rules, and one look-up at 0.12 fits.
+        run, asked = self.rules_run(0.12, AGENT_MONTHLY_BUDGET_USD=0.30)
+        self.assertEqual(asked, ["rules", "rest"])
 
     def test_why_it_cannot_run_is_said_in_their_language(self):
         from django.utils import translation

@@ -6,7 +6,7 @@ import { setLanguage } from "../../../i18n";
 afterEach(cleanup);
 
 const trip = (country: string, more: Partial<Going> = {}): Going => ({
-  country, dates: "1–10 Feb 2027", url: `/stays/${country}/`, checked: "", tried: "", under_way: false, needs: [], sources: [], ...more,
+  country, dates: "1–10 Feb 2027", url: `/stays/${country}/`, checked: "", tried: "", failed: "", note: "", incomplete: false, under_way: false, needs: [], sources: [], ...more,
 });
 const show = (trips: Going[], research = "/details/#research") => render(
   <Vaccinations locked={false} vaccines={[]} trips={trips} new="/new/" research={research} official="https://who.example.org/" />).container;
@@ -31,4 +31,16 @@ test("that shared notes are in English is said in other languages only", () => {
   expect(show(trips).textContent).not.toContain("are in English");
   setLanguage("es", {});
   try { expect(show(trips).textContent).toContain("are in English"); } finally { setLanguage("en-gb"); }
+});
+
+test("a look-up that broke off is said, and a list that may not be complete too", () => {
+  const page = show([
+    trip("Nauru", { failed: "31 Dec 2026" }),
+    trip("Ghana", { checked: "31 Dec 2026", incomplete: true, note: "Malaria tablets are advised for most travellers." }),
+  ]);
+  const text = page.textContent!;
+  expect(text).toContain("The last look-up didn't finish: Nauru. The next research run tries again.");
+  expect(text).not.toContain("Not looked up yet");
+  expect(text).toContain("This list may not be complete");
+  expect(text).toContain("Malaria tablets are advised");
 });

@@ -89,6 +89,8 @@ def todo(request):
             "researched": agent.configured()
             and user.profile.agent_research
             and billing.has_feature(user, "agent"),
+            # Where the last run stopped short, said in a line and not as to-dos.
+            "not_reached": agent.not_reached(user),
             "group_tasks": pagedata_group.todo_rows(user),
             "handovers": handovers.rows(user) if billing.has_feature(user, "money") else [],
         },

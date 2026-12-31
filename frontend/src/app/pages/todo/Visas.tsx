@@ -3,7 +3,7 @@ import { language, T, t, tn } from "../../../i18n";
 
 interface Held { code: string; who: string; area: string; state: string; says: string; dates: string; facts: string[]; note: string; url: string }
 interface Limit { where: string; dates: string; url: string; last: string; says: string; over: boolean; known: boolean; left: number | null }
-interface Days { name: string; you: boolean; limits: Limit[]; free: boolean; no_passport: boolean; edit: string; unchecked: string[] }
+interface Days { name: string; you: boolean; limits: Limit[]; free: boolean; no_passport: boolean; edit: string; unchecked: string[]; no_days: string[] }
 interface Going { who: string; where: string; dates: string; tentative: boolean; under_way: boolean; status: string; status_label: string; says: string; passport: string; lines: string[]; opens: string; by: string; late: boolean; no_date: boolean; next: string; sources: Source[]; checked: string; url: string }
 interface Props { locked: boolean; visas: Held[]; trips: Going[]; days: Days[]; new: string }
 
@@ -58,6 +58,7 @@ function DaysLeft({ d }: { d: Days }) {
           </li>
         ))}
         {d.free && <li>{t("The Schengen limit doesn't apply: a passport that may stay freely.")}</li>}
+        {d.no_days.length > 0 && <li className="muted small">{t("The source doesn't say for how long you may stay: {places}.", { places: d.no_days.join(", ") })}</li>}
         {d.unchecked.length > 0 && <li className="muted small">{t("Not checked, so this says nothing about: {places}.", { places: d.unchecked.join(", ") })}</li>}
         {d.no_passport && <li className="small">
           {d.limits.length > 0 || d.free

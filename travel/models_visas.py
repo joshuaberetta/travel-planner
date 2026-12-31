@@ -42,6 +42,8 @@ class VisaRules(models.Model):
     # When research last tried to look it up, whether or not it found anything.
     # With nothing kept beside it, a try that found no official source.
     tried_at = models.DateTimeField(null=True, blank=True)
+    # When a look-up last broke off before it could say anything: tried again.
+    failed_at = models.DateTimeField(null=True, blank=True)
     # Looked up because a made-up test account asked: only they ever see it.
     for_test = models.BooleanField(default=False, editable=False)
 

@@ -4,7 +4,7 @@ import { language, T, t } from "../../../i18n";
 interface Dose { code: string; date: string; number: string; until: string; next?: boolean; certificate: boolean; note: string; url: string }
 export interface Vaccine { name: string; state: string; says: string; certificate: boolean; doses: Dose[]; next: string }
 interface Need { name: string; required: boolean; applies: string; why: string; state: string; says: string }
-export interface Going { country: string; dates: string; url: string; checked: string; tried: string; under_way: boolean; needs: Need[]; sources: Source[] }
+export interface Going { country: string; dates: string; url: string; checked: string; tried: string; failed: string; note: string; incomplete: boolean; under_way: boolean; needs: Need[]; sources: Source[] }
 interface Props { locked: boolean; vaccines: Vaccine[]; trips: Going[]; new: string; research: string; official: string }
 
 /** What a coming trip asks for, the required apart from the recommended, and what the record says to it. */
@@ -30,6 +30,8 @@ function Trip({ trip }: { trip: Going }) {
       {group(t("Required for some"), trip.needs.filter((n) => n.required && n.applies === "depends"))}
       {group(t("Recommended, not required"), trip.needs.filter((n) => !n.required && n.applies !== "no"))}
       {group(t("Not needed on your route"), trip.needs.filter((n) => n.applies === "no"))}
+      {trip.incomplete && <p className="small"><span className="vx-state soon">{t("This list may not be complete")}</span>{" "}<span className="muted">{t("The source may recommend more. Read it before you rely on this.")}</span></p>}
+      {trip.note && <p className="small" dir="auto">{trip.note}</p>}
       <p className="muted small">{t("Checked {day}", { day: trip.checked })}{trip.sources.length > 0 && " · "}<Sources list={trip.sources} /></p>
     </li>
   );
@@ -58,9 +60,10 @@ function One({ v }: { v: Vaccine }) {
 export default function Vaccinations({ locked, vaccines, trips, new: add, research, official }: Props) {
   const looked = trips.filter((g) => g.checked);
   const names = (list: Going[]) => [...new Set(list.map((g) => g.country))];
-  const waiting = names(trips.filter((g) => !g.checked && !g.tried));
+  const waiting = names(trips.filter((g) => !g.checked && !g.tried && !g.failed));
+  const failed = names(trips.filter((g) => !g.checked && g.failed));
   // Looked for, and no official source was found: said with its day, so nobody pays to look again at once.
-  const tried = trips.filter((g) => !g.checked && g.tried);
+  const tried = trips.filter((g) => !g.checked && g.tried && !g.failed);
   const days = [...new Set(tried.map((g) => g.tried))];
   return (
     <div className="narrow">
@@ -81,6 +84,12 @@ export default function Vaccinations({ locked, vaccines, trips, new: add, resear
                 day={day} countries={names(tried.filter((g) => g.tried === day)).join(", ")} a={<a href={official} rel="noopener noreferrer" target="_blank" />} />
             </p>
           ))}
+          {failed.length > 0 && (
+            <p className="muted small">
+              <span className="vx-state">{t("Not checked")}</span>{" "}
+              {t("The last look-up didn't finish: {countries}. The next research run tries again.", { countries: failed.join(", ") })}
+            </p>
+          )}
           {waiting.length > 0 && (
             <p className="muted small">
               {research

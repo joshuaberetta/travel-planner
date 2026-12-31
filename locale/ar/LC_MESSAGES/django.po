@@ -7684,6 +7684,10 @@ msgstr "رومانيا"
 msgid "Rough cost in all"
 msgstr "التكلفة التقريبية إجمالًا"
 
+#: travel/vaccine_rules.py
+msgid "Routine vaccines, up to date"
+msgstr "اللقاحات الروتينية، محدّثة"
+
 #: travel/seasons_data.py
 msgid "Rtveli, the grape harvest, in Kakheti."
 msgstr "رتفيلي، موسم قطاف العنب، في كاخيتي."
@@ -9326,6 +9330,11 @@ msgstr "لم يعد الرابط يعمل."
 msgid "The longer length is shorter than the first one."
 msgstr "المدة الأطول أقصر من الأولى."
 
+#: travel/visa_checks.py
+#, python-format
+msgid "The look-up on %(day)s didn't finish"
+msgstr "لم يكتمل البحث في %(day)s"
+
 #: travel/seasons_data.py
 msgid "The midnight sun, and puffins on the cliffs."
 msgstr "شمس منتصف الليل، وطيور البفن على الجروف."
@@ -9341,6 +9350,10 @@ msgstr "الاسم الذي يراه الآخرون في إقاماتك وفعا
 #: travel/models.py
 msgid "The name the claim goes under, such as a conference or a visit."
 msgstr "الاسم الذي تُقدَّم المطالبة تحته، مثل مؤتمر أو زيارة."
+
+#: travel/visa_checks.py
+msgid "The next research run tries again. Until then, check the government's own site."
+msgstr "سيحاول البحث التالي من جديد. حتى ذلك الحين، راجع موقع الحكومة نفسه."
 
 #: travel/seasons_data.py
 msgid "The north, centre and south have different seasons. March and April suit all three; the centre floods from September to November."

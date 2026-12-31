@@ -15,11 +15,12 @@ interface Props {
   briefs: Brief[];
   /** Research to-dos are on for this person. */
   researched: boolean;
+  not_reached?: string[];
   group_tasks?: GroupTask[];
   handovers?: HandoverDay[];
 }
 
-export default function Todo({ open_count, groups, own, closed, has_stays, needs_nationality, briefs, researched, group_tasks = [], handovers }: Props) {
+export default function Todo({ open_count, groups, own, closed, has_stays, needs_nationality, briefs, researched, not_reached = [], group_tasks = [], handovers }: Props) {
   const { site } = useShared();
   return (
     <>
@@ -50,6 +51,7 @@ export default function Todo({ open_count, groups, own, closed, has_stays, needs
       <p className="muted small">
         {researched ? t("Worked out from your plan and looked up by the research agent.") : t("Worked out from your plan.")}{" "}<T text="Nothing is booked or paid for you. Always confirm visa, entry and health rules with the official source; this is not legal or medical advice. <a>Travel details</a>" a={<a href="/todo/details/" />} />
       </p>
+      {not_reached.length > 0 && <p className="muted small">{t("Not researched yet: {places}. The next run goes on there.", { places: not_reached.join(", ") })}</p>}
       {briefs.length > 0 && <><h2>{t("Place briefs")}</h2><Briefs list={briefs} /></>}
       {closed.length > 0 && (
         <details className="past">

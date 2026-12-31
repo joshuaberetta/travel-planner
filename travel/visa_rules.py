@@ -57,7 +57,8 @@ def wanted(user) -> list[tuple[str, str]] | None:
     fresh = {
         (r.destination, r.passport)
         for r in wall.content(VisaRules, user)
-        if (r.rule and r.checked_at >= since) or (r.tried_at and r.tried_at >= lately)
+        if (r.rule and r.checked_at >= since)
+        or (r.tried_at and r.tried_at >= lately and not _broke_off(r))
     }
     pairs = {}
     for visit in coming(user):
@@ -84,15 +85,21 @@ def ask(wanted) -> list[str]:
         "ordinary passport of that country and nobody in particular, from official sources only "
         "(the destination's immigration or foreign ministry, its embassy or official visa "
         "portal, the EU's own pages, the passport country's travel advice):",
+        "- How to apply changes. Search first for the destination's own e-visa or immigration "
+        "portal, and for news of one from its government. Prefer the newest page: a page with "
+        "no date, or an embassy page older than such a portal, counts only as a second source "
+        "beside a newer one. If two official pages disagree on how to apply, set unsure to true "
+        "and give both ways in note.",
         "- kind: free (nothing to apply for), on_arrival, eta (electronic travel authorisation), "
         "e_visa or embassy. days: how many days that allows for one visit.",
         "- passport_days: how many days the passport must still be valid, and passport_from: "
-        "counted from arrival or departure. processing_days: how long an application officially "
+        "counted from arrival or departure. Search for this rule by itself if the page on visas "
+        "doesn't give it. processing_days: how long an application officially "
         "takes. earliest_days and latest_days: how many days before arrival one can first apply, "
         "and should have applied at the latest. 0 for what the source doesn't say: never guess.",
         "- unsure: true when a travel authorisation or another new requirement may apply to this "
-        "passport and you could not confirm from an official source whether it is in force yet; "
-        "say which in note. Otherwise false.",
+        "passport and you could not confirm from an official source whether it is in force yet, "
+        "or when official pages disagree; say which in note. Otherwise false.",
         "- note: a condition that decides it, such as arriving by air only; or empty. In English.",
         "- Search for each pair in turn. If you found no official source for one, leave it out.",
     ]
@@ -195,6 +202,23 @@ def mark_tried(pairs, for_test: bool = False) -> None:
             VisaRules.all_rows.filter(pk=row.pk).update(tried_at=now)
 
 
+def mark_failed(pairs, for_test: bool = False) -> None:
+    """A look-up of these broke off before it could say anything. What was
+    known stays, and they are asked again."""
+    from .models_visas import VisaRules
+
+    now = timezone.now()
+    for to, passport in pairs:
+        row, new = VisaRules.all_rows.get_or_create(
+            destination=to,
+            passport=passport,
+            for_test=for_test,
+            defaults={"rule": {}, "sources": [], "checked_at": now, "failed_at": now},
+        )
+        if not new:
+            VisaRules.all_rows.filter(pk=row.pk).update(failed_at=now)
+
+
 def _rows(pairs, user) -> dict:
     from .models_visas import VisaRules
 
@@ -216,5 +240,20 @@ def tried(pairs, user) -> dict:
     return {
         p: timezone.localdate(row.tried_at)
         for p, row in _rows(pairs, user).items()
-        if not row.rule and row.tried_at
+        if not row.rule and row.tried_at and not _broke_off(row)
+    }
+
+
+def _broke_off(row) -> bool:
+    """Did the last look-up break off, with nothing said since?"""
+    return bool(row.failed_at and (not row.tried_at or row.failed_at > row.tried_at))
+
+
+def failed(pairs, user) -> dict:
+    """{(destination, passport): the day}, for those whose last look-up broke
+    off with nothing known."""
+    return {
+        p: timezone.localdate(row.failed_at)
+        for p, row in _rows(pairs, user).items()
+        if not row.rule and _broke_off(row)
     }

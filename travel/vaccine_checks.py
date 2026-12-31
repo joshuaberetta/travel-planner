@@ -102,7 +102,11 @@ class Need:
 
     @property
     def label(self) -> str:
-        return vaccines.label(self.rule["vaccine"], self.rule["name"])
+        return vaccine_rules.label(self.rule)
+
+    @property
+    def routine(self) -> bool:
+        return vaccine_rules.is_routine(self.rule)
 
     @property
     def required(self) -> bool:
@@ -150,6 +154,8 @@ class Need:
 
     def met(self, doses) -> tuple[str, str]:
         """(state, in words): what the traveller's record says to it."""
+        if self.routine:
+            return "", ""  # not one vaccine: nothing on a list answers it
         mine = [d for d in doses if self._is(d)]  # the newest first
         if not mine:
             return NOT_LISTED, _("not on your list")
@@ -187,6 +193,8 @@ class Need:
         }
 
     def _is(self, dose) -> bool:
+        if self.routine:
+            return False
         if self.rule["vaccine"] == vaccines.OTHER:
             return dose.name.casefold() == self.rule["name"].casefold()
         return dose.covers(self.rule["vaccine"])
@@ -198,7 +206,12 @@ def needs(visit: Visit, rules, every: bool = False) -> list[Need]:
     asked for every one."""
     if rules is None:
         return []
-    out = [Need(rule, visit) for rule in rules.rules]
+    out, routine = [], False
+    for rule in rules.rules:
+        need = Need(rule, visit)
+        if not (need.routine and routine):  # said once, however often it was kept
+            out.append(need)
+        routine |= need.routine
     if visit.again and not every:
         out = [n for n in out if n.required and n.applies == APPLIES]
     return sorted(out, key=lambda n: (not n.required, n.applies == NOT_NEEDED, n.label.casefold()))
@@ -381,6 +394,7 @@ def trips(user, today: date | None = None) -> list[dict]:
     today = today or timezone.localdate()
     coming, rules = _coming(user, today, under_way=True)
     tried = vaccine_rules.tried([v.country for v in coming], user)
+    failed = vaccine_rules.failed([v.country for v in coming], user)
     doses, out = vaccines.doses(user), []
     for visit in coming:
         found = rules.get(visit.country)
@@ -410,6 +424,10 @@ def trips(user, today: date | None = None) -> list[dict]:
                 "sources": found.sources if found else [],
                 "checked": found.checked_at if found else None,
                 "tried": None if found else tried.get(visit.country),
+                # The last look-up broke off: research tries again by itself.
+                "failed": None if found else failed.get(visit.country),
+                "note": found.note if found else "",
+                "incomplete": bool(found) and vaccine_rules.may_be_incomplete(found.rules),
                 "under_way": visit.start < today,
             }
         )
@@ -426,6 +444,10 @@ def as_data(user) -> list[dict]:
             "looked_up": t["checked"] is not None,
             # Looked for on that day, and no official source was found.
             "nothing_found_on": t["tried"],
+            "lookup_failed_on": t["failed"],
+            # A required vaccine and nothing recommended beside the routine ones.
+            "list_may_be_incomplete": t["incomplete"],
+            "also_advised": t["note"],
             "checked_on": timezone.localdate(t["checked"]) if t["checked"] else None,
             "vaccines": [
                 {

@@ -60,9 +60,18 @@ def tried_lately():
     return timezone.now() - timedelta(days=settings.AGENT_RULES_RETRY_DAYS)
 
 
+def same_page(url: str) -> str:
+    """What two addresses of one page have in common: with or without www, a
+    slash at the end or ".html"."""
+    parsed = urlparse(str(url).strip())
+    path = re.sub(r"(/|\.html?)$", "", parsed.path, flags=re.I)
+    host = (parsed.hostname or "").lower().removeprefix("www.")
+    return f"{host}{path}?{parsed.query}" if parsed.query else f"{host}{path}"
+
+
 def clean_sources(raw, most: int = MAX_SOURCES) -> list[dict]:
-    """[{title, url}] with http(s) URLs only, at most a few."""
-    out = []
+    """[{title, url}] with http(s) URLs only, each page once, at most a few."""
+    out, seen = [], set()
     for item in raw or []:
         if not isinstance(item, dict):
             continue
@@ -70,6 +79,9 @@ def clean_sources(raw, most: int = MAX_SOURCES) -> list[dict]:
         parsed = urlparse(url)
         if parsed.scheme not in ("http", "https") or not parsed.netloc or len(url) > 500:
             continue
+        if same_page(url) in seen:
+            continue
+        seen.add(same_page(url))
         title = str(item.get("title", "")).strip()[:200] or parsed.netloc
         out.append({"title": title, "url": url})
         if len(out) == most:
