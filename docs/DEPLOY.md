@@ -630,8 +630,8 @@ The visas each traveller holds, for themself and their contacts, and the days
 they have left. It needs `VISAS_ENABLED=1` and the same key as vaccinations, and
 without either it doesn't exist for anyone. The visas are sealed with that key.
 Setting it to 0, then `sudo docker compose up -d web`, switches it off and keeps
-what is stored; people's downloads still have it. The privacy page has to say
-that visas are kept before this is switched on.
+what is stored; people's downloads still have it. The privacy page says that
+visas are kept.
 
 Whether a coming trip needs a visa stands on a rule for each destination and
 passport country, looked up during the normal research runs: up to
