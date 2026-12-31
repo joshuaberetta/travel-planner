@@ -11,7 +11,7 @@ from cryptography.fernet import Fernet
 from django.core import mail
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from travel import (
     agent,
@@ -559,6 +559,98 @@ class ResearchTests(Base):
         )
         starts = [v.start.isoformat() for v in vaccine_checks.visits(self.robin, TODAY)]
         self.assertNotIn("2026-12-20", starts)  # what the to-do list is written from
+
+    def test_routine_vaccines_are_one_known_entry_however_worded(self):
+        kept = self.rules(
+            "IN",
+            yellow("KE"),
+            rule("other", name="Routine vaccines (up to date)"),
+            rule("other", name="Routine vaccines up to date"),
+            rule("routine"),
+        )
+        self.assertEqual([r["vaccine"] for r in kept.rules], ["yellow_fever", "routine"])
+        self.assertEqual(self.says()["Routine vaccines, up to date"], ("yes", ""))
+        self.assertIn('vaccine "routine", once', "\n".join(vaccine_rules.ask(["IN"])))
+        # Two kept as free text before there was one are said once, as the known one.
+        kept.rules = [rule("other", name=n) for n in ("Routine vaccines (up to date)", "routine")]
+        kept.save()
+        self.assertEqual(list(self.says()), ["Routine vaccines, up to date"])
+        with translation.override("es"):
+            self.assertNotIn("Routine", vaccine_rules.label(kept.rules[0]))
+
+    def test_a_required_vaccine_with_only_routine_ones_recommended_may_be_incomplete(self):
+        self.rules("IN", yellow("KE"), rule("routine"))
+        trip = next(
+            t for t in vaccine_checks.trips(self.robin, TODAY) if t["visit"].country == "IN"
+        )
+        self.assertTrue(trip["incomplete"])
+        page = pages.props(self.client, reverse("travel:vaccines"))["trips"]
+        self.assertTrue(next(t for t in page if t["country"] == "India")["incomplete"])
+        data = {t["country"]: t for t in vaccine_checks.as_data(self.robin)}
+        self.assertTrue(data["India"]["list_may_be_incomplete"])
+        # With more recommended, or nothing required, there is no reason to think so.
+        self.rules("IN", yellow("KE"), rule("routine"), rule("hepatitis_a"))
+        self.assertFalse(self.trip("IN")["incomplete"])
+        self.rules("IN", rule("routine"))
+        self.assertFalse(self.trip("IN")["incomplete"])
+        text = "\n".join(vaccine_rules.ask(["IN"]))
+        self.assertIn("WHOLE list of the page you cite", text)
+        self.assertIn("malaria tablets", text)
+
+    def trip(self, country):
+        return next(
+            t for t in vaccine_checks.trips(self.robin, TODAY) if t["visit"].country == country
+        )
+
+    def test_what_the_page_advises_beside_vaccines_is_kept_as_a_note(self):
+        item = {"country": "IN", "rules": [rule()], "sources": WHO}
+        vaccine_rules.save(item | {"note": "Malaria tablets are advised for most travellers."})
+        self.assertEqual(
+            self.trip("IN")["note"], "Malaria tablets are advised for most travellers."
+        )
+        page = pages.props(self.client, reverse("travel:vaccines"))["trips"]
+        self.assertIn("Malaria", next(t for t in page if t["country"] == "India")["note"])
+
+    def test_one_page_cited_twice_counts_once(self):
+        twice = [
+            {"title": "Made-up advice", "url": "https://health.example.org/nauru.html"},
+            {"title": "Made-up advice", "url": "https://www.health.example.org/nauru"},
+            {"title": "Another", "url": "https://health.example.org/nauru/entry"},
+        ]
+        kept = vaccine_rules.save({"country": "IN", "rules": [], "sources": twice})
+        self.assertEqual([s["url"][-10:] for s in kept.sources], ["nauru.html", "auru/entry"])
+        # One kept before, with both: the page shows it once.
+        kept.sources = twice
+        kept.save()
+        page = pages.props(self.client, reverse("travel:vaccines"))["trips"]
+        self.assertEqual(len(next(t for t in page if t["country"] == "India")["sources"]), 2)
+
+    @override_settings(AGENT_ENABLED=True)
+    def test_a_look_up_that_broke_off_is_said_and_asked_again(self):
+        def call(prompt, run, **more):
+            if more.get("tool", agent.RECORD_TOOL)["name"] == "record_rules":
+                raise agent.AgentError("The model declined this request.")
+            return {"findings": [], "briefs": [], "not_reached": []}
+
+        with mock.patch("travel.agent.call", side_effect=call), self.assertLogs("travel.agent"):
+            agent.research(self.robin)
+        self.assertEqual(vaccine_rules.tried(["KE", "IN"], self.robin), {})
+        self.assertEqual(vaccine_rules.failed(["KE", "IN"], self.robin), {"KE": TODAY, "IN": TODAY})
+        self.assertEqual(vaccine_rules.wanted(agent.upcoming(self.robin), self.robin), ["KE", "IN"])
+        self.assertEqual((self.trip("KE")["failed"], self.trip("KE")["tried"]), (TODAY, None))
+        page = pages.props(self.client, reverse("travel:vaccines"))["trips"]
+        self.assertEqual(next(t for t in page if t["country"] == "Kenya")["failed"], "25 Dec 2026")
+
+        # Looked, and ended in the ordinary way with nothing recorded: a try.
+        def nothing(prompt, run, **more):
+            if more.get("tool", agent.RECORD_TOOL)["name"] == "record_rules":
+                raise agent.NothingRecorded("No findings", searched=True)
+            return {"findings": [], "briefs": [], "not_reached": []}
+
+        with mock.patch("travel.agent.call", side_effect=nothing), self.assertLogs("travel.agent"):
+            agent.research(self.robin)
+        self.assertEqual(vaccine_rules.failed(["KE", "IN"], self.robin), {})
+        self.assertEqual(set(vaccine_rules.tried(["KE", "IN"], self.robin)), {"KE", "IN"})
 
     def test_a_trade_site_is_no_source_on_health(self):
         trade = [{"title": "Country guide", "url": "https://www.trade.gov/guides/in-health"}]

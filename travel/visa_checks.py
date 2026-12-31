@@ -76,6 +76,7 @@ class Trip:
     problem: str = ""  # what is wrong with that one
     waiting: list = field(default_factory=list)  # passports nobody has looked up
     tried: date | None = None  # when those were looked for, and nothing was found
+    failed: date | None = None  # when a look-up of those last broke off
 
     @property
     def tentative(self) -> bool:
@@ -248,6 +249,9 @@ def _answer(trip: Trip, options, permit, today: date) -> None:
         trip.status, trip.says = NEEDED, _needed(best)
     elif trip.held:
         trip.status, trip.says = NEEDED, _("The visa held isn't enough")
+    elif trip.waiting and trip.failed:
+        trip.reason = "failed"
+        trip.says = _("The look-up on %(day)s didn't finish") % {"day": short_date(trip.failed)}
     elif trip.waiting and trip.tried:
         trip.reason = "tried"
         trip.says = _("Looked up on %(day)s, no official source found") % {
@@ -313,6 +317,7 @@ def _of_one(user, who, visas, today: date) -> list[Trip]:
     passports = visa.nationalities(user, who)
     pairs = [visa_rules.pair(v.country, p) for v in every for p in passports]
     rules, tried = visa_rules.held(pairs, user), visa_rules.tried(pairs, user)
+    failed = visa_rules.failed(pairs, user)
     out, used = [], Counter()
     for visit in every:
         options, waiting = _options(user, visit, stays, mine, rules)
@@ -320,6 +325,9 @@ def _of_one(user, who, visas, today: date) -> list[Trip]:
         looked = [tried.get(visa_rules.pair(visit.country, p)) for p in waiting]
         if waiting and all(looked):  # one still to look up can be: "nobody has yet"
             trip.tried = max(looked)
+        broke = [day for p in waiting if (day := failed.get(visa_rules.pair(visit.country, p)))]
+        if broke:
+            trip.failed = max(broke)
         # One that has expired already is of no use to a trip still to come.
         usable = mine if visit.start < today else [v for v in mine if v.end >= today]
         trip.held, trip.problem = _held_for(usable, visit, used)
@@ -345,6 +353,8 @@ def next_step(trip: Trip) -> str:
     """What to do where nothing could be said."""
     if trip.reason == "nationality":
         return _("Enter the nationality, and it can be looked up.")
+    if trip.reason == "failed":
+        return _("The next research run tries again. Until then, check the government's own site.")
     if trip.reason == "tried":
         return _("Check the government's own site.")
     if trip.status == CHECK:

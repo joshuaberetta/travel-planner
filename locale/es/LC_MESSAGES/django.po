@@ -7540,6 +7540,10 @@ msgstr "Rumanía"
 msgid "Rough cost in all"
 msgstr "Gasto aproximado en total"
 
+#: travel/vaccine_rules.py
+msgid "Routine vaccines, up to date"
+msgstr "Vacunas de rutina, al día"
+
 #: travel/seasons_data.py
 msgid "Rtveli, the grape harvest, in Kakheti."
 msgstr "Rtveli, la vendimia, en Kajetia."
@@ -9182,6 +9186,11 @@ msgstr "El enlace ya no funciona."
 msgid "The longer length is shorter than the first one."
 msgstr "La duración más larga es más corta que la primera."
 
+#: travel/visa_checks.py
+#, python-format
+msgid "The look-up on %(day)s didn't finish"
+msgstr "La consulta del %(day)s no terminó"
+
 #: travel/seasons_data.py
 msgid "The midnight sun, and puffins on the cliffs."
 msgstr "El sol de medianoche, y frailecillos en los acantilados."
@@ -9197,6 +9206,10 @@ msgstr "El nombre que los demás ven en tus estancias, eventos y viajes en grupo
 #: travel/models.py
 msgid "The name the claim goes under, such as a conference or a visit."
 msgstr "El nombre con el que se presenta la solicitud, como una conferencia o una visita."
+
+#: travel/visa_checks.py
+msgid "The next research run tries again. Until then, check the government's own site."
+msgstr "La próxima investigación lo intentará de nuevo. Mientras tanto, consulta el sitio web del gobierno."
 
 #: travel/seasons_data.py
 msgid "The north, centre and south have different seasons. March and April suit all three; the centre floods from September to November."

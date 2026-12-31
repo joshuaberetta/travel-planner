@@ -162,6 +162,19 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
   // One row at rest; the text on top and the buttons under it once there is something in it.
   // Also while the list to attach from is open: a press on it must not find it moved.
   const open = inside || picking || !!text || attached.length > 0;
+  // Escape closes the attach list, wherever the focus is: a click on the plus
+  // leaves it on the page. Heard first, so the panel around it stays open.
+  useEffect(() => {
+    if (!picking) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      ev.stopPropagation();
+      setPicking(false);
+      box.current?.focus();
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [picking]);
   const [turned, setTurned] = useState(0);  // the screen changed its size: a turned phone, the keyboard
   useEffect(() => {
     const again = () => setTurned((n) => n + 1);
@@ -263,8 +276,7 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
         </div>
       )}
       <div className="chat-foot">
-      <form className="chat-form" onSubmit={submit}
-        onKeyDown={(e) => { if (e.key === "Escape" && picking) { e.stopPropagation(); setPicking(false); box.current?.focus(); } }}>
+      <form className="chat-form" onSubmit={submit}>
         {picking && choices && (
           <ul className="chat-pick" aria-label={t("Attach from your plans")}>
             {choices.length === 0 && <li className="muted">{t("Nothing to attach yet: add a stay or a trip first.")}</li>}

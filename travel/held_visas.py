@@ -13,6 +13,7 @@ The days left stand on what the app has held all along (travel/visa.py): a last
 legal day typed from a stamp beats everything here."""
 
 from dataclasses import dataclass
+from dataclasses import field as default
 from datetime import date, timedelta
 
 from django.conf import settings
@@ -329,6 +330,7 @@ class Days:
     free: bool  # free to stay anywhere in Schengen, and going there
     no_passport: bool  # nothing can be checked: no nationality entered
     unchecked: list  # visits abroad with no limit known
+    no_days: list = default(default_factory=list)  # looked up, and the source gives no days
 
 
 def rule_limit(user, visit, stays, visas, rule) -> Limit:
@@ -391,6 +393,15 @@ def limit_for(user, visit, now=None) -> Limit | None:
     return found if isinstance(found, Limit) else None
 
 
+def _looked_up(user, visit) -> bool:
+    """Is there a stored rule for one of their passports? Then the visit was
+    checked, and what is missing is the number of days in the source."""
+    from . import visa_rules
+
+    passports = visa.nationalities(user, visit.person)
+    return bool(visa_rules.held([visa_rules.pair(visit.country, p) for p in passports], user))
+
+
 def days_left(user, today: date | None = None, now=None) -> list[Days]:
     """Every traveller with a visit abroad now or coming, the user first."""
     out, every = [], [_held(r) for r in _rows(user)]
@@ -412,8 +423,8 @@ def days_left(user, today: date | None = None, now=None) -> list[Days]:
             elif found["reason"] != "no_country" and visit.zone not in map(
                 visa.zone, visa._home_countries(user, visit)
             ):
-                row.unchecked.append(visit)
-        if row.limits or row.free or row.unchecked or row.no_passport:
+                (row.no_days if _looked_up(user, visit) else row.unchecked).append(visit)
+        if row.limits or row.free or row.unchecked or row.no_days or row.no_passport:
             out.append(row)
     return out
 
@@ -466,6 +477,11 @@ def days_data(user, row: Days) -> dict:
         "not_checked": [
             {"where": v.where, "from": v.start.isoformat(), "to": v.end.isoformat()}
             for v in row.unchecked
+        ],
+        # Looked up, and the source gives no number of days.
+        "days_not_in_source": [
+            {"where": v.where, "from": v.start.isoformat(), "to": v.end.isoformat()}
+            for v in row.no_days
         ],
     }
 

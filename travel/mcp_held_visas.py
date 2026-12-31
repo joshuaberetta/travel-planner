@@ -41,6 +41,8 @@ def _list(user, arguments: dict, channel: str = "mcp") -> dict:
         "note": (
             "Worked out from the stays in Vagemo and what the user typed. A last legal day they "
             "entered beats everything else. not_checked means exactly that: never call it fine. "
+            "days_not_in_source are visits that were looked up, where the source gives no number "
+            "of days. "
             "Not legal advice: the user must confirm with the official source."
         ),
         "url": url("visas"),

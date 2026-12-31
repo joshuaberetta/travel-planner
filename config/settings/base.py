@@ -417,6 +417,12 @@ AGENT_EFFORT = os.environ.get("AGENT_EFFORT", "high")  # low, medium, high, xhig
 # The most one piece of research may cost: past it no further call is made, and
 # while one runs this much of the month counts as taken.
 AGENT_RUN_MAX_USD = float(os.environ.get("AGENT_RUN_MAX_USD", "0.75"))
+# Of that, what is kept for the call that writes the to-do list and the briefs,
+# after the visa and vaccination rules were looked up; and what one look-up of
+# rules is reckoned at before any has shown what it costs.
+AGENT_MAIN_RESERVE_USD = float(os.environ.get("AGENT_MAIN_RESERVE_USD", "0.30"))
+AGENT_RULE_CALL_USD = float(os.environ.get("AGENT_RULE_CALL_USD", "0.12"))
+AGENT_RULE_EFFORT = os.environ.get("AGENT_RULE_EFFORT", "medium")
 AGENT_FREE_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_FREE_MONTHLY_BUDGET_USD", "0.25"))
 AGENT_MONTHLY_BUDGET_USD = float(os.environ.get("AGENT_MONTHLY_BUDGET_USD", "2.00"))
 # On the Max plan: checked daily, with more to spend.

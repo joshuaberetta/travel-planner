@@ -13,17 +13,41 @@ Asked for by country alone, and kept for everyone going there. A rule is:
 Whether it applies to someone, and whether they have it, is worked out here in
 the app (travel/vaccine_checks.py), never by the model."""
 
+import re
 from datetime import timedelta
 from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from . import countries, findings, vaccines, wall
 
 REQUIRED, RECOMMENDED = "required", "recommended"
 EVERYONE, SOME, ARRIVING = "everyone", "some", "arriving_from"
-KEYS = [k for k in vaccines.VACCINES if k not in vaccines.COVERS]
+# Not one vaccine, and not one for the record: "be up to date with the routine ones".
+ROUTINE = "routine"
+KEYS = [*(k for k in vaccines.VACCINES if k not in vaccines.COVERS), ROUTINE]
+_ROUTINE = re.compile(r"\broutine\b", re.I)
+
+
+def is_routine(rule: dict) -> bool:
+    """The known entry, or one kept as free text before there was one."""
+    other = rule["vaccine"] == vaccines.OTHER and _ROUTINE.search(rule["name"])
+    return rule["vaccine"] == ROUTINE or bool(other)
+
+
+def label(rule: dict) -> str:
+    if is_routine(rule):
+        return _("Routine vaccines, up to date")
+    return vaccines.label(rule["vaccine"], rule["name"])
+
+
+def may_be_incomplete(rules: list[dict]) -> bool:
+    """A country that requires a vaccine, with nothing recommended beside the
+    routine ones: the source's list was probably not read to its end."""
+    more = [r for r in rules if r["level"] == RECOMMENDED and not is_routine(r)]
+    return any(r["level"] == REQUIRED for r in rules) and not more
 
 
 def wanted(stays, user) -> list[str] | None:
@@ -39,7 +63,8 @@ def wanted(stays, user) -> list[str] | None:
     fresh = {
         r.country
         for r in wall.content(VaccineRules, user)
-        if (_found(r) and r.checked_at >= since) or (r.tried_at and r.tried_at >= lately)
+        if (_found(r) and r.checked_at >= since)
+        or (r.tried_at and r.tried_at >= lately and not _broke_off(r))
     }
     found = dict.fromkeys(s.place.country for s in stays if s.place.country not in fresh)
     return list(found)[: settings.AGENT_VACCINES_PER_RUN]
@@ -77,6 +102,14 @@ def ask(wanted: list[str]) -> list[str]:
         "For each, from official sources only: the vaccines REQUIRED by law to enter, and those "
         "only RECOMMENDED for travellers. Never put a recommendation under required. They are "
         "for any traveller, not this one.",
+        "- Give the WHOLE list of the page you cite, to its end: every vaccine it recommends for "
+        "most travellers (applies: everyone) and every one it says to consider for some "
+        "(applies: some, with who). A country that requires a vaccine nearly always has more "
+        "recommended than the routine ones: read on.",
+        '- "Be up to date with routine vaccines" is one rule, vaccine "routine", once. Never '
+        "under other.",
+        "- note: what the same page advises that is no vaccine, above all malaria tablets and "
+        "for which travellers, in a sentence or two, in English; or empty.",
         "- Sources, in this order of preference: the WHO; the country's own health ministry or "
         "embassy; a government's travel health service for its own citizens. Never a trade, "
         "business, airline, insurer or travel agency site, even a government's.",
@@ -113,6 +146,7 @@ def entry_schema() -> dict:
         {
             "country": {"type": "string"},
             "rules": {"type": "array", "items": findings.whole_schema(rule)},
+            "note": {"type": "string"},
             "sources": sources,
         }
     )
@@ -127,6 +161,8 @@ def _clean(raw) -> dict | None:
     if not isinstance(raw, dict):
         return None
     vaccine, name = raw.get("vaccine"), findings.whole(raw.get("name"), 80)
+    if vaccine == vaccines.OTHER and _ROUTINE.search(name):
+        vaccine = ROUTINE  # one known entry, however it was worded
     sources = _on_health(findings.clean_sources(raw.get("sources"), 3))
     applies = raw.get("applies")
     if (
@@ -166,7 +202,9 @@ def keep(item: dict, for_test: bool = False) -> tuple[object, str]:
     rules = []
     for one in raw:
         if cleaned := _clean(one):
-            rules.append(cleaned)
+            again = cleaned["vaccine"] == ROUTINE and any(r["vaccine"] == ROUTINE for r in rules)
+            if not again:
+                rules.append(cleaned)
         elif not isinstance(one, dict) or one.get("level") != RECOMMENDED:
             unfound = isinstance(one, dict) and one.get(findings.UNFOUND)
             return None, "requirement_source_not_in_search" if unfound else "requirement_unusable"
@@ -179,7 +217,13 @@ def keep(item: dict, for_test: bool = False) -> tuple[object, str]:
     row, _new = VaccineRules.all_rows.update_or_create(
         country=country,
         for_test=for_test,
-        defaults={"rules": rules, "sources": sources, "checked_at": now, "tried_at": now},
+        defaults={
+            "rules": rules,
+            "sources": sources,
+            "note": findings.whole(item.get("note"), 400),
+            "checked_at": now,
+            "tried_at": now,
+        },
     )
     return row, ""
 
@@ -203,6 +247,22 @@ def mark_tried(codes, for_test: bool = False) -> None:
             VaccineRules.all_rows.filter(pk=row.pk).update(tried_at=now)
 
 
+def mark_failed(codes, for_test: bool = False) -> None:
+    """A look-up of these broke off before it could say anything. What was
+    known stays, and they are asked again."""
+    from .models_vaccines import VaccineRules
+
+    now = timezone.now()
+    for country in codes:
+        row, new = VaccineRules.all_rows.get_or_create(
+            country=country,
+            for_test=for_test,
+            defaults={"rules": [], "sources": [], "checked_at": now, "failed_at": now},
+        )
+        if not new:
+            VaccineRules.all_rows.filter(pk=row.pk).update(failed_at=now)
+
+
 def _rows(codes, user) -> dict:
     from .models_vaccines import VaccineRules
 
@@ -220,5 +280,19 @@ def tried(codes, user) -> dict:
     return {
         c: timezone.localdate(row.tried_at)
         for c, row in _rows(codes, user).items()
-        if not _found(row) and row.tried_at
+        if not _found(row) and row.tried_at and not _broke_off(row)
+    }
+
+
+def _broke_off(row) -> bool:
+    """Did the last look-up break off, with nothing said since?"""
+    return bool(row.failed_at and (not row.tried_at or row.failed_at > row.tried_at))
+
+
+def failed(codes, user) -> dict:
+    """{country: the day}, for those whose last look-up broke off with nothing known."""
+    return {
+        c: timezone.localdate(row.failed_at)
+        for c, row in _rows(codes, user).items()
+        if not _found(row) and _broke_off(row)
     }

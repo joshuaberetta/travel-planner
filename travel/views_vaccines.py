@@ -13,7 +13,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import forms_json, vaccine_checks, vaccines, views_private
+from . import findings, forms_json, vaccine_checks, vaccines, views_private
 from .dates import short_date
 from .forms import DATE_WIDGET
 from .pages import render_page, url
@@ -88,10 +88,17 @@ def _trip(t) -> dict:
         "url": url("stay_detail", t["visit"].stays[0].code),
         "checked": short_date(timezone.localdate(t["checked"])) if t["checked"] else "",
         "tried": short_date(t["tried"]) if t["tried"] else "",
+        "failed": short_date(t["failed"]) if t["failed"] else "",
+        "note": t["note"],
+        "incomplete": t["incomplete"],
         "under_way": t["under_way"],
         "needs": [{k: v for k, v in n.items() if k != "sources"} for n in t["needs"]],
         # Each page once, whichever vaccine it is about.
-        "sources": list({s["url"]: s for n in [*t["needs"], t] for s in n["sources"]}.values()),
+        "sources": list(
+            {
+                findings.same_page(s["url"]): s for n in [*t["needs"], t] for s in n["sources"]
+            }.values()
+        ),
     }
 
 
