@@ -139,10 +139,30 @@ class InvitingTests(Base):
         )
         self.assertNotIn("Zumbrax", str(row))
 
-    def test_the_made_up_accounts_are_not_invited(self):
+    def test_of_the_made_up_accounts_only_the_one_with_everything_has_it(self):
         testset.turn(self.owner, True)
-        everything = get_user_model().objects.get(username=testset.ALL_ON)
-        self.assertNotIn("freedom", everything.profile.invited)
+        for _ in range(2):  # as first built, and again after a reset
+            self.assertEqual(testset.users().count(), len(testset.PEOPLE))
+            for user in testset.users():
+                has = user.username == testset.ALL_ON
+                self.client.force_login(user)
+                for address in ("/worth", "/worth/"):
+                    with self.subTest(user=user.username, address=address):
+                        answer = self.client.get(address)
+                        self.assertEqual(answer.status_code, 200 if has else 404)
+                self.assertEqual("freedom" in user.profile.invited, has)
+                self.assertEqual(self.tools(user) & NAMES, NAMES if has else set())
+                # Not by invitation: open to them all, as to everyone, with the key.
+                self.assertEqual(self.client.get("/vaccinations/").status_code, 200)
+            testset.reset(self.owner)
+
+    def test_without_a_key_no_made_up_account_has_it(self):
+        with override_settings(PRIVATE_MONEY_KEY=""):
+            testset.turn(self.owner, True)
+            for user in testset.users():
+                self.assertNotIn("freedom", user.profile.invited)
+                self.client.force_login(user)
+                self.assertEqual(self.client.get("/worth/").status_code, 404)
 
 
 class NoStrayAddressTests(Base):

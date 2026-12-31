@@ -91,8 +91,8 @@ BEEN = {
 }
 POT = "Test flat share"
 TRIP = "Test trip to Porto"
-# Has every feature in the menu and both by invitation; the rest have a new
-# account's short menu.
+# Has every feature in the menu and every one by invitation that is on when the
+# set is built (net worth needs its key); the rest have a new account's short menu.
 ALL_ON = "test-ana"
 
 
@@ -237,7 +237,7 @@ def _build() -> None:
         profile.home_currency, profile.language = currency, language
         if username == ALL_ON:
             profile.menu = dict.fromkeys(switches.CHOICES, True)
-            profile.invited = list(switches.INVITED_KEYS)
+            profile.invited = list(switches.invitable())
         profile.save()
         user.person.name, user.person.colour = name, colour
         user.person.save()
