@@ -1928,7 +1928,7 @@ from .models_social import (  # noqa: E402,F401
 from .models_testset import TestSignIn, TestSpend, TestSwitch  # noqa: E402, F401
 from .models_vaccines import SealMark, VaccineDose, VaccineRules  # noqa: E402, F401
 from .models_visa import StayPermit  # noqa: E402, F401
-from .models_visas import HeldVisa  # noqa: E402, F401
+from .models_visas import HeldVisa, VisaRules  # noqa: E402, F401
 from .models_whatson import (  # noqa: E402,F401
     AffiliateClick,
     BusinessWeek,

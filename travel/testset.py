@@ -33,6 +33,7 @@ from .models import (
     TestSwitch,
     Trip,
     VaccineRules,
+    VisaRules,
     Visibility,
 )
 from .models_group import TripStop
@@ -215,7 +216,7 @@ def wipe() -> int:
     Trip.objects.filter(owner__in=found).delete()
     for user in found:
         user.delete()
-    for shared in (PlaceBrief, PlaceGuide, VaccineRules):  # what was written because they asked
+    for shared in (PlaceBrief, PlaceGuide, VaccineRules, VisaRules):  # written because they asked
         shared.all_rows.filter(for_test=True).delete()
     return len(found)
 

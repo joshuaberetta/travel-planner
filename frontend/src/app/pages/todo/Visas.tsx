@@ -1,9 +1,11 @@
+import { Sources, type Source } from "@/components/bits";
 import { T, t, tn } from "../../../i18n";
 
 interface Held { code: string; who: string; area: string; state: string; says: string; dates: string; facts: string[]; note: string; url: string }
 interface Limit { where: string; dates: string; url: string; last: string; says: string; over: boolean; left: number | null }
 interface Days { name: string; you: boolean; limits: Limit[]; free: boolean; no_passport: boolean; edit: string; unchecked: string[] }
-interface Props { locked: boolean; visas: Held[]; days: Days[]; new: string }
+interface Going { who: string; where: string; dates: string; tentative: boolean; status: string; status_label: string; says: string; passport: string; lines: string[]; opens: string; by: string; late: boolean; no_date: boolean; next: string; sources: Source[]; checked: string; url: string }
+interface Props { locked: boolean; visas: Held[]; trips: Going[]; days: Days[]; new: string }
 
 function One({ v }: { v: Held }) {
   return (
@@ -14,6 +16,25 @@ function One({ v }: { v: Held }) {
         <li className="muted small">{v.dates}</li>
         {v.note && <li className="muted small vx-note" dir="auto">{v.note}</li>}
       </ul>
+    </li>
+  );
+}
+
+/** One coming visit: whether a visa is needed, for which passport, and by when to see to it. */
+function Trip({ g }: { g: Going }) {
+  return (
+    <li className="card vx">
+      <div className="vx-top">
+        <h3><a href={g.url} dir="auto">{g.who ? `${g.who}: ${g.where}` : g.where}</a></h3>
+        <span className={`vx-state visa-${g.status}`}>{g.status_label}</span>
+      </div>
+      <p className="muted small">{g.dates}{g.tentative && ` · ${t("tentative")}`}</p>
+      <p><b dir="auto">{g.says}</b>{g.passport && <span className="muted"> · {g.passport}</span>}</p>
+      {g.by && <p><span className={`vx-state ${g.late ? "due" : "soon"}`}>{g.late ? t("Apply now: the sensible day was {day}", { day: g.by }) : t("Apply by {day}", { day: g.by })}</span>{g.opens && <span className="muted small"> {t("not before {day}", { day: g.opens })}</span>}</p>}
+      {g.no_date && <p className="small">{t("The source doesn't say how long it takes, so apply early.")}</p>}
+      {g.lines.length > 0 && <ul className="vx-says">{g.lines.map((l) => <li key={l} dir="auto">{l}</li>)}</ul>}
+      {g.next && <p className="small">{g.next}</p>}
+      {g.checked && <p className="muted small">{t("Checked {day}", { day: g.checked })}{g.sources.length > 0 && " · "}<Sources list={g.sources} /></p>}
     </li>
   );
 }
@@ -48,7 +69,7 @@ function DaysLeft({ d }: { d: Days }) {
 }
 
 /** The visas a traveller keeps for themself and their contacts: nobody else ever sees this page. */
-export default function Visas({ locked, visas, days, new: add }: Props) {
+export default function Visas({ locked, visas, trips, days, new: add }: Props) {
   const now = visas.filter((v) => v.state !== "expired"), old = visas.filter((v) => v.state === "expired");
   return (
     <div className="narrow">
@@ -61,6 +82,7 @@ export default function Visas({ locked, visas, days, new: add }: Props) {
             : <p className="empty">{t("No valid visa here. Add one you hold, for you or someone you travel with.")}</p>}
           <p><a className="button" href={add}>{t("Add a visa")}</a></p>
           {old.length > 0 && <details className="past"><summary><T text="Expired ({count})" count={old.length} /></summary><ul className="vx-list">{old.map((v) => <One key={v.code} v={v} />)}</ul></details>}
+          {trips.length > 0 && <><h2>{t("Coming trips")}</h2><ul className="vx-list">{trips.map((g) => <Trip key={g.url + g.who} g={g} />)}</ul><p className="muted small">{t("Rules change. Confirm with the official source before you apply or book.")}</p></>}
           {days.length > 0 && <><h2>{t("Days left")}</h2><ul className="vx-list">{days.map((d) => <DaysLeft key={d.edit} d={d} />)}</ul></>}
         </>
       )}

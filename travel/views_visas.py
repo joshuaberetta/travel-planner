@@ -14,7 +14,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import countries, forms_json, held_visas, views_private, visa
+from . import countries, forms_json, held_visas, views_private, visa, visa_checks
 from .dates import format_dates, short_date
 from .forms import DATE_WIDGET
 from .pages import render_page, url
@@ -24,7 +24,7 @@ def _locked(request):
     return render_page(
         request,
         "todo/Visas",
-        {"locked": True, "visas": [], "days": [], "new": ""},
+        {"locked": True, "visas": [], "trips": [], "days": [], "new": ""},
         title=_("Visas"),
         status=503,
     )
@@ -109,6 +109,10 @@ def visas_page(request):
             "visas": [
                 held_visas.visa_row(user, v, today) | {"url": url("visa_edit", v.code)}
                 for v in held_visas.record(user, today)
+            ],
+            "trips": [
+                visa_checks.row(user, t, today) | {"url": url("stay_detail", t.visit.stays[0].code)}
+                for t in visa_checks.trips(user, today)
             ],
             "days": [_days(user, row) for row in held_visas.days_left(user)],
         },

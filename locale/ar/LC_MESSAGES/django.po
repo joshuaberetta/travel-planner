@@ -1655,6 +1655,10 @@ msgstr "تم اتخاذ القرار بالفعل."
 msgid "Already gone."
 msgstr "لم يعد موجودًا."
 
+#: travel/visa_checks.py
+msgid "Already have"
+msgstr "موجودة بالفعل"
+
 #: templates/account/signup_closed.html
 #, python-format
 msgid "Already have an account? <a href=\"%(login)s\">Sign in</a>."
@@ -1706,6 +1710,11 @@ msgstr "مبلغ أكبر من صفر."
 #: travel/work.py
 msgid "An amount that came back is for one expense at a time."
 msgstr "المبلغ المُسترد يُسجَّل لمصروف واحد في كل مرة."
+
+#: travel/visa_checks.py
+#, python-format
+msgid "An application takes about %(n)s days."
+msgstr "يستغرق الطلب نحو %(n)s يومًا."
 
 #: travel/whatson.py
 msgid "An event needs a link to where people can read about it."
@@ -3326,6 +3335,10 @@ msgstr "الوصول المتوقع: %(time)s (%(zone)s)"
 msgid "Due to arrive at %(time)s on %(day)s (%(zone)s)"
 msgstr "الوصول المتوقع: %(time)s يوم %(day)s (%(zone)s)"
 
+#: travel/visa_checks.py
+msgid "E-visa, applied for online"
+msgstr "تأشيرة إلكترونية تُطلب عبر الإنترنت"
+
 #: travel/stayprefs.py
 msgid "Each check needs a link to where it was read, starting with http:// or https://."
 msgstr "كل تحقق يحتاج إلى رابط للمكان الذي قُرئ فيه، يبدأ بـ http:// أو https://."
@@ -3455,7 +3468,7 @@ msgstr "مصر والنيل"
 msgid "El Salvador"
 msgstr "السلفادور"
 
-#: travel/held_visas.py
+#: travel/held_visas.py travel/visa_checks.py
 msgid "Electronic travel authorisation"
 msgstr "تصريح سفر إلكتروني"
 
@@ -3544,6 +3557,10 @@ msgstr "يلزم إدخال اسم مستخدم أو عنوان بريد إلك�
 #: travel/views.py
 msgid "Enter the date as a date."
 msgstr "أدخل تاريخًا صحيحًا."
+
+#: travel/visa_checks.py
+msgid "Enter the nationality, and it can be looked up."
+msgstr "أدخل الجنسية ليمكن البحث عنها."
 
 #: travel/views_people.py
 msgid "Enter their email address."
@@ -3913,6 +3930,10 @@ msgstr "إلغاء مجاني حتى"
 #: templates/legal/terms.html
 msgid "Free is free. Plus is a subscription, monthly or yearly, sold by our reseller Paddle (Paddle.com Market Ltd), who is the merchant of record and handles payment, tax and invoices. Paddle's <a href=\"https://www.paddle.com/legal/checkout-buyer-terms\" rel=\"noopener\">buyer terms</a> apply to the purchase."
 msgstr "الباقة المجانية مجانية. أما Plus فاشتراك شهري أو سنوي، يبيعه البائع الوسيط لنا Paddle ‏(Paddle.com Market Ltd)، وهو التاجر المسجّل (merchant of record) ويتولى الدفع والضرائب والفواتير. وتسري على الشراء <a href=\"https://www.paddle.com/legal/checkout-buyer-terms\" rel=\"noopener\">شروط المشتري</a> الخاصة بـPaddle."
+
+#: travel/visa_checks.py
+msgid "Free to go and stay"
+msgstr "دخول وإقامة بحرية"
 
 #: travel/countries.py
 msgid "French Guiana"
@@ -4722,6 +4743,11 @@ msgstr "إسرائيل"
 msgid "Istanbul"
 msgstr "إسطنبول"
 
+#: travel/visa_checks.py
+#, python-format
+msgid "It allows %(allowed)s days a visit, and this one is %(days)s."
+msgstr "تسمح بـ%(allowed)s يومًا في الزيارة، وهذه الزيارة %(days)s يومًا."
+
 #: travel/claim_templates.py
 msgid "It gives the date of the visit"
 msgstr "يذكر تاريخ الزيارة"
@@ -4773,6 +4799,11 @@ msgstr "يذكر اسم الطبيب المعالج"
 #: travel/whatson.py
 msgid "It needs a title, a kind and a day."
 msgstr "يلزم عنوان ونوع ويوم."
+
+#: travel/visa_checks.py
+#, python-format
+msgid "It runs past the last legal day you entered, %(day)s"
+msgstr "تتجاوز آخر يوم قانوني أدخلته، %(day)s"
 
 #: travel/claim_templates.py
 msgid "It says what treatment was given"
@@ -4983,6 +5014,11 @@ msgstr "آخر يوم لتقديم المطالبة"
 #: travel/models_visa.py
 msgid "Last legal day"
 msgstr "آخر يوم قانوني"
+
+#: travel/visa_checks.py
+#, python-format
+msgid "Last legal day %(day)s, as you entered it"
+msgstr "آخر يوم قانوني %(day)s، كما أدخلته"
 
 #: travel/visa.py
 #, python-format
@@ -5259,6 +5295,10 @@ msgstr "ليالٍ طويلة لرؤية الشفق القطبي، وكهوف ج
 #: travel/forms_decide.py
 msgid "Longest flight, hours"
 msgstr "أطول رحلة طيران، بالساعات"
+
+#: travel/visa_checks.py
+msgid "Look up on the official site how long it allows."
+msgstr "تحقق في الموقع الرسمي من المدة المسموح بها."
 
 #: travel/decide.py
 msgid "Low cost"
@@ -5649,6 +5689,10 @@ msgstr "ناورو"
 msgid "Nearby, same time"
 msgstr "بالقرب، في الوقت نفسه"
 
+#: travel/visa_checks.py
+msgid "Needed"
+msgstr "مطلوبة"
+
 #: travel/models_board.py
 msgid "Needs the owner"
 msgstr "بانتظار المالك"
@@ -5853,6 +5897,10 @@ msgstr "لم يُحجز مكان مبيت: %(label)s"
 msgid "No lodging to book"
 msgstr "لا مبيت لحجزه"
 
+#: travel/visa_checks.py
+msgid "No nationality entered"
+msgstr "لم تُدخل أي جنسية"
+
 #: travel/views_social.py
 msgid "No note goes out by itself."
 msgstr "لا يُرسل أي إشعار تلقائيًا."
@@ -6023,6 +6071,10 @@ msgstr "لا توجد رحلة تجاوزت ميزانيتها."
 msgid "Nobody has it yet, and no day is set."
 msgstr "لم يتولّها أحد بعد، ولم يُحدَّد يوم."
 
+#: travel/visa_checks.py
+msgid "Nobody has looked this up yet"
+msgstr "لم يبحث أحد عن هذا بعد"
+
 #: travel/notes.py
 msgid "Nobody has said yes to your notes yet."
 msgstr "لم يوافق أحد على إشعاراتك بعد."
@@ -6101,6 +6153,10 @@ msgstr "لم يُسأل بعد"
 msgid "Not available"
 msgstr "غير متاح"
 
+#: travel/visa_checks.py
+msgid "Not checked"
+msgstr "لم يُتحقق منها"
+
 #: travel/claims.py
 msgid "Not checked yet: tick what it says."
 msgstr "لم يُراجَع بعد: حدّد ما يرد فيه."
@@ -6134,9 +6190,18 @@ msgstr "ليس للآخرين"
 msgid "Not in the pot yet: %(names)s. Everyone on the trip's costs has to be."
 msgstr "ليسوا في الصندوق بعد: %(names)s. يجب أن يكون فيه كل من في تكاليف الرحلة."
 
+#: travel/visa_checks.py
+#, python-format
+msgid "Not looked up yet for the passport of %(countries)s."
+msgstr "لم يُبحث بعد عن جواز سفر %(countries)s."
+
 #: travel/vaccine_checks.py
 msgid "Not medical advice. Check the official source, and ask a travel clinic what to take."
 msgstr "هذه ليست نصيحة طبية. راجع المصدر الرسمي واسأل عيادة السفر عما تحتاج إليه."
+
+#: travel/visa_checks.py
+msgid "Not needed"
+msgstr "غير مطلوبة"
 
 #: travel/vaccine_checks.py
 #, python-format
@@ -6624,6 +6689,10 @@ msgstr "تُقبل المستندات الأصلية دون ترجمة إذا ك
 #: travel/pagedata_people.py
 msgid "Other"
 msgstr "أخرى"
+
+#: travel/visa_checks.py
+msgid "Other Schengen countries only for short visits, up to 90 days in 180."
+msgstr "دول شنغن الأخرى للزيارات القصيرة فقط، حتى 90 يومًا في كل 180 يومًا."
 
 #: travel/models.py
 msgid "Other people on this trip (joint trips)."
@@ -7443,6 +7512,10 @@ msgstr "البحث في رحلاتي القادمة"
 #: travel/decide_research.py
 msgid "Research on a decision is part of Plus and Max."
 msgstr "البحث الخاص بقرار جزء من Plus وMax."
+
+#: travel/visa_checks.py
+msgid "Research on the To do page looks it up. Until then, look at the government's own site."
+msgstr "البحث في صفحة المهام يتولى ذلك. وحتى ذلك الحين، راجع الموقع الحكومي نفسه."
 
 #: travel/decide_research.py
 msgid "Research on this is already running."
@@ -9217,6 +9290,16 @@ msgstr "الممرات الجبلية إلى توشيتي وسفانيتي مف�
 msgid "The passport date for %(code)s isn't a date (year-month-day)."
 msgstr "تاريخ جواز %(code)s ليس تاريخًا (سنة-شهر-يوم)."
 
+#: travel/visa_checks.py
+#, python-format
+msgid "The passport must be valid until %(day)s or later."
+msgstr "يجب أن يكون جواز السفر صالحًا حتى %(day)s على الأقل."
+
+#: travel/visa_checks.py
+#, python-format
+msgid "The passport must be valid until %(day)s, and yours ends on %(ends)s."
+msgstr "يجب أن يكون جواز السفر صالحًا حتى %(day)s، وجوازك ينتهي في %(ends)s."
+
 #: travel/claims.py
 msgid "The payment"
 msgstr "الدفعة"
@@ -9400,6 +9483,14 @@ msgstr "تبقى الرحلة التي نشأت عنها كما هي."
 #: travel/group.py
 msgid "The trip's title"
 msgstr "عنوان الرحلة"
+
+#: travel/visa_checks.py
+msgid "The visa held isn't enough"
+msgstr "التأشيرة الموجودة لا تكفي"
+
+#: travel/visa_checks.py
+msgid "The visa-free days are used up before it begins"
+msgstr "تنفد الأيام المعفاة من التأشيرة قبل بدايتها"
 
 #: travel/claims.py
 msgid "The visit"
@@ -10158,7 +10249,7 @@ msgstr "صالحة من"
 msgid "Valid until"
 msgstr "صالحة حتى"
 
-#: travel/held_visas.py
+#: travel/held_visas.py travel/visa_checks.py
 #, python-format
 msgid "Valid until %(day)s"
 msgstr "صالحة حتى %(day)s"
@@ -10258,6 +10349,32 @@ msgstr "أعضاء الاطلاع فقط لا ينضمون إلى المحطات
 #: travel/models_visa.py
 msgid "Visa"
 msgstr "تأشيرة"
+
+#: travel/visa_checks.py
+msgid "Visa from an embassy or consulate"
+msgstr "تأشيرة من سفارة أو قنصلية"
+
+#: travel/visa_checks.py
+msgid "Visa on arrival"
+msgstr "تأشيرة عند الوصول"
+
+#: travel/visa_checks.py
+msgid "Visa-free"
+msgstr "دون تأشيرة"
+
+#: travel/visa_checks.py
+#, python-format
+msgid "Visa-free for %(n)s days"
+msgstr "دون تأشيرة لمدة %(n)s يومًا"
+
+#: travel/visa_checks.py
+#, python-format
+msgid "Visa-free only until %(day)s, and the trip is longer"
+msgstr "دون تأشيرة حتى %(day)s فقط، والرحلة أطول"
+
+#: travel/visa_checks.py
+msgid "Visa-free, but the source doesn't say for how many days"
+msgstr "دون تأشيرة، لكن المصدر لا يذكر عدد الأيام"
 
 #: travel/held_visas.py travel/nav.py travel/views_visas.py
 msgid "Visas"
@@ -11719,7 +11836,7 @@ msgstr "على الويب"
 msgid "owes"
 msgstr "مستحق عليه"
 
-#: travel/held_visas.py
+#: travel/held_visas.py travel/visa_checks.py
 #, python-format
 msgid "passport of %(country)s"
 msgstr "جواز سفر %(country)s"
@@ -11877,6 +11994,10 @@ msgstr "الموصِّل لمساعدي الذكاء الاصطناعي"
 msgid "the email the day before a trip"
 msgstr "رسالة اليوم السابق للرحلة"
 
+#: travel/visa_checks.py
+msgid "the entries of the visa are used up by an earlier trip"
+msgstr "استُنفدت مرات الدخول في التأشيرة برحلة سابقة"
+
 #: travel/views_overlaps.py
 msgid "the getting-started emails"
 msgstr "رسائل البداية"
@@ -11897,6 +12018,26 @@ msgstr "وكيل البحث"
 #, python-format
 msgid "the rest of %(whole)s, not for work"
 msgstr "الباقي من %(whole)s، ليس للعمل"
+
+#: travel/visa_checks.py
+#, python-format
+msgid "the visa allows %(allowed)s days a visit, and this one is %(days)s"
+msgstr "تسمح التأشيرة بـ%(allowed)s يومًا في الزيارة، وهذه الزيارة %(days)s يومًا"
+
+#: travel/visa_checks.py
+#, python-format
+msgid "the visa begins on %(day)s, after this trip does"
+msgstr "تبدأ التأشيرة في %(day)s، بعد بداية هذه الرحلة"
+
+#: travel/visa_checks.py
+#, python-format
+msgid "the visa ends on %(day)s, before this trip"
+msgstr "تنتهي التأشيرة في %(day)s، قبل هذه الرحلة"
+
+#: travel/visa_checks.py
+#, python-format
+msgid "the visa ends on %(day)s, during this trip"
+msgstr "تنتهي التأشيرة في %(day)s، أثناء هذه الرحلة"
 
 #: travel/views_money.py
 #, python-format

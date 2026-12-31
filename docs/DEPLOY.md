@@ -633,4 +633,9 @@ Setting it to 0, then `sudo docker compose up -d web`, switches it off and keeps
 what is stored; people's downloads still have it. The privacy page has to say
 that visas are kept before this is switched on.
 
+Whether a coming trip needs a visa stands on a rule for each destination and
+passport country, looked up during the normal research runs: up to
+`AGENT_VISAS_PER_RUN` at a time (4), again after `AGENT_VISAS_DAYS` (30). The
+agent gets the two countries, never whose trip it is or which visas are held.
+
 Never in it: passport, visa and application numbers, or files.
