@@ -1253,7 +1253,7 @@ msgstr "À propos du lieu :"
 msgid "Active"
 msgstr "Actif"
 
-#: travel/models.py
+#: travel/booking_types.py travel/models.py
 msgid "Activities"
 msgstr "Activités"
 
@@ -2289,7 +2289,7 @@ msgstr "Invitation à %(email)s annulée."
 msgid "Cape Town and the Western Cape"
 msgstr "Le Cap et le Cap-Occidental"
 
-#: travel/models.py travel/models_board.py
+#: travel/booking_types.py travel/models.py travel/models_board.py
 msgid "Car hire"
 msgstr "Location de voiture"
 
@@ -6389,8 +6389,8 @@ msgstr "Organisation"
 msgid "Originals are accepted untranslated if they can be read."
 msgstr "Les originaux sont acceptés sans traduction s’ils sont lisibles."
 
-#: travel/models.py travel/models_board.py travel/models_claims.py
-#: travel/models_whatson.py travel/pagedata_people.py
+#: travel/booking_types.py travel/models.py travel/models_board.py
+#: travel/models_claims.py travel/models_whatson.py travel/pagedata_people.py
 msgid "Other"
 msgstr "Autre"
 
@@ -7224,6 +7224,10 @@ msgstr "Titre de séjour ou autre permis"
 msgid "Restaurant"
 msgstr "Restaurant"
 
+#: travel/booking_types.py
+msgid "Restaurants"
+msgstr "Restaurants"
+
 #: travel/models_whatson.py
 msgid "Restore a suspended account"
 msgstr "Rétablir un compte suspendu"
@@ -8030,6 +8034,11 @@ msgstr "Chez des proches, ou réglé autrement : le tableau de bord ne posera p
 #: templates/pwa/offline.html
 msgid "Stays"
 msgstr "Séjours"
+
+#: travel/booking_types.py
+msgctxt "booking"
+msgid "Stays"
+msgstr "Hébergements"
 
 #: travel/models.py
 msgid "Stays this close count as the same place."
@@ -9532,7 +9541,7 @@ msgstr "Train"
 msgid "Transfer or taxi"
 msgstr "Transfert ou taxi"
 
-#: travel/models.py
+#: travel/booking_types.py travel/models.py
 msgid "Transport"
 msgstr "Transport"
 

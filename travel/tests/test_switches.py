@@ -60,7 +60,7 @@ class Base(TestCase):
 
 
 class MenuTests(Base):
-    SHORT = ["dashboard", "plans", "trips", "todo", "overlaps", "people"]
+    SHORT = ["dashboard", "plans", "trips", "bookings", "todo", "overlaps", "people"]
 
     def test_a_new_account_has_the_short_menu(self):
         self.assertEqual(self.keys(), self.SHORT)
@@ -163,7 +163,7 @@ class MigrationTests(Base):
         self.assertEqual(
             self.keys(),
             [
-                *("dashboard", "plans", "trips", "todo", "money", "whats_on", "bucket"),
+                *("dashboard", "plans", "trips", "bookings", "todo", "money", "whats_on", "bucket"),
                 *("starred", "overlaps", "people", "history"),
             ],
         )

@@ -1357,7 +1357,7 @@ msgstr "عن المكان:"
 msgid "Active"
 msgstr "نشط"
 
-#: travel/models.py
+#: travel/booking_types.py travel/models.py
 msgid "Activities"
 msgstr "الأنشطة"
 
@@ -2413,7 +2413,7 @@ msgstr "تم إلغاء الدعوة المرسلة إلى %(email)s."
 msgid "Cape Town and the Western Cape"
 msgstr "كيب تاون والكيب الغربية"
 
-#: travel/models.py travel/models_board.py
+#: travel/booking_types.py travel/models.py travel/models_board.py
 msgid "Car hire"
 msgstr "استئجار سيارة"
 
@@ -6529,8 +6529,8 @@ msgstr "التنظيم"
 msgid "Originals are accepted untranslated if they can be read."
 msgstr "تُقبل المستندات الأصلية دون ترجمة إذا كانت مقروءة."
 
-#: travel/models.py travel/models_board.py travel/models_claims.py
-#: travel/models_whatson.py travel/pagedata_people.py
+#: travel/booking_types.py travel/models.py travel/models_board.py
+#: travel/models_claims.py travel/models_whatson.py travel/pagedata_people.py
 msgid "Other"
 msgstr "أخرى"
 
@@ -7368,6 +7368,10 @@ msgstr "تصريح إقامة أو غيره"
 msgid "Restaurant"
 msgstr "مطعم"
 
+#: travel/booking_types.py
+msgid "Restaurants"
+msgstr "مطاعم"
+
 #: travel/models_whatson.py
 msgid "Restore a suspended account"
 msgstr "إعادة حساب موقوف"
@@ -8174,6 +8178,11 @@ msgstr "الإقامة لدى أصدقاء، أو الأمر مرتّب بطري
 #: templates/pwa/offline.html
 msgid "Stays"
 msgstr "الإقامات"
+
+#: travel/booking_types.py
+msgctxt "booking"
+msgid "Stays"
+msgstr "المبيت"
 
 #: travel/models.py
 msgid "Stays this close count as the same place."
@@ -9684,7 +9693,7 @@ msgstr "قطار"
 msgid "Transfer or taxi"
 msgstr "نقل أو سيارة أجرة"
 
-#: travel/models.py
+#: travel/booking_types.py travel/models.py
 msgid "Transport"
 msgstr "النقل"
 

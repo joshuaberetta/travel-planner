@@ -11,7 +11,17 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
-from . import billing, forms_json, group, handovers, pagedata, paging, services, trips
+from . import (
+    billing,
+    booking_types,
+    forms_json,
+    group,
+    handovers,
+    pagedata,
+    paging,
+    services,
+    trips,
+)
 from .forms import LEG_KINDS, TIME_ZONES
 from .models import Booking, Stay
 from .pages import render_page, url
@@ -38,7 +48,15 @@ def _back(booking):
 @login_required
 @billing.requires("money")
 def booking_list(request):
-    mine = Booking.objects.filter(owner=request.user).select_related("stay", "trip")
+    mine = list(Booking.objects.filter(owner=request.user).select_related("stay", "trip"))
+    types = booking_types.in_use(mine)
+    # A type with nothing in it can still be asked for, by an old bookmark: it says so.
+    chosen = request.GET.get("type", "")
+    if chosen not in booking_types.TYPES:
+        chosen = ""
+    kinds = booking_types.kinds(chosen) if chosen else ()
+    if chosen:
+        mine = [b for b in mine if b.kind in kinds]
     # Over once it has ended; with no end given, a few hours after it began.
     now = timezone.now()
 
@@ -60,6 +78,16 @@ def booking_list(request):
             "past": [pagedata.booking_row(b, context=True) for b in shown],
             "past_total": len(past),
             "pager": pager,
+            "type": chosen,
+            "types": [
+                {"key": key, "label": booking_types.TYPES[key][0]}
+                for key in booking_types.TYPES
+                if key in types or key == chosen
+            ]
+            if len(types) > 1 or chosen
+            else [],
+            # Where a type is one kind, a new booking starts as that.
+            "add_url": url("booking_create") + (f"?kind={kinds[0]}" if len(kinds) == 1 else ""),
         },
         title=_("Bookings"),
     )

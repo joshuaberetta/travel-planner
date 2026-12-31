@@ -34,10 +34,11 @@ SECTIONS = [
         _l("Trips"),
         "case",
         "trips",
-        [(_l("Trips"), "trips"), (_l("Bookings"), "bookings")],
-        ("trip_", "booking_", "tailor"),
+        [],
+        ("trip_", "tailor"),
         "plan",
     ),
+    ("bookings", _l("Bookings"), "booked", "bookings", [], ("booking_",), "plan"),
     (
         "todo",
         _l("To do"),
