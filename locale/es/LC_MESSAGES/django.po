@@ -831,6 +831,11 @@ msgstr "%(what)s: aún sin comprobar."
 msgid "%(what)s: that amount isn't a number."
 msgstr "%(what)s: ese importe no es un número."
 
+#: travel/visa_checks.py
+#, python-format
+msgid "%(where)s: %(says)s"
+msgstr "%(where)s: %(says)s"
+
 #: travel/claims.py
 #, python-format
 msgid "%(who)s%(what)s missing."
@@ -1222,6 +1227,10 @@ msgstr "Una hora como 12:00."
 #: travel/models.py
 msgid "A travel agency or trip organiser"
 msgstr "Una agencia de viajes o un organizador de viajes"
+
+#: travel/visa_checks.py
+msgid "A travel document needs a look"
+msgstr "Hay un documento de viaje que revisar"
 
 #: travel/models_whatson.py
 msgid "A traveller"
@@ -1738,6 +1747,16 @@ msgstr "En recurso"
 #, python-format
 msgid "Appeals left: %(count)s."
 msgstr "Recursos que quedan: %(count)s."
+
+#: travel/visa_checks.py
+#, python-format
+msgid "Apply by %(day)s for %(where)s: %(what)s"
+msgstr "Solicita antes del %(day)s, %(where)s: %(what)s"
+
+#: travel/visa_checks.py
+#, python-format
+msgid "Apply for %(where)s: %(what)s"
+msgstr "Solicita para %(where)s: %(what)s"
 
 #: templates/travel/email/follow_requested.txt
 #, python-format
@@ -3873,6 +3892,10 @@ msgstr "Según tu cartilla o tu centro. Déjalo vacío si no hay ninguna."
 #: travel/pagedata_detail.py
 msgid "From your vaccinations"
 msgstr "Según tus vacunas"
+
+#: travel/pagedata_detail.py
+msgid "From your visas"
+msgstr "De tus visados"
 
 #: travel/seasons_data.py
 msgid "Fruit trees blossom along the Hardangerfjord and the waterfalls are full."
@@ -6448,6 +6471,10 @@ msgstr "Abierta"
 msgid "Open Vaccinations, under To do, to see which. Only you can."
 msgstr "Abre Vacunas, en Pendientes, para ver cuál. Solo puedes tú."
 
+#: travel/visa_checks.py
+msgid "Open Visas, under To do, to see which. Only you can."
+msgstr "Abre Visados, en Pendientes, para ver cuál. Solo tú puedes."
+
 #: travel/views_decide.py
 msgid "Open again."
 msgstr "Abierta de nuevo."
@@ -6483,7 +6510,7 @@ msgstr "Hilos abiertos"
 msgid "Open to friends: they can say they'd join"
 msgstr "Abierta a mis amistades: pueden decir que se apuntan"
 
-#: travel/vaccine_checks.py
+#: travel/vaccine_checks.py travel/visa_checks.py
 msgid "Open your list to see it."
 msgstr "Abre tu lista para verla."
 
@@ -6705,6 +6732,11 @@ msgstr "Vencimiento del pasaporte"
 #, python-format
 msgid "Passport may be too short for %(place)s"
 msgstr "La validez del pasaporte puede no bastar para %(place)s"
+
+#: travel/visa_checks.py
+#, python-format
+msgid "Passport: %(country)s."
+msgstr "Pasaporte: %(country)s."
 
 #: templates/account/login.html
 msgid "Password"
@@ -7453,6 +7485,10 @@ msgstr "Gasto aproximado en total"
 #: travel/seasons_data.py
 msgid "Rtveli, the grape harvest, in Kakheti."
 msgstr "Rtveli, la vendimia, en Kajetia."
+
+#: travel/visa_checks.py
+msgid "Rules change: confirm with the official source before you apply or book."
+msgstr "Las normas cambian: confírmalo con la fuente oficial antes de solicitar o reservar."
 
 #: config/settings/base.py
 msgid "Run the site: read its figures and reports, and propose actions"
@@ -9557,6 +9593,10 @@ msgstr "Esta traducción se ofrece para mayor comodidad. Si difiere de la versi�
 msgid "This trip has used its assistant allowance for the month."
 msgstr "Este viaje ha agotado su cupo del asistente para este mes."
 
+#: travel/visa_checks.py
+msgid "This trip is still tentative."
+msgstr "Este viaje todavía es provisional."
+
 #: travel/notify.py
 #, python-format
 msgid "This week: %(count)s new overlap"
@@ -10224,7 +10264,13 @@ msgstr "Sin visado solo hasta el %(day)s, y el viaje es más largo"
 msgid "Visa-free, but the source doesn't say for how many days"
 msgstr "Sin visado, pero la fuente no dice para cuántos días"
 
-#: travel/held_visas.py travel/nav.py travel/views_visas.py
+#: travel/visa_checks.py
+#, python-format
+msgid "Visa: %(where)s"
+msgstr "Visado: %(where)s"
+
+#: travel/held_visas.py travel/nav.py travel/pagedata_detail.py
+#: travel/views_visas.py
 msgid "Visas"
 msgstr "Visados"
 
@@ -11360,6 +11406,11 @@ msgstr[1] "y %(n)s más"
 msgid "and ends"
 msgstr "y termina"
 
+#: travel/visa_checks.py
+#, python-format
+msgid "apply by %(day)s"
+msgstr "solicitar antes del %(day)s"
+
 #: travel/known.py
 #, python-format
 msgid "around %(dates)s"
@@ -11604,6 +11655,11 @@ msgstr "le deben"
 #: travel/said.py
 msgid "joined the trip"
 msgstr "se unió al viaje"
+
+#: travel/visa_checks.py
+#, python-format
+msgid "last legal day %(day)s by the visa"
+msgstr "último día legal el %(day)s según el visado"
 
 #: travel/said.py
 msgid "left the trip"

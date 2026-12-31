@@ -793,6 +793,8 @@ def _entry(user, rows, raised) -> list[dict]:
     the next visit gets its own once this one is ticked off or put away. The
     key holds the dates, so a visit that moves is asked about again and a
     settled one isn't, though the urgency goes up as it comes near."""
+    from . import visa_checks
+
     settled = set(
         Finding.objects.filter(user=user, source=Finding.Source.RULES)
         .exclude(state=Finding.State.OPEN)
@@ -817,7 +819,7 @@ def _entry(user, rows, raised) -> list[dict]:
             continue
         if visit.zone in map(zone, _home_countries(user, visit)) or _entry_known(user, visit):
             continue
-        key = f"visa:entry:{person.pk}:{visit.country}:{visit.start}:{visit.end}"
+        key = visa_checks.key(visit)
         if key in settled:
             continue
         asked.add((person.pk, visit.zone))
@@ -899,7 +901,10 @@ def _details(user, rows) -> list[dict]:
 
 def findings(user, today: date | None = None, now=None) -> list[dict]:
     """Everything the to-do list should say about stay limits now."""
+    from . import visa_checks  # it stands on this module
+
     rows = positions(user, today, now)
+    entry, answered = visa_checks.todos(user, today or timezone.localdate(now))
     out, long_visits = _details(user, rows), []
     for pos in rows:
         if pos["status"] == ENTERED:
@@ -908,8 +913,10 @@ def findings(user, today: date | None = None, now=None) -> list[dict]:
             # The user's own rolling count is agent_rules.schengen's, as before.
             out += _general(user, pos)
         elif pos["status"] == NOT_CHECKED:
-            long_visits += [(pos, item) for item in _unchecked(user, pos)]
-    out += [item for _pos, item in long_visits] + _entry(user, rows, long_visits)
+            if visa_checks.key(pos["visit"]) not in answered:
+                long_visits += [(pos, item) for item in _unchecked(user, pos)]
+    asking = [pos for pos in rows if visa_checks.key(pos["visit"]) not in answered]
+    out += [item for _pos, item in long_visits] + entry + _entry(user, asking, long_visits)
     seen, unique = set(), []
     for item in out:  # two visits can share one rolling count: say it once
         if item["key"] not in seen:

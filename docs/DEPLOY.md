@@ -638,4 +638,8 @@ passport country, looked up during the normal research runs: up to
 `AGENT_VISAS_PER_RUN` at a time (4), again after `AGENT_VISAS_DAYS` (30). The
 agent gets the two countries, never whose trip it is or which visas are held.
 
+The to-do list says when to apply. Where a visa held or a contact is involved,
+the stored to-do, the emails and the notifications only say that a travel
+document needs a look; the owner's own pages add the rest.
+
 Never in it: passport, visa and application numbers, or files.

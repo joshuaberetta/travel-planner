@@ -1,11 +1,12 @@
 """Coming visits abroad against each passport, the visas held and each
 country's rules (travel/visa_rules.py). All of it is worked out here; no model
-sees any of it.
+sees any of it, and what goes on the to-do list says nothing of the visas held.
 
 Four answers: not needed, needed, already have, not checked. A pair of
 countries nobody has looked up is "not checked", never "fine" and never a guess.
 A last legal day typed on the stay beats everything else."""
 
+import copy
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -16,7 +17,7 @@ from django.utils.translation import gettext as _
 
 from . import countries, held_visas, visa, visa_rules
 from .dates import format_dates, short_date
-from .models import Status
+from .models import Finding, Status
 
 NOT_NEEDED, NEEDED, HAVE, NOT_CHECKED = "not_needed", "needed", "have", "not_checked"
 OWN = "own"  # their own country or free movement: easier than any rule
@@ -387,3 +388,175 @@ def row(user, t: Trip, today: date) -> dict:
         "sources": t.sources,
         "checked": short_date(t.checked) if t.checked else "",
     }
+
+
+# --- The to-do list ---------------------------------------------------------------
+
+# One key for one visit: the item that asks to check becomes the one that says
+# to apply, and never stands beside it (visa._entry).
+ENTRY, HELD = "visa:entry:", "visa:held:"
+SHOWN_BEFORE = 60  # days before the last day to apply, where no first day is given
+LAST_CALL = 14  # days from which applying can't wait
+TOO_NEAR = 21  # and days before a trip from which nothing about it can
+
+
+def key(visit) -> str:
+    return f"{ENTRY}{visit.person.pk}:{visit.country}:{visit.start}:{visit.end}"
+
+
+def _quiet_ones(user, trip: Trip) -> bool:
+    """Whether the stored to-do has to keep to "a travel document". The list is
+    also read by connected apps, by Vee and by emails: none of them learns of a
+    visa that someone holds, or of a contact's passport."""
+    return bool(trip.held) or trip.visit.person.user_id != user.pk
+
+
+def _neutral() -> dict:
+    return {
+        "title": _("A travel document needs a look"),
+        "detail": _("Open Visas, under To do, to see which. Only you can."),
+    }
+
+
+def _item(key_, visit, urgency, due=None, sources=(), **text) -> dict:
+    return {
+        "key": key_,
+        "kind": Finding.Kind.ENTRY,
+        "urgency": urgency,
+        "country": visit.country,
+        "stay": visit.stays[0],
+        "due": due,
+        "sources": list(sources),
+        **text,
+    }
+
+
+def _apply_text(trip: Trip) -> dict:
+    """For the user's own passport, with no visa held: from the plan, their
+    passports and the country's rule, which is what the list has always held."""
+    visit, option = trip.visit, trip.option
+    where = visit.entered_at
+    if not trip.applies:
+        title = _("%(where)s: %(says)s") % {"where": where, "says": trip.says}
+    elif trip.by:
+        title = _("Apply by %(day)s for %(where)s: %(what)s") % {
+            "day": short_date(trip.by),
+            "where": where,
+            "what": trip.says,
+        }
+    else:
+        title = _("Apply for %(where)s: %(what)s") % {"where": where, "what": trip.says}
+    lines = [_("Passport: %(country)s.") % {"country": countries.name(option.passport)}]
+    if trip.tentative:
+        lines.append(_("This trip is still tentative."))
+    lines += trip.lines
+    lines.append(_("Rules change: confirm with the official source before you apply or book."))
+    return {"title": title, "detail": "\n".join(lines)}
+
+
+def _todo(user, trip: Trip, today: date) -> dict | None:
+    visit, option = trip.visit, trip.option
+    if trip.status != NEEDED or not (option or trip.held):
+        return None  # nothing to do, or a day typed by hand, which has its own (visa._entered)
+    ahead = (visit.start - today).days
+    short = option and option.enough == NO
+    if not trip.held:
+        if not trip.applies and (not short or visit.zone in visa.BY_ZONE):
+            return None  # given at the border, or the general rule's own warning says it
+        first = trip.opens or (trip.by or visit.start) - timedelta(SHOWN_BEFORE)
+        if trip.applies and today < first:
+            return None
+        if visa._entry_known(user, visit):
+            return None  # a connected app has put it on the list already
+    near = ahead <= TOO_NEAR or (trip.by and (trip.by - today).days <= LAST_CALL)
+    urgency = Finding.Urgency.URGENT if near else Finding.Urgency.SOON
+    text = _neutral() if _quiet_ones(user, trip) else _apply_text(trip)
+    sources = () if _quiet_ones(user, trip) else trip.sources
+    return _item(key(visit), visit, urgency, trip.by, sources, **text)
+
+
+def _present(user, today: date) -> list[tuple]:
+    """(key, limit) of each visit going on now that stands on a visa held."""
+    return [
+        (f"{HELD}{x.visit.person.pk}:{x.visit.stays[0].pk}", x)
+        for days in held_visas.days_left(user, today)
+        for x in days.limits
+        if x.visit.start < today and x.basis == held_visas.BY_VISA
+    ]
+
+
+def todos(user, today: date) -> tuple[list[dict], set[str]]:
+    """What goes on the to-do list, and the visits (by key) about which nothing
+    more needs to be asked. Stored as it is here, for others than the
+    traveller's own eyes: nothing of the visas held is in it."""
+    if not (held_visas.is_on() and held_visas.readable()):
+        return [], set()
+    every = trips(user, today)
+    out = [item for t in every if (item := _todo(user, t, today))]
+    present = _present(user, today)
+    for key_, limit in present:
+        if not limit.over or (limit.last - today).days > max(visa.REMIND):
+            continue
+        near = (limit.last - today).days <= LAST_CALL
+        urgency = Finding.Urgency.URGENT if near else Finding.Urgency.SOON
+        out.append(_item(key_, limit.visit, urgency, **_neutral()))
+    # One that is done or dismissed isn't brought back by the calendar alone.
+    closed = dict(
+        Finding.objects.filter(user=user, key__in=[f["key"] for f in out])
+        .exclude(state=Finding.State.OPEN)
+        .values_list("key", "urgency")
+    )
+    out = [f | {"urgency": closed.get(f["key"], f["urgency"])} for f in out]
+    known = {key(t.visit) for t in every if t.status != NOT_CHECKED}
+    return out, known | {key(limit.visit) for _key, limit in present}
+
+
+def remarks(user, found) -> dict[int, dict]:
+    """{id of a to-do: what the visas add to it}, for the pages of the traveller
+    themself. Never for a tool, an email or anyone else."""
+    ours = [
+        f
+        for f in found
+        if f.user_id == user.pk
+        and f.source == Finding.Source.RULES
+        and f.key.startswith((ENTRY, HELD))
+    ]
+    if not ours or not (held_visas.is_on() and held_visas.readable()):
+        return {}
+    today, out = timezone.localdate(), {}
+    every = {key(t.visit): t for t in trips(user, today)}
+    ending = dict(_present(user, today)) if any(f.key.startswith(HELD) for f in ours) else {}
+
+    def named(visit) -> str:
+        where = held_visas.where(visit)
+        mine = visit.person.user_id == user.pk
+        return where if mine else f"{visit.person.name}: {where}"
+
+    for f in ours:
+        if limit := ending.get(f.key):
+            says = _("last legal day %(day)s by the visa") % {"day": short_date(limit.last)}
+        elif (t := every.get(f.key)) and t.status == NEEDED and _quiet_ones(user, t):
+            says = t.problem or str(t.says)
+            if t.by:
+                says += " · " + _("apply by %(day)s") % {"day": short_date(t.by)}
+        else:
+            continue
+        visit = limit.visit if limit else t.visit
+        row_ = {"name": named(visit), "state": "missing", "says": says}
+        out[f.pk] = {
+            "title": _("Visa: %(where)s") % {"where": named(visit)},
+            "health": [row_],
+            "about": "visas",
+        }
+    return out
+
+
+def quiet(f: Finding) -> Finding:
+    """One of these as it goes into an email or a notification, which others
+    may see: that there is one, and not what about."""
+    if not (held_visas.is_on() and f.key.startswith((ENTRY, HELD))):
+        return f
+    f = copy.copy(f)
+    f.title, f.sources = _("A travel document needs a look"), []
+    f.detail, f.stay, f.trip = _("Open your list to see it."), None, None
+    return f
