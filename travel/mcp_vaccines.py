@@ -4,7 +4,7 @@ owner ticks it on the consent page (travel/plug.py)."""
 
 from django.db import transaction
 
-from . import vaccine_checks, vaccines
+from . import health_consent, vaccine_checks, vaccines
 from .mcp import DATE, DRY_RUN, INVALID_PARAMS, RpcError, Tool, _schema, _text
 from .pages import url
 
@@ -57,6 +57,8 @@ def _save(user, arguments: dict, channel: str = "mcp") -> dict:
             raise RpcError(INVALID_PARAMS, "has_certificate is true or false")
         given["certificate"] = arguments["has_certificate"]
     code = _text(arguments, "code")
+    if not code:
+        health_consent.by_the_person(user, health_consent.VACCINATIONS)
     for key in ("dose", "of", "note"):  # null clears them
         if key in given and given[key] is None:
             given[key] = ""
@@ -125,7 +127,9 @@ TOOLS = [
             "Add one dose to the user's record, or change the one with this code (fields left out "
             "stay as they are). Only what the user reads from their card or was told by a clinic: "
             "never work out or guess a date for the next dose, and leave it out if they don't "
-            "have one. Never pass a certificate or ID number. " + PRIVATE
+            "have one. Never pass a certificate or ID number. The first dose is stored only once "
+            "the user has agreed on the site to health data being kept: if that is missing, the "
+            "answer says where they do it. " + PRIVATE
         ),
         input_schema=_schema(
             {

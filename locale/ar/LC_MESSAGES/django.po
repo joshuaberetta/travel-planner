@@ -5136,13 +5136,13 @@ msgstr "آخر لقاء: %(month)s"
 msgid "Last newsletter."
 msgstr "آخر نشرة بريدية."
 
+#: templates/legal/privacy.html
+msgid "Last updated: 1 January 2027."
+msgstr "آخر تحديث: 1 يناير 2027."
+
 #: templates/legal/refunds.html
 msgid "Last updated: 21 December 2026."
 msgstr "آخر تحديث: 21 ديسمبر 2026."
-
-#: templates/legal/privacy.html
-msgid "Last updated: 31 December 2026."
-msgstr "آخر تحديث: 31 ديسمبر 2026."
 
 #: travel/flex.py travel/forms.py
 msgid "Late checkout"
@@ -9926,6 +9926,10 @@ msgstr "هناك ثلاث رسائل في الانتظار بالفعل. دعن�
 msgid "Tick at least one thing to research."
 msgstr "حدّد أمرًا واحدًا على الأقل للبحث فيه."
 
+#: travel/health_consent.py
+msgid "Tick the box to agree before you save. Nothing was stored."
+msgstr "ضع علامة في المربع للموافقة قبل الحفظ. لم يُحفظ شيء."
+
 #: travel/views_money.py
 msgid "Tick the expenses to mark first."
 msgstr "حدّد أولًا النفقات المراد تعليمها."
@@ -10437,6 +10441,10 @@ msgstr "أوزبكستان"
 #: travel/views_vaccines.py
 msgid "Vaccinations"
 msgstr "التطعيمات"
+
+#: templates/legal/privacy.html
+msgid "Vaccinations and insurance claims, which can include health data: your explicit consent, which you can withdraw at any time by deleting them."
+msgstr "التطعيمات ومطالبات التأمين، التي قد تتضمن بيانات صحية: موافقتك الصريحة، التي يمكنك سحبها في أي وقت بحذفها."
 
 #: travel/vaccine_checks.py
 #, python-format

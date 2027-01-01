@@ -10,7 +10,7 @@ from decimal import Decimal as D
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from travel import account_data, calendar, claims, mcp, mcp_claims, services, vault
+from travel import account_data, calendar, claims, health_consent, mcp, mcp_claims, services, vault
 from travel.models import Change
 from travel.models_claims import Claim, ClaimFile, InsurancePolicy
 
@@ -814,6 +814,7 @@ class ConnectorTests(Base):
             content_base64=base64.b64encode(PDF).decode(),
             dry_run=True,
         )
+        health_consent.settle(self.ana, health_consent.CLAIMS, True)  # as ticked on the site
         self.call(self.ana, "save_claim", title="Preview only", dry_run=True)
         self.assertEqual((ClaimFile.objects.count(), Claim.objects.count()), (1, 1))
         self.call(self.ana, "delete_claim", claim=self.claim.code)
@@ -929,7 +930,7 @@ class WebsiteTests(Base):
         self.assertEqual(self.client.get(opened).status_code, 404)
 
     def test_starting_a_claim(self):
-        response = self.post("claim_create", title="Tooth, Porto", country="PT")
+        response = self.post("claim_create", title="Tooth, Porto", country="PT", agree="on")
         [claim] = claims.mine(self.bo)
         self.assertRedirects(response, reverse("travel:claim_detail", args=[claim.code]))
         self.assertEqual(
@@ -939,7 +940,7 @@ class WebsiteTests(Base):
         self.assertEqual(claims.mine(self.bo).count(), 1)
 
     def test_a_file_uploaded_to_the_new_claim(self):
-        self.post("claim_create", title="Tooth, Porto", country="PT")
+        self.post("claim_create", title="Tooth, Porto", country="PT", agree="on")
         [claim] = claims.mine(self.bo)
         self.post(
             "claim_detail", claim.code, do="visit", kind="clinic", provider="Clinic D",

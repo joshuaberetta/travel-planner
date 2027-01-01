@@ -3,6 +3,7 @@ up by its owner, so anyone else gets "not found". Nothing is cached, and a
 file is only ever handed over through the signed-in check in claim_file."""
 
 from django.contrib import messages
+from django.db import transaction
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect
 from django.utils import timezone
@@ -10,7 +11,16 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
-from . import billing, claim_packet, claim_templates, claims, services, switches, vault
+from . import (
+    billing,
+    claim_packet,
+    claim_templates,
+    claims,
+    health_consent,
+    services,
+    switches,
+    vault,
+)
 from .language import money_amount
 from .models import Expense
 from .models_claims import Claim, ClaimLog, ClaimVisit
@@ -148,20 +158,41 @@ def policy_edit(request):
 
 @private
 def claim_create(request):
+    kind, error, typed = health_consent.CLAIMS, "", {}
     if request.method == "POST":
         try:
-            claim = claims.save_claim(request.user, request.POST)
+            with transaction.atomic():
+                health_consent.settle(request.user, kind, health_consent.ticked(request.POST))
+                claim = claims.save_claim(request.user, request.POST)
+        except health_consent.Missing as exc:
+            # Shown on the form again, with what they typed still in it.
+            error = str(exc)
+            typed = {
+                "title": request.POST.get("title", "")[:120],
+                "country": request.POST.get("country", "")[:2],
+                "accident": bool(request.POST.get("accident")),
+                "hospital_stay": bool(request.POST.get("hospital_stay")),
+            }
         except services.ServiceError as exc:
             messages.error(request, str(exc))
             return redirect("travel:claim_create")
-        return redirect("travel:claim_detail", claim.code)
+        else:
+            return redirect("travel:claim_detail", claim.code)
     own = claims.policy(request.user)
     template = claim_templates.get(own.template if own else "")
     return render_page(
         request,
         "claims/ClaimNew",
-        {"back": url("claims"), "exclusions": str(template["exclusions"]), "has_policy": bool(own)},
+        {
+            "back": url("claims"),
+            "exclusions": str(template["exclusions"]),
+            "has_policy": bool(own),
+            "consent": health_consent.props(request.user, kind),
+            "error": error,
+            "typed": typed,
+        },
         title=_("New claim"),
+        status=422 if error else 200,
     )
 
 

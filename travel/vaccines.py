@@ -224,7 +224,12 @@ def save(user, given: dict, code: str = "") -> Dose:
 
 
 def remove(user, code: str) -> None:
+    from . import health_consent
+    from .models_vaccines import VaccineDose
+
     _row(user, code).delete()
+    left = VaccineDose.objects.filter(owner=user).count()
+    health_consent.withdraw_if_none_left(user, health_consent.VACCINATIONS, left)
     _changed(user)
 
 
