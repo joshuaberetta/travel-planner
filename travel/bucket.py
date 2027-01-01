@@ -147,7 +147,7 @@ def save(user, form) -> Adventure:
     if adventure.pk is None:
         if Adventure.objects.filter(owner=user).count() >= MAX_ADVENTURES:
             raise BucketError(
-                _("A bucket list holds %(max)s adventures at most.") % {"max": MAX_ADVENTURES}
+                _("You can keep %(max)s adventures at most.") % {"max": MAX_ADVENTURES}
             )
         adventure.owner = user
     elif adventure.owner_id != user.pk:
@@ -184,15 +184,101 @@ def named(place: str, country: str = "") -> str:
     return (f"{place}, {land}" if land and land.casefold() != place.casefold() else place)[:120]
 
 
-def tags_of(user) -> list[str]:
-    """Every group on the user's own list, most used first."""
+# --- Tags: the owner's own, and the two ready-made ones --------------------------
+
+MAX_TAGS = 8  # on one adventure
+TAG_LENGTH = 30
+SIZES = [s.value for s in Adventure.Size]
+
+
+def tidy_tags(names) -> list[str]:
+    """Tag names as they are stored: trimmed, once each whatever the capitals."""
+    seen, out = set(), []
+    for name in names:
+        name = " ".join(str(name).replace(",", " ").split())[:TAG_LENGTH].strip()
+        if name and name.casefold() not in seen:
+            seen.add(name.casefold())
+            out.append(name)
+    if len(out) > MAX_TAGS:
+        raise BucketError(_("An adventure takes %(n)s tags at most.") % {"n": MAX_TAGS})
+    return out
+
+
+def tag_counts(user) -> list[dict]:
+    """Every tag on the user's own adventures with how many carry it, most used first."""
     count: dict[str, int] = {}
     shown: dict[str, str] = {}
     for a in Adventure.objects.filter(owner=user).exclude(tags="").only("tags"):
         for tag in a.tag_list:
             count[tag.casefold()] = count.get(tag.casefold(), 0) + 1
             shown.setdefault(tag.casefold(), tag)
-    return [shown[k] for k in sorted(count, key=lambda k: (-count[k], k))]
+    return [
+        {"name": shown[k], "count": count[k]} for k in sorted(count, key=lambda k: (-count[k], k))
+    ]
+
+
+def tags_of(user) -> list[str]:
+    return [t["name"] for t in tag_counts(user)]
+
+
+def size_counts(user) -> dict[str, int]:
+    rows = Adventure.objects.filter(owner=user).exclude(size="").values_list("size", flat=True)
+    count = dict.fromkeys(SIZES, 0)
+    for size in rows:
+        if size in count:
+            count[size] += 1
+    return count
+
+
+def has_tags(adventure, tags, size: str = "") -> bool:
+    """Whether it carries every one of these tags, and is of this size if one is given."""
+    own = {t.casefold() for t in adventure.tag_list}
+    return all(t.casefold() in own for t in tags) and (not size or adventure.size == size)
+
+
+def retag(user, adventure, add=(), remove=(), size=None) -> bool:
+    """Put tags on one of the user's adventures and take others off; `size`
+    sets the ready-made one ("" for neither, None to leave it). Says whether
+    anything changed."""
+    if adventure.owner_id != user.pk:
+        raise services.NotFound(_("No such adventure."))
+    if size is not None and size not in ("", *SIZES):
+        raise BucketError(_("That is not one of the two."))
+    gone = {t.casefold() for t in tidy_tags_loose(remove)}
+    kept = [t for t in adventure.tag_list if t.casefold() not in gone]
+    tags = ", ".join(tidy_tags([*kept, *tidy_tags_loose(add)]))
+    new_size = adventure.size if size is None else size
+    if tags == adventure.tags and new_size == adventure.size:
+        return False
+    adventure.tags, adventure.size = tags, new_size
+    adventure.save(update_fields=["tags", "size", "updated"])
+    return True
+
+
+def tidy_tags_loose(names) -> list[str]:
+    """As tidy_tags, for a list that is not one adventure's: any number of them."""
+    out = []
+    for name in names:
+        out += tidy_tags([name])
+    return out
+
+
+def rename_tag(user, old: str, new: str) -> int:
+    """Give a tag another name on every adventure of the user's that has it,
+    or take it off them all when `new` is empty. An adventure that already has
+    the new one keeps it once. No adventure is deleted. Says how many changed."""
+    old = " ".join(old.split()).casefold()
+    (new,) = tidy_tags([new]) or [""]
+    changed = 0
+    for a in Adventure.objects.filter(owner=user).exclude(tags=""):
+        tags = a.tag_list
+        if old not in [t.casefold() for t in tags]:
+            continue
+        swapped = [new if t.casefold() == old else t for t in tags]
+        a.tags = ", ".join(tidy_tags(swapped))
+        a.save(update_fields=["tags", "updated"])
+        changed += 1
+    return changed
 
 
 def set_done(user, adventure, done: bool) -> Adventure:
@@ -542,7 +628,8 @@ def export_for(user) -> dict:
                 "season": a.season,
                 "days": a.days,
                 "days_max": a.days_max,
-                "groups": a.tag_list,
+                "tags": a.tag_list,
+                "size": a.size,
                 "year": a.year,
                 "openness": a.openness,
                 "status": a.status,

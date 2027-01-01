@@ -43,7 +43,7 @@ export default function Ask({ thread, assistant, urls }: Props) {
   return (
     <div className="bucket bl-ask">
       <PageHead title={t("Ask for ideas")} />
-      <p className="muted">{t("Say what you're dreaming about, as loosely as you like: the kind of trip, how long you have, a budget. You get a few adventures to put on your bucket list.")}</p>
+      <p className="muted">{t("Say what you're dreaming about, as loosely as you like: the kind of trip, how long you have, a budget. You get a few adventures to keep.")}</p>
 
       {thread.length === 0 && (
         <ul className="bl-examples">
@@ -76,8 +76,8 @@ export default function Ask({ thread, assistant, urls }: Props) {
                       <Months months={o.months} />
                       <p className="small">{o.why}</p>
                       {o.added
-                        ? <p className="bl-yes small"><Icon name="tick" />{t("On your bucket list")}</p>
-                        : <PostButton to="" data={{ do: "add", id: String(idea.id), index: String(o.index) }} className="button secondary small"><Icon name="plus" /> {t("Add to my bucket list")}</PostButton>}
+                        ? <p className="bl-yes small"><Icon name="tick" />{t("Among your adventures")}</p>
+                        : <PostButton to="" data={{ do: "add", id: String(idea.id), index: String(o.index) }} className="button secondary small"><Icon name="plus" /> {t("Add to my adventures")}</PostButton>}
                     </li>
                   ))}
                 </ul>
@@ -89,7 +89,7 @@ export default function Ask({ thread, assistant, urls }: Props) {
       <div ref={end} />
 
       {!assistant.on ? <p className="muted">{t("The assistant isn't set up on this server.")}</p>
-        : !assistant.has ? <Locked>{t("Ideas and research from the assistant are part of Plus. The bucket list itself is free.")}</Locked>
+        : !assistant.has ? <Locked>{t("Ideas and research from the assistant are part of Plus. Adventures themselves are free.")}</Locked>
           : (
             <Form className="card form bl-askform">
               <label>{t("What are you dreaming about?")}

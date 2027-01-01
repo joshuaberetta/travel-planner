@@ -7,6 +7,7 @@ from . import views_bucket as v
 urlpatterns = [
     path("someday/", v.bucket_list, name="bucket"),
     path("someday/map/", v.bucket_map, name="bucket_map"),
+    path("someday/tags/", v.bucket_tags, name="bucket_tags"),
     path("someday/ask/", v.bucket_ask, name="bucket_ask"),
     path("someday/ask/<int:pk>/", v.bucket_ask_state, name="bucket_ask_state"),
     path("someday/new/", v.adventure_create, name="adventure_create"),

@@ -96,6 +96,23 @@
 .bl-group { display: inline-flex; align-items: center; min-height: 2rem; padding: 0 0.7rem; border: 1.5px solid var(--field); border-radius: var(--radius-m); background: var(--card); color: var(--text); font-size: 0.88rem; text-decoration: none; }
 .bl-group:hover { border-color: var(--ink); }
 .bl-group.on { border-color: var(--ink); background: var(--ink); color: var(--card); font-weight: 600; }
+.bl-groups .link { align-self: center; }
+.bl-count { margin-inline-start: 0.4rem; font-size: 0.78rem; font-weight: 400; opacity: 0.7; }
+button.bl-group { cursor: pointer; font-family: inherit; }
+.bl-tag.ready { border-color: var(--ink); font-weight: 600; }
+.bl-tag.has { display: inline-flex; align-items: center; gap: 0.25rem; padding-inline-end: 0.15rem; }
+.bl-x { display: inline-grid; place-items: center; min-width: 1.5rem; min-height: 1.5rem; padding: 0; border: 0; border-radius: var(--radius-s); background: none; color: var(--muted); cursor: pointer; }
+.bl-x:hover { color: var(--ink); background: var(--line); }
+.bl-x svg { width: 0.8rem; height: 0.8rem; }
+.bl-tags { display: grid; gap: 0.5rem; }
+.bl-addtag { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0; }
+.bl-addtag input:not([type="hidden"]) { flex: 1 1 10rem; max-width: 16rem; min-width: 0; }
+.bl-suggest { margin-block: -0.4rem 1rem; }
+button.bl-tag { min-height: 2rem; background: var(--card); color: var(--text); cursor: pointer; font-family: inherit; }
+button.bl-tag:hover { border-color: var(--ink); }
+.bl-taglist { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.bl-taglist .card { display: grid; gap: 0.5rem; }
+.bl-tagname { margin: 0; font-weight: 600; }
 .bl-season { margin: 0; color: var(--muted); }
 
 .bl-search { display: block; width: min(100%, 22rem); margin-block: 0 1rem; padding: 0.45rem 0.8rem; border-radius: 999px; }

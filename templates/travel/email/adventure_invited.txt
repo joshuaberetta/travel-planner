@@ -1,6 +1,6 @@
 {% load i18n travel_tags %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
 
-{% blocktranslate trimmed with title=adventure.title %}{{ name }} has “{{ title }}” on their bucket list and asks if you'd join.{% endblocktranslate %}
+{% blocktranslate trimmed with title=adventure.title %}{{ name }} has “{{ title }}” among their adventures and asks if you'd join.{% endblocktranslate %}
 {% if adventure.notes %}
 {{ adventure.notes|plain }}
 {% endif %}

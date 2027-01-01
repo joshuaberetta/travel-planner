@@ -1,6 +1,6 @@
-/* The bucket list: adventures for someday, your own and the ones friends
+/* Adventures: the trips for someday, your own and the ones friends
    have opened or asked you along on. */
-import { around, Avatar, type Card, joining, length, When } from "@/components/BucketBits";
+import { around, Avatar, type Card, type Filter, joining, length, TagFilter, TagLine, When } from "@/components/BucketBits";
 import { useState } from "react";
 import { finds } from "@/components/plansview";
 import { Icon } from "@/components/Icon";
@@ -13,8 +13,8 @@ export const wide = true;
 
 interface Props {
   mine: Card[]; done: Card[]; friends: Card[]; audience: number;
-  tags: string[]; tag: string;
-  urls: { new: string; list: string; timeline: string; ideas: string; people: string };
+  filter: Filter;
+  urls: { new: string; list: string; map: string; tags: string; timeline: string; ideas: string; people: string };
 }
 
 function People({ card }: { card: Card }) {
@@ -43,7 +43,7 @@ function Mine({ card }: { card: Card }) {
         <span className={card.open ? "bl-tag open" : "bl-tag"}>{card.open ? t("Open to friends") : t("Only you")}</span>
       </p>
       <When card={card} />
-      {card.tags.length > 0 && <p className="bl-meta">{card.tags.map((g) => <span key={g} className="bl-tag">{g}</span>)}</p>}
+      <TagLine card={card} />
       <People card={card} />
       {card.trip
         ? <p className="bl-fit planned"><Icon name="case" /><span><T text="Being planned: <a>{trip}</a>" a={<a href={card.trip.url} />} trip={card.trip.title} /></span></p>
@@ -84,14 +84,14 @@ function Theirs({ card }: { card: Card }) {
   );
 }
 
-export default function BucketList({ mine, done, friends, audience, tags, tag, urls }: Props) {
+export default function BucketList({ mine, done, friends, audience, filter, urls }: Props) {
   const open = mine.filter((c) => c.open).length;
   const [q, setQ] = useState("");
   const found = mine.filter((c) => finds(q, `${c.title} ${c.where} ${c.region} ${c.notes} ${c.places.map((p) => p.name).join(" ")}`));
 
   return (
     <div className="bucket">
-      <PageHead title={t("Bucket list")}>
+      <PageHead title={t("Adventures")}>
         <a className="button" href={urls.new}><Icon name="plus" /> {t("Add an adventure")}</a>
       </PageHead>
       <p className="lede">
@@ -109,15 +109,10 @@ export default function BucketList({ mine, done, friends, audience, tags, tag, u
             </span>
           )}
         </PageHead>
-        {tags.length > 0 && (
-          <nav className="bl-groups" aria-label={t("Groups")}>
-            <a className={tag ? "bl-group" : "bl-group on"} href={urls.list} aria-current={tag ? undefined : "true"}>{t("All")}</a>
-            {tags.map((g) => {
-              const on = g.toLowerCase() === tag.toLowerCase();
-              return <a key={g} className={on ? "bl-group on" : "bl-group"} aria-current={on ? "true" : undefined} href={`${urls.list}?group=${encodeURIComponent(g)}`}>{g}</a>;
-            })}
-          </nav>
-        )}
+        <TagFilter filter={filter}>
+          {filter.active && <a className="link small" href={urls.map}>{t("See these on the map")}</a>}
+          <a className="link small muted" href={urls.tags}>{t("Edit tags")}</a>
+        </TagFilter>
         {mine.length > 6 && (
           <input type="search" className="bl-search" value={q} onChange={(ev) => setQ(ev.target.value)}
             placeholder={t("Search your list…")} aria-label={t("Search your list by title, place or notes")} />
@@ -126,7 +121,7 @@ export default function BucketList({ mine, done, friends, audience, tags, tag, u
           ? <Empty>{t("Nothing on your list matches that.")}</Empty>
           : mine.length > 0
           ? <ul className="bl-grid">{found.map((c) => <li key={c.code}><Mine card={c} /></li>)}</ul>
-          : tag ? <Empty>{t("Nothing in this group that's still to do.")}</Empty>
+          : filter.active ? <Empty><T text="Nothing still to do has all the tags you picked. <a>Show them all</a>" a={<a href={filter.clear} />} /></Empty>
           : <Empty><T text="Nothing here yet. Start with the one you keep talking about: <a>add an adventure</a>." a={<a href={urls.new} />} /></Empty>}
       </section>
 

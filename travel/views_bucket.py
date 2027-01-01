@@ -81,6 +81,7 @@ def card(a: Adventure, viewer, with_fits: bool = True) -> dict:
         "days": a.days,
         "days_max": a.days_max,
         "tags": a.tag_list if own else [],
+        "size": a.size if own else "",
         "needs_length": bucket.needs_length(a) if with_fits and own else "",
         "year": a.year,
         "status": a.status,
@@ -152,11 +153,8 @@ def bucket_list(request):
         except bucket.BucketError as exc:
             messages.error(request, str(exc))
         return redirect("travel:bucket")
-    tag = " ".join(request.GET.get("group", "").split())
-    own = [card(a, user) for a in bucket.mine(user)]
-    tags = bucket.tags_of(user)
-    if tag:
-        own = [c for c in own if tag.casefold() in [t.casefold() for t in c["tags"]]]
+    chosen, size = _chosen(request)
+    own = [card(a, user) for a in bucket.mine(user) if bucket.has_tags(a, chosen, size)]
     theirs = [card(a, user, with_fits=False) for a in bucket.from_friends(user)]
     theirs.sort(key=lambda c: (c["answer"] != "invited", c["owner"]["name"].lower()))
     return render_page(
@@ -167,30 +165,87 @@ def bucket_list(request):
             "done": [c for c in own if c["status"] == "done"],
             "friends": [c for c in theirs if c["answer"] != "declined"],
             "audience": bucket.audience(user),
-            "tags": tags,
-            "tag": tag,
+            "filter": _filter(user, "bucket", chosen, size),
             "urls": {
                 "new": url("adventure_create"),
                 "list": url("bucket"),
+                "map": _address("bucket_map", chosen, size),
+                "tags": url("bucket_tags"),
                 "timeline": url("timeline"),
                 "ideas": url("ideas"),
                 "people": url("people"),
             },
         },
-        title=_("Bucket list"),
+        title=_("Adventures"),
     )
+
+
+def _chosen(request) -> tuple[list[str], str]:
+    """The tags picked in the address (all of them have to be on an adventure)
+    and the ready-made one. `group` is what a tag was called in older links."""
+    names = [*request.GET.getlist("tag"), request.GET.get("group", "")]
+    size = request.GET.get("size", "")
+    return bucket.tidy_tags_loose(names)[:20], size if size in bucket.SIZES else ""
+
+
+def _address(name: str, tags: list[str], size: str) -> str:
+    query = [("size", size)] if size else []
+    query += [("tag", t) for t in tags]
+    return url(name) + (f"?{urlencode(query)}" if query else "")
+
+
+def _filter(user, name: str, chosen: list[str], size: str) -> dict:
+    """The tags to pick from, each with how many adventures carry it and the
+    address that picks it or lets it go: the two ready-made ones first, then
+    the user's own that are in use."""
+    picked = {t.casefold() for t in chosen}
+    sizes = bucket.size_counts(user)
+    chips = [
+        {
+            "name": str(label),
+            "count": sizes[key],
+            "on": size == key,
+            "ready": True,
+            "url": _address(name, chosen, "" if size == key else key),
+        }
+        for key, label in Adventure.Size.choices
+        if sizes[key] or size == key
+    ]
+    counts = bucket.tag_counts(user)
+    known = {t["name"].casefold() for t in counts}
+    # One from an old link that nothing carries any more can still be let go.
+    counts += [{"name": t, "count": 0} for t in chosen if t.casefold() not in known]
+    for tag in counts:
+        on = tag["name"].casefold() in picked
+        rest = [t for t in chosen if t.casefold() != tag["name"].casefold()]
+        chips.append(
+            {
+                **tag,
+                "on": on,
+                "ready": False,
+                "url": _address(name, rest if on else [*chosen, tag["name"]], size),
+            }
+        )
+    return {"chips": chips, "active": bool(chosen or size), "clear": url(name)}
 
 
 @login_required
 def bucket_map(request):
     """The same adventures on a map: those with a place. The rest are
-    listed under it, so nothing goes missing."""
+    listed under it, so nothing goes missing. It follows the tags picked,
+    which are the user's own: friends' adventures carry none, so they are
+    left out while any is picked."""
     user = request.user
-    cards = [card(a, user) for a in bucket.mine(user) if a.status != "done"]
+    chosen, size = _chosen(request)
+    cards = [
+        card(a, user)
+        for a in bucket.mine(user)
+        if a.status != "done" and bucket.has_tags(a, chosen, size)
+    ]
     cards += [
         c
         for c in (card(a, user, with_fits=False) for a in bucket.from_friends(user))
-        if c["answer"] != "declined"
+        if c["answer"] != "declined" and not (chosen or size)
     ]
     return render_page(
         request,
@@ -198,9 +253,50 @@ def bucket_map(request):
         {
             "placed": [c for c in cards if c["place"]],
             "unplaced": [c for c in cards if not c["place"]],
-            "urls": {"new": url("adventure_create"), "list": url("bucket")},
+            "filter": _filter(user, "bucket_map", chosen, size),
+            "urls": {"new": url("adventure_create"), "list": _address("bucket", chosen, size)},
         },
-        title=_("Bucket list map"),
+        title=_("Adventures map"),
+    )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def bucket_tags(request):
+    """The user's own tags: give one another name or take it off every
+    adventure at once. The adventures themselves stay."""
+    user = request.user
+    if request.method == "POST":
+        tag, do = request.POST.get("tag", ""), request.POST.get("do")
+        new = request.POST.get("name", "") if do == "rename" else ""
+        if do not in ("rename", "delete") or not tag.strip():
+            raise Http404
+        if do == "rename" and not new.strip():
+            messages.error(request, _("Give the tag a name."))
+        else:
+            try:
+                n = bucket.rename_tag(user, tag, new)
+            except bucket.BucketError as exc:
+                messages.error(request, str(exc))
+            else:
+                messages.success(
+                    request,
+                    ngettext(
+                        "Changed on %(count)s adventure.", "Changed on %(count)s adventures.", n
+                    )
+                    % {"count": n},
+                )
+        return redirect("travel:bucket_tags")
+    return render_page(
+        request,
+        "bucket/Tags",
+        {
+            "tags": [
+                {**t, "url": _address("bucket", [t["name"]], "")} for t in bucket.tag_counts(user)
+            ],
+            "urls": {"list": url("bucket")},
+        },
+        title=_("Tags"),
     )
 
 
@@ -273,6 +369,7 @@ def _form_page(request, form, heading, cancel):
             "heading": heading,
             "form": forms_json.describe(form),
             "audience": bucket.audience(request.user),
+            "my_tags": bucket.tags_of(request.user),
             "cancel": cancel,
         },
         title=heading,
@@ -403,7 +500,22 @@ def _unlink(request, adventure):
     messages.info(request, _("The link is off. Nobody new can join with it."))
 
 
+def _tag(request, adventure):
+    bucket.retag(request.user, adventure, add=request.POST.get("tag", "").split(","))
+
+
+def _untag(request, adventure):
+    bucket.retag(request.user, adventure, remove=[request.POST.get("tag", "")])
+
+
+def _size(request, adventure):
+    bucket.retag(request.user, adventure, size=request.POST.get("size", ""))
+
+
 OWNER_ACTIONS = {
+    "tag": _tag,
+    "untag": _untag,
+    "size": _size,
     "link": _link,
     "unlink": _unlink,
     "research": _research,
@@ -453,6 +565,8 @@ def adventure_detail(request, code):
             "audience": bucket.audience(user) if own else 0,
             "invitable": ([_who(u) for u in bucket.invitable(user, adventure)] if own else []),
             "group_trips": billing.has_feature(user, "group_trips"),
+            "my_tags": bucket.tags_of(user) if own else [],
+            "sizes": [{"key": k, "name": str(v)} for k, v in Adventure.Size.choices] if own else [],
             "research": bucket_research.for_page(adventure, user),
             "assistant": bucket_research.state(user) if own else None,
             "urls": {

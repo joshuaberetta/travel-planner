@@ -11,6 +11,8 @@ import "../../../styles/bucket.css";
 
 interface Props {
   adventure: Card; audience: number; invitable: Who[]; group_trips: boolean;
+  /** The owner's tags on all their adventures, to pick from; the two ready-made ones. */
+  my_tags: string[]; sizes: { key: "micro" | "grand"; name: string }[];
   research: Research | null; assistant: Assistant | null;
   urls: { back: string; edit: string; delete: string; timeline: string; ideas: string; people: string; pricing: string };
 }
@@ -106,7 +108,7 @@ function InviteLink({ a }: { a: Card }) {
   );
 }
 
-export default function Adventure({ adventure: a, audience, invitable, group_trips, research, assistant, urls }: Props) {
+export default function Adventure({ adventure: a, audience, invitable, group_trips, my_tags, sizes, research, assistant, urls }: Props) {
   const yes = joining(a);
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -116,7 +118,7 @@ export default function Adventure({ adventure: a, audience, invitable, group_tri
 
   return (
     <div className="bucket bl-one">
-      <Back href={urls.back}>{t("Bucket list")}</Back>
+      <Back href={urls.back}>{t("Adventures")}</Back>
       <PageHead title={a.title}>
         {a.own && <>
           <a className="button secondary" href={urls.edit}><Icon name="edit" /> {t("Edit")}</a>
@@ -127,7 +129,7 @@ export default function Adventure({ adventure: a, audience, invitable, group_tri
       </PageHead>
 
       <div className="card">
-        {!a.own && <p className="bl-by"><Avatar who={a.owner} /><span className="small">{t("On {name}'s bucket list", { name: a.owner.name })}</span></p>}
+        {!a.own && <p className="bl-by"><Avatar who={a.owner} /><span className="small">{t("One of {name}'s adventures", { name: a.owner.name })}</span></p>}
         <p className="bl-meta">
           {a.where && <span><Icon name="pin" />{a.where}</span>}
           {length(a) && <span>{length(a)}</span>}
@@ -136,7 +138,28 @@ export default function Adventure({ adventure: a, audience, invitable, group_tri
           {a.own && <span className={a.open ? "bl-tag open" : "bl-tag"}>{a.open ? t("Open to friends") : t("Only you")}</span>}
         </p>
         <When card={a} />
-        {a.tags.length > 0 && <p className="bl-meta">{a.tags.map((g) => <span key={g} className="bl-tag">{g}</span>)}</p>}
+        {a.own && (
+          <div className="bl-tags">
+            <p className="bl-meta">
+              {sizes.map((s) => (
+                <PostButton key={s.key} to="" data={{ do: "size", size: a.size === s.key ? "" : s.key }} aria-pressed={a.size === s.key}
+                  className={a.size === s.key ? "bl-group on" : "bl-group"}>{s.name}</PostButton>
+              ))}
+              {a.tags.map((g) => (
+                <span key={g} className="bl-tag has">{g}
+                  <PostButton to="" data={{ do: "untag", tag: g }} className="bl-x" aria-label={t("Take off the tag {tag}", { tag: g })}><Icon name="close" /></PostButton>
+                </span>
+              ))}
+            </p>
+            <Form className="bl-addtag" clear>
+              <input type="hidden" name="do" value="tag" />
+              <input name="tag" list="bl-my-tags" maxLength={30} required placeholder={t("Add a tag")} aria-label={t("Add a tag")} autoComplete="off" />
+              <datalist id="bl-my-tags">{my_tags.filter((g) => !a.tags.some((h) => h.toLowerCase() === g.toLowerCase())).map((g) => <option key={g} value={g} />)}</datalist>
+              <button type="submit" className="button secondary small">{t("Add")}</button>
+            </Form>
+            <p className="muted small">{t("Tags are yours alone. Nobody else sees them, also when the adventure is open to friends. Micro: a night or two or not even one, not expensive, little planning. Grand: the big ones.")}</p>
+          </div>
+        )}
         <Prose text={a.notes} />
         {a.link && <p className="small"><Out href={a.link}>{a.link}</Out></p>}
         {a.own && a.open && (

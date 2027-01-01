@@ -1,4 +1,5 @@
-/* Pieces shared by the bucket list's pages. */
+/* Pieces shared by the pages of Adventures. */
+import { type ReactNode, useState } from "react";
 import { list, monthName, t, tn } from "../../i18n";
 
 export interface Who { name: string; username: string; colour: string }
@@ -9,8 +10,10 @@ export interface Card {
   /** Every place in order, the first one first; `where` says them (or the region) in words. */
   places: { name: string; country: string; lat: number; lng: number }[]; region: string; where: string;
   months: number[]; season: string; days: number | null; days_max: number | null; year: number | null;
-  /** The owner's own groups; empty for anyone else. */
+  /** The owner's own tags; empty for anyone else. */
   tags: string[];
+  /** The ready-made tag, if the owner gave it one; empty for anyone else. */
+  size: "" | "micro" | "grand";
   /** Why no dates are suggested, when a length is all that's missing. */
   needs_length: boolean;
   status: "someday" | "planned" | "done"; open: boolean; own: boolean; owner: Who;
@@ -92,6 +95,47 @@ export function Usage({ assistant, pricing }: { assistant: Assistant; pricing: s
       {t("{n}% of this month's research used", { n: u.percent })}
       {u.extra && <> · {t("extra research in hand")}</>}
       {u.can_buy && <> · <a href={`${pricing}#more`}>{t("Get more")}</a></>}
+    </p>
+  );
+}
+
+/** One tag to pick from: how many adventures carry it, and the address that picks it or lets it go. */
+export interface Chip { name: string; count: number; on: boolean; ready: boolean; url: string }
+export interface Filter { chips: Chip[]; active: boolean; clear: string }
+
+export const sizeName = (size: string) => (size === "micro" ? t("Micro-adventure") : size === "grand" ? t("Grand adventure") : "");
+
+const MOST = 10;
+
+/** The tags above a list or a map. Picking several shows what carries them all.
+ *  With many tags the rest wait behind one button, so a phone isn't all chips. */
+export function TagFilter({ filter, children }: { filter: Filter; children?: ReactNode }) {
+  const [all, setAll] = useState(false);
+  if (!filter.chips.length) return null;
+  const shown = all || filter.chips.length <= MOST ? filter.chips : filter.chips.filter((c, i) => i < MOST || c.on);
+  const hidden = filter.chips.length - shown.length;
+  return (
+    <nav className="bl-groups" aria-label={t("Tags")}>
+      {shown.map((c) => (
+        <a key={`${c.ready ? "r" : "t"}:${c.name}`} className={c.on ? "bl-group on" : "bl-group"} aria-current={c.on ? "true" : undefined} href={c.url}
+          title={c.on ? t("Picked. Tap to let it go.") : undefined}>
+          {c.name}<span className="bl-count">{c.count}</span>
+        </a>
+      ))}
+      {hidden > 0 && <button type="button" className="link small" onClick={() => setAll(true)}>{tn("and {n} more tag", "and {n} more tags", hidden)}</button>}
+      {filter.active && <a className="link small" href={filter.clear}>{t("Show them all")}</a>}
+      {children}
+    </nav>
+  );
+}
+
+/** An adventure's own tags, as its owner sees them on a card. */
+export function TagLine({ card }: { card: Pick<Card, "tags" | "size"> }) {
+  if (!card.size && !card.tags.length) return null;
+  return (
+    <p className="bl-meta">
+      {card.size && <span className="bl-tag ready">{sizeName(card.size)}</span>}
+      {card.tags.map((g) => <span key={g} className="bl-tag">{g}</span>)}
     </p>
   );
 }

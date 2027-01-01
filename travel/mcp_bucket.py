@@ -55,7 +55,9 @@ def _row(a: Adventure, user) -> dict:
         "season": a.season,
         "days": a.days,
         "days_max": a.days_max,
-        "groups": a.tag_list if own else [],
+        "tags": a.tag_list if own else [],
+        "kind": a.size if own else "",
+        "groups": a.tag_list if own else [],  # what tags were called: the same list
         "year": a.year,
         "status": a.status,
         "open_to_friends": a.openness == Adventure.Openness.FRIENDS,
@@ -122,12 +124,13 @@ def _fresh(user, a: Adventure) -> Adventure:
 
 
 def _list(user, arguments: dict, channel: str = "mcp") -> dict:
-    group = " ".join(_text(arguments, "group").split()).casefold()
-    yours = [
-        a for a in bucket.mine(user) if not group or group in [t.casefold() for t in a.tag_list]
-    ]
+    tags = [*(_names(arguments, "tags", 20) or []), _text(arguments, "group")]
+    tags, kind = bucket.tidy_tags_loose(tags), _kind(arguments) or ""
+    yours = [a for a in bucket.mine(user) if bucket.has_tags(a, tags, kind)]
     return {
         "yours": [_row(a, user) for a in yours],
+        "tags": bucket.tag_counts(user),
+        "kinds": bucket.size_counts(user),
         "groups": bucket.tags_of(user),
         "from_friends": [_row(a, user) for a in bucket.from_friends(user)],
         "seen_by_when_open": bucket.audience(user),
@@ -135,7 +138,9 @@ def _list(user, arguments: dict, channel: str = "mcp") -> dict:
         "hint": (
             "Adventures have no dates: fits_your_plans lists open stretches in the "
             "user's own plans that are long enough and in a month that suits; an "
-            "adventure with no length gets none. groups are the user's own sections. "
+            "adventure with no length gets none. tags are the user's own and only they "
+            "see them; kind is micro (a night or two or none, cheap, little planning), "
+            "grand (the big ones) or empty. groups repeats tags for older assistants. "
             "your_answer invited means the owner asked the user along and is "
             "waiting. plan_adventure turns one of the user's own into a trip."
         ),
@@ -162,6 +167,21 @@ def _months(arguments: dict) -> list[str] | None:
 
 SEASONS = [c for c, _label in Adventure.Season.choices]
 MAX_BULK = 50
+
+
+KINDS = [*bucket.SIZES, ""]
+
+
+def _kind(arguments: dict) -> str | None:
+    """micro, grand, or "" for neither; None when it wasn't given."""
+    if "kind" not in arguments:
+        return None
+    kind = _text(arguments, "kind").lower()
+    if kind == "none":
+        kind = ""
+    if kind not in KINDS:
+        raise RpcError(INVALID_PARAMS, 'kind is "micro", "grand" or "" for neither')
+    return kind
 
 
 def _names(arguments: dict, key: str, most: int) -> list[str] | None:
@@ -269,11 +289,16 @@ def _prepared(user, arguments: dict, instance=None):
         data["season"] = season
     if arguments.get("when_unknown") is True:
         data["months"], data["season"] = [], ""
-    groups = _names(arguments, "groups", AdventureForm.MAX_TAGS)
-    if groups is not None:
-        if any("," in g for g in groups):
-            raise RpcError(INVALID_PARAMS, "A group's name has no comma in it")
-        data["tags"] = ", ".join(groups)
+    if "tags" in arguments and "groups" in arguments:
+        raise RpcError(INVALID_PARAMS, "Give tags, not groups as well: they are the same list")
+    tags = _names(arguments, "tags" if "tags" in arguments else "groups", AdventureForm.MAX_TAGS)
+    if tags is not None:
+        if any("," in g for g in tags):
+            raise RpcError(INVALID_PARAMS, "A tag's name has no comma in it")
+        data["tags"] = ", ".join(tags)
+    kind = _kind(arguments)
+    if kind is not None:
+        data["size"] = kind
     if isinstance(arguments.get("open_to_friends"), bool):
         data["openness"] = (
             Adventure.Openness.FRIENDS
@@ -389,7 +414,8 @@ def _save_many(user, arguments: dict, channel: str = "mcp") -> dict:
                     "season": a.season,
                     "days": a.days,
                     "days_max": a.days_max,
-                    "groups": a.tag_list,
+                    "tags": a.tag_list,
+                    "kind": a.size,
                     "url": url("adventure_detail", a.code),
                 }
             )
@@ -398,6 +424,74 @@ def _save_many(user, arguments: dict, channel: str = "mcp") -> dict:
             "already_there": skipped,
             "not_added": failed,
             "counts": {"added": len(added), "already_there": len(skipped), "failed": len(failed)},
+        }, None
+
+    return _run(arguments, change)
+
+
+MAX_TAGGED = 100
+
+
+def _tag_many(user, arguments: dict, channel: str = "mcp") -> dict:
+    """Put tags on many of the user's adventures at once, or take them off.
+    One that can't take the change is reported and the rest go on."""
+    ids = _names(arguments, "ids", MAX_TAGGED)
+    if not ids:
+        raise RpcError(INVALID_PARAMS, "ids is the list of adventures to change")
+    add = bucket.tidy_tags_loose(_names(arguments, "add", 20) or [])
+    remove = bucket.tidy_tags_loose(_names(arguments, "remove", 20) or [])
+    kind = _kind(arguments)
+    if not add and not remove and kind is None:
+        raise RpcError(INVALID_PARAMS, "Give add, remove or kind")
+    own = {a.code: a for a in Adventure.objects.filter(owner=user, code__in=ids)}
+
+    def change():
+        changed, same, failed = [], [], []
+        for code in dict.fromkeys(ids):
+            a = own.get(code)
+            if a is None:
+                failed.append({"id": code, "why": "No adventure of the user's has this id."})
+                continue
+            was = {"tags": a.tag_list, "kind": a.size}
+            try:
+                moved = bucket.retag(user, a, add, remove, kind)
+            except bucket.BucketError as exc:
+                failed.append({"id": code, "title": a.title, "why": str(exc)})
+                continue
+            now = {"id": code, "title": a.title, "tags": a.tag_list, "kind": a.size}
+            if moved:
+                changed.append({**now, "was": was})
+            else:
+                same.append(now)
+        return {
+            "changed": changed,
+            "already_so": same,
+            "not_changed": failed,
+            "counts": {"changed": len(changed), "already_so": len(same), "failed": len(failed)},
+            "tags": bucket.tag_counts(user),
+            "url": url("bucket"),
+        }, None
+
+    return _run(arguments, change)
+
+
+def _rename_tag(user, arguments: dict, channel: str = "mcp") -> dict:
+    tag, new = _text(arguments, "tag"), _text(arguments, "new_name")
+    if not tag:
+        raise RpcError(INVALID_PARAMS, "tag is required")
+    if not new and arguments.get("delete") is not True:
+        raise RpcError(INVALID_PARAMS, "Give new_name, or delete true to take the tag off")
+    if new and arguments.get("delete") is True:
+        raise RpcError(INVALID_PARAMS, "Give new_name or delete, not both")
+
+    def change():
+        n = bucket.rename_tag(user, tag, new)
+        return {
+            "adventures_changed": n,
+            "tag": tag,
+            "now": new or None,
+            "tags": bucket.tag_counts(user),
+            "note": "No adventure was deleted." if not new else "",
         }, None
 
     return _run(arguments, change)
@@ -524,7 +618,13 @@ FIELDS = {
     "days": {"type": "integer", "minimum": 1},
     "days_max": {"type": "integer", "minimum": 1},
     "length_unknown": {"type": "boolean"},
-    "groups": {**NAMES, "maxItems": AdventureForm.MAX_TAGS},
+    "tags": {**NAMES, "maxItems": AdventureForm.MAX_TAGS},
+    "kind": {"type": "string", "enum": KINDS},
+    "groups": {
+        **NAMES,
+        "maxItems": AdventureForm.MAX_TAGS,
+        "description": "The older name for tags. Use tags.",
+    },
     "year": {"type": "integer"},
     "open_to_friends": {"type": "boolean"},
 }
@@ -532,15 +632,25 @@ FIELDS = {
 TOOLS = [
     Tool(
         name="list_bucket_list",
-        title="The bucket list: adventures for someday",
+        title="Adventures: the trips for someday",
         description=(
             "Trips the user would like to make one day, with no dates yet, and who "
             "would join; friends' open adventures and invitations waiting for the "
             "user; and, for each, open stretches in the user's plans where it could "
-            "fit. Private unless the user opened one to friends."
+            "fit. Private unless the user opened one to friends. The page is called "
+            "Adventures (once Bucket list). tags and kind narrow the user's own: with "
+            "several tags, only those that carry them all."
         ),
         input_schema=_schema(
-            {"group": {"type": "string", "description": "Only the user's own in this group"}}
+            {
+                "tags": {
+                    **NAMES,
+                    "maxItems": 20,
+                    "description": "Only the user's own that carry every one of these tags",
+                },
+                "kind": {"type": "string", "enum": bucket.SIZES},
+                "group": {"type": "string", "description": "The older name for one tag"},
+            }
         ),
         scope="read",
         run=_list,
@@ -548,7 +658,7 @@ TOOLS = [
     ),
     Tool(
         name="save_adventure",
-        title="Add or change an adventure on the bucket list",
+        title="Add or change an adventure",
         description=(
             "With id it changes one of the user's adventures, giving only what "
             "changes; without, it adds one (title needed). places are names to look "
@@ -561,8 +671,11 @@ TOOLS = [
             "the months it suits, or season when only that is known; when_unknown "
             "clears both. days is about how long, with days_max for a range (14 to 21); "
             "length_unknown clears them, and no dates are suggested without a length. "
-            'groups are the user\'s own sections ("Hikes", "Europe"). year is the '
-            "year aimed for. "
+            'tags are the user\'s own words for sorting them ("Hikes", "Europe"), seen '
+            "only by the user; they replace the ones there, so send the whole list. "
+            "kind is micro (a night or two or not even one, not expensive, alone or a "
+            "few people, can be last minute, a bit wild), grand (the big ones that take "
+            'planning) or "" for neither. year is the year aimed for. '
             "open_to_friends shows it to the people the user lets follow them at "
             "Location level or above, who can then say they'd join: set it only "
             "when the user asks. done marks it done."
@@ -583,7 +696,7 @@ TOOLS = [
     ),
     Tool(
         name="save_adventures",
-        title="Add several adventures to the bucket list",
+        title="Add several adventures",
         description=(
             "Add up to 50 adventures in one call, each with the fields save_adventure "
             "takes (no id). Run it with dry_run first and show the user what would be "
@@ -608,8 +721,58 @@ TOOLS = [
         run=_save_many,
     ),
     Tool(
+        name="tag_adventures",
+        title="Tag many adventures at once",
+        description=(
+            "Add tags to up to 100 of the user's adventures in one call, take tags off "
+            'them, or set their kind (micro, grand, or "" for neither): for sorting a '
+            "long list without one call for each. Tags not named stay as they are. An "
+            "adventure takes 8 tags at most; one that would go over is reported and the "
+            "rest are changed. Look at the tags in list_bucket_list first and reuse a name "
+            "that is there over a near copy. Only the user sees tags. Run it with dry_run "
+            "first and show the user what would change."
+        ),
+        input_schema=_schema(
+            {
+                "ids": {**NAMES, "minItems": 1, "maxItems": MAX_TAGGED},
+                "add": {**NAMES, "maxItems": 20},
+                "remove": {**NAMES, "maxItems": 20},
+                "kind": {"type": "string", "enum": KINDS},
+                "dry_run": DRY_RUN,
+            },
+            ("ids",),
+        ),
+        scope="write",
+        read_only=False,
+        idempotent=True,
+        run=_tag_many,
+    ),
+    Tool(
+        name="rename_adventure_tag",
+        title="Rename or delete a tag on every adventure",
+        description=(
+            "Give one of the user's tags another name on every adventure that has it "
+            "(into a name that is already there, the two become one), or with delete "
+            "true take it off them all. No adventure is deleted. Confirm with the user "
+            "first; dry_run says how many adventures would change."
+        ),
+        input_schema=_schema(
+            {
+                "tag": TEXT,
+                "new_name": {"type": "string", "maxLength": bucket.TAG_LENGTH},
+                "delete": {"type": "boolean"},
+                "dry_run": DRY_RUN,
+            },
+            ("tag",),
+        ),
+        scope="write",
+        read_only=False,
+        destructive=True,
+        run=_rename_tag,
+    ),
+    Tool(
         name="delete_adventure",
-        title="Delete an adventure from the bucket list",
+        title="Delete an adventure",
         description=(
             "Remove one of the user's adventures for good, with who would join. A "
             "trip already made from it stays. Confirm with the user first."
@@ -622,7 +785,7 @@ TOOLS = [
     ),
     Tool(
         name="research_adventure",
-        title="Research an adventure on the bucket list",
+        title="Research an adventure",
         description=(
             "Research on one of the user's adventures: when to go, what it costs, "
             "who to contact, paperwork and risks, with sources. Without research it "
