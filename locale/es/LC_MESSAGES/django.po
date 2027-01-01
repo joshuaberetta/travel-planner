@@ -957,6 +957,10 @@ msgid "<strong>Payments</strong>: handled by Paddle. We only keep your subscript
 msgstr "<strong>Pagos</strong>: los gestiona Paddle. Solo guardamos el estado de tu suscripción y los identificadores que Paddle le asigna, nunca los datos de la tarjeta."
 
 #: templates/legal/privacy.html
+msgid "<strong>Shared lists of adventures</strong>, if you start or join one: the list's name and note, who is on it, the ideas each person adds (title, place, months, length, whether it is a micro or grand adventure, a link and a note), votes and comments. If the owner takes you off a list, we keep a record of that, so the list's invite link doesn't let you back in; it goes when the list or your account is deleted."
+msgstr "<strong>Listas compartidas de aventuras</strong>, si creas una o te unes a una: el nombre y la nota de la lista, quién está en ella, las ideas que añade cada persona (título, lugar, meses, duración, si es una microaventura o una gran aventura, un enlace y una nota), los votos y los comentarios. Si quien es dueño de la lista te quita de ella, guardamos constancia de ello, para que el enlace de invitación de la lista no te deje volver a entrar; desaparece cuando se elimina la lista o tu cuenta."
+
+#: templates/legal/privacy.html
 msgid "<strong>Shared pots</strong>, if you start or join one: what was paid, by whom, how it is split, who has settled up, and any receipt photos. Everyone in the pot sees these. If you delete your account, the costs stay for the others, so what they owe each other does not change, under “Someone who left” and without your name."
 msgstr "<strong>Botes compartidos</strong>, si creas uno o te unes a uno: lo que se pagó, quién lo pagó, cómo se reparte, quién ha saldado su parte y las fotos de recibos. Todas las personas del bote lo ven. Si eliminas tu cuenta, los gastos se quedan para los demás, para que lo que se deben entre sí no cambie, bajo «Alguien que ya no está» y sin tu nombre."
 
@@ -4614,6 +4618,10 @@ msgid "If you know the season but not the months."
 msgstr "Si sabes la estación pero no los meses."
 
 #: templates/legal/privacy.html
+msgid "If you leave a list, are taken off it, or delete your account, the ideas you added are deleted with their votes and comments, and so are your votes and comments on other people's ideas. A group trip already made from an idea stays, as any group trip does. If the owner deletes the list or their account, the whole list is deleted for everyone."
+msgstr "Si sales de una lista, te quitan de ella o eliminas tu cuenta, las ideas que añadiste se eliminan con sus votos y comentarios, y también tus votos y comentarios en las ideas de otras personas. Un viaje en grupo ya creado a partir de una idea se queda, como cualquier viaje en grupo. Si quien es dueño elimina la lista o su cuenta, toda la lista se elimina para todo el mundo."
+
+#: templates/legal/privacy.html
 msgid "If you turn on the research agent (Plus), your nationalities, passport expiry month and upcoming places and dates are sent to Anthropic's Claude API, which searches the web for entry rules, advisories and place notes. Names, notes, bookings and other people's plans are not sent. Place briefs it writes are about places, not people, and are shared with everyone going there."
 msgstr "Si activas el agente de investigación (Plus), tus nacionalidades, el mes de vencimiento de tu pasaporte y tus próximos lugares y fechas se envían a la API de Claude, de Anthropic, que busca en la web normas de entrada, avisos y notas sobre lugares. No se envían los nombres, las notas, las reservas ni los planes de otras personas. Las fichas de lugares que escribe tratan de lugares, no de personas, y se comparten con todas las personas que van allí."
 
@@ -6440,6 +6448,10 @@ msgstr "En un viaje en grupo, los demás miembros ven la ruta, las tareas, las i
 msgid "On a group trip: members can call the assistant in the feed."
 msgstr "En un viaje en grupo: los miembros pueden llamar al asistente en el muro."
 
+#: templates/legal/privacy.html
+msgid "On a shared list, everyone on it sees its name and note, who is on it, every idea with who added it, who voted for it, and the comments. Only the owner sees who has been asked and hasn't answered. They see nothing else of yours: not your plans, and not your own adventures unless you put one on the list. Anyone who opens a list's invite link sees the list's name and who is asking, and nothing more until they join."
+msgstr "En una lista compartida, todas las personas que están en ella ven su nombre y su nota, quién está en ella, cada idea con quién la añadió, quién votó por ella y los comentarios. Solo quien es dueño de la lista ve a quién se ha invitado y aún no ha respondido. No ven nada más de lo tuyo: ni tus planes, ni tus propias aventuras, salvo que pongas una en la lista. Quien abre el enlace de invitación de una lista ve el nombre de la lista y quién invita, y nada más hasta que se une."
+
 #: travel/flex.py
 msgid "On request, not promised"
 msgstr "Bajo petición, sin garantía"
@@ -7320,6 +7332,10 @@ msgstr "Poner la idea «%(idea)s» en la ruta"
 #, python-format
 msgid "Put “%(title)s” back."
 msgstr "Se ha vuelto a poner «%(title)s»."
+
+#: templates/legal/privacy.html
+msgid "Putting one of your adventures on a list copies its title, place, months, length, link and whether it is a micro or grand adventure. Its notes, tags, research, costs and who would join stay private to you, and later changes to the adventure are not copied."
+msgstr "Poner una de tus aventuras en una lista copia su título, lugar, meses, duración, enlace y si es una microaventura o una gran aventura. Sus notas, etiquetas, investigación, costes y quién se apuntaría siguen siendo privados, y los cambios posteriores en la aventura no se copian."
 
 #: travel/countries.py
 msgid "Qatar"
