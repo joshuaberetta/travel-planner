@@ -2,7 +2,7 @@
 runs (with Claude mocked: the API isn't reachable from tests), emails, pages
 and connector tools."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest import mock
@@ -167,6 +167,18 @@ class RulesTests(Base):
 
 
 class FindingTests(Base):
+    def test_news_stays_a_note_with_no_day_to_do_it_by(self):
+        stays = agent.upcoming(self.jody)
+        strike = item(
+            key="pt-strike", kind="advisory", title="Rail strike", due="2027-01-15", urgency="info"
+        )
+        form = item(key="pt-form", kind="entry", title="Arrival form", due="2027-01-15")
+        agent.save_findings(self.jody, [strike, form], stays)
+        saved = dict(Finding.objects.filter(user=self.jody).values_list("key", "due"))
+        self.assertEqual(saved, {"agent:pt-strike": None, "agent:pt-form": date(2027, 1, 15)})
+        self.assertIn("a strike, weather or unrest", agent.SYSTEM)
+        self.assertIn("the same on every run", agent.SYSTEM)
+
     def test_material_change_reopens_and_announces_again(self):
         f, new = findings.save(self.jody, "k", source="rules", title="A", detail="x")
         self.assertTrue(new)
@@ -283,12 +295,16 @@ class ResearchTests(Base):
         self.assertLessEqual(run.cost_usd, Decimal("0.75"))
         self.assertEqual(run.status, "ok")
         # Said in one line for the countries left, with no to-do in their place.
-        self.assertEqual(run.not_reached, ["KE", "IN", "TH"])
-        self.assertEqual(agent.not_reached(self.jody), ["Kenya", "India", "Thailand"])
+        # Kenya's rules were looked up: only its notes are missing, and it says that.
+        self.assertEqual((run.not_reached, run.no_notes), (["IN", "TH"], ["KE"]))
+        self.assertEqual(agent.not_reached(self.jody), ["India", "Thailand"])
+        self.assertEqual(agent.no_notes(self.jody), ["Kenya"])
         self.assertFalse(Finding.objects.filter(user=self.jody, key="agent:later").exists())
         self.client.force_login(self.jody)
-        shown = pages.props(self.client, reverse("travel:todo"))["not_reached"]
-        self.assertEqual(shown, ["Kenya", "India", "Thailand"])
+        shown = pages.props(self.client, reverse("travel:todo"))
+        self.assertEqual(
+            (shown["not_reached"], shown["no_notes"]), (["India", "Thailand"], ["Kenya"])
+        )
         # The next run goes on with what was left.
         with override_settings(VACCINATIONS_ENABLED=True, PRIVATE_MONEY_KEY=self.key):
             wanted = vaccine_rules.wanted(agent.upcoming(self.jody), self.jody)
@@ -297,7 +313,8 @@ class ResearchTests(Base):
     def test_cheap_look_ups_all_run(self):
         run, asked = self.rules_run(0.10)
         self.assertEqual(asked, ["rules", "rules", "rest"])
-        self.assertEqual(run.not_reached, ["KE"])  # only what the last call named
+        # Every rule is known: what the last call named lacks only its notes.
+        self.assertEqual((run.not_reached, run.no_notes), ([], ["KE"]))
 
     def test_a_run_never_starts_its_last_call_over_the_cap(self):
         run, asked = self.rules_run(0.80)

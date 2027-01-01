@@ -126,6 +126,49 @@ class ApplyTests(Base):
         self.assertEqual(self.only().status, "not_needed")
         self.assertEqual(self.todo(), [])
 
+    def test_check_before_you_go_in_every_place_it_is_said(self):
+        self.stay("FR", "2027-02-01", "2027-02-10")
+        self.rule("schengen", "AU", "free", days=90, unsure=True, note="ETIAS may apply")
+        item = self.one()
+        self.assertEqual((item.kind, item.due, item.country), ("entry", None, "FR"))
+        self.assertEqual(
+            item.detail.splitlines(),
+            [
+                "A travel authorisation may apply, and its status wasn't confirmed.",
+                "ETIAS may apply.",
+                "Check the official site before you go.",
+            ],
+        )
+        self.assertTrue(item.sources)
+        # The Visas page and the connector say the same, and never "not needed".
+        page = pages.props(self.client, reverse("travel:visas"))
+        (row,) = [r for r in page["trips"] if r["status"] == "check"]
+        self.assertEqual(row["status_label"], "Check before you go")
+        listed = self.call("check_visas")["structuredContent"]
+        self.assertEqual([t["status"] for t in listed["trips"]], ["check"])
+        # Saved again, it is the same item and is not announced twice.
+        first = item.fingerprint
+        self.assertEqual(self.one().fingerprint, first)
+        # Under way, there is nothing left to check before going.
+        self.assertEqual(self.todo(TODAY.replace(year=2027, month=2, day=5)), [])
+        # Done, it stays done.
+        item = self.one()
+        item.state = "done"
+        item.save()
+        self.assertEqual(self.one().state, "done")
+
+    def test_check_before_you_go_for_a_contact_names_nothing(self):
+        self.passports("BR", self.ana)
+        self.stay("FR", "2027-02-10", "2027-02-15", self.ana)
+        self.rule("schengen", "BR", "free", days=90, unsure=True, note="ETIAS may apply")
+        item = self.one()
+        self.assertEqual((item.title, item.urgency), (NEUTRAL, "soon"))
+        self.assertNotIn("ETIAS", item.detail)
+        # One that has to be applied for is "needed" whatever is unsure, and says so too.
+        self.rule("schengen", "BR", "e_visa", days=90, unsure=True, latest_days=30)
+        (trip,) = visa_checks.trips(self.robin, TODAY)
+        self.assertEqual(trip.status, "needed")
+
     def test_a_visa_free_stay_that_is_too_long(self):
         self.stay("TH", "2027-01-20", "2027-02-20")
         self.rule("TH", "AU", "free", days=30)

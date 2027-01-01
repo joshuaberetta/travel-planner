@@ -91,6 +91,7 @@ def todo(request):
             and billing.has_feature(user, "agent"),
             # Where the last run stopped short, said in a line and not as to-dos.
             "not_reached": agent.not_reached(user),
+            "no_notes": agent.no_notes(user),
             "group_tasks": pagedata_group.todo_rows(user),
             "handovers": handovers.rows(user) if billing.has_feature(user, "money") else [],
         },

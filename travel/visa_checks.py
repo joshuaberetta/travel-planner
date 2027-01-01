@@ -266,7 +266,7 @@ def _answer(trip: Trip, options, permit, today: date) -> None:
     trip.problem = trip.problem if trip.held else ""
 
 
-def _more(user, trip: Trip) -> list[str]:
+def _more(user, trip: Trip, today: date) -> list[str]:
     """What else there is to know, one line each."""
     visit, option, out = trip.visit, trip.option, []
     if trip.problem:
@@ -285,17 +285,9 @@ def _more(user, trip: Trip) -> list[str]:
                 % {"allowed": rule["days"], "days": visit.days}
             )
         if rule["note"]:
-            out.append(rule["note"].rstrip(".") + ".")
-        if rule["passport_days"]:
-            leaving = rule["passport_from"] == visa_rules.DEPARTURE
-            until = (visit.end if leaving else visit.start) + timedelta(rule["passport_days"])
-            text = _("The passport must be valid until %(day)s or later.")
-            values = {"day": short_date(until)}
-            mine = dict(user.profile.passports()) if visit.person.user_id == user.pk else {}
-            if (ends := mine.get(option.passport)) and ends < until:
-                text = _("The passport must be valid until %(day)s, and yours ends on %(ends)s.")
-                values["ends"] = short_date(ends)
-            out.append(text % values)
+            out.append(_stopped(rule["note"]))
+        if line := _passport_line(user, trip, rule, today):
+            out.append(line)
         if trip.applies and rule["processing_days"]:
             out.append(_("An application takes about %(n)s days.") % {"n": rule["processing_days"]})
     free = option and option.kind == OWN
@@ -303,6 +295,42 @@ def _more(user, trip: Trip) -> list[str]:
         names = ", ".join(countries.name(c) for c in trip.waiting)
         out.append(_("Not looked up yet for the passport of %(countries)s.") % {"countries": names})
     return out
+
+
+def _stopped(text: str) -> str:
+    """With a full stop, unless it ends by itself: with one, or cut short."""
+    text = text.rstrip()
+    return text if text.endswith((".", "…", "!", "?")) else text + "."
+
+
+def _passport_line(user, trip: Trip, rule: dict, today: date) -> str:
+    """How long the passport has to last for this visit, and whether the
+    user's own does."""
+    visit, applying = trip.visit, rule["passport_from"] == visa_rules.APPLICATION
+    start = {visa_rules.DEPARTURE: visit.end, visa_rules.APPLICATION: today}
+    until = visa_rules.passport_until(rule, start.get(rule["passport_from"], visit.start))
+    if until is None:
+        return ""
+    mine = dict(user.profile.passports()) if visit.person.user_id == user.pk else {}
+    ends = mine.get(trip.option.passport)
+    if applying:
+        months = visa_rules.passport_months(rule)
+        text = (
+            _("The passport must be valid for %(n)s months or more on the day you apply.")
+            % {"n": months}
+            if months
+            else _("The passport must be valid for %(n)s days or more on the day you apply.")
+            % {"n": rule["passport_days"]}
+        )
+        if ends and ends < until:
+            text += " " + _("Yours ends on %(ends)s.") % {"ends": short_date(ends)}
+        return text
+    if ends and ends < until:
+        return _("The passport must be valid until %(day)s, and yours ends on %(ends)s.") % {
+            "day": short_date(until),
+            "ends": short_date(ends),
+        }
+    return _("The passport must be valid until %(day)s or later.") % {"day": short_date(until)}
 
 
 def _of_one(user, who, visas, today: date) -> list[Trip]:
@@ -336,7 +364,7 @@ def _of_one(user, who, visas, today: date) -> list[Trip]:
             used[on.code] += 1
         if visit.end >= today and visit.start <= last:
             _answer(trip, options, visa.permit_for(user, visit), today)
-            trip.lines = _more(user, trip)
+            trip.lines = _more(user, trip, today)
             out.append(trip)
     return out
 

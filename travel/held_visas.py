@@ -331,6 +331,9 @@ class Days:
     no_passport: bool  # nothing can be checked: no nationality entered
     unchecked: list  # visits abroad with no limit known
     no_days: list = default(default_factory=list)  # looked up, and the source gives no days
+    # Looked up, and the source gives days a visit: [(visit, days)]. Said as that,
+    # since nothing here counts them down.
+    by_source: list = default(default_factory=list)
 
 
 def rule_limit(user, visit, stays, visas, rule) -> Limit:
@@ -393,13 +396,15 @@ def limit_for(user, visit, now=None) -> Limit | None:
     return found if isinstance(found, Limit) else None
 
 
-def _looked_up(user, visit) -> bool:
-    """Is there a stored rule for one of their passports? Then the visit was
-    checked, and what is missing is the number of days in the source."""
+def _looked_up(user, visit) -> tuple[bool, int]:
+    """(Is there a stored rule for one of their passports, the most days a
+    visit that one of them gives.) With a rule the visit was checked, and with
+    no days what is missing is the number in the source."""
     from . import visa_rules
 
     passports = visa.nationalities(user, visit.person)
-    return bool(visa_rules.held([visa_rules.pair(visit.country, p) for p in passports], user))
+    rules = visa_rules.held([visa_rules.pair(visit.country, p) for p in passports], user)
+    return bool(rules), max((row.rule.get("days") or 0 for row in rules.values()), default=0)
 
 
 def days_left(user, today: date | None = None, now=None) -> list[Days]:
@@ -423,8 +428,12 @@ def days_left(user, today: date | None = None, now=None) -> list[Days]:
             elif found["reason"] != "no_country" and visit.zone not in map(
                 visa.zone, visa._home_countries(user, visit)
             ):
-                (row.no_days if _looked_up(user, visit) else row.unchecked).append(visit)
-        if row.limits or row.free or row.unchecked or row.no_days or row.no_passport:
+                looked, days = _looked_up(user, visit)
+                if days:
+                    row.by_source.append((visit, days))
+                else:
+                    (row.no_days if looked else row.unchecked).append(visit)
+        if any((row.limits, row.free, row.unchecked, row.no_days, row.by_source, row.no_passport)):
             out.append(row)
     return out
 
@@ -482,6 +491,11 @@ def days_data(user, row: Days) -> dict:
         "days_not_in_source": [
             {"where": v.where, "from": v.start.isoformat(), "to": v.end.isoformat()}
             for v in row.no_days
+        ],
+        # Looked up: what the source allows a visit. Not counted down here.
+        "days_a_visit_in_source": [
+            {"where": v.where, "from": v.start.isoformat(), "to": v.end.isoformat(), "days": days}
+            for v, days in row.by_source
         ],
     }
 

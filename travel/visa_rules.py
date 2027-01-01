@@ -8,8 +8,9 @@ it. A rule is:
 - passport: the country of the passport
 - kind: "free", "on_arrival", "eta", "e_visa" or "embassy", for a short visit
 - days: how long that allows (0: the source doesn't say)
-- passport_days: days the passport must still be valid (0: not said), counted
-  from "arrival" or from "departure" (passport_from)
+- passport_months, passport_days: how long the passport must still be valid,
+  as the source counts it (0: not said), from "arrival", from "departure" or
+  from the day of the "application" (passport_from)
 - processing_days: how long an application takes (0: not said)
 - earliest_days, latest_days: the first and the last sensible day to apply, in
   days before arrival (0: not said)
@@ -18,7 +19,9 @@ it. A rule is:
 What it comes to for a trip is worked out in travel/visa_checks.py, never by
 the model."""
 
-from datetime import timedelta
+import calendar
+import re
+from datetime import date, timedelta
 
 from django.conf import settings
 from django.utils import timezone
@@ -27,7 +30,32 @@ from . import countries, findings, held_visas, visa, wall
 
 FREE, ON_ARRIVAL, ETA, E_VISA, EMBASSY = "free", "on_arrival", "eta", "e_visa", "embassy"
 KINDS = (FREE, ON_ARRIVAL, ETA, E_VISA, EMBASSY)  # the easiest first
-ARRIVAL, DEPARTURE = "arrival", "departure"
+ARRIVAL, DEPARTURE, APPLICATION = "arrival", "departure", "application"
+# Rules kept before months were: "six months" was written down as 180 days.
+MONTHS_FOR = {90: 3, 180: 6}
+UP_TO = re.compile(r"\bup to (\d{1,3}) days\b", re.I)
+
+
+def add_months(day: date, months: int) -> date:
+    """The same day so many calendar months on, or that month's last day."""
+    year, month = divmod(day.month - 1 + months, 12)
+    year, month = day.year + year, month + 1
+    return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+
+
+def passport_months(rule: dict) -> int:
+    return rule.get("passport_months") or MONTHS_FOR.get(rule.get("passport_days"), 0)
+
+
+def passport_until(rule: dict, day: date) -> date | None:
+    """The day a passport has to reach, counted from `day`: in calendar months
+    where the source counts in months, and the later of the two if it gives
+    days as well. None when the source says nothing."""
+    days, months = rule.get("passport_days") or 0, passport_months(rule)
+    ends = [add_months(day, months)] if months else []
+    if days:
+        ends.append(day + timedelta(days))
+    return max(ends) if ends else None
 
 
 def pair(country: str, passport: str) -> tuple[str, str]:
@@ -91,16 +119,21 @@ def ask(wanted) -> list[str]:
         "beside a newer one. If two official pages disagree on how to apply, set unsure to true "
         "and give both ways in note.",
         "- kind: free (nothing to apply for), on_arrival, eta (electronic travel authorisation), "
-        "e_visa or embassy. days: how many days that allows for one visit.",
-        "- passport_days: how many days the passport must still be valid, and passport_from: "
-        "counted from arrival or departure. Search for this rule by itself if the page on visas "
-        "doesn't give it. processing_days: how long an application officially "
+        "e_visa or embassy. days: how many days that allows for one visit. An upper limit is "
+        'that number: for "up to 60 days, as the officer at the border decides", days is 60 and '
+        "note says who decides. days and note never contradict each other.",
+        "- How long the passport must still be valid, in the unit the source uses: "
+        'passport_months for "six months" (6, and passport_days 0), passport_days only when it '
+        "counts in days. Never turn months into days. passport_from: counted from arrival, from "
+        "departure, or from the day of the application. Search for this rule by itself if the "
+        "page on visas doesn't give it. processing_days: how long an application officially "
         "takes. earliest_days and latest_days: how many days before arrival one can first apply, "
         "and should have applied at the latest. 0 for what the source doesn't say: never guess.",
         "- unsure: true when a travel authorisation or another new requirement may apply to this "
         "passport and you could not confirm from an official source whether it is in force yet, "
         "or when official pages disagree; say which in note. Otherwise false.",
-        "- note: a condition that decides it, such as arriving by air only; or empty. In English.",
+        "- note: a condition that decides it, such as arriving by air only; or empty. In English, "
+        "one or two whole sentences, under 250 characters.",
         "- Search for each pair in turn. If you found no official source for one, leave it out.",
     ]
 
@@ -113,8 +146,9 @@ def entry_schema() -> dict:
             "passport": {"type": "string"},
             "kind": {"type": "string", "enum": list(KINDS)},
             "days": {"type": "integer"},
+            "passport_months": {"type": "integer"},
             "passport_days": {"type": "integer"},
-            "passport_from": {"type": "string", "enum": [ARRIVAL, DEPARTURE]},
+            "passport_from": {"type": "string", "enum": [ARRIVAL, DEPARTURE, APPLICATION]},
             "processing_days": {"type": "integer"},
             "earliest_days": {"type": "integer"},
             "latest_days": {"type": "integer"},
@@ -158,18 +192,23 @@ def keep(item: dict, for_test: bool = False) -> tuple[object, str]:
     if earliest and latest > earliest:
         # They make no sense together, so neither is relied on. The rest is.
         earliest, latest, why = 0, 0, "days_to_apply_left_out"
+    note = findings.whole(item.get("note"), 300)
+    days = _number(item.get("days"), 3650)
+    if not days and (limit := UP_TO.search(note)):
+        days = int(limit[1])  # the note gives the limit that the number left out
     rule = {
         "kind": item["kind"],
-        "days": _number(item.get("days"), 3650),
+        "days": days,
+        "passport_months": _number(item.get("passport_months"), 24),
         "passport_days": _number(item.get("passport_days"), 730),
         "passport_from": item.get("passport_from")
-        if item.get("passport_from") in (ARRIVAL, DEPARTURE)
+        if item.get("passport_from") in (ARRIVAL, DEPARTURE, APPLICATION)
         else ARRIVAL,
         "processing_days": _number(item.get("processing_days"), 365),
         "earliest_days": earliest,
         "latest_days": latest,
         "unsure": item.get("unsure") is True,
-        "note": findings.whole(item.get("note"), 200),
+        "note": note,
     }
     now = timezone.now()
     row, _new = VisaRules.all_rows.update_or_create(

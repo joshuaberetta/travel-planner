@@ -1856,6 +1856,10 @@ msgstr "Dans la mesure permise par la loi, nous ne sommes pas responsables des p
 msgid "As on the visa. Leave it empty if it doesn't say."
 msgstr "Comme indiqué sur le visa. Laissez vide s'il n'en dit rien."
 
+#: travel/vaccine_checks.py
+msgid "As soon as you can: a travel clinic asks for about a month."
+msgstr "Dès que possible : un centre de vaccination demande environ un mois."
+
 #: travel/held_visas.py
 msgid "As you entered it from the stamp or visa"
 msgstr "Tel que vous l'avez saisi d'après le tampon ou le visa"
@@ -9303,6 +9307,16 @@ msgstr "La date du passeport %(code)s n'est pas une date (année-mois-jour)."
 
 #: travel/visa_checks.py
 #, python-format
+msgid "The passport must be valid for %(n)s days or more on the day you apply."
+msgstr "Le passeport doit être valable %(n)s jours ou plus le jour de la demande."
+
+#: travel/visa_checks.py
+#, python-format
+msgid "The passport must be valid for %(n)s months or more on the day you apply."
+msgstr "Le passeport doit être valable %(n)s mois ou plus le jour de la demande."
+
+#: travel/visa_checks.py
+#, python-format
 msgid "The passport must be valid until %(day)s or later."
 msgstr "Le passeport doit être valable au moins jusqu'au %(day)s."
 
@@ -11502,6 +11516,11 @@ msgstr "Votre voyage : %(stay)s, %(date)s"
 #: travel/dashboard.py
 msgid "Your work claims are in."
 msgstr "Vos notes de frais sont déposées."
+
+#: travel/visa_checks.py
+#, python-format
+msgid "Yours ends on %(ends)s."
+msgstr "Le vôtre expire le %(ends)s."
 
 #: travel/countries.py
 msgid "Zambia"

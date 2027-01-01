@@ -95,6 +95,10 @@ def _days(user, row) -> dict:
         "edit": url("todo_details") if you else url("contact_edit", row.person.pk),
         "unchecked": list(dict.fromkeys(held_visas.where(v) for v in row.unchecked)),
         "no_days": list(dict.fromkeys(held_visas.where(v) for v in row.no_days)),
+        "by_source": [
+            {"where": where, "days": days}
+            for where, days in dict.fromkeys((held_visas.where(v), n) for v, n in row.by_source)
+        ],
     }
 
 

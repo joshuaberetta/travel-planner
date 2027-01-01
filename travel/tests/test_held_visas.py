@@ -45,6 +45,7 @@ class Base(TestCase):
 
     def stay(self, country, start, end, person=None, **more):
         spots = {"TH": (18.8, 98.9), "FR": (45.7, 4.8), "ES": (41.6, -0.9), "JP": (35.0, 135.7)}
+        spots |= {"GH": (5.6, -0.2), "NR": (-0.5, 166.9)}
         place = make_place(f"Town {country}", *spots[country], country)
         return make_stay(person or self.robin.person, place, d(start), d(end), **more)
 

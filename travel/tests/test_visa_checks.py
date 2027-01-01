@@ -94,10 +94,81 @@ class AnswerTests(Base):
     def test_the_passport_has_to_last(self):
         self.stay("TH", "2027-03-01", "2027-03-10")
         self.rule("TH", "AU", "free", days=30, passport_days=180, passport_from="departure")
-        self.assertIn("6 Sept 2027 or later", self.only().lines[0].replace("Sep ", "Sept "))
+        # Six months, as the source counts them, after leaving on 10 March: not 180 days.
+        self.assertIn("10 Sept 2027 or later", self.only().lines[0].replace("Sep ", "Sept "))
         self.robin.profile.passport_expiry = d("2027-08-01")
         self.robin.profile.save()
         self.assertIn("yours ends on 1 Aug 2027", self.only().lines[0])
+
+    def test_months_are_calendar_months_and_never_180_days(self):
+        add = visa_rules.add_months
+        self.assertEqual(add(d("2027-03-20"), 6), d("2027-09-20"))
+        self.assertEqual(add(d("2026-11-30"), 3), d("2027-02-28"))  # the month's last day
+        self.assertEqual(add(d("2027-11-30"), 3), d("2028-02-29"))
+        self.assertEqual(add(d("2027-08-31"), 6), d("2028-02-29"))
+        self.stay("GH", "2027-03-10", "2027-03-20")
+        self.rule("GH", "AU", "e_visa", days=60, passport_months=6, passport_from="departure")
+        self.assertIn("valid until 20 Sept 2027", self.lines().replace("Sep ", "Sept "))
+        # A rule kept before months were: 180 days is read as the six months it was.
+        self.rule("GH", "AU", "e_visa", days=60, passport_days=180, passport_from="departure")
+        self.assertIn("valid until 20 Sept 2027", self.lines().replace("Sep ", "Sept "))
+        self.rule("GH", "AU", "e_visa", days=60, passport_days=90, passport_from="arrival")
+        self.assertIn("valid until 10 Jun 2027", self.lines())
+        # Days that are no round months stay days; given both, the later day counts.
+        self.rule("GH", "AU", "e_visa", days=60, passport_days=45, passport_from="arrival")
+        self.assertIn("valid until 24 Apr 2027", self.lines())
+        self.rule("GH", "AU", "e_visa", passport_days=200, passport_months=6)
+        self.assertIn("valid until 26 Sept 2027", self.lines().replace("Sep ", "Sept "))
+
+    def lines(self) -> str:
+        return " ".join(map(str, self.only().lines))
+
+    def test_a_passport_rule_counted_from_the_application(self):
+        self.stay("NR", "2027-05-05", "2027-05-09")
+        self.rule("NR", "AU", "embassy", passport_months=3, passport_from="application")
+        self.assertIn(
+            "The passport must be valid for 3 months or more on the day you apply.", self.lines()
+        )
+        self.assertNotIn("Yours ends", self.lines())
+        self.robin.profile.passport_expiry = d("2027-02-01")  # under three months from today
+        self.robin.profile.save()
+        self.assertIn("on the day you apply. Yours ends on 1 Feb 2027.", self.lines())
+        self.assertEqual(visa_rules.entry_schema()["properties"]["passport_from"]["enum"][-1],
+                         "application")  # fmt: skip
+
+    def test_a_note_ends_once_and_an_upper_limit_is_the_number_of_days(self):
+        self.stay("GH", "2027-03-10", "2027-03-20")
+        self.rule("GH", "AU", "e_visa", days=0, note="Stay is up to 60 days, set at the border")
+        trip = self.only()
+        self.assertEqual(trip.option.rule["days"], 60)  # never "the source doesn't say" beside it
+        self.assertIn("Stay is up to 60 days, set at the border.", trip.lines)
+        (mine,) = held_visas.days_left(self.robin, TODAY)
+        self.assertEqual((mine.no_days, [days for _visit, days in mine.by_source]), ([], [60]))
+        self.client.force_login(self.robin)
+        shown = pages.props(self.client, reverse("travel:visas"))["days"][0]
+        self.assertEqual(
+            (shown["no_days"], shown["by_source"]), ([], [{"where": "Ghana", "days": 60}])
+        )
+        told = held_visas.days_data(self.robin, mine)
+        self.assertEqual(told["days_not_in_source"], [])
+        self.assertEqual(told["days_a_visit_in_source"][0]["days"], 60)
+        for note, shown in (
+            ("Apply on the official form…", "Apply on the official form…"),
+            ("Apply online.", "Apply online."),
+            ("Air arrivals only", "Air arrivals only."),
+        ):
+            self.rule("GH", "AU", "e_visa", days=30, note=note)
+            self.assertIn(shown, self.only().lines)
+            self.assertNotIn(shown + ".", self.only().lines)
+        # A long note is kept whole up to 300 characters, and cut at a sentence beyond.
+        long = "The form asks for a sponsor's letter. " * 8 + "And more besides that is cut away."
+        self.rule("GH", "AU", "e_visa", days=30, note=long)
+        kept = self.only().option.rule["note"]
+        self.assertTrue(200 < len(kept) <= 300 and kept.endswith("letter."), kept)
+        text = "\n".join(visa_rules.ask([("GH", "AU")]))
+        self.assertIn("An upper limit is that number", text)
+        self.assertIn("Never turn months into days", text)
+        self.assertIn("from the day of the application", text)
 
     def test_home_ideas_and_own_countries(self):
         self.stay("TH", "2027-02-01", "2027-02-10", status="idea")

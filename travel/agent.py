@@ -104,7 +104,10 @@ read; leave out anything you can't source.
 Plain text, no markdown. Dates like "12 Mar 2027".
 - urgency: "urgent" if something must happen within about three weeks or the \
 plan breaks a rule; "soon" if it needs action before the trip; "info" \
-otherwise. due: the last sensible date to act (yyyy-mm-dd), or "".
+otherwise. due: the last date by which the traveller has to do something \
+(apply, book, register), as yyyy-mm-dd, or "". News and advice that ask for \
+nothing to be done, such as a strike, weather or unrest, are "info" with due \
+"": a note, whenever it is reported, and the same on every run.
 - stay_id: the stay the finding is about, or 0 for the whole country. \
 country: two-letter code.
 - Reuse the key of a to-do item when you report the same thing, so it \
@@ -736,7 +739,8 @@ def save_findings(user, items, stays) -> set[str]:
             detail=str(item.get("detail", "")),
             country=country if COUNTRY.match(country) else (stay.place.country if stay else ""),
             stay=stay,
-            due=_due(item.get("due")),
+            # Advice asks for nothing to be done by a day: it stays a note.
+            due=None if kind == Finding.Kind.ADVISORY else _due(item.get("due")),
             sources=sources,
         )
         keys.add(key)
@@ -933,7 +937,10 @@ def research(user) -> AgentRun:
                 for_test=test,
             ):
                 run.briefs += 1
-        run.not_reached = _places(stays, [*unreached, *waiting])
+        # A country whose rules were looked up lacks only its notes: said as that.
+        rules_on = vaccines is not None or visas is not None
+        run.no_notes = [c for c in unreached if rules_on and c not in waiting]
+        run.not_reached = _places(stays, [*(set(unreached) - set(run.no_notes)), *waiting])
         run.findings = len(keys)
         run.status = AgentRun.Status.OK
     except (AgentError, anthropic.AnthropicError) as e:
@@ -953,14 +960,26 @@ def visa_checks_countries(stays, pairs) -> list[str]:
     return [s.place.country for s in stays if visa.zone(s.place.country) in zones]
 
 
-def not_reached(user) -> list[str]:
-    """The countries that the last run on this person's trips didn't get to."""
-    last = (
+def _last_run(user):
+    return (
         AgentRun.objects.filter(user=user, purpose=AgentRun.Purpose.PLAN)
         .exclude(finished=None)
         .first()
     )
+
+
+def not_reached(user) -> list[str]:
+    """The countries that the last run on this person's trips didn't get to:
+    their visa or vaccine rules, or all of it, are still to look up."""
+    last = _last_run(user)
     return [countries.name(c) for c in (last.not_reached if last else []) if c in countries.ALL]
+
+
+def no_notes(user) -> list[str]:
+    """The countries whose rules are looked up, and whose place notes and
+    other findings the last run didn't get to."""
+    last = _last_run(user)
+    return [countries.name(c) for c in (last.no_notes if last else []) if c in countries.ALL]
 
 
 def running(user) -> bool:

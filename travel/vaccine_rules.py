@@ -104,15 +104,20 @@ def ask(wanted: list[str]) -> list[str]:
         "for any traveller, not this one.",
         "- Give the WHOLE list of the page you cite, to its end: every vaccine it recommends for "
         "most travellers (applies: everyone) and every one it says to consider for some "
-        "(applies: some, with who). A country that requires a vaccine nearly always has more "
-        "recommended than the routine ones: read on.",
+        "(applies: some, with who it is for in `who`), down to the ones for a few travellers "
+        "only. A country that requires a vaccine nearly always has "
+        "more recommended than the routine ones: read on.",
+        "- A vaccine that is required for some and recommended for others is two rules: say in "
+        "`who` of the recommended one whom it is for.",
         '- "Be up to date with routine vaccines" is one rule, vaccine "routine", once. Never '
         "under other.",
         "- note: what the same page advises that is no vaccine, above all malaria tablets and "
         "for which travellers, in a sentence or two, in English; or empty.",
         "- Sources, in this order of preference: the WHO; the country's own health ministry or "
         "embassy; a government's travel health service for its own citizens. Never a trade, "
-        "business, airline, insurer or travel agency site, even a government's.",
+        "business, airline, insurer or travel agency site, even a government's. Cite only "
+        "pages about that country itself: never one about another country or region that a "
+        "search also returned.",
         "- applies: everyone; arriving_from, when it depends on where someone comes from, with "
         "every such country in from_countries as two-letter codes (leave it empty if the source "
         "names none); or some, with who in a few words, in English.",
