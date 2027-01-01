@@ -32,6 +32,7 @@ function Trip({ trip }: { trip: Going }) {
       {group(t("Not needed on your route"), trip.needs.filter((n) => n.applies === "no"))}
       {trip.incomplete && <p className="small"><span className="vx-state soon">{t("This list may not be complete")}</span>{" "}<span className="muted">{t("The source may recommend more. Read it before you rely on this.")}</span></p>}
       {trip.note && <p className="small" dir="auto">{trip.note}</p>}
+      <p className="muted small">{t("A travel clinic may advise others for your trip.")}</p>
       <p className="muted small">{t("Checked {day}", { day: trip.checked })}{trip.sources.length > 0 && " · "}<Sources list={trip.sources} /></p>
     </li>
   );

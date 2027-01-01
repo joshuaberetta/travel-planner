@@ -20,6 +20,7 @@ from travel import (
     decide_share,
     findings,
     mcp,
+    mcp_vaccines,
     notifications,
     vaccine_checks,
     vaccine_rules,
@@ -272,6 +273,53 @@ class TodoTests(Base):
         agent_rules.sync(self.robin, date(2027, 6, 1))
         todo.refresh_from_db()
         self.assertEqual(todo.state, "done")
+
+    def test_too_near_for_a_date_it_says_as_soon_as_you_can(self):
+        # A trip in nine days: a month ahead was weeks ago, and "was due" helps nobody.
+        self.stay(self.kenya, "2027-01-03")
+        self.rules("KE", rule("typhoid"))
+        todo = next(t for t in self.todo() if t.country == "KE")
+        self.assertIsNone(todo.due)
+        self.assertEqual(
+            todo.detail.splitlines()[0],
+            "As soon as you can: a travel clinic asks for about a month.",
+        )
+        # The same the next day: no date that moves, so it is not news again.
+        before = todo.fingerprint
+        agent_rules.sync(self.robin, TODAY + timedelta(1))
+        todo.refresh_from_db()
+        self.assertEqual(todo.fingerprint, before)
+        # The one with time enough keeps its day.
+        [india] = [t for t in self.todo() if t.country == "IN"]
+        self.assertEqual(india.due, date(2027, 6, 10) - timedelta(35))
+
+    def test_a_vaccine_required_for_some_and_recommended_is_said_as_which(self):
+        self.stay(self.kenya, "2027-07-10")
+        self.rules(
+            "KE",
+            rule("yellow_fever", "required", "arriving_from", from_countries=[]),
+            rule("yellow_fever", applies="some", who="Travel outside Nairobi"),
+        )
+        todo = next(t for t in self.todo() if t.country == "KE")
+        self.assertIn(
+            "Required for some: Yellow fever (depends on where you arrive from).", todo.detail
+        )
+        self.assertIn(
+            "Recommended, not required: Yellow fever (Travel outside Nairobi).", todo.detail
+        )
+        # Beside the to-do, their record has one line for it, not two alike.
+        said = vaccine_checks.remarks(self.robin, [todo])[todo.pk]["health"]
+        self.assertEqual([row["name"] for row in said], ["Yellow fever"])
+
+    def test_the_look_up_is_asked_for_the_ones_for_some_and_the_countrys_own_page(self):
+        text = "\n".join(vaccine_rules.ask(["GH"]))
+        self.assertIn("down to the ones for a few travellers only", text)
+        self.assertIn("is two rules", text)
+        self.assertIn("never one about another country or region", text)
+        self.assertIn(
+            "always say that a travel clinic may advise others",
+            next(t for t in mcp_vaccines.TOOLS if t.name == "check_vaccinations").description,
+        )
 
     def test_going_back_soon_isnt_said_twice(self):
         self.stay(self.spain, "2027-06-30", 5)

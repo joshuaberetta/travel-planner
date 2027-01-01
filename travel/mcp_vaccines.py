@@ -110,7 +110,8 @@ TOOLS = [
             "nothing_found_on is the day research looked and found no official source, "
             "lookup_failed_on the day a look-up broke off (research tries again). When "
             "list_may_be_incomplete is true, say that the source may recommend more. also_advised "
-            "is what the source advises beside vaccines, such as malaria tablets. " + PRIVATE
+            "is what the source advises beside vaccines, such as malaria tablets. No list is the "
+            "last word: always say that a travel clinic may advise others. " + PRIVATE
         ),
         input_schema=_schema({}),
         scope=vaccines.SCOPE,

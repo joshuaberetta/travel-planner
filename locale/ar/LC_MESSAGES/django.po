@@ -1968,6 +1968,10 @@ msgstr "في حدود ما يسمح به القانون، لا نتحمل الم
 msgid "As on the visa. Leave it empty if it doesn't say."
 msgstr "كما هو مكتوب في التأشيرة. اتركه فارغًا إن لم يُذكر."
 
+#: travel/vaccine_checks.py
+msgid "As soon as you can: a travel clinic asks for about a month."
+msgstr "في أقرب وقت ممكن: عيادة السفر تطلب نحو شهر."
+
 #: travel/held_visas.py
 msgid "As you entered it from the stamp or visa"
 msgstr "كما أدخلته من الختم أو التأشيرة"
@@ -9447,6 +9451,16 @@ msgstr "تاريخ جواز %(code)s ليس تاريخًا (سنة-شهر-يوم
 
 #: travel/visa_checks.py
 #, python-format
+msgid "The passport must be valid for %(n)s days or more on the day you apply."
+msgstr "يجب أن يكون جواز السفر صالحًا لمدة %(n)s يومًا أو أكثر يوم تقديم الطلب."
+
+#: travel/visa_checks.py
+#, python-format
+msgid "The passport must be valid for %(n)s months or more on the day you apply."
+msgstr "يجب أن يكون جواز السفر صالحًا لمدة %(n)s أشهر أو أكثر يوم تقديم الطلب."
+
+#: travel/visa_checks.py
+#, python-format
 msgid "The passport must be valid until %(day)s or later."
 msgstr "يجب أن يكون جواز السفر صالحًا حتى %(day)s على الأقل."
 
@@ -11654,6 +11668,11 @@ msgstr "رحلتك: %(stay)s، %(date)s"
 #: travel/dashboard.py
 msgid "Your work claims are in."
 msgstr "مطالبات نفقات العمل مقدَّمة."
+
+#: travel/visa_checks.py
+#, python-format
+msgid "Yours ends on %(ends)s."
+msgstr "ينتهي جوازك في %(ends)s."
 
 #: travel/countries.py
 msgid "Zambia"

@@ -43,4 +43,6 @@ test("a look-up that broke off is said, and a list that may not be complete too"
   expect(text).not.toContain("Not looked up yet");
   expect(text).toContain("This list may not be complete");
   expect(text).toContain("Malaria tablets are advised");
+  // Every list that was looked up ends the same way, complete or not.
+  expect(text.match(/A travel clinic may advise others for your trip\./g)).toHaveLength(1);
 });

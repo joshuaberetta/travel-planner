@@ -224,8 +224,10 @@ def _names(found) -> str:
     return ", ".join(f"{n.label} ({n.why})" if n.why else n.label for n in found)
 
 
-def _trip(visit: Visit, rules, today: date) -> dict | None:
-    """The to-do for one visit: from the plan and the rules alone."""
+def _trip(visit: Visit, rules, today: date, closed=()) -> dict | None:
+    """The to-do for one visit: from the plan and the rules alone. One that is
+    done or dismissed (its key in `closed`) keeps its day, so that the
+    calendar alone doesn't bring it back."""
     every = needs(visit, rules)
     if not any(n.applies != NOT_NEEDED for n in every):
         return None
@@ -252,6 +254,10 @@ def _trip(visit: Visit, rules, today: date) -> dict | None:
         _("Not medical advice. Check the official source, and ask a travel clinic what to take.")
     )
     due = visit.start - timedelta(days=ahead)
+    late = due < today and f"{TRIP}{visit.stays[0].code}" not in closed
+    if late:
+        # Too near for a date: "was due" some weeks ago would be no help.
+        lines.insert(0, _("As soon as you can: a travel clinic asks for about a month."))
     urgency = Finding.Urgency.INFO
     if must or may or (due - today).days <= 45:
         urgency = Finding.Urgency.SOON
@@ -266,7 +272,7 @@ def _trip(visit: Visit, rules, today: date) -> dict | None:
         "detail": "\n".join(lines),
         "country": visit.country,
         "stay": visit.stays[0],
-        "due": due,
+        "due": None if late else due,
         "sources": list(sources.values()) or rules.sources,
     }
 
@@ -325,7 +331,12 @@ def findings(user, today: date) -> list[dict]:
     if not _on(user):
         return []
     coming, rules = _coming(user, today)
-    out = [t for v in coming if (t := _trip(v, rules.get(v.country), today))]
+    shut = set(
+        Finding.objects.filter(user=user, key__startswith=TRIP)
+        .exclude(state=Finding.State.OPEN)
+        .values_list("key", flat=True)
+    )
+    out = [t for v in coming if (t := _trip(v, rules.get(v.country), today, shut))]
     for r in reminders(user, today, coming, rules):
         near = r.visit and (r.visit.start - today).days <= SHORTLY
         out.append(
@@ -369,14 +380,14 @@ def remarks(user, found) -> dict[int, dict]:
     out = {}
     for f in ours:
         if visit := trips.get(f.key):
-            out[f.pk] = {
-                "health": [
-                    {"name": n.label, "state": state, "says": says}
-                    for n in needs(visit, rules.get(visit.country))
-                    if n.applies != NOT_NEEDED
-                    for state, says in [n.met(doses)]
-                ]
-            }
+            # A vaccine that is required for some and recommended for the
+            # rest is one line of their record: the required one's, which comes first.
+            rows = {}
+            for n in needs(visit, rules.get(visit.country)):
+                if n.applies != NOT_NEEDED and n.label not in rows:
+                    state, says = n.met(doses)
+                    rows[n.label] = {"name": n.label, "state": state, "says": says}
+            out[f.pk] = {"health": list(rows.values())}
         elif reminder := due.get(f.key):
             v = reminder.vaccine
             out[f.pk] = {"title": f"{v.label}: {v.says}", "health": []}

@@ -1735,6 +1735,8 @@ class AgentRun(models.Model):
     error = models.TextField(blank=True)
     # Countries (codes) that a run on someone's trips didn't get to: the next goes on there.
     not_reached = models.JSONField(default=list, blank=True)
+    # Countries whose rules are known, and whose notes and other findings it didn't get to.
+    no_notes = models.JSONField(default=list, blank=True)
 
     class Purpose(models.TextChoices):
         PLAN = "plan", _l("Upcoming trips")
