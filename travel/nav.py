@@ -73,6 +73,7 @@ SECTIONS = [
             (_l("Adventures"), "bucket"),
             (_l("Map"), "bucket_map"),
             (_l("Ask for ideas"), "bucket_ask"),
+            (_l("Shared lists"), "adventure_lists"),
             (_l("Tags"), "bucket_tags"),
         ],
         ("adventure_",),

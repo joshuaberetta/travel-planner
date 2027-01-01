@@ -1,0 +1,547 @@
+"""Shared lists of adventures: who is on one, and what each may do.
+
+    mine(user)                 lists the user owns or is on
+    invitations(user)          lists the user was asked onto and hasn't answered
+    get(user, code)            one the user is on, or NotFound
+    invite / answer / leave    the owner asks someone; they say yes or no; they go
+    add_idea / add_adventure   anyone on the list adds an idea, or one of their own
+    vote / comment             one vote a person an idea; short comments
+    plan(user, idea, ...)      make the idea a group trip
+
+Who sees a list: its owner and the people on it, and nobody else: not a
+follower at any level, and not someone asked until they say yes (they see
+its name and who asked). Never someone either side has blocked: their ideas
+and comments are left out for each other.
+
+Adding one of your adventures copies its title, where, months, length, link
+and whether it is a micro or grand one. Its notes, tags, who would join and
+research stay where they were, and the adventure itself is shown to nobody
+new. Someone who leaves, or is taken off, takes their ideas, votes and
+comments with them.
+"""
+
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from . import billing, bucket, group, services, wall
+from .models import Follow, Trip
+from .models_bucket import Adventure
+from .models_group import new_token
+from .models_lists import AdventureList, ListComment, ListIdea, ListMember, ListVote
+
+MAX_LISTS = 30  # owned by one person
+MAX_MEMBERS = 30
+MAX_IDEAS = 100
+MAX_COMMENTS = 50  # on one idea
+SIZES = [s.value for s in Adventure.Size]
+IN, INVITED = ListMember.Status.IN, ListMember.Status.INVITED
+
+
+class ListError(Exception):
+    pass
+
+
+def _gone():
+    return services.NotFound(_("No such list."))
+
+
+def _one_line(text, most: int) -> str:
+    return " ".join((text or "").split())[:most]
+
+
+# --- Who sees what -------------------------------------------------------------
+
+
+def mine(user):
+    on = ListMember.objects.filter(user=user, status=IN).values("shared_list_id")
+    return (
+        AdventureList.objects.filter(Q(owner=user) | Q(pk__in=on))
+        .exclude(owner_id__in=bucket.blocked_ids(user))
+        .select_related("owner__person")
+        .distinct()
+    )
+
+
+def invitations(user):
+    return (
+        ListMember.objects.filter(user=user, status=INVITED)
+        .exclude(shared_list__owner_id__in=bucket.blocked_ids(user))
+        .select_related("shared_list__owner__person", "invited_by__person")
+    )
+
+
+def is_on(user, shared_list) -> bool:
+    return mine(user).filter(pk=shared_list.pk).exists()
+
+
+def get(user, code) -> AdventureList:
+    found = mine(user).filter(code=code).first()
+    # The same answer for one that isn't there and one the user isn't on.
+    if found is None:
+        raise _gone()
+    return found
+
+
+def get_mine(user, code) -> AdventureList:
+    found = get(user, code)
+    if found.owner_id != user.pk:
+        raise _gone()
+    return found
+
+
+def people(shared_list, viewer) -> list[dict]:
+    """Everyone on the list as the viewer sees them: the owner first. The
+    owner also sees who was asked and hasn't answered."""
+    blocked = bucket.blocked_ids(viewer)
+    own = shared_list.owner_id == viewer.pk
+    rows = [{"user": shared_list.owner, "status": "owner"}]
+    for m in shared_list.members.select_related("user__person"):
+        if m.user_id in blocked or (m.status == INVITED and not own):
+            continue
+        rows.append({"user": m.user, "status": m.status})
+    return rows
+
+
+def member_ids(shared_list) -> set[int]:
+    return {shared_list.owner_id} | set(
+        shared_list.members.filter(status=IN).values_list("user_id", flat=True)
+    )
+
+
+def ideas(shared_list, viewer) -> list[ListIdea]:
+    blocked = bucket.blocked_ids(viewer)
+    return list(
+        shared_list.ideas.exclude(added_by_id__in=blocked)
+        .select_related("added_by__person", "trip")
+        .prefetch_related("votes__user__person", "comments__user__person")
+    )
+
+
+def get_idea(user, pk) -> ListIdea:
+    idea = ListIdea.objects.filter(pk=pk).select_related("shared_list", "trip").first()
+    if (
+        idea is None
+        or not is_on(user, idea.shared_list)
+        or idea.added_by_id in bucket.blocked_ids(user)
+    ):
+        raise services.NotFound(_("No such idea."))
+    return idea
+
+
+def comments(idea, viewer) -> list[ListComment]:
+    blocked = bucket.blocked_ids(viewer)
+    return [c for c in idea.comments.all() if c.user_id not in blocked]
+
+
+def voters(idea, viewer) -> list:
+    blocked = bucket.blocked_ids(viewer)
+    return [v.user for v in idea.votes.all() if v.user_id not in blocked]
+
+
+def trip_for(idea, viewer) -> Trip | None:
+    """The group trip an idea became, for someone who may open it."""
+    if idea.trip_id and group.role(viewer, idea.trip):
+        return idea.trip
+    return None
+
+
+# --- The list itself -----------------------------------------------------------
+
+
+def create(user, name: str, note: str = "") -> AdventureList:
+    name = _one_line(name, 80)
+    if not name:
+        raise ListError(_("Give the list a name."))
+    if AdventureList.objects.filter(owner=user).count() >= MAX_LISTS:
+        raise ListError(_("You can keep %(max)s shared lists at most.") % {"max": MAX_LISTS})
+    return AdventureList.objects.create(owner=user, name=name, note=_one_line(note, 300))
+
+
+def rename(user, shared_list, name: str, note: str | None = None) -> AdventureList:
+    if shared_list.owner_id != user.pk:
+        raise _gone()
+    name = _one_line(name, 80)
+    if not name:
+        raise ListError(_("Give the list a name."))
+    shared_list.name = name
+    if note is not None:
+        shared_list.note = _one_line(note, 300)
+    shared_list.save(update_fields=["name", "note"])
+    return shared_list
+
+
+def delete(user, shared_list) -> None:
+    if shared_list.owner_id != user.pk:
+        raise _gone()
+    shared_list.delete()
+
+
+# --- People --------------------------------------------------------------------
+
+
+def invitable(user, shared_list):
+    """People the owner can ask: those they follow or who follow them
+    (approved), not on the list or asked already, and not blocked either way."""
+    approved = Follow.Status.APPROVED
+    ids = set(
+        Follow.objects.filter(follower=user, status=approved).values_list("followed_id", flat=True)
+    ) | set(
+        Follow.objects.filter(followed=user, status=approved).values_list("follower_id", flat=True)
+    )
+    ids -= set(shared_list.members.values_list("user_id", flat=True))
+    ids -= bucket.blocked_ids(user)
+    ids.discard(shared_list.owner_id)
+    return get_user_model().objects.filter(pk__in=ids).select_related("person").order_by("username")
+
+
+@transaction.atomic
+def invite(user, shared_list, target) -> ListMember:
+    if shared_list.owner_id != user.pk:
+        raise _gone()
+    if not invitable(user, shared_list).filter(pk=target.pk).exists():
+        # The same answer for a stranger, someone already asked and someone
+        # who has blocked the owner.
+        raise ListError(_("You can't invite that person."))
+    if shared_list.members.count() + 1 >= MAX_MEMBERS:
+        raise ListError(_("A list can have %(max)s people at most.") % {"max": MAX_MEMBERS})
+    return ListMember.objects.create(
+        shared_list=shared_list, user=target, status=INVITED, invited_by=user
+    )
+
+
+def _clear(shared_list, user_id: int) -> None:
+    """Take someone's part of a list away with them."""
+    ListIdea.objects.filter(shared_list=shared_list, added_by_id=user_id).delete()
+    ListVote.objects.filter(idea__shared_list=shared_list, user_id=user_id).delete()
+    ListComment.objects.filter(idea__shared_list=shared_list, user_id=user_id).delete()
+    shared_list.members.filter(user_id=user_id).delete()
+
+
+@transaction.atomic
+def answer(user, shared_list_id: int, joining: bool) -> AdventureList | None:
+    """Say yes or no to an invitation. No takes the invitation away."""
+    row = invitations(user).filter(shared_list_id=shared_list_id).first()
+    if row is None:
+        raise _gone()
+    if not joining:
+        row.delete()
+        return None
+    row.status, row.answered_at = IN, timezone.now()
+    row.save(update_fields=["status", "answered_at"])
+    return row.shared_list
+
+
+@transaction.atomic
+def leave(user, shared_list) -> None:
+    if shared_list.owner_id == user.pk:
+        raise ListError(_("It's your list: delete it instead."))
+    if not is_on(user, shared_list):
+        raise _gone()
+    _clear(shared_list, user.pk)
+
+
+@transaction.atomic
+def remove_person(user, shared_list, target_id: int) -> None:
+    """The owner takes someone off: an invitation, or a member and their part."""
+    if shared_list.owner_id != user.pk:
+        raise _gone()
+    if target_id == user.pk:
+        raise ListError(_("It's your list: delete it instead."))
+    _clear(shared_list, target_id)
+
+
+# --- An invite link ------------------------------------------------------------
+# For sending in a chat: whoever opens it, signed in, sees the list's name and
+# whose it is, and can join.
+
+
+def share_link(user, shared_list) -> str:
+    if shared_list.owner_id != user.pk:
+        raise _gone()
+    if not shared_list.share_token:
+        shared_list.share_token = new_token()
+        shared_list.save(update_fields=["share_token"])
+    return shared_list.share_token
+
+
+def stop_link(user, shared_list) -> None:
+    """Turn the link off. One made later is a new link; the old one stays dead."""
+    if shared_list.owner_id != user.pk:
+        raise _gone()
+    shared_list.share_token = None
+    shared_list.save(update_fields=["share_token"])
+
+
+def link_for(viewer, token: str) -> AdventureList | None:
+    """The list behind a link, if this person may open it: never across a
+    block, nor across the wall between made-up accounts and real people."""
+    if not token:
+        return None
+    found = AdventureList.objects.filter(share_token=token).select_related("owner__person").first()
+    if found is None or not wall.same_side(viewer, found.owner):
+        return None
+    if found.owner_id in bucket.blocked_ids(viewer):
+        return None
+    return found
+
+
+@transaction.atomic
+def join_by_link(user, shared_list) -> ListMember | None:
+    if shared_list.owner_id == user.pk:
+        return None
+    row = shared_list.members.filter(user=user).first()
+    if row is None:
+        if shared_list.members.count() + 1 >= MAX_MEMBERS:
+            raise ListError(_("That list has enough people for now."))
+        row = ListMember(shared_list=shared_list, user=user, invited_by=shared_list.owner)
+    row.status, row.answered_at = IN, timezone.now()
+    row.save()
+    return row
+
+
+# --- Ideas ---------------------------------------------------------------------
+
+
+def _months(value) -> str:
+    out = []
+    for m in value or []:
+        if str(m).isdigit() and 1 <= int(m) <= 12 and int(m) not in out:
+            out.append(int(m))
+    return ",".join(str(m) for m in out)
+
+
+def _days(value) -> int | None:
+    if value in (None, ""):
+        return None
+    try:
+        n = int(value)
+    except (TypeError, ValueError) as exc:
+        raise ListError(_("Give the length as a number of days.")) from exc
+    if not 1 <= n <= 3650:
+        raise ListError(_("Give the length as a number of days."))
+    return n
+
+
+def _link(value: str) -> str:
+    link = (value or "").strip()
+    if not link:
+        return ""
+    if not link.startswith(("https://", "http://")) or len(link) > 200 or " " in link:
+        raise ListError(_("The link should start with https://."))
+    return link
+
+
+def _fields(data: dict) -> dict:
+    """An idea's own fields from what a form or the connector sent."""
+    title = _one_line(data.get("title"), 200)
+    if not title:
+        raise ListError(_("Say what the idea is."))
+    days, days_max = _days(data.get("days")), _days(data.get("days_max"))
+    if days and days_max and days_max < days:
+        days, days_max = days_max, days
+    size = data.get("size") or ""
+    if size not in ("", *SIZES):
+        raise ListError(_("That is neither a micro nor a grand adventure."))
+    return {
+        "title": title,
+        "where": _one_line(data.get("where"), 200),
+        "months": _months(data.get("months")),
+        "days": days,
+        "days_max": days_max if days else None,
+        "size": size,
+        "link": _link(data.get("link")),
+        "note": _one_line(data.get("note"), 300),
+    }
+
+
+def _room(shared_list) -> None:
+    if shared_list.ideas.count() >= MAX_IDEAS:
+        raise ListError(_("A list can have %(max)s ideas at most.") % {"max": MAX_IDEAS})
+
+
+@transaction.atomic
+def add_idea(user, shared_list, data: dict) -> ListIdea:
+    if not is_on(user, shared_list):
+        raise _gone()
+    _room(shared_list)
+    return ListIdea.objects.create(shared_list=shared_list, added_by=user, **_fields(data))
+
+
+@transaction.atomic
+def add_adventure(user, shared_list, adventure, note: str = "") -> ListIdea:
+    """Put one of the user's own adventures on the list: a copy of its title,
+    where, months, length, link and size."""
+    if not is_on(user, shared_list):
+        raise _gone()
+    if adventure.owner_id != user.pk:
+        raise services.NotFound(_("No such adventure."))
+    if shared_list.ideas.filter(adventure=adventure).exists():
+        raise ListError(_("That one is on the list already."))
+    _room(shared_list)
+    return ListIdea.objects.create(
+        shared_list=shared_list,
+        added_by=user,
+        adventure=adventure,
+        title=adventure.title,
+        where=bucket.where(adventure)[:200],
+        months=",".join(str(m) for m in adventure.good_months),
+        days=adventure.days,
+        days_max=adventure.days_max,
+        size=adventure.size,
+        link=adventure.link[:200],
+        note=_one_line(note, 300),
+    )
+
+
+def addable(user, shared_list):
+    """The user's own adventures that aren't on the list yet."""
+    there = shared_list.ideas.filter(added_by=user).values("adventure_id")
+    return (
+        Adventure.objects.filter(owner=user)
+        .exclude(status=Adventure.Status.DONE)
+        .exclude(pk__in=[row["adventure_id"] for row in there if row["adventure_id"]])
+        .order_by("title")
+    )
+
+
+def change_idea(user, idea, data: dict) -> ListIdea:
+    """Only whoever added an idea changes it."""
+    if idea.added_by_id != user.pk:
+        raise ListError(_("Only the person who added an idea can change it."))
+    for key, value in _fields(data).items():
+        setattr(idea, key, value)
+    idea.save()
+    return idea
+
+
+def remove_idea(user, idea) -> None:
+    """Whoever added it, or the list's owner."""
+    if user.pk not in (idea.added_by_id, idea.shared_list.owner_id):
+        raise ListError(_("Only the person who added an idea, or the list's owner, can remove it."))
+    idea.delete()
+
+
+def vote(user, idea, on: bool) -> bool:
+    """One vote a person an idea. Returns whether anything changed."""
+    if on:
+        return ListVote.objects.get_or_create(idea=idea, user=user)[1]
+    return bool(ListVote.objects.filter(idea=idea, user=user).delete()[0])
+
+
+def comment(user, idea, text: str) -> ListComment:
+    text = _one_line(text, 300)
+    if not text:
+        raise ListError(_("Write something first."))
+    if idea.comments.count() >= MAX_COMMENTS:
+        raise ListError(_("That idea has enough comments: start a trip to carry on."))
+    return ListComment.objects.create(idea=idea, user=user, text=text)
+
+
+def remove_comment(user, idea, comment_id: int) -> None:
+    """Whoever wrote it, or the list's owner."""
+    row = idea.comments.filter(pk=comment_id).first()
+    if row is None or user.pk not in (row.user_id, idea.shared_list.owner_id):
+        raise services.NotFound(_("No such comment."))
+    row.delete()
+
+
+# --- Making an idea a group trip -------------------------------------------------
+
+
+def askable(user, idea):
+    """The people on the list whom the user could ask onto a group trip of
+    theirs: those they are connected to, as for any group trip."""
+    ids = (member_ids(idea.shared_list) & group._known(user)) - {user.pk} - bucket.blocked_ids(user)
+    return list(
+        get_user_model().objects.filter(pk__in=ids).select_related("person").order_by("username")
+    )
+
+
+@transaction.atomic
+def plan(user, idea, usernames=()) -> tuple[Trip, list, list[str]]:
+    """Make an idea a group trip that the user organises, and ask the people
+    named onto it. Returns the trip, those asked and those who couldn't be."""
+    if not is_on(user, idea.shared_list):
+        raise _gone()
+    if idea.trip_id:
+        raise ListError(_("This one is a group trip already."))
+    if not billing.has_feature(user, "group_trips"):
+        raise ListError(_("Starting a group trip is part of Plus."))
+    on = member_ids(idea.shared_list)
+    wanted = list(
+        get_user_model()
+        .objects.filter(username__in=list(usernames), pk__in=on)
+        .exclude(pk=user.pk)
+        .select_related("person")
+    )
+    missing = sorted(set(usernames) - {u.username for u in wanted})
+    if missing:
+        raise ListError(_("Not on this list: %(names)s.") % {"names": ", ".join(missing)})
+    notes = "\n\n".join(x for x in (idea.where, idea.note, idea.link) if x)
+    trip = Trip.objects.create(owner=user, title=idea.title, notes=notes)
+    group.start(user, trip)
+    source = idea.adventure if idea.adventure_id and idea.adventure.owner_id == user.pk else None
+    if source is not None:
+        for place in source.places:
+            group.add_stop(user, trip, place)
+    asked, left_out = [], []
+    for target in wanted:
+        try:
+            group.invite_user(user, trip, target)
+        except group.GroupError:
+            left_out.append(target.username)  # not connected to the organiser
+            continue
+        asked.append(target)
+    idea.trip = trip
+    idea.save(update_fields=["trip"])
+    return trip, asked, left_out
+
+
+# --- For the export ------------------------------------------------------------
+
+
+def export_for(user) -> dict:
+    def idea_row(i):
+        return {
+            "list": i.shared_list.name,
+            "title": i.title,
+            "where": i.where,
+            "months": i.month_list,
+            "days": i.days,
+            "days_max": i.days_max,
+            "kind": i.size,
+            "link": i.link,
+            "note": i.note,
+            "added": i.created.isoformat(),
+        }
+
+    return {
+        "lists": [
+            {"name": s.name, "note": s.note, "created": s.created.isoformat()}
+            for s in AdventureList.objects.filter(owner=user)
+        ],
+        "on_lists": [
+            {"name": m.shared_list.name, "status": m.status, "since": m.created.isoformat()}
+            for m in ListMember.objects.filter(user=user).select_related("shared_list")
+        ],
+        "ideas": [
+            idea_row(i)
+            for i in ListIdea.objects.filter(added_by=user).select_related("shared_list")
+        ],
+        "votes": [
+            {"list": v.idea.shared_list.name, "idea": v.idea.title, "at": v.created.isoformat()}
+            for v in ListVote.objects.filter(user=user).select_related("idea__shared_list")
+        ],
+        "comments": [
+            {
+                "list": c.idea.shared_list.name,
+                "idea": c.idea.title,
+                "text": c.text,
+                "at": c.created.isoformat(),
+            }
+            for c in ListComment.objects.filter(user=user).select_related("idea__shared_list")
+        ],
+    }

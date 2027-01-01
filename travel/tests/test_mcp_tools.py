@@ -117,6 +117,8 @@ class ToolTests(TestCase):
                 "list_stay_limits",
                 "who_is_along",
                 "list_bucket_list",
+                "list_adventure_lists",
+                "get_adventure_list",
                 "list_boards",
                 "get_board",
                 "list_open_threads",

@@ -1536,6 +1536,10 @@ from . import mcp_bucket  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_bucket.TOOLS})
 
+from . import mcp_lists  # noqa: E402
+
+TOOLS.update({t.name: t for t in mcp_lists.TOOLS})
+
 from . import mcp_board  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_board.TOOLS})
