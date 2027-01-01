@@ -14,6 +14,8 @@ export const wide = true;
 interface Props {
   mine: Card[]; done: Card[]; friends: Card[]; audience: number;
   filter: Filter;
+  /** A tag is picked: friends' adventures carry none, so they are left out. */
+  picking: boolean;
   urls: { new: string; list: string; map: string; tags: string; timeline: string; ideas: string; people: string };
 }
 
@@ -84,7 +86,7 @@ function Theirs({ card }: { card: Card }) {
   );
 }
 
-export default function BucketList({ mine, done, friends, audience, filter, urls }: Props) {
+export default function BucketList({ mine, done, friends, audience, filter, picking, urls }: Props) {
   const open = mine.filter((c) => c.open).length;
   const [q, setQ] = useState("");
   const found = mine.filter((c) => finds(q, `${c.title} ${c.where} ${c.region} ${c.notes} ${c.places.map((p) => p.name).join(" ")}`));
@@ -113,6 +115,7 @@ export default function BucketList({ mine, done, friends, audience, filter, urls
           {filter.active && <a className="link small" href={urls.map}>{t("See these on the map")}</a>}
           <a className="link small muted" href={urls.tags}>{t("Edit tags")}</a>
         </TagFilter>
+        {picking && <p className="muted small">{t("Only your own adventures carry tags, so friends' are left out while one is picked.")}</p>}
         {mine.length > 6 && (
           <input type="search" className="bl-search" value={q} onChange={(ev) => setQ(ev.target.value)}
             placeholder={t("Search your list…")} aria-label={t("Search your list by title, place or notes")} />
@@ -125,12 +128,12 @@ export default function BucketList({ mine, done, friends, audience, filter, urls
           : <Empty><T text="Nothing here yet. Start with the one you keep talking about: <a>add an adventure</a>." a={<a href={urls.new} />} /></Empty>}
       </section>
 
-      <section>
+      {!picking && <section>
         <PageHead level={2} title={t("From friends")} />
         {friends.length > 0
           ? <ul className="bl-grid">{friends.map((c) => <li key={c.code}><Theirs card={c} /></li>)}</ul>
           : <p className="muted"><T text="When someone you follow opens an adventure to friends, or asks you along on one, it shows up here. Find people on <a>People</a>." a={<a href={urls.people} />} /></p>}
-      </section>
+      </section>}
 
       {done.length > 0 && (
         <section>

@@ -1158,8 +1158,8 @@ msgid "A mattress topper"
 msgstr "Un cubrecolchón acolchado"
 
 #: travel/forms_bucket.py
-msgid "A mountain range, a desert, a coast: somewhere with no single pin. “The Alps”, “Patagonia”."
-msgstr "Una cordillera, un desierto, una costa: un sitio sin un único punto en el mapa. «Los Alpes», «la Patagonia»."
+msgid "A mountain range, a desert, a coast: somewhere with no single pin. “The Alps”, “Patagonia”. A region alone is not on the map: add a country or a place for that."
+msgstr "Una cordillera, un desierto, una costa: un sitio sin un único punto en el mapa. «Los Alpes», «la Patagonia». Una región sola no aparece en el mapa: añade un país o un lugar para eso."
 
 #: travel/forms_group.py
 msgid "A night in the desert, a cooking class…"
