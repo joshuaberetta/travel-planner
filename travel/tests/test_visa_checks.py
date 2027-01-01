@@ -2,13 +2,15 @@
 test clock is 25 Dec 2026. Every name, place, rule and visa here is made up."""
 
 from datetime import timedelta
+from decimal import Decimal
 from unittest import mock
 
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from travel import agent, held_visas, visa, visa_checks, visa_rules
+from travel import agent, agent_rules, held_visas, visa, visa_checks, visa_rules
+from travel.models import Finding
 from travel.models_visas import VisaRules
 
 from . import pages
@@ -329,7 +331,9 @@ class ResearchTests(Base):
             list(rules[0][0]["input_schema"]["properties"]), ["visas", "nothing_found"]
         )
         self.assertIn("name it in nothing_found as destination/passport", rules[0][2])
-        self.assertIn("because the searches ran out goes in neither list", agent.RULES_SYSTEM)
+        self.assertIn("If the searches run out before you have every detail", agent.RULES_SYSTEM)
+        self.assertIn("read no official page at all", agent.RULES_SYSTEM)
+        self.assertIn("If the searches run out after you read an official page", rules[0][2])
         self.assertEqual(asked[-1][0], agent.RECORD_TOOL)
         self.assertNotIn("visas", agent.RECORD_TOOL["input_schema"]["properties"])
 
@@ -412,6 +416,100 @@ class ResearchTests(Base):
         self.assertIsNotNone(VaccineRules.all_rows.get(country="KE").tried_at)
         self.stay("GH", "2027-03-10", "2027-03-20")
         self.assertIn(("GH", "AU"), visa_rules.wanted(self.robin))
+
+    @override_settings(AGENT_ENABLED=True)
+    def test_what_a_look_up_read_before_its_searches_ran_out_is_kept(self):
+        # It read the official portal, and not how long an application takes.
+        self.stay("GH", "2027-03-10", "2027-03-20")
+        portal = [{"title": "Made-up e-visa portal", "url": "https://evisa.example.org/apply"}]
+        partial = {
+            "destination": "GH", "passport": "AU", "kind": "e_visa", "days": 0,
+            "passport_months": 0, "passport_days": 0, "passport_from": "arrival",
+            "processing_days": 0, "earliest_days": 0, "latest_days": 0, "unsure": True,
+            "note": "Apply on the official portal. Processing time and length of stay not found.",
+            "sources": portal,
+        }  # fmt: skip
+        with self.assertLogs("travel.agent", "INFO") as logs:
+            run, _asked = self.research([partial])
+        self.assertIn("visas asked=GH/AU searches=0 kept=GH/AU", "\n".join(logs.output))
+        row = visa_rules.held([("GH", "AU")], self.robin)[("GH", "AU")]
+        self.assertEqual(
+            (row.rule["kind"], row.rule["unsure"], row.sources), ("e_visa", True, portal)
+        )
+        self.assertEqual(visa_rules.failed([("GH", "AU")], self.robin), {})
+        self.assertEqual(run.status, "ok")
+        trip = next(t for t in self.trips() if t.visit.country == "GH")
+        self.assertEqual(trip.status, "needed")
+        self.assertEqual(
+            trip.lines[:2],
+            [
+                "This couldn't be confirmed on a current official page: check before you apply.",
+                "Apply on the official portal. Processing time and length of stay not found.",
+            ],
+        )
+
+    @override_settings(AGENT_ENABLED=True)
+    def test_a_look_up_that_breaks_off_is_tried_once_more_in_the_same_run(self):
+        entry = {"destination": "TH", "passport": "AU", "kind": "free", "days": 30, "sources": WHO}
+        calls = []
+
+        def call(prompt, run, **more):
+            if more.get("tool", agent.RECORD_TOOL)["name"] != "record_rules":
+                return {"findings": [], "briefs": [], "not_reached": []}
+            if "Visa rules to look up" not in prompt:
+                return {"vaccines": [], "nothing_found": ["TH", "FR"]}
+            calls.append(prompt)
+            if "destination TH, passport AU." in prompt and len(calls) == 1:
+                raise agent.AgentError("The answer came back malformed.")
+            return {"visas": [entry], "nothing_found": ["TH/IE", "TH/BR", "SCHENGEN/BR"]}
+
+        with (
+            mock.patch("travel.agent.call", side_effect=call),
+            self.assertLogs("travel.agent", "INFO") as logs,
+        ):
+            agent.research(self.robin)
+        self.assertIn(
+            "visas asked=TH/AU failed: AgentError, trying once more", "\n".join(logs.output)
+        )
+        self.assertEqual(len(calls), 5)  # four pairs, and the first one twice
+        self.assertIn(("TH", "AU"), visa_rules.held(self.PAIRS, self.robin))
+        self.assertEqual(visa_rules.failed(self.PAIRS, self.robin), {})
+        # Twice is the end of it, and with no money left there is no second try.
+        for settings_, tries in (({}, 8), ({"AGENT_RUN_MAX_USD": 0.30}, 1)):
+            calls.clear()
+
+            def broken(prompt, run, **more):
+                if more.get("tool", agent.RECORD_TOOL)["name"] != "record_rules":
+                    return {"findings": [], "briefs": [], "not_reached": []}
+                if "Visa rules to look up" not in prompt:
+                    return {"vaccines": [], "nothing_found": ["TH", "FR"]}
+                calls.append(prompt)
+                run.cost_usd += Decimal("0.10")
+                raise agent.AgentError("The model declined this request.")
+
+            VisaRules.all_rows.all().delete()
+            with (
+                override_settings(**settings_),
+                mock.patch("travel.agent.call", side_effect=broken),
+                self.assertLogs("travel.agent"),
+            ):
+                agent.research(self.robin)
+            self.assertLessEqual(len(calls), tries)
+            self.assertGreaterEqual(len(calls), 1)
+
+    @override_settings(AGENT_ENABLED=True)
+    def test_the_to_do_for_a_rule_nobody_has_is_to_do_soon_and_says_what_happened(self):
+        self.stay("GH", "2027-03-10", "2027-03-20")  # 75 days off
+        agent_rules.sync(self.robin, TODAY)
+        ask = Finding.objects.get(user=self.robin, title__contains="travel permit for Ghana")
+        self.assertEqual(ask.urgency, "soon")
+        self.assertIn("hasn't checked the entry rules", ask.detail)
+        visa_rules.mark_failed([("GH", "AU")])
+        agent_rules.sync(self.robin, TODAY)
+        ask.refresh_from_db()
+        self.assertEqual(ask.urgency, "soon")
+        self.assertIn("The look-up on 25 Dec 2026 didn't finish", ask.detail)
+        self.assertIn("The next research run tries again", ask.detail)
 
     @override_settings(AGENT_ENABLED=True)
     def test_a_rule_whose_source_was_dropped_is_logged(self):

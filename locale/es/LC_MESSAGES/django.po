@@ -9243,6 +9243,11 @@ msgstr "La duración más larga es más corta que la primera."
 msgid "The look-up on %(day)s didn't finish"
 msgstr "La consulta del %(day)s no terminó"
 
+#: travel/visa.py
+#, python-format
+msgid "The look-up on %(day)s didn't finish, so %(site)s can't say what this country asks. The next research run tries again. Until then, look at the government's own site before you book."
+msgstr "La consulta del %(day)s no terminó, así que %(site)s no puede decir qué pide este país. La próxima búsqueda lo intentará de nuevo. Mientras tanto, consulta el sitio del gobierno antes de reservar."
+
 #: travel/seasons_data.py
 msgid "The midnight sun, and puffins on the cliffs."
 msgstr "El sol de medianoche, y frailecillos en los acantilados."

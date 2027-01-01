@@ -9387,6 +9387,11 @@ msgstr "المدة الأطول أقصر من الأولى."
 msgid "The look-up on %(day)s didn't finish"
 msgstr "لم يكتمل البحث في %(day)s"
 
+#: travel/visa.py
+#, python-format
+msgid "The look-up on %(day)s didn't finish, so %(site)s can't say what this country asks. The next research run tries again. Until then, look at the government's own site before you book."
+msgstr "لم تكتمل عملية البحث بتاريخ %(day)s، لذا لا يستطيع %(site)s أن يحدد ما يطلبه هذا البلد. ستحاول عملية البحث التالية مجددًا. حتى ذلك الحين، راجع موقع الحكومة نفسه قبل الحجز."
+
 #: travel/seasons_data.py
 msgid "The midnight sun, and puffins on the cliffs."
 msgstr "شمس منتصف الليل، وطيور البفن على الجروف."
