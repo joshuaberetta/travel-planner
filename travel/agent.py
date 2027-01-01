@@ -69,7 +69,9 @@ USAGE = (
     "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "web_searches",
 )  # fmt: skip
 MAX_TURNS = 4  # resumes after pause_turn
-RULES_AT_ONCE = 2  # visa or vaccination rules looked up in one call
+# Visa or vaccination rules looked up in one call. One: with two, the first
+# used up the call's searches and the second came back as "nothing found".
+RULES_AT_ONCE = 1
 # The languages as the model is told them.
 WRITTEN = {"en": "English", "fr": "French", "es": "Spanish", "ar": "Arabic"}
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -99,7 +101,9 @@ Rules:
 - Use web search and prefer official sources: immigration and \
 foreign-affairs ministries, embassies, official e-visa portals. Every entry, \
 advisory and health finding must cite at least one official source URL you \
-read; leave out anything you can't source.
+read; leave out anything you can't source. A visa agency, travel blog, \
+airline, insurer or booking site is never a source, for passport validity \
+either: cite the official page that says it, or leave the finding out.
 - Write for the traveller: short and specific, what to do, by when and why. \
 Plain text, no markdown. Dates like "12 Mar 2027".
 - urgency: "urgent" if something must happen within about three weeks or the \
@@ -780,7 +784,11 @@ you are asked for, read official sources only, and record what they say by \
 calling record_rules once at the end. Every entry must cite at least one \
 official page that your searches returned, with its address exactly as the \
 search gave it. Never guess: leave out what you could not find, and put 0 for \
-a number the source doesn't give. This is not legal or medical advice.
+a number the source doesn't give. In nothing_found, name each one you were \
+asked for, written as it was asked, that you searched for and found no \
+official source on. One you could not search for, or not enough, because the \
+searches ran out goes in neither list: it is looked up again. This is not \
+legal or medical advice.
 """
 
 
@@ -789,7 +797,12 @@ def _rules_tool(name: str, entry: dict) -> dict:
         "name": "record_rules",
         "description": "Save the rules you found. Call once, after searching.",
         "strict": True,
-        "input_schema": findings.whole_schema({name: {"type": "array", "items": entry}}),
+        "input_schema": findings.whole_schema(
+            {
+                name: {"type": "array", "items": entry},
+                "nothing_found": {"type": "array", "items": {"type": "string"}},
+            }
+        ),
     }
 
 
@@ -819,9 +832,10 @@ class Purse:
 
 
 def _look_up(run, name: str, wanted: list, rules, for_test: bool, purse: Purse) -> list:
-    """Look up visa or vaccination rules in calls of their own, a few at a
-    time, so that the searches of one don't run out on another. Returns those
-    left for the next run, when this one's money for rules is spent. What was
+    """Look up visa or vaccination rules, each in a call of its own, so that
+    the searches of one don't run out on another. Returns those left for the
+    next run: when this one's money for rules is spent, or when a look-up came
+    back without the rule and without saying that it found nothing. What was
     asked, what came back and why something was dropped goes to the log:
     countries and passports only, never a person."""
     of = rules.of if name == "visas" else lambda item: str(item.get("country", "")).strip().upper()
@@ -833,7 +847,7 @@ def _look_up(run, name: str, wanted: list, rules, for_test: bool, purse: Purse) 
             log.warning("research run=%s %s asked=%s left for the next run", run.pk, name, said)
             left += some
             continue
-        before = run.cost_usd
+        before, searched, ended = run.cost_usd, run.web_searches, False
         try:
             result = call(
                 "\n".join(rules.ask(some)),
@@ -848,7 +862,7 @@ def _look_up(run, name: str, wanted: list, rules, for_test: bool, purse: Purse) 
             if isinstance(e, NothingRecorded) and e.searched:
                 # It searched and ended in the ordinary way with nothing to
                 # record: looked, and found nothing.
-                result = {}
+                result, ended = {}, True
             else:
                 # Not marked as tried: nothing was looked at, so it is asked
                 # again, and the page says that it broke off.
@@ -868,14 +882,25 @@ def _look_up(run, name: str, wanted: list, rules, for_test: bool, purse: Purse) 
             if why:
                 notes[of(item)] = why
         missing = [one for one in some if one not in kept]
-        rules.mark_tried(missing, for_test=for_test)
+        # "No official source found" only where it looked and says so, or
+        # where what it brought back didn't stand. The rest wasn't looked at
+        # to the end: nothing is said of it, and the next run asks again.
+        none = {str(x).strip().upper() for x in result.get("nothing_found") or []}
+        found_none = [one for one in missing if ended or one in notes or _say(one).upper() in none]
+        unfinished = [one for one in missing if one not in found_none]
+        rules.mark_tried(found_none, for_test=for_test)
+        rules.mark_failed(unfinished, for_test=for_test)
+        left += unfinished
         log.info(
-            "research run=%s %s asked=%s kept=%s not_returned=%s notes=%s",
+            "research run=%s %s asked=%s searches=%s kept=%s nothing_found=%s not_finished=%s "
+            "notes=%s",
             run.pk,
             name,
             said,
+            run.web_searches - searched,
             ",".join(map(_say, kept)) or "-",
-            ",".join(_say(one) for one in missing if one not in notes) or "-",
+            ",".join(_say(one) for one in found_none if one not in notes) or "-",
+            ",".join(map(_say, unfinished)) or "-",
             ",".join(f"{_say(one)}:{why}" for one, why in notes.items()) or "-",
         )
     return left

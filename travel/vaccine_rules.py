@@ -127,7 +127,7 @@ def ask(wanted: list[str]) -> list[str]:
         "0 for what the source doesn't say.",
         "- An entry with no rules says that you read an official source and it asks for nothing. "
         "Search for each country in turn. If you found no official source for one, leave the "
-        "country out.",
+        "country out of `vaccines` and name it in nothing_found by its code, such as TH.",
     ]
 
 

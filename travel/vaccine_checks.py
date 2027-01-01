@@ -17,6 +17,7 @@ from django.utils.translation import gettext as _
 
 from . import countries, vaccine_rules, vaccines
 from .dates import format_dates, short_date
+from .findings import same_page
 from .models import Finding, Status
 
 TRIP, REMINDER = "vaccines:", "vaccine-due:"  # the keys of the to-dos made here
@@ -263,7 +264,10 @@ def _trip(visit: Visit, rules, today: date, closed=()) -> dict | None:
         urgency = Finding.Urgency.SOON
     if must and (visit.start - today).days <= SHORTLY:
         urgency = Finding.Urgency.URGENT
-    sources = {s["url"]: s for n in every for s in n.rule["sources"]}
+    sources = {}
+    for n in every:
+        for s in n.rule["sources"]:
+            sources.setdefault(same_page(s["url"]), s)  # each page once
     return {
         "key": f"{TRIP}{visit.stays[0].code}",
         "kind": Finding.Kind.HEALTH,

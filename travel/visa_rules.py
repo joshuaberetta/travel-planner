@@ -131,10 +131,14 @@ def ask(wanted) -> list[str]:
         "and should have applied at the latest. 0 for what the source doesn't say: never guess.",
         "- unsure: true when a travel authorisation or another new requirement may apply to this "
         "passport and you could not confirm from an official source whether it is in force yet, "
-        "or when official pages disagree; say which in note. Otherwise false.",
+        "or when official pages disagree; say which in note. Also true when all you read is an "
+        "embassy page or a page with no date, and no newer page of the government confirms how "
+        "to apply, how long one may stay and what the passport needs: say in note that it rests "
+        "on an older page. Otherwise false.",
         "- note: a condition that decides it, such as arriving by air only; or empty. In English, "
         "one or two whole sentences, under 250 characters.",
-        "- Search for each pair in turn. If you found no official source for one, leave it out.",
+        "- Search for each pair in turn. If you found no official source for one, leave it out "
+        "of `visas` and name it in nothing_found as destination/passport, such as TH/AU.",
     ]
 
 

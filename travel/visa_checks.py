@@ -279,6 +279,11 @@ def _more(user, trip: Trip, today: date) -> list[str]:
     if rule:
         if trip.status == CHECK:
             out.append(_("A travel authorisation may apply, and its status wasn't confirmed."))
+        elif rule.get("unsure") and trip.status == NEEDED and not trip.held:
+            # Needed as far as anyone read, on a page that may be out of date.
+            out.append(
+                _("This couldn't be confirmed on a current official page: check before you apply.")
+            )
         if option.kind != visa_rules.FREE and option.enough == NO and not trip.problem:
             out.append(
                 _("It allows %(allowed)s days a visit, and this one is %(days)s.")
