@@ -1981,6 +1981,10 @@ msgstr "الموافقة لا تتيح لك رؤية خطط هذا الشخص؛ 
 msgid "Approximate (± a few days)"
 msgstr "تقريبية (± بضعة أيام)"
 
+#: travel/language.py
+msgid "Are you sure you want to sign out?"
+msgstr "هل تريد حقًا تسجيل الخروج؟"
+
 #: travel/countries.py
 msgid "Argentina"
 msgstr "الأرجنتين"
@@ -11620,6 +11624,10 @@ msgstr "لديك أسئلة كثيرة بانتظار الرد. امنح الآ�
 #: travel/views_social.py travel/views_starred.py
 msgid "You have it already."
 msgstr "لديك هذا المكان بالفعل."
+
+#: travel/language.py
+msgid "You have signed out."
+msgstr "تم تسجيل خروجك."
 
 #: travel/decide_share.py
 msgid "You have suggestions waiting here already."
