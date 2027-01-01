@@ -168,7 +168,7 @@ def navigation(request) -> dict:
     current = match.url_name or "" if match and match.app_name == "travel" else ""
     built = nav.build(current, billing.has_feature(user, "money"), badges, shown(request))
     items = [*built["items"], *plug.menu(user, match.app_name if match else "")]
-    return {"items": items, "tabs": built["tabs"], "page": current}
+    return {"items": items, "tabs": built["tabs"], "views": built["views"], "page": current}
 
 
 def url(name: str, *args) -> str:

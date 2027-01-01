@@ -1676,6 +1676,11 @@ msgstr "Une aventure peut compter %(max)s personnes au maximum."
 
 #: travel/bucket.py
 #, python-format
+msgid "An adventure takes %(n)s starred places at most."
+msgstr "Une aventure accepte %(n)s lieux favoris au maximum."
+
+#: travel/bucket.py
+#, python-format
 msgid "An adventure takes %(n)s tags at most."
 msgstr "Une aventure accepte %(n)s étiquettes au maximum."
 
@@ -4564,6 +4569,10 @@ msgstr "Islande"
 #: travel/models.py
 msgid "Idea"
 msgstr "Idée"
+
+#: travel/nav.py
+msgid "Ideas"
+msgstr "Idées"
 
 #: travel/switches.py
 msgid "Ideas for a gap in your plans, by season."
@@ -8945,6 +8954,10 @@ msgstr "Ce n’est pas une date."
 #: travel/whatson.py
 msgid "That isn't a meetup to join."
 msgstr "Ce n'est pas une rencontre à rejoindre."
+
+#: travel/bucket.py
+msgid "That isn't one of your starred places."
+msgstr "Ce n'est pas l'un de vos lieux favoris."
 
 #: travel/visa.py
 msgid "That isn't you or one of your contacts."

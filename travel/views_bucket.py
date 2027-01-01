@@ -26,9 +26,13 @@ from . import (
     group,
     notify,
     services,
+    starred,
+    switches,
+    tips,
 )
 from .forms_bucket import AdventureForm
 from .models_bucket import Adventure
+from .models_social import Tip
 from .pages import render_page, url
 from .views import confirm_delete
 
@@ -176,6 +180,7 @@ def bucket_list(request):
                 "new": url("adventure_create"),
                 "list": url("bucket"),
                 "map": _address("bucket_map", chosen, size),
+                "starred": url("starred") if switches.on(user, "starred") else "",
                 "tags": url("bucket_tags"),
                 "timeline": url("timeline"),
                 "ideas": url("ideas"),
@@ -520,6 +525,41 @@ def _tag(request, adventure):
     bucket.retag(request.user, adventure, add=request.POST.get("tag", "").split(","))
 
 
+def _star(request, adventure):
+    bucket.link_starred(request.user, adventure, add=request.POST.getlist("place"))
+
+
+def _unstar(request, adventure):
+    bucket.link_starred(request.user, adventure, remove=request.POST.getlist("place"))
+
+
+def _starred(user, adventure) -> dict:
+    """The owner's starred places that go with the adventure, and the rest of
+    theirs to pick from."""
+    linked = bucket.starred_of(user, adventure)
+    there = {t.pk for t in linked}
+
+    def row(tip):
+        where = ", ".join(x for x in (tip.city, countries.name(tip.country)) if x)
+        return {"id": tip.pk, "title": tip.title, "where": where}
+
+    return {
+        "linked": [
+            {**row(t), "kind": str(tips.KINDS[t.kind]), "map_link": starred.map_link(t)}
+            for t in linked
+        ],
+        "choices": [
+            row(t)
+            for t in Tip.objects.filter(author=user).order_by("country", "city", "title")
+            if t.pk not in there
+        ],
+        "most": bucket.MAX_STARRED,
+        # Someone who switched starred places off still sees what they linked.
+        "on": switches.on(user, "starred") or bool(linked),
+        "url": url("starred"),
+    }
+
+
 def _untag(request, adventure):
     bucket.retag(request.user, adventure, remove=[request.POST.get("tag", "")])
 
@@ -531,6 +571,8 @@ def _size(request, adventure):
 OWNER_ACTIONS = {
     "tag": _tag,
     "untag": _untag,
+    "star": _star,
+    "unstar": _unstar,
     "size": _size,
     "link": _link,
     "unlink": _unlink,
@@ -582,6 +624,7 @@ def adventure_detail(request, code):
             "invitable": ([_who(u) for u in bucket.invitable(user, adventure)] if own else []),
             "group_trips": billing.has_feature(user, "group_trips"),
             "my_tags": bucket.tags_of(user) if own else [],
+            "starred": _starred(user, adventure) if own else None,
             "sizes": [{"key": k, "name": str(v)} for k, v in Adventure.Size.choices] if own else [],
             "research": bucket_research.for_page(adventure, user),
             "assistant": bucket_research.state(user) if own else None,

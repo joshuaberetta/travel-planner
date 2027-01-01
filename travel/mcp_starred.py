@@ -32,6 +32,8 @@ def _row(tip: Tip, also=()) -> dict:
         "recommended_by": d["recommended_by"],
         "private_note": d["private_note"],
         "list_ids": d["lists"],
+        # The user's own adventures it is linked to (link_adventure_places).
+        "adventures": [{"id": a["id"], "title": a["title"]} for a in d["adventures"]],
     }
 
 

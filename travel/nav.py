@@ -64,22 +64,17 @@ SECTIONS = [
         "plan",
     ),
     ("whats_on", _l("What's on"), "ticket", "whats_on", [], ("whats_on_",), "find"),
+    # Things to do someday, and places to use once you're somewhere: one
+    # entry, a tab for each. Adventures has views of its own under its tab.
     (
-        "bucket",
-        _l("Adventures"),
+        "ideas",
+        _l("Ideas"),
         "compass",
         "bucket",
-        [
-            (_l("Adventures"), "bucket"),
-            (_l("Map"), "bucket_map"),
-            (_l("Ask for ideas"), "bucket_ask"),
-            (_l("Shared lists"), "adventure_lists"),
-            (_l("Tags"), "bucket_tags"),
-        ],
+        [(_l("Adventures"), "bucket"), (_l("Starred places"), "starred")],
         ("adventure_",),
         "find",
     ),
-    ("starred", _l("Starred places"), "star", "starred", [], (), "find"),
     ("overlaps", _l("Overlaps"), "overlap", "overlaps", [], ("reach_out",), "people"),
     (
         "people",
@@ -120,13 +115,27 @@ SECTIONS = [
 SECTION_SWITCH = {
     "money": "money",
     "whats_on": "whats_on",
-    "bucket": "bucket",
-    "starred": "starred",
     "history": "history",
     "threads": "boards",
     "claims": "claims",
 }
-TAB_SWITCH = {"lines": "lines", "ideas": "where_next", "claims": "claims"}
+TAB_SWITCH = {
+    "lines": "lines",
+    "ideas": "where_next",
+    "claims": "claims",
+    "bucket": "bucket",
+    "starred": "starred",
+}
+# The views under a tab: a second row, shown on that tab's pages.
+VIEWS = {
+    "bucket": [
+        (_l("List"), "bucket"),
+        (_l("Map"), "bucket_map"),
+        (_l("Ask for ideas"), "bucket_ask"),
+        (_l("Shared lists"), "adventure_lists"),
+        (_l("Tags"), "bucket_tags"),
+    ],
+}
 # Claims are a tab of Money, and stand by themselves without it.
 CLAIMS = ("claims", _l("Insurance claims"), "shield", "claims", [], ("claim", "policy"), "drafts")
 MONEY_PAGES = {"money", "bookings", "claims"}
@@ -143,8 +152,14 @@ def build(current: str, has_money: bool, badges: dict, shown: set | None = None)
         return shown is None or switch is None or switch in shown
 
     items, tabs = [], []
+    # A view under a tab counts as that tab.
+    tab = next((top for top, under in VIEWS.items() if current in {v[1] for v in under}), current)
+    views_under = [
+        {"label": text, "url": reverse(f"travel:{name}"), "current": name == current}
+        for text, name in VIEWS.get(tab, [])
+    ]
     # A page named in a section's tabs belongs there, whatever its name starts with.
-    owner = next((s[0] for s in SECTIONS if current == s[3] or current in {v[1] for v in s[4]}), "")
+    owner = next((s[0] for s in SECTIONS if tab == s[3] or tab in {v[1] for v in s[4]}), "")
     sections = SECTIONS
     alone = is_on("claims") and not is_on("money")
     if alone:
@@ -163,9 +178,17 @@ def build(current: str, has_money: bool, badges: dict, shown: set | None = None)
             views = [v for v in views if v[1] != "vaccines"]
         if not held_visas.is_on():
             views = [v for v in views if v[1] != "visas"]
-        views = [v for v in views if is_on(TAB_SWITCH.get(v[1])) or v[1] == current]
+        views = [v for v in views if is_on(TAB_SWITCH.get(v[1])) or v[1] == tab]
+        if key == "ideas":
+            # Whichever of the two is switched on; one alone keeps its own name.
+            on = [v for v in views if is_on(TAB_SWITCH.get(v[1]))]
+            if not on:
+                continue
+            url = on[0][1]
+            if len(on) == 1:
+                label, icon = on[0][0], "star" if url == "starred" else icon
         if (
-            current in {url, *(v[1] for v in views)}
+            tab in {url, *(v[1] for v in views)}
             and len(views) > 1
             and not (alone and current == "claims")
         ):
@@ -173,7 +196,7 @@ def build(current: str, has_money: bool, badges: dict, shown: set | None = None)
                 {
                     "label": text,
                     "url": reverse(f"travel:{name}"),
-                    "current": name == current,
+                    "current": name == tab,
                     # Someone asks what you think: a mark, never a number.
                     "mark": name == "decisions" and bool(badges.get("plans", (0,))[0]),
                 }
@@ -181,7 +204,8 @@ def build(current: str, has_money: bool, badges: dict, shown: set | None = None)
             ]
         if not is_on(SECTION_SWITCH.get(key)):
             continue
-        count, title = badges.get(key, (0, ""))
+        # Someone asked you along on an adventure: counted on the entry it is under.
+        count, title = badges.get("bucket" if key == "ideas" else key, (0, ""))
         if key == "drafts" and not count and current != "drafts":
             continue
         if (
@@ -206,4 +230,9 @@ def build(current: str, has_money: bool, badges: dict, shown: set | None = None)
             }
         )
         last = group
-    return {"items": items, "tabs": tabs, "by_key": {i["key"]: i for i in items}}
+    return {
+        "items": items,
+        "tabs": tabs,
+        "views": views_under if len(views_under) > 1 else [],
+        "by_key": {i["key"]: i for i in items},
+    }

@@ -16,10 +16,12 @@ export interface Place {
   id: number; title: string; city: string; country: string; country_name: string; kind: string; kind_label: string;
   note: string; link: string; bare_link?: boolean; map_link: string; google_place_id?: string; lat: number | null; lng: number | null; been: boolean;
   recommended_by?: string; private_note?: string; lists?: number[]; spot?: string; also?: string[];
+  /** The owner's own adventures this place is linked to. */
+  adventures?: { id: string; title: string; url: string }[];
 }
 interface List { id: number; name: string; intro: string; count: number; shared: boolean; link: string }
 interface Props {
-  places: Place[]; lists: List[]; kinds: [string, string][]; countries: { code: string; name: string }[]; urls: { tips: string };
+  places: Place[]; lists: List[]; kinds: [string, string][]; countries: { code: string; name: string }[]; urls: { tips: string; adventures?: string };
 }
 
 export const where = (p: Place) => [p.city, p.country_name].filter(Boolean).join(", ");
@@ -115,6 +117,7 @@ export default function Starred({ places, lists, kinds, countries, urls }: Props
     <div className="starred been">
       <PageHead title={t("Starred places")} />
       <p className="muted">{t("Places you'd recommend, and places people have told you about. Keep them in lists, see them on the map, and share a list by link when someone asks.")}</p>
+      {urls.adventures && <p className="muted small"><T text="A starred place is a spot to use once you're somewhere. Something you'd make time for, with a length and people who'd join, goes in <a>Adventures</a>; link the spots that go with it from the adventure's page." a={<a href={urls.adventures} />} /></p>}
 
       <div className="st-filters" role="group" aria-label={t("Show")}>
         <label>{t("List")}
@@ -187,6 +190,11 @@ export default function Starred({ places, lists, kinds, countries, urls }: Props
                   <p className="small st-private"><span className="tag">{t("Only you")}</span> {[p.recommended_by && t("Recommended by {name}", { name: p.recommended_by }), p.private_note].filter(Boolean).join(" · ")}</p>
                 )}
                 {(p.also?.length ?? 0) > 0 && <p className="small muted">{t("Also recommended by {names}", { names: joined(p.also!) })}</p>}
+                {(p.adventures?.length ?? 0) > 0 && (
+                  <p className="small st-private"><span className="tag">{t("Only you")}</span> {t("For the adventure:")}{" "}
+                    {p.adventures!.map((a, i) => <span key={a.id}>{i > 0 && ", "}<a href={a.url}>{a.title}</a></span>)}
+                  </p>
+                )}
                 {(p.lists?.length ?? 0) > 0 && <p className="small muted">{t("On: {lists}", { lists: lists.filter((l) => p.lists!.includes(l.id)).map((l) => l.name).join(", ") })}</p>}
                 <p className="form-actions">
                   <button type="button" className="link" aria-expanded={editing === p.id} onClick={() => setEditing(editing === p.id ? null : p.id)}>{t("Edit")}</button>

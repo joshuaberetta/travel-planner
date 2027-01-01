@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from . import countries, starred, tips
+from . import countries, starred, switches, tips
 from .models_social import Spot
 from .pages import render_page, url
 
@@ -105,7 +105,10 @@ def starred_view(request):
                 for c in sorted(countries.ALL.values(), key=lambda c: countries.sort_key(c.code))
                 if countries.listed(c.code)
             ],
-            "urls": {"tips": url("history_friends")},
+            "urls": {
+                "tips": url("history_friends"),
+                "adventures": url("bucket") if switches.on(user, "bucket") else "",
+            },
         },
         title=_("Starred places"),
     )

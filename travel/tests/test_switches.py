@@ -163,8 +163,8 @@ class MigrationTests(Base):
         self.assertEqual(
             self.keys(),
             [
-                *("dashboard", "plans", "trips", "bookings", "todo", "money", "whats_on", "bucket"),
-                *("starred", "overlaps", "people", "history"),
+                *("dashboard", "plans", "trips", "bookings", "todo", "money", "whats_on", "ideas"),
+                *("overlaps", "people", "history"),
             ],
         )
         self.assertEqual(self.tabs("money"), ["Spending", "Insurance claims"])

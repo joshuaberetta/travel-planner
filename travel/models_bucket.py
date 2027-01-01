@@ -60,6 +60,10 @@ class Adventure(CodeMixin, models.Model):
     more_places = models.ManyToManyField(
         "travel.Place", through="AdventurePlace", related_name="+", blank=True
     )
+    # The owner's own starred places that go with it: a link and no more.
+    # Nothing is copied, deleting either side only takes the link away, and
+    # nobody else is shown it, whoever may see the adventure or the place.
+    starred_places = models.ManyToManyField("travel.Tip", related_name="adventures", blank=True)
     # A mountain range, a desert, a coast: somewhere with no single pin.
     region = models.CharField(_l("Region"), max_length=120, blank=True)
     # Months of the year it suits, as numbers: "10,11,12,1".

@@ -29,6 +29,11 @@ export function Layout({ children, wide }: { children: ReactNode; wide?: boolean
       {shared.user ? <Menu /> : <TopBar />}
       <div className="page" id="main" tabIndex={-1}>
         {shared.nav && shared.nav.tabs.length > 0 && <Tabs tabs={shared.nav.tabs} />}
+        {shared.nav?.views && shared.nav.views.length > 0 && (
+          <nav className="subtabs" aria-label={t("Views of this tab")}>
+            {shared.nav.views.map((v) => <a key={v.url} href={v.url} aria-current={v.current ? "page" : undefined}>{v.label}</a>)}
+          </nav>
+        )}
         <Messages />
         <main className={wide ? "container wide" : "container"}>
           {/* On the page the Home Screen app opens on. */}

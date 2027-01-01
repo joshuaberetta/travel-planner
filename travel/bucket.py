@@ -28,6 +28,7 @@ from . import billing, countries, group, services, wall
 from .models import Follow, FollowLevel, Status, Stay, Trip
 from .models_bucket import Adventure, AdventureInterest, AdventurePlace
 from .models_group import new_token
+from .models_social import Tip
 
 log = logging.getLogger(__name__)
 
@@ -55,7 +56,7 @@ def mine(user):
     return (
         Adventure.objects.filter(owner=user)
         .select_related("place", "trip")
-        .prefetch_related("interests__user__person", "adventure_places__place")
+        .prefetch_related("interests__user__person", "adventure_places__place", "starred_places")
     )
 
 
@@ -313,6 +314,51 @@ def rename_tag(user, old: str, new: str) -> int:
         a.save(update_fields=["tags", "updated"])
         changed += 1
     return changed
+
+
+MAX_STARRED = 40
+
+
+def starred_of(user, adventure) -> list:
+    """The starred places the owner linked to it, for the owner alone: anyone
+    else who may see the adventure gets none."""
+    if adventure.owner_id != user.pk:
+        return []
+    return [t for t in adventure.starred_places.all() if t.author_id == user.pk]
+
+
+def link_starred(user, adventure, add=(), remove=()) -> tuple[list, list]:
+    """Link the user's own starred places to their own adventure, and unlink
+    others. Nothing moves or is copied. Says which were added and which taken
+    off; an id that isn't one of the user's places is refused."""
+    if adventure.owner_id != user.pk:
+        raise services.NotFound(_("No such adventure."))
+    add, remove = _ids(add), _ids(remove)
+    own = {t.pk: t for t in Tip.objects.filter(author=user, pk__in={*add, *remove})}
+    if any(pk not in own for pk in add):
+        raise BucketError(_("That isn't one of your starred places."))
+    there = set(adventure.starred_places.values_list("pk", flat=True))
+    new = [own[pk] for pk in add if pk not in there]
+    gone = [own[pk] for pk in remove if pk in there and pk in own]
+    if len(there) + len(new) - len(gone) > MAX_STARRED:
+        raise BucketError(
+            _("An adventure takes %(n)s starred places at most.") % {"n": MAX_STARRED}
+        )
+    adventure.starred_places.add(*new)
+    adventure.starred_places.remove(*gone)
+    return new, gone
+
+
+def _ids(values) -> list[int]:
+    out = []
+    for value in values or ():
+        try:
+            pk = int(value)
+        except (TypeError, ValueError) as exc:
+            raise BucketError(_("That isn't one of your starred places.")) from exc
+        if pk not in out:
+            out.append(pk)
+    return out
 
 
 def set_done(user, adventure, done: bool) -> Adventure:
@@ -664,6 +710,7 @@ def export_for(user) -> dict:
                 "days_max": a.days_max,
                 "tags": a.tag_list,
                 "size": a.size,
+                "starred_places": [t.title for t in starred_of(user, a)],
                 "year": a.year,
                 "openness": a.openness,
                 "status": a.status,
