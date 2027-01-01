@@ -76,7 +76,8 @@ class AdventureForm(PlacePickerMixin, forms.ModelForm):
             "days_max": _l("For a range, such as 14 to 21 days."),
             "region": _l(
                 "A mountain range, a desert, a coast: somewhere with no single pin. "
-                "“The Alps”, “Patagonia”."
+                "“The Alps”, “Patagonia”. A region alone is not on the map: add a "
+                "country or a place for that."
             ),
             "season": _l("If you know the season but not the months."),
             "tags": _l(

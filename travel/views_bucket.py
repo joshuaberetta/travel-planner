@@ -80,7 +80,7 @@ def card(a: Adventure, viewer, with_fits: bool = True) -> dict:
         "season": a.get_season_display() if a.season and not a.month_list else "",
         "days": a.days,
         "days_max": a.days_max,
-        "tags": a.tag_list if own else [],
+        "tags": bucket.shown_tags(viewer, a) if own else [],
         "size": a.size if own else "",
         "needs_length": bucket.needs_length(a) if with_fits and own else "",
         "year": a.year,
@@ -155,7 +155,12 @@ def bucket_list(request):
         return redirect("travel:bucket")
     chosen, size = _chosen(request)
     own = [card(a, user) for a in bucket.mine(user) if bucket.has_tags(a, chosen, size)]
-    theirs = [card(a, user, with_fits=False) for a in bucket.from_friends(user)]
+    # Tags are the user's own: friends' adventures carry none, so they are
+    # left out while any is picked, here as on the map.
+    picking = bool(chosen or size)
+    theirs = [
+        card(a, user, with_fits=False) for a in ([] if picking else bucket.from_friends(user))
+    ]
     theirs.sort(key=lambda c: (c["answer"] != "invited", c["owner"]["name"].lower()))
     return render_page(
         request,
@@ -164,6 +169,7 @@ def bucket_list(request):
             "mine": [c for c in own if c["status"] != "done"],
             "done": [c for c in own if c["status"] == "done"],
             "friends": [c for c in theirs if c["answer"] != "declined"],
+            "picking": picking,
             "audience": bucket.audience(user),
             "filter": _filter(user, "bucket", chosen, size),
             "urls": {
@@ -194,18 +200,25 @@ def _address(name: str, tags: list[str], size: str) -> str:
     return url(name) + (f"?{urlencode(query)}" if query else "")
 
 
-def _filter(user, name: str, chosen: list[str], size: str) -> dict:
-    """The tags to pick from, each with how many adventures carry it and the
-    address that picks it or lets it go: the two ready-made ones first, then
-    the user's own that are in use."""
+def _filter(user, name: str, chosen: list[str], size: str, still_to_do=False) -> dict:
+    """The tags to pick from, each with the address that picks it or lets it
+    go, and how many adventures would be left with it picked as well as the
+    ones picked already: the two ready-made ones first, then the user's own
+    that are in use. One that would leave nothing is marked empty."""
     picked = {t.casefold() for t in chosen}
     sizes = bucket.size_counts(user)
+    own = [a for a in bucket.mine(user) if not (still_to_do and a.status == "done")]
+
+    def left(tags, kind) -> int:
+        return sum(1 for a in own if bucket.has_tags(a, tags, kind))
+
     chips = [
         {
             "name": str(label),
-            "count": sizes[key],
+            "count": left(chosen, key),
             "on": size == key,
             "ready": True,
+            "empty": size != key and not left(chosen, key),
             "url": _address(name, chosen, "" if size == key else key),
         }
         for key, label in Adventure.Size.choices
@@ -218,9 +231,12 @@ def _filter(user, name: str, chosen: list[str], size: str) -> dict:
     for tag in counts:
         on = tag["name"].casefold() in picked
         rest = [t for t in chosen if t.casefold() != tag["name"].casefold()]
+        count = left(chosen if on else [*chosen, tag["name"]], size)
         chips.append(
             {
-                **tag,
+                "name": tag["name"],
+                "count": count,
+                "empty": not on and not count,
                 "on": on,
                 "ready": False,
                 "url": _address(name, rest if on else [*chosen, tag["name"]], size),
@@ -253,7 +269,7 @@ def bucket_map(request):
         {
             "placed": [c for c in cards if c["place"]],
             "unplaced": [c for c in cards if not c["place"]],
-            "filter": _filter(user, "bucket_map", chosen, size),
+            "filter": _filter(user, "bucket_map", chosen, size, still_to_do=True),
             "urls": {"new": url("adventure_create"), "list": _address("bucket", chosen, size)},
         },
         title=_("Adventures map"),

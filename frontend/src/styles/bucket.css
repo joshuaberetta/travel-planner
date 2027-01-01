@@ -148,3 +148,4 @@ button.bl-tag:hover { border-color: var(--ink); }
 .sl-people { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
 .sl-people li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .sl-new > .link { justify-self: start; }
+.bl-group.empty { opacity: 0.5; border-style: dashed; }

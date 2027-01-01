@@ -96,8 +96,20 @@ class FilterTests(Base):
             [
                 ("Micro-adventure", 1, False),
                 ("Grand adventure", 1, False),
-                ("Europe", 3, False),
+                # What picking it as well would leave, not all that carry it.
+                ("Europe", 2, False),
                 ("Hikes", 3, True),
+                ("Close to home", 1, False),
+            ],
+        )
+        narrowed = self.page(tag="Close to home")["filter"]["chips"]
+        self.assertEqual(
+            [(c["name"], c["count"], c["empty"]) for c in narrowed],
+            [
+                ("Micro-adventure", 1, False),
+                ("Grand adventure", 0, True),
+                ("Europe", 0, True),
+                ("Hikes", 1, False),
                 ("Close to home", 1, False),
             ],
         )
@@ -137,6 +149,14 @@ class FilterTests(Base):
         self.assertEqual([c["title"] for c in picked["unplaced"]], ["Night on the hill"])
         self.assertIn("tag=Hikes", picked["urls"]["list"])
         self.assertIn("tag=Hikes", self.page(tag="Hikes")["urls"]["map"])
+        # The list does the same, and says so.
+        self.assertEqual([c["title"] for c in self.page()["friends"]], ["Theirs"])
+        listed = self.page(tag="Hikes")
+        self.assertEqual((listed["friends"], listed["picking"]), ([], True))
+        self.assertEqual(self.page(size="micro")["friends"], [])
+        # The map's chips count what is still to do, as the map shows.
+        by = {c["name"]: c["count"] for c in picked["filter"]["chips"]}
+        self.assertEqual(by["Hikes"], 2)
 
     def test_a_long_list_with_many_tags_still_opens(self):
         for n in range(100):
@@ -156,10 +176,34 @@ class EditingTests(Base):
         self.post("adventure_detail", {"do": "tag", "tag": "  close TO home "}, a.code)
         self.post("adventure_detail", {"do": "tag", "tag": "hikes"}, a.code)  # there already
         a.refresh_from_db()
-        self.assertEqual(a.tag_list, ["Hikes", "close TO home"])
+        # A tag the owner has already is written the way they have it.
+        self.assertEqual(a.tag_list, ["Hikes", "Close to home"])
         self.post("adventure_detail", {"do": "untag", "tag": "HIKES"}, a.code)
         a.refresh_from_db()
-        self.assertEqual(a.tag_list, ["close TO home"])
+        self.assertEqual(a.tag_list, ["Close to home"])
+
+    def test_one_tag_is_written_one_way_everywhere(self):
+        # Older adventures may carry one tag in two spellings: nothing stored
+        # is changed, and it reads the same on the filter and on every card.
+        self.add("One", "Hiking")
+        self.add("Two", "hiking, Coast")
+        self.add("Three", "Hiking")
+        page = self.page()
+        self.assertEqual({t for c in page["mine"] for t in c["tags"]}, {"Hiking", "Coast"})
+        self.assertEqual([c["name"] for c in page["filter"]["chips"]], ["Hiking", "Coast"])
+        listed = self.call("list_bucket_list")
+        self.assertEqual({t for row in listed["yours"] for t in row["tags"]}, {"Hiking", "Coast"})
+        self.assertEqual(Adventure.objects.get(title="Two").tags, "hiking, Coast")
+        # A new one typed another way takes the spelling there is, by form,
+        # by button and by connector.
+        made = self.call("save_adventure", title="Four", tags=["HIKING", "coast"])
+        self.assertEqual(Adventure.objects.get(title="Four").tag_list, ["Hiking", "Coast"], made)
+        # A rename that joins another tag keeps that tag's spelling.
+        bucket.rename_tag(self.ana, "coast", "hiking")
+        self.assertEqual(Adventure.objects.get(title="Four").tag_list, ["Hiking"])
+        # Renaming a tag to another spelling of itself is still a rename.
+        bucket.rename_tag(self.ana, "hiking", "Hikes")
+        self.assertEqual({a.tags for a in Adventure.objects.all()}, {"Hikes"})
 
     def test_picking_one_of_the_two_takes_the_other_off(self):
         a = self.add("Night on the hill")

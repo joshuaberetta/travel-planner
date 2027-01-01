@@ -55,9 +55,9 @@ def _row(a: Adventure, user) -> dict:
         "season": a.season,
         "days": a.days,
         "days_max": a.days_max,
-        "tags": a.tag_list if own else [],
+        "tags": bucket.shown_tags(user, a) if own else [],
         "kind": a.size if own else "",
-        "groups": a.tag_list if own else [],  # what tags were called: the same list
+        "groups": bucket.shown_tags(user, a) if own else [],  # what tags were called: the same list
         "year": a.year,
         "status": a.status,
         "open_to_friends": a.openness == Adventure.Openness.FRIENDS,

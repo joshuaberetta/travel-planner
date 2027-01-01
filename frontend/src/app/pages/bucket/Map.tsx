@@ -72,14 +72,14 @@ export default function BucketMap({ placed, unplaced, filter, urls }: Props) {
             )}
           </div>
         </div>
-      ) : <Empty><T text="No adventure has a place yet. Give one a country, a region or a city and it shows up here; the ones without stay on <a>the list</a>." a={<a href={urls.list} />} /></Empty>}
+      ) : <Empty><T text="No adventure has a place yet. Give one a country or a city and it shows up here; the ones without stay on <a>the list</a>." a={<a href={urls.list} />} /></Empty>}
 
       {unplaced.length > 0 && (
         <section>
-          <h2>{t("Not tied to a place")}</h2>
-          <p className="muted small">{t("Ideas that could happen anywhere. Add a country or a place to one and it goes on the map.")}</p>
+          <h2>{t("Not on the map")}</h2>
+          <p className="muted small">{t("Ideas with a region alone, or that could happen anywhere. Add a country or a place to one and it goes on the map.")}</p>
           <ul className="bl-done">
-            {unplaced.map((c) => <li key={c.code}><Icon name="compass" /><a href={c.url}>{c.title}</a>{!c.own && <span className="muted small"> · {c.owner.name}</span>}</li>)}
+            {unplaced.map((c) => <li key={c.code}><Icon name="compass" /><a href={c.url}>{c.title}</a>{c.region && <span className="muted small"> · {c.region}</span>}{!c.own && <span className="muted small"> · {c.owner.name}</span>}</li>)}
           </ul>
         </section>
       )}

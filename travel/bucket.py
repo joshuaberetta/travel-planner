@@ -152,6 +152,7 @@ def save(user, form) -> Adventure:
         adventure.owner = user
     elif adventure.owner_id != user.pk:
         raise services.NotFound(_("No such adventure."))
+    adventure.tags = ", ".join(as_spelled(user, adventure.tag_list, but=adventure))
     adventure.save()
     places = getattr(form, "extra_places", None)
     if places is not None:
@@ -204,14 +205,44 @@ def tidy_tags(names) -> list[str]:
     return out
 
 
+def spellings(user, but=None) -> dict[str, str]:
+    """How each of the user's tags is written, by its name without capitals.
+    One tag written two ways on older adventures is shown the way most of
+    them have it (the oldest, when it is a tie). `but` leaves one adventure
+    out: the one being saved."""
+    seen: dict[str, dict[str, int]] = {}
+    rows = Adventure.objects.filter(owner=user).exclude(tags="").only("tags").order_by("pk")
+    for a in rows:
+        if but is not None and a.pk == but.pk:
+            continue
+        for tag in a.tag_list:
+            ways = seen.setdefault(tag.casefold(), {})
+            ways[tag] = ways.get(tag, 0) + 1
+    return {key: max(ways, key=ways.get) for key, ways in seen.items()}
+
+
+def as_spelled(user, names, but=None) -> list[str]:
+    """These tags, each written as the user already has it."""
+    known = spellings(user, but=but)
+    return [known.get(name.casefold(), name) for name in names]
+
+
+def shown_tags(user, adventure) -> list[str]:
+    """An adventure's tags as its owner sees them everywhere: one spelling
+    for each, on the cards as on the filter."""
+    known = user.__dict__.get("_tag_spellings")
+    if known is None:
+        known = user.__dict__["_tag_spellings"] = spellings(user)
+    return [known.get(t.casefold(), t) for t in adventure.tag_list]
+
+
 def tag_counts(user) -> list[dict]:
     """Every tag on the user's own adventures with how many carry it, most used first."""
     count: dict[str, int] = {}
-    shown: dict[str, str] = {}
+    shown = spellings(user)
     for a in Adventure.objects.filter(owner=user).exclude(tags="").only("tags"):
         for tag in a.tag_list:
             count[tag.casefold()] = count.get(tag.casefold(), 0) + 1
-            shown.setdefault(tag.casefold(), tag)
     return [
         {"name": shown[k], "count": count[k]} for k in sorted(count, key=lambda k: (-count[k], k))
     ]
@@ -246,7 +277,7 @@ def retag(user, adventure, add=(), remove=(), size=None) -> bool:
         raise BucketError(_("That is not one of the two."))
     gone = {t.casefold() for t in tidy_tags_loose(remove)}
     kept = [t for t in adventure.tag_list if t.casefold() not in gone]
-    tags = ", ".join(tidy_tags([*kept, *tidy_tags_loose(add)]))
+    tags = ", ".join(tidy_tags([*kept, *as_spelled(user, tidy_tags_loose(add))]))
     new_size = adventure.size if size is None else size
     if tags == adventure.tags and new_size == adventure.size:
         return False
@@ -269,6 +300,9 @@ def rename_tag(user, old: str, new: str) -> int:
     the new one keeps it once. No adventure is deleted. Says how many changed."""
     old = " ".join(old.split()).casefold()
     (new,) = tidy_tags([new]) or [""]
+    if new and new.casefold() != old:
+        # Joining another tag: that one's spelling stays.
+        (new,) = as_spelled(user, [new])
     changed = 0
     for a in Adventure.objects.filter(owner=user).exclude(tags=""):
         tags = a.tag_list

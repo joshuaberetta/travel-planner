@@ -100,7 +100,7 @@ export function Usage({ assistant, pricing }: { assistant: Assistant; pricing: s
 }
 
 /** One tag to pick from: how many adventures carry it, and the address that picks it or lets it go. */
-export interface Chip { name: string; count: number; on: boolean; ready: boolean; url: string }
+export interface Chip { name: string; count: number; on: boolean; ready: boolean; url: string; /** Picking it too would leave nothing. */ empty?: boolean }
 export interface Filter { chips: Chip[]; active: boolean; clear: string }
 
 export const sizeName = (size: string) => (size === "micro" ? t("Micro-adventure") : size === "grand" ? t("Grand adventure") : "");
@@ -117,7 +117,7 @@ export function TagFilter({ filter, children }: { filter: Filter; children?: Rea
   return (
     <nav className="bl-groups" aria-label={t("Tags")}>
       {shown.map((c) => (
-        <a key={`${c.ready ? "r" : "t"}:${c.name}`} className={c.on ? "bl-group on" : "bl-group"} aria-current={c.on ? "true" : undefined} href={c.url}
+        <a key={`${c.ready ? "r" : "t"}:${c.name}`} className={c.on ? "bl-group on" : c.empty ? "bl-group empty" : "bl-group"} aria-current={c.on ? "true" : undefined} href={c.url}
           title={c.on ? t("Picked. Tap to let it go.") : undefined}>
           {c.name}<span className="bl-count">{c.count}</span>
         </a>
