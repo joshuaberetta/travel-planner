@@ -293,14 +293,14 @@ class ResearchTests(Base):
         with override_settings(VISAS_ENABLED=False):
             self.assertIsNone(visa_rules.wanted(self.robin))
 
-    def research(self, visas):
+    def research(self, visas, nothing_found=()):
         """A run in which the model gives these for every visa it is asked."""
         asked = []
 
         def call(prompt, run, **more):
             asked.append((more.get("tool", agent.RECORD_TOOL), more.get("searches"), prompt))
             if more.get("tool", agent.RECORD_TOOL)["name"] == "record_rules":
-                return {"visas": visas}
+                return {"visas": visas, "nothing_found": list(nothing_found)}
             return {"findings": [], "briefs": []}
 
         with mock.patch("travel.agent.call", side_effect=call):
@@ -320,22 +320,33 @@ class ResearchTests(Base):
         self.assertEqual(
             list(visa_rules.held([("TH", "AU"), ("JP", "AU")], self.robin)), [("TH", "AU")]
         )
-        # Four pairs, two at a time, each call with searches of its own; then the rest.
+        # Four pairs, each in a call with searches of its own; then the rest.
         rules = [a for a in asked if "visas" in a[0]["input_schema"]["properties"]]
-        self.assertEqual([searches for _tool, searches, _prompt in rules], [6, 6])
-        self.assertIn("destination TH, passport AU; destination TH, passport IE.", rules[0][2])
-        self.assertEqual(list(rules[0][0]["input_schema"]["properties"]), ["visas"])
+        self.assertEqual([searches for _tool, searches, _prompt in rules], [6, 6, 6, 6])
+        self.assertIn("each: destination TH, passport AU.", rules[0][2])
+        self.assertIn("each: destination TH, passport IE.", rules[1][2])
+        self.assertEqual(
+            list(rules[0][0]["input_schema"]["properties"]), ["visas", "nothing_found"]
+        )
+        self.assertIn("name it in nothing_found as destination/passport", rules[0][2])
+        self.assertIn("because the searches ran out goes in neither list", agent.RULES_SYSTEM)
         self.assertEqual(asked[-1][0], agent.RECORD_TOOL)
         self.assertNotIn("visas", agent.RECORD_TOOL["input_schema"]["properties"])
 
     @override_settings(AGENT_ENABLED=True)
-    def test_what_was_asked_and_not_returned_is_logged_and_marked_as_tried(self):
+    def test_what_was_looked_for_and_not_found_is_logged_and_marked_as_tried(self):
         entry = {"kind": "free", "days": 30, "sources": WHO}
+        none = ["th/ie", "TH/BR", "Schengen/BR", "JP/AU"]  # as the model may write them
         with self.assertLogs("travel.agent", "INFO") as logs:
-            self.research([{"destination": "TH", "passport": "AU", **entry}])
+            self.research([{"destination": "TH", "passport": "AU", **entry}], none)
         said = "\n".join(logs.output)
-        self.assertIn("visas asked=TH/AU,TH/IE kept=TH/AU not_returned=TH/IE notes=-", said)
-        self.assertIn("visas asked=TH/BR,schengen/BR kept=- not_returned=TH/BR,schengen/BR", said)
+        self.assertIn(
+            "visas asked=TH/AU searches=0 kept=TH/AU nothing_found=- not_finished=-", said
+        )
+        self.assertIn(
+            "visas asked=TH/IE searches=0 kept=- nothing_found=TH/IE not_finished=-", said
+        )
+        self.assertIn("asked=schengen/BR searches=0 kept=- nothing_found=schengen/BR", said)
         self.assertNotIn("Ana", said)
         self.assertNotIn("robin", said)
         pairs = [("TH", "AU"), ("TH", "IE"), ("TH", "BR"), ("schengen", "BR")]
@@ -354,6 +365,55 @@ class ResearchTests(Base):
         self.assertEqual(len(visa_rules.wanted(self.robin)), 3)
 
     @override_settings(AGENT_ENABLED=True)
+    def test_a_rule_that_came_back_as_neither_found_nor_missing_is_asked_again(self):
+        # The searches ran out before it got to the rule: it names it nowhere.
+        # That is no "no official source found", and the next run asks again.
+        self.stay("GH", "2027-03-10", "2027-03-20")
+        entry = {"kind": "free", "days": 30, "sources": WHO}
+        with self.assertLogs("travel.agent", "INFO") as logs:
+            run, _asked = self.research([{"destination": "TH", "passport": "AU", **entry}])
+        self.assertIn("visas asked=GH/AU searches=0 kept=- nothing_found=- not_finished=GH/AU",
+                      "\n".join(logs.output))  # fmt: skip
+        pair = [("GH", "AU")]
+        self.assertEqual(visa_rules.tried(pair, self.robin), {})
+        self.assertEqual(visa_rules.failed(pair, self.robin), {("GH", "AU"): TODAY})
+        self.assertIn(("GH", "AU"), visa_rules.wanted(self.robin))
+        self.assertIn("GH", run.not_reached)
+        self.assertEqual(agent.no_notes(self.robin), [])
+        mine = next(t for t in self.trips() if t.visit.country == "GH")
+        self.assertEqual((mine.status, mine.reason), ("not_checked", "failed"))
+        self.assertNotIn("no official source", str(mine.says))
+
+    def test_the_marks_of_nothing_found_are_taken_back_and_no_rule_with_them(self):
+        from importlib import import_module
+
+        from django.apps import apps
+
+        from travel import vaccine_rules
+        from travel.models_vaccines import VaccineRules
+
+        kept = self.rule("TH", "AU", "free", days=30)
+        visa_rules.mark_tried([("GH", "AU")])
+        visa_rules.mark_tried([("GH", "IE")], for_test=True)
+        visa_rules.mark_tried([("TH", "AU")])  # a rule that was found, looked for again
+        vaccine_rules.mark_tried(["GH"], for_test=True)
+        vaccine_rules.save({"country": "KE", "rules": [], "sources": WHO})
+        before = (VisaRules.all_rows.count(), VaccineRules.all_rows.count())
+        import_module("travel.migrations.0130_clear_nothing_found_marks").clear(apps, None)
+        self.assertEqual((VisaRules.all_rows.count(), VaccineRules.all_rows.count()), before)
+        self.assertEqual(visa_rules.tried([("GH", "AU")], self.robin), {})
+        empty = VisaRules.all_rows.filter(rule={})
+        self.assertEqual(
+            sorted(empty.values_list("passport", "tried_at")), [("AU", None), ("IE", None)]
+        )
+        self.assertIsNone(VaccineRules.all_rows.get(country="GH").tried_at)
+        kept.refresh_from_db()
+        self.assertTrue(kept.rule and kept.tried_at)
+        self.assertIsNotNone(VaccineRules.all_rows.get(country="KE").tried_at)
+        self.stay("GH", "2027-03-10", "2027-03-20")
+        self.assertIn(("GH", "AU"), visa_rules.wanted(self.robin))
+
+    @override_settings(AGENT_ENABLED=True)
     def test_a_rule_whose_source_was_dropped_is_logged(self):
         # As agent.call leaves an entry whose pages no search returned.
         gone = {"kind": "free", "days": 30, "sources": [], "sources_not_found": 2}
@@ -366,8 +426,8 @@ class ResearchTests(Base):
                 ]
             )
         said = "\n".join(logs.output)
-        self.assertIn("notes=TH/AU:source_not_in_search,TH/IE:no_source", said)
-        self.assertIn("visas asked=TH/AU,TH/IE kept=- not_returned=-", said)
+        self.assertIn("nothing_found=- not_finished=- notes=TH/AU:source_not_in_search", said)
+        self.assertIn("notes=TH/IE:no_source", said)
         self.assertEqual(visa_rules.held([("TH", "AU")], self.robin), {})
 
     def run_where_rules(self, answer):
@@ -394,7 +454,7 @@ class ResearchTests(Base):
     def test_an_ordinary_end_after_a_search_with_nothing_recorded_is_a_try(self):
         run, said = self.run_where_rules(agent.NothingRecorded("No findings", searched=True))
         self.assertEqual(run.status, "ok")
-        self.assertIn("visas asked=TH/AU,TH/IE kept=- not_returned=TH/AU,TH/IE", said)
+        self.assertIn("visas asked=TH/AU searches=0 kept=- nothing_found=TH/AU", said)
         self.assertEqual(set(visa_rules.tried(self.PAIRS, self.robin)), set(self.PAIRS))
         self.assertEqual(visa_rules.failed(self.PAIRS, self.robin), {})
         mine = next(t for t in self.trips() if t.visit.person == self.robin.person)
@@ -410,7 +470,7 @@ class ResearchTests(Base):
         ):
             with self.subTest(error=str(error)):
                 _run, said = self.run_where_rules(error)
-                self.assertIn("visas asked=TH/AU,TH/IE failed:", said)
+                self.assertIn("visas asked=TH/AU failed:", said)
                 self.assertEqual(visa_rules.tried(self.PAIRS, self.robin), {})
                 self.assertEqual(set(visa_rules.failed(self.PAIRS, self.robin)), set(self.PAIRS))
                 self.assertEqual(len(visa_rules.wanted(self.robin)), 4)
@@ -419,7 +479,8 @@ class ResearchTests(Base):
         self.assertEqual(str(mine.says), "The look-up on 25 Dec 2026 didn't finish")
         self.assertIn("tries again", visa_checks.next_step(mine))
         # A later run that looks and finds nothing says that instead.
-        self.run_where_rules({"visas": []})
+        none = [f"{to}/{passport}" for to, passport in self.PAIRS]
+        self.run_where_rules({"visas": [], "nothing_found": none})
         self.assertEqual(visa_rules.failed(self.PAIRS, self.robin), {})
         self.assertEqual(set(visa_rules.tried(self.PAIRS, self.robin)), set(self.PAIRS))
 

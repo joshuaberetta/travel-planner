@@ -268,7 +268,8 @@ class ResearchTests(Base):
             asked.append("rules" if rules else "rest")
             run.cost_usd += Decimal(str(cost_of_a_rule_call if rules else 0.2))
             if rules:
-                return {"vaccines": []}
+                # Looked, and says so: no official source on any of them.
+                return {"vaccines": [], "nothing_found": ["GE", "KE", "IN", "TH"]}
             return {
                 "findings": [item(key="later", country="KE", sources=[])],
                 "briefs": [],
@@ -288,31 +289,30 @@ class ResearchTests(Base):
                 return agent.research(self.jody), asked
 
     def test_part_of_a_runs_money_is_kept_for_the_to_do_list(self):
-        # Two look-ups of rules were wanted. The first cost 0.40: a second like
+        # Four look-ups of rules were wanted. The first cost 0.40: a second like
         # it would leave less than is kept for the last call, so it waits.
         run, asked = self.rules_run(0.40)
         self.assertEqual(asked, ["rules", "rest"])
         self.assertLessEqual(run.cost_usd, Decimal("0.75"))
         self.assertEqual(run.status, "ok")
         # Said in one line for the countries left, with no to-do in their place.
-        # Kenya's rules were looked up: only its notes are missing, and it says that.
-        self.assertEqual((run.not_reached, run.no_notes), (["IN", "TH"], ["KE"]))
-        self.assertEqual(agent.not_reached(self.jody), ["India", "Thailand"])
-        self.assertEqual(agent.no_notes(self.jody), ["Kenya"])
+        self.assertEqual((run.not_reached, run.no_notes), (["KE", "IN", "TH"], []))
+        self.assertEqual(agent.not_reached(self.jody), ["Kenya", "India", "Thailand"])
+        self.assertEqual(agent.no_notes(self.jody), [])
         self.assertFalse(Finding.objects.filter(user=self.jody, key="agent:later").exists())
         self.client.force_login(self.jody)
         shown = pages.props(self.client, reverse("travel:todo"))
         self.assertEqual(
-            (shown["not_reached"], shown["no_notes"]), (["India", "Thailand"], ["Kenya"])
+            (shown["not_reached"], shown["no_notes"]), (["Kenya", "India", "Thailand"], [])
         )
         # The next run goes on with what was left.
         with override_settings(VACCINATIONS_ENABLED=True, PRIVATE_MONEY_KEY=self.key):
             wanted = vaccine_rules.wanted(agent.upcoming(self.jody), self.jody)
-        self.assertEqual(wanted, ["IN", "TH"])
+        self.assertEqual(wanted, ["KE", "IN", "TH"])
 
     def test_cheap_look_ups_all_run(self):
         run, asked = self.rules_run(0.10)
-        self.assertEqual(asked, ["rules", "rules", "rest"])
+        self.assertEqual(asked, ["rules"] * 4 + ["rest"])  # one rule a call
         # Every rule is known: what the last call named lacks only its notes.
         self.assertEqual((run.not_reached, run.no_notes), ([], ["KE"]))
 

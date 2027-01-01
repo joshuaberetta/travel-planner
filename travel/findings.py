@@ -60,13 +60,20 @@ def tried_lately():
     return timezone.now() - timedelta(days=settings.AGENT_RULES_RETRY_DAYS)
 
 
+# Parts of an address that say where a reader came from, not which page it is.
+TRACKING = re.compile(r"^(utm_.*|s_cid|fbclid|gclid|msclkid|mc_cid|mc_eid|cdc_aa_refval)$", re.I)
+
+
 def same_page(url: str) -> str:
     """What two addresses of one page have in common: with or without www, a
-    slash at the end or ".html"."""
+    slash at the end or ".html", and whatever tracking hangs on its end."""
     parsed = urlparse(str(url).strip())
     path = re.sub(r"(/|\.html?)$", "", parsed.path, flags=re.I)
     host = (parsed.hostname or "").lower().removeprefix("www.")
-    return f"{host}{path}?{parsed.query}" if parsed.query else f"{host}{path}"
+    query = "&".join(
+        part for part in parsed.query.split("&") if part and not TRACKING.match(part.split("=")[0])
+    )
+    return f"{host}{path}?{query}" if query else f"{host}{path}"
 
 
 def clean_sources(raw, most: int = MAX_SOURCES) -> list[dict]:

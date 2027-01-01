@@ -10,7 +10,17 @@ from django.core import mail
 from django.test import Client, override_settings
 from django.urls import reverse
 
-from travel import agent, agent_rules, calendar, findings, mcp, notifications, visa, visa_checks
+from travel import (
+    agent,
+    agent_rules,
+    calendar,
+    findings,
+    mcp,
+    notifications,
+    visa,
+    visa_checks,
+    visa_rules,
+)
 from travel.models import Finding
 
 from . import pages
@@ -168,6 +178,21 @@ class ApplyTests(Base):
         self.rule("schengen", "BR", "e_visa", days=90, unsure=True, latest_days=30)
         (trip,) = visa_checks.trips(self.robin, TODAY)
         self.assertEqual(trip.status, "needed")
+
+    def test_one_to_apply_for_that_rests_on_an_older_page_says_so(self):
+        self.stay("TH", "2027-02-10", "2027-02-15")
+        self.rule("TH", "AU", "eta", latest_days=3, unsure=True, note="From an older embassy page")
+        warning = "This couldn't be confirmed on a current official page: check before you apply."
+        (trip,) = visa_checks.trips(self.robin, TODAY)
+        self.assertEqual(trip.status, "needed")
+        self.assertEqual(trip.lines[0], warning)
+        self.assertIn(warning, self.one().detail)
+        # One that is sure says nothing of it.
+        self.rule("TH", "AU", "eta", latest_days=3)
+        self.assertNotIn(warning, self.one().detail)
+        text = "\n".join(visa_rules.ask([("TH", "AU")]))
+        self.assertIn("Also true when all you read is an embassy page or a page with no date", text)
+        self.assertIn("never a source, for passport validity", agent.SYSTEM)
 
     def test_a_visa_free_stay_that_is_too_long(self):
         self.stay("TH", "2027-01-20", "2027-02-20")

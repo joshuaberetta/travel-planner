@@ -9649,6 +9649,10 @@ msgstr "Esta ciudad y alrededores"
 msgid "This cost is split with others. Under the split, say who won't pay their part back: those parts then count as the treat."
 msgstr "Este gasto está repartido. En el reparto, indica quién no devolverá su parte: esas partes cuentan entonces como la invitación."
 
+#: travel/visa_checks.py
+msgid "This couldn't be confirmed on a current official page: check before you apply."
+msgstr "No se pudo confirmar en una página oficial actual: compruébalo antes de solicitarlo."
+
 #: travel/decide_share.py
 msgid "This decision has as many options as it can hold."
 msgstr "Esta decisión ya tiene el máximo de opciones."

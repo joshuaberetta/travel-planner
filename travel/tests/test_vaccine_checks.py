@@ -571,7 +571,9 @@ class ResearchTests(Base):
         def call(prompt, run, **more):
             tools.append(more.get("tool", agent.RECORD_TOOL))
             rules = tools[-1]["name"] == "record_rules"
-            return {"vaccines": found} if rules else {"findings": [], "briefs": []}
+            if rules:
+                return {"vaccines": found, "nothing_found": ["ke"]}
+            return {"findings": [], "briefs": []}
 
         with (
             mock.patch("travel.agent.call", side_effect=call),
@@ -579,12 +581,15 @@ class ResearchTests(Base):
         ):
             agent.research(self.robin)
         self.assertEqual(list(vaccine_rules.held(["IN", "KE", "ES"], self.robin)), ["IN"])
-        self.assertEqual(list(tools[0]["input_schema"]["properties"]), ["vaccines"])
+        self.assertEqual(
+            list(tools[0]["input_schema"]["properties"]), ["vaccines", "nothing_found"]
+        )
         self.assertNotIn("vaccines", agent.RECORD_TOOL["input_schema"]["properties"])
         self.assertEqual(self.says()["Yellow fever"][0], "yes")
-        # Kenya was asked for and didn't come back: logged, and marked as tried.
+        # Kenya was looked for and no official source found: logged, and marked as tried.
         self.assertIn(
-            "vaccines asked=KE,IN kept=IN not_returned=KE notes=-", "\n".join(logs.output)
+            "vaccines asked=KE searches=0 kept=- nothing_found=KE not_finished=- notes=-",
+            "\n".join(logs.output),
         )
         self.assertEqual(vaccine_rules.tried(["KE", "IN"], self.robin), {"KE": TODAY})
         self.assertEqual(vaccine_rules.wanted(agent.upcoming(self.robin), self.robin), [])
@@ -597,6 +602,50 @@ class ResearchTests(Base):
         self.assertEqual(
             (data["Kenya"]["looked_up"], data["Kenya"]["nothing_found_on"]), (False, TODAY)
         )
+
+    def test_a_country_that_came_back_as_neither_found_nor_missing_is_asked_again(self):
+        def call(prompt, run, **more):
+            if more.get("tool", agent.RECORD_TOOL)["name"] == "record_rules":
+                return {"vaccines": [], "nothing_found": ["IN"]}  # nothing said of Kenya
+            return {"findings": [], "briefs": [], "not_reached": []}
+
+        with mock.patch("travel.agent.call", side_effect=call), self.assertLogs("travel.agent"):
+            run = agent.research(self.robin)
+        self.assertEqual(vaccine_rules.tried(["KE", "IN"], self.robin), {"IN": TODAY})
+        self.assertEqual(vaccine_rules.failed(["KE", "IN"], self.robin), {"KE": TODAY})
+        self.assertEqual(vaccine_rules.wanted(agent.upcoming(self.robin), self.robin), ["KE"])
+        self.assertEqual(run.not_reached, ["KE"])
+        page = pages.props(self.client, reverse("travel:vaccines"))["trips"]
+        kenya = next(t for t in page if t["country"] == "Kenya")
+        self.assertEqual((kenya["tried"], kenya["failed"]), ("", "25 Dec 2026"))
+
+    def test_one_page_is_one_source_whatever_tracking_hangs_on_it(self):
+        page = "https://health.example.org/travel/kenya"
+        same = [page, page + "?s_cid=abc", page + "/?utm_source=x&utm_medium=y", page + "?s_cid=z"]
+        for address in same:
+            self.assertEqual(findings.same_page(address), "health.example.org/travel/kenya")
+        # What says which page it is stays.
+        self.assertEqual(
+            findings.same_page(page + "?id=7&s_cid=a"), findings.same_page(page + "?id=7")
+        )
+        self.assertNotEqual(findings.same_page(page + "?id=7"), findings.same_page(page + "?id=8"))
+        listed = [{"title": "Kenya", "url": u} for u in same]
+        self.assertEqual(findings.clean_sources(listed), [{"title": "Kenya", "url": page}])
+        self.stay(self.kenya, "2027-07-10")
+        self.rules(
+            "KE",
+            *(
+                rule(v, sources=[{"title": "Kenya", "url": u}])
+                for v, u in zip(("typhoid", "rabies", "cholera", "polio"), same, strict=True)
+            ),
+        )
+        todo = next(t for t in self.todo() if t.country == "KE")
+        self.assertEqual(len(todo.sources), 1)
+        self.client.force_login(self.robin)
+        shown = pages.props(self.client, reverse("travel:vaccines"))["trips"]
+        kenya = next(t for t in shown if t["country"] == "Kenya")
+        # That page once, beside the one the whole entry stands on.
+        self.assertEqual([s["url"] for s in kenya["sources"]], [page, WHO[0]["url"]])
 
     def test_a_trip_under_way_is_on_the_page_and_asks_for_no_to_do(self):
         self.stay(self.kenya, "2026-12-20", 8)
