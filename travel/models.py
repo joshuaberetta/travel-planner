@@ -1740,8 +1740,8 @@ class AgentRun(models.Model):
 
     class Purpose(models.TextChoices):
         PLAN = "plan", _l("Upcoming trips")
-        ADVENTURE = "adventure", _l("A bucket list adventure")
-        IDEAS = "ideas", _l("Ideas for the bucket list")
+        ADVENTURE = "adventure", _l("An adventure")
+        IDEAS = "ideas", _l("Ideas for adventures")
         CHAT = "chat", _l("The assistant page")
         GROUP = "group", _l("The assistant in a group trip")
         GUIDE = "guide", _l("A place guide")

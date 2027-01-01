@@ -54,7 +54,7 @@ class Feature:
 
 FEATURES = (
     Feature("money", _l("Money"), _l("What you spend, budgets, shared pots and money lent.")),
-    Feature("bucket", _l("Bucket list"), _l("Adventures for someday, alone or with friends.")),
+    Feature("bucket", _l("Adventures"), _l("Adventures for someday, alone or with friends.")),
     Feature("starred", _l("Starred places"), _l("Places you recommend or want to go to.")),
     Feature("history", _l("Been there"), _l("The countries and cities you have been to.")),
     Feature("lines", _l("Lines"), _l("Your plans and friends' as routes side by side.")),

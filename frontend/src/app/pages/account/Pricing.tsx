@@ -123,7 +123,7 @@ export default function Pricing({ prices, plan, paying, on_sale, checkout, credi
             <li>{t("Shared costs on your group trips: split them, keep receipts, settle up, export")}</li>
             <li>{t("Trips with bookings, budgets and spending; settle up with friends")}</li>
             {site.agent && <li>{t("The research agent, weekly: entry rules, advisories and place briefs for your trips, with sources")}</li>}
-            {site.agent && <li>{t("Ideas for your bucket list from a sentence, and research on each adventure: when, what it costs, who to write to")}</li>}
+            {site.agent && <li>{t("Ideas for adventures from a sentence, and research on each one: when, what it costs, who to write to")}</li>}
             {site.agent && <li>{t("More of the assistant each month, also for your bookings and spending")}</li>}
             {site.agent && <li>{t("Speak to the assistant instead of typing, where your browser can")}</li>}
             {site.agent && <li>{t("The assistant in your group trips: anyone who agrees can call it in the feed; changes to the plan wait for approval")}</li>}
@@ -148,7 +148,7 @@ export default function Pricing({ prices, plan, paying, on_sale, checkout, credi
       {credits && (
         <section className="card" id="more">
           <h2>{t("More research")}</h2>
-          <p>{t("Every paid plan includes research by the assistant each month: your upcoming trips, adventures on your bucket list, and ideas. If you use it up before the 1st, a pack of extra research keeps it going. It doesn't expire.")}</p>
+          <p>{t("Every paid plan includes research by the assistant each month: your upcoming trips, your adventures, and ideas. If you use it up before the 1st, a pack of extra research keeps it going. It doesn't expire.")}</p>
           {new URLSearchParams(location.search).get("extra") === "1"
             ? <p><strong>{t("Thank you. The extra research is added within a minute.")}</strong></p>
             : <p><button type="button" className="button secondary" disabled={opening} onClick={() => void open(credits, credits.id, "/pricing/?extra=1#more")}>{t("Buy a pack for {price}", { price: credits.amount })}</button></p>}

@@ -515,8 +515,8 @@ msgstr "وصول %(name)s إلى %(place)s"
 
 #: templates/travel/email/adventure_invited.txt
 #, python-format
-msgid "%(name)s has “%(title)s” on their bucket list and asks if you'd join."
-msgstr "لدى %(name)s «%(title)s» في قائمة أمنياته، ويسألك إن كنت ستنضم."
+msgid "%(name)s has “%(title)s” among their adventures and asks if you'd join."
+msgstr "«%(title)s» من مغامرات %(name)s، ويسألك إن كنت ستنضم."
 
 #: templates/travel/email/reach_out.txt
 #, python-format
@@ -680,8 +680,8 @@ msgstr "طلب من %(name)s لمتابعة خطط سفرك"
 
 #: templates/travel/email/adventure_joined.txt
 #, python-format
-msgid "%(name)s would join “%(title)s” from your bucket list."
-msgstr "يرغب %(name)s في الانضمام إلى «%(title)s» من قائمة أمنياتك."
+msgid "%(name)s would join “%(title)s”, one of your adventures."
+msgstr "%(name)s سينضم إلى «%(title)s»، إحدى مغامراتك."
 
 #: travel/notify.py
 #, python-format
@@ -1091,15 +1091,6 @@ msgstr "<strong>قائمة الانتظار والنشرة البريدية</str
 #: templates/legal/privacy.html
 msgid "<strong>Your plans</strong>: stays, events, trips, places, dates, notes, and, if you add them, bookings, budgets and expenses, contacts, and where people you know are based."
 msgstr "<strong>خططك</strong>: الإقامات والأحداث والرحلات والأماكن والتواريخ والملاحظات، وكذلك، إذا أضفتها، الحجوزات والميزانيات والمصروفات وجهات الاتصال وأماكن سكن معارفك."
-
-#: travel/models.py
-msgid "A bucket list adventure"
-msgstr "مغامرة من قائمة الأمنيات"
-
-#: travel/bucket.py
-#, python-format
-msgid "A bucket list holds %(max)s adventures at most."
-msgstr "تتسع قائمة الأمنيات لـ%(max)s مغامرة كحد أقصى."
 
 #: travel/forms_group.py
 msgid "A budget can't be negative."
@@ -1628,9 +1619,17 @@ msgstr "تمت الإضافة. حدّد الآن ما يرد فيه."
 msgid "Adds an email button on their overlaps with you."
 msgstr "يضيف زر بريد إلكتروني إلى تقاطعاتهم معك."
 
+#: travel/nav.py travel/switches.py travel/views_bucket.py
+msgid "Adventures"
+msgstr "المغامرات"
+
 #: travel/switches.py
 msgid "Adventures for someday, alone or with friends."
 msgstr "مغامرات ليوم ما، بمفردك أو مع الأصدقاء."
+
+#: travel/views_bucket.py
+msgid "Adventures map"
+msgstr "خريطة المغامرات"
 
 #: travel/models.py
 msgid "Advisories and news"
@@ -1736,10 +1735,19 @@ msgstr "ساموا الأمريكية"
 msgid "Amount"
 msgstr "المبلغ"
 
+#: travel/models.py
+msgid "An adventure"
+msgstr "مغامرة"
+
 #: travel/bucket.py
 #, python-format
 msgid "An adventure can have %(max)s people at most."
 msgstr "تتسع المغامرة لـ%(max)s شخصًا كحد أقصى."
+
+#: travel/bucket.py
+#, python-format
+msgid "An adventure takes %(n)s tags at most."
+msgstr "تقبل المغامرة %(n)s وسوم على الأكثر."
 
 #: travel/models.py
 msgid "An adventure's link"
@@ -2319,14 +2327,6 @@ msgstr "استعادة «%(title)s»"
 msgid "Brunei"
 msgstr "بروناي"
 
-#: travel/nav.py travel/switches.py travel/views_bucket.py
-msgid "Bucket list"
-msgstr "قائمة الأمنيات"
-
-#: travel/views_bucket.py
-msgid "Bucket list map"
-msgstr "خريطة قائمة الأمنيات"
-
 #: travel/models.py travel/pagedata_detail.py
 msgid "Budget"
 msgstr "الميزانية"
@@ -2576,6 +2576,17 @@ msgstr "تعديل"
 #, python-format
 msgid "Changed %(place)s in “%(title)s”"
 msgstr "تعديل %(place)s في «%(title)s»"
+
+#: travel/views_bucket.py
+#, python-format
+msgid "Changed on %(count)s adventure."
+msgid_plural "Changed on %(count)s adventures."
+msgstr[0] "لم يتغير في أي مغامرة."
+msgstr[1] "تغيّر في مغامرة واحدة."
+msgstr[2] "تغيّر في مغامرتين."
+msgstr[3] "تغيّر في %(count)s مغامرات."
+msgstr[4] "تغيّر في %(count)s مغامرة."
+msgstr[5] "تغيّر في %(count)s مغامرة."
 
 #: travel/said.py
 msgid "Changed the question or its limits"
@@ -4158,11 +4169,6 @@ msgstr "إسناد فعالية إلى منظّمها"
 msgid "Give at least one person a part."
 msgstr "يلزم تحديد نصيب لشخص واحد على الأقل."
 
-#: travel/forms_bucket.py
-#, python-format
-msgid "Give at most %(n)s groups."
-msgstr "اذكر %(n)s مجموعات على الأكثر."
-
 #: travel/forms.py
 #, python-format
 msgid "Give at most %(n)s parts."
@@ -4237,6 +4243,10 @@ msgstr "اكتب اسم نشاطك التجاري."
 msgid "Give the pot a name."
 msgstr "أعطِ الصندوق اسمًا."
 
+#: travel/views_bucket.py
+msgid "Give the tag a name."
+msgstr "أعطِ الوسم اسمًا."
+
 #: travel/tips.py
 msgid "Give the tip a name: the place or the thing."
 msgstr "أعطِ النصيحة اسمًا: المكان أو الشيء."
@@ -4281,6 +4291,10 @@ msgstr "Google Play"
 msgid "Google Wallet didn't answer. Try again in a moment."
 msgstr "لم يستجب Google Wallet. حاول مجددًا بعد لحظات."
 
+#: travel/models_bucket.py
+msgid "Grand adventure"
+msgstr "مغامرة كبرى"
+
 #: travel/seasons_data.py
 msgid "Granite towers, glaciers and wind, at Torres del Paine and Fitz Roy."
 msgstr "أبراج غرانيتية وأنهار جليدية ورياح، في توريس ديل باين وفيتز روي."
@@ -4304,10 +4318,6 @@ msgstr "غرينادا"
 #: travel/models.py
 msgid "Groceries"
 msgstr "البقالة"
-
-#: travel/forms_bucket.py travel/models_bucket.py
-msgid "Groups"
-msgstr "المجموعات"
 
 #: travel/countries.py
 msgid "Guadeloupe"
@@ -4633,8 +4643,8 @@ msgid "Ideas for a gap in your plans, by season."
 msgstr "أفكار لفترة فارغة في خططك، حسب الموسم."
 
 #: travel/models.py
-msgid "Ideas for the bucket list"
-msgstr "أفكار لقائمة الأمنيات"
+msgid "Ideas for adventures"
+msgstr "أفكار لمغامرات"
 
 #: templates/legal/terms.html
 msgid "If a payment fails we'll try again for a while; after that the account goes back to Free. Nothing is deleted: paid features are only hidden."
@@ -5587,6 +5597,18 @@ msgstr "المكسيك"
 msgid "Mexico's capital of food, mezcal and craft, in a valley of ruins and villages."
 msgstr "عاصمة المكسيك في الطعام والميزكال والحِرف، في وادٍ من الآثار والقرى."
 
+#: travel/forms_bucket.py
+msgid "Micro or grand"
+msgstr "صغيرة أم كبرى"
+
+#: travel/models_bucket.py
+msgid "Micro-adventure"
+msgstr "مغامرة صغيرة"
+
+#: travel/forms_bucket.py
+msgid "Micro: a night or two, or not even a night. Not expensive, alone or with a few people, can be last minute, a bit wild. Grand: the big ones that take planning. Leave it empty if it is neither. Only you see it."
+msgstr "صغيرة: ليلة أو ليلتان، أو بلا مبيت. غير مكلفة، وحدك أو مع قلة، يمكن أن تكون في آخر لحظة، وفيها شيء من البرية. كبرى: المغامرات الكبيرة التي تحتاج إلى تخطيط. اتركه فارغًا إن لم تكن أيًّا منهما. لا يراه أحد غيرك."
+
 #: travel/countries.py
 msgid "Micronesia"
 msgstr "ميكرونيزيا"
@@ -5797,6 +5819,10 @@ msgstr "حي"
 #: travel/guides.py
 msgid "Neighbourhoods"
 msgstr "الأحياء"
+
+#: travel/forms_bucket.py
+msgid "Neither"
+msgstr "لا هذه ولا تلك"
 
 #: travel/countries.py travel/seasons_data.py
 msgid "Nepal"
@@ -8244,6 +8270,10 @@ msgstr "سنغافورة"
 msgid "Sint Maarten"
 msgstr "سانت مارتن"
 
+#: travel/models_bucket.py
+msgid "Size"
+msgstr "الحجم"
+
 #: travel/models_decide.py
 msgid "Skip"
 msgstr "غير مهم"
@@ -8665,7 +8695,8 @@ msgstr "ساو تومي وبرينسيبي"
 msgid "Table"
 msgstr "طاولة"
 
-#: travel/pagedata_detail.py
+#: travel/forms_bucket.py travel/models_bucket.py travel/nav.py
+#: travel/pagedata_detail.py travel/views_bucket.py
 msgid "Tags"
 msgstr "الوسوم"
 
@@ -8905,6 +8936,10 @@ msgstr "لم يعد ذلك ضمن الرحلة."
 #: travel/vaccines.py
 msgid "That is not after the dose itself."
 msgstr "هذا التاريخ ليس بعد الجرعة نفسها."
+
+#: travel/bucket.py
+msgid "That is not one of the two."
+msgstr "هذا ليس أحد الخيارين."
 
 #: travel/assistant.py
 msgid "That is too long. Keep it under 2,000 characters."
@@ -11308,6 +11343,11 @@ msgstr "يمكنك تصدير بياناتك وحذف حسابك في أي وق�
 msgid "You can join through an invite link from someone who already uses it. Invite links work once and expire after two weeks."
 msgstr "يمكنك الانضمام عبر رابط دعوة من شخص يستخدمه بالفعل. تعمل روابط الدعوة مرة واحدة وتنتهي صلاحيتها بعد أسبوعين."
 
+#: travel/bucket.py
+#, python-format
+msgid "You can keep %(max)s adventures at most."
+msgstr "يمكنك الاحتفاظ بـ %(max)s مغامرة على الأكثر."
+
 #: travel/tips.py travel/views_social.py
 msgid "You can only ask people about places on a list they share with you."
 msgstr "لا يمكنك سؤال الأشخاص إلا عن أماكن في قائمة يشاركونها معك."
@@ -11609,10 +11649,6 @@ msgstr "تقديرك الخاص، بعملة القرار."
 msgid "Your own note. Never guessed, never shown to them."
 msgstr "ملاحظتك الخاصة. لا تُخمَّن أبدًا ولا تُعرض عليه."
 
-#: travel/forms_bucket.py
-msgid "Your own sections, separated by commas: “Hikes, Europe, With the kids”."
-msgstr "أقسامك الخاصة، مفصولة بفواصل: «مسارات مشي، أوروبا، مع الأطفال»."
-
 #: travel/group.py
 msgid "Your own stays and events (unless a follower could see them anyway)"
 msgstr "إقاماتك وأحداثك الخاصة (إلا إذا كان بإمكان متابع رؤيتها أصلًا)"
@@ -11620,6 +11656,10 @@ msgstr "إقاماتك وأحداثك الخاصة (إلا إذا كان بإم�
 #: travel/pagedata_detail.py
 msgid "Your own step"
 msgstr "خطوتك الخاصة"
+
+#: travel/forms_bucket.py
+msgid "Your own, separated by commas: “Hikes, Europe, With the kids”. Only you see them."
+msgstr "وسومك الخاصة، مفصولة بفواصل: «مشي، أوروبا، مع الأطفال». لا يراها أحد غيرك."
 
 #: travel/views_group.py
 #, python-format

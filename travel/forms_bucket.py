@@ -5,7 +5,7 @@ from django import forms
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 
-from . import dates
+from . import bucket, dates
 from .forms import PlacePickerMixin
 from .geocoding import get_or_create_place
 from .models_bucket import Adventure
@@ -46,6 +46,7 @@ class AdventureForm(PlacePickerMixin, forms.ModelForm):
             "days_max",
             "year",
             "tags",
+            "size",
             "openness",
         ]
         widgets = {
@@ -62,7 +63,8 @@ class AdventureForm(PlacePickerMixin, forms.ModelForm):
             "days_max": _l("Or up to (days)"),
             "region": _l("Or a region"),
             "season": _l("Or a season"),
-            "tags": _l("Groups"),
+            "tags": _l("Tags"),
+            "size": _l("Micro or grand"),
             "year": _l("Aiming for (year)"),
             "openness": _l("Who sees it"),
         }
@@ -77,15 +79,23 @@ class AdventureForm(PlacePickerMixin, forms.ModelForm):
                 "“The Alps”, “Patagonia”."
             ),
             "season": _l("If you know the season but not the months."),
-            "tags": _l("Your own sections, separated by commas: “Hikes, Europe, With the kids”."),
+            "tags": _l(
+                "Your own, separated by commas: “Hikes, Europe, With the kids”. Only you see them."
+            ),
+            "size": _l(
+                "Micro: a night or two, or not even a night. Not expensive, alone or with a "
+                "few people, can be last minute, a bit wild. Grand: the big ones that take "
+                "planning. Leave it empty if it is neither. Only you see it."
+            ),
         }
 
     MAX_PLACES = 12
-    MAX_TAGS = 8
+    MAX_TAGS = bucket.MAX_TAGS
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["months"].choices = [(str(n), dates.month(n)) for n in range(1, 13)]
+        self.fields["size"].choices = [("", _("Neither")), *Adventure.Size.choices]
         if self.instance.pk:
             self.initial.setdefault("months", [str(m) for m in self.instance.month_list])
             self._known = {str(p): p for p in self.instance.places[1:]}
@@ -98,15 +108,11 @@ class AdventureForm(PlacePickerMixin, forms.ModelForm):
         self.extra_places = None
 
     def clean_tags(self):
-        seen, out = set(), []
-        for tag in (self.cleaned_data.get("tags") or "").split(","):
-            tag = " ".join(tag.split())[:30]
-            if tag and tag.casefold() not in seen:
-                seen.add(tag.casefold())
-                out.append(tag)
-        if len(out) > self.MAX_TAGS:
-            raise forms.ValidationError(_("Give at most %(n)s groups.") % {"n": self.MAX_TAGS})
-        return ", ".join(out)
+        try:
+            tags = bucket.tidy_tags((self.cleaned_data.get("tags") or "").split(","))
+        except bucket.BucketError as exc:
+            raise forms.ValidationError(str(exc)) from exc
+        return ", ".join(tags)
 
     def clean(self):
         cleaned = super().clean()

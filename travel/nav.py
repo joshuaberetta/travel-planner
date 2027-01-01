@@ -66,13 +66,14 @@ SECTIONS = [
     ("whats_on", _l("What's on"), "ticket", "whats_on", [], ("whats_on_",), "find"),
     (
         "bucket",
-        _l("Bucket list"),
+        _l("Adventures"),
         "compass",
         "bucket",
         [
-            (_l("Bucket list"), "bucket"),
+            (_l("Adventures"), "bucket"),
             (_l("Map"), "bucket_map"),
             (_l("Ask for ideas"), "bucket_ask"),
+            (_l("Tags"), "bucket_tags"),
         ],
         ("adventure_",),
         "find",

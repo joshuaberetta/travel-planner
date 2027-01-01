@@ -39,6 +39,7 @@ add_booking add_event add_expense add_visited answer_adventure answer_group_invi
 answer_group_proposal answer_option_suggestion apply_claim_to_expenses ask_for_tips block_person
 change_group_stop change_option_stops check_claim_document choose_option close_tip_request
 close_todo confirm_draft convert_base_stays create_pot delete_adventure delete_claim
+rename_adventure_tag
 delete_claim_document delete_group_cost delete_group_message delete_item delete_trip
 discard_draft invite_to_adventure join_group_stop join_meetup leave_group_trip
 manage_group_member mark_work_expenses move_costs_to_pot plan_adventure plan_stay
@@ -58,7 +59,7 @@ ADDS = """
 add_claim_document add_contact add_expense_receipt add_group_stop add_option add_whats_on
 create_drafts get_receipt_upload_link get_test_sign_in_link list_todo log_claim_message
 office_mark_done office_propose record_group_payment restore_group_cost save_adventures
-start_group_trip weigh_places
+start_group_trip tag_adventures weigh_places
 """
 CHANGES_OUTSIDE = """
 add_board_card change_board_card choose_board_offer comment_on_board_card follow_someone

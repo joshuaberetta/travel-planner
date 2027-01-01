@@ -1,6 +1,6 @@
 {% load i18n %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
 
-{% blocktranslate trimmed with title=adventure.title %}{{ name }} would join “{{ title }}” from your bucket list.{% endblocktranslate %}
+{% blocktranslate trimmed with title=adventure.title %}{{ name }} would join “{{ title }}”, one of your adventures.{% endblocktranslate %}
 {% if note %}
 "{{ note }}"
 {% endif %}

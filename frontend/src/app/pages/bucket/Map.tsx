@@ -1,8 +1,8 @@
-/* The bucket list on a map: every adventure with a place, yours and
+/* Adventures on a map: every adventure with a place, yours and
    friends', with its country filled in. The ones without a place are listed
    below, so nothing goes missing. */
 import { useMemo, useState } from "react";
-import { Avatar, type Card, joining, length, When } from "@/components/BucketBits";
+import { Avatar, type Card, type Filter, joining, length, TagFilter, When } from "@/components/BucketBits";
 import { Icon } from "@/components/Icon";
 import { type Pin, WorldMap } from "@/components/WorldMap";
 import { Dot, Empty, PageHead } from "@/components/bits";
@@ -12,13 +12,13 @@ import "../../../styles/bucket.css";
 
 export const wide = true;
 
-interface Props { placed: Card[]; unplaced: Card[]; urls: { new: string; list: string } }
+interface Props { placed: Card[]; unplaced: Card[]; filter: Filter; urls: { new: string; list: string } }
 
 function Picked({ card }: { card: Card }) {
   const yes = joining(card);
   return (
     <>
-      {!card.own && <p className="bl-by"><Avatar who={card.owner} /><span className="small">{t("On {name}'s bucket list", { name: card.owner.name })}</span></p>}
+      {!card.own && <p className="bl-by"><Avatar who={card.owner} /><span className="small">{t("One of {name}'s adventures", { name: card.owner.name })}</span></p>}
       <h2><a href={card.url}>{card.title}</a></h2>
       <p className="bl-meta">
         <span><Icon name="pin" />{card.place!.country_name && card.place!.country_name !== card.place!.name ? t("{city}, {country}", { city: card.place!.name, country: card.place!.country_name }) : card.place!.name}</span>
@@ -32,7 +32,7 @@ function Picked({ card }: { card: Card }) {
   );
 }
 
-export default function BucketMap({ placed, unplaced, urls }: Props) {
+export default function BucketMap({ placed, unplaced, filter, urls }: Props) {
   const me = useShared().user!;
   const [picked, setPicked] = useState<string | null>(null);
   const pins: Pin[] = useMemo(() => placed.flatMap((c) => c.places.map((p, i) => ({
@@ -45,13 +45,19 @@ export default function BucketMap({ placed, unplaced, urls }: Props) {
 
   return (
     <div className="bucket been">
-      <PageHead title={t("Bucket list map")}>
+      <PageHead title={t("Adventures map")}>
         <a className="button" href={urls.new}><Icon name="plus" /> {t("Add an adventure")}</a>
       </PageHead>
-      {placed.length > 0 ? (
+      <TagFilter filter={filter}>
+        {filter.active && <a className="link small" href={urls.list}>{t("See these as a list")}</a>}
+      </TagFilter>
+      {filter.active && <p className="muted small">{t("Only your own adventures carry tags, so friends' are left out while one is picked.")}</p>}
+      {filter.active && placed.length + unplaced.length === 0
+        ? <Empty><T text="Nothing still to do has all the tags you picked. <a>Show them all</a>" a={<a href={filter.clear} />} /></Empty>
+        : placed.length > 0 ? (
         <div className="social-top">
           <WorldMap className="social-map bl-bigmap" group pins={pins} countries={placed.flatMap((c) => c.places.flatMap((p) => (p.country ? [p.country] : [])))}
-            selected={picked} onSelect={(key) => setPicked(key ? key.split(":")[0] : null)} label={t("World map of the adventures on your bucket list")} />
+            selected={picked} onSelect={(key) => setPicked(key ? key.split(":")[0] : null)} label={t("World map of your adventures")} />
           <div className="card social-side bl-card">
             {card ? <Picked card={card} /> : (
               <>

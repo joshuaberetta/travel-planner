@@ -313,7 +313,7 @@ class PageTests(Base):
         self.assertEqual([c["title"] for c in props["unplaced"]], ["Bikepacking, anywhere"])
         self.assertEqual(
             [t["label"] for t in page["shared"]["nav"]["tabs"]],
-            ["Bucket list", "Map", "Ask for ideas"],
+            ["Adventures", "Map", "Ask for ideas", "Tags"],
         )
 
     def test_export(self):

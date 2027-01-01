@@ -21,6 +21,10 @@ class Adventure(CodeMixin, models.Model):
         PRIVATE = "private", _l("Only me, and anyone I invite")
         FRIENDS = "friends", _l("Open to friends: they can say they'd join")
 
+    class Size(models.TextChoices):
+        MICRO = "micro", _l("Micro-adventure")
+        GRAND = "grand", _l("Grand adventure")
+
     class Status(models.TextChoices):
         SOMEDAY = "someday", _l("Someday")
         PLANNED = "planned", _l("Being planned")
@@ -64,8 +68,10 @@ class Adventure(CodeMixin, models.Model):
     # How long: `days` alone is "about", with `days_max` a range. Neither: not sure yet.
     days = models.PositiveSmallIntegerField(null=True, blank=True)
     days_max = models.PositiveSmallIntegerField(null=True, blank=True)
-    # The owner's own groups, comma-separated: "Hikes, Europe".
-    tags = models.CharField(_l("Groups"), max_length=200, blank=True)
+    # The owner's own tags, comma-separated: "Hikes, Europe". Once called groups.
+    tags = models.CharField(_l("Tags"), max_length=300, blank=True)
+    # One of the two ready-made tags, or neither. The owner's own, as tags are.
+    size = models.CharField(_l("Size"), max_length=5, choices=Size.choices, blank=True)
     year = models.PositiveSmallIntegerField(null=True, blank=True)
     openness = models.CharField(max_length=8, choices=Openness.choices, default=Openness.PRIVATE)
     # Set while the owner has an invite link out: whoever opens it can say they'd join.
