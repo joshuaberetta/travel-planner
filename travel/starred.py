@@ -303,7 +303,9 @@ def also(user, own) -> dict[int, list[str]]:
 
 
 def places(user):
-    return Tip.objects.filter(author=user).prefetch_related("lists").order_by("-created")
+    return (
+        Tip.objects.filter(author=user).prefetch_related("lists", "adventures").order_by("-created")
+    )
 
 
 def place_dict(tip: Tip, also=()) -> dict:
@@ -328,6 +330,16 @@ def place_dict(tip: Tip, also=()) -> dict:
         "recommended_by": tip.recommended_by,
         "private_note": tip.private_note,
         "lists": [x.pk for x in tip.lists.all()],
+        # The owner's own adventures it is linked to: theirs alone.
+        "adventures": [
+            {
+                "id": a.code,
+                "title": a.title,
+                "url": reverse("travel:adventure_detail", args=[a.code]),
+            }
+            for a in tip.adventures.all()
+            if a.owner_id == tip.author_id
+        ],
     }
 
 

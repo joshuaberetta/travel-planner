@@ -291,7 +291,7 @@ class PageTests(Base):
         self.assertIn(a.title, mail.outbox[-1].subject)
         self.client.force_login(self.lian)
         page = pages.page(self.client, reverse("travel:bucket"))
-        item = next(i for i in page["shared"]["nav"]["items"] if i["key"] == "bucket")
+        item = next(i for i in page["shared"]["nav"]["items"] if i["key"] == "ideas")
         self.assertEqual(item["count"], 1)
         self.assertEqual(page["props"]["friends"][0]["answer"], "invited")
         self.client.post(detail, {"do": "leave"})
@@ -312,8 +312,8 @@ class PageTests(Base):
         self.assertEqual(props["placed"][0]["place"]["country_name"], "Morocco")
         self.assertEqual([c["title"] for c in props["unplaced"]], ["Bikepacking, anywhere"])
         self.assertEqual(
-            [t["label"] for t in page["shared"]["nav"]["tabs"]],
-            ["Adventures", "Map", "Ask for ideas", "Shared lists", "Tags"],
+            [t["label"] for t in page["shared"]["nav"]["views"]],
+            ["List", "Map", "Ask for ideas", "Shared lists", "Tags"],
         )
 
     def test_export(self):

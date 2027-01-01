@@ -149,3 +149,10 @@ button.bl-tag:hover { border-color: var(--ink); }
 .sl-people li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .sl-new > .link { justify-self: start; }
 .bl-group.empty { opacity: 0.5; border-style: dashed; }
+/* The owner's starred places that go with an adventure. */
+.bl-spots { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; gap: 0.4rem; }
+.bl-spots li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; }
+.bl-spots li > span:not(.bl-spot-acts) { flex: 1 1 12rem; min-width: 0; }
+.bl-spots .bl-spot-acts { display: flex; gap: 0.9rem; align-items: center; margin-inline-start: 1.6rem; }
+.bl-spots .icon { width: 1rem; height: 1rem; color: var(--muted); flex: none; }
+.bl-addtag select { flex: 1 1 12rem; max-width: 24rem; min-width: 0; }

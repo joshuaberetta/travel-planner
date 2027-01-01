@@ -390,8 +390,11 @@ class ConnectorTests(Base):
 
 class NamedAdventuresTests(Base):
     def test_the_pages_and_the_menu_say_adventures(self):
+        self.add("Night on the hill")
         page = pages.page(self.client, reverse("travel:bucket"))
-        self.assertEqual(page["shared"]["nav"]["tabs"][0]["label"], "Adventures")
+        item = next(i for i in page["shared"]["nav"]["items"] if i["key"] == "ideas")
+        # Adventures alone in use: the entry keeps that name.
+        self.assertEqual(item["label"], "Adventures")
         said = self.client.get(reverse("travel:bucket")).content.decode()
         self.assertIn("<title>Adventures", said)
         self.assertNotIn("Bucket list", said)

@@ -57,7 +57,13 @@ def _row(a: Adventure, user) -> dict:
         "days_max": a.days_max,
         "tags": bucket.shown_tags(user, a) if own else [],
         "kind": a.size if own else "",
-        "groups": bucket.shown_tags(user, a) if own else [],  # what tags were called: the same list
+        "groups": bucket.shown_tags(user, a) if own else [],
+        # The user's own starred places linked to it (list_starred_places has
+        # each one's details). Theirs alone: nobody who sees the adventure gets them.
+        "starred_places": [
+            {"place_id": t.pk, "title": t.title, "city": t.city, "country": t.country}
+            for t in bucket.starred_of(user, a)
+        ],  # what tags were called: the same list
         "year": a.year,
         "status": a.status,
         "open_to_friends": a.openness == Adventure.Openness.FRIENDS,
@@ -429,6 +435,34 @@ def _save_many(user, arguments: dict, channel: str = "mcp") -> dict:
     return _run(arguments, change)
 
 
+def _link_places(user, arguments: dict, channel: str = "mcp") -> dict:
+    """Link the user's own starred places to one of their adventures, or unlink them."""
+    adventure = _get(user, arguments, mine=True)
+    add, remove = _place_ids(arguments, "add"), _place_ids(arguments, "remove")
+    if not add and not remove:
+        raise RpcError(INVALID_PARAMS, "Give add or remove: lists of place_id")
+
+    def change():
+        new, gone = bucket.link_starred(user, adventure, add, remove)
+        return {
+            "adventure": _row(_fresh(user, adventure), user),
+            "linked": [{"place_id": t.pk, "title": t.title} for t in new],
+            "unlinked": [{"place_id": t.pk, "title": t.title} for t in gone],
+            "url": url("adventure_detail", adventure.code),
+        }, None
+
+    return _run(arguments, change)
+
+
+def _place_ids(arguments: dict, key: str) -> list[int]:
+    value = arguments.get(key) or []
+    if not isinstance(value, list) or not all(type(v) is int for v in value):
+        raise RpcError(INVALID_PARAMS, f"{key} is a list of place_id numbers")
+    if len(value) > bucket.MAX_STARRED:
+        raise RpcError(INVALID_PARAMS, f"{key} takes {bucket.MAX_STARRED} at most")
+    return value
+
+
 MAX_TAGGED = 100
 
 
@@ -746,6 +780,35 @@ TOOLS = [
         read_only=False,
         idempotent=True,
         run=_tag_many,
+    ),
+    Tool(
+        name="link_adventure_places",
+        title="Link starred places to an adventure",
+        description=(
+            "Link the user's own starred places to one of their own adventures, or unlink "
+            "them: the spots to use once they are there, such as where to eat or the "
+            "trailhead. add and remove take place_id numbers from list_starred_places; the "
+            "adventure's id is from list_bucket_list, which also gives each adventure's "
+            "starred_places. A link moves and copies nothing: the place stays a starred "
+            "place, the adventure stays an adventure, and deleting either only takes the "
+            "link away. Links are private to the user: friends who see the adventure, a "
+            "shared adventure list or a shared list of places never see them. An adventure "
+            "takes 40 linked places at most. An adventure is something to make time for; a "
+            "starred place is a spot, so don't save a spot as an adventure to link it."
+        ),
+        input_schema=_schema(
+            {
+                "id": ID,
+                "add": {"type": "array", "items": {"type": "integer"}, "maxItems": 40},
+                "remove": {"type": "array", "items": {"type": "integer"}, "maxItems": 40},
+                "dry_run": DRY_RUN,
+            },
+            ("id",),
+        ),
+        scope="write",
+        read_only=False,
+        idempotent=True,
+        run=_link_places,
     ),
     Tool(
         name="rename_adventure_tag",

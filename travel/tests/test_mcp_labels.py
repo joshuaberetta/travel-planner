@@ -62,7 +62,7 @@ ADDS = """
 add_claim_document add_contact add_expense_receipt add_group_stop add_option add_whats_on
 create_drafts get_receipt_upload_link get_test_sign_in_link list_todo log_claim_message
 office_mark_done office_propose record_group_payment restore_group_cost save_adventures
-start_group_trip tag_adventures weigh_places
+start_group_trip tag_adventures link_adventure_places weigh_places
 """
 CHANGES_OUTSIDE = """
 add_board_card change_board_card choose_board_offer comment_on_board_card follow_someone

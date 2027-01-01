@@ -9,11 +9,49 @@ import { Form, PostButton, reload } from "@/lib/router";
 import { T, t, tn } from "../../../i18n";
 import "../../../styles/bucket.css";
 
+interface Spot { id: number; title: string; where: string; kind?: string; map_link?: string }
+
+function Starred({ starred: s }: { starred: NonNullable<Props["starred"]> }) {
+  if (!s.on) return null;
+  return (
+    <section>
+      <h2>{t("Starred places for it")}</h2>
+      <p className="muted small"><T text="The spots to use once you're there, from <a>your starred places</a>. Linking copies nothing, and only you see the links, also when the adventure is open to friends." a={<a href={s.url} />} /></p>
+      {s.linked.length > 0 && (
+        <ul className="bl-spots">
+          {s.linked.map((p) => (
+            <li key={p.id}>
+              <Icon name="star" />
+              <span><b>{p.title}</b>{p.where && <span className="muted"> · {p.where}</span>}{p.kind && <span className="muted small"> · {p.kind}</span>}</span>
+              <span className="bl-spot-acts small">
+                {p.map_link && <Out href={p.map_link}>{t("Open in maps")}</Out>}
+                <PostButton to="" data={{ do: "unstar", place: String(p.id) }} className="link" keepScroll>{t("Unlink")}</PostButton>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {s.choices.length > 0 && s.linked.length < s.most ? (
+        <Form className="bl-addtag" keepScroll>
+          <input type="hidden" name="do" value="star" />
+          <select name="place" required defaultValue="" aria-label={t("A starred place to link")}>
+            <option value="" disabled>{t("Choose a starred place")}</option>
+            {s.choices.map((p) => <option key={p.id} value={p.id}>{p.where ? `${p.title} · ${p.where}` : p.title}</option>)}
+          </select>
+          <button type="submit" className="button secondary small">{t("Link it")}</button>
+        </Form>
+      ) : s.linked.length === 0 && <p className="muted small"><T text="You have no starred places yet. <a>Star one</a> and link it here." a={<a href={s.url} />} /></p>}
+    </section>
+  );
+}
+
 interface Props {
   adventure: Card; audience: number; invitable: Who[]; group_trips: boolean;
   /** The owner's tags on all their adventures, to pick from; the two ready-made ones. */
   my_tags: string[]; sizes: { key: "micro" | "grand"; name: string }[];
   research: Research | null; assistant: Assistant | null;
+  /** The owner's starred places linked to it, and the rest of theirs to pick from. Nobody else gets this. */
+  starred: { linked: Spot[]; choices: Spot[]; most: number; on: boolean; url: string } | null;
   urls: { back: string; edit: string; delete: string; timeline: string; ideas: string; people: string; pricing: string };
 }
 
@@ -108,7 +146,7 @@ function InviteLink({ a }: { a: Card }) {
   );
 }
 
-export default function Adventure({ adventure: a, audience, invitable, group_trips, my_tags, sizes, research, assistant, urls }: Props) {
+export default function Adventure({ adventure: a, audience, invitable, group_trips, my_tags, sizes, research, assistant, starred, urls }: Props) {
   const yes = joining(a);
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -171,6 +209,8 @@ export default function Adventure({ adventure: a, audience, invitable, group_tri
       </div>
 
       <Found a={a} research={research} assistant={assistant} pricing={urls.pricing} />
+
+      {starred && <Starred starred={starred} />}
 
       <section>
         <h2>{t("Who's in")}</h2>

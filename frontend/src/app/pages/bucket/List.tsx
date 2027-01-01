@@ -16,7 +16,7 @@ interface Props {
   filter: Filter;
   /** A tag is picked: friends' adventures carry none, so they are left out. */
   picking: boolean;
-  urls: { new: string; list: string; map: string; tags: string; timeline: string; ideas: string; people: string };
+  urls: { new: string; list: string; map: string; tags: string; timeline: string; ideas: string; people: string; starred?: string };
 }
 
 function People({ card }: { card: Card }) {
@@ -100,6 +100,8 @@ export default function BucketList({ mine, done, friends, audience, filter, pick
         <T text="The trips you'd like to make someday, before there are any dates. See where each could fit among <a>your plans</a>, open one to friends to find out who'd join, and turn it into a trip when it firms up."
           a={<a href={urls.timeline} />} />
       </p>
+
+      {urls.starred && <p className="muted small"><T text="An adventure is something you'd make time for: it has a length, people who'd join, and can become a trip. A spot to use once you're somewhere goes in <a>Starred places</a>." a={<a href={urls.starred} />} /></p>}
 
       <section>
         <PageHead level={2} title={t("Your adventures")}>
