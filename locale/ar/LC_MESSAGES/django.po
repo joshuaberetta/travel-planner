@@ -1073,6 +1073,10 @@ msgid "<strong>Sharing</strong>: who follows whom, at what level, and your group
 msgstr "<strong>المشاركة</strong>: من يتابع من، وبأي مستوى، ومجموعاتك."
 
 #: templates/legal/privacy.html
+msgid "<strong>Starred places</strong>, if you star any: the place's name, city and country, its kind, your note, a link, its spot on the map, whether you have been there, and the lists you keep them in. Who recommended a place and your private note are shown to you alone, and so are the links you make between a place and an adventure. A place you have been to is shown as a tip to the people who follow you, if you share your travel history with followers; a place you haven't been to yet is shown to nobody. If you make a link for a list, anyone who has the link can read the list's name and introduction, your name, and for each place on it its name, city and country, kind, your note, link, spot on the map and whether you have been. Making a new link or removing it closes the old one."
+msgstr "<strong>الأماكن المميزة</strong>، إن أضفت أيًّا منها: اسم المكان ومدينته وبلده ونوعه وملاحظتك ورابط وموضعه على الخريطة وهل زرته، والقوائم التي تحفظها فيها. من أوصاك بالمكان وملاحظتك الخاصة لا يظهران إلا لك، وكذلك الروابط التي تنشئها بين مكان ومغامرة. المكان الذي زرته يظهر كنصيحة لمن يتابعونك، إن كنت تشارك سجل سفرك مع متابعيك؛ والمكان الذي لم تزره بعد لا يظهر لأحد. إذا أنشأت رابطًا لقائمة، فكل من لديه الرابط يستطيع قراءة اسم القائمة ومقدمتها واسمك، ولكل مكان فيها اسمه ومدينته وبلده ونوعه وملاحظتك ورابطه وموضعه على الخريطة وهل زرته. إنشاء رابط جديد أو إزالته يغلق الرابط القديم."
+
+#: templates/legal/privacy.html
 msgid "<strong>Technical</strong>: logs of requests (address, time, page) kept for up to 14 days for security and fixing errors. No tracking or advertising cookies; one cookie keeps you signed in and another remembers your language."
 msgstr "<strong>البيانات التقنية</strong>: سجلات الطلبات (العنوان والوقت والصفحة) تُحفظ لمدة تصل إلى 14 يومًا لأغراض الأمان وإصلاح الأخطاء. لا ملفات تعريف ارتباط للتتبع أو الإعلانات؛ ملف واحد يُبقي تسجيل دخولك وآخر يتذكر لغتك."
 
