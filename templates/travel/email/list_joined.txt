@@ -1,0 +1,6 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
+
+{% blocktranslate trimmed %}{{ name }} joined your shared list “{{ title }}” with its invite link.{% endblocktranslate %}
+
+{% blocktranslate trimmed %}They now see the list and can add ideas, vote and comment. You can take anyone off on the list's page: {{ url }}{% endblocktranslate %}
+{% endautoescape %}

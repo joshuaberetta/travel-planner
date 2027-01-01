@@ -5,7 +5,7 @@ import json
 from unittest import mock
 
 from django.core import mail
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from travel import account_data, lists, mcp, services
@@ -78,7 +78,6 @@ class WhoSeesTests(Base):
         for name, args in (
             ("adventure_lists", []),
             ("adventure_list", [self.list.code]),
-            ("adventure_list_join", ["whatever"]),
         ):
             response = self.client.get(reverse(f"travel:{name}", args=args))
             self.assertEqual(response.status_code, 302)
@@ -167,6 +166,114 @@ class WhoSeesTests(Base):
         self.assertFalse(lists.is_on(self.kit, self.list))
         with self.assertRaises(services.NotFound):
             lists.share_link(self.sam, self.list)  # the owner's to make
+
+
+class LinkTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.token = lists.share_link(self.ana, self.list)
+        self.url = reverse("travel:adventure_list_join", args=[self.token])
+        self.ana.email = "ana@example.com"
+        self.ana.save()
+
+    def join(self, user):
+        self.client.force_login(user)
+        return self.client.post(self.url, {"answer": "accept"})
+
+    def test_someone_taken_off_cannot_come_back_with_the_link(self):
+        self.join(self.sam)
+        self.assertTrue(lists.is_on(self.sam, self.list))
+        lists.add_idea(self.sam, self.list, {"title": "Sam's idea"})
+        lists.remove_person(self.ana, self.list, self.sam.pk)
+        self.assertFalse(lists.is_on(self.sam, self.list))
+        self.assertFalse(ListIdea.objects.exists())
+        # The same link: not open to them, and pressing join does nothing.
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.assertEqual(self.join(self.sam).status_code, 404)
+        with self.assertRaises(services.NotFound):
+            lists.join_by_link(self.sam, self.list)
+        self.assertFalse(lists.is_on(self.sam, self.list))
+        self.page(self.sam, expect=404)
+        self.assertEqual(list(lists.invitations(self.sam)), [])
+        # Not a new link either.
+        lists.stop_link(self.ana, self.list)
+        again = reverse("travel:adventure_list_join", args=[lists.share_link(self.ana, self.list)])
+        self.assertEqual(self.client.get(again).status_code, 404)
+        # The owner no longer lists them, and the download says how it ended.
+        self.assertEqual([p["user"] for p in lists.people(self.list, self.ana)], [self.ana])
+        mine = account_data.export(self.sam)["shared_adventure_lists"]["on_lists"]
+        self.assertEqual([row["status"] for row in mine], ["removed"])
+
+    def test_the_owner_can_ask_someone_taken_off_back_by_name(self):
+        follow(self.sam, self.ana)
+        self.join(self.sam)
+        lists.remove_person(self.ana, self.list, self.sam.pk)
+        self.assertIn(self.sam, lists.invitable(self.ana, self.list))
+        lists.invite(self.ana, self.list, self.sam)
+        lists.answer(self.sam, self.list.pk, True)
+        self.assertTrue(lists.is_on(self.sam, self.list))
+        self.assertEqual(ListMember.objects.filter(user=self.sam).count(), 1)
+
+    def test_someone_who_left_or_whose_invitation_was_taken_back_can_use_the_link(self):
+        self.join(self.sam)
+        lists.leave(self.sam, self.list)
+        self.join(self.sam)
+        self.assertTrue(lists.is_on(self.sam, self.list))
+        lists.invite(self.ana, self.list, self.ben)
+        lists.remove_person(self.ana, self.list, self.ben.pk)
+        self.assertFalse(ListMember.objects.filter(user=self.ben).exists())
+        self.join(self.ben)
+        self.assertTrue(lists.is_on(self.ben, self.list))
+
+    def test_the_owner_hears_once_when_someone_joins_by_link(self):
+        self.join(self.sam)
+        self.assertEqual([m.to for m in mail.outbox], [["ana@example.com"]])
+        self.assertIn("sam", mail.outbox[0].subject)
+        self.assertIn("Weekends out", mail.outbox[0].body)
+        self.join(self.sam)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_a_guest_sees_who_asks_and_the_name_and_is_sent_to_sign_in(self):
+        self.idea(self.ana, "A secret plan")
+        props = pages.props(self.client, self.url)
+        self.assertEqual(props["invitation"], {"name": "Weekends out", "by": "ana"})
+        self.assertIn("/accounts/signup/", props["guest"]["signup"])
+        self.assertNotIn("secret", json.dumps(props))
+        self.assertEqual(self.client.session[lists.SESSION_KEY], self.token)
+        answer = self.client.post(self.url, {"answer": "accept"})
+        self.assertEqual(answer.status_code, 302)
+        self.assertIn("/accounts/login/", answer["Location"])
+        self.assertFalse(ListMember.objects.exists())
+
+    @override_settings(SIGNUP_MODE="invite")
+    def test_the_link_opens_signing_up_only_while_it_is_on(self):
+        signup = reverse("account_signup")
+        self.assertNotContains(self.client.get(signup), 'name="password1"')
+        self.client.get(self.url)
+        self.assertContains(self.client.get(signup), 'name="password1"')
+        lists.stop_link(self.ana, self.list)
+        self.assertNotContains(self.client.get(signup), 'name="password1"')
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+
+    @override_settings(SIGNUP_MODE="invite")
+    def test_someone_new_signs_up_and_lands_on_the_join_page(self):
+        self.client.get(self.url)
+        done = self.client.post(
+            reverse("account_signup"),
+            {
+                "username": "newfay",
+                "email": "fay@example.com",
+                "password1": "a-long-pass-481",
+                "password2": "a-long-pass-481",
+            },
+        )
+        self.assertEqual(done.status_code, 302, getattr(done, "content", b"")[:300])
+        self.assertEqual(done["Location"], self.url)
+        from django.contrib.auth import get_user_model
+
+        fay = get_user_model().objects.get(username="newfay")
+        self.assertEqual(fay.profile.joined_via, "list")
+        self.assertFalse(lists.is_on(fay, self.list))  # joining is still their press
 
 
 class IdeaTests(Base):

@@ -151,7 +151,7 @@ function People({ list, people, invitable, urls }: Pick<Props, "list" | "people"
           <li key={p.username}><Avatar who={p} /><span>{p.name}</span>
             <span className="muted small">{p.status === "owner" ? t("keeps the list") : p.status === "invited" ? t("asked, no answer yet") : ""}</span>
             {list.own && p.status !== "owner" && <PostButton to="" data={{ do: "remove_person", person: p.id }} className="link danger small"
-              confirm={p.status === "invited" ? t("Take back the invitation to {name}?", { name: p.name }) : t("Take {name} off the list? Their ideas, votes and comments go with them.", { name: p.name })}>{t("Remove")}</PostButton>}
+              confirm={p.status === "invited" ? t("Take back the invitation to {name}?", { name: p.name }) : t("Take {name} off the list? Their ideas, votes and comments go with them, and the invite link won't bring them back. You can ask them again by name.", { name: p.name })}>{t("Remove")}</PostButton>}
           </li>
         ))}
       </ul>
@@ -174,13 +174,13 @@ function People({ list, people, invitable, urls }: Pick<Props, "list" | "people"
                   <LinkShare label={t("Invite link")} url={list.link} title={list.name} text={t("Join my list on Vagemo: {name}", { name: list.name })}>
                     <PostButton to="" data={{ do: "unlink" }} className="link muted">{t("Turn the link off")}</PostButton>
                   </LinkShare>
-                  <p className="muted small">{t("Anyone with the link who has a Vagemo account can see the list's name and join it. Turn it off and it stops working.")}</p>
+                  <p className="muted small">{t("Anyone with the link can see the list's name and join it; someone new to Vagemo makes a free account first. You get an email when someone joins. Turn it off and it stops working.")}</p>
                 </>
               )
               : (
                 <>
                   <PostButton to="" data={{ do: "link" }} className="button secondary"><Icon name="share" />{t("Invite with a link")}</PostButton>
-                  <p className="muted small">{t("For WhatsApp or any chat. Whoever opens it needs a Vagemo account to join.")}</p>
+                  <p className="muted small">{t("For WhatsApp or any chat. Whoever opens it sees the list's name and can join; someone new to Vagemo makes a free account first.")}</p>
                 </>
               )}
           </div>

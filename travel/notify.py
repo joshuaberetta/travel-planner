@@ -816,6 +816,24 @@ def list_invited(member) -> bool:
         )
 
 
+def list_joined(member) -> bool:
+    """To a list's owner, when someone joins with its invite link."""
+    shared_list = member.shared_list
+    name = display_name(member.user)
+    with speaking(shared_list.owner):
+        return _plain(
+            shared_list.owner,
+            _("%(name)s joined your list: %(title)s") % {"name": name, "title": shared_list.name},
+            "travel/email/list_joined.txt",
+            {
+                "name": name,
+                "title": shared_list.name,
+                "url": site_url(reverse("travel:adventure_list", args=[shared_list.code])),
+            },
+            title=shared_list.name,
+        )
+
+
 def decision_shared(share) -> bool:
     """To someone asked to compare a decision's options. The title is the
     one thing of the decision the email carries."""

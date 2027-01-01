@@ -38,6 +38,8 @@ MAX_IDEAS = 100
 MAX_COMMENTS = 50  # on one idea
 SIZES = [s.value for s in Adventure.Size]
 IN, INVITED = ListMember.Status.IN, ListMember.Status.INVITED
+REMOVED = ListMember.Status.REMOVED
+SESSION_KEY = "travel_list_link"
 
 
 class ListError(Exception):
@@ -98,7 +100,7 @@ def people(shared_list, viewer) -> list[dict]:
     blocked = bucket.blocked_ids(viewer)
     own = shared_list.owner_id == viewer.pk
     rows = [{"user": shared_list.owner, "status": "owner"}]
-    for m in shared_list.members.select_related("user__person"):
+    for m in shared_list.members.exclude(status=REMOVED).select_related("user__person"):
         if m.user_id in blocked or (m.status == INVITED and not own):
             continue
         rows.append({"user": m.user, "status": m.status})
@@ -191,7 +193,7 @@ def invitable(user, shared_list):
     ) | set(
         Follow.objects.filter(followed=user, status=approved).values_list("follower_id", flat=True)
     )
-    ids -= set(shared_list.members.values_list("user_id", flat=True))
+    ids -= set(shared_list.members.exclude(status=REMOVED).values_list("user_id", flat=True))
     ids -= bucket.blocked_ids(user)
     ids.discard(shared_list.owner_id)
     return get_user_model().objects.filter(pk__in=ids).select_related("person").order_by("username")
@@ -205,19 +207,34 @@ def invite(user, shared_list, target) -> ListMember:
         # The same answer for a stranger, someone already asked and someone
         # who has blocked the owner.
         raise ListError(_("You can't invite that person."))
-    if shared_list.members.count() + 1 >= MAX_MEMBERS:
+    if _size(shared_list) >= MAX_MEMBERS:
         raise ListError(_("A list can have %(max)s people at most.") % {"max": MAX_MEMBERS})
-    return ListMember.objects.create(
-        shared_list=shared_list, user=target, status=INVITED, invited_by=user
+    # Someone taken off earlier can be asked back by name.
+    row, _new = ListMember.objects.update_or_create(
+        shared_list=shared_list,
+        user=target,
+        defaults={"status": INVITED, "invited_by": user, "answered_at": None},
     )
+    return row
 
 
-def _clear(shared_list, user_id: int) -> None:
-    """Take someone's part of a list away with them."""
+def _size(shared_list) -> int:
+    """How many people a list counts, the owner and those asked included."""
+    return shared_list.members.exclude(status=REMOVED).count() + 1
+
+
+def _clear(shared_list, user_id: int, taken_off: bool = False) -> None:
+    """Take someone's part of a list away with them. Someone the owner took
+    off stays on record, so the invite link they had doesn't bring them back."""
     ListIdea.objects.filter(shared_list=shared_list, added_by_id=user_id).delete()
     ListVote.objects.filter(idea__shared_list=shared_list, user_id=user_id).delete()
     ListComment.objects.filter(idea__shared_list=shared_list, user_id=user_id).delete()
-    shared_list.members.filter(user_id=user_id).delete()
+    rows = shared_list.members.filter(user_id=user_id)
+    if taken_off:
+        rows.filter(status=IN).update(status=REMOVED, answered_at=timezone.now())
+        rows.exclude(status=REMOVED).delete()
+    else:
+        rows.delete()
 
 
 @transaction.atomic
@@ -245,17 +262,19 @@ def leave(user, shared_list) -> None:
 
 @transaction.atomic
 def remove_person(user, shared_list, target_id: int) -> None:
-    """The owner takes someone off: an invitation, or a member and their part."""
+    """The owner takes someone off: an invitation, or a member and their part.
+    A member taken off can't come back with the invite link; the owner can
+    ask them again by name."""
     if shared_list.owner_id != user.pk:
         raise _gone()
     if target_id == user.pk:
         raise ListError(_("It's your list: delete it instead."))
-    _clear(shared_list, target_id)
+    _clear(shared_list, target_id, taken_off=True)
 
 
 # --- An invite link ------------------------------------------------------------
-# For sending in a chat: whoever opens it, signed in, sees the list's name and
-# whose it is, and can join.
+# For sending in a chat: whoever opens it sees the list's name and whose it
+# is, and can join once signed in; someone new makes an account first.
 
 
 def share_link(user, shared_list) -> str:
@@ -275,26 +294,48 @@ def stop_link(user, shared_list) -> None:
     shared_list.save(update_fields=["share_token"])
 
 
-def link_for(viewer, token: str) -> AdventureList | None:
-    """The list behind a link, if this person may open it: never across a
-    block, nor across the wall between made-up accounts and real people."""
+def by_link(token: str) -> AdventureList | None:
     if not token:
         return None
-    found = AdventureList.objects.filter(share_token=token).select_related("owner__person").first()
+    return AdventureList.objects.filter(share_token=token).select_related("owner__person").first()
+
+
+def from_session(request) -> AdventureList | None:
+    """The list whose link this visitor opened before signing up or in."""
+    found = by_link(request.session.get(SESSION_KEY, ""))
+    # A made-up account's link never brings in someone new: they would be real.
+    return None if found is None or wall.is_test(found.owner) else found
+
+
+def link_for(viewer, token: str) -> AdventureList | None:
+    """The list behind a link, if this person (or visitor) may open it: never
+    across a block, nor across the wall between made-up accounts and real
+    people, and never for someone the owner took off the list."""
+    found = by_link(token)
     if found is None or not wall.same_side(viewer, found.owner):
         return None
+    if viewer is None:
+        return found
     if found.owner_id in bucket.blocked_ids(viewer):
+        return None
+    if found.members.filter(user=viewer, status=REMOVED).exists():
         return None
     return found
 
 
 @transaction.atomic
 def join_by_link(user, shared_list) -> ListMember | None:
+    """Someone who opened the link joins. Returns their row, for telling the
+    owner; nothing for the owner or for someone on the list already."""
     if shared_list.owner_id == user.pk:
         return None
     row = shared_list.members.filter(user=user).first()
+    if row is not None and row.status == IN:
+        return None
+    if row is not None and row.status == REMOVED:
+        raise _gone()
     if row is None:
-        if shared_list.members.count() + 1 >= MAX_MEMBERS:
+        if _size(shared_list) >= MAX_MEMBERS:
             raise ListError(_("That list has enough people for now."))
         row = ListMember(shared_list=shared_list, user=user, invited_by=shared_list.owner)
     row.status, row.answered_at = IN, timezone.now()

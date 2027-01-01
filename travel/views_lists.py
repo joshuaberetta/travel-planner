@@ -1,8 +1,12 @@
 """Shared lists of adventures. The rules are in travel/lists.py."""
 
+from urllib.parse import urlencode
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.http import Http404
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -249,31 +253,52 @@ def adventure_list(request, code):
     )
 
 
-@login_required
 @require_http_methods(["GET", "POST"])
 def adventure_list_join(request, token):
     """A list's invite link, as sent in a chat: its name, whose it is, and a
-    way onto it. Only for someone signed in."""
+    way onto it. Joining needs an account, and someone without one comes back
+    here once they have made it."""
+    here = reverse("travel:adventure_list_join", args=[token])
     user = request.user
-    shared_list = lists.link_for(user, token)
+    guest = not user.is_authenticated
+    shared_list = lists.link_for(None if guest else user, token)
     if shared_list is None:
         return render_page(
             request, "bucket/ListJoin", {"invitation": None}, title=_("Invitation"), status=404
         )
-    if lists.is_on(user, shared_list):
+    if guest:
+        request.session[lists.SESSION_KEY] = token
+        if request.method == "POST":
+            return redirect_to_login(here)
+    elif lists.is_on(user, shared_list):
+        request.session.pop(lists.SESSION_KEY, None)
         return redirect("travel:adventure_list", shared_list.code)
-    if request.method == "POST":
+    elif request.method == "POST":
+        request.session.pop(lists.SESSION_KEY, None)
         if request.POST.get("answer") != "accept":
             return redirect("travel:adventure_lists")
         try:
-            lists.join_by_link(user, shared_list)
+            row = lists.join_by_link(user, shared_list)
+        except services.NotFound as exc:
+            raise Http404 from exc
         except lists.ListError as exc:
             messages.error(request, str(exc))
             return redirect("travel:adventure_lists")
+        if row is not None:
+            notify.list_joined(row)
         return redirect("travel:adventure_list", shared_list.code)
     return render_page(
         request,
         "bucket/ListJoin",
-        {"invitation": {"name": shared_list.name, "by": shared_list.owner.person.name}},
+        {
+            "invitation": {"name": shared_list.name, "by": shared_list.owner.person.name},
+            "guest": {
+                "signup": f"{reverse('account_signup')}?{urlencode({'next': here})}",
+                "login": f"{reverse('account_login')}?{urlencode({'next': here})}",
+                "can_sign_up": settings.SIGNUP_MODE != "closed",
+            }
+            if guest
+            else None,
+        },
         title=_("Join: %(title)s") % {"title": shared_list.name},
     )

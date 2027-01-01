@@ -170,6 +170,7 @@ class Profile(models.Model):
         INVITE = "invite", _l("A personal invitation")
         FOLLOW = "follow", _l("Someone's follow link")
         ADVENTURE = "adventure", _l("An adventure's link")
+        LIST = "list", _l("A shared list's link")
 
     class ReceiptImages(models.TextChoices):
         PHOTO = "photo", _l("Photo, in colour")
