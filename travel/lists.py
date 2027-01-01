@@ -27,7 +27,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from . import billing, bucket, group, services, wall
-from .models import Follow, Trip
+from .models import Follow, Trip, TripMember
 from .models_bucket import Adventure
 from .models_group import new_token
 from .models_lists import AdventureList, ListComment, ListIdea, ListMember, ListVote
@@ -43,7 +43,11 @@ SESSION_KEY = "travel_list_link"
 
 
 class ListError(Exception):
-    pass
+    """What a list refuses. `field` names the form field it is about."""
+
+    def __init__(self, message, field: str = ""):
+        super().__init__(message)
+        self.field = field
 
 
 def _gone():
@@ -148,6 +152,17 @@ def trip_for(idea, viewer) -> Trip | None:
     if idea.trip_id and group.role(viewer, idea.trip):
         return idea.trip
     return None
+
+
+def trip_invitation(idea, viewer) -> str:
+    """The token of the viewer's open invitation to the group trip an idea
+    became, or nothing."""
+    if not idea.trip_id:
+        return ""
+    row = TripMember.objects.filter(
+        trip_id=idea.trip_id, user=viewer, status=TripMember.Status.INVITED
+    ).first()
+    return row.token if row and row.token else ""
 
 
 # --- The list itself -----------------------------------------------------------
@@ -272,6 +287,14 @@ def remove_person(user, shared_list, target_id: int) -> None:
     _clear(shared_list, target_id, taken_off=True)
 
 
+def part(user, other) -> None:
+    """One of two people has blocked the other: neither stays on a list the
+    other keeps, or the owner could no longer see them to take them off."""
+    for owner, member in ((user, other), (other, user)):
+        for shared_list in AdventureList.objects.filter(owner=owner, members__user=member):
+            _clear(shared_list, member.pk, taken_off=True)
+
+
 # --- An invite link ------------------------------------------------------------
 # For sending in a chat: whoever opens it sees the list's name and whose it
 # is, and can join once signed in; someone new makes an account first.
@@ -371,7 +394,7 @@ def _link(value: str) -> str:
     if not link:
         return ""
     if not link.startswith(("https://", "http://")) or len(link) > 200 or " " in link:
-        raise ListError(_("The link should start with https://."))
+        raise ListError(_("The link should start with https://."), field="link")
     return link
 
 
@@ -379,7 +402,7 @@ def _fields(data: dict) -> dict:
     """An idea's own fields from what a form or the connector sent."""
     title = _one_line(data.get("title"), 200)
     if not title:
-        raise ListError(_("Say what the idea is."))
+        raise ListError(_("Say what the idea is."), field="title")
     days, days_max = _days(data.get("days")), _days(data.get("days_max"))
     if days and days_max and days_max < days:
         days, days_max = days_max, days
@@ -521,13 +544,23 @@ def plan(user, idea, usernames=()) -> tuple[Trip, list, list[str]]:
     missing = sorted(set(usernames) - {u.username for u in wanted})
     if missing:
         raise ListError(_("Not on this list: %(names)s.") % {"names": ", ".join(missing)})
-    notes = "\n\n".join(x for x in (idea.where, idea.note, idea.link) if x)
-    trip = Trip.objects.create(owner=user, title=idea.title, notes=notes)
+    trip = Trip.objects.create(owner=user, title=idea.title)
     group.start(user, trip)
     source = idea.adventure if idea.adventure_id and idea.adventure.owner_id == user.pk else None
     if source is not None:
         for place in source.places:
             group.add_stop(user, trip, place)
+    # What the list showed of the idea goes where the whole group reads it,
+    # and nothing else does.
+    seen = [
+        _("From the shared list “%(name)s”: %(title)s")
+        % {"name": idea.shared_list.name, "title": idea.title}
+    ]
+    if idea.where:
+        seen.append(_("Where: %(where)s") % {"where": idea.where})
+    seen += [x for x in (idea.note, idea.link) if x]
+    if len(seen) > 1:
+        group.post(user, trip, "\n\n".join(seen))
     asked, left_out = [], []
     for target in wanted:
         try:

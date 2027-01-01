@@ -384,6 +384,63 @@ class IdeaTests(Base):
         with self.assertRaises(lists.ListError):
             lists.leave(self.ana, self.list)
 
+    def test_a_refused_idea_comes_back_with_what_was_typed(self):
+        self.client.force_login(self.ben)
+        url = reverse("travel:adventure_list", args=[self.list.code])
+        typed = {"do": "add", "title": "Canoe the canal", "where": "Old canal", "months": ["6"],
+                 "link": "javascript:alert(1)", "note": "By train"}  # fmt: skip
+        response = self.client.post(url, typed, headers={"X-Page": "1"})
+        self.assertEqual(response.status_code, 422)
+        draft = response.json()["props"]["draft"]
+        self.assertEqual(
+            (
+                draft["title"],
+                draft["where"],
+                draft["months"],
+                draft["note"],
+                draft["field"],
+                draft["idea"],
+            ),
+            ("Canoe the canal", "Old canal", [6], "By train", "link", None),
+        )
+        self.assertIn("https://", draft["error"])
+        self.assertFalse(ListIdea.objects.exists())
+
+    def test_whoever_added_an_idea_edits_it_on_the_page(self):
+        idea = self.idea(self.ben, "Canoe the canal", days="2")
+        lists.vote(self.ana, idea, True)
+        url = reverse("travel:adventure_list", args=[self.list.code])
+        change = {"do": "edit", "idea": idea.pk, "title": "Canoe the old canal", "days": "3"}
+        self.client.force_login(self.ana)
+        self.client.post(url, change)
+        idea.refresh_from_db()
+        self.assertEqual(idea.title, "Canoe the canal")  # not hers
+        self.client.force_login(self.ben)
+        self.client.post(url, change)
+        idea.refresh_from_db()
+        self.assertEqual((idea.title, idea.days, idea.votes.count()), ("Canoe the old canal", 3, 1))
+        bad = self.client.post(url, {**change, "title": " "}, headers={"X-Page": "1"})
+        self.assertEqual((bad.status_code, bad.json()["props"]["draft"]["idea"]), (422, idea.pk))
+
+    def test_blocking_takes_the_member_off_the_owners_list(self):
+        from travel import group
+
+        self.join(self.kit)
+        self.idea(self.kit, "Kit's idea")
+        self.idea(self.ben, "Ben's idea")
+        group.block(self.ana, self.kit)  # the owner blocks a member
+        self.assertFalse(lists.is_on(self.kit, self.list))
+        self.assertEqual([i.title for i in self.list.ideas.all()], ["Ben's idea"])
+        group.block(self.ben, self.ana)  # a member blocks the owner
+        self.assertFalse(self.list.ideas.exists())
+        self.assertFalse(ListMember.objects.filter(status="in").exists())
+        # Two members blocking each other both stay.
+        other = lists.create(self.kit, "Kit's list")
+        for user in (self.ana, self.ben):
+            ListMember.objects.create(shared_list=other, user=user, status="in")
+        group.block(self.ana, self.ben)
+        self.assertEqual(ListMember.objects.filter(shared_list=other, status="in").count(), 2)
+
     def test_only_the_owner_renames_and_deletes(self):
         with self.assertRaises(services.NotFound):
             lists.rename(self.ben, self.list, "Ben's list")
@@ -416,6 +473,18 @@ class PlanTests(Base):
         self.assertFalse(TripMember.objects.filter(trip=trip, user=self.kit).exists())
         idea.refresh_from_db()
         self.assertEqual(idea.trip, trip)
+        # What the list showed goes where the group reads it, not into the
+        # organiser's own notes.
+        self.assertEqual(trip.notes, "")
+        said = trip.messages.exclude(body="").order_by("pk").last().body
+        for part in ("Weekends out", "Hut weekend", "The hills", "Bring boots"):
+            self.assertIn(part, said)
+        # Someone invited is told so, with the way to answer.
+        self.client.force_login(self.ben)
+        row = pages.props(self.client, reverse("travel:adventure_list", args=[self.list.code]))
+        token = TripMember.objects.get(trip=trip, user=self.ben).token
+        self.assertEqual(row["ideas"][0]["trip"], None)
+        self.assertIn(token, row["ideas"][0]["invitation"])
         with self.assertRaises(lists.ListError):
             lists.plan(self.ben, idea)  # once
         # Someone on the list but not on the trip hears that it happened, and no more.
