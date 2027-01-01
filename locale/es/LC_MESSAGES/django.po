@@ -1869,6 +1869,10 @@ msgstr "Aprobar la solicitud no te permite ver sus planes; puedes pedir seguir t
 msgid "Approximate (± a few days)"
 msgstr "Aproximadas (± unos días)"
 
+#: travel/language.py
+msgid "Are you sure you want to sign out?"
+msgstr "¿Seguro que quieres cerrar sesión?"
+
 #: travel/countries.py
 msgid "Argentina"
 msgstr "Argentina"
@@ -11464,6 +11468,10 @@ msgstr "Tienes muchas preguntas en espera. Dales tiempo para responder primero."
 #: travel/views_social.py travel/views_starred.py
 msgid "You have it already."
 msgstr "Ya lo tienes."
+
+#: travel/language.py
+msgid "You have signed out."
+msgstr "Has cerrado sesión."
 
 #: travel/decide_share.py
 msgid "You have suggestions waiting here already."

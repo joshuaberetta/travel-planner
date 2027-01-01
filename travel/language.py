@@ -12,6 +12,7 @@ from django.conf import settings
 from django.utils import translation
 from django.utils.cache import patch_vary_headers
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop as noop
 
 ENGLISH = settings.LANGUAGE_CODE
 CODES = [code for code, _name in settings.LANGUAGES]
@@ -149,3 +150,9 @@ def amount(value, places: int = 2) -> str:
     if marks:
         text = text.translate({ord(","): marks[0], ord("."): marks[1]})
     return text
+
+
+# Sentences of the sign-in library that we word ourselves: its own Spanish
+# says "usted" where the rest of the app says "tú". Having them in our
+# catalogue is enough; ours is read first.
+SIGN_OUT = (noop("Are you sure you want to sign out?"), noop("You have signed out."))

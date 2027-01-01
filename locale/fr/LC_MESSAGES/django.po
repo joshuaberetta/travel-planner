@@ -1869,6 +1869,10 @@ msgstr "Approuver cette demande ne vous donne pas accès à ses projets ; vous
 msgid "Approximate (± a few days)"
 msgstr "Approximatives (± quelques jours)"
 
+#: travel/language.py
+msgid "Are you sure you want to sign out?"
+msgstr "Voulez-vous vraiment vous déconnecter ?"
+
 #: travel/countries.py
 msgid "Argentina"
 msgstr "Argentine"
@@ -11464,6 +11468,10 @@ msgstr "Vous avez beaucoup de questions en attente. Laissez d’abord le temps d
 #: travel/views_social.py travel/views_starred.py
 msgid "You have it already."
 msgstr "Vous l’avez déjà."
+
+#: travel/language.py
+msgid "You have signed out."
+msgstr "Vous êtes déconnecté(e)."
 
 #: travel/decide_share.py
 msgid "You have suggestions waiting here already."
