@@ -1061,6 +1061,10 @@ msgid "<strong>Payments</strong>: handled by Paddle. We only keep your subscript
 msgstr "<strong>المدفوعات</strong>: تتولاها Paddle. لا نحتفظ إلا بحالة اشتراكك ومعرّفات Paddle الخاصة به، ولا نحتفظ أبدًا ببيانات البطاقة."
 
 #: templates/legal/privacy.html
+msgid "<strong>Shared lists of adventures</strong>, if you start or join one: the list's name and note, who is on it, the ideas each person adds (title, place, months, length, whether it is a micro or grand adventure, a link and a note), votes and comments. If the owner takes you off a list, we keep a record of that, so the list's invite link doesn't let you back in; it goes when the list or your account is deleted."
+msgstr "<strong>قوائم المغامرات المشتركة</strong>، إذا أنشأت واحدة أو انضممت إليها: اسم القائمة وملاحظتها، ومن فيها، والأفكار التي يضيفها كل شخص (العنوان والمكان والأشهر والمدة، وهل هي مغامرة صغيرة أم كبرى، ورابط وملاحظة)، والأصوات والتعليقات. وإذا أزالك مالك القائمة منها، نحتفظ بسجل لذلك حتى لا يعيدك رابط دعوة القائمة إليها؛ ويزول هذا السجل عند حذف القائمة أو حسابك."
+
+#: templates/legal/privacy.html
 msgid "<strong>Shared pots</strong>, if you start or join one: what was paid, by whom, how it is split, who has settled up, and any receipt photos. Everyone in the pot sees these. If you delete your account, the costs stay for the others, so what they owe each other does not change, under “Someone who left” and without your name."
 msgstr "<strong>الصناديق المشتركة</strong>، إذا أنشأت صندوقًا أو انضممت إليه: ما دُفع، ومن دفعه، وكيف يُقسم، ومن سدّد حصته، وصور الإيصالات. يراها كل من في الصندوق. إذا حذفت حسابك، تبقى التكاليف للآخرين حتى لا يتغيّر ما يدينون به لبعضهم، تحت «شخص غادر» ومن دون اسمك."
 
@@ -4746,6 +4750,10 @@ msgid "If you know the season but not the months."
 msgstr "إن كنت تعرف الفصل لا الأشهر."
 
 #: templates/legal/privacy.html
+msgid "If you leave a list, are taken off it, or delete your account, the ideas you added are deleted with their votes and comments, and so are your votes and comments on other people's ideas. A group trip already made from an idea stays, as any group trip does. If the owner deletes the list or their account, the whole list is deleted for everyone."
+msgstr "إذا غادرت قائمة، أو أُزلت منها، أو حذفت حسابك، تُحذف الأفكار التي أضفتها مع أصواتها وتعليقاتها، وكذلك أصواتك وتعليقاتك على أفكار الآخرين. أما الرحلة الجماعية التي أُنشئت من فكرة فتبقى، كأي رحلة جماعية. وإذا حذف المالك القائمة أو حسابه، تُحذف القائمة كلها للجميع."
+
+#: templates/legal/privacy.html
 msgid "If you turn on the research agent (Plus), your nationalities, passport expiry month and upcoming places and dates are sent to Anthropic's Claude API, which searches the web for entry rules, advisories and place notes. Names, notes, bookings and other people's plans are not sent. Place briefs it writes are about places, not people, and are shared with everyone going there."
 msgstr "إذا فعّلت وكيل البحث (Plus)، تُرسل جنسياتك وشهر انتهاء جواز سفرك وأماكنك وتواريخك القادمة إلى واجهة Claude API من Anthropic، التي تبحث في الويب عن قواعد الدخول وتحذيرات السفر وملاحظات عن الأماكن. ولا تُرسل الأسماء ولا الملاحظات ولا الحجوزات ولا خطط الآخرين. ونبذات الأماكن التي يكتبها هي عن الأماكن لا الأشخاص، وتُشارَك مع كل من سيذهب إلى هناك."
 
@@ -6580,6 +6588,10 @@ msgstr "في الرحلة الجماعية، يرى الأعضاء الآخرو�
 msgid "On a group trip: members can call the assistant in the feed."
 msgstr "في الرحلة الجماعية: يستطيع الأعضاء استدعاء المساعد في الموجز."
 
+#: templates/legal/privacy.html
+msgid "On a shared list, everyone on it sees its name and note, who is on it, every idea with who added it, who voted for it, and the comments. Only the owner sees who has been asked and hasn't answered. They see nothing else of yours: not your plans, and not your own adventures unless you put one on the list. Anyone who opens a list's invite link sees the list's name and who is asking, and nothing more until they join."
+msgstr "في القائمة المشتركة، يرى كل من فيها اسمها وملاحظتها، ومن فيها، وكل فكرة مع من أضافها ومن صوّت لها، والتعليقات. والمالك وحده يرى من دُعي ولم يُجب بعد. ولا يرون شيئًا آخر مما يخصّك: لا خططك، ولا مغامراتك الخاصة إلا إذا وضعت إحداها في القائمة. وكل من يفتح رابط دعوة قائمة يرى اسم القائمة ومن يدعوه، ولا شيء غير ذلك إلى أن ينضم."
+
 #: travel/flex.py
 msgid "On request, not promised"
 msgstr "عند الطلب، دون ضمان"
@@ -7464,6 +7476,10 @@ msgstr "وضع الفكرة «%(idea)s» على المسار"
 #, python-format
 msgid "Put “%(title)s” back."
 msgstr "تمت إعادة «%(title)s»."
+
+#: templates/legal/privacy.html
+msgid "Putting one of your adventures on a list copies its title, place, months, length, link and whether it is a micro or grand adventure. Its notes, tags, research, costs and who would join stay private to you, and later changes to the adventure are not copied."
+msgstr "وضع إحدى مغامراتك في قائمة ينسخ عنوانها ومكانها وأشهرها ومدتها ورابطها، وهل هي مغامرة صغيرة أم كبرى. أما ملاحظاتها ووسومها وأبحاثها وتكاليفها ومن قد ينضم إليها فتبقى خاصة بك، ولا تُنسخ التغييرات اللاحقة على المغامرة."
 
 #: travel/countries.py
 msgid "Qatar"
