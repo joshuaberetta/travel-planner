@@ -28,7 +28,7 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   // no sidebar, tabs, filters, phone bars or footer.
   await page.addInitScript(() => addEventListener("DOMContentLoaded", () => {
     const style = document.createElement("style");
-    style.textContent = ".sidebar, .tabs, .tabbar, .phonebar, .filterbar, .site-footer, code.ref { display: none !important; }"
+    style.textContent = ".sidebar, .tabs, .tabbar, .phonebar, .filterbar, .site-footer, .dock-button, code.ref { display: none !important; }"
       + " .app .page { margin-inline-start: 0 !important; padding-bottom: 0 !important; }";
     document.head.append(style);
   }));
@@ -121,13 +121,14 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
     await guest.close();
   }
 
-  // The bucket list: the adventures, one of them from who's in, and the same
+  // Adventures: the list under its tags, one of them from who's in, and the same
   // one from where it could fit down to making it a trip.
   for (const width of [820, 390]) {
     const [h, suffix] = width === 390 ? [700, "-phone"] : [760, ""];
     await page.setViewportSize({ width, height: 3200 });
     await open("/someday/");
-    const yours = (await page.locator(".bl-grid").first().boundingBox()).y - (width === 390 ? 60 : 64);
+    // From the tags down: the filter is part of the picture.
+    const yours = (await page.locator(".bl-groups").first().boundingBox()).y - 16;
     await page.screenshot({ path: `${out}/bucket${suffix}.png`, clip: { x: 0, y: yours, width, height: h } });
     await page.locator(".bl-card h3 a", { hasText: "Sahara" }).click();
     await page.waitForLoadState("networkidle");
@@ -157,7 +158,7 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await open("/");
   // The timeline runs down the page on a phone: start at the first stay, not at the empty weeks before it.
   await page.evaluate(() => {
-    const first = [...document.querySelectorAll(".jr-cols .jr-stay")].find((el) => el.textContent.includes("London office"));
+    const first = document.querySelector(".jr-cols .jr-stay");
     first.scrollIntoView();
     window.scrollBy(0, -110);
   });
@@ -186,7 +187,7 @@ const [base = "http://localhost:8013", out = "."] = process.argv.slice(2);
   await page.setViewportSize({ width, height: 900 });
   await open("/overlaps/");
   await hideBars();
-  await page.locator("section.overlap-friend").first().screenshot({ path: `${out}/overlaps${suffix}.png` });
+  await page.locator("section.card:has(ul.overlaps)").first().screenshot({ path: `${out}/overlaps${suffix}.png` });
   await open("/todo/");
   await hideBars();
   await page.locator("li.finding summary").first().click(); // the reasoning, opened

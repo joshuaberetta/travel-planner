@@ -1770,11 +1770,11 @@
  "Take the question back": "سحب السؤال",
  "Take {vendor} and drop the others? Nothing is booked or paid by this.": "اختيار {vendor} واستبعاد البقية؟ هذا لا يحجز ولا يدفع شيئًا.",
  "Take “{tag}” off {n} adventures? The adventures stay.": {
-  "zero": "هل تزيل «{tag}»؟ لا مغامرة تحمله.",
-  "one": "هل تزيل «{tag}» من مغامرة واحدة؟ المغامرة تبقى.",
-  "two": "هل تزيل «{tag}» من مغامرتين؟ المغامرتان تبقيان.",
   "few": "هل تزيل «{tag}» من {n} مغامرات؟ المغامرات تبقى.",
   "many": "هل تزيل «{tag}» من {n} مغامرة؟ المغامرات تبقى.",
+  "one": "هل تزيل «{tag}» من مغامرة واحدة؟ المغامرة تبقى.",
+  "two": "هل تزيل «{tag}» من مغامرتين؟ المغامرتان تبقيان.",
+  "zero": "هل تزيل «{tag}»؟ لا مغامرة تحمله.",
   "other": "هل تزيل «{tag}» من {n} مغامرة؟ المغامرات تبقى."
  },
  "Take “{title}” off?": "إزالة «{title}»؟",
@@ -2359,11 +2359,11 @@
   "other": "و{n} فترة أخرى"
  },
  "and {n} more tags": {
-  "zero": "ولا وسوم أخرى",
-  "one": "ووسم آخر",
-  "two": "ووسمان آخران",
   "few": "و{n} وسوم أخرى",
   "many": "و{n} وسمًا آخر",
+  "one": "ووسم آخر",
+  "two": "ووسمان آخران",
+  "zero": "ولا وسوم أخرى",
   "other": "و{n} وسم آخر"
  },
  "and {n} territories: {places} places in all": {
@@ -2688,11 +2688,11 @@
  "{name}: {title}": "{name}: {title}",
  "{not_converted} without a rate": "{not_converted} بلا سعر صرف",
  "{n} adventures": {
-  "zero": "لا مغامرات",
-  "one": "مغامرة واحدة",
-  "two": "مغامرتان",
   "few": "{n} مغامرات",
   "many": "{n} مغامرة",
+  "one": "مغامرة واحدة",
+  "two": "مغامرتان",
+  "zero": "لا مغامرات",
   "other": "{n} مغامرة"
  },
  "{n} adventures on the map": {
