@@ -467,3 +467,5 @@ input[type="email"], input[type="url"] { direction: ltr; } [dir="rtl"] :is(input
 .branches .cut::before { border-style: dashed; border-color: var(--muted); } .branches .cut::after { border-color: var(--muted); border-radius: 2px; transform: rotate(45deg); width: .55rem; height: .55rem; top: .5rem; inset-inline-start: 1.38rem; }
 .branches .cut .pill { border-color: var(--muted); } .branches .cut .sum { color: var(--muted); font-weight: 400; }
 .branch-end { margin-block-start: .7rem !important; padding-inline-start: 1.2rem; font-size: .9rem; color: var(--accent); font-weight: 600; }
+/* On a phone the travel lines scroll sideways: fade both edges so it reads as more to see, not as cut off. */
+@media (max-width: 760px) { .lines .scroll { -webkit-mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent); } }
