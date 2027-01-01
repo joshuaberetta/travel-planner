@@ -49,7 +49,7 @@ def note_what_brought_them(sender, request, user, **kwargs):
     """Which kind of link the signup came through, if any (travel.business)."""
     if request is None:
         return
-    from . import bucket, follow_link
+    from . import bucket, follow_link, lists
 
     if invites.from_session(request) is not None:
         how = "invite"
@@ -57,6 +57,8 @@ def note_what_brought_them(sender, request, user, **kwargs):
         how = "follow"
     elif bucket.from_session(request) is not None:
         how = "adventure"
+    elif lists.from_session(request) is not None:
+        how = "list"
     else:
         return
     user.profile.joined_via = how

@@ -623,6 +623,16 @@ msgstr "%(name)s في الطريق إلى %(place)s"
 msgid "%(name)s joined from your invite"
 msgstr "انضمام %(name)s عبر دعوتك"
 
+#: travel/notify.py
+#, python-format
+msgid "%(name)s joined your list: %(title)s"
+msgstr "انضم %(name)s إلى قائمتك: %(title)s"
+
+#: templates/travel/email/list_joined.txt
+#, python-format
+msgid "%(name)s joined your shared list “%(title)s” with its invite link."
+msgstr "انضم %(name)s إلى قائمتك المشتركة «%(title)s» عبر رابط الدعوة."
+
 #: templates/travel/email/list_invited.txt
 #, python-format
 msgid "%(name)s keeps a shared list of adventures called “%(title)s” and asks you onto it."
@@ -1323,6 +1333,10 @@ msgstr "غرفة في طابق علوي"
 #: travel/models_decide.py
 msgid "A rough total."
 msgstr "إجمالي تقريبي."
+
+#: travel/models.py
+msgid "A shared list's link"
+msgstr "رابط قائمة مشتركة"
 
 #: travel/models.py
 msgid "A shared pot (travel.pots): people who share what they spend, all year, with no route or dates. Never listed among anyone's trips."
@@ -4462,7 +4476,8 @@ msgstr "ها هي جنبًا إلى جنب. يمكن إضافة المزيد أ�
 #: templates/travel/email/follow_requested.txt
 #: templates/travel/email/group_mention.txt
 #: templates/travel/email/invite_accepted.txt
-#: templates/travel/email/list_invited.txt templates/travel/email/overlaps.txt
+#: templates/travel/email/list_invited.txt
+#: templates/travel/email/list_joined.txt templates/travel/email/overlaps.txt
 #: templates/travel/email/reach_out.txt templates/travel/email/tip_answered.txt
 #: templates/travel/email/tip_asked.txt
 #, python-format
@@ -8801,6 +8816,10 @@ msgstr "إزالة مغامرة من صفحة المجتمع"
 msgid "Take an event or meetup off"
 msgstr "إزالة فعالية أو لقاء"
 
+#: travel/models_lists.py
+msgid "Taken off the list"
+msgstr "أُزيل من القائمة"
+
 #: travel/views_bucket.py
 #, python-format
 msgid "Taken off “%(title)s”."
@@ -9903,6 +9922,11 @@ msgstr "سيحصلون على رابط. يعمل مرة واحدة، لمن يف
 #: travel/group.py
 msgid "They have already joined."
 msgstr "انضم هذا الشخص بالفعل."
+
+#: templates/travel/email/list_joined.txt
+#, python-format
+msgid "They now see the list and can add ideas, vote and comment. You can take anyone off on the list's page: %(url)s"
+msgstr "يرى الآن القائمة ويمكنه إضافة أفكار والتصويت والتعليق. يمكنك إزالة أي شخص من صفحة القائمة: %(url)s"
 
 #: travel/known.py
 msgid "They're coming with me"

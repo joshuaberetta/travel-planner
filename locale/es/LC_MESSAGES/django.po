@@ -527,6 +527,16 @@ msgstr "%(name)s se pone en camino hacia %(place)s"
 msgid "%(name)s joined from your invite"
 msgstr "%(name)s se unió con tu invitación"
 
+#: travel/notify.py
+#, python-format
+msgid "%(name)s joined your list: %(title)s"
+msgstr "%(name)s se ha unido a tu lista: %(title)s"
+
+#: templates/travel/email/list_joined.txt
+#, python-format
+msgid "%(name)s joined your shared list “%(title)s” with its invite link."
+msgstr "%(name)s se ha unido a tu lista compartida «%(title)s» con su enlace de invitación."
+
 #: templates/travel/email/list_invited.txt
 #, python-format
 msgid "%(name)s keeps a shared list of adventures called “%(title)s” and asks you onto it."
@@ -1219,6 +1229,10 @@ msgstr "Una habitación en una planta alta"
 #: travel/models_decide.py
 msgid "A rough total."
 msgstr "Un total aproximado."
+
+#: travel/models.py
+msgid "A shared list's link"
+msgstr "El enlace de una lista compartida"
 
 #: travel/models.py
 msgid "A shared pot (travel.pots): people who share what they spend, all year, with no route or dates. Never listed among anyone's trips."
@@ -4330,7 +4344,8 @@ msgstr "Aquí están, uno al lado del otro. Añade más o valóralos."
 #: templates/travel/email/follow_requested.txt
 #: templates/travel/email/group_mention.txt
 #: templates/travel/email/invite_accepted.txt
-#: templates/travel/email/list_invited.txt templates/travel/email/overlaps.txt
+#: templates/travel/email/list_invited.txt
+#: templates/travel/email/list_joined.txt templates/travel/email/overlaps.txt
 #: templates/travel/email/reach_out.txt templates/travel/email/tip_answered.txt
 #: templates/travel/email/tip_asked.txt
 #, python-format
@@ -8653,6 +8668,10 @@ msgstr "Quitar una aventura de la página de la comunidad"
 msgid "Take an event or meetup off"
 msgstr "Quitar un evento o una quedada"
 
+#: travel/models_lists.py
+msgid "Taken off the list"
+msgstr "Quitado de la lista"
+
 #: travel/views_bucket.py
 #, python-format
 msgid "Taken off “%(title)s”."
@@ -9755,6 +9774,11 @@ msgstr "Recibirá un enlace. Funciona una vez, para quien lo abra con la sesión
 #: travel/group.py
 msgid "They have already joined."
 msgstr "Esa persona ya se ha unido."
+
+#: templates/travel/email/list_joined.txt
+#, python-format
+msgid "They now see the list and can add ideas, vote and comment. You can take anyone off on the list's page: %(url)s"
+msgstr "Ahora ve la lista y puede añadir ideas, votar y comentar. Puedes quitar a cualquiera en la página de la lista: %(url)s"
 
 #: travel/known.py
 msgid "They're coming with me"

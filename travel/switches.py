@@ -86,7 +86,7 @@ def _data(user) -> dict:
             Adventure.objects.filter(owner=user),
             AdventureInterest.objects.filter(user=user),
             AdventureList.objects.filter(owner=user),
-            ListMember.objects.filter(user=user),
+            ListMember.objects.filter(user=user).exclude(status=ListMember.Status.REMOVED),
         ),
         "starred": (Tip.objects.filter(author=user), PlaceList.objects.filter(owner=user)),
         "history": (

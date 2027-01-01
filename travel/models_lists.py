@@ -43,6 +43,9 @@ class ListMember(models.Model):
     class Status(models.TextChoices):
         INVITED = "invited", _l("Invited")
         IN = "in", _l("On the list")
+        # Taken off by the owner: kept so that the invite link they had
+        # doesn't bring them back. The owner can ask them again by name.
+        REMOVED = "removed", _l("Taken off the list")
 
     shared_list = models.ForeignKey(AdventureList, on_delete=models.CASCADE, related_name="members")
     user = models.ForeignKey(

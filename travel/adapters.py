@@ -2,7 +2,7 @@ from allauth.account.adapter import DefaultAccountAdapter
 from django.conf import settings
 from django.urls import reverse
 
-from . import bucket, follow_link, group, invites, mail
+from . import bucket, follow_link, group, invites, lists, mail
 
 
 class InviteOnlyAccountAdapter(DefaultAccountAdapter):
@@ -18,10 +18,12 @@ class InviteOnlyAccountAdapter(DefaultAccountAdapter):
         # An invitation to a group trip lets its guest make an account too.
         # So does an adventure's invite link.
         # So do an adventure's invite link and someone's follow link.
+        # So does a shared list's invite link, while it is on.
         return settings.SIGNUP_MODE == "invite" and (
             group.from_session(request) is not None
             or bucket.from_session(request) is not None
             or follow_link.from_session(request) is not None
+            or lists.from_session(request) is not None
         )
 
     def _to_invitation(self, request):
@@ -31,6 +33,9 @@ class InviteOnlyAccountAdapter(DefaultAccountAdapter):
         adventure = bucket.from_session(request)
         if adventure:
             return reverse("travel:adventure_join", args=[adventure.share_token])
+        shared_list = lists.from_session(request)
+        if shared_list:
+            return reverse("travel:adventure_list_join", args=[shared_list.share_token])
         followed = follow_link.from_session(request)
         if followed:
             return reverse("travel:follow_join", args=[followed.profile.follow_token])
