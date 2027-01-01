@@ -416,7 +416,7 @@ TOOLS = [
         title="Ask someone onto a shared list of adventures",
         description=(
             "Ask someone the user follows, or who follows them, onto a list the user "
-            "keeps. They get an email in the user's name with the list's name, and see "
+            "keeps; also someone the user took off that list, to ask them back. They get an email in the user's name with the list's name, and see "
             "the list once they say yes: confirm with the user first."
         ),
         input_schema=_schema(

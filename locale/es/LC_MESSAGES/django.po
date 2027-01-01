@@ -1527,10 +1527,16 @@ msgstr "Se ha añadido «%(title)s», a partes iguales. Tu presupuesto cuenta ah
 msgid "Added “%(title)s”, suggested by a guest"
 msgstr "Se añadió «%(title)s», propuesta por una persona invitada"
 
-#: travel/views_bucket.py travel/views_costs.py
+#: travel/views_bucket.py
 #, python-format
 msgid "Added “%(title)s”."
 msgstr "Se añadió «%(title)s»."
+
+#: travel/views_costs.py
+#, python-format
+msgctxt "a cost"
+msgid "Added “%(title)s”."
+msgstr "Gasto añadido: «%(title)s»."
 
 #: travel/views_decide.py
 #, python-format

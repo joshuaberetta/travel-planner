@@ -43,7 +43,7 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
 
       <h2 id="menu">{t("More for your menu")}</h2>
       <div className="card">
-        <p>{t("Turn on what you want in your menu and on Home. Turning something off only takes it out of there: what you saved stays, and links to it still open.")}</p>
+        <p>{t("Turn on what you want in your menu and on Home. Turning something off only takes it out of there: what you saved stays, and links to it still open.")} {t("With both Adventures and Starred places on, the two share one entry, Ideas.")}</p>
         <ul className="plain">
           {menu.map((f) => (
             <li key={f.key}>

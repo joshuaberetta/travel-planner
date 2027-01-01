@@ -137,7 +137,7 @@ function IdeaCard({ idea, can, pricing, sizes, draft }: { idea: Idea; can: boole
       {idea.mine && !idea.became_trip && (
         <details className="sl-plan" open={!!draft}>
           <summary>{t("Edit this idea")}</summary>
-          <Form className="sl-form">
+          <Form className="sl-form" key={draft ? JSON.stringify(draft) : "as-it-is"}>
             <input type="hidden" name="do" value="edit" />
             <input type="hidden" name="idea" value={idea.id} />
             <IdeaFields from={draft ?? idea} sizes={sizes} error={draft?.error} field={draft?.field} />
@@ -166,11 +166,13 @@ function Add({ addable, sizes, draft }: Pick<Props, "addable" | "sizes"> & { dra
           <input type="hidden" name="do" value="add_mine" />
           <label>{t("Which one")}<select name="adventure" required>{addable.map((a) => <option key={a.code} value={a.code}>{a.title}</option>)}</select></label>
           <label>{t("A note for the list (optional)")}<input name="note" maxLength={300} /></label>
-          <p className="muted small">{t("The list gets a copy of its title, where, months, length, link and whether it is a micro or grand adventure. Your notes, tags, research and who would join stay with you, and later changes to your adventure don't reach the list.")}</p>
+          <p className="muted small">{t("The list gets a copy of its title, where, months, length, link and whether it is a micro or grand adventure. Your notes, tags, research, linked starred places and who would join stay with you, and later changes to your adventure don't reach the list.")}</p>
           <button type="submit" className="button">{t("Add to the list")}</button>
         </Form>
       ) : (
-        <Form className="sl-form" clear>
+        // A new form whenever what it starts from changes: what was typed
+        // after a refusal, and empty again once the idea is added.
+        <Form className="sl-form" clear key={draft ? JSON.stringify(draft) : "empty"}>
           <input type="hidden" name="do" value="add" />
           <IdeaFields from={draft ?? undefined} sizes={sizes} error={draft?.error} field={draft?.field} />
           <button type="submit" className="button">{t("Add to the list")}</button>
@@ -197,7 +199,8 @@ function People({ list, people, invitable, urls }: Pick<Props, "list" | "people"
         <>
           {invitable.length > 0
             ? (
-              <Form className="bl-inline">
+              // New after each invitation, so nobody is chosen for the next one.
+              <Form className="bl-inline" key={invitable.map((p) => p.username).join(" ")}>
                 <input type="hidden" name="do" value="invite" />
                 <label>{t("Ask someone onto it")}
                   <select name="username" required defaultValue="">

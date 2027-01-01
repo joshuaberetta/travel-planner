@@ -410,9 +410,12 @@ export function LinesView({ feed, decisions, me, today, focus, onFocus, empty }:
               const a = T(b.from), z = T(b.to);
               if (!shown(a, z)) return null;
               const text = tn("Undecided · {n} option", "Undecided · {n} options", b.open);
+              // With the decision's name only where all of it fits: never cut off mid-word.
+              const full = `${text} · ${b.decision.title}`;
+              const room = Math.min(z, width) - Math.max(a, 0) - 16;
               return down
                 ? <a key={b.decision.code} href={b.decision.url} className="ln-band-name"><text x={width - 8} y={HEAD + a - 7} textAnchor="end">{text}</text></a>
-                : <a key={b.decision.code} href={b.decision.url} className="ln-band-name"><text x={Math.max(a, 0) + 8} y={TOP + 17}>{z - Math.max(a, 0) > 190 ? `${text} · ${b.decision.title}` : text}</text></a>;
+                : <a key={b.decision.code} href={b.decision.url} className="ln-band-name"><text x={Math.max(a, 0) + 8} y={TOP + 17}>{full.length * 8 <= room ? full : text}</text></a>;
             })}
             <g className="ln-names" aria-hidden="true">{labels}</g>
           </svg>

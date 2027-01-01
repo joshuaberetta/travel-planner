@@ -24,7 +24,7 @@ interface Props {
   places: Place[]; lists: List[]; kinds: [string, string][]; countries: { code: string; name: string }[]; urls: { tips: string; adventures?: string };
 }
 
-export const where = (p: Place) => [p.city, p.country_name].filter(Boolean).join(", ");
+export const where = (p: Place) => (p.city && p.country_name ? t("{city}, {country}", { city: p.city, country: p.country_name }) : p.city || p.country_name);
 
 const newest = (rows: { id: number }[]) => Math.max(0, ...rows.map((r) => r.id));
 
@@ -102,7 +102,10 @@ export default function Starred({ places, lists, kinds, countries, urls }: Props
   const [kind, setKind] = useState("");
   const [been, setBeen] = useState<"" | "yes" | "no">("");
   const [picked, setPicked] = useState<string | null>(null);
-  const [editing, setEditing] = useState<number | null>(null);
+  // The place being edited, and the page's places when it was opened: after
+  // a save the page has new ones, and the form is closed.
+  const [editing, setEditing] = useState<{ id: number; at: Place[] } | null>(null);
+  const open = (id: number) => editing?.id === id && editing.at === places;
   const shown = useMemo(() => places.filter((p) => (list === "all" || p.lists?.includes(list)) && (!kind || p.kind === kind) && (!been || p.been === (been === "yes"))), [places, list, kind, been]);
   const pins = useMemo(() => pinsOf(shown), [shown]);
   // A place just added may be somewhere the map doesn't show now.
@@ -197,10 +200,10 @@ export default function Starred({ places, lists, kinds, countries, urls }: Props
                 )}
                 {(p.lists?.length ?? 0) > 0 && <p className="small muted">{t("On: {lists}", { lists: lists.filter((l) => p.lists!.includes(l.id)).map((l) => l.name).join(", ") })}</p>}
                 <p className="form-actions">
-                  <button type="button" className="link" aria-expanded={editing === p.id} onClick={() => setEditing(editing === p.id ? null : p.id)}>{t("Edit")}</button>
+                  <button type="button" className="link" aria-expanded={open(p.id)} onClick={() => setEditing(open(p.id) ? null : { id: p.id, at: places })}>{t("Edit")}</button>
                   <PostButton to="" data={{ do: "place_delete", id: p.id }} confirm={t("Remove “{name}”?", { name: p.title })} className="link danger">{t("Remove")}</PostButton>
                 </p>
-                {editing === p.id && <PlaceForm place={p} lists={lists} kinds={kinds} countries={countries} />}
+                {open(p.id) && <PlaceForm place={p} lists={lists} kinds={kinds} countries={countries} />}
               </PlaceCard>
             ))}
           </ul>

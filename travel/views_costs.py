@@ -11,6 +11,7 @@ from django.shortcuts import redirect
 from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
+from django.utils.translation import pgettext
 from django.views.decorators.http import require_GET, require_http_methods
 
 from . import budgets, costs, group, lookalike, money, pagedata, paging, pots
@@ -405,7 +406,9 @@ def group_costs(request, code):
                 )
             for problem in _receipts(request, cost):
                 messages.error(request, problem)
-            messages.success(request, _("Added “%(title)s”.") % {"title": cost.description})
+            messages.success(
+                request, pgettext("a cost", "Added “%(title)s”.") % {"title": cost.description}
+            )
         elif do == "delete":
             cost = _cost(trip, request.POST.get("id"))
             costs.delete_cost(request.user, cost)

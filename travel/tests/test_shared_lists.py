@@ -8,7 +8,7 @@ from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from travel import account_data, lists, mcp, services
+from travel import account_data, group, lists, mcp, services
 from travel.models import Block, Trip, TripMember
 from travel.models_bucket import Adventure
 from travel.models_lists import AdventureList, ListComment, ListIdea, ListMember, ListVote
@@ -213,6 +213,46 @@ class LinkTests(Base):
         lists.answer(self.sam, self.list.pk, True)
         self.assertTrue(lists.is_on(self.sam, self.list))
         self.assertEqual(ListMember.objects.filter(user=self.sam).count(), 1)
+
+    def test_someone_who_came_by_link_can_be_asked_back_without_a_follow(self):
+        # Sam and Ana don't follow each other: Sam came with the link.
+        self.join(self.sam)
+        self.assertNotIn(self.sam, lists.invitable(self.ana, self.list))
+        lists.remove_person(self.ana, self.list, self.sam.pk)
+        self.client.force_login(self.ana)
+        page = pages.props(self.client, reverse("travel:adventure_list", args=[self.list.code]))
+        self.assertIn("sam", [p["username"] for p in page["invitable"]])
+        lists.invite(self.ana, self.list, self.sam)
+        self.assertEqual([r.shared_list for r in lists.invitations(self.sam)], [self.list])
+        lists.answer(self.sam, self.list.pk, True)
+        self.assertTrue(lists.is_on(self.sam, self.list))
+        # Not someone who has blocked the owner since, or another list's people.
+        lists.remove_person(self.ana, self.list, self.sam.pk)
+        other = lists.create(self.ana, "Another one")
+        self.assertNotIn(self.sam, lists.invitable(self.ana, other))
+        group.block(self.sam, self.ana)
+        self.assertNotIn(self.sam, lists.invitable(self.ana, self.list))
+
+    def test_an_invitation_taken_back_leaves_them_taken_off(self):
+        self.join(self.sam)
+        lists.remove_person(self.ana, self.list, self.sam.pk)
+        lists.invite(self.ana, self.list, self.sam)
+        lists.remove_person(self.ana, self.list, self.sam.pk)  # the invitation, taken back
+        self.assertEqual(list(lists.invitations(self.sam)), [])
+        self.assertEqual(self.join(self.sam).status_code, 404)
+        self.assertFalse(lists.is_on(self.sam, self.list))
+        # The same when they say no themselves.
+        lists.invite(self.ana, self.list, self.sam)
+        lists.answer(self.sam, self.list.pk, False)
+        self.assertEqual(self.join(self.sam).status_code, 404)
+        self.assertFalse(lists.is_on(self.sam, self.list))
+        # Asked again and saying yes, they are on it like anyone: leaving
+        # later leaves the link open to them.
+        lists.invite(self.ana, self.list, self.sam)
+        lists.answer(self.sam, self.list.pk, True)
+        lists.leave(self.sam, self.list)
+        self.assertEqual(self.join(self.sam).status_code, 302)
+        self.assertTrue(lists.is_on(self.sam, self.list))
 
     def test_someone_who_left_or_whose_invitation_was_taken_back_can_use_the_link(self):
         self.join(self.sam)

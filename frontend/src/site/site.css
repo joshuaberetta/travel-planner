@@ -53,7 +53,7 @@ img { display: block; max-width: 100%; height: auto; }
 .bar .signin { margin-inline-start: 0.5rem; padding: 0.45rem 1.1rem; color: var(--card); }
 
 .burger { display: none; }
-@media (min-width: 961px) { .menu { display: flex; position: static; inset: auto; width: auto; height: auto; margin: 0; padding: 0; border: 0; overflow: visible; background: none; color: inherit; } .menu .join-link { display: none; } }
+@media (min-width: 1281px) { .menu { display: flex; position: static; inset: auto; width: auto; height: auto; margin: 0; padding: 0; border: 0; overflow: visible; background: none; color: inherit; } .menu .join-link { display: none; } }
 
 /* Hero: flight paths behind, the timeline in a raised card */
 .hero-band { position: relative; isolation: isolate; overflow: hidden; padding-bottom: clamp(3rem, 6vw, 5rem);
@@ -293,7 +293,7 @@ footer { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; padding: 2rem var(-
 .languages { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; flex: 1 0 100%; margin: 0; } .languages a[aria-current] { color: var(--ink); font-weight: 600; }
 footer span { margin-inline-end: auto; font-family: var(--type); } footer a { color: var(--text); text-decoration: none; } footer a:hover { color: var(--ink); text-decoration: underline; }
 
-@media (max-width: 960px) {
+@media (max-width: 1280px) {
   /* The menu: a panel under the header, opened by the burger (a native popover: Esc or a tap outside closes it) */
   .burger { display: grid; place-items: center; width: 2.9rem; height: 2.9rem; margin-block: 0; margin-inline: 0.3rem -0.6rem; border: 0; background: none; border-radius: 10px; cursor: pointer; }
   .burger i, .burger i::before, .burger i::after { content: ""; display: block; width: 1.35rem; height: 2px; border-radius: 2px; background: var(--ink); transition: transform .2s, background-color .1s; }

@@ -540,8 +540,12 @@ def _starred(user, adventure) -> dict:
     there = {t.pk for t in linked}
 
     def row(tip):
-        where = ", ".join(x for x in (tip.city, countries.name(tip.country)) if x)
-        return {"id": tip.pk, "title": tip.title, "where": where}
+        return {
+            "id": tip.pk,
+            "title": tip.title,
+            "city": tip.city,
+            "country": countries.name(tip.country),
+        }
 
     return {
         "linked": [
