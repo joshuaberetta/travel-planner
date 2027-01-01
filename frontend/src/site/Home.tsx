@@ -5,7 +5,7 @@ import { Logo } from "../logo";
 
 /** Added to the address of every picture and the video. They keep their names when retaken, and browsers
     and caches hold on to them for a long time: raise this whenever site/img is retaken. */
-const SHOTS = "?v=9";
+const SHOTS = "?v=10";
 import { LANGUAGES, language, T, t } from "../i18n";
 
 const APP = "https://app.vagemo.com";
@@ -78,6 +78,7 @@ function Header() {
           <a href="#legwork">{t("What it does")}</a>
           <a href="#assistant">{t("With your AI")}</a>
           <a href="#features">{t("Your plans")}</a>
+          <a href="#someday">{t("Adventures")}</a>
           <a href="#explore">{t("Deciding")}</a>
           <a href="#together">{t("With friends")}</a>
           <a href="#pricing">{t("Pricing")}</a>
@@ -274,7 +275,7 @@ function Drawing({ of }: { of: keyof typeof DRAWINGS }) {
 
 function Legwork() {
   const asks: [keyof typeof DRAWINGS, string, string][] = [
-    ["passport", t("Do I need a visa?"), t("It looks up entry rules for your passports, how long you can stay and when to apply, and links the official source.")],
+    ["passport", t("Do I need a visa, or a vaccination?"), t("It looks up entry rules for your passports, how long you can stay and when to apply, and which vaccinations a country asks for or recommends. Each comes with a link to the official source.")],
     ["papers", t("Are my documents in order?"), t("It checks your passport's expiry date and your Schengen days against every stay you've planned.")],
     ["ticket", t("Where did that booking go?"), t("Your AI assistant can turn a confirmation email into a draft booking, matched to the right trip. You check it and confirm.")],
     ["bell", t("What have I forgotten?"), t("It points out trips with nowhere to stay, plans that clash and work expenses you haven't claimed.")],
@@ -312,14 +313,15 @@ function Assistant() {
   ];
   const slides: Slide[] = [
     {
-      name: "built-in", tab: t("Built in"), title: t("An assistant that already knows your plans"),
+      name: "built-in", tab: t("Built in"), title: t("Vee, the assistant that already knows your plans"),
       body: (
         <>
-          <p className="eyebrow">{t("Built in · part of Plus and Max")}</p>
+          <p className="eyebrow">{t("Built in · a little on Free, more on Plus and Max")}</p>
           <p>{t("Ask where you are in February, who is nearby, or what is left to sort out before a trip. Ask for a change and it makes it: a stay, an event, a booking. It works from your own plans, so there is nothing to paste in.")}</p>
           <ul>
             <li>{t("It sits at the bottom of every page. Minimise it and carry on; it keeps its place.")}</li>
             <li>{t("In a group trip, anyone can call it in the feed. It adds tasks and ideas; changes to the route wait for someone to approve.")}</li>
+            <li>{t("Speak instead of typing, where your browser can. That is part of Plus.")}</li>
             <li>{t("Everything it changes has an Undo under the answer. It never books, pays or writes to anyone for you.")}</li>
           </ul>
         </>
@@ -372,10 +374,12 @@ function Assistant() {
       name: "handoff", tab: t("Handoff boards"), title: t("Let your agents hand over to each other"),
       body: (
         <>
+          <p className="eyebrow">{t("By invitation for now")}</p>
           <p>{t("Use an AI assistant to plan and a concierge service to book? Give them a handoff board. Your assistant writes what needs booking; the concierge picks it up, asks what it needs to, and marks it done. Nobody copies messages from one app to another.")}</p>
           <ul>
             <li>{t("Your assistant uses the connector. The concierge gets a private link that needs no account, and that you can replace or switch off at any time.")}</li>
             <li>{t("Each card says who it's waiting on, so a question for you never sits unseen.")}</li>
+            <li>{t("Every place a concierge asks is kept as its own thread: who answered, what they quoted, who has gone quiet. Choose one and it joins your plan as a draft booking.")}</li>
             <li>{t("A board never approves a payment. That stays between you and whoever is booking.")}</li>
           </ul>
         </>
@@ -397,38 +401,11 @@ function Assistant() {
         </div>
       ),
     },
-    {
-      name: "threads", tab: t("Open threads"), title: t("See every place your concierge asked"),
-      body: (
-        <>
-          <p>{t("A concierge asks five car firms, three restaurants and two hotels, across two trips, in one long chat. Vagemo keeps each place asked as its own branch: who answered, what they quoted, who has gone quiet.")}</p>
-          <ul>
-            <li>{t("Branches that go nowhere are cut short and folded away, with the reason kept.")}</li>
-            <li>{t("Choose one and the rest are dropped. It joins your plan as a draft booking for you to confirm.")}</li>
-            <li>{t("Plans changed, or you booked it yourself? One tap closes the lot.")}</li>
-          </ul>
-        </>
-      ),
-      show: (
-        <div className="board branches" role="group" aria-label={t("Example of open threads for one booking")}>
-          <p className="board-head"><b>{t("A car in Faro")}</b><span>{t("4 – 7 May")}</span></p>
-          <p className="board-sides"><span>{t("5 asked")}</span><span>{t("2 in play")}</span><span>{t("3 dropped")}</span></p>
-          <ol>
-            <li className="taken"><b>Sol Cars</b><span className="pill">{t("Chosen")}</span><span className="sum">{t("€{amount}", { amount: 180 })}</span><span className="meta">{t("3 days, full cover · held until Friday")}</span></li>
-            <li className="live"><b>Ria Rent</b><span className="pill">{t("Quoted")}</span><span className="sum">{t("€{amount}", { amount: 165 })}</span><span className="meta">{t("3 days, excess €900")}</span></li>
-            <li className="cut"><b>Faro Wheels</b><span className="pill">{t("No answer")}</span><span className="meta">{t("Asked by text three days ago")}</span></li>
-            <li className="cut"><b>Algarve Auto</b><span className="pill">{t("Full")}</span></li>
-            <li className="cut"><b>Costa Drive</b><span className="pill">{t("Dropped")}</span><span className="sum">{t("€{amount}", { amount: 140 })}</span><span className="meta">{t("Manual only")}</span></li>
-          </ol>
-          <p className="branch-end">{t("Joins your plan as a draft booking")}</p>
-        </div>
-      ),
-    },
   ];
   return (
     <section className="with-ai tint" id="assistant">
       <h2>{t("AI that works inside your plans")}</h2>
-      <p className="lede">{t("Four ways to hand over the legwork: the assistant built into Vagemo, the AI you already use, a board where your agents pass work to each other, and a view of every thread they have open.")}</p>
+      <p className="lede">{t("Three ways to hand over the legwork: Vee, the assistant built into Vagemo; the AI you already use; and a board where your agents pass work to each other.")}</p>
       <Tour label={t("AI in Vagemo")} slides={slides} />
     </section>
   );
@@ -436,16 +413,16 @@ function Assistant() {
 
 function Features() {
   const slides: Slide[] = [
-    { name: "timeline", tab: t("Timeline"), title: t("Everyone's year, side by side"), size: [2320, 690], phone: [780, 1400],
+    { name: "timeline", tab: t("Timeline"), title: t("Everyone's year, side by side"), size: [2320, 738], phone: [780, 1400],
       body: <p>{t("Stays are cards from month to month, with flights between them. The days you and a friend are in the same place are marked, so you see them without looking.")}</p>,
       alt: t("The timeline in Vagemo: three people's stays as cards from January to April, with flights between them and the days they are in the same place marked in pink") },
     { name: "map", tab: t("Map"), title: t("The whole year on a map"), size: [2320, 1736], phone: [780, 1296],
       body: <p>{t("See where everyone is headed. Flight paths join each person's stays in date order, and dotted ones lead to plans that aren't firm yet. On a phone the map fills the screen, with your stays in a strip to swipe through.")}</p>,
       alt: t("A world map with pins and flight paths for three people's stays") },
-    { name: "lines", tab: t("Travel lines"), title: t("Travel lines"), size: [2320, 898], phone: [780, 1400],
+    { name: "lines", tab: t("Travel lines"), title: t("Travel lines"), size: [2320, 774], phone: [780, 1400],
       body: <p>{t("A new way to read a year: every person is a line, every place a station. Lines run together when you're in the same place, and split where a choice is still open.")}</p>,
       alt: t("Travel lines for three people: coloured lines through stations, meeting where stays overlap and branching for an undecided summer") },
-    { name: "trip", tab: t("Trips"), title: t("Bookings and budgets with the trip"), size: [1440, 1135], phone: [780, 1443],
+    { name: "trip", tab: t("Trips"), title: t("Bookings and budgets with the trip"), size: [1440, 1264], phone: [780, 1427],
       body: <p>{t("Group stays into a trip and keep its flights, trains, lodging and spending together, in any currency. Share a cost and see who owes whom.")}</p>,
       alt: t("A trip's flight, flat and train bookings, with its budget and spending") },
     { name: "stay-limit", tab: t("Stay limits"), title: t("Don't overstay by accident"), size: [1456, 742], phone: [716, 1092], bare: true,
@@ -505,10 +482,11 @@ function On() {
 
 function Someday() {
   const slides: Slide[] = [
-    { name: "bucket", tab: t("Bucket list"), title: t("The trips you keep talking about"), size: [1640, 1520], phone: [780, 1400], alt: t("A bucket list of four adventures, each with its place, the months that suit it, who would join and the dates there is room for it"),
+    { name: "bucket", tab: t("Adventures"), title: t("The trips you keep talking about"), size: [1640, 1520], phone: [780, 1400], alt: t("A list of adventures, each with its place, the months that suit it, its tags, who would join and the dates there is room for it"),
       body: <>
           <p>{t("Keep the adventures you'd like to make someday, before there are any dates: a place, the months that suit, about how long. A motorbike through the Sahara, Japan for the cherry blossom.")}</p>
           <p>{t("Each one shows where it could fit in the year you've already planned: an open stretch between two stays, long enough, at the right time of year.")}</p>
+          <p>{t("Sort them with your own tags, and mark the small ones as micro-adventures: a night or two, or not even a night, not expensive, alone or with a few people, a bit wild and with little to plan. Pick a few tags and you see only the adventures that have them all.")}</p>
       </> },
     { name: "bucket-map", tab: t("On the map"), title: t("See where they all are"), size: [1640, 1520], phone: [780, 1400], alt: t("A world map with a pin on each adventure that has a place, yours and your friends', and the countries filled in"),
       body: <>
@@ -516,16 +494,16 @@ function Someday() {
       </> },
     { name: "bucket-who", tab: t("Who's in"), title: t("Find out who'd come"), size: [1640, 1520], phone: [780, 1400], alt: t("One adventure, a motorbike trip through the Sahara, with the two friends who said they would join"),
       body: <>
-          <p>{t("Open an adventure to friends, or ask one person along. They say they'd join with one tap, and add a line if they like: “not before June”. Their own bucket lists show up next to yours.")}</p>
-          <p className="muted small">{t("Private until you open it. Friends see the adventure and who would join, never your plans.")}</p>
+          <p>{t("Open an adventure to friends, or ask one person along. They say they'd join with one tap, and add a line if they like: “not before June”. The adventures they opened show up next to yours.")}</p>
+          <p className="muted small">{t("Private until you open it. Friends see the adventure and who would join, never your plans or your tags.")}</p>
       </> },
-    { name: "bucket-ask", tab: t("Ask for ideas"), title: t("Start from a sentence"), size: [1640, 1520], phone: [780, 1400], alt: t("Someone asks for a motorbike trip of two weeks on about $3,000 and gets three adventures to add to their bucket list, each with a place, months, length and rough budget"),
+    { name: "bucket-ask", tab: t("Ask for ideas"), title: t("Start from a sentence"), size: [1640, 1520], phone: [780, 1400], alt: t("Someone asks for a motorbike trip of two weeks on about $3,000 and gets three adventures to add, each with a place, months, length and rough budget"),
       body: <>
           <p>{t("Tell the assistant what you're dreaming about, as loosely as you like: “a motorbike trip somewhere, two weeks, about $3,000”. It suggests a few adventures; add the ones you like.")}</p>
           <p>{t("Then it looks into each one: the best months, what it costs, who rents or runs what, the paperwork, with sources.")}</p>
-          <p className="muted small">{t("The bucket list is free, and so is research your own AI assistant does for you. Ideas and research done by Vagemo are part of the paid plans, within a monthly allowance.")}</p>
+          <p className="muted small">{t("Adventures are free, and so is research your own AI assistant does for you. Ideas and research done by Vagemo are part of the paid plans, within a monthly allowance.")}</p>
       </> },
-    { name: "bucket-plan", tab: t("Make it a trip"), title: t("From someday to a date"), size: [1640, 1520], phone: [780, 1400], alt: t("The open stretches in a year where an adventure could fit, and a form to turn it into a group trip with the friends who would join"),
+    { name: "bucket-plan", tab: t("Make it a trip"), title: t("From someday to a date"), size: [1640, 1520], phone: [780, 1238], alt: t("The open stretches in a year where an adventure could fit, and a form to turn it into a group trip with the friends who would join"),
       body: <>
           <p>{t("When it firms up, pick one of the open stretches and the adventure becomes a trip, with a first stay on your timeline. Make it a group trip and everyone who said they'd join is invited.")}</p>
           <p className="muted small">{t("From there it's planned like any other trip: route, tasks, bookings and shared costs.")}</p>
@@ -535,7 +513,7 @@ function Someday() {
     <section id="someday">
       <h2>{t("Not every trip has a date yet")}</h2>
       <p>{t("Most trips start as “one day we should…”. Vagemo has a place for those too, right next to the year you've already planned, so the good ideas don't stay ideas.")}</p>
-      <Tour label={t("Screenshots of the bucket list")} slides={slides} />
+      <Tour label={t("Screenshots of adventures")} slides={slides} />
     </section>
   );
 }
@@ -557,7 +535,7 @@ function Explore() {
 
 function Together() {
   const slides: Slide[] = [
-    { name: "overlaps", tab: t("Overlaps"), title: t("Overlaps, found for you"), size: [1376, 652], phone: [716, 732], bare: true, alt: t("Two overlaps with Tomas: in January and February in Lisbon, and in June in Athens"),
+    { name: "overlaps", tab: t("Overlaps"), title: t("Overlaps, found for you"), size: [1376, 1048], phone: [716, 1212], bare: true, alt: t("Four overlaps with two friends, soonest first: Lisbon in January, Berlin in February, near Tbilisi in May and Athens in June"),
       body: <>
           <p>{t("When you and someone you follow will be in the same place, or near enough, Vagemo lists the dates and can email you. You choose how near counts, and whether to hear straight away or weekly.")}</p>
       </> },
@@ -812,7 +790,7 @@ function Teams() {
 
 function Roadmap() {
   const cols: [string, string, string[]][] = [
-    ["done", t("Working today"), [t("Planning and trip research through your own AI assistant"), t("Booking emails turned into drafts"), t("Schengen and passport checks"), t("Timeline, map, travel lines, overlaps and sharing"), t("Undecided plans with options and history"), t("Suggestions for where to go, by season"), t("Group trips, with shared costs"), t("Travel history, compared with friends"), t("Friends' tips on places, and who's where now"), t("A bucket list for someday, shared with friends"), t("Trips, bookings and budgets")]],
+    ["done", t("Working today"), [t("Vee, the assistant built in, and planning through your own AI assistant"), t("Booking emails turned into drafts"), t("Visa, vaccination, Schengen and passport checks"), t("Timeline, map, travel lines, overlaps and sharing"), t("Undecided plans with options and history"), t("Suggestions for where to go, by season"), t("Group trips, with shared costs"), t("Travel history, compared with friends"), t("Friends' tips on places, and who's where now"), t("Adventures for someday, with tags and micro-adventures"), t("What's on where you're going, and meetups"), t("Trips, bookings and budgets")]],
     ["next", t("Next"), [t("Research that runs by itself, every week and when your plans change"), t("Sign-up for everyone"), t("Picks for you in each place guide"), t("An iPhone app, then Android"), t("Tailor-made trips with local guides and small operators"), t("Offers from stays, guides and agencies, only for travellers who ask"), t("A daily price watch for flights and stays, with an alert when to book")]],
     ["idea", t("Ideas"), [t("Suggestions for where to stay"), t("A gear exchange between travellers: sell, swap, lend or give away kit"), t("Live travel and disaster alerts"), t("A concierge that can phone ahead for you"), t("Single sign-on for teams")]],
   ];
@@ -829,42 +807,45 @@ function Roadmap() {
   );
 }
 
-function Tailor() {
-  const steps: [string, string][] = [
-    [t("Say what you want"), t("Where, when, who's coming, what matters and what to avoid.")],
-    [t("Vagemo drafts the trip"), t("Day by day, around local guides, family-run stays and small operators, in the right season.")],
-    [t("We ask them for you"), t("You approve each message; Vagemo writes to them and brings back dates and prices.")],
-    [t("You choose and book"), t("It all lands in your trip, with the bookings and the to-do list.")],
-  ];
-  return (
-    <section className="tint" id="tailor">
-      <p className="kicker">{t("Tailor-made trips · coming")}</p>
-      <h2>{t("A whole trip, built from the people who live there")}</h2>
-      <p>{t("The easy way to book a big trip is a package from a big tour company. The better trip is usually a local guide, a family guesthouse and a small operator who knows the valley, but finding and writing to each of them takes weeks. Vagemo will do that part.")}</p>
-      <ol className="steps">
-        {steps.map(([title, text], i) => <li key={title}><span>{i + 1}</span><h3>{title}</h3><p>{text}</p></li>)}
-      </ol>
-      <p className="muted small"><T text="On the roadmap, starting small with a few places and partners we know. A small planning fee, shown before you confirm; more of what you pay stays where you travel. Are you a guide or a small operator? <a>Register as a provider</a>." a={<a href="#providers" />} /></p>
-    </section>
-  );
-}
-
-function Watch() {
-  const steps: [string, string][] = [
+/* The two things on the roadmap that are worth a picture of how they will
+   work, in the space of one. Neither is open yet, and each says so. */
+function Coming() {
+  const watch: [string, string][] = [
     [t("Set the budget"), t("For flights, for where you sleep and for each day there. For one trip, or for each option you're still deciding between.")],
     [t("It checks every day"), t("Flights and places to stay for your dates, and for nearby dates if yours can move. Stays, guides and agencies can send an offer too, if you ask for them.")],
     [t("An alert when it's a good one"), t("When a price is low for that route and season and fits your budget, you hear straight away, with what it found and why now.")],
     [t("You book"), t("The link goes to the airline or the booking site. Vagemo never books or pays for you.")],
   ];
+  const tailor: [string, string][] = [
+    [t("Say what you want"), t("Where, when, who's coming, what matters and what to avoid.")],
+    [t("Vagemo drafts the trip"), t("Day by day, around local guides, family-run stays and small operators, in the right season.")],
+    [t("We ask them for you"), t("You approve each message; Vagemo writes to them and brings back dates and prices.")],
+    [t("You choose and book"), t("It all lands in your trip, with the bookings and the to-do list.")],
+  ];
+  const steps = (rows: [string, string][]) => (
+    <ol className="steps">
+      {rows.map(([title, text], i) => <li key={title}><span>{i + 1}</span><h4>{title}</h4><p>{text}</p></li>)}
+    </ol>
+  );
+  const slides: Slide[] = [
+    { name: "watch", tab: t("Price watch"), title: t("Told when it's the right moment to book"), show: steps(watch),
+      body: <>
+          <p className="eyebrow">{t("Price watch · coming")}</p>
+          <p>{t("A tentative trip to Marrakesh, or only an idea: somewhere warm in March, a few places you're weighing. Give Vagemo a budget for flights, a place to stay and daily costs, and it will check prices every day, so you don't have to.")}</p>
+          <p className="muted small">{t("On the roadmap. Prices come from the sites we check and can change before you book. When you book through a link in an alert, that site may pay Vagemo a commission; it doesn't change what you're shown or what you pay.")}</p>
+      </> },
+    { name: "tailor", tab: t("Tailor-made trips"), title: t("A whole trip, built from the people who live there"), show: steps(tailor),
+      body: <>
+          <p className="eyebrow">{t("Tailor-made trips · coming")}</p>
+          <p>{t("The easy way to book a big trip is a package from a big tour company. The better trip is usually a local guide, a family guesthouse and a small operator who knows the valley, but finding and writing to each of them takes weeks. Vagemo will do that part.")}</p>
+          <p className="muted small"><T text="On the roadmap, starting small with a few places and partners we know. A small planning fee, shown before you confirm; more of what you pay stays where you travel. Are you a guide or a small operator? <a>Register as a provider</a>." a={<a href="#providers" />} /></p>
+      </> },
+  ];
   return (
-    <section id="watch">
-      <p className="kicker">{t("Price watch · coming")}</p>
-      <h2>{t("Told when it's the right moment to book")}</h2>
-      <p>{t("A tentative trip to Marrakesh, or only an idea: somewhere warm in March, a few places you're weighing. Give Vagemo a budget for flights, a place to stay and daily costs, and it will check prices every day, so you don't have to.")}</p>
-      <ol className="steps">
-        {steps.map(([title, text], i) => <li key={title}><span>{i + 1}</span><h3>{title}</h3><p>{text}</p></li>)}
-      </ol>
-      <p className="muted small">{t("On the roadmap. Prices come from the sites we check and can change before you book. When you book through a link in an alert, that site may pay Vagemo a commission; it doesn't change what you're shown or what you pay.")}</p>
+    <section className="coming" id="coming">
+      <h2>{t("Two things we're building next")}</h2>
+      <p>{t("Neither is open yet. This is how each will work.")}</p>
+      <Tour label={t("What is coming")} slides={slides} />
     </section>
   );
 }
@@ -971,9 +952,9 @@ export default function Home() {
         <Legwork />
         <Assistant />
         <Features />
+        <Someday />
         <Explore />
         <Where />
-        <Someday />
         <On />
         <Together />
         <Been />
@@ -981,8 +962,7 @@ export default function Home() {
         <Pricing />
         <Teams />
         <Roadmap />
-        <Watch />
-        <Tailor />
+        <Coming />
         <Providers />
         <Join />
       </main>

@@ -1719,9 +1719,9 @@
  "Take the question back": "Retirer la question",
  "Take {vendor} and drop the others? Nothing is booked or paid by this.": "Retenir {vendor} et abandonner les autres ? Cela ne réserve et ne paie rien.",
  "Take “{tag}” off {n} adventures? The adventures stay.": {
+  "many": "Retirer « {tag} » de {n} aventures ? Les aventures restent.",
   "one": "Retirer « {tag} » de {n} aventure ? L'aventure reste.",
-  "other": "Retirer « {tag} » de {n} aventures ? Les aventures restent.",
-  "many": "Retirer « {tag} » de {n} aventures ? Les aventures restent."
+  "other": "Retirer « {tag} » de {n} aventures ? Les aventures restent."
  },
  "Take “{title}” off?": "Retirer « {title} » ?",
  "Taken off by the site": "Retiré par le site",
@@ -2272,9 +2272,9 @@
   "other": "et {n} autres"
  },
  "and {n} more tags": {
+  "many": "et {n} autres étiquettes",
   "one": "et {n} autre étiquette",
-  "other": "et {n} autres étiquettes",
-  "many": "et {n} autres étiquettes"
+  "other": "et {n} autres étiquettes"
  },
  "and {n} territories: {places} places in all": {
   "many": "et {n} territoires : {places} lieux en tout",
@@ -2562,9 +2562,9 @@
  "{name}: {title}": "{name} : {title}",
  "{not_converted} without a rate": "{not_converted} sans taux",
  "{n} adventures": {
+  "many": "{n} aventures",
   "one": "{n} aventure",
-  "other": "{n} aventures",
-  "many": "{n} aventures"
+  "other": "{n} aventures"
  },
  "{n} adventures on the map": {
   "many": "{n} aventures sur la carte",

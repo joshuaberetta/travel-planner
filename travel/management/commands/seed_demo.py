@@ -115,6 +115,16 @@ ADVENTURES = {
             False,
             "Huts need booking months ahead.",
         ),
+        (
+            "Sleep out under the stars in Kazbegi",
+            "kazbegi",
+            "6,7,8,9",
+            2,
+            None,
+            False,
+            False,
+            "Walk up in the afternoon, bivvy by the church, down for breakfast.",
+        ),
         ("Northern lights in Tromsø", "tromso", "", None, None, False, True, ""),
     ],
     "tomas": [
@@ -142,6 +152,15 @@ ADVENTURES = {
             "Sarria to Santiago on foot.",
         ),
     ],
+}
+
+# Maya's own tags on her adventures, and which are micro or grand. title: (tags, size)
+ADVENTURE_TAGS = {
+    "Motorbike through the Sahara": ("By motorbike, Desert", "grand"),
+    "The Karakoram Highway by motorbike": ("By motorbike, Mountains", "grand"),
+    "Japan for the cherry blossom": ("Cities, Spring", ""),
+    "Patagonia: the W trek": ("Hikes, Mountains", "grand"),
+    "Sleep out under the stars in Kazbegi": ("Hikes, Mountains, Wild camping", "micro"),
 }
 
 # Trips Maya has already taken with the others (the Together tab).
@@ -602,7 +621,9 @@ class Command(BaseCommand):
         call_command("check_overlaps", no_email=True, stdout=self.stdout)
         call_command("run_agent", no_research=True, user="maya", force=True, stdout=self.stdout)
         profile.overlaps_seen_at = timezone.now()  # no "new" pills in the screenshots
-        profile.save(update_fields=["overlaps_seen_at"])
+        # The timeline, lines and map open on everyone she follows, as the homepage shows them.
+        profile.plans_view = {"people": "everyone"}
+        profile.save(update_fields=["overlaps_seen_at", "plans_view"])
         self.stdout.write(self.style.SUCCESS("Demo ready: sign in as maya, tomas or ines."))
 
     def social(self, users, persons, places):
@@ -723,7 +744,7 @@ class Command(BaseCommand):
 
     def bucket(self, users, places):
         """Adventures for someday: Maya's, with who would join, and the ones
-        the others opened or asked her along on (the Bucket list page)."""
+        the others opened or asked her along on (the Adventures page)."""
         Adventure.objects.filter(owner__in=users.values()).delete()
         made = {}
         for username, rows in ADVENTURES.items():
@@ -736,6 +757,8 @@ class Command(BaseCommand):
                     days=days,
                     year=year,
                     notes=text,
+                    tags=ADVENTURE_TAGS.get(title, ("", ""))[0] if username == "maya" else "",
+                    size=ADVENTURE_TAGS.get(title, ("", ""))[1] if username == "maya" else "",
                     openness="friends" if is_open else "private",
                     status="done" if done else "someday",
                 )
