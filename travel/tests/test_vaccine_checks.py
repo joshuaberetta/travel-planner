@@ -467,6 +467,7 @@ class NobodyElseTests(Base):
         may |= {"models", "models_vaccines", "apps", "nav", "urls", "account_data"}
         # The owner's own to-dos and pages; the prompt, by country; the quiet emails.
         may |= {"agent", "agent_rules", "pagedata", "pagedata_detail", "notify", "testset"}
+        may |= {"health_consent"}  # whether they agreed to it being stored, never what it holds
         found = {
             p.stem
             for p in Path(vaccines.__file__).parent.glob("*.py")

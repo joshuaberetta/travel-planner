@@ -10,7 +10,7 @@ import binascii
 
 from django.db import transaction
 
-from . import claim_packet, claim_templates, claims, services
+from . import claim_packet, claim_templates, claims, health_consent, services
 from .mcp import DATE, DRY_RUN, INVALID_PARAMS, RpcError, Tool, _int, _schema, _text
 from .mcp_money import BUDGET
 from .models import Expense
@@ -194,6 +194,8 @@ def _save_claim(user, arguments, channel="mcp") -> dict:
     existing = _claim(user, arguments) if arguments.get("claim") else None
     if existing is None and not _text(arguments, "title"):
         raise RpcError(INVALID_PARAMS, "title is required for a new claim")
+    if existing is None:
+        _run(lambda: health_consent.by_the_person(user, health_consent.CLAIMS))
     keep = existing
     data = {
         "title": arguments.get("title") or (keep.title if keep else ""),
@@ -459,7 +461,9 @@ TOOLS = [
         title="Add or change an insurance claim",
         description="Start a claim (title, in the user's words: never ask for or write the "
         "diagnosis) or change one. add_visit and add_payment add one each; status and its "
-        "dates say where it stands. Never decide what is covered. dry_run previews." + PRIVATE,
+        "dates say where it stands. Never decide what is covered. dry_run previews. The first "
+        "claim is stored only once the user has agreed on the site to health data being kept: "
+        "if that is missing, the answer says where they do it." + PRIVATE,
         input_schema=_schema(
             {
                 "claim": CLAIM,

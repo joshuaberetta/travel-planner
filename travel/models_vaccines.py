@@ -66,3 +66,25 @@ class VaccineRules(models.Model):
 
     def __str__(self):
         return self.country
+
+
+class HealthConsent(models.Model):
+    """That someone agreed to their vaccinations, or their insurance claims,
+    being stored, and when. Asked with the first entry of each kind, and gone
+    again when the last one is deleted: see travel/health_consent.py."""
+
+    class Kind(models.TextChoices):
+        VACCINATIONS = "vaccinations", "Vaccinations"
+        CLAIMS = "claims", "Insurance claims"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    given_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "kind"], name="health_consent_one_a_kind")
+        ]
+
+    def __str__(self):
+        return f"{self.kind} · {self.given_at:%Y-%m-%d}"

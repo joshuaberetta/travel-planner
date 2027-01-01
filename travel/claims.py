@@ -928,8 +928,13 @@ def keep_or_delete(user, claim: Claim, keep: bool) -> int:
 def delete_claim(user, claim: Claim) -> None:
     """The claim, its log and every file of it, at once. Nothing brings it
     back: claims are not in the change history."""
+    from . import health_consent
+
     delete_files(ClaimFile.objects.filter(item__claim=claim))
+    owner = claim.owner
     claim.delete()
+    left = Claim.objects.filter(owner=owner).count()
+    health_consent.withdraw_if_none_left(owner, health_consent.CLAIMS, left)
 
 
 def delete_policy(user) -> None:

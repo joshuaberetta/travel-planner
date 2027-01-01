@@ -9,7 +9,7 @@ from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from travel import account_data, assistant, mcp, plug, vaccines
+from travel import account_data, assistant, health_consent, mcp, plug, vaccines
 from travel.models_vaccines import VaccineDose
 
 from . import pages
@@ -183,7 +183,8 @@ class PageTests(Base):
 
     def test_adding_changing_and_deleting(self):
         given = {"vaccine": "rabies", "date": "2026-11-01", "dose": "1", "of": "3"}
-        self.assertEqual(self.post("vaccine_new", {**given, "certificate": "on"}).status_code, 302)
+        first = self.post("vaccine_new", {**given, "certificate": "on", "agree": "on"})
+        self.assertEqual(first.status_code, 302)
         saved = vaccines.doses(self.robin)[0]
         self.assertTrue(saved.certificate)
         page = pages.page(self.client, reverse("travel:vaccines"))
@@ -203,8 +204,11 @@ class PageTests(Base):
         self.assertEqual(vaccines.doses(self.robin), [])
 
     def test_a_mistake_is_said_at_its_field(self):
-        response = self.post("vaccine_new", {"vaccine": "other", "date": "2026-11-01"})
+        sent = {"vaccine": "other", "date": "2026-11-01", "agree": "on"}
+        response = self.post("vaccine_new", sent)
         self.assertEqual(response.status_code, 422)
+        # Nothing was stored, so nothing was agreed to either.
+        self.assertTrue(health_consent.needed(self.robin, health_consent.VACCINATIONS))
         self.assertTrue(response.json()["props"]["form"]["fields"]["name"]["errors"])
 
     def test_nobody_else_gets_to_a_dose(self):
@@ -284,6 +288,7 @@ class ConnectorTests(Base):
             "date": "2026-01-10",
             "valid_until_or_next_due": "2029-01-10",
         }
+        health_consent.settle(self.robin, health_consent.VACCINATIONS, True)  # ticked on the site
         self.assertTrue(
             self.call("save_vaccination", **given, dry_run=True)["structuredContent"]["dry_run"]
         )

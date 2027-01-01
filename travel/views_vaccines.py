@@ -6,6 +6,7 @@ session, which is stored as it is."""
 
 from django import forms
 from django.contrib import messages
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect
 from django.utils import timezone
@@ -13,7 +14,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import findings, forms_json, vaccine_checks, vaccines, views_private
+from . import findings, forms_json, health_consent, vaccine_checks, vaccines, views_private
 from .dates import short_date
 from .forms import DATE_WIDGET
 from .pages import render_page, url
@@ -141,10 +142,15 @@ def vaccines_page(request):
 
 
 def _form_page(request, form, heading, code=""):
+    kind = health_consent.VACCINATIONS
     if request.method == "POST" and form.is_valid():
         try:
-            vaccines.save(request.user, form.cleaned_data, code)
-        except vaccines.VaccineError as exc:
+            with transaction.atomic():
+                if not code:
+                    # The first one is stored on their say-so, and not without.
+                    health_consent.settle(request.user, kind, health_consent.ticked(request.POST))
+                vaccines.save(request.user, form.cleaned_data, code)
+        except (vaccines.VaccineError, health_consent.Missing) as exc:
             for field, problems in (exc.errors or {"__all__": [str(exc)]}).items():
                 form.add_error(None if field == "__all__" else field, problems)
         else:
@@ -158,6 +164,7 @@ def _form_page(request, form, heading, code=""):
             "form": forms_json.describe(form),
             "back": url("vaccines"),
             "delete": url("vaccine_delete", code) if code else "",
+            "consent": None if code else health_consent.props(request.user, kind),
         },
         title=heading,
         status=422 if form.is_bound else 200,

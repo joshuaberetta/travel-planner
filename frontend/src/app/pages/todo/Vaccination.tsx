@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Back } from "@/components/bits";
+import HealthConsent from "@/components/HealthConsent";
 import { type DjangoForm, Field, Fields, FormErrors, HiddenFields } from "@/components/Form";
 import { Form, PostButton } from "@/lib/router";
 import { t } from "../../../i18n";
 
 /** One dose of one vaccine, as it is on the card. */
-export default function Vaccination({ heading, form, back, delete: remove }: { heading: string; form: DjangoForm; back: string; delete: string }) {
+export default function Vaccination({ heading, form, back, delete: remove, consent }: { heading: string; form: DjangoForm; back: string; delete: string; consent?: { privacy: string } | null }) {
   const [vaccine, setVaccine] = useState(String(form.fields.vaccine.value ?? ""));
   return (
     <div className="narrow">
@@ -23,6 +24,7 @@ export default function Vaccination({ heading, form, back, delete: remove }: { h
         <Field field={form.fields.until} />
         <Field field={form.fields.certificate} />
         <Field field={form.fields.note} />
+        <HealthConsent consent={consent} />
         <div className="form-actions">
           <button type="submit" className="button">{t("Save")}</button>
           <a href={back}>{t("Cancel")}</a>
