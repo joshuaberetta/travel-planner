@@ -311,7 +311,8 @@ def places(user):
 def place_dict(tip: Tip, also=()) -> dict:
     """A starred place as its owner sees it. `also`: friends who recommend it."""
     return {
-        "also": list(also),
+        # Not the one already named as who recommended it.
+        "also": [name for name in also if name != tip.recommended_by],
         "id": tip.pk,
         "title": tip.title,
         "city": tip.city,

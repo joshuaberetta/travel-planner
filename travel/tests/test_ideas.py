@@ -55,6 +55,13 @@ class MenuTests(TestCase):
         item = only["by_key"]["ideas"]
         self.assertEqual((str(item["label"]), item["url"]), ("Starred places", "/starred/"))
         self.assertNotIn("ideas", nav.build("dashboard", True, {}, shown=set())["by_key"])
+        # On a page of the one that is off both tabs show, so the entry is "Ideas".
+        there = nav.build("bucket_map", True, {}, shown={"starred"})
+        self.assertEqual(str(there["by_key"]["ideas"]["label"]), "Ideas")
+        self.assertEqual(
+            [(str(t["label"]), t["current"]) for t in there["tabs"]],
+            [("Adventures", True), ("Starred places", False)],
+        )
         # A count of invitations to adventures shows on the entry.
         asked = nav.build("dashboard", True, {"bucket": (2, "Asked along")})
         self.assertEqual(asked["by_key"]["ideas"]["count"], 2)

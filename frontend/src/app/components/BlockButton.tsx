@@ -16,7 +16,8 @@ export function blockWords(name: string, together: Together) {
     trips: t("You both stay on the trips you share, and what is on them is still seen by everyone there."),
     "": "",
   }[together];
-  return stays ? `${words} ${stays}` : words;
+  const lists = t("On a shared list of adventures that one of you owns, the other comes off it and their ideas go with them.");
+  return [words, stays, lists].filter(Boolean).join(" ");
 }
 
 export function BlockButton({ to, data, name, together, className, children }: {

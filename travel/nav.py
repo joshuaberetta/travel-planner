@@ -185,7 +185,8 @@ def build(current: str, has_money: bool, badges: dict, shown: set | None = None)
             if not on:
                 continue
             url = on[0][1]
-            if len(on) == 1:
+            # On a page of the one that is off, both tabs show: "Ideas" then too.
+            if len(views) == 1:
                 label, icon = on[0][0], "star" if url == "starred" else icon
         if (
             tab in {url, *(v[1] for v in views)}

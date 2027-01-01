@@ -201,7 +201,8 @@ def delete(user, shared_list) -> None:
 
 def invitable(user, shared_list):
     """People the owner can ask: those they follow or who follow them
-    (approved), not on the list or asked already, and not blocked either way."""
+    (approved), and anyone they took off this list, however that person came.
+    Not those on the list or asked already, and nobody blocked either way."""
     approved = Follow.Status.APPROVED
     ids = set(
         Follow.objects.filter(follower=user, status=approved).values_list("followed_id", flat=True)
@@ -209,6 +210,7 @@ def invitable(user, shared_list):
         Follow.objects.filter(followed=user, status=approved).values_list("follower_id", flat=True)
     )
     ids -= set(shared_list.members.exclude(status=REMOVED).values_list("user_id", flat=True))
+    ids |= set(shared_list.members.filter(status=REMOVED).values_list("user_id", flat=True))
     ids -= bucket.blocked_ids(user)
     ids.discard(shared_list.owner_id)
     return get_user_model().objects.filter(pk__in=ids).select_related("person").order_by("username")
@@ -224,12 +226,15 @@ def invite(user, shared_list, target) -> ListMember:
         raise ListError(_("You can't invite that person."))
     if _size(shared_list) >= MAX_MEMBERS:
         raise ListError(_("A list can have %(max)s people at most.") % {"max": MAX_MEMBERS})
-    # Someone taken off earlier can be asked back by name.
-    row, _new = ListMember.objects.update_or_create(
-        shared_list=shared_list,
-        user=target,
-        defaults={"status": INVITED, "invited_by": user, "answered_at": None},
-    )
+    # Someone taken off earlier can be asked back by name. Until they say yes
+    # they are remembered as taken off, in case the invitation goes again.
+    row = shared_list.members.filter(user=target).first()
+    if row is None:
+        row = ListMember(shared_list=shared_list, user=target)
+    else:
+        row.taken_off_before = True
+    row.status, row.invited_by, row.answered_at = INVITED, user, None
+    row.save()
     return row
 
 
@@ -246,7 +251,9 @@ def _clear(shared_list, user_id: int, taken_off: bool = False) -> None:
     ListComment.objects.filter(idea__shared_list=shared_list, user_id=user_id).delete()
     rows = shared_list.members.filter(user_id=user_id)
     if taken_off:
-        rows.filter(status=IN).update(status=REMOVED, answered_at=timezone.now())
+        rows.filter(Q(status=IN) | Q(taken_off_before=True)).update(
+            status=REMOVED, answered_at=timezone.now(), taken_off_before=False
+        )
         rows.exclude(status=REMOVED).delete()
     else:
         rows.delete()
@@ -259,10 +266,12 @@ def answer(user, shared_list_id: int, joining: bool) -> AdventureList | None:
     if row is None:
         raise _gone()
     if not joining:
-        row.delete()
+        # Saying no takes the invitation away; whoever was taken off before
+        # is where they were, and the old link stays closed to them.
+        _clear(row.shared_list, user.pk, taken_off=True)
         return None
-    row.status, row.answered_at = IN, timezone.now()
-    row.save(update_fields=["status", "answered_at"])
+    row.status, row.answered_at, row.taken_off_before = IN, timezone.now(), False
+    row.save(update_fields=["status", "answered_at", "taken_off_before"])
     return row.shared_list
 
 
@@ -361,7 +370,7 @@ def join_by_link(user, shared_list) -> ListMember | None:
         if _size(shared_list) >= MAX_MEMBERS:
             raise ListError(_("That list has enough people for now."))
         row = ListMember(shared_list=shared_list, user=user, invited_by=shared_list.owner)
-    row.status, row.answered_at = IN, timezone.now()
+    row.status, row.answered_at, row.taken_off_before = IN, timezone.now(), False
     row.save()
     return row
 

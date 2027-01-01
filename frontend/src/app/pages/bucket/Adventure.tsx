@@ -9,10 +9,12 @@ import { Form, PostButton, reload } from "@/lib/router";
 import { T, t, tn } from "../../../i18n";
 import "../../../styles/bucket.css";
 
-interface Spot { id: number; title: string; where: string; kind?: string; map_link?: string }
+interface Spot { id: number; title: string; city: string; country: string; kind?: string; map_link?: string }
+const whereOf = (p: Spot) => (p.city && p.country ? t("{city}, {country}", { city: p.city, country: p.country }) : p.city || p.country);
 
 function Starred({ starred: s }: { starred: NonNullable<Props["starred"]> }) {
-  if (!s.on) return null;
+  // Someone who doesn't use starred places yet: one line says they can.
+  if (!s.on) return <p className="muted small"><T text="Have spots to use once you're there, like where to eat or where the trail starts? <a>Star a place</a>, then link it to this adventure here." a={<a href={s.url} />} /></p>;
   return (
     <section>
       <h2>{t("Starred places for it")}</h2>
@@ -22,21 +24,21 @@ function Starred({ starred: s }: { starred: NonNullable<Props["starred"]> }) {
           {s.linked.map((p) => (
             <li key={p.id}>
               <Icon name="star" />
-              <span><b>{p.title}</b>{p.where && <span className="muted"> · {p.where}</span>}{p.kind && <span className="muted small"> · {p.kind}</span>}</span>
+              <span><b>{p.title}</b>{whereOf(p) && <span className="muted"> · {whereOf(p)}</span>}{p.kind && <span className="muted small"> · {p.kind}</span>}</span>
               <span className="bl-spot-acts small">
                 {p.map_link && <Out href={p.map_link}>{t("Open in maps")}</Out>}
-                <PostButton to="" data={{ do: "unstar", place: String(p.id) }} className="link" keepScroll>{t("Unlink")}</PostButton>
+                <PostButton to="" data={{ do: "unstar", place: String(p.id) }} className="link" keepScroll>{t("Remove the link")}</PostButton>
               </span>
             </li>
           ))}
         </ul>
       )}
       {s.choices.length > 0 && s.linked.length < s.most ? (
-        <Form className="bl-addtag" keepScroll>
+        <Form className="bl-addtag" keepScroll key={s.choices.length}>
           <input type="hidden" name="do" value="star" />
           <select name="place" required defaultValue="" aria-label={t("A starred place to link")}>
             <option value="" disabled>{t("Choose a starred place")}</option>
-            {s.choices.map((p) => <option key={p.id} value={p.id}>{p.where ? `${p.title} · ${p.where}` : p.title}</option>)}
+            {s.choices.map((p) => <option key={p.id} value={p.id}>{whereOf(p) ? `${p.title} · ${whereOf(p)}` : p.title}</option>)}
           </select>
           <button type="submit" className="button secondary small">{t("Link it")}</button>
         </Form>

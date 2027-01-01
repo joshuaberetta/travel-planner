@@ -57,6 +57,9 @@ class ListMember(models.Model):
     )
     created = models.DateTimeField(auto_now_add=True)
     answered_at = models.DateTimeField(null=True, blank=True)
+    # Asked back after being taken off, and not on the list again yet: if the
+    # invitation goes, they count as taken off as before.
+    taken_off_before = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["created"]
