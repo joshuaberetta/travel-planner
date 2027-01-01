@@ -786,9 +786,11 @@ official page that your searches returned, with its address exactly as the \
 search gave it. Never guess: leave out what you could not find, and put 0 for \
 a number the source doesn't give. In nothing_found, name each one you were \
 asked for, written as it was asked, that you searched for and found no \
-official source on. One you could not search for, or not enough, because the \
-searches ran out goes in neither list: it is looked up again. This is not \
-legal or medical advice.
+official source on. If the searches run out before you have every detail, \
+record what the official pages you did read say: put 0 or "" for what you \
+didn't get to, and say in note what is still missing. Only one of which you \
+read no official page at all, because the searches ran out, goes in neither \
+list: it is looked up again. This is not legal or medical advice.
 """
 
 
@@ -831,6 +833,35 @@ class Purse:
         return self.run.cost_usd < self.most
 
 
+def _ask_for_rules(run, rules, some: list, tool: dict, name: str, purse: Purse) -> dict:
+    """One look-up. One that breaks off is tried once more in the same run,
+    where there is money for it: most such ends don't come twice."""
+    for last in (False, True):
+        before = run.cost_usd
+        try:
+            return call(
+                "\n".join(rules.ask(some)),
+                run,
+                system=RULES_SYSTEM,
+                tool=tool,
+                effort=settings.AGENT_RULE_EFFORT,
+                searches=settings.AGENT_RULE_SEARCHES,
+            )
+        except (AgentError, anthropic.AnthropicError) as e:
+            looked = isinstance(e, NothingRecorded) and e.searched
+            purse.spent_on_one(before)
+            if last or looked or not purse.room_for_rules():
+                raise
+            log.warning(
+                "research run=%s %s asked=%s failed: %s, trying once more",
+                run.pk,
+                name,
+                ",".join(map(_say, some)),
+                type(e).__name__,
+            )
+    raise AssertionError  # never reached
+
+
 def _look_up(run, name: str, wanted: list, rules, for_test: bool, purse: Purse) -> list:
     """Look up visa or vaccination rules, each in a call of its own, so that
     the searches of one don't run out on another. Returns those left for the
@@ -849,14 +880,7 @@ def _look_up(run, name: str, wanted: list, rules, for_test: bool, purse: Purse) 
             continue
         before, searched, ended = run.cost_usd, run.web_searches, False
         try:
-            result = call(
-                "\n".join(rules.ask(some)),
-                run,
-                system=RULES_SYSTEM,
-                tool=tool,
-                effort=settings.AGENT_RULE_EFFORT,
-                searches=settings.AGENT_RULE_SEARCHES,
-            )
+            result = _ask_for_rules(run, rules, some, tool, name, purse)
         except (AgentError, anthropic.AnthropicError) as e:
             purse.spent_on_one(before)
             if isinstance(e, NothingRecorded) and e.searched:

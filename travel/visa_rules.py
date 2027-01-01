@@ -137,6 +137,10 @@ def ask(wanted) -> list[str]:
         "on an older page. Otherwise false.",
         "- note: a condition that decides it, such as arriving by air only; or empty. In English, "
         "one or two whole sentences, under 250 characters.",
+        "- How to apply comes first: find that before anything else. If the searches run out "
+        "after you read an official page on it, record the rule all the same: kind and sources "
+        "from that page, 0 for each number you didn't get to, unsure true, and note says what "
+        "wasn't found, such as the processing time.",
         "- Search for each pair in turn. If you found no official source for one, leave it out "
         "of `visas` and name it in nothing_found as destination/passport, such as TH/AU.",
     ]

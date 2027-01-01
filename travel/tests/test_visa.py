@@ -550,14 +550,15 @@ class EntryReminderTests(Base):
         self.assertEqual(self.reminders(), [])
         self.sync(-30)
         [f] = self.reminders()
-        self.assertEqual((f.kind, f.urgency, f.stay), ("entry", INFO, stay))
+        # To do soon from the first day: nothing is known of getting in.
+        self.assertEqual((f.kind, f.urgency, f.stay), ("entry", SOON, stay))
         self.assertEqual(
             f.title, "Check whether you need a visa or travel permit for United Kingdom"
         )
         self.assertIn("hasn't checked the entry rules", f.detail)
         self.assertNotIn("not needed", (f.title + f.detail).lower())
         self.assertEqual(self.sync(14), 0)
-        self.assertEqual(self.sync(15), 1)  # 45 days before
+        self.assertEqual(self.sync(15), 0)  # the same item, and not news again
         self.assertEqual(self.reminders()[0].urgency, SOON)
         self.sync(61)  # there already
         self.assertEqual(self.reminders(), [])

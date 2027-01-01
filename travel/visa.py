@@ -812,7 +812,7 @@ def _entry(user, rows, raised) -> list[dict]:
     the next visit gets its own once this one is ticked off or put away. The
     key holds the dates, so a visit that moves is asked about again and a
     settled one isn't, though the urgency goes up as it comes near."""
-    from . import visa_checks
+    from . import visa_checks, visa_rules
 
     settled = set(
         Finding.objects.filter(user=user, source=Finding.Source.RULES)
@@ -847,18 +847,28 @@ def _entry(user, rows, raised) -> list[dict]:
             if person.user_id == user.pk
             else _("Check whether %(name)s needs a visa or travel permit for %(where)s")
         )
+        detail = _(
+            "%(site)s hasn't checked the entry rules for this country. Look at the "
+            "government's own site before you book, and check again a month before "
+            "you go."
+        ) % {"site": settings.SITE_NAME}
+        pairs = [visa_rules.pair(visit.country, p) for p in held]
+        if broke := visa_rules.failed(pairs, user):
+            # Said with its day, so that it doesn't read as if nobody had tried.
+            detail = _(
+                "The look-up on %(day)s didn't finish, so %(site)s can't say what this country "
+                "asks. The next research run tries again. Until then, look at the government's "
+                "own site before you book."
+            ) % {"day": short_date(max(broke.values())), "site": settings.SITE_NAME}
         out.append(
             _finding(
                 key,
                 pos,
-                SOON if ahead <= ENTRY_SOON else INFO,
+                # Nothing is known of getting in: that is to do soon, however
+                # far off, and not a note among the advice.
+                SOON,
                 title % {"where": visit.entered_at, "name": person.name},
-                _(
-                    "%(site)s hasn't checked the entry rules for this country. Look at the "
-                    "government's own site before you book, and check again a month before "
-                    "you go."
-                )
-                % {"site": settings.SITE_NAME},
+                detail,
                 kind=Finding.Kind.ENTRY,
             )
         )
