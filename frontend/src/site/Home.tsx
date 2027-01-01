@@ -300,9 +300,6 @@ function Legwork() {
   );
 }
 
-/** Assistants that let you add an app of your own choosing (checked December 2026). */
-const ASSISTANTS = ["ChatGPT", "Claude", "Grok", "Le Chat"];
-
 /* The three ways AI works with your plans, in the space of one: the assistant
    built in, the one you already use, and a board where agents hand over. */
 function Assistant() {
@@ -344,9 +341,9 @@ function Assistant() {
           <p>{t("Connect the AI assistant you already use, and it works directly in your Vagemo plans. Ask a question, paste in an itinerary or tell it what changed.")}</p>
           <p className="works" role="group" aria-label={t("Assistants Vagemo works with")}>
             <span>{t("Works with")}</span>
-            {ASSISTANTS.map((name) => <b key={name}>{name}</b>)}
-            <span>{t("and others")}</span>
+            <b>Claude</b>
           </p>
+          <p className="muted small">{t("Claude is the one we have tried. It should also work with other assistants that take custom connectors.")}</p>
           <ul>
             <li>{t("Bookings it reads from your emails wait as drafts until you confirm them.")}</li>
             <li>{t("Changes it makes to your stays are logged, and you can undo them.")}</li>
@@ -452,7 +449,7 @@ function Where() {
             <li><T text="<b>Matched to you</b>: it reads what you like, and can keep to places that are quiet, easy on the budget or new to you." b={<b />} /></li>
             <li><T text="<b>Straight into your plans</b>: pick a few and they become options to compare, side by side." b={<b />} /></li>
           </ul>
-          <p className="muted small">{t("The bank starts from our own notes, and an AI researcher checks each place against tourist boards, weather records and travel guides, with links to what it read. The same bank feeds a weekly email: three places at their best in the weeks ahead.")}</p>
+          <p className="muted small">{t("The bank starts from our own notes. An AI researcher is working through it, checking each place against tourist boards, weather records and travel guides, with links to what it read; a place it hasn't reached yet says so. The same bank feeds a weekly email: three places at their best in the weeks ahead.")}</p>
         </div>
         <div className="shot"><Shot name="ideas" size={[1640, 1520]} phone={[780, 1400]} alt={t("Where next: suggested places for March and April, each with why it suits those months, what is on, and a strip showing its whole year")} /></div>
       </div>
@@ -490,11 +487,12 @@ function Someday() {
       </> },
     { name: "bucket-map", tab: t("On the map"), title: t("See where they all are"), size: [1640, 1520], phone: [780, 1400], alt: t("A world map with a pin on each adventure that has a place, yours and your friends', and the countries filled in"),
       body: <>
-          <p>{t("Give an adventure a country, a region or a city and it goes on the map, next to the ones your friends opened. The loose ideas, a bikepacking trip somewhere, stay on the list until they find a place.")}</p>
+          <p>{t("Give an adventure a country or a city and it goes on the map, next to the ones your friends opened. The loose ideas, a bikepacking trip somewhere, stay on the list until they find a place.")}</p>
       </> },
     { name: "bucket-who", tab: t("Who's in"), title: t("Find out who'd come"), size: [1640, 1520], phone: [780, 1400], alt: t("One adventure, a motorbike trip through the Sahara, with the two friends who said they would join"),
       body: <>
           <p>{t("Open an adventure to friends, or ask one person along. They say they'd join with one tap, and add a line if they like: “not before June”. The adventures they opened show up next to yours.")}</p>
+          <p>{t("Or keep a shared list with a few friends: everyone adds ideas, votes and comments, and the one you settle on becomes a group trip.")}</p>
           <p className="muted small">{t("Private until you open it. Friends see the adventure and who would join, never your plans or your tags.")}</p>
       </> },
     { name: "bucket-ask", tab: t("Ask for ideas"), title: t("Start from a sentence"), size: [1640, 1520], phone: [780, 1400], alt: t("Someone asks for a motorbike trip of two weeks on about $3,000 and gets three adventures to add, each with a place, months, length and rough budget"),
@@ -631,6 +629,7 @@ function Sharing() {
       <p>{t("Options you're still weighing up stay private unless you ask someone to compare them with you, and they don't set off overlap emails. On a group trip the others see the trip, not the rest of your plans. Your travel history is yours alone until you choose to share it.")}</p>
       <h3 style={{ marginTop: "2.5rem" }}>{t("What the AI sees")}</h3>
       <p>{t("When Vagemo researches your trips, it sends the AI your places and dates, nationalities, passport expiry month, interests and to-do titles. It leaves out your name, notes, bookings, spending and other people's plans. If you connect your own assistant, you choose whether it can see bookings and money.")}</p>
+      <p>{t("Vee, the assistant built in, is different: each question you ask, with what it looks up in your own plans to answer it, is sent to the AI that writes the answer. It works as you and sees only what you can see.")}</p>
       <p>{t("We don't sell your data or train AI on it. You can download or delete everything whenever you like.")}</p>
     </section>
   );
@@ -674,6 +673,7 @@ function Pricing() {
             <li>{t("Your travel history, compared with friends")}</li>
             <li>{t("To-do list with Schengen and passport checks")}</li>
             <li>{t("Planning by chat with your own AI assistant")}</li>
+            <li>{t("Vee, the assistant in the app, a little each month")}</li>
           </ul>
         </div>
         <div className="featured">
@@ -790,8 +790,8 @@ function Teams() {
 
 function Roadmap() {
   const cols: [string, string, string[]][] = [
-    ["done", t("Working today"), [t("Vee, the assistant built in, and planning through your own AI assistant"), t("Booking emails turned into drafts"), t("Visa, vaccination, Schengen and passport checks"), t("Timeline, map, travel lines, overlaps and sharing"), t("Undecided plans with options and history"), t("Suggestions for where to go, by season"), t("Group trips, with shared costs"), t("Travel history, compared with friends"), t("Friends' tips on places, and who's where now"), t("Adventures for someday, with tags and micro-adventures"), t("What's on where you're going, and meetups"), t("Trips, bookings and budgets")]],
-    ["next", t("Next"), [t("Research that runs by itself, every week and when your plans change"), t("Sign-up for everyone"), t("Picks for you in each place guide"), t("An iPhone app, then Android"), t("Tailor-made trips with local guides and small operators"), t("Offers from stays, guides and agencies, only for travellers who ask"), t("A daily price watch for flights and stays, with an alert when to book")]],
+    ["done", t("Working today"), [t("Vee, the assistant built in, and planning through your own AI assistant"), t("Booking emails turned into drafts"), t("Visa, vaccination, Schengen and passport checks"), t("Timeline, map, travel lines, overlaps and sharing"), t("Undecided plans with options and history"), t("Suggestions for where to go, by season"), t("Group trips, with shared costs"), t("Travel history, compared with friends"), t("Friends' tips on places, and who's where now"), t("Adventures for someday, with tags, micro-adventures and shared lists"), t("Research that runs by itself: every week on Plus, every day on Max"), t("What's on where you're going, and meetups"), t("Trips, bookings and budgets")]],
+    ["next", t("Next"), [t("Sign-up for everyone"), t("Picks for you in each place guide"), t("An iPhone app, then Android"), t("Tailor-made trips with local guides and small operators"), t("Offers from stays, guides and agencies, only for travellers who ask"), t("A daily price watch for flights and stays, with an alert when to book")]],
     ["idea", t("Ideas"), [t("Suggestions for where to stay"), t("A gear exchange between travellers: sell, swap, lend or give away kit"), t("Live travel and disaster alerts"), t("A concierge that can phone ahead for you"), t("Single sign-on for teams")]],
   ];
   return (
