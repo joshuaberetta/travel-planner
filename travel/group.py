@@ -469,12 +469,13 @@ def block(user, other):
     longer invite or follow them, and neither sees the other's own plans any
     more. An invitation still open between the two is withdrawn. What is on a
     trip they share stays seen by everyone there. `other` isn't told."""
-    from . import following
+    from . import following, lists
 
     if other.pk == user.pk:
         raise GroupError(_("You can't block yourself."))
     Block.objects.get_or_create(blocker=user, blocked=other)
     following.part(user, other)
+    lists.part(user, other)
     _withdraw(user, other)
     _withdraw(other, user)
 

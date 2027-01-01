@@ -64,7 +64,7 @@ export default function BucketMap({ placed, unplaced, filter, urls }: Props) {
                 <h2>{tn("{n} adventure on the map", "{n} adventures on the map", placed.length)}</h2>
                 <p className="muted small">{t("Tap a pin to see the adventure. Countries with one are filled in.")}</p>
                 <ul className="bl-legend">
-                  <li><Dot colour={me.colour} />{t("Yours")}</li>
+                  <li><Dot colour={me.colour} />{t("Your adventures")}</li>
                   {friends.slice(0, 8).map((f) => <li key={f.username}><Dot colour={f.colour} />{f.name}</li>)}
                   {friends.length > 8 && <li className="muted">{tn("and {n} more", "and {n} more", friends.length - 8)}</li>}
                 </ul>

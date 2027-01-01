@@ -3985,6 +3985,11 @@ msgstr "D’après seasons.TAGS."
 msgid "From starter notes, not yet checked against sources."
 msgstr "D’après des notes de départ, pas encore vérifiées auprès de sources."
 
+#: travel/lists.py
+#, python-format
+msgid "From the shared list “%(name)s”: %(title)s"
+msgstr "De la liste partagée « %(name)s » : %(title)s"
+
 #: travel/onboarding.py
 msgid "From there you get a to-do list for the trip, what's on while you're there, and who you know nearby."
 msgstr "Vous aurez alors une liste de choses à faire pour le voyage, ce qui se passe sur place, et qui vous connaissez dans les environs."
@@ -11012,6 +11017,11 @@ msgstr "Vos lieux visités sont à nouveau privés."
 #, python-format
 msgid "Where your friends are now: %(url)s"
 msgstr "Où sont vos amis en ce moment : %(url)s"
+
+#: travel/lists.py
+#, python-format
+msgid "Where: %(where)s"
+msgstr "Où : %(where)s"
 
 #: travel/models_whatson.py
 msgid "Which agent proposed it."

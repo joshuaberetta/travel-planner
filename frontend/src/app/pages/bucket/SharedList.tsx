@@ -6,7 +6,7 @@ import { Icon } from "@/components/Icon";
 import { Back, Empty, Out, PageHead } from "@/components/bits";
 import { LinkShare } from "@/components/LinkShare";
 import { Form, PostButton } from "@/lib/router";
-import { monthName, t, tn } from "../../../i18n";
+import { list as listed, monthName, t, tn } from "../../../i18n";
 import "../../../styles/bucket.css";
 
 interface Comment { id: number; by: Who; text: string; can_remove: boolean }
@@ -14,7 +14,17 @@ interface Idea {
   id: number; title: string; where: string; months: number[]; days: number | null; days_max: number | null; size: string;
   link: string; note: string; by: Who; mine: boolean; can_remove: boolean; votes: number; voted: boolean; voters: string[];
   comments: Comment[]; became_trip: boolean; trip: { title: string; url: string } | null; askable: Who[];
+  /** Where to answer, when the viewer is invited to the trip it became. */
+  invitation: string;
 }
+/** An idea that was refused: what was typed, which idea (none for a new one), and why. */
+interface Draft {
+  idea: number | null; title: string; where: string; months: number[]; days: string; days_max: string; size: string;
+  link: string; note: string; error: string; field: string;
+}
+type Sizes = { key: string; name: string }[];
+/** What an idea's form starts with. */
+interface Start { title: string; where: string; months: number[]; days: number | string | null; days_max: number | string | null; size: string; link: string; note: string }
 interface Person extends Who { id: number; status: "owner" | "in" | "invited" }
 interface Props {
   list: { code: string; name: string; note: string; own: boolean; owner: Who; link: string };
@@ -22,16 +32,43 @@ interface Props {
   invitable: Who[];
   ideas: Idea[];
   addable: { code: string; title: string }[];
-  sizes: { key: string; name: string }[];
+  sizes: Sizes;
+  draft: Draft | null;
   group_trips: boolean;
   urls: { back: string; people: string; pricing: string };
 }
 
+/* The fields of an idea, for a new one and for changing one. `from` is what
+   they start with: the idea as it is, or what was typed when it was refused. */
+function IdeaFields({ from, sizes, error, field }: { from?: Start; sizes: Sizes; error?: string; field?: string }) {
+  const wrong = (name: string) => (error && field === name ? <span className="error small" role="alert">{error}</span> : null);
+  const days = from?.days ?? "";
+  return (
+    <>
+      {error && !["title", "link"].includes(field ?? "") && <p className="error small" role="alert">{error}</p>}
+      <label>{t("What")}<input name="title" maxLength={200} required defaultValue={from?.title ?? ""} placeholder={t("Sleep out on the ridge above the lake")} aria-invalid={field === "title" || undefined} />{wrong("title")}</label>
+      <label>{t("Where (optional)")}<input name="where" maxLength={200} defaultValue={from?.where ?? ""} /></label>
+      <fieldset className="sl-months">
+        <legend>{t("Best months (optional)")}</legend>
+        {Array.from({ length: 12 }, (_, i) => <label key={i}><input type="checkbox" name="months" value={i + 1} defaultChecked={from?.months?.includes(i + 1)} /> {monthName(i, "short")}</label>)}
+      </fieldset>
+      <div className="sl-pair">
+        <label>{t("About how many days (optional)")}<input name="days" type="number" min={1} max={3650} inputMode="numeric" defaultValue={days ?? ""} /></label>
+        <label>{t("Micro or grand")}<select name="size" defaultValue={from?.size ?? ""}><option value="">{t("Neither")}</option>{sizes.map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}</select></label>
+      </div>
+      {from?.days_max ? <input type="hidden" name="days_max" value={from.days_max} /> : null}
+      <label>{t("Link (optional)")}<input name="link" maxLength={200} inputMode="url" defaultValue={from?.link ?? ""} placeholder="https://" aria-invalid={field === "link" || undefined} />{wrong("link")}</label>
+      <label>{t("A note for the list (optional)")}<input name="note" maxLength={300} defaultValue={from?.note ?? ""} /></label>
+    </>
+  );
+}
+
 function Plan({ idea, can, pricing }: { idea: Idea; can: boolean; pricing: string }) {
+  const [asked, setAsked] = useState(() => idea.askable.filter((p) => idea.voters.includes(p.name)).length);
   if (idea.became_trip) {
-    return idea.trip
-      ? <p className="sl-trip"><Icon name="check" /><a href={idea.trip.url}>{t("It's a group trip now: {title}", { title: idea.trip.title })}</a></p>
-      : <p className="sl-trip muted"><Icon name="check" />{t("Someone made this a group trip. You see it once they invite you.")}</p>;
+    if (idea.trip) return <p className="sl-trip"><Icon name="check" /><a href={idea.trip.url}>{t("It's a group trip now: {title}", { title: idea.trip.title })}</a></p>;
+    if (idea.invitation) return <p className="sl-trip"><Icon name="check" /><a href={idea.invitation} data-native>{t("You're invited to this group trip")}</a></p>;
+    return <p className="sl-trip muted"><Icon name="check" />{t("Someone made this a group trip. You see it once they invite you.")}</p>;
   }
   return (
     <details className="sl-plan">
@@ -45,28 +82,28 @@ function Plan({ idea, can, pricing }: { idea: Idea; can: boolean; pricing: strin
             <p className="muted small">{t("You become the organiser. Dates, route and costs are then planned on the trip, as for any group trip.")}</p>
             {idea.askable.length > 0
               ? (
-                <fieldset className="sl-ask">
+                <fieldset className="sl-ask" onChange={(ev) => setAsked(ev.currentTarget.querySelectorAll("input:checked").length)}>
                   <legend>{t("Invite from this list")}</legend>
                   {idea.askable.map((p) => <label key={p.username}><input type="checkbox" name="username" value={p.username} defaultChecked={idea.voters.includes(p.name)} /> {p.name}</label>)}
                   <p className="muted small">{t("Each gets an email invitation in your name.")}</p>
                 </fieldset>
               )
               : <p className="muted small">{t("You can invite people on the trip's own page: only people you follow, or who follow you, can be asked.")}</p>}
-            <button type="submit" className="button small">{t("Make the group trip")}</button>
+            <button type="submit" className="button small">{asked > 0 ? t("Make the trip and invite {n}", { n: asked }) : t("Make the group trip")}</button>
           </Form>
         )}
     </details>
   );
 }
 
-function IdeaCard({ idea, can, pricing }: { idea: Idea; can: boolean; pricing: string }) {
+function IdeaCard({ idea, can, pricing, sizes, draft }: { idea: Idea; can: boolean; pricing: string; sizes: Sizes; draft: Draft | null }) {
   const long = length({ days: idea.days, days_max: idea.days_max, year: null });
   return (
     <li className="card sl-idea">
       <div className="sl-top">
         <h3>{idea.title}</h3>
         <PostButton to="" data={{ do: idea.voted ? "unvote" : "vote", idea: idea.id }} className={idea.voted ? "button small sl-vote on" : "button secondary small sl-vote"}
-          aria-pressed={idea.voted} title={idea.voters.join(", ")}>
+          aria-pressed={idea.voted}>
           <Icon name="star" />{tn("{n} vote", "{n} votes", idea.votes)}
         </PostButton>
       </div>
@@ -78,6 +115,7 @@ function IdeaCard({ idea, can, pricing }: { idea: Idea; can: boolean; pricing: s
       <Months months={idea.months} />
       {idea.note && <p>{idea.note}</p>}
       {idea.link && <p className="small"><Out href={idea.link}>{t("Open the link")}</Out></p>}
+      {idea.voters.length > 0 && <p className="muted small">{t("Voted for it: {names}", { names: listed(idea.voters) })}</p>}
       <p className="bl-by muted small"><Avatar who={idea.by} />{idea.mine ? t("You added this") : t("Added by {name}", { name: idea.by.name })}
         {idea.can_remove && <PostButton to="" data={{ do: "remove_idea", idea: idea.id }} className="link danger" confirm={t("Take “{title}” off the list? Its votes and comments go with it.", { title: idea.title })}>{t("Remove")}</PostButton>}
       </p>
@@ -96,12 +134,23 @@ function IdeaCard({ idea, can, pricing }: { idea: Idea; can: boolean; pricing: s
         <input name="text" maxLength={300} required placeholder={t("Add a comment")} aria-label={t("Comment on {title}", { title: idea.title })} />
         <button type="submit" className="button secondary small">{t("Send")}</button>
       </Form>
+      {idea.mine && !idea.became_trip && (
+        <details className="sl-plan" open={!!draft}>
+          <summary>{t("Edit this idea")}</summary>
+          <Form className="sl-form">
+            <input type="hidden" name="do" value="edit" />
+            <input type="hidden" name="idea" value={idea.id} />
+            <IdeaFields from={draft ?? idea} sizes={sizes} error={draft?.error} field={draft?.field} />
+            <button type="submit" className="button secondary small">{t("Save")}</button>
+          </Form>
+        </details>
+      )}
       <Plan idea={idea} can={can} pricing={pricing} />
     </li>
   );
 }
 
-function Add({ addable, sizes }: Pick<Props, "addable" | "sizes">) {
+function Add({ addable, sizes, draft }: Pick<Props, "addable" | "sizes"> & { draft: Draft | null }) {
   const [own, setOwn] = useState(false);
   return (
     <section className="card sl-new">
@@ -123,18 +172,7 @@ function Add({ addable, sizes }: Pick<Props, "addable" | "sizes">) {
       ) : (
         <Form className="sl-form" clear>
           <input type="hidden" name="do" value="add" />
-          <label>{t("What")}<input name="title" maxLength={200} required placeholder={t("Sleep out on the ridge above the lake")} /></label>
-          <label>{t("Where (optional)")}<input name="where" maxLength={200} /></label>
-          <fieldset className="sl-months">
-            <legend>{t("Best months (optional)")}</legend>
-            {Array.from({ length: 12 }, (_, i) => <label key={i}><input type="checkbox" name="months" value={i + 1} /> {monthName(i, "short")}</label>)}
-          </fieldset>
-          <div className="sl-pair">
-            <label>{t("About how many days (optional)")}<input name="days" type="number" min={1} max={3650} inputMode="numeric" /></label>
-            <label>{t("Micro or grand")}<select name="size" defaultValue=""><option value="">{t("Neither")}</option>{sizes.map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}</select></label>
-          </div>
-          <label>{t("Link (optional)")}<input name="link" type="url" maxLength={200} placeholder="https://" /></label>
-          <label>{t("A note for the list (optional)")}<input name="note" maxLength={300} /></label>
+          <IdeaFields from={draft ?? undefined} sizes={sizes} error={draft?.error} field={draft?.field} />
           <button type="submit" className="button">{t("Add to the list")}</button>
         </Form>
       )}
@@ -161,8 +199,13 @@ function People({ list, people, invitable, urls }: Pick<Props, "list" | "people"
             ? (
               <Form className="bl-inline">
                 <input type="hidden" name="do" value="invite" />
-                <label>{t("Ask someone onto it")}<select name="username" required>{invitable.map((p) => <option key={p.username} value={p.username}>{p.name}</option>)}</select></label>
-                <button type="submit" className="button secondary">{t("Ask")}</button>
+                <label>{t("Ask someone onto it")}
+                  <select name="username" required defaultValue="">
+                    <option value="" disabled>{t("Choose a person")}</option>
+                    {invitable.map((p) => <option key={p.username} value={p.username}>{p.name}</option>)}
+                  </select>
+                </label>
+                <button type="submit" className="button secondary">{t("Ask them")}</button>
               </Form>
             )
             : <p className="muted small">{t("You can ask people you follow, or who follow you.")} <a href={urls.people}>{t("People")}</a></p>}
@@ -202,7 +245,7 @@ function People({ list, people, invitable, urls }: Pick<Props, "list" | "people"
   );
 }
 
-export default function SharedList({ list, people, invitable, ideas, addable, sizes, group_trips, urls }: Props) {
+export default function SharedList({ list, people, invitable, ideas, addable, sizes, draft, group_trips, urls }: Props) {
   const sorted = [...ideas].sort((a, b) => b.votes - a.votes);
   return (
     <div className="narrow bucket">
@@ -211,8 +254,8 @@ export default function SharedList({ list, people, invitable, ideas, addable, si
       {list.note && <p className="lede">{list.note}</p>}
       {sorted.length === 0
         ? <Empty>{t("Nothing on the list yet. Add the first idea below.")}</Empty>
-        : <ul className="bl-taglist">{sorted.map((i) => <IdeaCard key={i.id} idea={i} can={group_trips} pricing={urls.pricing} />)}</ul>}
-      <Add addable={addable} sizes={sizes} />
+        : <ul className="bl-taglist">{sorted.map((i) => <IdeaCard key={i.id} idea={i} can={group_trips} pricing={urls.pricing} sizes={sizes} draft={draft?.idea === i.id ? draft : null} />)}</ul>}
+      <Add addable={addable} sizes={sizes} draft={draft && draft.idea === null ? draft : null} />
       <People list={list} people={people} invitable={invitable} urls={urls} />
     </div>
   );

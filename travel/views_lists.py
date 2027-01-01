@@ -75,6 +75,9 @@ def idea_row(idea, user, own_list: bool) -> dict:
         ],
         "became_trip": bool(idea.trip_id),
         "trip": {"title": trip.title, "url": url("group_trip", trip.code)} if trip else None,
+        "invitation": url("group_join", token)
+        if (token := lists.trip_invitation(idea, user))
+        else "",
         "askable": [] if idea.trip_id else [_who(u) for u in lists.askable(user, idea)],
     }
 
@@ -131,6 +134,20 @@ def _idea(request, shared_list):
     return idea
 
 
+def _typed(post) -> dict:
+    """An idea's fields as the form sent them."""
+    return {
+        "title": post.get("title", ""),
+        "where": post.get("where", ""),
+        "months": post.getlist("months"),
+        "days": post.get("days", ""),
+        "days_max": post.get("days_max", ""),
+        "size": post.get("size", ""),
+        "link": post.get("link", ""),
+        "note": post.get("note", ""),
+    }
+
+
 def _act(request, shared_list, do: str):
     """One change to a list. Returns a response to go to instead of the list."""
     user, post = request.user, request.POST
@@ -159,19 +176,9 @@ def _act(request, shared_list, do: str):
         lists.stop_link(user, shared_list)
         messages.info(request, _("The link is off. Nobody new can join with it."))
     elif do == "add":
-        lists.add_idea(
-            user,
-            shared_list,
-            {
-                "title": post.get("title", ""),
-                "where": post.get("where", ""),
-                "months": post.getlist("months"),
-                "days": post.get("days", ""),
-                "size": post.get("size", ""),
-                "link": post.get("link", ""),
-                "note": post.get("note", ""),
-            },
-        )
+        lists.add_idea(user, shared_list, _typed(post))
+    elif do == "edit":
+        lists.change_idea(user, _idea(request, shared_list), _typed(post))
     elif do == "add_mine":
         adventure = Adventure.objects.filter(owner=user, code=post.get("adventure", "")).first()
         if adventure is None:
@@ -204,22 +211,11 @@ def _act(request, shared_list, do: str):
     return None
 
 
-@login_required
-@require_http_methods(["GET", "POST"])
-def adventure_list(request, code):
+def _show(request, shared_list, draft=None, status=200):
+    """The list's page. `draft` is an idea that was refused: what was typed,
+    which one it was, and what was wrong with it."""
     user = request.user
-    shared_list = _list(request, code)
     own = shared_list.owner_id == user.pk
-    if request.method == "POST":
-        try:
-            response = _act(request, shared_list, request.POST.get("do", ""))
-            if response is not None:
-                return response
-        except services.NotFound as exc:
-            raise Http404 from exc
-        except (lists.ListError, group.GroupError, services.ServiceError) as exc:
-            messages.error(request, str(exc))
-        return redirect("travel:adventure_list", shared_list.code)
     return render_page(
         request,
         "bucket/SharedList",
@@ -242,6 +238,7 @@ def adventure_list(request, code):
                 {"code": a.code, "title": a.title} for a in lists.addable(user, shared_list)
             ],
             "sizes": [{"key": k, "name": str(v)} for k, v in Adventure.Size.choices],
+            "draft": draft,
             "group_trips": billing.has_feature(user, "group_trips"),
             "urls": {
                 "back": url("adventure_lists"),
@@ -250,7 +247,37 @@ def adventure_list(request, code):
             },
         },
         title=shared_list.name,
+        status=status,
     )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def adventure_list(request, code):
+    shared_list = _list(request, code)
+    if request.method == "POST":
+        try:
+            response = _act(request, shared_list, request.POST.get("do", ""))
+            if response is not None:
+                return response
+        except services.NotFound as exc:
+            raise Http404 from exc
+        except (lists.ListError, group.GroupError, services.ServiceError) as exc:
+            do = request.POST.get("do", "")
+            if do in ("add", "edit") and isinstance(exc, lists.ListError):
+                # Back with what was typed, and the reason beside its field.
+                typed = _typed(request.POST)
+                draft = {
+                    **typed,
+                    "months": [int(m) for m in typed["months"] if m.isdigit()],
+                    "idea": int(request.POST["idea"]) if do == "edit" else None,
+                    "error": str(exc),
+                    "field": exc.field,
+                }
+                return _show(request, shared_list, draft, status=422)
+            messages.error(request, str(exc))
+        return redirect("travel:adventure_list", shared_list.code)
+    return _show(request, shared_list)
 
 
 @require_http_methods(["GET", "POST"])

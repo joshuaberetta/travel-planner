@@ -100,7 +100,7 @@ export default function BucketList({ mine, done, friends, audience, filter, urls
       </p>
 
       <section>
-        <PageHead level={2} title={t("Yours")}>
+        <PageHead level={2} title={t("Your adventures")}>
           {mine.length > 0 && (
             <span className="muted small">
               {open === 0 ? t("Only you see these")

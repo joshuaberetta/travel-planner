@@ -4117,6 +4117,11 @@ msgstr "من seasons.TAGS."
 msgid "From starter notes, not yet checked against sources."
 msgstr "من ملاحظات أولية لم تُراجع على المصادر بعد."
 
+#: travel/lists.py
+#, python-format
+msgid "From the shared list “%(name)s”: %(title)s"
+msgstr "من القائمة المشتركة «%(name)s»: %(title)s"
+
 #: travel/onboarding.py
 msgid "From there you get a to-do list for the trip, what's on while you're there, and who you know nearby."
 msgstr "بعدها تحصل على قائمة مهام للرحلة، وما يجري أثناء وجودك هناك، ومن تعرفهم في الجوار."
@@ -11168,6 +11173,11 @@ msgstr "عادت الأماكن التي زرتها خاصة."
 #, python-format
 msgid "Where your friends are now: %(url)s"
 msgstr "أين أصدقاؤك الآن: %(url)s"
+
+#: travel/lists.py
+#, python-format
+msgid "Where: %(where)s"
+msgstr "المكان: %(where)s"
 
 #: travel/models_whatson.py
 msgid "Which agent proposed it."
