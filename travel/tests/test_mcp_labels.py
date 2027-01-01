@@ -27,6 +27,7 @@ get_budget get_claim get_claim_document get_decision get_expense_receipt get_for
 get_group_costs get_group_trip get_item get_my_details get_overview
 get_place_guide get_pot get_season_notes get_settings get_shared_decision get_tips
 get_travel_history get_travel_notes get_travelled_together get_trip list_boards
+list_adventure_lists get_adventure_list
 list_bookings list_bucket_list list_budgets list_changes list_claims list_decisions
 list_drafts list_follows list_group_trips list_open_threads list_overlaps list_owed_to_me
 list_people list_policies list_pots list_starred_places list_stay_limits list_test_accounts
@@ -40,6 +41,8 @@ answer_group_proposal answer_option_suggestion apply_claim_to_expenses ask_for_t
 change_group_stop change_option_stops check_claim_document choose_option close_tip_request
 close_todo confirm_draft convert_base_stays create_pot delete_adventure delete_claim
 rename_adventure_tag
+save_adventure_list save_list_idea vote_list_idea comment_on_list_idea invite_to_adventure_list
+answer_list_invitation remove_from_adventure_list plan_list_idea
 delete_claim_document delete_group_cost delete_group_message delete_item delete_trip
 discard_draft invite_to_adventure join_group_stop join_meetup leave_group_trip
 manage_group_member mark_work_expenses move_costs_to_pot plan_adventure plan_stay
@@ -185,7 +188,9 @@ class ReadsOnlyReadTests(TestsetBase):
         self.assertIsNotNone(visit)
         stored = claims.add_file(self.ana, claim.items.first(), "r.pdf", PDF)
         board = self.do(self.ana, "create_board", name="Flat hunt")
+        shared = self.do(self.ana, "save_adventure_list", name="Weekends")["list"]["id"]
         return {
+            "get_adventure_list": {"list": shared},
             "search": {"query": "Lisbon"},
             "get_item": {"id": stay.pk, "kind": "stay"},
             "who_is_near": lisbon,

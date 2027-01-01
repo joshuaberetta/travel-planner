@@ -37,6 +37,7 @@ from .models import (
 )
 from .models_bucket import AdventureInterest
 from .models_budget import Bucket
+from .models_lists import AdventureList, ListMember
 from .models_social import PlaceList
 from .services import ServiceError
 
@@ -84,6 +85,8 @@ def _data(user) -> dict:
         "bucket": (
             Adventure.objects.filter(owner=user),
             AdventureInterest.objects.filter(user=user),
+            AdventureList.objects.filter(owner=user),
+            ListMember.objects.filter(user=user),
         ),
         "starred": (Tip.objects.filter(author=user), PlaceList.objects.filter(owner=user)),
         "history": (

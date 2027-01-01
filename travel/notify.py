@@ -796,6 +796,26 @@ def adventure_invited(interest) -> bool:
         )
 
 
+def list_invited(member) -> bool:
+    """To someone asked onto a shared list of adventures. The list's name is
+    the one thing of it the email carries."""
+    shared_list = member.shared_list
+    name = display_name(member.invited_by or shared_list.owner)
+    with speaking(member.user):
+        return _plain(
+            member.user,
+            _("%(name)s asks you onto a list: %(title)s")
+            % {"name": name, "title": shared_list.name},
+            "travel/email/list_invited.txt",
+            {
+                "name": name,
+                "title": shared_list.name,
+                "url": site_url(reverse("travel:adventure_lists")),
+            },
+            title=shared_list.name,
+        )
+
+
 def decision_shared(share) -> bool:
     """To someone asked to compare a decision's options. The title is the
     one thing of the decision the email carries."""

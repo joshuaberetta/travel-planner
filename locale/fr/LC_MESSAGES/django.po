@@ -139,7 +139,7 @@ msgid_plural "%(count)s people get a note when you set off. Tell them you've arr
 msgstr[0] "%(count)s personne reçoit un mot à votre départ. Dites-lui que vous êtes sur place : %(url)s"
 msgstr[1] "%(count)s personnes reçoivent un mot à votre départ. Dites-leur que vous êtes sur place : %(url)s"
 
-#: travel/views_bucket.py
+#: travel/views_bucket.py travel/views_lists.py
 #, python-format
 msgid "%(count)s person was invited to it."
 msgid_plural "%(count)s people were invited to it."
@@ -402,6 +402,11 @@ msgstr "%(name)s vous demande votre avis : %(title)s"
 msgid "%(name)s asks what you'd recommend in %(where)s"
 msgstr "%(name)s vous demande vos recommandations : %(where)s"
 
+#: travel/notify.py
+#, python-format
+msgid "%(name)s asks you onto a list: %(title)s"
+msgstr "%(name)s vous invite sur une liste : %(title)s"
+
 #: travel/views_people.py
 #, python-format
 msgid "%(name)s can now see your plans (%(level)s)."
@@ -521,6 +526,11 @@ msgstr "%(name)s se met en route pour %(place)s"
 #, python-format
 msgid "%(name)s joined from your invite"
 msgstr "%(name)s a créé un compte grâce à votre invitation"
+
+#: templates/travel/email/list_invited.txt
+#, python-format
+msgid "%(name)s keeps a shared list of adventures called “%(title)s” and asks you onto it."
+msgstr "%(name)s tient une liste d'aventures partagée appelée « %(title)s » et vous y invite."
 
 #: travel/views_bucket.py
 #, python-format
@@ -1118,6 +1128,16 @@ msgstr "Une ligne ou deux à ce sujet"
 #: travel/tips.py travel/whatson.py
 msgid "A link starts with http:// or https://."
 msgstr "Un lien commence par http:// ou https://."
+
+#: travel/lists.py
+#, python-format
+msgid "A list can have %(max)s ideas at most."
+msgstr "Une liste peut contenir %(max)s idées au maximum."
+
+#: travel/lists.py
+#, python-format
+msgid "A list can have %(max)s people at most."
+msgstr "Une liste peut compter %(max)s personnes au maximum."
 
 #: travel/guides.py
 msgid "A little history"
@@ -1893,7 +1913,7 @@ msgstr "Demandez-le-nous, ou répondez à l’e-mail de reçu de Paddle."
 msgid "Asked"
 msgstr "Demande envoyée"
 
-#: travel/views_bucket.py
+#: travel/views_bucket.py travel/views_lists.py
 #, python-format
 msgid "Asked %(name)s."
 msgstr "Proposition envoyée à %(name)s."
@@ -3035,6 +3055,11 @@ msgstr "Contact supprimé : %(name)s."
 msgid "Deleted the claim and its files."
 msgstr "Demande supprimée, avec ses fichiers."
 
+#: travel/views_lists.py
+#, python-format
+msgid "Deleted the list “%(name)s”."
+msgstr "Liste « %(name)s » supprimée."
+
 #: travel/views_claims.py
 msgid "Deleted your policy."
 msgstr "Votre contrat a été supprimé."
@@ -3591,6 +3616,11 @@ msgstr "Tout le monde"
 msgid "Everyone it's split with"
 msgstr "Chaque personne du partage"
 
+#: templates/travel/email/list_invited.txt
+#, python-format
+msgid "Everyone on a list adds ideas, votes and comments, and any idea can become a group trip. You see the list once you say yes: %(url)s"
+msgstr "Sur une liste, chacun ajoute des idées, vote et commente, et toute idée peut devenir un voyage de groupe. Vous verrez la liste une fois que vous aurez dit oui : %(url)s"
+
 #: travel/models_whatson.py
 msgid "Everyone on here who's in town"
 msgstr "Toutes les personnes d'ici présentes en ville"
@@ -4099,7 +4129,11 @@ msgstr "Indiquez le premier lieu ci-dessus, puis les autres ici."
 msgid "Give the label a name."
 msgstr "Donnez un nom à l'étiquette."
 
-#: travel/starred.py
+#: travel/lists.py
+msgid "Give the length as a number of days."
+msgstr "Indiquez la durée en nombre de jours."
+
+#: travel/lists.py travel/starred.py
 msgid "Give the list a name."
 msgstr "Donnez un nom à la liste."
 
@@ -4296,8 +4330,9 @@ msgstr "Les voici, côte à côte. Ajoutez-en d’autres, ou évaluez-les."
 #: templates/travel/email/follow_requested.txt
 #: templates/travel/email/group_mention.txt
 #: templates/travel/email/invite_accepted.txt
-#: templates/travel/email/overlaps.txt templates/travel/email/reach_out.txt
-#: templates/travel/email/tip_answered.txt templates/travel/email/tip_asked.txt
+#: templates/travel/email/list_invited.txt templates/travel/email/overlaps.txt
+#: templates/travel/email/reach_out.txt templates/travel/email/tip_answered.txt
+#: templates/travel/email/tip_asked.txt
 #, python-format
 msgid "Hi %(name)s,"
 msgstr "Bonjour %(name)s,"
@@ -4647,7 +4682,7 @@ msgstr "Centres d’intérêt"
 msgid "Inti Raymi, the festival of the sun, in Cusco."
 msgstr "Inti Raymi, la fête du Soleil, à Cuzco."
 
-#: travel/views_bucket.py travel/views_group.py
+#: travel/views_bucket.py travel/views_group.py travel/views_lists.py
 msgid "Invitation"
 msgstr "Invitation"
 
@@ -4663,7 +4698,7 @@ msgstr "Invitation non valable"
 msgid "Invite someone as a member or as view-only."
 msgstr "Invitez quelqu’un comme membre ou en lecture seule."
 
-#: travel/models_bucket.py travel/models_group.py
+#: travel/models_bucket.py travel/models_group.py travel/models_lists.py
 msgid "Invited"
 msgstr "Invitation envoyée"
 
@@ -4797,6 +4832,10 @@ msgstr "Elle agira en votre nom, <strong>%(name)s</strong>, et pourra :"
 msgid "It would be great to meet up."
 msgstr "Ce serait super de se voir."
 
+#: travel/lists.py
+msgid "It's your list: delete it instead."
+msgstr "C'est votre liste : supprimez-la plutôt."
+
 #: travel/bucket.py
 msgid "It's your own adventure."
 msgstr "C’est votre propre aventure."
@@ -4846,7 +4885,7 @@ msgstr "Jersey"
 msgid "Join %(trip)s"
 msgstr "Rejoindre %(trip)s"
 
-#: travel/views_bucket.py
+#: travel/views_bucket.py travel/views_lists.py
 #, python-format
 msgid "Join: %(title)s"
 msgstr "Rejoindre : %(title)s"
@@ -5291,6 +5330,11 @@ msgstr "Macao"
 msgid "Madagascar"
 msgstr "Madagascar"
 
+#: travel/views_lists.py
+#, python-format
+msgid "Made the group trip “%(trip)s”."
+msgstr "Voyage de groupe « %(trip)s » créé."
+
 #: travel/views_sharing.py
 #, python-format
 msgid "Made the group “%(name)s”. Now tick who's in it."
@@ -5636,7 +5680,7 @@ msgstr "Couper ce voyage : pas d’e-mail quand quelqu’un me mentionne"
 msgid "Myanmar"
 msgstr "Myanmar"
 
-#: travel/forms_decide.py travel/models_board.py
+#: travel/forms_decide.py travel/models_board.py travel/models_lists.py
 msgid "Name"
 msgstr "Nom"
 
@@ -5921,7 +5965,7 @@ msgstr "Introuvable : %(thing)s."
 msgid "No such account."
 msgstr "Ce compte n'existe pas."
 
-#: travel/bucket.py
+#: travel/bucket.py travel/lists.py
 msgid "No such adventure."
 msgstr "Aventure introuvable."
 
@@ -5940,6 +5984,10 @@ msgstr "Modification introuvable."
 #: travel/claims.py
 msgid "No such claim."
 msgstr "Demande introuvable."
+
+#: travel/lists.py
+msgid "No such comment."
+msgstr "Ce commentaire n'existe pas."
 
 #: travel/work.py
 msgid "No such cost in this pot."
@@ -5969,6 +6017,10 @@ msgstr "Événement introuvable."
 msgid "No such expense."
 msgstr "Dépense introuvable."
 
+#: travel/lists.py
+msgid "No such idea."
+msgstr "Cette idée n'existe pas."
+
 #: travel/services.py
 msgid "No such item."
 msgstr "Élément introuvable."
@@ -5976,6 +6028,10 @@ msgstr "Élément introuvable."
 #: travel/starred.py
 msgid "No such list of yours."
 msgstr "Vous n’avez pas de liste de ce nom."
+
+#: travel/lists.py
+msgid "No such list."
+msgstr "Cette liste n'existe pas."
 
 #: travel/decide.py travel/decide_share.py
 msgid "No such option."
@@ -6195,6 +6251,11 @@ msgstr "Pas maintenant"
 msgid "Not on this decision."
 msgstr "Absent de cette décision."
 
+#: travel/lists.py
+#, python-format
+msgid "Not on this list: %(names)s."
+msgstr "Pas sur cette liste : %(names)s."
+
 #: travel/decide.py
 msgid "Not one of its priorities."
 msgstr "Ne fait pas partie de ses critères."
@@ -6363,6 +6424,10 @@ msgstr "Sur un voyage de groupe : les membres peuvent appeler l’assistant dan
 msgid "On request, not promised"
 msgstr "Sur demande, sans garantie"
 
+#: travel/models_lists.py
+msgid "On the list"
+msgstr "Sur la liste"
+
 #: templates/travel/email/group_invite.txt
 msgid "On the trip you'll see its route, tasks, ideas and messages, and bookings people choose to share (never what they cost). Nothing in your own account is shared by joining."
 msgstr "Sur ce voyage, vous verrez son itinéraire, ses tâches, ses idées et ses messages, ainsi que les réservations que les gens choisissent de partager (jamais leur coût). Rejoindre le voyage ne partage rien de votre propre compte."
@@ -6513,6 +6578,14 @@ msgstr "Seules la personne qui organise et celle qui a ajouté l’étape peuven
 #: travel/group.py
 msgid "Only the organiser or whoever added a task can delete it."
 msgstr "Seules la personne qui organise et celle qui a ajouté la tâche peuvent la supprimer."
+
+#: travel/lists.py
+msgid "Only the person who added an idea can change it."
+msgstr "Seule la personne qui a ajouté une idée peut la modifier."
+
+#: travel/lists.py
+msgid "Only the person who added an idea, or the list's owner, can remove it."
+msgstr "Seule la personne qui a ajouté une idée, ou celle qui tient la liste, peut la retirer."
 
 #: travel/costs.py
 msgid "Only the person who added it, or an organiser, can add receipts."
@@ -7788,6 +7861,10 @@ msgstr "Dites ce qui compte."
 msgid "Say what the document is."
 msgstr "Indiquez de quel document il s’agit."
 
+#: travel/lists.py
+msgid "Say what the idea is."
+msgstr "Dites quelle est l'idée."
+
 #: travel/decide_share.py
 msgid "Say what you would suggest."
 msgstr "Dites ce que vous suggérez."
@@ -8009,6 +8086,10 @@ msgstr "Coût partagé"
 msgid "Shared costs are part of Plus, and this trip's organiser isn't on it."
 msgstr "Les dépenses communes font partie de Plus, et l’organisation de ce voyage n’a pas cette formule."
 
+#: travel/nav.py travel/views_lists.py
+msgid "Shared lists"
+msgstr "Listes partagées"
+
 #: travel/pots.py
 msgid "Shared pots are part of Plus."
 msgstr "Les pots communs font partie de Plus."
@@ -8026,7 +8107,7 @@ msgid "Shopping"
 msgstr "Achats"
 
 #: travel/models.py travel/models_bucket.py travel/models_budget.py
-#: travel/models_decide.py
+#: travel/models_decide.py travel/models_lists.py
 msgid "Short random id used in links."
 msgstr "Identifiant court aléatoire utilisé dans les liens."
 
@@ -8352,7 +8433,7 @@ msgstr "C’est commencé. Ajoutez maintenant les options entre lesquelles vous 
 msgid "Starter notes"
 msgstr "Notes de départ"
 
-#: travel/bucket.py travel/group.py
+#: travel/bucket.py travel/group.py travel/lists.py
 msgid "Starting a group trip is part of Plus."
 msgstr "Créer un voyage de groupe fait partie de Plus."
 
@@ -8721,6 +8802,10 @@ msgstr "Ce fichier dépasse 10 Mo. Essayez-en un plus petit."
 msgid "That file isn't a picture we can read. Use a JPEG, PNG or WebP."
 msgstr "Ce fichier n’est pas une image que nous pouvons lire. Utilisez un JPEG, un PNG ou un WebP."
 
+#: travel/lists.py
+msgid "That idea has enough comments: start a trip to carry on."
+msgstr "Cette idée a assez de commentaires : créez un voyage pour continuer."
+
 #: travel/group.py
 msgid "That idea has no place. Add the stop by hand."
 msgstr "Cette idée n’a pas de lieu. Ajoutez l’étape à la main."
@@ -8780,6 +8865,10 @@ msgstr "Cela fait plus de cinq ans. Vérifiez l'année."
 #: travel/claims.py
 msgid "That is more visits than one claim can hold."
 msgstr "Cela fait plus de visites qu’une demande ne peut en contenir."
+
+#: travel/lists.py
+msgid "That is neither a micro nor a grand adventure."
+msgstr "Ce n'est ni une micro-aventure ni une grande aventure."
 
 #: travel/group_assistant.py
 msgid "That is no longer on the trip."
@@ -8841,6 +8930,10 @@ msgstr "Cet élément n’existe plus."
 msgid "That latitude and longitude aren't on the map."
 msgstr "Cette latitude et cette longitude ne sont pas sur la carte."
 
+#: travel/lists.py
+msgid "That list has enough people for now."
+msgstr "Cette liste compte assez de personnes pour l'instant."
+
 #: travel/assistant.py
 msgid "That message is gone already."
 msgstr "Ce message n'est déjà plus là."
@@ -8864,6 +8957,10 @@ msgstr "Celle-ci est déjà dans votre liste."
 #: travel/bucket.py
 msgid "That one is done already."
 msgstr "Celle-ci est déjà faite."
+
+#: travel/lists.py
+msgid "That one is on the list already."
+msgstr "Elle est déjà sur la liste."
 
 #: travel/views_money.py
 msgid "That one is there already."
@@ -9186,6 +9283,10 @@ msgstr "La fin doit être après le début."
 msgid "The entry"
 msgstr "L’entrée"
 
+#: travel/models_lists.py
+msgid "The group trip it became."
+msgstr "Le voyage de groupe qu'elle est devenue."
+
 #: travel/guides.py
 msgid "The guide couldn't be written this time. Try again later."
 msgstr "Le guide n’a pas pu être rédigé cette fois. Réessayez plus tard."
@@ -9253,7 +9354,7 @@ msgstr "Le dernier jour autorisé, le %(day)s, est passé."
 msgid "The link"
 msgstr "Le lien"
 
-#: travel/views_bucket.py
+#: travel/views_bucket.py travel/views_lists.py
 msgid "The link is off. Nobody new can join with it."
 msgstr "Le lien est désactivé. Plus personne ne peut s'en servir pour rejoindre."
 
@@ -9264,6 +9365,10 @@ msgstr "Le lien est prêt. Toute personne à qui vous l’envoyez peut lire la l
 #: travel/views_starred.py
 msgid "The link no longer works."
 msgstr "Le lien ne fonctionne plus."
+
+#: travel/lists.py
+msgid "The link should start with https://."
+msgstr "Le lien doit commencer par https://."
 
 #: travel/forms_bucket.py
 msgid "The longer length is shorter than the first one."
@@ -9741,6 +9846,10 @@ msgstr "À faire bientôt :"
 #, python-format
 msgid "This one has a region and no place, and a stay needs a place: name a place in %(region)s to put it on dates, or make the trip without dates."
 msgstr "Celle-ci a une région mais pas de lieu, et un séjour a besoin d’un lieu : indiquez un lieu dans %(region)s pour lui donner des dates, ou créez le voyage sans dates."
+
+#: travel/lists.py
+msgid "This one is a group trip already."
+msgstr "C'est déjà un voyage de groupe."
 
 #: travel/bucket.py
 msgid "This one is a trip already."
@@ -10657,7 +10766,7 @@ msgstr "Sahara occidental"
 msgid "Whales close to shore at Hermanus, and wildflowers up the west coast."
 msgstr "Les baleines près du rivage à Hermanus, et les fleurs sauvages sur la côte ouest."
 
-#: travel/models_bucket.py travel/models_whatson.py
+#: travel/models_bucket.py travel/models_lists.py travel/models_whatson.py
 msgid "What"
 msgstr "Quoi"
 
@@ -10672,6 +10781,10 @@ msgstr "Ce qui a été remboursé, dans la même devise. Une fois marqué comme 
 #: travel/forms.py
 msgid "What it cost. Leave empty while it's only a budget."
 msgstr "Ce que cela a coûté. Laissez vide tant que ce n’est qu’un budget."
+
+#: travel/models_lists.py
+msgid "What it's for"
+msgstr "À quoi elle sert"
 
 #: travel/decide.py
 msgid "What matters, or how much, has changed."
@@ -10784,7 +10897,7 @@ msgstr "Date du dernier événement appliqué ici."
 msgid "When they last read the feed."
 msgstr "Date de dernière lecture du fil."
 
-#: travel/pagedata_detail.py travel/wallet.py
+#: travel/models_lists.py travel/pagedata_detail.py travel/wallet.py
 msgid "Where"
 msgstr "Où"
 
@@ -11067,7 +11180,7 @@ msgstr "Écrivez d'abord une question."
 msgid "Write each part as a name and a number, such as “me: 2, Alex: 1”."
 msgstr "Écrivez chaque part avec un nom et un nombre, par exemple « moi : 2, Alex : 1 »."
 
-#: travel/group.py
+#: travel/group.py travel/lists.py
 msgid "Write something first."
 msgstr "Écrivez d’abord quelque chose."
 
@@ -11192,6 +11305,11 @@ msgstr "Vous pouvez vous inscrire grâce au lien d’invitation d’une personne
 msgid "You can keep %(max)s adventures at most."
 msgstr "Vous pouvez garder %(max)s aventures au maximum."
 
+#: travel/lists.py
+#, python-format
+msgid "You can keep %(max)s shared lists at most."
+msgstr "Vous pouvez tenir %(max)s listes partagées au maximum."
+
 #: travel/tips.py travel/views_social.py
 msgid "You can only ask people about places on a list they share with you."
 msgstr "Vous ne pouvez interroger quelqu’un que sur les lieux d’une liste partagée avec vous."
@@ -11233,7 +11351,8 @@ msgstr "Vous ne pouvez pas comparer avec cette personne."
 msgid "You can't do that on this trip."
 msgstr "Vous ne pouvez pas faire cela sur ce voyage."
 
-#: travel/bucket.py travel/group.py travel/views_bucket.py
+#: travel/bucket.py travel/group.py travel/lists.py travel/views_bucket.py
+#: travel/views_lists.py
 msgid "You can't invite that person."
 msgstr "Vous ne pouvez pas inviter cette personne."
 
@@ -11280,6 +11399,11 @@ msgstr "Vous l’avez déjà."
 #: travel/decide_share.py
 msgid "You have suggestions waiting here already."
 msgstr "Vous avez déjà des suggestions en attente ici."
+
+#: travel/views_lists.py
+#, python-format
+msgid "You left “%(name)s”."
+msgstr "Vous avez quitté « %(name)s »."
 
 #: travel/views_group.py
 #, python-format

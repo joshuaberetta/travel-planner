@@ -1,0 +1,6 @@
+{% load i18n travel_tags %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
+
+{% blocktranslate trimmed %}{{ name }} keeps a shared list of adventures called “{{ title }}” and asks you onto it.{% endblocktranslate %}
+
+{% blocktranslate trimmed %}Everyone on a list adds ideas, votes and comments, and any idea can become a group trip. You see the list once you say yes: {{ url }}{% endblocktranslate %}
+{% endautoescape %}
