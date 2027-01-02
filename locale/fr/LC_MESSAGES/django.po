@@ -3316,10 +3316,6 @@ msgstr "Tout télécharger dans un fichier depuis votre profil, et corriger n’
 msgid "Draft discarded."
 msgstr "Brouillon rejeté."
 
-#: templates/legal/_base.html
-msgid "Draft, not yet reviewed. Ask us if anything is unclear."
-msgstr "Version provisoire, pas encore relue. Interrogez-nous si quelque chose n’est pas clair."
-
 #: travel/nav.py travel/views_drafts.py
 msgid "Drafts"
 msgstr "Brouillons"

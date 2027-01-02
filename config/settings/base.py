@@ -147,9 +147,6 @@ CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip() or (
 LEGAL_OPERATOR = os.environ.get("LEGAL_OPERATOR", "").strip() or (
     "Joshua Beretta" if VAGEMO else ""
 )
-# The refund and contact pages show a "draft" note until this is set.
-# The terms and the privacy policy are live and show none.
-LEGAL_REVIEWED = env_bool("LEGAL_REVIEWED")
 
 # --- Auth (django-allauth): see travel.adapters ---
 LOGIN_URL = "account_login"

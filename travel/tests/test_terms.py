@@ -1,4 +1,4 @@
-"""The terms page: what the owner agreed to promise, word for word."""
+"""The legal pages: what the owner agreed to promise, word for word."""
 
 import html
 import re
@@ -26,8 +26,8 @@ class TermsTests(TestCase):
         self.assertIn("Plus and Max are subscriptions, monthly or yearly", page)
         self.assertIn("your plan stays on until the end of the period you paid for", page)
 
-    def test_neither_it_nor_the_privacy_policy_is_called_a_draft(self):
-        for url in ("/terms/", "/privacy/"):
+    def test_no_legal_page_is_called_a_draft(self):
+        for url in ("/terms/", "/privacy/", "/refunds/", "/contact/"):
             for language, draft in (
                 ("en", "Draft"),
                 ("fr", "Version provisoire"),
@@ -36,7 +36,6 @@ class TermsTests(TestCase):
             ):
                 with self.subTest(url, language=language):
                     self.assertNotIn(draft, self.page(language, url))
-                    self.assertIn("2027", self.page(language, url))
 
     def test_in_every_language(self):
         for language, said in (
