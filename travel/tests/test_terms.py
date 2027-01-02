@@ -13,8 +13,8 @@ EARLY = (
 
 
 class TermsTests(TestCase):
-    def page(self, language="en"):
-        reply = self.client.get("/terms/", headers={"accept-language": language})
+    def page(self, language="en", url="/terms/"):
+        reply = self.client.get(url, headers={"accept-language": language})
         self.assertEqual(reply.status_code, 200)
         text = html.unescape(re.sub(r"<[^>]+>", "", reply.content.decode()))
         return re.sub(r"\s+", " ", text)
@@ -25,7 +25,18 @@ class TermsTests(TestCase):
         self.assertIn(EARLY, page)
         self.assertIn("Plus and Max are subscriptions, monthly or yearly", page)
         self.assertIn("your plan stays on until the end of the period you paid for", page)
-        self.assertIn("Draft, not yet reviewed", page)
+
+    def test_neither_it_nor_the_privacy_policy_is_called_a_draft(self):
+        for url in ("/terms/", "/privacy/"):
+            for language, draft in (
+                ("en", "Draft"),
+                ("fr", "Version provisoire"),
+                ("es", "Borrador"),
+                ("ar", "مسودة"),
+            ):
+                with self.subTest(url, language=language):
+                    self.assertNotIn(draft, self.page(language, url))
+                    self.assertIn("2027", self.page(language, url))
 
     def test_in_every_language(self):
         for language, said in (

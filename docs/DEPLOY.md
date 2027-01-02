@@ -244,7 +244,8 @@ and count as confirmed.
 
    Then read `/terms/`, `/privacy/`, `/refunds/` and `/contact/` and change
    anything that isn't true for you. They live in `templates/legal/`. Once
-   you're happy with them, set `LEGAL_REVIEWED=true` to remove the draft note.
+   you're happy with them, set `LEGAL_REVIEWED=true` to remove the draft note from
+   the last two. The terms and the privacy policy have none.
 2. **Paddle sandbox.** At sandbox-vendors.paddle.com:
    - **Catalog → Products:** add "Plus" and "Max", each with a monthly and a
      yearly price. Note the four price ids (`pri_…`).

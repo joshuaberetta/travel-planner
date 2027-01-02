@@ -183,8 +183,8 @@ working whatever happens to billing: everything is off until set in `.env`.
   idempotent webhook keeping a local `Subscription` in step, the Paddle
   customer portal, sandbox first. The owner adds the keys once deployed.
 - [x] **F5. Pages Paddle reviews.** Terms, privacy, refunds, contact, linked
-  from every page. Drafts: The owner reviews them and sets `LEGAL_OPERATOR`
-  and `LEGAL_REVIEWED`.
+  from every page. Terms and privacy are live. Refunds and contact are drafts until
+  the owner sets `LEGAL_REVIEWED`.
 
 ## Milestone G: proactive travel agent (to-do list)
 
