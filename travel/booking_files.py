@@ -1,14 +1,15 @@
 """Documents on your own bookings: tickets, confirmations, boarding passes.
-Kept as they were sent, as a code on them has to scan, and for the owner alone."""
+Kept as they were sent, as a code on them has to scan, and for the owner alone,
+unless they share one with the travel partner who edits its stay."""
 
 from django.core.files.base import ContentFile
 from django.db import transaction
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
-from . import stored
+from . import access, stored
 from .models import Booking, BookingFile
-from .services import NotFound
+from .services import NotFound, by_ref
 
 MAX_FILES = 6
 
@@ -37,6 +38,34 @@ def get(user, pk) -> BookingFile:
         raise NotFound(_("No such file.")) from None
 
 
+def open_to(user, pk) -> BookingFile:
+    """A document to read: the user's own, or one that is shared with them."""
+    try:
+        return get(user, pk)
+    except NotFound:
+        row = (
+            BookingFile.objects.select_related("booking__stay__person")
+            .filter(with_partner=True, **by_ref(pk))
+            .first()
+        )
+        if row is None or not _partner_sees(user, row.booking):
+            raise
+        return row
+
+
+def _partner_sees(user, booking) -> bool:
+    stay = booking.stay
+    return bool(stay and stay.person.user_id == booking.owner_id and access.can_work(user, stay))
+
+
+def share(user, pk, on: bool) -> BookingFile:
+    """Show one document to the partner the stay is edited with, or stop."""
+    row = get(user, pk)
+    row.with_partner = bool(on)
+    row.save(update_fields=["with_partner"])
+    return row
+
+
 def remove(user, pk) -> str:
     row = get(user, pk)
     booking, name = row.booking, row.name
@@ -52,9 +81,13 @@ def read(row) -> bytes:
         return f.read()
 
 
-def shown(booking) -> list[dict]:
-    """Its documents as a page shows them."""
+def shown(booking, user=None) -> list[dict]:
+    """Its documents as a page shows them: all to its owner, and to `user`,
+    when someone else's page it is, only those shared with them."""
+    files = booking.files.all()
+    if user is not None and user.pk != booking.owner_id:
+        files = [f for f in files if f.with_partner] if _partner_sees(user, booking) else []
     return [
         {"id": f.pk, **stored.shown(f.file, f.name, reverse("travel:booking_file", args=[f.pk]))}
-        for f in booking.files.all()
+        for f in files
     ]

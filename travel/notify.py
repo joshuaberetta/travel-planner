@@ -129,6 +129,21 @@ def follow_approved(follow, request):
         )
 
 
+def partner(to_user, subject: str, template: str, context: dict) -> bool:
+    """News about a travel partner. The caller has set the language."""
+    page = reverse("travel:partners")
+    _tell(to_user, "people", subject, page, title=_("Travel partners"), icon="people")
+    if not to_user.email:
+        return False
+    body = render_to_string(template, {**context, "to": to_user, "url": site_url(page)})
+    try:
+        send_mail(settings.EMAIL_SUBJECT_PREFIX + subject, body, None, [to_user.email])
+    except Exception:  # noqa: BLE001 - email trouble must not block the action
+        log.exception("Could not send %r to user %s", subject, to_user.pk)
+        return False
+    return True
+
+
 # --- Overlap emails (sent from cron jobs, so no request) ----------------------
 
 UNSUBSCRIBE_SALT = "travel.overlap-emails.unsubscribe"

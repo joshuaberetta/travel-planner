@@ -104,6 +104,7 @@ class ToolTests(TestCase):
                 "get_shared_decision",
                 "list_group_trips",
                 "get_group_trip",
+                "list_partners",
                 "get_travel_history",
                 "compare_travel_history",
                 "get_settings",

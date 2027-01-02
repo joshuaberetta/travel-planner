@@ -96,7 +96,14 @@ def stay_row(stay, user) -> dict:
             category_label=stay.get_category_display(),
             companions=[c.name for c in access.along(user, stay)],
             companion_ids=[c.pk for c in access.along(user, stay)],
-            events=[{"title": e.title, "dates": dates(e)} for e in stay.events.all()],
+            # One kept to its owner isn't there for anyone else, not even as a number.
+            events=[
+                {"title": e.title, "dates": dates(e)}
+                for e in stay.events.all()
+                if access.level_for(user, e) >= Level.DETAILS
+            ]
+            if level < Level.OWNER
+            else [{"title": e.title, "dates": dates(e)} for e in stay.events.all()],
         )
     if level == Level.OWNER:
         row.update(
@@ -121,6 +128,7 @@ def event_row(event, editable: bool, *, full: bool = True, stay=None) -> dict:
         "category": event.category,
         "category_label": event.get_category_display(),
         "notes": event.notes if full else "",
+        "only_me": event.only_me,  # only its owner has it on a page at all
         "edit_url": url("event_edit", event.code) if editable else None,
         "delete_url": url("event_delete", event.code) if editable else None,
     }

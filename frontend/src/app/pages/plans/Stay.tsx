@@ -5,6 +5,8 @@ import { Back, DeleteButton, Dot, Out, PageHead, type LinkRef, type PersonRef, P
 import { Findings, type FindingData } from "@/components/Finding";
 import { Briefs, type Brief, KnownMatches, type KnownMatch } from "@/components/Known";
 import { type PackingData, PackingCard } from "@/components/PackingCard";
+import { OwnNote, type OwnNoteData, SuggestDelete, Together, type TogetherData } from "@/components/Together";
+import "../../../styles/together.css";
 import { WorldMap } from "@/components/WorldMap";
 import { Form, PostButton } from "@/lib/router";
 import { t, T, tn } from "../../../i18n";
@@ -17,7 +19,7 @@ interface StayData {
 }
 interface EventData {
   id: number; title: string; url: string; link: string; dates: string; place: string; category: string; category_label: string;
-  notes: string; edit_url: string | null; delete_url: string | null;
+  only_me?: boolean; notes: string; edit_url: string | null; delete_url: string | null;
 }
 interface Limit {
   person_id: number; name: string; you: boolean; where: string; status: string; reason: string; message: string;
@@ -42,6 +44,11 @@ interface Props {
   unseen?: { link: string; make: string; chosen: boolean };
   /** The user's own lists for it; there when they have packing lists on. */
   packing?: PackingData;
+  /** On your own stay: who edits it with you, and who could. */
+  together?: TogetherData;
+  /** On someone else's: what you can do there as their travel partner. */
+  partner?: { name: string; edit: string; add_event: string; add_booking: string; suggest: string; suggested: boolean; trip: LinkRef | null };
+  own_note?: OwnNoteData;
   offers?: { kind: string; text: string; partner: string; url: string }[];
 }
 
@@ -115,7 +122,7 @@ function StayLimits({ limits }: { limits: Limits }) {
   );
 }
 
-export default function Stay({ stay, editable, urls, events, findings, briefs, bookings, known, visiting, offers, limits, unseen, packing }: Props) {
+export default function Stay({ stay, editable, urls, events, findings, briefs, bookings, known, visiting, offers, limits, unseen, packing, together, partner, own_note }: Props) {
   return (
     <>
       <Back href="/stays/">{t("All stays")}</Back>
@@ -128,9 +135,23 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
             <a className="button danger" href={urls.delete}>{t("Delete")}</a>
           </>
         )}
+        {partner && (
+          <>
+            <a className="button secondary" href={partner.edit}>{t("Edit")}</a>
+            <a className="button secondary" href={partner.add_event}>{t("+ Event")}</a>
+            {partner.add_booking && <a className="button secondary" href={partner.add_booking}>{t("+ Booking")}</a>}
+          </>
+        )}
         <Copy value={() => location.origin + location.pathname} label={t("Copy link")} text={t("Copy link")} />
       </PageHead>
 
+      {partner && (
+        <p className="muted">
+          {t("{name}'s stay, which you edit together.", { name: partner.name })}{" "}
+          {partner.trip && <>{t("In the trip")} <a href={partner.trip.url}><bdi>{partner.trip.label}</bdi></a>.{" "}</>}
+          <SuggestDelete to={partner.suggest} name={partner.name} suggested={partner.suggested} />
+        </p>
+      )}
       <div className="detail-grid">
         <dl className="facts">
           <dt>{t("Who")}</dt><dd><Who person={stay.person} />{stay.companions.map((c) => `, ${c}`)}</dd>
@@ -143,7 +164,7 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
           </dd>
           {stay.category && <><dt>{t("Category")}</dt><dd><span className={`pill cat-${stay.category}`}>{stay.category_label}</span></dd></>}
           <dt>{t("Status")}</dt><dd>{stay.status_label}</dd>
-          {stay.trip && <><dt>{t("Trip")}</dt><dd><a href={stay.trip.url}>{stay.trip.label}</a> <span className="muted small">{t("(only you see this)")}</span></dd></>}
+          {stay.trip && <><dt>{t("Trip")}</dt><dd><a href={stay.trip.url}>{stay.trip.label}</a> {!together?.with.length && <span className="muted small">{t("(only you see this)")}</span>}</dd></>}
           {editable && (
             <>
               <dt>{t("Visible to")}</dt>
@@ -155,6 +176,7 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
                     : <div><PostButton to={unseen.make} data={{ do: "on", next: location.pathname }} className="button secondary small">{t("Make my follow link")}</PostButton></div>}
                 </>
               ) : stay.visibility}
+              {together && together.with.length > 0 && <div className="small">{t("and {names}, who edits it with you", { names: together.with.map((p) => p.name).join(", ") })}</div>}
               {stay.seen_by && (stay.seen_by.length
                 ? stay.seen_by.map((p) => <div className="small" key={p.name}><strong>{p.name}</strong>{" · "}{p.level}</div>)
                 : <div className="muted small">{t("Nobody on it can see it yet: they need an account, and you need to let them follow you.")}</div>)}
@@ -169,6 +191,9 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
             ring: stay.person.colour, className: stay.category ? `cat-${stay.category}` : "",
           }]} />
       </div>
+
+      {together && urls && <Together data={together} kind="stay" id={stay.id} remove={urls.delete} />}
+      {own_note && <OwnNote {...own_note} />}
 
       {limits && <StayLimits limits={limits} />}
 
@@ -191,6 +216,7 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
                 <li key={e.id} data-opens={e.url}>
                   <span className={`pill cat-${e.category}`}>{e.category_label}</span>{" "}
                   <strong><a href={e.url}>{e.title}</a></strong>{" "}
+                  {e.only_me && <><span className="pill kind">{t("Only me")}</span>{" "}</>}
                   <span className="muted">{e.dates}{e.place && ` · ${e.place}`}</span>{e.link && <> · <Out href={e.link}>{t("Website")}</Out></>}
                   <Prose text={e.notes} className="small" />
                   {e.edit_url && <> <a href={e.edit_url}>{t("Edit")}</a></>}

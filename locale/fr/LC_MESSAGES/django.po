@@ -426,10 +426,32 @@ msgstr "%(name)s vous demande vos recommandations : %(where)s"
 msgid "%(name)s asks you onto a list: %(title)s"
 msgstr "%(name)s vous invite sur une liste : %(title)s"
 
+#: travel/partners.py
+#, python-format
+msgid "%(name)s asks you to be travel partners"
+msgstr "%(name)s vous propose d’être partenaires de voyage"
+
+#: templates/travel/email/partner_asked.txt
+#, python-format
+msgid "%(name)s asks you to be travel partners: two people who edit some of their stays and trips together."
+msgstr "%(name)s vous propose d’être partenaires de voyage : deux personnes qui modifient ensemble certains de leurs séjours et voyages."
+
+#: travel/views_partners.py
+#, python-format
+msgid "%(name)s can edit %(n)s of your plans with you now."
+msgid_plural "%(name)s can edit %(n)s of your plans with you now."
+msgstr[0] "%(name)s peut maintenant modifier %(n)s de vos projets avec vous."
+msgstr[1] "%(name)s peut maintenant modifier %(n)s de vos projets avec vous."
+
 #: travel/views_people.py
 #, python-format
 msgid "%(name)s can now see your plans (%(level)s)."
 msgstr "%(name)s peut maintenant voir vos projets (%(level)s)."
+
+#: travel/partners.py
+#, python-format
+msgid "%(name)s changed this while you had it open: %(what)s. Nothing of yours is saved yet. Save again to keep yours: Recent changes can put theirs back. Or open the page again to start from theirs."
+msgstr "%(name)s a modifié ceci pendant que vous l’aviez ouvert : %(what)s. Rien de votre saisie n’est encore enregistré. Enregistrez à nouveau pour garder la vôtre : Modifications récentes peut rétablir l’autre. Ou rouvrez la page pour repartir de sa version."
 
 #: travel/notes.py
 #, python-format
@@ -515,6 +537,16 @@ msgstr "%(name)s est aussi ici : %(country)s"
 #, python-format
 msgid "%(name)s is near you, in %(country)s"
 msgstr "%(name)s est près de vous : %(country)s"
+
+#: travel/partners.py
+#, python-format
+msgid "%(name)s is now your travel partner"
+msgstr "%(name)s est maintenant votre partenaire de voyage"
+
+#: templates/travel/email/partner_accepted.txt
+#, python-format
+msgid "%(name)s is now your travel partner. Nothing is open yet: choose which of your stays and trips to edit together."
+msgstr "%(name)s est maintenant votre partenaire de voyage. Rien n’est encore ouvert : choisissez lesquels de vos séjours et voyages modifier ensemble."
 
 #: travel/views_known.py
 #, python-format
@@ -625,6 +657,16 @@ msgstr "%(name)s a envoyé ce mot depuis Vagemo."
 #, python-format
 msgid "%(name)s started a shared pot, \"%(trip)s\", on %(site)s and invited you to it: one list of what you spend together, split as you go, with who owes whom."
 msgstr "%(name)s a créé un pot commun, « %(trip)s », sur %(site)s et vous y invite : une seule liste de ce que vous dépensez ensemble, partagée au fur et à mesure, avec qui doit quoi à qui."
+
+#: travel/partners.py
+#, python-format
+msgid "%(name)s suggests deleting “%(what)s”"
+msgstr "%(name)s propose de supprimer « %(what)s »"
+
+#: travel/partners.py
+#, python-format
+msgid "%(name)s suggests keeping one shared stay for %(what)s"
+msgstr "%(name)s propose de garder un seul séjour commun pour %(what)s"
 
 #: templates/travel/email/invite.txt
 #, python-format
@@ -1008,8 +1050,8 @@ msgid "<strong>Photos and documents you send to Vee</strong>, if you do: each fi
 msgstr "<strong>Photos et documents envoyés à Vee</strong>, si vous en envoyez : chaque fichier est envoyé au fournisseur d’IA nommé ci-dessous, qui lit de quoi il s’agit et ce qu’il contient. Une image ou une page scannée est envoyée telle quelle, y compris les numéros qui y sont visibles. Dans un PDF avec du texte, nous retirons d’abord les numéros de carte de paiement, les numéros de compte bancaire, ainsi que les numéros de passeport et de carte d’identité que nous reconnaissons. Nous retirons des photos le lieu et les informations sur l’appareil photo. Un fichier que vous ne joignez pas à une dépense ou à une réservation est supprimé dans un délai d’environ 24 heures."
 
 #: templates/legal/privacy.html
-msgid "<strong>Receipts on your own expenses, and tickets and documents on your bookings</strong>, if you add them: only you can open them. They are kept until you remove them, or delete the entry or your account."
-msgstr "<strong>Reçus de vos propres dépenses, et billets et documents de vos réservations</strong>, si vous en ajoutez : vous seul pouvez les ouvrir. Ils sont conservés jusqu’à ce que vous les retiriez, ou que vous supprimiez l’élément ou votre compte."
+msgid "<strong>Receipts on your own expenses, and tickets and documents on your bookings</strong>, if you add them: only you can open them, and a travel partner you show a booking document to. They are kept until you remove them, or delete the entry or your account."
+msgstr "<strong>Reçus de vos propres dépenses, et billets et documents de vos réservations</strong>, si vous en ajoutez : vous seul pouvez les ouvrir, ainsi qu’un partenaire de voyage à qui vous montrez un document de réservation. Ils sont conservés jusqu’à ce que vous les retiriez, ou que vous supprimiez l’élément ou votre compte."
 
 #: templates/legal/privacy.html
 msgid "<strong>Shared lists of adventures</strong>, if you start or join one: the list's name and note, who is on it, the ideas each person adds (title, place, months, length, whether it is a micro or grand adventure, a link and a note), votes and comments. If the owner takes you off a list, we keep a record of that, so the list's invite link doesn't let you back in; it goes when the list or your account is deleted."
@@ -1050,6 +1092,10 @@ msgstr "<strong>Informations de voyage</strong>, si vous les ajoutez : national
 #: templates/legal/privacy.html
 msgid "<strong>Travel history</strong>, if you add it: the countries and cities you have been to or lived in, with any year or note. It is private unless you switch sharing on; then people you let follow you see the countries and cities, never your notes or years."
 msgstr "<strong>Historique des voyages</strong>, si vous l’ajoutez : les pays et les villes que vous avez visités ou dans lesquels vous avez vécu, avec une année ou une note le cas échéant. Il est privé, sauf si vous activez le partage ; les personnes que vous laissez vous suivre voient alors les pays et les villes, jamais vos notes ni les années."
+
+#: templates/legal/privacy.html
+msgid "<strong>Travel partners</strong>, if you have any: who asked whom and when, which stays and trips each of you opened to the other, and the “Just for me” notes you write. If you end it or delete your account, what you added to the other person's plans stays there."
+msgstr "<strong>Partenaires de voyage</strong>, si vous en avez : qui a fait la demande et quand, les séjours et voyages que chacun a ouverts à l’autre, et les notes « Juste pour moi » que vous écrivez. Si vous y mettez fin ou supprimez votre compte, ce que vous avez ajouté aux projets de l’autre personne y reste."
 
 #: templates/legal/privacy.html
 msgid "<strong>Undecided plans</strong>, if you add them: the options you are weighing up, what matters to you when choosing, your ratings, and earlier versions of each, so you can go back."
@@ -1250,6 +1296,11 @@ msgstr "Une chaîne de montagnes, un désert, une côte : un endroit sans point 
 msgid "A night in the desert, a cooking class…"
 msgstr "Une nuit dans le désert, un cours de cuisine…"
 
+#: travel/partners.py
+#, python-format
+msgid "A note can be %(max)s characters long."
+msgstr "Une note peut contenir %(max)s caractères."
+
 #: travel/views_social.py
 msgid "A note goes out when a journey you've booked is due to leave."
 msgstr "Un mot part quand un trajet que vous avez réservé doit partir."
@@ -1343,6 +1394,14 @@ msgstr "Un séjour est provisoire, à l’état d’idée, ou a des dates approx
 msgid "A stop on the trip"
 msgstr "Une étape du voyage"
 
+#: travel/forms.py
+msgid "A surprise, or nobody's business: hidden from everyone else who sees the stay, also from someone you edit it with."
+msgstr "Une surprise, ou une affaire privée : caché à tous ceux qui voient le séjour, même à la personne avec qui vous le modifiez."
+
+#: travel/partners.py
+msgid "A surprise? Then it goes in your own plan, where nobody else sees it, and not on this stay."
+msgstr "Une surprise ? Elle va alors dans vos propres projets, où personne d’autre ne la voit, et non dans ce séjour."
+
 #: travel/pagedata_detail.py
 msgid "A task for the trip"
 msgstr "Une tâche pour le voyage"
@@ -1370,6 +1429,10 @@ msgstr "Une autorisation de voyage peut s'appliquer, et son statut n'a pas été
 #: travel/visa_checks.py
 msgid "A travel document needs a look"
 msgstr "Un document de voyage est à vérifier"
+
+#: templates/legal/privacy.html
+msgid "A travel partner sees and can change the stays and trips you choose to edit together: places, dates, notes, events and who is on them. They also see the bookings on those stays, never what they cost, and a document on a booking only if you show it to them. They see nothing else of yours, apart from what you let them see as a follower. Events marked “Only me” and “Just for me” notes stay hidden from them. Either of you can end it at any time, and it stops at once."
+msgstr "Un partenaire de voyage voit et peut modifier les séjours et voyages que vous choisissez de modifier ensemble : lieux, dates, notes, événements et personnes présentes. Il voit aussi les réservations de ces séjours, jamais leur prix, et un document de réservation seulement si vous le lui montrez. Il ne voit rien d’autre de vous, à part ce que vous lui laissez voir en tant qu’abonné. Les événements marqués « Moi seulement » et les notes « Juste pour moi » lui restent cachés. Chacun de vous peut y mettre fin à tout moment, avec effet immédiat."
 
 #: travel/models_whatson.py
 msgid "A traveller"
@@ -1410,6 +1473,15 @@ msgstr "Environ combien de jours"
 #: templates/travel/email/day_before.txt
 msgid "About the place:"
 msgstr "À propos du lieu :"
+
+#: templates/travel/email/partner_asked.txt
+#, python-format
+msgid "Accept or decline: %(url)s"
+msgstr "Accepter ou refuser : %(url)s"
+
+#: templates/travel/email/partner_asked.txt
+msgid "Accepting opens nothing by itself. Each of you then chooses which of your own stays and trips the other can edit. Costs, budgets and receipts are never shown, and either of you can end it at any time."
+msgstr "Accepter n’ouvre rien en soi. Chacun choisit ensuite lesquels de ses séjours et voyages l’autre peut modifier. Les coûts, les budgets et les reçus ne sont jamais montrés, et chacun peut y mettre fin à tout moment."
 
 #: travel/models.py
 msgid "Active"
@@ -1599,6 +1671,11 @@ msgstr "Ajouté à votre propre programme : « %(label)s ». Visible par vo
 #, python-format
 msgid "Added “%(name)s”."
 msgstr "« %(name)s » ajoutée."
+
+#: travel/views_partners.py
+#, python-format
+msgid "Added “%(stay)s”."
+msgstr "« %(stay)s » ajouté."
 
 #: travel/views_costs.py
 #, python-format
@@ -2043,6 +2120,11 @@ msgstr "Demande envoyée"
 msgid "Asked %(name)s."
 msgstr "Proposition envoyée à %(name)s."
 
+#: travel/views_partners.py
+#, python-format
+msgid "Asked %(name)s. Nothing changes until they accept."
+msgstr "Demande envoyée à %(name)s. Rien ne change avant son accord."
+
 #: travel/views_social.py
 #, python-format
 msgid "Asked %(name)s. Their answer will show up here."
@@ -2314,6 +2396,10 @@ msgstr "Réservation"
 msgid "Bookings"
 msgstr "Réservations"
 
+#: travel/partners.py
+msgid "Bookings are not part of this person's plan."
+msgstr "Les réservations ne font pas partie de la formule de cette personne."
+
 #: travel/group.py
 msgid "Bookings that someone marks as shared: when, where and the reference"
 msgstr "Les réservations que quelqu’un marque comme partagées : quand, où et la référence"
@@ -2335,6 +2421,10 @@ msgstr "Rappel ou renouvellement prévu le %(day)s, date passée"
 #: travel/countries.py
 msgid "Bosnia and Herzegovina"
 msgstr "Bosnie-Herzégovine"
+
+#: travel/views_partners.py
+msgid "Both stays are kept as they are."
+msgstr "Les deux séjours sont gardés tels quels."
 
 #: travel/countries.py
 msgid "Botswana"
@@ -2556,6 +2646,7 @@ msgid "Card charged"
 msgstr "Montant débité sur la carte"
 
 #: travel/costs.py travel/forms_json.py travel/pagedata_detail.py
+#: travel/partners.py
 msgid "Category"
 msgstr "Catégorie"
 
@@ -2734,6 +2825,10 @@ msgstr "Choisissez le lieu dans la liste."
 msgid "Choose the visit this was paid at."
 msgstr "Choisissez la visite lors de laquelle ce paiement a été fait."
 
+#: travel/views_partners.py
+msgid "Choose who to ask."
+msgstr "Choisissez à qui demander."
+
 #: travel/decide_share.py
 msgid "Choose who to compare with."
 msgstr "Choisissez avec qui comparer."
@@ -2864,7 +2959,7 @@ msgstr "Séparés par des virgules, p. ex. collègue, hôte."
 msgid "Comoros"
 msgstr "Comores"
 
-#: travel/forms_json.py
+#: travel/forms_json.py travel/partners.py
 msgid "Companions"
 msgstr "Avec"
 
@@ -3143,6 +3238,10 @@ msgstr "Refusé"
 #, python-format
 msgid "Declined the invitation to “%(trip)s”."
 msgstr "Invitation à « %(trip)s » refusée."
+
+#: travel/views_partners.py
+msgid "Declined. They aren't told."
+msgstr "Refusé. La personne n’en est pas avertie."
 
 #: travel/views_account.py
 msgid "Delete account"
@@ -3574,6 +3673,11 @@ msgstr "Modifier l’étape %(name)s"
 msgid "Edit the task"
 msgstr "Modifier la tâche"
 
+#: travel/views_partners.py
+#, python-format
+msgid "Edit together with %(name)s"
+msgstr "Modifier ensemble avec %(name)s"
+
 #: travel/views_agent.py travel/views_decide.py
 #, python-format
 msgid "Edit “%(title)s”"
@@ -3657,13 +3761,18 @@ msgstr "Vide pour les notes de départ pas encore vérifiées auprès de sources
 msgid "Empty until someone invited by email link accepts."
 msgstr "Vide jusqu’à ce qu’une personne invitée par lien e-mail accepte."
 
-#: travel/forms_json.py
+#: travel/forms_json.py travel/partners.py
 msgid "End date"
 msgstr "Date de fin"
 
 #: travel/models.py
 msgid "End date must be on or after the start date."
 msgstr "La date de fin doit être égale ou postérieure à la date de début."
+
+#: travel/views_partners.py
+#, python-format
+msgid "Ended. %(name)s can't edit anything of yours any more, nor you anything of theirs."
+msgstr "C’est terminé. %(name)s ne peut plus rien modifier chez vous, ni vous chez %(name)s."
 
 #: templates/legal/terms.html
 msgid "Ending"
@@ -4501,6 +4610,8 @@ msgstr "Les voici, côte à côte. Ajoutez-en d’autres, ou évaluez-les."
 #: templates/travel/email/invite_accepted.txt
 #: templates/travel/email/list_invited.txt
 #: templates/travel/email/list_joined.txt templates/travel/email/overlaps.txt
+#: templates/travel/email/partner_accepted.txt
+#: templates/travel/email/partner_asked.txt
 #: templates/travel/email/reach_out.txt templates/travel/email/tip_answered.txt
 #: templates/travel/email/tip_asked.txt
 #, python-format
@@ -4533,6 +4644,10 @@ msgstr "Bonjour,"
 #: travel/models.py
 msgid "Hidden"
 msgstr "Masqué"
+
+#: travel/pagedata_detail.py
+msgid "Hidden from everyone else, whoever sees the stay."
+msgstr "Caché à tous les autres, même à ceux qui voient le séjour."
 
 #: templates/account/signup.html
 msgid "Hide"
@@ -4627,6 +4742,10 @@ msgstr "Comment un reçu que vous joignez désormais est conservé. Avec une cop
 #: travel/stayprefs.py
 msgid "How clean it is"
 msgstr "La propreté"
+
+#: travel/partners.py
+msgid "How exact the dates are"
+msgstr "Précision des dates"
 
 #: travel/forms_group.py
 msgid "How firm"
@@ -5184,6 +5303,10 @@ msgstr "Les conditions du contrat sont conservées."
 msgid "Kept, because you changed it since: %(names)s."
 msgstr "Conservé, car vous l’avez modifié depuis : %(names)s."
 
+#: travel/views_partners.py
+msgid "Kept."
+msgstr "Gardé."
+
 #: travel/forms_json.py travel/models_whatson.py
 msgid "Kind"
 msgstr "Type"
@@ -5442,6 +5565,7 @@ msgid "Lines"
 msgstr "Lignes"
 
 #: travel/forms_bucket.py travel/forms_json.py travel/models_whatson.py
+#: travel/partners.py
 msgid "Link"
 msgstr "Lien"
 
@@ -6187,7 +6311,7 @@ msgstr "Aucune limite de séjour recherchée : passeport de ce pays ou de cette 
 msgid "No stops."
 msgstr "Aucune étape."
 
-#: travel/services.py
+#: travel/partners.py travel/services.py
 #, python-format
 msgid "No such %(thing)s."
 msgstr "Introuvable : %(thing)s."
@@ -6257,7 +6381,7 @@ msgstr "Ce fichier n'existe pas."
 msgid "No such idea."
 msgstr "Cette idée n'existe pas."
 
-#: travel/services.py
+#: travel/partners.py travel/services.py
 msgid "No such item."
 msgstr "Élément introuvable."
 
@@ -6297,7 +6421,12 @@ msgstr "Ce reçu n'existe pas."
 msgid "No such repayment on this loan."
 msgstr "Aucun remboursement de ce type pour ce prêt."
 
-#: travel/packing.py travel/services.py
+#: travel/partners.py travel/views_partners.py
+msgid "No such request."
+msgstr "Cette demande n’existe pas."
+
+#: travel/packing.py travel/partners.py travel/services.py
+#: travel/views_partners.py
 msgid "No such stay."
 msgstr "Séjour introuvable."
 
@@ -6313,11 +6442,16 @@ msgstr "Ce conseil ne fait pas partie des vôtres."
 msgid "No such tip."
 msgstr "Ce conseil n’existe pas."
 
+#: travel/partners.py
+msgid "No such travel partner."
+msgstr "Ce partenaire de voyage n’existe pas."
+
 #: travel/costs.py
 msgid "No such trip label in this pot."
 msgstr "Cette étiquette de voyage n'existe pas dans ce pot."
 
-#: travel/group.py travel/packing.py travel/trips.py travel/views_group.py
+#: travel/group.py travel/packing.py travel/partners.py travel/trips.py
+#: travel/views_group.py
 msgid "No such trip."
 msgstr "Voyage introuvable."
 
@@ -6567,6 +6701,7 @@ msgstr "Noté : %(name)s ne remboursera pas. Ce montant compte désormais dans v
 
 #: travel/costs.py travel/forms_bucket.py travel/forms_decide.py
 #: travel/forms_json.py travel/pagedata_detail.py travel/pagedata_people.py
+#: travel/partners.py
 msgid "Notes"
 msgstr "Notes"
 
@@ -6809,7 +6944,7 @@ msgstr "Seulement si vous pouvez entrer sans visa. Non vérifié pour votre pass
 msgid "Only if you run it: your name or your business's. It's shown on the event."
 msgstr "Seulement si vous l'organisez : votre nom ou celui de votre entreprise. Il est affiché sur l'événement."
 
-#: travel/models.py
+#: travel/forms.py travel/models.py travel/pagedata_detail.py
 msgid "Only me"
 msgstr "Moi uniquement"
 
@@ -6965,6 +7100,10 @@ msgstr "Facultatif, p. ex. la conférence ou le motif."
 #: travel/models.py
 msgid "Optional, e.g. the flight number or hotel."
 msgstr "Facultatif, p. ex. le numéro de vol ou l’hôtel."
+
+#: travel/forms.py
+msgid "Optional. Group stays into one journey."
+msgstr "Facultatif. Regroupez des séjours en un seul périple."
 
 #: travel/models.py
 msgid "Optional. Group stays into one journey; only you see trips."
@@ -7429,7 +7568,7 @@ msgstr "Photos de reçus"
 msgid "Pitcairn Islands"
 msgstr "Îles Pitcairn"
 
-#: travel/pagedata_people.py
+#: travel/pagedata_people.py travel/partners.py
 msgid "Place"
 msgstr "Lieu"
 
@@ -7485,7 +7624,7 @@ msgstr "Formules et tarifs"
 msgid "Pleasant winters, a glorious spring, and a July and August too hot to enjoy the cities."
 msgstr "Des hivers agréables, un printemps magnifique, et des mois de juillet et août trop chauds pour profiter des villes."
 
-#: travel/services.py travel/trips.py
+#: travel/partners.py travel/services.py travel/trips.py
 msgid "Please fix the highlighted fields."
 msgstr "Veuillez corriger les champs signalés."
 
@@ -8123,16 +8262,21 @@ msgstr "Enregistré : « %(saved)s »."
 msgid "Saved “%(title)s”."
 msgstr "Enregistré : « %(title)s »."
 
-#: travel/views_trips.py
+#: travel/views_partners.py travel/views_trips.py
 #, python-format
 msgid "Saved “%(trip)s”."
 msgstr "Voyage enregistré : « %(trip)s »."
 
 #: travel/views_agent.py travel/views_decide.py travel/views_group.py
-#: travel/views_money.py travel/views_sharing.py travel/views_starred.py
-#: travel/views_vaccines.py travel/views_visas.py travel/views_whatson.py
+#: travel/views_money.py travel/views_partners.py travel/views_sharing.py
+#: travel/views_starred.py travel/views_vaccines.py travel/views_visas.py
+#: travel/views_whatson.py
 msgid "Saved."
 msgstr "Enregistré."
+
+#: travel/views_partners.py
+msgid "Saved. Only you see this note."
+msgstr "Enregistré. Vous seul voyez cette note."
 
 #: travel/views.py
 msgid "Saved. Reminders run from this day."
@@ -8461,8 +8605,8 @@ msgid "Show to the group trip's members"
 msgstr "Montrer aux membres du voyage de groupe"
 
 #: templates/legal/privacy.html
-msgid "Show your plans to you, and to others only at the level you choose. Private notes, contacts and \"people I know\" never leave your account."
-msgstr "Vous montrer vos projets, et ne les montrer aux autres qu’au niveau que vous choisissez. Les notes privées, les contacts et les « personnes que je connais » ne quittent jamais votre compte."
+msgid "Show your plans to you, and to others only at the level you choose. Private notes, contacts and \"people I know\" never leave your account, except the name of a contact you put on a stay or event, which people who see its details also see."
+msgstr "Vous montrer vos projets, et ne les montrer aux autres qu’au niveau que vous choisissez. Les notes privées, les contacts et les « personnes que je connais » ne quittent jamais votre compte, sauf le nom d’un contact que vous mettez sur un séjour ou un événement, visible aussi par ceux qui en voient les détails."
 
 #: travel/views_social.py
 #, python-format
@@ -8731,7 +8875,7 @@ msgstr "Lieux favoris"
 msgid "Start at least %(days)s days before: one of these needs that."
 msgstr "Commencez au moins %(days)s jours avant : l'un d'eux l'exige."
 
-#: travel/forms_json.py
+#: travel/forms_json.py travel/partners.py
 msgid "Start date"
 msgstr "Date de début"
 
@@ -8768,7 +8912,7 @@ msgstr "Créer un voyage de groupe fait partie de Plus."
 msgid "Starts"
 msgstr "Début"
 
-#: travel/forms_json.py travel/pagedata_people.py
+#: travel/forms_json.py travel/pagedata_people.py travel/partners.py
 msgid "Status"
 msgstr "Statut"
 
@@ -8891,6 +9035,16 @@ msgstr "Soudan"
 msgid "Suggested because %(reasons)s."
 msgstr "Pourquoi ce lieu : %(reasons)s."
 
+#: travel/views_partners.py
+#, python-format
+msgid "Suggested. Nothing changes until %(name)s agrees."
+msgstr "Proposé. Rien ne change avant l’accord de %(name)s."
+
+#: travel/views_partners.py
+#, python-format
+msgid "Suggested. Only %(name)s can delete it."
+msgstr "Proposé. Seul %(name)s peut le supprimer."
+
 #: travel/views_decide.py
 msgid "Suggested. Only they can add it as an option."
 msgstr "Suggéré. Seule cette personne peut l’ajouter comme option."
@@ -8991,6 +9145,10 @@ msgstr "Retirer une aventure de la page communauté"
 #: travel/models_whatson.py
 msgid "Take an event or meetup off"
 msgstr "Retirer un événement ou une rencontre"
+
+#: travel/views_partners.py
+msgid "Taken back."
+msgstr "Retiré."
 
 #: travel/models_lists.py
 msgid "Taken off the list"
@@ -9294,7 +9452,7 @@ msgstr "Ce n’est pas votre séjour."
 msgid "That isn't your username."
 msgstr "Ce n’est pas votre nom d’utilisateur."
 
-#: travel/services.py
+#: travel/partners.py travel/services.py
 msgid "That item no longer exists."
 msgstr "Cet élément n’existe plus."
 
@@ -9810,6 +9968,10 @@ msgstr "L’ordre de « %(title)s » était %(places)s."
 msgid "The organiser's AI allowance for this month is used up."
 msgstr "Le quota d’IA de la personne qui organise est épuisé pour ce mois."
 
+#: travel/partners.py
+msgid "The other person has to agree first."
+msgstr "L’autre personne doit d’abord accepter."
+
 #: travel/models_board.py
 msgid "The owner"
 msgstr "Le propriétaire"
@@ -10137,6 +10299,11 @@ msgstr "Cette personne n’est pas sur ce voyage."
 msgid "They can ask because you share where you've been with the people you let follow you. You can make that private again on the same page."
 msgstr "Cette personne peut vous poser la question parce que vous partagez vos lieux visités avec les personnes que vous laissez vous suivre. Vous pouvez les rendre à nouveau privés sur la même page."
 
+#: travel/views_bookings.py
+#, python-format
+msgid "They can open “%(name)s” now."
+msgstr "« %(name)s » est maintenant visible par votre partenaire."
+
 #: travel/forms_group.py
 msgid "They get a link. It works once, for whoever opens it signed in."
 msgstr "La personne reçoit un lien. Il fonctionne une seule fois, pour quiconque l’ouvre depuis son compte."
@@ -10388,7 +10555,7 @@ msgstr "Conseil enregistré."
 msgid "Tips from friends"
 msgstr "Conseils d'amis"
 
-#: travel/forms_json.py
+#: travel/forms_json.py travel/partners.py
 msgid "Title"
 msgstr "Titre"
 
@@ -10529,6 +10696,11 @@ msgid_plural "Took out %(count)s stays."
 msgstr[0] "%(count)s séjour retiré."
 msgstr[1] "%(count)s séjours retirés."
 
+#: travel/views_partners.py
+#, python-format
+msgid "Took out “%(stay)s”."
+msgstr "« %(stay)s » retiré."
+
 #: travel/views_agent.py travel/views_money.py
 #, python-format
 msgid "Took “%(name)s” off."
@@ -10594,6 +10766,10 @@ msgstr "Assurance voyage"
 #, python-format
 msgid "Travel insurance for this trip from %(partner)s"
 msgstr "Assurance voyage pour ce séjour avec %(partner)s"
+
+#: travel/notify.py travel/partners.py travel/views_partners.py
+msgid "Travel partners"
+msgstr "Partenaires de voyage"
 
 #: travel/forms_json.py
 msgid "Travel style"
@@ -11144,8 +11320,8 @@ msgid "Waterfalls, glaciers and hot pools, best seen by driving the ring road."
 msgstr "Cascades, glaciers et sources chaudes, à découvrir de préférence en parcourant la route circulaire."
 
 #: templates/legal/privacy.html
-msgid "We don't sell data, build advertising profiles, or share personal data with partners. We don't use your data to train AI models, ours or anyone's."
-msgstr "Nous ne vendons pas de données, n’établissons pas de profils publicitaires et ne partageons pas de données personnelles avec des partenaires. Nous n’utilisons pas vos données pour entraîner des modèles d’IA, ni les nôtres ni ceux de qui que ce soit."
+msgid "We don't sell data, build advertising profiles, or share personal data with business partners. We don't use your data to train AI models, ours or anyone's."
+msgstr "Nous ne vendons pas de données, n’établissons pas de profils publicitaires et ne partageons pas de données personnelles avec des partenaires commerciaux. Nous n’utilisons pas vos données pour entraîner des modèles d’IA, ni les nôtres ni ceux de qui que ce soit."
 
 #: travel/visa.py
 msgid "We have not re-read the official source ourselves."
@@ -11743,6 +11919,11 @@ msgstr "Vous avez déjà enregistré cette réservation : « %(same)s », m
 msgid "You and %(name)s"
 msgstr "Vous et %(name)s"
 
+#: travel/views_partners.py
+#, python-format
+msgid "You and %(name)s are travel partners. Now each of you chooses what to edit together."
+msgstr "%(name)s et vous êtes partenaires de voyage. Chacun choisit maintenant ce qu’il ouvre à l’autre."
+
 #: templates/travel/email/overlaps.txt
 msgid "You and people you follow will cross paths:"
 msgstr "Vous allez croiser des personnes que vous suivez :"
@@ -11763,6 +11944,10 @@ msgstr "Vous pouvez aussi nous demander par e-mail une copie, une rectification 
 #: travel/onboarding.py
 msgid "You can also host a meetup, a coffee or a walk, and anyone in town can say they're in."
 msgstr "Vous pouvez aussi proposer une rencontre, un café ou une balade, et toute personne en ville peut dire qu'elle vient."
+
+#: travel/partners.py
+msgid "You can ask someone who follows you or whom you follow, and who isn't your travel partner or asked already."
+msgstr "Vous pouvez demander à une personne qui vous suit ou que vous suivez, et qui n’est pas déjà votre partenaire de voyage ni déjà sollicitée."
 
 #: travel/decide_share.py
 #, python-format
@@ -11909,6 +12094,11 @@ msgstr "Vous bougez vite : un séjour type dure environ %(n)s nuits."
 msgid "You need to be at least 16, and to give a working email address."
 msgstr "Vous devez avoir au moins 16 ans et fournir une adresse e-mail valide."
 
+#: travel/views_partners.py
+#, python-format
+msgid "You now share one stay: “%(what)s”."
+msgstr "Vous partagez maintenant un seul séjour : « %(what)s »."
+
 #: travel/guides.py
 msgid "You often go by train or bus rather than fly."
 msgstr "Vous prenez souvent le train ou le bus plutôt que l’avion."
@@ -12007,6 +12197,11 @@ msgstr "Vous avez déjà interrogé %(name)s sur ce pays (%(country)s)."
 #: travel/providers.py
 msgid "You've already asked for that one. We'll look at it soon."
 msgstr "Vous l'avez déjà demandé. Nous regardons cela bientôt."
+
+#: travel/partners.py
+#, python-format
+msgid "You, in the plan of %(name)s"
+msgstr "Vous, dans les projets de %(name)s"
 
 #: templates/travel/email/overlaps.txt
 #, python-format
@@ -12897,6 +13092,11 @@ msgstr "« %(a)s » n'est pas terminé quand « %(b)s » commence."
 msgid "“%(label)s” is now: %(weight)s"
 msgstr "« %(label)s » est désormais : %(weight)s"
 
+#: travel/views_bookings.py
+#, python-format
+msgid "“%(name)s” is yours alone."
+msgstr "« %(name)s » n’est visible que par vous."
+
 #: travel/views_money.py
 #, python-format
 msgid "“%(name)s” still has a line in a budget. It stays there until you remove it on the budget's page."
@@ -12951,6 +13151,11 @@ msgstr "« %(what)s » est maintenant une dépense professionnelle : à vous rem
 #, python-format
 msgid "“%(what)s” is only yours now, and counts in your spending."
 msgstr "« %(what)s » n'est plus qu'à vous, et compte dans vos dépenses."
+
+#: travel/views_partners.py
+#, python-format
+msgid "“%(what)s” is yours alone to edit again."
+msgstr "Vous êtes de nouveau seul à modifier « %(what)s »."
 
 #: travel/lookalike.py
 #, python-format

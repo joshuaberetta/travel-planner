@@ -1,0 +1,8 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
+
+{% blocktranslate trimmed %}{{ name }} asks you to be travel partners: two people who edit some of their stays and trips together.{% endblocktranslate %}
+
+{% blocktranslate trimmed %}Accepting opens nothing by itself. Each of you then chooses which of your own stays and trips the other can edit. Costs, budgets and receipts are never shown, and either of you can end it at any time.{% endblocktranslate %}
+
+{% blocktranslate trimmed %}Accept or decline: {{ url }}{% endblocktranslate %}
+{% endautoescape %}

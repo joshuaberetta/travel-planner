@@ -12,7 +12,7 @@ interface Props {
   home: DjangoForm;
   has_mfa: boolean;
   apps: { name: string; disconnect_url: string }[];
-  changes: { id: number; text: string; undone: boolean; undo: string; how: string; ago: string }[];
+  changes: { id: number; text: string; undone: boolean; undo: string; how: string; ago: string; by?: string }[];
   changes_pager: PagerData | null;
   calendar: { url: string; following: boolean; bookings: boolean; settings_url: string };
   mcp_url: string;
@@ -155,7 +155,7 @@ export default function Profile({ form, home, has_mfa, apps, changes, changes_pa
             <ul className="plain small">
               {changes.map((c) => (
                 <li key={c.id}>
-                  <span>{c.text}{c.undone && <span className="muted">{" "}{t("(undone)")}</span>}</span>
+                  <span>{c.by && <><strong><bdi>{c.by}</bdi></strong>{": "}</>}{c.text}{c.undone && <span className="muted">{" "}{t("(undone)")}</span>}</span>
                   <span className="muted"><T text="{how}, {ago} ago" how={c.how} ago={c.ago} />{c.undo && <>{" · "}<PostButton to={c.undo} className="link" confirm={t("Undo this? {what}", { what: c.text })}>{t("Undo")}</PostButton></>}</span>
                 </li>
               ))}

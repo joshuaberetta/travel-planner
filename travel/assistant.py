@@ -74,7 +74,7 @@ READS = (
     "who_do_i_know", "list_trips", "get_trip", "list_todo", "place_brief", "list_people",
     "get_my_details", "check_plan", "list_decisions", "get_decision", "list_group_trips",
     "get_group_trip", "get_travel_history", "suggest_places", "get_season_notes",
-    "get_tips", "friends_now", "list_bucket_list", "get_shared_decision",
+    "get_tips", "friends_now", "list_bucket_list", "get_shared_decision", "list_partners",
 )  # fmt: skip
 MONEY_READS = ("list_bookings", "get_budget", "get_group_costs")
 WRITES = ("plan_stay", "add_event", "update_item", "delete_item", "prefer_option")

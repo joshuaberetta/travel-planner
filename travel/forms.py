@@ -170,6 +170,7 @@ class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
             "companions": forms.CheckboxSelectMultiple,
         }
         help_texts = {
+            "trip": _l("Optional. Group stays into one journey."),
             "no_lodging_needed": _l(
                 "Staying with friends, or it's sorted another way: Home won't ask."
             ),
@@ -230,7 +231,9 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
             "companions",
             "trip",
             "notes",
+            "only_me",
         ]
+        labels = {"only_me": _l("Only me")}
         widgets = {
             "start_date": DATE_WIDGET,
             "end_date": DATE_WIDGET,
@@ -238,6 +241,10 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
             "companions": forms.CheckboxSelectMultiple,
         }
         help_texts = {
+            "only_me": _l(
+                "A surprise, or nobody's business: hidden from everyone else who sees the stay, "
+                "also from someone you edit it with."
+            ),
             "stay": _l(
                 "Optional. Whoever sees the stay in detail sees the event too, and those you "
                 "gave Full also read its notes."
@@ -271,6 +278,8 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
         if cleaned.get("stay"):
             cleaned["trip"] = None  # it goes with its stay's trip
             cleaned["companions"] = Person.objects.none()  # and has its stay's people
+        elif "stay" in self.fields:
+            cleaned["only_me"] = False  # its own "Who sees this" says it
         person, along = cleaned.get("person"), cleaned.get("companions")
         if person is not None and along is not None:
             cleaned["companions"] = along.exclude(pk=person.pk)

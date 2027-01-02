@@ -9,8 +9,10 @@ import { PasteBox } from "./Paste";
 
 interface Props {
   heading: string; form: DjangoForm; time_zones: string[]; cancel: string; delete_url: string | null;
-  leg_kinds: [string, string][]; ticket: { files: (ReceiptFile & { id: number; name: string })[]; upload: string; max: number } | null; with_file?: Parameters<typeof WithFile>[0]["file"];
+  leg_kinds: [string, string][]; ticket: { files: (ReceiptFile & { id: number; name: string })[]; upload: string; max: number; partners?: string[]; shared?: number[] } | null; with_file?: Parameters<typeof WithFile>[0]["file"];
   zones?: { there: string; from: string } | null; paste_url?: string | null;
+  /** Whose booking it becomes, when it is added to a travel partner's stay. */
+  for_partner?: string;
 }
 interface Leg { kind: string; origin: string; destination: string; departs: string; arrives: string }
 
@@ -56,7 +58,7 @@ const ALL = [
 const FLEX = ["early_checkin", "early_checkin_time", "early_checkin_fee", "late_checkout", "late_checkout_time", "late_checkout_fee"];
 const WIDE = ["flex", "legs", "people", "notes", "shared_with_group", "travellers", "more"];
 
-export default function BookingForm({ heading, form, time_zones, cancel, delete_url, leg_kinds, ticket, zones, paste_url, with_file }: Props) {
+export default function BookingForm({ heading, form, time_zones, cancel, delete_url, leg_kinds, ticket, zones, paste_url, with_file, for_partner }: Props) {
   const hasTrips = (form.fields.trip?.choices?.length ?? 0) > 1;
   const [kind, setKind] = useState(String(form.fields.kind?.value ?? ""));
   const [clock, setClock] = useState<{ start: string; end: string } | null>(null);
@@ -118,6 +120,7 @@ export default function BookingForm({ heading, form, time_zones, cancel, delete_
   return (
     <div className="narrow">
       <h1>{heading}</h1>
+      {for_partner && <p className="muted">{t("It goes on {name}'s stay and becomes {name}'s booking. What it costs isn't asked here.", { name: for_partner })}</p>}
       {paste_url && (
         <details className="card brief">
           <summary>{t("Paste a confirmation")}</summary>
@@ -151,6 +154,9 @@ export default function BookingForm({ heading, form, time_zones, cancel, delete_
               {ticket.files.map((file) => (
                 <li key={file.id}>
                   {file.pdf ? <PdfLink file={{ ...file, document: true }} /> : <span className="receipt-side"><Receipt file={{ ...file, document: true }} alt={file.name} look="side" /><span dir="auto">{file.name}</span></span>}
+                  {ticket.partners && (ticket.shared?.includes(file.id)
+                    ? <PostButton className="link" to={ticket.upload} data={{ share: file.id }}>{t("Stop showing it to {names}", { names: ticket.partners.join(", ") })}</PostButton>
+                    : <PostButton className="link" to={ticket.upload} data={{ share: file.id, on: "1" }} confirm={t("Show “{name}” to {names}? They can open and download it.", { name: file.name, names: ticket.partners.join(", ") })}>{t("Show to {names}", { names: ticket.partners.join(", ") })}</PostButton>)}
                   <PostButton className="link" to={ticket.upload} data={{ remove: file.id }} danger confirm={t("Remove “{name}”?", { name: file.name })}>{t("Remove")}</PostButton>
                 </li>
               ))}
@@ -158,7 +164,7 @@ export default function BookingForm({ heading, form, time_zones, cancel, delete_
           )}
           {ticket.files.length < ticket.max ? (
             <Form action={ticket.upload} encType="multipart/form-data" native>
-              <p className="muted small">{t("PDFs or pictures, up to 10 MB each, kept as they are so that a code still scans. Only you can open them.")}</p>
+              <p className="muted small">{ticket.shared?.length ? t("PDFs or pictures, up to 10 MB each, kept as they are so that a code still scans. Only you can open them, and a travel partner you show one to.") : t("PDFs or pictures, up to 10 MB each, kept as they are so that a code still scans. Only you can open them.")}</p>
               <input type="file" name="ticket" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif" multiple={ticket.max - ticket.files.length > 1} required aria-label={t("Tickets and documents")} />
               <div className="form-actions"><button type="submit" className="button secondary">{t("Attach")}</button></div>
             </Form>

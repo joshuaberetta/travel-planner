@@ -57,6 +57,7 @@ export default function People({ requests, followers, following, pending, invite
   return (
     <>
       <h1>{t("People")}</h1>
+      {(followers.length > 0 || following.length > 0) && <p className="small"><T text="Plan together with someone? <a>Travel partners</a> edit chosen stays and trips with each other." a={<a href="/partners/" />} /></p>}
 
       {requests.length > 0 && (
         <section className="card highlight">

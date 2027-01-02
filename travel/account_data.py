@@ -27,6 +27,7 @@ from . import (
     notes,
     now,
     packing,
+    partners,
     plug,
     starred,
     tips,
@@ -126,7 +127,10 @@ def export(user) -> dict:
         "people_i_know_places": _rows(KnownPlace.objects.filter(known__in=known)),
         "reach_outs": _rows(ReachOut.objects.filter(known__in=known)),
         "drafts": _rows(Draft.objects.filter(user=user)),
-        "change_history": _rows(Change.objects.filter(user=user)),
+        "change_history": _rows(
+            Change.objects.filter(Q(user=user, plan_of=None) | Q(plan_of=user))
+        ),
+        "travel_partners": partners.export_for(user),
         "subscription": _rows(Subscription.objects.filter(user=user)),
         "to_do": _rows(Finding.objects.filter(user=user)),
         "vaccinations": vaccines.export_for(user),
@@ -263,6 +267,9 @@ def files(user) -> list[tuple]:
 # file. A new model that points at an account goes here or on NOT_EXPORTED: a
 # test asks for it (test_export).
 EXPORTED = {
+    "Partnership": "travel_partners",
+    "OneStay": "travel_partners",
+    "OwnNote": "travel_partners",
     "Adventure": "bucket_list",
     "AdventureInterest": "bucket_list",
     "AdventureList": "shared_adventure_lists",

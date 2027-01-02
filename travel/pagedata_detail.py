@@ -187,6 +187,8 @@ def booking(b, user, sight: str) -> dict:
             links(_("In your spending"), [expense_link(e) for e in b.expenses.all()]),
             fact(_("Where it comes from"), b.source),
         ]
+    elif not member and b.stay_id:
+        facts.append(fact(_("Tickets and documents"), booking_files.shown(b, user), "documents"))
     if member:
         facts += [
             fact(_("Booked by"), notify.display_name(b.owner)),
@@ -271,7 +273,7 @@ def event(e, user, level: Level) -> dict:
     viewers = access.event_viewers(e) if owner else []
     back = stay or {"label": _("All stays"), "url": url("stay_list")}
     more = {}
-    if owner:
+    if owner or access.can_work(user, e):
         more = {
             "edit": url("event_edit", e.code),
             "delete": {
@@ -295,6 +297,9 @@ def event(e, user, level: Level) -> dict:
             fact(_("Notes"), e.notes, "prose") if level >= Level.FULL else None,
             links(_("Stay"), [stay]),
             links(_("Trip"), [_trip_link(e.trip, user)]) if owner and e.trip_id else None,
+            fact(_("Only me"), _("Hidden from everyone else, whoever sees the stay."))
+            if owner and e.only_me
+            else None,
             fact(_("Who sees this"), _seen_by(viewers), "lines") if owner else None,
         ],
         back=back,

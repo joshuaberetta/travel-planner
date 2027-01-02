@@ -530,10 +530,36 @@ msgstr "سؤال من %(name)s: بماذا تنصح في %(where)s؟"
 msgid "%(name)s asks you onto a list: %(title)s"
 msgstr "%(name)s يدعوك إلى قائمة: %(title)s"
 
+#: travel/partners.py
+#, python-format
+msgid "%(name)s asks you to be travel partners"
+msgstr "يطلب %(name)s أن تكونا شريكَي سفر"
+
+#: templates/travel/email/partner_asked.txt
+#, python-format
+msgid "%(name)s asks you to be travel partners: two people who edit some of their stays and trips together."
+msgstr "يطلب %(name)s أن تكونا شريكَي سفر: شخصان يعدّلان معًا بعض إقاماتهما ورحلاتهما."
+
+#: travel/views_partners.py
+#, python-format
+msgid "%(name)s can edit %(n)s of your plans with you now."
+msgid_plural "%(name)s can edit %(n)s of your plans with you now."
+msgstr[0] "يمكن لـ %(name)s الآن تعديل %(n)s من خططك معك."
+msgstr[1] "يمكن لـ %(name)s الآن تعديل %(n)s من خططك معك."
+msgstr[2] "يمكن لـ %(name)s الآن تعديل %(n)s من خططك معك."
+msgstr[3] "يمكن لـ %(name)s الآن تعديل %(n)s من خططك معك."
+msgstr[4] "يمكن لـ %(name)s الآن تعديل %(n)s من خططك معك."
+msgstr[5] "يمكن لـ %(name)s الآن تعديل %(n)s من خططك معك."
+
 #: travel/views_people.py
 #, python-format
 msgid "%(name)s can now see your plans (%(level)s)."
 msgstr "يمكن الآن لـ%(name)s رؤية خططك (%(level)s)."
+
+#: travel/partners.py
+#, python-format
+msgid "%(name)s changed this while you had it open: %(what)s. Nothing of yours is saved yet. Save again to keep yours: Recent changes can put theirs back. Or open the page again to start from theirs."
+msgstr "غيّر %(name)s هذا بينما كان مفتوحًا لديك: %(what)s. لم يُحفظ شيء مما كتبته بعد. احفظ مرة أخرى للإبقاء على ما كتبته، ويمكن استعادة تغييره من التغييرات الأخيرة. أو افتح الصفحة من جديد للبدء من نسخته."
 
 #: travel/notes.py
 #, python-format
@@ -619,6 +645,16 @@ msgstr "%(name)s أيضًا في: %(country)s"
 #, python-format
 msgid "%(name)s is near you, in %(country)s"
 msgstr "%(name)s قريب منك: %(country)s"
+
+#: travel/partners.py
+#, python-format
+msgid "%(name)s is now your travel partner"
+msgstr "أصبح %(name)s شريك سفرك"
+
+#: templates/travel/email/partner_accepted.txt
+#, python-format
+msgid "%(name)s is now your travel partner. Nothing is open yet: choose which of your stays and trips to edit together."
+msgstr "أصبح %(name)s شريك سفرك. لم يُفتح شيء بعد: اختر أيًّا من إقاماتك ورحلاتك تعدّلانها معًا."
 
 #: travel/views_known.py
 #, python-format
@@ -729,6 +765,16 @@ msgstr "أرسل %(name)s هذا الإشعار بنفسه من Vagemo."
 #, python-format
 msgid "%(name)s started a shared pot, \"%(trip)s\", on %(site)s and invited you to it: one list of what you spend together, split as you go, with who owes whom."
 msgstr "بدأ %(name)s صندوقًا مشتركًا، «%(trip)s»، على %(site)s ودعاك إليه: قائمة واحدة بما تنفقونه معًا، تُقسَّم أولًا بأول، مع من يدين لمن."
+
+#: travel/partners.py
+#, python-format
+msgid "%(name)s suggests deleting “%(what)s”"
+msgstr "يقترح %(name)s حذف «%(what)s»"
+
+#: travel/partners.py
+#, python-format
+msgid "%(name)s suggests keeping one shared stay for %(what)s"
+msgstr "يقترح %(name)s الاحتفاظ بإقامة مشتركة واحدة لـ %(what)s"
 
 #: templates/travel/email/invite.txt
 #, python-format
@@ -1120,8 +1166,8 @@ msgid "<strong>Photos and documents you send to Vee</strong>, if you do: each fi
 msgstr "<strong>الصور والمستندات التي ترسلها إلى Vee</strong>، إذا أرسلتها: يُرسَل كل ملف إلى مزوّد الذكاء الاصطناعي المذكور أدناه، فيقرأ ماهيته وما ورد فيه. تُرسَل الصورة أو الصفحة الممسوحة ضوئيًا كما هي، بما فيها أي أرقام تظهر عليها. ومن ملف PDF الذي يحتوي نصًا، نزيل أولًا أرقام بطاقات الدفع وأرقام الحسابات المصرفية وأرقام جوازات السفر وبطاقات الهوية التي نتعرّف عليها. ونزيل من الصور الموقع وبيانات الكاميرا. ويُحذف الملف الذي لا ترفقه بمصروف أو حجز خلال نحو 24 ساعة."
 
 #: templates/legal/privacy.html
-msgid "<strong>Receipts on your own expenses, and tickets and documents on your bookings</strong>, if you add them: only you can open them. They are kept until you remove them, or delete the entry or your account."
-msgstr "<strong>إيصالات مصروفاتك الخاصة، وتذاكر حجوزاتك ومستنداتها</strong>، إذا أضفتها: أنت وحدك من يمكنه فتحها. نحتفظ بها إلى أن تزيلها، أو تحذف الإدخال أو حسابك."
+msgid "<strong>Receipts on your own expenses, and tickets and documents on your bookings</strong>, if you add them: only you can open them, and a travel partner you show a booking document to. They are kept until you remove them, or delete the entry or your account."
+msgstr "<strong>إيصالات مصروفاتك الخاصة، وتذاكر حجوزاتك ومستنداتها</strong>، إذا أضفتها: لا يمكن فتحها إلا لك ولشريك سفر تُظهر له مستند حجز. نحتفظ بها إلى أن تزيلها، أو تحذف الإدخال أو حسابك."
 
 #: templates/legal/privacy.html
 msgid "<strong>Shared lists of adventures</strong>, if you start or join one: the list's name and note, who is on it, the ideas each person adds (title, place, months, length, whether it is a micro or grand adventure, a link and a note), votes and comments. If the owner takes you off a list, we keep a record of that, so the list's invite link doesn't let you back in; it goes when the list or your account is deleted."
@@ -1162,6 +1208,10 @@ msgstr "<strong>تفاصيل السفر</strong>، إذا أضفتها: الجن
 #: templates/legal/privacy.html
 msgid "<strong>Travel history</strong>, if you add it: the countries and cities you have been to or lived in, with any year or note. It is private unless you switch sharing on; then people you let follow you see the countries and cities, never your notes or years."
 msgstr "<strong>سجل الأسفار</strong>، إذا أضفته: البلدان والمدن التي زرتها أو سكنت فيها، مع أي سنة أو ملاحظة. وهو خاص ما لم تفعّل المشاركة؛ وعندها يرى من تسمح لهم بمتابعتك البلدان والمدن، ولا يرون أبدًا ملاحظاتك أو السنوات."
+
+#: templates/legal/privacy.html
+msgid "<strong>Travel partners</strong>, if you have any: who asked whom and when, which stays and trips each of you opened to the other, and the “Just for me” notes you write. If you end it or delete your account, what you added to the other person's plans stays there."
+msgstr "<strong>شركاء السفر</strong>، إن كان لديك أحد منهم: من طلب ممّن ومتى، والإقامات والرحلات التي فتحها كل منكما للآخر، وملاحظات «لي وحدي» التي تكتبها. إذا أنهيت الشراكة أو حذفت حسابك، يبقى ما أضفته إلى خطط الشخص الآخر في مكانه."
 
 #: templates/legal/privacy.html
 msgid "<strong>Undecided plans</strong>, if you add them: the options you are weighing up, what matters to you when choosing, your ratings, and earlier versions of each, so you can go back."
@@ -1362,6 +1412,11 @@ msgstr "سلسلة جبال، صحراء، ساحل: مكان لا تحدده ن
 msgid "A night in the desert, a cooking class…"
 msgstr "ليلة في الصحراء، درس طبخ…"
 
+#: travel/partners.py
+#, python-format
+msgid "A note can be %(max)s characters long."
+msgstr "يمكن أن يبلغ طول الملاحظة %(max)s حرفًا."
+
 #: travel/views_social.py
 msgid "A note goes out when a journey you've booked is due to leave."
 msgstr "يُرسل إشعار عند موعد انطلاق رحلة حجزتها."
@@ -1455,6 +1510,14 @@ msgstr "إحدى الإقامات مبدئية أو فكرة أو تواريخه
 msgid "A stop on the trip"
 msgstr "محطة في الرحلة"
 
+#: travel/forms.py
+msgid "A surprise, or nobody's business: hidden from everyone else who sees the stay, also from someone you edit it with."
+msgstr "مفاجأة أو شأن يخصك: مخفي عن كل من يرى الإقامة، حتى عمّن تعدّلها معه."
+
+#: travel/partners.py
+msgid "A surprise? Then it goes in your own plan, where nobody else sees it, and not on this stay."
+msgstr "مفاجأة؟ إذن تذهب إلى خطتك أنت حيث لا يراها أحد غيرك، وليس إلى هذه الإقامة."
+
 #: travel/pagedata_detail.py
 msgid "A task for the trip"
 msgstr "مهمة للرحلة"
@@ -1482,6 +1545,10 @@ msgstr "قد يُشترط تصريح سفر، ولم يُتأكد من وضعه.
 #: travel/visa_checks.py
 msgid "A travel document needs a look"
 msgstr "وثيقة سفر تحتاج إلى مراجعة"
+
+#: templates/legal/privacy.html
+msgid "A travel partner sees and can change the stays and trips you choose to edit together: places, dates, notes, events and who is on them. They also see the bookings on those stays, never what they cost, and a document on a booking only if you show it to them. They see nothing else of yours, apart from what you let them see as a follower. Events marked “Only me” and “Just for me” notes stay hidden from them. Either of you can end it at any time, and it stops at once."
+msgstr "يرى شريك السفر الإقامات والرحلات التي تختار تعديلها معًا ويمكنه تغييرها: الأماكن والتواريخ والملاحظات والأحداث ومن فيها. ويرى أيضًا حجوزات تلك الإقامات، دون تكلفتها أبدًا، ولا يرى مستند حجز إلا إذا أظهرته له. ولا يرى شيئًا آخر لديك، عدا ما تتيح له رؤيته بصفته متابعًا. تبقى الأحداث التي عليها «أنا فقط» وملاحظات «لي وحدي» مخفية عنه. يمكن لأي منكما إنهاء ذلك في أي وقت، ويتوقف فورًا."
 
 #: travel/models_whatson.py
 msgid "A traveller"
@@ -1522,6 +1589,15 @@ msgstr "كم يومًا تقريبًا"
 #: templates/travel/email/day_before.txt
 msgid "About the place:"
 msgstr "عن المكان:"
+
+#: templates/travel/email/partner_asked.txt
+#, python-format
+msgid "Accept or decline: %(url)s"
+msgstr "القبول أو الرفض: %(url)s"
+
+#: templates/travel/email/partner_asked.txt
+msgid "Accepting opens nothing by itself. Each of you then chooses which of your own stays and trips the other can edit. Costs, budgets and receipts are never shown, and either of you can end it at any time."
+msgstr "القبول لا يفتح شيئًا بحد ذاته. بعد ذلك يختار كل منكما أيًّا من إقاماته ورحلاته يمكن للآخر تعديلها. لا تظهر التكاليف والميزانيات والإيصالات أبدًا، ويمكن لأي منكما إنهاء ذلك في أي وقت."
 
 #: travel/models.py
 msgid "Active"
@@ -1719,6 +1795,11 @@ msgstr "تمت إضافة «%(label)s» إلى خطتك. لا يراها غير�
 #, python-format
 msgid "Added “%(name)s”."
 msgstr "أُضيفت «%(name)s»."
+
+#: travel/views_partners.py
+#, python-format
+msgid "Added “%(stay)s”."
+msgstr "أُضيفت «%(stay)s»."
 
 #: travel/views_costs.py
 #, python-format
@@ -2167,6 +2248,11 @@ msgstr "سُئل"
 msgid "Asked %(name)s."
 msgstr "أُرسلت الدعوة إلى %(name)s."
 
+#: travel/views_partners.py
+#, python-format
+msgid "Asked %(name)s. Nothing changes until they accept."
+msgstr "أُرسل الطلب إلى %(name)s. لا يتغير شيء قبل القبول."
+
 #: travel/views_social.py
 #, python-format
 msgid "Asked %(name)s. Their answer will show up here."
@@ -2446,6 +2532,10 @@ msgstr "حجز"
 msgid "Bookings"
 msgstr "الحجوزات"
 
+#: travel/partners.py
+msgid "Bookings are not part of this person's plan."
+msgstr "الحجوزات ليست ضمن باقة هذا الشخص."
+
 #: travel/group.py
 msgid "Bookings that someone marks as shared: when, where and the reference"
 msgstr "الحجوزات التي يعلّمها أصحابها كمشتركة: الموعد والمكان والرقم المرجعي"
@@ -2467,6 +2557,10 @@ msgstr "كان موعد الجرعة المعززة أو التجديد في %(d
 #: travel/countries.py
 msgid "Bosnia and Herzegovina"
 msgstr "البوسنة والهرسك"
+
+#: travel/views_partners.py
+msgid "Both stays are kept as they are."
+msgstr "تبقى الإقامتان كما هما."
 
 #: travel/countries.py
 msgid "Botswana"
@@ -2692,6 +2786,7 @@ msgid "Card charged"
 msgstr "المبلغ المخصوم من البطاقة"
 
 #: travel/costs.py travel/forms_json.py travel/pagedata_detail.py
+#: travel/partners.py
 msgid "Category"
 msgstr "الفئة"
 
@@ -2874,6 +2969,10 @@ msgstr "اختر المكان من القائمة."
 msgid "Choose the visit this was paid at."
 msgstr "اختر الزيارة التي تم فيها هذا الدفع."
 
+#: travel/views_partners.py
+msgid "Choose who to ask."
+msgstr "اختر من تطلب منه."
+
 #: travel/decide_share.py
 msgid "Choose who to compare with."
 msgstr "اختر مع من تقارن."
@@ -3008,7 +3107,7 @@ msgstr "مفصولة بفواصل، مثل زميل، مضيف."
 msgid "Comoros"
 msgstr "جزر القمر"
 
-#: travel/forms_json.py
+#: travel/forms_json.py travel/partners.py
 msgid "Companions"
 msgstr "المرافقون"
 
@@ -3287,6 +3386,10 @@ msgstr "مرفوض"
 #, python-format
 msgid "Declined the invitation to “%(trip)s”."
 msgstr "تم رفض الدعوة إلى «%(trip)s»."
+
+#: travel/views_partners.py
+msgid "Declined. They aren't told."
+msgstr "تم الرفض. لن يُبلَّغ الطرف الآخر."
 
 #: travel/views_account.py
 msgid "Delete account"
@@ -3718,6 +3821,11 @@ msgstr "تعديل المحطة %(name)s"
 msgid "Edit the task"
 msgstr "تعديل المهمة"
 
+#: travel/views_partners.py
+#, python-format
+msgid "Edit together with %(name)s"
+msgstr "التعديل معًا مع %(name)s"
+
 #: travel/views_agent.py travel/views_decide.py
 #, python-format
 msgid "Edit “%(title)s”"
@@ -3801,13 +3909,18 @@ msgstr "فارغ للملاحظات الأولية التي لم تُراجع ع
 msgid "Empty until someone invited by email link accepts."
 msgstr "فارغ حتى يقبل الدعوة شخص دُعي عبر رابط بالبريد."
 
-#: travel/forms_json.py
+#: travel/forms_json.py travel/partners.py
 msgid "End date"
 msgstr "تاريخ الانتهاء"
 
 #: travel/models.py
 msgid "End date must be on or after the start date."
 msgstr "يجب أن يكون تاريخ النهاية في تاريخ البداية أو بعده."
+
+#: travel/views_partners.py
+#, python-format
+msgid "Ended. %(name)s can't edit anything of yours any more, nor you anything of theirs."
+msgstr "انتهى. لم يعد بإمكان %(name)s تعديل شيء لديك، ولا بإمكانك تعديل شيء لديه."
 
 #: templates/legal/terms.html
 msgid "Ending"
@@ -4645,6 +4758,8 @@ msgstr "ها هي جنبًا إلى جنب. يمكن إضافة المزيد أ�
 #: templates/travel/email/invite_accepted.txt
 #: templates/travel/email/list_invited.txt
 #: templates/travel/email/list_joined.txt templates/travel/email/overlaps.txt
+#: templates/travel/email/partner_accepted.txt
+#: templates/travel/email/partner_asked.txt
 #: templates/travel/email/reach_out.txt templates/travel/email/tip_answered.txt
 #: templates/travel/email/tip_asked.txt
 #, python-format
@@ -4677,6 +4792,10 @@ msgstr "مرحبًا،"
 #: travel/models.py
 msgid "Hidden"
 msgstr "مخفي"
+
+#: travel/pagedata_detail.py
+msgid "Hidden from everyone else, whoever sees the stay."
+msgstr "مخفي عن الجميع، حتى عمّن يرى الإقامة."
 
 #: templates/account/signup.html
 msgid "Hide"
@@ -4771,6 +4890,10 @@ msgstr "كيف يُحفظ الإيصال الذي ترفقه من الآن فص�
 #: travel/stayprefs.py
 msgid "How clean it is"
 msgstr "مدى النظافة"
+
+#: travel/partners.py
+msgid "How exact the dates are"
+msgstr "مدى دقة التواريخ"
 
 #: travel/forms_group.py
 msgid "How firm"
@@ -5332,6 +5455,10 @@ msgstr "تم حفظ نص وثيقة التأمين."
 msgid "Kept, because you changed it since: %(names)s."
 msgstr "تم الاحتفاظ بها لأنك غيّرتها منذ ذلك الحين: %(names)s."
 
+#: travel/views_partners.py
+msgid "Kept."
+msgstr "تم الاحتفاظ به."
+
 #: travel/forms_json.py travel/models_whatson.py
 msgid "Kind"
 msgstr "النوع"
@@ -5594,6 +5721,7 @@ msgid "Lines"
 msgstr "الخطوط"
 
 #: travel/forms_bucket.py travel/forms_json.py travel/models_whatson.py
+#: travel/partners.py
 msgid "Link"
 msgstr "الرابط"
 
@@ -6343,7 +6471,7 @@ msgstr "لم يُبحث عن حدّ للإقامة: جواز سفر من هذا 
 msgid "No stops."
 msgstr "لا محطات."
 
-#: travel/services.py
+#: travel/partners.py travel/services.py
 #, python-format
 msgid "No such %(thing)s."
 msgstr "تعذّر العثور على العنصر المطلوب: %(thing)s."
@@ -6413,7 +6541,7 @@ msgstr "لا يوجد ملف كهذا."
 msgid "No such idea."
 msgstr "لا توجد فكرة كهذه."
 
-#: travel/services.py
+#: travel/partners.py travel/services.py
 msgid "No such item."
 msgstr "تعذّر العثور على هذا العنصر."
 
@@ -6453,7 +6581,12 @@ msgstr "لا يوجد إيصال كهذا."
 msgid "No such repayment on this loan."
 msgstr "لا يوجد سداد كهذا لهذا القرض."
 
-#: travel/packing.py travel/services.py
+#: travel/partners.py travel/views_partners.py
+msgid "No such request."
+msgstr "لا يوجد طلب كهذا."
+
+#: travel/packing.py travel/partners.py travel/services.py
+#: travel/views_partners.py
 msgid "No such stay."
 msgstr "تعذّر العثور على هذه الإقامة."
 
@@ -6469,11 +6602,16 @@ msgstr "لا توجد لديك نصيحة كهذه."
 msgid "No such tip."
 msgstr "لا توجد نصيحة كهذه."
 
+#: travel/partners.py
+msgid "No such travel partner."
+msgstr "لا يوجد شريك سفر كهذا."
+
 #: travel/costs.py
 msgid "No such trip label in this pot."
 msgstr "لا توجد تسمية رحلة كهذه في هذا الصندوق."
 
-#: travel/group.py travel/packing.py travel/trips.py travel/views_group.py
+#: travel/group.py travel/packing.py travel/partners.py travel/trips.py
+#: travel/views_group.py
 msgid "No such trip."
 msgstr "تعذّر العثور على هذه الرحلة."
 
@@ -6723,6 +6861,7 @@ msgstr "سُجّل: %(name)s لن يسدّد ذلك. يُحتسب الآن من 
 
 #: travel/costs.py travel/forms_bucket.py travel/forms_decide.py
 #: travel/forms_json.py travel/pagedata_detail.py travel/pagedata_people.py
+#: travel/partners.py
 msgid "Notes"
 msgstr "الملاحظات"
 
@@ -6969,7 +7108,7 @@ msgstr "فقط إن كان يحق لك الدخول بلا تأشيرة. لم ي
 msgid "Only if you run it: your name or your business's. It's shown on the event."
 msgstr "فقط إن كنت أنت المنظِّم: اسمك أو اسم نشاطك التجاري. يظهر على الفعالية."
 
-#: travel/models.py
+#: travel/forms.py travel/models.py travel/pagedata_detail.py
 msgid "Only me"
 msgstr "أنا فقط"
 
@@ -7129,6 +7268,10 @@ msgstr "اختياري، مثل المؤتمر أو السبب."
 #: travel/models.py
 msgid "Optional, e.g. the flight number or hotel."
 msgstr "اختياري، مثل رقم رحلة الطيران أو الفندق."
+
+#: travel/forms.py
+msgid "Optional. Group stays into one journey."
+msgstr "اختياري. لجمع الإقامات في رحلة واحدة."
 
 #: travel/models.py
 msgid "Optional. Group stays into one journey; only you see trips."
@@ -7593,7 +7736,7 @@ msgstr "صور الإيصالات"
 msgid "Pitcairn Islands"
 msgstr "جزر بيتكيرن"
 
-#: travel/pagedata_people.py
+#: travel/pagedata_people.py travel/partners.py
 msgid "Place"
 msgstr "المكان"
 
@@ -7649,7 +7792,7 @@ msgstr "الباقات والأسعار"
 msgid "Pleasant winters, a glorious spring, and a July and August too hot to enjoy the cities."
 msgstr "شتاء لطيف وربيع رائع، ويوليو وأغسطس أشد حرًا من أن يستمتع المرء بالمدن."
 
-#: travel/services.py travel/trips.py
+#: travel/partners.py travel/services.py travel/trips.py
 msgid "Please fix the highlighted fields."
 msgstr "يُرجى تصحيح الحقول المميزة."
 
@@ -8291,16 +8434,21 @@ msgstr "تم حفظ «%(saved)s»."
 msgid "Saved “%(title)s”."
 msgstr "تم حفظ «%(title)s»."
 
-#: travel/views_trips.py
+#: travel/views_partners.py travel/views_trips.py
 #, python-format
 msgid "Saved “%(trip)s”."
 msgstr "تم حفظ «%(trip)s»."
 
 #: travel/views_agent.py travel/views_decide.py travel/views_group.py
-#: travel/views_money.py travel/views_sharing.py travel/views_starred.py
-#: travel/views_vaccines.py travel/views_visas.py travel/views_whatson.py
+#: travel/views_money.py travel/views_partners.py travel/views_sharing.py
+#: travel/views_starred.py travel/views_vaccines.py travel/views_visas.py
+#: travel/views_whatson.py
 msgid "Saved."
 msgstr "تم الحفظ."
+
+#: travel/views_partners.py
+msgid "Saved. Only you see this note."
+msgstr "تم الحفظ. لا يرى هذه الملاحظة غيرك."
 
 #: travel/views.py
 msgid "Saved. Reminders run from this day."
@@ -8629,8 +8777,8 @@ msgid "Show to the group trip's members"
 msgstr "إظهارها لأعضاء الرحلة الجماعية"
 
 #: templates/legal/privacy.html
-msgid "Show your plans to you, and to others only at the level you choose. Private notes, contacts and \"people I know\" never leave your account."
-msgstr "عرض خططك لك، وللآخرين بالمستوى الذي تختاره فقط. أما الملاحظات الخاصة وجهات الاتصال و«معارفي» فلا تغادر حسابك أبدًا."
+msgid "Show your plans to you, and to others only at the level you choose. Private notes, contacts and \"people I know\" never leave your account, except the name of a contact you put on a stay or event, which people who see its details also see."
+msgstr "عرض خططك لك، وللآخرين بالمستوى الذي تختاره فقط. أما الملاحظات الخاصة وجهات الاتصال و«معارفي» فلا تغادر حسابك أبدًا، باستثناء اسم جهة اتصال تضعها على إقامة أو حدث، إذ يراه أيضًا من يرى التفاصيل."
 
 #: travel/views_social.py
 #, python-format
@@ -8899,7 +9047,7 @@ msgstr "الأماكن المميزة"
 msgid "Start at least %(days)s days before: one of these needs that."
 msgstr "ابدأ قبل %(days)s يومًا على الأقل: أحدها يحتاج إلى ذلك."
 
-#: travel/forms_json.py
+#: travel/forms_json.py travel/partners.py
 msgid "Start date"
 msgstr "تاريخ البدء"
 
@@ -8936,7 +9084,7 @@ msgstr "بدء رحلة جماعية جزء من Plus."
 msgid "Starts"
 msgstr "البداية"
 
-#: travel/forms_json.py travel/pagedata_people.py
+#: travel/forms_json.py travel/pagedata_people.py travel/partners.py
 msgid "Status"
 msgstr "الحالة"
 
@@ -9059,6 +9207,16 @@ msgstr "السودان"
 msgid "Suggested because %(reasons)s."
 msgstr "سبب الاقتراح: %(reasons)s."
 
+#: travel/views_partners.py
+#, python-format
+msgid "Suggested. Nothing changes until %(name)s agrees."
+msgstr "تم الاقتراح. لا يتغير شيء حتى يوافق %(name)s."
+
+#: travel/views_partners.py
+#, python-format
+msgid "Suggested. Only %(name)s can delete it."
+msgstr "تم الاقتراح. لا يمكن حذفه إلا من %(name)s."
+
 #: travel/views_decide.py
 msgid "Suggested. Only they can add it as an option."
 msgstr "تم الاقتراح. هو وحده من يستطيع إضافته كخيار."
@@ -9159,6 +9317,10 @@ msgstr "إزالة مغامرة من صفحة المجتمع"
 #: travel/models_whatson.py
 msgid "Take an event or meetup off"
 msgstr "إزالة فعالية أو لقاء"
+
+#: travel/views_partners.py
+msgid "Taken back."
+msgstr "تم السحب."
 
 #: travel/models_lists.py
 msgid "Taken off the list"
@@ -9462,7 +9624,7 @@ msgstr "هذه الإقامة ليست لك."
 msgid "That isn't your username."
 msgstr "هذا ليس اسم المستخدم الخاص بك."
 
-#: travel/services.py
+#: travel/partners.py travel/services.py
 msgid "That item no longer exists."
 msgstr "لم يعد هذا العنصر موجودًا."
 
@@ -9978,6 +10140,10 @@ msgstr "كان ترتيب «%(title)s»: %(places)s."
 msgid "The organiser's AI allowance for this month is used up."
 msgstr "استُنفدت حصة المنظّم من الذكاء الاصطناعي لهذا الشهر."
 
+#: travel/partners.py
+msgid "The other person has to agree first."
+msgstr "يجب أن يوافق الطرف الآخر أولًا."
+
 #: travel/models_board.py
 msgid "The owner"
 msgstr "المالك"
@@ -10305,6 +10471,11 @@ msgstr "هذا الشخص ليس في هذه الرحلة."
 msgid "They can ask because you share where you've been with the people you let follow you. You can make that private again on the same page."
 msgstr "يمكن طرح هذا السؤال عليك لأنك تشارك الأماكن التي زرتها مع من تسمح لهم بمتابعتك. ويمكنك جعلها خاصة من جديد في الصفحة نفسها."
 
+#: travel/views_bookings.py
+#, python-format
+msgid "They can open “%(name)s” now."
+msgstr "يمكن لشريكك الآن فتح «%(name)s»."
+
 #: travel/forms_group.py
 msgid "They get a link. It works once, for whoever opens it signed in."
 msgstr "سيحصلون على رابط. يعمل مرة واحدة، لمن يفتحه بعد تسجيل الدخول."
@@ -10560,7 +10731,7 @@ msgstr "حُفظت النصيحة."
 msgid "Tips from friends"
 msgstr "نصائح من الأصدقاء"
 
-#: travel/forms_json.py
+#: travel/forms_json.py travel/partners.py
 msgid "Title"
 msgstr "العنوان"
 
@@ -10709,6 +10880,11 @@ msgstr[3] "أُزيلت %(count)s إقامات."
 msgstr[4] "أُزيلت %(count)s إقامة."
 msgstr[5] "أُزيلت %(count)s إقامة."
 
+#: travel/views_partners.py
+#, python-format
+msgid "Took out “%(stay)s”."
+msgstr "أُزيلت «%(stay)s»."
+
 #: travel/views_agent.py travel/views_money.py
 #, python-format
 msgid "Took “%(name)s” off."
@@ -10774,6 +10950,10 @@ msgstr "تأمين السفر"
 #, python-format
 msgid "Travel insurance for this trip from %(partner)s"
 msgstr "تأمين سفر لهذه الرحلة من %(partner)s"
+
+#: travel/notify.py travel/partners.py travel/views_partners.py
+msgid "Travel partners"
+msgstr "شركاء السفر"
 
 #: travel/forms_json.py
 msgid "Travel style"
@@ -11324,8 +11504,8 @@ msgid "Waterfalls, glaciers and hot pools, best seen by driving the ring road."
 msgstr "شلالات وأنهار جليدية وينابيع حارة، وأفضل طريقة لرؤيتها القيادة على الطريق الدائري."
 
 #: templates/legal/privacy.html
-msgid "We don't sell data, build advertising profiles, or share personal data with partners. We don't use your data to train AI models, ours or anyone's."
-msgstr "لا نبيع البيانات، ولا ننشئ ملفات تعريف إعلانية، ولا نشارك البيانات الشخصية مع شركاء. ولا نستخدم بياناتك لتدريب نماذج ذكاء اصطناعي، سواء كانت لنا أو لغيرنا."
+msgid "We don't sell data, build advertising profiles, or share personal data with business partners. We don't use your data to train AI models, ours or anyone's."
+msgstr "لا نبيع البيانات، ولا ننشئ ملفات تعريف إعلانية، ولا نشارك البيانات الشخصية مع شركاء تجاريين. ولا نستخدم بياناتك لتدريب نماذج ذكاء اصطناعي، سواء كانت لنا أو لغيرنا."
 
 #: travel/visa.py
 msgid "We have not re-read the official source ourselves."
@@ -11923,6 +12103,11 @@ msgstr "هذا الحجز محفوظ لديك بالفعل: «%(same)s»، با�
 msgid "You and %(name)s"
 msgstr "أنت و%(name)s"
 
+#: travel/views_partners.py
+#, python-format
+msgid "You and %(name)s are travel partners. Now each of you chooses what to edit together."
+msgstr "أصبحت أنت و%(name)s شريكَي سفر. الآن يختار كل منكما ما تعدّلانه معًا."
+
 #: templates/travel/email/overlaps.txt
 msgid "You and people you follow will cross paths:"
 msgstr "ستتقاطع مساراتك مع مسارات من تتابعهم:"
@@ -11943,6 +12128,10 @@ msgstr "يمكنك أيضًا أن تطلب منا بالبريد الإلكتر
 #: travel/onboarding.py
 msgid "You can also host a meetup, a coffee or a walk, and anyone in town can say they're in."
 msgstr "يمكنك أيضًا تنظيم لقاء، قهوة أو نزهة، وأي شخص في المدينة يستطيع أن يقول إنه قادم."
+
+#: travel/partners.py
+msgid "You can ask someone who follows you or whom you follow, and who isn't your travel partner or asked already."
+msgstr "يمكنك الطلب ممن يتابعك أو تتابعه، وليس شريك سفرك ولم يُطلب منه ذلك من قبل."
 
 #: travel/decide_share.py
 #, python-format
@@ -12089,6 +12278,11 @@ msgstr "تتنقل سريعًا: مدة إقامتك المعتادة باللي
 msgid "You need to be at least 16, and to give a working email address."
 msgstr "يجب ألا يقل عمرك عن 16 عامًا، وأن تقدّم عنوان بريد إلكتروني صالحًا."
 
+#: travel/views_partners.py
+#, python-format
+msgid "You now share one stay: “%(what)s”."
+msgstr "لديكما الآن إقامة مشتركة واحدة: «%(what)s»."
+
 #: travel/guides.py
 msgid "You often go by train or bus rather than fly."
 msgstr "كثيرًا ما تسافر بالقطار أو الحافلة بدلًا من الطائرة."
@@ -12187,6 +12381,11 @@ msgstr "سبق أن سألت %(name)s عن %(country)s."
 #: travel/providers.py
 msgid "You've already asked for that one. We'll look at it soon."
 msgstr "لقد طلبتها من قبل. سننظر فيها قريبًا."
+
+#: travel/partners.py
+#, python-format
+msgid "You, in the plan of %(name)s"
+msgstr "أنت، في خطة %(name)s"
 
 #: templates/travel/email/overlaps.txt
 #, python-format
@@ -13081,6 +13280,11 @@ msgstr "«%(a)s» لم ينتهِ عند بدء «%(b)s»."
 msgid "“%(label)s” is now: %(weight)s"
 msgstr "أهمية «%(label)s» الآن: %(weight)s"
 
+#: travel/views_bookings.py
+#, python-format
+msgid "“%(name)s” is yours alone."
+msgstr "«%(name)s» لك وحدك."
+
 #: travel/views_money.py
 #, python-format
 msgid "“%(name)s” still has a line in a budget. It stays there until you remove it on the budget's page."
@@ -13135,6 +13339,11 @@ msgstr "صارت «%(what)s» نفقة عمل: مستحقة لك، وخارج إ
 #, python-format
 msgid "“%(what)s” is only yours now, and counts in your spending."
 msgstr "صارت «%(what)s» لك وحدك، وتُحسب في إنفاقك."
+
+#: travel/views_partners.py
+#, python-format
+msgid "“%(what)s” is yours alone to edit again."
+msgstr "عاد تعديل «%(what)s» لك وحدك."
 
 #: travel/lookalike.py
 #, python-format

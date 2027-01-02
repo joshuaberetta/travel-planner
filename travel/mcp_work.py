@@ -182,7 +182,7 @@ def _document(user, arguments: dict):
 
 
 def _get_document(user, arguments: dict, channel: str = "mcp") -> dict:
-    row = _document(user, arguments)
+    row = _run(lambda: booking_files.open_to(user, _int(arguments, "document_id", required=True)))
     out = {
         "id": row.pk,
         "booking_id": row.booking_id,
@@ -711,7 +711,8 @@ TOOLS = [
         name="get_booking_document",
         title="Read a booking's document",
         description=(
-            "A ticket or other document on one of the user's own bookings, by its id from "
+            "A ticket or other document on one of the user's own bookings, or one a travel partner "
+            "shared, by its id from "
             "get_item or list_bookings: the file in base64, with its name and type."
         ),
         input_schema=_schema({"document_id": {"type": "integer"}}, ("document_id",)),

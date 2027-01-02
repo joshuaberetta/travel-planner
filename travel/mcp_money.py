@@ -19,6 +19,8 @@ from . import (
     handovers,
     journeys,
     money,
+    notify,
+    partners,
     services,
     spending,
     stayprefs,
@@ -321,12 +323,75 @@ def _list_trips(user, arguments: dict, channel="mcp") -> dict:
     }
 
 
+def _shared_trip(user, arguments: dict):
+    """A trip of someone else's that the user edits with them."""
+    try:
+        return partners.trip_of(user, _int(arguments, "id", required=True))
+    except services.NotFound:
+        return None
+
+
+def _noted(user, trip) -> dict:
+    own, rows = partners.note(user, trip), partners.with_whom(user, trip)
+    out = {"own_note": own} if own else {}
+    if rows:
+        out["edited_together_with"] = [notify.display_name(r.partnership.other(user)) for r in rows]
+    return out
+
+
+def _their_trip(user, trip) -> dict:
+    """A partner's trip: its name, notes and the stays edited together."""
+    own = partners.note(user, trip)
+    return {
+        "id": trip.pk,
+        "title": trip.title,
+        "notes": trip.notes,
+        "edited_together_with": [notify.display_name(trip.owner)],
+        "can_edit": True,
+        "stays": [services.stay_detail(user, s.pk) for s in partners.trip_stays(user, trip)],
+        "note": "Only the stays that are edited together are listed. There may be others.",
+        "url": url("partner_trip", trip.code),
+        **({"own_note": own} if own else {}),
+    }
+
+
+def _save_their_trip(user, arguments: dict, trip, channel: str) -> dict:
+    """Its title and notes, and which of the stays edited together are in it."""
+    data = {"title": trip.title, "notes": trip.notes}
+    data |= _form_data(arguments, ("title", "notes"))
+    wanted = arguments.get("stay_ids")
+    if wanted is not None and not (
+        isinstance(wanted, list) and all(type(i) is int for i in wanted)
+    ):
+        raise RpcError(INVALID_PARAMS, "stay_ids must be a list of stay ids")
+
+    @transaction.atomic
+    def run(dry):
+        saved = partners.save(user, partners.trip_form(user, trip, data), channel)
+        if wanted is not None:
+            there = {s.pk for s in partners.trip_stays(user, saved)}
+            unknown = sorted(set(wanted) - there - {s.pk for s in partners.trip_picks(user, saved)})
+            if unknown:
+                raise services.ServiceError(
+                    "Some stays can't go in this trip.",
+                    {"stay_ids": [f"Not edited together, or not free: {unknown}"]},
+                )
+            for pk in sorted(there ^ set(wanted)):
+                partners.move(user, saved, pk, pk not in there, channel)
+        return {"dry_run": dry, "action": "update", "trip": _their_trip(user, saved)}
+
+    return _run_write(arguments, run)
+
+
 def _get_trip(user, arguments: dict, channel="mcp", scopes=()) -> dict:
     try:
         trip = trips.get_trip(user, _int(arguments, "id", required=True))
     except services.NotFound:
+        theirs = _shared_trip(user, arguments)
+        if theirs is not None:
+            return _their_trip(user, theirs)
         raise RpcError(INVALID_PARAMS, "No trip of yours with that id") from None
-    return trip_dict(user, trips.trip_summary(user, trip), scopes, detail=True)
+    return _noted(user, trip) | trip_dict(user, trips.trip_summary(user, trip), scopes, detail=True)
 
 
 def _delete_trip(user, arguments: dict, channel="mcp") -> dict:
@@ -356,6 +421,9 @@ def _save_trip(user, arguments: dict, channel="mcp") -> dict:
         try:
             trip = trips.get_trip(user, _int(arguments, "id"))
         except services.NotFound:
+            theirs = _shared_trip(user, arguments)
+            if theirs is not None:
+                return _save_their_trip(user, arguments, theirs, channel)
             raise RpcError(INVALID_PARAMS, "No trip of yours with that id") from None
     data = {"title": trip.title if trip else "", "notes": trip.notes if trip else ""}
     data |= _form_data(arguments, ("title", "notes"))
@@ -512,7 +580,38 @@ def _saved(obj, dry: bool, matched: bool = False) -> dict:
     return out
 
 
+def _partner_booking(user, arguments: dict, stay, channel) -> dict:
+    """A booking added to a stay edited together: it becomes its owner's."""
+    data = _form_data(arguments, BOOKING_ARGS)
+    if "starts_at" not in data or "start_tz" not in data:
+        raise RpcError(INVALID_PARAMS, "starts_at and start_tz are required for a new booking")
+    data.pop("stay", None)
+    allowed = set(partners.booking_form(user, stay).fields)
+    asked = set(arguments) - {"stay_id", "dry_run", "as_new", *allowed}
+    if asked:
+        raise RpcError(INVALID_PARAMS, f"Only its owner can set {', '.join(sorted(asked))}")
+    data = {k: v for k, v in data.items() if k in allowed}
+
+    def run(dry):
+        booking = partners.save(user, partners.booking_form(user, stay, data), channel)
+        return {
+            "dry_run": dry,
+            "action": "create",
+            "booking": services.shared_booking_dict(booking),
+            "note": f"It is {notify.display_name(booking.owner)}'s booking now, who can change it.",
+        }
+
+    return _run_write(arguments, run)
+
+
 def _add_booking(user, arguments: dict, channel="mcp") -> dict:
+    if _int(arguments, "id") is None and _int(arguments, "stay_id") is not None:
+        try:
+            stay = partners.get_shared(user, Stay, arguments["stay_id"])
+        except services.NotFound:
+            pass
+        else:
+            return _partner_booking(user, arguments, stay, channel)
     existing = _owned(user, Booking, arguments)
     data = _amounts(_form_data(arguments, BOOKING_ARGS))
     if existing is None:
@@ -1189,7 +1288,8 @@ TOOLS = [
         description=(
             "Create a trip (no id) or change one. stay_ids, if given, becomes "
             "exactly the trip's stays (your own stays not in another trip). "
-            "Only you ever see trips. dry_run previews."
+            "Only you ever see trips, and a travel partner you edit one with; on a partner's "
+            "trip, stay_ids are among the stays edited together. dry_run previews."
         ),
         input_schema=_schema(
             {
@@ -1273,7 +1373,8 @@ TOOLS = [
             "checked. For bookings read from "
             "an email, prefer create_drafts so the user reviews first. dry_run "
             "previews. The answer's warnings name bookings it overlaps or "
-            "connects tightly with: tell the user."
+            "connects tightly with: tell the user. With the stay_id of a travel partner's stay "
+            "that is edited together, the booking becomes theirs, and no cost can be given."
         ),
         input_schema=_schema(
             {

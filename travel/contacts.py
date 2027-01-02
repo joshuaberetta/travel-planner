@@ -206,7 +206,9 @@ def share_plans(contact: Person) -> int:
         raise LinkError(_("No such account."))
     stays = list(Stay.objects.filter(person=contact).select_related("place")[:MOST_COPIED])
     events = list(
-        Event.objects.filter(person=contact).select_related("place")[: MOST_COPIED - len(stays)]
+        Event.objects.filter(person=contact, only_me=False).select_related("place")[
+            : MOST_COPIED - len(stays)
+        ]
     )
     source = notify.display_name(contact.owner)  # a name: the page says "From" in its own words
 
