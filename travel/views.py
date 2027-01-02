@@ -41,6 +41,7 @@ from . import (
     packing,
     pagedata,
     paging,
+    partners,
     plans_view,
     present,
     push,
@@ -48,6 +49,7 @@ from . import (
     sharing,
     signals,
     switches,
+    views_partners,
     visa,
 )
 from . import pagedata_people as people_data
@@ -56,7 +58,6 @@ from .forms import FilterForm, HomeBaseForm, ProfileForm
 from .geocoding import get_or_create_place, search_checked
 from .models import (
     Booking,
-    Change,
     Event,
     Follow,
     KnownPlace,
@@ -335,6 +336,7 @@ def stay_detail(request, pk):
     except services.NotFound as exc:
         raise Http404 from exc
     level, owner = stay.level, stay.level == access.Level.OWNER
+    shared = not owner and access.can_work(user, stay)
     props = {
         "stay": pagedata.stay_page(stay, user),
         "editable": owner,
@@ -362,7 +364,7 @@ def stay_detail(request, pk):
             user, access.visible_events(user).filter(stay=stay).select_related("place", "person")
         )
         props["events"] = [
-            pagedata.event_row(e, owner, full=e.level >= access.Level.FULL, stay=stay)
+            pagedata.event_row(e, owner or shared, full=e.level >= access.Level.FULL, stay=stay)
             for e in events
             if e.level >= access.Level.DETAILS
         ]
@@ -419,6 +421,7 @@ def stay_detail(request, pk):
         props["bookings"] = [pagedata.booking_row(b, readonly=True) for b in shared] or None
     if owner and switches.on(user, "packing"):
         props["packing"] = packing.card(user, stay=stay)
+    props |= views_partners.on_stay(user, stay, owner)
     return render_page(request, "plans/Stay", props, title=props["stay"]["heading"])
 
 
@@ -453,17 +456,30 @@ def _followed(user) -> bool:
     return Follow.objects.filter(followed=user, status=Follow.Status.APPROVED).exists()
 
 
-def _form_view(request, form, kind, title, success, cancel):
-    if request.method == "POST" and form.is_valid():
-        with transaction.atomic():
-            obj = services.save_form(request.user, form, channel="web")
-            if sharing.save_levels(request.user, obj, request.POST):
-                signals.resync_for(obj.person)
-        messages.success(request, _("Saved “%(obj)s”.") % {"obj": obj})
-        return redirect(success(obj))
+def _form_view(request, form, kind, title, success, cancel, theirs=False):
+    """`theirs`: someone else's plan, edited together. Who sees it isn't asked."""
+    user, seen = request.user, partners.mark(form.instance)
+    if request.method == "POST":
+        if form.is_valid():
+            try:
+                with transaction.atomic():
+                    partners.check(user, form.instance, request.POST.get("seen"))
+                    if theirs:
+                        obj = partners.save(user, form)
+                    else:
+                        obj = services.save_form(user, form, channel="web")
+                        if sharing.save_levels(user, obj, request.POST):
+                            signals.resync_for(obj.person)
+            except partners.Behind as exc:
+                form.add_error(None, str(exc))
+            else:
+                messages.success(request, _("Saved “%(obj)s”.") % {"obj": obj})
+                return redirect(success(obj))
+        else:
+            seen = request.POST.get("seen", "")  # what they started from is the same still
     groups = [
         {"name": row["name"], "label": row["group"].name, "value": row["value"] or ""}
-        for row in sharing.group_rows(request.user, form.instance)
+        for row in ([] if theirs else sharing.group_rows(user, form.instance))
     ]
     return render_page(
         request,
@@ -476,6 +492,8 @@ def _form_view(request, form, kind, title, success, cancel):
             "group_levels": [list(c) for c in ShareLevel.choices],
             "cancel": cancel,
             "no_followers": not _followed(request.user),
+            "seen": seen,
+            "theirs": notify.display_name(partners.owner_of(form.instance)) if theirs else "",
         },
         title=title,
         status=422 if form.is_bound else 200,
@@ -485,6 +503,22 @@ def _form_view(request, form, kind, title, success, cancel):
 def _get_editable(request, model, pk):
     try:
         return services.get_editable(request.user, model, pk)
+    except services.NotFound as exc:
+        raise Http404 from exc
+
+
+def _to_edit(request, model, pk) -> tuple:
+    """(item, whether it is someone else's that is edited together)"""
+    try:
+        return services.get_editable(request.user, model, pk), False
+    except services.NotFound:
+        pass
+    if request.method == "POST":
+        # Read again once nobody else is saving it: what a partner isn't
+        # shown, such as who sees it, is saved as it stands then.
+        model.objects.select_for_update().filter(**services.by_ref(pk)).first()
+    try:
+        return partners.get_shared(request.user, model, pk), True
     except services.NotFound as exc:
         raise Http404 from exc
 
@@ -513,9 +547,13 @@ def stay_create(request):
 
 @login_required
 @require_http_methods(["GET", "POST"])
+@transaction.atomic
 def stay_edit(request, pk):
-    stay = _get_editable(request, Stay, pk)
-    form = services.stay_form(request.user, request.POST or None, instance=stay)
+    stay, theirs = _to_edit(request, Stay, pk)
+    if theirs:
+        form = partners.stay_form(request.user, stay, request.POST or None)
+    else:
+        form = services.stay_form(request.user, request.POST or None, instance=stay)
     return _form_view(
         request,
         form,
@@ -523,6 +561,7 @@ def stay_edit(request, pk):
         _("Edit %(label)s") % {"label": stay.label},
         lambda s: url("stay_detail", s.code),
         url("stay_detail", stay.code),
+        theirs,
     )
 
 
@@ -545,11 +584,16 @@ def stay_delete(request, pk):
 
 @login_required
 @require_http_methods(["GET", "POST"])
+@transaction.atomic
 def event_create(request):
     initial = {}
     stay_id = request.GET.get("stay")
     if stay_id:
-        stay = _get_editable(request, Stay, stay_id)
+        stay, theirs = _to_edit(request, Stay, stay_id)
+        if theirs:
+            form = partners.event_form(request.user, stay, request.POST or None)
+            back = _event_cancel(stay)
+            return _form_view(request, form, "event", _("Add an event"), _event_page, back, theirs)
         initial.update(
             stay=stay,
             person=stay.person,
@@ -609,14 +653,15 @@ KINDS = {
     packing.LIST: _l("packing list"),
     packing.ITEM: _l("thing to pack"),
 }
-UNDOABLE = {*services.LOGGED, "preference", *packing.LOGGED}
+UNDOABLE = {*services.LOGGED, "trip", "preference", *packing.LOGGED}
 
 
 @login_required
 @require_POST
 def change_undo(request, pk):
-    """Put back one of your own recent changes, from the profile's list."""
-    change = get_object_or_404(Change, pk=pk, user=request.user)
+    """Put back one of the changes in the profile's list: your own, or what a
+    travel partner changed in your plan."""
+    change = get_object_or_404(partners.changes(request.user), pk=pk)
     try:
         services.undo(request.user, change, channel="web")
     except services.ServiceError as exc:
@@ -631,7 +676,8 @@ CHANGES_SHOWN = 20  # on the profile at a time; the older ones are behind "More"
 
 def _listed(user, ids) -> list:
     """The changes of one page, newest first. Only these are read whole."""
-    return list(Change.objects.filter(user=user, pk__in=ids))
+    rows = partners.changes(user).filter(pk__in=ids)
+    return list(rows.select_related("user__person", "plan_of__person"))
 
 
 def made_with(channel: str) -> str:
@@ -675,9 +721,13 @@ def _event_page(event):
 
 @login_required
 @require_http_methods(["GET", "POST"])
+@transaction.atomic
 def event_edit(request, pk):
-    event = _get_editable(request, Event, pk)
-    form = services.event_form(request.user, request.POST or None, instance=event)
+    event, theirs = _to_edit(request, Event, pk)
+    if theirs:
+        form = partners.event_form(request.user, event.stay, request.POST or None, event)
+    else:
+        form = services.event_form(request.user, request.POST or None, instance=event)
     return _form_view(
         request,
         form,
@@ -685,16 +735,19 @@ def event_edit(request, pk):
         _("Edit %(title)s") % {"title": event.title},
         _event_page,
         _event_page(event),
+        theirs,
     )
 
 
 @login_required
 @require_http_methods(["GET", "POST"])
+@transaction.atomic
 def event_delete(request, pk):
-    event = _get_editable(request, Event, pk)
+    event, theirs = _to_edit(request, Event, pk)
     if request.method == "POST":
         after = _event_cancel(event.stay)
-        label = services.delete(request.user, event, channel="web")
+        delete = partners.delete if theirs else services.delete
+        label = delete(request.user, event, channel="web")
         messages.success(request, _("Deleted “%(label)s”.") % {"label": label})
         return redirect(_next(request, after))
     return confirm_delete(request, event, "event", _event_page(event))
@@ -755,7 +808,7 @@ def profile(request):
     has_mfa = Authenticator.objects.filter(user=request.user).exists()
     shown, pager = paging.cut(
         request,
-        Change.objects.filter(user=request.user).values_list("pk", flat=True),
+        partners.changes(request.user).values_list("pk", flat=True),
         size=CHANGES_SHOWN,
         param="changes",
         anchor="changes",
@@ -786,6 +839,7 @@ def profile(request):
                     else url("change_undo", c.pk),
                     "how": made_with(c.channel),
                     "ago": timesince(c.created),
+                    **partners.made_by(request.user, c),
                 }
                 for c in _listed(request.user, shown)
             ],

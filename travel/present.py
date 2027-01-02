@@ -115,4 +115,6 @@ def event_dict(event, level: Level) -> dict | None:
     if level == Level.OWNER:
         # An event in a stay is seen by whoever sees the stay.
         data["visibility"] = (event.stay or event).visibility
+        if event.stay_id:
+            data["only_me"] = event.only_me
     return data

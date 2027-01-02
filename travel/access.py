@@ -26,7 +26,14 @@ Rules (private by default):
 - Unconfirmed stays (tentative, idea) can be capped for followers
   (Profile.rough_level); a group's level on the item is not capped.
 - Events are shown to followers only at DETAILS level or above, never above
-  their stay's level.
+  their stay's level. One its owner keeps to themself (`Event.only_me`) is
+  shown to nobody else.
+- Travel partners (two people who both agreed) may edit the stays and trips
+  their owner chose to edit together, one by one. Such a stay reads as FULL to
+  the partner, with its events, whether or not they follow the owner; `can_work`
+  says what they may change. They never see costs, and a booking's documents
+  only one by one as the owner shares them. Nothing else of the owner's opens,
+  and ending the partnership, or a block, ends it at once.
 - Visibility settings, money and contacts (people without accounts) are never
   shown to anyone else.
 - Undecided plans (decisions) are their owner's alone, except one the owner
@@ -45,6 +52,7 @@ from django.db.models import F, Q, QuerySet
 
 from .models import (
     Block,
+    EditedTogether,
     Event,
     Follow,
     Person,
@@ -52,6 +60,7 @@ from .models import (
     ShareOverride,
     Status,
     Stay,
+    Trip,
     Visibility,
 )
 
@@ -90,8 +99,11 @@ class Grants:
     caps: dict[int, Level] = field(default_factory=dict)  # owner → cap on rough stays
     on_stays: set[int] = field(default_factory=set)  # others' stays the viewer is on
     on_events: set[int] = field(default_factory=set)
+    together: set[int] = field(default_factory=set)  # partners' stays the viewer may edit
 
     def stay_level(self, owner_id, stay_id, visibility, status, trip_id) -> Level:
+        if stay_id in self.together:
+            return Level.FULL
         if owner_id not in self.follows:
             return Level.NONE
         if visibility == Visibility.PEOPLE and stay_id not in self.on_stays:
@@ -107,9 +119,16 @@ class Grants:
             level = min(level, self.caps[owner_id])
         return level
 
-    def event_level(self, owner_id, event_id, stay_level, visibility, trip_id) -> Level:
+    def event_level(
+        self, owner_id, event_id, stay_level, visibility, trip_id, stay_id=None, only_me=False
+    ) -> Level:
         """`stay_level` is the level of the event's stay, or None for an
         event on its own."""
+        if only_me:
+            return Level.NONE
+        if stay_id in self.together:
+            # Hidden from a group they are in, it is hidden from them.
+            return Level.NONE if self.events.get(event_id) == Level.NONE else Level.FULL
         if owner_id not in self.follows:
             return Level.NONE
         if stay_level is not None:
@@ -132,11 +151,16 @@ def grants(user) -> Grants:
         return Grants()
     # A block ends the follows between two people (group.block). Leaving them
     # out here too means a row that slipped through can't show anything.
-    blocks = Block.objects.filter(Q(blocker=user) | Q(blocked=user))
-    apart = {x for pair in blocks.values_list("blocker_id", "blocked_id") for x in pair}
+    apart = _apart(user)
     follows = Follow.objects.filter(follower=user, status=Follow.Status.APPROVED)
     rows = follows.exclude(followed_id__in=apart).values_list("followed_id", "level")
     g = Grants(follows={uid: NAMED[level] for uid, level in rows})
+    g.together = set(
+        together_rows(user)
+        .filter(stay__isnull=False)
+        .exclude(_by(apart))
+        .values_list("stay_id", flat=True)
+    )
     if not g.follows:
         return g
     # Group levels for groups this viewer is in. A group only ever holds its
@@ -160,6 +184,35 @@ def grants(user) -> Grants:
     g.on_stays = set(_names(Stay, user).values_list("pk", flat=True))
     g.on_events = set(_names(Event, user).values_list("pk", flat=True))
     return g
+
+
+def together_rows(user) -> QuerySet[EditedTogether]:
+    """What other people opened to this user to edit together."""
+    return EditedTogether.objects.filter(
+        Q(partnership__asker=user) | Q(partnership__asked=user),
+        partnership__accepted__isnull=False,
+    ).exclude(Q(stay__person__user=user) | Q(trip__owner=user))
+
+
+def _by(people) -> Q:
+    return Q(partnership__asker__in=people) | Q(partnership__asked__in=people)
+
+
+def _apart(user) -> set[int]:
+    """Everyone with a block between them and this user, either way."""
+    blocks = Block.objects.filter(Q(blocker=user) | Q(blocked=user))
+    return {x for pair in blocks.values_list("blocker_id", "blocked_id") for x in pair} - {user.pk}
+
+
+def can_work(user, obj, g: Grants | None = None) -> bool:
+    """Whether `user` may edit another person's stay, event or trip with them."""
+    if not user.is_authenticated or can_edit(user, obj):
+        return False
+    if isinstance(obj, Trip):
+        return together_rows(user).filter(trip=obj).exclude(_by(_apart(user))).exists()
+    stay_id = obj.pk if isinstance(obj, Stay) else obj.stay_id
+    g = g or grants(user)
+    return stay_id in g.together and level_for(user, obj, g) >= Level.FULL
 
 
 def _names(model, user) -> QuerySet:
@@ -225,9 +278,9 @@ def visible_stays(user, g: Grants | None = None) -> QuerySet[Stay]:
     if not user.is_authenticated:
         return Stay.objects.none()
     g = g or grants(user)
-    rows = Stay.objects.filter(person__user_id__in=list(g.follows)).values_list(
-        "pk", "person__user_id", "visibility", "status", "trip_id"
-    )
+    rows = Stay.objects.filter(
+        Q(person__user_id__in=list(g.follows)) | Q(pk__in=g.together)
+    ).values_list("pk", "person__user_id", "visibility", "status", "trip_id")
     ids = [
         pk for pk, owner, vis, status, trip in rows if g.stay_level(owner, pk, vis, status, trip)
     ]
@@ -238,7 +291,9 @@ def visible_events(user, g: Grants | None = None) -> QuerySet[Event]:
     if not user.is_authenticated:
         return Event.objects.none()
     g = g or grants(user)
-    rows = Event.objects.filter(person__user_id__in=list(g.follows)).values_list(
+    rows = Event.objects.filter(
+        Q(person__user_id__in=list(g.follows)) | Q(stay__in=g.together), only_me=False
+    ).values_list(
         "pk",
         "person__user_id",
         "visibility",
@@ -251,7 +306,7 @@ def visible_events(user, g: Grants | None = None) -> QuerySet[Event]:
     ids = []
     for pk, owner, vis, trip, stay, s_vis, s_status, s_trip in rows:
         stay_level = g.stay_level(owner, stay, s_vis, s_status, s_trip) if stay else None
-        if g.event_level(owner, pk, stay_level, vis, trip) > Level.NONE:
+        if g.event_level(owner, pk, stay_level, vis, trip, stay) > Level.NONE:
             ids.append(pk)
     return Event.objects.filter(_mine(user) | Q(pk__in=ids)).select_related(
         "person", "place", "stay__place"
@@ -288,30 +343,58 @@ def level_for(user, obj, g: Grants | None = None) -> Level:
     )
     if isinstance(obj, Stay):
         return stay_level
-    return g.event_level(owner, obj.pk, stay_level, obj.visibility, obj.trip_id)
+    return g.event_level(
+        owner, obj.pk, stay_level, obj.visibility, obj.trip_id, obj.stay_id, obj.only_me
+    )
+
+
+@dataclass
+class Partner:
+    """A travel partner among the people a stay opens for, read like a Follow."""
+
+    follower: object
+
+
+def _partners_on(item, but=()) -> list[Partner]:
+    """The partners who edit this stay, or this event's stay, with its owner."""
+    stay_id = item.pk if isinstance(item, Stay) else item.stay_id
+    if stay_id is None:
+        return []
+    rows = EditedTogether.objects.filter(stay=stay_id, partnership__accepted__isnull=False)
+    rows = rows.select_related("partnership__asker__person", "partnership__asked__person")
+    owner = item.person.user or item.person.owner
+    partners = [row.partnership.other(owner) for row in rows]
+    return [Partner(p) for p in partners if p.pk not in but]
 
 
 def viewers(obj) -> dict[int, Level]:
-    """{user id: level} for every follower who sees a stay or event, asked
-    from the owner's side with the same rules as `level_for`."""
+    """{user id: level} for every follower and partner who sees a stay or event,
+    asked from the owner's side with the same rules as `level_for`."""
     owner = obj.person.user_id
-    if owner is None:  # a contact's plans are their keeper's alone
-        return {}
-    follows = Follow.objects.filter(followed_id=owner, status=Follow.Status.APPROVED)
-    seen = {f.follower_id: level_for(f.follower, obj) for f in follows.select_related("follower")}
+    rows = []
+    if owner is not None:  # a contact's plans are their keeper's alone, but for a partner
+        rows = list(
+            Follow.objects.filter(followed_id=owner, status=Follow.Status.APPROVED).select_related(
+                "follower"
+            )
+        )
+    rows += _partners_on(obj, {f.follower_id for f in rows})
+    seen = {f.follower.pk: level_for(f.follower, obj) for f in rows}
     return {pk: level for pk, level in seen.items() if level > Level.NONE}
 
 
 def event_viewers(item) -> list[tuple[Follow, Level]]:
-    """Every follower an event or a stay opens for, and how much of it each
-    sees: the same rules as `level_for`, asked from the owner's side."""
+    """Every follower and partner an event or a stay opens for, and how much of
+    it each sees: the same rules as `level_for`, asked from the owner's side."""
     owner = item.person.user_id
     least = Level.DETAILS if isinstance(item, Event) else Level.BUSY
-    if owner is None:  # a contact's plans are their keeper's alone
-        return []
-    follows = Follow.objects.filter(followed_id=owner, status=Follow.Status.APPROVED)
+    follows = []
+    if owner is not None:  # a contact's plans are their keeper's alone, but for a partner
+        rows = Follow.objects.filter(followed_id=owner, status=Follow.Status.APPROVED)
+        follows = list(rows.select_related("follower__person").order_by("follower__person__name"))
+    follows += _partners_on(item, {f.follower_id for f in follows})
     out = []
-    for follow in follows.select_related("follower__person").order_by("follower__person__name"):
+    for follow in follows:
         level = level_for(follow.follower, item)
         if level >= least:
             out.append((follow, level))

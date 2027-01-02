@@ -14,6 +14,7 @@ from .models import (
     Booking,
     BookingFile,
     ChatFile,
+    EditedTogether,
     ExpenseReceipt,
     Follow,
     Person,
@@ -138,6 +139,21 @@ def resync_for(person) -> None:
 def stay_saved(sender, instance, raw=False, **kwargs):
     if not raw:
         resync_for(instance.person)
+
+
+@receiver(post_save, sender=EditedTogether)
+@receiver(post_delete, sender=EditedTogether)
+def edited_together_changed(sender, instance, raw=False, **kwargs):
+    """A partner who also follows the owner sees more of the stay, or less."""
+    if raw or not instance.stay_id:
+        return
+
+    def run():
+        stay = Stay.objects.filter(pk=instance.stay_id).select_related("person__user").first()
+        if stay is not None:  # None when it was deleted, or the whole account
+            resync_for(stay.person)
+
+    transaction.on_commit(run)
 
 
 @receiver(m2m_changed, sender=Stay.companions.through)

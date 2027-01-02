@@ -13,13 +13,17 @@ interface Props {
   cancel: string;
   /** Nobody follows the person yet: no words about the level they chose. */
   no_followers?: boolean;
+  /** The latest change this form starts from, so that two at once don't overwrite each other. */
+  seen?: string;
+  /** Whose plan it is in, when it is a travel partner's. What only they decide isn't on the form. */
+  theirs?: string;
 }
 
 const MORE = ["category", "status", "trip", "no_lodging_needed"];
 const hasChoices = (form: DjangoForm, name: string, min: number) => (form.fields[name]?.choices?.length ?? 0) >= min;
 
 /** Add or edit a stay or an event. */
-export default function ItemForm({ kind, heading, form, groups, group_levels, cancel, no_followers }: Props) {
+export default function ItemForm({ kind, heading, form, groups, group_levels, cancel, no_followers, seen: from = "", theirs = "" }: Props) {
   const f = form.fields;
   const editing = Boolean(f.start_date?.value);
   const [who, setWho] = useState(String(f.person?.value ?? ""));
@@ -28,7 +32,7 @@ export default function ItemForm({ kind, heading, form, groups, group_levels, ca
   const others = (f.companions?.choices ?? []).filter(([id]) => id !== who);
   // Nobody else to choose: no question to ask.
   const names = hasChoices(form, "person", 2);
-  const whoSees = (
+  const whoSees = f.visibility && (
     <div onChange={(ev) => setSeen((ev.target as unknown as HTMLSelectElement).value)}><Field field={no_followers ? { ...f.visibility, choices: f.visibility.choices?.map(([v, label]) => [v, v === "friends" ? t("People I let follow me") : v === "people" ? t("Only the people on it") : label]) } : f.visibility} label={t("Who sees this")}>
       {no_followers ? t("Nobody follows you yet, so nobody else can see it until you let someone.")
         : seen === "people" ? t("Only those you choose as going with you, if you let them follow you. Nobody else sees anything of it. A contact without an account sees nothing.") : undefined}
@@ -37,13 +41,15 @@ export default function ItemForm({ kind, heading, form, groups, group_levels, ca
   return (
     <>
       <h1>{heading}</h1>
+      {theirs && <p className="muted">{t("This is {name}'s plan, which you edit together. Only {name} decides who sees it.", { name: theirs })}</p>}
       <Form className="card form">
         <FormErrors form={form} />
         <HiddenFields form={form} />
+        <input type="hidden" name="seen" value={from} />
         {kind === "stay" ? (
           <>
             <div onChange={(ev) => { const el = ev.target as unknown as HTMLSelectElement; if (el.name === f.person?.html_name) setWho(el.value); }}>
-              {names ? <Fields form={form} names={["person", "title"]} /> : <><Field field={{ ...f.person, type: "hidden" }} /><Field field={f.title} /></>}
+              {names ? <Fields form={form} names={["person", "title"]} /> : <>{f.person && <Field field={{ ...f.person, type: "hidden" }} />}<Field field={f.title} /></>}
             </div>
             <PlacePicker form={form} />
             <When form={form} />
@@ -64,13 +70,14 @@ export default function ItemForm({ kind, heading, form, groups, group_levels, ca
         ) : (
           <>
             <div onChange={(ev) => { const el = ev.target as unknown as HTMLSelectElement; if (el.name === f.person?.html_name) setWho(el.value); }}>
-              {names ? <Fields form={form} names={["title", "person"]} /> : <><Field field={{ ...f.person, type: "hidden" }} /><Field field={f.title} /></>}
+              {names ? <Fields form={form} names={["title", "person"]} /> : <>{f.person && <Field field={{ ...f.person, type: "hidden" }} />}<Field field={f.title} /></>}
             </div>
             <div onChange={(ev) => setStay((ev.target as unknown as HTMLSelectElement).value)}><Field field={f.stay} /></div>
             <When form={form} />
             <Field field={f.category} />
             {/* Inside a stay the stay decides who sees it: no choice to offer here. */}
-            {stay ? <Field field={{ ...f.visibility, type: "hidden" }} /> : whoSees}
+            {stay || theirs ? f.visibility && <Field field={{ ...f.visibility, type: "hidden" }} /> : whoSees}
+            {(stay || theirs) && <Field field={f.only_me} />}
             <PlacePicker form={form} label={t("Place (if different from the stay)")} />
             <Field field={f.link} />
             {/* It goes with its stay's people and trip too. */}

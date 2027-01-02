@@ -485,7 +485,9 @@ class ConnectorTests(Base):
         self.assertEqual(made["item"]["seen_by"], [{"name": "robin", "level": "details"}])
 
     def test_vee_asks_before_the_people_on_it_see_it(self):
-        change = mock.Mock(kind="stay", item_id=self.stay.pk, before={"visibility": "private"})
+        change = mock.Mock(
+            kind="stay", item_id=self.stay.pk, before={"visibility": "private"}, plan_of_id=None
+        )
         opens, who = assistant_consent._opens(change, {})
         self.assertTrue(opens)
         self.assertEqual([w["name"] for w in who], ["robin"])

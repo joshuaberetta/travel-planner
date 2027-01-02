@@ -38,6 +38,7 @@ from .known import ORDER, known_people
 from .models import (
     Booking,
     Change,
+    EditedTogether,
     Event,
     Expense,
     KnownPlace,
@@ -45,6 +46,7 @@ from .models import (
     Person,
     Stay,
     Trip,
+    Visibility,
 )
 from .plain import plain
 
@@ -159,7 +161,20 @@ def save_form(user, form, channel: str = "web", external_ref: str | None = None)
         if before != after:
             action = Change.Action.UPDATE if before else Change.Action.CREATE
             obj.change = _log(user, channel, action, obj, before, after)
+        if isinstance(obj, Stay):
+            _partners(user, obj, before)
     return obj
+
+
+def _partners(user, stay, before) -> None:
+    """What saving a stay means for the travel partners it is edited with."""
+    from . import partners  # it imports this module
+
+    if before is None:
+        partners.on_new_stay(user, stay)
+    elif stay.visibility == Visibility.PRIVATE != before["visibility"]:
+        # Kept to themself from now on: hidden from a partner like from anyone.
+        EditedTogether.objects.filter(stay=stay).delete()
 
 
 def save_stay(
@@ -172,8 +187,12 @@ def save_stay(
     """Create or update a stay from plain data (the form's field names)."""
     if instance is not None and not access.can_edit(user, instance):
         raise NotFound(_("No such stay."))
-    form = stay_form(user, _with_defaults(data, instance), instance)
-    return save_form(user, form, channel, external_ref)
+    form = stay_form(user, with_current(data, instance), instance)
+    obj = save_form(user, form, channel, external_ref)
+    if instance is not None and data.get("visibility") == Visibility.PRIVATE:
+        # Said outright, it holds for a partner too, also where it already was.
+        EditedTogether.objects.filter(stay=obj).delete()
+    return obj
 
 
 def save_event(
@@ -185,7 +204,7 @@ def save_event(
 ) -> Event:
     if instance is not None and not access.can_edit(user, instance):
         raise NotFound(_("No such event."))
-    form = event_form(user, _with_defaults(data, instance), instance)
+    form = event_form(user, with_current(data, instance), instance)
     return save_form(user, form, channel, external_ref)
 
 
@@ -193,14 +212,14 @@ def save_booking(user, data: dict, instance: Booking | None = None, channel: str
     """Create or update a booking from plain data (the form's field names)."""
     if instance is not None and not access.can_edit(user, instance):
         raise NotFound(_("No such booking."))
-    form = booking_form(user, _with_defaults(data, instance), instance)
+    form = booking_form(user, with_current(data, instance), instance)
     return save_form(user, form, channel)
 
 
 def save_expense(user, data: dict, instance: Expense | None = None, channel: str = "web"):
     if instance is not None and not access.can_edit(user, instance):
         raise NotFound(_("No such expense."))
-    form = expense_form(user, _with_defaults(data, instance), instance)
+    form = expense_form(user, with_current(data, instance), instance)
     return save_form(user, form, channel)
 
 
@@ -250,7 +269,15 @@ OWNED = (Booking, Expense)  # private to their owner, no Person
 
 
 def kind_of(obj) -> str:
-    return {Stay: "stay", Event: "event", Booking: "booking", Expense: "expense"}[type(obj)]
+    kinds = {Stay: "stay", Event: "event", Booking: "booking", Expense: "expense", Trip: "trip"}
+    return kinds[type(obj)]
+
+
+def plan_of(obj):
+    """Whose plan an item is in."""
+    if isinstance(obj, (*OWNED, Trip)):
+        return obj.owner
+    return obj.person.user or obj.person.owner
 
 
 def snapshot(obj) -> dict:
@@ -281,8 +308,10 @@ def snapshot(obj) -> dict:
 
 def _log(user, channel, action, obj, before, after) -> Change:
     log.info("%s %s id=%s user=%s channel=%s", action, kind_of(obj), obj.pk, user.pk, channel)
+    owner = plan_of(obj)
     return Change.objects.create(
         user=user,
+        plan_of=None if owner == user else owner,  # a travel partner's change
         channel=channel[:80],
         action=action,
         kind=kind_of(obj),
@@ -298,7 +327,12 @@ def diff(before: dict | None, after: dict | None) -> dict:
     """{field: [before, after]} for fields that differ."""
     before, after = before or {}, after or {}
     keys = [k for k in {**before, **after} if k not in ("events", "linked")]
-    return {k: [before.get(k), after.get(k)] for k in keys if before.get(k) != after.get(k)}
+
+    def same(a, b):  # a browser sends \r\n where the connector sends \n
+        texts = isinstance(a, str) and isinstance(b, str)
+        return a.splitlines() == b.splitlines() if texts else a == b
+
+    return {k: [before.get(k), after.get(k)] for k in keys if not same(before.get(k), after.get(k))}
 
 
 def find_by_ref(user, model, ref: str):
@@ -331,7 +365,9 @@ def preview(fn):
 
 
 def recent_changes(user, limit: int = 20, kinds=None):
-    changes = Change.objects.filter(user=user)
+    from . import partners  # it imports this module
+
+    changes = partners.changes(user).select_related("user__person", "plan_of__person")
     if kinds is not None:
         changes = changes.filter(kind__in=kinds)
     return changes[:limit]
@@ -339,15 +375,22 @@ def recent_changes(user, limit: int = 20, kinds=None):
 
 def undo(user, change: Change, channel: str = "web") -> dict:
     """Put an item back the way it was before `change`. Only the latest
-    change to an item can be undone, and only once."""
-    if change.user_id != user.pk:
+    change to an item can be undone, and only once. The owner of a plan can
+    undo what a travel partner changed in it; a partner only their own changes,
+    while they may still edit the item."""
+    from . import partners  # it imports this module
+
+    owner = change.plan_of or change.user
+    if user.pk != owner.pk and not (
+        change.user_id == user.pk and partners.changes(user).filter(pk=change.pk).exists()
+    ):
         raise NotFound(_("No such change."))
     if change.undone_at:
         raise ServiceError(
             _("Already undone."), {"__all__": [_("That change was already undone.")]}
         )
     later = Change.objects.filter(
-        user=user,
+        Q(user=owner, plan_of=None) | Q(plan_of=owner),
         kind=change.kind,
         item_id=change.item_id,
         pk__gt=change.pk,
@@ -361,25 +404,32 @@ def undo(user, change: Change, channel: str = "web") -> dict:
         )
     from . import decide_share, packing  # they import this module
 
-    elsewhere = {decide_share.LOGGED_AS: decide_share, **dict.fromkeys(packing.LOGGED, packing)}
+    elsewhere = {
+        decide_share.LOGGED_AS: decide_share.undo,
+        **dict.fromkeys(packing.LOGGED, packing.undo),
+        "trip": partners.undo_trip,
+    }
     said = elsewhere.get(change.kind)
     model = None if said else LOGGED[change.kind]
     current = model.objects.filter(pk=change.item_id).first() if model else None
     last_pk = Change.objects.order_by("-pk").values_list("pk", flat=True).first() or 0
     with transaction.atomic():
         if said:
-            result = said.undo(user, change, channel)
+            result = said(user, change, channel)
         elif change.action == Change.Action.CREATE:
             if current is None:
                 raise ServiceError(
                     _("Already gone."), {"__all__": [_("That item no longer exists.")]}
                 )
-            delete(user, current, channel)
+            delete(owner, current, channel)
             result = {"undone": "create", "deleted": change.label}
         else:
             skip = ("events", "external_ref", "linked", "code")
             data = {k: v for k, v in change.before.items() if k not in skip}
-            if data.get("trip") and not _may_use_trip(user, data["trip"]):
+            if user.pk != owner.pk and change.after is not None:
+                # Only what they changed: the rest may be the owner's since.
+                data = {k: data[k] for k in diff(change.before, change.after) if k in data}
+            if data.get("trip") and not _may_use_trip(owner, data["trip"]):
                 data["trip"] = None  # the trip is gone, or no longer theirs to add to
             for name, linked in (("stay", Stay), ("booking", Booking)):
                 if model in OWNED and data.get(name) and not linked.objects.filter(pk=data[name]):
@@ -390,9 +440,9 @@ def undo(user, change: Change, channel: str = "web") -> dict:
                     raise ServiceError(
                         _("Already gone."), {"__all__": [_("That item no longer exists.")]}
                     )
-                obj = _saver(model)(user, data, current, channel, ref)
+                obj = _saver(model)(owner, data, current, channel, ref)
             else:  # delete: make it again, with its events
-                obj = _saver(model)(user, data, None, channel, ref)
+                obj = _saver(model)(owner, data, None, channel, ref)
                 code = change.before.get("code")
                 if code and not model.objects.filter(code=code).exists():
                     # Its old address, so links to it work again.
@@ -400,22 +450,23 @@ def undo(user, change: Change, channel: str = "web") -> dict:
                     obj.code = code
                 for event in change.before.get("events", []):
                     event = {**event, "stay": obj.pk}
-                    save_event(user, event, None, channel, event.pop("external_ref", ""))
+                    save_event(owner, event, None, channel, event.pop("external_ref", ""))
                 linked = change.before.get("linked") or {}
                 Booking.objects.filter(
-                    owner=user, pk__in=linked.get("bookings", []), stay=None
+                    owner=owner, pk__in=linked.get("bookings", []), stay=None
                 ).update(stay=obj)
                 Expense.objects.filter(
-                    owner=user, pk__in=linked.get("expenses", []), stay=None
+                    owner=owner, pk__in=linked.get("expenses", []), stay=None
                 ).update(stay=obj)
                 PackingList.objects.filter(
-                    owner=user, pk__in=linked.get("packing", []), stay=None, trip=None
+                    owner=owner, pk__in=linked.get("packing", []), stay=None, trip=None
                 ).update(stay=obj)
             result = {"undone": change.action, "kind": change.kind, "id": obj.pk}
         change.undone_at = timezone.now()
         change.save(update_fields=["undone_at"])
-        Change.objects.filter(user=user, pk__gt=last_pk).exclude(pk=change.pk).update(
-            reverts=change
+        made = Change.objects.filter(user__in={user, owner}, pk__gt=last_pk)
+        made.exclude(pk=change.pk).update(
+            reverts=change, user=user, plan_of=None if owner.pk == user.pk else owner
         )
     return result
 
@@ -609,7 +660,7 @@ def _saver(model):
     return save_stay if model is Stay else save_event
 
 
-def _with_defaults(data: dict, instance) -> dict:
+def with_current(data: dict, instance) -> dict:
     """For updates from plain data: keep current values for fields the
     caller left out, so "move the end date" doesn't blank the rest."""
     data = dict(data)
@@ -812,13 +863,40 @@ def stay_detail(user, pk) -> dict:
     if stay.level >= access.Level.FULL:
         data["notes"] = stay.notes
     if stay.level >= access.Level.FULL:
-        data["bookings"] = [shared_booking_dict(b) for b in shared_bookings(stay)]
+        from . import booking_files  # it imports this module
+
+        data["bookings"] = [
+            shared_booking_dict(b)
+            | (
+                {"documents": [{"id": f["id"], "name": f["name"]} for f in files]}
+                if (files := booking_files.shown(b, user)) and stay.level < access.Level.OWNER
+                else {}
+            )
+            for b in shared_bookings(stay)
+        ]
     if stay.level == access.Level.OWNER:
         data["external_ref"] = stay.external_ref
         data["no_lodging_needed"] = stay.no_lodging_needed
         data["seen_by"] = _seen_by(stay)
         data["trip"] = {"id": stay.trip_id, "title": stay.trip.title} if stay.trip_id else None
-    return data
+    return data | _together(user, stay, stay)
+
+
+def _together(user, item, stay) -> dict:
+    """For a stay, or an event of it, that is edited together."""
+    from . import partners  # it imports this module
+
+    out = {}
+    if item is stay and (own := partners.note(user, stay)):
+        out["own_note"] = own  # nobody else has it
+    if access.can_work(user, item):
+        out |= {"can_edit": True, "edited_together_with": [_person(stay.person)["name"]]}
+    elif stay.person.user_id == user.pk and (rows := partners.with_whom(user, stay)):
+        names = [r.partnership.other(user).person.name for r in rows]
+        out["edited_together_with"] = names
+    if "edited_together_with" in out:
+        out["last_change"] = int(partners.mark(item) or 0)
+    return out
 
 
 def _seen_by(item) -> list[dict]:
@@ -873,7 +951,7 @@ def event_detail(user, pk) -> dict:
     if event.level == access.Level.OWNER:
         # Who the event really opens for, whatever its own visibility says.
         data["seen_by"] = _seen_by(event)
-    return data
+    return data | (_together(user, event, event.stay) if event.stay_id else {})
 
 
 def find_place(query: str, country: str = "", point=None, near=()):

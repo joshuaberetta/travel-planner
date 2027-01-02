@@ -131,7 +131,8 @@ def _target(user, name: str, arguments: dict):
         if model is None or not isinstance(pk, int):
             return None
         obj = model.objects.filter(pk=pk).first()
-        return obj if obj and access.can_edit(user, obj) else None
+        seen = obj and (access.can_edit(user, obj) or access.can_work(user, obj))
+        return obj if seen else None
     ref = arguments.get("external_ref")
     model = Stay if name == "plan_stay" else services.KINDS["event"]
     return services.find_by_ref(user, model, ref) if isinstance(ref, str) else None
@@ -141,8 +142,8 @@ def _opens(change: Change, before: dict) -> tuple[bool, list[dict]]:
     """Whether a change shows other people more than they saw, and who."""
     model = services.KINDS.get(change.kind)
     obj = model.objects.filter(pk=change.item_id).first() if model else None
-    if obj is None or obj.person.user_id is None:
-        return False, []
+    if obj is None or obj.person.user_id is None or change.plan_of_id:
+        return False, []  # a partner can't change who sees it, nor is told who does
     after = access.viewers(obj)
     in_stay = getattr(obj, "stay_id", None) is not None
     new = change.before is None

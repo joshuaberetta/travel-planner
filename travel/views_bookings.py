@@ -18,8 +18,10 @@ from . import (
     forms_json,
     group,
     handovers,
+    notify,
     pagedata,
     paging,
+    partners,
     paste,
     services,
     stored,
@@ -131,6 +133,7 @@ def _form_page(request, form, title, booking=None, sent=None, offer=None):
                 "files": booking_files.shown(booking),
                 "upload": url("booking_ticket", booking.code),
                 "max": booking_files.MAX_FILES,
+                **_with_partners(request.user, booking),
             }
             if booking
             else None,
@@ -142,10 +145,66 @@ def _form_page(request, form, title, booking=None, sent=None, offer=None):
     )
 
 
+def _with_partners(user, booking) -> dict:
+    """Who edits the booking's stay with its owner, and the documents those see."""
+    rows = partners.with_whom(user, booking.stay) if booking.stay_id else []
+    if not rows:
+        return {}
+    return {
+        "partners": [notify.display_name(r.partnership.other(user)) for r in rows],
+        "shared": [f.pk for f in booking.files.all() if f.with_partner],
+    }
+
+
 @login_required
-@billing.requires("money")
 @require_http_methods(["GET", "POST"])
 def booking_create(request):
+    stay = None
+    if request.GET.get("stay"):
+        try:
+            stay = partners.get_shared(request.user, Stay, request.GET["stay"])
+        except services.NotFound:
+            pass
+    return _partner_booking(request, stay) if stay else _own_booking(request)
+
+
+def _partner_booking(request, stay):
+    """A booking added to a stay edited together: it is its owner's."""
+    try:
+        form = partners.booking_form(request.user, stay, request.POST or None)
+    except services.ServiceError as exc:
+        raise Http404 from exc
+    if request.method == "POST":
+        try:
+            saved = partners.save(request.user, form)
+        except services.NotFound as exc:
+            raise Http404 from exc
+        except services.ServiceError:
+            pass  # the form shows its errors
+        else:
+            messages.success(request, _("Saved “%(saved)s”.") % {"saved": saved})
+            return redirect(url("stay_detail", stay.code))
+    title = _("New booking")
+    return render_page(
+        request,
+        "bookings/BookingForm",
+        {
+            "heading": title,
+            "form": forms_json.describe(form),
+            "time_zones": list(TIME_ZONES),
+            "cancel": url("stay_detail", stay.code),
+            "delete_url": None,
+            "leg_kinds": [],
+            "ticket": None,
+            "for_partner": notify.display_name(stay.person.user),
+        },
+        title=title,
+        status=422 if form.is_bound else 200,
+    )
+
+
+@billing.requires("money")
+def _own_booking(request):
     initial = {}
     stay_id, trip_id = request.GET.get("stay"), request.GET.get("trip")
     if stay_id:
@@ -264,6 +323,12 @@ def booking_ticket(request, pk):
         return redirect("travel:booking_file", first.pk)
     back = redirect("travel:booking_edit", booking.code)
     try:
+        if request.POST.get("share"):
+            on = request.POST.get("on") == "1"
+            row = booking_files.share(request.user, request.POST["share"], on)
+            said = _("They can open “%(name)s” now.") if on else _("“%(name)s” is yours alone.")
+            messages.success(request, said % {"name": row.name})
+            return back
         if request.POST.get("remove"):
             booking_files.remove(request.user, request.POST["remove"])
             messages.success(request, _("Removed the file."))
@@ -285,9 +350,10 @@ def booking_ticket(request, pk):
 @login_required
 @require_http_methods(["GET"])
 def booking_file(request, pk: int):
-    """A document on a booking, for the booking's owner only."""
+    """A document on a booking: the owner's, or one they share with the travel
+    partner who edits its stay."""
     try:
-        row = booking_files.get(request.user, pk)
+        row = booking_files.open_to(request.user, pk)
     except services.NotFound as exc:
         raise Http404 from exc
     return stored.response(row.file, row.name, download=request.GET.get("download") == "1")

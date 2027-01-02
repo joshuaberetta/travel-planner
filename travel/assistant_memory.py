@@ -25,6 +25,7 @@ from .models import (
     Audience,
     ChatFile,
     DecisionShare,
+    EditedTogether,
     Event,
     Follow,
     Person,
@@ -381,6 +382,15 @@ def _adventure_saving(sender, instance, **kwargs):
 def _adventure_gone(sender, instance, **kwargs):
     if instance.openness != Adventure.Openness.PRIVATE:
         forget(_followers(instance.owner_id))
+
+
+@receiver(pre_delete, sender=EditedTogether)
+def _no_longer_together(sender, instance, **kwargs):
+    """What a travel partner read on a stay or trip edited together."""
+    row = instance.partnership
+    item = instance.stay or instance.trip
+    owner = item.owner_id if instance.trip_id else item.person.user_id or item.person.owner_id
+    forget([row.asked_id if row.asker_id == owner else row.asker_id])
 
 
 # --- Group trips and shared decisions ------------------------------------------------

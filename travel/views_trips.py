@@ -21,11 +21,13 @@ from . import (
     pagedata,
     pagedata_group,
     paging,
+    partners,
     services,
     sharing,
     signals,
     switches,
     trips,
+    views_partners,
 )
 from .forms import TripForm
 from .models import ShareLevel
@@ -94,7 +96,7 @@ def _changed(added: int, removed: int) -> str:
     return " ".join(said)
 
 
-def _form_page(request, form, heading, trip=None, stays=()):
+def _form_page(request, form, heading, trip=None, stays=(), seen=""):
     groups = (
         [
             {"name": row["name"], "label": row["group"].name, "value": row["value"] or ""}
@@ -110,6 +112,7 @@ def _form_page(request, form, heading, trip=None, stays=()):
             "heading": heading,
             "form": forms_json.describe(form),
             "stays": list(stays),
+            "seen": seen,
             "groups": groups,
             "group_levels": [list(c) for c in ShareLevel.choices],
             "cancel": url("trip_detail", trip.code) if trip else url("trips"),
@@ -143,15 +146,26 @@ def trip_create(request):
 @require_http_methods(["GET", "POST"])
 def trip_edit(request, pk):
     trip = _get(request, pk)
+    heading, seen = _("Edit %(trip)s") % {"trip": trip}, partners.mark(trip)
     form = TripForm(request.POST or None, instance=trip)
-    if request.method == "POST" and form.is_valid():
-        with transaction.atomic():
-            trips.save_trip(request.user, form)
-            if sharing.save_levels(request.user, trip, request.POST):
-                signals.resync_for(request.user.person)
-        messages.success(request, _("Saved “%(trip)s”.") % {"trip": trip})
-        return redirect("travel:trip_detail", trip.code)
-    return _form_page(request, form, _("Edit %(trip)s") % {"trip": trip}, trip)
+    if partners.with_whom(request.user, trip):
+        form.fields["notes"].help_text = ""  # not private while it is edited together
+    if request.method == "POST":
+        if form.is_valid():
+            try:
+                with transaction.atomic():
+                    partners.check(request.user, trip, request.POST.get("seen"))
+                    trips.save_trip(request.user, form)
+                    if sharing.save_levels(request.user, trip, request.POST):
+                        signals.resync_for(request.user.person)
+            except partners.Behind as exc:
+                form.add_error(None, str(exc))
+            else:
+                messages.success(request, _("Saved “%(trip)s”.") % {"trip": trip})
+                return redirect("travel:trip_detail", trip.code)
+        else:
+            seen = request.POST.get("seen", "")
+    return _form_page(request, form, heading, trip, seen=seen)
 
 
 @login_required
@@ -269,6 +283,7 @@ def trip_detail(request, pk):
         props["budget"] = budgets.card(user, trip)
     if switches.on(user, "packing"):
         props["packing"] = packing.card(user, trip=trip)
+    props |= views_partners.on_trip(user, trip)
     return render_page(request, "trips/Trip", props, title=trip.title)
 
 

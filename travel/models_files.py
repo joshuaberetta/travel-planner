@@ -25,13 +25,15 @@ def chat_file_path(instance, filename) -> str:
 
 class BookingFile(models.Model):
     """A ticket, confirmation or other document on a booking, as it was sent.
-    Only ever served to the booking's owner."""
+    Served to the booking's owner, and to a travel partner who edits its stay
+    once the owner shares that one document (`with_partner`)."""
 
     booking = models.ForeignKey("travel.Booking", on_delete=models.CASCADE, related_name="files")
     file = models.FileField(upload_to=booking_file_path, max_length=200)
     name = models.CharField(max_length=200)
     size = models.PositiveIntegerField(default=0)
     created = models.DateTimeField(auto_now_add=True)
+    with_partner = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["pk"]

@@ -1,0 +1,15 @@
+/* Travel partners (components/Together.tsx and the pages for them). */
+.together { display: grid; gap: 0.6rem; justify-items: start; margin-block: 1rem; }
+.together > div, .together .card-head { width: 100%; }
+.together p { margin: 0; }
+.together .together-ask { margin-top: 0.35rem; }
+.own-note { margin-block: 1rem; }
+.own-note summary { cursor: pointer; font-weight: 600; }
+.own-note textarea { width: 100%; }
+.own-note .form-actions { flex-wrap: wrap; }
+.partners-page > .card { margin-top: 1rem; }
+.partners-page h3 { margin: 0.9rem 0 0.3rem; font-size: 1rem; }
+.partners-page .plain li > span { min-width: 0; overflow-wrap: anywhere; }
+.partners-page select { max-width: 100%; }
+.new-together { display: flex; gap: 0.5rem; align-items: baseline; }
+.new-together small { display: block; }

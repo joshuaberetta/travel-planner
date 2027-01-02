@@ -768,6 +768,8 @@ class Event(DatedItem):
         related_name="events",
         help_text=_l("For an event on its own; an event in a stay goes with the stay's trip."),
     )
+    # For an event in a stay: nobody but its owner sees it, whoever sees the stay.
+    only_me = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["start_date", "end_date"]
@@ -1460,10 +1462,21 @@ class Change(models.Model):
     reverts = models.ForeignKey(
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    # Whose plan it changed, when a travel partner (`user`) changed it.
+    plan_of = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="+",
+    )
 
     class Meta:
         ordering = ["-created", "-pk"]
-        indexes = [models.Index(fields=["user", "-created"])]
+        indexes = [
+            models.Index(fields=["user", "-created"]),
+            models.Index(fields=["kind", "item_id"]),
+        ]
 
     def __str__(self):
         return f"{self.user} {self.action} {self.kind} {self.item_id} via {self.channel}"
@@ -1982,6 +1995,7 @@ from .models_lists import (  # noqa: E402,F401
     ListVote,
 )
 from .models_packing import PackingItem, PackingList  # noqa: E402, F401
+from .models_partners import EditedTogether, OneStay, OwnNote, Partnership  # noqa: E402, F401
 from .models_push import PushSubscription  # noqa: E402, F401
 from .models_seasons import Destination, SeasonNote  # noqa: E402,F401
 from .models_social import (  # noqa: E402,F401

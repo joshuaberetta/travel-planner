@@ -158,7 +158,12 @@ def save_trip(user, form) -> Trip:
         trip.owner = user
     elif trip.owner_id != user.pk:
         raise services.NotFound(_("No such trip."))
+    from . import partners  # it imports the forms, which a few others read from here
+
+    before = partners.trip_words(Trip.objects.get(pk=trip.pk)) if trip.pk else None
     trip.save()
+    if before and trip.together.exists():
+        partners.log_trip(user, trip, before)  # so the other can be told of it
     return trip
 
 

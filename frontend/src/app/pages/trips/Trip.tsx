@@ -7,6 +7,8 @@ import "../../../styles/group.css";
 import { BudgetCard, type BudgetData } from "@/components/Budget";
 import { MoneySummary, type TotalsData } from "@/components/Money";
 import { type PackingData, PackingCard } from "@/components/PackingCard";
+import { OwnNote, type OwnNoteData, Together, type TogetherData } from "@/components/Together";
+import "../../../styles/together.css";
 import { Form } from "@/lib/router";
 import { t, T, tn, route } from "../../../i18n";
 import { StayPicks, type StayPick } from "./StayPicks";
@@ -31,10 +33,12 @@ interface Props {
   totals: TotalsData | null;
   budget?: BudgetData | null;
   packing?: PackingData;
+  together?: TogetherData;
+  own_note?: OwnNoteData;
   group?: { shared: boolean; url: string; members: number; plus: boolean };
 }
 
-export default function Trip({ trip, urls, legs, steps, travel_after, travel_alone, loose_events, candidates, bookings, totals, budget, group, packing }: Props) {
+export default function Trip({ trip, urls, legs, steps, travel_after, travel_alone, loose_events, candidates, bookings, totals, budget, group, packing, together, own_note }: Props) {
   // First on a trip with no stays yet, where it is the next thing to do; else last.
   const choose = (
     <>
@@ -68,8 +72,11 @@ export default function Trip({ trip, urls, legs, steps, travel_after, travel_alo
           </>
         )}
         {trip.notes && <><dt>{t("Notes")}</dt><dd><Prose text={trip.notes} /></dd></>}
-        <dt>{t("Visible to")}</dt><dd>{group?.shared ? t("Only you. The group sees the group trip, not this page.") : t("Only you")}</dd>
+        <dt>{t("Visible to")}</dt><dd>{group?.shared ? t("Only you. The group sees the group trip, not this page.") : together?.with.length ? t("You and {names}", { names: together.with.map((p) => p.name).join(", ") }) : t("Only you")}</dd>
       </dl>
+
+      {together && <Together data={together} kind="trip" id={trip.id} remove={urls.delete} />}
+      {own_note && <OwnNote {...own_note} />}
 
       {legs.length === 0 && choose}
 

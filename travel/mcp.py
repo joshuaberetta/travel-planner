@@ -17,9 +17,21 @@ from datetime import date, timedelta
 import sentry_sdk
 from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
+from django.db import transaction
 from django.utils import timezone
 
-from . import access, drafts, geocoding, plan_checks, plug, present, services, wall
+from . import (
+    access,
+    drafts,
+    geocoding,
+    notify,
+    partners,
+    plan_checks,
+    plug,
+    present,
+    services,
+    wall,
+)
 from .models import (
     Booking,
     Category,
@@ -460,6 +472,7 @@ EVENT_ARGS = (
     "visibility",
     "companion_ids",
     "notes",
+    "only_me",
 )
 
 
@@ -512,7 +525,9 @@ def _result(user, obj, dry_run: bool, matched: bool = False) -> dict:
     if dry_run and created:
         result["item"]["url"] = None  # there is no such page until it is saved
     if kind == "stay":
-        result["warnings"] = plan_checks.issues_for_stay(obj)
+        # About the plan of whose stay it is: a partner isn't told of the rest of it.
+        own = access.can_edit(user, obj)
+        result["warnings"] = plan_checks.issues_for_stay(obj) if own else []
     elif obj.stay_id and (obj.start_date > obj.stay.end_date or obj.end_date < obj.stay.start_date):
         stay = obj.stay
         result["warnings"] = [
@@ -568,6 +583,9 @@ def _add_event(user, arguments: dict, channel: str = "mcp") -> dict:
         try:
             stay = services.get_editable(user, Stay, stay_id)
         except services.NotFound:
+            theirs = _shared_or_none(user, Stay, stay_id)
+            if theirs is not None:
+                return _partner_event(user, arguments, theirs, channel)
             raise RpcError(INVALID_PARAMS, f"No stay of yours with id {stay_id}") from None
         data["stay"] = stay.pk
         data.setdefault("person", stay.person_id)
@@ -588,7 +606,80 @@ def _add_event(user, arguments: dict, channel: str = "mcp") -> dict:
     return _run_write(arguments, run)
 
 
-def _editable_item(user, arguments: dict, kinds=tuple(services.KINDS)):
+def _shared_or_none(user, model, pk):
+    """Someone else's item that the user edits with them, as a travel partner."""
+    try:
+        return partners.get_shared(user, model, pk)
+    except services.NotFound:
+        return None
+
+
+def _partner_event(user, arguments: dict, stay, channel: str) -> dict:
+    for key in ("title", "start"):
+        if not arguments.get(key):
+            raise RpcError(INVALID_PARAMS, f"{key} is required")
+    data = _form_data(arguments, EVENT_ARGS)
+    data.setdefault("end_date", data["start_date"])
+    data.setdefault("category", stay.category)
+    data = _defaults(Event, data)
+    if _text(arguments, "place"):
+        data |= _place_fields(_text(arguments, "place"))
+    allowed = set(partners.event_form(user, stay).fields)
+    data = _only_theirs(data, allowed, arguments)
+    ref = _text(arguments, "external_ref") or None
+
+    def run(dry):
+        if ref and Event.objects.filter(stay=stay, external_ref=ref).exists():
+            raise services.ServiceError("That event is already on the stay.", {"external_ref": []})
+        saved = partners.save(user, partners.event_form(user, stay, data), channel, ref)
+        return _result(user, saved, dry)
+
+    return _run_write(arguments, run)
+
+
+def _only_theirs(data: dict, allowed: set, arguments: dict) -> dict:
+    """What a partner may send. What only the owner decides is refused when it
+    was asked for, and otherwise left out."""
+    names = {v: k for k, v in FORM_NAMES.items()}
+    asked = [n for n in (names.get(k, k) for k in set(data) - allowed) if n in arguments]
+    if "person_id" in arguments:
+        asked.append("person_id")
+    if asked:
+        raise RpcError(INVALID_PARAMS, f"Only its owner can set {', '.join(sorted(asked))}")
+    return {k: v for k, v in data.items() if k in allowed}
+
+
+def _update_theirs(user, arguments: dict, obj, channel: str) -> dict:
+    """Change a stay or event that someone else edits together with the user."""
+    is_stay = isinstance(obj, Stay)
+    data = _form_data(arguments, STAY_ARGS if is_stay else EVENT_ARGS)
+    if _text(arguments, "place"):
+        data |= _place_fields(_text(arguments, "place"))
+
+    def form(sent=None):
+        if is_stay:
+            return partners.stay_form(user, obj, sent)
+        return partners.event_form(user, obj.stay, sent, obj)
+
+    data = _only_theirs(data, set(form().fields), arguments)
+    if not data:
+        raise RpcError(INVALID_PARAMS, "Nothing to change: give at least one field")
+    data = services.with_current(data, obj)
+
+    def run(dry):
+        _not_behind(user, obj, arguments)
+        return _result(user, partners.save(user, form(data), channel), dry)
+
+    return _run_write(arguments, transaction.atomic(run))
+
+
+def _not_behind(user, obj, arguments: dict) -> None:
+    seen = _int(arguments, "seen_change")
+    if seen is not None:
+        partners.check(user, obj, str(seen))
+
+
+def _editable_item(user, arguments: dict, kinds=tuple(services.KINDS), theirs: bool = False):
     kind, pk = _text(arguments, "kind") or "stay", _int(arguments, "id", required=True)
     model = services.LOGGED.get(kind) if kind in kinds else None
     if model is None:
@@ -596,11 +687,16 @@ def _editable_item(user, arguments: dict, kinds=tuple(services.KINDS)):
     try:
         return services.get_editable(user, model, pk)
     except services.NotFound:
+        obj = _shared_or_none(user, model, pk) if theirs and kind in services.KINDS else None
+        if obj is not None:
+            return obj
         raise RpcError(INVALID_PARAMS, f"No {kind} of yours with id {pk}") from None
 
 
 def _update_item(user, arguments: dict, channel: str = "mcp") -> dict:
-    obj = _editable_item(user, arguments)
+    obj = _editable_item(user, arguments, theirs=True)
+    if not access.can_edit(user, obj):
+        return _update_theirs(user, arguments, obj, channel)
     is_stay = isinstance(obj, Stay)
     data = _form_data(arguments, STAY_ARGS if is_stay else EVENT_ARGS)
     data |= _person_field(user, arguments)
@@ -612,14 +708,17 @@ def _update_item(user, arguments: dict, channel: str = "mcp") -> dict:
     saver = services.save_stay if is_stay else services.save_event
 
     def run(dry):
+        _not_behind(user, obj, arguments)
         saved = saver(user, data, obj, channel, ref if isinstance(ref, str) else None)
         return _result(user, saved, dry)
 
-    return _run_write(arguments, run)
+    return _run_write(arguments, transaction.atomic(run))
 
 
 def _delete_item(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
-    obj = _editable_item(user, arguments, _kinds(scopes))
+    obj = _editable_item(user, arguments, _kinds(scopes), theirs=True)
+    if isinstance(obj, (Stay, Event)) and not access.can_edit(user, obj):
+        return _delete_theirs(user, arguments, obj, channel)
     kind, pk = services.kind_of(obj), obj.pk
     events = obj.events.count() if kind == "stay" else 0
 
@@ -638,8 +737,37 @@ def _delete_item(user, arguments: dict, channel: str = "mcp", scopes=frozenset()
     return _run_write(arguments, run)
 
 
-def _change_dict(c) -> dict:
+def _delete_theirs(user, arguments: dict, obj, channel: str) -> dict:
+    """An event of a stay edited together goes; the stay itself is only
+    suggested to its owner."""
+    if isinstance(obj, Event):
+
+        def run(dry):
+            return {
+                "dry_run": dry,
+                "action": "delete",
+                "kind": "event",
+                "id": obj.pk,
+                "deleted": partners.delete(user, obj, channel),
+                "undo": "undo_last_change puts it back" if not dry else "",
+            }
+
+        return _run_write(arguments, run)
+    owner = notify.display_name(partners.owner_of(obj))
+    if not arguments.get("dry_run"):
+        partners.suggest_delete(user, obj)
     return {
+        "dry_run": bool(arguments.get("dry_run")),
+        "action": "suggest_delete",
+        "kind": "stay",
+        "id": obj.pk,
+        "note": f"Nothing is deleted: only {owner} can delete it, and is told of the suggestion.",
+    }
+
+
+def _change_dict(c, user=None) -> dict:
+    return {
+        **(partners.made_by(user, c) if user else {}),
         "id": c.pk,
         "when": c.created.isoformat(timespec="seconds"),
         "action": c.action,
@@ -655,24 +783,26 @@ def _change_dict(c) -> dict:
 
 def _list_changes(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
     limit = min(max(_int(arguments, "limit") or 10, 1), 50)
-    changes = services.recent_changes(user, limit, (*_kinds(scopes), "base", *mcp_packing.LOGGED))
-    return {"changes": [_change_dict(c) for c in changes]}
+    changes = services.recent_changes(
+        user, limit, (*_kinds(scopes), "trip", "base", *mcp_packing.LOGGED)
+    )
+    return {"changes": [_change_dict(c, user) for c in changes]}
 
 
 def _undo_last_change(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
     change_id = _int(arguments, "change_id")
-    changes = Change.objects.filter(
-        user=user, undone_at=None, kind__in=(*_kinds(scopes), *mcp_packing.LOGGED)
+    changes = partners.changes(user).filter(
+        undone_at=None, kind__in=(*_kinds(scopes), "trip", *mcp_packing.LOGGED)
     )
     if change_id is not None:
         change = changes.filter(pk=change_id).first()
     else:
-        # The latest change made through the connector, other than an undo.
-        change = changes.filter(channel__startswith="mcp", reverts=None).first()
+        # The user's latest change made through the connector, other than an undo.
+        change = changes.filter(user=user, channel__startswith="mcp", reverts=None).first()
     if change is None:
         raise RpcError(INVALID_PARAMS, "No change to undo")
     result = services.undo(user, change, channel)
-    return {**result, "change": _change_dict(change)}
+    return {**result, "change": _change_dict(change, user)}
 
 
 # --- Drafts (C5) ---------------------------------------------------------------
@@ -851,6 +981,11 @@ STAY_PROPS = {
 }
 EVENT_PROPS = {
     **CHOICES,
+    "only_me": {
+        "type": "boolean",
+        "description": "Only for an event in a stay: hidden from everyone else who sees the "
+        "stay, also from a travel partner who edits it. For a surprise",
+    },
     "link": {"type": "string", "format": "uri"},
     "notes": {"type": "string", "description": NOTES_SEEN},
     "visibility": {
@@ -1094,7 +1229,8 @@ TOOLS = {
             name="update_item",
             title="Change a stay or event",
             description=(
-                "Change some fields of one of your stays or events; fields you "
+                "Change some fields of one of your stays or events, or of one a travel partner "
+                "edits together with you (can_edit in get_item); fields you "
                 "leave out stay as they are. The answer lists what changed. "
                 "dry_run previews."
             ),
@@ -1107,6 +1243,12 @@ TOOLS = {
                     **WINDOW,
                     **STAY_PROPS,
                     "link": EVENT_PROPS["link"],
+                    "only_me": EVENT_PROPS["only_me"],
+                    "seen_change": {
+                        "type": "integer",
+                        "description": "last_change from get_item, on something edited together: "
+                        "refuses when the other person changed it since",
+                    },
                     "person_id": {"type": "integer"},
                     "external_ref": {"type": "string"},
                     "dry_run": DRY_RUN,
@@ -1124,7 +1266,8 @@ TOOLS = {
             description=(
                 "Delete one of your stays (with its events), events, or (with "
                 "money access) bookings and expenses. Confirm with the user first; "
-                "dry_run shows what would go. undo_last_change can put it back."
+                "dry_run shows what would go. undo_last_change can put it back. A travel "
+                "partner's stay isn't deleted: it is suggested to them."
             ),
             input_schema=_schema(
                 {
@@ -1149,7 +1292,8 @@ TOOLS = {
             title="Recent changes",
             description=(
                 "Your latest changes to stays and events, newest first, with what "
-                "changed and where from (web, or the app that made it). Bases noted "
+                "changed and where from (web, or the app that made it). by names who made it "
+                "when a travel partner changed your plan, or you changed theirs. Bases noted "
                 "for people (kind base) are listed too; those are put back with "
                 "save_home_base or remove_home_base, not undo_last_change. Packing lists "
                 "(packing) and items on them (pack_item) are listed only when deleted."
@@ -1519,6 +1663,11 @@ TOOLS.update({t.name: t for t in mcp_decide.TOOLS})
 from . import mcp_group  # noqa: E402
 
 TOOLS.update({t.name: t for t in mcp_group.TOOLS})
+
+# Travel partners.
+from . import mcp_partners  # noqa: E402
+
+TOOLS.update({t.name: t for t in mcp_partners.TOOLS})
 
 from . import mcp_history  # noqa: E402
 
