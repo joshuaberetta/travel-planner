@@ -1781,8 +1781,8 @@ msgstr "لديك حساب بالفعل؟ <a href=\"%(login)s\">تسجيل الد
 
 #: templates/account/signup.html
 #, python-format
-msgid "Already have an account? Then please %(link)ssign in%(end_link)s."
-msgstr "لديك حساب بالفعل؟ إذن يُرجى %(link)sتسجيل الدخول%(end_link)s."
+msgid "Already have an account? <a href=\"%(login_url)s\">Sign in</a>."
+msgstr "لديك حساب بالفعل؟ <a href=\"%(login_url)s\">سجّل الدخول</a>."
 
 #: travel/services.py
 msgid "Already undone."
@@ -2135,6 +2135,10 @@ msgstr "تم الطلب. سنردّ عليك بالبريد الإلكتروني
 #: travel/views_assistant.py
 msgid "Assistant"
 msgstr "المساعد"
+
+#: templates/account/signup.html
+msgid "At least 8 characters, and not one that is easy to guess."
+msgstr "8 أحرف على الأقل، وليست سهلة التخمين."
 
 #: travel/notes.py
 #, python-format
@@ -3072,9 +3076,13 @@ msgstr "البلد أو المنطقة"
 msgid "Counts for"
 msgstr "يشمل"
 
-#: travel/notify.py
+#: templates/account/signup.html travel/notify.py
 msgid "Create my account"
 msgstr "أنشئ حسابي"
+
+#: templates/account/signup.html
+msgid "Create your account"
+msgstr "أنشئ حسابك"
 
 #: templates/travel/email/invite.txt templates/travel/email/waitlist_invite.txt
 #, python-format
@@ -3655,7 +3663,7 @@ msgstr "السلفادور"
 msgid "Electronic travel authorisation"
 msgstr "تصريح سفر إلكتروني"
 
-#: travel/models_board.py
+#: templates/account/signup.html travel/models_board.py
 msgid "Email"
 msgstr "بريد إلكتروني"
 
@@ -3843,6 +3851,10 @@ msgstr "كل من تعرفهم هنا موجودون فيه أو مدعوون ب
 #: travel/budgets.py
 msgid "Everything else"
 msgstr "كل ما عدا ذلك"
+
+#: templates/account/signup.html
+msgid "Everything is free during early access."
+msgstr "كل شيء مجاني خلال فترة الوصول المبكر."
 
 #: templates/travel/email/day_before.txt
 #, python-format
@@ -4576,6 +4588,10 @@ msgstr "مرحبًا،"
 #: travel/models.py
 msgid "Hidden"
 msgstr "مخفي"
+
+#: templates/account/signup.html
+msgid "Hide"
+msgstr "إخفاء"
 
 #: travel/models_seasons.py
 msgid "Higher than usual"
@@ -7172,7 +7188,7 @@ msgstr "قد لا تكفي صلاحية جواز السفر من أجل %(place)
 msgid "Passport: %(country)s."
 msgstr "جواز السفر: %(country)s."
 
-#: templates/account/login.html
+#: templates/account/login.html templates/account/signup.html
 msgid "Password"
 msgstr "كلمة المرور"
 
@@ -8393,6 +8409,10 @@ msgstr "معرّف عشوائي قصير يُستخدم في الروابط."
 msgid "Shortest way round: %(saved)s km less travel than now."
 msgstr "أقصر مسار: تنقّل أقل من الحالي بـ%(saved)s كم."
 
+#: templates/account/signup.html
+msgid "Show"
+msgstr "إظهار"
+
 #: travel/now.py
 #, python-format
 msgid "Show it for between 1 and %(most)s days."
@@ -8440,10 +8460,6 @@ msgstr "يظهر لمن تسمح لهم بمتابعتك، مثل «WhatsApp +27
 msgid "Sierra Leone"
 msgstr "سيراليون"
 
-#: templates/account/signup.html
-msgid "Sign Up"
-msgstr "إنشاء حساب"
-
 #: templates/account/login.html templates/base.html
 msgid "Sign in"
 msgstr "تسجيل الدخول"
@@ -8460,17 +8476,9 @@ msgstr "تسجيل الدخول بمفتاح مرور"
 msgid "Sign up"
 msgstr "إنشاء حساب"
 
-#: templates/account/signup.html
-msgid "Sign up using a passkey"
-msgstr "إنشاء حساب بمفتاح مرور"
-
 #: templates/account/signup_closed.html
 msgid "Sign-up is by invitation"
 msgstr "التسجيل بالدعوة"
-
-#: templates/account/signup.html
-msgid "Signup"
-msgstr "إنشاء حساب"
 
 #: travel/countries.py
 msgid "Singapore"
@@ -10734,6 +10742,10 @@ msgstr "يُستخدم لأي جواز سفر بلا تاريخ خاص به. ل�
 msgid "Used only when the event is not part of a stay."
 msgstr "تُستخدم فقط عندما لا يكون الحدث جزءًا من إقامة."
 
+#: templates/account/signup.html
+msgid "Username"
+msgstr "اسم المستخدم"
+
 #: templates/account/login.html travel/views_people.py
 msgid "Username or email"
 msgstr "اسم المستخدم أو البريد الإلكتروني"
@@ -11082,6 +11094,11 @@ msgstr "مرحبًا بك"
 #: templates/account/login.html
 msgid "Welcome back"
 msgstr "مرحبًا بعودتك"
+
+#: templates/account/signup.html
+#, python-format
+msgid "Welcome to %(site_name)s"
+msgstr "أهلًا بك في %(site_name)s"
 
 #: travel/countries.py
 msgid "Western Sahara"
@@ -11802,6 +11819,10 @@ msgstr "أرسلت ذلك قبل دقائق."
 msgid "You settle in: a typical stay is about %(n)s nights."
 msgstr "تستقر في المكان: مدة إقامتك المعتادة بالليالي نحو %(n)s."
 
+#: templates/account/signup.html
+msgid "You sign in with it, and friends see it and find you by it. Letters, numbers and @ . + - _ only. It can't be changed later."
+msgstr "تسجّل الدخول به، ويراه أصدقاؤك ويجدونك من خلاله. أحرف وأرقام و @ . + - _ فقط. لا يمكن تغييره لاحقًا."
+
 #: travel/guides.py
 #, python-format
 msgid "You take your time: a typical stay is about %(n)s nights."
@@ -11923,6 +11944,14 @@ msgstr "فكرتك"
 #, python-format
 msgid "Your invitation to %(site)s"
 msgstr "دعوتك إلى %(site)s"
+
+#: templates/account/signup.html
+msgid "Your invitation was sent to this address, so your account starts with it. You can change it later on your profile."
+msgstr "أُرسلت دعوتك إلى هذا العنوان، لذا يبدأ حسابك به. يمكنك تغييره لاحقًا من ملفك الشخصي."
+
+#: templates/account/signup.html
+msgid "Your invitation works."
+msgstr "دعوتك صالحة."
 
 #: travel/views_money.py
 #, python-format

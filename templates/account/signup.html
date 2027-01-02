@@ -1,46 +1,33 @@
 {% extends "account/base_entrance.html" %}
-{% load allauth i18n %}
-{% block head_title %}
-    {% trans "Signup" %}
-{% endblock head_title %}
+{% load account i18n static %}
+{% block head_title %}{% translate "Create your account" %}{% endblock %}
 {% block content %}
-    {% element h1 %}
-        {% trans "Sign Up" %}
-    {% endelement %}
-    {% setvar link %}
-        <a href="{{ login_url }}">
-        {% endsetvar %}
-        {% setvar end_link %}
-        </a>
-    {% endsetvar %}
-    {% element p %}
-        {% blocktranslate %}Already have an account? Then please {{ link }}sign in{{ end_link }}.{% endblocktranslate %}
-    {% endelement %}
-    {% if not SOCIALACCOUNT_ONLY %}
-        {% url 'account_signup' as action_url %}
-        {% element form form=form method="post" action=action_url tags="entrance,signup" %}
-            {% slot body %}
-                {% csrf_token %}
-                {% element fields form=form unlabeled=True %}
-                {% endelement %}
-                {{ redirect_field }}
-            {% endslot %}
-            {% slot actions %}
-                <p class="muted small">{% url 'travel:terms' as terms %}{% url 'travel:privacy' as privacy %}{% blocktranslate trimmed %}By signing up you agree to the <a href="{{ terms }}">terms</a> and the <a href="{{ privacy }}">privacy policy</a>.{% endblocktranslate %}</p>
-                {% element button tags="prominent,signup" type="submit" %}
-                    {% trans "Sign Up" %}
-                {% endelement %}
-            {% endslot %}
-        {% endelement %}
-    {% endif %}
-    {% if PASSKEY_SIGNUP_ENABLED %}
-        {% element hr %}
-        {% endelement %}
-        {% element button href=signup_by_passkey_url tags="prominent,signup,outline,primary" %}
-            {% trans "Sign up using a passkey" %}
-        {% endelement %}
-    {% endif %}
-    {% if SOCIALACCOUNT_ENABLED %}
-        {% include "socialaccount/snippets/login.html" with page_layout="entrance" %}
-    {% endif %}
-{% endblock content %}
+<h1>{% blocktranslate %}Welcome to {{ site_name }}{% endblocktranslate %}</h1>
+<p>{% if not signup_open %}{% translate "Your invitation works." %}{% endif %} {% if not billing_enabled %}{% translate "Everything is free during early access." %}{% endif %}</p>
+<form method="post" action="{% url 'account_signup' %}">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="field">
+    <label for="{{ form.email.id_for_label }}">{% translate "Email" %}</label>
+    {{ form.email }}{{ form.email.errors }}
+    {% if form.invited %}<small class="muted" id="email-note">{% translate "Your invitation was sent to this address, so your account starts with it. You can change it later on your profile." %}</small>{% endif %}
+  </div>
+  <div class="field">
+    <label for="{{ form.username.id_for_label }}">{% translate "Username" %}</label>
+    {{ form.username }}{{ form.username.errors }}
+    <small class="muted" id="username-note">{% translate "You sign in with it, and friends see it and find you by it. Letters, numbers and @ . + - _ only. It can't be changed later." %}</small>
+  </div>
+  <div class="field">
+    <div class="row"><label for="{{ form.password1.id_for_label }}">{% translate "Password" %}</label><button type="button" class="link" hidden data-shows="{{ form.password1.id_for_label }}" data-hide="{% translate 'Hide' %}" aria-pressed="false">{% translate "Show" %}</button></div>
+    {{ form.password1 }}{{ form.password1.errors }}
+    <small class="muted" id="password1-note">{% translate "At least 8 characters, and not one that is easy to guess." %}</small>
+  </div>
+  <p aria-hidden="true">{{ form.website.label_tag }} {{ form.website }}</p>
+  {{ redirect_field }}
+  <p class="muted small">{% url 'travel:terms' as terms %}{% url 'travel:privacy' as privacy %}{% blocktranslate trimmed %}By signing up you agree to the <a href="{{ terms }}">terms</a> and the <a href="{{ privacy }}">privacy policy</a>.{% endblocktranslate %}</p>
+  <button type="submit">{% translate "Create my account" %}</button>
+</form>
+{% if SOCIALACCOUNT_ENABLED %}{% include "socialaccount/snippets/login.html" with page_layout="entrance" %}{% endif %}
+<p class="foot">{% blocktranslate trimmed %}Already have an account? <a href="{{ login_url }}">Sign in</a>.{% endblocktranslate %}</p>
+{% endblock %}
+{% block extra_body %}{{ block.super }}<script src="{% static 'js/show-password.js' %}"></script>{% endblock %}

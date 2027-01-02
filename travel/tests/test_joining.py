@@ -218,6 +218,26 @@ class WrongTurnTests(Base):
         self.assertEqual(Follow.objects.get().followed, robin)
         self.assertIsNone(invites.find(link.split("/")[2]))
 
+    def test_the_address_is_the_one_invited(self):
+        opened = self.new.get(self.invited(), follow=True)
+        self.assertContains(opened, "Your invitation works.")
+        self.assertContains(opened, "Your invitation was sent to this address")
+        self.assertContains(opened, "disabled")
+        # Whatever is posted: only the invited address has been shown to be theirs.
+        self.sign_up(self.new, email="other@example.com")
+        user = User.objects.get(username="lian")
+        self.assertEqual(user.email, "lian@example.com")
+        self.assertEqual(list(user.emailaddress_set.values_list("email", flat=True)), [user.email])
+
+    def test_password_rules_come_only_when_one_is_broken(self):
+        page = self.new.get(self.invited(), follow=True).content.decode()
+        self.assertNotIn("too similar", page)
+        self.assertNotIn("password2", page)
+        reply = self.new.post(
+            reverse("account_signup"), {"username": "lian", "password1": "12345678"}
+        ).content.decode()
+        self.assertIn("This password is entirely numeric.", reply)
+
     def test_what_is_wrong_stands_under_its_field(self):
         self.new.get(self.invited())
         User.objects.create_user("lian", "other@example.com", PASSWORD)
