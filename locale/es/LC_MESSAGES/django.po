@@ -965,6 +965,10 @@ msgid "<strong>Notifications on a device</strong>, if you turn them on: the addr
 msgstr "<strong>Notificaciones en un dispositivo</strong>, si las activas: la dirección que el servicio de notificaciones de tu navegador (Apple, Google, Mozilla o Microsoft) nos da para ese dispositivo. Una notificación pasa por ese servicio y no dice más que el asunto de un correo. Al desactivarlas se elimina la dirección. En un dispositivo donde has iniciado sesión, se guarda en el navegador una copia de tus próximas estancias y reservas para leerla sin conexión, y se elimina al cerrar sesión."
 
 #: templates/legal/privacy.html
+msgid "<strong>Pasted booking confirmations</strong>, if you use \"Paste a confirmation\": when you press the button, the text you pasted is sent to the AI provider named below, which picks out the bookings in it. Before it is sent, we remove payment card numbers, bank account numbers, and the numbers of passports and identity cards that we recognise. Everything else in the text is sent, including names, addresses and booking references, so leave out anything you don't want read. We don't keep the text. We keep only the drafts made from it, which you can save or discard, and no other user sees them."
+msgstr "<strong>Confirmaciones de reserva pegadas</strong>, si usas «Pegar una confirmación»: cuando pulsas el botón, el texto que has pegado se envía al proveedor de IA indicado más abajo, que extrae las reservas que contiene. Antes de enviarlo, quitamos los números de tarjetas de pago, los números de cuentas bancarias y los números de pasaportes y documentos de identidad que reconocemos. Todo lo demás del texto se envía, incluidos nombres, direcciones y referencias de reserva, así que quita lo que no quieras que se lea. No guardamos el texto. Solo guardamos los borradores creados a partir de él, que puedes guardar o descartar, y ningún otro usuario los ve."
+
+#: templates/legal/privacy.html
 msgid "<strong>Payments</strong>: handled by Paddle. We only keep your subscription's status and Paddle's ids for it, never card details."
 msgstr "<strong>Pagos</strong>: los gestiona Paddle. Solo guardamos el estado de tu suscripción y los identificadores que Paddle le asigna, nunca los datos de la tarjeta."
 
@@ -5153,8 +5157,8 @@ msgid "Last newsletter."
 msgstr "Último boletín."
 
 #: templates/legal/privacy.html
-msgid "Last updated: 1 January 2027."
-msgstr "Última actualización: 1 de enero de 2027."
+msgid "Last updated: 2 January 2027."
+msgstr "Última actualización: 2 de enero de 2027."
 
 #: templates/legal/refunds.html
 msgid "Last updated: 21 December 2026."
@@ -7684,8 +7688,8 @@ msgid "Research agent"
 msgstr "Agente de investigación"
 
 #: templates/legal/privacy.html
-msgid "Research agent, if you turn it on, and the assistant, guides and research on a decision, when you ask for them: Anthropic (Claude API). It keeps what is sent to it, and its answers, for up to 30 days, or longer where the law requires it or its safety checks flag something."
-msgstr "El agente de investigación, si lo activas, y el asistente, las guías y la investigación sobre una decisión, cuando los pides: Anthropic (API de Claude). Conserva lo que se le envía, y sus respuestas, durante un máximo de 30 días, o más si la ley lo exige o si sus controles de seguridad detectan algo."
+msgid "Research agent, if you turn it on, and the assistant, guides, research on a decision, and reading a booking confirmation you paste, when you ask for them: Anthropic (Claude API). It keeps what is sent to it, and its answers, for up to 30 days, or longer where the law requires it or its safety checks flag something."
+msgstr "El agente de investigación, si lo activas, y el asistente, las guías, la investigación sobre una decisión y la lectura de una confirmación de reserva que pegas, cuando los pides: Anthropic (API de Claude). Conserva lo que se le envía, y sus respuestas, durante un máximo de 30 días, o más si la ley lo exige o si sus controles de seguridad detectan algo."
 
 #: travel/bucket_research.py
 msgid "Research and ideas from the assistant are part of Plus."

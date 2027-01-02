@@ -965,6 +965,10 @@ msgid "<strong>Notifications on a device</strong>, if you turn them on: the addr
 msgstr "<strong>Notifications sur un appareil</strong>, si vous les activez : l'adresse que le service de notifications de votre navigateur (Apple, Google, Mozilla ou Microsoft) nous donne pour cet appareil. Une notification passe par ce service et n'en dit pas plus que l'objet d'un e-mail. Les désactiver supprime l'adresse. Sur un appareil où vous êtes connecté, une copie de vos prochains séjours et réservations est conservée dans le navigateur pour être lue hors ligne, et supprimée à la déconnexion."
 
 #: templates/legal/privacy.html
+msgid "<strong>Pasted booking confirmations</strong>, if you use \"Paste a confirmation\": when you press the button, the text you pasted is sent to the AI provider named below, which picks out the bookings in it. Before it is sent, we remove payment card numbers, bank account numbers, and the numbers of passports and identity cards that we recognise. Everything else in the text is sent, including names, addresses and booking references, so leave out anything you don't want read. We don't keep the text. We keep only the drafts made from it, which you can save or discard, and no other user sees them."
+msgstr "<strong>Confirmations de réservation collées</strong>, si vous utilisez « Coller une confirmation » : quand vous appuyez sur le bouton, le texte que vous avez collé est envoyé au fournisseur d’IA nommé ci-dessous, qui y relève les réservations. Avant l’envoi, nous retirons les numéros de carte de paiement, les numéros de compte bancaire, ainsi que les numéros de passeport et de carte d’identité que nous reconnaissons. Tout le reste du texte est envoyé, y compris les noms, les adresses et les références de réservation : retirez donc ce que vous ne voulez pas faire lire. Nous ne conservons pas le texte. Nous conservons seulement les brouillons qui en sont tirés, que vous pouvez enregistrer ou rejeter, et aucun autre utilisateur ne les voit."
+
+#: templates/legal/privacy.html
 msgid "<strong>Payments</strong>: handled by Paddle. We only keep your subscription's status and Paddle's ids for it, never card details."
 msgstr "<strong>Paiements</strong> : gérés par Paddle. Nous conservons uniquement le statut de votre abonnement et les identifiants que Paddle lui attribue, jamais les données de carte."
 
@@ -5153,8 +5157,8 @@ msgid "Last newsletter."
 msgstr "Dernière newsletter."
 
 #: templates/legal/privacy.html
-msgid "Last updated: 1 January 2027."
-msgstr "Dernière mise à jour : 1er janvier 2027."
+msgid "Last updated: 2 January 2027."
+msgstr "Dernière mise à jour : 2 janvier 2027."
 
 #: templates/legal/refunds.html
 msgid "Last updated: 21 December 2026."
@@ -7684,8 +7688,8 @@ msgid "Research agent"
 msgstr "Agent de recherche"
 
 #: templates/legal/privacy.html
-msgid "Research agent, if you turn it on, and the assistant, guides and research on a decision, when you ask for them: Anthropic (Claude API). It keeps what is sent to it, and its answers, for up to 30 days, or longer where the law requires it or its safety checks flag something."
-msgstr "Agent de recherche, si vous l’activez, ainsi qu’assistant, guides et recherches sur une décision, quand vous les demandez : Anthropic (API Claude). Ce fournisseur conserve ce qui lui est envoyé, et ses réponses, pendant 30 jours au plus, ou plus longtemps si la loi l’exige ou si ses contrôles de sécurité signalent quelque chose."
+msgid "Research agent, if you turn it on, and the assistant, guides, research on a decision, and reading a booking confirmation you paste, when you ask for them: Anthropic (Claude API). It keeps what is sent to it, and its answers, for up to 30 days, or longer where the law requires it or its safety checks flag something."
+msgstr "Agent de recherche, si vous l’activez, ainsi qu’assistant, guides, recherches sur une décision et lecture d’une confirmation de réservation que vous collez, quand vous les demandez : Anthropic (API Claude). Ce fournisseur conserve ce qui lui est envoyé, et ses réponses, pendant 30 jours au plus, ou plus longtemps si la loi l’exige ou si ses contrôles de sécurité signalent quelque chose."
 
 #: travel/bucket_research.py
 msgid "Research and ideas from the assistant are part of Plus."

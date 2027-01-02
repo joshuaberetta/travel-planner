@@ -1073,6 +1073,10 @@ msgid "<strong>Notifications on a device</strong>, if you turn them on: the addr
 msgstr "<strong>الإشعارات على جهاز</strong>، إذا فعّلتها: العنوان الذي تعطينا إياه خدمة الإشعارات في متصفحك (Apple أو Google أو Mozilla أو Microsoft) لذلك الجهاز. يمرّ الإشعار عبر تلك الخدمة ولا يقول أكثر من عنوان رسالة بريد. إيقافها يحذف العنوان. على جهاز سجّلت الدخول فيه، تُحفظ في المتصفح نسخة من إقاماتك وحجوزاتك القادمة للقراءة دون اتصال، وتُحذف عند تسجيل الخروج."
 
 #: templates/legal/privacy.html
+msgid "<strong>Pasted booking confirmations</strong>, if you use \"Paste a confirmation\": when you press the button, the text you pasted is sent to the AI provider named below, which picks out the bookings in it. Before it is sent, we remove payment card numbers, bank account numbers, and the numbers of passports and identity cards that we recognise. Everything else in the text is sent, including names, addresses and booking references, so leave out anything you don't want read. We don't keep the text. We keep only the drafts made from it, which you can save or discard, and no other user sees them."
+msgstr "<strong>تأكيدات الحجز الملصقة</strong>، إذا استخدمت «لصق تأكيد»: عند الضغط على الزر، يُرسَل النص الذي لصقته إلى مزوّد الذكاء الاصطناعي المذكور أدناه، فيستخرج الحجوزات الواردة فيه. قبل الإرسال، نزيل أرقام بطاقات الدفع وأرقام الحسابات المصرفية وأرقام جوازات السفر وبطاقات الهوية التي نتعرّف عليها. ويُرسَل كل ما عدا ذلك في النص، بما فيه الأسماء والعناوين ومراجع الحجز، لذا احذف ما لا تريد أن يُقرأ. لا نحتفظ بالنص. نحتفظ فقط بالمسودات المُعدّة منه، ويمكنك حفظها أو تجاهلها، ولا يراها أي مستخدم آخر."
+
+#: templates/legal/privacy.html
 msgid "<strong>Payments</strong>: handled by Paddle. We only keep your subscription's status and Paddle's ids for it, never card details."
 msgstr "<strong>المدفوعات</strong>: تتولاها Paddle. لا نحتفظ إلا بحالة اشتراكك ومعرّفات Paddle الخاصة به، ولا نحتفظ أبدًا ببيانات البطاقة."
 
@@ -5293,8 +5297,8 @@ msgid "Last newsletter."
 msgstr "آخر نشرة بريدية."
 
 #: templates/legal/privacy.html
-msgid "Last updated: 1 January 2027."
-msgstr "آخر تحديث: 1 يناير 2027."
+msgid "Last updated: 2 January 2027."
+msgstr "آخر تحديث: 2 يناير 2027."
 
 #: templates/legal/refunds.html
 msgid "Last updated: 21 December 2026."
@@ -7836,8 +7840,8 @@ msgid "Research agent"
 msgstr "وكيل البحث"
 
 #: templates/legal/privacy.html
-msgid "Research agent, if you turn it on, and the assistant, guides and research on a decision, when you ask for them: Anthropic (Claude API). It keeps what is sent to it, and its answers, for up to 30 days, or longer where the law requires it or its safety checks flag something."
-msgstr "وكيل البحث، إذا فعّلته، والمساعد والأدلة والبحث الخاص بقرار، عند طلبها: Anthropic (Claude API). يحتفظ هذا المزوّد بما يُرسَل إليه وبإجاباته مدة تصل إلى 30 يومًا، أو أطول إذا اقتضى القانون ذلك أو إذا رصدت فحوص السلامة لديه أمرًا ما."
+msgid "Research agent, if you turn it on, and the assistant, guides, research on a decision, and reading a booking confirmation you paste, when you ask for them: Anthropic (Claude API). It keeps what is sent to it, and its answers, for up to 30 days, or longer where the law requires it or its safety checks flag something."
+msgstr "وكيل البحث، إذا فعّلته، والمساعد والأدلة والبحث الخاص بقرار وقراءة تأكيد حجز تلصقه، عند طلبها: Anthropic (Claude API). يحتفظ هذا المزوّد بما يُرسَل إليه وبإجاباته مدة تصل إلى 30 يومًا، أو أطول إذا اقتضى القانون ذلك أو إذا رصدت فحوص السلامة لديه أمرًا ما."
 
 #: travel/bucket_research.py
 msgid "Research and ideas from the assistant are part of Plus."
