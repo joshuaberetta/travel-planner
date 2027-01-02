@@ -13,7 +13,8 @@ interface Props {
   urls: { back: string; people: string };
 }
 
-const shown = (item: Item) => item.shown === "friends" ? t("Already shown to everyone you let follow you")
+const shown = (item: Item, follows: boolean) => !follows && (item.shown === "friends" || item.shown === "people") ? t("They'll see it once they follow you")
+  : item.shown === "friends" ? t("Already shown to everyone you let follow you")
   : item.shown === "people" ? t("Already shown to the people on it")
   : t("Shown to a group of yours: change it on its own page");
 
@@ -25,27 +26,29 @@ export default function ShareWith({ name, items, level, levels, trips, copy, url
   return (
     <>
       <h1><T text="Share plans with {name}" name={name} /></h1>
-      <p className="muted narrow"><T text="{name} sees nothing new until you choose it here. You can skip this and come back from their page." name={name} /></p>
+      <p className="muted narrow">{t("Your private plans stay private until you choose them here. You can skip this and come back from their page.")}</p>
+      {!level && <p className="narrow"><T text="{name} doesn't follow you yet, so they see nothing until they ask and you let them. <a>People</a>" name={name} a={<a href={urls.people} />} /></p>}
       <Form className="card narrow form">
         <h2>{t("Your plans with them")}</h2>
         {items.length === 0 && <p className="muted small">{t("None of your coming stays or events has them on it. Add them as going with you, then come back here.")}</p>}
         {open.length > 0 && (
-          <fieldset className="field checks">
+          <fieldset className="field checks plans-with">
             <legend className="small">{t("What you tick is shown only to the people on it, at the level each of them has.")}</legend>
             {open.map((i) => (
               <label key={`${i.kind}-${i.id}`} className="check">
-                <input type="checkbox" name={i.kind} value={i.id} /> <span>{i.title} <span className="muted small">{i.dates}</span></span>
+                <input type="checkbox" name={i.kind} value={i.id} /> <span>{i.title}<span className="muted small">{i.dates}</span></span>
               </label>
             ))}
           </fieldset>
         )}
         {rest.length > 0 && (
-          <ul className="plain small">
-            {rest.map((i) => <li key={`${i.kind}-${i.id}`}><a href={i.url}>{i.title}</a> <span className="muted">{i.dates} · {shown(i)}</span></li>)}
+          <ul className="plain plans-with">
+            {rest.map((i) => <li key={`${i.kind}-${i.id}`}><a href={i.url}>{i.title}</a><span className="muted small">{i.dates} · {shown(i, Boolean(level))}</span></li>)}
           </ul>
         )}
-        <h2>{t("How much they see")}</h2>
-        {level ? (
+        {level && (
+          <>
+          <h2>{t("How much they see")}</h2>
           <div className="field">
             <label htmlFor="share-level"><T text="What {name} sees of any plan you show them" name={name} /></label>
             <select id="share-level" name="level" defaultValue={level}>
@@ -53,8 +56,7 @@ export default function ShareWith({ name, items, level, levels, trips, copy, url
             </select>
             <small className="muted">{t("What things cost is never shown.")}</small>
           </div>
-        ) : (
-          <p className="small"><T text="{name} doesn't follow you yet, so they see nothing until they ask and you let them. <a>People</a>" name={name} a={<a href={urls.people} />} /></p>
+          </>
         )}
         {trips.length > 0 && (
           <>
@@ -76,7 +78,7 @@ export default function ShareWith({ name, items, level, levels, trips, copy, url
               <label className="check">
                 <input type="checkbox" name="copy" /> <span>{tn("Offer them a copy of the {n} stay you noted", "Offer them a copy of the {n} stays you noted", copy)}</span>
               </label>
-              <small className="muted">{t("Dates, places and titles, never your notes. They keep or discard each one. This can't be taken back.")}</small>
+              <small className="muted">{tn("Dates, place and title, never your notes. They keep or discard it. This can't be taken back.", "Dates, places and titles, never your notes. They keep or discard each one. This can't be taken back.", copy)}</small>
             </div>
           </>
         )}

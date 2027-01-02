@@ -446,7 +446,7 @@ msgstr "%(name)s ha llegado a %(place)s"
 msgid "%(name)s has “%(title)s” among their adventures and asks if you'd join."
 msgstr "«%(title)s» está entre las aventuras de %(name)s, que te pregunta si te apuntarías."
 
-#: templates/travel/email/reach_out.txt
+#: templates/travel/email/reach_out.txt travel/pagedata.py
 #, python-format
 msgid "%(name)s in %(place)s"
 msgstr "%(name)s en %(place)s"
@@ -4086,11 +4086,6 @@ msgctxt "place"
 msgid "From"
 msgstr "Desde"
 
-#: travel/contacts.py
-#, python-format
-msgid "From %(name)s"
-msgstr "De %(name)s"
-
 #: templates/travel/email/note_leaving.txt
 #, python-format
 msgid "From %(origin)s to %(destination)s"
@@ -6634,8 +6629,10 @@ msgstr "Desactivado"
 
 #: travel/views_people.py
 #, python-format
-msgid "Offered them a copy of %(count)s stays. They keep or discard each one."
-msgstr "Les ofreciste una copia de %(count)s estancias. Ellos conservan o descartan cada una."
+msgid "Offered them a copy of %(count)s stay. They keep or discard it."
+msgid_plural "Offered them a copy of %(count)s stays. They keep or discard each one."
+msgstr[0] "Le ofreciste una copia de %(count)s estancia. Puede conservarla o descartarla."
+msgstr[1] "Le ofreciste una copia de %(count)s estancias. Puede conservar o descartar cada una."
 
 #: travel/countries.py
 msgid "Oman"

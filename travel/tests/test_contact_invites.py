@@ -124,7 +124,7 @@ class ContactInviteTests(TestCase):
         self.assertFalse(Event.objects.filter(person=user.person).exists())
         waiting = list(drafts.pending(user))
         self.assertEqual(sorted(d.kind for d in waiting), ["event", "stay"])
-        self.assertTrue(all(d.source.startswith("From ") and not d.problems for d in waiting))
+        self.assertTrue(all(d.source == "jody" and not d.problems for d in waiting))
         self.assertNotIn("link", next(d for d in waiting if d.kind == "event").data)
         offered = next(d for d in waiting if d.kind == "stay")
         stay = drafts.confirm(user, offered)

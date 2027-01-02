@@ -81,7 +81,8 @@ def _type(widget) -> str:
 
 def _choices(field) -> list:
     out = []
-    for value, label in field.choices:
+    # The widget's own: a form can offer less than it takes.
+    for value, label in getattr(field.widget, "choices", field.choices):
         if isinstance(label, (list, tuple)):  # a named group: flatten it
             out.extend([str(v), f"{value}: {text}"] for v, text in label)
         else:

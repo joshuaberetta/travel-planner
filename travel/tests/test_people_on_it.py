@@ -6,7 +6,7 @@ from unittest import mock
 from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from travel import (
     access,
@@ -15,6 +15,7 @@ from travel import (
     assistant_memory,
     calendar,
     contacts,
+    drafts,
     group,
     mcp,
     overlaps,
@@ -24,6 +25,7 @@ from travel import (
 )
 from travel.models import (
     Audience,
+    Draft,
     Event,
     Follow,
     Overlap,
@@ -271,6 +273,73 @@ class LinkedContactTests(Base):
         self.assertEqual([p["name"] for p in together.together(self.robin)["people"]], ["alex"])
         contacts.unlink(self.record)
         self.assertEqual(together.together(self.robin)["people"], [])
+
+
+class StraightAwayTests(Base):
+    """What opens with the link itself is said before it is made."""
+
+    def setUp(self):
+        super().setUp()
+        self.record = make_contact(self.alex, "Robin from work")
+        self.stay.companions.set([self.record])
+        self.supper = self.event()
+        self.supper.companions.add(self.record)
+        self.make("Mine", visibility=PRIVATE).companions.add(self.record)
+        self.client.force_login(self.alex)
+
+    def opens(self):
+        page = props(self.client, reverse("travel:contact_edit", args=[self.record.pk]))
+        return {c["name"]: c["opens"] for c in page["linked"]["choices"]}
+
+    def test_the_number_is_what_then_opens(self):
+        self.assertEqual(self.opens(), {"robin": 2})
+        contacts.link(self.record, self.robin)
+        for item in (self.stay, self.supper):
+            self.assertEqual(self.level(self.robin, item), Level.DETAILS)
+
+    def test_none_for_someone_who_does_not_follow(self):
+        self.at_robin.delete()
+        self.assertEqual(self.opens(), {"robin": 0})
+
+    def test_a_linked_contact_and_their_account_are_offered_once(self):
+        def offered(item):
+            page = props(self.client, reverse("travel:stay_edit", args=[item.code]))
+            return {int(v) for v, _ in page["form"]["fields"]["companions"]["choices"]}
+
+        both = {self.record.pk, self.robin.person.pk}
+        empty = self.make("Empty")
+        self.assertEqual(offered(empty) & both, both)
+        contacts.link(self.record, self.robin)
+        self.assertEqual(offered(empty) & both, {self.robin.person.pk})
+        self.assertEqual(offered(self.stay) & both, {self.record.pk})
+        # Both are on it from before: neither is taken off by a save.
+        self.stay.companions.add(self.robin.person)
+        self.assertEqual(offered(self.stay) & both, both)
+        # And both are still taken, by the connector say.
+        services.save_stay(self.alex, {"companions": [self.record.pk]}, empty)
+        self.assertEqual(list(empty.companions.all()), [self.record])
+
+
+class InTheReadersLanguageTests(Base):
+    def test_a_copy_of_plans_and_a_title(self):
+        record = make_contact(self.alex, "Robin")
+        make_stay(record, self.place, self.day, self.day + timedelta(days=2), status="tentative")
+        contacts.link(record, self.robin)
+        self.robin.profile.language = "ar"
+        self.robin.profile.save()
+        with translation.override("es"):
+            contacts.share_plans(record)
+        self.client.force_login(self.robin)
+        self.client.cookies["django_language"] = "ar"
+        [draft] = props(self.client, reverse("travel:drafts"))["drafts"]
+        self.assertEqual(draft["source"], "alex")
+        self.assertIn("مبدئية", [d["value"] for d in draft["details"]])
+        row = Draft.objects.get()
+        row.source, row.channel = "De alex", "friend"  # as it was kept before
+        self.assertEqual(drafts.source_of(row), "alex")
+        Follow.objects.filter(pk=self.at_robin.pk).update(level="location")
+        page = self.client.get(reverse("travel:stay_detail", args=[self.stay.code]))
+        self.assertContains(page, "alex في Porto, PT")
 
 
 class NamedOnAPrivateStayTests(Base):

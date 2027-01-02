@@ -550,7 +550,7 @@ msgstr "وصول %(name)s إلى %(place)s"
 msgid "%(name)s has “%(title)s” among their adventures and asks if you'd join."
 msgstr "«%(title)s» من مغامرات %(name)s، ويسألك إن كنت ستنضم."
 
-#: templates/travel/email/reach_out.txt
+#: templates/travel/email/reach_out.txt travel/pagedata.py
 #, python-format
 msgid "%(name)s in %(place)s"
 msgstr "%(name)s في %(place)s"
@@ -4230,11 +4230,6 @@ msgctxt "place"
 msgid "From"
 msgstr "من"
 
-#: travel/contacts.py
-#, python-format
-msgid "From %(name)s"
-msgstr "من %(name)s"
-
 #: templates/travel/email/note_leaving.txt
 #, python-format
 msgid "From %(origin)s to %(destination)s"
@@ -6790,8 +6785,14 @@ msgstr "متوقف"
 
 #: travel/views_people.py
 #, python-format
-msgid "Offered them a copy of %(count)s stays. They keep or discard each one."
-msgstr "عرضت عليهم نسخة من %(count)s إقامات. يحتفظون بكل واحدة أو يتجاهلونها."
+msgid "Offered them a copy of %(count)s stay. They keep or discard it."
+msgid_plural "Offered them a copy of %(count)s stays. They keep or discard each one."
+msgstr[0] "عرضت عليه نسخة من الإقامات (%(count)s). يمكنه الاحتفاظ بكل منها أو تجاهلها."
+msgstr[1] "عرضت عليه نسخة من إقامة واحدة (%(count)s). يمكنه الاحتفاظ بها أو تجاهلها."
+msgstr[2] "عرضت عليه نسخة من الإقامات (%(count)s). يمكنه الاحتفاظ بكل منها أو تجاهلها."
+msgstr[3] "عرضت عليه نسخة من الإقامات (%(count)s). يمكنه الاحتفاظ بكل منها أو تجاهلها."
+msgstr[4] "عرضت عليه نسخة من الإقامات (%(count)s). يمكنه الاحتفاظ بكل منها أو تجاهلها."
+msgstr[5] "عرضت عليه نسخة من الإقامات (%(count)s). يمكنه الاحتفاظ بكل منها أو تجاهلها."
 
 #: travel/countries.py
 msgid "Oman"

@@ -123,6 +123,29 @@ def _can_come(user, item):
     )
 
 
+def _offer_once(field, item, chosen=()) -> None:
+    """A contact linked to an account is one person: offer them once, as the
+    account they are followed by, unless it is the contact that is on it. Only
+    what the page offers: both are still taken, and one on it already stays."""
+    there = {getattr(p, "pk", p) for p in chosen or ()}
+    if item.pk:
+        there |= set(item.companions.values_list("pk", flat=True))
+    people = list(field.queryset)
+    accounts = {p.user_id: p.pk for p in people if p.user_id}
+    hide = set()
+    for contact in people:
+        account = accounts.get(contact.linked_user_id) if contact.linked_user_id else None
+        if account is None or {contact.pk, account} <= there:
+            continue
+        hide.add(account if contact.pk in there else contact.pk)
+    if hide:
+        field.widget.choices = [
+            (value, label)
+            for value, label in field.choices
+            if getattr(value, "value", value) not in hide
+        ]
+
+
 class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
     class Meta:
         model = Stay
@@ -159,6 +182,7 @@ class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
         self.fields["date_precision"].required = False
         self.fields["person"].empty_label = None
         self.fields["companions"].queryset = _can_come(user, self.instance)
+        _offer_once(self.fields["companions"], self.instance, self.initial.get("companions"))
         self.fields["trip"].queryset = Trip.objects.filter(owner=user, pot=False)
         self.fields["trip"].empty_label = _("No trip")
         self.fields["title"].help_text = _("Optional, e.g. the conference or reason.")
@@ -235,6 +259,7 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
             f"{s.person} · {s.label} ({day_month(s.start_date)} – {short_date(s.end_date)})"
         )
         self.fields["companions"].queryset = _can_come(user, self.instance)
+        _offer_once(self.fields["companions"], self.instance, self.initial.get("companions"))
         self.fields["trip"].queryset = Trip.objects.filter(owner=user, pot=False)
         self.fields["trip"].empty_label = _("No trip")
         if not self.instance.pk and not self.initial.get("person"):
