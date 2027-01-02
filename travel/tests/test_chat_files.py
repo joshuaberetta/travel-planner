@@ -696,7 +696,7 @@ class AgainTests(FilesBase):
 class PrivacyPageTests(FilesBase):
     def test_the_page_says_what_was_agreed_word_for_word(self):
         page = self.client.get(reverse("travel:privacy"))
-        for text in (
+        for agreed in (
             "<strong>Photos and documents you send to Vee</strong>, if you do: each file is sent "
             "to the AI provider named below, which reads what it is and what it says. A picture or "
             "a scanned page is sent as it is, including any numbers that show on it. From a PDF "
@@ -708,7 +708,7 @@ class PrivacyPageTests(FilesBase):
             "</strong>, if you add them: only you can open them. They are kept until you remove "
             "them, or delete the entry or your account.",
         ):
-            self.assertContains(page, text)
+            self.assertContains(page, agreed)
 
     def test_and_in_the_other_languages(self):
         said = {

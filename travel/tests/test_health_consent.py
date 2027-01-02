@@ -234,8 +234,9 @@ class WordingTests(Base):
             "other user sees them.",
             "Research agent, if you turn it on, and the assistant, guides, research on a decision, "
             "and reading a booking confirmation you paste or a photo or document you send, when "
-            "you ask for them: Anthropic (Claude API). It keeps what is sent to it, and its answers, for up to 30 days, or "
-            "longer where the law requires it or its safety checks flag something.",
+            "you ask for them: Anthropic (Claude API). It keeps what is sent to it, and "
+            "its answers, for up to 30 days, or longer where the law requires it or "
+            "its safety checks flag something.",
         )
         url = reverse("travel:privacy")
         page = self.client.get(url).content.decode()
