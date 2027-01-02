@@ -69,6 +69,8 @@ def note_what_brought_them(sender, request, user, **kwargs):
 def alert_new_account(sender, request, user, **kwargs):
     invite = invites.from_session(request) if request is not None else None
     how = f"invited by {invite.inviter.get_username()}" if invite else "without an invite"
+    if invite and invite.subscriber_id:
+        how = "invited from the waiting list"
     log.info("account created user=%s invited=%s", user.pk, invite is not None)
     notify.signup_alert(
         f"New account: {user.get_username()}",

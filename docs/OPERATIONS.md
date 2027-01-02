@@ -33,13 +33,15 @@ connected again to get it.
 | `office_reports` | Reported events, meetups and community adventures still open |
 | `office_account` | An account's plan and subscription state, by email or username |
 | `office_team_signups` | Companies that asked to hear about the Team plan, newest first |
+| `office_waitlist`, `office_partners` | Superusers only: the waiting list, and businesses that want to be a partner |
+| `office_set_lead_status` | Superusers only: set someone on the list aside or put them back; mark a business new, contacted or closed. Emails nobody |
 | `office_proposals` | The approval queue: waiting, approved and to do, recently decided |
 | `office_propose` | Put an action in front of a person. Changes nothing |
 | `office_mark_done` | Record that approved work was carried out |
 | `office_free_access` | Superusers only, at their word: give or end free access for one account, named in full. `dry_run` first |
 | `office_test_ai` | Superusers only, at their word: AI for the test accounts, on for a day or off |
 
-The last two act at once, because each is undone by the same tool; every use is
+`office_set_lead_status` and the last two act at once, because each is undone by the same tool; every use is
 logged with who and through which app. No other tool removes content, changes an
 account, sends anything or spends anything. Those are proposals. A person decides them at `/office/` (linked
 as "Back office" in the menu for those allowed), and their name stays on the
@@ -67,7 +69,8 @@ until cancelled.
 | --- | --- |
 | The week's figures | `/business/` (people who run the site), `python manage.py business_report` (emails the owner, keeps one row a week), `--json` for an agent |
 | History of the figures | Admin, Business weeks |
-| New accounts and waiting-list entries | Emailed to the owner as they happen (`SIGNUP_ALERTS_TO`) |
+| New accounts and waiting-list entries | Emailed to the owner as they happen (`SIGNUP_ALERTS_TO`). New entries on the list and partner enquiries also reach superusers in the app, as a message from Vee and a push, without saying who |
+| Waiting list and partners | `/office/joining/`, superusers only: invite one person (asks first; a second invitation is a separate button), set aside, mark a business contacted or closed |
 | What brought a signup | `Profile.joined_via` (invite, follow link, adventure link) and `Profile.source` / `campaign` from a tagged link (`?utm_source=instagram&utm_campaign=lisbon-reel`, on the homepage or the app). `/business/` has signups, first plans, follows and paying per source |
 | Organisers | `/provider/`: a business lists its events, sees shown and opened counts, pays to feature (`PADDLE_PRICE_FEATURE`, `PRICE_FEATURE`, `FEATURE_DAYS`). Admin: Providers, Feature purchases. A claim on a researched event arrives in the back office |
 | Where travellers are heading | `/business/demand/` and its CSV; one row a week kept by `business_report` for the four-week change. Groups under `INSIGHTS_MIN_GROUP` are left out |
@@ -75,7 +78,7 @@ until cancelled.
 | Research spend | Admin, Agent runs; budgets per plan in settings |
 | Reports to act on | Admin: Happening reports, Adventure reports |
 | Events from organisers, featured events | Admin, Happenings: `organiser`, `featured_until` |
-| Provider leads | Admin, Provider leads |
+| Provider leads | `/office/joining/`, or Admin, Provider leads |
 | Partner (affiliate) links | `AFFILIATE_<KIND>_NAME` and `AFFILIATE_<KIND>_URL` for lodging, activities and insurance; clicks in Admin, Affiliate clicks, and on `/business/` |
 
 Cron, on the server, Monday 07:10:

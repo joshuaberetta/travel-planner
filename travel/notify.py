@@ -421,6 +421,30 @@ def newsletter_confirm(subscriber) -> bool:
     return True
 
 
+@to_subscriber
+def waitlist_invite(subscriber, token: str) -> bool:
+    """The invitation someone on the waiting list asked to get
+    (travel.leads), in the language of the page they asked on."""
+    url = site_url(reverse("travel:invite_accept", args=[token]))
+    body = render_to_string(
+        "travel/email/waitlist_invite.txt",
+        {"url": url, "days": settings.INVITE_DAYS, "site": settings.SITE_NAME},
+    )
+    try:
+        send_mail(
+            settings.EMAIL_SUBJECT_PREFIX
+            + (_("Your invitation to %(site)s") % {"site": settings.SITE_NAME}),
+            body,
+            None,
+            [subscriber.email],
+            buttons={url: _("Create my account")},
+        )
+    except Exception:  # noqa: BLE001
+        log.exception("Could not send the invite to subscriber %s", subscriber.pk)
+        return False
+    return True
+
+
 NEWSLETTER_OUT_SALT = "newsletter-unsubscribe"
 
 

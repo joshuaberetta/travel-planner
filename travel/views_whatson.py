@@ -13,7 +13,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_http_methods
 
-from . import countries, forms_json, office, pagedata, providers, services, testset, whatson
+from . import countries, forms_json, leads, office, pagedata, providers, services, testset, whatson
 from .forms import PlacePickerMixin
 from .geocoding import get_or_create_place
 from .models_whatson import Happening
@@ -368,7 +368,8 @@ def office_view(request):
         return redirect("travel:office")
     q = request.GET.get("q", "").strip()
     props = {
-        **office.queue(),
+        **office.queue(request.user),
+        "leads": leads.counts() if leads.owns(request.user) else None,
         "reports": office.reports(),
         "business_url": url("business"),
         "q": q,
@@ -382,6 +383,32 @@ def office_view(request):
         ),
     }
     return render_page(request, "Office", props, title="Back office")
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def office_joining(request):
+    """The waiting list and the businesses that want to be a partner, for the
+    site's owner alone (travel.leads)."""
+    me = request.user
+    if not leads.owns(me):
+        raise Http404
+    if request.method == "POST":
+        do, pk = request.POST.get("do"), request.POST.get("id")
+        try:
+            if do in ("invite", "invite_again"):
+                said = leads.invite(me, pk, do == "invite_again")
+            elif do in ("aside", "waiting"):
+                said = leads.set_person(me, pk, do)
+            else:
+                said = leads.set_partner(me, pk, do)
+            messages.success(request, said)
+        except (ServiceError, NotFound) as exc:
+            messages.error(request, str(exc))
+        return redirect(request.get_full_path())
+    return render_page(
+        request, "OfficeJoining", leads.page(request.GET), title="Waiting list and partners"
+    )
 
 
 def test_sign_in(request, token):

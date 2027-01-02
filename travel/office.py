@@ -42,7 +42,9 @@ BY_APP = {
     Kind.CANCEL_PLAN: "account",
     Kind.REFUND_PAYMENT: "account",
     Kind.NEWSLETTER: "newsletter",
+    Kind.WAITLIST_INVITE: "waitlist",
 }
+OWNERS = {Kind.WAITLIST_INVITE}  # seen and decided by the site's owner alone
 SUBJECT, BODY = (5, 120), (40, 8000)
 MOST_WAITING = 50
 
@@ -71,6 +73,10 @@ def _target(kind: str, payload: dict):
         return issue(payload)
     if what == "account":
         return account(payload.get("username"))
+    if what == "waitlist":
+        from . import leads
+
+        return leads.find_person(payload.get("id"))
     model = Happening if what == "event" else Adventure
     try:
         return model.objects.get(pk=int(payload.get("id")))
@@ -132,7 +138,13 @@ def propose(user, kind: str, title: str, detail: str = "", payload=None, agent: 
     if len(title) < 5:
         raise ServiceError("Say in a few words what you propose.")
     payload = payload if isinstance(payload, dict) else {}
-    _target(kind, payload)
+    if kind in OWNERS and not user.is_superuser:
+        raise ServiceError("Only the site's owner can have that proposed.")
+    target = _target(kind, payload)
+    if kind == Kind.WAITLIST_INVITE:
+        from . import leads
+
+        leads.can_invite(target, payload.get("again") is True)
     if kind == Kind.FEATURE_EVENT:
         from datetime import date
 
@@ -288,6 +300,10 @@ def _carry_out(p: Proposal, by=None) -> str:
     target, now = _target(p.kind, p.payload), timezone.now()
     if p.kind == Kind.NEWSLETTER:
         return send_issue(p)
+    if p.kind == Kind.WAITLIST_INVITE:
+        from . import leads
+
+        return leads.invite(by, target.pk, p.payload.get("again") is True)
     if p.kind in (Kind.SUSPEND, Kind.RESTORE):
         return suspend(by, target, p.kind == Kind.SUSPEND)
     if p.kind in (Kind.CANCEL_PLAN, Kind.REFUND_PAYMENT):
@@ -315,6 +331,8 @@ def decide(user, pk, approve: bool, note: str = "") -> Proposal:
     if not allowed(user):
         raise NotFound("No such proposal.")
     p = Proposal.objects.select_for_update().get(pk=_one(pk).pk)
+    if p.kind in OWNERS and not user.is_superuser:
+        raise NotFound("No such proposal.")
     if p.status != Status.WAITING:
         raise ServiceError("That one has already been decided.")
     p.decided_by, p.decided_at, p.note = user, timezone.now(), _short(note, 300)
@@ -339,6 +357,18 @@ def done(user, pk, result: str) -> Proposal:
     return p
 
 
+def _recipient(p: Proposal) -> str:
+    """Who approving this emails: from the list itself, whatever the agent wrote."""
+    if p.kind != Kind.WAITLIST_INVITE or p.status != Status.WAITING:
+        return ""
+    from . import leads
+
+    try:
+        return leads.find_person(p.payload.get("id")).email
+    except ServiceError:
+        return ""
+
+
 def row(p: Proposal) -> dict:
     return {
         "id": p.pk,
@@ -354,6 +384,7 @@ def row(p: Proposal) -> dict:
         "readers": readers().count()
         if p.kind == Kind.NEWSLETTER and p.status == Status.WAITING
         else None,
+        "recipient": _recipient(p),
         "created": p.created.date().isoformat(),
         "decided": p.decided_at.date().isoformat() if p.decided_at else None,
         "decided_by": p.decided_by.get_username() if p.decided_by_id else "",
@@ -362,10 +393,13 @@ def row(p: Proposal) -> dict:
     }
 
 
-def queue() -> dict:
-    waiting = Proposal.objects.filter(status=Status.WAITING).order_by("created")
-    to_do = Proposal.objects.filter(status=Status.APPROVED).order_by("decided_at")
-    decided = Proposal.objects.filter(status__in=[Status.DONE, Status.DECLINED])
+def queue(by) -> dict:
+    shown = Proposal.objects.all()
+    if not by.is_superuser:
+        shown = shown.exclude(kind__in=OWNERS)
+    waiting = shown.filter(status=Status.WAITING).order_by("created")
+    to_do = shown.filter(status=Status.APPROVED).order_by("decided_at")
+    decided = shown.filter(status__in=[Status.DONE, Status.DECLINED])
     return {
         "waiting": [row(p) for p in waiting],
         "to_do": [row(p) for p in to_do],

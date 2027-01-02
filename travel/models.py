@@ -540,6 +540,15 @@ class Invite(models.Model):
         related_name="+",
         help_text=_l("The inviter's contact for this person: their plans go to the new account."),
     )
+    # From the waiting list (travel.leads): an account of their own, and no
+    # follow from whoever pressed the button.
+    subscriber = models.ForeignKey(
+        "travel.NewsletterSubscriber",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="invites",
+    )
 
     class Meta:
         ordering = ["-created"]
@@ -1803,6 +1812,7 @@ class NewsletterSubscriber(models.Model):
     confirmation_sent_at = models.DateTimeField(null=True, blank=True)
     last_sent_at = models.DateTimeField(null=True, blank=True, help_text=_l("Last newsletter."))
     unsubscribed_at = models.DateTimeField(null=True, blank=True)
+    set_aside_at = models.DateTimeField(null=True, blank=True)  # by the owner (travel.leads)
     source = models.CharField(max_length=60, blank=True, editable=False)
     campaign = models.CharField(max_length=60, blank=True, editable=False)
 
@@ -1889,6 +1899,7 @@ class ProviderLead(models.Model):
     note = models.TextField(blank=True)
     created = models.DateTimeField(auto_now_add=True)
     contacted_at = models.DateTimeField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created"]

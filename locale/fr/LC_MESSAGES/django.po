@@ -2906,7 +2906,11 @@ msgstr "Pays ou zone"
 msgid "Counts for"
 msgstr "Compte pour"
 
-#: templates/travel/email/invite.txt
+#: travel/notify.py
+msgid "Create my account"
+msgstr "Créer mon compte"
+
+#: templates/travel/email/invite.txt templates/travel/email/waitlist_invite.txt
 #, python-format
 msgid "Create your account here (the link works once, for %(days)s days):"
 msgstr "Créez votre compte ici (le lien fonctionne une seule fois, pendant %(days)s jours) :"
@@ -4399,6 +4403,7 @@ msgstr "Bonjour %(to_name)s,"
 #: templates/travel/email/group_invite.txt templates/travel/email/invite.txt
 #: templates/travel/email/newsletter_confirm.txt
 #: templates/travel/email/pot_invite.txt
+#: templates/travel/email/waitlist_invite.txt
 msgid "Hi,"
 msgstr "Bonjour,"
 
@@ -4650,6 +4655,7 @@ msgstr "Si vous activez l’agent de recherche (Plus), vos nationalités, le moi
 
 #: templates/travel/email/group_invite.txt templates/travel/email/invite.txt
 #: templates/travel/email/pot_invite.txt
+#: templates/travel/email/waitlist_invite.txt
 msgid "If you weren't expecting this, you can ignore it."
 msgstr "Si vous n’attendiez pas ce message, vous pouvez l’ignorer."
 
@@ -6417,6 +6423,10 @@ msgstr "Rien à rechercher : ajoutez d’abord un séjour à venir."
 #: travel/decide.py
 msgid "Nothing was chosen."
 msgstr "Rien n’a été choisi."
+
+#: templates/travel/email/waitlist_invite.txt
+msgid "Nothing you add is shared unless you say so."
+msgstr "Rien de ce que vous ajoutez n'est partagé sans votre accord."
 
 #: travel/push.py
 msgid "Notifications aren't on for this device. Turn them on again."
@@ -9874,6 +9884,10 @@ msgstr "Cette décision contient déjà le nombre maximal d’options."
 msgid "This guide is already written."
 msgstr "Ce guide est déjà rédigé."
 
+#: travel/views_people.py
+msgid "This invitation is for making a new account. To use it, sign out and open it again."
+msgstr "Cette invitation sert à créer un nouveau compte. Pour l'utiliser, déconnectez-vous et ouvrez-la à nouveau."
+
 #: travel/views_group.py
 msgid "This is a group trip now. Invite the others."
 msgstr "C’est maintenant un voyage de groupe. Invitez les autres."
@@ -11481,6 +11495,11 @@ msgstr "Vous êtes déconnecté(e)."
 msgid "You have suggestions waiting here already."
 msgstr "Vous avez déjà des suggestions en attente ici."
 
+#: templates/travel/email/waitlist_invite.txt
+#, python-format
+msgid "You left this address on the %(site)s homepage to hear when you could join. Now you can."
+msgstr "Vous avez laissé cette adresse sur la page d'accueil de %(site)s pour savoir quand vous pourriez nous rejoindre. C'est maintenant possible."
+
 #: travel/views_lists.py
 #, python-format
 msgid "You left “%(name)s”."
@@ -11651,6 +11670,11 @@ msgstr "Votre lien est désactivé. Plus personne ne peut l'utiliser."
 #: travel/forms_group.py
 msgid "Your idea"
 msgstr "Votre idée"
+
+#: travel/notify.py
+#, python-format
+msgid "Your invitation to %(site)s"
+msgstr "Votre invitation à rejoindre %(site)s"
 
 #: travel/views_money.py
 #, python-format

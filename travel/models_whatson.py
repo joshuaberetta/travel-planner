@@ -218,6 +218,7 @@ class Proposal(models.Model):
         REFUND = "refund", _l("Refund or change a subscription")
         REPLY = "reply", _l("Send a reply to someone")
         NEWSLETTER = "newsletter", _l("Send a newsletter")
+        WAITLIST_INVITE = "waitlist_invite", "Invite someone on the waiting list"
         OUTREACH = "outreach", _l("Write to a provider")
         SPEND = "spend", _l("Spend money")
         OTHER = "other", _l("Something else")

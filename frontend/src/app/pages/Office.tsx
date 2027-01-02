@@ -6,7 +6,7 @@ import { Form, PostButton, visit } from "@/lib/router";
 
 interface Row {
   id: number; kind: string; kind_label: string; title: string; detail: string; status: string; status_label: string;
-  agent: string; by_app: boolean; readers: number | null; payload: { subject?: string; body?: string; translations?: Record<string, unknown> }; created: string; decided: string | null; decided_by: string; note: string; result: string;
+  agent: string; by_app: boolean; readers: number | null; recipient: string; payload: { subject?: string; body?: string; translations?: Record<string, unknown> }; created: string; decided: string | null; decided_by: string; note: string; result: string;
 }
 interface Reported { id: number; title: string; reports: number }
 interface Account {
@@ -22,7 +22,7 @@ interface TestAccounts {
 interface Limits { events_open: number; most_events: number }
 interface Props {
   waiting: Row[]; to_do: Row[]; decided: Row[]; business_url: string; q: string; accounts: Account[];
-  test_accounts: TestAccounts | null; limits: Limits;
+  test_accounts: TestAccounts | null; leads: { waiting: number; partners: number; url: string } | null; limits: Limits;
   reports: { events: Reported[]; adventures: Reported[] };
 }
 
@@ -166,12 +166,19 @@ function TestPeople({ t }: { t: TestAccounts }) {
   );
 }
 
-export default function Office({ waiting, to_do, decided, reports, business_url, q, accounts, test_accounts, limits }: Props) {
+export default function Office({ waiting, to_do, decided, reports, business_url, q, accounts, test_accounts, leads, limits }: Props) {
   const open = reports.events.length + reports.adventures.length;
   return (
     <>
       <h1>Back office</h1>
       <p className="muted">Agents read figures and reports and propose; nothing here happens until you approve it. <a href={business_url}>Business figures</a> · <a href="/admin/">Admin</a></p>
+
+      {leads && (
+        <p className="office-acts">
+          <a className="button small secondary" href={leads.url}>Waiting list and partners</a>
+          <span className="muted small">{leads.waiting} to invite · {leads.partners} new partner {leads.partners === 1 ? "enquiry" : "enquiries"}</span>
+        </p>
+      )}
 
       <h2>Waiting for you ({waiting.length})</h2>
       {waiting.length === 0 ? <p className="empty">Nothing waiting.</p> : (
@@ -183,6 +190,7 @@ export default function Office({ waiting, to_do, decided, reports, business_url,
                 <PostButton to="" data={{ do: "decline", id: p.id }} className="button small secondary">Decline</PostButton>
                 {p.kind === "newsletter" && <PostButton to="" data={{ do: "test", id: p.id }} className="button small secondary">Send me a test</PostButton>}
                 {p.readers !== null && <span className="muted small">Approving sends it to {p.readers} confirmed {p.readers === 1 ? "address" : "addresses"}.</span>}
+                {p.recipient && <span className="muted small">Approving emails an invitation to {p.recipient}.</span>}
                 {!p.by_app && <span className="muted small">Approving records your go-ahead; it is then carried out by the agent or by hand.</span>}
               </p>
             </Item>

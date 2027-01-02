@@ -77,3 +77,5 @@
 .board-inline { display: flex; flex-wrap: wrap; min-width: 0; max-width: 100%; gap: 0.5rem; align-items: center; }
 .office-letter { margin: 0.4rem 0; padding: 0.5rem 0.75rem; border: 1px dashed var(--line); border-radius: 6px; } .office-letter summary { font-weight: 600; cursor: pointer; }
 .office-acts input[type="search"] { min-width: 16rem; padding: 0.4rem 0.6rem; border: 1.5px solid var(--line); border-radius: 6px; background: var(--card); color: inherit; font: inherit; }
+.office-find select { padding: 0.4rem 0.6rem; max-width: 100%; }
+.office-item h3 { overflow-wrap: anywhere; }

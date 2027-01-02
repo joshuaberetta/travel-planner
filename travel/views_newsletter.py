@@ -14,7 +14,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from . import notify
+from . import leads, notify
 from .language import ENGLISH, current, known
 from .models import NewsletterSubscriber, ProviderLead, TeamLead
 from .pages import render_page
@@ -75,6 +75,7 @@ def subscribe(request):
         notify.signup_alert(
             f"Waiting list: {email}", [f"{email} joined the waiting list ({total} in all)."]
         )
+        leads.joined_list(subscriber)
     if subscriber.unsubscribed_at:  # they asked again: back on the list
         subscriber.unsubscribed_at = None
         subscriber.save(update_fields=["unsubscribed_at"])
@@ -178,6 +179,7 @@ def provider_interest(request):
         f"Provider interest: {business}",
         [f"{business} ({ProviderLead.Kind(lead.kind).label}), {email}", lead.where, lead.note],
     )
+    leads.partner_wrote(lead)
     return thanks
 
 

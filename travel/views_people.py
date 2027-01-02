@@ -137,7 +137,9 @@ def people(request):
                     "sent": data.day(i.created, "j M"),
                     "url": url("invite_cancel", i.pk),
                 }
-                for i in invites.pending(Invite.objects.filter(inviter=me, asks=None))
+                for i in invites.pending(
+                    Invite.objects.filter(inviter=me, asks=None, subscriber=None)
+                )
             ],
             "invites_enabled": invites.invites_enabled(),
             "link": link_url(me),
@@ -325,7 +327,7 @@ def invite_cancel(request, pk):
     # One sent by asking to follow is cancelled as that request, not here: an
     # answer from here would say that the address has no account.
     invite = get_object_or_404(
-        Invite, pk=pk, inviter=request.user, accepted_at__isnull=True, asks=None
+        Invite, pk=pk, inviter=request.user, accepted_at__isnull=True, asks=None, subscriber=None
     )
     invite.delete()
     messages.success(request, _("Cancelled the invite to %(email)s.") % {"email": invite.email})
@@ -404,6 +406,16 @@ def invite_accept(request, token):
     invite = invites.find(token)
     if invite is None:
         return render_page(request, "people/InviteInvalid", title=_("Invite not valid"), status=404)
+    if request.user.is_authenticated and invite.subscriber_id:
+        # It makes a new account, and this person has one: leave it unused.
+        messages.info(
+            request,
+            _(
+                "This invitation is for making a new account. To use it, sign out and "
+                "open it again."
+            ),
+        )
+        return redirect("travel:timeline")
     if request.user.is_authenticated:
         follow = invites.accept(invite, request.user, request)
         if follow is not None:

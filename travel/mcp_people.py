@@ -196,7 +196,9 @@ def _list_follows(user, arguments: dict, channel: str = "mcp") -> dict:
         ],
         "invites_sent": [
             {"email": i.email}
-            for i in invites.pending(Invite.objects.filter(inviter=user, asks=None))
+            for i in invites.pending(
+                Invite.objects.filter(inviter=user, asks=None, subscriber=None)
+            )
         ],
         "blocked": [_who(u) for u in group.blocked_people(user)],
         "levels": {str(k): v for k, v in LEVELS.items()},
