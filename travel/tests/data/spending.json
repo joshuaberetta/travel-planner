@@ -35,7 +35,7 @@
 "bucket_new_url": "/money/budgets/new/",
 "buckets": [
 {
-"id": "#3",
+"id": "#1",
 "name": "New bike",
 "closed": false,
 "monthly": false,
@@ -52,16 +52,16 @@
 "part": 29,
 "back": "",
 "counts_back": false,
-"url": "/money/?budget=#3",
-"edit_url": "/money/budgets/2/"
+"url": "/money/?budget=#1",
+"edit_url": "/money/budgets/#1/"
 },
 {
-"id": "#4",
+"id": "#2",
 "name": "Studio",
 "closed": false,
 "monthly": true,
 "month": "March",
-"prev_url": "/money/?budget=#4&month=2027-02",
+"prev_url": "/money/?budget=#1&month=2027-02",
 "next_url": "",
 "currency": "EUR",
 "amount": "300.00",
@@ -73,8 +73,8 @@
 "part": 26,
 "back": "31.00",
 "counts_back": true,
-"url": "/money/?budget=#4",
-"edit_url": "/money/budgets/1/"
+"url": "/money/?budget=#2",
+"edit_url": "/money/budgets/#2/"
 }
 ],
 "budget": {
@@ -161,7 +161,7 @@
 "label": "Portugal in spring",
 "planned": "2,682.50",
 "actual": "1,650.00",
-"url": "/money/?trip=#4"
+"url": "/money/?trip=#1"
 },
 {
 "label": "No trip",
@@ -405,7 +405,7 @@
 "new_url": "/money/lent/new/",
 "open": [
 {
-"id": "#4",
+"id": "#1",
 "to": "Made-up press",
 "date": "15 Jan 2027",
 "amount": "500.00 EUR",
@@ -416,7 +416,7 @@
 "url": "/money/lent/22225f/"
 },
 {
-"id": "#3",
+"id": "#2",
 "to": "Sam",
 "date": "15 Dec 2026",
 "amount": "80.00 USD",
@@ -429,7 +429,7 @@
 ],
 "done": [
 {
-"id": "#5",
+"id": "#1",
 "to": "Kit",
 "date": "16 Dec 2026",
 "amount": "20.00 EUR",
@@ -492,7 +492,7 @@
 "back": "/money/?by=paid",
 "items": [
 {
-"id": "#6",
+"id": "#1",
 "date": "12 Mar",
 "description": "Paper, paid back",
 "amount": "31.00 EUR",
@@ -507,7 +507,7 @@
 "edit_url": "/money/22224f/edit/"
 },
 {
-"id": "#7",
+"id": "#2",
 "date": "24 Feb",
 "description": "Work cab, no rate",
 "amount": "400.00 SEK",
@@ -522,7 +522,7 @@
 "edit_url": "/money/22224d/edit/"
 },
 {
-"id": "#8",
+"id": "#3",
 "date": "23 Feb",
 "description": "Clinic",
 "amount": "90.00 EUR",
@@ -537,7 +537,7 @@
 "edit_url": "/money/22224c/edit/"
 },
 {
-"id": "#9",
+"id": "#4",
 "date": "21 Feb",
 "description": "Dinner, half of it work",
 "amount": "35.00 USD",
@@ -552,7 +552,7 @@
 "edit_url": "/money/22224a/edit/"
 },
 {
-"id": "#10",
+"id": "#5",
 "date": "20 Feb",
 "description": "Train to the fair",
 "amount": "140.00 EUR",
@@ -567,7 +567,7 @@
 "edit_url": "/money/222247/edit/"
 },
 {
-"id": "#11",
+"id": "#6",
 "date": "2 Oct",
 "description": "Fair hotel",
 "amount": "210.00 EUR",
@@ -619,7 +619,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "e#12",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "10 Apr",
@@ -649,7 +649,7 @@
 },
 {
 "given_part": "48.00 EUR",
-"key": "e#13",
+"key": "e#2",
 "note": "",
 "pot": null,
 "date": "10 Mar",
@@ -679,7 +679,7 @@
 },
 {
 "given_part": "",
-"key": "e#14",
+"key": "e#3",
 "note": "",
 "pot": null,
 "date": "9 Mar",
@@ -709,7 +709,7 @@
 },
 {
 "given_part": "",
-"key": "e#15",
+"key": "e#4",
 "note": "",
 "pot": null,
 "date": "9 Mar",
@@ -739,7 +739,7 @@
 },
 {
 "given_part": "",
-"key": "e#16",
+"key": "e#5",
 "note": "",
 "pot": null,
 "date": "8 Mar",
@@ -769,7 +769,7 @@
 },
 {
 "given_part": "",
-"key": "e#17",
+"key": "e#6",
 "note": "",
 "pot": null,
 "date": "7 Mar",
@@ -799,7 +799,7 @@
 },
 {
 "given_part": "",
-"key": "e#18",
+"key": "e#7",
 "note": "",
 "pot": null,
 "date": "6 Mar",
@@ -829,7 +829,7 @@
 },
 {
 "given_part": "",
-"key": "e#19",
+"key": "e#8",
 "note": "",
 "pot": null,
 "date": "5 Mar",
@@ -859,7 +859,7 @@
 },
 {
 "given_part": "",
-"key": "e#20",
+"key": "e#9",
 "note": "",
 "pot": null,
 "date": "3 Mar",
@@ -889,7 +889,7 @@
 },
 {
 "given_part": "",
-"key": "p#21",
+"key": "p#1",
 "note": "",
 "pot": {
 "title": "Old flat",
@@ -922,7 +922,7 @@
 },
 {
 "given_part": "",
-"key": "e#2",
+"key": "e#10",
 "note": "",
 "pot": null,
 "date": "2 Mar",
@@ -952,7 +952,7 @@
 },
 {
 "given_part": "",
-"key": "p#12",
+"key": "p#2",
 "note": "",
 "pot": {
 "title": "Flat",
@@ -978,14 +978,14 @@
 "actual": "12.50 EUR",
 "converted": true,
 "share": "12.50",
-"url": "/trips/22225j/group/costs/7/",
+"url": "/trips/22225j/group/costs/#1/",
 "edit_url": null,
 "booking_url": null,
 "track_url": null
 },
 {
 "given_part": "",
-"key": "p#22",
+"key": "p#3",
 "note": "",
 "pot": {
 "title": "Old flat",
@@ -1018,7 +1018,7 @@
 },
 {
 "given_part": "",
-"key": "p#20",
+"key": "p#4",
 "note": "",
 "pot": {
 "title": "Flat",
@@ -1044,14 +1044,14 @@
 "actual": "30.00 EUR",
 "converted": true,
 "share": "30.00",
-"url": "/trips/22225j/group/costs/6/",
+"url": "/trips/22225j/group/costs/#2/",
 "edit_url": null,
 "booking_url": null,
 "track_url": null
 },
 {
 "given_part": "",
-"key": "e#23",
+"key": "e#11",
 "note": "",
 "pot": null,
 "date": "28 Feb",
@@ -1081,7 +1081,7 @@
 },
 {
 "given_part": "",
-"key": "e#24",
+"key": "e#12",
 "note": "",
 "pot": null,
 "date": "27 Feb",
@@ -1111,7 +1111,7 @@
 },
 {
 "given_part": "",
-"key": "e#25",
+"key": "e#13",
 "note": "",
 "pot": null,
 "date": "26 Feb",
@@ -1141,7 +1141,7 @@
 },
 {
 "given_part": "",
-"key": "e#26",
+"key": "e#14",
 "note": "",
 "pot": null,
 "date": "25 Feb",
@@ -1171,7 +1171,7 @@
 },
 {
 "given_part": "",
-"key": "e#7",
+"key": "e#15",
 "note": "",
 "pot": null,
 "date": "24 Feb",
@@ -1201,7 +1201,7 @@
 },
 {
 "given_part": "",
-"key": "e#27",
+"key": "e#16",
 "note": "",
 "pot": null,
 "date": "24 Feb",
@@ -1231,7 +1231,7 @@
 },
 {
 "given_part": "",
-"key": "e#28",
+"key": "e#17",
 "note": "",
 "pot": null,
 "date": "23 Feb",
@@ -1261,7 +1261,7 @@
 },
 {
 "given_part": "",
-"key": "e#8-personal",
+"key": "e#18-personal",
 "note": "the rest of 120.00 EUR, not for work",
 "pot": null,
 "date": "23 Feb",
@@ -1291,7 +1291,7 @@
 },
 {
 "given_part": "",
-"key": "e#8",
+"key": "e#18",
 "note": "",
 "pot": null,
 "date": "23 Feb",
@@ -1321,7 +1321,7 @@
 },
 {
 "given_part": "",
-"key": "e#29",
+"key": "e#19",
 "note": "",
 "pot": null,
 "date": "22 Feb",
@@ -1351,7 +1351,7 @@
 },
 {
 "given_part": "",
-"key": "e#30",
+"key": "e#20",
 "note": "",
 "pot": null,
 "date": "22 Feb",
@@ -1381,7 +1381,7 @@
 },
 {
 "given_part": "",
-"key": "e#31",
+"key": "e#21",
 "note": "",
 "pot": null,
 "date": "21 Feb",
@@ -1411,7 +1411,7 @@
 },
 {
 "given_part": "",
-"key": "e#9-personal",
+"key": "e#22-personal",
 "note": "the rest of 70.00 USD, not for work",
 "pot": null,
 "date": "21 Feb",
@@ -1441,7 +1441,7 @@
 },
 {
 "given_part": "",
-"key": "e#9-work",
+"key": "e#22-work",
 "note": "the work part of 70.00 USD",
 "pot": null,
 "date": "21 Feb",
@@ -1471,7 +1471,7 @@
 },
 {
 "given_part": "",
-"key": "e#10",
+"key": "e#23",
 "note": "",
 "pot": null,
 "date": "20 Feb",
@@ -1501,7 +1501,7 @@
 },
 {
 "given_part": "",
-"key": "e#32",
+"key": "e#24",
 "note": "",
 "pot": null,
 "date": "20 Feb",
@@ -1531,7 +1531,7 @@
 },
 {
 "given_part": "",
-"key": "e#33",
+"key": "e#25",
 "note": "",
 "pot": null,
 "date": "19 Feb",
@@ -1561,7 +1561,7 @@
 },
 {
 "given_part": "",
-"key": "e#34",
+"key": "e#26",
 "note": "",
 "pot": null,
 "date": "18 Feb",
@@ -1591,7 +1591,7 @@
 },
 {
 "given_part": "",
-"key": "e#35",
+"key": "e#27",
 "note": "",
 "pot": null,
 "date": "17 Feb",
@@ -1621,7 +1621,7 @@
 },
 {
 "given_part": "",
-"key": "e#36",
+"key": "e#28",
 "note": "",
 "pot": null,
 "date": "16 Feb",
@@ -1651,7 +1651,7 @@
 },
 {
 "given_part": "",
-"key": "e#37",
+"key": "e#29",
 "note": "",
 "pot": null,
 "date": "15 Feb",
@@ -1681,7 +1681,7 @@
 },
 {
 "given_part": "",
-"key": "e#38",
+"key": "e#30",
 "note": "",
 "pot": null,
 "date": "14 Feb",
@@ -1711,7 +1711,7 @@
 },
 {
 "given_part": "",
-"key": "e#39",
+"key": "e#31",
 "note": "",
 "pot": null,
 "date": "13 Feb",
@@ -1741,7 +1741,7 @@
 },
 {
 "given_part": "",
-"key": "e#40",
+"key": "e#32",
 "note": "",
 "pot": null,
 "date": "13 Feb",
@@ -1771,7 +1771,7 @@
 },
 {
 "given_part": "",
-"key": "b#5",
+"key": "b#1",
 "note": "",
 "pot": null,
 "date": "12 Feb",
@@ -1797,11 +1797,11 @@
 "url": "/bookings/22222t/",
 "edit_url": null,
 "booking_url": "/bookings/22222t/",
-"track_url": "/money/new/?booking=#5"
+"track_url": "/money/new/?booking=#1"
 },
 {
 "given_part": "",
-"key": "e#21",
+"key": "e#33",
 "note": "",
 "pot": null,
 "date": "12 Feb",
@@ -1831,7 +1831,7 @@
 },
 {
 "given_part": "",
-"key": "e#41",
+"key": "e#34",
 "note": "",
 "pot": null,
 "date": "12 Feb",
@@ -1861,7 +1861,7 @@
 },
 {
 "given_part": "",
-"key": "e#22",
+"key": "e#35",
 "note": "",
 "pot": null,
 "date": "11 Feb",
@@ -1891,7 +1891,7 @@
 },
 {
 "given_part": "",
-"key": "e#42",
+"key": "e#36",
 "note": "",
 "pot": null,
 "date": "11 Feb",
@@ -1921,7 +1921,7 @@
 },
 {
 "given_part": "",
-"key": "e#43",
+"key": "e#37",
 "note": "",
 "pot": null,
 "date": "10 Feb",
@@ -1951,7 +1951,7 @@
 },
 {
 "given_part": "18.00 EUR",
-"key": "e#44",
+"key": "e#38",
 "note": "",
 "pot": null,
 "date": "10 Feb",
@@ -1981,7 +1981,7 @@
 },
 {
 "given_part": "",
-"key": "e#45",
+"key": "e#39",
 "note": "",
 "pot": null,
 "date": "9 Feb",
@@ -2011,7 +2011,7 @@
 },
 {
 "given_part": "",
-"key": "e#46",
+"key": "e#40",
 "note": "",
 "pot": null,
 "date": "8 Feb",
@@ -2041,7 +2041,7 @@
 },
 {
 "given_part": "",
-"key": "e#47",
+"key": "e#41",
 "note": "",
 "pot": null,
 "date": "7 Feb",
@@ -2071,7 +2071,7 @@
 },
 {
 "given_part": "",
-"key": "e#48",
+"key": "e#42",
 "note": "",
 "pot": null,
 "date": "6 Feb",
@@ -2101,7 +2101,7 @@
 },
 {
 "given_part": "",
-"key": "e#49",
+"key": "e#43",
 "note": "",
 "pot": null,
 "date": "5 Feb",
@@ -2188,7 +2188,7 @@
 "bucket_new_url": "/money/budgets/new/",
 "buckets": [
 {
-"id": "#3",
+"id": "#1",
 "name": "New bike",
 "closed": false,
 "monthly": false,
@@ -2205,16 +2205,16 @@
 "part": 29,
 "back": "",
 "counts_back": false,
-"url": "/money/?budget=#3",
-"edit_url": "/money/budgets/2/"
+"url": "/money/?budget=#1",
+"edit_url": "/money/budgets/#1/"
 },
 {
-"id": "#4",
+"id": "#2",
 "name": "Studio",
 "closed": false,
 "monthly": true,
 "month": "March",
-"prev_url": "/money/?budget=#4&month=2027-02",
+"prev_url": "/money/?budget=#1&month=2027-02",
 "next_url": "",
 "currency": "EUR",
 "amount": "300.00",
@@ -2226,8 +2226,8 @@
 "part": 26,
 "back": "31.00",
 "counts_back": true,
-"url": "/money/?budget=#4",
-"edit_url": "/money/budgets/1/"
+"url": "/money/?budget=#2",
+"edit_url": "/money/budgets/#2/"
 }
 ],
 "budget": {
@@ -2314,7 +2314,7 @@
 "label": "Portugal in spring",
 "planned": "2,682.50",
 "actual": "1,650.00",
-"url": "/money/?trip=#4"
+"url": "/money/?trip=#1"
 },
 {
 "label": "No trip",
@@ -2558,7 +2558,7 @@
 "new_url": "/money/lent/new/",
 "open": [
 {
-"id": "#4",
+"id": "#1",
 "to": "Made-up press",
 "date": "15 Jan 2027",
 "amount": "500.00 EUR",
@@ -2569,7 +2569,7 @@
 "url": "/money/lent/22225f/"
 },
 {
-"id": "#3",
+"id": "#2",
 "to": "Sam",
 "date": "15 Dec 2026",
 "amount": "80.00 USD",
@@ -2582,7 +2582,7 @@
 ],
 "done": [
 {
-"id": "#5",
+"id": "#1",
 "to": "Kit",
 "date": "16 Dec 2026",
 "amount": "20.00 EUR",
@@ -2645,7 +2645,7 @@
 "back": "/money/?by=paid&page=2",
 "items": [
 {
-"id": "#6",
+"id": "#1",
 "date": "12 Mar",
 "description": "Paper, paid back",
 "amount": "31.00 EUR",
@@ -2660,7 +2660,7 @@
 "edit_url": "/money/22224f/edit/"
 },
 {
-"id": "#7",
+"id": "#2",
 "date": "24 Feb",
 "description": "Work cab, no rate",
 "amount": "400.00 SEK",
@@ -2675,7 +2675,7 @@
 "edit_url": "/money/22224d/edit/"
 },
 {
-"id": "#8",
+"id": "#3",
 "date": "23 Feb",
 "description": "Clinic",
 "amount": "90.00 EUR",
@@ -2690,7 +2690,7 @@
 "edit_url": "/money/22224c/edit/"
 },
 {
-"id": "#9",
+"id": "#4",
 "date": "21 Feb",
 "description": "Dinner, half of it work",
 "amount": "35.00 USD",
@@ -2705,7 +2705,7 @@
 "edit_url": "/money/22224a/edit/"
 },
 {
-"id": "#10",
+"id": "#5",
 "date": "20 Feb",
 "description": "Train to the fair",
 "amount": "140.00 EUR",
@@ -2720,7 +2720,7 @@
 "edit_url": "/money/222247/edit/"
 },
 {
-"id": "#11",
+"id": "#6",
 "date": "2 Oct",
 "description": "Fair hotel",
 "amount": "210.00 EUR",
@@ -2772,7 +2772,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "e#12",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "4 Feb",
@@ -2802,7 +2802,7 @@
 },
 {
 "given_part": "",
-"key": "e#13",
+"key": "e#2",
 "note": "",
 "pot": null,
 "date": "3 Feb",
@@ -2832,7 +2832,7 @@
 },
 {
 "given_part": "",
-"key": "e#14",
+"key": "e#3",
 "note": "",
 "pot": null,
 "date": "2 Feb",
@@ -2862,7 +2862,7 @@
 },
 {
 "given_part": "",
-"key": "e#15",
+"key": "e#4",
 "note": "",
 "pot": null,
 "date": "1 Feb",
@@ -2892,7 +2892,7 @@
 },
 {
 "given_part": "",
-"key": "e#1",
+"key": "e#5",
 "note": "",
 "pot": null,
 "date": "23 Jan",
@@ -2922,7 +2922,7 @@
 },
 {
 "given_part": "",
-"key": "e#16",
+"key": "e#6",
 "note": "",
 "pot": null,
 "date": "20 Jan",
@@ -2952,7 +2952,7 @@
 },
 {
 "given_part": "",
-"key": "e#3",
+"key": "e#7",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -2982,7 +2982,7 @@
 },
 {
 "given_part": "",
-"key": "e#5",
+"key": "e#8",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -3012,7 +3012,7 @@
 },
 {
 "given_part": "",
-"key": "e#4",
+"key": "e#9",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -3042,7 +3042,7 @@
 },
 {
 "given_part": "",
-"key": "b#4",
+"key": "b#1",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -3068,11 +3068,11 @@
 "url": "/bookings/22222r/",
 "edit_url": null,
 "booking_url": "/bookings/22222r/",
-"track_url": "/money/new/?booking=#4"
+"track_url": "/money/new/?booking=#1"
 },
 {
 "given_part": "",
-"key": "b#3",
+"key": "b#2",
 "note": "for 8 Jan to 11 Feb 2027",
 "pot": null,
 "date": "8 Jan",
@@ -3098,11 +3098,11 @@
 "url": "/bookings/22222s/",
 "edit_url": null,
 "booking_url": "/bookings/22222s/",
-"track_url": "/money/new/?booking=#3"
+"track_url": "/money/new/?booking=#2"
 },
 {
 "given_part": "",
-"key": "e#17",
+"key": "e#10",
 "note": "for 10 Jan to 9 Apr 2027",
 "pot": null,
 "date": "5 Jan",
@@ -3353,7 +3353,7 @@
 "new_url": "/money/lent/new/",
 "open": [
 {
-"id": "#3",
+"id": "#1",
 "to": "Made-up press",
 "date": "15 Jan 2027",
 "amount": "500.00 EUR",
@@ -3364,7 +3364,7 @@
 "url": "/money/lent/22225f/"
 },
 {
-"id": "#4",
+"id": "#2",
 "to": "Sam",
 "date": "15 Dec 2026",
 "amount": "80.00 USD",
@@ -3377,7 +3377,7 @@
 ],
 "done": [
 {
-"id": "#5",
+"id": "#1",
 "to": "Kit",
 "date": "16 Dec 2026",
 "amount": "20.00 EUR",
@@ -3428,7 +3428,7 @@
 "back": "/money/?year=2026&by=paid",
 "items": [
 {
-"id": "#6",
+"id": "#1",
 "date": "12 Mar",
 "description": "Paper, paid back",
 "amount": "31.00 EUR",
@@ -3443,7 +3443,7 @@
 "edit_url": "/money/22224f/edit/"
 },
 {
-"id": "#7",
+"id": "#2",
 "date": "24 Feb",
 "description": "Work cab, no rate",
 "amount": "400.00 SEK",
@@ -3458,7 +3458,7 @@
 "edit_url": "/money/22224d/edit/"
 },
 {
-"id": "#8",
+"id": "#3",
 "date": "23 Feb",
 "description": "Clinic",
 "amount": "90.00 EUR",
@@ -3473,7 +3473,7 @@
 "edit_url": "/money/22224c/edit/"
 },
 {
-"id": "#9",
+"id": "#4",
 "date": "21 Feb",
 "description": "Dinner, half of it work",
 "amount": "35.00 USD",
@@ -3488,7 +3488,7 @@
 "edit_url": "/money/22224a/edit/"
 },
 {
-"id": "#10",
+"id": "#5",
 "date": "20 Feb",
 "description": "Train to the fair",
 "amount": "140.00 EUR",
@@ -3503,7 +3503,7 @@
 "edit_url": "/money/222247/edit/"
 },
 {
-"id": "#11",
+"id": "#6",
 "date": "2 Oct",
 "description": "Fair hotel",
 "amount": "210.00 EUR",
@@ -3547,7 +3547,7 @@
 "rows": [
 {
 "given_part": "25.00 EUR",
-"key": "e#12",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "10 Dec",
@@ -3577,7 +3577,7 @@
 },
 {
 "given_part": "",
-"key": "e#13",
+"key": "e#2",
 "note": "for 20 Nov to 19 Nov 2027",
 "pot": null,
 "date": "20 Nov",
@@ -3607,7 +3607,7 @@
 },
 {
 "given_part": "",
-"key": "e#11-work",
+"key": "e#3-work",
 "note": "the work part of 310.00 EUR",
 "pot": null,
 "date": "2 Oct",
@@ -3637,7 +3637,7 @@
 },
 {
 "given_part": "",
-"key": "e#11-work",
+"key": "e#3-work",
 "note": "the work part of 310.00 EUR",
 "pot": null,
 "date": "2 Oct",
@@ -3859,7 +3859,7 @@
 "new_url": "/money/lent/new/",
 "open": [
 {
-"id": "#3",
+"id": "#1",
 "to": "Made-up press",
 "date": "15 Jan 2027",
 "amount": "500.00 EUR",
@@ -3870,7 +3870,7 @@
 "url": "/money/lent/22225f/"
 },
 {
-"id": "#4",
+"id": "#2",
 "to": "Sam",
 "date": "15 Dec 2026",
 "amount": "80.00 USD",
@@ -3883,7 +3883,7 @@
 ],
 "done": [
 {
-"id": "#5",
+"id": "#1",
 "to": "Kit",
 "date": "16 Dec 2026",
 "amount": "20.00 EUR",
@@ -3921,7 +3921,7 @@
 "back": "/money/?year=2020&by=paid",
 "items": [
 {
-"id": "#6",
+"id": "#1",
 "date": "12 Mar",
 "description": "Paper, paid back",
 "amount": "31.00 EUR",
@@ -3936,7 +3936,7 @@
 "edit_url": "/money/22224f/edit/"
 },
 {
-"id": "#7",
+"id": "#2",
 "date": "24 Feb",
 "description": "Work cab, no rate",
 "amount": "400.00 SEK",
@@ -3951,7 +3951,7 @@
 "edit_url": "/money/22224d/edit/"
 },
 {
-"id": "#8",
+"id": "#3",
 "date": "23 Feb",
 "description": "Clinic",
 "amount": "90.00 EUR",
@@ -3966,7 +3966,7 @@
 "edit_url": "/money/22224c/edit/"
 },
 {
-"id": "#9",
+"id": "#4",
 "date": "21 Feb",
 "description": "Dinner, half of it work",
 "amount": "35.00 USD",
@@ -3981,7 +3981,7 @@
 "edit_url": "/money/22224a/edit/"
 },
 {
-"id": "#10",
+"id": "#5",
 "date": "20 Feb",
 "description": "Train to the fair",
 "amount": "140.00 EUR",
@@ -3996,7 +3996,7 @@
 "edit_url": "/money/222247/edit/"
 },
 {
-"id": "#11",
+"id": "#6",
 "date": "2 Oct",
 "description": "Fair hotel",
 "amount": "210.00 EUR",
@@ -4097,7 +4097,7 @@
 "bucket_new_url": "/money/budgets/new/",
 "buckets": [
 {
-"id": "#3",
+"id": "#1",
 "name": "New bike",
 "closed": false,
 "monthly": false,
@@ -4114,16 +4114,16 @@
 "part": 29,
 "back": "",
 "counts_back": false,
-"url": "/money/?budget=#3",
-"edit_url": "/money/budgets/2/"
+"url": "/money/?budget=#1",
+"edit_url": "/money/budgets/#1/"
 },
 {
-"id": "#4",
+"id": "#2",
 "name": "Studio",
 "closed": false,
 "monthly": true,
 "month": "March",
-"prev_url": "/money/?budget=#4&month=2027-02",
+"prev_url": "/money/?budget=#1&month=2027-02",
 "next_url": "",
 "currency": "EUR",
 "amount": "300.00",
@@ -4135,8 +4135,8 @@
 "part": 26,
 "back": "31.00",
 "counts_back": true,
-"url": "/money/?budget=#4",
-"edit_url": "/money/budgets/1/"
+"url": "/money/?budget=#2",
+"edit_url": "/money/budgets/#2/"
 }
 ],
 "budget": {
@@ -4398,7 +4398,7 @@
 "back": "/money/?by=paid&kind=work",
 "items": [
 {
-"id": "#5",
+"id": "#1",
 "date": "24 Feb",
 "description": "Work cab, no rate",
 "amount": "400.00 SEK",
@@ -4413,7 +4413,7 @@
 "edit_url": "/money/22224d/edit/"
 },
 {
-"id": "#6",
+"id": "#2",
 "date": "21 Feb",
 "description": "Dinner, half of it work",
 "amount": "35.00 USD",
@@ -4428,7 +4428,7 @@
 "edit_url": "/money/22224a/edit/"
 },
 {
-"id": "#7",
+"id": "#3",
 "date": "20 Feb",
 "description": "Train to the fair",
 "amount": "140.00 EUR",
@@ -4443,7 +4443,7 @@
 "edit_url": "/money/222247/edit/"
 },
 {
-"id": "#8",
+"id": "#4",
 "date": "2 Oct",
 "description": "Fair hotel",
 "amount": "210.00 EUR",
@@ -4487,7 +4487,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "e#5",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "24 Feb",
@@ -4517,7 +4517,7 @@
 },
 {
 "given_part": "",
-"key": "e#9",
+"key": "e#2",
 "note": "",
 "pot": null,
 "date": "22 Feb",
@@ -4547,7 +4547,7 @@
 },
 {
 "given_part": "",
-"key": "e#6-work",
+"key": "e#3-work",
 "note": "the work part of 70.00 USD",
 "pot": null,
 "date": "21 Feb",
@@ -4577,7 +4577,7 @@
 },
 {
 "given_part": "",
-"key": "e#7",
+"key": "e#4",
 "note": "",
 "pot": null,
 "date": "20 Feb",
@@ -4607,7 +4607,7 @@
 },
 {
 "given_part": "",
-"key": "e#10",
+"key": "e#5",
 "note": "",
 "pot": null,
 "date": "20 Jan",
@@ -4694,7 +4694,7 @@
 "bucket_new_url": "/money/budgets/new/",
 "buckets": [
 {
-"id": "#3",
+"id": "#1",
 "name": "New bike",
 "closed": false,
 "monthly": false,
@@ -4711,16 +4711,16 @@
 "part": 29,
 "back": "",
 "counts_back": false,
-"url": "/money/?budget=#3",
-"edit_url": "/money/budgets/2/"
+"url": "/money/?budget=#1",
+"edit_url": "/money/budgets/#1/"
 },
 {
-"id": "#4",
+"id": "#2",
 "name": "Studio",
 "closed": false,
 "monthly": true,
 "month": "March",
-"prev_url": "/money/?budget=#4&month=2027-02",
+"prev_url": "/money/?budget=#1&month=2027-02",
 "next_url": "",
 "currency": "EUR",
 "amount": "300.00",
@@ -4732,8 +4732,8 @@
 "part": 26,
 "back": "31.00",
 "counts_back": true,
-"url": "/money/?budget=#4",
-"edit_url": "/money/budgets/1/"
+"url": "/money/?budget=#2",
+"edit_url": "/money/budgets/#2/"
 }
 ],
 "budget": {
@@ -5008,7 +5008,7 @@
 "new_url": "/money/lent/new/",
 "open": [
 {
-"id": "#4",
+"id": "#1",
 "to": "Made-up press",
 "date": "15 Jan 2027",
 "amount": "500.00 EUR",
@@ -5019,7 +5019,7 @@
 "url": "/money/lent/22225f/"
 },
 {
-"id": "#3",
+"id": "#2",
 "to": "Sam",
 "date": "15 Dec 2026",
 "amount": "80.00 USD",
@@ -5032,7 +5032,7 @@
 ],
 "done": [
 {
-"id": "#5",
+"id": "#1",
 "to": "Kit",
 "date": "16 Dec 2026",
 "amount": "20.00 EUR",
@@ -5077,7 +5077,7 @@
 "back": "/money/?by=paid&kind=shared",
 "items": [
 {
-"id": "#6",
+"id": "#1",
 "date": "12 Mar",
 "description": "Paper, paid back",
 "amount": "31.00 EUR",
@@ -5092,7 +5092,7 @@
 "edit_url": "/money/22224f/edit/"
 },
 {
-"id": "#7",
+"id": "#2",
 "date": "24 Feb",
 "description": "Work cab, no rate",
 "amount": "400.00 SEK",
@@ -5107,7 +5107,7 @@
 "edit_url": "/money/22224d/edit/"
 },
 {
-"id": "#8",
+"id": "#3",
 "date": "23 Feb",
 "description": "Clinic",
 "amount": "90.00 EUR",
@@ -5122,7 +5122,7 @@
 "edit_url": "/money/22224c/edit/"
 },
 {
-"id": "#9",
+"id": "#4",
 "date": "21 Feb",
 "description": "Dinner, half of it work",
 "amount": "35.00 USD",
@@ -5137,7 +5137,7 @@
 "edit_url": "/money/22224a/edit/"
 },
 {
-"id": "#10",
+"id": "#5",
 "date": "20 Feb",
 "description": "Train to the fair",
 "amount": "140.00 EUR",
@@ -5152,7 +5152,7 @@
 "edit_url": "/money/222247/edit/"
 },
 {
-"id": "#11",
+"id": "#6",
 "date": "2 Oct",
 "description": "Fair hotel",
 "amount": "210.00 EUR",
@@ -5196,7 +5196,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "e#12",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "9 Mar",
@@ -5226,7 +5226,7 @@
 },
 {
 "given_part": "",
-"key": "e#13",
+"key": "e#2",
 "note": "",
 "pot": null,
 "date": "9 Mar",
@@ -5256,7 +5256,7 @@
 },
 {
 "given_part": "",
-"key": "e#14",
+"key": "e#3",
 "note": "",
 "pot": null,
 "date": "8 Mar",
@@ -5286,7 +5286,7 @@
 },
 {
 "given_part": "",
-"key": "e#15",
+"key": "e#4",
 "note": "",
 "pot": null,
 "date": "6 Mar",
@@ -5316,7 +5316,7 @@
 },
 {
 "given_part": "",
-"key": "e#16",
+"key": "e#5",
 "note": "",
 "pot": null,
 "date": "5 Mar",
@@ -5346,7 +5346,7 @@
 },
 {
 "given_part": "",
-"key": "p#17",
+"key": "p#1",
 "note": "",
 "pot": {
 "title": "Old flat",
@@ -5379,7 +5379,7 @@
 },
 {
 "given_part": "",
-"key": "p#18",
+"key": "p#2",
 "note": "",
 "pot": {
 "title": "Flat",
@@ -5405,14 +5405,14 @@
 "actual": "12.50 EUR",
 "converted": true,
 "share": "12.50",
-"url": "/trips/22225j/group/costs/7/",
+"url": "/trips/22225j/group/costs/#1/",
 "edit_url": null,
 "booking_url": null,
 "track_url": null
 },
 {
 "given_part": "",
-"key": "p#19",
+"key": "p#3",
 "note": "",
 "pot": {
 "title": "Old flat",
@@ -5445,7 +5445,7 @@
 },
 {
 "given_part": "",
-"key": "p#20",
+"key": "p#4",
 "note": "",
 "pot": {
 "title": "Flat",
@@ -5471,7 +5471,7 @@
 "actual": "30.00 EUR",
 "converted": true,
 "share": "30.00",
-"url": "/trips/22225j/group/costs/6/",
+"url": "/trips/22225j/group/costs/#2/",
 "edit_url": null,
 "booking_url": null,
 "track_url": null
@@ -5535,7 +5535,7 @@
 "bucket_new_url": "/money/budgets/new/",
 "buckets": [
 {
-"id": "#3",
+"id": "#1",
 "name": "New bike",
 "closed": false,
 "monthly": false,
@@ -5552,16 +5552,16 @@
 "part": 29,
 "back": "",
 "counts_back": false,
-"url": "/money/?budget=#3",
-"edit_url": "/money/budgets/2/"
+"url": "/money/?budget=#1",
+"edit_url": "/money/budgets/#1/"
 },
 {
-"id": "#4",
+"id": "#2",
 "name": "Studio",
 "closed": false,
 "monthly": true,
 "month": "March",
-"prev_url": "/money/?budget=#4&month=2027-02",
+"prev_url": "/money/?budget=#1&month=2027-02",
 "next_url": "",
 "currency": "EUR",
 "amount": "300.00",
@@ -5573,8 +5573,8 @@
 "part": 26,
 "back": "31.00",
 "counts_back": true,
-"url": "/money/?budget=#4",
-"edit_url": "/money/budgets/1/"
+"url": "/money/?budget=#2",
+"edit_url": "/money/budgets/#2/"
 }
 ],
 "budget": {
@@ -5661,7 +5661,7 @@
 "label": "Portugal in spring",
 "planned": "2,682.50",
 "actual": "1,650.00",
-"url": "/money/?trip=#4"
+"url": "/money/?trip=#1"
 },
 {
 "label": "No trip",
@@ -5895,7 +5895,7 @@
 "new_url": "/money/lent/new/",
 "open": [
 {
-"id": "#4",
+"id": "#1",
 "to": "Made-up press",
 "date": "15 Jan 2027",
 "amount": "500.00 EUR",
@@ -5906,7 +5906,7 @@
 "url": "/money/lent/22225f/"
 },
 {
-"id": "#3",
+"id": "#2",
 "to": "Sam",
 "date": "15 Dec 2026",
 "amount": "80.00 USD",
@@ -5919,7 +5919,7 @@
 ],
 "done": [
 {
-"id": "#5",
+"id": "#1",
 "to": "Kit",
 "date": "16 Dec 2026",
 "amount": "20.00 EUR",
@@ -5982,7 +5982,7 @@
 "back": "/money/?by=paid&kind=personal",
 "items": [
 {
-"id": "#6",
+"id": "#1",
 "date": "12 Mar",
 "description": "Paper, paid back",
 "amount": "31.00 EUR",
@@ -5997,7 +5997,7 @@
 "edit_url": "/money/22224f/edit/"
 },
 {
-"id": "#7",
+"id": "#2",
 "date": "24 Feb",
 "description": "Work cab, no rate",
 "amount": "400.00 SEK",
@@ -6012,7 +6012,7 @@
 "edit_url": "/money/22224d/edit/"
 },
 {
-"id": "#8",
+"id": "#3",
 "date": "23 Feb",
 "description": "Clinic",
 "amount": "90.00 EUR",
@@ -6027,7 +6027,7 @@
 "edit_url": "/money/22224c/edit/"
 },
 {
-"id": "#9",
+"id": "#4",
 "date": "21 Feb",
 "description": "Dinner, half of it work",
 "amount": "35.00 USD",
@@ -6042,7 +6042,7 @@
 "edit_url": "/money/22224a/edit/"
 },
 {
-"id": "#10",
+"id": "#5",
 "date": "20 Feb",
 "description": "Train to the fair",
 "amount": "140.00 EUR",
@@ -6057,7 +6057,7 @@
 "edit_url": "/money/222247/edit/"
 },
 {
-"id": "#11",
+"id": "#6",
 "date": "2 Oct",
 "description": "Fair hotel",
 "amount": "210.00 EUR",
@@ -6101,7 +6101,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "e#12",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "10 Apr",
@@ -6131,7 +6131,7 @@
 },
 {
 "given_part": "48.00 EUR",
-"key": "e#13",
+"key": "e#2",
 "note": "",
 "pot": null,
 "date": "10 Mar",
@@ -6161,7 +6161,7 @@
 },
 {
 "given_part": "",
-"key": "e#14",
+"key": "e#3",
 "note": "",
 "pot": null,
 "date": "7 Mar",
@@ -6191,7 +6191,7 @@
 },
 {
 "given_part": "",
-"key": "e#15",
+"key": "e#4",
 "note": "",
 "pot": null,
 "date": "3 Mar",
@@ -6221,7 +6221,7 @@
 },
 {
 "given_part": "",
-"key": "e#2",
+"key": "e#5",
 "note": "",
 "pot": null,
 "date": "2 Mar",
@@ -6251,7 +6251,7 @@
 },
 {
 "given_part": "",
-"key": "e#16",
+"key": "e#6",
 "note": "",
 "pot": null,
 "date": "28 Feb",
@@ -6281,7 +6281,7 @@
 },
 {
 "given_part": "",
-"key": "e#17",
+"key": "e#7",
 "note": "",
 "pot": null,
 "date": "27 Feb",
@@ -6311,7 +6311,7 @@
 },
 {
 "given_part": "",
-"key": "e#18",
+"key": "e#8",
 "note": "",
 "pot": null,
 "date": "26 Feb",
@@ -6341,7 +6341,7 @@
 },
 {
 "given_part": "",
-"key": "e#19",
+"key": "e#9",
 "note": "",
 "pot": null,
 "date": "25 Feb",
@@ -6371,7 +6371,7 @@
 },
 {
 "given_part": "",
-"key": "e#20",
+"key": "e#10",
 "note": "",
 "pot": null,
 "date": "24 Feb",
@@ -6401,7 +6401,7 @@
 },
 {
 "given_part": "",
-"key": "e#21",
+"key": "e#11",
 "note": "",
 "pot": null,
 "date": "23 Feb",
@@ -6431,7 +6431,7 @@
 },
 {
 "given_part": "",
-"key": "e#8-personal",
+"key": "e#12-personal",
 "note": "the rest of 120.00 EUR, not for work",
 "pot": null,
 "date": "23 Feb",
@@ -6461,7 +6461,7 @@
 },
 {
 "given_part": "",
-"key": "e#8",
+"key": "e#12",
 "note": "",
 "pot": null,
 "date": "23 Feb",
@@ -6491,7 +6491,7 @@
 },
 {
 "given_part": "",
-"key": "e#22",
+"key": "e#13",
 "note": "",
 "pot": null,
 "date": "22 Feb",
@@ -6521,7 +6521,7 @@
 },
 {
 "given_part": "",
-"key": "e#23",
+"key": "e#14",
 "note": "",
 "pot": null,
 "date": "21 Feb",
@@ -6551,7 +6551,7 @@
 },
 {
 "given_part": "",
-"key": "e#9-personal",
+"key": "e#15-personal",
 "note": "the rest of 70.00 USD, not for work",
 "pot": null,
 "date": "21 Feb",
@@ -6581,7 +6581,7 @@
 },
 {
 "given_part": "",
-"key": "e#24",
+"key": "e#16",
 "note": "",
 "pot": null,
 "date": "20 Feb",
@@ -6611,7 +6611,7 @@
 },
 {
 "given_part": "",
-"key": "e#25",
+"key": "e#17",
 "note": "",
 "pot": null,
 "date": "19 Feb",
@@ -6641,7 +6641,7 @@
 },
 {
 "given_part": "",
-"key": "e#26",
+"key": "e#18",
 "note": "",
 "pot": null,
 "date": "18 Feb",
@@ -6671,7 +6671,7 @@
 },
 {
 "given_part": "",
-"key": "e#27",
+"key": "e#19",
 "note": "",
 "pot": null,
 "date": "17 Feb",
@@ -6701,7 +6701,7 @@
 },
 {
 "given_part": "",
-"key": "e#28",
+"key": "e#20",
 "note": "",
 "pot": null,
 "date": "16 Feb",
@@ -6731,7 +6731,7 @@
 },
 {
 "given_part": "",
-"key": "e#29",
+"key": "e#21",
 "note": "",
 "pot": null,
 "date": "15 Feb",
@@ -6761,7 +6761,7 @@
 },
 {
 "given_part": "",
-"key": "e#30",
+"key": "e#22",
 "note": "",
 "pot": null,
 "date": "14 Feb",
@@ -6791,7 +6791,7 @@
 },
 {
 "given_part": "",
-"key": "e#31",
+"key": "e#23",
 "note": "",
 "pot": null,
 "date": "13 Feb",
@@ -6821,7 +6821,7 @@
 },
 {
 "given_part": "",
-"key": "e#32",
+"key": "e#24",
 "note": "",
 "pot": null,
 "date": "13 Feb",
@@ -6851,7 +6851,7 @@
 },
 {
 "given_part": "",
-"key": "b#5",
+"key": "b#1",
 "note": "",
 "pot": null,
 "date": "12 Feb",
@@ -6877,11 +6877,11 @@
 "url": "/bookings/22222t/",
 "edit_url": null,
 "booking_url": "/bookings/22222t/",
-"track_url": "/money/new/?booking=#5"
+"track_url": "/money/new/?booking=#1"
 },
 {
 "given_part": "",
-"key": "e#33",
+"key": "e#25",
 "note": "",
 "pot": null,
 "date": "12 Feb",
@@ -6911,7 +6911,7 @@
 },
 {
 "given_part": "",
-"key": "e#34",
+"key": "e#26",
 "note": "",
 "pot": null,
 "date": "12 Feb",
@@ -6941,7 +6941,7 @@
 },
 {
 "given_part": "",
-"key": "e#35",
+"key": "e#27",
 "note": "",
 "pot": null,
 "date": "11 Feb",
@@ -6971,7 +6971,7 @@
 },
 {
 "given_part": "",
-"key": "e#36",
+"key": "e#28",
 "note": "",
 "pot": null,
 "date": "11 Feb",
@@ -7001,7 +7001,7 @@
 },
 {
 "given_part": "",
-"key": "e#37",
+"key": "e#29",
 "note": "",
 "pot": null,
 "date": "10 Feb",
@@ -7031,7 +7031,7 @@
 },
 {
 "given_part": "18.00 EUR",
-"key": "e#38",
+"key": "e#30",
 "note": "",
 "pot": null,
 "date": "10 Feb",
@@ -7061,7 +7061,7 @@
 },
 {
 "given_part": "",
-"key": "e#39",
+"key": "e#31",
 "note": "",
 "pot": null,
 "date": "9 Feb",
@@ -7091,7 +7091,7 @@
 },
 {
 "given_part": "",
-"key": "e#40",
+"key": "e#32",
 "note": "",
 "pot": null,
 "date": "8 Feb",
@@ -7121,7 +7121,7 @@
 },
 {
 "given_part": "",
-"key": "e#41",
+"key": "e#33",
 "note": "",
 "pot": null,
 "date": "7 Feb",
@@ -7151,7 +7151,7 @@
 },
 {
 "given_part": "",
-"key": "e#42",
+"key": "e#34",
 "note": "",
 "pot": null,
 "date": "6 Feb",
@@ -7181,7 +7181,7 @@
 },
 {
 "given_part": "",
-"key": "e#43",
+"key": "e#35",
 "note": "",
 "pot": null,
 "date": "5 Feb",
@@ -7211,7 +7211,7 @@
 },
 {
 "given_part": "",
-"key": "e#44",
+"key": "e#36",
 "note": "",
 "pot": null,
 "date": "4 Feb",
@@ -7241,7 +7241,7 @@
 },
 {
 "given_part": "",
-"key": "e#45",
+"key": "e#37",
 "note": "",
 "pot": null,
 "date": "3 Feb",
@@ -7271,7 +7271,7 @@
 },
 {
 "given_part": "",
-"key": "e#46",
+"key": "e#38",
 "note": "",
 "pot": null,
 "date": "2 Feb",
@@ -7301,7 +7301,7 @@
 },
 {
 "given_part": "",
-"key": "e#47",
+"key": "e#39",
 "note": "",
 "pot": null,
 "date": "1 Feb",
@@ -7331,7 +7331,7 @@
 },
 {
 "given_part": "",
-"key": "e#1",
+"key": "e#40",
 "note": "",
 "pot": null,
 "date": "23 Jan",
@@ -7361,7 +7361,7 @@
 },
 {
 "given_part": "",
-"key": "e#3",
+"key": "e#41",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -7391,7 +7391,7 @@
 },
 {
 "given_part": "",
-"key": "e#5",
+"key": "e#42",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -7421,7 +7421,7 @@
 },
 {
 "given_part": "",
-"key": "e#4",
+"key": "e#43",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -7451,7 +7451,7 @@
 },
 {
 "given_part": "",
-"key": "b#4",
+"key": "b#2",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -7477,7 +7477,7 @@
 "url": "/bookings/22222r/",
 "edit_url": null,
 "booking_url": "/bookings/22222r/",
-"track_url": "/money/new/?booking=#4"
+"track_url": "/money/new/?booking=#2"
 },
 {
 "given_part": "",
@@ -7511,7 +7511,7 @@
 },
 {
 "given_part": "",
-"key": "e#48",
+"key": "e#44",
 "note": "for 10 Jan to 9 Apr 2027",
 "pot": null,
 "date": "5 Jan",
@@ -7598,7 +7598,7 @@
 "bucket_new_url": "/money/budgets/new/",
 "buckets": [
 {
-"id": "#3",
+"id": "#1",
 "name": "New bike",
 "closed": false,
 "monthly": false,
@@ -7615,16 +7615,16 @@
 "part": 29,
 "back": "",
 "counts_back": false,
-"url": "/money/?budget=#3",
-"edit_url": "/money/budgets/2/"
+"url": "/money/?budget=#1",
+"edit_url": "/money/budgets/#1/"
 },
 {
-"id": "#4",
+"id": "#2",
 "name": "Studio",
 "closed": false,
 "monthly": true,
 "month": "March",
-"prev_url": "/money/?budget=#4&month=2027-02",
+"prev_url": "/money/?budget=#1&month=2027-02",
 "next_url": "",
 "currency": "EUR",
 "amount": "300.00",
@@ -7636,8 +7636,8 @@
 "part": 26,
 "back": "31.00",
 "counts_back": true,
-"url": "/money/?budget=#4",
-"edit_url": "/money/budgets/1/"
+"url": "/money/?budget=#2",
+"edit_url": "/money/budgets/#2/"
 }
 ],
 "budget": {
@@ -7724,7 +7724,7 @@
 "label": "Portugal in spring",
 "planned": "2,682.50",
 "actual": "1,650.00",
-"url": "/money/?trip=#4"
+"url": "/money/?trip=#1"
 },
 {
 "label": "No trip",
@@ -7968,7 +7968,7 @@
 "new_url": "/money/lent/new/",
 "open": [
 {
-"id": "#4",
+"id": "#1",
 "to": "Made-up press",
 "date": "15 Jan 2027",
 "amount": "500.00 EUR",
@@ -7979,7 +7979,7 @@
 "url": "/money/lent/22225f/"
 },
 {
-"id": "#3",
+"id": "#2",
 "to": "Sam",
 "date": "15 Dec 2026",
 "amount": "80.00 USD",
@@ -7992,7 +7992,7 @@
 ],
 "done": [
 {
-"id": "#5",
+"id": "#1",
 "to": "Kit",
 "date": "16 Dec 2026",
 "amount": "20.00 EUR",
@@ -8097,7 +8097,7 @@
 "back": "/money/?by=used",
 "items": [
 {
-"id": "#6",
+"id": "#1",
 "date": "12 Mar",
 "description": "Paper, paid back",
 "amount": "31.00 EUR",
@@ -8112,7 +8112,7 @@
 "edit_url": "/money/22224f/edit/"
 },
 {
-"id": "#7",
+"id": "#2",
 "date": "24 Feb",
 "description": "Work cab, no rate",
 "amount": "400.00 SEK",
@@ -8127,7 +8127,7 @@
 "edit_url": "/money/22224d/edit/"
 },
 {
-"id": "#8",
+"id": "#3",
 "date": "23 Feb",
 "description": "Clinic",
 "amount": "90.00 EUR",
@@ -8142,7 +8142,7 @@
 "edit_url": "/money/22224c/edit/"
 },
 {
-"id": "#9",
+"id": "#4",
 "date": "21 Feb",
 "description": "Dinner, half of it work",
 "amount": "35.00 USD",
@@ -8157,7 +8157,7 @@
 "edit_url": "/money/22224a/edit/"
 },
 {
-"id": "#10",
+"id": "#5",
 "date": "20 Feb",
 "description": "Train to the fair",
 "amount": "140.00 EUR",
@@ -8172,7 +8172,7 @@
 "edit_url": "/money/222247/edit/"
 },
 {
-"id": "#11",
+"id": "#6",
 "date": "2 Oct",
 "description": "Fair hotel",
 "amount": "210.00 EUR",
@@ -8224,7 +8224,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "e#12-12",
+"key": "e#1-12",
 "note": "for 20 Nov to 19 Nov 2027, paid 20 Nov 2026",
 "pot": null,
 "date": "1 Nov",
@@ -8254,7 +8254,7 @@
 },
 {
 "given_part": "",
-"key": "e#12-11",
+"key": "e#1-11",
 "note": "for 20 Nov to 19 Nov 2027, paid 20 Nov 2026",
 "pot": null,
 "date": "1 Oct",
@@ -8284,7 +8284,7 @@
 },
 {
 "given_part": "",
-"key": "e#12-10",
+"key": "e#1-10",
 "note": "for 20 Nov to 19 Nov 2027, paid 20 Nov 2026",
 "pot": null,
 "date": "1 Sep",
@@ -8314,7 +8314,7 @@
 },
 {
 "given_part": "",
-"key": "e#12-9",
+"key": "e#1-9",
 "note": "for 20 Nov to 19 Nov 2027, paid 20 Nov 2026",
 "pot": null,
 "date": "1 Aug",
@@ -8344,7 +8344,7 @@
 },
 {
 "given_part": "",
-"key": "e#12-8",
+"key": "e#1-8",
 "note": "for 20 Nov to 19 Nov 2027, paid 20 Nov 2026",
 "pot": null,
 "date": "1 Jul",
@@ -8374,7 +8374,7 @@
 },
 {
 "given_part": "",
-"key": "e#12-7",
+"key": "e#1-7",
 "note": "for 20 Nov to 19 Nov 2027, paid 20 Nov 2026",
 "pot": null,
 "date": "1 Jun",
@@ -8404,7 +8404,7 @@
 },
 {
 "given_part": "",
-"key": "e#12-6",
+"key": "e#1-6",
 "note": "for 20 Nov to 19 Nov 2027, paid 20 Nov 2026",
 "pot": null,
 "date": "1 May",
@@ -8434,7 +8434,7 @@
 },
 {
 "given_part": "",
-"key": "e#13",
+"key": "e#2",
 "note": "",
 "pot": null,
 "date": "10 Apr",
@@ -8464,7 +8464,7 @@
 },
 {
 "given_part": "",
-"key": "e#14-3",
+"key": "e#3-3",
 "note": "for 10 Jan to 9 Apr 2027, paid 5 Jan 2027",
 "pot": null,
 "date": "1 Apr",
@@ -8494,7 +8494,7 @@
 },
 {
 "given_part": "",
-"key": "e#12-5",
+"key": "e#1-5",
 "note": "for 20 Nov to 19 Nov 2027, paid 20 Nov 2026",
 "pot": null,
 "date": "1 Apr",
@@ -8524,7 +8524,7 @@
 },
 {
 "given_part": "48.00 EUR",
-"key": "e#15",
+"key": "e#4",
 "note": "",
 "pot": null,
 "date": "10 Mar",
@@ -8554,7 +8554,7 @@
 },
 {
 "given_part": "",
-"key": "e#16",
+"key": "e#5",
 "note": "",
 "pot": null,
 "date": "9 Mar",
@@ -8584,7 +8584,7 @@
 },
 {
 "given_part": "",
-"key": "e#17",
+"key": "e#6",
 "note": "",
 "pot": null,
 "date": "9 Mar",
@@ -8614,7 +8614,7 @@
 },
 {
 "given_part": "",
-"key": "e#18",
+"key": "e#7",
 "note": "",
 "pot": null,
 "date": "8 Mar",
@@ -8644,7 +8644,7 @@
 },
 {
 "given_part": "",
-"key": "e#19",
+"key": "e#8",
 "note": "",
 "pot": null,
 "date": "7 Mar",
@@ -8674,7 +8674,7 @@
 },
 {
 "given_part": "",
-"key": "e#20",
+"key": "e#9",
 "note": "",
 "pot": null,
 "date": "6 Mar",
@@ -8704,7 +8704,7 @@
 },
 {
 "given_part": "",
-"key": "e#21",
+"key": "e#10",
 "note": "",
 "pot": null,
 "date": "5 Mar",
@@ -8734,7 +8734,7 @@
 },
 {
 "given_part": "",
-"key": "e#22",
+"key": "e#11",
 "note": "",
 "pot": null,
 "date": "3 Mar",
@@ -8764,7 +8764,7 @@
 },
 {
 "given_part": "",
-"key": "p#23",
+"key": "p#1",
 "note": "",
 "pot": {
 "title": "Old flat",
@@ -8797,7 +8797,7 @@
 },
 {
 "given_part": "",
-"key": "e#2",
+"key": "e#12",
 "note": "",
 "pot": null,
 "date": "2 Mar",
@@ -8827,7 +8827,7 @@
 },
 {
 "given_part": "",
-"key": "p#13",
+"key": "p#2",
 "note": "",
 "pot": {
 "title": "Flat",
@@ -8853,14 +8853,14 @@
 "actual": "12.50 EUR",
 "converted": true,
 "share": "12.50",
-"url": "/trips/22225j/group/costs/7/",
+"url": "/trips/22225j/group/costs/#1/",
 "edit_url": null,
 "booking_url": null,
 "track_url": null
 },
 {
 "given_part": "",
-"key": "e#14-2",
+"key": "e#3-2",
 "note": "for 10 Jan to 9 Apr 2027, paid 5 Jan 2027",
 "pot": null,
 "date": "1 Mar",
@@ -8890,7 +8890,7 @@
 },
 {
 "given_part": "",
-"key": "p#24",
+"key": "p#3",
 "note": "",
 "pot": {
 "title": "Old flat",
@@ -8923,7 +8923,7 @@
 },
 {
 "given_part": "",
-"key": "p#22",
+"key": "p#4",
 "note": "",
 "pot": {
 "title": "Flat",
@@ -8949,14 +8949,14 @@
 "actual": "30.00 EUR",
 "converted": true,
 "share": "30.00",
-"url": "/trips/22225j/group/costs/6/",
+"url": "/trips/22225j/group/costs/#2/",
 "edit_url": null,
 "booking_url": null,
 "track_url": null
 },
 {
 "given_part": "",
-"key": "e#12-4",
+"key": "e#1-4",
 "note": "for 20 Nov to 19 Nov 2027, paid 20 Nov 2026",
 "pot": null,
 "date": "1 Mar",
@@ -8986,7 +8986,7 @@
 },
 {
 "given_part": "",
-"key": "e#25",
+"key": "e#13",
 "note": "",
 "pot": null,
 "date": "28 Feb",
@@ -9016,7 +9016,7 @@
 },
 {
 "given_part": "",
-"key": "e#26",
+"key": "e#14",
 "note": "",
 "pot": null,
 "date": "27 Feb",
@@ -9046,7 +9046,7 @@
 },
 {
 "given_part": "",
-"key": "e#27",
+"key": "e#15",
 "note": "",
 "pot": null,
 "date": "26 Feb",
@@ -9076,7 +9076,7 @@
 },
 {
 "given_part": "",
-"key": "e#28",
+"key": "e#16",
 "note": "",
 "pot": null,
 "date": "25 Feb",
@@ -9106,7 +9106,7 @@
 },
 {
 "given_part": "",
-"key": "e#7",
+"key": "e#17",
 "note": "",
 "pot": null,
 "date": "24 Feb",
@@ -9136,7 +9136,7 @@
 },
 {
 "given_part": "",
-"key": "e#29",
+"key": "e#18",
 "note": "",
 "pot": null,
 "date": "24 Feb",
@@ -9166,7 +9166,7 @@
 },
 {
 "given_part": "",
-"key": "e#30",
+"key": "e#19",
 "note": "",
 "pot": null,
 "date": "23 Feb",
@@ -9196,7 +9196,7 @@
 },
 {
 "given_part": "",
-"key": "e#8-personal",
+"key": "e#20-personal",
 "note": "the rest of 120.00 EUR, not for work",
 "pot": null,
 "date": "23 Feb",
@@ -9226,7 +9226,7 @@
 },
 {
 "given_part": "",
-"key": "e#8",
+"key": "e#20",
 "note": "",
 "pot": null,
 "date": "23 Feb",
@@ -9256,7 +9256,7 @@
 },
 {
 "given_part": "",
-"key": "e#31",
+"key": "e#21",
 "note": "",
 "pot": null,
 "date": "22 Feb",
@@ -9286,7 +9286,7 @@
 },
 {
 "given_part": "",
-"key": "e#32",
+"key": "e#22",
 "note": "",
 "pot": null,
 "date": "22 Feb",
@@ -9316,7 +9316,7 @@
 },
 {
 "given_part": "",
-"key": "e#33",
+"key": "e#23",
 "note": "",
 "pot": null,
 "date": "21 Feb",
@@ -9346,7 +9346,7 @@
 },
 {
 "given_part": "",
-"key": "e#9-personal",
+"key": "e#24-personal",
 "note": "the rest of 70.00 USD, not for work",
 "pot": null,
 "date": "21 Feb",
@@ -9376,7 +9376,7 @@
 },
 {
 "given_part": "",
-"key": "e#9-work",
+"key": "e#24-work",
 "note": "the work part of 70.00 USD",
 "pot": null,
 "date": "21 Feb",
@@ -9406,7 +9406,7 @@
 },
 {
 "given_part": "",
-"key": "e#10",
+"key": "e#25",
 "note": "",
 "pot": null,
 "date": "20 Feb",
@@ -9436,7 +9436,7 @@
 },
 {
 "given_part": "",
-"key": "e#34",
+"key": "e#26",
 "note": "",
 "pot": null,
 "date": "20 Feb",
@@ -9466,7 +9466,7 @@
 },
 {
 "given_part": "",
-"key": "e#35",
+"key": "e#27",
 "note": "",
 "pot": null,
 "date": "19 Feb",
@@ -9496,7 +9496,7 @@
 },
 {
 "given_part": "",
-"key": "e#36",
+"key": "e#28",
 "note": "",
 "pot": null,
 "date": "18 Feb",
@@ -9526,7 +9526,7 @@
 },
 {
 "given_part": "",
-"key": "e#37",
+"key": "e#29",
 "note": "",
 "pot": null,
 "date": "17 Feb",
@@ -9556,7 +9556,7 @@
 },
 {
 "given_part": "",
-"key": "e#38",
+"key": "e#30",
 "note": "",
 "pot": null,
 "date": "16 Feb",
@@ -9586,7 +9586,7 @@
 },
 {
 "given_part": "",
-"key": "e#39",
+"key": "e#31",
 "note": "",
 "pot": null,
 "date": "15 Feb",
@@ -9616,7 +9616,7 @@
 },
 {
 "given_part": "",
-"key": "e#40",
+"key": "e#32",
 "note": "",
 "pot": null,
 "date": "14 Feb",
@@ -9646,7 +9646,7 @@
 },
 {
 "given_part": "",
-"key": "e#41",
+"key": "e#33",
 "note": "",
 "pot": null,
 "date": "13 Feb",
@@ -9676,7 +9676,7 @@
 },
 {
 "given_part": "",
-"key": "e#42",
+"key": "e#34",
 "note": "",
 "pot": null,
 "date": "13 Feb",
@@ -9706,7 +9706,7 @@
 },
 {
 "given_part": "",
-"key": "b#5",
+"key": "b#1",
 "note": "",
 "pot": null,
 "date": "12 Feb",
@@ -9732,7 +9732,7 @@
 "url": "/bookings/22222t/",
 "edit_url": null,
 "booking_url": "/bookings/22222t/",
-"track_url": "/money/new/?booking=#5"
+"track_url": "/money/new/?booking=#1"
 }
 ],
 "split_owed": "85.00",
@@ -9957,7 +9957,7 @@
 "new_url": "/money/lent/new/",
 "open": [
 {
-"id": "#3",
+"id": "#1",
 "to": "Made-up press",
 "date": "15 Jan 2027",
 "amount": "500.00 EUR",
@@ -9968,7 +9968,7 @@
 "url": "/money/lent/22225f/"
 },
 {
-"id": "#4",
+"id": "#2",
 "to": "Sam",
 "date": "15 Dec 2026",
 "amount": "80.00 USD",
@@ -9981,7 +9981,7 @@
 ],
 "done": [
 {
-"id": "#5",
+"id": "#1",
 "to": "Kit",
 "date": "16 Dec 2026",
 "amount": "20.00 EUR",
@@ -10032,7 +10032,7 @@
 "back": "/money/?year=2026&by=used",
 "items": [
 {
-"id": "#6",
+"id": "#1",
 "date": "12 Mar",
 "description": "Paper, paid back",
 "amount": "31.00 EUR",
@@ -10047,7 +10047,7 @@
 "edit_url": "/money/22224f/edit/"
 },
 {
-"id": "#7",
+"id": "#2",
 "date": "24 Feb",
 "description": "Work cab, no rate",
 "amount": "400.00 SEK",
@@ -10062,7 +10062,7 @@
 "edit_url": "/money/22224d/edit/"
 },
 {
-"id": "#8",
+"id": "#3",
 "date": "23 Feb",
 "description": "Clinic",
 "amount": "90.00 EUR",
@@ -10077,7 +10077,7 @@
 "edit_url": "/money/22224c/edit/"
 },
 {
-"id": "#9",
+"id": "#4",
 "date": "21 Feb",
 "description": "Dinner, half of it work",
 "amount": "35.00 USD",
@@ -10092,7 +10092,7 @@
 "edit_url": "/money/22224a/edit/"
 },
 {
-"id": "#10",
+"id": "#5",
 "date": "20 Feb",
 "description": "Train to the fair",
 "amount": "140.00 EUR",
@@ -10107,7 +10107,7 @@
 "edit_url": "/money/222247/edit/"
 },
 {
-"id": "#11",
+"id": "#6",
 "date": "2 Oct",
 "description": "Fair hotel",
 "amount": "210.00 EUR",
@@ -10151,7 +10151,7 @@
 "rows": [
 {
 "given_part": "25.00 EUR",
-"key": "e#12",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "10 Dec",
@@ -10181,7 +10181,7 @@
 },
 {
 "given_part": "",
-"key": "e#13-1",
+"key": "e#2-1",
 "note": "for 20 Nov to 19 Nov 2027, paid 20 Nov 2026",
 "pot": null,
 "date": "1 Dec",
@@ -10211,7 +10211,7 @@
 },
 {
 "given_part": "",
-"key": "e#13-0",
+"key": "e#2-0",
 "note": "for 20 Nov to 19 Nov 2027, paid 20 Nov 2026",
 "pot": null,
 "date": "20 Nov",
@@ -10241,7 +10241,7 @@
 },
 {
 "given_part": "",
-"key": "e#11-work",
+"key": "e#3-work",
 "note": "the work part of 310.00 EUR",
 "pot": null,
 "date": "2 Oct",
@@ -10271,7 +10271,7 @@
 },
 {
 "given_part": "",
-"key": "e#11-work",
+"key": "e#3-work",
 "note": "the work part of 310.00 EUR",
 "pot": null,
 "date": "2 Oct",
@@ -10358,7 +10358,7 @@
 "bucket_new_url": "/money/budgets/new/",
 "buckets": [
 {
-"id": "#3",
+"id": "#1",
 "name": "New bike",
 "closed": false,
 "monthly": false,
@@ -10375,16 +10375,16 @@
 "part": 29,
 "back": "",
 "counts_back": false,
-"url": "/money/?budget=#3",
-"edit_url": "/money/budgets/2/"
+"url": "/money/?budget=#1",
+"edit_url": "/money/budgets/#1/"
 },
 {
-"id": "#4",
+"id": "#2",
 "name": "Studio",
 "closed": false,
 "monthly": true,
 "month": "March",
-"prev_url": "/money/?budget=#4&month=2027-02",
+"prev_url": "/money/?budget=#1&month=2027-02",
 "next_url": "",
 "currency": "EUR",
 "amount": "300.00",
@@ -10396,8 +10396,8 @@
 "part": 26,
 "back": "31.00",
 "counts_back": true,
-"url": "/money/?budget=#4",
-"edit_url": "/money/budgets/1/"
+"url": "/money/?budget=#2",
+"edit_url": "/money/budgets/#2/"
 }
 ],
 "budget": {
@@ -10659,7 +10659,7 @@
 "back": "/money/?by=used&kind=work",
 "items": [
 {
-"id": "#5",
+"id": "#1",
 "date": "24 Feb",
 "description": "Work cab, no rate",
 "amount": "400.00 SEK",
@@ -10674,7 +10674,7 @@
 "edit_url": "/money/22224d/edit/"
 },
 {
-"id": "#6",
+"id": "#2",
 "date": "21 Feb",
 "description": "Dinner, half of it work",
 "amount": "35.00 USD",
@@ -10689,7 +10689,7 @@
 "edit_url": "/money/22224a/edit/"
 },
 {
-"id": "#7",
+"id": "#3",
 "date": "20 Feb",
 "description": "Train to the fair",
 "amount": "140.00 EUR",
@@ -10704,7 +10704,7 @@
 "edit_url": "/money/222247/edit/"
 },
 {
-"id": "#8",
+"id": "#4",
 "date": "2 Oct",
 "description": "Fair hotel",
 "amount": "210.00 EUR",
@@ -10748,7 +10748,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "e#5",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "24 Feb",
@@ -10778,7 +10778,7 @@
 },
 {
 "given_part": "",
-"key": "e#9",
+"key": "e#2",
 "note": "",
 "pot": null,
 "date": "22 Feb",
@@ -10808,7 +10808,7 @@
 },
 {
 "given_part": "",
-"key": "e#6-work",
+"key": "e#3-work",
 "note": "the work part of 70.00 USD",
 "pot": null,
 "date": "21 Feb",
@@ -10838,7 +10838,7 @@
 },
 {
 "given_part": "",
-"key": "e#7",
+"key": "e#4",
 "note": "",
 "pot": null,
 "date": "20 Feb",
@@ -10868,7 +10868,7 @@
 },
 {
 "given_part": "",
-"key": "e#10",
+"key": "e#5",
 "note": "",
 "pot": null,
 "date": "20 Jan",
@@ -10955,7 +10955,7 @@
 "bucket_new_url": "/money/budgets/new/",
 "buckets": [
 {
-"id": "#3",
+"id": "#1",
 "name": "New bike",
 "closed": false,
 "monthly": false,
@@ -10972,16 +10972,16 @@
 "part": 29,
 "back": "",
 "counts_back": false,
-"url": "/money/?budget=#3",
-"edit_url": "/money/budgets/2/"
+"url": "/money/?budget=#1",
+"edit_url": "/money/budgets/#1/"
 },
 {
-"id": "#4",
+"id": "#2",
 "name": "Studio",
 "closed": false,
 "monthly": true,
 "month": "March",
-"prev_url": "/money/?budget=#4&month=2027-02",
+"prev_url": "/money/?budget=#1&month=2027-02",
 "next_url": "",
 "currency": "EUR",
 "amount": "300.00",
@@ -10993,8 +10993,8 @@
 "part": 26,
 "back": "31.00",
 "counts_back": true,
-"url": "/money/?budget=#4",
-"edit_url": "/money/budgets/1/"
+"url": "/money/?budget=#2",
+"edit_url": "/money/budgets/#2/"
 }
 ],
 "budget": {
@@ -11015,7 +11015,7 @@
 "label": "Portugal in spring",
 "planned": "2,682.50",
 "actual": "1,650.00",
-"url": "/money/?trip=#4"
+"url": "/money/?trip=#1"
 },
 {
 "label": "No trip",
@@ -11259,7 +11259,7 @@
 "new_url": "/money/lent/new/",
 "open": [
 {
-"id": "#4",
+"id": "#1",
 "to": "Made-up press",
 "date": "15 Jan 2027",
 "amount": "500.00 EUR",
@@ -11270,7 +11270,7 @@
 "url": "/money/lent/22225f/"
 },
 {
-"id": "#3",
+"id": "#2",
 "to": "Sam",
 "date": "15 Dec 2026",
 "amount": "80.00 USD",
@@ -11283,7 +11283,7 @@
 ],
 "done": [
 {
-"id": "#5",
+"id": "#1",
 "to": "Kit",
 "date": "16 Dec 2026",
 "amount": "20.00 EUR",
@@ -11346,7 +11346,7 @@
 "back": "/money/?month=2027-02&by=paid",
 "items": [
 {
-"id": "#6",
+"id": "#1",
 "date": "12 Mar",
 "description": "Paper, paid back",
 "amount": "31.00 EUR",
@@ -11361,7 +11361,7 @@
 "edit_url": "/money/22224f/edit/"
 },
 {
-"id": "#7",
+"id": "#2",
 "date": "24 Feb",
 "description": "Work cab, no rate",
 "amount": "400.00 SEK",
@@ -11376,7 +11376,7 @@
 "edit_url": "/money/22224d/edit/"
 },
 {
-"id": "#8",
+"id": "#3",
 "date": "23 Feb",
 "description": "Clinic",
 "amount": "90.00 EUR",
@@ -11391,7 +11391,7 @@
 "edit_url": "/money/22224c/edit/"
 },
 {
-"id": "#9",
+"id": "#4",
 "date": "21 Feb",
 "description": "Dinner, half of it work",
 "amount": "35.00 USD",
@@ -11406,7 +11406,7 @@
 "edit_url": "/money/22224a/edit/"
 },
 {
-"id": "#10",
+"id": "#5",
 "date": "20 Feb",
 "description": "Train to the fair",
 "amount": "140.00 EUR",
@@ -11421,7 +11421,7 @@
 "edit_url": "/money/222247/edit/"
 },
 {
-"id": "#11",
+"id": "#6",
 "date": "2 Oct",
 "description": "Fair hotel",
 "amount": "210.00 EUR",
@@ -11473,7 +11473,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "e#12",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "10 Apr",
@@ -11503,7 +11503,7 @@
 },
 {
 "given_part": "48.00 EUR",
-"key": "e#13",
+"key": "e#2",
 "note": "",
 "pot": null,
 "date": "10 Mar",
@@ -11533,7 +11533,7 @@
 },
 {
 "given_part": "",
-"key": "e#14",
+"key": "e#3",
 "note": "",
 "pot": null,
 "date": "9 Mar",
@@ -11563,7 +11563,7 @@
 },
 {
 "given_part": "",
-"key": "e#15",
+"key": "e#4",
 "note": "",
 "pot": null,
 "date": "9 Mar",
@@ -11593,7 +11593,7 @@
 },
 {
 "given_part": "",
-"key": "e#16",
+"key": "e#5",
 "note": "",
 "pot": null,
 "date": "8 Mar",
@@ -11623,7 +11623,7 @@
 },
 {
 "given_part": "",
-"key": "e#17",
+"key": "e#6",
 "note": "",
 "pot": null,
 "date": "7 Mar",
@@ -11653,7 +11653,7 @@
 },
 {
 "given_part": "",
-"key": "e#18",
+"key": "e#7",
 "note": "",
 "pot": null,
 "date": "6 Mar",
@@ -11683,7 +11683,7 @@
 },
 {
 "given_part": "",
-"key": "e#19",
+"key": "e#8",
 "note": "",
 "pot": null,
 "date": "5 Mar",
@@ -11713,7 +11713,7 @@
 },
 {
 "given_part": "",
-"key": "e#20",
+"key": "e#9",
 "note": "",
 "pot": null,
 "date": "3 Mar",
@@ -11743,7 +11743,7 @@
 },
 {
 "given_part": "",
-"key": "p#21",
+"key": "p#1",
 "note": "",
 "pot": {
 "title": "Old flat",
@@ -11776,7 +11776,7 @@
 },
 {
 "given_part": "",
-"key": "e#2",
+"key": "e#10",
 "note": "",
 "pot": null,
 "date": "2 Mar",
@@ -11806,7 +11806,7 @@
 },
 {
 "given_part": "",
-"key": "p#12",
+"key": "p#2",
 "note": "",
 "pot": {
 "title": "Flat",
@@ -11832,14 +11832,14 @@
 "actual": "12.50 EUR",
 "converted": true,
 "share": "12.50",
-"url": "/trips/22225j/group/costs/7/",
+"url": "/trips/22225j/group/costs/#1/",
 "edit_url": null,
 "booking_url": null,
 "track_url": null
 },
 {
 "given_part": "",
-"key": "p#22",
+"key": "p#3",
 "note": "",
 "pot": {
 "title": "Old flat",
@@ -11872,7 +11872,7 @@
 },
 {
 "given_part": "",
-"key": "p#20",
+"key": "p#4",
 "note": "",
 "pot": {
 "title": "Flat",
@@ -11898,14 +11898,14 @@
 "actual": "30.00 EUR",
 "converted": true,
 "share": "30.00",
-"url": "/trips/22225j/group/costs/6/",
+"url": "/trips/22225j/group/costs/#2/",
 "edit_url": null,
 "booking_url": null,
 "track_url": null
 },
 {
 "given_part": "",
-"key": "e#23",
+"key": "e#11",
 "note": "",
 "pot": null,
 "date": "28 Feb",
@@ -11935,7 +11935,7 @@
 },
 {
 "given_part": "",
-"key": "e#24",
+"key": "e#12",
 "note": "",
 "pot": null,
 "date": "27 Feb",
@@ -11965,7 +11965,7 @@
 },
 {
 "given_part": "",
-"key": "e#25",
+"key": "e#13",
 "note": "",
 "pot": null,
 "date": "26 Feb",
@@ -11995,7 +11995,7 @@
 },
 {
 "given_part": "",
-"key": "e#26",
+"key": "e#14",
 "note": "",
 "pot": null,
 "date": "25 Feb",
@@ -12025,7 +12025,7 @@
 },
 {
 "given_part": "",
-"key": "e#7",
+"key": "e#15",
 "note": "",
 "pot": null,
 "date": "24 Feb",
@@ -12055,7 +12055,7 @@
 },
 {
 "given_part": "",
-"key": "e#27",
+"key": "e#16",
 "note": "",
 "pot": null,
 "date": "24 Feb",
@@ -12085,7 +12085,7 @@
 },
 {
 "given_part": "",
-"key": "e#28",
+"key": "e#17",
 "note": "",
 "pot": null,
 "date": "23 Feb",
@@ -12115,7 +12115,7 @@
 },
 {
 "given_part": "",
-"key": "e#8-personal",
+"key": "e#18-personal",
 "note": "the rest of 120.00 EUR, not for work",
 "pot": null,
 "date": "23 Feb",
@@ -12145,7 +12145,7 @@
 },
 {
 "given_part": "",
-"key": "e#8",
+"key": "e#18",
 "note": "",
 "pot": null,
 "date": "23 Feb",
@@ -12175,7 +12175,7 @@
 },
 {
 "given_part": "",
-"key": "e#29",
+"key": "e#19",
 "note": "",
 "pot": null,
 "date": "22 Feb",
@@ -12205,7 +12205,7 @@
 },
 {
 "given_part": "",
-"key": "e#30",
+"key": "e#20",
 "note": "",
 "pot": null,
 "date": "22 Feb",
@@ -12235,7 +12235,7 @@
 },
 {
 "given_part": "",
-"key": "e#31",
+"key": "e#21",
 "note": "",
 "pot": null,
 "date": "21 Feb",
@@ -12265,7 +12265,7 @@
 },
 {
 "given_part": "",
-"key": "e#9-personal",
+"key": "e#22-personal",
 "note": "the rest of 70.00 USD, not for work",
 "pot": null,
 "date": "21 Feb",
@@ -12295,7 +12295,7 @@
 },
 {
 "given_part": "",
-"key": "e#9-work",
+"key": "e#22-work",
 "note": "the work part of 70.00 USD",
 "pot": null,
 "date": "21 Feb",
@@ -12325,7 +12325,7 @@
 },
 {
 "given_part": "",
-"key": "e#10",
+"key": "e#23",
 "note": "",
 "pot": null,
 "date": "20 Feb",
@@ -12355,7 +12355,7 @@
 },
 {
 "given_part": "",
-"key": "e#32",
+"key": "e#24",
 "note": "",
 "pot": null,
 "date": "20 Feb",
@@ -12385,7 +12385,7 @@
 },
 {
 "given_part": "",
-"key": "e#33",
+"key": "e#25",
 "note": "",
 "pot": null,
 "date": "19 Feb",
@@ -12415,7 +12415,7 @@
 },
 {
 "given_part": "",
-"key": "e#34",
+"key": "e#26",
 "note": "",
 "pot": null,
 "date": "18 Feb",
@@ -12445,7 +12445,7 @@
 },
 {
 "given_part": "",
-"key": "e#35",
+"key": "e#27",
 "note": "",
 "pot": null,
 "date": "17 Feb",
@@ -12475,7 +12475,7 @@
 },
 {
 "given_part": "",
-"key": "e#36",
+"key": "e#28",
 "note": "",
 "pot": null,
 "date": "16 Feb",
@@ -12505,7 +12505,7 @@
 },
 {
 "given_part": "",
-"key": "e#37",
+"key": "e#29",
 "note": "",
 "pot": null,
 "date": "15 Feb",
@@ -12535,7 +12535,7 @@
 },
 {
 "given_part": "",
-"key": "e#38",
+"key": "e#30",
 "note": "",
 "pot": null,
 "date": "14 Feb",
@@ -12565,7 +12565,7 @@
 },
 {
 "given_part": "",
-"key": "e#39",
+"key": "e#31",
 "note": "",
 "pot": null,
 "date": "13 Feb",
@@ -12595,7 +12595,7 @@
 },
 {
 "given_part": "",
-"key": "e#40",
+"key": "e#32",
 "note": "",
 "pot": null,
 "date": "13 Feb",
@@ -12625,7 +12625,7 @@
 },
 {
 "given_part": "",
-"key": "b#5",
+"key": "b#1",
 "note": "",
 "pot": null,
 "date": "12 Feb",
@@ -12651,11 +12651,11 @@
 "url": "/bookings/22222t/",
 "edit_url": null,
 "booking_url": "/bookings/22222t/",
-"track_url": "/money/new/?booking=#5"
+"track_url": "/money/new/?booking=#1"
 },
 {
 "given_part": "",
-"key": "e#21",
+"key": "e#33",
 "note": "",
 "pot": null,
 "date": "12 Feb",
@@ -12685,7 +12685,7 @@
 },
 {
 "given_part": "",
-"key": "e#41",
+"key": "e#34",
 "note": "",
 "pot": null,
 "date": "12 Feb",
@@ -12715,7 +12715,7 @@
 },
 {
 "given_part": "",
-"key": "e#22",
+"key": "e#35",
 "note": "",
 "pot": null,
 "date": "11 Feb",
@@ -12745,7 +12745,7 @@
 },
 {
 "given_part": "",
-"key": "e#42",
+"key": "e#36",
 "note": "",
 "pot": null,
 "date": "11 Feb",
@@ -12775,7 +12775,7 @@
 },
 {
 "given_part": "",
-"key": "e#43",
+"key": "e#37",
 "note": "",
 "pot": null,
 "date": "10 Feb",
@@ -12805,7 +12805,7 @@
 },
 {
 "given_part": "18.00 EUR",
-"key": "e#44",
+"key": "e#38",
 "note": "",
 "pot": null,
 "date": "10 Feb",
@@ -12835,7 +12835,7 @@
 },
 {
 "given_part": "",
-"key": "e#45",
+"key": "e#39",
 "note": "",
 "pot": null,
 "date": "9 Feb",
@@ -12865,7 +12865,7 @@
 },
 {
 "given_part": "",
-"key": "e#46",
+"key": "e#40",
 "note": "",
 "pot": null,
 "date": "8 Feb",
@@ -12895,7 +12895,7 @@
 },
 {
 "given_part": "",
-"key": "e#47",
+"key": "e#41",
 "note": "",
 "pot": null,
 "date": "7 Feb",
@@ -12925,7 +12925,7 @@
 },
 {
 "given_part": "",
-"key": "e#48",
+"key": "e#42",
 "note": "",
 "pot": null,
 "date": "6 Feb",
@@ -12955,7 +12955,7 @@
 },
 {
 "given_part": "",
-"key": "e#49",
+"key": "e#43",
 "note": "",
 "pot": null,
 "date": "5 Feb",
@@ -13182,7 +13182,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "b#2",
+"key": "b#1",
 "note": "",
 "pot": null,
 "date": "12 Feb",
@@ -13208,11 +13208,11 @@
 "url": "/bookings/22222t/",
 "edit_url": null,
 "booking_url": "/bookings/22222t/",
-"track_url": "/money/new/?booking=#2"
+"track_url": "/money/new/?booking=#1"
 },
 {
 "given_part": "",
-"key": "e#3",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "11 Feb",
@@ -13242,7 +13242,7 @@
 },
 {
 "given_part": "",
-"key": "e#4",
+"key": "e#2",
 "note": "",
 "pot": null,
 "date": "23 Jan",
@@ -13272,7 +13272,7 @@
 },
 {
 "given_part": "",
-"key": "e#5",
+"key": "e#3",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -13302,7 +13302,7 @@
 },
 {
 "given_part": "",
-"key": "e#2",
+"key": "e#4",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -13332,7 +13332,7 @@
 },
 {
 "given_part": "",
-"key": "e#1",
+"key": "e#5",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -13362,7 +13362,7 @@
 },
 {
 "given_part": "",
-"key": "b#1",
+"key": "b#2",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -13388,11 +13388,11 @@
 "url": "/bookings/22222r/",
 "edit_url": null,
 "booking_url": "/bookings/22222r/",
-"track_url": "/money/new/?booking=#1"
+"track_url": "/money/new/?booking=#2"
 },
 {
 "given_part": "",
-"key": "b#5",
+"key": "b#3",
 "note": "for 8 Jan to 11 Feb 2027",
 "pot": null,
 "date": "8 Jan",
@@ -13418,7 +13418,7 @@
 "url": "/bookings/22222s/",
 "edit_url": null,
 "booking_url": "/bookings/22222s/",
-"track_url": "/money/new/?booking=#5"
+"track_url": "/money/new/?booking=#3"
 }
 ],
 "split_owed": "",
@@ -13623,7 +13623,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "b#2",
+"key": "b#1",
 "note": "",
 "pot": null,
 "date": "12 Feb",
@@ -13649,11 +13649,11 @@
 "url": "/bookings/22222t/",
 "edit_url": null,
 "booking_url": "/bookings/22222t/",
-"track_url": "/money/new/?booking=#2"
+"track_url": "/money/new/?booking=#1"
 },
 {
 "given_part": "",
-"key": "e#3",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "11 Feb",
@@ -13683,7 +13683,7 @@
 },
 {
 "given_part": "",
-"key": "e#4",
+"key": "e#2",
 "note": "",
 "pot": null,
 "date": "23 Jan",
@@ -13713,7 +13713,7 @@
 },
 {
 "given_part": "",
-"key": "e#5",
+"key": "e#3",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -13743,7 +13743,7 @@
 },
 {
 "given_part": "",
-"key": "e#2",
+"key": "e#4",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -13773,7 +13773,7 @@
 },
 {
 "given_part": "",
-"key": "e#1",
+"key": "e#5",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -13803,7 +13803,7 @@
 },
 {
 "given_part": "",
-"key": "b#1",
+"key": "b#2",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -13829,11 +13829,11 @@
 "url": "/bookings/22222r/",
 "edit_url": null,
 "booking_url": "/bookings/22222r/",
-"track_url": "/money/new/?booking=#1"
+"track_url": "/money/new/?booking=#2"
 },
 {
 "given_part": "",
-"key": "b#5",
+"key": "b#3",
 "note": "for 8 Jan to 11 Feb 2027",
 "pot": null,
 "date": "8 Jan",
@@ -13859,7 +13859,7 @@
 "url": "/bookings/22222s/",
 "edit_url": null,
 "booking_url": "/bookings/22222s/",
-"track_url": "/money/new/?booking=#5"
+"track_url": "/money/new/?booking=#3"
 }
 ],
 "split_owed": "",
@@ -13911,7 +13911,7 @@
 "back": "31.00",
 "counts_back": true,
 "url": "/money/?budget=#1",
-"edit_url": "/money/budgets/1/"
+"edit_url": "/money/budgets/#1/"
 },
 "bucket_new_url": "/money/budgets/new/",
 "buckets": [],
@@ -13988,7 +13988,7 @@
 "back": "/money/?budget=#1",
 "items": [
 {
-"id": "#2",
+"id": "#1",
 "date": "12 Mar",
 "description": "Paper, paid back",
 "amount": "31.00 EUR",
@@ -14009,7 +14009,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "e#2",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "12 Mar",
@@ -14039,7 +14039,7 @@
 },
 {
 "given_part": "",
-"key": "e#3",
+"key": "e#2",
 "note": "",
 "pot": null,
 "date": "11 Mar",
@@ -14113,7 +14113,7 @@
 "back": "",
 "counts_back": true,
 "url": "/money/?budget=#1",
-"edit_url": "/money/budgets/1/"
+"edit_url": "/money/budgets/#1/"
 },
 "bucket_new_url": "/money/budgets/new/",
 "buckets": [],
@@ -14195,7 +14195,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "e#2",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "11 Feb",
@@ -14269,7 +14269,7 @@
 "back": "",
 "counts_back": false,
 "url": "/money/?budget=#1",
-"edit_url": "/money/budgets/2/"
+"edit_url": "/money/budgets/#1/"
 },
 "bucket_new_url": "/money/budgets/new/",
 "buckets": [],
@@ -14351,7 +14351,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "e#2",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "28 Dec",
@@ -14500,7 +14500,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "e#4",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "12 Mar",
@@ -14530,7 +14530,7 @@
 },
 {
 "given_part": "",
-"key": "e#3",
+"key": "e#2",
 "note": "",
 "pot": null,
 "date": "24 Feb",
@@ -14560,7 +14560,7 @@
 },
 {
 "given_part": "",
-"key": "e#2-work",
+"key": "e#3-work",
 "note": "the work part of 70.00 USD",
 "pot": null,
 "date": "21 Feb",
@@ -14590,7 +14590,7 @@
 },
 {
 "given_part": "",
-"key": "e#1",
+"key": "e#4",
 "note": "",
 "pot": null,
 "date": "20 Feb",
@@ -14718,7 +14718,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "e#2",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "23 Feb",
@@ -14748,7 +14748,7 @@
 },
 {
 "given_part": "",
-"key": "e#1-work",
+"key": "e#2-work",
 "note": "the work part of 310.00 EUR",
 "pot": null,
 "date": "2 Oct",
@@ -14778,7 +14778,7 @@
 },
 {
 "given_part": "",
-"key": "e#1-work",
+"key": "e#2-work",
 "note": "the work part of 310.00 EUR",
 "pot": null,
 "date": "2 Oct",
@@ -15204,7 +15204,7 @@
 "back": "/money/?budget=#1&claim=reimbursable&kind=work",
 "items": [
 {
-"id": "#2",
+"id": "#1",
 "date": "20 Feb",
 "description": "Train to the fair",
 "amount": "140.00 EUR",
@@ -15219,7 +15219,7 @@
 "edit_url": "/money/222247/edit/"
 },
 {
-"id": "#3",
+"id": "#2",
 "date": "21 Feb",
 "description": "Dinner, half of it work",
 "amount": "35.00 USD",
@@ -15234,7 +15234,7 @@
 "edit_url": "/money/22224a/edit/"
 },
 {
-"id": "#4",
+"id": "#3",
 "date": "24 Feb",
 "description": "Work cab, no rate",
 "amount": "400.00 SEK",
@@ -15249,7 +15249,7 @@
 "edit_url": "/money/22224d/edit/"
 },
 {
-"id": "#5",
+"id": "#4",
 "date": "12 Mar",
 "description": "Paper, paid back",
 "amount": "31.00 EUR",
@@ -15270,7 +15270,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "e#5",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "12 Mar",
@@ -15300,7 +15300,7 @@
 },
 {
 "given_part": "",
-"key": "e#4",
+"key": "e#2",
 "note": "",
 "pot": null,
 "date": "24 Feb",
@@ -15360,7 +15360,7 @@
 },
 {
 "given_part": "",
-"key": "e#2",
+"key": "e#4",
 "note": "",
 "pot": null,
 "date": "20 Feb",
@@ -15510,7 +15510,7 @@
 "back": "/money/?trip=#1&claim=claimed",
 "items": [
 {
-"id": "#2",
+"id": "#1",
 "date": "2 Oct",
 "description": "Fair hotel",
 "amount": "210.00 EUR",
@@ -15525,7 +15525,7 @@
 "edit_url": "/money/222248/edit/"
 },
 {
-"id": "#3",
+"id": "#2",
 "date": "23 Feb",
 "description": "Clinic",
 "amount": "90.00 EUR",
@@ -15546,7 +15546,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "e#3",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "23 Feb",
@@ -15837,7 +15837,7 @@
 "rows": [
 {
 "given_part": "",
-"key": "b#2",
+"key": "b#1",
 "note": "",
 "pot": null,
 "date": "12 Feb",
@@ -15863,11 +15863,11 @@
 "url": "/bookings/22222t/",
 "edit_url": null,
 "booking_url": "/bookings/22222t/",
-"track_url": "/money/new/?booking=#2"
+"track_url": "/money/new/?booking=#1"
 },
 {
 "given_part": "",
-"key": "e#3",
+"key": "e#1",
 "note": "",
 "pot": null,
 "date": "11 Feb",
@@ -15897,7 +15897,7 @@
 },
 {
 "given_part": "",
-"key": "e#4",
+"key": "e#2",
 "note": "",
 "pot": null,
 "date": "23 Jan",
@@ -15927,7 +15927,7 @@
 },
 {
 "given_part": "",
-"key": "e#5",
+"key": "e#3",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -15957,7 +15957,7 @@
 },
 {
 "given_part": "",
-"key": "e#2",
+"key": "e#4",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -15987,7 +15987,7 @@
 },
 {
 "given_part": "",
-"key": "e#1",
+"key": "e#5",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -16017,7 +16017,7 @@
 },
 {
 "given_part": "",
-"key": "b#1",
+"key": "b#2",
 "note": "",
 "pot": null,
 "date": "8 Jan",
@@ -16043,11 +16043,11 @@
 "url": "/bookings/22222r/",
 "edit_url": null,
 "booking_url": "/bookings/22222r/",
-"track_url": "/money/new/?booking=#1"
+"track_url": "/money/new/?booking=#2"
 },
 {
 "given_part": "",
-"key": "b#5",
+"key": "b#3",
 "note": "for 8 Jan to 11 Feb 2027",
 "pot": null,
 "date": "8 Jan",
@@ -16073,7 +16073,7 @@
 "url": "/bookings/22222s/",
 "edit_url": null,
 "booking_url": "/bookings/22222s/",
-"track_url": "/money/new/?booking=#5"
+"track_url": "/money/new/?booking=#3"
 }
 ],
 "split_owed": "",
@@ -16339,7 +16339,7 @@
 ],
 "claim": "",
 "expense_id": null,
-"booking_id": "#2",
+"booking_id": "#1",
 "converted": true
 },
 {
@@ -16355,7 +16355,7 @@
 "is_work": false,
 "claim": "",
 "expense_id": null,
-"booking_id": "#3",
+"booking_id": "#2",
 "converted": true
 },
 {
@@ -16370,7 +16370,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#3",
+"expense_id": "#2",
 "booking_id": null,
 "converted": true
 },
@@ -16386,7 +16386,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#4",
+"expense_id": "#3",
 "booking_id": null,
 "converted": true
 },
@@ -16402,7 +16402,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#2",
+"expense_id": "#4",
 "booking_id": null,
 "converted": true
 },
@@ -16693,7 +16693,7 @@
 "is_work": false,
 "claim": "",
 "expense_id": null,
-"booking_id": "#4",
+"booking_id": "#3",
 "converted": true
 },
 {
@@ -17113,7 +17113,7 @@
 "shared_pot": {
 "title": "Flat",
 "code": "22225j",
-"cost_id": "#44"
+"cost_id": "#1"
 },
 "converted": true
 },
@@ -17134,7 +17134,7 @@
 "shared_pot": {
 "title": "Old flat",
 "code": "",
-"cost_id": "#19"
+"cost_id": "#2"
 },
 "converted": true
 },
@@ -17155,7 +17155,7 @@
 "shared_pot": {
 "title": "Flat",
 "code": "22225j",
-"cost_id": "#45"
+"cost_id": "#3"
 },
 "converted": true
 },
@@ -17171,7 +17171,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#46",
+"expense_id": "#44",
 "booking_id": null,
 "converted": true
 },
@@ -17192,7 +17192,7 @@
 "shared_pot": {
 "title": "Old flat",
 "code": "",
-"cost_id": "#21"
+"cost_id": "#4"
 },
 "converted": true
 },
@@ -17208,7 +17208,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#44",
+"expense_id": "#45",
 "booking_id": null,
 "converted": true
 },
@@ -17224,7 +17224,7 @@
 "expense_kind": "shared",
 "is_work": false,
 "claim": "",
-"expense_id": "#47",
+"expense_id": "#46",
 "booking_id": null,
 "converted": true
 },
@@ -17240,7 +17240,7 @@
 "expense_kind": "shared",
 "is_work": false,
 "claim": "",
-"expense_id": "#48",
+"expense_id": "#47",
 "booking_id": null,
 "converted": true
 },
@@ -17256,7 +17256,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#49",
+"expense_id": "#48",
 "booking_id": null,
 "converted": true
 },
@@ -17272,7 +17272,7 @@
 "expense_kind": "shared",
 "is_work": false,
 "claim": "",
-"expense_id": "#50",
+"expense_id": "#49",
 "booking_id": null,
 "converted": true
 },
@@ -17288,7 +17288,7 @@
 "expense_kind": "shared",
 "is_work": false,
 "claim": "",
-"expense_id": "#51",
+"expense_id": "#50",
 "booking_id": null,
 "converted": true
 },
@@ -17304,7 +17304,7 @@
 "expense_kind": "shared",
 "is_work": false,
 "claim": "",
-"expense_id": "#52",
+"expense_id": "#51",
 "booking_id": null,
 "converted": false
 },
@@ -17320,7 +17320,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#53",
+"expense_id": "#52",
 "booking_id": null,
 "converted": true
 },
@@ -17336,7 +17336,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#45",
+"expense_id": "#53",
 "booking_id": null,
 "converted": true
 }
@@ -17348,24 +17348,24 @@
 "settle_up": [
 {
 "person": {
-"id": "#6",
+"id": "#1",
 "name": "Kit"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#47"
+"#1"
 ]
 },
 {
 "person": {
-"id": "#46",
+"id": "#2",
 "name": "Sam"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#47"
+"#1"
 ]
 },
 {
@@ -17376,7 +17376,7 @@
 "they_owe_you": "25.00",
 "you_owe_them": null,
 "expense_ids": [
-"#51"
+"#2"
 ]
 }
 ],
@@ -17520,24 +17520,24 @@
 "settle_up": [
 {
 "person": {
-"id": "#4",
+"id": "#1",
 "name": "Kit"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#5"
+"#1"
 ]
 },
 {
 "person": {
-"id": "#6",
+"id": "#2",
 "name": "Sam"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#5"
+"#1"
 ]
 },
 {
@@ -17548,7 +17548,7 @@
 "they_owe_you": "25.00",
 "you_owe_them": null,
 "expense_ids": [
-"#7"
+"#2"
 ]
 }
 ],
@@ -17619,7 +17619,7 @@
 "slice": "1 of 2",
 "claim": "",
 "expense_id": null,
-"booking_id": "#2",
+"booking_id": "#1",
 "converted": true
 },
 {
@@ -17635,7 +17635,7 @@
 "is_work": false,
 "claim": "",
 "expense_id": null,
-"booking_id": "#3",
+"booking_id": "#2",
 "converted": true
 },
 {
@@ -17650,7 +17650,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#3",
+"expense_id": "#2",
 "booking_id": null,
 "converted": true
 },
@@ -17666,7 +17666,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#4",
+"expense_id": "#3",
 "booking_id": null,
 "converted": true
 },
@@ -17682,7 +17682,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#2",
+"expense_id": "#4",
 "booking_id": null,
 "converted": true
 },
@@ -17783,7 +17783,7 @@
 "slice": "2 of 2",
 "claim": "",
 "expense_id": null,
-"booking_id": "#2",
+"booking_id": "#1",
 "converted": true
 },
 {
@@ -18061,7 +18061,7 @@
 "is_work": false,
 "claim": "",
 "expense_id": null,
-"booking_id": "#4",
+"booking_id": "#3",
 "converted": true
 },
 {
@@ -18503,7 +18503,7 @@
 "shared_pot": {
 "title": "Flat",
 "code": "22225j",
-"cost_id": "#45"
+"cost_id": "#1"
 },
 "converted": true
 },
@@ -18524,7 +18524,7 @@
 "shared_pot": {
 "title": "Old flat",
 "code": "",
-"cost_id": "#20"
+"cost_id": "#2"
 },
 "converted": true
 },
@@ -18567,7 +18567,7 @@
 "shared_pot": {
 "title": "Flat",
 "code": "22225j",
-"cost_id": "#46"
+"cost_id": "#3"
 },
 "converted": true
 },
@@ -18583,7 +18583,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#47",
+"expense_id": "#45",
 "booking_id": null,
 "converted": true
 },
@@ -18604,7 +18604,7 @@
 "shared_pot": {
 "title": "Old flat",
 "code": "",
-"cost_id": "#22"
+"cost_id": "#4"
 },
 "converted": true
 },
@@ -18620,7 +18620,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#45",
+"expense_id": "#46",
 "booking_id": null,
 "converted": true
 },
@@ -18636,7 +18636,7 @@
 "expense_kind": "shared",
 "is_work": false,
 "claim": "",
-"expense_id": "#48",
+"expense_id": "#47",
 "booking_id": null,
 "converted": true
 },
@@ -18652,7 +18652,7 @@
 "expense_kind": "shared",
 "is_work": false,
 "claim": "",
-"expense_id": "#49",
+"expense_id": "#48",
 "booking_id": null,
 "converted": true
 },
@@ -18668,7 +18668,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#50",
+"expense_id": "#49",
 "booking_id": null,
 "converted": true
 },
@@ -18684,7 +18684,7 @@
 "expense_kind": "shared",
 "is_work": false,
 "claim": "",
-"expense_id": "#51",
+"expense_id": "#50",
 "booking_id": null,
 "converted": true
 },
@@ -18700,7 +18700,7 @@
 "expense_kind": "shared",
 "is_work": false,
 "claim": "",
-"expense_id": "#52",
+"expense_id": "#51",
 "booking_id": null,
 "converted": true
 },
@@ -18716,7 +18716,7 @@
 "expense_kind": "shared",
 "is_work": false,
 "claim": "",
-"expense_id": "#53",
+"expense_id": "#52",
 "booking_id": null,
 "converted": false
 },
@@ -18732,7 +18732,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#54",
+"expense_id": "#53",
 "booking_id": null,
 "converted": true
 },
@@ -18792,7 +18792,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#46",
+"expense_id": "#54",
 "booking_id": null,
 "converted": true
 },
@@ -18958,24 +18958,24 @@
 "settle_up": [
 {
 "person": {
-"id": "#7",
+"id": "#1",
 "name": "Kit"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#48"
+"#1"
 ]
 },
 {
 "person": {
-"id": "#47",
+"id": "#2",
 "name": "Sam"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#48"
+"#1"
 ]
 },
 {
@@ -18986,7 +18986,7 @@
 "they_owe_you": "25.00",
 "you_owe_them": null,
 "expense_ids": [
-"#52"
+"#2"
 ]
 }
 ],
@@ -19300,7 +19300,7 @@
 "is_work": false,
 "claim": "",
 "expense_id": null,
-"booking_id": "#16",
+"booking_id": "#1",
 "converted": true
 },
 {
@@ -19315,7 +19315,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#17",
+"expense_id": "#16",
 "booking_id": null,
 "converted": true
 },
@@ -19331,7 +19331,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#18",
+"expense_id": "#17",
 "booking_id": null,
 "converted": true
 },
@@ -19347,7 +19347,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#19",
+"expense_id": "#18",
 "booking_id": null,
 "converted": true
 },
@@ -19363,7 +19363,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#20",
+"expense_id": "#19",
 "booking_id": null,
 "converted": true
 },
@@ -19379,7 +19379,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#21",
+"expense_id": "#20",
 "booking_id": null,
 "converted": true
 },
@@ -19395,7 +19395,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#22",
+"expense_id": "#21",
 "booking_id": null,
 "converted": true
 },
@@ -19411,7 +19411,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#23",
+"expense_id": "#22",
 "booking_id": null,
 "converted": true
 },
@@ -19427,7 +19427,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#24",
+"expense_id": "#23",
 "booking_id": null,
 "converted": true
 },
@@ -19443,7 +19443,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#25",
+"expense_id": "#24",
 "booking_id": null,
 "converted": true
 },
@@ -19462,7 +19462,7 @@
 "owed_back": true,
 "work_for": "Made-up press",
 "receipt": "none attached",
-"expense_id": "#26",
+"expense_id": "#25",
 "booking_id": null,
 "converted": true
 },
@@ -19482,7 +19482,7 @@
 "owed_back": true,
 "work_for": "Made-up press",
 "receipt": "none attached",
-"expense_id": "#27",
+"expense_id": "#26",
 "booking_id": null,
 "converted": true
 },
@@ -19500,7 +19500,7 @@
 "part_of_one_payment": "personal",
 "claim": "",
 "work_for": "Made-up press",
-"expense_id": "#27",
+"expense_id": "#26",
 "booking_id": null,
 "converted": true
 },
@@ -19516,7 +19516,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#28",
+"expense_id": "#27",
 "booking_id": null,
 "converted": true
 },
@@ -19532,7 +19532,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#29",
+"expense_id": "#28",
 "booking_id": null,
 "converted": true
 },
@@ -19550,7 +19550,7 @@
 "claim": "",
 "work_for": "Made-up press",
 "receipt": "none attached",
-"expense_id": "#30",
+"expense_id": "#29",
 "booking_id": null,
 "converted": true
 },
@@ -19567,7 +19567,7 @@
 "is_work": false,
 "claim": "claimed",
 "owed_back": true,
-"expense_id": "#31",
+"expense_id": "#30",
 "booking_id": null,
 "converted": true
 },
@@ -19584,7 +19584,7 @@
 "is_work": false,
 "part_of_one_payment": "personal",
 "claim": "",
-"expense_id": "#31",
+"expense_id": "#30",
 "booking_id": null,
 "converted": true
 },
@@ -19600,7 +19600,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#32",
+"expense_id": "#31",
 "booking_id": null,
 "converted": true
 },
@@ -19616,7 +19616,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#33",
+"expense_id": "#32",
 "booking_id": null,
 "converted": true
 },
@@ -19635,7 +19635,7 @@
 "owed_back": true,
 "work_for": "Made-up press",
 "receipt": "none attached",
-"expense_id": "#34",
+"expense_id": "#33",
 "booking_id": null,
 "converted": false
 },
@@ -19651,7 +19651,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#35",
+"expense_id": "#34",
 "booking_id": null,
 "converted": true
 },
@@ -19667,7 +19667,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#36",
+"expense_id": "#35",
 "booking_id": null,
 "converted": true
 },
@@ -19683,7 +19683,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#37",
+"expense_id": "#36",
 "booking_id": null,
 "converted": true
 },
@@ -19699,7 +19699,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#38",
+"expense_id": "#37",
 "booking_id": null,
 "converted": true
 }
@@ -19711,24 +19711,24 @@
 "settle_up": [
 {
 "person": {
-"id": "#39",
+"id": "#1",
 "name": "Kit"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#40"
+"#1"
 ]
 },
 {
 "person": {
-"id": "#41",
+"id": "#2",
 "name": "Sam"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#40"
+"#1"
 ]
 },
 {
@@ -19739,7 +19739,7 @@
 "they_owe_you": "25.00",
 "you_owe_them": null,
 "expense_ids": [
-"#42"
+"#2"
 ]
 }
 ],
@@ -19893,7 +19893,7 @@
 "is_work": false,
 "claim": "",
 "expense_id": null,
-"booking_id": "#7",
+"booking_id": "#1",
 "converted": true
 },
 {
@@ -19908,7 +19908,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#8",
+"expense_id": "#7",
 "booking_id": null,
 "converted": true
 },
@@ -19924,7 +19924,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#9",
+"expense_id": "#8",
 "booking_id": null,
 "converted": true
 },
@@ -19940,7 +19940,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#10",
+"expense_id": "#9",
 "booking_id": null,
 "converted": true
 },
@@ -19956,7 +19956,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#11",
+"expense_id": "#10",
 "booking_id": null,
 "converted": true
 },
@@ -19972,7 +19972,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#12",
+"expense_id": "#11",
 "booking_id": null,
 "converted": true
 },
@@ -19988,7 +19988,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#13",
+"expense_id": "#12",
 "booking_id": null,
 "converted": true
 },
@@ -20004,7 +20004,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#14",
+"expense_id": "#13",
 "booking_id": null,
 "converted": true
 },
@@ -20020,7 +20020,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#15",
+"expense_id": "#14",
 "booking_id": null,
 "converted": true
 },
@@ -20036,7 +20036,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#16",
+"expense_id": "#15",
 "booking_id": null,
 "converted": true
 },
@@ -20054,7 +20054,7 @@
 "part_of_one_payment": "personal",
 "claim": "",
 "work_for": "Made-up press",
-"expense_id": "#17",
+"expense_id": "#16",
 "booking_id": null,
 "converted": true
 },
@@ -20070,7 +20070,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#18",
+"expense_id": "#17",
 "booking_id": null,
 "converted": true
 },
@@ -20086,7 +20086,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#19",
+"expense_id": "#18",
 "booking_id": null,
 "converted": true
 },
@@ -20103,7 +20103,7 @@
 "is_work": false,
 "claim": "claimed",
 "owed_back": true,
-"expense_id": "#20",
+"expense_id": "#19",
 "booking_id": null,
 "converted": true
 },
@@ -20120,7 +20120,7 @@
 "is_work": false,
 "part_of_one_payment": "personal",
 "claim": "",
-"expense_id": "#20",
+"expense_id": "#19",
 "booking_id": null,
 "converted": true
 },
@@ -20136,7 +20136,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#21",
+"expense_id": "#20",
 "booking_id": null,
 "converted": true
 },
@@ -20152,7 +20152,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#22",
+"expense_id": "#21",
 "booking_id": null,
 "converted": true
 },
@@ -20168,7 +20168,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#23",
+"expense_id": "#22",
 "booking_id": null,
 "converted": true
 },
@@ -20184,7 +20184,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#24",
+"expense_id": "#23",
 "booking_id": null,
 "converted": true
 },
@@ -20200,7 +20200,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#25",
+"expense_id": "#24",
 "booking_id": null,
 "converted": true
 },
@@ -20216,7 +20216,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#26",
+"expense_id": "#25",
 "booking_id": null,
 "converted": true
 },
@@ -20232,7 +20232,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#27",
+"expense_id": "#26",
 "booking_id": null,
 "converted": true
 },
@@ -20248,7 +20248,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#28",
+"expense_id": "#27",
 "booking_id": null,
 "converted": true
 }
@@ -20261,24 +20261,24 @@
 "settle_up": [
 {
 "person": {
-"id": "#29",
+"id": "#1",
 "name": "Kit"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#30"
+"#1"
 ]
 },
 {
 "person": {
-"id": "#27",
+"id": "#2",
 "name": "Sam"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#30"
+"#1"
 ]
 },
 {
@@ -20289,7 +20289,7 @@
 "they_owe_you": "25.00",
 "you_owe_them": null,
 "expense_ids": [
-"#31"
+"#2"
 ]
 }
 ],
@@ -20445,24 +20445,24 @@
 "settle_up": [
 {
 "person": {
-"id": "#6",
+"id": "#1",
 "name": "Kit"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#7"
+"#1"
 ]
 },
 {
 "person": {
-"id": "#8",
+"id": "#2",
 "name": "Sam"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#7"
+"#1"
 ]
 },
 {
@@ -20473,7 +20473,7 @@
 "they_owe_you": "25.00",
 "you_owe_them": null,
 "expense_ids": [
-"#9"
+"#2"
 ]
 }
 ],
@@ -20548,7 +20548,7 @@
 ],
 "claim": "",
 "expense_id": null,
-"booking_id": "#2",
+"booking_id": "#1",
 "converted": true
 },
 {
@@ -20564,7 +20564,7 @@
 "is_work": false,
 "claim": "",
 "expense_id": null,
-"booking_id": "#1",
+"booking_id": "#2",
 "converted": true
 },
 {
@@ -20595,7 +20595,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#3",
+"expense_id": "#2",
 "booking_id": null,
 "converted": true
 },
@@ -20611,7 +20611,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#2",
+"expense_id": "#3",
 "booking_id": null,
 "converted": true
 },
@@ -20671,24 +20671,24 @@
 "settle_up": [
 {
 "person": {
-"id": "#4",
+"id": "#1",
 "name": "Kit"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#6"
+"#1"
 ]
 },
 {
 "person": {
-"id": "#7",
+"id": "#2",
 "name": "Sam"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#6"
+"#1"
 ]
 },
 {
@@ -20699,7 +20699,7 @@
 "they_owe_you": "25.00",
 "you_owe_them": null,
 "expense_ids": [
-"#8"
+"#2"
 ]
 }
 ],
@@ -20765,7 +20765,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#2",
+"expense_id": "#1",
 "booking_id": null,
 "converted": true
 },
@@ -20781,7 +20781,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#3",
+"expense_id": "#2",
 "booking_id": null,
 "converted": true
 },
@@ -20798,7 +20798,7 @@
 "is_work": false,
 "claim": "reimbursable",
 "owed_back": true,
-"expense_id": "#4",
+"expense_id": "#3",
 "booking_id": null,
 "converted": true
 }
@@ -20810,24 +20810,24 @@
 "settle_up": [
 {
 "person": {
-"id": "#5",
+"id": "#1",
 "name": "Kit"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#6"
+"#1"
 ]
 },
 {
 "person": {
-"id": "#7",
+"id": "#2",
 "name": "Sam"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#6"
+"#1"
 ]
 },
 {
@@ -20838,7 +20838,7 @@
 "they_owe_you": "25.00",
 "you_owe_them": null,
 "expense_ids": [
-"#8"
+"#2"
 ]
 }
 ],
@@ -20888,7 +20888,7 @@
 "expense_kind": "personal",
 "is_work": false,
 "claim": "",
-"expense_id": "#2",
+"expense_id": "#1",
 "booking_id": null,
 "converted": true
 }
@@ -20900,24 +20900,24 @@
 "settle_up": [
 {
 "person": {
-"id": "#3",
+"id": "#1",
 "name": "Kit"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#4"
+"#1"
 ]
 },
 {
 "person": {
-"id": "#5",
+"id": "#2",
 "name": "Sam"
 },
 "they_owe_you": "30.00",
 "you_owe_them": null,
 "expense_ids": [
-"#4"
+"#1"
 ]
 },
 {
@@ -20928,7 +20928,7 @@
 "they_owe_you": "25.00",
 "you_owe_them": null,
 "expense_ids": [
-"#6"
+"#2"
 ]
 }
 ],
@@ -20976,22 +20976,22 @@
 "person_id": "#1",
 "amount": "30.00",
 "expense_ids": [
-"#2"
+"#1"
 ]
 },
 {
 "person": "Sam",
-"person_id": "#3",
+"person_id": "#2",
 "amount": "30.00",
 "expense_ids": [
-"#2"
+"#1"
 ]
 },
 {
 "person": "People not named",
 "amount": "25.00",
 "expense_ids": [
-"#4"
+"#2"
 ]
 }
 ],
@@ -21012,7 +21012,7 @@
 },
 "money_lent": [
 {
-"id": "#5",
+"id": "#1",
 "lent_to": "Made-up press",
 "amount": "500.00",
 "currency": "EUR",
@@ -21022,7 +21022,7 @@
 "still_owed": "350.00",
 "repayments": [
 {
-"id": "#5",
+"id": "#1",
 "amount": "150.00",
 "date": "2027-02-15",
 "note": ""
@@ -21031,7 +21031,7 @@
 "url": "http://localhost:8000/money/lent/22225f/"
 },
 {
-"id": "#6",
+"id": "#2",
 "lent_to": "Sam",
 "amount": "80.00",
 "currency": "USD",
@@ -21047,7 +21047,7 @@
 "total": "502.22",
 "expenses": [
 {
-"id": "#7",
+"id": "#1",
 "description": "Paper, paid back",
 "category": "other",
 "own_category": "",
@@ -21064,7 +21064,7 @@
 "still_owed": "31.00",
 "currency": "EUR"
 },
-"paid_by_id": 1,
+"paid_by_id": "#1",
 "split_with_ids": [],
 "trip_id": null,
 "stay_id": null,
@@ -21078,7 +21078,7 @@
 "in_home_currency": "31.00"
 },
 {
-"id": "#8",
+"id": "#2",
 "description": "Work cab, no rate",
 "category": "transport",
 "own_category": "",
@@ -21095,7 +21095,7 @@
 "still_owed": "400.00",
 "currency": "SEK"
 },
-"paid_by_id": 1,
+"paid_by_id": "#1",
 "split_with_ids": [],
 "trip_id": null,
 "stay_id": null,
@@ -21111,7 +21111,7 @@
 "in_home_currency": null
 },
 {
-"id": "#9",
+"id": "#3",
 "description": "Clinic",
 "category": "health",
 "own_category": "",
@@ -21128,7 +21128,7 @@
 "still_owed": "90.00",
 "currency": "EUR"
 },
-"paid_by_id": 1,
+"paid_by_id": "#1",
 "split_with_ids": [],
 "trip_id": null,
 "stay_id": null,
@@ -21142,7 +21142,7 @@
 "in_home_currency": "90.00"
 },
 {
-"id": "#10",
+"id": "#4",
 "description": "Dinner, half of it work",
 "category": "food",
 "own_category": "",
@@ -21159,7 +21159,7 @@
 "still_owed": "35.00",
 "currency": "USD"
 },
-"paid_by_id": 1,
+"paid_by_id": "#1",
 "split_with_ids": [],
 "trip_id": null,
 "stay_id": null,
@@ -21176,7 +21176,7 @@
 "in_home_currency": "31.22"
 },
 {
-"id": "#11",
+"id": "#5",
 "description": "Train to the fair",
 "category": "transport",
 "own_category": "",
@@ -21193,7 +21193,7 @@
 "still_owed": "140.00",
 "currency": "EUR"
 },
-"paid_by_id": 1,
+"paid_by_id": "#1",
 "split_with_ids": [],
 "trip_id": null,
 "stay_id": null,
@@ -21211,7 +21211,7 @@
 "in_home_currency": "140.00"
 },
 {
-"id": "#12",
+"id": "#6",
 "description": "Fair hotel",
 "category": "lodging",
 "own_category": "",
@@ -21228,7 +21228,7 @@
 "still_owed": "210.00",
 "currency": "EUR"
 },
-"paid_by_id": 1,
+"paid_by_id": "#1",
 "split_with_ids": [],
 "trip_id": null,
 "stay_id": null,
@@ -21518,7 +21518,7 @@
 "actual": "12.50 EUR",
 "converted": true,
 "share": "12.50",
-"url": "/trips/22225j/group/costs/7/",
+"url": "/trips/22225j/group/costs/#1/",
 "edit_url": null,
 "booking_url": null,
 "track_url": null
@@ -21584,7 +21584,7 @@
 "actual": "30.00 EUR",
 "converted": true,
 "share": "30.00",
-"url": "/trips/22225j/group/costs/6/",
+"url": "/trips/22225j/group/costs/#2/",
 "edit_url": null,
 "booking_url": null,
 "track_url": null
@@ -21880,7 +21880,7 @@
 "actual": "12.50 EUR",
 "converted": true,
 "share": "12.50",
-"url": "/trips/22225j/group/costs/7/",
+"url": "/trips/22225j/group/costs/#1/",
 "edit_url": null,
 "booking_url": null,
 "track_url": null
@@ -21946,7 +21946,7 @@
 "actual": "30.00 EUR",
 "converted": true,
 "share": "30.00",
-"url": "/trips/22225j/group/costs/6/",
+"url": "/trips/22225j/group/costs/#2/",
 "edit_url": null,
 "booking_url": null,
 "track_url": null

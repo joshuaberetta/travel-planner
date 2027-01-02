@@ -35,8 +35,8 @@ from .test_budgets import at
 KEPT = Path(__file__).parent / "data" / "spending.json"
 TODAY = dt.date(2027, 3, 20)
 # Ids differ from one database to the next: each is numbered as it turns up.
-ID_KEYS = {"id", "expense_id", "booking_id", "cost_id", "trip_id", "person_id", "expense_ids"}
-ID_IN_TEXT = re.compile(r"(?<=trip=)\d+|(?<=budget=)\d+|(?<=booking=)\d+|(?<=settle/)\d+")
+ID_KEY = re.compile(r"(^|_)ids?$")
+ID_IN_TEXT = re.compile(r"((?:trip|budget|booking)=|/(?:settle|budgets|costs)/)(\d+)\b")
 ROW_KEY = re.compile(r"^([ebp])(\d+)(.*)$")
 
 
@@ -46,27 +46,30 @@ def rates(day):
 
 
 def steady(data):
-    """The same data with every id replaced by its place in the order."""
+    """The same data with every id replaced by its place among the ids that
+    stand in the same spot: an expense and a booking can have the same one."""
     seen = {}
 
-    def number(pk):
-        return f"#{seen.setdefault(str(pk), len(seen) + 1)}"
+    def number(where, pk):
+        known = seen.setdefault(where, {})
+        return f"#{known.setdefault(str(pk), len(known) + 1)}"
 
-    def walk(value, key=""):
+    def walk(value, where=()):
+        key = where[-1] if where else ""
         if isinstance(value, dict):
-            return {k: walk(v, k) for k, v in value.items()}
+            return {k: walk(v, (*where, k)) for k, v in value.items()}
         if isinstance(value, list):
-            return [walk(v, key) for v in value]
-        if key in ID_KEYS and isinstance(value, int):
-            return number(value)
+            return [walk(v, where) for v in value]
+        if ID_KEY.search(key) and isinstance(value, int):
+            return number(where, value)
         if isinstance(value, str):
             row = ROW_KEY.match(value) if key == "key" else None
             if row:
-                return f"{row[1]}{number(row[2])}{row[3]}"
-            return ID_IN_TEXT.sub(lambda m: number(m[0]), value)
+                return f"{row[1]}{number((*where, row[1]), row[2])}{row[3]}"
+            return ID_IN_TEXT.sub(lambda m: m[1] + number((*where, m[1]), m[2]), value)
         return value
 
-    return {key: walk(data[key], key) for key in sorted(data)}
+    return {key: walk(data[key], (key,)) for key in sorted(data)}
 
 
 class SameFiguresTests(TestCase):
