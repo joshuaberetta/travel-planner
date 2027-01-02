@@ -288,8 +288,8 @@ FIRST_DAYS = 30
 
 
 def first_steps(user) -> list[dict]:
-    """Three things to start with, for an account with no plans yet or in
-    its first month. Empty once all are done, or later on."""
+    """Three things to start with, on the welcome page and on Home, for an
+    account with no plans yet or in its first month. Empty once all are done, or later on."""
     from django.db.models import Q
 
     from .models import Follow
@@ -324,7 +324,7 @@ def first_steps(user) -> list[dict]:
                 "A friend you travel with. You each choose what the other sees, and "
                 "you hear when your plans cross."
             ),
-            "url": reverse("travel:people"),
+            "url": reverse("travel:people") + "#see",
         },
     ]
     if all(step["done"] for step in steps):

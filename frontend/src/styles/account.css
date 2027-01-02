@@ -97,6 +97,9 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .chat-note { margin: 0 0 0.75rem; }
 
 .dock-button { position: fixed; inset: auto 1.25rem 1.25rem auto; z-index: 35; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.65rem 1rem; border: 1.5px solid var(--edge); border-radius: 999px; background: var(--ink); color: var(--card); font: 600 0.92rem/1 var(--sans); cursor: pointer; box-shadow: 3px 3px 0 color-mix(in srgb, var(--ink) 25%, transparent); }
+/* Out of the way of what lies under it, and back for the keyboard (layout/Dock.tsx). */
+.dock-button { transition: opacity .15s; }
+.dock-button.aside:not(:focus-visible) { opacity: 0; pointer-events: none; }
 .dock-button svg { width: 1.15rem; height: 1.15rem; }
 .dock { position: fixed; inset: auto 1.25rem 0 auto; z-index: 35; width: min(26rem, calc(100vw - 2rem)); border: 1.5px solid var(--edge); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--bg); box-shadow: 4px 0 0 color-mix(in srgb, var(--ink) 18%, transparent); }
 .dock.small { display: flex; width: min(19rem, calc(100vw - 2rem)); background: var(--ink); color: var(--card); }

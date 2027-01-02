@@ -11,7 +11,7 @@ from . import held_visas, vaccines
 # things to do, the people you travel with or follow, and the record.
 # (key, label, icon, url name, tabs, other pages in the section by name prefix, group)
 SECTIONS = [
-    ("dashboard", _l("Dashboard"), "home", "dashboard", [], (), "home"),
+    ("dashboard", _l("Home"), "home", "dashboard", [], (), "home"),
     ("assistant", _l("Vee, your assistant"), "chat", "assistant", [], ("assistant_",), "home"),
     (
         "plans",

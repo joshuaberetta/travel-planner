@@ -3002,10 +3002,6 @@ msgstr "Côte d’Ivoire"
 msgid "DR Congo"
 msgstr "République démocratique du Congo"
 
-#: travel/nav.py travel/views_dashboard.py
-msgid "Dashboard"
-msgstr "Tableau de bord"
-
 #: travel/costs.py travel/forms_json.py travel/pagedata_detail.py
 msgid "Date"
 msgstr "Date"
@@ -4494,7 +4490,8 @@ msgstr "Holi, la fête des couleurs."
 msgid "Holy Week and Seville's April fair: book early."
 msgstr "La Semaine sainte et la Feria d’avril de Séville : réservez tôt."
 
-#: templates/404.html templates/500.html
+#: templates/404.html templates/500.html travel/nav.py
+#: travel/views_dashboard.py
 msgid "Home"
 msgstr "Accueil"
 
@@ -4730,8 +4727,8 @@ msgid "In the booking's own time zone."
 msgstr "Dans le fuseau horaire de la réservation."
 
 #: travel/forms.py
-msgid "In the booking's own time zone. It shows on your dashboard before it passes."
-msgstr "Dans le fuseau horaire de la réservation. Elle apparaît sur votre tableau de bord avant l'échéance."
+msgid "In the booking's own time zone. It shows on Home before it passes."
+msgstr "Dans le fuseau horaire de la réservation. Affichée sur l'accueil avant l'échéance."
 
 #: travel/views_visas.py
 msgid "In the passport of"
@@ -7380,6 +7377,10 @@ msgstr "Préparation pratique"
 msgid "Prescription"
 msgstr "Ordonnance"
 
+#: travel/forms.py
+msgid "Press the box to choose another. It marks your row on the timeline and your route on the map."
+msgstr "Appuyez sur la case pour en choisir une autre. Elle marque votre ligne sur la chronologie et votre itinéraire sur la carte."
+
 #: travel/models_whatson.py
 msgid "Price"
 msgstr "Prix"
@@ -8604,6 +8605,10 @@ msgstr "Les limites de séjour et la validité du passeport dépendent de votre 
 #, python-format
 msgid "Stay limits depend on the passport. Until a nationality is on the contact, no limit is checked for %(name)s: only a last legal day you enter counts. Only you see it. Never a passport number."
 msgstr "Les limites de séjour dépendent du passeport. Tant qu’aucune nationalité n’est indiquée pour ce contact, aucune limite n’est vérifiée pour %(name)s : seul compte un dernier jour autorisé que vous saisissez. Vous seul la voyez. Jamais de numéro de passeport."
+
+#: travel/forms.py
+msgid "Staying with friends, or it's sorted another way: Home won't ask."
+msgstr "Chez des amis, ou réglé autrement : l'accueil ne demandera rien."
 
 #: travel/models.py
 msgid "Staying with friends, or it's sorted another way: the dashboard won't ask."

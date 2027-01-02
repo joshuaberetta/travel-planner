@@ -107,7 +107,7 @@ def dashboard_view(request):
     props["all_clear"] = [] if actions else dashboard.all_clear(user, money_on)
     props["vee"] = vee.latest(user) if assistant.usable(user) else None
     props["first_steps"] = dashboard.first_steps(user)
-    return render_page(request, "Dashboard", props, title=_("Dashboard"))
+    return render_page(request, "Dashboard", props, title=_("Home"))
 
 
 MONEY_ACTIONS = {"claim", "chase", "settle", "over_budget"}

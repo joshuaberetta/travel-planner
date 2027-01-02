@@ -1,7 +1,7 @@
 /* The assistant, docked at the bottom of every page: a button when closed,
    a small window when open, a bar when minimised. It keeps its place as you
    move between pages, and offers the page you are on as context. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Chat } from "../components/Chat";
 import { Icon } from "../components/Icon";
 import { LogoMark } from "../components/LogoMark";
@@ -28,15 +28,50 @@ export function Dock() {
   const [mode, setMode] = useState<Mode>(saved);
   // On the assistant's own page the dock would be a second copy of it.
   if (page.component === "Assistant") return null;
-  if (mode === "closed") {
-    return (
-      <button type="button" className="dock-button" onClick={() => setMode("open")}>
+  if (mode === "closed") return <Opener unread={unread} open={() => setMode("open")} />;
+  return <Window mode={mode} setMode={setMode} />;
+}
+
+/** What can be pressed or filled in, and so must not lie under the button. */
+const CONTROLS = ["a", "button", "input", "select", "textarea", "summary", "label"].map((tag) => `#main ${tag}`).join();
+
+/** The button that opens the assistant. It steps aside while something to press
+    or fill in lies under it, and is back once that has moved on. */
+function Opener({ unread, open }: { unread: boolean; open: () => void }) {
+  const { page } = useRouter();
+  const button = useRef<HTMLButtonElement>(null);
+  const [aside, setAside] = useState(false);
+  useEffect(() => {
+    let timer = 0;
+    const look = () => {
+      const own = button.current;
+      if (!own) return;
+      const mine = own.getBoundingClientRect();
+      setAside([...document.querySelectorAll(CONTROLS)].some((el) => {
+        const box = el.getBoundingClientRect();
+        return box.width > 0 && box.left < mine.right && box.right > mine.left && box.top < mine.bottom && box.bottom > mine.top;
+      }));
+    };
+    const soon = () => { clearTimeout(timer); timer = window.setTimeout(look, 120); };
+    soon();
+    // The page also moves when something on it opens or arrives.
+    const size = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(soon);
+    size?.observe(document.body);
+    window.addEventListener("scroll", soon, { passive: true });
+    window.addEventListener("resize", soon);
+    return () => {
+      clearTimeout(timer);
+      size?.disconnect();
+      window.removeEventListener("scroll", soon);
+      window.removeEventListener("resize", soon);
+    };
+  }, [page]);
+  return (
+      <button type="button" ref={button} className={aside ? "dock-button aside" : "dock-button"} onClick={open}>
         <Icon name="chat" /><span>{t("Ask Vee")}</span>
         {unread && <i className="notice"><i className="sr">{t("something new")}</i></i>}
       </button>
-    );
-  }
-  return <Window mode={mode} setMode={setMode} />;
+  );
 }
 
 function Window({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) {

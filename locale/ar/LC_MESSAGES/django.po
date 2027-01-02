@@ -3142,10 +3142,6 @@ msgstr "ساحل العاج"
 msgid "DR Congo"
 msgstr "جمهورية الكونغو الديمقراطية"
 
-#: travel/nav.py travel/views_dashboard.py
-msgid "Dashboard"
-msgstr "لوحة المعلومات"
-
 #: travel/costs.py travel/forms_json.py travel/pagedata_detail.py
 msgid "Date"
 msgstr "التاريخ"
@@ -4634,7 +4630,8 @@ msgstr "هولي، مهرجان الألوان."
 msgid "Holy Week and Seville's April fair: book early."
 msgstr "أسبوع الآلام ومهرجان أبريل في إشبيلية: يُستحسن الحجز مبكرًا."
 
-#: templates/404.html templates/500.html
+#: templates/404.html templates/500.html travel/nav.py
+#: travel/views_dashboard.py
 msgid "Home"
 msgstr "الرئيسية"
 
@@ -4870,8 +4867,8 @@ msgid "In the booking's own time zone."
 msgstr "بالمنطقة الزمنية للحجز."
 
 #: travel/forms.py
-msgid "In the booking's own time zone. It shows on your dashboard before it passes."
-msgstr "بالمنطقة الزمنية للحجز. يظهر في لوحتك قبل انقضائه."
+msgid "In the booking's own time zone. It shows on Home before it passes."
+msgstr "بالمنطقة الزمنية الخاصة بالحجز. يظهر في الرئيسية قبل انقضائه."
 
 #: travel/views_visas.py
 msgid "In the passport of"
@@ -7532,6 +7529,10 @@ msgstr "تجهيزات عملية"
 msgid "Prescription"
 msgstr "وصفة طبية"
 
+#: travel/forms.py
+msgid "Press the box to choose another. It marks your row on the timeline and your route on the map."
+msgstr "اضغط على المربع لاختيار لون آخر. يميّز صفّك في الخط الزمني ومسارك على الخريطة."
+
 #: travel/models_whatson.py
 msgid "Price"
 msgstr "السعر"
@@ -8760,6 +8761,10 @@ msgstr "حدود الإقامة وصلاحية الجواز تتوقف على ج
 #, python-format
 msgid "Stay limits depend on the passport. Until a nationality is on the contact, no limit is checked for %(name)s: only a last legal day you enter counts. Only you see it. Never a passport number."
 msgstr "حدود الإقامة تتوقف على الجواز. إلى أن تُضاف جنسية لجهة الاتصال، لا يُتحقق من أي حدّ لـ%(name)s: لا يُعتدّ إلا بآخر يوم قانوني تُدخله. لا يراها أحد سواك. لا رقم جواز سفر أبدًا."
+
+#: travel/forms.py
+msgid "Staying with friends, or it's sorted another way: Home won't ask."
+msgstr "الإقامة عند أصدقاء أو مرتّبة بطريقة أخرى: لن تسأل الرئيسية عنها."
 
 #: travel/models.py
 msgid "Staying with friends, or it's sorted another way: the dashboard won't ask."

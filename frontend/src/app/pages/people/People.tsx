@@ -1,7 +1,8 @@
-/* People, in the order someone new needs them: requests waiting, following
-   someone, who you follow and who follows you, then contacts you keep plans for
-   yourself, and your private notes on where people are based. */
-import { Fragment } from "react";
+/* People, in the order someone new needs them: requests waiting, the two things
+   to do here (show your plans, see someone's), then who you follow and who
+   follows you, contacts you keep plans for yourself, and your private notes on
+   where people are based. A section with nobody in it isn't shown. */
+import { Fragment, useState } from "react";
 import { BlockButton, More } from "@/components/BlockButton";
 import { Dot, type PersonRef } from "@/components/bits";
 import { Icon } from "@/components/Icon";
@@ -40,11 +41,19 @@ function Levels({ levels, value, onChange }: { levels: [string, string][]; value
   );
 }
 
+type Choice = "show" | "see";
+const CHOICES = (): [Choice, string, string][] => [
+  ["show", t("Let someone see my plans"), t("Send them your link. You approve each person and choose what they see.")],
+  ["see", t("See someone else's plans"), t("Ask to follow them, or keep the plans of someone who isn't on here.")],
+];
+
 export default function People({ requests, followers, following, pending, invites, invites_enabled, link, levels, contacts, known, urls, only_me = 0, blocked = [] }: Props) {
   const mine = useSome(byName(contacts), (c) => `${c.name} ${c.based}`);
   const theirs = useSome(byName(following), (f) => `${f.person.name} ${f.username}`);
   const ours = useSome(byName(followers), (f) => `${f.person.name} ${f.username}`);
   const places = useSome(known, (c) => `${c.country} ${c.people.map((p) => `${p.name} ${p.where}`).join(" ")}`);
+  // A link can lead straight to one of the two: /people/#see
+  const [open, setOpen] = useState<Choice | null>(() => (["show", "see"] as const).find((c) => location.hash === `#${c}`) ?? null);
   return (
     <>
       <h1>{t("People")}</h1>
@@ -80,7 +89,35 @@ export default function People({ requests, followers, following, pending, invite
           </p>
         </div>
       )}
-      <section className="card">
+      <div className="choices" role="group" aria-label={t("What would you like to do?")}>
+        {CHOICES().map(([key, label, about]) => (
+          <button type="button" key={key} id={key} aria-expanded={open === key} aria-controls={`${key}-how`}
+            onClick={() => setOpen(open === key ? null : key)}><strong>{label}</strong><span className="muted small">{about}</span></button>
+        ))}
+      </div>
+
+      {open === "show" && (
+      <section className="card" id="show-how">
+        <h2>{t("Your follow link")}</h2>
+        {link ? (
+          <>
+            <LinkShare label={t("Post it anywhere: a story, a bio, a chat")} url={link} title={t("Follow my travels")} text={t("Follow my travels on Vagemo:")}>
+              <PostButton to={urls.link} data={{ do: "off" }} className="link muted">{t("Turn the link off")}</PostButton>
+            </LinkShare>
+            <p className="muted small">{t("Whoever opens it sees your name and can ask to follow you; someone new makes a free account first. Nobody sees anything until you approve them here and choose what they see.")}</p>
+          </>
+        ) : (
+          <>
+            <p className="muted">{t("One link for your story, your bio or a chat. People who open it can ask to follow you, and you approve each one.")}</p>
+            <PostButton to={urls.link} data={{ do: "on" }} className="button secondary"><Icon name="share" />{t("Make my follow link")}</PostButton>
+          </>
+        )}
+        <p className="small"><a href={urls.sharing}>{t("Groups and preview")}</a></p>
+      </section>
+      )}
+
+      {open === "see" && (
+      <section className="card" id="see-how">
         <h2>{t("Follow someone")}</h2>
         <Form action={urls.follow} className="inline-form" key={pending.length + invites.length}>
           <input type="text" name="who" maxLength={254} required aria-label={t("Username or email")}
@@ -91,9 +128,13 @@ export default function People({ requests, followers, following, pending, invite
           {t("They'll get an email and choose what you see.")}
           {invites_enabled && ` ${t("Not on here yet? Enter their email address and they'll get an invite to join.")}`}
         </p>
-        {following.length === 0 && (
-          <p className="muted small"><T text="Not on Vagemo? <a>Add them as a contact</a>, put in their dates, and overlaps work the same way." a={<a href={urls.add_contact} />} /></p>
-        )}
+        <p className="muted small"><T text="Not on Vagemo? <a>Add them as a contact</a>, put in their dates, and overlaps work the same way." a={<a href={urls.add_contact} />} /></p>
+      </section>
+      )}
+
+      {pending.length + invites.length > 0 && (
+      <section className="card">
+        <h2>{t("Asked")}</h2>
         {pending.length > 0 && (
           <p className="small">{t("Waiting for:")}{" "}
             {pending.map((f, i) => (
@@ -110,29 +151,14 @@ export default function People({ requests, followers, following, pending, invite
           </p>
         )}
       </section>
+      )}
 
-      <section className="card">
-        <h2>{t("Your follow link")}</h2>
-        {link ? (
-          <>
-            <LinkShare label={t("Post it anywhere: a story, a bio, a chat")} url={link} title={t("Follow my travels")} text={t("Follow my travels on Vagemo:")}>
-              <PostButton to={urls.link} data={{ do: "off" }} className="link muted">{t("Turn the link off")}</PostButton>
-            </LinkShare>
-            <p className="muted small">{t("Whoever opens it sees your name and can ask to follow you; someone new makes a free account first. Nobody sees anything until you approve them here and choose what they see.")}</p>
-          </>
-        ) : (
-          <>
-            <p className="muted">{t("One link for your story, your bio or a chat. People who open it can ask to follow you, and you approve each one.")}</p>
-            <PostButton to={urls.link} data={{ do: "on" }} className="button secondary"><Icon name="share" />{t("Make my follow link")}</PostButton>
-          </>
-        )}
-      </section>
-
-      <div className="two-col">
+      {(following.length > 0 || followers.length > 0) && (
+      <div className={following.length && followers.length ? "two-col" : "two-col one"}>
+        {following.length > 0 && (
         <section className="card">
           <h2>{t("You follow")}</h2>
-          {following.length ? (
-            <>{theirs.search}
+          <>{theirs.search}
             <ul className="people">
               {theirs.rows.map((f) => (
                 <li key={f.id} data-opens={f.url}>
@@ -145,12 +171,12 @@ export default function People({ requests, followers, following, pending, invite
               ))}
             </ul>
             {theirs.more}</>
-          ) : <p className="muted">{t("Nobody yet.")}</p>}
         </section>
+        )}
+        {followers.length > 0 && (
         <section className="card">
           <div className="card-head"><h2>{t("Following you")}</h2><a className="small" href={urls.sharing}>{t("Groups and preview")}</a></div>
-          {followers.length ? (
-            <>{ours.search}
+          <>{ours.search}
             <ul className="people">
               {ours.rows.map((f) => (
                 <li key={f.id}>
@@ -167,18 +193,19 @@ export default function People({ requests, followers, following, pending, invite
               ))}
             </ul>
             {ours.more}</>
-          ) : <p className="muted">{t("Nobody yet.")}</p>}
         </section>
+        )}
       </div>
+      )}
 
+      {contacts.length > 0 && (
       <section className="card">
         <div className="card-head">
           <h2>{t("Contacts")}</h2>
           <a className="button small" href={urls.add_contact}>{t("+ Add contact")}</a>
         </div>
         <p className="muted small">{t("People without an account whose plans you keep yourself, such as a partner who isn't on here yet. Only you see them.")}</p>
-        {contacts.length ? (
-          <>{mine.search}
+        <>{mine.search}
           <ul className="people">
             {mine.rows.map((c) => (
               <li key={c.id} data-opens={c.url}>
@@ -195,24 +222,26 @@ export default function People({ requests, followers, following, pending, invite
             ))}
           </ul>
           {mine.more}</>
-        ) : <p className="muted">{t("None yet.")}</p>}
       </section>
+      )}
 
+      {known.length > 0 && (
       <section className="card" id="by-place">
         <h2>{t("People I know, by place")}</h2>
         <p className="muted small">
           <T text="Private: where friends and colleagues are based, so you get a reminder to reach out before a trip near them (set how early on your <a>profile</a>). Add places from a contact or someone you follow. Only you see this." a={<a href={urls.profile} />} />
         </p>
         {places.search}
-        {known.length ? places.rows.map((c) => (
+        {places.rows.map((c) => (
           <p key={c.country}><strong>{c.country}</strong>:{" "}
             {c.people.map((p, i) => (
               <Fragment key={p.url + p.where}>{i > 0 && ", "}<a href={p.url}>{p.name}</a> <span className="muted small">({p.where}{p.dates && `, ${p.dates}`})</span></Fragment>
             ))}
           </p>
-        )) : <p className="muted">{t("Nobody yet.")}</p>}
+        ))}
         {places.more}
       </section>
+      )}
 
       {blocked.length > 0 && (
         <section className="card">

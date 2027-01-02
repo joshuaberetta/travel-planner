@@ -3002,10 +3002,6 @@ msgstr "Côte d’Ivoire"
 msgid "DR Congo"
 msgstr "República Democrática del Congo"
 
-#: travel/nav.py travel/views_dashboard.py
-msgid "Dashboard"
-msgstr "Panel"
-
 #: travel/costs.py travel/forms_json.py travel/pagedata_detail.py
 msgid "Date"
 msgstr "Fecha"
@@ -4494,7 +4490,8 @@ msgstr "Holi, el festival de los colores."
 msgid "Holy Week and Seville's April fair: book early."
 msgstr "La Semana Santa y la Feria de Abril de Sevilla: reserva pronto."
 
-#: templates/404.html templates/500.html
+#: templates/404.html templates/500.html travel/nav.py
+#: travel/views_dashboard.py
 msgid "Home"
 msgstr "Inicio"
 
@@ -4730,8 +4727,8 @@ msgid "In the booking's own time zone."
 msgstr "En la zona horaria de la reserva."
 
 #: travel/forms.py
-msgid "In the booking's own time zone. It shows on your dashboard before it passes."
-msgstr "En la zona horaria de la reserva. Aparece en tu panel antes de que venza."
+msgid "In the booking's own time zone. It shows on Home before it passes."
+msgstr "En la zona horaria de la reserva. Aparece en Inicio antes de que pase."
 
 #: travel/views_visas.py
 msgid "In the passport of"
@@ -7380,6 +7377,10 @@ msgstr "Preparativos prácticos"
 msgid "Prescription"
 msgstr "Receta"
 
+#: travel/forms.py
+msgid "Press the box to choose another. It marks your row on the timeline and your route on the map."
+msgstr "Pulsa el recuadro para elegir otro. Marca tu fila en la cronología y tu ruta en el mapa."
+
 #: travel/models_whatson.py
 msgid "Price"
 msgstr "Precio"
@@ -8604,6 +8605,10 @@ msgstr "Los límites de estancia y la validez del pasaporte dependen de tu pasap
 #, python-format
 msgid "Stay limits depend on the passport. Until a nationality is on the contact, no limit is checked for %(name)s: only a last legal day you enter counts. Only you see it. Never a passport number."
 msgstr "Los límites de estancia dependen del pasaporte. Hasta que el contacto tenga una nacionalidad, no se comprueba ningún límite para %(name)s: solo cuenta un último día legal que introduzcas. Solo tú la ves. Nunca un número de pasaporte."
+
+#: travel/forms.py
+msgid "Staying with friends, or it's sorted another way: Home won't ask."
+msgstr "Te quedas con amigos o está resuelto de otra forma: Inicio no preguntará."
 
 #: travel/models.py
 msgid "Staying with friends, or it's sorted another way: the dashboard won't ask."
