@@ -1027,6 +1027,11 @@ msgstr "<strong>الإلغاء</strong> يوقف الدفعات المستقبل
 msgid "<strong>Costs a friend split with you</strong>: a friend can note in their own budget that they split a cost with you. If you delete your account, the cost stays split in their budget, under “Someone who left” and without your name."
 msgstr "<strong>تكاليف قسمها صديق معك</strong>: يمكن لصديق أن يسجّل في ميزانيته الخاصة أنه قسم تكلفة معك. إذا حذفت حسابك، تبقى التكلفة مقسومة في ميزانيته، تحت «شخص غادر» ومن دون اسمك."
 
+#: templates/legal/terms.html
+#, python-format
+msgid "<strong>Early access</strong>: for now, everything in %(site_name)s is free, and we don't ask for a card. We'll email you at least 30 days before that changes. You pay only if you choose a paid plan yourself, and nothing you saved is deleted if you don't."
+msgstr "<strong>الوصول المبكر</strong>: في الوقت الحالي، كل شيء في %(site_name)s مجاني، ولا نطلب بطاقة. وسنخبرك بالبريد الإلكتروني قبل 30 يومًا على الأقل من تغيّر ذلك. ولا تدفع إلا إذا اخترت بنفسك باقة مدفوعة، ولن يُحذف شيء مما حفظته إن لم تفعل."
+
 #: templates/legal/privacy.html
 msgid "<strong>Event organisers</strong>, if you set up an organiser page: your business name and website, the events you list, and what you paid to feature one. Organisers see how often an event was shown and its link opened, as counts; never who."
 msgstr "<strong>منظّمو الفعاليات</strong>، إذا أنشأت صفحة منظّم: اسم نشاطك التجاري وموقعه الإلكتروني، والفعاليات التي تدرجها، وما دفعته لإبراز إحداها. يرى المنظّمون عدد مرات ظهور الفعالية وفتح رابطها كأعداد فقط؛ لا مَن فعل ذلك."
@@ -4128,8 +4133,8 @@ msgid "Free cancellation until"
 msgstr "إلغاء مجاني حتى"
 
 #: templates/legal/terms.html
-msgid "Free is free. Plus is a subscription, monthly or yearly, sold by our reseller Paddle (Paddle.com Market Ltd), who is the merchant of record and handles payment, tax and invoices. Paddle's <a href=\"https://www.paddle.com/legal/checkout-buyer-terms\" rel=\"noopener\">buyer terms</a> apply to the purchase."
-msgstr "الباقة المجانية مجانية. أما Plus فاشتراك شهري أو سنوي، يبيعه البائع الوسيط لنا Paddle ‏(Paddle.com Market Ltd)، وهو التاجر المسجّل (merchant of record) ويتولى الدفع والضرائب والفواتير. وتسري على الشراء <a href=\"https://www.paddle.com/legal/checkout-buyer-terms\" rel=\"noopener\">شروط المشتري</a> الخاصة بـPaddle."
+msgid "Free is free. Plus and Max are subscriptions, monthly or yearly, sold by our reseller Paddle (Paddle.com Market Ltd), who is the merchant of record and handles payment, tax and invoices. Paddle's <a href=\"https://www.paddle.com/legal/checkout-buyer-terms\" rel=\"noopener\">buyer terms</a> apply to the purchase."
+msgstr "الباقة المجانية مجانية. أما Plus وMax فاشتراكان، شهريان أو سنويان، يبيعهما البائع الوسيط لنا Paddle ‏(Paddle.com Market Ltd)، وهو التاجر المسجّل (merchant of record) ويتولى الدفع والضرائب والفواتير. وتسري على الشراء <a href=\"https://www.paddle.com/legal/checkout-buyer-terms\" rel=\"noopener\">شروط المشتري</a> الخاصة بـPaddle."
 
 #: travel/visa_checks.py
 msgid "Free to go and stay"
@@ -4813,8 +4818,8 @@ msgid "If there's an account with that username or email, they've been sent your
 msgstr "إذا كان هناك حساب باسم المستخدم أو البريد الإلكتروني هذا، فقد أُرسل إليه طلبك."
 
 #: templates/legal/terms.html
-msgid "If we change these terms in a way that matters, we'll tell you by email at least 30 days before. Last updated: 21 December 2026."
-msgstr "إذا غيّرنا هذه الشروط تغييرًا مؤثرًا، فسنخبرك بالبريد الإلكتروني قبل 30 يومًا على الأقل. آخر تحديث: 21 ديسمبر 2026."
+msgid "If we change these terms in a way that matters, we'll tell you by email at least 30 days before. Last updated: 2 January 2027."
+msgstr "إذا غيّرنا هذه الشروط تغييرًا مؤثرًا، فسنخبرك بالبريد الإلكتروني قبل 30 يومًا على الأقل. آخر تحديث: 2 يناير 2027."
 
 #: templates/travel/email/follow_requested.txt
 msgid "If you approve, you choose how much they see of the stays you mark for followers:"
@@ -8838,8 +8843,8 @@ msgstr "مقدَّمة"
 
 #: templates/legal/terms.html
 #, python-format
-msgid "Subscriptions renew until you cancel. You can cancel any time from <em>Your plan</em>; Plus stays on until the end of the period you paid for. Refunds: see the <a href=\"%(refunds_url)s\">refund policy</a>."
-msgstr "تتجدد الاشتراكات حتى تلغيها. ويمكنك الإلغاء في أي وقت من <em>باقتك</em>؛ وتبقى Plus سارية حتى نهاية المدة التي دفعت مقابلها. لاسترداد الأموال: <a href=\"%(refunds_url)s\">سياسة استرداد الأموال</a>."
+msgid "Subscriptions renew until you cancel. You can cancel any time from <em>Your plan</em>; your plan stays on until the end of the period you paid for. Refunds: see the <a href=\"%(refunds_url)s\">refund policy</a>."
+msgstr "تتجدد الاشتراكات حتى تلغيها. ويمكنك الإلغاء في أي وقت من <em>باقتك</em>؛ وتبقى باقتك سارية حتى نهاية المدة التي دفعت مقابلها. لاسترداد الأموال: <a href=\"%(refunds_url)s\">سياسة استرداد الأموال</a>."
 
 #: travel/models.py
 msgid "Such as coffee. It gets its own line in the totals."

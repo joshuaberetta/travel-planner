@@ -919,6 +919,11 @@ msgstr "<strong>Cancelar</strong> detiene los pagos futuros. Plus sigue activo h
 msgid "<strong>Costs a friend split with you</strong>: a friend can note in their own budget that they split a cost with you. If you delete your account, the cost stays split in their budget, under “Someone who left” and without your name."
 msgstr "<strong>Gastos que un amigo dividió contigo</strong>: un amigo puede anotar en su propio presupuesto que dividió un gasto contigo. Si eliminas tu cuenta, el gasto sigue dividido en su presupuesto, bajo «Alguien que ya no está» y sin tu nombre."
 
+#: templates/legal/terms.html
+#, python-format
+msgid "<strong>Early access</strong>: for now, everything in %(site_name)s is free, and we don't ask for a card. We'll email you at least 30 days before that changes. You pay only if you choose a paid plan yourself, and nothing you saved is deleted if you don't."
+msgstr "<strong>Acceso anticipado</strong>: por ahora, todo en %(site_name)s es gratis y no pedimos tarjeta. Te avisaremos por correo al menos 30 días antes de que eso cambie. Solo pagas si eliges tú un plan de pago, y nada de lo que has guardado se elimina si no lo haces."
+
 #: templates/legal/privacy.html
 msgid "<strong>Event organisers</strong>, if you set up an organiser page: your business name and website, the events you list, and what you paid to feature one. Organisers see how often an event was shown and its link opened, as counts; never who."
 msgstr "<strong>Organizadores de eventos</strong>, si creas una página de organizador: el nombre y el sitio web de tu negocio, los eventos que publicas y lo que has pagado por destacar alguno. Los organizadores ven cuántas veces se ha mostrado un evento y se ha abierto su enlace, como cifras; nunca quién."
@@ -3988,8 +3993,8 @@ msgid "Free cancellation until"
 msgstr "Cancelación gratuita hasta"
 
 #: templates/legal/terms.html
-msgid "Free is free. Plus is a subscription, monthly or yearly, sold by our reseller Paddle (Paddle.com Market Ltd), who is the merchant of record and handles payment, tax and invoices. Paddle's <a href=\"https://www.paddle.com/legal/checkout-buyer-terms\" rel=\"noopener\">buyer terms</a> apply to the purchase."
-msgstr "El plan Gratis es gratis. Plus es una suscripción, mensual o anual, que vende nuestro revendedor Paddle (Paddle.com Market Ltd), que es el comerciante registrado («merchant of record») y se ocupa del pago, los impuestos y las facturas. A la compra se le aplican los <a href=\"https://www.paddle.com/legal/checkout-buyer-terms\" rel=\"noopener\">términos para compradores</a> de Paddle."
+msgid "Free is free. Plus and Max are subscriptions, monthly or yearly, sold by our reseller Paddle (Paddle.com Market Ltd), who is the merchant of record and handles payment, tax and invoices. Paddle's <a href=\"https://www.paddle.com/legal/checkout-buyer-terms\" rel=\"noopener\">buyer terms</a> apply to the purchase."
+msgstr "El plan Gratis es gratis. Plus y Max son suscripciones, mensuales o anuales, que vende nuestro revendedor Paddle (Paddle.com Market Ltd), que es el comerciante registrado («merchant of record») y se ocupa del pago, los impuestos y las facturas. A la compra se le aplican los <a href=\"https://www.paddle.com/legal/checkout-buyer-terms\" rel=\"noopener\">términos para compradores</a> de Paddle."
 
 #: travel/visa_checks.py
 msgid "Free to go and stay"
@@ -4673,8 +4678,8 @@ msgid "If there's an account with that username or email, they've been sent your
 msgstr "Si hay una cuenta con ese nombre de usuario o correo, ha recibido tu solicitud."
 
 #: templates/legal/terms.html
-msgid "If we change these terms in a way that matters, we'll tell you by email at least 30 days before. Last updated: 21 December 2026."
-msgstr "Si cambiamos estos términos de forma relevante, te avisaremos por correo al menos 30 días antes. Última actualización: 21 de diciembre de 2026."
+msgid "If we change these terms in a way that matters, we'll tell you by email at least 30 days before. Last updated: 2 January 2027."
+msgstr "Si cambiamos estos términos de forma relevante, te avisaremos por correo al menos 30 días antes. Última actualización: 2 de enero de 2027."
 
 #: templates/travel/email/follow_requested.txt
 msgid "If you approve, you choose how much they see of the stays you mark for followers:"
@@ -8682,8 +8687,8 @@ msgstr "Presentada"
 
 #: templates/legal/terms.html
 #, python-format
-msgid "Subscriptions renew until you cancel. You can cancel any time from <em>Your plan</em>; Plus stays on until the end of the period you paid for. Refunds: see the <a href=\"%(refunds_url)s\">refund policy</a>."
-msgstr "Las suscripciones se renuevan hasta que las canceles. Puedes cancelar en cualquier momento desde <em>Tu plan</em>; Plus sigue activo hasta el final del periodo que pagaste. Reembolsos: consulta la <a href=\"%(refunds_url)s\">política de reembolsos</a>."
+msgid "Subscriptions renew until you cancel. You can cancel any time from <em>Your plan</em>; your plan stays on until the end of the period you paid for. Refunds: see the <a href=\"%(refunds_url)s\">refund policy</a>."
+msgstr "Las suscripciones se renuevan hasta que las canceles. Puedes cancelar en cualquier momento desde <em>Tu plan</em>; tu plan sigue activo hasta el final del periodo que pagaste. Reembolsos: consulta la <a href=\"%(refunds_url)s\">política de reembolsos</a>."
 
 #: travel/models.py
 msgid "Such as coffee. It gets its own line in the totals."
