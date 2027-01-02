@@ -224,6 +224,16 @@ class PrivateTests(Base):
         page = self.client.post(reverse("travel:packing"), {"for": f"trip:{theirs.pk}"})
         self.assertEqual(page.status_code, 404)
 
+    def test_the_privacy_page_names_them_in_every_language(self):
+        for language, words in (
+            ("en", "No other user sees them."),
+            ("fr", "<strong>Listes de bagages</strong>"),
+            ("es", "<strong>Listas de equipaje</strong>"),
+            ("ar", "<strong>قوائم الأمتعة</strong>"),
+        ):
+            page = self.client.get(reverse("travel:privacy"), headers={"accept-language": language})
+            self.assertContains(page, words)
+
     def test_in_the_download_and_gone_with_the_account(self):
         self.make(trip=self.trip.pk)
         self.make(self.robin, name="Theirs")
