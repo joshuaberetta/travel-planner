@@ -5988,8 +5988,8 @@ msgstr "Pas de date de fin"
 
 #: templates/account/signup_closed.html
 #, python-format
-msgid "No invitation yet? <a href=\"%(home_url)s#join\">Join the waiting list</a>."
-msgstr "Pas encore d'invitation ? <a href=\"%(home_url)s#join\">Rejoignez la liste d'attente</a>."
+msgid "No invitation yet? <a href=\"%(join_url)s\">Join the waiting list</a>."
+msgstr "Pas encore d'invitation ? <a href=\"%(join_url)s\">Rejoignez la liste d'attente</a>."
 
 #: travel/pots.py
 #, python-format

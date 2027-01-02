@@ -6136,8 +6136,8 @@ msgstr "بلا تاريخ انتهاء"
 
 #: templates/account/signup_closed.html
 #, python-format
-msgid "No invitation yet? <a href=\"%(home_url)s#join\">Join the waiting list</a>."
-msgstr "ليست لديك دعوة بعد؟ <a href=\"%(home_url)s#join\">انضم إلى قائمة الانتظار</a>."
+msgid "No invitation yet? <a href=\"%(join_url)s\">Join the waiting list</a>."
+msgstr "ليست لديك دعوة بعد؟ <a href=\"%(join_url)s\">انضم إلى قائمة الانتظار</a>."
 
 #: travel/pots.py
 #, python-format
