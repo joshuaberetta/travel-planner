@@ -40,6 +40,7 @@ KINDS = {
     "friends": _l("Friends arriving near you"),
     "trips": _l("The day before a trip"),
     "claims": _l("Insurance claim dates"),
+    "office": "Waiting list and partner enquiries",  # the owner's alone, in English as /office/ is
 }
 MOST_DEVICES = 10
 # The push services browsers use. An address anywhere else is refused, so
@@ -164,10 +165,16 @@ def is_on(user, endpoint) -> bool:
 
 
 def kinds(user) -> dict:
-    """The kinds this person can be told about: claims only if invited to them."""
-    from . import switches
+    """The kinds this person can be told about: claims only if invited to
+    them, and what comes in through the homepage only the site's owner."""
+    from . import leads, switches
 
-    return {k: v for k, v in KINDS.items() if k != "claims" or switches.on(user, "claims")}
+    off = set()
+    if not switches.on(user, "claims"):
+        off.add("claims")
+    if not leads.owns(user):
+        off.add("office")
+    return {k: v for k, v in KINDS.items() if k not in off}
 
 
 def set_kinds(user, on) -> list[str]:

@@ -20,7 +20,14 @@ from .test_mcp import CLAUDE, MCP_HEADERS, pkce
 from .test_testset import Base as TestsetBase
 
 User = get_user_model()
-NEW = {"office_team_signups", "office_free_access", "office_test_ai"}
+NEW = {
+    "office_team_signups",
+    "office_free_access",
+    "office_test_ai",
+    "office_waitlist",
+    "office_partners",
+    "office_set_lead_status",
+}
 
 
 class ConsentTests(TestCase):

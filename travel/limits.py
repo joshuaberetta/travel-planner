@@ -14,6 +14,7 @@ from django.core.cache import cache
 MAIL_A_DAY = 30  # to addresses that aren't accounts, per account
 MAIL_TO_ONE_A_DAY = 3  # to the same address, per account
 PUSH_TESTS_AN_HOUR = 6  # "send a test notification", per account
+OFFICE_TOLD_A_DAY = 30  # notifications about the waiting list or partners, each
 SEARCHES_AN_HOUR = 300  # place lookups typed in, per account
 
 DAY, HOUR = 86400, 3600
@@ -43,6 +44,11 @@ def search_allowed(user) -> bool:
 
 def push_test_allowed(user) -> bool:
     return not _over(f"push-test:{user.pk}", PUSH_TESTS_AN_HOUR, HOUR)
+
+
+def office_told(what: str) -> bool:
+    """Has the owner been told enough about this list today? Counts one."""
+    return _over(f"office-told:{what}", OFFICE_TOLD_A_DAY, DAY)
 
 
 def no_addresses(text: str) -> str:

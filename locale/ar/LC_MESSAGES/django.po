@@ -3038,7 +3038,11 @@ msgstr "البلد أو المنطقة"
 msgid "Counts for"
 msgstr "يشمل"
 
-#: templates/travel/email/invite.txt
+#: travel/notify.py
+msgid "Create my account"
+msgstr "أنشئ حسابي"
+
+#: templates/travel/email/invite.txt templates/travel/email/waitlist_invite.txt
 #, python-format
 msgid "Create your account here (the link works once, for %(days)s days):"
 msgstr "يمكن إنشاء حسابك من هنا (يعمل الرابط مرة واحدة، ومدة صلاحيته بالأيام: %(days)s):"
@@ -4531,6 +4535,7 @@ msgstr "مرحبًا %(to_name)s،"
 #: templates/travel/email/group_invite.txt templates/travel/email/invite.txt
 #: templates/travel/email/newsletter_confirm.txt
 #: templates/travel/email/pot_invite.txt
+#: templates/travel/email/waitlist_invite.txt
 msgid "Hi,"
 msgstr "مرحبًا،"
 
@@ -4782,6 +4787,7 @@ msgstr "إذا فعّلت وكيل البحث (Plus)، تُرسل جنسياتك
 
 #: templates/travel/email/group_invite.txt templates/travel/email/invite.txt
 #: templates/travel/email/pot_invite.txt
+#: templates/travel/email/waitlist_invite.txt
 msgid "If you weren't expecting this, you can ignore it."
 msgstr "إذا لم تكن تتوقع هذه الرسالة، يمكنك تجاهلها."
 
@@ -6557,6 +6563,10 @@ msgstr "لا شيء للبحث فيه: يلزم إضافة إقامة قادمة
 #: travel/decide.py
 msgid "Nothing was chosen."
 msgstr "لم يُختر شيء."
+
+#: templates/travel/email/waitlist_invite.txt
+msgid "Nothing you add is shared unless you say so."
+msgstr "لا يُشارَك أي شيء تضيفه إلا إذا قررت ذلك."
 
 #: travel/push.py
 msgid "Notifications aren't on for this device. Turn them on again."
@@ -10022,6 +10032,10 @@ msgstr "هذا القرار بلغ الحد الأقصى من الخيارات."
 msgid "This guide is already written."
 msgstr "كُتب هذا الدليل بالفعل."
 
+#: travel/views_people.py
+msgid "This invitation is for making a new account. To use it, sign out and open it again."
+msgstr "هذه الدعوة لإنشاء حساب جديد. لاستخدامها، سجّل الخروج ثم افتحها من جديد."
+
 #: travel/views_group.py
 msgid "This is a group trip now. Invite the others."
 msgstr "أصبحت هذه رحلة جماعية. يمكنك الآن دعوة الآخرين."
@@ -11637,6 +11651,11 @@ msgstr "تم تسجيل خروجك."
 msgid "You have suggestions waiting here already."
 msgstr "لديك اقتراحات بالانتظار هنا بالفعل."
 
+#: templates/travel/email/waitlist_invite.txt
+#, python-format
+msgid "You left this address on the %(site)s homepage to hear when you could join. Now you can."
+msgstr "تركت هذا العنوان على الصفحة الرئيسية لـ %(site)s لتعرف متى يمكنك الانضمام. يمكنك ذلك الآن."
+
 #: travel/views_lists.py
 #, python-format
 msgid "You left “%(name)s”."
@@ -11807,6 +11826,11 @@ msgstr "رابط متابعتك متوقف. لا يستطيع أحد جديد ا
 #: travel/forms_group.py
 msgid "Your idea"
 msgstr "فكرتك"
+
+#: travel/notify.py
+#, python-format
+msgid "Your invitation to %(site)s"
+msgstr "دعوتك إلى %(site)s"
 
 #: travel/views_money.py
 #, python-format

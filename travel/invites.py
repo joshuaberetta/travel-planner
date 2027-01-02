@@ -18,7 +18,7 @@ log = logging.getLogger(__name__)
 SESSION_KEY = "travel_invite_id"
 
 
-def _hash(token: str) -> str:
+def hashed(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
@@ -43,7 +43,7 @@ def create(inviter, email, contact=None) -> tuple[Invite | None, str | None]:
     email = email.strip().lower()
     if wall.is_test(inviter) or wall.test_address(email):
         return None, None  # made-up accounts never write to, or bring in, real people
-    mine = pending(Invite.objects.filter(inviter=inviter))
+    mine = pending(Invite.objects.filter(inviter=inviter, subscriber=None))
     if not invites_enabled() or mine.filter(email=email).exists():
         return None, None
     if mine.count() >= settings.INVITE_MAX_PENDING:
@@ -52,7 +52,7 @@ def create(inviter, email, contact=None) -> tuple[Invite | None, str | None]:
         return None, None
     token = secrets.token_urlsafe(24)
     invite = Invite.objects.create(
-        inviter=inviter, email=email, token_hash=_hash(token), contact=contact
+        inviter=inviter, email=email, token_hash=hashed(token), contact=contact
     )
     log.info(
         "invite created id=%s inviter=%s for_contact=%s", invite.pk, inviter.pk, contact is not None
@@ -62,13 +62,14 @@ def create(inviter, email, contact=None) -> tuple[Invite | None, str | None]:
 
 def waiting_for(inviter, email) -> Invite | None:
     """The invite of theirs already waiting for this address."""
-    return pending(Invite.objects.filter(inviter=inviter, email=email.strip().lower())).first()
+    mine = Invite.objects.filter(inviter=inviter, subscriber=None)
+    return pending(mine.filter(email=email.strip().lower())).first()
 
 
 def find(token: str) -> Invite | None:
     if not invites_enabled():
         return None
-    return pending().filter(token_hash=_hash(token)).select_related("inviter").first()
+    return pending().filter(token_hash=hashed(token)).select_related("inviter").first()
 
 
 def from_session(request) -> Invite | None:
@@ -101,6 +102,12 @@ def accept(invite: Invite, user, site=notify.Site) -> Follow | None:
     invite.accepted_at = timezone.now()
     invite.accepted_by = user
     invite.save(update_fields=["accepted_at", "accepted_by"])
+    if invite.subscriber_id:  # from the waiting list: nobody asked to follow them
+        from . import leads
+
+        log.info("waiting list invite used id=%s user=%s", invite.pk, user.pk)
+        leads.made_account(invite.subscriber)
+        return None
     if invite.inviter_id == user.pk or following.refused(invite.inviter, user):
         return None
     log.info("invite accepted id=%s user=%s", invite.pk, user.pk)

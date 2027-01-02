@@ -155,7 +155,7 @@ def _the_rest(user) -> dict:
     return {
         "invites_sent": [
             {"to": i.email, "sent": i.created, "accepted": i.accepted_at}
-            for i in Invite.objects.filter(inviter=user, asks=None)
+            for i in Invite.objects.filter(inviter=user, asks=None, subscriber=None)
         ],
         "guides_asked_for": [
             {"city": g.city, "country": g.country, "season": g.season, "asked": g.created}
