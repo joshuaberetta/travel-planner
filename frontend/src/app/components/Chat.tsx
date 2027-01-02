@@ -6,6 +6,8 @@ import { Icon } from "./Icon";
 import { Globe } from "./Globe";
 import { Markdown } from "./Markdown";
 import { ask } from "../lib/ask";
+import { taps, useKeyboard } from "@/lib/keyboard";
+import { firstTime, wrote } from "@/lib/notice";
 import { canSpeak, useSpeech } from "@/lib/speech";
 import { useShared } from "@/lib/router";
 import type { Assistant, Thing, Turn } from "@/lib/assistant";
@@ -16,6 +18,9 @@ const LINK = /(https?:\/\/[^\s<>"')\]]+)/g;
 const KNOWS = "voice-explained";
 const knows = () => { try { return localStorage.getItem(KNOWS) === "1"; } catch { return false; } };
 const learn = () => { try { localStorage.setItem(KNOWS, "1"); } catch { /* asked again next time */ } };
+
+/** What happens with what you ask, in full. */
+const FULL = () => t("Your question and what it looks up in your plans are sent to an AI model to write the answer. It can be wrong: check dates before you rely on them.");
 
 /** What the person wrote: plain, with links made clickable. */
 function Text({ text }: { text: string }) {
@@ -50,7 +55,7 @@ function dayOf(iso: string): string {
 
 const same = (a: Thing, b: Thing) => a.kind === b.kind && a.id === b.id;
 
-export function Chat({ assistant, things, about, compact, at, adding, by_hand }: {
+export function Chat({ assistant, things, about, compact, at, adding, by_hand, telling, told }: {
   assistant: Assistant;
   /** What can be attached; the dock leaves it out and it is fetched when asked for. */
   things?: Thing[];
@@ -63,6 +68,9 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
   adding?: { open: boolean };
   /** The forms, for whoever would rather fill one in. */
   by_hand?: { label: string; url: string }[];
+  /** The notice about the AI, in full, was asked for; and closed again. */
+  telling?: boolean;
+  told?: () => void;
 }) {
   const { state, busy, send, undo } = assistant;
   const [text, setText] = useState("");
@@ -93,7 +101,8 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
   useEffect(() => { setWithPage(true); }, [about?.kind, about?.id]);
   useEffect(() => {
     setAdd(!!adding?.open);
-    if (adding?.open) box.current?.focus();
+    // A phone would hide its menu for a keyboard that doesn't come.
+    if (adding?.open && !taps()) box.current?.focus();
   }, [adding]);
   const attached = [...(about && withPage ? [about] : []), ...picked.filter((p) => !about || !same(p, about))].slice(0, 5);
 
@@ -144,11 +153,20 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
     if (await ask(t("Delete this message and its answer? This can't be undone. What it changed in your plans stays."), t("Delete"), true)) await assistant.remove(turn.id);
   };
 
+  const me = user?.person ?? 0;
+  const [newHere, setNewHere] = useState(() => firstTime(me));
+  const [daily, setDaily] = useState(false);  // the short line, under the day's first message
+  const said = async (words: string, context: Thing[], then?: () => void) => {
+    if (!await send(words, context)) return;
+    setDaily(wrote(me));
+    setNewHere(false);
+    then?.();
+  };
   const submit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
     if (!text.trim() || busy) return;
     speech.stop();
-    if (await send(text, attached)) { setText(""); setPicked([]); setWithPage(false); setPicking(false); setAdd(false); }
+    await said(text, attached, () => { setText(""); setPicked([]); setWithPage(false); setPicking(false); setAdd(false); });
   };
   const pick = async () => {
     if (!choices) setChoices(await assistant.things().catch(() => []));
@@ -159,9 +177,11 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
     setPicked((old) => (old.some((o) => same(o, thing)) ? old.filter((o) => !same(o, thing)) : [...old, thing]));
   };
   const closed = !!state.blocked;
-  // One row at rest; the text on top and the buttons under it once there is something in it.
-  // Also while the list to attach from is open: a press on it must not find it moved.
-  const open = inside || picking || !!text || attached.length > 0;
+  // One row, until what is typed needs a second: then the text has the full width and the
+  // buttons go under it. It stays so until the box is empty, so nothing moves while typing.
+  const [long, setLong] = useState(false);
+  const open = long && !!text;
+  useKeyboard(box, inside);
   // Escape closes the attach list, wherever the focus is: a click on the plus
   // leaves it on the page. Heard first, so the panel around it stays open.
   useEffect(() => {
@@ -190,15 +210,20 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
     // dock a third of the dock, so the conversation keeps its room. Then it scrolls.
     const screen = (window.visualViewport?.height ?? window.innerHeight) * 0.4;
     const dock = compact ? (el.closest(".dock")?.clientHeight ?? 0) / 3 : 0;
-    if (open) el.style.height = `${Math.min(el.scrollHeight, Math.round(dock ? Math.min(screen, dock) : screen))}px`;
+    if (!text) setLong(false);
+    else if (!open && el.scrollHeight > 1.6 * parseFloat(getComputedStyle(el).lineHeight) + 18) { setLong(true); return; }
+    if (text) el.style.height = `${Math.min(el.scrollHeight, Math.round(dock ? Math.min(screen, dock) : screen))}px`;
   }, [text, open, turned, compact]);
+  const empty = state.turns.length === 0;
   const waiting = state.turns.filter((turn) => turn.status === "waiting").length;
 
+  const hand = by_hand && <p className="small chat-hand"><span className="muted">{t("Add it yourself")}</span>{by_hand.map((form) => <a key={form.url} href={form.url}>{form.label}</a>)}</p>;
+
   return (
-    <div className={`chat-box${compact ? " compact" : ""}${add && !state.turns.length ? " adding" : ""}`}>
+    <div className={`chat-box${compact ? " compact" : ""}${add && empty ? " adding" : ""}`}>
       <div className="chat" aria-live="polite" ref={list}>
         {state.more && <button type="button" ref={top} className="link chat-older" onClick={further}>{t("Show earlier messages")}</button>}
-        {state.turns.length === 0 && !state.blocked && !add && (
+        {empty && !state.blocked && !add && (
           <div className="chat-empty muted">
             <p>{t("Hello, I'm Vee. Ask me about your plans, or tell me what to add or change. Whatever I change shows under my answer with an Undo.")}</p>
             <ul>
@@ -250,9 +275,10 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
                 </ul>
               )}
             </div>
+            {turn === last && daily && <p className="muted small chat-daily">{t("Vee can make mistakes. Check dates before you rely on them.")}</p>}
             {turn === last && turn.replies.length > 0 && !closed && (
               <p className="chat-replies">
-                {turn.replies.map((words) => <button key={words} type="button" className="chat-pill" disabled={busy} onClick={() => { void send(words, []); }}>{words}</button>)}
+                {turn.replies.map((words) => <button key={words} type="button" className="chat-pill" disabled={busy} onClick={() => { void said(words, []); }}>{words}</button>)}
               </p>
             )}
             {turn.status !== "working" && (
@@ -265,7 +291,7 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
 
       {state.blocked ? (
         <p className="card chat-note">{state.blocked}{state.more_on && <> <a href={state.more_on}>{t("See the plans")}</a></>}</p>
-      ) : add && (
+      ) : add && empty && (
         <div className="chat-add">
           <h2>{t("What would you like to add?")}</h2>
           <ul>
@@ -273,9 +299,18 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
               <li key={example}><button type="button" className="chat-pill" onClick={() => { setText(example); box.current?.focus(); }}>{example}</button></li>
             ))}
           </ul>
+          {hand}
         </div>
       )}
+      {closed && hand}
+      {empty && newHere && !closed && !telling && <p className="muted small chat-fine">{FULL()}</p>}
       <div className="chat-foot">
+      {telling && (
+        <div className="card chat-note chat-told small" role="status">
+          <p>{FULL()} <a href="/privacy/">{t("Privacy")}</a></p>
+          <button type="button" className="chat-tool" aria-label={t("Close")} onClick={told}><Icon name="close" /></button>
+        </div>
+      )}
       <form className="chat-form" onSubmit={submit}>
         {picking && choices && (
           <ul className="chat-pick" aria-label={t("Attach from your plans")}>
@@ -285,6 +320,7 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
                 <label><input type="checkbox" checked={attached.some((o) => same(o, thing))} onChange={() => toggle(thing)} /> {thing.label} <span className="muted small">{thing.kind === "trip" ? t("Trip") : t("Stay")}</span></label>
               </li>
             ))}
+            {!empty && hand && <li>{hand}</li>}
           </ul>
         )}
         {/* A press on a button here leaves the focus where it is: the box keeps its shape under the finger. */}
@@ -304,7 +340,7 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
             </p>
           )}
           <label className="sr-only" htmlFor={compact ? "dock-text" : "chat-text"}>{t("Your question")}</label>
-          <textarea id={compact ? "dock-text" : "chat-text"} ref={box} rows={1} maxLength={2000} value={text} disabled={closed} placeholder={t("Ask about your plans…")}
+          <textarea id={compact ? "dock-text" : "chat-text"} ref={box} rows={1} maxLength={2000} value={text} disabled={closed} placeholder={t("Ask or add anything")}
             onChange={(e) => { speech.stop(); setText(e.target.value); }}
             onKeyDown={(e) => { if (e.key === "Escape" && speaking) { e.stopPropagation(); speech.cancel(); return; } if (e.key === "Enter" && !e.shiftKey) void submit(e); }} />
           <button type="button" className="chat-tool chat-attach" aria-expanded={picking} aria-label={t("Attach from your plans")} title={t("Attach from your plans")} disabled={closed} onClick={pick}><Icon name="plus" /></button>
@@ -329,13 +365,7 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
           <button type="button" className="link" onClick={() => setAsking(false)}>{t("Not now")}</button>
         </div>
       )}
-      {by_hand && (add || closed) && (
-        <p className="small chat-hand"><span className="muted">{t("Add it yourself")}</span>{by_hand.map((form) => <a key={form.url} href={form.url}>{form.label}</a>)}</p>
-      )}
-      <p className="muted small chat-fine">
-        {t("Your question and what it looks up in your plans are sent to an AI model to write the answer. It can be wrong: check dates before you rely on them.")}
-        {state.usage >= 80 && <> {t("You have used {percent}% of this month's AI allowance.", { percent: state.usage })}</>}
-      </p>
+      {state.usage >= 80 && <p className="muted small chat-fine">{t("You have used {percent}% of this month's AI allowance.", { percent: state.usage })}</p>}
       </div>
     </div>
   );

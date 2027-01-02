@@ -278,7 +278,10 @@ function Menu() {
         {dashboard && <a href={dashboard.url} aria-current={current(dashboard)}><Icon name="home" />{t("Home")}</a>}
         {plans && <a href={plans.url} aria-current={current(plans)}><Icon name="timeline" />{t("Plans")}{plans.count > 0 && <span className="notice"><span className="sr">{t("something new")}</span></span>}</a>}
         {user.adds_with_vee ? (
-          <a className="tab-vee" href="/assistant/?add=1" aria-label={t("Ask or add with Vee")} onClick={() => bringAlong(shared.about ?? null)}>
+          <a className="tab-vee" href="/assistant/?add=1" aria-label={t("Ask or add with Vee")} onClick={(ev) => {
+            // Already there: to the box, and not the same page once more.
+            if (document.getElementById("chat-text")) { ev.preventDefault(); openVee(); } else bringAlong(shared.about ?? null);
+          }}>
             <Globe />{unread && <span className="notice"><span className="sr">{t("something new")}</span></span>}
           </a>
         ) : <a className="tab-add" href="/stays/new/" aria-label={t("Add a stay")}><Icon name="plus" /></a>}

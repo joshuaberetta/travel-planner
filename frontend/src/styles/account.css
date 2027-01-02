@@ -17,13 +17,31 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 
 /* The assistant: its page, the chat, and the dock */
 .assistant { max-width: 46rem; margin-inline: auto; }
-.assistant .chat-foot { position: sticky; bottom: 0; z-index: 2; margin-inline: -0.5rem; padding: 0.6rem 0.5rem 0.4rem; background: var(--bg); }
-.assistant .chat { min-height: calc(100dvh - 24rem); align-content: end; }
+.assistant .chat-foot { position: sticky; bottom: 0; z-index: 2; margin-inline: -0.5rem; padding: 0.4rem 0.5rem; background: var(--bg); }
+.assistant .chat { min-height: calc(100dvh - 17rem); align-content: end; }
 /* Opened to add something, with nothing said yet: the question and its examples come first. */
 .assistant .adding .chat { min-height: 0; margin: 0; }
-@media (max-width: 899px) {
-  .assistant .chat-foot { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
+.chat-info { margin-block: -0.5rem; margin-inline-end: -0.75rem; }
+@media (max-width: 760px) {
+  /* And the box at the bottom, where it is with a conversation above it. */
+  .assistant .adding { display: flex; flex-direction: column; min-height: calc(100dvh - 13.5rem - env(safe-area-inset-bottom)); }
+  .assistant .adding .chat-foot { margin-top: auto; }
+  /* A phone's page ends with the box to write in, right above the menu. */
+  .page:has(.assistant) .site-footer { display: none; }
+  .page:has(.assistant) { padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
+  .page:has(.assistant) main { padding-bottom: 0; }
+  .assistant .chat-foot { bottom: calc(4.6rem + env(safe-area-inset-bottom)); transition: bottom .25s ease; }
+  body:has(.tabbar.away) .assistant .chat-foot { bottom: 0; padding-bottom: calc(0.4rem + env(safe-area-inset-bottom)); }
+  /* While it is written in the menu goes, and the box stands on the keyboard. */
+  body:has(.assistant .chat-field:focus-within) .tabbar { display: none; }
+  .page:has(.assistant .chat-field:focus-within) { padding-bottom: var(--keyboard, 0px); }
+  body:has(.assistant .chat-field:focus-within) .assistant .chat-foot { bottom: var(--keyboard, 0px); padding-bottom: 0.4rem; transition: none; }
 }
+.chat-told { display: flex; align-items: flex-start; gap: 0.5rem; }
+.chat-told p { flex: 1; margin: 0; }
+.chat-told .chat-tool { margin-block: -0.6rem; margin-inline: 0 -0.7rem; }
+.chat-box > .chat-fine { margin: 0.4rem 0; font-size: 0.75rem; line-height: 1.35; }
+.chat-daily { margin: 0; font-size: 0.75rem; }
 .chat-foot .chat-fine { margin: 0.4rem 0 0; font-size: 0.75rem; line-height: 1.35; }
 .chat-cards { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
 .chat-cards a { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1.5px solid var(--line); border-radius: 8px; background: var(--raised); color: var(--text); text-decoration: none; }
@@ -70,11 +88,12 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .chat-attached { grid-area: chips; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0.35rem 0.5rem 0; }
 .chat-pick { list-style: none; margin: 0 0 0.5rem; padding: 0.5rem 0.75rem; max-height: 11rem; overflow-y: auto; border: 1.5px solid var(--line); border-radius: 8px; background: var(--raised); display: grid; gap: 0.3rem; font-size: 0.92rem; }
 /* One box: the text, and the buttons inside it with no edge of their own. */
-.chat-field { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "chips chips chips chips" "plus text mic send"; align-items: center; column-gap: 0.1rem; padding: 0.2rem; border: 1.5px solid var(--field); border-radius: 1.6rem; background: var(--raised); cursor: text; }
+.chat-field { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "chips chips chips chips" "plus text mic send"; align-items: end; column-gap: 0.1rem; padding: 0.2rem; border: 1.5px solid var(--field); border-radius: 1.6rem; background: var(--raised); cursor: text; }
 .chat-field.open { grid-template-areas: "chips chips chips chips" "text text text text" "plus . mic send"; border-radius: 1.25rem; }
 .chat-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .chat-field textarea { grid-area: text; display: block; width: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0.55rem 0.35rem; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; resize: none; overflow-y: auto; font: inherit; line-height: 1.4; color: var(--text); }
 .chat-field textarea:focus-visible { outline: none; border: 0; box-shadow: none; }
+.chat-field:not(.open) textarea { padding-block: 0.65rem; }
 .chat-field.open textarea { padding: 0.6rem 0.75rem 0.3rem; }
 @media (max-width: 899px) { .chat-field textarea { font-size: 16px; } }  /* no zoom on focus on iPhone */
 .chat-tool { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; }

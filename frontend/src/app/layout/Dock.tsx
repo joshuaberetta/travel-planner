@@ -2,7 +2,7 @@
    window when open, a bar when minimised, nothing when closed. Vee's button in
    the menu opens it. It keeps its place as you move between pages, and offers
    the page you are on as context. On a phone that button leads to Vee's page. */
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Chat } from "../components/Chat";
 import { Globe } from "../components/Globe";
 import { Icon } from "../components/Icon";
@@ -52,6 +52,7 @@ function Window({ mode }: { mode: Mode }) {
   const { state } = assistant;
 
   const close = () => setMode("closed");
+  const [telling, setTelling] = useState(false);
   useEffect(() => {
     if (mode !== "open") return;
     const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") setMode("small"); };
@@ -75,11 +76,12 @@ function Window({ mode }: { mode: Mode }) {
         <button type="button" className="dock-title" aria-expanded="true" title={t("Minimise")} onClick={() => setMode("small")}>
           <Globe thinking={state.working} size={20} /><span>Vee</span>
         </button>
+        <button type="button" aria-expanded={telling} aria-label={t("How Vee uses your plans")} title={t("How Vee uses your plans")} onClick={() => setTelling((on) => !on)}><Icon name="info" /></button>
         <a href="/assistant/" aria-label={t("Open the full page")} title={t("Open the full page")}><Icon name="fit" /></a>
         <button type="button" aria-label={t("Minimise")} title={t("Minimise")} onClick={() => setMode("small")}><Icon name="minus" /></button>
         <button type="button" aria-label={t("Close")} title={t("Close")} onClick={close}><Icon name="close" /></button>
       </header>
-      {assistant.loaded ? <Chat assistant={assistant} about={shared.about ?? null} compact /> : <p className="muted dock-wait under-way" role="status"><Globe thinking size={26} />{t("Loading…")}</p>}
+      {assistant.loaded ? <Chat assistant={assistant} about={shared.about ?? null} compact telling={telling} told={() => setTelling(false)} /> : <p className="muted dock-wait under-way" role="status"><Globe thinking size={26} />{t("Loading…")}</p>}
     </section>
   );
 }

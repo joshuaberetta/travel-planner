@@ -25,6 +25,7 @@ const PATHS: Record<string, React.ReactNode> = {
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,
   fit: <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" />,
   lines: <><path d="M3 7h6l4 5h8M3 17h6l4-5" /><circle cx="13" cy="12" r="1.600" /></>,
+  info: <><circle cx="12" cy="12" r="8.500" /><path d="M12 11v5M12 8v.01" /></>,
   globe: <><circle cx="12" cy="12" r="8.500" /><path d="M3.500 12h17M12 3.500c2.500 2.300 3.700 5.200 3.700 8.500s-1.200 6.200-3.700 8.500c-2.500-2.300-3.700-5.200-3.700-8.500S9.500 5.800 12 3.500z" /></>,
   list: <path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01" />,
   chat: <path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4.500 3.500V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />,
