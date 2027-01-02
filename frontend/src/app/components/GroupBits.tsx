@@ -7,7 +7,7 @@ import { t } from "../../i18n";
 
 export interface Member {
   id: number; user: number; name: string; colour: string; handle: string;
-  role: "organiser" | "member" | "viewer"; role_label: string; you: boolean; part: string; blocked: boolean;
+  role: "organiser" | "co_organiser" | "member" | "viewer"; role_label: string; you: boolean; part: string; blocked: boolean;
 }
 export interface Me { member: number; role: Member["role"]; role_label: string; can_post: boolean; can_manage: boolean; muted: boolean }
 export interface Author { id: number; name: string; colour: string }

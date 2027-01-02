@@ -24,10 +24,11 @@ def new_token() -> str:
 
 class TripMember(models.Model):
     """Someone on a group trip, or invited to it. The trip's owner has a row
-    too, as organiser."""
+    too, as its one organiser; they can make others co-organisers."""
 
     class Role(models.TextChoices):
         ORGANISER = "organiser", _l("Organiser")
+        CO_ORGANISER = "co_organiser", _l("Co-organiser")
         MEMBER = "member", _l("Member")
         VIEWER = "viewer", _l("View only")
 
@@ -56,7 +57,7 @@ class TripMember(models.Model):
         related_name="trip_memberships",
         help_text=_l("Empty until someone invited by email link accepts."),
     )
-    role = models.CharField(max_length=10, choices=Role.choices, default=Role.MEMBER)
+    role = models.CharField(max_length=12, choices=Role.choices, default=Role.MEMBER)
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.INVITED)
     email = models.EmailField(blank=True, help_text=_l("Where an email invitation went."))
     token = models.CharField(max_length=48, unique=True, default=new_token, editable=False)

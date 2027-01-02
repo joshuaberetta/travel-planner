@@ -566,6 +566,21 @@ msgstr "%(name)s lleva una lista compartida de aventuras llamada «%(title)s» y
 msgid "%(name)s knows you'd join."
 msgstr "%(name)s ya sabe que te apuntas."
 
+#: templates/travel/email/group_co_organiser.txt
+#, python-format
+msgid "%(name)s made you a co-organiser of \"%(trip)s\". You can now change any stop, task or idea, and invite and remove people. Ending the trip and handing it over stay with %(name)s."
+msgstr "%(name)s te ha nombrado para coorganizar «%(trip)s». Ahora puedes cambiar cualquier parada, tarea o idea, e invitar y quitar a personas. Terminar el viaje y traspasarlo sigue en manos de %(name)s."
+
+#: travel/group.py
+#, python-format
+msgid "%(name)s made you a co-organiser of %(title)s"
+msgstr "%(name)s te ha nombrado para coorganizar %(title)s"
+
+#: templates/travel/email/group_co_organiser.txt
+#, python-format
+msgid "%(name)s made you a co-organiser of the pot \"%(trip)s\". You can now invite and remove people too. Ending it and handing it over stay with %(name)s."
+msgstr "%(name)s te ha nombrado para coorganizar el bote «%(trip)s». Ahora también puedes invitar y quitar a personas. Cerrarlo y traspasarlo sigue en manos de %(name)s."
+
 #: templates/travel/email/group_mention.txt
 #, python-format
 msgid "%(name)s mentioned you in \"%(trip)s\":"
@@ -1805,6 +1820,10 @@ msgstr "Una reclamación al seguro necesita un documento antes del %(date)s"
 msgid "An insurance claim needs an answer by %(date)s"
 msgstr "Una reclamación al seguro necesita una respuesta antes del %(date)s"
 
+#: travel/group_assistant.py
+msgid "An organiser or whoever added it can approve this."
+msgstr "Pueden aprobarlo quienes organizan o quien lo añadió."
+
 #: templates/travel/email/findings.txt
 #, python-format
 msgid "And %(more)s more on your list."
@@ -2808,6 +2827,10 @@ msgstr "Ropa"
 #: travel/seasons_data.py
 msgid "Cloud forest, volcanoes and two coasts, with sloths and toucans along the way."
 msgstr "Bosque nuboso, volcanes y dos costas, con perezosos y tucanes por el camino."
+
+#: travel/models_group.py
+msgid "Co-organiser"
+msgstr "Coorganización"
 
 #: travel/models.py
 msgid "Co-working or studio"
@@ -4473,6 +4496,7 @@ msgstr "Aquí están, uno al lado del otro. Añade más o valóralos."
 #: templates/travel/email/findings.txt
 #: templates/travel/email/follow_approved.txt
 #: templates/travel/email/follow_requested.txt
+#: templates/travel/email/group_co_organiser.txt
 #: templates/travel/email/group_mention.txt
 #: templates/travel/email/invite_accepted.txt
 #: templates/travel/email/list_invited.txt
@@ -6717,6 +6741,50 @@ msgstr "Solo se puede vincular un contacto."
 msgid "Only a shared pot takes a booking."
 msgstr "Solo un bote común admite una reserva."
 
+#: travel/group.py
+msgid "Only an organiser can add an idea to the route."
+msgstr "Solo quienes organizan pueden añadir una idea a la ruta."
+
+#: travel/group_assistant.py
+msgid "Only an organiser can approve this."
+msgstr "Solo quienes organizan pueden aprobarlo."
+
+#: travel/group.py
+msgid "Only an organiser can change roles."
+msgstr "Solo quienes organizan pueden cambiar los roles."
+
+#: travel/group.py
+msgid "Only an organiser can drop someone else's idea."
+msgstr "Solo quienes organizan pueden descartar la idea de otra persona."
+
+#: travel/group.py
+msgid "Only an organiser can invite people."
+msgstr "Solo quienes organizan pueden invitar a personas."
+
+#: travel/group.py
+msgid "Only an organiser can remove people."
+msgstr "Solo quienes organizan pueden quitar a personas."
+
+#: travel/group.py
+msgid "Only an organiser can reorder the route."
+msgstr "Solo quienes organizan pueden reordenar la ruta."
+
+#: travel/pots.py
+msgid "Only an organiser of the trip can move its costs."
+msgstr "Solo quienes organizan el viaje pueden mover sus gastos."
+
+#: travel/group_assistant.py
+msgid "Only an organiser or whoever added a stop can move it."
+msgstr "Solo quienes organizan o quien añadió la parada pueden moverla."
+
+#: travel/group.py
+msgid "Only an organiser or whoever added a stop can remove it."
+msgstr "Solo quienes organizan o quien añadió la parada pueden quitarla."
+
+#: travel/group.py
+msgid "Only an organiser or whoever added a task can delete it."
+msgstr "Solo quienes organizan o quien añadió la tarea pueden borrarla."
+
 #: travel/forms_group.py
 msgid "Only each stay's place and dates are copied. Your stays themselves stay yours."
 msgstr "Solo se copian el lugar y las fechas de cada estancia. Las estancias en sí siguen siendo tuyas."
@@ -6762,56 +6830,16 @@ msgid "Only people I follow or who follow me"
 msgstr "Solo las personas a las que sigo o que me siguen"
 
 #: travel/group.py
-msgid "Only the organiser can add an idea to the route."
-msgstr "Solo quien organiza puede añadir una idea a la ruta."
-
-#: travel/group_assistant.py
-msgid "Only the organiser can approve this."
-msgstr "Solo quien organiza puede aprobarlo."
-
-#: travel/group.py
-msgid "Only the organiser can change roles."
-msgstr "Solo quien organiza puede cambiar los papeles."
-
-#: travel/group.py
 msgid "Only the organiser can do that."
 msgstr "Solo quien organiza puede hacer eso."
-
-#: travel/group.py
-msgid "Only the organiser can drop someone else's idea."
-msgstr "Solo quien organiza puede descartar la idea de otra persona."
 
 #: travel/group.py
 msgid "Only the organiser can end a group trip."
 msgstr "Solo quien organiza puede terminar un viaje en grupo."
 
-#: travel/group.py
-msgid "Only the organiser can invite people."
-msgstr "Solo quien organiza puede invitar a gente."
-
-#: travel/group.py
-msgid "Only the organiser can remove people."
-msgstr "Solo quien organiza puede quitar a gente."
-
-#: travel/group.py
-msgid "Only the organiser can reorder the route."
-msgstr "Solo quien organiza puede reordenar la ruta."
-
 #: travel/group_assistant.py
 msgid "Only the organiser can switch the assistant on or off."
 msgstr "Solo quien organiza puede activar o desactivar el asistente."
-
-#: travel/group_assistant.py
-msgid "Only the organiser or whoever added a stop can move it."
-msgstr "Solo quien organiza o quien añadió la parada puede moverla."
-
-#: travel/group.py
-msgid "Only the organiser or whoever added a stop can remove it."
-msgstr "Solo quien organiza o quien añadió la parada puede quitarla."
-
-#: travel/group.py
-msgid "Only the organiser or whoever added a task can delete it."
-msgstr "Solo quien organiza o quien añadió la tarea puede eliminarla."
 
 #: travel/models.py
 msgid "Only the people on it (at the level I chose)"
@@ -6845,9 +6873,9 @@ msgstr "Solo quien lo añadió, o quien organiza, puede hacer eso."
 msgid "Only the person whose adventure it is can ask for research."
 msgstr "Solo la persona dueña de la aventura puede pedir una investigación."
 
-#: travel/pots.py
-msgid "Only the trip's organiser can move its costs."
-msgstr "Solo quien organiza el viaje puede mover sus gastos."
+#: travel/group.py
+msgid "Only the trip's organiser chooses the co-organisers."
+msgstr "Solo quien organiza el viaje elige quién lo coorganiza."
 
 #: travel/group.py
 msgid "Only the trip's owner can share it."
@@ -6858,8 +6886,8 @@ msgid "Only whoever added it, or an organiser, can change this."
 msgstr "Solo quien lo añadió, o quien organiza, puede cambiarlo."
 
 #: travel/group_assistant.py
-msgid "Only whoever asked, or the organiser, can undo that."
-msgstr "Solo quien lo pidió, o quien organiza, puede deshacerlo."
+msgid "Only whoever asked, or an organiser, can undo that."
+msgstr "Solo quien lo pidió, o quienes organizan, pueden deshacerlo."
 
 #: travel/work.py
 msgid "Only whoever paid it can take it out of the pot as their own."
@@ -9779,10 +9807,6 @@ msgid "The order of “%(title)s” was %(places)s."
 msgstr "El orden de «%(title)s» era %(places)s."
 
 #: travel/group_assistant.py
-msgid "The organiser or whoever added it can approve this."
-msgstr "Puede aprobarlo quien organiza o quien lo añadió."
-
-#: travel/group_assistant.py
 msgid "The organiser's AI allowance for this month is used up."
 msgstr "El cupo de IA de este mes de quien organiza se ha agotado."
 
@@ -12502,6 +12526,11 @@ msgstr "salió del viaje"
 #: travel/claim_packet.py
 msgid "locked with a password: send it separately"
 msgstr "protegido con contraseña: envíalo por separado"
+
+#: travel/said.py
+#, python-format
+msgid "made %(name)s a co-organiser"
+msgstr "ha nombrado a %(name)s para coorganizar"
 
 #: travel/group_assistant.py
 msgid "mark it done"

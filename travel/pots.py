@@ -392,13 +392,13 @@ def totals(rows, counted: Counted | None = None) -> dict:
 @transaction.atomic
 def move_costs(user, trip, pot, dry_run: bool = False) -> dict:
     """Move every cost and payment of a group trip into a pot, under a label
-    named after the trip. The organiser of the trip does it, as a member of
+    named after the trip. Whoever runs the trip does it, as a member of
     the pot, and everyone on those costs has to be in the pot already: a cost
     keeps who paid and each person's part, so balances move over unchanged."""
     if trip.pot or not pot.pot or trip.pk == pot.pk:
         raise PotError(_("Choose a group trip to move from, and a pot to move to."))
     if not group.can_manage(user, trip):
-        raise group.Denied(_("Only the trip's organiser can move its costs."))
+        raise group.Denied(_("Only an organiser of the trip can move its costs."))
     if not costs.can_add(user, pot):
         raise group.Denied(_("You can't add costs to that pot."))
     rows = list(costs.costs(trip))

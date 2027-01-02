@@ -527,7 +527,7 @@ def approver(user, proposal: TripProposal) -> str:
     change by hand. "" when they can, or when only trying will tell."""
     trip, a = proposal.ask.trip, proposal.arguments
     if proposal.action == "accept_idea":
-        return "" if group.can_manage(user, trip) else _("Only the organiser can approve this.")
+        return "" if group.can_manage(user, trip) else _("Only an organiser can approve this.")
     if proposal.action in ("move_stop", "remove_stop"):
         found, may = TripStop.objects.filter(trip=trip, pk=a["stop_id"]), group.can_change_stop
     elif proposal.action in ("change_task", "remove_task"):
@@ -537,7 +537,7 @@ def approver(user, proposal: TripProposal) -> str:
     item = found.first()
     if item is None or may(user, item):
         return ""
-    return _("The organiser or whoever added it can approve this.")
+    return _("An organiser or whoever added it can approve this.")
 
 
 def _apply(user, trip, action: str, a: dict) -> None:
@@ -551,7 +551,7 @@ def _apply(user, trip, action: str, a: dict) -> None:
             if stop is None:
                 raise ValueError(gone)
             if not group.can_change_stop(user, stop):
-                raise ValueError(_("Only the organiser or whoever added a stop can move it."))
+                raise ValueError(_("Only an organiser or whoever added a stop can move it."))
             stop.start_date = date.fromisoformat(a["start_date"])
             stop.end_date = date.fromisoformat(a["end_date"])
             stop.date_precision = precision_after(
@@ -589,10 +589,10 @@ def can_undo(user, asked: TripAsk) -> bool:
 
 
 def undo(user, asked: TripAsk, index: int) -> None:
-    """Take back a task or idea the assistant added: whoever asked, or the
-    organiser."""
+    """Take back a task or idea the assistant added: whoever asked, or
+    whoever runs the trip."""
     if not can_undo(user, asked):
-        raise group.Denied(_("Only whoever asked, or the organiser, can undo that."))
+        raise group.Denied(_("Only whoever asked, or an organiser, can undo that."))
     if not 0 <= index < len(asked.made) or asked.made[index].get("undone"):
         raise group.GroupError(_("That is already undone."))
     item = asked.made[index]
@@ -607,7 +607,7 @@ def undo(user, asked: TripAsk, index: int) -> None:
 
 
 def set_on(user, trip, on: bool) -> None:
-    if not group.can_manage(user, trip):
+    if not group.is_owner(user, trip):  # it spends their AI allowance
         raise group.Denied(_("Only the organiser can switch the assistant on or off."))
     trip.assistant_on = on
     trip.save(update_fields=["assistant_on"])
@@ -628,7 +628,7 @@ def for_page(user, trip) -> dict:
         "available": available(trip),
         "on": trip.assistant_on,
         "agreed": bool(member and member.assistant_ok),
-        "can_switch": group.can_manage(user, trip),
+        "can_switch": group.is_owner(user, trip),
         "working": TripAsk.objects.filter(trip=trip, status=TripAsk.Status.WORKING).exists(),
     }
 

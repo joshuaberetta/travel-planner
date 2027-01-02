@@ -627,7 +627,7 @@ class BookingForm(forms.ModelForm):
                     shared=True,
                     members__user=user,
                     members__status="joined",
-                    members__role__in=["organiser", "member"],
+                    members__role__in=["organiser", "co_organiser", "member"],
                 )
             )
             .distinct()
@@ -638,7 +638,7 @@ class BookingForm(forms.ModelForm):
         if trip is not None and trip.shared:
             who = self.fields["travellers"]
             who.queryset = trip.members.filter(
-                status="joined", role__in=["organiser", "member"]
+                status="joined", role__in=["organiser", "co_organiser", "member"]
             ).select_related("user__person")
             who.label = _("Who it is for")
             who.help_text = _("Nobody ticked means everyone on the trip.")

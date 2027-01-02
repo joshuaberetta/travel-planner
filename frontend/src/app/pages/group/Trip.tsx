@@ -102,7 +102,7 @@ export default function GroupTrip(props: Props) {
           <h1>{trip.title}</h1>
           <p className="muted">
             {trip.dates || t("Dates not set yet")} · {t("Group trip")}
-            {me.role !== "member" && <> · <span className="pill possible">{me.role === "organiser" ? t("You organise") : t("View only")}</span></>}
+            {me.role !== "member" && <> · <span className="pill possible">{me.role === "organiser" ? t("You organise") : me.role === "co_organiser" ? t("You co-organise") : t("View only")}</span></>}
           </p>
         </div>
         <a className="g-people" href={urls.people} aria-label={props.invited

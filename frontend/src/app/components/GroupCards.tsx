@@ -34,7 +34,7 @@ export function GroupTripCards({ trips, invitations }: { trips: GroupTripCard[];
                   <strong>{g.title}</strong>
                   {g.unread > 0 && <b className="g-count" aria-label={t("{unread} unread", { unread: g.unread })}>{g.unread}</b>}
                 </span>
-                <span className="muted small">{g.dates || t("Dates not set")}{g.role !== "member" && ` · ${g.role === "organiser" ? t("You organise") : t("View only")}`}</span>
+                <span className="muted small">{g.dates || t("Dates not set")}{g.role !== "member" && ` · ${g.role === "organiser" ? t("You organise") : g.role === "co_organiser" ? t("You co-organise") : t("View only")}`}</span>
                 {g.places.length > 0 && <span className="small">{route(g.places)}</span>}
                 <Avatars people={g.members} small />
               </a>

@@ -148,7 +148,7 @@ def todo_rows(user) -> list:
     ]
 
 
-def _message(m, user, can_post, organiser, reported, here) -> dict:
+def _message(m, user, can_post, runs, reported, here) -> dict:
     """`here` has everyone on it now, by id: "trip", or "pot" on a pot."""
     deleted = bool(m.deleted_at)
     is_message = m.kind == TripMessage.Kind.MESSAGE
@@ -163,7 +163,7 @@ def _message(m, user, can_post, organiser, reported, here) -> dict:
         "body": "" if deleted else _words(m),
         "deleted": deleted,
         "when": _when(m.created),
-        "can_delete": is_message and not deleted and (mine or organiser),
+        "can_delete": is_message and not deleted and (mine or runs),
         "can_report": is_message and not deleted and not mine and m.pk not in reported,
         "reported": m.pk in reported,
         "together": here.get(m.author_id, ""),
@@ -203,7 +203,7 @@ def page(request, trip, bound=None) -> dict:
     user = request.user
     bound = bound or {}
     me = group.membership(user, trip)
-    organiser = me.role == Role.ORGANISER
+    runs = group.can_manage(user, trip)
     can_post = group.can_post(user, trip)
     blocked = group.blocked_ids(user)
     people = list(group.joined(trip))
@@ -270,9 +270,9 @@ def page(request, trip, bound=None) -> dict:
                 "voted": user.pk in {v.pk for v in i.voters.all()},
                 "by": _name(i.added_by) if i.added_by_id else "",
                 "can_vote": can_post and is_open,
-                "can_accept": organiser and is_open and bool(i.place_id),
+                "can_accept": runs and is_open and bool(i.place_id),
                 "can_drop": is_open and group.can_change_idea(user, i),
-                "can_reopen": organiser and i.status == TripIdea.Status.DROPPED,
+                "can_reopen": runs and i.status == TripIdea.Status.DROPPED,
             }
         )
 
@@ -284,9 +284,9 @@ def page(request, trip, bound=None) -> dict:
     here = dict.fromkeys((m.user_id for m in people), "pot" if trip.pot else "trip")
     messages = []
     for m in top:
-        row = _message(m, user, can_post, organiser, reported, here)
+        row = _message(m, user, can_post, runs, reported, here)
         row["replies"] = [
-            _message(r, user, can_post, organiser, reported, here)
+            _message(r, user, can_post, runs, reported, here)
             for r in replies.get(m.pk, [])
             if not r.deleted_at
         ]
@@ -321,7 +321,7 @@ def page(request, trip, bound=None) -> dict:
             "role": me.role,
             "role_label": me.get_role_display(),
             "can_post": can_post,
-            "can_manage": organiser,
+            "can_manage": runs,
             "muted": me.muted,
         },
         "members": [member_row(m, user, blocked) for m in people],
@@ -420,7 +420,7 @@ def user_reports(user):
 def people_page(request, trip, form=None) -> dict:
     user = request.user
     me = group.membership(user, trip)
-    organiser = me.role == Role.ORGANISER
+    runs = group.can_manage(user, trip)
     blocked = group.blocked_ids(user)
     waiting = list(group.pending(trip))
     debts = []
@@ -433,11 +433,11 @@ def people_page(request, trip, form=None) -> dict:
         "me": {
             "member": me.pk,
             "role": me.role,
-            "can_manage": organiser,
+            "can_manage": runs,
             "owner": trip.owner_id == user.pk,
         },
         "members": [member_row(m, user, blocked) for m in group.joined(trip)],
-        # Who is invited is the organiser's business; others see how many.
+        # Who is invited is the organisers' business; others see how many.
         "pending": (
             [
                 {
@@ -452,7 +452,7 @@ def people_page(request, trip, form=None) -> dict:
                 }
                 for m in waiting
             ]
-            if organiser
+            if runs
             else None
         ),
         "pending_count": len(waiting),

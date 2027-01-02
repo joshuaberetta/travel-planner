@@ -67,7 +67,9 @@ def _get(user, arguments: dict, channel: str = "mcp") -> dict:
         raise RpcError(INVALID_PARAMS, "No such group trip") from exc
     data = group.trip_dict(user, trip)
     data["roles"] = {
-        TripMember.Role.ORGANISER: "runs the trip",
+        TripMember.Role.ORGANISER: "runs the trip, which is theirs",
+        TripMember.Role.CO_ORGANISER: "runs it too; can't end it, hand it over or choose "
+        "co-organisers",
         TripMember.Role.MEMBER: "takes part",
         TripMember.Role.VIEWER: "reads only",
     }
@@ -425,6 +427,11 @@ def _manage_member(user, arguments: dict, channel: str = "mcp") -> dict:
             f"Let {who} take part in “{trip.title}”.",
             lambda: group.set_role(user, trip, member, TripMember.Role.MEMBER),
         ),
+        "make_co_organiser": (
+            f"Make {who} a co-organiser of “{trip.title}”: they can change any stop, task or "
+            "idea, and invite and remove people. They get a message and an email about it.",
+            lambda: group.set_role(user, trip, member, TripMember.Role.CO_ORGANISER),
+        ),
         "make_viewer": (
             f"Make {who} view-only on “{trip.title}”.",
             lambda: group.set_role(user, trip, member, TripMember.Role.VIEWER),
@@ -607,7 +614,8 @@ TRIP = {"type": "string", "description": "The group trip's code, from list_group
 DAY = {"type": "string", "description": "A date like 2027-03-06"}
 ROLES = (
     " Works at the user's role on the trip: view-only members can't add things, and "
-    "only the organiser invites. Other members see it straight away, in the user's name."
+    "only the organiser and co-organisers invite. Other members see it straight away, "
+    "in the user's name."
 )
 
 
@@ -617,7 +625,7 @@ TOOLS = [
         title="Your group trips",
         description=(
             "Trips the user plans together with other people, with their role on "
-            "each (organiser, member or viewer), their open tasks and unread "
+            "each (organiser, co_organiser, member or viewer), their open tasks and unread "
             "messages, and any invitations waiting for an answer."
         ),
         input_schema=_schema({}),
@@ -666,7 +674,7 @@ TOOLS = [
         description=(
             "Add a task to a group trip (title, and optionally who by username, a due "
             "date, notes), or with task_id change one, tick it off (done) or delete it "
-            "(delete; the organiser or whoever added it)." + ROLES
+            "(delete; an organiser or whoever added it)." + ROLES
         ),
         input_schema=_schema(
             {
@@ -715,8 +723,8 @@ TOOLS = [
         description=(
             "Suggest an idea for a group trip (title, notes, optionally a place), or "
             "with idea_id vote for it or withdraw the vote. decision settles one: "
-            "accept (organiser: an idea with a place becomes a stop), drop (organiser, or "
-            "the user's own idea) or reopen (organiser)." + ROLES
+            "accept (an organiser: an idea with a place becomes a stop), drop (an organiser, or "
+            "the user's own idea) or reopen (an organiser)." + ROLES
         ),
         input_schema=_schema(
             {
@@ -763,10 +771,10 @@ TOOLS = [
         name="invite_to_group_trip",
         title="Invite someone to a group trip",
         description=(
-            "As the trip's organiser, invite someone the user follows (username) or "
-            "anyone by email. This emails that person in the user's name, so ask "
-            "first. They see nothing until they accept; without an account, the "
-            "invitation lets them make one."
+            "As an organiser or co-organiser of the trip, invite someone the "
+            "user follows (username) or anyone by email. This emails that person in the "
+            "user's name, so ask first. They see nothing until they accept; without an account, "
+            "the invitation lets them make one."
         ),
         input_schema=_schema(
             {
@@ -828,8 +836,9 @@ TOOLS = [
         description=(
             "Change a stop's place, dates or notes (action change, the default; empty "
             "dates mean not known yet), move it one place up or down the route "
-            "(organiser), or take it off the route (delete). Changing or removing is for "
-            "the organiser or whoever added the stop. Other members see it straight away."
+            "(organisers), or take it off the route (delete). Changing or removing is for "
+            "an organiser, a co-organiser or whoever added the stop. Other "
+            "members see it straight away."
         ),
         input_schema=_schema(
             {
@@ -858,11 +867,15 @@ TOOLS = [
         name="manage_group_member",
         title="Manage who is on a group trip",
         description=(
-            "As the trip's organiser: remove someone, make them a member or view-only, "
+            "As the trip's organiser or a co-organiser: remove someone, make them a member or "
+            "view-only, "
             "cancel an invitation not yet accepted (invitation_id from get_group_trip, or "
-            "their username), or hand the whole trip over to another member, who becomes "
-            "its organiser and owner. Removing and handing over can't be undone from "
-            "here, so preview with dry_run, and only when the user asks for exactly that."
+            "their username). Only the organiser, whose trip it is: make someone a "
+            "co-organiser, who then runs it too (several are allowed; make_member takes it "
+            "back; they are told by email), remove a co-organiser, or hand the whole trip "
+            "over to another member, who becomes its organiser and owner. Removing and "
+            "handing over can't be undone from here, so preview with dry_run, and only "
+            "when the user asks for exactly that."
         ),
         input_schema=_schema(
             {
@@ -874,6 +887,7 @@ TOOLS = [
                     "enum": [
                         "remove",
                         "make_member",
+                        "make_co_organiser",
                         "make_viewer",
                         "cancel_invitation",
                         "hand_over",
@@ -893,7 +907,7 @@ TOOLS = [
         title="Leave or end a group trip",
         description=(
             "Take the user off a group trip they joined; their own stays and bookings "
-            "stay theirs. An organiser can't leave: they hand the trip over first "
+            "stay theirs. The organiser can't leave: they hand the trip over first "
             "(manage_group_member) or, with end_for_everyone, make it private again, "
             "which removes every member's access at once. Only when the user asks."
         ),

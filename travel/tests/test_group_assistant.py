@@ -303,7 +303,7 @@ class PageTests(Base):
             return found["approver"]
 
         self.assertEqual(seen(self.ann), "")  # organises the trip and added the stop
-        self.assertEqual(seen(self.bob), "The organiser or whoever added it can approve this.")
+        self.assertEqual(seen(self.bob), "An organiser or whoever added it can approve this.")
         # Tried all the same, the change is refused and the page stays on the feed.
         answer = self.post(do="proposal_approve", id=proposal.pk)
         self.assertIn("tab=feed", answer.url)
@@ -311,7 +311,7 @@ class PageTests(Base):
         self.assertEqual(proposal.status, "open")
         proposal.action, proposal.arguments = "accept_idea", {"idea_id": 1}
         proposal.save()
-        self.assertEqual(seen(self.bob), "Only the organiser can approve this.")
+        self.assertEqual(seen(self.bob), "Only an organiser can approve this.")
 
     def test_a_proposal_from_another_trip_cannot_be_decided_here(self):
         other = make_group_trip(self.cy, title="Other")

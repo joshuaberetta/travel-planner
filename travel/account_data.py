@@ -354,7 +354,8 @@ def delete_account(user) -> None:
     money, follows, tokens. Shared places stay (they hold no personal data).
 
     A group trip they organise is not taken from the others: it passes to
-    the member who joined first, and is only deleted if nobody else is on it.
+    a co-organiser, or else the member who joined first, and is only deleted
+    if nobody else is on it.
     Shared costs they paid or had a share of stay with the others, under
     "Someone who left". That holds for a pot or group trip they have ended
     too: it stays ended, and passes to the member who joined first, so what
@@ -363,13 +364,12 @@ def delete_account(user) -> None:
     from .models_costs import TripCost
 
     for trip in Trip.objects.filter(owner=user, shared=True):
-        heir = group.joined(trip).exclude(user=user).first()
-        if heir is not None:
-            group.hand_over(user, trip, heir)
+        if heirs := group.heirs(trip, user):
+            group.hand_over(user, trip, heirs[0])
     for trip in Trip.objects.filter(owner=user, shared=False):
-        heir = group.joined(trip).exclude(user=user).exclude(user__isnull=True).first()
-        if heir is not None and TripCost.objects.filter(trip=trip).exists():
-            group._pass_to(user, trip, heir)
+        heirs = group.heirs(trip, user)
+        if heirs and TripCost.objects.filter(trip=trip).exists():
+            group._pass_to(user, trip, heirs[0])
     _keep_shared_costs(user)
     _keep_splits(user)
     user.delete()
