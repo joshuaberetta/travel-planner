@@ -172,7 +172,8 @@ class InviteTests(TestCase):
         link = self.invite()
         eve = make_user("eve")
         self.client.force_login(eve)
-        self.assertRedirects(self.client.get(link), reverse("travel:people"))
+        self.client.get(link)  # sent to another address: asked first (test_joining.py)
+        self.assertRedirects(self.client.post(link), reverse("travel:people"))
         self.assertTrue(Follow.objects.filter(follower=self.jody, followed=eve).exists())
         self.assertEqual(Invite.objects.get().accepted_by, eve)
 

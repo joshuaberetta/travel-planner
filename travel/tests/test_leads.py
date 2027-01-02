@@ -131,7 +131,7 @@ class WaitlistTests(Base):
         link = re.search(r"https?://[^/]+(/invite/\S+/)", msg.body).group(1)
         # Opened by someone who has an account, it stays unused.
         self.client.force_login(self.robin)
-        self.assertEqual(self.client.get(link).status_code, 302)
+        self.assertContains(self.client.get(link), "InviteOther")
         self.assertIsNone(Invite.objects.get().accepted_at)
         self.client.logout()
         self.assertRedirects(self.client.get(link), reverse("account_signup"))

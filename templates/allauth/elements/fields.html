@@ -1,0 +1,8 @@
+{# As Django's form.as_p, but what is wrong with a field stands under it, not above its label. #}
+{{ attrs.form.non_field_errors }}
+{% for field in attrs.form.hidden_fields %}{{ field }}{% endfor %}
+{% for field in attrs.form.visible_fields %}
+  <p{% if field.css_classes %} class="{{ field.css_classes }}"{% endif %}>{% if field.label %}{{ field.label_tag }}{% endif %} {{ field }}</p>
+  {{ field.errors }}
+  {% if field.help_text %}<div class="helptext"{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text|safe }}</div>{% endif %}
+{% endfor %}

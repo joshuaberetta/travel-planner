@@ -319,6 +319,11 @@ msgstr "بفارق %(distance_km)s كم"
 msgid "%(distance_km)s km away"
 msgstr "على بُعد %(distance_km)s كم"
 
+#: travel/views_people.py
+#, python-format
+msgid "%(email)s already has an account. Sign in."
+msgstr "لدى %(email)s حساب بالفعل. سجّل الدخول."
+
 #: travel/notes.py
 #, python-format
 msgid "%(email)s is already on your list."
@@ -10032,10 +10037,6 @@ msgstr "هذا القرار بلغ الحد الأقصى من الخيارات."
 msgid "This guide is already written."
 msgstr "كُتب هذا الدليل بالفعل."
 
-#: travel/views_people.py
-msgid "This invitation is for making a new account. To use it, sign out and open it again."
-msgstr "هذه الدعوة لإنشاء حساب جديد. لاستخدامها، سجّل الخروج ثم افتحها من جديد."
-
 #: travel/views_group.py
 msgid "This is a group trip now. Invite the others."
 msgstr "أصبحت هذه رحلة جماعية. يمكنك الآن دعوة الآخرين."
@@ -11323,6 +11324,10 @@ msgstr "مستخدم الرابط"
 #: travel/costs.py
 msgid "Whoever was paid"
 msgstr "من استلم الدفعة"
+
+#: travel/views_people.py
+msgid "Whose invitation is this?"
+msgstr "لمن هذه الدعوة؟"
 
 #: travel/views_visas.py
 msgid "Whose it is"
