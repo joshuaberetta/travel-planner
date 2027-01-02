@@ -495,6 +495,9 @@ ASSISTANT_FREE_TURN_USD = float(os.environ.get("ASSISTANT_FREE_TURN_USD", "0.05"
 ASSISTANT_FREE_CONTEXT_TOKENS = int(os.environ.get("ASSISTANT_FREE_CONTEXT_TOKENS", "20000"))
 # A conversation this large must be started over (tokens in its last request).
 ASSISTANT_CONTEXT_TOKENS = int(os.environ.get("ASSISTANT_CONTEXT_TOKENS", "120000"))
+# Pasting a booking confirmation (travel/paste.py). Off unless PASTE_ENABLED is
+# set; uses the research agent's switch, key, model and budgets.
+PASTE_ENABLED = env_bool("PASTE_ENABLED")
 # What the assistant is called: in a group trip's feed (@Vee), on its
 # button, and at the foot of every email.
 ASSISTANT_NAME = "Vee"

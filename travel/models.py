@@ -1758,6 +1758,7 @@ class AgentRun(models.Model):
         DECIDE = "decide", _l("Research for a decision")
         EVENTS = "events", _l("Events")
         SEASONS = "seasons", _l("Seasons")
+        PASTE = "paste", _l("A pasted confirmation")
 
     purpose = models.CharField(max_length=10, choices=Purpose.choices, default=Purpose.PLAN)
     # The server process doing it (travel/jobs.py), to tell when it was lost.

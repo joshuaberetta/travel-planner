@@ -75,6 +75,17 @@ msgstr[3] "أُضيف %(count)s"
 msgstr[4] "أُضيف %(count)s"
 msgstr[5] "أُضيف %(count)s"
 
+#: travel/views_bookings.py
+#, python-format
+msgid "%(count)s booking read. Check it, then save it."
+msgid_plural "%(count)s bookings read. Check them, then save them."
+msgstr[0] "لم يُقرأ أي حجز."
+msgstr[1] "قُرئ حجز واحد. راجعه ثم احفظه."
+msgstr[2] "قُرئ حجزان. راجعهما ثم احفظهما."
+msgstr[3] "قُرئت %(count)s حجوزات. راجعها ثم احفظها."
+msgstr[4] "قُرئ %(count)s حجزًا. راجعها ثم احفظها."
+msgstr[5] "قُرئ %(count)s حجز. راجعها ثم احفظها."
+
 #: travel/group.py
 #, python-format
 msgid "%(count)s change to %(title)s waits for a yes: %(what)s"
@@ -1295,6 +1306,10 @@ msgstr "لا يمكن أن يكون النصيب أقل من صفر."
 msgid "A part's kind must be one of: %(kinds)s."
 msgstr "نوع الجزء يجب أن يكون واحدًا من: %(kinds)s."
 
+#: travel/models.py
+msgid "A pasted confirmation"
+msgstr "تأكيد ملصق"
+
 #: travel/views_costs.py
 msgid "A payment can't be changed."
 msgstr "لا يمكن تغيير الدفعة."
@@ -1887,6 +1902,10 @@ msgstr "أنغويلا"
 #: travel/views_money.py
 msgid "Another budget"
 msgstr "ميزانية أخرى"
+
+#: travel/paste.py
+msgid "Another confirmation is still being read. Try again in a minute."
+msgstr "ما زال تأكيد آخر قيد القراءة. حاول مرة أخرى بعد دقيقة."
 
 #: travel/contacts.py
 msgid "Another contact of yours is already linked to that account."
@@ -2681,6 +2700,10 @@ msgstr "راجع موقع الحكومة نفسه."
 #: travel/visa_checks.py
 msgid "Check the official site before you go."
 msgstr "راجع الموقع الرسمي قبل السفر."
+
+#: travel/paste.py
+msgid "Check the time zone: the text didn't say where this is."
+msgstr "تحقق من المنطقة الزمنية: لم يذكر النص المكان."
 
 #: travel/vaccines.py
 msgid "Check this date: it can't be in the future."
@@ -6076,6 +6099,10 @@ msgstr "لا توجد فئة باسم «%(name)s». فئاتك هي: %(names)s."
 msgid "No certificate or ID numbers."
 msgstr "بلا أرقام شهادات أو هويات."
 
+#: travel/views_bookings.py
+msgid "No confirmed booking was found in that text."
+msgstr "لم يُعثر على حجز مؤكد في هذا النص."
+
 #: travel/views_social.py
 msgid "No email the day before a trip."
 msgstr "لا رسالة في اليوم السابق للرحلة."
@@ -7133,9 +7160,21 @@ msgstr "جواز السفر: %(country)s."
 msgid "Password"
 msgstr "كلمة المرور"
 
+#: travel/views_bookings.py
+msgid "Paste a confirmation"
+msgstr "لصق تأكيد"
+
 #: travel/views_history.py
 msgid "Paste a list of countries first."
 msgstr "يلزم لصق قائمة بلدان أولًا."
+
+#: travel/paste.py
+msgid "Paste the text of the confirmation first."
+msgstr "الصق نص التأكيد أولًا."
+
+#: travel/paste.py
+msgid "Pasted confirmation"
+msgstr "تأكيد ملصق"
 
 #: travel/seasons_data.py
 msgid "Patagonia"
@@ -8987,6 +9026,10 @@ msgstr "هذا الحجز ليس له سعر بعد. أضف تكلفته وعم�
 msgid "That booking is already in “%(pot)s”. Change that cost, or remove it first."
 msgstr "هذا الحجز موجود بالفعل في «%(pot)s». عدّل تلك التكلفة أو أزلها أولاً."
 
+#: travel/views_bookings.py
+msgid "That booking is already saved, just as it says."
+msgstr "هذا الحجز محفوظ من قبل كما هو في النص."
+
 #: travel/group.py
 msgid "That booking is in another trip of yours. Take it out of that one first."
 msgstr "هذا الحجز ضمن رحلة أخرى من رحلاتك. يلزم إخراجه منها أولًا."
@@ -9107,6 +9150,10 @@ msgstr "هذا التاريخ ليس بعد الجرعة نفسها."
 #: travel/bucket.py
 msgid "That is not one of the two."
 msgstr "هذا ليس أحد الخيارين."
+
+#: travel/paste.py
+msgid "That is too long to read. Paste only the part about the booking."
+msgstr "النص أطول من أن يُقرأ. الصق الجزء الخاص بالحجز فقط."
 
 #: travel/assistant.py
 msgid "That is too long. Keep it under 2,000 characters."
@@ -9875,6 +9922,10 @@ msgstr "تغيّرت المحطات."
 #: travel/test_ai.py
 msgid "The test accounts' AI budget for this month is used up."
 msgstr "نفدت ميزانية الذكاء الاصطناعي لحسابات التجربة هذا الشهر."
+
+#: travel/views_bookings.py
+msgid "The text couldn't be read this time. Paste it again, or fill in the form."
+msgstr "تعذرت قراءة النص هذه المرة. الصقه مرة أخرى أو املأ النموذج."
 
 #: travel/claim_templates.py
 msgid "The total matches what you paid"

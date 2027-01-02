@@ -3,11 +3,12 @@ import { Field, Fields, FormErrors, type DjangoForm, HiddenFields } from "@/comp
 import { FormActions } from "@/components/Money";
 import { Form } from "@/lib/router";
 import { t } from "../../../i18n";
+import { PasteBox } from "./Paste";
 
 interface Props {
   heading: string; form: DjangoForm; time_zones: string[]; cancel: string; delete_url: string | null;
   leg_kinds: [string, string][]; ticket: { url: string | null; name: string; upload: string } | null;
-  zones?: { there: string; from: string } | null;
+  zones?: { there: string; from: string } | null; paste_url?: string | null;
 }
 interface Leg { kind: string; origin: string; destination: string; departs: string; arrives: string }
 
@@ -53,7 +54,7 @@ const ALL = [
 const FLEX = ["early_checkin", "early_checkin_time", "early_checkin_fee", "late_checkout", "late_checkout_time", "late_checkout_fee"];
 const WIDE = ["flex", "legs", "people", "notes", "shared_with_group", "travellers", "more"];
 
-export default function BookingForm({ heading, form, time_zones, cancel, delete_url, leg_kinds, ticket, zones }: Props) {
+export default function BookingForm({ heading, form, time_zones, cancel, delete_url, leg_kinds, ticket, zones, paste_url }: Props) {
   const hasTrips = (form.fields.trip?.choices?.length ?? 0) > 1;
   const [kind, setKind] = useState(String(form.fields.kind?.value ?? ""));
   const [clock, setClock] = useState<{ start: string; end: string } | null>(null);
@@ -115,6 +116,12 @@ export default function BookingForm({ heading, form, time_zones, cancel, delete_
   return (
     <div className="narrow">
       <h1>{heading}</h1>
+      {paste_url && (
+        <details className="card brief">
+          <summary>{t("Paste a confirmation")}</summary>
+          <PasteBox url={paste_url} />
+        </details>
+      )}
       <Form className="card form">
         <FormErrors form={form} />
         <HiddenFields form={{ ...form, order: form.order.filter((n) => n !== "legs") }} />

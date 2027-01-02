@@ -71,6 +71,13 @@ msgid_plural "%(count)s added"
 msgstr[0] "%(count)s ajouté"
 msgstr[1] "%(count)s ajoutés"
 
+#: travel/views_bookings.py
+#, python-format
+msgid "%(count)s booking read. Check it, then save it."
+msgid_plural "%(count)s bookings read. Check them, then save them."
+msgstr[0] "%(count)s réservation lue. Vérifiez-la, puis enregistrez-la."
+msgstr[1] "%(count)s réservations lues. Vérifiez-les, puis enregistrez-les."
+
 #: travel/group.py
 #, python-format
 msgid "%(count)s change to %(title)s waits for a yes: %(what)s"
@@ -1191,6 +1198,10 @@ msgstr "Une part ne peut pas être inférieure à zéro."
 msgid "A part's kind must be one of: %(kinds)s."
 msgstr "Le type d'une étape doit être l'un de : %(kinds)s."
 
+#: travel/models.py
+msgid "A pasted confirmation"
+msgstr "Une confirmation collée"
+
 #: travel/views_costs.py
 msgid "A payment can't be changed."
 msgstr "Un paiement ne peut pas être modifié."
@@ -1775,6 +1786,10 @@ msgstr "Anguilla"
 #: travel/views_money.py
 msgid "Another budget"
 msgstr "Un autre budget"
+
+#: travel/paste.py
+msgid "Another confirmation is still being read. Try again in a minute."
+msgstr "Une autre confirmation est encore en cours de lecture. Réessayez dans une minute."
 
 #: travel/contacts.py
 msgid "Another contact of yours is already linked to that account."
@@ -2553,6 +2568,10 @@ msgstr "Consultez le site du gouvernement."
 #: travel/visa_checks.py
 msgid "Check the official site before you go."
 msgstr "Consultez le site officiel avant de partir."
+
+#: travel/paste.py
+msgid "Check the time zone: the text didn't say where this is."
+msgstr "Vérifiez le fuseau horaire : le texte ne dit pas où cela se trouve."
 
 #: travel/vaccines.py
 msgid "Check this date: it can't be in the future."
@@ -5936,6 +5955,10 @@ msgstr "Aucune catégorie nommée « %(name)s ». Les vôtres sont : %(names)s."
 msgid "No certificate or ID numbers."
 msgstr "Pas de numéro de certificat ni de pièce d'identité."
 
+#: travel/views_bookings.py
+msgid "No confirmed booking was found in that text."
+msgstr "Aucune réservation confirmée n’a été trouvée dans ce texte."
+
 #: travel/views_social.py
 msgid "No email the day before a trip."
 msgstr "Pas d’e-mail la veille d’un voyage."
@@ -6989,9 +7012,21 @@ msgstr "Passeport : %(country)s."
 msgid "Password"
 msgstr "Mot de passe"
 
+#: travel/views_bookings.py
+msgid "Paste a confirmation"
+msgstr "Coller une confirmation"
+
 #: travel/views_history.py
 msgid "Paste a list of countries first."
 msgstr "Collez d’abord une liste de pays."
+
+#: travel/paste.py
+msgid "Paste the text of the confirmation first."
+msgstr "Collez d’abord le texte de la confirmation."
+
+#: travel/paste.py
+msgid "Pasted confirmation"
+msgstr "Confirmation collée"
 
 #: travel/seasons_data.py
 msgid "Patagonia"
@@ -8839,6 +8874,10 @@ msgstr "Cette réservation n’a pas encore de prix. Ajoutez d’abord son coût
 msgid "That booking is already in “%(pot)s”. Change that cost, or remove it first."
 msgstr "Cette réservation est déjà dans « %(pot)s ». Modifiez cette dépense ou retirez-la d’abord."
 
+#: travel/views_bookings.py
+msgid "That booking is already saved, just as it says."
+msgstr "Cette réservation est déjà enregistrée, à l’identique."
+
 #: travel/group.py
 msgid "That booking is in another trip of yours. Take it out of that one first."
 msgstr "Cette réservation est dans un autre de vos voyages. Retirez-la d’abord de celui-là."
@@ -8959,6 +8998,10 @@ msgstr "Cette date n'est pas postérieure à la dose."
 #: travel/bucket.py
 msgid "That is not one of the two."
 msgstr "Ce n'est aucune des deux."
+
+#: travel/paste.py
+msgid "That is too long to read. Paste only the part about the booking."
+msgstr "C’est trop long à lire. Collez seulement la partie sur la réservation."
 
 #: travel/assistant.py
 msgid "That is too long. Keep it under 2,000 characters."
@@ -9727,6 +9770,10 @@ msgstr "Les étapes ont changé."
 #: travel/test_ai.py
 msgid "The test accounts' AI budget for this month is used up."
 msgstr "Le budget IA des comptes de test pour ce mois est épuisé."
+
+#: travel/views_bookings.py
+msgid "The text couldn't be read this time. Paste it again, or fill in the form."
+msgstr "Le texte n’a pas pu être lu cette fois. Collez-le à nouveau ou remplissez le formulaire."
 
 #: travel/claim_templates.py
 msgid "The total matches what you paid"
