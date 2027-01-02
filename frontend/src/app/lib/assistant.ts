@@ -40,6 +40,12 @@ export function useUnread(): boolean {
   return read !== page && !!page.shared.nav?.items.find((i) => i.key === "assistant")?.count;
 }
 
+/* On a phone Vee has a page and not a window over the one you are on: what that
+   page was about comes along, as the window would have offered it. */
+let along: Thing | null = null;
+export const bringAlong = (about: Thing | null) => { along = about; };
+export const broughtAlong = () => { const about = along; along = null; return about; };
+
 export function useAssistant(first: ChatState | null) {
   const { csrf } = useShared();
   const [state, setState] = useState<ChatState>(first ?? EMPTY);

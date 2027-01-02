@@ -96,12 +96,6 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .chat-fine { margin-top: 0.5rem; }
 .chat-note { margin: 0 0 0.75rem; }
 
-/* Where lines end: on a right-to-left page that is the left. */
-.dock-button { position: fixed; inset-block: auto 1.25rem; inset-inline: auto 1.25rem; z-index: 35; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.65rem 1rem; border: 1.5px solid var(--edge); border-radius: 999px; background: var(--ink); color: var(--card); font: 600 0.92rem/1 var(--sans); cursor: pointer; box-shadow: 3px 3px 0 color-mix(in srgb, var(--ink) 25%, transparent); }
-/* Out of the way of what lies under it, and back for the keyboard (layout/Dock.tsx). */
-.dock-button { transition: opacity .15s; }
-.dock-button.aside:not(:focus-visible) { opacity: 0; pointer-events: none; }
-.dock-button svg { width: 1.15rem; height: 1.15rem; }
 .dock { position: fixed; inset-block: auto 0; inset-inline: auto 1.25rem; z-index: 35; width: min(26rem, calc(100vw - 2rem)); border: 1.5px solid var(--edge); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--bg); box-shadow: 4px 0 0 color-mix(in srgb, var(--ink) 18%, transparent); }
 .dock.small { display: flex; width: min(19rem, calc(100vw - 2rem)); background: var(--ink); color: var(--card); }
 .dock.open { display: flex; flex-direction: column; height: min(36rem, calc(100vh - 5rem)); height: min(36rem, calc(100dvh - 5rem)); }
@@ -116,25 +110,12 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .dock .chat { flex: 1; min-height: 0; overflow-y: auto; align-content: start; gap: 0.9rem; margin: 0 0 0.6rem; font-size: 0.94rem; }
 .dock .chat-fine { font-size: 0.72rem; line-height: 1.35; margin: 0.4rem 0 0; }
 .dock-wait { padding: 1rem; }
-.dock-button .notice { position: absolute; top: 0.1rem; inset-inline-end: 0.35rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--glow); box-shadow: 0 0 0 2px var(--card); }
 .vee-line { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 1rem; padding: 0.55rem 0.8rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--muted); text-decoration: none; }
 .vee-line.new { border-color: var(--edge); color: var(--ink); }
 .vee-line span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vee-line svg { flex: none; width: 1.1rem; height: 1.1rem; }
 [dir="rtl"] .vee-line svg:last-child { transform: scaleX(-1); }
-@media (max-width: 760px) {
-  .dock-button .notice { display: none; } /* the + has it */
-  .dock-button { inset-block-end: calc(5rem + env(safe-area-inset-bottom)); inset-inline-end: 0.9rem; padding: 0.7rem; }
-  /* Not beside the box to write in on a group trip: it would lie on Send at some
-     point of the scroll. The + below opens the assistant, and @Vee calls it there. */
-  body:has(.g-composer) .dock-button { display: none; }
-  .dock-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .dock { inset: auto 0.5rem calc(4.6rem + env(safe-area-inset-bottom)) 0.5rem; width: auto; border-bottom: 1.5px solid var(--edge); border-radius: 12px; }
-  .dock.small { width: auto; inset-inline-start: auto; max-width: 14rem; }
-  /* The page behind stays in view. */
-  .dock.open { height: min(26rem, 56dvh); }
-}
-@media print { .dock, .dock-button { display: none; } }
+@media print { .dock { display: none; } }
 
 /* Guides */
 .guide-style ul { margin: 0.4rem 0 0.8rem; padding-inline-start: 1.2rem; display: grid; gap: 0.25rem; }
@@ -159,3 +140,4 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .research-pick legend { padding: 0; margin-bottom: 0.3rem; font-weight: 600; }
 .research-pick label { display: block; }
 .connect-steps h3 { margin: 0 0 0.4rem; font-size: 1rem; } .connect-steps .copy-row { margin: 1rem 0; } .connect-steps .copy-field { cursor: copy; } .connect-steps ul { margin: 0; padding-inline-start: 1.3rem; }
+.dock-head, .dock.small { --globe-there: color-mix(in srgb, var(--accent) 55%, var(--card)); }
