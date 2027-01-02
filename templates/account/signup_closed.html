@@ -4,5 +4,6 @@
 {% block content %}
     {% element h1 %}{% translate "Sign-up is by invitation" %}{% endelement %}
     {% element p %}{% translate "You can join through an invite link from someone who already uses it. Invite links work once and expire after two weeks." %}{% endelement %}
+    {% if home_url %}{% element p %}{% blocktranslate trimmed %}No invitation yet? <a href="{{ home_url }}#join">Join the waiting list</a>.{% endblocktranslate %}{% endelement %}{% endif %}
     {% element p %}{% url 'account_login' as login %}{% blocktranslate trimmed %}Already have an account? <a href="{{ login }}">Sign in</a>.{% endblocktranslate %}{% endelement %}
 {% endblock content %}

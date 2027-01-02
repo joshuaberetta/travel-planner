@@ -274,6 +274,7 @@ section { padding: clamp(3.5rem, 8vw, 6.5rem) var(--gutter); }
 
 /* Joining */
 .join { background: var(--band) url("../assets/grain.png") 0 0 / 160px; border-top: 1.5px solid var(--ink); }
+.hero .go { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
 .join .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 5rem); }
 .join form { margin-top: 1.25rem; }
 .join label { display: block; font-weight: 600; margin-bottom: 0.4rem; }
@@ -288,6 +289,10 @@ section { padding: clamp(3.5rem, 8vw, 6.5rem) var(--gutter); }
 .done:target { display: block; }
 .done h2 { margin-top: 0.6rem; } .done > :last-child { margin-bottom: 0; }
 .join .cols > div:has(.done:target) > :not(.done) { display: none; }
+/* Coming back from the form, nothing but the answer: no long page to travel down first. */
+.sent .hero-band, .sent main > :not(.join), .sent #invited { display: none; }
+.sent .join { border: 0; min-height: 70vh; } .sent .join .cols { grid-template-columns: minmax(0, 36rem); justify-content: center; }
+.done form { margin: 1rem 0; } .done form .small { margin: 0.5rem 0 0; } .done .button:disabled { opacity: 0.5; cursor: default; }
 body:has(.done:target) :is(.hero .go .button, .bar .join-link, .bar a[href="#join"]) { display: none; }
 footer { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; padding: 2rem var(--gutter); border-top: 1.5px solid var(--ink); color: var(--muted); font-size: 0.95rem; }
 .languages { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; flex: 1 0 100%; margin: 0; } .languages a[aria-current] { color: var(--ink); font-weight: 600; }

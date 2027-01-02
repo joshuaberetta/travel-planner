@@ -409,11 +409,12 @@ def newsletter_confirm(subscriber) -> bool:
     )
     try:
         send_mail(
-            settings.EMAIL_SUBJECT_PREFIX + _("Confirm you'd like updates"),
+            _("Confirm your place on the waiting list"),
             body,
             None,
             [subscriber.email],
             buttons={url: _("Confirm my address")},
+            sign=f"— {settings.SITE_NAME}",  # they haven't met the assistant yet
         )
     except Exception:  # noqa: BLE001
         log.exception("Could not send newsletter confirmation %s", subscriber.pk)
