@@ -1166,8 +1166,8 @@ msgid "<strong>Photos and documents you send to Vee</strong>, if you do: each fi
 msgstr "<strong>الصور والمستندات التي ترسلها إلى Vee</strong>، إذا أرسلتها: يُرسَل كل ملف إلى مزوّد الذكاء الاصطناعي المذكور أدناه، فيقرأ ماهيته وما ورد فيه. تُرسَل الصورة أو الصفحة الممسوحة ضوئيًا كما هي، بما فيها أي أرقام تظهر عليها. ومن ملف PDF الذي يحتوي نصًا، نزيل أولًا أرقام بطاقات الدفع وأرقام الحسابات المصرفية وأرقام جوازات السفر وبطاقات الهوية التي نتعرّف عليها. ونزيل من الصور الموقع وبيانات الكاميرا. ويُحذف الملف الذي لا ترفقه بمصروف أو حجز خلال نحو 24 ساعة."
 
 #: templates/legal/privacy.html
-msgid "<strong>Receipts on your own expenses, and tickets and documents on your bookings</strong>, if you add them: only you can open them, and a travel partner you show a booking document to. They are kept until you remove them, or delete the entry or your account."
-msgstr "<strong>إيصالات مصروفاتك الخاصة، وتذاكر حجوزاتك ومستنداتها</strong>، إذا أضفتها: لا يمكن فتحها إلا لك ولشريك سفر تُظهر له مستند حجز. نحتفظ بها إلى أن تزيلها، أو تحذف الإدخال أو حسابك."
+msgid "<strong>Receipts on your own expenses, and tickets and documents on your bookings</strong>, if you add them: only you can open them, along with a travel partner you show a booking document to and an assistant you connect, if you let it see your bookings. They are kept until you remove them, or delete the entry or your account."
+msgstr "<strong>إيصالات مصروفاتك الخاصة، وتذاكر حجوزاتك ومستنداتها</strong>، إذا أضفتها: لا يمكن فتحها إلا لك ولشريك سفر تُظهر له مستند حجز ولمساعد تربطه بحسابك إذا سمحت له برؤية حجوزاتك. نحتفظ بها إلى أن تزيلها، أو تحذف الإدخال أو حسابك."
 
 #: templates/legal/privacy.html
 msgid "<strong>Shared lists of adventures</strong>, if you start or join one: the list's name and note, who is on it, the ideas each person adds (title, place, months, length, whether it is a micro or grand adventure, a link and a note), votes and comments. If the owner takes you off a list, we keep a record of that, so the list's invite link doesn't let you back in; it goes when the list or your account is deleted."

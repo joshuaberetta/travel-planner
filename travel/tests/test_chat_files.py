@@ -762,9 +762,9 @@ class PrivacyPageTests(FilesBase):
             "camera details from photos. A file you don't attach to an expense or a booking is "
             "deleted within about 24 hours.",
             "<strong>Receipts on your own expenses, and tickets and documents on your bookings"
-            "</strong>, if you add them: only you can open them, and a travel partner you show a "
-            "booking document to. They are kept until you remove them, or delete the entry or "
-            "your account.",
+            "</strong>, if you add them: only you can open them, along with a travel partner you "
+            "show a booking document to and an assistant you connect, if you let it see your "
+            "bookings. They are kept until you remove them, or delete the entry or your account.",
         ):
             self.assertContains(page, agreed)
 

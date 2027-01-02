@@ -672,6 +672,17 @@ class OneStayTests(Base):
 
 
 class PageTests(Base):
+    def test_an_assistant_opens_files_only_with_the_bookings_permission(self):
+        """The privacy page says so."""
+        for tool in ("get_booking_document", "get_expense_receipt"):
+            self.assertEqual(mcp.TOOLS[tool].scope, mcp.BUDGET)
+            said = mcp.handle(
+                {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool}},
+                self.alex,
+                {"read", "write"},
+            )
+            self.assertIn("error", said)
+
     def test_the_pages_open(self):
         self.open(self.stay, self.trip)
         for user, name, args in (

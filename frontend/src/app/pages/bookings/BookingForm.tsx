@@ -164,7 +164,7 @@ export default function BookingForm({ heading, form, time_zones, cancel, delete_
           )}
           {ticket.files.length < ticket.max ? (
             <Form action={ticket.upload} encType="multipart/form-data" native>
-              <p className="muted small">{ticket.shared?.length ? t("PDFs or pictures, up to 10 MB each, kept as they are so that a code still scans. Only you can open them, and a travel partner you show one to.") : t("PDFs or pictures, up to 10 MB each, kept as they are so that a code still scans. Only you can open them.")}</p>
+              <p className="muted small">{ticket.shared?.length ? t("PDFs or pictures, up to 10 MB each, kept as they are so that a code still scans. Only you can open them, along with a travel partner you show one to and an assistant you let see your bookings.") : t("PDFs or pictures, up to 10 MB each, kept as they are so that a code still scans. Only you can open them, and an assistant you let see your bookings.")}</p>
               <input type="file" name="ticket" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif" multiple={ticket.max - ticket.files.length > 1} required aria-label={t("Tickets and documents")} />
               <div className="form-actions"><button type="submit" className="button secondary">{t("Attach")}</button></div>
             </Form>

@@ -191,7 +191,7 @@ export default function ExpenseForm({ me, heading, form, cancel, delete_url, rec
             )}
           {left > 0 ? (
             <Form action={receipts.upload} encType="multipart/form-data" native>
-              <p className="muted small">{t("Photos or PDFs, up to 10 MB each. Only you can open them. A photo is kept without its location.")}</p>
+              <p className="muted small">{t("Photos or PDFs, up to 10 MB each. Only you can open them, and an assistant you let see your bookings. A photo is kept without its location.")}</p>
               <input type="file" name="receipts" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif" multiple={left > 1} required aria-label={t("Receipt files")} />
               <div className="form-actions"><button type="submit" className="button secondary">{t("Attach")}</button></div>
             </Form>
