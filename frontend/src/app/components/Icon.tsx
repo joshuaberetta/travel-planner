@@ -44,6 +44,7 @@ const PATHS: Record<string, React.ReactNode> = {
   play: <path d="M8 5.500v13l10.500-6.500z" />,
   pause: <path d="M8 5v14M16 5v14" />,
   clip: <path d="M8 12.5l5.500-5.500a2.500 2.500 0 0 1 3.500 3.500l-7 7a4 4 0 0 1-5.700-5.700l7-7" />,
+  camera: <><path d="M4 8h4l1.500-2.500h5L16 8h4v11H4z" /><circle cx="12" cy="13" r="3.200" /></>,
   download: <path d="M12 4v11M8 11.500l4 4 4-4M5 20h14" />,
 };
 

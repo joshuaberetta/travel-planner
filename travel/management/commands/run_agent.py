@@ -4,6 +4,7 @@
 - a research run for Plus users who turned it on, when one is due (weekly,
   after a stay changes, or when asked), within their monthly budget;
 - research on bucket list adventures that was asked for (bucket_research);
+- files sent to Vee that nobody put anywhere within a day are deleted;
 - urgent findings emailed straight away to people who want that;
 - events in the cities people will be in soonest (whatson_research), a
   city-month or so each run.
@@ -13,7 +14,16 @@ The weekly digest of the rest goes out with send_digests.
 
 from django.contrib.auth import get_user_model
 
-from travel import agent, agent_rules, bucket_research, jobs, notifications, wall, whatson_research
+from travel import (
+    agent,
+    agent_rules,
+    bucket_research,
+    chat_files,
+    jobs,
+    notifications,
+    wall,
+    whatson_research,
+)
 from travel.management.logged import LoggedCommand
 
 
@@ -29,6 +39,10 @@ class Command(LoggedCommand):
 
     def run(self, *args, **opts):
         agent.settle_runs()
+        # First, and whatever becomes of the rest: nothing waits longer than was said.
+        swept = chat_files.sweep()
+        if swept:
+            self.stdout.write(f"Files sent to Vee: {swept} deleted, put nowhere within a day.")
         with jobs.working():
             self.work(**opts)
 

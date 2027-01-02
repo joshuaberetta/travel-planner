@@ -23,6 +23,7 @@ from .models import (
     AssistantChat,
     AssistantTurn,
     Audience,
+    ChatFile,
     DecisionShare,
     Event,
     Follow,
@@ -34,6 +35,8 @@ from .models_bucket import Adventure, AdventureInterest
 from .models_group import Block, TripMember
 
 APPROVED = Follow.Status.APPROVED
+# What a message of only a file is to the model: it can't be empty.
+SENT = "(The traveller sent a file, without words.)"
 TOLD = 6  # exchanges a new stretch of the conversation is told of
 
 
@@ -66,7 +69,9 @@ def forget(user_ids, quiet=False) -> None:
 def erase(turns) -> None:
     """Erase the words of these questions and answers for good: what was
     asked, attached, answered and proposed. The dates stay, and the cost,
-    which is in AgentRun."""
+    which is in AgentRun. Files sent with them go too; what an expense or a
+    booking has of them is a copy of its own."""
+    ChatFile.objects.filter(turn__in=turns.values("pk")).delete()
     turns.update(asked="", reply="", context=[], pending=None, error="", used=[], extras=None)
 
 
@@ -101,7 +106,11 @@ def plain(chat) -> list[dict]:
     """A conversation as it is remembered: each question and its answer."""
     out = []
     for turn in sayable(chat.user).filter(chat=chat):
-        out += exchange(*vee.for_model(turn)) if turn.notice else exchange(turn.asked, turn.reply)
+        out += (
+            exchange(*vee.for_model(turn))
+            if turn.notice
+            else exchange(turn.asked or SENT, turn.reply)
+        )
     return out
 
 
@@ -148,7 +157,7 @@ def earlier(turn) -> str:
         + (
             _short(vee.for_model(r)[0], 600)
             if r.notice
-            else f"Traveller: {_short(r.asked, 150)}\nYou: {_short(r.reply, 310)}"
+            else f"Traveller: {_short(r.asked or SENT, 150)}\nYou: {_short(r.reply, 310)}"
         )
         for r in rows
     ]

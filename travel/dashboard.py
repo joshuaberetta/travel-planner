@@ -258,6 +258,7 @@ def upcoming_bookings(user):
         .filter(Q(starts_at__gte=now - timedelta(hours=12)) | Q(ends_at__gte=now))
         .filter(starts_at__lte=now + timedelta(days=BOOKING_DAYS))
         .select_related("stay__place", "trip")
+        .prefetch_related("files")
     )
 
 

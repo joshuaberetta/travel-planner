@@ -1,0 +1,58 @@
+/* Photos and documents sent to Vee (components/ChatFiles.tsx). */
+.chat-files { grid-area: files; padding: 0.35rem 0.5rem 0; cursor: default; }
+.chat-files p { margin: 0.3rem 0 0; color: var(--muted); }
+.chat-foot .chat-note { max-height: calc(var(--seen-height, 100dvh) - 6rem); overflow-y: auto; }
+.chat-files ul { display: grid; gap: 0.35rem; max-height: min(11rem, calc(var(--seen-height, 100dvh) - 10rem)); overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.chat-files li { display: flex; align-items: center; gap: 0.6rem; min-width: 0; padding: 0.25rem; padding-inline-start: 0.5rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.chat-files li.failed { border-color: var(--danger); }
+.chat-files li > img { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 6px; object-fit: cover; }
+.chat-files li > svg { flex: none; width: 1.5rem; height: 1.5rem; }
+.chat-file-name { flex: 1; min-width: 0; display: grid; gap: 0.2rem; font-size: 0.88rem; }
+.chat-file-name bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-file-name small { color: var(--danger); } .chat-file-name small .link { font: inherit; }
+.chat-file-name progress { width: 100%; height: 0.35rem; accent-color: var(--accent); }
+.chat-file-off { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.chat-file-off svg { width: 1rem; height: 1rem; }
+.chat-field.over { border-style: dashed; border-color: var(--accent); }
+
+.chat-pick .chat-pick-act { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 2.75rem; padding: 0.3rem 0.25rem; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.chat-pick .chat-pick-act:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.chat-pick .chat-pick-act:disabled { opacity: 0.5; cursor: default; }
+.chat-pick .chat-pick-act svg { flex: none; width: 1.25rem; height: 1.25rem; }
+.chat-pick .chat-pick-head { padding-top: 0.4rem; border-top: 1px dashed var(--line); color: var(--muted); font-size: 0.85rem; }
+
+.chat-sent { display: grid; justify-items: start; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.chat-asked p + .chat-sent { margin-top: 0.5rem; }
+.chat-sent li { display: flex; align-items: center; gap: 0.6rem; max-width: 100%; min-width: 0; font-size: 0.88rem; }
+.chat-sent bdi, .chat-sent .receipt-pdf { min-width: 0; overflow-wrap: anywhere; }
+.chat-sent .receipt-picture { flex: none; }
+.chat-file-gone svg { display: block; width: 1.3rem; height: 1.3rem; opacity: 0.7; }
+
+.file-card { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px dashed var(--line); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.chat-reply .file-card p { margin: 0; }
+.file-offer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.file-offer + .file-offer { padding-top: 0.7rem; border-top: 1px dashed var(--line); }
+.file-what { display: flex; flex-wrap: wrap; gap: 0.1rem 0.75rem; }
+.file-what strong { flex-basis: 100%; }
+.file-acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.file-acts .button { min-height: 2.75rem; margin: 0; }
+.chat-reply .file-more { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; }
+.file-more .link { min-height: 2.25rem; }
+.file-entry { display: flex; align-items: center; gap: 0.6rem; }
+.file-entry > svg { flex: none; width: 1.2rem; height: 1.2rem; } .file-entry.done > svg { color: var(--ok-ink); }
+.file-card strong { overflow-wrap: anywhere; font-weight: 600; }
+.file-card a > span, .file-card button > span { min-width: 0; display: grid; }
+.file-card small { color: var(--muted); }
+.file-options, .file-picker ul { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.file-options button, .file-picker ul button { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 2.75rem; padding: 0.4rem 0.7rem; border: 1.5px solid var(--line); border-radius: 8px; background: var(--raised); color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.file-options button:hover:not(:disabled), .file-picker ul button:hover:not(:disabled) { border-color: var(--ink); }
+.file-options svg, .file-picker ul svg { flex: none; width: 1.1rem; height: 1.1rem; }
+.file-picker { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; justify-items: start; }
+.file-picker label, .file-picker ul { width: 100%; }
+.file-picker input { display: block; width: 100%; margin-top: 0.25rem; font-size: 16px; }
+.file-picker ul { max-height: 17rem; overflow-y: auto; }
+.file-differs { display: grid; gap: 0.5rem; }
+.file-differs dl { display: grid; gap: 0.4rem; margin: 0; }
+.file-differs dt { font-weight: 600; } .file-differs dd { margin: 0; overflow-wrap: anywhere; }
+.with-file { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin-bottom: 1rem; padding: 0.6rem 0.8rem; border: 1px dashed var(--line); border-radius: var(--radius-s); }
+.with-file p { margin: 0; }

@@ -15,7 +15,7 @@ type Fact = Base & (
   | { kind: "map"; value: string; url: string }
   | { kind: "lines"; value: string[] }
   | { kind: "links" | "sources"; value: Item[] }
-  | { kind: "receipts"; value: ReceiptFile[] }
+  | { kind: "receipts" | "documents"; value: ReceiptFile[] }
 );
 type Sent = Record<string, string | number>;
 interface Action { label: string; url?: string; post?: string; next?: string; data?: Sent }
@@ -41,7 +41,7 @@ function Value({ f }: { f: Fact }) {
     case "prose": return <Prose text={f.value} />;
     case "lines": return <List>{f.value.map((v, i) => <span key={i} dir="auto">{v}</span>)}</List>;
     case "sources": return <List>{f.value.map((v, i) => <Out key={i} href={v.url}>{v.label}</Out>)}</List>;
-    case "receipts": return null;  // pictures, under the facts
+    case "receipts": case "documents": return null;  // pictures, under the facts
     case "links": return <List>{f.value.map((v, i) => <span key={i}><a href={v.url}>{v.label}</a>{v.note && <span className="muted small"> {v.note}</span>}</span>)}</List>;
     default: return <span className={f.late ? "hot" : undefined} dir="auto">{f.value}</span>;
   }
@@ -64,8 +64,9 @@ function Wallet({ apple, google }: { apple?: string; google?: string }) {
 }
 
 export default function Detail(p: Props) {
-  const facts = p.facts.filter((f) => f.kind !== "receipts");
+  const facts = p.facts.filter((f) => f.kind !== "receipts" && f.kind !== "documents");
   const receipts = p.facts.flatMap((f) => (f.kind === "receipts" ? f.value : []));
+  const papers = p.facts.flatMap((f) => (f.kind === "documents" ? f.value.map((v) => ({ ...v, document: true })) : []));
   return (
     <div className="narrow detail">
       <Back href={p.back.url}>{p.back.label}</Back>
@@ -84,6 +85,7 @@ export default function Detail(p: Props) {
         ? <dl className="facts">{facts.map((f, i) => <div key={i}><dt>{f.label}</dt><dd><Value f={f} /></dd></div>)}</dl>
         : p.empty && <p className="empty">{p.empty}</p>}
       {receipts.length > 0 && <Receipts list={receipts} of={p.title} />}
+      {papers.length > 0 && <Receipts list={papers} of={p.title} heading={t("Tickets and documents")} />}
       {p.stay_checks && p.stay_checks.length > 0 && (
         <section className="card detail-checks">
           <h2>{t("What you wanted checked")}</h2>

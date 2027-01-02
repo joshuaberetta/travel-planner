@@ -982,6 +982,14 @@ msgid "<strong>Payments</strong>: handled by Paddle. We only keep your subscript
 msgstr "<strong>Paiements</strong> : gérés par Paddle. Nous conservons uniquement le statut de votre abonnement et les identifiants que Paddle lui attribue, jamais les données de carte."
 
 #: templates/legal/privacy.html
+msgid "<strong>Photos and documents you send to Vee</strong>, if you do: each file is sent to the AI provider named below, which reads what it is and what it says. A picture or a scanned page is sent as it is, including any numbers that show on it. From a PDF with text, we first remove payment card numbers, bank account numbers, and the numbers of passports and identity cards that we recognise. We remove the location and camera details from photos. A file you don't attach to an expense or a booking is deleted within about 24 hours."
+msgstr "<strong>Photos et documents envoyés à Vee</strong>, si vous en envoyez : chaque fichier est envoyé au fournisseur d’IA nommé ci-dessous, qui lit de quoi il s’agit et ce qu’il contient. Une image ou une page scannée est envoyée telle quelle, y compris les numéros qui y sont visibles. Dans un PDF avec du texte, nous retirons d’abord les numéros de carte de paiement, les numéros de compte bancaire, ainsi que les numéros de passeport et de carte d’identité que nous reconnaissons. Nous retirons des photos le lieu et les informations sur l’appareil photo. Un fichier que vous ne joignez pas à une dépense ou à une réservation est supprimé dans un délai d’environ 24 heures."
+
+#: templates/legal/privacy.html
+msgid "<strong>Receipts on your own expenses, and tickets and documents on your bookings</strong>, if you add them: only you can open them. They are kept until you remove them, or delete the entry or your account."
+msgstr "<strong>Reçus de vos propres dépenses, et billets et documents de vos réservations</strong>, si vous en ajoutez : vous seul pouvez les ouvrir. Ils sont conservés jusqu’à ce que vous les retiriez, ou que vous supprimiez l’élément ou votre compte."
+
+#: templates/legal/privacy.html
 msgid "<strong>Shared lists of adventures</strong>, if you start or join one: the list's name and note, who is on it, the ideas each person adds (title, place, months, length, whether it is a micro or grand adventure, a link and a note), votes and comments. If the owner takes you off a list, we keep a record of that, so the list's invite link doesn't let you back in; it goes when the list or your account is deleted."
 msgstr "<strong>Listes partagées d'aventures</strong>, si vous en créez une ou en rejoignez une : le nom et la note de la liste, qui en fait partie, les idées que chacun ajoute (titre, lieu, mois, durée, s'il s'agit d'une micro-aventure ou d'une grande aventure, un lien et une note), les votes et les commentaires. Si le propriétaire vous retire d'une liste, nous en gardons une trace, afin que le lien d'invitation de la liste ne vous y fasse pas revenir ; cette trace disparaît quand la liste ou votre compte est supprimé."
 
@@ -1040,6 +1048,11 @@ msgstr "<strong>Liste d’attente et newsletter</strong>, si vous vous y inscriv
 #: templates/legal/privacy.html
 msgid "<strong>Your plans</strong>: stays, events, trips, places, dates, notes, and, if you add them, bookings, budgets and expenses, contacts, and where people you know are based."
 msgstr "<strong>Vos projets</strong> : séjours, événements, voyages, lieux, dates, notes et, si vous les ajoutez, réservations, budgets et dépenses, contacts, et l’endroit où vivent les personnes que vous connaissez."
+
+#: travel/booking_files.py
+#, python-format
+msgid "A booking can have %(max)s files at most."
+msgstr "Une réservation peut avoir %(max)s fichiers au maximum."
 
 #: travel/forms_group.py
 msgid "A budget can't be negative."
@@ -1114,6 +1127,14 @@ msgstr "Quelques lieux à leur meilleur en %(month)s, choisis pour leur beau tem
 #: travel/forms.py
 msgid "A few short emails in your first weeks. Nothing after that."
 msgstr "Quelques courts e-mails pendant vos premières semaines. Rien ensuite."
+
+#: travel/stored.py
+msgid "A file can be a PDF, or a JPEG, PNG, WebP or HEIC picture."
+msgstr "Un fichier peut être un PDF ou une image JPEG, PNG, WebP ou HEIC."
+
+#: travel/chat_files.py travel/models.py
+msgid "A file sent to Vee"
+msgstr "Un fichier envoyé à Vee"
 
 #: travel/forms_decide.py
 msgid "A fixed stop stays where it is when orders are compared."
@@ -1253,8 +1274,8 @@ msgid "A quiet part of the property"
 msgstr "Une partie calme de l'établissement"
 
 #: travel/receipts.py
-msgid "A receipt can be a PDF, or a JPEG, PNG or WebP picture."
-msgstr "Un reçu peut être un PDF, ou une image JPEG, PNG ou WebP."
+msgid "A receipt can be a PDF, or a JPEG, PNG, WebP or HEIC picture."
+msgstr "Un reçu peut être un PDF ou une image JPEG, PNG, WebP ou HEIC."
 
 #: travel/forms.py
 msgid "A refund is between nothing and the full cost."
@@ -1311,10 +1332,6 @@ msgstr "Un compte de test ne peut pas créer de lien pour que d'autres rejoignen
 #: travel/claim_templates.py
 msgid "A test on the invoice has no result."
 msgstr "Un examen figurant sur la facture n’a pas de résultat."
-
-#: travel/views_bookings.py
-msgid "A ticket can be a PDF, or a JPEG, PNG or WebP picture."
-msgstr "Un billet peut être un PDF, ou une image JPEG, PNG ou WebP."
 
 #: travel/flex.py
 msgid "A time like 12:00."
@@ -1711,7 +1728,8 @@ msgstr "Côte amalfitaine et Naples"
 msgid "American Samoa"
 msgstr "Samoa américaines"
 
-#: travel/claims.py travel/costs.py travel/pagedata_detail.py
+#: travel/chat_files.py travel/claims.py travel/costs.py
+#: travel/pagedata_detail.py
 msgid "Amount"
 msgstr "Montant"
 
@@ -2260,7 +2278,8 @@ msgstr "Le départ réservé de %(where)s est après le dernier jour autorisé"
 msgid "Booked with"
 msgstr "Réservé auprès de"
 
-#: travel/forms_json.py travel/pagedata_detail.py travel/views_assistant.py
+#: travel/chat_files.py travel/forms_json.py travel/pagedata_detail.py
+#: travel/views_assistant.py
 msgid "Booking"
 msgstr "Réservation"
 
@@ -2647,7 +2666,8 @@ msgstr "Choléra"
 msgid "Choose a currency from the list."
 msgstr "Choisissez une devise dans la liste."
 
-#: travel/views_bookings.py travel/views_claims.py travel/views_money.py
+#: travel/views_assistant.py travel/views_bookings.py travel/views_claims.py
+#: travel/views_money.py
 msgid "Choose a file to attach."
 msgstr "Choisissez un fichier à joindre."
 
@@ -4638,9 +4658,21 @@ msgstr "Hongrie"
 msgid "Huts and lifts open from mid-June to late September. Snow from December to March; quiet and partly shut in between."
 msgstr "Refuges et remontées ouverts de mi-juin à fin septembre. Neige de décembre à mars ; calme et en partie fermé entre les deux."
 
+#: travel/chat_files.py
+msgid "I can't tell what this belongs to. Choose an entry, or fill in a form with it."
+msgstr "Je ne vois pas à quoi cela se rapporte. Choisissez un élément, ou remplissez un formulaire avec."
+
+#: travel/chat_files.py
+msgid "I couldn't read this file. Choose where it belongs, or fill in a form with it."
+msgstr "Je n'ai pas pu lire ce fichier. Choisissez où il va, ou remplissez un formulaire avec."
+
 #: travel/views_vaccines.py
 msgid "I have the certificate"
 msgstr "J'ai le certificat"
+
+#: travel/chat_files.py
+msgid "I looked at your files. Nothing is saved yet: check each one below."
+msgstr "J'ai regardé vos fichiers. Rien n'est encore enregistré : vérifiez chacun ci-dessous."
 
 #: travel/assistant.py
 msgid "I stopped here: that took too many steps. Ask again to go on."
@@ -4649,6 +4681,10 @@ msgstr "Je m'arrête ici : cela demandait trop d'étapes. Reposez la question po
 #: travel/assistant.py
 msgid "I stopped here: this question reached its limit. Ask again to go on."
 msgstr "Je m'arrête ici : cette question a atteint sa limite. Reposez-la pour continuer."
+
+#: travel/chat_files.py
+msgid "I think you have saved this already. Shall I put the file with it?"
+msgstr "Je crois que vous l'avez déjà enregistré. Dois-je y joindre le fichier ?"
 
 #: travel/assistant.py
 #, python-format
@@ -6128,7 +6164,7 @@ msgstr "Ce compte n'existe pas."
 msgid "No such adventure."
 msgstr "Aventure introuvable."
 
-#: travel/services.py
+#: travel/booking_files.py travel/services.py
 msgid "No such booking."
 msgstr "Réservation introuvable."
 
@@ -6176,6 +6212,10 @@ msgstr "Événement introuvable."
 #: travel/receipts.py travel/services.py
 msgid "No such expense."
 msgstr "Dépense introuvable."
+
+#: travel/booking_files.py
+msgid "No such file."
+msgstr "Ce fichier n'existe pas."
 
 #: travel/lists.py
 msgid "No such idea."
@@ -6842,10 +6882,6 @@ msgstr[1] "À nouveau ouverte. Les %(count)s séjours créés par ce choix ont �
 #: travel/wallet.py
 msgid "Open in Vagemo"
 msgstr "Ouvrir dans Vagemo"
-
-#: travel/pagedata_detail.py
-msgid "Open the file"
-msgstr "Ouvrir le fichier"
 
 #: templates/travel/email/pot_invite.txt
 msgid "Open the invitation to join. It works once. If you don't have an account yet, the link lets you make one, and joining is free:"
@@ -7579,6 +7615,10 @@ msgstr "En savoir plus : %(url)s"
 msgid "Ready to send"
 msgstr "Prête à envoyer"
 
+#: travel/chat_files.py
+msgid "Receipt"
+msgstr "Reçu"
+
 #: travel/costs.py travel/pagedata_detail.py
 msgid "Receipts"
 msgstr "Reçus"
@@ -7763,8 +7803,8 @@ msgid "Research agent"
 msgstr "Agent de recherche"
 
 #: templates/legal/privacy.html
-msgid "Research agent, if you turn it on, and the assistant, guides, research on a decision, and reading a booking confirmation you paste, when you ask for them: Anthropic (Claude API). It keeps what is sent to it, and its answers, for up to 30 days, or longer where the law requires it or its safety checks flag something."
-msgstr "Agent de recherche, si vous l’activez, ainsi qu’assistant, guides, recherches sur une décision et lecture d’une confirmation de réservation que vous collez, quand vous les demandez : Anthropic (API Claude). Ce fournisseur conserve ce qui lui est envoyé, et ses réponses, pendant 30 jours au plus, ou plus longtemps si la loi l’exige ou si ses contrôles de sécurité signalent quelque chose."
+msgid "Research agent, if you turn it on, and the assistant, guides, research on a decision, and reading a booking confirmation you paste or a photo or document you send, when you ask for them: Anthropic (Claude API). It keeps what is sent to it, and its answers, for up to 30 days, or longer where the law requires it or its safety checks flag something."
+msgstr "Agent de recherche, si vous l’activez, ainsi qu’assistant, guides, recherches sur une décision et lecture d’une confirmation de réservation que vous collez ou d’une photo ou d’un document que vous envoyez, quand vous les demandez : Anthropic (API Claude). Ce fournisseur conserve ce qui lui est envoyé, et ses réponses, pendant 30 jours au plus, ou plus longtemps si la loi l’exige ou si ses contrôles de sécurité signalent quelque chose."
 
 #: travel/bucket_research.py
 msgid "Research and ideas from the assistant are part of Plus."
@@ -8494,6 +8534,10 @@ msgstr "Quelqu’un, vous espérons-le, a laissé cette adresse sur la page d’
 msgid "Something else"
 msgstr "Autre chose"
 
+#: travel/chat_files.py
+msgid "Something is missing. Open the form to fill it in."
+msgstr "Il manque quelque chose. Ouvrez le formulaire pour le compléter."
+
 #: travel/views_agent.py
 msgid "Something of your own to do"
 msgstr "Une chose à faire, à vous"
@@ -9029,12 +9073,21 @@ msgstr "Cela ne ressemble pas à une adresse e-mail."
 msgid "That dose isn't on your list."
 msgstr "Cette dose n'est pas dans votre liste."
 
-#: travel/claims.py travel/receipts.py
+#: travel/chat_files.py
+msgid "That entry is gone. Choose another one."
+msgstr "Cet élément n'existe plus. Choisissez-en un autre."
+
+#: travel/claims.py travel/receipts.py travel/stored.py
 msgid "That file is empty."
 msgstr "Ce fichier est vide."
 
-#: travel/claims.py travel/receipts.py travel/views_bookings.py
-#: travel/views_claims.py travel/views_money.py travel/views_receipt_upload.py
+#: travel/chat_files.py
+msgid "That file is gone. Send it again."
+msgstr "Ce fichier n'existe plus. Renvoyez-le."
+
+#: travel/claims.py travel/receipts.py travel/stored.py
+#: travel/views_assistant.py travel/views_bookings.py travel/views_claims.py
+#: travel/views_money.py travel/views_receipt_upload.py
 msgid "That file is over 10 MB. Try a smaller one."
 msgstr "Ce fichier dépasse 10 Mo. Essayez-en un plus petit."
 
@@ -9081,6 +9134,10 @@ msgstr "C’est le nombre maximal de prêts. Supprimez-en un d’abord."
 #: travel/held_visas.py
 msgid "That is before it begins."
 msgstr "C'est avant son début."
+
+#: travel/chat_files.py
+msgid "That is done already."
+msgstr "C'est déjà fait."
 
 #: travel/forms.py
 msgid "That is fewer than you and the people you chose."
@@ -9243,7 +9300,7 @@ msgstr "Cette personne n’est pas dans votre liste."
 msgid "That picture is over 10 MB. Try a smaller one."
 msgstr "Cette image dépasse 10 Mo. Essayez-en une plus petite."
 
-#: travel/costs.py travel/receipts.py
+#: travel/costs.py travel/receipts.py travel/stored.py
 msgid "That picture is too large. Try a smaller one."
 msgstr "Cette image est trop grande. Essayez-en une plus petite."
 
@@ -9972,6 +10029,10 @@ msgstr "Le total ne peut pas être inférieur au numéro de cette dose."
 msgid "There is a result for each test on the invoice"
 msgstr "Il y a un résultat pour chaque examen figurant sur la facture"
 
+#: travel/chat_files.py
+msgid "There is more than one booking in this file. Check each one below."
+msgstr "Il y a plusieurs réservations dans ce fichier. Vérifiez chacune ci-dessous."
+
 #: travel/claim_templates.py
 msgid "There is no excess."
 msgstr "Il n’y a pas de franchise."
@@ -10064,6 +10125,10 @@ msgstr "Cette ville et ses environs"
 msgid "This cost is split with others. Under the split, say who won't pay their part back: those parts then count as the treat."
 msgstr "Cette dépense est partagée. Dans le partage, indiquez qui ne remboursera pas sa part : ces parts comptent alors comme l’invitation."
 
+#: travel/chat_files.py
+msgid "This could belong to more than one thing you have saved. Which one is it?"
+msgstr "Cela pourrait correspondre à plusieurs éléments enregistrés. Lequel est-ce ?"
+
 #: travel/visa_checks.py
 msgid "This couldn't be confirmed on a current official page: check before you apply."
 msgstr "Cela n'a pas pu être confirmé sur une page officielle à jour : vérifiez avant de faire la demande."
@@ -10107,6 +10172,18 @@ msgstr "C’est le jour que vous avez saisi d’après le tampon ou le visa. S�
 #: templates/receipts/upload.html travel/receipt_links.py
 msgid "This link doesn't work any more. Ask for a new one."
 msgstr "Ce lien ne fonctionne plus. Demandez-en un nouveau."
+
+#: travel/chat_files.py
+msgid "This looks like a booking. Shall I add it?"
+msgstr "Cela ressemble à une réservation. Dois-je l'ajouter ?"
+
+#: travel/chat_files.py
+msgid "This looks like a receipt. Shall I add it to your expenses?"
+msgstr "Cela ressemble à un reçu. Dois-je l'ajouter à vos dépenses ?"
+
+#: travel/chat_files.py
+msgid "This looks like an identity or health document, so I kept none of its details. You can put the file on a booking yourself, or delete it."
+msgstr "Cela ressemble à une pièce d'identité ou à un document de santé : je n'ai gardé aucune de ses données. Vous pouvez joindre le fichier à une réservation vous-même, ou le supprimer."
 
 #: travel/agent.py
 msgid "This month's research is used up; it starts again on the 1st."
@@ -10212,9 +10289,13 @@ msgstr "Encéphalite à tiques"
 msgid "Ticket"
 msgstr "Billet"
 
-#: travel/models.py travel/pagedata_detail.py
+#: travel/models.py
 msgid "Ticket or confirmation"
 msgstr "Billet ou confirmation"
+
+#: travel/pagedata_detail.py
+msgid "Tickets and documents"
+msgstr "Billets et documents"
 
 #: travel/models_whatson.py
 msgid "Time"
@@ -10357,6 +10438,10 @@ msgstr "Demain : %(where)s (%(dates)s)."
 #: travel/countries.py
 msgid "Tonga"
 msgstr "Tonga"
+
+#: travel/chat_files.py
+msgid "Too many files are waiting. Attach or delete some of those first."
+msgstr "Trop de fichiers sont en attente. Joignez-en ou supprimez-en d'abord."
 
 #: travel/decide.py
 msgid "Too many options."
@@ -11651,6 +11736,10 @@ msgstr "Vous ne pouvez interroger quelqu’un que sur les lieux d’une liste pa
 #, python-format
 msgid "You can see the options and their routes, say which you'd go for and suggest another. Nothing in your own plans changes: %(url)s"
 msgstr "Vous pouvez voir les options et leurs itinéraires, dire laquelle vous choisiriez et en suggérer une autre. Rien ne change dans vos propres projets : %(url)s"
+
+#: travel/assistant.py
+msgid "You can still choose where your file belongs."
+msgstr "Vous pouvez toujours choisir où va votre fichier."
 
 #: travel/claim_reminders.py
 msgid "You can turn these reminders off on the claim. This email leaves the details out on purpose."

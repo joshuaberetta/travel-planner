@@ -397,7 +397,9 @@ def _taken(runs) -> Decimal:
     """What the research going on now may still cost."""
     most = Decimal(str(settings.AGENT_RUN_MAX_USD))
     going = runs.filter(finished=None, started__gte=timezone.now() - timedelta(minutes=15))
-    going = going.exclude(purpose__in=[AgentRun.Purpose.CHAT, AgentRun.Purpose.GROUP])
+    going = going.exclude(
+        purpose__in=[AgentRun.Purpose.CHAT, AgentRun.Purpose.GROUP, AgentRun.Purpose.FILE]
+    )
     left = [max(most - r.cost_usd, Decimal("0")) for r in going if not jobs.gone(r.process)]
     return sum(left, Decimal("0"))
 
@@ -454,7 +456,9 @@ def due(user, now=None) -> bool:
         return False
     if user.profile.agent_requested:
         return True
-    runs = AgentRun.objects.filter(user=user).exclude(purpose=AgentRun.Purpose.PASTE)
+    runs = AgentRun.objects.filter(user=user).exclude(
+        purpose__in=[AgentRun.Purpose.PASTE, AgentRun.Purpose.FILE]
+    )
     last = runs.filter(status=AgentRun.Status.OK).first()
     if last is None:
         # After a failure, wait a day before trying again.

@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Field, Fields, FormErrors, type DjangoForm, HiddenFields } from "@/components/Form";
 import { FormActions } from "@/components/Money";
-import { Form } from "@/lib/router";
-import { t } from "../../../i18n";
+import { WithFile } from "@/components/ChatFiles";
+import { PdfLink, Receipt, type ReceiptFile } from "@/components/Receipt";
+import { Form, PostButton } from "@/lib/router";
+import { t, tn } from "../../../i18n";
 import { PasteBox } from "./Paste";
 
 interface Props {
   heading: string; form: DjangoForm; time_zones: string[]; cancel: string; delete_url: string | null;
-  leg_kinds: [string, string][]; ticket: { url: string | null; name: string; upload: string } | null;
+  leg_kinds: [string, string][]; ticket: { files: (ReceiptFile & { id: number; name: string })[]; upload: string; max: number } | null; with_file?: Parameters<typeof WithFile>[0]["file"];
   zones?: { there: string; from: string } | null; paste_url?: string | null;
 }
 interface Leg { kind: string; origin: string; destination: string; departs: string; arrives: string }
@@ -54,7 +56,7 @@ const ALL = [
 const FLEX = ["early_checkin", "early_checkin_time", "early_checkin_fee", "late_checkout", "late_checkout_time", "late_checkout_fee"];
 const WIDE = ["flex", "legs", "people", "notes", "shared_with_group", "travellers", "more"];
 
-export default function BookingForm({ heading, form, time_zones, cancel, delete_url, leg_kinds, ticket, zones, paste_url }: Props) {
+export default function BookingForm({ heading, form, time_zones, cancel, delete_url, leg_kinds, ticket, zones, paste_url, with_file }: Props) {
   const hasTrips = (form.fields.trip?.choices?.length ?? 0) > 1;
   const [kind, setKind] = useState(String(form.fields.kind?.value ?? ""));
   const [clock, setClock] = useState<{ start: string; end: string } | null>(null);
@@ -124,6 +126,7 @@ export default function BookingForm({ heading, form, time_zones, cancel, delete_
       )}
       <Form className="card form">
         <FormErrors form={form} />
+        <WithFile file={with_file} />
         <HiddenFields form={{ ...form, order: form.order.filter((n) => n !== "legs") }} />
         <div className="form-grid booking-fields" onChange={change}>
           {main.map((n) => item(n, false))}
@@ -141,17 +144,26 @@ export default function BookingForm({ heading, form, time_zones, cancel, delete_
         <FormActions cancel={cancel} deleteUrl={delete_url} />
       </Form>
       {ticket && (
-        <Form className="card form" action={ticket.upload} encType="multipart/form-data" native>
-          <h2>{t("Ticket or confirmation")}</h2>
-          {ticket.url
-            ? <p><a href={ticket.url} target="_blank" rel="noreferrer">{ticket.name || t("Open the file")}</a></p>
-            : <p className="muted small">{t("A PDF or a picture, up to 10 MB. Only you can open it.")}</p>}
-          <input type="file" name="ticket" accept="application/pdf,image/jpeg,image/png,image/webp" required={!ticket.url} />
-          <div className="form-actions">
-            <button type="submit" className="button secondary">{ticket.url ? t("Replace the file") : t("Attach the file")}</button>
-            {ticket.url && <button type="submit" name="remove" value="1" className="link" formNoValidate>{t("Remove the file")}</button>}
-          </div>
-        </Form>
+        <section className="card form" aria-labelledby="files">
+          <h2 id="files">{t("Tickets and documents")}</h2>
+          {ticket.files.length > 0 && (
+            <ul className="receipt-files">
+              {ticket.files.map((file) => (
+                <li key={file.id}>
+                  {file.pdf ? <PdfLink file={{ ...file, document: true }} /> : <span className="receipt-side"><Receipt file={{ ...file, document: true }} alt={file.name} look="side" /><span dir="auto">{file.name}</span></span>}
+                  <PostButton className="link" to={ticket.upload} data={{ remove: file.id }} danger confirm={t("Remove “{name}”?", { name: file.name })}>{t("Remove")}</PostButton>
+                </li>
+              ))}
+            </ul>
+          )}
+          {ticket.files.length < ticket.max ? (
+            <Form action={ticket.upload} encType="multipart/form-data" native>
+              <p className="muted small">{t("PDFs or pictures, up to 10 MB each, kept as they are so that a code still scans. Only you can open them.")}</p>
+              <input type="file" name="ticket" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif" multiple={ticket.max - ticket.files.length > 1} required aria-label={t("Tickets and documents")} />
+              <div className="form-actions"><button type="submit" className="button secondary">{t("Attach")}</button></div>
+            </Form>
+          ) : <p className="muted small">{tn("A booking holds {n} file at most.", "A booking holds {n} files at most.", ticket.max)}</p>}
+        </section>
       )}
     </div>
   );

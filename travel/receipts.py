@@ -12,6 +12,7 @@ import io
 from django.core.files.base import ContentFile
 from django.utils.translation import gettext as _
 
+from . import stored
 from .models import Expense, ExpenseReceipt
 from .services import NotFound, ServiceError
 
@@ -19,7 +20,7 @@ MAX_RECEIPTS = 6
 MAX_BYTES = 10 * 1024 * 1024
 MAX_SIDE = 2000
 MAX_PIXELS = 40_000_000  # a phone photo is 12 to 50 million; beyond this is refused unread
-PICTURES = ("JPEG", "PNG", "WEBP", "MPO")
+PICTURES = ("JPEG", "PNG", "WEBP", "MPO", "HEIF")
 SCAN_WIDTH = 600  # small, with a till receipt's smallest print still readable
 SCAN_HEIGHT = 3000  # a long receipt keeps its width
 PAPER, INK = 235, 215  # of 255: lighter than this is paper; ink is at least this dark
@@ -116,17 +117,20 @@ def add(user, expense, name: str, data: bytes, as_it_is: bool = False) -> Expens
         if not name.lower().endswith(".pdf"):
             name = f"{name}.pdf"[-200:]
     else:
+        stored.heic()
         try:
             with Image.open(io.BytesIO(data)) as opened:
                 if opened.format not in PICTURES:
-                    raise ReceiptError(_("A receipt can be a PDF, or a JPEG, PNG or WebP picture."))
+                    raise ReceiptError(
+                        _("A receipt can be a PDF, or a JPEG, PNG, WebP or HEIC picture.")
+                    )
                 if opened.width * opened.height > MAX_PIXELS:
                     # A small file can unpack to gigabytes: refused before it is decoded.
                     raise ReceiptError(_("That picture is too large. Try a smaller one."))
                 picture = ImageOps.exif_transpose(opened).convert("RGB")
         except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
             raise ReceiptError(
-                _("A receipt can be a PDF, or a JPEG, PNG or WebP picture.")
+                _("A receipt can be a PDF, or a JPEG, PNG, WebP or HEIC picture.")
             ) from None
         out = io.BytesIO()
         if not as_it_is and kept_as(user) == "scan":

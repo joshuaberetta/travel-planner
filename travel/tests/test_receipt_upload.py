@@ -120,8 +120,8 @@ class LinkTests(Base):
     def test_the_wrong_kind_too_large_and_broken_are_refused_with_the_reason(self):
         out = self.link()
         for data, said in (
-            (b"MZ not a receipt", "A receipt can be a PDF, or a JPEG, PNG or WebP picture."),
-            (picture()[:40], "A receipt can be a PDF, or a JPEG, PNG or WebP picture."),
+            (b"MZ not a receipt", "A receipt can be a PDF, or a JPEG, PNG, WebP or HEIC picture."),
+            (picture()[:40], "A receipt can be a PDF, or a JPEG, PNG, WebP or HEIC picture."),
             (b"", "That file is empty."),
             (b"%PDF-" + b"0" * (10 * 1024 * 1024), "That file is over 10 MB. Try a smaller one."),
         ):
@@ -194,6 +194,7 @@ class SaidInTheToolsTests(Base):
             self.assertIn("without asking first", said, name)
             self.assertIn("main one", said, name)
         self.assertIn("receipt goes on its expense, unasked", mcp.INSTRUCTIONS)
+        self.assertIn("a ticket goes on its booking", mcp.INSTRUCTIONS)
         self.assertLessEqual(len(mcp.INSTRUCTIONS), mcp.INSTRUCTIONS_LIMIT)
         for name in ("add_expense_receipt", "get_receipt_upload_link"):
             self.assertIn("card number, expiry date or security code", tools[name].description)

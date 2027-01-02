@@ -29,6 +29,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
+from django.utils.translation import override
 
 from . import (
     agent,
@@ -37,10 +38,12 @@ from . import (
     assistant_memory,
     billing,
     bucket,
+    chat_files,
     clock,
     decide,
     group,
     jobs,
+    language,
     mcp,
     mcp_packing,
     plug,
@@ -52,7 +55,7 @@ from . import (
 )
 from .agent_rules import my_stays
 from .dates import format_dates, write
-from .models import AgentRun, AssistantChat, AssistantTurn, Change, Trip
+from .models import AgentRun, AssistantChat, AssistantTurn, Change, ChatFile, Trip
 
 log = logging.getLogger(__name__)
 
@@ -304,6 +307,8 @@ def tools(user) -> list[dict]:
         out.append({"name": tool.name, "description": about, "input_schema": schema})
     if switches.on(user, "packing"):
         out += [mcp_packing.for_vee(mcp.TOOLS[name]) for name in mcp_packing.FOR_VEE]
+    if chat_files.can(user):
+        out += chat_files.TOOLS.values()
     out.append(assistant_consent.SHOW)
     return [*out, ADD_TODO, CLOSE_TODO, assistant_memory.SEARCH, assistant_cards.TOOL]
 
@@ -315,6 +320,8 @@ def _run_tool(user, name: str, arguments, channel: str, turn=None) -> tuple[str,
     allowed = {t["name"] for t in tools(user)}
     if name not in allowed or not isinstance(arguments, dict):
         return json.dumps({"error": "No such tool, or its input is not an object."}), True
+    if (said := chat_files.run_tool(user, turn, name, arguments)) is not None:
+        return json.dumps(said, ensure_ascii=False), "error" in said
     if name == assistant_cards.TOOL["name"]:
         return json.dumps(assistant_cards.note(user, turn, arguments) if turn else {}), False
     if name == assistant_memory.SEARCH["name"]:
@@ -556,23 +563,29 @@ def _next(user) -> None:
         reason = blocked(user)  # the month's share may be used up by now
         turn.status = AssistantTurn.Status.FAILED if reason else AssistantTurn.Status.WORKING
         turn.error = reason[:300]
-        turn.save(update_fields=["chat", "started", "status", "error"])
+        if reason and turn.files.exclude(file="").exists():
+            # Nobody reads them now, but they can still be put where they belong.
+            turn.status, turn.error, turn.finished = AssistantTurn.Status.DONE, "", turn.started
+            turn.reply = f"{reason} {_('You can still choose where your file belongs.')}"
+        turn.save(update_fields=["chat", "started", "status", "error", "reply", "finished"])
     if reason:
         _next(user)
     else:
         launch(turn.pk)
 
 
-def send(user, text: str, context=None, tz="") -> AssistantTurn:
+def send(user, text: str, context=None, tz="", files=()) -> AssistantTurn:
     """Take a question and start answering it in the background; one sent while
-    another is being answered waits for its turn."""
-    text = (text or "").strip()
-    if not text:
+    another is being answered waits for its turn. `files` are ChatFiles of the
+    person's: with one, no words are needed, nor an AI that is on. Then they
+    say themselves where it goes."""
+    text, files = (text or "").strip(), list(files)
+    if not text and not files:
         raise AssistantError(_("Write a question first."))
     if len(text) > MAX_QUESTION:
         raise AssistantError(_("That is too long. Keep it under 2,000 characters."))
     reason = blocked(user)
-    if reason:
+    if reason and not files:
         raise AssistantError(reason)
     _settle(user)
     waiting = thread(user).filter(status=AssistantTurn.Status.WAITING)
@@ -587,7 +600,11 @@ def send(user, text: str, context=None, tz="") -> AssistantTurn:
         context=kept,
         status=AssistantTurn.Status.WAITING,
         tz=tz if clock.named(tz) else "",
+        # What a file is gets said in words of our own: in the language of their screen.
+        extras={"language": language.current()} if files else {},
     )
+    for row in files:
+        ChatFile.objects.filter(pk=row.pk, user=user).update(turn=turn)
     _next(user)
     return turn
 
@@ -597,7 +614,7 @@ def again(user, turn_id, tz="") -> AssistantTurn:
     turn = thread(user).filter(pk=turn_id, status=AssistantTurn.Status.FAILED).first()
     if turn is None:
         raise AssistantError(_("That question is gone. Write it again."))
-    return send(user, turn.asked, turn.context, tz)
+    return send(user, turn.asked, turn.context, tz, turn.files.exclude(file=""))
 
 
 def launch(pk: int) -> None:
@@ -698,7 +715,11 @@ def _content(user, turn):
     _kept, attached = _attached(user, turn.context)
     if attached:
         blocks.append({"type": "text", "text": attached})
-    return [*blocks, {"type": "text", "text": turn.asked}]
+    if files := list(turn.files.exclude(file="")):
+        blocks.append({"type": "text", "text": chat_files.note(files)})
+    elif waits := chat_files.still(user, turn):
+        blocks.append({"type": "text", "text": waits})
+    return [*blocks, {"type": "text", "text": turn.asked or assistant_memory.SENT}]
 
 
 def _spent(run) -> Decimal:
@@ -867,8 +888,38 @@ def _messages(turn) -> list:
     return messages
 
 
+def _remember(turn, cleared, tokens=None) -> None:
+    """Keep the words of an answered question, and only those: the tools'
+    results can hold what someone hides tomorrow. Nothing, if someone went on
+    to show less while this was written, or the person cleared it all."""
+    chat = turn.chat
+    with transaction.atomic():
+        # Locked first: a block empties the memory without a mark (`cleared`).
+        now = AssistantChat.objects.select_for_update().get(pk=chat.pk)
+        AssistantChat.objects.filter(pk=chat.pk, cleared=cleared, closed=False).update(
+            messages=assistant_memory.plain(chat),
+            tokens=now.tokens if tokens is None else tokens,
+            cleared=cleared if tokens is None else None,
+            updated=timezone.now(),
+        )
+
+
 def _answer(turn: AssistantTurn) -> AssistantTurn:
     chat, user = turn.chat, turn.chat.user
+    if turn.files.exists():
+        with override((turn.extras or {}).get("language") or language.of(user)):
+            files = chat_files.read_all(user, turn)
+            said = chat_files.says(files)
+        if not turn.asked.strip():
+            # Nothing was asked: what was read needs no second model to say it.
+            assistant_memory.write(
+                turn,
+                reply=said,
+                status=AssistantTurn.Status.DONE,
+                finished=timezone.now(),
+            )
+            _remember(turn, chat.cleared)
+            return turn
     run = agent.start(user, AgentRun.Purpose.CHAT)
     run.model = settings.ASSISTANT_MODEL
     turn.run = run
@@ -908,18 +959,8 @@ def _answer(turn: AssistantTurn) -> AssistantTurn:
     )
     if not error:
         # A failed turn leaves what is remembered as it was. What it changed
-        # still shows. And only the words are kept: the tools' results can
-        # hold what someone hides tomorrow. Nothing, if someone went on to
-        # show less while this was written, or the person cleared it all.
-        with transaction.atomic():
-            # Locked first: a block empties the memory without a mark (`cleared`).
-            AssistantChat.objects.select_for_update().get(pk=chat.pk)
-            AssistantChat.objects.filter(pk=chat.pk, cleared=cleared, closed=False).update(
-                messages=assistant_memory.plain(chat),
-                tokens=tokens,
-                cleared=None,
-                updated=timezone.now(),
-            )
+        # still shows.
+        _remember(turn, cleared, tokens)
     if not error or turn.asked.strip() == _("Not now"):
         assistant_consent.settle(turn)
     return turn
@@ -959,6 +1000,7 @@ def state(user, before: int | None = None) -> dict:
     for c in ours:
         changed[int(c.channel.rpartition(":")[2])].add((c.kind, c.item_id))
     cards = assistant_cards.rows(user, rows, changed)
+    files = chat_files.rows(user, rows)
     busy = (AssistantTurn.Status.WORKING, AssistantTurn.Status.WAITING)
     return {
         "turns": [
@@ -972,6 +1014,7 @@ def state(user, before: int | None = None) -> dict:
                 "context": [c.get("label", "") for c in t.context],
                 "changes": made.get(f"{CHANNEL}:{t.pk}", []),
                 "items": cards[t.pk],
+                "files": files[t.pk],
                 "replies": assistant_cards.replies(t),
                 # Written by Vee first: no question above it.
                 "notice": t.notice,
@@ -987,6 +1030,8 @@ def state(user, before: int | None = None) -> dict:
         # The first message from Vee not read yet: the page opens there.
         "unread": vee.unread(user).values_list("pk", flat=True).first(),
         "blocked": blocked(user),
+        # Whether photos and documents can be sent: they go on expenses and bookings.
+        "takes_files": chat_files.can(user),
         "usage": agent.usage(user)["percent"],
         # A larger plan is no help while everything is paused, or on Max.
         "more_on": reverse("travel:pricing")
@@ -1018,7 +1063,7 @@ def export_for(user) -> list[dict]:
         if t.hidden or t.chat.closed
         else {
             "asked": t.asked,
-            "attached": [c.get("label", "") for c in t.context],
+            "attached": [c.get("label", "") for c in t.context] + [f.name for f in t.files.all()],
             "answer": t.reply,
             "written_first": t.notice,
             "status": t.status,

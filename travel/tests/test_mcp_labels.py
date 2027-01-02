@@ -15,14 +15,15 @@ from django.db import connection
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from travel import claims, mcp, overlaps
+from travel import booking_files, claims, mcp, overlaps
 from travel.models import Decision, Profile, Stay, Trip, TripMember
 
-from .factories import make_user
+from .factories import make_booking, make_user
 from .test_testset import Base as TestsetBase
 
 READS = """
-build_claim_packet check_plan claim_missing compare_travel_history friends_now get_board
+build_claim_packet check_plan get_booking_document
+claim_missing compare_travel_history friends_now get_board
 get_budget get_claim get_claim_document get_decision get_expense_receipt get_for_others
 get_group_costs get_group_trip get_item get_my_details get_overview
 get_place_guide get_pot get_season_notes get_settings get_shared_decision get_tips
@@ -49,6 +50,7 @@ delete_claim_document delete_group_cost delete_group_message delete_item delete_
 discard_draft invite_to_adventure join_group_stop join_meetup leave_group_trip
 manage_group_member mark_work_expenses move_costs_to_pot plan_adventure plan_stay
 post_group_message prefer_option record_loan_repayment remove_budget remove_expense_receipt
+remove_booking_document
 remove_follow remove_home_base remove_loan remove_named_budget remove_place_list remove_tip
 remove_visited remove_whats_on reset_test_accounts save_adventure save_budget save_claim
 save_decision save_expense_categories save_finding save_group_cost save_group_idea
@@ -62,7 +64,8 @@ change_packing_items delete_packing_list save_packing_list
 undo_last_change update_contact update_item update_my_details update_option update_settings
 """
 ADDS = """
-add_claim_document add_contact add_expense_receipt add_group_stop add_option add_whats_on
+add_claim_document add_contact add_expense_receipt add_booking_document
+add_group_stop add_option add_whats_on
 create_drafts get_receipt_upload_link get_test_sign_in_link list_todo log_claim_message
 office_mark_done office_propose record_group_payment restore_group_cost save_adventures
 start_group_trip tag_adventures link_adventure_places weigh_places
@@ -173,6 +176,8 @@ class ReadsOnlyReadTests(TestsetBase):
             self.ana, "add_expense_receipt", expense_id=expense.pk, filename="r.pdf",
             content_base64=base64.b64encode(PDF).decode(),
         )  # fmt: skip
+        booking = make_booking(self.ana)
+        booking_files.add(self.ana, booking, "t.pdf", PDF)
         decisions = []
         for user in (self.ana, self.bo):
             row = Decision.objects.create(
@@ -208,6 +213,7 @@ class ReadsOnlyReadTests(TestsetBase):
             "get_group_costs": {"code": group},
             "get_pot": {"code": pot},
             "get_expense_receipt": {"receipt_id": expense.receipts.first().pk},
+            "get_booking_document": {"document_id": booking.files.first().pk},
             "get_claim": {"claim": claim.code},
             "claim_missing": {"claim": claim.code},
             "get_claim_document": {"file_id": stored.code},
