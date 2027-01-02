@@ -1090,6 +1090,14 @@ msgid "<strong>Payments</strong>: handled by Paddle. We only keep your subscript
 msgstr "<strong>المدفوعات</strong>: تتولاها Paddle. لا نحتفظ إلا بحالة اشتراكك ومعرّفات Paddle الخاصة به، ولا نحتفظ أبدًا ببيانات البطاقة."
 
 #: templates/legal/privacy.html
+msgid "<strong>Photos and documents you send to Vee</strong>, if you do: each file is sent to the AI provider named below, which reads what it is and what it says. A picture or a scanned page is sent as it is, including any numbers that show on it. From a PDF with text, we first remove payment card numbers, bank account numbers, and the numbers of passports and identity cards that we recognise. We remove the location and camera details from photos. A file you don't attach to an expense or a booking is deleted within about 24 hours."
+msgstr "<strong>الصور والمستندات التي ترسلها إلى Vee</strong>، إذا أرسلتها: يُرسَل كل ملف إلى مزوّد الذكاء الاصطناعي المذكور أدناه، فيقرأ ماهيته وما ورد فيه. تُرسَل الصورة أو الصفحة الممسوحة ضوئيًا كما هي، بما فيها أي أرقام تظهر عليها. ومن ملف PDF الذي يحتوي نصًا، نزيل أولًا أرقام بطاقات الدفع وأرقام الحسابات المصرفية وأرقام جوازات السفر وبطاقات الهوية التي نتعرّف عليها. ونزيل من الصور الموقع وبيانات الكاميرا. ويُحذف الملف الذي لا ترفقه بمصروف أو حجز خلال نحو 24 ساعة."
+
+#: templates/legal/privacy.html
+msgid "<strong>Receipts on your own expenses, and tickets and documents on your bookings</strong>, if you add them: only you can open them. They are kept until you remove them, or delete the entry or your account."
+msgstr "<strong>إيصالات مصروفاتك الخاصة، وتذاكر حجوزاتك ومستنداتها</strong>، إذا أضفتها: أنت وحدك من يمكنه فتحها. نحتفظ بها إلى أن تزيلها، أو تحذف الإدخال أو حسابك."
+
+#: templates/legal/privacy.html
 msgid "<strong>Shared lists of adventures</strong>, if you start or join one: the list's name and note, who is on it, the ideas each person adds (title, place, months, length, whether it is a micro or grand adventure, a link and a note), votes and comments. If the owner takes you off a list, we keep a record of that, so the list's invite link doesn't let you back in; it goes when the list or your account is deleted."
 msgstr "<strong>قوائم المغامرات المشتركة</strong>، إذا أنشأت واحدة أو انضممت إليها: اسم القائمة وملاحظتها، ومن فيها، والأفكار التي يضيفها كل شخص (العنوان والمكان والأشهر والمدة، وهل هي مغامرة صغيرة أم كبرى، ورابط وملاحظة)، والأصوات والتعليقات. وإذا أزالك مالك القائمة منها، نحتفظ بسجل لذلك حتى لا يعيدك رابط دعوة القائمة إليها؛ ويزول هذا السجل عند حذف القائمة أو حسابك."
 
@@ -7951,8 +7959,8 @@ msgid "Research agent"
 msgstr "وكيل البحث"
 
 #: templates/legal/privacy.html
-msgid "Research agent, if you turn it on, and the assistant, guides, research on a decision, and reading a booking confirmation you paste, when you ask for them: Anthropic (Claude API). It keeps what is sent to it, and its answers, for up to 30 days, or longer where the law requires it or its safety checks flag something."
-msgstr "وكيل البحث، إذا فعّلته، والمساعد والأدلة والبحث الخاص بقرار وقراءة تأكيد حجز تلصقه، عند طلبها: Anthropic (Claude API). يحتفظ هذا المزوّد بما يُرسَل إليه وبإجاباته مدة تصل إلى 30 يومًا، أو أطول إذا اقتضى القانون ذلك أو إذا رصدت فحوص السلامة لديه أمرًا ما."
+msgid "Research agent, if you turn it on, and the assistant, guides, research on a decision, and reading a booking confirmation you paste or a photo or document you send, when you ask for them: Anthropic (Claude API). It keeps what is sent to it, and its answers, for up to 30 days, or longer where the law requires it or its safety checks flag something."
+msgstr "وكيل البحث، إذا فعّلته، والمساعد والأدلة والبحث الخاص بقرار وقراءة تأكيد حجز تلصقه أو صورة أو مستند ترسله، عند طلبها: Anthropic (Claude API). يحتفظ هذا المزوّد بما يُرسَل إليه وبإجاباته مدة تصل إلى 30 يومًا، أو أطول إذا اقتضى القانون ذلك أو إذا رصدت فحوص السلامة لديه أمرًا ما."
 
 #: travel/bucket_research.py
 msgid "Research and ideas from the assistant are part of Plus."

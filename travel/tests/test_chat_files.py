@@ -691,3 +691,33 @@ class AgainTests(FilesBase):
         last = self.state()["turns"][-1]
         self.assertEqual((last["reply"], len(last["files"])), ("A receipt.", 1))
         self.assertEqual(len(script.sent), 1)  # read once is enough
+
+
+class PrivacyPageTests(FilesBase):
+    def test_the_page_says_what_was_agreed_word_for_word(self):
+        page = self.client.get(reverse("travel:privacy"))
+        for text in (
+            "<strong>Photos and documents you send to Vee</strong>, if you do: each file is sent "
+            "to the AI provider named below, which reads what it is and what it says. A picture or "
+            "a scanned page is sent as it is, including any numbers that show on it. From a PDF "
+            "with text, we first remove payment card numbers, bank account numbers, and the "
+            "numbers of passports and identity cards that we recognise. We remove the location and "
+            "camera details from photos. A file you don't attach to an expense or a booking is "
+            "deleted within about 24 hours.",
+            "<strong>Receipts on your own expenses, and tickets and documents on your bookings"
+            "</strong>, if you add them: only you can open them. They are kept until you remove "
+            "them, or delete the entry or your account.",
+        ):
+            self.assertContains(page, text)
+
+    def test_and_in_the_other_languages(self):
+        said = {
+            "fr": ("envoyée telle quelle", "ou d’un document que vous envoyez"),
+            "es": ("se envía tal cual", "o un documento que envías"),
+            "ar": ("كما هي", "أو مستند ترسله"),
+        }
+        for code, words in said.items():
+            page = self.client.get(reverse("travel:privacy"), headers={"Accept-Language": code})
+            for part in words:
+                with self.subTest(code, part=part):
+                    self.assertContains(page, part)

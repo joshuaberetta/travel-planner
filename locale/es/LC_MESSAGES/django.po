@@ -982,6 +982,14 @@ msgid "<strong>Payments</strong>: handled by Paddle. We only keep your subscript
 msgstr "<strong>Pagos</strong>: los gestiona Paddle. Solo guardamos el estado de tu suscripción y los identificadores que Paddle le asigna, nunca los datos de la tarjeta."
 
 #: templates/legal/privacy.html
+msgid "<strong>Photos and documents you send to Vee</strong>, if you do: each file is sent to the AI provider named below, which reads what it is and what it says. A picture or a scanned page is sent as it is, including any numbers that show on it. From a PDF with text, we first remove payment card numbers, bank account numbers, and the numbers of passports and identity cards that we recognise. We remove the location and camera details from photos. A file you don't attach to an expense or a booking is deleted within about 24 hours."
+msgstr "<strong>Fotos y documentos que envías a Vee</strong>, si lo haces: cada archivo se envía al proveedor de IA indicado más abajo, que lee qué es y qué dice. Una imagen o una página escaneada se envía tal cual, incluidos los números que se vean en ella. De un PDF con texto quitamos antes los números de tarjetas de pago, los números de cuentas bancarias y los números de pasaportes y documentos de identidad que reconocemos. Quitamos de las fotos la ubicación y los datos de la cámara. Un archivo que no adjuntas a un gasto o a una reserva se elimina en unas 24 horas."
+
+#: templates/legal/privacy.html
+msgid "<strong>Receipts on your own expenses, and tickets and documents on your bookings</strong>, if you add them: only you can open them. They are kept until you remove them, or delete the entry or your account."
+msgstr "<strong>Recibos de tus propios gastos, y billetes y documentos de tus reservas</strong>, si los añades: solo tú puedes abrirlos. Se guardan hasta que los quites, o elimines la entrada o tu cuenta."
+
+#: templates/legal/privacy.html
 msgid "<strong>Shared lists of adventures</strong>, if you start or join one: the list's name and note, who is on it, the ideas each person adds (title, place, months, length, whether it is a micro or grand adventure, a link and a note), votes and comments. If the owner takes you off a list, we keep a record of that, so the list's invite link doesn't let you back in; it goes when the list or your account is deleted."
 msgstr "<strong>Listas compartidas de aventuras</strong>, si creas una o te unes a una: el nombre y la nota de la lista, quién está en ella, las ideas que añade cada persona (título, lugar, meses, duración, si es una microaventura o una gran aventura, un enlace y una nota), los votos y los comentarios. Si quien es dueño de la lista te quita de ella, guardamos constancia de ello, para que el enlace de invitación de la lista no te deje volver a entrar; desaparece cuando se elimina la lista o tu cuenta."
 
@@ -7795,8 +7803,8 @@ msgid "Research agent"
 msgstr "Agente de investigación"
 
 #: templates/legal/privacy.html
-msgid "Research agent, if you turn it on, and the assistant, guides, research on a decision, and reading a booking confirmation you paste, when you ask for them: Anthropic (Claude API). It keeps what is sent to it, and its answers, for up to 30 days, or longer where the law requires it or its safety checks flag something."
-msgstr "El agente de investigación, si lo activas, y el asistente, las guías, la investigación sobre una decisión y la lectura de una confirmación de reserva que pegas, cuando los pides: Anthropic (API de Claude). Conserva lo que se le envía, y sus respuestas, durante un máximo de 30 días, o más si la ley lo exige o si sus controles de seguridad detectan algo."
+msgid "Research agent, if you turn it on, and the assistant, guides, research on a decision, and reading a booking confirmation you paste or a photo or document you send, when you ask for them: Anthropic (Claude API). It keeps what is sent to it, and its answers, for up to 30 days, or longer where the law requires it or its safety checks flag something."
+msgstr "El agente de investigación, si lo activas, y el asistente, las guías, la investigación sobre una decisión y la lectura de una confirmación de reserva que pegas o de una foto o un documento que envías, cuando los pides: Anthropic (API de Claude). Conserva lo que se le envía, y sus respuestas, durante un máximo de 30 días, o más si la ley lo exige o si sus controles de seguridad detectan algo."
 
 #: travel/bucket_research.py
 msgid "Research and ideas from the assistant are part of Plus."
