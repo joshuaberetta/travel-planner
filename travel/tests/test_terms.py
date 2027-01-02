@@ -47,3 +47,9 @@ class TermsTests(TestCase):
             for words in said:
                 with self.subTest(language, words=words):
                     self.assertIn(words, page)
+
+    def test_the_spanish_privacy_policy_suits_every_spanish_reader(self):
+        """No "vosotros": it is said only in Spain."""
+        page = self.page("es", "/privacy/")
+        self.assertIn("qué tipo de equipo son y, si lo dices, qué usan hoy", page)
+        self.assertNotRegex(page, r"(?i)\b(\w+[áé]is|sois|vosotr[oa]s|vuestr[oa]s?)\b")

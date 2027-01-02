@@ -955,7 +955,7 @@ msgstr "<strong>Reclamaciones al seguro</strong>, si llevas una aquí: tu asegur
 
 #: templates/legal/privacy.html
 msgid "<strong>Interest in the Team plan</strong>, if you fill in that form: your company's name, your work email, roughly how many people, what kind of team you are and, if you say, what you use today. Used only to write to you about the Team plan. Ask us to remove it at any time."
-msgstr "<strong>Interés en el plan Equipo</strong>, si rellenas ese formulario: el nombre de tu empresa, tu correo de trabajo, cuántas personas aproximadamente, qué tipo de equipo sois y, si lo dices, qué usáis hoy. Se usa solo para escribirte sobre el plan Equipo. Pídenos que lo eliminemos cuando quieras."
+msgstr "<strong>Interés en el plan Equipo</strong>, si rellenas ese formulario: el nombre de tu empresa, tu correo de trabajo, cuántas personas aproximadamente, qué tipo de equipo son y, si lo dices, qué usan hoy. Se usa solo para escribirte sobre el plan Equipo. Pídenos que lo eliminemos cuando quieras."
 
 #: templates/legal/privacy.html
 msgid "<strong>Money lent</strong>, if you note it: who you lent to, how much, when, and what has come back. Only you see it; the other person is not told and sees nothing."
