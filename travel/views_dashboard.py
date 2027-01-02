@@ -14,9 +14,9 @@ from . import (
     dashboard,
     findings,
     handovers,
-    loans,
     money,
     pagedata,
+    spending,
     vee,
     whatson,
 )
@@ -97,7 +97,7 @@ def dashboard_view(request):
             money.total(money.rows_for(user, date(year, 1, 1), date(year, 12, 31)), home), home
         )
         # The same figure as on Money: also splits, loans and earlier years.
-        back = loans.coming_back(user, home)
+        back = spending.owed(user).total
         props["totals"]["owed"] = pagedata.amount(back, home) if back else ""
     if not money_on:
         actions = [a for a in actions if a.kind not in MONEY_ACTIONS]

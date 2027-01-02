@@ -14,7 +14,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.db.models import Q
 
-from . import costs, group, loans, money, pots, receipt_links, receipts, services, work
+from . import costs, group, loans, money, pots, receipt_links, receipts, services, spending, work
 from .mcp import DATE, DRY_RUN, INVALID_PARAMS, RpcError, Tool, _date, _int, _schema, _text
 from .mcp_money import BUDGET, _money, expense_dict
 from .models import Expense, ExpenseReceipt
@@ -336,39 +336,31 @@ def _owed(user, arguments: dict, channel: str = "mcp") -> dict:
     """Everything still owed to the user: costs someone pays back, by who
     pays, and what people owe from split expenses."""
     home = user.profile.home_currency
-    rows, totals = money.owed(user, home)
-    by: dict = {}
-    for r in rows:
-        if r.converted:
-            name = work.payer(r.expense) or "not said"
-            by[name] = by.get(name, Decimal(0)) + (r.actual_home or Decimal(0))
     people, missing = money.balances(user, home)
-    split_owed = sum((b.amount for b in people if b.owes_you), Decimal(0))
-    lent = loans.states(user)
+    owed = spending.owed(user, people)
+    no_rate = owed.totals.not_converted
     in_pots = loans.in_pots(user)
-    for s in lent:
-        if s.left_home:
-            by[s.loan.to] = by.get(s.loan.to, Decimal(0)) + s.left_home
     return {
         "currency": home,
         # Costs that are paid back, money lent and what friends owe from
         # split costs, together. What the user owes is never taken off it.
-        "total": _money(
-            totals.owed + sum((s.left_home or 0 for s in lent), Decimal(0)) + split_owed
-        ),
-        "by": [{"from": k, "total": _money(v)} for k, v in sorted(by.items())],
-        "money_lent": [loan_dict(s) for s in lent if s.left > 0],
+        "total": _money(owed.total),
+        "by": [
+            {"from": who, "total": _money(amount)}
+            for who, amount in sorted((k or "not said", v) for k, v in owed.by.items())
+        ],
+        "money_lent": [loan_dict(s) for s in owed.lent if s.left > 0],
         "paid_back_costs": {
-            "total": _money(totals.owed),
+            "total": _money(owed.totals.owed),
             "expenses": [
                 {
                     **expense_dict(r.expense),
                     "still_owed": f"{r.actual:.2f} {r.currency}",
                     "in_home_currency": _money(r.actual_home) if r.converted else None,
                 }
-                for r in rows
+                for r in owed.claims
             ],
-            **({"left_out_no_rate": totals.not_converted} if totals.not_converted else {}),
+            **({"left_out_no_rate": no_rate} if no_rate else {}),
         },
         # From expenses split with someone, outside pots. Not netted against
         # each other: what they owe the user, and what the user owes them.
@@ -383,7 +375,7 @@ def _owed(user, arguments: dict, channel: str = "mcp") -> dict:
                 for b in people
                 if b.owes_you
             ],
-            "total_owed_to_user": _money(split_owed),
+            "total_owed_to_user": _money(owed.friends),
             "user_owes": [
                 {"person": b.name, "amount": _money(b.size), "expense_ids": b.expense_ids}
                 for b in people

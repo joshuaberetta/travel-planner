@@ -1,11 +1,9 @@
 """Budgets and expenses (D3): owner-only money pages."""
 
 import json
-from datetime import date
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models.functions import ExtractYear
 from django.http import FileResponse, Http404
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -21,16 +19,16 @@ from . import (
     costs,
     forms_json,
     given,
-    group,
     loans,
     lookalike,
     money,
     pagedata,
-    pagedata_group,
+    pagedata_money,
     paging,
     pots,
     receipts,
     services,
+    spending,
     work,
 )
 from .currencies import CURRENCIES
@@ -40,7 +38,6 @@ from .models import Booking, Expense, Stay, Trip
 from .models_budget import Bucket, Loan
 from .pages import render_page, url
 from .views import confirm_delete
-from .views_costs import ended_debts
 
 
 def _int(value):
@@ -54,507 +51,85 @@ def _int(value):
 @billing.requires("money")
 def money_overview(request):
     user = request.user
-    home = user.profile.home_currency
-    trip = None
-    if _int(request.GET.get("trip")):
-        try:
-            trip = budgets.trip_for(user, _int(request.GET["trip"]))
-        except services.NotFound as exc:
-            raise Http404 from exc
-    # One of the user's own budgets by name ("Business"): only what is kept in it.
-    bucket = None
-    if _int(request.GET.get("budget")) and trip is None:
-        bucket = Bucket.objects.filter(owner=user, pk=_int(request.GET["budget"])).first()
-        if bucket is None:
-            raise Http404
-    today = timezone.localdate()
-    this_year = today.year
-    # Another month's budget (?month=2026-11): never one still to come.
-    month = budgets.month_from(request.GET.get("month"))
-    if month is not None and (month >= budgets.month_of() or trip):
-        month = None
-    year = _int(request.GET.get("year")) or (month.year if month else this_year)
-    claim = request.GET.get("claim")
-    if claim not in (Expense.Claim.REIMBURSABLE, Expense.Claim.CLAIMED):
-        claim = None
-    # Two ways to read a year: by the day each thing was paid, or spread over
-    # the days it is for (rent paid ahead, a year's subscription). The choice
-    # is remembered.
-    if request.GET.get("by") in ("paid", "used"):
-        request.session["money_by"] = request.GET["by"]
-    # Only what was spent on others, in a year (travel/given.py).
-    only_given = request.GET.get("given") == "1" and not (claim or trip or bucket or month)
-    by_use = (
-        request.session.get("money_by") == "used"
-        and not claim
-        and not trip
-        and not bucket
-        and not only_given
+    asked = _asked(request)
+    found = spending.overview(
+        user,
+        *asked.days,
+        trip=asked.trip,
+        bucket=asked.bucket,
+        by_use=asked.by_use or asked.monthly,
+        claim=asked.claim,
+        given=asked.given,
+        kind=asked.kind,
     )
-    if only_given:
-        rows = money.expense_rows(given.expenses(user, date(year, 1, 1), date(year, 12, 31)))
-        rows.sort(key=lambda r: (r.date, r.description))
-    elif claim:
-        rows = money.expense_rows(Expense.objects.filter(owner=user, claim=claim), only_work=True)
-    elif bucket and bucket.period == Bucket.Period.MONTH:
-        # A monthly one: the list is the month its bar is about.
-        first = budgets.month_of(month)
-        rows = money.rows_for(user, first, budgets._month_end(first), by_use=True, bucket=bucket)
-    elif bucket:
-        rows = money.rows_for(user, bucket=bucket)
-    elif trip:
-        rows = money.rows_for(user, trip=trip)
-    else:
-        rows = money.rows_for(user, date(year, 1, 1), date(year, 12, 31), by_use=by_use)
-    # Totals of everything first, for the three kinds; then the one asked for.
-    all_totals = money.total(rows, home)
-    # Under Work, only what is for work: a friend's share to ask back is not.
-    work_owed = money.total([r for r in rows if r.is_work and r.owed_back], home).owed
-    kind = request.GET.get("kind")
-    kind = kind if kind in money.KINDS and not claim else ""
-    here = url("money") + (
-        f"?budget={bucket.pk}"
-        if bucket
-        else f"?trip={trip.pk}"
-        if trip
-        else f"?given=1&year={year}"
-        if only_given
-        else f"?year={year}"
+    # On Money itself: everything still owed, also from earlier years.
+    owed = (
+        spending.owed(user, found.balances, only_work=asked.kind == money.WORK)
+        if asked.plain
+        else spending.owed_in(found)
     )
-    rows = money.of_kind(rows, kind)
-    totals = money.total(rows, home) if kind else all_totals
-    years = set(
-        Expense.objects.filter(owner=user)
-        .annotate(y=ExtractYear("date"))
-        .values_list("y", flat=True)
-        .distinct()
-    )
-    years |= {b.local_start.year for b in Booking.objects.filter(owner=user, cost__isnull=False)}
-    for first, last in Expense.objects.filter(owner=user, covers_to__isnull=False).values_list(
-        "covers_from", "covers_to"
-    ):
-        years |= set(range(first.year, last.year + 1))
-    years |= {this_year, year}
-    titles = budgets.trip_titles(user)
-    owed, owed_missing = money.balances(user, home)
-    split_owed = sum((b.amount for b in owed if b.owes_you), 0)
-    split_owing = sum((b.size for b in owed if not b.owes_you), 0)
-
-    def amount(value, currency=home) -> str:
-        return pagedata.amount(value, currency)
-
-    def note(r) -> str:
-        """What a row is a part of, when it isn't the whole payment."""
-        said = []
-        if r.part and r.expense:
-            whole = f"{amount(r.expense.actual, r.currency)} {r.currency}"
-            said.append(
-                _("the work part of %(whole)s") % {"whole": whole}
-                if r.part == money.WORK
-                else _("the rest of %(whole)s, not for work") % {"whole": whole}
-            )
-        if r.period:
-            days = {"from": write(r.period[0], "j M"), "to": write(r.period[1], "j M Y")}
-            if r.slice and r.expense:  # a booking doesn't say when it was paid
-                days["paid"] = write(r.paid, "j M Y")
-                said.append(_("for %(from)s to %(to)s, paid %(paid)s") % days)
-            else:
-                said.append(_("for %(from)s to %(to)s") % days)
-        return ", ".join(str(s) for s in said)
-
-    def row(r) -> dict:
-        home_value = r.actual_home if r.actual_home is not None else r.planned_home
-        for_others = (
-            given.amount_of(r.expense)
-            if r.expense and r.expense.given and not r.claim and r.expense.actual
-            else None
-        )
-        if only_given and for_others is not None and home_value is not None and r.share:
-            # In the list of what was for others, the figure is that part.
-            home_value = home_value / r.share * for_others / r.expense.actual
-        return {
-            "given_part": (
-                f"{amount(for_others, r.currency)} {r.currency}" if for_others is not None else ""
-            ),
-            "key": (
-                (
-                    f"p{r.pot[2]}"
-                    if r.pot
-                    else f"e{r.expense.pk}"
-                    if r.expense
-                    else f"b{r.booking.pk}"
-                )
-                + (f"-{r.part}" if r.part else "")
-                + (f"-{r.slice[0]}" if r.slice else "")
-            ),
-            "note": note(r),
-            "pot": (
-                {"title": r.pot[0], "url": url("group_costs", r.pot[1]) if r.pot[1] else ""}
-                if r.pot
-                else None
-            ),
-            "date": write(r.date, "j M"),
-            "description": r.description,
-            "is_work": r.is_work,
-            "kind": r.kind,
-            "comes_back": r.comes_back,
-            "owed": r.owed_back,
-            "claim": str(Expense.Claim(r.claim).label) if r.claim and r.expense else "",
-            # What of it was for others: the part first, then what it cost.
-            "given": (
-                _("%(kind)s: %(part)s of %(cost)s")
-                % {
-                    "kind": r.expense.get_given_display(),
-                    "part": amount(given.amount_of(r.expense), r.currency),
-                    "cost": amount(r.expense.actual, r.currency),
-                }
-                if r.expense and r.expense.given and not r.claim and r.expense.actual
-                else ""
-            ),
-            "work_for": r.expense.work_for if r.expense else "",
-            "no_receipt": bool(r.expense and r.is_work and not r.expense.receipts.all()),
-            "receipts": len(r.expense.receipts.all()) if r.expense else 0,
-            "kind_url": url("expense_kind", r.expense.code) if r.expense else None,
-            "from_booking": bool(r.booking),
-            "upcoming": r.date > today,
-            "people": r.others + 1 if r.others else 0,
-            "category": r.category_label,
-            "planned": f"{amount(r.planned, r.currency)} {r.currency}"
-            if r.planned is not None
-            else "",
-            "actual": f"{amount(r.actual, r.currency)} {r.currency}"
-            if r.actual is not None
-            else "",
-            "converted": r.converted,
-            "share": amount(home_value) if r.converted else "",
-            "url": (
-                url("expense_detail", r.expense.code)
-                if r.expense
-                else url("booking_detail", r.booking.code)
-                if r.booking
-                else url("group_cost", r.pot[1], r.pot[2])
-                if r.pot and r.pot[1]
-                else None
-            ),
-            "edit_url": url("expense_edit", r.expense.code) if r.expense else None,
-            "booking_url": url("booking_detail", r.booking.code) if r.booking else None,
-            "track_url": (
-                url("expense_create") + f"?booking={r.booking.pk}" if r.booking else None
-            ),
-        }
-
-    fixed = set(Expense.Kind.values)
-
-    def pair(label, values, link=None) -> dict:
-        return {
-            "label": label,
-            "planned": amount(values[0]) if values[0] else "",
-            "actual": amount(values[1]),
-            "url": link,
-        }
-
-    by_trip = sorted(
-        ((titles.get(pk, _("No trip")), pk, v) for pk, v in totals.by_trip.items()),
-        key=lambda t: (t[1] is None, t[0]),
-    )
-    plain = not trip and not claim and not bucket and not only_given
-    # Spread over months, an expense is still one thing to claim.
-    to_claim, seen = [], set()
-    for r in rows:
-        if r.owed_back and r.expense and r.expense.pk not in seen:
-            seen.add(r.expense.pk)
-            to_claim.append(r.whole or r)
-    owed_rows, owed_totals = rows, all_totals
-    lent = loans.states(user) if plain and kind != money.WORK else []
-    lent_left = sum((s.left_home or 0 for s in lent), 0)
-    if plain:
-        # On Money itself: everything still owed, also from earlier years.
-        to_claim, owed_totals = money.owed(user, home)
-        if kind == money.WORK:
-            to_claim = [r for r in to_claim if r.is_work]
-            owed_totals = money.total(to_claim, home)
-        owed_rows = to_claim
-    # One figure for what comes back, in the tile and under "Owed to you":
-    # work and other claims, money lent, and what friends owe from splits.
-    friends = split_owed if plain and kind != money.WORK else 0
-    owed_total = owed_totals.owed + lent_left + friends
-    cards = (
-        budgets.in_totals(pagedata.totals_card(totals, home), user, trip)
-        if trip and not kind
-        else pagedata.totals_card(totals, home)
-    )
-    if plain and not kind:
-        cards["owed"] = amount(owed_total) if owed_total else ""
-    if bucket and bucket.counts_back:
-        # This budget counts costs that are paid back: so does its "spent".
-        back = sum(
-            (r.actual_home for r in rows if r.converted and r.comes_back and r.actual_home), 0
-        )
-        cards["actual"] = amount(totals.actual + back)
     # The list itself: newest first, a page at a time. Everything above it is
     # worked out from the whole year.
-    shown, pager = paging.cut(request, rows[::-1], anchor="items")
+    shown, pager = paging.cut(request, found.rows[::-1], anchor="items")
     return render_page(
         request,
         "money/Money",
         {
-            # Nothing entered in any year: what the page is for, and where to start.
-            "empty": plain and not kind and not month and not rows and years == {this_year},
-            "trip": (
-                {"id": trip.pk, "title": trip.title, "url": budgets.trip_url(user, trip)}
-                if trip
-                else None
-            ),
-            "claim": Expense.Claim(claim).label if claim else "",
-            "given_only": only_given,
-            "given": _given(user, home, year) if plain or only_given else None,
-            # One named budget's page; and on Money itself, the named budgets there are.
-            "bucket": (
-                next((c for c in budgets.bucket_cards_for(user, [bucket], month)), None)
-                if bucket and not claim
-                else None
-            ),
-            "buckets": budgets.bucket_cards(user) if plain and year == this_year else [],
-            "bucket_new_url": url("bucket_new"),
-            "year": year,
-            "years": sorted(years),
-            "by": (
-                {
-                    "now": "used" if by_use else "paid",
-                    "paid_url": f"{url('money')}?year={year}&by=paid",
-                    "used_url": f"{url('money')}?year={year}&by=used",
-                }
-                if plain
-                else None
-            ),
-            "home": home,
-            "totals": cards,
-            # This month's budget, or the trip's: not for a past year or a claim list.
-            "budget": (
-                budgets.card(user, trip, month)
-                if trip or (plain and (year == this_year or month))
-                else None
-            ),
-            "kind": kind,
-            "kinds": (
-                [
-                    {"key": "", "label": _("All"), "spent": amount(all_totals.actual), "url": here},
-                    *(
-                        {
-                            "key": key,
-                            "label": label,
-                            "spent": amount(getattr(all_totals, key)),
-                            # Work that is paid back isn't spending: say what is owed.
-                            "owed": (amount(work_owed) if key == money.WORK and work_owed else ""),
-                            "url": f"{here}&kind={key}",
-                        }
-                        for key, label in (
-                            (money.PERSONAL, _("Only mine")),
-                            (money.SHARED, _("Shared")),
-                            (money.WORK, _("Work")),
-                        )
-                    ),
-                ]
-                if not claim
-                else []
-            ),
-            "charts": _charts(rows, year if plain else None),
-            "owed_back": {
-                "by": _owed_by(owed_rows, lent, friends),
-                "total": amount(owed_total),
-                "paid_back": amount(all_totals.paid_back) if all_totals.paid_back else "",
-                "mark_url": url("work_mark"),
-                "back": request.get_full_path(),
-                "items": [
-                    {
-                        "id": r.expense.pk,
-                        "date": write(r.date, "j M"),
-                        "description": r.description,
-                        "amount": f"{amount(r.actual, r.currency)} {r.currency}",
-                        "claimed": r.claim == Expense.Claim.CLAIMED,
-                        "status": r.expense.get_claim_display(),
-                        # Part of it is back already: what is shown is what is left.
-                        "got": (
-                            f"{amount(money.back_of(r.expense)[1], r.currency)} {r.currency}"
-                            if money.back_of(r.expense)[1]
-                            else ""
-                        ),
-                        "work_for": work.payer(r.expense),
-                        "is_work": r.expense.is_work,
-                        "details": " · ".join(
-                            x for x in (r.expense.work_event, r.expense.purpose) if x
-                        ),
-                        "receipts": len(r.expense.receipts.all()),
-                        "url": url("expense_detail", r.expense.code),
-                        "edit_url": url("expense_edit", r.expense.code),
-                    }
-                    for r in to_claim
-                ],
-            },
-            "lent": _lent(lent) if plain else None,
-            "add_url": url("expense_create")
-            + (f"?budget={bucket.pk}" if bucket else f"?trip={trip.pk}" if trip else ""),
-            "pots": (
-                {
-                    "list": [
-                        {
-                            "title": p.title,
-                            "url": url("group_costs", p.code),
-                            "people": [costs.name(m) for m in costs.people(p)],
-                        }
-                        for p in pots.my_pots(user)
-                    ],
-                    "invitations": [
-                        pagedata_group.invitation(m) for m in group.invitations(user) if m.trip.pot
-                    ],
-                    "ended": ended_debts(user),
-                    "can_start": pots.can_start(user),
-                    "new_url": url("pot_new"),
-                    "pricing": url("pricing"),
-                }
-                if plain
-                else None
-            ),
-            "balances": [
-                {
-                    "person": b.name,
-                    "owes_you": b.owes_you,
-                    "size": amount(b.size),
-                    "items": len(b.expense_ids),
-                    "what": b.expense.description if b.expense else "",
-                    "settle_url": url("settle", b.person.pk) if b.person else "",
-                    "edit_url": url("expense_edit", b.expense.code) if b.expense else "",
-                }
-                for b in owed
-            ]
-            if plain
-            else [],
-            "balances_missing": owed_missing if plain else 0,
-            "split_owed": amount(split_owed) if plain and split_owed else "",
-            "split_owing": amount(split_owing) if plain and split_owing else "",
-            "rows": [row(r) for r in shown],
+            **pagedata_money.heading(user, asked, found),
+            **pagedata_money.figures(user, asked, found, owed),
+            "owed_back": pagedata_money.owed_back(found, owed, request.get_full_path()),
+            **pagedata_money.friends(asked, found),
+            "rows": [pagedata_money.row(r, asked) for r in shown],
             "pager": pager,
-            "categories": [
-                *[
-                    pair(label, totals.by_category[key])
-                    for key, label in Expense.Kind.choices
-                    if key in totals.by_category
-                ],
-                # Then the ones they made up, by name.
-                *[
-                    pair(key, totals.by_category[key])
-                    for key in sorted(set(totals.by_category) - fixed, key=str.casefold)
-                ],
-            ],
-            "months": [pair(write(month, "F"), v) for month, v in sorted(totals.by_month.items())]
-            if plain
-            else [],
-            "by_trip": [
-                pair(title, v, f"{url('money')}?trip={pk}" if pk in titles else None)
-                for title, pk, v in by_trip
-            ]
-            if plain
-            else [],
+            **pagedata_money.breakdowns(user, asked, found),
+            # Only on Money itself.
+            "lent": pagedata_money.lent(owed.lent) if asked.plain else None,
+            "pots": pagedata_money.pots_card(user) if asked.plain else None,
         },
         title=_("Money"),
     )
 
 
-def _lent(states) -> dict:
-    """Money lent, as Money shows it: what is still owed of each loan."""
-    return {
-        "new_url": url("loan_new"),
-        "open": [_loan_row(s) for s in states if s.left > 0],
-        "done": [_loan_row(s) for s in states if s.left <= 0],
-    }
-
-
-def _loan_row(s) -> dict:
-    loan = s.loan
-    return {
-        "id": loan.pk,
-        "to": loan.to,
-        "date": write(loan.date, "j M Y"),
-        "amount": f"{pagedata.amount(loan.amount)} {loan.currency}",
-        "back": f"{pagedata.amount(s.back)} {loan.currency}" if s.back else "",
-        "left": f"{pagedata.amount(s.left)} {loan.currency}",
-        "written_off": loan.written_off,
-        "note": loan.note,
-        "url": url("loan_detail", loan.code),
-    }
-
-
-def _given(user, home, year) -> dict | None:
-    """The quiet line on Money: what was spent on others. Nothing to show,
-    no line."""
-    sums = given.totals(user, home, year)
-    if not sums["year_total"]:
-        return None
-    labels = dict(Expense.Given.choices)
-    return {
-        "month": pagedata.amount(sums["month_total"], home)
-        if sums["month_total"] is not None
-        else "",
-        "year": pagedata.amount(sums["year_total"], home),
-        "kinds": [
-            {"label": str(labels[kind]), "total": pagedata.amount(value, home)}
-            for kind, value in sums["year"].items()
-            if value
-        ],
-        "url": url("money") + f"?given=1&year={year}",
-    }
-
-
-def _owed_by(rows, lent=(), friends=0) -> list:
-    """What is owed back, per employer, client, business or person: only
-    worth showing when there is more than one. A cost paid for a business
-    and money lent to it stand under the one name."""
-    sums: dict = {}
-    for s in lent:
-        if s.left_home:
-            sums[s.loan.to] = sums.get(s.loan.to, 0) + s.left_home
-    for r in rows:
-        if r.owed_back and r.expense and r.converted:
-            name = work.payer(r.expense)
-            sums[name] = sums.get(name, 0) + (r.actual_home or 0)
-    if len(sums) + bool(friends) < 2:
-        return []
-    ordered = sorted(sums.items(), key=lambda kv: (kv[0] == "", -kv[1]))
-    out = [{"name": name, "total": pagedata.amount(total)} for name, total in ordered]
-    if friends:
-        # What friends owe from split costs: in the total, so in the list.
-        out.append({"name": str(_("Friends, from split costs")), "total": pagedata.amount(friends)})
-    return out
-
-
-def _charts(rows, year) -> dict:
-    """Numbers for the page's two charts: spending per month split by kind,
-    and per category. Money that comes back is not spending, so not here."""
-    months: dict = {}
-    if year:
-        months = {date(year, m, 1): dict.fromkeys(money.KINDS, 0.0) for m in range(1, 13)}
-    categories: dict = {}
-    for r in rows:
-        if r.comes_back or not r.converted or not r.actual_home:
-            continue
-        month = months.setdefault(r.date.replace(day=1), dict.fromkeys(money.KINDS, 0.0))
-        month[r.kind] += float(r.actual_home)
-        categories[r.category_key] = categories.get(r.category_key, 0.0) + float(r.actual_home)
-    labels = dict(Expense.Kind.choices)
-    return {
-        "months": [
-            {
-                "label": write(m, "M"),
-                "name": write(m, "F Y"),
-                **{k: round(v, 2) for k, v in s.items()},
-            }
-            for m, s in sorted(months.items())
-        ],
-        "categories": [
-            {"label": str(labels.get(key, key)), "value": round(value, 2)}
-            for key, value in sorted(categories.items(), key=lambda kv: -kv[1])
-        ],
-    }
+def _asked(request) -> pagedata_money.Asked:
+    """What the address asks to see: a year, a trip, a named budget, a claim
+    state or what was for others. Only the user's own, or not found."""
+    user, get = request.user, request.GET
+    trip = bucket = None
+    if _int(get.get("trip")):
+        try:
+            trip = budgets.trip_for(user, _int(get["trip"]))
+        except services.NotFound as exc:
+            raise Http404 from exc
+    # One of the user's own budgets by name ("Business"): only what is kept in it.
+    if _int(get.get("budget")) and trip is None:
+        bucket = Bucket.objects.filter(owner=user, pk=_int(get["budget"])).first()
+        if bucket is None:
+            raise Http404
+    # Another month's budget (?month=2026-11): never one still to come.
+    month = budgets.month_from(get.get("month"))
+    if month is not None and (month >= budgets.month_of() or trip):
+        month = None
+    claim = get.get("claim")
+    if claim not in (Expense.Claim.REIMBURSABLE, Expense.Claim.CLAIMED):
+        claim = ""
+    # Two ways to read a year: by the day each thing was paid, or spread over
+    # the days it is for (rent paid ahead, a year's subscription). The choice
+    # is remembered.
+    if get.get("by") in ("paid", "used"):
+        request.session["money_by"] = get["by"]
+    kind = get.get("kind")
+    asked = pagedata_money.Asked(
+        year=_int(get.get("year")) or (month or timezone.localdate()).year,
+        month=month,
+        trip=trip,
+        bucket=bucket,
+        claim=claim,
+        # Only what was spent on others, in a year (travel/given.py).
+        given=get.get("given") == "1" and not (claim or trip or bucket or month),
+        kind=kind if kind in money.KINDS and not claim else "",
+    )
+    asked.by_use = asked.plain and request.session.get("money_by") == "used"
+    return asked
 
 
 def _next(request) -> str:
