@@ -530,7 +530,13 @@ def stay_delete(request, pk):
         label = services.delete(request.user, stay, channel="web")
         messages.success(request, _("Deleted “%(label)s”.") % {"label": label})
         return redirect(_next(request, url("stay_list")))
-    return confirm_delete(request, stay, "stay", url("stay_detail", stay.code))
+    return confirm_delete(
+        request,
+        stay,
+        "stay",
+        url("stay_detail", stay.code),
+        note=packing.stays_behind(request.user, stay=stay),
+    )
 
 
 @login_required
@@ -596,8 +602,10 @@ KINDS = {
     "trip": _l("trip"),
     "contact": _l("contact"),
     "preference": _l("preferred option"),
+    packing.LIST: _l("packing list"),
+    packing.ITEM: _l("thing to pack"),
 }
-UNDOABLE = {*services.LOGGED, "preference"}
+UNDOABLE = {*services.LOGGED, "preference", *packing.LOGGED}
 
 
 @login_required
@@ -631,12 +639,20 @@ def change_text(change) -> str:
     }
 
 
-def confirm_delete(request, obj, kind: str, cancel: str, warning: str = ""):
+def confirm_delete(request, obj, kind: str, cancel: str, warning: str = "", note: str = ""):
+    """`note`: what stays, when that isn't plain."""
     heading = DELETE[kind]
     return render_page(
         request,
         "Confirm",
-        {"heading": heading, "kind": kind, "label": str(obj), "warning": warning, "cancel": cancel},
+        {
+            "heading": heading,
+            "kind": kind,
+            "label": str(obj),
+            "warning": warning,
+            "note": note,
+            "cancel": cancel,
+        },
         title=heading,
     )
 

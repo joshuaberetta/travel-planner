@@ -2,6 +2,7 @@
 
 import json
 
+from django.contrib import admin
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -110,17 +111,111 @@ class PageTests(Base):
         self.assertEqual((gone.status_code, gone.json()["rows"]), (400, []))
         self.assertEqual(self.post(made, do="add", name="  ", group="other").status_code, 400)
 
-    def test_how_many_is_read_from_one_line_only_when_it_is_plain(self):
+    def test_how_many_is_read_from_one_line(self):
         for typed, name, many in (
             ("Socks x3", "Socks", 3),
+            ("Socks X3", "Socks", 3),
             ("Socks ×3", "Socks", 3),
+            ("Socks×3", "Socks", 3),
             ("Socks x 3", "Socks", 3),
+            ("جوارب ×٢", "جوارب", 2),
+            ("Vitamin B12 x999", "Vitamin B12", 999),
+            # An x that is part of the name.
             ("2 in 1 shampoo", "2 in 1 shampoo", None),
             ("Spax4", "Spax4", None),
-            ("Film x0", "Film x0", None),
+            ("Spax-1.5", "Spax-1.5", None),
+            ("Paper 21 x 29.7", "Paper 21 x 29.7", None),
+            ("Lens X 1.5", "Lens X 1.5", None),
+            ("X", "X", None),
         ):
             got = packing.in_one_line(typed)
             self.assertEqual((got["name"], got.get("quantity")), (name, many), typed)
+
+    def test_an_amount_that_cant_be_one_saves_nothing_and_says_so(self):
+        made = packing.create(self.kit, "Coast")
+        for typed in ("Cap x0", "Scarf x-1", "Shirts x999999", "Water x1.5", "Water x 1,5"):
+            answer = self.post(made, do="add", name=typed, group="other")
+            self.assertEqual(answer.status_code, 400, typed)
+            self.assertEqual(answer.json()["error"], "Use a whole number from 1 to 999.", typed)
+        self.assertEqual(
+            self.post(made, do="add", name="x3", group="other").json()["error"], "Give it a name."
+        )
+        self.assertEqual(self.rows(made), [])
+
+    def test_a_name_too_long_names_the_limit_and_saves_nothing(self):
+        made = packing.create(self.kit, "C" * 80)
+        self.post(made, do="add", name="a" * 120 + " x3", group="other")
+        self.assertEqual(self.rows(made)[0]["quantity"], 3)
+        answer = self.post(made, do="add", name="a" * 121, group="other").json()
+        self.assertIn("up to 120 characters", answer["error"])
+        self.assertEqual(len(answer["rows"]), 1)
+
+        def posted(where, data):
+            response = pages.post_page(self.client, where, data)
+            self.assertEqual(response.status_code, 422)
+            return response.json()["props"]
+
+        here = reverse("travel:packing_list", args=[made.code])
+        page = posted(here, {"do": "rename", "name": "b" * 81})
+        self.assertIn("up to 80 characters", page["wrong"])
+        page = posted(reverse("travel:packing"), {"name": "b" * 81})
+        self.assertIn("up to 80 characters", page["wrong"])
+        self.assertEqual(posted(reverse("travel:packing"), {})["wrong"], "Give it a name.")
+        self.assertEqual([x.name for x in PackingList.objects.all()], ["C" * 80])
+
+    def test_a_deleted_item_and_list_can_be_put_back_by_their_owner_only(self):
+        made = self.make(trip=self.trip.pk)
+        socks = self.rows(made)[0]["id"]
+        packing.tick(self.kit, made.code, [socks], True)
+        gone = self.post(made, do="remove", item=socks).json()
+        self.assertEqual([r["name"] for r in gone["rows"]], ["Map"])
+        change = Change.objects.get()
+        self.assertEqual((change.pk, change.label), (gone["undo"], "Socks (Coast)"))
+        other = self.make(name="Other")
+        self.assertEqual(self.post(other, do="undo", change=change.pk).status_code, 400)
+        office = admin.site.get_model_admin(Change)
+        self.assertFalse(office.get_queryset(None).exists())
+        self.client.force_login(self.robin)
+        undo = reverse("travel:change_undo", args=[change.pk])
+        self.assertEqual(self.client.post(undo).status_code, 404)
+        self.assertEqual(pages.props(self.client, reverse("travel:profile"))["changes"], [])
+        self.client.force_login(self.kit)
+        back = self.post(made, do="undo", change=change.pk).json()["rows"][-1]
+        self.assertEqual((back["name"], back["quantity"], back["group"], back["packed"]),
+                         ("Socks", 3, "clothes", True))  # fmt: skip
+        self.assertEqual(self.post(made, do="undo", change=change.pk).status_code, 400)
+        # The whole list, from the profile: its items, ticks, trip and address.
+        self.post(made, do="delete")
+        row = pages.props(self.client, reverse("travel:profile"))["changes"][0]
+        self.assertEqual(row["text"], "Deleted packing list “Coast”")
+        self.client.post(row["undo"])
+        again = packing.full(self.kit, made.code)
+        self.assertEqual(again["for"]["id"], self.trip.pk)
+        self.assertEqual([(r["name"], r["packed"]) for r in again["rows"]],
+                         [("Map", False), ("Socks", True)])  # fmt: skip
+
+    def test_undoing_a_deleted_list_whose_trip_is_gone_keeps_the_list(self):
+        made = self.make(trip=self.trip.pk)
+        self.post(made, do="delete")
+        change = Change.objects.get(kind=packing.LIST)
+        self.trip.delete()
+        self.client.post(reverse("travel:change_undo", args=[change.pk]))
+        again = packing.full(self.kit, made.code)
+        self.assertEqual((again["for"], again["items"]), (None, 2))
+
+    def test_deleting_a_trip_or_stay_says_its_list_stays(self):
+        pages_ = [
+            reverse("travel:trip_delete", args=[self.trip.code]),
+            reverse("travel:stay_delete", args=[self.stay.code]),
+        ]
+        packing.create(self.kit, "For Robin's eyes", template=True)
+        self.assertEqual([pages.props(self.client, p)["note"] for p in pages_], ["", ""])
+        self.make(trip=self.trip.pk)
+        self.make(stay=self.stay.pk)
+        for p in pages_:
+            self.assertIn("packing list stays", pages.props(self.client, p)["note"])
+        switches.choose(self.kit, {"packing": False})
+        self.assertEqual([pages.props(self.client, p)["note"] for p in pages_], ["", ""])
 
     def test_a_copy_and_a_template_start_unticked(self):
         made = self.make(trip=self.trip.pk)
@@ -235,12 +330,25 @@ class PrivateTests(Base):
             self.assertContains(page, words)
 
     def test_in_the_download_and_gone_with_the_account(self):
-        self.make(trip=self.trip.pk)
+        made = self.make(trip=self.trip.pk)
+        packing.tick(self.kit, made.code, [self.rows(made)[0]["id"]], True)
+        packing.create(self.kit, "Beach", start=made.code, template=True)
         self.make(self.robin, name="Theirs")
-        [mine] = json.loads(json.dumps(account_data.export(self.kit), default=str))["packing_lists"]
-        self.assertEqual((mine["name"], mine["for"]), ("Coast", "Made-up coast"))
-        self.assertEqual(mine["items"][0],
-                         dict(name="Socks", quantity=3, group="clothes", packed=False))  # fmt: skip
+        file = self.client.post(reverse("travel:account_export"))
+        self.assertNotIn("Theirs", file.content.decode())
+        mine = {x["name"]: x for x in file.json()["packing_lists"]}
+        self.assertEqual(set(mine), {"Coast", "Beach"})
+        self.assertEqual(
+            (mine["Coast"]["for"], mine["Coast"]["template"]), ("Made-up coast", False)
+        )
+        self.assertTrue(mine["Beach"]["template"])
+        self.assertEqual(
+            mine["Coast"]["items"],
+            [
+                {"name": "Socks", "quantity": 3, "group": "clothes", "packed": True},
+                {"name": "Map", "quantity": None, "group": "other", "packed": False},
+            ],
+        )
         account_data.delete_account(self.kit)
         self.assertEqual([x.name for x in PackingList.objects.all()], ["Theirs"])
 
@@ -268,6 +376,10 @@ class ConnectorTests(Base):
         self.ok("delete_packing_list", list=made["id"], dry_run=True)
         self.assertEqual(packing.heads(self.kit)[0]["packed"], 0)
         self.assertEqual(self.ok("delete_packing_list", list=made["id"])["items_lost"], 13)
+        [change] = [c for c in self.ok("list_changes")["changes"] if c["kind"] == "packing"]
+        self.assertEqual((change["action"], change["channel"]), ("delete", "mcp:Claude"))
+        self.assertEqual(self.ok("undo_last_change")["kind"], "packing")
+        self.assertEqual(packing.full(self.kit, made["id"])["items"], 13)
 
     def test_all_of_a_change_or_none_of_it(self):
         made = self.make()

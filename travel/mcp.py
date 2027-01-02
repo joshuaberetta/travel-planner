@@ -644,13 +644,15 @@ def _change_dict(c) -> dict:
 
 def _list_changes(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
     limit = min(max(_int(arguments, "limit") or 10, 1), 50)
-    changes = services.recent_changes(user, limit, (*_kinds(scopes), "base"))
+    changes = services.recent_changes(user, limit, (*_kinds(scopes), "base", *mcp_packing.LOGGED))
     return {"changes": [_change_dict(c) for c in changes]}
 
 
 def _undo_last_change(user, arguments: dict, channel: str = "mcp", scopes=frozenset()) -> dict:
     change_id = _int(arguments, "change_id")
-    changes = Change.objects.filter(user=user, undone_at=None, kind__in=_kinds(scopes))
+    changes = Change.objects.filter(
+        user=user, undone_at=None, kind__in=(*_kinds(scopes), *mcp_packing.LOGGED)
+    )
     if change_id is not None:
         change = changes.filter(pk=change_id).first()
     else:
@@ -1125,7 +1127,8 @@ TOOLS = {
                 "Your latest changes to stays and events, newest first, with what "
                 "changed and where from (web, or the app that made it). Bases noted "
                 "for people (kind base) are listed too; those are put back with "
-                "save_home_base or remove_home_base, not undo_last_change."
+                "save_home_base or remove_home_base, not undo_last_change. Packing lists "
+                "(packing) and items on them (pack_item) are listed only when deleted."
             ),
             input_schema=_schema({"limit": {"type": "integer", "minimum": 1, "maximum": 50}}),
             scope="read",

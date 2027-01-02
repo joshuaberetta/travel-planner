@@ -295,6 +295,7 @@ def trip_delete(request, pk):
             if trip.shared
             else _("Its stays stay in your plan.")
         ),
+        packing.stays_behind(request.user, trip=trip),
     )
 
 

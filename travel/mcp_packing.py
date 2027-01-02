@@ -8,6 +8,7 @@ from .mcp import DRY_RUN, INVALID_PARAMS, RpcError, Tool, _int, _schema, _text
 from .pages import url
 from .services import preview
 
+LOGGED = packing.LOGGED
 GROUPS = list(packing.Group.values)
 MANY = 100
 OFF = (
@@ -113,7 +114,7 @@ def _change(user, arguments: dict, channel: str = "mcp") -> dict:
         for row in update:
             packing.change_item(user, code, row["id"], row)
         if gone:
-            packing.remove(user, code, gone)
+            packing.remove(user, code, gone, channel)
         if add:
             packing.add(user, code, add)
         return {"list": _out(user, packing.full(user, code))}
@@ -126,7 +127,7 @@ def _delete(user, arguments: dict, channel: str = "mcp") -> dict:
 
     def change():
         head = _out(user, packing.heads(user, [packing.get(user, code)])[0])
-        packing.delete(user, code)
+        packing.delete(user, code, channel)
         return {"deleted": head["name"], "items_lost": head["items"]}
 
     return _run(user, arguments, change)
@@ -194,7 +195,8 @@ TOOLS = [
             "Change what is on one packing list, several things at once: add items, tick or "
             "untick them by id, update an item's name, quantity or group, remove items, or "
             "untick_all for the way home. All of it is done, or nothing when one part can't be. "
-            "Item ids come from list_packing_lists with list. The answer has the whole list. "
+            "undo_last_change puts a removed item back, one at a time. Item ids come from "
+            "list_packing_lists with list. The answer has the whole list. "
             "dry_run previews."
         ),
         input_schema=_schema(
@@ -223,8 +225,9 @@ TOOLS = [
         name="delete_packing_list",
         title="Delete a packing list",
         description=(
-            "Delete a packing list or template with everything on it. It can't be undone: say "
-            "which list and how many things are on it, and do it only at the user's word. "
+            "Delete a packing list or template with everything on it. Say which "
+            "list and how many things are on it, and do it only at the user's word. "
+            "undo_last_change puts it back. "
             "dry_run previews."
         ),
         input_schema=_schema({"list": LIST, "dry_run": DRY_RUN}, ("list",)),
@@ -236,8 +239,8 @@ TOOLS = [
 ]
 
 # For the assistant in the app, and only for someone who has packing lists on:
-# each question pays for the tools it is given. What it changes here has no Undo,
-# so it takes nothing off a list and deletes none.
+# each question pays for the tools it is given. What it changes here shows no Undo
+# under its answer, so it takes nothing off a list and deletes none.
 FOR_VEE = {
     "list_packing_lists": (),
     "save_packing_list": ("dry_run",),
@@ -249,6 +252,7 @@ VEE_SAYS = " It isn't shown under your answer: say what you did, with the list l
 def for_vee(tool: Tool) -> dict:
     kept = {k: v for k, v in tool.input_schema["properties"].items() if k not in FOR_VEE[tool.name]}
     about = tool.description.replace(" dry_run previews.", "").replace(" remove items,", "")
+    about = about.replace(" undo_last_change puts a removed item back, one at a time.", "")
     return {
         "name": tool.name,
         "description": about if tool.read_only else about + VEE_SAYS,

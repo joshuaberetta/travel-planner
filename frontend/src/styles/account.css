@@ -33,6 +33,8 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
   .assistant .chat { flex: 1 0 auto; min-height: 0; }
   .assistant .adding .chat { flex: none; }
   .assistant .chat-foot { margin-top: auto; }
+}
+@media (max-width: 760px) and (pointer: coarse) {
   /* While it is written in, both bars go and the column ends where the keyboard begins.
      It always scrolls a little then: a drag moves the conversation, not the page behind. */
   body:has(.assistant .chat-field:focus-within) .tabbar { display: none; }

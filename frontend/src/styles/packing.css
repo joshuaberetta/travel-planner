@@ -44,3 +44,9 @@ main form.pk-add .button { width: 2.75rem; display: grid; place-items: center; p
   .pk-add { grid-template-columns: minmax(0, 1fr) auto; }
   main form.pk-add input { grid-column: 1 / -1; }
 }
+/* What was just deleted, with the way back: in sight wherever one is on the list. */
+.pk-gone { position: sticky; bottom: 1rem; z-index: 3; display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; padding-block: 0.25rem; padding-inline: 1rem 0.25rem; border: 1.5px solid var(--edge); border-radius: var(--radius-m); background: var(--card); box-shadow: var(--shadow); }
+.pk-gone > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pk-gone .link { min-height: 2.75rem; }
+.pk-add .error, .pk-edit > .error { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 760px) { .pk-gone { bottom: calc(5.2rem + env(safe-area-inset-bottom)); } }

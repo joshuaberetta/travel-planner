@@ -25,7 +25,10 @@ def _int(value) -> int | None:
 def page(request):
     """The assistant's own page: the person's one conversation with it."""
     user = request.user
-    by_hand = [{"label": _("Stay"), "url": reverse("travel:stay_create")}]
+    by_hand = [
+        {"label": _("Stay"), "url": reverse("travel:stay_create")},
+        {"label": _("Event"), "url": reverse("travel:event_create")},
+    ]
     if billing.has_feature(user, "money"):
         by_hand += [
             {"label": _("Booking"), "url": reverse("travel:booking_create")},

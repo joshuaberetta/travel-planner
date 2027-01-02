@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.db.models import F, Sum
 
-from . import agent, billing, wall
+from . import agent, billing, packing, wall
 from .models import (
     AgentAllowance,
     AgentRun,
@@ -232,6 +232,10 @@ class ChangeAdmin(admin.ModelAdmin):
     list_display = ["created", "user", "action", "kind", "item_id", "label", "channel"]
     list_filter = ["action", "kind", "channel"]
     readonly_fields = [f.name for f in Change._meta.fields]
+
+    def get_queryset(self, request):
+        # Packing lists are their owner's alone, and aren't in the back office either.
+        return super().get_queryset(request).exclude(kind__in=packing.LOGGED)
 
     def has_add_permission(self, request):
         return False

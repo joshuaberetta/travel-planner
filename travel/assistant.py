@@ -663,6 +663,7 @@ def _changed_since(turn) -> str:
     changes = (
         Change.objects.filter(user_id=turn.chat.user_id, created__gt=last.started)
         .exclude(channel__in=known, reverts=None)
+        .exclude(kind__in=mcp_packing.LOGGED)  # it looks a list up when asked about one
         .order_by("pk")
     )
     what = {}

@@ -1,7 +1,7 @@
 """One switch per feature (Profile.menu and Profile.invited).
 
 Two kinds. A "choice" feature is for everyone: its switch, in Profile, says
-only whether it has a place in the menu and on Home. Its pages, connector
+only whether it has a place in the menu, and for some (`home`) on Home. Its pages, connector
 tools and links from other people work either way. Until someone chooses, it
 shows once there is something in it. An "invited" feature is open only to the
 people the site's owner invited: for anyone else its pages answer "not found",
@@ -51,16 +51,19 @@ class Feature:
     label: str
     about: str
     kind: str = CHOICE
+    home: bool = False  # has a place on Home as well as in the menu
 
 
 FEATURES = (
-    Feature("money", _l("Money"), _l("What you spend, budgets, shared pots and money lent.")),
+    Feature(
+        "money", _l("Money"), _l("What you spend, budgets, shared pots and money lent."), home=True
+    ),
     Feature("bucket", _l("Adventures"), _l("Adventures for someday, alone or with friends.")),
     Feature("starred", _l("Starred places"), _l("Places you recommend or want to go to.")),
     Feature("history", _l("Been there"), _l("The countries and cities you have been to.")),
     Feature("lines", _l("Lines"), _l("Your plans and friends' as routes side by side.")),
     Feature("where_next", _l("Where next"), _l("Ideas for a gap in your plans, by season.")),
-    Feature("whats_on", _l("What's on"), _l("Events and meetups where you will be.")),
+    Feature("whats_on", _l("What's on"), _l("Events and meetups where you will be."), home=True),
     Feature("packing", _l("Packing lists"), _l("What to take along, ticked off as you pack.")),
     # Seen only in the back office, which is in English.
     Feature("claims", "Insurance claims", "Policies, claims and their documents.", INVITED),
@@ -201,6 +204,7 @@ def rows(user) -> list[dict]:
             "label": str(f.label),
             "about": str(f.about),
             "on": now[f.key],
+            "home": f.home,
             "plus": f.key == "money" and not billing.has_feature(user, "money"),
         }
         for f in FEATURES
