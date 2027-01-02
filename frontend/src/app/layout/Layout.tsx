@@ -1,11 +1,12 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { Globe } from "../components/Globe";
 import { HeaderMark } from "../components/LogoMark";
 import { here } from "../components/bits";
 import { DevicePrompt } from "../components/Device";
 import { Icon } from "../components/Icon";
-import { Dock } from "./Dock";
+import { Dock, openVee } from "./Dock";
 import { Form, takeNotes, useRouter, useShared } from "../lib/router";
-import { useUnread } from "../lib/assistant";
+import { bringAlong, useUnread } from "../lib/assistant";
 import { remember, toggleTheme } from "../lib/theme";
 import type { Shared } from "../types";
 import { LANGUAGES, language, T, t } from "../../i18n";
@@ -227,7 +228,14 @@ function Menu() {
             aria-label={small ? t("Expand menu") : t("Collapse menu")} onClick={fold}><Icon name="panel" /></button>
           <button type="button" className="sheet-close" aria-label={t("Close menu")} onClick={close}><Icon name="close" /></button>
         </div>
-        <a className="button add" href="/stays/new/" data-tip={t("Add a stay")}><Icon name="plus" /><span className="label">{t("Add a stay")}</span></a>
+        {user.assistant ? (
+          <div className="side-vee">
+            <button type="button" className="vee-open" data-tip={t("Ask Vee")} onClick={openVee}>
+              <Globe /><span className="label">{t("Ask Vee")}</span>{unread && <span className="notice"><span className="sr">{t("something new")}</span></span>}
+            </button>
+            <a className="button add" href="/stays/new/" data-tip={t("Add a stay")} aria-label={t("Add a stay")} title={small ? undefined : t("Add a stay")}><Icon name="plus" /></a>
+          </div>
+        ) : <a className="button add" href="/stays/new/" data-tip={t("Add a stay")}><Icon name="plus" /><span className="label">{t("Add a stay")}</span></a>}
         <nav className="side-nav" aria-label={t("Main")}>
           {nav.items.map((i) => (
             <a key={i.key} href={i.url} data-tip={i.label} aria-current={current(i)} className={i.starts ? "starts" : undefined}>
@@ -269,7 +277,11 @@ function Menu() {
       <nav className={away && !sheet ? "tabbar away" : "tabbar"} aria-label={t("Quick menu")} inert={sheet} onFocus={() => setAway(false)}>
         {dashboard && <a href={dashboard.url} aria-current={current(dashboard)}><Icon name="home" />{t("Home")}</a>}
         {plans && <a href={plans.url} aria-current={current(plans)}><Icon name="timeline" />{t("Plans")}{plans.count > 0 && <span className="notice"><span className="sr">{t("something new")}</span></span>}</a>}
-        <a className="tab-add" href={user.adds_with_vee ? "/assistant/?add=1" : "/stays/new/"} aria-label={user.adds_with_vee ? t("Add with Vee") : t("Add a stay")}><Icon name="plus" />{user.adds_with_vee && unread && <span className="notice"><span className="sr">{t("something new")}</span></span>}</a>
+        {user.adds_with_vee ? (
+          <a className="tab-vee" href="/assistant/?add=1" aria-label={t("Ask or add with Vee")} onClick={() => bringAlong(shared.about ?? null)}>
+            <Globe />{unread && <span className="notice"><span className="sr">{t("something new")}</span></span>}
+          </a>
+        ) : <a className="tab-add" href="/stays/new/" aria-label={t("Add a stay")}><Icon name="plus" /></a>}
         {todo && (
           <a href={todo.url} aria-current={current(todo)}><Icon name="check" />{t("To do")}
             {todo.count > 0 && <span className="notice"><span className="sr"><T text="{count} urgent" count={todo.count} /></span></span>}

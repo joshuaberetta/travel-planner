@@ -138,6 +138,14 @@ form.inline { display: inline; margin: 0; }
 .side-nav .badge { float: inline-end; margin-top: 0.15rem; }
 .sidebar .add { display: flex; align-items: center; justify-content: center; gap: 0.4rem; border-radius: var(--radius-m); padding: 0.6rem; }
 .sidebar .add .label { flex: none; }
+/* Vee's button, and beside it the plain form for a stay. */
+.side-vee { flex: none; display: flex; gap: 0.4rem; }
+.side-vee .add { flex: none; width: 2.9rem; }
+.vee-open { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.6rem 0.3rem 0.4rem; border: 1.5px solid var(--edge); border-radius: var(--radius-m); background: var(--card); color: var(--ink); font: inherit; font-weight: 600; line-height: 1.2; text-align: start; cursor: pointer; }
+.vee-open:hover { background: var(--accent-tint); }
+.vee-open .globe { width: 2.2rem; height: 2.2rem; }
+.sidebar .vee-open .label { white-space: normal; }
+.vee-open .notice { position: absolute; top: -0.2rem; inset-inline-end: -0.2rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--glow); box-shadow: 0 0 0 2px var(--card); }
 .avatar { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-inline-start: -0.2rem; border-radius: 50%; background: color-mix(in srgb, var(--c, var(--neutral)) 55%, #faf6ec); color: #1f1b16; box-shadow: 0 0 0 1.5px var(--edge); font-size: 0.82rem; font-weight: 700; text-decoration: none; }
 
 /* Your name at the foot opens the account menu: profile, language, theme, sign out */
@@ -172,6 +180,9 @@ form.inline { display: inline; margin: 0; }
   .side-small .avatar { margin: 0; }
   .side-small .sidebar .label { position: absolute; inset: 0; overflow: visible; font-size: 0; pointer-events: none; }
   .side-small .sidebar .add { position: relative; }
+  .side-small .side-vee { flex-direction: column; align-items: stretch; }
+  .side-small .side-vee .add { width: auto; }
+  .side-small .vee-open { justify-content: center; padding: 0.3rem 0; }
   .side-small .sidebar .label small { display: none; }
   .side-small .side-nav .badge { position: absolute; top: 0.1rem; inset-inline-end: 0.35rem; margin: 0; font-size: 0.68rem; }
   /* The account menu opens beside a folded sidebar, with its names written out. */
@@ -188,7 +199,7 @@ form.inline { display: inline; margin: 0; }
      their place and the sections give way. Open, the sections scroll. Folded, they
      shrink first, since a scrolling box would clip the names shown beside the icons;
      only a very short window scrolls them, and then without those names. */
-  .side-head, .sidebar .add, .side-foot { flex: none; }
+  .side-head, .sidebar > .add, .side-foot { flex: none; }
   .side-nav { flex: 1 1 auto; min-height: 0; }
   html:not(.side-small) .side-nav { overflow-y: auto; align-content: start; }
   /* Only where it scrolls: a folded menu's hover names reach outside it. */
@@ -226,10 +237,13 @@ form.inline { display: inline; margin: 0; }
   .tabbar a, .tabbar button { position: relative; display: grid; align-content: center; justify-items: center; gap: 0.05rem; min-height: 3.2rem; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text); font: 500 0.7rem/1.3 var(--sans); text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .2s, transform .15s; }
   .tabbar :is(a, button):active { transform: scale(.94); }
   .tabbar [aria-current] { background: var(--glass-pick); color: var(--accent); font-weight: 600; }
+  .tabbar .tab-vee { justify-self: center; width: 3.2rem; border-radius: 50%; color: var(--ink); }
+  .tabbar .tab-vee .globe { width: 3.1rem; height: 3.1rem; }
+  .tabbar .tab-vee .notice { top: 0.1rem; inset-inline-start: auto; inset-inline-end: 0.1rem; }
   .tabbar .tab-add { justify-self: center; width: 3.2rem; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
   .notice { position: absolute; top: 0.45rem; inset-inline-start: calc(50% + 0.5rem); width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--glow); box-shadow: 0 0 0 2px var(--card); }
   .sidebar { inset: auto 0 0; width: auto; max-height: 88vh; max-height: 88dvh; overflow-y: auto; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); border-inline-end: 0; border-top: 1.5px solid var(--edge); border-radius: 12px 12px 0 0; transform: translateY(100%); visibility: hidden; transition: transform .28s cubic-bezier(.2, .8, .2, 1), visibility 0s .28s; }
-  .side-toggle, .sidebar .add { display: none; }
+  .side-toggle, .sidebar .add, .side-vee { display: none; }
   .sheet-close { display: block; }
   .side-nav a.sheet-only { display: flex; }
   .side-nav a, .side-foot a, .side-foot button { min-height: 3rem; font-size: 1.02rem; }

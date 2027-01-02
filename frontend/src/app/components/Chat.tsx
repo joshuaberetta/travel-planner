@@ -3,7 +3,7 @@
    assistant's page and by the dock. */
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
-import { LogoMark } from "./LogoMark";
+import { Globe } from "./Globe";
 import { Markdown } from "./Markdown";
 import { ask } from "../lib/ask";
 import { canSpeak, useSpeech } from "@/lib/speech";
@@ -220,7 +220,7 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
             )}
             <div className={`chat-reply ${turn.status}`}>
               {turn.status === "waiting" && <p className="muted chat-working">{t("Waiting for its turn")}</p>}
-              {turn.status === "working" && <p className="muted chat-working under-way"><LogoMark working size={22} />{t("Working on it…")}</p>}
+              {turn.status === "working" && <p className="muted chat-working under-way"><Globe thinking size={28} />{t("Working on it…")}</p>}
               {turn.status === "failed" && <p className="chat-error">{turn.error}</p>}
               {turn.status === "failed" && turn === last && !closed && (
                 <button type="button" className="button secondary small" disabled={busy} onClick={() => { void assistant.again(turn.id); }}>{t("Ask again")}</button>

@@ -13,7 +13,12 @@ const ROUND = 2000;
 let others = 0;
 const listeners = new Set<() => void>();
 const count = (by: number) => { others += by; listeners.forEach((l) => l()); };
-const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+export const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+
+/** Whether something on the page moves for work under way. */
+export const working = () => others > 0;
+/** One more does; what comes back says that it no longer does. */
+export const standFor = () => { count(1); return () => count(-1); };
 
 interface Props {
   working: boolean;
@@ -24,11 +29,7 @@ interface Props {
 }
 
 export function LogoMark({ working, size, late }: Props) {
-  useEffect(() => {
-    if (!working) return;
-    count(1);
-    return () => count(-1);
-  }, [working]);
+  useEffect(() => (working ? standFor() : undefined), [working]);
   return <Drawn working={working} size={size} late={late} />;
 }
 

@@ -12,6 +12,13 @@
 @keyframes dot-3 { 12%, 34% { opacity: 0; } 44% { opacity: 1; } }
 @keyframes dot-4 { 12%, 43% { opacity: 0; } 53% { opacity: 1; } }
 @keyframes there { 50% { transform: none; } 62% { transform: scale(1.1); } 78% { transform: none; } }
+/* Vee's globe (components/Globe.tsx). Dots light up one after another, the place
+   they lead to last, while the trip before fades. --at is how far along one is. */
+.globe { flex: none; width: 1.6em; height: 1.6em; }
+.trip.coming .step, .trip.coming .there { animation: step calc(var(--hop) * .35) ease-out calc(var(--hop) * .65 * var(--at)) backwards; }
+.trip.going { opacity: 0; animation: gone calc(var(--hop) * .8) ease-in; }
+@keyframes step { from { opacity: 0; } }
+@keyframes gone { from { opacity: 1; } }
 .mark.late, .opening { animation: late .25s ease-out .6s backwards; }
 @keyframes late { from { opacity: 0; } }
 .opening { position: fixed; inset: 0; display: grid; place-items: center; animation-delay: .3s; pointer-events: none; }
@@ -32,7 +39,7 @@ body:not(:has(.g-composer, .chat-form)) .messages { top: auto; bottom: 1.25rem; 
 .card.locked { display: flex; align-items: center; gap: 0.75rem; background: var(--sunken); }
 .page:focus { outline: none; }
 @media (max-width: 760px) { .container.wide { padding: 1rem 1rem 1.5rem; } }
-@media (prefers-reduced-motion: reduce) { .message { animation: none; } .progress.on { transition: none; } .logo.moving * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .message { animation: none; } .progress.on { transition: none; } .logo.moving *, .globe * { animation: none !important; } }
 
 /* A group of tick boxes or radio buttons in a form */
 fieldset.field { min-width: 0; margin: 0; padding: 0; border: 0; }
