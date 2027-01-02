@@ -35,6 +35,7 @@ SENTENCES = [
     noop("left the trip"),
     noop("removed %(name)s from the trip"),
     noop("handed the trip over to %(name)s"),
+    noop("made %(name)s a co-organiser"),
     noop("added a stop: %(where)s"),
     noop("changed the stop %(where)s"),
     noop("removed the stop %(where)s"),

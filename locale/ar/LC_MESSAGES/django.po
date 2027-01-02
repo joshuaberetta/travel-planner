@@ -670,6 +670,21 @@ msgstr "%(name)s لديه قائمة مغامرات مشتركة اسمها «%(
 msgid "%(name)s knows you'd join."
 msgstr "علم %(name)s أنك سترغب في الانضمام."
 
+#: templates/travel/email/group_co_organiser.txt
+#, python-format
+msgid "%(name)s made you a co-organiser of \"%(trip)s\". You can now change any stop, task or idea, and invite and remove people. Ending the trip and handing it over stay with %(name)s."
+msgstr "جعلك %(name)s منظّمًا مشاركًا في «%(trip)s». يمكنك الآن تغيير أي محطة أو مهمة أو فكرة، ودعوة الأشخاص وإزالتهم. أما إنهاء الرحلة وتسليمها فيبقيان لـ %(name)s."
+
+#: travel/group.py
+#, python-format
+msgid "%(name)s made you a co-organiser of %(title)s"
+msgstr "جعلك %(name)s منظّمًا مشاركًا في %(title)s"
+
+#: templates/travel/email/group_co_organiser.txt
+#, python-format
+msgid "%(name)s made you a co-organiser of the pot \"%(trip)s\". You can now invite and remove people too. Ending it and handing it over stay with %(name)s."
+msgstr "جعلك %(name)s منظّمًا مشاركًا في الصندوق «%(trip)s». يمكنك الآن أيضًا دعوة الأشخاص وإزالتهم. أما إنهاؤه وتسليمه فيبقيان لـ %(name)s."
+
 #: templates/travel/email/group_mention.txt
 #, python-format
 msgid "%(name)s mentioned you in \"%(trip)s\":"
@@ -1925,6 +1940,10 @@ msgstr "مطالبة تأمين تحتاج إلى مستند قبل %(date)s"
 msgid "An insurance claim needs an answer by %(date)s"
 msgstr "مطالبة تأمين تحتاج إلى رد قبل %(date)s"
 
+#: travel/group_assistant.py
+msgid "An organiser or whoever added it can approve this."
+msgstr "يمكن للمنظّمين أو لمن أضافه الموافقة على هذا."
+
 #: templates/travel/email/findings.txt
 #, python-format
 msgid "And %(more)s more on your list."
@@ -2952,6 +2971,10 @@ msgstr "ملابس"
 #: travel/seasons_data.py
 msgid "Cloud forest, volcanoes and two coasts, with sloths and toucans along the way."
 msgstr "غابات سحابية وبراكين وساحلان، مع حيوانات الكسلان وطيور الطوقان على الطريق."
+
+#: travel/models_group.py
+msgid "Co-organiser"
+msgstr "منظّم مشارك"
 
 #: travel/models.py
 msgid "Co-working or studio"
@@ -4617,6 +4640,7 @@ msgstr "ها هي جنبًا إلى جنب. يمكن إضافة المزيد أ�
 #: templates/travel/email/findings.txt
 #: templates/travel/email/follow_approved.txt
 #: templates/travel/email/follow_requested.txt
+#: templates/travel/email/group_co_organiser.txt
 #: templates/travel/email/group_mention.txt
 #: templates/travel/email/invite_accepted.txt
 #: templates/travel/email/list_invited.txt
@@ -6877,6 +6901,50 @@ msgstr "لا يمكن ربط إلا جهة اتصال."
 msgid "Only a shared pot takes a booking."
 msgstr "الصندوق المشترك فقط يقبل حجزاً."
 
+#: travel/group.py
+msgid "Only an organiser can add an idea to the route."
+msgstr "يمكن للمنظّمين فقط إضافة فكرة إلى المسار."
+
+#: travel/group_assistant.py
+msgid "Only an organiser can approve this."
+msgstr "يمكن للمنظّمين فقط الموافقة على هذا."
+
+#: travel/group.py
+msgid "Only an organiser can change roles."
+msgstr "يمكن للمنظّمين فقط تغيير الأدوار."
+
+#: travel/group.py
+msgid "Only an organiser can drop someone else's idea."
+msgstr "يمكن للمنظّمين فقط استبعاد فكرة شخص آخر."
+
+#: travel/group.py
+msgid "Only an organiser can invite people."
+msgstr "يمكن للمنظّمين فقط دعوة الأشخاص."
+
+#: travel/group.py
+msgid "Only an organiser can remove people."
+msgstr "يمكن للمنظّمين فقط إزالة الأشخاص."
+
+#: travel/group.py
+msgid "Only an organiser can reorder the route."
+msgstr "يمكن للمنظّمين فقط إعادة ترتيب المسار."
+
+#: travel/pots.py
+msgid "Only an organiser of the trip can move its costs."
+msgstr "يمكن لمنظّمي الرحلة فقط نقل تكاليفها."
+
+#: travel/group_assistant.py
+msgid "Only an organiser or whoever added a stop can move it."
+msgstr "يمكن للمنظّمين أو لمن أضاف المحطة فقط نقلها."
+
+#: travel/group.py
+msgid "Only an organiser or whoever added a stop can remove it."
+msgstr "يمكن للمنظّمين أو لمن أضاف المحطة فقط إزالتها."
+
+#: travel/group.py
+msgid "Only an organiser or whoever added a task can delete it."
+msgstr "يمكن للمنظّمين أو لمن أضاف المهمة فقط حذفها."
+
 #: travel/forms_group.py
 msgid "Only each stay's place and dates are copied. Your stays themselves stay yours."
 msgstr "لا يُنسخ إلا مكان كل إقامة وتواريخها. أما إقاماتك نفسها فتبقى لك."
@@ -6922,56 +6990,16 @@ msgid "Only people I follow or who follow me"
 msgstr "فقط من أتابعهم أو يتابعونني"
 
 #: travel/group.py
-msgid "Only the organiser can add an idea to the route."
-msgstr "لا يمكن إضافة فكرة إلى المسار إلا للمنظّم."
-
-#: travel/group_assistant.py
-msgid "Only the organiser can approve this."
-msgstr "لا يمكن الموافقة على هذا إلا من المنظِّم."
-
-#: travel/group.py
-msgid "Only the organiser can change roles."
-msgstr "لا يمكن تغيير الصفات إلا للمنظّم."
-
-#: travel/group.py
 msgid "Only the organiser can do that."
 msgstr "لا يمكن فعل ذلك إلا للمنظّم."
-
-#: travel/group.py
-msgid "Only the organiser can drop someone else's idea."
-msgstr "لا يمكن استبعاد فكرة شخص آخر إلا للمنظّم."
 
 #: travel/group.py
 msgid "Only the organiser can end a group trip."
 msgstr "لا يمكن إنهاء الرحلة الجماعية إلا للمنظّم."
 
-#: travel/group.py
-msgid "Only the organiser can invite people."
-msgstr "لا يمكن دعوة الأشخاص إلا للمنظّم."
-
-#: travel/group.py
-msgid "Only the organiser can remove people."
-msgstr "لا يمكن إزالة الأشخاص إلا للمنظّم."
-
-#: travel/group.py
-msgid "Only the organiser can reorder the route."
-msgstr "لا يمكن إعادة ترتيب المسار إلا للمنظّم."
-
 #: travel/group_assistant.py
 msgid "Only the organiser can switch the assistant on or off."
 msgstr "لا يمكن تفعيل المساعد أو إيقافه إلا للمنظّم."
-
-#: travel/group_assistant.py
-msgid "Only the organiser or whoever added a stop can move it."
-msgstr "لا يمكن نقل المحطة إلا للمنظّم أو لمن أضافها."
-
-#: travel/group.py
-msgid "Only the organiser or whoever added a stop can remove it."
-msgstr "لا يمكن إزالة المحطة إلا للمنظّم أو لمن أضافها."
-
-#: travel/group.py
-msgid "Only the organiser or whoever added a task can delete it."
-msgstr "لا يمكن حذف المهمة إلا للمنظّم أو لمن أضافها."
 
 #: travel/models.py
 msgid "Only the people on it (at the level I chose)"
@@ -7005,9 +7033,9 @@ msgstr "لا يمكن فعل ذلك إلا لمن أضافها أو للمنظّ
 msgid "Only the person whose adventure it is can ask for research."
 msgstr "صاحب المغامرة وحده يستطيع طلب البحث."
 
-#: travel/pots.py
-msgid "Only the trip's organiser can move its costs."
-msgstr "منظّم الرحلة وحده يستطيع نقل تكاليفها."
+#: travel/group.py
+msgid "Only the trip's organiser chooses the co-organisers."
+msgstr "منظّم الرحلة وحده يختار المنظّمين المشاركين."
 
 #: travel/group.py
 msgid "Only the trip's owner can share it."
@@ -7018,8 +7046,8 @@ msgid "Only whoever added it, or an organiser, can change this."
 msgstr "لا يمكن تغيير هذا إلا لمن أضافه أو لأحد المنظمين."
 
 #: travel/group_assistant.py
-msgid "Only whoever asked, or the organiser, can undo that."
-msgstr "لا يمكن التراجع عن ذلك إلا لمن طلبه أو للمنظّم."
+msgid "Only whoever asked, or an organiser, can undo that."
+msgstr "يمكن لمن طلب ذلك أو للمنظّمين فقط التراجع عنه."
 
 #: travel/work.py
 msgid "Only whoever paid it can take it out of the pot as their own."
@@ -9947,10 +9975,6 @@ msgid "The order of “%(title)s” was %(places)s."
 msgstr "كان ترتيب «%(title)s»: %(places)s."
 
 #: travel/group_assistant.py
-msgid "The organiser or whoever added it can approve this."
-msgstr "يمكن للمنظِّم أو لمن أضافه الموافقة على هذا."
-
-#: travel/group_assistant.py
 msgid "The organiser's AI allowance for this month is used up."
 msgstr "استُنفدت حصة المنظّم من الذكاء الاصطناعي لهذا الشهر."
 
@@ -12686,6 +12710,11 @@ msgstr "مغادرة الرحلة"
 #: travel/claim_packet.py
 msgid "locked with a password: send it separately"
 msgstr "مقفل بكلمة مرور: أرسله على حدة"
+
+#: travel/said.py
+#, python-format
+msgid "made %(name)s a co-organiser"
+msgstr "عيّن %(name)s منظّمًا مشاركًا"
 
 #: travel/group_assistant.py
 msgid "mark it done"

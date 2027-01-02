@@ -18,6 +18,7 @@ export default function Delete({ form, subscription }: { form: FormData_; subscr
           <p>
             {t("This deletes your account and everything in it straight away: stays, events, trips, bookings, money, contacts, people you know, follows and groups. People who followed you stop seeing your plans. It can't be undone.")}
             {" "}{t("Costs you paid or shared in a pot or group trip stay with the others there, so what they owe each other doesn't change; your name is taken off them.")}
+            {" "}{t("A group trip or pot you organise passes to a co-organiser if it has one, otherwise to whoever joined first.")}
             {" "}{t("Shared lists of adventures that you own are deleted for everyone on them, with their ideas, votes and comments. On other people's lists, what you added goes.")}
           </p>
           <p className="muted small"><T text="Want a copy first? <a>Download everything</a> from your profile." a={<a href="/profile/" />} /></p>

@@ -4,7 +4,7 @@ import { Field, FormErrors, type DjangoForm } from "@/components/Form";
 import { Avatar, type Member } from "@/components/GroupBits";
 import { BlockButton, More } from "@/components/BlockButton";
 import { Back } from "@/components/bits";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Form, PostButton } from "@/lib/router";
 import "../../../styles/group.css";
 import { t, T, tn } from "../../../i18n";
@@ -38,9 +38,22 @@ function CopyLink({ link }: { link: string }) {
   );
 }
 
+/** The trip or pot becomes someone else's. */
+function HandOver({ to, trip, who, className, children }: { to: string; trip: Props["trip"]; who: Member; className?: string; children?: ReactNode }) {
+  return (
+    <PostButton to={to} data={{ do: "hand_over", id: who.id }} className={className}
+      confirm={trip.pot
+        ? t("Hand “{title}” over to {name}? They run the pot from then on. You stay in it as a member, and its costs stay as they are.", { title: trip.title, name: who.name })
+        : t("Hand “{title}” over to {name}? They become the organiser and the trip becomes theirs. You stay on as a member. Your own stays, expenses, notes and unshared bookings leave the trip and stay in your account.", { title: trip.title, name: who.name })}>
+      {children ?? (trip.pot ? t("Hand the pot over") : t("Hand the trip over"))}
+    </PostButton>
+  );
+}
+
 export default function People({ trip, me, members, pending, pending_count, room, max, form, urls }: Props) {
   const next = { next: urls.self };
   const others = members.filter((m) => !m.you);
+  const along = others.filter((m) => m.role === "co_organiser");
   return (
     <div className="narrow group-trip">
       <Back href={urls.trip}>{trip.title}</Back>
@@ -55,17 +68,24 @@ export default function People({ trip, me, members, pending, pending_count, room
             </div>
             {!m.you && (
               <More name={m.name}>
-                  {me.can_manage && m.role !== "organiser" && (
+                  {me.can_manage && m.role !== "organiser" && (me.owner || m.role !== "co_organiser") && (
                     <>
-                      <PostButton to={urls.trip} data={{ do: "member_role", id: m.id, role: m.role === "viewer" ? "member" : "viewer" }}>
-                        {m.role === "viewer" ? t("Make a member") : t("Make view-only")}
-                      </PostButton>
-                      <PostButton to={urls.trip} data={{ do: "hand_over", id: m.id }}
-                        confirm={trip.pot
-                          ? t("Hand “{title}” over to {name}? They run the pot from then on. You stay in it as a member, and its costs stay as they are.", { title: trip.title, name: m.name })
-                          : t("Hand “{title}” over to {name}? They become the organiser and the trip becomes theirs. You stay on as a member. Your own stays, expenses, notes and unshared bookings leave the trip and stay in your account.", { title: trip.title, name: m.name })}>
-                        {trip.pot ? t("Hand the pot over") : t("Hand the trip over")}
-                      </PostButton>
+                      {m.role === "co_organiser"
+                        ? <PostButton to={urls.trip} data={{ do: "member_role", id: m.id, role: "member" }}>{t("Make a member again")}</PostButton>
+                        : (
+                          <PostButton to={urls.trip} data={{ do: "member_role", id: m.id, role: m.role === "viewer" ? "member" : "viewer" }}>
+                            {m.role === "viewer" ? t("Make a member") : t("Make view-only")}
+                          </PostButton>
+                        )}
+                      {me.owner && m.role !== "co_organiser" && (
+                        <PostButton to={urls.trip} data={{ do: "member_role", id: m.id, role: "co_organiser" }}
+                          confirm={trip.pot
+                            ? t("Make {name} a co-organiser of “{title}”? They can then invite and remove people too. Ending the pot and handing it over stay with you.", { title: trip.title, name: m.name })
+                            : t("Make {name} a co-organiser of “{title}”? They can then change any stop, task or idea, and invite and remove people. Ending the trip and handing it over stay with you. Your private plans stay private.", { title: trip.title, name: m.name })}>
+                          {t("Make a co-organiser")}
+                        </PostButton>
+                      )}
+                      {me.owner && <HandOver to={urls.trip} trip={trip} who={m} />}
                       <PostButton to={urls.trip} data={{ do: "member_remove", id: m.id }} className="danger"
                         confirm={trip.pot
                           ? t("Remove {name}? They lose access at once. The costs they added and their share of the others stay in the pot.", { name: m.name })
@@ -141,6 +161,10 @@ export default function People({ trip, me, members, pending, pending_count, room
                 : t("You organise this trip. To leave it, hand it over to someone first, or end the group trip.")}</p>
             {trip.pot && (trip.debts?.length ?? 0) > 0 && (
               <p className="small"><b>{t("Still owed:")}</b> {trip.debts!.join("; ")}. {t("Settle that before ending the pot, or note it.")}</p>
+            )}
+            {along.length > 0 && (
+              <p className="small"><b>{t("Hand over to a co-organiser:")}</b>{" "}
+                {along.map((m, n) => <span key={m.id}>{n > 0 && " · "}<HandOver to={urls.trip} trip={trip} who={m} className="link">{m.name}</HandOver></span>)}</p>
             )}
             <PostButton to={urls.trip} data={{ do: "stop_sharing" }} className="button secondary small"
               danger confirm={trip.pot

@@ -4,7 +4,10 @@ Every rule about a group trip is here, and every view, page and connector
 tool asks here. A trip is a group trip once `Trip.shared` is set; the people
 on it are `TripMember` rows with status "joined".
 
-    organiser  everything, including members, roles and other people's items
+    organiser  everything, including members, roles and other people's items.
+               One: the trip's owner
+    co_organiser  what the organiser can do, except what makes it the owner's
+               trip: handing it over, ending it, and who is a co-organiser
     member     take part: route, tasks, ideas, votes, feed, own bookings
     viewer     read only (and their own settings: mute, block, report, leave)
     invited    nothing but the invitation itself, until they accept
@@ -55,6 +58,7 @@ log = logging.getLogger(__name__)
 
 Role = TripMember.Role
 Status = TripMember.Status
+RUNS = (Role.ORGANISER, Role.CO_ORGANISER)  # who runs a trip or pot
 TRANSPORT = (Booking.Kind.FLIGHT, Booking.Kind.TRAIN, Booking.Kind.BUS, Booking.Kind.CAR)
 
 # What the "before you share" screen lists. The page shows exactly these.
@@ -73,6 +77,9 @@ MEMBERS_NEVER_SEE = [
     _l("Bookings you haven't marked as shared"),
     _l("Anything else in your account"),
 ]
+
+
+_ONLY_OWNER = _l("Only the trip's organiser chooses the co-organisers.")
 
 
 class GroupError(Exception):
@@ -103,7 +110,7 @@ def _forget(trip):
 
 
 def role(user, trip) -> str | None:
-    """ "organiser", "member", "viewer", or None for everyone else (invited
+    """ "organiser", "co_organiser", "member", "viewer", or None for everyone else (invited
     but not joined, left, removed, strangers, and any trip that isn't shared)."""
     member = membership(user, trip)
     return member.role if member else None
@@ -116,7 +123,7 @@ def can_view(user, trip) -> bool:
 def can_post(user, trip) -> bool:
     """Take part: write in the feed, add tasks and ideas, vote, join stops,
     share own bookings."""
-    return role(user, trip) in (Role.ORGANISER, Role.MEMBER)
+    return role(user, trip) in (*RUNS, Role.MEMBER)
 
 
 def can_edit_route(user, trip) -> bool:
@@ -125,33 +132,38 @@ def can_edit_route(user, trip) -> bool:
 
 
 def can_manage(user, trip) -> bool:
-    """Members, roles, other people's items, ending the group trip."""
-    return role(user, trip) == Role.ORGANISER
+    """Members, roles and other people's items: the organiser and co-organisers."""
+    return role(user, trip) in RUNS
+
+
+def is_owner(user, trip) -> bool:
+    """Hand over, end, choose co-organisers: the one whose trip it is."""
+    return trip.owner_id == user.pk and role(user, trip) == Role.ORGANISER
 
 
 def can_change_stop(user, stop) -> bool:
-    """The organiser, or the member who added it."""
+    """Whoever runs the trip, or the member who added it."""
     r = role(user, stop.trip)
-    return r == Role.ORGANISER or (r == Role.MEMBER and stop.added_by_id == user.pk)
+    return r in RUNS or (r == Role.MEMBER and stop.added_by_id == user.pk)
 
 
 def can_change_task(user, task) -> bool:
-    """Edit or delete: the organiser, or the member who made it."""
+    """Edit or delete: whoever runs the trip, or the member who made it."""
     r = role(user, task.trip)
-    return r == Role.ORGANISER or (r == Role.MEMBER and task.created_by_id == user.pk)
+    return r in RUNS or (r == Role.MEMBER and task.created_by_id == user.pk)
 
 
 def can_change_idea(user, idea) -> bool:
     r = role(user, idea.trip)
-    return r == Role.ORGANISER or (r == Role.MEMBER and idea.added_by_id == user.pk)
+    return r in RUNS or (r == Role.MEMBER and idea.added_by_id == user.pk)
 
 
 def can_delete_message(user, message) -> bool:
-    """Your own message, or any message if you are the organiser."""
+    """Your own message, or any message if you run the trip."""
     r = role(user, message.trip)
     if r is None or message.kind != TripMessage.Kind.MESSAGE:
         return False
-    return r == Role.ORGANISER or message.author_id == user.pk
+    return r in RUNS or message.author_id == user.pk
 
 
 def can_start(user, trip) -> bool:
@@ -231,6 +243,10 @@ def invitations(user):
         .select_related("trip", "invited_by__person")
         .order_by("-created")
     )
+
+
+def blocked_by(user) -> set[int]:
+    return set(Block.objects.filter(blocked=user).values_list("blocker_id", flat=True))
 
 
 def blocked_ids(user) -> set[int]:
@@ -666,9 +682,7 @@ def start(user, trip, copy_stays: bool = True) -> Trip:
 def stop_sharing(user, trip):
     """Make the trip private again. Members lose access at once; what was
     written stays stored, and comes back if the trip is shared again."""
-    _need(can_manage(user, trip), _("Only the organiser can end a group trip."))
-    if trip.owner_id != user.pk:
-        raise Denied(_("Only the organiser can end a group trip."))
+    _need(is_owner(user, trip), _("Only the organiser can end a group trip."))
     _release_bookings(Booking.objects.filter(trip=trip).exclude(owner=user))
     Stay.objects.filter(trip_stop__trip=trip).exclude(person__user=user).update(trip_stop=None)
     trip.shared = False
@@ -699,7 +713,7 @@ def _known(user) -> set[int]:
     ) | set(
         Follow.objects.filter(followed=user, status=approved).values_list("follower_id", flat=True)
     )
-    return ids - set(Block.objects.filter(blocked=user).values_list("blocker_id", flat=True))
+    return ids - blocked_by(user)
 
 
 def knows_someone(user) -> bool:
@@ -707,8 +721,8 @@ def knows_someone(user) -> bool:
 
 
 def invitable(user, trip):
-    """People the organiser can pick: those they know (`_known`) who aren't
-    already on the trip or invited."""
+    """People whoever runs the trip can pick: those they know (`_known`) who
+    aren't already on the trip or invited, with no block between them and its owner."""
     from django.contrib.auth import get_user_model
 
     ids = _known(user) - set(
@@ -716,6 +730,7 @@ def invitable(user, trip):
         .exclude(status=Status.LEFT)
         .values_list("user_id", flat=True)
     )
+    ids -= wall.unreachable_ids(trip.owner)
     return (
         get_user_model()
         .objects.filter(wall.side(user), pk__in=ids)
@@ -732,7 +747,7 @@ def _check_role(value: str) -> str:
 
 @transaction.atomic
 def invite_user(user, trip, target, as_role: str = Role.MEMBER) -> TripMember:
-    _need(can_manage(user, trip), _("Only the organiser can invite people."))
+    _need(can_manage(user, trip), _("Only an organiser can invite people."))
     _check_role(as_role)
     if not invitable(user, trip).filter(pk=target.pk).exists():
         # The same answer whether they're a stranger, already here or have
@@ -756,7 +771,7 @@ def invite_user(user, trip, target, as_role: str = Role.MEMBER) -> TripMember:
 
 @transaction.atomic
 def invite_email(user, trip, email: str, as_role: str = Role.MEMBER) -> TripMember:
-    _need(can_manage(user, trip), _("Only the organiser can invite people."))
+    _need(can_manage(user, trip), _("Only an organiser can invite people."))
     _check_role(as_role)
     email = (email or "").strip().lower()
     if not email:
@@ -784,7 +799,7 @@ def invite_link(user, trip, as_role: str = Role.MEMBER) -> TripMember:
     """An invitation with no address: a link the organiser passes on
     themselves, in a chat or a message. It works once, like the emailed
     ones, and whoever opens it can make an account to join."""
-    _need(can_manage(user, trip), _("Only the organiser can invite people."))
+    _need(can_manage(user, trip), _("Only an organiser can invite people."))
     _check_role(as_role)
     if wall.is_test(user):
         # Said on the page, not as a refusal: the person did nothing wrong.
@@ -954,26 +969,65 @@ def leave(user, trip):
 
 @transaction.atomic
 def remove(user, trip, member):
-    _need(can_manage(user, trip), _("Only the organiser can remove people."))
+    _need(can_manage(user, trip), _("Only an organiser can remove people."))
     if member.trip_id != trip.pk or member.status != Status.JOINED:
         raise GroupError(_("They aren't on this trip."))
     if member.user_id == user.pk or member.user_id == trip.owner_id:
         raise GroupError(_("You can't remove the organiser."))
+    _need(member.role != Role.CO_ORGANISER or is_owner(user, trip), _ONLY_OWNER)
     _take_out(member)
     note(trip, user, f"removed {notify.display_name(member.user)} from the trip")
 
 
 @transaction.atomic
 def set_role(user, trip, member, new_role: str):
-    _need(can_manage(user, trip), _("Only the organiser can change roles."))
-    _check_role(new_role)
+    _need(can_manage(user, trip), _("Only an organiser can change roles."))
+    if new_role != Role.CO_ORGANISER:
+        _check_role(new_role)
     if member.trip_id != trip.pk or member.status == Status.LEFT:
         raise GroupError(_("They aren't on this trip."))
     if member.user_id == trip.owner_id:
         raise GroupError(_("To change the organiser, hand the trip over."))
+    _need(Role.CO_ORGANISER not in (member.role, new_role) or is_owner(user, trip), _ONLY_OWNER)
+    if new_role == member.role:
+        return
+    if new_role == Role.CO_ORGANISER and member.status != Status.JOINED:
+        raise GroupError(_("Pick someone who has joined the trip."))
     member.role = new_role
     member.save(update_fields=["role"])
     _forget(trip)
+    if new_role == Role.CO_ORGANISER:
+        said = note(trip, user, f"made {notify.display_name(member.user)} a co-organiser")
+        transaction.on_commit(lambda: _co_organiser_email(member, user, said))
+
+
+def _co_organiser_email(member, by, said) -> None:
+    """Tell them they run the trip too, and what that means."""
+    trip = member.trip
+    name = notify.display_name(by)
+    with speaking(member.user):
+        subject = _("%(name)s made you a co-organiser of %(title)s") % {
+            "name": name,
+            "title": trip.title,
+        }
+        if member.user_id in blocked_by(by):
+            return  # the member list shows it
+        _to_thread(member.user, trip, subject, "route", once=f"co-organiser {said.pk}")
+        if member.muted:
+            return
+        _email(
+            member.user.email,
+            subject,
+            "travel/email/group_co_organiser.txt",
+            {"to": member.user, "name": name, "trip": trip, "url": trip_url(trip)},
+        )
+
+
+def heirs(trip, user):
+    """Who a trip can pass to when its owner goes: co-organisers first, then
+    whoever joined first."""
+    rows = joined(trip).exclude(user=user).exclude(user__isnull=True)
+    return sorted(rows, key=lambda m: m.role != Role.CO_ORGANISER)  # keeps their order
 
 
 @transaction.atomic
@@ -982,7 +1036,7 @@ def hand_over(user, trip, member):
     owner. The old owner stays on as a member, and their private things
     (their stays, events, expenses and unshared bookings) leave the trip but
     stay in their own plan."""
-    _need(can_manage(user, trip) and trip.owner_id == user.pk, _("Only the organiser can do that."))
+    _need(is_owner(user, trip), _("Only the organiser can do that."))
     if member.trip_id != trip.pk or member.status != Status.JOINED or member.user_id == user.pk:
         raise GroupError(_("Pick someone who has joined the trip."))
     _pass_to(user, trip, member)
@@ -1068,7 +1122,7 @@ def change_stop(user, stop, place=None, dates=None, notes=None) -> TripStop:
 @transaction.atomic
 def delete_stop(user, stop):
     _need(
-        can_change_stop(user, stop), _("Only the organiser or whoever added a stop can remove it.")
+        can_change_stop(user, stop), _("Only an organiser or whoever added a stop can remove it.")
     )
     where = stop.place.city or stop.place.name
     Stay.objects.filter(trip_stop=stop).update(trip_stop=None)
@@ -1081,7 +1135,7 @@ def delete_stop(user, stop):
 def move_stop(user, stop, direction: str):
     """Move a stop one place "up" or "down" the route. Organiser only: it
     changes everyone's order."""
-    _need(can_manage(user, stop.trip), _("Only the organiser can reorder the route."))
+    _need(can_manage(user, stop.trip), _("Only an organiser can reorder the route."))
     stops = list(stop.trip.stops.all())
     i = next(n for n, s in enumerate(stops) if s.pk == stop.pk)
     j = i - 1 if direction == "up" else i + 1
@@ -1200,7 +1254,7 @@ def toggle_task(user, task, done: bool):
 
 def delete_task(user, task):
     _need(
-        can_change_task(user, task), _("Only the organiser or whoever added a task can delete it.")
+        can_change_task(user, task), _("Only an organiser or whoever added a task can delete it.")
     )
     task.delete()
 
@@ -1229,7 +1283,7 @@ def vote(user, idea, on: bool):
 @transaction.atomic
 def accept_idea(user, idea) -> TripStop:
     """The organiser turns an idea with a place into a stop."""
-    _need(can_manage(user, idea.trip), _("Only the organiser can add an idea to the route."))
+    _need(can_manage(user, idea.trip), _("Only an organiser can add an idea to the route."))
     if idea.status != TripIdea.Status.OPEN:
         raise GroupError(_("That idea is already decided."))
     if idea.place_id is None:
@@ -1249,7 +1303,7 @@ def accept_idea(user, idea) -> TripStop:
 
 def drop_idea(user, idea):
     """The organiser drops any idea; a member can withdraw their own."""
-    _need(can_change_idea(user, idea), _("Only the organiser can drop someone else's idea."))
+    _need(can_change_idea(user, idea), _("Only an organiser can drop someone else's idea."))
     if idea.status == TripIdea.Status.ACCEPTED:
         raise GroupError(_("That idea is already on the route."))
     idea.status = TripIdea.Status.DROPPED
@@ -1453,7 +1507,7 @@ def trip_dict(user, trip) -> dict:
             }
             for m in people
         ],
-        "invited": pending(trip).count() if me.role == Role.ORGANISER else None,
+        "invited": pending(trip).count() if me.role in RUNS else None,
         "route": [
             {
                 "id": s.pk,

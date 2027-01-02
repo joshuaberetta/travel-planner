@@ -10,7 +10,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from travel import group, mcp, overlaps
+from travel import group, group_assistant, mcp, overlaps
 from travel.models import Booking, Expense, Stay, Trip
 from travel.models_group import (
     Block,
@@ -1208,6 +1208,144 @@ class ConnectorAndExportTests(Base):
         props = pages.props(self.client, reverse("travel:group_trip", args=[trip.code]))
         self.assertEqual(len(props["stops"]), 3)
         self.assertFalse(pages.mentions(props, "640"))
+
+
+class CoOrganiserTests(Base):
+    """Tomas runs the trip with Maya, whose trip it is."""
+
+    def setUp(self):
+        super().setUp()
+        self.tomas.email = "tomas@example.com"
+        self.tomas.save()
+        with self.captureOnCommitCallbacks(execute=True):
+            group.set_role(self.maya, self.trip, self.member(self.tomas), "co_organiser")
+        self.stop = make_stop(self.trip, self.marrakesh, added_by=self.ines)
+
+    def role(self, user):
+        return group.role(user, self.fresh())
+
+    def test_they_are_told_and_the_list_says_so(self):
+        [letter] = mail.outbox
+        self.assertEqual(letter.to, ["tomas@example.com"])
+        self.assertIn("made you a co-organiser", letter.subject)
+        self.assertTrue(self.trip.messages.filter(body__contains="a co-organiser").exists())
+        self.client.force_login(self.vera)
+        people = pages.props(self.client, reverse("travel:group_people", args=[self.trip.code]))
+        roles = {m["handle"]: m["role_label"] for m in people["members"]}
+        self.assertEqual((roles["maya"], roles["tomas"]), ("Organiser", "Co-organiser"))
+
+    def test_they_run_it_as_the_organiser_does(self):
+        idea = TripIdea.objects.create(trip=self.trip, title="Fes", place=self.marrakesh)
+        task = TripTask.objects.create(trip=self.trip, title="Riad", created_by=self.ines)
+        for action, data in (
+            ("idea_accept", {"id": idea.pk}),
+            ("task_delete", {"id": task.pk}),
+            ("member_link", {}),
+            ("member_cancel", {"id": self.invitation.pk}),
+            ("member_role", {"id": self.member(self.vera).pk, "role": "member"}),
+            ("member_remove", {"id": self.member(self.ines).pk}),
+            ("stop_delete", {"id": self.stop.pk}),
+        ):
+            response = self.do(self.tomas, action, **data)
+            self.assertIn(response.status_code, (200, 302), action)
+        trip = self.fresh()
+        self.assertFalse(trip.tasks.exists())
+        self.assertEqual([s.added_by for s in trip.stops.all()], [self.tomas])
+        self.assertEqual((self.role(self.vera), self.role(self.ines)), ("member", None))
+        self.assertFalse(TripMember.objects.filter(pk=self.invitation.pk).exists())
+        self.assertTrue(trip.members.filter(user=None, invited_by=self.tomas).exists())
+
+    def test_what_makes_it_the_owners_stays_with_the_owner(self):
+        group.set_role(self.maya, self.fresh(), self.member(self.ines), "co_organiser")
+        trip, ines, maya = self.fresh(), self.member(self.ines), self.member(self.maya)
+        for refused in (
+            lambda u: group.stop_sharing(u, trip),
+            lambda u: group.hand_over(u, trip, self.member(self.vera)),
+            lambda u: group.set_role(u, trip, self.member(self.vera), "co_organiser"),
+            lambda u: group.set_role(u, trip, ines, "member"),
+            lambda u: group.remove(u, trip, ines),
+            lambda u: group_assistant.set_on(u, trip, True),
+        ):
+            with self.assertRaises(group.Denied):
+                refused(self.tomas)
+        for refused in (group.remove, lambda *a: group.set_role(*a, "member")):
+            with self.assertRaises(group.GroupError):
+                refused(self.tomas, trip, maya)
+        self.assertEqual(self.role(self.maya), "organiser")
+
+    def test_nobody_else_can_make_one(self):
+        vera = self.member(self.vera)
+        for who in ("member", "viewer", "invited", "left", "stranger"):
+            with self.assertRaises(group.Denied):
+                group.set_role(self.people[who], self.fresh(), vera, "co_organiser")
+        with self.assertRaises(group.GroupError):  # not before they join
+            group.set_role(self.maya, self.fresh(), self.invitation, "co_organiser")
+        with self.assertRaises(group.GroupError):  # and never by an invitation
+            group.invite_link(self.maya, self.fresh(), "co_organiser")
+        self.client.logout()
+        self.assertEqual(
+            self.client.post(self.url, {"do": "member_role", "id": vera.pk}).status_code, 302
+        )
+        self.assertEqual(self.role(self.vera), "viewer")
+
+    def test_it_ends_at_once(self):
+        group.set_role(self.maya, self.fresh(), self.member(self.tomas), "member")
+        self.assertFalse(group.can_manage(self.tomas, self.fresh()))
+        self.assertFalse(group.can_change_stop(self.tomas, TripStop.objects.get(pk=self.stop.pk)))
+
+    def test_they_see_no_more_than_a_member(self):
+        make_booking(self.maya, self.trip, title="PRIVATE-FLIGHT", cost=55501)
+        Trip.objects.filter(pk=self.trip.pk).update(notes="OWNER-NOTES")
+        self.client.force_login(self.tomas)
+        self.assertEqual(
+            self.client.get(reverse("travel:trip_detail", args=[self.trip.code])).status_code, 404
+        )
+        page = pages.text(pages.props(self.client, self.url))
+        said = json.dumps(group.trip_dict(self.tomas, self.fresh()), default=str)
+        for hidden in ("PRIVATE-FLIGHT", "55501", "OWNER-NOTES"):
+            self.assertNotIn(hidden, page)
+            self.assertNotIn(hidden, said)
+
+    def test_someone_with_a_block_from_the_owner_cant_be_picked(self):
+        follow(self.tomas, self.sam)
+        self.assertIn(self.sam, group.invitable(self.tomas, self.fresh()))
+        group.block(self.sam, self.maya)
+        self.assertNotIn(self.sam, group.invitable(self.tomas, self.fresh()))
+
+    def test_the_trip_passes_to_them_first(self):
+        from travel import account_data
+
+        account_data.delete_account(self.maya)  # ines joined before tomas
+        trip = self.fresh()
+        self.assertEqual((trip.owner, self.role(self.tomas)), (self.tomas, "organiser"))
+
+    def test_through_the_connector(self):
+        def call(user, **arguments):
+            return mcp.handle(
+                {
+                    "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                    "params": {
+                        "name": "manage_group_member",
+                        "arguments": {"code": self.trip.code, **arguments},
+                    },
+                },
+                user,
+                {"read", "write"},
+                "mcp:Claude",
+            )  # fmt: skip
+
+        made = {"username": "ines", "action": "make_co_organiser"}
+        self.assertIn("co-organiser", str(call(self.maya, **made, dry_run=True)))
+        self.assertEqual(self.role(self.ines), "member")
+        call(self.tomas, **made)
+        call(self.sam, **made)
+        self.assertEqual(self.role(self.ines), "member")
+        call(self.maya, **made)
+        self.assertEqual(self.role(self.ines), "co_organiser")
+        self.assertEqual(group.trip_dict(self.ines, self.fresh())["your_role"], "co_organiser")
+        call(self.tomas, username="ines", action="remove")
+        call(self.tomas, username="vera", action="remove")
+        self.assertEqual((self.role(self.ines), self.role(self.vera)), ("co_organiser", None))
 
 
 class AccountDataTests(TestCase):

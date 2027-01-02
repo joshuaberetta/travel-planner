@@ -127,7 +127,7 @@ def follow_of(contact: Person) -> Follow | None:
 
 
 def trips_to_offer(contact: Person) -> list[Trip]:
-    """Pots and group trips the owner organises and may invite this account to."""
+    """Pots and group trips the owner runs and may invite this account to."""
     from . import group
 
     if contact.linked_user_id is None:
@@ -135,7 +135,7 @@ def trips_to_offer(contact: Person) -> list[Trip]:
     organised = Trip.objects.filter(
         shared=True,
         members__user=contact.owner_id,
-        members__role=TripMember.Role.ORGANISER,
+        members__role__in=group.RUNS,
         members__status=TripMember.Status.JOINED,
     ).distinct()
     return [
