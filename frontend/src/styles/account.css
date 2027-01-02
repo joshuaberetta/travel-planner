@@ -96,12 +96,13 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .chat-fine { margin-top: 0.5rem; }
 .chat-note { margin: 0 0 0.75rem; }
 
-.dock-button { position: fixed; inset: auto 1.25rem 1.25rem auto; z-index: 35; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.65rem 1rem; border: 1.5px solid var(--edge); border-radius: 999px; background: var(--ink); color: var(--card); font: 600 0.92rem/1 var(--sans); cursor: pointer; box-shadow: 3px 3px 0 color-mix(in srgb, var(--ink) 25%, transparent); }
+/* Where lines end: on a right-to-left page that is the left. */
+.dock-button { position: fixed; inset-block: auto 1.25rem; inset-inline: auto 1.25rem; z-index: 35; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.65rem 1rem; border: 1.5px solid var(--edge); border-radius: 999px; background: var(--ink); color: var(--card); font: 600 0.92rem/1 var(--sans); cursor: pointer; box-shadow: 3px 3px 0 color-mix(in srgb, var(--ink) 25%, transparent); }
 /* Out of the way of what lies under it, and back for the keyboard (layout/Dock.tsx). */
 .dock-button { transition: opacity .15s; }
 .dock-button.aside:not(:focus-visible) { opacity: 0; pointer-events: none; }
 .dock-button svg { width: 1.15rem; height: 1.15rem; }
-.dock { position: fixed; inset: auto 1.25rem 0 auto; z-index: 35; width: min(26rem, calc(100vw - 2rem)); border: 1.5px solid var(--edge); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--bg); box-shadow: 4px 0 0 color-mix(in srgb, var(--ink) 18%, transparent); }
+.dock { position: fixed; inset-block: auto 0; inset-inline: auto 1.25rem; z-index: 35; width: min(26rem, calc(100vw - 2rem)); border: 1.5px solid var(--edge); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--bg); box-shadow: 4px 0 0 color-mix(in srgb, var(--ink) 18%, transparent); }
 .dock.small { display: flex; width: min(19rem, calc(100vw - 2rem)); background: var(--ink); color: var(--card); }
 .dock.open { display: flex; flex-direction: column; height: min(36rem, calc(100vh - 5rem)); height: min(36rem, calc(100dvh - 5rem)); }
 .dock-head { display: flex; align-items: center; gap: 0.15rem; padding: 0.3rem 0.4rem; background: var(--ink); color: var(--card); border-radius: 10px 10px 0 0; }
@@ -123,7 +124,7 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 [dir="rtl"] .vee-line svg:last-child { transform: scaleX(-1); }
 @media (max-width: 760px) {
   .dock-button .notice { display: none; } /* the + has it */
-  .dock-button { inset: auto 0.9rem calc(5rem + env(safe-area-inset-bottom)) auto; padding: 0.7rem; }
+  .dock-button { inset-block-end: calc(5rem + env(safe-area-inset-bottom)); inset-inline-end: 0.9rem; padding: 0.7rem; }
   /* Not beside the box to write in on a group trip: it would lie on Send at some
      point of the scroll. The + below opens the assistant, and @Vee calls it there. */
   body:has(.g-composer) .dock-button { display: none; }

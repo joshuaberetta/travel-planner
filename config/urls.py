@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.urls import include, path
 from oauth2_provider import urls as oauth_urls
 
-from travel import plug
+from travel import assets, plug
 from travel.mcp_auth import Consent
 from travel.views import client_error, healthz
 from travel.views_mcp import endpoint as mcp_endpoint
@@ -31,6 +31,7 @@ oauth_patterns = [
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("allauth.urls")),
+    path("static/app/assets/<str:name>", assets.other_build),
     path("healthz", healthz, name="healthz"),
     path("client-error/", client_error, name="client_error"),
     path("mcp", mcp_endpoint, name="mcp"),

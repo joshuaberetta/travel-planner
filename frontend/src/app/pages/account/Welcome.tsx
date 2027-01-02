@@ -10,7 +10,7 @@ export default function Welcome({ first_steps }: { first_steps: Step[] }) {
       <p>{t("Everything is private until you choose otherwise.")}</p>
       {first_steps.length > 0 && <FirstSteps steps={first_steps} />}
       <p className="muted small"><T text="Two-factor login is on your <a>profile</a>." a={<a href="/profile/#sign-in" />} /></p>
-      <p><a className="button" href="/">{t("Go to Home")}</a></p>
+      <p><a className="button" href="/dashboard/">{t("Go to Home")}</a></p>
     </div>
   );
 }
