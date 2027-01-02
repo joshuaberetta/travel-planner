@@ -20,7 +20,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from . import access, billing, notify, plan_checks, services, vee, wall
-from .forms import BookingForm, EventForm, StayForm, TripForm
+from .forms import BookingForm, EventForm, StayForm, TripForm, offer_once
 from .language import speaking
 from .models import (
     Booking,
@@ -343,6 +343,7 @@ def stay_form(user, stay, data=None) -> StayForm:
     who.queryset = _people(user, stay)
     who.label_from_instance = lambda p: user.person.name if p.linked_user_id == user.pk else p.name
     form.initial["companions"] = [p.pk for p in stay.companions.all()]
+    offer_once(form)
     return form
 
 

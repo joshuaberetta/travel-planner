@@ -527,8 +527,8 @@ def _contact_page(request, form, contact):
             "name": contact.name,
             "account": account.person.name if account else "",
             "share": url("contact_share", contact.pk) if account else "",
-            "stays": contact.stays.count(),
-            "shared": bool(contact.plans_shared_at),
+            "offered": contacts.offered(contact),
+            "to_offer": sum(map(len, contacts.to_offer(contact))) if account else 0,
             "choices": []
             if account
             else [
@@ -591,8 +591,8 @@ def contact_link(request, pk):
             messages.success(
                 request,
                 ngettext(
-                    "Offered them a copy of %(count)s stay. They keep or discard it.",
-                    "Offered them a copy of %(count)s stays. They keep or discard each one.",
+                    "Offered them a copy of %(count)s plan. They keep or discard it.",
+                    "Offered them a copy of %(count)s plans. They keep or discard each one.",
                     copied,
                 )
                 % {"count": copied},
@@ -624,7 +624,7 @@ def contact_share(request, pk):
                 events={int(i) for i in sent.getlist("event") if i.isdigit()},
                 level=level if level in FollowLevel.values else "",
                 trip=trip,
-                copy="copy" in sent and not contact.plans_shared_at,
+                copy="copy" in sent and any(contacts.to_offer(contact)),
             )
         except (contacts.LinkError, group.GroupError, services.ServiceError) as exc:
             messages.error(request, str(exc))
@@ -657,7 +657,7 @@ def contact_share(request, pk):
             "level": follow.level if follow else "",
             "levels": [[v, str(label)] for v, label in FollowLevel.choices],
             "trips": [{"id": t.pk, "title": t.title, "pot": t.pot} for t in trips],
-            "copy": 0 if contact.plans_shared_at else contact.stays.count(),
+            "copy": sum(map(len, contacts.to_offer(contact))),
             "urls": {"back": back, "people": url("people")},
         },
         title=_("Share plans with %(name)s") % {"name": account.person.name},
@@ -686,8 +686,8 @@ def _say_shared(request, contact, done) -> None:
     if done["copied"] is not None:
         said.append(
             ngettext(
-                "Offered them a copy of %(count)s stay. They keep or discard it.",
-                "Offered them a copy of %(count)s stays. They keep or discard each one.",
+                "Offered them a copy of %(count)s plan. They keep or discard it.",
+                "Offered them a copy of %(count)s plans. They keep or discard each one.",
                 done["copied"],
             )
             % {"count": done["copied"]}

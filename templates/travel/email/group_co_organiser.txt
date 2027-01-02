@@ -1,6 +1,6 @@
 {% load i18n %}{% autoescape off %}{% blocktranslate trimmed with name=to.person.name|default:to.username %}Hi {{ name }},{% endblocktranslate %}
 
-{% if trip.pot %}{% blocktranslate trimmed with trip=trip.title %}{{ name }} made you a co-organiser of the pot "{{ trip }}". You can now invite and remove people too. Ending it and handing it over stay with {{ name }}.{% endblocktranslate %}{% else %}{% blocktranslate trimmed with trip=trip.title %}{{ name }} made you a co-organiser of "{{ trip }}". You can now change any stop, task or idea, and invite and remove people. Ending the trip and handing it over stay with {{ name }}.{% endblocktranslate %}{% endif %}
+{% if trip.pot %}{% blocktranslate trimmed with trip=trip.title %}{{ name }} made you a co-organiser of the pot "{{ trip }}". You can now invite and remove people too. Ending it and handing it over stay with {{ name }}.{% endblocktranslate %}{% else %}{% blocktranslate trimmed with trip=trip.title %}{{ name }} made you a co-organiser of "{{ trip }}". You can now change any stop or task, drop any idea, and invite and remove people. Ending the trip and handing it over stay with {{ name }}.{% endblocktranslate %}{% endif %}
 
 {{ url }}
 {% endautoescape %}

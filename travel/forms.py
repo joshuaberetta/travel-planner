@@ -123,19 +123,26 @@ def _can_come(user, item):
     )
 
 
-def _offer_once(field, item, chosen=()) -> None:
+def offer_once(form) -> None:
     """A contact linked to an account is one person: offer them once, as the
     account they are followed by, unless it is the contact that is on it. Only
-    what the page offers: both are still taken, and one on it already stays."""
+    what the page offers: both are still taken. Where both are on it from
+    before, `form.twins` is {the one offered: the other}, and keep_twins()
+    keeps the other for as long as the one offered stays ticked."""
+    field, item, chosen = form.fields["companions"], form.instance, form.initial.get("companions")
     there = {getattr(p, "pk", p) for p in chosen or ()}
     if item.pk:
         there |= set(item.companions.values_list("pk", flat=True))
     people = list(field.queryset)
     accounts = {p.user_id: p.pk for p in people if p.user_id}
-    hide = set()
+    hide, form.twins = set(), {}
     for contact in people:
         account = accounts.get(contact.linked_user_id) if contact.linked_user_id else None
-        if account is None or {contact.pk, account} <= there:
+        if account is None:
+            continue
+        if {contact.pk, account} <= there:
+            form.twins[account] = contact.pk
+            hide.add(contact.pk)
             continue
         hide.add(account if contact.pk in there else contact.pk)
     if hide:
@@ -144,6 +151,16 @@ def _offer_once(field, item, chosen=()) -> None:
             for value, label in field.choices
             if getattr(value, "value", value) not in hide
         ]
+
+
+def keep_twins(form, along):
+    """Whoever was ticked on the page, and the other record of the same person
+    where the page showed only one. A connector names each itself."""
+    if along is None or not form.twins or not hasattr(form.data, "getlist"):
+        return along
+    ticked = {p.pk for p in along}
+    ticked |= {other for shown, other in form.twins.items() if shown in ticked}
+    return form.fields["companions"].queryset.filter(pk__in=ticked)
 
 
 class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
@@ -183,7 +200,7 @@ class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
         self.fields["date_precision"].required = False
         self.fields["person"].empty_label = None
         self.fields["companions"].queryset = _can_come(user, self.instance)
-        _offer_once(self.fields["companions"], self.instance, self.initial.get("companions"))
+        offer_once(self)
         self.fields["trip"].queryset = Trip.objects.filter(owner=user, pot=False)
         self.fields["trip"].empty_label = _("No trip")
         self.fields["title"].help_text = _("Optional, e.g. the conference or reason.")
@@ -194,9 +211,9 @@ class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         # Whoever the stay is for is on it already, not also a companion.
-        person, along = cleaned.get("person"), cleaned.get("companions")
-        if person is not None and along is not None:
-            cleaned["companions"] = along.exclude(pk=person.pk)
+        person, along = cleaned.get("person"), keep_twins(self, cleaned.get("companions"))
+        if along is not None:
+            cleaned["companions"] = along.exclude(pk=person.pk) if person else along
         self._place_data = self.clean_place(cleaned)
         companions = cleaned.get("companions")
         if companions and cleaned.get("person") in companions:
@@ -266,7 +283,7 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
             f"{s.person} · {s.label} ({day_month(s.start_date)} – {short_date(s.end_date)})"
         )
         self.fields["companions"].queryset = _can_come(user, self.instance)
-        _offer_once(self.fields["companions"], self.instance, self.initial.get("companions"))
+        offer_once(self)
         self.fields["trip"].queryset = Trip.objects.filter(owner=user, pot=False)
         self.fields["trip"].empty_label = _("No trip")
         if not self.instance.pk and not self.initial.get("person"):
@@ -280,9 +297,9 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
             cleaned["companions"] = Person.objects.none()  # and has its stay's people
         elif "stay" in self.fields:
             cleaned["only_me"] = False  # its own "Who sees this" says it
-        person, along = cleaned.get("person"), cleaned.get("companions")
-        if person is not None and along is not None:
-            cleaned["companions"] = along.exclude(pk=person.pk)
+        person, along = cleaned.get("person"), keep_twins(self, cleaned.get("companions"))
+        if along is not None:
+            cleaned["companions"] = along.exclude(pk=person.pk) if person else along
         self._place_data = self.clean_place(cleaned)
         return cleaned
 
@@ -654,8 +671,9 @@ class BookingForm(forms.ModelForm):
             who.label_from_instance = lambda m: m.user.person.name
             shared = self.fields["shared_with_group"]
             shared.help_text = _(
-                "People on “%(trip)s” see when, where and the reference, not the cost."
-            ) % {"trip": trip}
+                "The group sees when, where and the reference. The cost, your notes, the "
+                "documents on it and the manage link stay with you."
+            )
         else:
             del self.fields["shared_with_group"], self.fields["travellers"]
         self.fields["stay"].queryset = (

@@ -30,7 +30,7 @@ interface Props {
 }
 
 function Block({ f }: { f: FollowRow }) {
-  return <More name={f.person.name}><BlockButton to={f.block_url} name={f.person.name} together={f.together ? "trips" : ""} /></More>;
+  return <More label={t("More about {name}", { name: f.person.name })}><BlockButton to={f.block_url} name={f.person.name} together={f.together ? "trips" : ""} /></More>;
 }
 
 function Levels({ levels, value, onChange }: { levels: [string, string][]; value: string; onChange?: (v: string) => void }) {

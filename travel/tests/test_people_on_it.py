@@ -1,8 +1,10 @@
 """A stay or event shown only to the people on it (Visibility.PEOPLE)."""
 
+import importlib
 from datetime import timedelta
 from unittest import mock
 
+from django.apps import apps
 from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
@@ -25,6 +27,7 @@ from travel import (
 )
 from travel.models import (
     Audience,
+    ContactOffer,
     Draft,
     Event,
     Follow,
@@ -314,7 +317,18 @@ class StraightAwayTests(Base):
         self.assertEqual(offered(self.stay) & both, {self.record.pk})
         # Both are on it from before: neither is taken off by a save.
         self.stay.companions.add(self.robin.person)
-        self.assertEqual(offered(self.stay) & both, both)
+        self.assertEqual(offered(self.stay) & both, {self.robin.person.pk})
+        edit = reverse("travel:stay_edit", args=[self.stay.code])
+
+        def press(*ticked):
+            form = props(self.client, edit)["form"]["fields"]
+            data = {k: f["value"] for k, f in form.items() if f["value"] not in (None, False)}
+            self.client.post(edit, data | {"companions": ticked})
+            return set(self.stay.companions.values_list("pk", flat=True)) & both
+
+        self.assertEqual(press(self.robin.person.pk), both)
+        # Taken off, the person is off it: not left on as the other record.
+        self.assertEqual(press(), set())
         # And both are still taken, by the connector say.
         services.save_stay(self.alex, {"companions": [self.record.pk]}, empty)
         self.assertEqual(list(empty.companions.all()), [self.record])
@@ -340,6 +354,69 @@ class InTheReadersLanguageTests(Base):
         Follow.objects.filter(pk=self.at_robin.pk).update(level="location")
         page = self.client.get(reverse("travel:stay_detail", args=[self.stay.code]))
         self.assertContains(page, "alex في Porto, PT")
+
+
+class WhatWasOfferedTests(Base):
+    """Kept per stay and per account, so the page says only what is true."""
+
+    def setUp(self):
+        super().setUp()
+        follow(self.alex, self.sam)
+        self.record = make_contact(self.alex, "Robin from work")
+        self.noted("Alps week")
+        contacts.link(self.record, self.robin)
+        self.client.force_login(self.alex)
+        self.link_url = reverse("travel:contact_link", args=[self.record.pk])
+
+    def noted(self, title):
+        end = self.day + timedelta(days=2)
+        return make_stay(self.record, self.place, self.day, end, title=title)
+
+    def says(self):
+        page = props(self.client, reverse("travel:contact_edit", args=[self.record.pk]))
+        return page["linked"]["offered"], page["linked"]["to_offer"]
+
+    def offer(self):
+        self.client.post(self.link_url, {"action": "share"})
+
+    def test_a_stay_noted_later_can_be_offered_too(self):
+        self.assertEqual(self.says(), (0, 1))
+        self.offer()
+        self.assertEqual(self.says(), (1, 0))
+        self.noted("Lake house")
+        self.assertEqual(self.says(), (1, 1))
+        self.offer()
+        self.assertEqual(self.says(), (2, 0))
+        self.offer()  # nothing left: no second copy
+        titles = [d.data["title"] for d in drafts.pending(self.robin)]
+        self.assertEqual(sorted(titles), ["Alps week", "Lake house"])
+
+    def test_another_account_was_offered_nothing(self):
+        self.offer()
+        contacts.unlink(self.record)
+        contacts.link(self.record, self.sam)
+        self.assertEqual(self.says(), (0, 1))
+        share_page = reverse("travel:contact_share", args=[self.record.pk])
+        self.assertEqual(props(self.client, share_page)["copy"], 1)
+        self.client.post(share_page, {"copy": "on"})
+        self.assertEqual(len(list(drafts.pending(self.sam))), 1)
+        contacts.unlink(self.record)
+        contacts.link(self.record, self.robin)
+        self.assertEqual(self.says(), (1, 0))
+
+    def test_offers_from_before_go_to_the_account_that_got_them(self):
+        fill = importlib.import_module("travel.migrations.0146_past_offers").fill
+        self.offer()
+        contacts.unlink(self.record)
+        contacts.link(self.record, self.sam)
+        later = self.noted("Lake house")
+        Stay.objects.filter(pk=later.pk).update(created=timezone.now() + timedelta(hours=1))
+        ContactOffer.objects.all().delete()  # as it was kept before
+        fill(apps, None)
+        self.assertEqual([o.user for o in ContactOffer.objects.all()], [self.robin])
+        self.assertEqual(self.says(), (0, 2))
+        fill(apps, None)
+        self.assertEqual(ContactOffer.objects.count(), 1)
 
 
 class NamedOnAPrivateStayTests(Base):

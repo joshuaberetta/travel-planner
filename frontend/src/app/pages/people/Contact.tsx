@@ -8,7 +8,7 @@ interface Props {
   heading: string;
   form: FormData_;
   invite: { url: string; name: string; stays: number } | null;
-  linked: { url: string; name: string; account: string; share: string; stays: number; shared: boolean; choices: { id: number; name: string; /** Plans that open to them with the link itself. */ opens: number }[] } | null;
+  linked: { url: string; name: string; account: string; share: string; /** Of the plans noted for them: how many this account was offered a copy of, and how many not. */ offered: number; to_offer: number; choices: { id: number; name: string; /** Plans that open to them with the link itself. */ opens: number }[] } | null;
   cancel: string;
 }
 
@@ -35,12 +35,15 @@ export default function Contact({ heading, form, invite, linked, cancel }: Props
             {t("This is your private record of them: your notes, where they are based, and stays they told you about. Only you see it. They are not shown any of it, or that it exists. What they enter themselves reaches you through following, at the level they choose.")}
           </p>
           <p className="small"><a href={linked.share}>{t("Choose which plans to share with them")}</a></p>
-          {linked.shared
-            ? <p className="muted small">{tn("You offered them a copy of the stay you noted. They keep or discard it.", "You offered them a copy of the stays you noted. They keep or discard each one.", linked.stays)}</p>
-            : linked.stays > 0 && (
+          {linked.offered > 0 && (
+            <p className="muted small">{tn("You offered them a copy of {n} plan you noted. They keep or discard it.", "You offered them a copy of {n} plans you noted. They keep or discard each one.", linked.offered)}</p>
+          )}
+          {linked.to_offer > 0 && (
               <Form action={linked.url}>
                 <input type="hidden" name="action" value="share" />
-                <p className="small">{tn("Optional: offer them a copy of the {n} stay you noted. Dates, places and titles only, never your notes. It waits in their account for them to keep or discard.", "Optional: offer them a copy of the {n} stays you noted. Dates, places and titles only, never your notes. They wait in their account for them to keep or discard.", linked.stays)}</p>
+                <p className="small">{linked.offered > 0
+                  ? tn("They haven't been offered {n} plan you noted since. Dates, places and titles only, never your notes. It waits in their account for them to keep or discard.", "They haven't been offered {n} plans you noted since. Dates, places and titles only, never your notes. They wait in their account for them to keep or discard.", linked.to_offer)
+                  : tn("Optional: offer them a copy of the {n} plan you noted. Dates, places and titles only, never your notes. It waits in their account for them to keep or discard.", "Optional: offer them a copy of the {n} plans you noted. Dates, places and titles only, never your notes. They wait in their account for them to keep or discard.", linked.to_offer)}</p>
                 <div className="form-actions"><button type="submit" className="button secondary">{t("Give them a copy")}</button></div>
               </Form>
             )}

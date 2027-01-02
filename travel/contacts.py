@@ -24,7 +24,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import override
 
 from . import access, language, wall
-from .models import Event, Follow, Person, Stay, Trip, Visibility
+from .models import ContactOffer, Event, Follow, Person, Stay, Trip, Visibility
 from .models_group import TripMember
 
 STAY_FIELDS = ("title", "start_date", "end_date", "date_precision", "category", "status")
@@ -188,28 +188,48 @@ def linkable(owner) -> list[Person]:
 MOST_COPIED = 60  # stays and events in one copy
 
 
+def offered(contact: Person) -> int:
+    """How many of the plans kept for a contact its account was offered a copy of."""
+    if contact.linked_user_id is None:
+        return 0
+    return ContactOffer.objects.filter(contact=contact, user=contact.linked_user_id).count()
+
+
+def to_offer(contact: Person) -> tuple[list[Stay], list[Event]]:
+    """The stays and events kept for a contact that its account hasn't been
+    offered a copy of. One noted since counts, and so does all of it after the
+    contact was linked to another account. Without an account, everything."""
+    given = ContactOffer.objects.filter(contact=contact, user=contact.linked_user_id)
+    stays = Stay.objects.filter(person=contact).exclude(
+        pk__in=given.filter(stay__isnull=False).values("stay")
+    )
+    events = Event.objects.filter(person=contact, only_me=False).exclude(
+        pk__in=given.filter(event__isnull=False).values("event")
+    )
+    return list(stays.select_related("place")), list(events.select_related("place"))
+
+
 @transaction.atomic
 def share_plans(contact: Person) -> int:
     """Offer the linked account a copy of the plans kept for them: dates,
     places and titles. Nothing goes into their plan by itself: each stay and
     event waits among their items to review, named as coming from this
-    person, and they keep or discard it. Returns the number of stays
-    offered. Once only, so a second press makes no second copy."""
+    person, and they keep or discard it. Returns how many were offered. Each
+    goes to one account once, so a second press makes no second copy."""
     from . import drafts, notify
 
     user = contact.linked_user
     if user is None:
         raise LinkError(_("Link this contact to an account first."))
-    if contact.plans_shared_at:
-        raise LinkError(_("You already gave them a copy."))
     if not wall.same_side(contact.owner, user):
         raise LinkError(_("No such account."))
-    stays = list(Stay.objects.filter(person=contact).select_related("place")[:MOST_COPIED])
-    events = list(
-        Event.objects.filter(person=contact, only_me=False).select_related("place")[
-            : MOST_COPIED - len(stays)
-        ]
-    )
+    # Two presses at once: the second waits, and then finds nothing left.
+    Person.objects.select_for_update().get(pk=contact.pk)
+    stays, events = to_offer(contact)
+    if not stays and not events and offered(contact):
+        raise LinkError(_("You already gave them a copy."))
+    stays = stays[:MOST_COPIED]
+    events = events[: MOST_COPIED - len(stays)]
     source = notify.display_name(contact.owner)  # a name: the page says "From" in its own words
 
     def data(item, fields):
@@ -231,6 +251,10 @@ def share_plans(contact: Person) -> int:
             fields = [f for f in EVENT_FIELDS if f != "link"]
             label = str(event.place) if event.place_id else ""
             drafts.propose(user, "event", data(event, fields), label, source, channel="contact")
+    ContactOffer.objects.bulk_create(
+        [ContactOffer(contact=contact, user=user, stay=s) for s in stays]
+        + [ContactOffer(contact=contact, user=user, event=e) for e in events]
+    )
     contact.plans_shared_at = timezone.now()
     contact.save(update_fields=["plans_shared_at"])
-    return len(stays)
+    return len(stays) + len(events)

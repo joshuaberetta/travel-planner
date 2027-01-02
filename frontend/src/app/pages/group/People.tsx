@@ -40,12 +40,13 @@ function CopyLink({ link }: { link: string }) {
 
 /** The trip or pot becomes someone else's. */
 function HandOver({ to, trip, who, className, children }: { to: string; trip: Props["trip"]; who: Member; className?: string; children?: ReactNode }) {
+  const label = trip.pot ? t("Hand over the pot") : t("Hand over the trip");
   return (
     <PostButton to={to} data={{ do: "hand_over", id: who.id }} className={className}
-      confirm={trip.pot
+      danger act={label} confirm={trip.pot
         ? t("Hand “{title}” over to {name}? They run the pot from then on. You stay in it as a member, and its costs stay as they are.", { title: trip.title, name: who.name })
         : t("Hand “{title}” over to {name}? They become the organiser and the trip becomes theirs. You stay on as a member. Your own stays, expenses, notes and unshared bookings leave the trip and stay in your account.", { title: trip.title, name: who.name })}>
-      {children ?? (trip.pot ? t("Hand the pot over") : t("Hand the trip over"))}
+      {children ?? label}
     </PostButton>
   );
 }
@@ -67,7 +68,7 @@ export default function People({ trip, me, members, pending, pending_count, room
               <div className="small muted">{m.role_label}{m.part && ` · ${m.part}`}{m.blocked && ` · ${t("blocked by you")}`}</div>
             </div>
             {!m.you && (
-              <More name={m.name}>
+              <More label={t("More about {name}", { name: m.name })}>
                   {me.can_manage && m.role !== "organiser" && (me.owner || m.role !== "co_organiser") && (
                     <>
                       {m.role === "co_organiser"
@@ -81,7 +82,7 @@ export default function People({ trip, me, members, pending, pending_count, room
                         <PostButton to={urls.trip} data={{ do: "member_role", id: m.id, role: "co_organiser" }}
                           confirm={trip.pot
                             ? t("Make {name} a co-organiser of “{title}”? They can then invite and remove people too. Ending the pot and handing it over stay with you.", { title: trip.title, name: m.name })
-                            : t("Make {name} a co-organiser of “{title}”? They can then change any stop, task or idea, and invite and remove people. Ending the trip and handing it over stay with you. Your private plans stay private.", { title: trip.title, name: m.name })}>
+                            : t("Make {name} a co-organiser of “{title}”? They can then change any stop or task, drop any idea, and invite and remove people. Ending the trip and handing it over stay with you. Your private plans stay private.", { title: trip.title, name: m.name })}>
                           {t("Make a co-organiser")}
                         </PostButton>
                       )}

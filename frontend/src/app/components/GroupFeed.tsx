@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FormErrors, type DjangoForm } from "./Form";
 import { type Author, Avatar, type Me, type Member, Said, useFormReset } from "./GroupBits";
-import { BlockButton, type Together } from "@/components/BlockButton";
+import { BlockButton, More, type Together } from "@/components/BlockButton";
 import { Icon } from "./Icon";
 import { Globe } from "./Globe";
 import { finds } from "./plansview";
@@ -28,9 +28,7 @@ export interface Message {
 function Menu({ m, to }: { m: Message; to: string }) {
   if (!m.can_delete && !m.can_report && (m.mine || !m.author)) return null;
   return (
-    <details className="g-menu">
-      <summary aria-label={t("More about this message")}><span aria-hidden="true">···</span></summary>
-      <div className="g-menu-list">
+    <More label={t("More about this message")}>
         {m.can_delete && <PostButton to={to} data={{ do: "message_delete", id: m.id }} danger confirm={t("Delete this message for everyone?")}>{t("Delete")}</PostButton>}
         {m.can_report && <PostButton to={to} data={{ do: "message_report", id: m.id }} confirm={t("Report this message to the people who run the site?")}>{t("Report")}</PostButton>}
         {m.reported && <span className="muted">{t("Reported")}</span>}
@@ -39,8 +37,7 @@ function Menu({ m, to }: { m: Message; to: string }) {
             <T text="Block {name}" name={m.author.name} />
           </BlockButton>
         )}
-      </div>
-    </details>
+    </More>
   );
 }
 

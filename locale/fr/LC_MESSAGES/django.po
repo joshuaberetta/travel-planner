@@ -600,8 +600,8 @@ msgstr "%(name)s sait que vous viendriez."
 
 #: templates/travel/email/group_co_organiser.txt
 #, python-format
-msgid "%(name)s made you a co-organiser of \"%(trip)s\". You can now change any stop, task or idea, and invite and remove people. Ending the trip and handing it over stay with %(name)s."
-msgstr "%(name)s vous a confié la coorganisation de « %(trip)s ». Vous pouvez maintenant modifier toutes les étapes, tâches et idées, et inviter ou retirer des gens. Mettre fin au voyage et le confier à quelqu’un restent du ressort de %(name)s."
+msgid "%(name)s made you a co-organiser of \"%(trip)s\". You can now change any stop or task, drop any idea, and invite and remove people. Ending the trip and handing it over stay with %(name)s."
+msgstr "%(name)s vous a confié la coorganisation de « %(trip)s ». Vous pouvez maintenant modifier toutes les étapes et tâches, abandonner toutes les idées, et inviter ou retirer des gens. Mettre fin au voyage et le confier à quelqu’un restent du ressort de %(name)s."
 
 #: travel/group.py
 #, python-format
@@ -6788,10 +6788,10 @@ msgstr "Désactivé"
 
 #: travel/views_people.py
 #, python-format
-msgid "Offered them a copy of %(count)s stay. They keep or discard it."
-msgid_plural "Offered them a copy of %(count)s stays. They keep or discard each one."
-msgstr[0] "Copie de %(count)s séjour proposée. Cette personne peut le garder ou l’écarter."
-msgstr[1] "Copie de %(count)s séjours proposée. Cette personne peut garder ou écarter chacun d’eux."
+msgid "Offered them a copy of %(count)s plan. They keep or discard it."
+msgid_plural "Offered them a copy of %(count)s plans. They keep or discard each one."
+msgstr[0] "Copie de %(count)s projet proposée. Cette personne peut le garder ou l’écarter."
+msgstr[1] "Copie de %(count)s projets proposée. Cette personne peut garder ou écarter chacun d’eux."
 
 #: travel/countries.py
 msgid "Oman"
@@ -7409,11 +7409,6 @@ msgstr "Personnes non nommées qui ne rembourseront pas"
 #, python-format
 msgid "People on %(trip)s"
 msgstr "Personnes sur %(trip)s"
-
-#: travel/forms.py
-#, python-format
-msgid "People on “%(trip)s” see when, where and the reference, not the cost."
-msgstr "Les personnes sur « %(trip)s » voient quand, où et la référence, pas le coût."
 
 #: travel/forms.py
 msgid "People who aren't named each take an equal part."
@@ -9821,6 +9816,10 @@ msgstr "La fin doit être après le début."
 #: travel/claims.py
 msgid "The entry"
 msgstr "L’entrée"
+
+#: travel/forms.py
+msgid "The group sees when, where and the reference. The cost, your notes, the documents on it and the manage link stay with you."
+msgstr "Le groupe voit quand, où et la référence. Le coût, vos notes, les documents joints et le lien de gestion restent entre vos mains."
 
 #: travel/models_lists.py
 msgid "The group trip it became."

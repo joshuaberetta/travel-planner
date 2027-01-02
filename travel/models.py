@@ -1994,6 +1994,7 @@ from .models_lists import (  # noqa: E402,F401
     ListMember,
     ListVote,
 )
+from .models_offers import ContactOffer  # noqa: E402, F401
 from .models_packing import PackingItem, PackingList  # noqa: E402, F401
 from .models_partners import EditedTogether, OneStay, OwnNote, Partnership  # noqa: E402, F401
 from .models_push import PushSubscription  # noqa: E402, F401
