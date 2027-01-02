@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Pager, type PagerData } from "@/components/Pager";
 import { type DjangoForm, Fields, FormErrors, PlacePicker } from "@/components/Form";
 import { Form, PostButton, useShared, visit } from "@/lib/router";
 import { ConnectSteps } from "@/components/Connect";
@@ -12,6 +13,7 @@ interface Props {
   has_mfa: boolean;
   apps: { name: string; disconnect_url: string }[];
   changes: { id: number; text: string; undone: boolean; undo: string; how: string; ago: string }[];
+  changes_pager: PagerData | null;
   calendar: { url: string; following: boolean; bookings: boolean; settings_url: string };
   mcp_url: string;
   push: PushState | null;
@@ -26,7 +28,7 @@ interface Props {
 
 const MORE = ["overlap_radius_km", "overlap_emails", "reach_out_weeks", "getting_started_emails", "home_currency", "receipt_images", "reach_out", "share_email"];
 
-export default function Profile({ form, home, has_mfa, apps, changes, calendar, mcp_url, plan, push, vee, menu, boards_url, kept_too }: Props) {
+export default function Profile({ form, home, has_mfa, apps, changes, changes_pager, calendar, mcp_url, plan, push, vee, menu, boards_url, kept_too }: Props) {
   const { site } = useShared();
   const [wide] = useState(() => !matchMedia("(max-width: 760px)").matches);
   const setCalendar = (action: string, include?: boolean) =>
@@ -158,6 +160,7 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
                 </li>
               ))}
             </ul>
+            <Pager pager={changes_pager} label={t("Recent changes")} />
           </div>
         </>
       )}
