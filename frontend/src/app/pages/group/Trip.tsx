@@ -8,6 +8,7 @@ import { type FeedAssistant, GroupFeed, type Message } from "@/components/GroupF
 import { GroupRoute, type Stop } from "@/components/GroupRoute";
 import { GroupIdeas, GroupTasks, type Idea, type Task } from "@/components/GroupTasks";
 import { Icon } from "@/components/Icon";
+import { type PackingData, PackingCard } from "@/components/PackingCard";
 import { Back } from "@/components/bits";
 import { ShareCard } from "@/components/ShareCard";
 import { reload, useRouter } from "@/lib/router";
@@ -30,6 +31,8 @@ interface Props {
   feed: { messages: Message[]; unread: number; assistant: FeedAssistant };
   forms: { stop: DjangoForm; task: DjangoForm; idea: DjangoForm; msg: DjangoForm } | null;
   urls: { self: string; people: string; me: string; costs: string };
+  /** The viewer's own lists, when they have packing lists on. */
+  packing: PackingData | null;
   tab: Tab;
 }
 
@@ -115,6 +118,8 @@ export default function GroupTrip(props: Props) {
         {trip.private_url && <a href={trip.private_url}>{t("Your private side of this trip")}</a>}
         {onMap.length > 0 && <ShareCard filename="group-trip" build={card} label={t("Share the route")} />}
       </div>
+
+      {props.packing && <PackingCard data={props.packing} small />}
 
       <nav className="g-tabs" aria-label={t("Parts of the trip")}>
         {TABS.map((item) => (

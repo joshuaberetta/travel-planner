@@ -4,6 +4,7 @@ import { Bookings, type BookingData } from "@/components/Bookings";
 import { Back, DeleteButton, Dot, Out, PageHead, type LinkRef, type PersonRef, Prose, Who } from "@/components/bits";
 import { Findings, type FindingData } from "@/components/Finding";
 import { Briefs, type Brief, KnownMatches, type KnownMatch } from "@/components/Known";
+import { type PackingData, PackingCard } from "@/components/PackingCard";
 import { WorldMap } from "@/components/WorldMap";
 import { Form, PostButton } from "@/lib/router";
 import { t, T, tn } from "../../../i18n";
@@ -39,6 +40,8 @@ interface Props {
   visiting: { id: number; person: PersonRef; when: string; kind: string; km: number | null; kind_label: string; distance: string; theirs: { label: string; url: string; dates: string } }[] | null;
   /** There when nobody follows the person, so that nobody can see the stay whatever it says. */
   unseen?: { link: string; make: string; chosen: boolean };
+  /** The user's own lists for it; there when they have packing lists on. */
+  packing?: PackingData;
   offers?: { kind: string; text: string; partner: string; url: string }[];
 }
 
@@ -112,7 +115,7 @@ function StayLimits({ limits }: { limits: Limits }) {
   );
 }
 
-export default function Stay({ stay, editable, urls, events, findings, briefs, bookings, known, visiting, offers, limits, unseen }: Props) {
+export default function Stay({ stay, editable, urls, events, findings, briefs, bookings, known, visiting, offers, limits, unseen, packing }: Props) {
   return (
     <>
       <Back href="/stays/">{t("All stays")}</Back>
@@ -172,6 +175,8 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
           <p className="small"><a href="/todo/">{t("Your whole list")}</a></p>
         </>
       )}
+
+      {packing && <PackingCard data={packing} />}
 
       {events && (
         <>

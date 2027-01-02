@@ -30,6 +30,7 @@ get_travel_history get_travel_notes get_travelled_together get_trip list_boards
 list_adventure_lists get_adventure_list
 list_bookings list_bucket_list list_budgets list_changes list_claims list_decisions
 list_drafts list_follows list_group_trips list_open_threads list_overlaps list_owed_to_me
+list_packing_lists
 list_people list_policies list_pots list_starred_places list_stay_limits list_test_accounts
 list_trips list_work_expenses office_account office_demand office_figures office_proposals
 office_reports office_team_signups office_waitlist office_partners
@@ -57,6 +58,7 @@ save_place_brief save_place_guide save_place_list save_policy save_pot_label sav
 save_rating save_season_notes save_starred_place save_stay_limit save_tip save_trip
 set_current_city set_decision_state set_event_kinds set_expense_kind set_follower_access
 set_invited_feature set_pot_currency share_decision share_group_booking suggest_option
+change_packing_items delete_packing_list save_packing_list
 undo_last_change update_contact update_item update_my_details update_option update_settings
 """
 ADDS = """

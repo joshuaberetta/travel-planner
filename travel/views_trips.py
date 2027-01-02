@@ -17,12 +17,14 @@ from . import (
     group,
     journeys,
     money,
+    packing,
     pagedata,
     pagedata_group,
     paging,
     services,
     sharing,
     signals,
+    switches,
     trips,
 )
 from .forms import TripForm
@@ -265,6 +267,8 @@ def trip_detail(request, pk):
         sums = money.total(money.rows_for(user, trip=trip), home)
         props["totals"] = budgets.in_totals(pagedata.totals_card(sums, home), user, trip)
         props["budget"] = budgets.card(user, trip)
+    if switches.on(user, "packing"):
+        props["packing"] = packing.card(user, trip=trip)
     return render_page(request, "trips/Trip", props, title=trip.title)
 
 

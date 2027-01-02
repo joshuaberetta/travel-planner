@@ -114,6 +114,7 @@ class ToolTests(TestCase):
                 "friends_now",
                 "get_travel_notes",
                 "list_starred_places",
+                "list_packing_lists",
                 "list_stay_limits",
                 "who_is_along",
                 "list_bucket_list",

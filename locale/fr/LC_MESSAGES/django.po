@@ -1178,6 +1178,15 @@ msgstr "Une liste peut contenir %(max)s idées au maximum."
 msgid "A list can have %(max)s people at most."
 msgstr "Une liste peut compter %(max)s personnes au maximum."
 
+#: travel/packing.py
+#, python-format
+msgid "A list holds up to %(most)d things."
+msgstr "Une liste contient jusqu'à %(most)d choses."
+
+#: travel/packing.py
+msgid "A list is for a trip or for a stay, not both."
+msgstr "Une liste est pour un voyage ou pour un séjour, pas les deux."
+
 #: travel/guides.py
 msgid "A little history"
 msgstr "Un peu d’histoire"
@@ -2130,6 +2139,10 @@ msgstr "La cuisine de rue de Bangkok, les temples de Chiang Mai et des îles sur
 msgid "Bangladesh"
 msgstr "Bangladesh"
 
+#: travel/packing.py
+msgid "Bank cards"
+msgstr "Cartes bancaires"
+
 #: travel/countries.py
 msgid "Barbados"
 msgstr "Barbade"
@@ -2757,6 +2770,10 @@ msgstr "Clôturée"
 msgid "Closed. Its link no longer works."
 msgstr "Fermé. Son lien ne fonctionne plus."
 
+#: travel/models_packing.py
+msgid "Clothes"
+msgstr "Vêtements"
+
 #: travel/seasons_data.py
 msgid "Cloud forest, volcanoes and two coasts, with sloths and toucans along the way."
 msgstr "Forêt de nuages, volcans et deux côtes, avec paresseux et toucans en chemin."
@@ -3246,7 +3263,7 @@ msgstr "À faire maintenant"
 msgid "Do soon"
 msgstr "À faire bientôt"
 
-#: travel/models.py
+#: travel/models.py travel/models_packing.py
 msgid "Documents"
 msgstr "Documents"
 
@@ -3523,6 +3540,10 @@ msgstr "Salvador"
 #: travel/held_visas.py travel/visa_checks.py
 msgid "Electronic travel authorisation"
 msgstr "Autorisation de voyage électronique"
+
+#: travel/models_packing.py
+msgid "Electronics"
+msgstr "Électronique"
 
 #: templates/account/signup.html travel/models_board.py
 msgid "Email"
@@ -4174,6 +4195,10 @@ msgstr "Donnez les deux dates, ou aucune."
 msgid "Give both: how many at the table, and how many of them you treated."
 msgstr "Indiquez les deux : combien à table, et combien vous avez invités."
 
+#: travel/packing.py
+msgid "Give it a name."
+msgstr "Donnez-lui un nom."
+
 #: travel/bucket.py
 msgid "Give the adventure a place before putting it on dates."
 msgstr "Donnez un lieu à l’aventure avant de lui donner des dates."
@@ -4555,6 +4580,11 @@ msgstr "Combien de temps vous voulez partir, si ce n’est pas toute la période
 #: travel/forms.py
 msgid "How many at the table, you included"
 msgstr "Combien à table, vous compris"
+
+#: travel/packing.py
+#, python-format
+msgid "How many is a number from 1 to %(most)d."
+msgstr "La quantité est un nombre de 1 à %(most)d."
 
 #: travel/forms.py
 msgid "How many of them you treated"
@@ -6152,6 +6182,10 @@ msgstr "Cette liste n'existe pas."
 msgid "No such option."
 msgstr "Option introuvable."
 
+#: travel/packing.py
+msgid "No such packing list."
+msgstr "Cette liste de bagages n'existe pas."
+
 #: travel/services.py
 msgid "No such person."
 msgstr "Personne introuvable."
@@ -6172,7 +6206,7 @@ msgstr "Ce reçu n'existe pas."
 msgid "No such repayment on this loan."
 msgstr "Aucun remboursement de ce type pour ce prêt."
 
-#: travel/services.py
+#: travel/packing.py travel/services.py
 msgid "No such stay."
 msgstr "Séjour introuvable."
 
@@ -6192,7 +6226,7 @@ msgstr "Ce conseil n’existe pas."
 msgid "No such trip label in this pot."
 msgstr "Cette étiquette de voyage n'existe pas dans ce pot."
 
-#: travel/group.py travel/trips.py travel/views_group.py
+#: travel/group.py travel/packing.py travel/trips.py travel/views_group.py
 msgid "No such trip."
 msgstr "Voyage introuvable."
 
@@ -6461,6 +6495,10 @@ msgstr "Rien ici n’a vérifié combien de temps ce passeport permet de rester.
 #, python-format
 msgid "Nothing is planned or dated yet. Say you'd join, or that it isn't for you: %(url)s"
 msgstr "Rien n’est encore prévu ni daté. Dites que vous viendriez, ou que ce n’est pas pour vous : %(url)s"
+
+#: travel/packing.py
+msgid "Nothing is ticked on a template."
+msgstr "On ne coche rien sur un modèle."
 
 #: travel/pagedata_detail.py
 msgid "Nothing noted yet."
@@ -6872,8 +6910,8 @@ msgid "Originals are accepted untranslated if they can be read."
 msgstr "Les originaux sont acceptés sans traduction s’ils sont lisibles."
 
 #: travel/booking_types.py travel/held_visas.py travel/models.py
-#: travel/models_board.py travel/models_claims.py travel/models_whatson.py
-#: travel/pagedata_people.py
+#: travel/models_board.py travel/models_claims.py travel/models_packing.py
+#: travel/models_whatson.py travel/pagedata_people.py
 msgid "Other"
 msgstr "Autre"
 
@@ -6934,6 +6972,10 @@ msgstr "De nouveau dû."
 #: travel/views_claims.py
 msgid "Packet"
 msgstr "Dossier"
+
+#: travel/nav.py travel/switches.py travel/views_packing.py
+msgid "Packing lists"
+msgstr "Listes de bagages"
 
 #: travel/models.py
 msgid "Paddle (web)"
@@ -7032,6 +7074,10 @@ msgstr "Expiration du passeport"
 #, python-format
 msgid "Passport may be too short for %(place)s"
 msgstr "La validité du passeport pourrait être trop courte pour %(place)s"
+
+#: travel/packing.py
+msgid "Passport or ID"
+msgstr "Passeport ou pièce d'identité"
 
 #: travel/visa_checks.py
 #, python-format
@@ -7176,6 +7222,10 @@ msgstr "Téléphone"
 #: travel/models_board.py
 msgid "Phone call"
 msgstr "Appel téléphonique"
+
+#: travel/packing.py
+msgid "Phone charger"
+msgstr "Chargeur de téléphone"
 
 #: travel/models.py
 msgid "Photo, in colour"
@@ -7338,6 +7388,10 @@ msgstr "Veuillez corriger les champs signalés."
 msgid "Please turn it on in your browser and reload."
 msgstr "Veuillez l’activer dans votre navigateur et recharger la page."
 
+#: travel/packing.py
+msgid "Plug adapter"
+msgstr "Adaptateur de prise"
+
 #: travel/models.py
 msgid "Plus for free"
 msgstr "Plus gratuitement"
@@ -7477,6 +7531,10 @@ msgstr "Devis reçu"
 #: travel/vaccines.py
 msgid "Rabies"
 msgstr "Rage"
+
+#: travel/packing.py
+msgid "Rain jacket"
+msgstr "Veste de pluie"
 
 #: travel/seasons_data.py
 msgid "Rajasthan"
@@ -7914,6 +7972,10 @@ msgstr "Enregistré"
 #, python-format
 msgid "Saved %(name)s."
 msgstr "Contact enregistré : %(name)s."
+
+#: travel/views_packing.py
+msgid "Saved as a template. Your list is as it was."
+msgstr "Enregistré comme modèle. Votre liste n'a pas changé."
 
 #: travel/views_social.py travel/views_starred.py
 msgid "Saved to your starred places."
@@ -8371,6 +8433,10 @@ msgstr "Reporter, ignorer pour ce voyage ou marquer la rencontre comme faite : 
 msgid "Snow"
 msgstr "Neige"
 
+#: travel/packing.py
+msgid "Socks"
+msgstr "Chaussettes"
+
 #: travel/countries.py
 msgid "Solomon Islands"
 msgstr "Îles Salomon"
@@ -8420,6 +8486,10 @@ msgstr "Une chose à faire, à vous"
 #: travel/views_decide.py
 msgid "Something to decide"
 msgstr "Quelque chose à décider"
+
+#: travel/packing.py
+msgid "Something warm"
+msgstr "Un vêtement chaud"
 
 #: templates/500.html
 msgid "Something went wrong"
@@ -8719,6 +8789,10 @@ msgstr "L’été va de novembre à mars, sec et chaud. L’hiver, de juin à ao
 msgid "Sunny and mild from November to February. Very hot from April to June, then the monsoon."
 msgstr "Ensoleillé et doux de novembre à février. Très chaud d’avril à juin, puis la mousson."
 
+#: travel/packing.py
+msgid "Sunscreen"
+msgstr "Crème solaire"
+
 #: travel/seasons.py
 msgid "Surf"
 msgstr "Surf"
@@ -8762,6 +8836,10 @@ msgstr "Syrie"
 #: travel/countries.py
 msgid "São Tomé and Príncipe"
 msgstr "Sao Tomé-et-Principe"
+
+#: travel/packing.py
+msgid "T-shirts"
+msgstr "T-shirts"
 
 #: travel/handovers.py
 msgid "Table"
@@ -9057,6 +9135,10 @@ msgstr "Ce n’est pas une date."
 msgid "That isn't a meetup to join."
 msgstr "Ce n'est pas une rencontre à rejoindre."
 
+#: travel/packing.py
+msgid "That isn't on this list any more."
+msgstr "Ce n'est plus sur cette liste."
+
 #: travel/bucket.py
 msgid "That isn't one of your starred places."
 msgstr "Ce n'est pas l'un de vos lieux favoris."
@@ -9096,6 +9178,10 @@ msgstr "Ce message n'est déjà plus là."
 #: travel/group.py
 msgid "That message isn't in this trip."
 msgstr "Ce message ne fait pas partie de ce voyage."
+
+#: travel/packing.py
+msgid "That name is too long."
+msgstr "Ce nom est trop long."
 
 #: travel/providers.py
 msgid "That one can't be claimed."
@@ -9229,6 +9315,10 @@ msgstr "C’est avant le jour de votre arrivée."
 #: travel/push.py
 msgid "That's enough tests for now. Try again in an hour."
 msgstr "Assez de tests pour l'instant. Réessayez dans une heure."
+
+#: travel/packing.py
+msgid "That's the most lists you can have. Delete one first."
+msgstr "Vous avez atteint le nombre maximal de listes. Supprimez-en une d'abord."
 
 #: travel/group.py
 msgid "That's too long: 4,000 characters at most."
@@ -9870,6 +9960,10 @@ msgstr "Il y a un résultat pour chaque examen figurant sur la facture"
 msgid "There is no excess."
 msgstr "Il n’y a pas de franchise."
 
+#: travel/packing.py
+msgid "There is no such group."
+msgstr "Ce groupe n'existe pas."
+
 #: travel/claims.py
 msgid "There is nothing of that kind to change on this claim."
 msgstr "Il n’y a rien de ce type à modifier pour cette demande."
@@ -10211,6 +10305,10 @@ msgstr "Ensemble"
 msgid "Togo"
 msgstr "Togo"
 
+#: travel/models_packing.py
+msgid "Toiletries"
+msgstr "Toilette"
+
 #: travel/countries.py
 msgid "Tokelau"
 msgstr "Tokelau"
@@ -10275,6 +10373,10 @@ msgstr[1] "%(count)s séjours retirés."
 #, python-format
 msgid "Took “%(name)s” off."
 msgstr "« %(name)s » retirée."
+
+#: travel/packing.py
+msgid "Toothbrush and toothpaste"
+msgstr "Brosse à dents et dentifrice"
 
 #: travel/models.py
 msgid "Totals count your share, and what they owe shows as owed to you. Only you see this: for a list you both see, use a shared pot."
@@ -10456,6 +10558,10 @@ msgstr "À décider"
 #: templates/legal/privacy.html
 msgid "Undecided plans are private to you, unless you ask named people to compare the options with you: they then see the options and their routes, and nothing else. They never set off overlap emails. A priority about step-free access may say something about your health: it is kept like the rest and sent nowhere, unless you ask for research on a decision. Then the priorities you tick, with each option's places and dates and where you come from and go next, are sent to the AI provider named below; nothing is sent until you press the button."
 msgstr "Les projets à décider restent privés, sauf si vous demandez à des personnes précises de comparer les options avec vous : elles voient alors les options et leurs itinéraires, et rien d’autre. Ils ne déclenchent jamais d’e-mails de croisement. Un critère sur l’accès sans marches peut en dire long sur votre santé : il est conservé comme le reste et n’est envoyé nulle part, sauf si vous demandez des recherches sur une décision. Dans ce cas, les critères que vous cochez, avec les lieux et les dates de chaque option, d’où vous venez et où vous allez ensuite, sont envoyés au fournisseur d’IA indiqué ci-dessous ; rien n’est envoyé tant que vous n’avez pas appuyé sur le bouton."
+
+#: travel/packing.py
+msgid "Underwear"
+msgstr "Sous-vêtements"
 
 #: travel/decide.py
 msgid "Undo the choice first, then bring this one back."
@@ -10864,6 +10970,10 @@ msgstr "Étés chauds et humides de décembre à février, hivers doux. Le print
 msgid "Was this a check-up, a vaccination or a certificate? Many travel policies don't cover those. Read your policy before you collect anything: Vagemo can't tell you what is covered."
 msgstr "S’agissait-il d’un bilan de santé, d’un vaccin ou d’un certificat ? Beaucoup d’assurances voyage ne les couvrent pas. Lisez votre contrat avant de rassembler quoi que ce soit : Vagemo ne peut pas vous dire ce qui est couvert."
 
+#: travel/packing.py
+msgid "Water bottle"
+msgstr "Gourde"
+
 #: travel/seasons_data.py
 msgid "Waterfalls, glaciers and hot pools, best seen by driving the ring road."
 msgstr "Cascades, glaciers et sources chaudes, à découvrir de préférence en parcourant la route circulaire."
@@ -10993,6 +11103,10 @@ msgstr "Ce qu’ils utilisent pour cela aujourd’hui."
 #: travel/forms.py
 msgid "What to do"
 msgstr "Quoi faire"
+
+#: travel/switches.py
+msgid "What to take along, ticked off as you pack."
+msgstr "Ce que vous emportez, à cocher en faisant vos bagages."
 
 #: travel/claim_templates.py
 msgid "What travel insurers commonly ask for. Check your own policy."

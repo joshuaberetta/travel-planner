@@ -157,7 +157,9 @@ class MigrationTests(Base):
                     "owner": ["boards", "claims"],
                 },
             )
-            self.assertEqual(self.fresh(lian).menu, dict.fromkeys(switches.CHOICES, True))
+            # Packing lists came later, and are off until someone turns them on.
+            before = [k for k in switches.CHOICES if k != "packing"]
+            self.assertEqual(self.fresh(lian).menu, dict.fromkeys(before, True))
             self.assertFalse(self.fresh(self.kit).menu["money"])  # their own word stands
         self.client.force_login(lian)
         self.assertEqual(

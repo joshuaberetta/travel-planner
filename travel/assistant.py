@@ -42,9 +42,11 @@ from . import (
     group,
     jobs,
     mcp,
+    mcp_packing,
     plug,
     refer,
     services,
+    switches,
     vee,
     wall,
 )
@@ -300,6 +302,8 @@ def tools(user) -> list[dict]:
             schema = assistant_consent.with_argument(schema)
         about = SHORTER.get(name, tool.description)
         out.append({"name": tool.name, "description": about, "input_schema": schema})
+    if switches.on(user, "packing"):
+        out += [mcp_packing.for_vee(mcp.TOOLS[name]) for name in mcp_packing.FOR_VEE]
     out.append(assistant_consent.SHOW)
     return [*out, ADD_TODO, CLOSE_TODO, assistant_memory.SEARCH, assistant_cards.TOOL]
 
@@ -321,6 +325,9 @@ def _run_tool(user, name: str, arguments, channel: str, turn=None) -> tuple[str,
         name, arguments = _todo(name, arguments)
     if name == assistant_consent.SHOW["name"]:
         name, arguments = assistant_consent.showing(arguments)
+    if name in mcp_packing.FOR_VEE:
+        left_out = mcp_packing.FOR_VEE[name]
+        arguments = {k: v for k, v in arguments.items() if k not in left_out}
 
     def call(given: dict) -> tuple[str, bool]:
         params = {"name": name, "arguments": given}
