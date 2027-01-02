@@ -194,6 +194,7 @@ class SaidInTheToolsTests(Base):
             self.assertIn("without asking first", said, name)
             self.assertIn("main one", said, name)
         self.assertIn("receipt goes on its expense, unasked", mcp.INSTRUCTIONS)
+        self.assertIn("a ticket goes on its booking", mcp.INSTRUCTIONS)
         self.assertLessEqual(len(mcp.INSTRUCTIONS), mcp.INSTRUCTIONS_LIMIT)
         for name in ("add_expense_receipt", "get_receipt_upload_link"):
             self.assertIn("card number, expiry date or security code", tools[name].description)
