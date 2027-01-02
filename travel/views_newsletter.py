@@ -9,10 +9,10 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.http import Http404, HttpResponseRedirect
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from . import leads, notify
 from .language import ENGLISH, current, known
@@ -88,27 +88,43 @@ def subscribe(request):
     return joined
 
 
-RESEND_AFTER_DAYS = 1
+# How often the email to confirm goes to one address, whoever asks: the page
+# one comes back to says the same (frontend/src/site/Joined.tsx).
+RESEND_AFTER = timedelta(minutes=5)
+SENDS_A_DAY = 3
+DAY = 24 * 3600
+
+
+def _sends(subscriber) -> str:
+    return f"waiting-list-sends-{subscriber.pk}"
 
 
 def should_ask_to_confirm(subscriber) -> bool:
-    """Unconfirmed, and not asked in the last day (so the form can't be used
-    to flood someone's inbox)."""
+    """Unconfirmed, and not asked a moment ago or too often today (so the form
+    can't be used to flood someone's inbox)."""
     if subscriber.confirmed_at:
         return False
     sent = subscriber.confirmation_sent_at
-    return sent is None or timezone.now() - sent > timedelta(days=RESEND_AFTER_DAYS)
+    if sent is None or timezone.now() - sent > timedelta(days=1):
+        return True
+    return timezone.now() - sent >= RESEND_AFTER and cache.get(_sends(subscriber), 1) < SENDS_A_DAY
 
 
 def send_confirmation(subscriber) -> bool:
     if not notify.newsletter_confirm(subscriber):
         return False
+    # Set, not added to: adding would shorten how long it is kept.
+    cache.set(_sends(subscriber), cache.get(_sends(subscriber), 0) + 1, DAY)
     subscriber.confirmation_sent_at = timezone.now()
     subscriber.save(update_fields=["confirmation_sent_at"])
     return True
 
 
+@csrf_exempt  # the signed token is the authorisation, as for unsubscribing
+@require_http_methods(["GET", "HEAD", "POST"])
 def confirm(request, token):
+    """From the link in the email: one button to confirm. Opening the page
+    alone does nothing, because mail scanners open links too."""
     if not settings.HOME_URL:
         raise Http404
     pk = notify.newsletter_subscriber_pk(token)
@@ -116,11 +132,22 @@ def confirm(request, token):
     if subscriber is None:
         log.info("waiting list confirm link invalid or expired")
         return _home("#link-expired", current())
-    log.info("waiting list confirmed id=%s", subscriber.pk)
-    if not subscriber.confirmed_at:
+    if request.method == "POST" and not subscriber.confirmed_at:
+        log.info("waiting list confirmed id=%s", subscriber.pk)
         subscriber.confirmed_at = timezone.now()
         subscriber.save(update_fields=["confirmed_at"])
-    return _home("#confirmed", subscriber.language)
+    language = notify.language_of(subscriber.language)
+    with translation.override(language):  # the homepage's they joined on
+        return render_page(
+            request,
+            "account/ConfirmPlace",
+            {
+                "done": bool(subscriber.confirmed_at),
+                "email": subscriber.email,
+                "home": notify.home_url(language),
+            },
+            title=_("Waiting list"),
+        )
 
 
 @csrf_exempt  # one-click unsubscribe (RFC 8058) posts from the mail client

@@ -174,10 +174,10 @@ def _small(line: str) -> bool:
     return bool(LABELLED.match(line)) and any(s in line for s in SMALL)
 
 
-def signed(body: str) -> str:
+def signed(body: str, sign: str = "") -> str:
     """The text with the assistant's sign-off: after what the email says,
-    before the housekeeping links that end it."""
-    sign = "— " + _("%(name)s, the %(site)s assistant") % {
+    before the housekeeping links that end it. `sign` for another name under it."""
+    sign = sign or "— " + _("%(name)s, the %(site)s assistant") % {
         "name": settings.ASSISTANT_NAME,
         "site": settings.SITE_NAME,
     }
@@ -206,8 +206,8 @@ def _replies(message) -> None:
 class EmailMessage(EmailMultiAlternatives):
     """Django's EmailMessage, with the HTML made from its text."""
 
-    def __init__(self, subject="", body="", *args, buttons=None, headings=(), **kwargs):
-        body = signed(body)
+    def __init__(self, subject="", body="", *args, buttons=None, headings=(), sign="", **kwargs):
+        body = signed(body, sign)
         super().__init__(subject, body, *args, **kwargs)
         _replies(self)
         self.attach_alternative(html(_title(subject), body, buttons, headings), "text/html")

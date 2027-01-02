@@ -7,6 +7,7 @@ import { Logo } from "../logo";
     and caches hold on to them for a long time: raise this whenever site/img is retaken. */
 const SHOTS = "?v=11";
 import { LANGUAGES, language, T, t } from "../i18n";
+import { Joined, remember, useSent } from "./Joined";
 
 const APP = "https://app.vagemo.com";
 
@@ -906,22 +907,11 @@ function Join() {
         <div>
           <h2>{t("Join the waiting list")}</h2>
           <p>{t("Leave your email and we'll write when sign-up opens. Until then you get a short weekly note: three places that are at their best in the weeks ahead, and why.")}</p>
-          {/* After the form is sent, and after the link in the email: the form makes way (site.css, .done). */}
-          <div className="done" id="joined" role="status">
-            <p><span className="tag">{t("One more step")}</span></p>
-            <h2>{t("Check your inbox")}</h2>
-            <p>{t("We've sent you an email with a link. Open it to confirm your address, and you're on the list.")}</p>
-            <p className="small muted">{t("It can take a minute or two. If it doesn't come, look in your spam folder.")}</p>
-          </div>
-          <div className="done" id="confirmed" role="status">
-            <p><span className="tag ok">{t("Confirmed")}</span></p>
-            <h2>{t("You're on the list")}</h2>
-            <p>{t("Thank you. We'll write as soon as sign-up opens. Until then, look out for a short note each week: three places at their best in the weeks ahead, and why.")}</p>
-            <p><a className="arrow" href="#top">{t("See what Vagemo does")}</a></p>
-          </div>
+          {/* After the form is sent the form makes way (site.css, .done). */}
+          <Joined app={APP} lang={info().short} />
           <p className="note bad" id="link-expired" role="alert">{t("That link has expired. Leave your address again and we'll send a new one.")}</p>
           <p className="note bad" id="try-again" role="alert">{t("That didn't work. Check the address and try again in a while.")}</p>
-          <form method="post" action={`${APP}/newsletter/`}>
+          <form method="post" action={`${APP}/newsletter/`} onSubmit={(e) => remember(e.currentTarget.email.value)}>
             <input type="hidden" name="language" value={info().short} />
             <Tag />
             <label htmlFor="email">{t("Email address")}</label>
@@ -933,6 +923,7 @@ function Join() {
         <div id="invited">
           <h2>{t("Have an invite?")}</h2>
           <p>{t("Vagemo is invite-only for now. If someone who uses it has invited you, open the link in their email to create your account.")}</p>
+          <p><T text="Can't find it? Ask the person who invited you to send it again, or <a>write to us</a>." a={<a href={`${APP}/contact/${query()}`} />} /></p>
           <p><T text="Already have an account? <a>Sign in</a>." a={<a href={`${APP}/${query()}`} />} /></p>
           <p><T text="Run a travel business? <a>Register as a provider</a>." a={<a href="#providers" />} /></p>
         </div>
@@ -943,6 +934,7 @@ function Join() {
 
 export default function Home() {
   useReveal();
+  useSent();
   return (
     <>
       <Header />

@@ -2944,8 +2944,8 @@ msgid "Confirm or drop %(label)s"
 msgstr "تأكيد %(label)s أو صرف النظر عنها"
 
 #: travel/notify.py
-msgid "Confirm you'd like updates"
-msgstr "تأكيد رغبتك في تلقي المستجدات"
+msgid "Confirm your place on the waiting list"
+msgstr "أكّد مكانك على قائمة الانتظار"
 
 #: travel/models.py
 msgid "Confirmation reference"
@@ -6133,6 +6133,11 @@ msgstr "لا رسائل عندما يصل شخص تتابعه إلى بلد آخ
 #: travel/vaccines.py
 msgid "No end date"
 msgstr "بلا تاريخ انتهاء"
+
+#: templates/account/signup_closed.html
+#, python-format
+msgid "No invitation yet? <a href=\"%(join_url)s\">Join the waiting list</a>."
+msgstr "ليست لديك دعوة بعد؟ <a href=\"%(join_url)s\">انضم إلى قائمة الانتظار</a>."
 
 #: travel/pots.py
 #, python-format
@@ -10944,6 +10949,10 @@ msgstr "بالانتظار"
 #: travel/models.py travel/pages.py
 msgid "Waiting for review"
 msgstr "في انتظار المراجعة"
+
+#: travel/views_newsletter.py
+msgid "Waiting list"
+msgstr "قائمة الانتظار"
 
 #: travel/pages.py
 msgid "Waiting on you"

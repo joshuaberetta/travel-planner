@@ -73,7 +73,7 @@ class JourneyTests(Base):
         office = reverse("travel:office_joining")
         boss.post(office, {"do": "invite", "id": entry.pk})
         self.assertFalse(Invite.objects.exists())  # not before they confirm
-        new.get(self.emailed("lian@example.com", r"/newsletter/confirm/\S+/"))
+        new.post(self.emailed("lian@example.com", r"/newsletter/confirm/\S+/"))
         boss.post(office, {"do": "invite", "id": entry.pk})
 
         # The invitation's link opens sign-up, filled in, with the terms.
