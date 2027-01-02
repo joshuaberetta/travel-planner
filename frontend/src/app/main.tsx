@@ -1,4 +1,4 @@
-import { Component, type ReactNode, StrictMode } from "react";
+import { Component, type ReactNode, StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "../styles/app.css";
 import "../styles/plans.css";
@@ -11,7 +11,7 @@ import { Ask } from "./components/Ask";
 import { Layout } from "./layout/Layout";
 import { report, watchErrors } from "./lib/errors";
 import { keepOffline, keepSubscribed } from "./lib/device";
-import { SharedProvider, start, useRouter } from "./lib/router";
+import { SharedProvider, start, toPart, useRouter } from "./lib/router";
 import type { PageData } from "./types";
 import { loadLanguage, t } from "../i18n";
 
@@ -36,6 +36,8 @@ class Boundary extends Component<{ children: ReactNode; at: string }, { failed: 
 
 function App() {
   const { page, Component: Page, key, wide } = useRouter();
+  // Opened at a part of a page: it wasn't there yet when the browser looked for it.
+  useEffect(() => { toPart(location.hash); }, []);
   return (
     <SharedProvider value={page.shared}>
       <Layout wide={wide}>

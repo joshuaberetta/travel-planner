@@ -78,7 +78,7 @@ export function GroupBookings({ data, budgets, members, me, to, meUrl }: {
                       <label key={m.id} className="check"><input type="checkbox" name="for" value={m.id} defaultChecked={m.you} /> {m.you ? t("Me") : m.name}</label>
                     ))}
                   </div>
-                  <small className="muted">{t("Nobody ticked means everyone. The group sees when, where and the reference. The cost, your notes and the manage link stay with you.")}</small>
+                  <small className="muted">{t("Nobody ticked means everyone. The group sees when, where and the reference. The cost, your notes, the documents on it and the manage link stay with you.")}</small>
                 </fieldset>
                 <div className="form-actions"><button type="submit" className="button">{t("Share with the group")}</button></div>
               </Form>

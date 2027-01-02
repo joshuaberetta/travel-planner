@@ -19,7 +19,16 @@ from django.utils import timezone, translation
 from PIL import Image
 from reportlab.pdfgen import canvas
 
-from travel import assistant, booking_files, chat_files, file_reader, mcp, services, stored
+from travel import (
+    assistant,
+    booking_files,
+    chat_files,
+    file_reader,
+    mcp,
+    receipts,
+    services,
+    stored,
+)
 from travel.models import (
     AgentRun,
     AssistantTurn,
@@ -674,6 +683,54 @@ class ConnectorTests(FilesBase):
             with self.assertRaises(mcp.RpcError):
                 self.call(name, document_id=theirs.pk)
         self.assertTrue(BookingFile.objects.filter(pk=theirs.pk).exists())
+
+
+class TakenOffAgainTests(FilesBase):
+    def done(self):
+        return self.state()["turns"][-1]["files"][0]["offers"][0]
+
+    def test_a_file_removed_from_its_booking_is_said_to_be(self):
+        booking = self.booking()
+        turn = self.sent(data=TICKET, name="ticket.pdf", words="For the train")
+        self.put(turn, f"booking:{booking.pk}", offer=None)
+        self.assertNotIn("removed", self.done())
+        booking_files.add(self.ann, booking, "other.pdf", TICKET)
+        booking_files.remove(self.ann, booking.files.first().pk)
+        self.assertEqual(booking.files.count(), 1)
+        self.assertTrue(self.done()["removed"])
+        self.assertEqual(self.done()["done"]["to"], f"booking:{booking.pk}")
+
+    def test_and_a_receipt_from_its_expense(self):
+        self.put(self.sent(receipt()), "new")
+        self.assertNotIn("removed", self.done())
+        receipts.remove(self.ann, Expense.objects.get().receipts.get().pk)
+        self.assertTrue(self.done()["removed"])
+
+    def test_one_from_before_this_was_kept(self):
+        self.put(self.sent(receipt()), "new")
+        row = ChatFile.objects.get()
+        del row.offers[0]["kept"]
+        row.save()
+        self.assertNotIn("removed", self.done())
+        receipts.remove(self.ann, Expense.objects.get().receipts.get().pk)
+        self.assertTrue(self.done()["removed"])
+
+
+class ToldItIsNotReadTests(FilesBase):
+    def test_a_file_sent_when_the_ai_was_off_is_not_read_once_it_is_on(self):
+        row, script = self.taken(), ReaderScript(receipt())
+        with (
+            mock.patch("travel.agent._client", return_value=script),
+            mock.patch("travel.assistant.launch", side_effect=in_background),
+        ):
+            self.client.post(
+                reverse("travel:assistant_send"),
+                json.dumps({"text": "", "files": [row.pk], "unread": True}),
+                content_type="application/json",
+            )
+        self.assertEqual(script.sent, [])
+        [file] = self.state()["turns"][-1]["files"]
+        self.assertEqual((file["what"], file["offers"], file["there"]), ("unread", [], True))
 
 
 class AgainTests(FilesBase):

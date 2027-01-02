@@ -94,7 +94,7 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand, t
   const photo = useRef<HTMLInputElement>(null);
   const paper = useRef<HTMLInputElement>(null);
   /** What waits for the word about files, before the first one goes anywhere. */
-  const [before, setBefore] = useState<"photo" | "document" | File[] | null>(null);
+  const [before, setBefore] = useState<"photo" | "document" | "send" | File[] | null>(null);
   const [over, setOver] = useState(false);  // a file is held over the box
   const list = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLButtonElement>(null);
@@ -169,7 +169,8 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand, t
   const [newHere, setNewHere] = useState(() => firstTime(me));
   const [daily, setDaily] = useState(false);  // the short line, under the day's first message
   const said = async (words: string, context: Thing[], then?: () => void, sent: number[] = []) => {
-    if (!await send(words, context, sent)) return;
+    // Not told yet that a file goes to the AI: then it isn't read, should the AI be on by now.
+    if (!await send(words, context, sent, sent.length > 0 && !wasTold(me))) return;
     setDaily(wrote(me));
     setNewHere(false);
     then?.();
@@ -177,6 +178,11 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand, t
   const submit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
     if (!able || busy) return;
+    // The AI came on with files in the box: first where they go now.
+    if (!closed && files.ready.length > 0 && !wasTold(me)) { setBefore("send"); return; }
+    await go();
+  };
+  const go = async () => {
     speech.stop();
     await said(text, closed ? [] : attached, () => { setText(""); setPicked([]); setWithPage(false); setPicking(false); setAdd(false); files.clear(); }, files.ready);
   };
@@ -190,15 +196,16 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand, t
   /** Take files in, once it was said where they go. */
   const bring = (found: File[]) => {
     if (!found.length || !state.takes_files) return;
-    if (!wasTold(me)) { setPicking(false); setBefore(found); return; }
+    if (!wasTold(me, closed)) { setPicking(false); setBefore(found); return; }
     setPicking(false);
     files.add(found);
   };
-  const begin = (what: "photo" | "document") => { if (wasTold(me)) choose(what); else { setPicking(false); setBefore(what); } };
+  const begin = (what: "photo" | "document") => { if (wasTold(me, closed)) choose(what); else { setPicking(false); setBefore(what); } };
   const agreed = () => {
-    toldOfFiles(me);
+    toldOfFiles(me, closed);
     setBefore(null);
     if (Array.isArray(before)) bring(before);
+    else if (before === "send") void go();
     else if (before) choose(before);
   };
   const chosen = (ev: React.ChangeEvent<HTMLInputElement>) => {
@@ -369,8 +376,8 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand, t
         )}
         {before && (
           <div className="card chat-note small" role="group" aria-label={t("Before you send a file")}>
-            <p>{t("To read a file, Vee sends it to an AI provider. A picture or a scan goes as it is, so first cover any card, passport or ID numbers that show on it. From a PDF with text we take out the ones we recognise. Only you can open the file. If you don't attach it to an expense or a booking, it is deleted within 24 hours.")} <a href="/privacy/">{t("Privacy")}</a></p>
-            <button type="button" className="button small" autoFocus onClick={agreed}>{Array.isArray(before) ? t("Add the file") : t("Choose a file")}</button>{" "}
+            <p>{closed ? t("The file is not read or sent to an AI provider. Only you can open it. If you don't attach it to an expense or a booking, it is deleted within 24 hours.") : t("To read a file, Vee sends it to an AI provider. A picture or a scan goes as it is, so first cover any card, passport or ID numbers that show on it. From a PDF with text we take out the ones we recognise. Only you can open the file. If you don't attach it to an expense or a booking, it is deleted within 24 hours.")} <a href="/privacy/">{t("Privacy")}</a></p>
+            <button type="button" className="button small" autoFocus onClick={agreed}>{before === "send" ? t("Send") : Array.isArray(before) ? t("Add the file") : t("Choose a file")}</button>{" "}
             <button type="button" className="link" onClick={() => setBefore(null)}>{t("Not now")}</button>
           </div>
         )}

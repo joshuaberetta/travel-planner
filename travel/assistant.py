@@ -575,11 +575,12 @@ def _next(user) -> None:
         launch(turn.pk)
 
 
-def send(user, text: str, context=None, tz="", files=()) -> AssistantTurn:
+def send(user, text: str, context=None, tz="", files=(), unread=False) -> AssistantTurn:
     """Take a question and start answering it in the background; one sent while
     another is being answered waits for its turn. `files` are ChatFiles of the
     person's: with one, no words are needed, nor an AI that is on. Then they
-    say themselves where it goes."""
+    say themselves where it goes, and so they do with files sent as `unread`:
+    the AI was off when the person was told where these go."""
     text, files = (text or "").strip(), list(files)
     if not text and not files:
         raise AssistantError(_("Write a question first."))
@@ -602,7 +603,7 @@ def send(user, text: str, context=None, tz="", files=()) -> AssistantTurn:
         status=AssistantTurn.Status.WAITING,
         tz=tz if clock.named(tz) else "",
         # What a file is gets said in words of our own: in the language of their screen.
-        extras={"language": language.current()} if files else {},
+        extras={"language": language.current(), "unread": unread} if files else {},
     )
     for row in files:
         ChatFile.objects.filter(pk=row.pk, user=user).update(turn=turn)
@@ -615,7 +616,8 @@ def again(user, turn_id, tz="") -> AssistantTurn:
     turn = thread(user).filter(pk=turn_id, status=AssistantTurn.Status.FAILED).first()
     if turn is None:
         raise AssistantError(_("That question is gone. Write it again."))
-    return send(user, turn.asked, turn.context, tz, turn.files.exclude(file=""))
+    unread = bool((turn.extras or {}).get("unread"))
+    return send(user, turn.asked, turn.context, tz, turn.files.exclude(file=""), unread)
 
 
 def launch(pk: int) -> None:

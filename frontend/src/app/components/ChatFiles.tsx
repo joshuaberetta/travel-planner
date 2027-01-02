@@ -12,12 +12,26 @@ import { t } from "../../i18n";
 
 /** What is attached and not sent yet: a small look at each, how far it is, and a cross. */
 export function FilesInBox({ files }: { files: Files }) {
+  const list = useRef<HTMLUListElement>(null);
+  const seen = useRef(new Set<number>());
+  // The list scrolls by itself: what went wrong comes into view in it.
+  useEffect(() => {
+    const wrong = files.list.filter((f) => f.error);
+    const fresh = wrong.find((f) => !seen.current.has(f.key));
+    seen.current = new Set(wrong.map((f) => f.key));
+    const box = list.current;
+    const row = fresh && box?.querySelector(`[data-file="${fresh.key}"]`);
+    if (!box || !row) return;
+    const [out, at] = [box.getBoundingClientRect(), row.getBoundingClientRect()];
+    if (at.top < out.top) box.scrollTop += at.top - out.top;
+    else if (at.bottom > out.bottom) box.scrollTop += at.bottom - out.bottom;
+  }, [files.list]);
   if (!files.list.length && !files.full) return null;
   return (
     <div className="chat-files">
-      <ul>
+      <ul ref={list}>
         {files.list.map((f) => (
-          <li key={f.key} className={f.error ? "failed" : undefined}>
+          <li key={f.key} data-file={f.key} className={f.error ? "failed" : undefined}>
             {f.look ? <img src={f.look} alt="" /> : <Icon name="page" />}
             <span className="chat-file-name">
               <bdi>{f.file.name}</bdi>
@@ -153,7 +167,9 @@ export function FileCard({ assistant, file, several }: { assistant: Assistant; f
   return (
     <section className="file-card" aria-label={file.name}>
       {several && <p className="small muted"><bdi>{file.name}</bdi></p>}
-      {done.map((o) => o.done
+      {done.map((o) => o.done && o.removed
+        ? <div key={o.n} className="file-removed"><p className="muted small">{o.done.kind === "booking" ? t("The file was removed from this booking:") : t("The file was removed from this expense:")}</p><p className="file-entry"><Icon name={o.done.kind === "booking" ? "ticket" : "wallet"} /><a href={o.done.url}>{line(o.done)}</a></p></div>
+        : o.done
         ? <p key={o.n} className="file-entry done"><Icon name="tick" /><a href={o.done.url}>{line(o.done)}</a></p>
         : <p key={o.n} className="muted small">{t("The entry it was attached to is gone, and the file with it.")}</p>)}
       {open.map((o) => <OneOffer key={o.n} assistant={assistant} file={file} offer={o} />)}
