@@ -3316,10 +3316,6 @@ msgstr "Descargar todo en un archivo desde tu perfil, y corregir cualquier dato 
 msgid "Draft discarded."
 msgstr "Borrador descartado."
 
-#: templates/legal/_base.html
-msgid "Draft, not yet reviewed. Ask us if anything is unclear."
-msgstr "Borrador, aún sin revisar. Pregúntanos si algo no está claro."
-
 #: travel/nav.py travel/views_drafts.py
 msgid "Drafts"
 msgstr "Borradores"

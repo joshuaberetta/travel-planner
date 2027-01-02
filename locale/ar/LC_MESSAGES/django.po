@@ -3456,10 +3456,6 @@ msgstr "تنزيل كل شيء كملف من ملفك الشخصي، وتصحي�
 msgid "Draft discarded."
 msgstr "تم تجاهل المسودة."
 
-#: templates/legal/_base.html
-msgid "Draft, not yet reviewed. Ask us if anything is unclear."
-msgstr "مسودة لم تُراجع بعد. يمكنك سؤالنا إذا كان أي شيء غير واضح."
-
 #: travel/nav.py travel/views_drafts.py
 msgid "Drafts"
 msgstr "المسودات"
