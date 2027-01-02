@@ -4811,7 +4811,7 @@ msgstr "الأكواخ والمصاعد الجبلية مفتوحة من منت�
 
 #: travel/chat_files.py
 msgid "I can't tell what this belongs to. Choose an entry, or fill in a form with it."
-msgstr "لا أعرف بماذا يتعلق هذا. اختر إدخالًا، أو املأ نموذجًا به."
+msgstr "لا أعرف بماذا يتعلق هذا. اختر مصروفًا أو حجزًا، أو املأ نموذجًا به."
 
 #: travel/chat_files.py
 msgid "I couldn't read this file. Choose where it belongs, or fill in a form with it."
@@ -9277,7 +9277,7 @@ msgstr "هذه الجرعة ليست في قائمتك."
 
 #: travel/chat_files.py
 msgid "That entry is gone. Choose another one."
-msgstr "لم يعد هذا الإدخال موجودًا. اختر غيره."
+msgstr "لم يعد هذا المصروف أو الحجز موجودًا. اختر غيره."
 
 #: travel/claims.py travel/receipts.py travel/stored.py
 msgid "That file is empty."

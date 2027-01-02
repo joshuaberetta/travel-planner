@@ -11,7 +11,7 @@ export interface Card { kind: string; id: number; title: string; when: string; u
 /** One of the person's expenses or bookings, in a line. */
 export interface Entry { /** "expense:12" */ to: string; kind: "expense" | "booking"; label: string; when: string; url: string; /** What a file says differently. */ differs?: { what: string; saved: string; file: string }[] }
 /** Something that was read in a file, and where it could go. `done`: where it went, or null if that is gone since. */
-export interface Offer { n: number; for?: "expense" | "booking"; title?: string; details?: string[]; look?: string[]; options?: Entry[]; already?: string[]; can_add?: boolean; form?: string; done: Entry | null }
+export interface Offer { n: number; for?: "expense" | "booking"; title?: string; details?: string[]; look?: string[]; options?: Entry[]; already?: string[]; can_add?: boolean; form?: string; done: Entry | null; /** It went there and was taken off since. */ removed?: boolean }
 /** A photo or document that was sent. `there`: not deleted yet. */
 export interface SentFile { id: number; name: string; there: boolean; what: string; offers: Offer[]; url?: string; pdf?: boolean; width?: number; height?: number }
 export interface Turn { id: number; files?: SentFile[]; /** Written by Vee first: a notice, with no question above it. */ notice?: boolean; links?: { title: string; url: string; when: string; icon: string }[]; at: string; asked: string; reply: string; status: "waiting" | "working" | "done" | "failed"; error: string; context: string[]; changes: Made[]; items: Card[]; /** Answers to tap, sent as one's own message. */ replies: string[] }
@@ -113,7 +113,7 @@ export function useAssistant(first: ChatState | null) {
 
   return {
     state, busy, loaded, older,
-    send: (text: string, context: Thing[], files: number[] = []) => act("/assistant/send/", { text, context, files, tz: zone() }),
+    send: (text: string, context: Thing[], files: number[] = [], unread = false) => act("/assistant/send/", { text, context, files, unread, tz: zone() }),
     again: (turn: number) => act("/assistant/send/", { again: turn, tz: zone() }),
     // What is undone or deleted may be further back than what comes with the answer.
     undo: (id: number) => act(`/assistant/undo/${id}/`, {}, (s) => ({ ...s, turns: s.turns.map((turn) => ({ ...turn, changes: turn.changes.map((c) => (c.id === id ? { ...c, undone: true } : c)) })) })),

@@ -36,7 +36,7 @@ from . import (
 )
 from .dates import short_date
 from .language import money_amount
-from .models import Booking, ChatFile, Expense
+from .models import Booking, BookingFile, ChatFile, Expense, ExpenseReceipt
 
 MOST_SENT = 5  # with one message
 MOST_WAITING = 30  # of one person's, sent or not
@@ -239,6 +239,8 @@ def read(user, row: ChatFile) -> None:
 def read_all(user, turn) -> list[ChatFile]:
     """Have a question's files read, one after another. Those there is no time
     for stay unread: the person says where they go."""
+    if (turn.extras or {}).get("unread"):  # they weren't told that the AI reads it
+        turn.files.filter(what="").update(what="unread")
     rows, began = list(turn.files.exclude(file="")), time.monotonic()
     for row in rows:
         if row.what:
@@ -297,6 +299,25 @@ def _entries(user, refs) -> dict:
             for obj in model.objects.filter(owner=user, pk__in=ids[kind]):
                 out[f"{kind}:{obj.pk}"] = obj
     return out
+
+
+STILL_ON = "files"  # no entry's name: those have a colon
+
+
+def _with_files(user, rows) -> dict:
+    """The entries these files name, and under STILL_ON which files the ones
+    they were put on have now."""
+    refs = [ref for r in rows for o in r.offers for ref in [*o["options"], o["done"]] if ref]
+    out = _entries(user, refs)
+    done = {o["done"] for r in rows for o in r.offers if o["done"]} & set(out)
+    still_on: dict = {}
+    for kind, model in (("expense", ExpenseReceipt), ("booking", BookingFile)):
+        ids = [out[ref].pk for ref in done if ref.startswith(kind)]
+        if ids:
+            on = model.objects.filter(**{f"{kind}__in": ids})
+            for owner, pk in on.values_list(f"{kind}_id", "pk"):
+                still_on.setdefault(f"{kind}:{owner}", set()).add(pk)
+    return out | {STILL_ON: still_on}
 
 
 def _sum(amount, currency) -> str:
@@ -427,6 +448,7 @@ def _heading(user, offer: dict) -> dict:
 
 def card(user, row: ChatFile, entries: dict) -> dict:
     """A file as the chat shows it."""
+    still_on = entries.get(STILL_ON, {})
     there = bool(row.file) and row.expires > timezone.now()
     out = {"id": row.pk, "name": row.name, "there": there, "what": row.what, "offers": []}
     if there:
@@ -435,7 +457,11 @@ def card(user, row: ChatFile, entries: dict) -> dict:
         if offer["done"]:
             kept = entries.get(offer["done"])
             kind = offer["done"].partition(":")[0]
-            out["offers"].append({"n": n, "done": entry(kind, kept) if kept else None})
+            there_now = still_on.get(offer["done"], set())
+            # Those put there before this was kept: as long as the entry has any file.
+            on_it = offer["kept"] in there_now if offer.get("kept") else bool(there_now)
+            shown = {"n": n, "done": entry(kind, kept) if kept else None}
+            out["offers"].append(shown | ({"removed": True} if kept and not on_it else {}))
             continue
         if not there:
             continue
@@ -479,8 +505,7 @@ def _complete(offer: dict) -> bool:
 def rows(user, turns) -> dict:
     """The files of these questions, by question."""
     found = list(ChatFile.objects.filter(user=user, turn__in=[t.pk for t in turns]))
-    refs = [ref for r in found for o in r.offers for ref in [*o["options"], o["done"]] if ref]
-    entries = _entries(user, refs)
+    entries = _with_files(user, found)
     out: dict = {t.pk: [] for t in turns}
     for row in found:
         out[row.turn_id].append(card(user, row, entries))
@@ -488,8 +513,7 @@ def rows(user, turns) -> dict:
 
 
 def one(user, row: ChatFile) -> dict:
-    refs = [ref for o in row.offers for ref in [*o["options"], o["done"]] if ref]
-    return card(user, row, _entries(user, refs))
+    return card(user, row, _with_files(user, [row]))
 
 
 MOST_ENTRIES = 30
@@ -552,13 +576,13 @@ def follow(request, row: ChatFile | None, n: int | None, saved) -> None:
         messages.error(request, str(exc))
 
 
-def _place(user, row: ChatFile, obj) -> None:
+def _place(user, row: ChatFile, obj):
+    """Give the entry its own copy, and return that."""
     with row.file.open("rb") as f:
         data = f.read()
     if isinstance(obj, Expense):
-        receipts.add(user, obj, row.name, data)
-    else:
-        booking_files.add(user, obj, row.name, data)
+        return receipts.add(user, obj, row.name, data)
+    return booking_files.add(user, obj, row.name, data)
 
 
 def _new(user, offer: dict, channel: str):
@@ -602,15 +626,15 @@ def put(user, pk, to: str, n: int | None = None, update=False, channel: str = "w
             if change:
                 save = services.save_expense if isinstance(obj, Expense) else services.save_booking
                 obj = save(user, change, obj, channel)
-    _place(user, row, obj)
+    kept = _place(user, row, obj).pk
     done = f"{services.kind_of(obj)}:{obj.pk}"
     if offer is None:
-        offers.append({**_offer(services.kind_of(obj), None), "done": done})
+        offers.append({**_offer(services.kind_of(obj), None), "done": done, "kept": kept})
         # By hand: what was read, if anything, was something else.
         if len(offers) == 2 and not offers[0]["done"]:
             offers = offers[1:]
     else:
-        offers[n] = {**_offer(offer["for"], None), "done": done}
+        offers[n] = {**_offer(offer["for"], None), "done": done, "kept": kept}
     row.offers = offers
     row.save(update_fields=["offers"])
     if all(o["done"] for o in offers):

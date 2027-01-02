@@ -49,3 +49,10 @@ test("one that couldn't be read goes on an entry from the list", async () => {
   fireEvent.click(await screen.findByText("Lunch 9"));
   expect(put).toHaveBeenCalledWith(7, { to: "expense:9" });
 });
+
+test("one that was taken off its entry since isn't said to be there", () => {
+  show({ ...file({}), there: false, offers: [{ n: 0, done: entry(1, { kind: "booking" }), removed: true }] });
+  expect(screen.getByText("The file was removed from this booking:")).toBeTruthy();
+  expect(screen.getByText("Lunch 1").closest("a")!.getAttribute("href")).toBe("/e/1/");
+  expect(document.querySelector(".done")).toBeNull();
+});

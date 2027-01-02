@@ -13,10 +13,12 @@ export const DOCUMENTS = "application/pdf,image/jpeg,image/png,image/webp,image/
 
 export interface InBox { key: number; file: File; /** Of 100, while it uploads. */ done: number; error: string; /** It was refused for what it is: sending it again is no help. */ refused?: boolean; sent: SentFile | null; /** A look at the picture from the device itself. */ look: string }
 
-/* That the person was told once where a picture goes. In this browser, for each who signs in. */
-const key = (person: number) => `vee-files-${person}`;
-export const wasTold = (person: number) => { try { return localStorage.getItem(key(person)) === "1"; } catch { return false; } };
-export const told = (person: number) => { try { localStorage.setItem(key(person), "1"); } catch { /* said again next time */ } };
+/* That the person was told once where a file goes. In this browser, for each who signs in, and
+   apart for when the AI is off: a file goes nowhere then, so that says nothing of when it is on. */
+const key = (person: number, off: boolean) => `vee-files-${off ? "off-" : ""}${person}`;
+const here = new Set<string>();  // where the browser keeps nothing, for as long as the page is open
+export const wasTold = (person: number, off = false) => { const k = key(person, off); try { return here.has(k) || localStorage.getItem(k) === "1"; } catch { return here.has(k); } };
+export const told = (person: number, off = false) => { const k = key(person, off); here.add(k); try { localStorage.setItem(k, "1"); } catch { /* said again next time */ } };
 
 class Refused extends Error {}
 
@@ -75,15 +77,18 @@ export function useFiles() {
     under_way: list.some((f) => !f.sent && !f.error),
     ready: list.flatMap((f) => (f.sent ? [f.sent.id] : [])),
     add: (files: File[]) => {
-      const room = MOST - list.length;
-      setFull(files.length > room ? tn("One message takes {n} file at most.", "One message takes {n} files at most.", MOST) : "");
-      for (const file of files.slice(0, Math.max(0, room))) {
+      let room = MOST - list.filter((f) => !f.refused).length;  // a refused one goes nowhere
+      let over = false;
+      for (const file of files) {
+        const error = file.size > LARGEST ? t("That file is over 10 MB. Try a smaller one.") : "";
+        if (!error && room <= 0) { over = true; continue; }
+        if (!error) room--;
         const at = next.current++;
         const look = /^image\/(jpeg|png|webp)$/.test(file.type) ? URL.createObjectURL(file) : "";
-        const error = file.size > LARGEST ? t("That file is over 10 MB. Try a smaller one.") : "";
         setList((old) => [...old, { key: at, file, done: 0, error, refused: !!error, sent: null, look }]);
         if (!error) begin(at, file);
       }
+      setFull(over ? tn("One message takes {n} file at most.", "One message takes {n} files at most.", MOST) : "");
     },
     again: (row: InBox) => begin(row.key, row.file),
     remove: (row: InBox) => { drop(row); setFull(""); setList((old) => old.filter((f) => f.key !== row.key)); },

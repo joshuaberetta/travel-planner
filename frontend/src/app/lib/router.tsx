@@ -168,10 +168,12 @@ export async function visit(href: string, options: VisitOptions = {}, back?: { s
   document.title = page.title ? `${page.title} · ${page.shared.site.name}` : page.shared.site.name;
   requestAnimationFrame(() => {
     if (back) scrollTo_(back.scroll);
-    else if (target.hash) document.getElementById(target.hash.slice(1))?.scrollIntoView();
+    else if (target.hash) toPart(target.hash);
     else if (!options.keepScroll) { scrollTo_(0); announce(page.title); }
   });
 }
+/** To the part of the page that an address names after its #. */
+export const toPart = (hash: string) => { if (hash.length > 1) document.getElementById(hash.slice(1))?.scrollIntoView(); };
 const scrollTo_ = (y: number) => window.scrollTo({ top: y, behavior: "instant" });
 
 /** Fetch this page's data again (after something changed elsewhere). */

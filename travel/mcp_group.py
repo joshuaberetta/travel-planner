@@ -916,8 +916,8 @@ TOOLS = [
         description=(
             "Show one of the user's own bookings (booking_id from list_bookings) to a "
             "group trip, optionally saying who it is for (for_usernames; nobody named "
-            "means everyone). Members see when, where and the reference, never the cost. "
-            "share false hides it again."
+            "means everyone). Members see when, where and the reference, never the cost, notes "
+            "or documents. share false hides it again."
         ),
         input_schema=_schema(
             {

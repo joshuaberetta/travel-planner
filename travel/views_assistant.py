@@ -99,6 +99,7 @@ def send(request):
                 data.get("context"),
                 data.get("tz"),
                 chat_files.sending(request.user, data.get("files")),
+                unread=data.get("unread") is True,
             )
     except assistant.AssistantError as e:
         return _refused(e)
