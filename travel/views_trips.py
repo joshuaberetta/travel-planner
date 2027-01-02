@@ -177,7 +177,7 @@ def trip_detail(request, pk):
     home = user.profile.home_currency
     has_money = billing.has_feature(user, "money")
 
-    booked = list(trips.bookings(user, trip)) if has_money else []
+    booked = list(trips.bookings(user, trip).prefetch_related("files")) if has_money else []
     days = journeys.travel_days(booked)
 
     def travel_before(stay) -> list:

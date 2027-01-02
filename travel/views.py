@@ -409,7 +409,10 @@ def stay_detail(request, pk):
         props["known"] = [pagedata.known_match_row(m, known.ACTIONS) for m in matches]
         props["visiting"] = _visiting(user, stay)
         if billing.has_feature(user, "money"):
-            props["bookings"] = [pagedata.booking_row(b) for b in stay.bookings.filter(owner=user)]
+            props["bookings"] = [
+                pagedata.booking_row(b)
+                for b in stay.bookings.filter(owner=user).prefetch_related("files")
+            ]
     elif level == access.Level.FULL:
         shared = services.shared_bookings(stay)
         props["bookings"] = [pagedata.booking_row(b, readonly=True) for b in shared] or None

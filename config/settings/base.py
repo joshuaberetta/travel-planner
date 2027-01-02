@@ -482,6 +482,9 @@ EVENTS_PER_MONTH = int(os.environ.get("EVENTS_PER_MONTH", "150"))
 # key and budgets; these are its own model and limits.
 ASSISTANT_MODEL = os.environ.get("ASSISTANT_MODEL", AGENT_MODEL)
 ASSISTANT_EFFORT = os.environ.get("ASSISTANT_EFFORT", "medium")
+# What reads a photo or document sent to it (travel/file_reader.py): a small
+# model, and the assistant's own only when that one makes nothing of a file.
+FILE_READER_MODEL = os.environ.get("FILE_READER_MODEL", "claude-haiku-5-5")
 ASSISTANT_MAX_STEPS = int(os.environ.get("ASSISTANT_MAX_STEPS", "8"))  # model calls a question
 ASSISTANT_TURN_USD = float(os.environ.get("ASSISTANT_TURN_USD", "0.50"))  # most one may cost
 # On Plus the limits are lower (Max, staff and everyone while billing is off

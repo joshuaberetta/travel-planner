@@ -9,7 +9,17 @@ from django.dispatch import receiver
 
 from . import invites, notify, overlaps
 from .language import current
-from .models import PALETTE, Booking, ExpenseReceipt, Follow, Person, Profile, Stay
+from .models import (
+    PALETTE,
+    Booking,
+    BookingFile,
+    ChatFile,
+    ExpenseReceipt,
+    Follow,
+    Person,
+    Profile,
+    Stay,
+)
 from .models_claims import ClaimFile
 from .models_costs import TripReceipt
 
@@ -153,18 +163,29 @@ def delete_claim_file(sender, instance, **kwargs):
         instance.blob.delete(save=False)
 
 
-@receiver(post_delete, sender=Booking)
-def delete_ticket_file(sender, instance, **kwargs):
-    """A deleted booking takes its ticket file with it."""
-    if not instance.ticket:
+def _delete_file(file) -> None:
+    """Once the delete is final: a preview deletes and rolls back."""
+    if not file:
         return
-    storage, name = instance.ticket.storage, instance.ticket.name
+    storage, name = file.storage, file.name
 
     def remove():
         try:
             storage.delete(name)
         except OSError:
-            log.warning("could not delete a ticket file")
+            log.warning("could not delete a stored file")
 
-    # Only once the delete is final: a preview deletes and rolls back.
     transaction.on_commit(remove)
+
+
+@receiver(post_delete, sender=Booking)
+def delete_ticket_file(sender, instance, **kwargs):
+    """A deleted booking takes its ticket file with it."""
+    _delete_file(instance.ticket)
+
+
+@receiver(post_delete, sender=BookingFile)
+@receiver(post_delete, sender=ChatFile)
+def delete_own_file(sender, instance, **kwargs):
+    """A document goes with its row, however the row went."""
+    _delete_file(instance.file)

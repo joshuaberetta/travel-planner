@@ -320,14 +320,18 @@ class JourneyTests(Base):
         self.client.force_login(self.jody)
         fake = SimpleUploadedFile("ticket.pdf", b"<html>not a pdf</html>")
         self.client.post(address, {"ticket": fake})
-        self.assertFalse(Booking.objects.get(pk=booking.pk).ticket)
+        self.assertFalse(booking.files.exists())
         real = SimpleUploadedFile("e-ticket.pdf", b"%PDF-1.7 the ticket")
         self.client.post(address, {"ticket": real})
-        self.assertEqual(Booking.objects.get(pk=booking.pk).ticket_name, "e-ticket.pdf")
-        got = self.client.get(address)
+        [row] = booking.files.all()
+        self.assertEqual(row.name, "e-ticket.pdf")
+        # The address of the one ticket a booking could have leads there.
+        got = self.client.get(address, follow=True)
         self.assertEqual(got["Content-Type"], "application/pdf")
         self.client.force_login(make_user("other"))
         self.assertEqual(self.client.get(address).status_code, 404)
+        own = reverse("travel:booking_file", args=[row.pk])
+        self.assertEqual(self.client.get(own).status_code, 404)
 
     def test_wait_lengths(self):
         self.assertEqual(journeys.length(timedelta(minutes=325)), "5 h 25 min")

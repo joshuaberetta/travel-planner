@@ -1759,6 +1759,7 @@ class AgentRun(models.Model):
         EVENTS = "events", _l("Events")
         SEASONS = "seasons", _l("Seasons")
         PASTE = "paste", _l("A pasted confirmation")
+        FILE = "file", _l("A file sent to Vee")
 
     purpose = models.CharField(max_length=10, choices=Purpose.choices, default=Purpose.PLAN)
     # The server process doing it (travel/jobs.py), to tell when it was lost.
@@ -1962,6 +1963,7 @@ from .models_bucket import (  # noqa: E402,F401
     AdventureResearch,
     IdeaRequest,
 )
+from .models_files import BookingFile, ChatFile  # noqa: E402, F401
 from .models_guides import DecisionResearch, GuideRequest, PlaceGuide  # noqa: E402, F401
 from .models_jobs import Worker  # noqa: E402, F401
 from .models_lists import (  # noqa: E402,F401

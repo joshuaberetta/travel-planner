@@ -11,6 +11,7 @@
 .receipt-none { display: grid; place-items: center; padding: 0.75rem; border: 1px dashed var(--line); border-radius: var(--radius-s); color: var(--muted); font-size: 0.85rem; text-align: center; }
 .receipt-none.in-page { width: 100%; min-height: 6rem; } .receipt-none.in-side { width: 9rem; min-height: 4rem; } .receipt-none.in-small { padding: 0.35rem; }
 .receipt-pdf { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; overflow-wrap: anywhere; } .receipt-pdf svg { flex: none; width: 1.3rem; height: 1.3rem; }
+.receipt-down { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
 .receipt-side { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; min-width: 0; }
 .receipt-count { display: inline-flex; align-items: center; gap: 0.15rem; vertical-align: middle; } .receipt-count svg { width: 0.95rem; height: 0.95rem; }
 

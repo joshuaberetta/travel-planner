@@ -2,7 +2,7 @@
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import FileResponse, Http404
+from django.http import Http404
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -12,7 +12,9 @@ from django.views.decorators.http import require_http_methods
 
 from . import (
     billing,
+    booking_files,
     booking_types,
+    chat_files,
     forms_json,
     group,
     handovers,
@@ -20,6 +22,7 @@ from . import (
     paging,
     paste,
     services,
+    stored,
     trips,
 )
 from .forms import LEG_KINDS, TIME_ZONES
@@ -48,7 +51,11 @@ def _back(booking):
 @login_required
 @billing.requires("money")
 def booking_list(request):
-    mine = list(Booking.objects.filter(owner=request.user).select_related("stay", "trip"))
+    mine = list(
+        Booking.objects.filter(owner=request.user)
+        .select_related("stay", "trip")
+        .prefetch_related("files")
+    )
     types = booking_types.in_use(mine)
     # A type with nothing in it can still be asked for, by an old bookmark: it says so.
     chosen = request.GET.get("type", "")
@@ -94,7 +101,7 @@ def booking_list(request):
     )
 
 
-def _form_page(request, form, title, booking=None):
+def _form_page(request, form, title, booking=None, sent=None, offer=None):
     if request.method == "POST":
         try:
             saved = services.save_form(request.user, form, channel="web")
@@ -102,6 +109,7 @@ def _form_page(request, form, title, booking=None):
             pass  # the form shows its errors
         else:
             group.clean_booking_sharing(saved)
+            chat_files.follow(request, sent, offer, saved)
             messages.success(request, _("Saved “%(saved)s”.") % {"saved": saved})
             return redirect(url("booking_detail", saved.code))
     return render_page(
@@ -118,14 +126,16 @@ def _form_page(request, form, title, booking=None):
             "cancel": url("booking_detail", booking.code) if booking else url("bookings"),
             "delete_url": url("booking_delete", booking.code) if booking else None,
             "leg_kinds": [[k, str(dict(Booking.Kind.choices)[k])] for k in LEG_KINDS],
-            # A file is attached once the booking exists.
+            # Files are attached once the booking exists.
             "ticket": {
-                "url": url("booking_ticket", booking.code) if booking.ticket else None,
-                "name": booking.ticket_name,
+                "files": booking_files.shown(booking),
                 "upload": url("booking_ticket", booking.code),
+                "max": booking_files.MAX_FILES,
             }
             if booking
             else None,
+            # One sent to Vee that goes on it when it is saved.
+            "with_file": chat_files.waiting_row(sent),
         },
         title=title,
         status=422 if form.is_bound else 200,
@@ -154,8 +164,10 @@ def booking_create(request):
             pass
     if request.GET.get("kind") in Booking.Kind.values:
         initial["kind"] = request.GET["kind"]
+    sent, offer, said = chat_files.initial(request.user, request.GET)
+    initial.update(said)
     form = services.booking_form(request.user, request.POST or None, initial=initial)
-    return _form_page(request, form, _("New booking"))
+    return _form_page(request, form, _("New booking"), sent=sent, offer=offer)
 
 
 @login_required
@@ -238,68 +250,44 @@ def booking_delete(request, pk):
     return confirm_delete(request, booking, "booking", url("booking_detail", booking.code))
 
 
-TICKET_TYPES = {
-    ".pdf": "application/pdf",
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".png": "image/png",
-    ".webp": "image/webp",
-}
-MAX_TICKET = 10 * 1024 * 1024
-# How each kind of file starts, so a file is what its name says.
-SIGNATURES = {
-    ".pdf": (b"%PDF-",),
-    ".jpg": (b"\xff\xd8\xff",),
-    ".jpeg": (b"\xff\xd8\xff",),
-    ".png": (b"\x89PNG\r\n\x1a\n",),
-    ".webp": (b"RIFF",),
-}
-
-
 @login_required
 @billing.requires("money")
 @require_http_methods(["GET", "POST"])
 def booking_ticket(request, pk):
-    """The ticket or confirmation attached to a booking: the owner opens it
-    (GET), attaches or replaces it, or takes it away (POST)."""
+    """Put documents on a booking, or take one away (POST). GET: where the one
+    ticket of a booking was before it could hold several."""
     booking = _get(request, pk)
     if request.method == "GET":
-        if not booking.ticket:
+        first = booking.files.first()
+        if first is None:
             raise Http404
-        ext = "." + booking.ticket.name.rsplit(".", 1)[-1].lower()
-        response = FileResponse(
-            booking.ticket.open("rb"),
-            content_type=TICKET_TYPES.get(ext, "application/octet-stream"),
-            filename=booking.ticket_name or f"ticket{ext}",
-        )
-        response["Cache-Control"] = "private, no-store"
-        response["X-Content-Type-Options"] = "nosniff"
-        response["Content-Security-Policy"] = "default-src 'none'; sandbox"
-        return response
+        return redirect("travel:booking_file", first.pk)
     back = redirect("travel:booking_edit", booking.code)
-    upload = request.FILES.get("ticket")
-    if request.POST.get("remove"):
-        if booking.ticket:
-            booking.ticket.delete(save=False)
-        booking.ticket, booking.ticket_name = "", ""
-        booking.save(update_fields=["ticket", "ticket_name", "updated"])
-        messages.success(request, _("Removed the file."))
-        return back
-    if upload is None:
-        messages.error(request, _("Choose a file to attach."))
-        return back
-    ext = "." + upload.name.rsplit(".", 1)[-1].lower() if "." in upload.name else ""
-    if ext not in TICKET_TYPES or not upload.read(12).startswith(SIGNATURES[ext]):
-        messages.error(request, _("A ticket can be a PDF, or a JPEG, PNG or WebP picture."))
-        return back
-    if upload.size > MAX_TICKET:
-        messages.error(request, _("That file is over 10 MB. Try a smaller one."))
-        return back
-    upload.seek(0)
-    if booking.ticket:
-        booking.ticket.delete(save=False)
-    booking.ticket_name = upload.name[-200:]
-    booking.ticket.save(f"ticket{ext}", upload, save=False)
-    booking.save(update_fields=["ticket", "ticket_name", "updated"])
-    messages.success(request, _("Attached “%(name)s”.") % {"name": booking.ticket_name})
+    try:
+        if request.POST.get("remove"):
+            booking_files.remove(request.user, request.POST["remove"])
+            messages.success(request, _("Removed the file."))
+            return back
+        uploads = request.FILES.getlist("ticket")
+        if not uploads:
+            messages.error(request, _("Choose a file to attach."))
+            return back
+        for upload in uploads:
+            if upload.size > stored.MAX_BYTES:
+                raise stored.FileError(_("That file is over 10 MB. Try a smaller one."))
+            made = booking_files.add(request.user, booking, upload.name, upload.read())
+            messages.success(request, _("Attached “%(name)s”.") % {"name": made.name})
+    except services.ServiceError as exc:
+        messages.error(request, str(exc))
     return back
+
+
+@login_required
+@require_http_methods(["GET"])
+def booking_file(request, pk: int):
+    """A document on a booking, for the booking's owner only."""
+    try:
+        row = booking_files.get(request.user, pk)
+    except services.NotFound as exc:
+        raise Http404 from exc
+    return stored.response(row.file, row.name, download=request.GET.get("download") == "1")

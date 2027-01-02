@@ -172,7 +172,7 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
       <h2>{t("Your data")}</h2>
       <div className="card">
         <Form action="/account/export/" native className="inline-form">
-          <button type="submit" className="button secondary small">{t("Download everything (JSON)")}</button>
+          <button type="submit" className="button secondary small">{t("Download everything")}</button>
         </Form>
         <p className="muted small">{t("Your stays, events, trips, bookings, money, contacts, people you know, follows, groups, boards, starred lists, packing lists, conversations with the assistant and change history, in one file.")}{kept_too && <>{" "}{t("Also, if you keep them here: {things}.", { things: kept_too })}</>}</p>
         <p><a className="danger" href="/account/delete/">{t("Delete my account")}</a></p>

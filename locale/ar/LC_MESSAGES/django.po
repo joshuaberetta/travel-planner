@@ -1149,6 +1149,11 @@ msgstr "<strong>قائمة الانتظار والنشرة البريدية</str
 msgid "<strong>Your plans</strong>: stays, events, trips, places, dates, notes, and, if you add them, bookings, budgets and expenses, contacts, and where people you know are based."
 msgstr "<strong>خططك</strong>: الإقامات والأحداث والرحلات والأماكن والتواريخ والملاحظات، وكذلك، إذا أضفتها، الحجوزات والميزانيات والمصروفات وجهات الاتصال وأماكن سكن معارفك."
 
+#: travel/booking_files.py
+#, python-format
+msgid "A booking can have %(max)s files at most."
+msgstr "يمكن أن يضم الحجز %(max)s ملفات كحد أقصى."
+
 #: travel/forms_group.py
 msgid "A budget can't be negative."
 msgstr "لا يمكن أن تكون الميزانية سالبة."
@@ -1222,6 +1227,14 @@ msgstr "بعض الأماكن التي تكون في أفضل حالاتها ف�
 #: travel/forms.py
 msgid "A few short emails in your first weeks. Nothing after that."
 msgstr "بضع رسائل قصيرة في أسابيعك الأولى. ولا شيء بعد ذلك."
+
+#: travel/stored.py
+msgid "A file can be a PDF, or a JPEG, PNG, WebP or HEIC picture."
+msgstr "يمكن أن يكون الملف PDF أو صورة JPEG أو PNG أو WebP أو HEIC."
+
+#: travel/chat_files.py travel/models.py
+msgid "A file sent to Vee"
+msgstr "ملف أُرسل إلى Vee"
 
 #: travel/forms_decide.py
 msgid "A fixed stop stays where it is when orders are compared."
@@ -1361,8 +1374,8 @@ msgid "A quiet part of the property"
 msgstr "جزء هادئ من مكان الإقامة"
 
 #: travel/receipts.py
-msgid "A receipt can be a PDF, or a JPEG, PNG or WebP picture."
-msgstr "يمكن أن يكون الإيصال ملف PDF أو صورة JPEG أو PNG أو WebP."
+msgid "A receipt can be a PDF, or a JPEG, PNG, WebP or HEIC picture."
+msgstr "يمكن أن يكون الإيصال PDF أو صورة JPEG أو PNG أو WebP أو HEIC."
 
 #: travel/forms.py
 msgid "A refund is between nothing and the full cost."
@@ -1419,10 +1432,6 @@ msgstr "لا يمكن لحساب تجريبي إنشاء رابط لينضم ا�
 #: travel/claim_templates.py
 msgid "A test on the invoice has no result."
 msgstr "أحد الفحوص المذكورة في الفاتورة بلا نتيجة."
-
-#: travel/views_bookings.py
-msgid "A ticket can be a PDF, or a JPEG, PNG or WebP picture."
-msgstr "التذكرة يمكن أن تكون ملف PDF أو صورة JPEG أو PNG أو WebP."
 
 #: travel/flex.py
 msgid "A time like 12:00."
@@ -1827,7 +1836,8 @@ msgstr "ساحل أمالفي ونابولي"
 msgid "American Samoa"
 msgstr "ساموا الأمريكية"
 
-#: travel/claims.py travel/costs.py travel/pagedata_detail.py
+#: travel/chat_files.py travel/claims.py travel/costs.py
+#: travel/pagedata_detail.py
 msgid "Amount"
 msgstr "المبلغ"
 
@@ -2388,7 +2398,8 @@ msgstr "السفر المحجوز يغادر %(where)s بعد آخر يوم قا
 msgid "Booked with"
 msgstr "الحجز لدى"
 
-#: travel/forms_json.py travel/pagedata_detail.py travel/views_assistant.py
+#: travel/chat_files.py travel/forms_json.py travel/pagedata_detail.py
+#: travel/views_assistant.py
 msgid "Booking"
 msgstr "حجز"
 
@@ -2783,7 +2794,8 @@ msgstr "الكوليرا"
 msgid "Choose a currency from the list."
 msgstr "اختر عملة من القائمة."
 
-#: travel/views_bookings.py travel/views_claims.py travel/views_money.py
+#: travel/views_assistant.py travel/views_bookings.py travel/views_claims.py
+#: travel/views_money.py
 msgid "Choose a file to attach."
 msgstr "اختر ملفًا لإرفاقه."
 
@@ -4778,9 +4790,21 @@ msgstr "هنغاريا"
 msgid "Huts and lifts open from mid-June to late September. Snow from December to March; quiet and partly shut in between."
 msgstr "الأكواخ والمصاعد الجبلية مفتوحة من منتصف يونيو إلى أواخر سبتمبر. والثلج من ديسمبر إلى مارس؛ وما بينهما هادئ ومغلق جزئيًا."
 
+#: travel/chat_files.py
+msgid "I can't tell what this belongs to. Choose an entry, or fill in a form with it."
+msgstr "لا أعرف بماذا يتعلق هذا. اختر إدخالًا، أو املأ نموذجًا به."
+
+#: travel/chat_files.py
+msgid "I couldn't read this file. Choose where it belongs, or fill in a form with it."
+msgstr "لم أتمكن من قراءة هذا الملف. اختر مكانه، أو املأ نموذجًا به."
+
 #: travel/views_vaccines.py
 msgid "I have the certificate"
 msgstr "لدي الشهادة"
+
+#: travel/chat_files.py
+msgid "I looked at your files. Nothing is saved yet: check each one below."
+msgstr "اطلعت على ملفاتك. لم يُحفظ شيء بعد: راجع كل واحد منها أدناه."
 
 #: travel/assistant.py
 msgid "I stopped here: that took too many steps. Ask again to go on."
@@ -4789,6 +4813,10 @@ msgstr "توقفت هنا: تطلّب ذلك خطوات كثيرة. اسأل م�
 #: travel/assistant.py
 msgid "I stopped here: this question reached its limit. Ask again to go on."
 msgstr "توقفت هنا: بلغ هذا السؤال حدّه. اسأل مجددًا للمتابعة."
+
+#: travel/chat_files.py
+msgid "I think you have saved this already. Shall I put the file with it?"
+msgstr "أظن أنك حفظت هذا من قبل. هل أرفق الملف به؟"
 
 #: travel/assistant.py
 #, python-format
@@ -6280,7 +6308,7 @@ msgstr "لا يوجد حساب كهذا."
 msgid "No such adventure."
 msgstr "تعذّر العثور على هذه المغامرة."
 
-#: travel/services.py
+#: travel/booking_files.py travel/services.py
 msgid "No such booking."
 msgstr "تعذّر العثور على هذا الحجز."
 
@@ -6328,6 +6356,10 @@ msgstr "تعذّر العثور على هذا الحدث."
 #: travel/receipts.py travel/services.py
 msgid "No such expense."
 msgstr "تعذّر العثور على هذا المصروف."
+
+#: travel/booking_files.py
+msgid "No such file."
+msgstr "لا يوجد ملف كهذا."
 
 #: travel/lists.py
 msgid "No such idea."
@@ -6998,10 +7030,6 @@ msgstr[5] "أُعيد الفتح. أُزيلت %(count)s إقامة ناتجة �
 #: travel/wallet.py
 msgid "Open in Vagemo"
 msgstr "افتح في Vagemo"
-
-#: travel/pagedata_detail.py
-msgid "Open the file"
-msgstr "فتح الملف"
 
 #: templates/travel/email/pot_invite.txt
 msgid "Open the invitation to join. It works once. If you don't have an account yet, the link lets you make one, and joining is free:"
@@ -7734,6 +7762,10 @@ msgstr "المزيد: %(url)s"
 #: travel/models_claims.py
 msgid "Ready to send"
 msgstr "جاهزة للإرسال"
+
+#: travel/chat_files.py
+msgid "Receipt"
+msgstr "إيصال"
 
 #: travel/costs.py travel/pagedata_detail.py
 msgid "Receipts"
@@ -8654,6 +8686,10 @@ msgstr "تُرك هذا العنوان، من جانبك كما نأمل، في 
 msgid "Something else"
 msgstr "شيء آخر"
 
+#: travel/chat_files.py
+msgid "Something is missing. Open the form to fill it in."
+msgstr "هناك شيء ناقص. افتح النموذج لإكماله."
+
 #: travel/views_agent.py
 msgid "Something of your own to do"
 msgstr "أمر خاص بك للقيام به"
@@ -9189,12 +9225,21 @@ msgstr "هذا لا يبدو عنوان بريد إلكتروني."
 msgid "That dose isn't on your list."
 msgstr "هذه الجرعة ليست في قائمتك."
 
-#: travel/claims.py travel/receipts.py
+#: travel/chat_files.py
+msgid "That entry is gone. Choose another one."
+msgstr "لم يعد هذا الإدخال موجودًا. اختر غيره."
+
+#: travel/claims.py travel/receipts.py travel/stored.py
 msgid "That file is empty."
 msgstr "هذا الملف فارغ."
 
-#: travel/claims.py travel/receipts.py travel/views_bookings.py
-#: travel/views_claims.py travel/views_money.py travel/views_receipt_upload.py
+#: travel/chat_files.py
+msgid "That file is gone. Send it again."
+msgstr "لم يعد هذا الملف موجودًا. أرسله مرة أخرى."
+
+#: travel/claims.py travel/receipts.py travel/stored.py
+#: travel/views_assistant.py travel/views_bookings.py travel/views_claims.py
+#: travel/views_money.py travel/views_receipt_upload.py
 msgid "That file is over 10 MB. Try a smaller one."
 msgstr "هذا الملف أكبر من 10 ميغابايت. جرّب ملفًا أصغر."
 
@@ -9241,6 +9286,10 @@ msgstr "هذا أقصى عدد من القروض. احذف واحداً أولا
 #: travel/held_visas.py
 msgid "That is before it begins."
 msgstr "هذا قبل بدايتها."
+
+#: travel/chat_files.py
+msgid "That is done already."
+msgstr "تم هذا بالفعل."
 
 #: travel/forms.py
 msgid "That is fewer than you and the people you chose."
@@ -9403,7 +9452,7 @@ msgstr "هذا الشخص ليس في قائمتك."
 msgid "That picture is over 10 MB. Try a smaller one."
 msgstr "حجم هذه الصورة أكبر من 10 ميغابايت. يُرجى تجربة صورة أصغر."
 
-#: travel/costs.py travel/receipts.py
+#: travel/costs.py travel/receipts.py travel/stored.py
 msgid "That picture is too large. Try a smaller one."
 msgstr "هذه الصورة كبيرة جدًا. جرّب صورة أصغر."
 
@@ -10132,6 +10181,10 @@ msgstr "لا يمكن أن يكون العدد أقل من رقم هذه الج�
 msgid "There is a result for each test on the invoice"
 msgstr "توجد نتيجة لكل فحص مذكور في الفاتورة"
 
+#: travel/chat_files.py
+msgid "There is more than one booking in this file. Check each one below."
+msgstr "يضم هذا الملف أكثر من حجز. راجع كل حجز أدناه."
+
 #: travel/claim_templates.py
 msgid "There is no excess."
 msgstr "لا يوجد مبلغ تحمّل."
@@ -10224,6 +10277,10 @@ msgstr "هذه المدينة وما حولها"
 msgid "This cost is split with others. Under the split, say who won't pay their part back: those parts then count as the treat."
 msgstr "هذه التكلفة مقسومة مع آخرين. في القسمة، اذكر من لن يردّ حصته: تُحسب تلك الحصص عندها دعوةً على حسابك."
 
+#: travel/chat_files.py
+msgid "This could belong to more than one thing you have saved. Which one is it?"
+msgstr "قد يتعلق هذا بأكثر من شيء حفظته. أيها هو؟"
+
 #: travel/visa_checks.py
 msgid "This couldn't be confirmed on a current official page: check before you apply."
 msgstr "تعذّر تأكيد ذلك من صفحة رسمية حديثة: تحقّق قبل تقديم الطلب."
@@ -10267,6 +10324,18 @@ msgstr "هذا هو اليوم الذي أدخلته من الختم أو الت
 #: templates/receipts/upload.html travel/receipt_links.py
 msgid "This link doesn't work any more. Ask for a new one."
 msgstr "لم يعد هذا الرابط يعمل. اطلب رابطًا جديدًا."
+
+#: travel/chat_files.py
+msgid "This looks like a booking. Shall I add it?"
+msgstr "يبدو هذا حجزًا. هل أضيفه؟"
+
+#: travel/chat_files.py
+msgid "This looks like a receipt. Shall I add it to your expenses?"
+msgstr "يبدو هذا إيصالًا. هل أضيفه إلى مصروفاتك؟"
+
+#: travel/chat_files.py
+msgid "This looks like an identity or health document, so I kept none of its details. You can put the file on a booking yourself, or delete it."
+msgstr "يبدو هذا مستند هوية أو مستندًا صحيًا، لذا لم أحتفظ بأي من بياناته. يمكنك إرفاق الملف بحجز بنفسك، أو حذفه."
 
 #: travel/agent.py
 msgid "This month's research is used up; it starts again on the 1st."
@@ -10376,9 +10445,13 @@ msgstr "التهاب الدماغ المنقول بالقراد"
 msgid "Ticket"
 msgstr "تذكرة"
 
-#: travel/models.py travel/pagedata_detail.py
+#: travel/models.py
 msgid "Ticket or confirmation"
 msgstr "التذكرة أو التأكيد"
+
+#: travel/pagedata_detail.py
+msgid "Tickets and documents"
+msgstr "التذاكر والمستندات"
 
 #: travel/models_whatson.py
 msgid "Time"
@@ -10525,6 +10598,10 @@ msgstr "غدًا: %(where)s (%(dates)s)."
 #: travel/countries.py
 msgid "Tonga"
 msgstr "تونغا"
+
+#: travel/chat_files.py
+msgid "Too many files are waiting. Attach or delete some of those first."
+msgstr "هناك ملفات كثيرة في الانتظار. أرفق بعضها أو احذفه أولًا."
 
 #: travel/decide.py
 msgid "Too many options."
@@ -11823,6 +11900,10 @@ msgstr "لا يمكنك سؤال الأشخاص إلا عن أماكن في قا
 #, python-format
 msgid "You can see the options and their routes, say which you'd go for and suggest another. Nothing in your own plans changes: %(url)s"
 msgstr "يمكنك رؤية الخيارات ومساراتها، وقول أيّها تختار واقتراح خيار آخر. لا شيء يتغير في خططك: %(url)s"
+
+#: travel/assistant.py
+msgid "You can still choose where your file belongs."
+msgstr "لا يزال بإمكانك اختيار مكان ملفك."
 
 #: travel/claim_reminders.py
 msgid "You can turn these reminders off on the claim. This email leaves the details out on purpose."

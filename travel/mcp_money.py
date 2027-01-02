@@ -52,6 +52,7 @@ BUDGET = "budget"
 
 def booking_dict(b: Booking) -> dict:
     end, cancel = b.local_end, b.local_cancel_by
+    documents = [{"id": f.pk, "name": f.name} for f in b.files.all()] if b.pk else []
     return {
         "id": b.pk,
         "kind": b.kind,
@@ -87,7 +88,9 @@ def booking_dict(b: Booking) -> dict:
         "legs": b.legs,
         "cancel_by": cancel.isoformat() if cancel else None,
         "refund": str(b.refund) if b.refund is not None else None,
-        "has_ticket": bool(b.ticket),
+        "has_ticket": bool(documents),
+        # Tickets and confirmations on it; read one with get_booking_document.
+        "documents": documents,
         "url": reverse("travel:booking_detail", args=[b.code]) if b.pk else None,
         **(wallet.for_connector("booking", b.code) if b.pk else {}),
     }

@@ -4,13 +4,13 @@ dock poll and post to."""
 import json
 
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 
-from . import assistant, billing, services, vee
+from . import assistant, billing, chat_files, services, stored, vee
 from .pages import render_page
 
 
@@ -98,6 +98,7 @@ def send(request):
                 text if isinstance(text, str) else "",
                 data.get("context"),
                 data.get("tz"),
+                chat_files.sending(request.user, data.get("files")),
             )
     except assistant.AssistantError as e:
         return _refused(e)
@@ -131,4 +132,75 @@ def undo(request, pk: int):
     except services.ServiceError as e:
         errors = [m for ms in e.errors.values() for m in ms]
         return _refused(errors[0] if errors else e)
+    return JsonResponse(assistant.state(request.user))
+
+
+# --- Photos and documents ------------------------------------------------------------
+
+
+@login_required
+@billing.requires("money")
+@require_POST
+def add_file(request):
+    """Take in one file for the box. It is read only once it is sent."""
+    upload = request.FILES.get("file")
+    if upload is None:
+        return _refused(_("Choose a file to attach."))
+    try:
+        if upload.size > stored.MAX_BYTES:
+            raise stored.FileError(_("That file is over 10 MB. Try a smaller one."))
+        row = chat_files.take(request.user, upload.name, upload.read())
+    except services.ServiceError as e:
+        return _refused(e)
+    return JsonResponse(chat_files.one(request.user, row))
+
+
+@login_required
+@require_GET
+def file(request, pk: int):
+    """The file itself, for whoever sent it only."""
+    try:
+        row = chat_files.get(request.user, pk)
+    except services.NotFound as e:
+        raise Http404 from e
+    return stored.response(row.file, row.name, download=request.GET.get("download") == "1")
+
+
+@login_required
+@billing.requires("money")
+@require_GET
+def file_entries(request):
+    found = chat_files.entries(request.user, request.GET.get("q", "")[:100])
+    return JsonResponse({"entries": found})
+
+
+@login_required
+@billing.requires("money")
+@require_POST
+def put_file(request, pk: int):
+    """Put a file where the person tapped: the only thing that saves one."""
+    data = _body(request)
+    n = data.get("offer")
+    try:
+        row = chat_files.get(request.user, pk)
+        chat_files.put(
+            request.user,
+            pk,
+            str(data.get("to") or ""),
+            n if type(n) is int else None,
+            update=data.get("update") is True,
+            channel=chat_files.channel_of(row),
+        )
+    except services.NotFound as e:
+        return _refused(e, 404)
+    except services.ServiceError as e:
+        errors = [m for ms in (getattr(e, "errors", None) or {}).values() for m in ms]
+        return _refused(errors[0] if errors else e)
+    return JsonResponse(assistant.state(request.user))
+
+
+@login_required
+@require_POST
+def drop_file(request, pk: int):
+    chat_files.forget(request.user, pk, in_box=request.GET.get("box") == "1")
     return JsonResponse(assistant.state(request.user))

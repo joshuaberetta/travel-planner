@@ -75,6 +75,10 @@ subscriptions · the Anthropic SDK for the research agent.
   notes.
 - Bookings (flights, trains, buses, car hire, lodging, tickets) with times in
   their time zones, references and costs; optionally in your calendar feed.
+  Up to six tickets or documents on each, private to their owner.
+- Photos and documents sent to Vee, which proposes the expense or booking they
+  belong to; nothing is saved before a tap, and what isn't attached is deleted
+  within 24 hours (by the hourly `run_agent`).
 - Budgets and expenses in any currency (daily ECB rates), work
   reimbursements, splits and settle up with friends.
 - Dashboard: next actions (stays without lodging, unclaimed expenses, trips
@@ -233,7 +237,7 @@ one person's activity with
 `docker compose logs web --since 24h | grep "user=42"`. To test Sentry:
 `docker compose exec web python manage.py shell -c "import logging; logging.getLogger('travel').error('Sentry test')"`.
 
-**Backups**: the data is in Postgres, and uploaded receipts are on the `media`
+**Backups**: the data is in Postgres, and uploaded receipts and tickets are on the `media`
 volume. `deploy/backup.sh` saves both, keeps 7
 days locally and, with the `BACKUP_S3_*` settings, copies each dump to
 S3-compatible storage such as DigitalOcean Spaces (add a 30-day lifecycle rule

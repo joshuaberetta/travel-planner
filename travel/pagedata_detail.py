@@ -15,6 +15,7 @@ from django.utils.translation import ngettext, pgettext
 
 from . import (
     access,
+    booking_files,
     costs,
     countries,
     given,
@@ -179,13 +180,7 @@ def booking(b, user, sight: str) -> dict:
             fact(_("Phone"), b.phone, "phone"),
             fact(_("How many people"), str(b.party_size or "")),
             fact(_("Who it's for"), ", ".join(row["people"])),
-            fact(
-                _("Ticket or confirmation"),
-                [{"label": b.ticket_name or _("Open the file"), "url": row["ticket_url"]}],
-                "files",
-            )
-            if row["ticket_url"]
-            else None,
+            fact(_("Tickets and documents"), booking_files.shown(b), "documents"),
             fact(_("Free cancellation until"), row["cancel_by"]),
             fact(_("Refund if cancelled by then"), _sum(b.refund, b.currency)),
             fact(_("Cost"), _sum(b.cost, b.currency)),

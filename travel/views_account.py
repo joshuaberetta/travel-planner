@@ -1,12 +1,15 @@
 """Welcome after sign-up, export and account deletion (milestone F)."""
 
 import json
+import shutil
+import tempfile
+import zipfile
 
 from django import forms
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -29,11 +32,26 @@ def welcome(request):
 def export(request):
     data = account_data.export(request.user)
     stamp = timezone.localdate().isoformat()
-    response = HttpResponse(
-        json.dumps(data, indent=2, default=str), content_type="application/json"
+    text = json.dumps(data, indent=2, default=str)
+    files = account_data.files(request.user)
+    if not files:
+        response = HttpResponse(text, content_type="application/json")
+        response["Content-Disposition"] = f'attachment; filename="travel-{stamp}.json"'
+        return response
+    # With the files themselves: on disk while it is made, as they can be many.
+    made = tempfile.TemporaryFile()
+    with zipfile.ZipFile(made, "w", zipfile.ZIP_STORED) as archive:
+        archive.writestr(f"travel-{stamp}.json", text, zipfile.ZIP_DEFLATED)
+        for path, row, _on in files:
+            try:
+                with row.file.open("rb") as f, archive.open(path, "w", force_zip64=True) as to:
+                    shutil.copyfileobj(f, to)
+            except FileNotFoundError:
+                continue  # its row is still in the JSON
+    made.seek(0)
+    return FileResponse(
+        made, as_attachment=True, filename=f"travel-{stamp}.zip", content_type="application/zip"
     )
-    response["Content-Disposition"] = f'attachment; filename="travel-{stamp}.json"'
-    return response
 
 
 class DeleteForm(forms.Form):

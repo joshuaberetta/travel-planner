@@ -16,6 +16,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from . import (
     billing,
     budgets,
+    chat_files,
     costs,
     forms_json,
     given,
@@ -153,7 +154,7 @@ def _back(expense):
     return reverse("travel:money") + f"?year={expense.date.year}"
 
 
-def _form_page(request, form, title, expense=None):
+def _form_page(request, form, title, expense=None, sent=None, offer=None):
     same = []
     if request.method == "POST":
         if expense is None and not request.POST.get("confirm_duplicate") and form.is_valid():
@@ -175,6 +176,7 @@ def _form_page(request, form, title, expense=None):
             pass  # the form shows its errors
         else:
             messages.success(request, _("Saved “%(saved)s”.") % {"saved": saved})
+            chat_files.follow(request, sent, offer, saved)
             # A changed cost goes back to its own page; a new one to the list it joins.
             return redirect(url("expense_detail", saved.code) if expense else _back(saved))
     return render_page(
@@ -183,6 +185,8 @@ def _form_page(request, form, title, expense=None):
         {
             "heading": title,
             "duplicate": same,
+            # A file sent to Vee that goes on it when it is saved.
+            "with_file": chat_files.waiting_row(sent),
             "form": forms_json.describe(form),
             "cancel": url("expense_detail", expense.code) if expense else url("money"),
             "delete_url": url("expense_delete", expense.code) if expense else None,
@@ -293,8 +297,9 @@ def expense_create(request):
     if data is not None and data.get("category") in ("", Expense.Kind.OTHER):
         # Left on "Other": file it by its words ("dinner", "groceries").
         data["category"] = pots.guess_category(data.get("description")) or Expense.Kind.OTHER
-    form = services.expense_form(request.user, data, initial=_initial(request))
-    return _form_page(request, form, _("New expense"))
+    sent, offer, said = chat_files.initial(request.user, request.GET)
+    form = services.expense_form(request.user, data, initial={**_initial(request), **said})
+    return _form_page(request, form, _("New expense"), sent=sent, offer=offer)
 
 
 @login_required

@@ -1,4 +1,5 @@
 import { PdfLink, Receipt, type ReceiptFile, receiptAlt } from "@/components/Receipt";
+import { WithFile } from "@/components/ChatFiles";
 import { AlreadyEntered, Field, Fields, FormErrors, type DjangoForm, HiddenFields } from "@/components/Form";
 import { readAmount } from "@/components/CostForm";
 import { FormActions } from "@/components/Money";
@@ -8,7 +9,7 @@ import { t, tn } from "../../../i18n";
 
 interface Receipts { upload: string; max: number; is_work: boolean; list: (ReceiptFile & { id: number; name: string })[] }
 interface Kind { back?: boolean; split?: boolean; now: "personal" | "work"; url: string; pots: { code: string; title: string }[]; budget?: string }
-interface Props { me?: string; treat_url?: string; given_part?: string; heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null; work_for_names?: string[]; own_categories?: string[]; duplicate?: string[]; budgets_without_back?: string[] }
+interface Props { with_file?: Parameters<typeof WithFile>[0]["file"]; me?: string; treat_url?: string; given_part?: string; heading: string; form: DjangoForm; cancel: string; delete_url: string | null; receipts?: Receipts | null; kind?: Kind | null; work_for_names?: string[]; own_categories?: string[]; duplicate?: string[]; budgets_without_back?: string[] }
 
 /** "me: 2, 14: 1" as a map: the form's own boxes send parts by id. */
 function readParts(text: unknown): Record<string, string> {
@@ -30,7 +31,7 @@ const MORE = [
 const LINKS = ["trip", "stay", "booking", "bucket"];
 const says = (v: unknown) => (Array.isArray(v) ? v.length > 0 : v !== false && !["", "0", "{}", "null", "undefined"].includes(String(v)));
 
-export default function ExpenseForm({ me, heading, form, cancel, delete_url, receipts, kind, work_for_names, own_categories, duplicate, budgets_without_back, treat_url, given_part }: Props) {
+export default function ExpenseForm({ me, heading, form, cancel, delete_url, receipts, kind, work_for_names, own_categories, duplicate, budgets_without_back, treat_url, given_part, with_file }: Props) {
   const f = form.fields;
   const some = (name: string, min: number) => (f[name]?.choices?.length ?? 0) >= min;
   const claimFilled = ["purpose", "work_event", "attendees", "charged", "rate"].some((n) => f[n]?.value || f[n]?.errors?.length);
@@ -95,6 +96,7 @@ export default function ExpenseForm({ me, heading, form, cancel, delete_url, rec
       <Form className="card form" onChange={onWork}>
         <FormErrors form={form} />
         <AlreadyEntered items={duplicate} />
+        <WithFile file={with_file} />
         <HiddenFields form={form} />
         <Field field={f.description} label={names.description} />
         {wrong.length > 0 && <p className="error small" role="alert">{t("Not saved. Check: {fields}.", { fields: wrong.join(", ") })}</p>}
@@ -190,7 +192,7 @@ export default function ExpenseForm({ me, heading, form, cancel, delete_url, rec
           {left > 0 ? (
             <Form action={receipts.upload} encType="multipart/form-data" native>
               <p className="muted small">{t("Photos or PDFs, up to 10 MB each. Only you can open them. A photo is kept without its location.")}</p>
-              <input type="file" name="receipts" accept="application/pdf,image/jpeg,image/png,image/webp" multiple={left > 1} required aria-label={t("Receipt files")} />
+              <input type="file" name="receipts" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif" multiple={left > 1} required aria-label={t("Receipt files")} />
               <div className="form-actions"><button type="submit" className="button secondary">{t("Attach")}</button></div>
             </Form>
           ) : <p className="muted small">{tn("An expense holds {n} receipt at most.", "An expense holds {n} receipts at most.", receipts.max)}</p>}

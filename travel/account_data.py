@@ -13,6 +13,7 @@ from . import (
     board,
     bucket,
     budgets,
+    chat_files,
     claims,
     costs,
     decide,
@@ -37,10 +38,12 @@ from .models import (
     AgentRun,
     Audience,
     Booking,
+    BookingFile,
     Change,
     Draft,
     Event,
     Expense,
+    ExpenseReceipt,
     Finding,
     Follow,
     Invite,
@@ -99,6 +102,11 @@ def export(user) -> dict:
         "trips": _rows(Trip.objects.filter(owner=user)),
         "bookings": _rows(Booking.objects.filter(owner=user)),
         "expenses": _rows(Expense.objects.filter(owner=user)),
+        # The files themselves come beside this one (`files`).
+        "files": [
+            {"file": path, "name": row.name, "on": on, "added": row.created}
+            for path, row, on in files(user)
+        ],
         "following": [
             {"user": f.followed.username, "status": f.status, "level": f.level}
             for f in Follow.objects.filter(follower=user, asks=None).select_related("followed")
@@ -232,6 +240,25 @@ def _the_rest(user) -> dict:
     }
 
 
+def files(user) -> list[tuple]:
+    """(where it is in the download, its row, what it is on) for each file of
+    the person's own: receipts, documents on bookings, and what they sent to
+    Vee and haven't put anywhere yet."""
+    out = []
+    for r in ExpenseReceipt.objects.filter(expense__owner=user).select_related("expense"):
+        out.append(("receipts", r, {"expense": r.expense_id}))
+    for r in BookingFile.objects.filter(booking__owner=user).select_related("booking"):
+        out.append(("bookings", r, {"booking": r.booking_id}))
+    for r in chat_files.waiting(user):
+        out.append(("sent-to-vee", r, {}))
+    return [
+        (f"{folder}/{r.pk}-{r.name.replace('/', '-')}", r, {**on, "deleted_on": r.expires})
+        if folder == "sent-to-vee"
+        else (f"{folder}/{r.pk}-{r.name.replace('/', '-')}", r, on)
+        for folder, r, on in out
+    ]
+
+
 # Where each kind of record that belongs to an account, or names one, is in the
 # file. A new model that points at an account goes here or on NOT_EXPORTED: a
 # test asks for it (test_export).
@@ -252,6 +279,7 @@ EXPORTED = {
     "Block": "group_trips",
     "Board": "handoff_boards",
     "Booking": "bookings",
+    "ChatFile": "files",
     "Bucket": "named_budgets",
     "Budget": "budgets",
     "Change": "change_history",

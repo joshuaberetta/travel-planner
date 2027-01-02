@@ -2,11 +2,13 @@
    and the box to write the next message, with things from your plans attached. Used by the
    assistant's page and by the dock. */
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { FileCard, FilesInBox, FilesSent } from "./ChatFiles";
 import { Icon } from "./Icon";
 import { Globe } from "./Globe";
 import { Markdown } from "./Markdown";
 import { ask } from "../lib/ask";
 import { scrollerOf, taps, useKeyboard, useStayAtEnd } from "@/lib/keyboard";
+import { DOCUMENTS, PHOTOS, told as toldOfFiles, useFiles, wasTold } from "@/lib/chatfiles";
 import { firstTime, wrote } from "@/lib/notice";
 import { canSpeak, useSpeech } from "@/lib/speech";
 import { useShared } from "@/lib/router";
@@ -88,6 +90,12 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand, t
     if (!knows()) { setAsking(true); return; }
     speech.start(text);
   };
+  const files = useFiles();
+  const photo = useRef<HTMLInputElement>(null);
+  const paper = useRef<HTMLInputElement>(null);
+  /** What waits for the word about files, before the first one goes anywhere. */
+  const [before, setBefore] = useState<"photo" | "document" | File[] | null>(null);
+  const [over, setOver] = useState(false);  // a file is held over the box
   const list = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLButtonElement>(null);
   /** How far the reader was from the end, and with which message on top. */
@@ -154,29 +162,53 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand, t
   };
 
   const me = user?.person ?? 0;
+  const closed = !!state.blocked;
+  const menu = useRef<HTMLUListElement>(null);
+  // With the AI off a file can still be sent, and then put somewhere by hand.
+  const able = !files.under_way && (closed ? files.ready.length > 0 : !!text.trim() || files.ready.length > 0);
   const [newHere, setNewHere] = useState(() => firstTime(me));
   const [daily, setDaily] = useState(false);  // the short line, under the day's first message
-  const said = async (words: string, context: Thing[], then?: () => void) => {
-    if (!await send(words, context)) return;
+  const said = async (words: string, context: Thing[], then?: () => void, sent: number[] = []) => {
+    if (!await send(words, context, sent)) return;
     setDaily(wrote(me));
     setNewHere(false);
     then?.();
   };
   const submit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
-    if (!text.trim() || busy) return;
+    if (!able || busy) return;
     speech.stop();
-    await said(text, attached, () => { setText(""); setPicked([]); setWithPage(false); setPicking(false); setAdd(false); });
+    await said(text, closed ? [] : attached, () => { setText(""); setPicked([]); setWithPage(false); setPicking(false); setAdd(false); files.clear(); }, files.ready);
   };
-  const pick = async () => {
-    if (!choices) setChoices(await assistant.things().catch(() => []));
+  const pick = async (ev: React.MouseEvent) => {
+    const byKey = ev.detail === 0;  // not pressed but chosen with the keyboard: go on in the list
+    if (!choices && !closed) setChoices(await assistant.things().catch(() => []));
     setPicking((p) => !p);
+    if (byKey && !picking) setTimeout(() => menu.current?.querySelector<HTMLElement>("button, input, a")?.focus(), 0);
+  };
+  const choose = (what: "photo" | "document") => { (what === "photo" ? photo : paper).current?.click(); };
+  /** Take files in, once it was said where they go. */
+  const bring = (found: File[]) => {
+    if (!found.length || !state.takes_files) return;
+    if (!wasTold(me)) { setPicking(false); setBefore(found); return; }
+    setPicking(false);
+    files.add(found);
+  };
+  const begin = (what: "photo" | "document") => { if (wasTold(me)) choose(what); else { setPicking(false); setBefore(what); } };
+  const agreed = () => {
+    toldOfFiles(me);
+    setBefore(null);
+    if (Array.isArray(before)) bring(before);
+    else if (before) choose(before);
+  };
+  const chosen = (ev: React.ChangeEvent<HTMLInputElement>) => {
+    bring([...(ev.target.files ?? [])]);
+    ev.target.value = "";  // the same file again is another choice
   };
   const toggle = (thing: Thing) => {
     if (about && same(thing, about)) { setWithPage((on) => !on); return; }
     setPicked((old) => (old.some((o) => same(o, thing)) ? old.filter((o) => !same(o, thing)) : [...old, thing]));
   };
-  const closed = !!state.blocked;
   // One row, until what is typed needs a second: then the text has the full width and the
   // buttons go under it. It stays so until the box is empty, so nothing moves while typing.
   const [long, setLong] = useState(false);
@@ -242,19 +274,21 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand, t
           <div className="chat-turn" id={`${compact ? "dock" : "chat"}-${turn.id}`}>
             {!turn.notice && (
               <div className="chat-asked">
-                <Text text={turn.asked} />
+                {turn.asked && <Text text={turn.asked} />}
+                {!!turn.files?.length && <FilesSent files={turn.files} />}
                 {turn.context.length > 0 && <p className="chat-with">{turn.context.map((label) => <span key={label} className="chip"><Icon name="pin" />{label}</span>)}</p>}
               </div>
             )}
             <div className={`chat-reply ${turn.status}`}>
               {turn.status === "waiting" && <p className="muted chat-working">{t("Waiting for its turn")}</p>}
-              {turn.status === "working" && <p className="muted chat-working under-way"><Globe thinking size={28} />{t("Working on it…")}</p>}
+              {turn.status === "working" && <p className="muted chat-working under-way"><Globe thinking size={28} />{turn.files?.some((f) => f.there && !f.what) ? t("Reading your file…") : t("Working on it…")}</p>}
               {turn.status === "failed" && <p className="chat-error">{turn.error}</p>}
               {turn.status === "failed" && turn === last && !closed && (
                 <button type="button" className="button secondary small" disabled={busy} onClick={() => { void assistant.again(turn.id); }}>{t("Ask again")}</button>
               )}
               {/* A notice holds names and titles as people wrote them: never as formatting or links. */}
               {turn.reply && (turn.notice ? turn.reply.split("\n\n").map((words, j) => <p key={j} dir="auto">{words}</p>) : <Markdown text={turn.reply} />)}
+              {turn.status === "done" && turn.files?.map((file) => <FileCard key={file.id} assistant={assistant} file={file} several={turn.files!.length > 1} />)}
               {turn.items.length + (turn.links?.length ?? 0) > 0 && (
                 <ul className="chat-cards">
                   {turn.items.map((item) => (
@@ -293,7 +327,7 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand, t
       </div>
 
       {state.blocked ? (
-        <p className="card chat-note">{state.blocked}{state.more_on && <> <a href={state.more_on}>{t("See the plans")}</a></>}</p>
+        <p className="card chat-note">{state.blocked}{state.more_on && <> <a href={state.more_on}>{t("See the plans")}</a></>}{state.takes_files && <> {t("You can still send a receipt or a ticket with the plus and choose where it goes.")}</>}</p>
       ) : add && empty && (
         <div className="chat-add">
           <h2>{t("What would you like to add?")}</h2>
@@ -315,24 +349,44 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand, t
         </div>
       )}
       <form className="chat-form" onSubmit={submit}>
-        {picking && choices && (
-          <ul className="chat-pick" aria-label={t("Attach from your plans")}>
-            {choices.length === 0 && <li className="muted">{t("Nothing to attach yet: add a stay or a trip first.")}</li>}
-            {choices.map((thing) => (
-              <li key={`${thing.kind}${thing.id}`}>
-                <label><input type="checkbox" checked={attached.some((o) => same(o, thing))} onChange={() => toggle(thing)} /> {thing.label} <span className="muted small">{thing.kind === "trip" ? t("Trip") : t("Stay")}</span></label>
-              </li>
-            ))}
-            {!empty && hand && <li>{hand}</li>}
+        {picking && (choices || closed) && (
+          <ul className="chat-pick" id={`${compact ? "dock" : "chat"}-attach`} ref={menu} aria-label={t("Attach")}>
+            {state.takes_files && <li><button type="button" className="chat-pick-act" onClick={() => begin("photo")}><Icon name="camera" />{t("Photo")}</button></li>}
+            {state.takes_files && <li><button type="button" className="chat-pick-act" onClick={() => begin("document")}><Icon name="page" />{t("Document")}</button></li>}
+            {!closed && choices && (
+              <>
+                {state.takes_files && <li className="chat-pick-head">{t("From your plans")}</li>}
+                {choices.length === 0 && <li className="muted">{t("Nothing to attach yet: add a stay or a trip first.")}</li>}
+                {choices.map((thing) => (
+                  <li key={`${thing.kind}${thing.id}`}>
+                    <label><input type="checkbox" checked={attached.some((o) => same(o, thing))} onChange={() => toggle(thing)} /> {thing.label} <span className="muted small">{thing.kind === "trip" ? t("Trip") : t("Stay")}</span></label>
+                  </li>
+                ))}
+                {!empty && hand && <li>{hand}</li>}
+              </>
+            )}
           </ul>
         )}
+        {before && (
+          <div className="card chat-note small" role="group" aria-label={t("Before you send a file")}>
+            <p>{t("To read a file, Vee sends it to an AI provider. A picture or a scan goes as it is, so first cover any card, passport or ID numbers that show on it. From a PDF with text we take out the ones we recognise. Only you can open the file. If you don't attach it to an expense or a booking, it is deleted within 24 hours.")} <a href="/privacy/">{t("Privacy")}</a></p>
+            <button type="button" className="button small" autoFocus onClick={agreed}>{Array.isArray(before) ? t("Add the file") : t("Choose a file")}</button>{" "}
+            <button type="button" className="link" onClick={() => setBefore(null)}>{t("Not now")}</button>
+          </div>
+        )}
+        <input ref={photo} type="file" accept={PHOTOS} multiple hidden onChange={chosen} aria-label={t("Photo")} />
+        <input ref={paper} type="file" accept={DOCUMENTS} multiple hidden onChange={chosen} aria-label={t("Document")} />
         {/* A press on a button here leaves the focus where it is: the box keeps its shape under the finger. */}
-        <div className={`chat-field${open ? " open" : ""}`}
+        <div className={`chat-field${open ? " open" : ""}${over ? " over" : ""}`}
+          onDragOver={(e) => { if (state.takes_files && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => { setOver(false); if (e.dataTransfer.files.length) { e.preventDefault(); bring([...e.dataTransfer.files]); } }}
           onFocus={() => setInside(true)}
           onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setInside(false); }}
           onMouseDown={(e) => { if (e.target instanceof Element && e.target.closest("button")) e.preventDefault(); }}
           onClick={(e) => { if (e.target === e.currentTarget) box.current?.focus(); }}>
-          {attached.length > 0 && (
+          <FilesInBox files={files} />
+          {attached.length > 0 && !closed && (
             <p className="chat-attached">
               {attached.map((thing) => (
                 <span key={`${thing.kind}${thing.id}`} className="chip">
@@ -345,13 +399,14 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand, t
           <label className="sr-only" htmlFor={compact ? "dock-text" : "chat-text"}>{t("Your question")}</label>
           <textarea id={compact ? "dock-text" : "chat-text"} ref={box} rows={1} maxLength={2000} value={text} disabled={closed} placeholder={t("Ask or add anything")}
             onChange={(e) => { speech.stop(); setText(e.target.value); }}
+            onPaste={(e) => { if (state.takes_files && e.clipboardData.files.length) { e.preventDefault(); bring([...e.clipboardData.files]); } }}
             onKeyDown={(e) => { if (e.key === "Escape" && speaking) { e.stopPropagation(); speech.cancel(); return; } if (e.key === "Enter" && !e.shiftKey) void submit(e); }} />
-          <button type="button" className="chat-tool chat-attach" aria-expanded={picking} aria-label={t("Attach from your plans")} title={t("Attach from your plans")} disabled={closed} onClick={pick}><Icon name="plus" /></button>
+          <button type="button" className="chat-tool chat-attach" aria-expanded={picking} aria-controls={`${compact ? "dock" : "chat"}-attach`} aria-label={state.takes_files ? t("Attach a photo, a document or something from your plans") : t("Attach from your plans")} title={state.takes_files ? t("Attach") : t("Attach from your plans")} disabled={closed && !state.takes_files} onClick={pick}><Icon name="plus" /></button>
           {user?.voice && canSpeak() && (
             <button type="button" className={`chat-tool chat-mic${speaking ? " on" : ""}`} disabled={closed} aria-pressed={speaking} onClick={speak}
               aria-label={speaking ? t("Stop listening") : t("Speak your message")} title={speaking ? t("Stop listening") : t("Speak your message")}><Icon name="mic" /></button>
           )}
-          <button type="submit" className="chat-tool chat-send" aria-label={t("Send")} title={t("Send")} disabled={closed || busy || waiting > 2 || !text.trim()}><Icon name="up" /></button>
+          <button type="submit" className="chat-tool chat-send" aria-label={t("Send")} title={t("Send")} disabled={!able || busy || waiting > 2}><Icon name="up" /></button>
         </div>
       </form>
       <div className="chat-voice small" role="status">
