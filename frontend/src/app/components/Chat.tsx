@@ -101,8 +101,8 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand, t
   useEffect(() => { setWithPage(true); }, [about?.kind, about?.id]);
   useEffect(() => {
     setAdd(!!adding?.open);
-    // A phone would hide its menu for a keyboard that doesn't come.
-    if (adding?.open && !taps()) box.current?.focus();
+    // Not on a phone, nor in a window as narrow: the page would open without its menu.
+    if (adding?.open && !taps() && !matchMedia("(max-width: 760px)").matches) box.current?.focus();
   }, [adding]);
   const attached = [...(about && withPage ? [about] : []), ...picked.filter((p) => !about || !same(p, about))].slice(0, 5);
 
@@ -233,6 +233,7 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand, t
                 <li key={example}><button type="button" className="chat-pill" onClick={() => { setText(example); box.current?.focus(); }}>{example}</button></li>
               ))}
             </ul>
+            {hand}
           </div>
         )}
         {state.turns.map((turn, i) => (

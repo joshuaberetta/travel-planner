@@ -18,7 +18,7 @@ interface Props {
   /** Whether the app's notices also come as messages from Vee; null where there is no assistant. */
   vee: { on: boolean; url: string } | null;
   plan: string;
-  menu: { key: string; label: string; about: string; on: boolean; plus: boolean }[];
+  menu: { key: string; label: string; about: string; on: boolean; home: boolean; plus: boolean }[];
   boards_url: string;
   /** What else the download holds, of what this person can open. */
   kept_too: string;
@@ -63,13 +63,13 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
 
       <h2 id="menu">{t("More for your menu")}</h2>
       <div className="card">
-        <p>{t("Turn on what you want in your menu and on Home. Turning something off only takes it out of there: what you saved stays, and links to it still open.")} {t("With both Adventures and Starred places on, the two share one entry, Ideas.")}</p>
+        <p>{t("Turn on what you want in your menu. Turning something off only takes it out of there: what you saved stays, and links to it still open.")} {t("With both Adventures and Starred places on, the two share one entry, Ideas.")}</p>
         <ul className="plain">
           {menu.map((f) => (
             <li key={f.key}>
               <label className="check">
                 <input type="checkbox" role="switch" checked={f.on} onChange={(ev) => visit("/profile/menu/", { method: "post", data: { key: f.key, on: ev.target.checked ? "1" : "" }, keepScroll: true })} />{" "}
-                <strong>{f.label}</strong> <span className="muted small" style={{ display: "block", paddingInlineStart: "1.6rem" }}>{f.about}{f.plus && ` ${t("Part of Plus.")}`}</span>
+                <strong>{f.label}</strong> <span className="muted small" style={{ display: "block", paddingInlineStart: "1.6rem" }}>{f.about}{f.home && ` ${t("Also shown on Home.")}`}{f.plus && ` ${t("Part of Plus.")}`}</span>
               </label>
             </li>
           ))}
@@ -174,7 +174,7 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
         <Form action="/account/export/" native className="inline-form">
           <button type="submit" className="button secondary small">{t("Download everything (JSON)")}</button>
         </Form>
-        <p className="muted small">{t("Your stays, events, trips, bookings, money, contacts, people you know, follows, groups, boards, starred lists, conversations with the assistant and change history, in one file.")}{kept_too && <>{" "}{t("Also, if you keep them here: {things}.", { things: kept_too })}</>}</p>
+        <p className="muted small">{t("Your stays, events, trips, bookings, money, contacts, people you know, follows, groups, boards, starred lists, packing lists, conversations with the assistant and change history, in one file.")}{kept_too && <>{" "}{t("Also, if you keep them here: {things}.", { things: kept_too })}</>}</p>
         <p><a className="danger" href="/account/delete/">{t("Delete my account")}</a></p>
       </div>
     </>

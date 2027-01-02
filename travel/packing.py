@@ -8,16 +8,24 @@ import re
 
 from django.db import transaction
 from django.db.models import Count, Q
+from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
-from . import access, group
-from .models import Stay, Trip
+from . import access, group, switches
+from .dates import short_date
+from .models import Change, Stay, Trip
 from .models_packing import PackingItem, PackingList
 from .pages import url
 from .services import NotFound, ServiceError
 
 Group = PackingItem.Group
 MAX_LISTS, MAX_ITEMS, MAX_QUANTITY = 200, 300, 999
+MAX_NAME = PackingList._meta.get_field("name").max_length
+MAX_ITEM_NAME = PackingItem._meta.get_field("name").max_length
+# In the log of changes, which only its owner reads. Only what is deleted is logged.
+LIST, ITEM = "packing", "pack_item"
+LOGGED = (LIST, ITEM)
 BASICS = "basics"  # in place of a list's code: start from the short starter list
 
 
@@ -126,6 +134,7 @@ def heads(user, rows=None) -> list[dict]:
             "for": whats.get(r.pk),
             "items": r.total,
             "packed": r.packed,
+            "made": short_date(timezone.localtime(r.created)),
             "url": url("packing_list", r.code),
         }
         for r in rows
@@ -157,6 +166,22 @@ def card(user, trip=None, stay=None) -> dict:
     }
 
 
+def stays_behind(user, trip=None, stay=None) -> str:
+    """For the page that asks before deleting a trip or stay: its lists aren't
+    deleted with it. Nothing for who has no list for it, or has them switched off."""
+    if not switches.on(user, "packing"):
+        return ""
+    for_it = {"trip": trip} if trip else {"stay": stay}
+    count = PackingList.objects.filter(owner=user, template=False, **for_it).count()
+    if not count:
+        return ""
+    return ngettext(
+        "Its packing list stays, under Packing lists.",
+        "Its packing lists stay, under Packing lists.",
+        count,
+    )
+
+
 # --- Changing ------------------------------------------------------------------
 
 
@@ -165,19 +190,21 @@ def _name(value, most: int) -> str:
     if not name:
         raise PackingError(_("Give it a name."))
     if len(name) > most:
-        raise PackingError(_("That name is too long."))
+        raise PackingError(
+            _("That name is too long: use up to %(most)d characters.") % {"most": most}
+        )
     return name
 
 
 def _quantity(value) -> int | None:
-    if value in (None, "", 0, "0"):
+    if value is None or value == "":
         return None
     try:
         number = int(value)
     except (TypeError, ValueError):
         number = 0
     if isinstance(value, bool) or not 0 < number <= MAX_QUANTITY:
-        raise PackingError(_("How many is a number from 1 to %(most)d.") % {"most": MAX_QUANTITY})
+        raise PackingError(_("Use a whole number from 1 to %(most)d.") % {"most": MAX_QUANTITY})
     return number
 
 
@@ -187,16 +214,25 @@ def _group(value) -> str:
     return value
 
 
-_TIMES = re.compile(r"^(.*\S)\s*[x×]\s?(\d{1,3})$", re.IGNORECASE)
+# "x3" at the end, after a space or as the whole line; "×3" also right after a word.
+_TIMES = re.compile(r"^(?P<name>.*?)(?:(?:^|\s)[xX]|\s?×)(?P<gap>\s?)(?P<many>[-−+]?\d[\d.,٫٬]*)$")
 
 
 def in_one_line(text) -> dict:
-    """ "Socks x3" typed in one line: the name and how many."""
+    """ "Socks x3" typed in one line: the name and how many. An amount that
+    can't be one is refused, not made part of the name; "Paper 21 x 29.7" and
+    "Lens X 1.5" are names."""
     text = " ".join(str(text or "").split())
     found = _TIMES.match(text)
-    if found and int(found[2]) and re.search(r"[\s×]", text[len(found[1]) :]):
-        return {"name": found[1], "quantity": int(found[2])}
-    return {"name": text}
+    if not found:
+        return {"name": text}
+    name, many = found["name"].strip(), found["many"]
+    if many.isdecimal() and 0 < int(many) <= MAX_QUANTITY:
+        return {"name": name, "quantity": int(many)}
+    size = re.search(r"(^|\s)[\d.,]+$", name)
+    if found["gap"] and (size or "X" in text[len(name) :]):
+        return {"name": text}
+    return {"name": name, "quantity": many}
 
 
 @transaction.atomic
@@ -238,10 +274,58 @@ def change(user, code, *, name=None, trip=None, stay=None, unlink=False) -> Pack
     return found
 
 
-def delete(user, code) -> str:
+@transaction.atomic
+def delete(user, code, channel: str = "web") -> str:
     found = get(user, code)
+    before = {
+        "name": found.name,
+        "template": found.template,
+        "trip": found.trip_id,
+        "stay": found.stay_id,
+        "code": found.code,
+        "items": [{k: v for k, v in _row(i).items() if k != "id"} for i in found.items.all()],
+    }
+    _log(user, channel, LIST, found.pk, found.name, before)
     found.delete()
     return found.name
+
+
+def _log(user, channel, kind, pk, label, before=None) -> Change:
+    """Deleted, with what puts it back; or put back, without `before`."""
+    return Change.objects.create(
+        user=user,
+        channel=channel[:80],
+        action=Change.Action.DELETE if before else Change.Action.CREATE,
+        kind=kind,
+        item_id=pk,
+        label=label[:300],
+        before=before,
+    )
+
+
+def undo(user, change: Change, channel: str = "web") -> dict:
+    """Put back a deleted list or item, for services.undo."""
+    before = change.before
+    if change.action != Change.Action.DELETE or not before:
+        raise NotFound(_("No such change."))
+    if change.kind == ITEM:
+        [made] = add(user, before["list"], [before])
+        if before["packed"]:
+            tick(user, before["list"], [made.pk], True)
+    else:
+        target = {}
+        for key, rows in (("trip", trips_for), ("stay", stays_for)):
+            if before[key] and rows(user).filter(pk=before[key]).exists():
+                target[key] = before[key]
+        made = create(user, before["name"], template=before["template"], **target)
+        PackingItem.objects.bulk_create(
+            PackingItem(packing_list=made, **row) for row in before["items"]
+        )
+        if not PackingList.objects.filter(code=before["code"]).exists():
+            made.code = before["code"]  # its old address, so links to it work again
+            made.save(update_fields=["code"])
+    _log(user, channel, change.kind, made.pk, change.label)
+    return {"undone": change.action, "kind": change.kind, "id": made.pk}
 
 
 def _touch(found) -> None:
@@ -308,10 +392,17 @@ def change_item(user, code, pk, given: dict) -> None:
 
 
 @transaction.atomic
-def remove(user, code, ids) -> None:
+def remove(user, code, ids, channel: str = "web") -> list[Change]:
+    """Take items off a list. Returns what undoes each."""
     found = get(user, code)
-    _items(found, ids).delete()
+    rows = _items(found, ids)
+    logged = [
+        _log(user, channel, ITEM, i.pk, f"{i.name} ({found.name})", {**_row(i), "list": found.code})
+        for i in rows
+    ]
+    rows.delete()
     _touch(found)
+    return logged
 
 
 def export_for(user) -> list[dict]:

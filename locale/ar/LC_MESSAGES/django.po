@@ -3315,6 +3315,11 @@ msgstr "تم حذف «%(label)s»."
 msgid "Deleted “%(name)s”. Its levels on stays are gone too."
 msgstr "تم حذف «%(name)s». وأُزيلت أيضًا مستوياتها على الإقامات."
 
+#: travel/views_packing.py
+#, python-format
+msgid "Deleted “%(name)s”. You can put it back from Recent changes on your profile."
+msgstr "حُذفت «%(name)s». يمكنك استعادتها من «التغييرات الأخيرة» في ملفك الشخصي."
+
 #: travel/views_decide.py
 #, python-format
 msgid "Deleted “%(title)s” and its options."
@@ -3827,6 +3832,10 @@ msgstr "إثيوبيا"
 #: travel/countries.py
 msgid "Europe"
 msgstr "أوروبا"
+
+#: travel/views_assistant.py
+msgid "Event"
+msgstr "فعالية"
 
 #: travel/models.py
 msgid "Events"
@@ -4725,11 +4734,6 @@ msgstr "المدة التي تريد قضاءها في السفر، إن لم ت
 msgid "How many at the table, you included"
 msgstr "كم كان على الطاولة، وأنت منهم"
 
-#: travel/packing.py
-#, python-format
-msgid "How many is a number from 1 to %(most)d."
-msgstr "الكمية رقم من 1 إلى %(most)d."
-
 #: travel/forms.py
 msgid "How many of them you treated"
 msgstr "كم منهم دعوتَ"
@@ -5130,6 +5134,16 @@ msgstr "حجزها موجود في صندوق مرة أخرى. أزل تلك ا�
 #: travel/views_decide.py
 msgid "Its options, ratings and history go with it. Stays already made from it are kept."
 msgstr "تُحذف معه خياراته وتقييماته وسجله. ويُحتفظ بالإقامات الناتجة عنه."
+
+#: travel/packing.py
+msgid "Its packing list stays, under Packing lists."
+msgid_plural "Its packing lists stay, under Packing lists."
+msgstr[0] "تبقى قوائم أمتعتها ضمن «قوائم الأمتعة»."
+msgstr[1] "تبقى قائمة أمتعتها ضمن «قوائم الأمتعة»."
+msgstr[2] "تبقى قوائم أمتعتها ضمن «قوائم الأمتعة»."
+msgstr[3] "تبقى قوائم أمتعتها ضمن «قوائم الأمتعة»."
+msgstr[4] "تبقى قوائم أمتعتها ضمن «قوائم الأمتعة»."
+msgstr[5] "تبقى قوائم أمتعتها ضمن «قوائم الأمتعة»."
 
 #: travel/views_trips.py
 msgid "Its stays stay in your plan."
@@ -6274,7 +6288,8 @@ msgstr "تعذّر العثور على هذا الحجز."
 msgid "No such category."
 msgstr "تعذّر العثور على هذه الفئة."
 
-#: travel/assistant.py travel/services.py
+#: travel/assistant.py travel/packing.py travel/services.py
+#: travel/views_packing.py
 msgid "No such change."
 msgstr "تعذّر العثور على هذا التغيير."
 
@@ -9340,8 +9355,9 @@ msgid "That message isn't in this trip."
 msgstr "هذه الرسالة ليست في هذه الرحلة."
 
 #: travel/packing.py
-msgid "That name is too long."
-msgstr "هذا الاسم طويل جدًا."
+#, python-format
+msgid "That name is too long: use up to %(most)d characters."
+msgstr "هذا الاسم طويل جدًا: %(most)d حرفًا كحد أقصى."
 
 #: travel/providers.py
 msgid "That one can't be claimed."
@@ -10837,6 +10853,11 @@ msgstr "يُستخدم مبلغ موجب (للمبالغ المستردة: يُ�
 #: travel/pots.py
 msgid "Use a three-letter currency code, e.g. EUR."
 msgstr "استخدم رمز عملة من ثلاثة أحرف، مثل EUR."
+
+#: travel/packing.py
+#, python-format
+msgid "Use a whole number from 1 to %(most)d."
+msgstr "استخدم عددًا صحيحًا من 1 إلى %(most)d."
 
 #: travel/forms.py travel/forms_group.py
 msgid "Use the three-letter code, e.g. EUR."
@@ -12601,6 +12622,10 @@ msgstr "على الويب"
 msgid "owes"
 msgstr "مستحق عليه"
 
+#: travel/views.py
+msgid "packing list"
+msgstr "قائمة أمتعة"
+
 #: travel/held_visas.py travel/visa_checks.py
 #, python-format
 msgid "passport of %(country)s"
@@ -12818,6 +12843,10 @@ msgstr "هناك ابتداءً من %(day)s"
 #, python-format
 msgid "there until %(day)s"
 msgstr "هناك حتى %(day)s"
+
+#: travel/views.py
+msgid "thing to pack"
+msgstr "غرض للحقيبة"
 
 #: travel/claim_packet.py
 msgid "this kind of picture can't go in a PDF here: send it separately"

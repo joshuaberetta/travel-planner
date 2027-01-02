@@ -106,15 +106,15 @@ export default function List({ stays, events, people, today, me, saved }: Props)
         <>
           <h2>{t("Events outside a stay")}</h2>
           <div className="table-wrap">
-            <table className="stays">
+            <table className="stays stay-cards">
               <tbody>
                 {loose.map((e) => (
                   <tr key={e.id} data-opens={e.url}>
-                    <td className="nowrap">{e.dates}</td>
-                    <td><Who person={e.person} /></td>
-                    <td>{e.place || "—"}</td>
-                    <td><a href={e.url}>{e.title}</a>{e.link && <> · <Out href={e.link}>{t("Website")}</Out></>}</td>
-                    <td><span className={`pill cat-${e.category}`}>{e.category_label}</span></td>
+                    <td className="nowrap dates">{e.dates}</td>
+                    <td className="nowrap who"><Who person={e.person} /></td>
+                    <td className="where">{e.place || "—"}</td>
+                    <td className="what"><a href={e.url}>{e.title}</a>{e.link && <> · <Out href={e.link}>{t("Website")}</Out></>}</td>
+                    <td className="cat"><span className={`pill cat-${e.category}`}>{e.category_label}</span></td>
                     <td className="actions nowrap">
                       {e.edit_url && <a href={e.edit_url}>{t("Edit")}</a>}
                       {e.delete_url && <DeleteButton to={e.delete_url} ask={t("Delete {title}?", { title: e.title })} />}

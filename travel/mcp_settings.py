@@ -201,7 +201,9 @@ SETTINGS = (
     *(
         Setting(
             f"menu_{key}",
-            f"{switches.BY_KEY[key].label} in the user's menu and on Home. Its pages and tools "
+            f"{switches.BY_KEY[key].label} in the user's menu"
+            f"{' and on Home' if switches.BY_KEY[key].home else ''}. "
+            "Its pages and tools "
             "work either way. Until the user chooses, it shows once there is something in it",
             MENU,
             field=key,

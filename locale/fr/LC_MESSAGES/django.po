@@ -3175,6 +3175,11 @@ msgstr "Supprimé : « %(label)s »."
 msgid "Deleted “%(name)s”. Its levels on stays are gone too."
 msgstr "Groupe « %(name)s » supprimé. Ses niveaux sur les séjours ont aussi disparu."
 
+#: travel/views_packing.py
+#, python-format
+msgid "Deleted “%(name)s”. You can put it back from Recent changes on your profile."
+msgstr "« %(name)s » supprimée. Vous pouvez la rétablir depuis Modifications récentes, sur votre profil."
+
 #: travel/views_decide.py
 #, python-format
 msgid "Deleted “%(title)s” and its options."
@@ -3687,6 +3692,10 @@ msgstr "Éthiopie"
 #: travel/countries.py
 msgid "Europe"
 msgstr "Europe"
+
+#: travel/views_assistant.py
+msgid "Event"
+msgstr "Événement"
 
 #: travel/models.py
 msgid "Events"
@@ -4585,11 +4594,6 @@ msgstr "Combien de temps vous voulez partir, si ce n’est pas toute la période
 msgid "How many at the table, you included"
 msgstr "Combien à table, vous compris"
 
-#: travel/packing.py
-#, python-format
-msgid "How many is a number from 1 to %(most)d."
-msgstr "La quantité est un nombre de 1 à %(most)d."
-
 #: travel/forms.py
 msgid "How many of them you treated"
 msgstr "Combien d’entre eux vous avez invités"
@@ -4990,6 +4994,12 @@ msgstr "Sa réservation est de nouveau dans un pot. Retirez d’abord cette dép
 #: travel/views_decide.py
 msgid "Its options, ratings and history go with it. Stays already made from it are kept."
 msgstr "Ses options, ses évaluations et son historique disparaissent avec elle. Les séjours qui en sont déjà issus sont conservés."
+
+#: travel/packing.py
+msgid "Its packing list stays, under Packing lists."
+msgid_plural "Its packing lists stay, under Packing lists."
+msgstr[0] "Sa liste de bagages reste, sous Listes de bagages."
+msgstr[1] "Ses listes de bagages restent, sous Listes de bagages."
 
 #: travel/views_trips.py
 msgid "Its stays stay in your plan."
@@ -6126,7 +6136,8 @@ msgstr "Réservation introuvable."
 msgid "No such category."
 msgstr "Catégorie introuvable."
 
-#: travel/assistant.py travel/services.py
+#: travel/assistant.py travel/packing.py travel/services.py
+#: travel/views_packing.py
 msgid "No such change."
 msgstr "Modification introuvable."
 
@@ -9184,8 +9195,9 @@ msgid "That message isn't in this trip."
 msgstr "Ce message ne fait pas partie de ce voyage."
 
 #: travel/packing.py
-msgid "That name is too long."
-msgstr "Ce nom est trop long."
+#, python-format
+msgid "That name is too long: use up to %(most)d characters."
+msgstr "Ce nom est trop long : %(most)d caractères au maximum."
 
 #: travel/providers.py
 msgid "That one can't be claimed."
@@ -10669,6 +10681,11 @@ msgstr "Utilisez un montant positif (remboursements : réduisez le montant)."
 #: travel/pots.py
 msgid "Use a three-letter currency code, e.g. EUR."
 msgstr "Utilisez un code de devise à trois lettres, par exemple EUR."
+
+#: travel/packing.py
+#, python-format
+msgid "Use a whole number from 1 to %(most)d."
+msgstr "Indiquez un nombre entier de 1 à %(most)d."
 
 #: travel/forms.py travel/forms_group.py
 msgid "Use the three-letter code, e.g. EUR."
@@ -12429,6 +12446,10 @@ msgstr "sur le web"
 msgid "owes"
 msgstr "doit"
 
+#: travel/views.py
+msgid "packing list"
+msgstr "liste de bagages"
+
 #: travel/held_visas.py travel/visa_checks.py
 #, python-format
 msgid "passport of %(country)s"
@@ -12646,6 +12667,10 @@ msgstr "sur place à partir du %(day)s"
 #, python-format
 msgid "there until %(day)s"
 msgstr "sur place jusqu'au %(day)s"
+
+#: travel/views.py
+msgid "thing to pack"
+msgstr "chose à emporter"
 
 #: travel/claim_packet.py
 msgid "this kind of picture can't go in a PDF here: send it separately"

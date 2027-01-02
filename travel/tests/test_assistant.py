@@ -637,14 +637,16 @@ class AddTests(Base):
         self.client.force_login(self.ann)
         shown = pages.props(self.client, "/assistant/?add=1")
         self.assertTrue(shown["adding"])
-        self.assertEqual([f["label"] for f in shown["by_hand"]], ["Stay", "Booking", "Expense"])
+        self.assertEqual(
+            [f["label"] for f in shown["by_hand"]], ["Stay", "Event", "Booking", "Expense"]
+        )
         for form in shown["by_hand"]:
             self.assertEqual(self.client.get(form["url"]).status_code, 200)
         self.assertFalse(pages.props(self.client, "/assistant/")["adding"])
         self.assertFalse(AssistantChat.objects.exists() or AgentRun.objects.exists())
         with override_settings(BILLING_ENABLED=True):
             free = pages.props(self.client, "/assistant/?add=1")["by_hand"]
-        self.assertEqual([f["label"] for f in free], ["Stay"])
+        self.assertEqual([f["label"] for f in free], ["Stay", "Event"])
 
     def test_speaking_is_part_of_plus(self):
         self.client.force_login(self.ann)

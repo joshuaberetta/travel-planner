@@ -6,7 +6,7 @@ import { t } from "../../i18n";
 import "../../styles/packing.css";
 
 export interface ListHead {
-  code: string; name: string; template: boolean; items: number; packed: number; url: string;
+  code: string; name: string; template: boolean; items: number; packed: number; made: string; url: string;
   for: { kind: "trip" | "stay"; id: number; label: string; url: string } | null;
 }
 export interface PackingData { lists: ListHead[]; make: string; for: string }
