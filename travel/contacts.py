@@ -21,8 +21,9 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import override
 
-from . import access, wall
+from . import access, language, wall
 from .models import Event, Follow, Person, Stay, Trip, Visibility
 from .models_group import TripMember
 
@@ -85,6 +86,28 @@ def naming(contact: Person) -> tuple[list[Stay], list[Event]]:
     return (
         list(stays.order_by("start_date", "pk")),
         list(events.select_related("place", "person").order_by("start_date", "pk")),
+    )
+
+
+def opens_to(contact: Person, person: Person) -> int:
+    """How many stays and events open to this person the moment the contact is
+    linked to them: those for the people on it, with the contact on them. None
+    for someone who doesn't follow the owner."""
+    user = person.user
+    if (
+        user is None
+        or not Follow.objects.filter(
+            follower=user, followed=contact.owner_id, status=Follow.Status.APPROVED
+        ).exists()
+    ):
+        return 0
+    meant = {"person__user": contact.owner_id, "visibility": Visibility.PEOPLE}
+    return sum(
+        model.objects.filter(companions=contact, **meant)
+        .exclude(pk__in=model.objects.filter(companions=person))
+        .distinct()
+        .count()
+        for model in (Stay, Event)
     )
 
 
@@ -185,7 +208,7 @@ def share_plans(contact: Person) -> int:
     events = list(
         Event.objects.filter(person=contact).select_related("place")[: MOST_COPIED - len(stays)]
     )
-    source = _("From %(name)s") % {"name": notify.display_name(contact.owner)}
+    source = notify.display_name(contact.owner)  # a name: the page says "From" in its own words
 
     def data(item, fields):
         out = {f: getattr(item, f) for f in fields}
@@ -195,15 +218,17 @@ def share_plans(contact: Person) -> int:
             out["place_id"] = item.place_id
         return out | {"visibility": Visibility.PRIVATE}
 
-    for stay in stays:
-        drafts.propose(
-            user, "stay", data(stay, STAY_FIELDS), str(stay.place), source, channel="friend"
-        )
-    for event in events:
-        # Without its link: an address from someone else isn't put on their plan.
-        fields = [f for f in EVENT_FIELDS if f != "link"]
-        label = str(event.place) if event.place_id else ""
-        drafts.propose(user, "event", data(event, fields), label, source, channel="friend")
+    # What the draft says of itself is kept with it: in the language of who reads it.
+    with override(language.of(user)):
+        for stay in stays:
+            drafts.propose(
+                user, "stay", data(stay, STAY_FIELDS), str(stay.place), source, channel="contact"
+            )
+        for event in events:
+            # Without its link: an address from someone else isn't put on their plan.
+            fields = [f for f in EVENT_FIELDS if f != "link"]
+            label = str(event.place) if event.place_id else ""
+            drafts.propose(user, "event", data(event, fields), label, source, channel="contact")
     contact.plans_shared_at = timezone.now()
     contact.save(update_fields=["plans_shared_at"])
     return len(stays)

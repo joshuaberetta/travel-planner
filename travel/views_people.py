@@ -531,7 +531,10 @@ def _contact_page(request, form, contact):
             "shared": bool(contact.plans_shared_at),
             "choices": []
             if account
-            else [{"id": p.pk, "name": p.name} for p in contacts.linkable(request.user)],
+            else [
+                {"id": p.pk, "name": p.name, "opens": contacts.opens_to(contact, p)}
+                for p in contacts.linkable(request.user)
+            ],
         }
         if account:
             invite = None  # already has an account
@@ -587,7 +590,11 @@ def contact_link(request, pk):
             copied = contacts.share_plans(contact)
             messages.success(
                 request,
-                _("Offered them a copy of %(count)s stays. They keep or discard each one.")
+                ngettext(
+                    "Offered them a copy of %(count)s stay. They keep or discard it.",
+                    "Offered them a copy of %(count)s stays. They keep or discard each one.",
+                    copied,
+                )
                 % {"count": copied},
             )
     except contacts.LinkError as exc:
@@ -678,7 +685,11 @@ def _say_shared(request, contact, done) -> None:
         )
     if done["copied"] is not None:
         said.append(
-            _("Offered them a copy of %(count)s stays. They keep or discard each one.")
+            ngettext(
+                "Offered them a copy of %(count)s stay. They keep or discard it.",
+                "Offered them a copy of %(count)s stays. They keep or discard each one.",
+                done["copied"],
+            )
             % {"count": done["copied"]}
         )
     if said:

@@ -4,6 +4,7 @@ Only what each page shows is sent: the browser can read everything in a
 page's data, so anything a follower must not see is left out here.
 """
 
+from django.core.exceptions import FieldDoesNotExist
 from django.utils.timesince import timeuntil
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
@@ -216,7 +217,7 @@ def _draft_details(d: dict) -> list[dict]:
     from datetime import datetime
 
     from .dates import write
-    from .models import Person
+    from .models import Person, Status, Stay
 
     fields, out = d["fields"], []
 
@@ -254,7 +255,8 @@ def _draft_details(d: dict) -> list[dict]:
         ids = [i for i in fields.get("companions") or [] if str(i).isdigit()]
         names = Person.objects.filter(pk__in=ids).values_list("name", flat=True)
         add(_("With"), ", ".join(names))
-        add(_("Status"), fields.get("status") if fields.get("status") != "confirmed" else "")
+        status = fields.get("status")
+        add(_("Status"), "" if status == Status.CONFIRMED else _choice(Stay, "status", status))
     add(_("Notes"), fields.get("notes"))
     return out
 
@@ -300,8 +302,8 @@ def draft_row(d: dict) -> dict:
                 {
                     "field": field,
                     "label": _field_label(model, field),
-                    "old": _shown(pair[0], zones.get(field, "")),
-                    "new": _shown(pair[1], zones.get(field, "")),
+                    "old": _shown(_choice(model, field, pair[0]), zones.get(field, "")),
+                    "new": _shown(_choice(model, field, pair[1]), zones.get(field, "")),
                 }
                 for field, pair in match["would_change"].items()
             ],
@@ -342,6 +344,15 @@ def _field_label(model, field: str) -> str:
     except Exception:  # noqa: BLE001 - a key that is no field: say it as it is
         label = field.replace("_", " ")
     return label[:1].upper() + label[1:]
+
+
+def _choice(model, field: str, value):
+    """A value chosen from a list as the form says it; any other as it is."""
+    try:
+        said = dict(model._meta.get_field(field).flatchoices)
+        return str(said.get(value, value)) if value else value
+    except (FieldDoesNotExist, AttributeError, TypeError):  # no field, no list, or many values
+        return value
 
 
 def _shown(value, zone: str = "") -> str:

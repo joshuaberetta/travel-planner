@@ -335,7 +335,9 @@ def stay_page(stay, user) -> dict:
     data = {
         "id": stay.pk,
         "level": level.name.lower(),
-        "heading": stay.label if details else f"{stay.person.name} in {label}",
+        "heading": stay.label
+        if details
+        else _("%(name)s in %(place)s") % {"name": stay.person.name, "place": label},
         "person": person(stay.person),
         "companions": [c.name for c in access.along(user, stay)] if details else [],
         "where": str(stay.place) if details else label,

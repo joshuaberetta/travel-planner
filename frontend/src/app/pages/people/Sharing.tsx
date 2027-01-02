@@ -31,7 +31,7 @@ export default function Sharing({ groups, followers, rough_levels, rough_level, 
       <Back href={people_url}>{t("People")}</Back>
       <h1>{t("Sharing")}</h1>
       <p className="muted">
-        <T text={"Who sees how much of your plans. Each follower has their own level (set on the <a>People</a> page), from Busy to Full. Groups let you change that for one stay, event or trip: \"Family sees this one as Busy only\", or \"my partner sees this trip in full\". New stays stay private until you mark them for followers."} a={<a href={people_url} />} />
+        <T text={"Who sees how much of your plans. Each follower has their own level (set on the <a>People</a> page), from Busy to Full. Groups let you change that for one stay, event or trip: \"Family sees this one as Busy only\", or \"my partner sees this trip in full\". New stays stay private until you mark them for followers. One set to \"Only the people on it\" is seen only by the people on it who follow you."} a={<a href={people_url} />} />
       </p>
 
       <section className="card">

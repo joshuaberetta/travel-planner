@@ -20,7 +20,9 @@ test("nothing is ticked or chosen beforehand, and what is shown already has no b
 });
 
 test("someone who doesn't follow yet has no level to choose", () => {
-  const page = show({ level: "", trips: [], copy: 0 });
+  const page = show({ items: [item(1, ""), item(2, "people")], level: "", trips: [], copy: 0 });
+  expect(page.textContent).toContain("They'll see it once they follow you");
+  expect(page.textContent).not.toContain("Already shown");
   expect(page.querySelector("select")).toBeNull();
   expect(page.textContent).toContain("doesn't follow you yet");
 });

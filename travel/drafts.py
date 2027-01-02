@@ -227,6 +227,20 @@ def _span(item) -> tuple[str, str]:
     return item.start_date.isoformat(), item.end_date.isoformat()
 
 
+# Copies of a contact's plans once kept "From Ana" in the sender's language, under
+# the channel "friend". Since then they keep the name alone, under "contact".
+_FROM = ("From ", "De la part de ", "De ", "من ")
+
+
+def source_of(draft: Draft) -> str:
+    """Where it came from. For a copy of plans someone offered, that is their name."""
+    if draft.channel == "friend":
+        for word in _FROM:
+            if draft.source.startswith(word):
+                return draft.source.removeprefix(word)
+    return draft.source
+
+
 def as_dict(draft: Draft) -> dict:
     d = draft.data
     match = None
@@ -262,7 +276,7 @@ def as_dict(draft: Draft) -> dict:
         "start": d.get("start_date") or d.get("starts_at"),
         "end": d.get("end_date") or d.get("ends_at"),
         "fields": {k: v for k, v in d.items() if not k.startswith("place_")},
-        "source": draft.source,
+        "source": source_of(draft),
         "external_ref": draft.external_ref,
         "match": match,
         "possible_matches": possible,

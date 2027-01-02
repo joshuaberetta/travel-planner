@@ -1,18 +1,21 @@
 import { Fields, FormErrors, HiddenFields } from "@/components/Form";
 import { Form } from "@/lib/router";
 import type { FormData_ } from "@/types";
+import { useState } from "react";
 import { t, T, tn } from "../../../i18n";
 
 interface Props {
   heading: string;
   form: FormData_;
   invite: { url: string; name: string; stays: number } | null;
-  linked: { url: string; name: string; account: string; share: string; stays: number; shared: boolean; choices: { id: number; name: string }[] } | null;
+  linked: { url: string; name: string; account: string; share: string; stays: number; shared: boolean; choices: { id: number; name: string; /** Plans that open to them with the link itself. */ opens: number }[] } | null;
   cancel: string;
 }
 
 /** Add or edit a contact: someone without an account whose plans you keep. */
 export default function Contact({ heading, form, invite, linked, cancel }: Props) {
+  const [person, setPerson] = useState("");
+  const opens = linked?.choices.find((c) => String(c.id) === person)?.opens ?? 0;
   return (
     <>
       <h1>{heading}</h1>
@@ -33,7 +36,7 @@ export default function Contact({ heading, form, invite, linked, cancel }: Props
           </p>
           <p className="small"><a href={linked.share}>{t("Choose which plans to share with them")}</a></p>
           {linked.shared
-            ? <p className="muted small">{t("You offered them a copy of the stays you noted. They keep or discard each one.")}</p>
+            ? <p className="muted small">{tn("You offered them a copy of the stay you noted. They keep or discard it.", "You offered them a copy of the stays you noted. They keep or discard each one.", linked.stays)}</p>
             : linked.stays > 0 && (
               <Form action={linked.url}>
                 <input type="hidden" name="action" value="share" />
@@ -56,11 +59,13 @@ export default function Contact({ heading, form, invite, linked, cancel }: Props
           <input type="hidden" name="action" value="link" />
           <div className="field">
             <label htmlFor="link-person">{t("Their account")}</label>
-            <select id="link-person" name="person" required>
+            <select id="link-person" name="person" required value={person} onChange={(ev) => setPerson(ev.target.value)}>
+              <option value="">{t("Choose…")}</option>
               {linked.choices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
-          <div className="form-actions"><button type="submit" className="button secondary">{t("Link")}</button></div>
+          {opens > 0 && <p className="small" role="status">{tn("{n} plan with them opens straight away: it is set to “Only the people on it”.", "{n} plans with them open straight away: they are set to “Only the people on it”.", opens)}</p>}
+          <div className="form-actions"><button type="submit" className="button secondary" disabled={!person}>{t("Link")}</button></div>
         </Form>
       )}
       {invite && (

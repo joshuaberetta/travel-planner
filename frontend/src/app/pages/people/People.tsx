@@ -258,7 +258,7 @@ export default function People({ requests, followers, following, pending, invite
         </section>
       )}
 
-      <p className="muted small">{t("Followers only see stays you mark “People I let follow me”. Notes and bookings are shown only to followers you gave Full.")} {t("If you show someone less later, what they have already read stays read, also in answers from their assistant.")}</p>
+      <p className="muted small">{t("Followers only see stays you mark “People I let follow me”, and those set to “Only the people on it” if they are on them. Notes and bookings are shown only to followers you gave Full.")} {t("If you show someone less later, what they have already read stays read, also in answers from their assistant.")}</p>
     </>
   );
 }

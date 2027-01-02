@@ -513,7 +513,11 @@
  "Dates not fixed yet": "Dates pas encore fixées",
  "Dates not set": "Dates non fixées",
  "Dates not set yet": "Dates pas encore fixées",
- "Dates, places and titles, never your notes. They keep or discard each one. This can't be taken back.": "Dates, lieux et titres, jamais vos notes. La personne garde ou écarte chacun d’eux. C’est irréversible.",
+ "Dates, places and titles, never your notes. They keep or discard each one. This can't be taken back.": {
+  "many": "Dates, lieux et titres, jamais vos notes. La personne garde ou écarte chacun d’eux. C’est irréversible.",
+  "one": "Dates, lieu et titre, jamais vos notes. La personne le garde ou l’écarte. C’est irréversible.",
+  "other": "Dates, lieux et titres, jamais vos notes. La personne garde ou écarte chacun d’eux. C’est irréversible."
+ },
  "Day it was lent": "Date du prêt",
  "Days": "Jours",
  "Days left": "Jours restants",
@@ -689,7 +693,7 @@
  "Follow up to {free_follow_limit} people, with levels and groups": "Suivre jusqu’à {free_follow_limit} personnes, avec niveaux et groupes",
  "Follow {name}'s travels": "Suivre les voyages de {name}",
  "Follower": "Personne qui vous suit",
- "Followers only see stays you mark “People I let follow me”. Notes and bookings are shown only to followers you gave Full.": "Les abonnés ne voient que les séjours marqués « Les personnes que j'autorise à me suivre ». Les notes et les réservations ne sont montrées qu'aux abonnés à qui vous avez donné le niveau Complet.",
+ "Followers only see stays you mark “People I let follow me”, and those set to “Only the people on it” if they are on them. Notes and bookings are shown only to followers you gave Full.": "Les abonnés ne voient que les séjours marqués « Les personnes que j’autorise à me suivre », et ceux réglés sur « Seulement les personnes qui y participent » s’ils y participent. Les notes et les réservations ne sont montrées qu’aux abonnés à qui vous avez donné le niveau Complet.",
  "Following you": "Vous suivent",
  "For": "Pour",
  "For <a>{label}</a>": "Pour <a>{label}</a>",
@@ -1240,6 +1244,7 @@
  "Nothing": "Rien",
  "Nothing booked ahead. <a>Add a booking</a>.": "Aucune réservation à venir. <a>Ajoutez une réservation</a>.",
  "Nothing booked for this stay yet. Only you see bookings, and followers you gave Full.": "Rien de réservé pour ce séjour pour l'instant. Vous seul voyez les réservations, ainsi que les abonnés à qui vous avez donné le niveau Complet.",
+ "Nothing booked for this stay yet. Only you see bookings, and the people on it you gave Full.": "Rien de réservé pour ce séjour pour l’instant. Vous seul voyez les réservations, ainsi que les personnes qui y participent et à qui vous avez donné le niveau Complet.",
  "Nothing booked in the next 30 days.": "Aucune réservation dans les 30 prochains jours.",
  "Nothing can be checked until <a>their nationality</a> is entered.": "Rien ne peut être vérifié tant que <a>sa nationalité</a> n'est pas saisie.",
  "Nothing can be checked until <a>your nationality</a> is entered.": "Rien ne peut être vérifié tant que <a>votre nationalité</a> n'est pas saisie.",
@@ -1393,9 +1398,9 @@
  "Optional, and only ever for you: where you lived, the first year you went, a note.": "Facultatif, et toujours pour vous uniquement : où vous avez vécu, l’année de votre première visite, une note.",
  "Optional. A passport without its own date uses the one above. Dates only: never a passport number.": "Facultatif. Un passeport sans date propre utilise celle ci-dessus. Des dates seulement : jamais de numéro de passeport.",
  "Optional: offer them a copy of the {n} stays you noted. Dates, places and titles only, never your notes. They wait in their account for them to keep or discard.": {
-  "many": "Facultatif : proposez-leur une copie des {n} séjours que vous avez notés. Dates, lieux et titres seulement, jamais vos notes. Ils attendent dans leur compte qu'ils les gardent ou les écartent.",
-  "one": "Facultatif : proposez-leur une copie du séjour ({n}) que vous avez noté. Dates, lieux et titres seulement, jamais vos notes. Il attend dans leur compte qu'ils le gardent ou l'écartent.",
-  "other": "Facultatif : proposez-leur une copie des {n} séjours que vous avez notés. Dates, lieux et titres seulement, jamais vos notes. Ils attendent dans leur compte qu'ils les gardent ou les écartent."
+  "many": "Facultatif : proposez-lui une copie des {n} séjours que vous avez notés. Dates, lieux et titres seulement, jamais vos notes. Ils attendent dans son compte d’être gardés ou écartés.",
+  "one": "Facultatif : proposez-lui une copie du séjour ({n}) que vous avez noté. Dates, lieu et titre seulement, jamais vos notes. Il attend dans son compte d’être gardé ou écarté.",
+  "other": "Facultatif : proposez-lui une copie des {n} séjours que vous avez notés. Dates, lieux et titres seulement, jamais vos notes. Ils attendent dans son compte d’être gardés ou écartés."
  },
  "Or in your own words": "Ou avec vos propres mots",
  "Or start from another trip's budget": "Ou partir du budget d’un autre voyage",
@@ -2009,6 +2014,7 @@
  "They see what's written here and who would join, never your plans.": "Elles voient ce qui est écrit ici et qui viendrait, jamais vos projets.",
  "They will never see": "Elles ne verront jamais",
  "They'll get an email and choose what you see.": "La personne recevra un e-mail et choisira ce que vous voyez.",
+ "They'll see it once they follow you": "Visible dès que cette personne vous suivra",
  "Thinking…": "Réflexion…",
  "This browser can't show notifications.": "Ce navigateur ne peut pas afficher de notifications.",
  "This browser can't tell where it is. Search for your city instead.": "Ce navigateur ne peut pas se localiser. Cherchez plutôt votre ville.",
@@ -2276,7 +2282,7 @@
  "Who owes whom": "Qui doit combien à qui",
  "Who paid for what, and who owes whom. Everyone on the trip sees this; your own budget and spending stay private.": "Qui a payé quoi, et qui doit combien à qui. Tout le monde sur le voyage voit ceci ; votre budget et vos dépenses personnelles restent privés.",
  "Who recommended it (optional)": "Qui l’a recommandé (facultatif)",
- "Who sees how much of your plans. Each follower has their own level (set on the <a>People</a> page), from Busy to Full. Groups let you change that for one stay, event or trip: \"Family sees this one as Busy only\", or \"my partner sees this trip in full\". New stays stay private until you mark them for followers.": "Qui voit quoi de vos projets. Chaque personne qui vous suit a son propre niveau (à régler sur la page <a>Personnes</a>), d’Absence à Complet. Les groupes permettent de le changer pour un séjour, un événement ou un voyage : « la famille voit celui-ci au niveau Absence seulement », ou « ma moitié voit ce voyage au niveau Complet ». Les nouveaux séjours restent privés jusqu’à ce que vous les ouvriez aux personnes qui vous suivent.",
+ "Who sees how much of your plans. Each follower has their own level (set on the <a>People</a> page), from Busy to Full. Groups let you change that for one stay, event or trip: \"Family sees this one as Busy only\", or \"my partner sees this trip in full\". New stays stay private until you mark them for followers. One set to \"Only the people on it\" is seen only by the people on it who follow you.": "Qui voit quoi de vos projets. Chaque personne qui vous suit a son propre niveau (à régler sur la page <a>Personnes</a>), d’Absence à Complet. Les groupes permettent de le changer pour un séjour, un événement ou un voyage : « la famille voit celui-ci au niveau Absence seulement », ou « ma moitié voit ce voyage au niveau Complet ». Les nouveaux séjours restent privés jusqu’à ce que vous les ouvriez aux personnes qui vous suivent. Un séjour réglé sur « Seulement les personnes qui y participent » n’est visible que par celles qui y participent et vous suivent.",
  "Who sees this": "Qui voit ceci",
  "Who sees this <span>(optional)</span>": "Qui voit ceci <span>(facultatif)</span>",
  "Who to write to": "À qui écrire",
@@ -2373,7 +2379,11 @@
  "You have {what} then ({dates})": "Vous avez {what} à ce moment-là ({dates})",
  "You haven't added your policy yet. You can do that afterwards.": "Vous n’avez pas encore ajouté votre contrat. Vous pourrez le faire ensuite.",
  "You may have entered this already:": "Vous l’avez peut-être déjà saisi :",
- "You offered them a copy of the stays you noted. They keep or discard each one.": "Vous leur avez proposé une copie des séjours que vous avez notés. Ils gardent ou écartent chacun.",
+ "You offered them a copy of the stays you noted. They keep or discard each one.": {
+  "many": "Vous lui avez proposé une copie des séjours que vous avez notés. Cette personne peut garder ou écarter chacun d’eux.",
+  "one": "Vous lui avez proposé une copie du séjour que vous avez noté. Cette personne peut le garder ou l’écarter.",
+  "other": "Vous lui avez proposé une copie des séjours que vous avez notés. Cette personne peut garder ou écarter chacun d’eux."
+ },
  "You organise": "Vous organisez",
  "You organise this trip. To leave it, hand it over to someone first (nobody else has joined yet), or end the group trip.": "Vous organisez ce voyage. Pour le quitter, confiez-le d’abord à quelqu’un (personne d’autre ne l’a encore rejoint) ou mettez fin au voyage de groupe.",
  "You organise this trip. To leave it, hand it over to someone first, or end the group trip.": "Vous organisez ce voyage. Pour le quitter, confiez-le d’abord à quelqu’un ou mettez fin au voyage de groupe.",
@@ -2446,6 +2456,7 @@
  "Your policy": "Votre contrat",
  "Your private notes on someone who has an account. Only you see them.": "Vos notes privées sur une personne qui a un compte. Vous seul les voyez.",
  "Your private notes: where they're based and how to reach them. Only you see this; it's never shared or used for anyone else.": "Vos notes privées : où vit cette personne et comment la joindre. Visible par vous uniquement ; ce n’est jamais partagé ni utilisé pour qui que ce soit d’autre.",
+ "Your private plans stay private until you choose them here. You can skip this and come back from their page.": "Vos projets privés restent privés tant que vous ne les avez pas choisis ici. Vous pouvez passer cette étape et y revenir depuis la page de cette personne.",
  "Your private side of this trip": "Votre côté privé de ce voyage",
  "Your profile": "Votre profil",
  "Your question": "Votre question",
@@ -2798,7 +2809,6 @@
  "{name} keeps their trips on Vagemo. Ask to follow them, and once they say yes you see where they are and where they're going next, as much as they choose to show you.": "{name} garde ses voyages sur Vagemo. Demandez à suivre cette personne : une fois acceptée, vous voyez où elle est et où elle va ensuite, dans la mesure de ce qu'elle choisit de vous montrer.",
  "{name} paid": "Payé par {name}",
  "{name} sees it and decides whether to add it.": "{name} le voit et décide de l’ajouter ou non.",
- "{name} sees nothing new until you choose it here. You can skip this and come back from their page.": "{name} ne voit rien de nouveau tant que vous ne l’avez pas choisi ici. Vous pouvez passer cette étape et y revenir depuis sa page.",
  "{name} sees your answer, and so does anyone who can see where you've been. You can add more tips below afterwards.": "{name} voit votre réponse, tout comme les personnes qui peuvent voir vos lieux visités. Vous pourrez ensuite ajouter d’autres conseils ci-dessous.",
  "{name} would like you to get a short email when they set off on a journey and when they've arrived. Nothing else is sent, and you don't need an account.": "{name} aimerait que vous receviez un court e-mail au départ d’un trajet et à l’arrivée. Rien d’autre n’est envoyé, et vous n’avez pas besoin de compte.",
  "{name}: {title}": "{name} : {title}",
@@ -3036,6 +3046,11 @@
   "other": "{n} lieux"
  },
  "{n} places close together: {names}": "{n} lieux proches les uns des autres : {names}",
+ "{n} plans with them open straight away: they are set to “Only the people on it”.": {
+  "many": "{n} projets avec cette personne lui seront visibles aussitôt : ils sont réglés sur « Seulement les personnes qui y participent ».",
+  "one": "{n} projet avec cette personne lui sera visible aussitôt : il est réglé sur « Seulement les personnes qui y participent ».",
+  "other": "{n} projets avec cette personne lui seront visibles aussitôt : ils sont réglés sur « Seulement les personnes qui y participent »."
+ },
  "{n} receipts": {
   "many": "{n} reçus",
   "one": "{n} reçu",

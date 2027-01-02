@@ -27,7 +27,7 @@ export default function Drafts({ drafts, pager }: { drafts: Draft[]; pager?: Pag
           <section className="card draft" key={d.id}>
             <div className="card-head">
               <h2>{d.heading}</h2>
-              <span className="pill">{d.kind}</span>
+              <span className="pill">{d.kind === "booking" ? t("Booking") : d.kind === "event" ? t("Event") : t("Stay")}</span>
             </div>
             <dl className="facts">
               {d.place && <><dt>{t("Where")}</dt><dd>{d.place}</dd></>}

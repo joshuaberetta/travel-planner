@@ -416,8 +416,14 @@ def _link(user, contact, arguments, linking) -> dict:
             person = Person.objects.filter(pk=_int(arguments, "link_to_person_id")).first()
             if person is None:
                 raise contacts.LinkError("No such person (see list_people)")
+            opens = contacts.opens_to(contact, person)
             contacts.link_to_followed(contact, person)
-            done = {"action": "link", "plans_with_them": _plans_with(contact)}
+            # Those set to "only the people on it" open with the link itself.
+            done = {
+                "action": "link",
+                "plans_open_straight_away": opens,
+                "plans_with_them": _plans_with(contact),
+            }
         elif linking == ["unlink"]:
             contacts.unlink(contact)
             done = {"action": "unlink"}
