@@ -15,7 +15,7 @@ class Command(LoggedCommand):
     def run(self, *args, dry_run=False, **options):
         waiting = list(
             NewsletterSubscriber.objects.filter(
-                confirmed_at__isnull=True, confirmation_sent_at__isnull=True
+                confirmed_at__isnull=True, confirmation_sent_at__isnull=True, typed_in=False
             )
         )
         sent = 0

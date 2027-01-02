@@ -3,9 +3,10 @@
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import TestCase, override_settings
+from django.urls import reverse
 
 from travel import notify
-from travel.mail import html, send_mail
+from travel.mail import EmailMessage, html, send_mail
 from travel.models import NewsletterSubscriber
 
 
@@ -79,3 +80,23 @@ class HtmlEmailTests(TestCase):
         )
         self.assertEqual(message.alternatives[0][1], "text/html")
         self.assertIn("https://app.example.com/reset/abc/", message.alternatives[0][0])
+
+
+@override_settings(
+    DEFAULT_FROM_EMAIL="Site <notifications@example.com>", EMAIL_REPLY_TO="hello@example.com"
+)
+class SenderTests(TestCase):
+    def test_replies_go_to_the_contact_address(self):
+        send_mail("Hi", "Text", None, ["ana@example.com"])
+        get_user_model().objects.create_user("ana", "ana@example.com", "pw")
+        self.client.post(reverse("account_reset_password"), {"email": "ana@example.com"})
+        self.assertEqual(len(mail.outbox), 2)
+        for message in mail.outbox:
+            self.assertEqual(message.from_email, "Site <notifications@example.com>")
+            self.assertEqual(message.reply_to, ["hello@example.com"])
+
+    def test_a_message_with_its_own_keeps_it(self):
+        own = EmailMessage("Hi", "Text", to=["a@example.com"], reply_to=["b@example.com"])
+        self.assertEqual(own.reply_to, ["b@example.com"])
+        with override_settings(EMAIL_REPLY_TO=""):
+            self.assertEqual(EmailMessage("Hi", "Text", to=["a@example.com"]).reply_to, [])

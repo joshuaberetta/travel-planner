@@ -71,11 +71,15 @@ def subscribe(request):
     )
     log.info("waiting list join id=%s new=%s", subscriber.pk, created)
     if created:
-        total = NewsletterSubscriber.objects.count()
+        total = NewsletterSubscriber.objects.filter(typed_in=False).count()
         notify.signup_alert(
             f"Waiting list: {email}", [f"{email} joined the waiting list ({total} in all)."]
         )
         leads.joined_list(subscriber)
+    if subscriber.typed_in and not subscriber.confirmation_sent_at:
+        # Invited before, and now here by themselves: the emails are in this language.
+        subscriber.language = language
+        subscriber.save(update_fields=["language"])
     if subscriber.unsubscribed_at:  # they asked again: back on the list
         subscriber.unsubscribed_at = None
         subscriber.save(update_fields=["unsubscribed_at"])

@@ -215,7 +215,8 @@ starts. A 1 GB droplet is plenty.
 **Email** (Resend): in Resend, add the sending domain and create the DNS
 records it lists (DKIM and SPF; add a DMARC record too), then create an API
 key with sending access only. In `.env` set `EMAIL_PROVIDER=resend`,
-`EMAIL_API_KEY`, `DEFAULT_FROM_EMAIL` (an address on that domain), and
+`EMAIL_API_KEY`, `DEFAULT_FROM_EMAIL` (an address on that domain, such as `notifications@`;
+replies go to `CONTACT_EMAIL`, or `EMAIL_REPLY_TO` if set), and
 `DJANGO_ADMINS` to get server errors by email. Test
 with `docker compose exec web python manage.py sendtestemail you@example.com --admins`.
 

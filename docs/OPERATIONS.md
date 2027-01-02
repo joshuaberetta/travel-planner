@@ -69,8 +69,9 @@ until cancelled.
 | --- | --- |
 | The week's figures | `/business/` (people who run the site), `python manage.py business_report` (emails the owner, keeps one row a week), `--json` for an agent |
 | History of the figures | Admin, Business weeks |
+| Sender | `DEFAULT_FROM_EMAIL` (`notifications@`); replies go to `EMAIL_REPLY_TO`, by default `CONTACT_EMAIL` |
 | New accounts and waiting-list entries | Emailed to the owner as they happen (`SIGNUP_ALERTS_TO`). New entries on the list and partner enquiries also reach superusers in the app, as a message from Vee and a push, without saying who |
-| Waiting list and partners | `/office/joining/`, superusers only: invite one person (asks first; a second invitation is a separate button), set aside, mark a business contacted or closed |
+| Waiting list and partners | `/office/joining/`, superusers only: invite one person from the list, or anyone by typing their address (asks first; a second invitation is a separate button), set aside (their invitation stops working until they are put back; they keep the newsletter), mark a business contacted or closed |
 | What brought a signup | `Profile.joined_via` (invite, follow link, adventure link) and `Profile.source` / `campaign` from a tagged link (`?utm_source=instagram&utm_campaign=lisbon-reel`, on the homepage or the app). `/business/` has signups, first plans, follows and paying per source |
 | Organisers | `/provider/`: a business lists its events, sees shown and opened counts, pays to feature (`PADDLE_PRICE_FEATURE`, `PRICE_FEATURE`, `FEATURE_DAYS`). Admin: Providers, Feature purchases. A claim on a researched event arrives in the back office |
 | Where travellers are heading | `/business/demand/` and its CSV; one row a week kept by `business_report` for the four-week change. Groups under `INSIGHTS_MIN_GROUP` are left out |

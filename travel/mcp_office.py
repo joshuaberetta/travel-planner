@@ -421,7 +421,9 @@ OWNER_TOOLS += [
             "For the site's owner. People who left their address on the homepage to be told "
             "when they can join, the newest first, 50 to a page: address, date, language, and "
             "status (waiting, unconfirmed, invited, joined, aside, stopped). Reads only; "
-            "to invite one, use office_propose with kind waitlist_invite."
+            "to invite one, use office_propose with kind waitlist_invite. typed_in marks those the "
+            "owner invited by address, who never joined the list and get no newsletter. Setting "
+            "someone aside closes their invitation; they keep the newsletter if they had it."
         ),
         input_schema=_schema({"status": {"type": "string", "enum": list(leads.WAITLIST)}, **_LOOK}),
         scope=SCOPE,
@@ -568,7 +570,8 @@ TOOLS = [
             "with the paid period); newsletter with {subject, body, translations: {fr: "
             "{subject, body}, ...}} in plain text, sent to every confirmed address on the "
             "list; waitlist_invite (the owner's alone) with {id} from office_waitlist, and "
-            "again: true for someone invited before. Other kinds are done by you or a person "
+            "again: true for someone invited before, or with {email, language: en, fr, es or "
+            "ar} to invite someone who isn't on the list. Other kinds are done by you or a person "
             "after approval: then call "
             "office_mark_done."
         ),

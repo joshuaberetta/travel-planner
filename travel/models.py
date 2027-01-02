@@ -1813,6 +1813,9 @@ class NewsletterSubscriber(models.Model):
     last_sent_at = models.DateTimeField(null=True, blank=True, help_text=_l("Last newsletter."))
     unsubscribed_at = models.DateTimeField(null=True, blank=True)
     set_aside_at = models.DateTimeField(null=True, blank=True)  # by the owner (travel.leads)
+    # The owner typed the address to invite someone who hadn't left it here. Not
+    # confirmed, so no newsletter; nor are they asked to confirm unless they join.
+    typed_in = models.BooleanField(default=False, editable=False)
     source = models.CharField(max_length=60, blank=True, editable=False)
     campaign = models.CharField(max_length=60, blank=True, editable=False)
 

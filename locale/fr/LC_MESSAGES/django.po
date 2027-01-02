@@ -11375,6 +11375,11 @@ msgstr "Vous allez croiser des personnes que vous suivez :"
 msgid "You are at the table too: one fewer at most."
 msgstr "Vous êtes aussi à table : un de moins au maximum."
 
+#: templates/travel/email/waitlist_invite.txt
+#, python-format
+msgid "You are invited to try %(site)s, an app for planning your travels and seeing when you and your friends are in the same place."
+msgstr "Nous vous invitons à essayer %(site)s, une application pour planifier vos voyages et voir quand vous et vos amis êtes au même endroit."
+
 #: templates/legal/privacy.html
 msgid "You can also ask us for a copy, a correction or deletion, or object, by email; and you can complain to your data protection authority."
 msgstr "Vous pouvez aussi nous demander par e-mail une copie, une rectification ou une suppression, ou vous opposer au traitement ; et vous pouvez adresser une réclamation à votre autorité de protection des données."

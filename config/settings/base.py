@@ -213,7 +213,11 @@ EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 EMAIL_TIMEOUT = 10
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Travel <travel@localhost>")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "").strip() or (
+    "Vagemo <notifications@vagemo.com>" if VAGEMO else "Travel <travel@localhost>"
+)
+# Where a reply to that mail goes (travel/mail.py): people, not the sending address.
+EMAIL_REPLY_TO = os.environ.get("EMAIL_REPLY_TO", "").strip() or CONTACT_EMAIL
 SERVER_EMAIL = os.environ.get("SERVER_EMAIL", DEFAULT_FROM_EMAIL)
 EMAIL_SUBJECT_PREFIX = f"[{SITE_NAME}] "
 ACCOUNT_EMAIL_SUBJECT_PREFIX = f"[{SITE_NAME}] "

@@ -45,6 +45,24 @@ class DefaultTests(SimpleTestCase):
         given = self.address(SITE_URL="https://app.vagemo.com", CONTACT_EMAIL="a@example.com")
         self.assertEqual(given, "a@example.com")
 
+    def test_mail_comes_from_notifications_and_replies_reach_people(self):
+        live = {
+            "SITE_URL": "https://app.vagemo.com",
+            "DEFAULT_FROM_EMAIL": "",
+            "EMAIL_REPLY_TO": "",
+        }
+        sender = "Vagemo <notifications@vagemo.com>"
+        self.assertEqual(self.setting("DEFAULT_FROM_EMAIL", **live), sender)
+        self.assertEqual(self.setting("EMAIL_REPLY_TO", **live), ADDRESS)
+        given = live | {
+            "DEFAULT_FROM_EMAIL": "A <a@example.com>",
+            "EMAIL_REPLY_TO": "b@example.com",
+        }
+        self.assertEqual(self.setting("DEFAULT_FROM_EMAIL", **given), "A <a@example.com>")
+        self.assertEqual(self.setting("EMAIL_REPLY_TO", **given), "b@example.com")
+        other = live | {"SITE_URL": "https://travel.example.com"}
+        self.assertNotIn("vagemo", self.setting("DEFAULT_FROM_EMAIL", **other))
+
 
 @override_settings(CONTACT_EMAIL=ADDRESS)
 class PageTests(TestCase):

@@ -423,12 +423,18 @@ def newsletter_confirm(subscriber) -> bool:
 
 @to_subscriber
 def waitlist_invite(subscriber, token: str) -> bool:
-    """The invitation someone on the waiting list asked to get
-    (travel.leads), in the language of the page they asked on."""
+    """The owner's invitation to make an account (travel.leads), to someone on
+    the waiting list or, where nobody has confirmed the address, to one the
+    owner typed: that one doesn't say they asked for it."""
     url = site_url(reverse("travel:invite_accept", args=[token]))
     body = render_to_string(
         "travel/email/waitlist_invite.txt",
-        {"url": url, "days": settings.INVITE_DAYS, "site": settings.SITE_NAME},
+        {
+            "url": url,
+            "days": settings.INVITE_DAYS,
+            "site": settings.SITE_NAME,
+            "asked": bool(subscriber.confirmed_at),
+        },
     )
     try:
         send_mail(
