@@ -401,23 +401,39 @@ def follow_join(request, token):
 
 def invite_accept(request, token):
     """The link in an invite email. Signed out: remember the invite and go to
-    sign-up with the address filled in. Signed in: accept it for this
-    account."""
-    invite = invites.find(token)
+    sign-up with the address filled in, or to sign-in if that address has an
+    account. Signed in: accept it for this account, after asking if it was
+    sent to someone else's address, since it works once."""
+    invite, me = invites.find(token), request.user
     if invite is None:
-        return render_page(request, "people/InviteInvalid", title=_("Invite not valid"), status=404)
-    if request.user.is_authenticated and invite.subscriber_id:
-        # It makes a new account, and this person has one: leave it unused.
-        messages.info(
+        used = invites.used(token)
+        if used and me.is_authenticated and used.accepted_by_id == me.pk:
+            return redirect("travel:timeline")  # their own, opened again
+        return render_page(
             request,
-            _(
-                "This invitation is for making a new account. To use it, sign out and "
-                "open it again."
-            ),
+            "people/InviteInvalid",
+            {"used": bool(used), "signed_in": me.is_authenticated, "days": settings.INVITE_DAYS},
+            title=_("Invite not valid"),
+            status=404,
         )
-        return redirect("travel:timeline")
-    if request.user.is_authenticated:
-        follow = invites.accept(invite, request.user, request)
+    here = reverse("travel:invite_accept", args=[token])
+    if me.is_authenticated:
+        # One from the waiting list only ever makes an account.
+        new_only = invite.subscriber_id is not None
+        if new_only or not (request.method == "POST" or invites.is_theirs(invite, me)):
+            return render_page(
+                request,
+                "people/InviteOther",
+                {
+                    "email": invite.email,
+                    "username": me.get_username(),
+                    "by": None if new_only else notify.display_name(invite.inviter),
+                    "here": here,
+                    "sign_out": reverse("account_logout"),
+                },
+                title=_("Whose invitation is this?"),
+            )
+        follow = invites.accept(invite, me, request)
         if follow is not None:
             messages.info(
                 request,
@@ -425,6 +441,12 @@ def invite_accept(request, token):
                 % {"name": notify.display_name(invite.inviter)},
             )
         return redirect("travel:people")
+    if invites.account_for(invite):
+        messages.info(
+            request, _("%(email)s already has an account. Sign in.") % {"email": invite.email}
+        )
+        # One from the waiting list has nothing left to do; any other brings a request.
+        return redirect("account_login") if invite.subscriber_id else redirect_to_login(here)
     request.session[invites.SESSION_KEY] = invite.pk
     # Arriving here proves the address, so allauth marks it verified.
     get_adapter(request).stash_verified_email(request, invite.email)

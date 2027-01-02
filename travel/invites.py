@@ -72,6 +72,19 @@ def find(token: str) -> Invite | None:
     return pending().filter(token_hash=hashed(token)).select_related("inviter").first()
 
 
+def used(token: str) -> Invite | None:
+    """The invite behind a link that has already made its account."""
+    return Invite.objects.filter(token_hash=hashed(token), accepted_at__isnull=False).first()
+
+
+def account_for(invite) -> bool:
+    """Is there an account with the address the invite went to? Asked only for
+    someone who holds the link, so it tells nobody else."""
+    from allauth.account.utils import filter_users_by_email
+
+    return bool(filter_users_by_email(invite.email, is_active=True))
+
+
 def from_session(request) -> Invite | None:
     pk = request.session.get(SESSION_KEY)
     if not pk or not invites_enabled():
@@ -79,7 +92,7 @@ def from_session(request) -> Invite | None:
     return pending().filter(pk=pk).first()
 
 
-def _is_theirs(invite, user) -> bool:
+def is_theirs(invite, user) -> bool:
     """The invitation went to an address of this account. The link can be
     opened by anyone it is passed to; only the person it was written for is
     tied to the inviter's record of them."""
@@ -112,7 +125,7 @@ def accept(invite: Invite, user, site=notify.Site) -> Follow | None:
         return None
     log.info("invite accepted id=%s user=%s", invite.pk, user.pk)
     contact = invite.contact
-    if contact is not None and contact.owner_id == invite.inviter_id and _is_theirs(invite, user):
+    if contact is not None and contact.owner_id == invite.inviter_id and is_theirs(invite, user):
         # The contact stays the inviter's private record; nothing on it is
         # shown or given to the new account unless the inviter chooses to.
         contacts.link(contact, user)

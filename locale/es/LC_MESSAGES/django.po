@@ -239,6 +239,11 @@ msgstr "a %(distance_km)s km de distancia"
 msgid "%(distance_km)s km away"
 msgstr "a %(distance_km)s km"
 
+#: travel/views_people.py
+#, python-format
+msgid "%(email)s already has an account. Sign in."
+msgstr "%(email)s ya tiene una cuenta. Inicia sesión."
+
 #: travel/notes.py
 #, python-format
 msgid "%(email)s is already on your list."
@@ -9884,10 +9889,6 @@ msgstr "Esta decisión ya tiene el máximo de opciones."
 msgid "This guide is already written."
 msgstr "Esta guía ya está escrita."
 
-#: travel/views_people.py
-msgid "This invitation is for making a new account. To use it, sign out and open it again."
-msgstr "Esta invitación es para crear una cuenta nueva. Para usarla, cierra la sesión y ábrela de nuevo."
-
 #: travel/views_group.py
 msgid "This is a group trip now. Invite the others."
 msgstr "Ahora es un viaje en grupo. Invita al resto."
@@ -11167,6 +11168,10 @@ msgstr "Quien usa el enlace"
 #: travel/costs.py
 msgid "Whoever was paid"
 msgstr "Quien recibió el pago"
+
+#: travel/views_people.py
+msgid "Whose invitation is this?"
+msgstr "¿De quién es esta invitación?"
 
 #: travel/views_visas.py
 msgid "Whose it is"

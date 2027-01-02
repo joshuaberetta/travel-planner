@@ -49,12 +49,13 @@ class EveryWayInTests(TestCase):
         return self.said(self.client.post(here))
 
     def by_invitation(self):
-        """sam's invitation, opened by jody, who has an account."""
+        """sam's invitation to another address, used by jody, who has an account
+        and says it is theirs (a POST: the page asks first)."""
         invite, token = invites.create(self.sam, "someone@example.com")
         if invite is None:  # the wall: a made-up account can't invite at all
             return None
         self.client.force_login(self.jody)
-        return self.said(self.client.get(reverse("travel:invite_accept", args=[token])))
+        return self.said(self.client.post(reverse("travel:invite_accept", args=[token])))
 
     WAYS = ("by_name", "by_email", "by_connector", "by_link", "by_invitation")
 
