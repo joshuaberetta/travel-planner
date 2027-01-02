@@ -213,13 +213,43 @@ class WordingTests(Base):
         )
         page = self.client.get(reverse("travel:privacy")).content.decode()
         self.assertIn(english, page)
-        self.assertIn("Last updated: 1 January 2027.", page)
+        self.assertIn("Last updated: 2 January 2027.", page)
         for code in ("fr", "es", "ar"):
             with translation.override(code):
                 other = self.client.get(
                     reverse("travel:privacy"), headers={"accept-language": code}
                 ).content.decode()
             self.assertNotIn(english, other, code)
+
+    def test_the_privacy_page_says_what_happens_to_a_pasted_confirmation(self):
+        """Word for word as agreed, and in every language."""
+        agreed = (
+            '<strong>Pasted booking confirmations</strong>, if you use "Paste a confirmation": '
+            "when you press the button, the text you pasted is sent to the AI provider named "
+            "below, which picks out the bookings in it. Before it is sent, we remove payment card "
+            "numbers, bank account numbers, and the numbers of passports and identity cards that "
+            "we recognise. Everything else in the text is sent, including names, addresses and "
+            "booking references, so leave out anything you don't want read. We don't keep the "
+            "text. We keep only the drafts made from it, which you can save or discard, and no "
+            "other user sees them.",
+            "Research agent, if you turn it on, and the assistant, guides, research on a decision, "
+            "and reading a booking confirmation you paste, when you ask for them: Anthropic "
+            "(Claude API). It keeps what is sent to it, and its answers, for up to 30 days, or "
+            "longer where the law requires it or its safety checks flag something.",
+        )
+        url = reverse("travel:privacy")
+        page = self.client.get(url).content.decode()
+        for text in agreed:
+            self.assertIn(text, page)
+        for code, name in (
+            ("fr", "Confirmations de réservation collées"),
+            ("es", "Confirmaciones de reserva pegadas"),
+            ("ar", "تأكيدات الحجز الملصقة"),
+        ):
+            other = self.client.get(url, headers={"accept-language": code}).content.decode()
+            self.assertIn(name, other)
+            for text in agreed:
+                self.assertNotIn(text, other, code)
 
     def test_the_box_says_what_was_agreed_word_for_word(self):
         from pathlib import Path
