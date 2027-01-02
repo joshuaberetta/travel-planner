@@ -76,7 +76,7 @@ export default function ShareWith({ name, items, level, levels, trips, copy, url
             <h2>{t("Stays you noted for them")}</h2>
             <div className="field checks">
               <label className="check">
-                <input type="checkbox" name="copy" /> <span>{tn("Offer them a copy of the {n} stay you noted", "Offer them a copy of the {n} stays you noted", copy)}</span>
+                <input type="checkbox" name="copy" /> <span>{tn("Offer them a copy of the {n} plan you noted", "Offer them a copy of the {n} plans you noted", copy)}</span>
               </label>
               <small className="muted">{tn("Dates, place and title, never your notes. They keep or discard it. This can't be taken back.", "Dates, places and titles, never your notes. They keep or discard each one. This can't be taken back.", copy)}</small>
             </div>

@@ -96,7 +96,7 @@ export default function Detail(p: Props) {
       <div className="detail-foot small">
         <Copy value={() => location.origin + location.pathname} label={t("Copy link")} text={t("Copy link")} />
         <span className="muted">{p.only_you ? t("The link opens for you alone.") : t("The link opens only for people who can already see this.")}</span>
-        {p.block && <More name={p.block.name}><BlockButton to={p.block.url} name={p.block.name} together={p.block.together ? "trips" : ""} /></More>}
+        {p.block && <More label={t("More about {name}", { name: p.block.name })}><BlockButton to={p.block.url} name={p.block.name} together={p.block.together ? "trips" : ""} /></More>}
         {p.delete && <PostButton to={p.delete.url} data={{ ...p.delete.data, next: p.delete.next }} confirm={p.delete.ask} danger className="link danger">{t("Delete")}</PostButton>}
         {p.confirm_delete && <a className="danger" href={p.confirm_delete}>{t("Delete")}</a>}
       </div>

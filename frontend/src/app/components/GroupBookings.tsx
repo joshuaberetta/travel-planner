@@ -10,7 +10,7 @@ export interface SharedBooking {
 }
 export interface BookingsData {
   shared: SharedBooking[]; mine: { id: number; label: string; when: string }[];
-  no_transport: string[]; no_bed: string[]; add_url: string | null; money_url: string | null;
+  no_transport: string[]; no_bed: string[]; add_url: string | null; costs_url: string;
 }
 export interface Budgets {
   shared: { name: string; text: string }[];
@@ -116,9 +116,7 @@ export function GroupBookings({ data, budgets, members, me, to, meUrl }: {
           </p>
         </div>
         <p className="muted small">
-          {data.money_url
-            ? <T text="Shared costs aren't tracked on this page yet. Split what you paid and settle up under <a>Money</a>, as for any other trip." a={<a href={data.money_url} />} />
-            : <T text="Shared costs aren't tracked on this page yet. Split what you paid and settle up under <a>Money (Plus)</a>, as for any other trip." a={<a href="/pricing/" />} />}
+          <T text="Shared costs, who owes whom and settling up are on the trip's <a>Costs</a> page." a={<a href={data.costs_url} />} />
         </p>
       </Section>
     </>

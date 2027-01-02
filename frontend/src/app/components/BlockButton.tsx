@@ -1,6 +1,6 @@
 /* Blocking someone, asked the same way everywhere: what ends, and what
    doesn't where the two are on a trip together. */
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PostButton } from "@/lib/router";
 import "../../styles/group.css";
 import { t } from "../../i18n";
@@ -26,11 +26,27 @@ export function BlockButton({ to, data, name, together, className, children }: {
   return <PostButton to={to} data={data} className={className} danger confirm={blockWords(name, together)}>{children ?? t("Block")}</PostButton>;
 }
 
-/** The "···" beside a person, with what is rarely wanted. */
-export function More({ name, children }: { name: string; children: ReactNode }) {
+/** The "···" beside a person or a message, with what is rarely wanted. One is open at a
+    time, and Escape closes it, back to its button. */
+export function More({ label, children }: { label: string; children: ReactNode }) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const box = menu.current;
+    if (!open || !box) return;
+    document.querySelectorAll<HTMLDetailsElement>("details.g-menu[open]").forEach((other) => { if (other !== box) other.open = false; });
+    const close = (ev: KeyboardEvent) => {
+      // A question over the page has Escape to itself.
+      if (ev.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      box.open = false;
+      box.querySelector("summary")?.focus();
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [open]);
   return (
-    <details className="g-menu">
-      <summary aria-label={t("More about {name}", { name })}><span aria-hidden="true">···</span></summary>
+    <details className="g-menu" ref={menu} onToggle={(ev) => setOpen(ev.currentTarget.open)}>
+      <summary aria-label={label}><span aria-hidden="true">···</span></summary>
       <div className="g-menu-list">{children}</div>
     </details>
   );

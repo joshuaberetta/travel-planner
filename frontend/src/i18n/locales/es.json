@@ -713,7 +713,7 @@
  "Follow up to {free_follow_limit} people, with levels and groups": "Seguir hasta a {free_follow_limit} personas, con niveles y grupos",
  "Follow {name}'s travels": "Sigue los viajes de {name}",
  "Follower": "Persona que te sigue",
- "Followers only see stays you mark “People I let follow me”, and those set to “Only the people on it” if they are on them. Notes and bookings are shown only to followers you gave Full.": "Los seguidores solo ven las estancias que marcas «Las personas a las que dejo seguirme», y las marcadas «Solo las personas que participan» si participan en ellas. Las notas y las reservas solo se muestran a los seguidores a quienes diste el nivel Completo.",
+ "Followers only see stays you mark “People I let follow me”, and those set to “Only the people on it” if they are on them. Notes and bookings are shown only to followers you gave Full.": "Los seguidores solo ven las estancias que marcas «Personas a las que dejo seguirme», y las marcadas «Solo las personas que participan» si participan en ellas. Las notas y las reservas solo se muestran a los seguidores a quienes diste el nivel Completo.",
  "Following you": "Te siguen",
  "For": "Para",
  "For <a>{label}</a>": "Para <a>{label}</a>",
@@ -780,9 +780,9 @@
  "Groups and preview": "Grupos y vista previa",
  "Guide": "Guía",
  "Guides": "Guías",
+ "Hand over the pot": "Traspasar el bote",
+ "Hand over the trip": "Traspasar el viaje",
  "Hand over to a co-organiser:": "Traspasar a quien coorganiza contigo:",
- "Hand the pot over": "Traspasar el bote",
- "Hand the trip over": "Traspasar el viaje",
  "Hand “{title}” over to {name}? They become the organiser and the trip becomes theirs. You stay on as a member. Your own stays, expenses, notes and unshared bookings leave the trip and stay in your account.": "¿Traspasar «{title}» a {name}? Pasará a organizarlo y el viaje será suyo. Tú te quedas como miembro. Tus propias estancias, gastos, notas y reservas no compartidas salen del viaje y se quedan en tu cuenta.",
  "Hand “{title}” over to {name}? They run the pot from then on. You stay in it as a member, and its costs stay as they are.": "¿Traspasar «{title}» a {name}? A partir de entonces gestionará el bote. Tú sigues en él como miembro y los gastos se quedan como están.",
  "Handoff boards": "Tableros de relevo",
@@ -983,7 +983,7 @@
  "Look closer": "Ver más de cerca",
  "Looked up on {day}, no official source found: {countries}. Check the government's own site. The WHO has <a>what each country requires</a>, in a list from 2022.": "Consultado el {day}, sin encontrar ninguna fuente oficial: {countries}. Consulta el sitio web del gobierno. La OMS publica <a>lo que exige cada país</a>, en una lista de 2022.",
  "Main": "Principal",
- "Make a co-organiser": "Nombrar coorganizador",
+ "Make a co-organiser": "Dar la coorganización",
  "Make a free account to follow": "Crea una cuenta gratis para seguir",
  "Make a free account to join": "Crear una cuenta gratis para unirme",
  "Make a link": "Crear un enlace",
@@ -1015,8 +1015,8 @@
  "Make this a trip": "Hacer un viaje con ella",
  "Make this my default": "Usar esta vista por defecto",
  "Make view-only": "Pasar a solo lectura",
- "Make {name} a co-organiser of “{title}”? They can then change any stop, task or idea, and invite and remove people. Ending the trip and handing it over stay with you. Your private plans stay private.": "¿Nombrar a {name} para coorganizar «{title}»? Podrá cambiar cualquier parada, tarea o idea, e invitar y quitar a personas. Terminar el viaje y traspasarlo sigue en tus manos. Tus planes privados siguen siendo privados.",
- "Make {name} a co-organiser of “{title}”? They can then invite and remove people too. Ending the pot and handing it over stay with you.": "¿Nombrar a {name} para coorganizar «{title}»? También podrá invitar y quitar a personas. Cerrar el bote y traspasarlo sigue en tus manos.",
+ "Make {name} a co-organiser of “{title}”? They can then change any stop or task, drop any idea, and invite and remove people. Ending the trip and handing it over stay with you. Your private plans stay private.": "¿Dar a {name} la coorganización de «{title}»? Podrá cambiar cualquier parada o tarea, descartar cualquier idea, e invitar y quitar a personas. Terminar el viaje y traspasarlo sigue en tus manos. Tus planes privados siguen siendo privados.",
+ "Make {name} a co-organiser of “{title}”? They can then invite and remove people too. Ending the pot and handing it over stay with you.": "¿Dar a {name} la coorganización de «{title}»? También podrá invitar y quitar a personas. Cerrar el bote y traspasarlo sigue en tus manos.",
  "Make “{title}” private again? Everyone else loses access at once. What was written is kept and comes back if you share it again.": "¿Hacer que «{title}» vuelva a ser privado? Las demás personas pierden el acceso de inmediato. Lo que se escribió se conserva y vuelve si lo compartes otra vez.",
  "Makes a stay of your own with this place and these dates. Only you see it until you share it.": "Crea una estancia tuya con este lugar y estas fechas. Solo la ves tú hasta que la compartas.",
  "Manage": "Gestionar",
@@ -1352,10 +1352,10 @@
  "Off. Turn it on to see your trips in your own calendar app, through a private link.": "Desactivada. Actívala para ver tus viajes en tu propia aplicación de calendario, mediante un enlace privado.",
  "Off. Your travel dates show when you are away from home, so turning this on is worth it.": "Desactivada. Las fechas de tus viajes muestran cuándo no estás en casa, así que vale la pena activarla.",
  "Off: an assistant you connected to Vagemo can't see your claims or their documents.": "Desactivado: un asistente que hayas conectado a Vagemo no puede ver tus reclamaciones ni sus documentos.",
- "Offer them a copy of the {n} stays you noted": {
-  "many": "Ofrecerle una copia de las {n} estancias que anotaste",
-  "one": "Ofrecerle una copia de la estancia ({n}) que anotaste",
-  "other": "Ofrecerle una copia de las {n} estancias que anotaste"
+ "Offer them a copy of the {n} plans you noted": {
+  "many": "Ofrecerle una copia de los {n} planes que anotaste",
+  "one": "Ofrecerle una copia del plan ({n}) que anotaste",
+  "other": "Ofrecerle una copia de los {n} planes que anotaste"
  },
  "Older changes": "Cambios anteriores",
  "On": "El",
@@ -1442,10 +1442,10 @@
  "Option in focus": "Opción destacada",
  "Optional, and only ever for you: where you lived, the first year you went, a note.": "Opcional, y siempre solo para ti: dónde viviste, el primer año que fuiste, una nota.",
  "Optional. A passport without its own date uses the one above. Dates only: never a passport number.": "Opcional. Un pasaporte sin fecha propia usa la de arriba. Solo fechas: nunca un número de pasaporte.",
- "Optional: offer them a copy of the {n} stays you noted. Dates, places and titles only, never your notes. They wait in their account for them to keep or discard.": {
-  "many": "Opcional: ofrécele una copia de las {n} estancias que anotaste. Solo fechas, lugares y títulos, nunca tus notas. Esperan en su cuenta a que las conserve o las descarte.",
-  "one": "Opcional: ofrécele una copia de la estancia ({n}) que anotaste. Solo fechas, lugar y título, nunca tus notas. Espera en su cuenta a que la conserve o la descarte.",
-  "other": "Opcional: ofrécele una copia de las {n} estancias que anotaste. Solo fechas, lugares y títulos, nunca tus notas. Esperan en su cuenta a que las conserve o las descarte."
+ "Optional: offer them a copy of the {n} plans you noted. Dates, places and titles only, never your notes. They wait in their account for them to keep or discard.": {
+  "many": "Opcional: ofrécele una copia de los {n} planes que anotaste. Solo fechas, lugares y títulos, nunca tus notas. Esperan en su cuenta a que los conserve o los descarte.",
+  "one": "Opcional: ofrécele una copia del plan ({n}) que anotaste. Solo fechas, lugar y título, nunca tus notas. Espera en su cuenta a que lo conserve o lo descarte.",
+  "other": "Opcional: ofrécele una copia de los {n} planes que anotaste. Solo fechas, lugares y títulos, nunca tus notas. Esperan en su cuenta a que los conserve o los descarte."
  },
  "Or in your own words": "O con tus propias palabras",
  "Or start from another trip's budget": "O parte del presupuesto de otro viaje",
@@ -1493,7 +1493,7 @@
  "Payments are handled by Paddle, our reseller, who also handles tax and invoices. Cancel any time from <a>your plan</a>.": "Los pagos los gestiona Paddle, nuestro revendedor, que también se ocupa de los impuestos y las facturas. Cancela cuando quieras desde <a>tu plan</a>.",
  "People": "Personas",
  "People I know, by place": "Gente que conozco, por lugar",
- "People I let follow me": "Las personas a las que dejo seguirme",
+ "People I let follow me": "Personas a las que dejo seguirme",
  "People I'll be near": "Personas que tendré cerca",
  "People and invitations": "Personas e invitaciones",
  "People in this pot": "Personas en este bote",
@@ -1779,9 +1779,8 @@
  "Shared": "Compartido",
  "Shared costs": "Gastos compartidos",
  "Shared costs are part of Plus, and this trip's organiser isn't on it. What is here stays readable.": "Los gastos compartidos forman parte de Plus, y quien organiza este viaje no tiene ese plan. Lo que hay aquí se puede seguir leyendo.",
- "Shared costs aren't tracked on this page yet. Split what you paid and settle up under <a>Money (Plus)</a>, as for any other trip.": "Los gastos compartidos aún no se registran en esta página. Reparte lo que pagaste y salda cuentas en <a>Dinero (Plus)</a>, como en cualquier otro viaje.",
- "Shared costs aren't tracked on this page yet. Split what you paid and settle up under <a>Money</a>, as for any other trip.": "Los gastos compartidos aún no se registran en esta página. Reparte lo que pagaste y salda cuentas en <a>Dinero</a>, como en cualquier otro viaje.",
  "Shared costs on your group trips: split them, keep receipts, settle up, export": "Gastos compartidos en tus viajes en grupo: repártelos, guarda los recibos, salda cuentas y exporta",
+ "Shared costs, who owes whom and settling up are on the trip's <a>Costs</a> page.": "Los gastos compartidos, quién debe a quién y cómo saldar cuentas están en la página <a>Gastos</a> del viaje.",
  "Shared lists": "Listas compartidas",
  "Shared lists of adventures that you own are deleted for everyone on them, with their ideas, votes and comments. On other people's lists, what you added goes.": "Las listas compartidas de aventuras que son tuyas se eliminan para todas las personas que están en ellas, con sus ideas, votos y comentarios. En las listas de otras personas, lo que añadiste desaparece.",
  "Shared pots": "Botes comunes",
@@ -2073,6 +2072,11 @@
  "These open a partner's site with your city and dates. We may earn a commission if you book, at no cost to you.": "Estos enlaces abren el sitio de un socio con tu ciudad y tus fechas. Podemos recibir una comisión si reservas, sin coste para ti.",
  "They can see your list too": "También pueden ver tu lista",
  "They get an email with the list's name, and see the list once they say yes.": "Recibe un correo con el nombre de la lista y ve la lista cuando dice que sí.",
+ "They haven't been offered {n} plans you noted since. Dates, places and titles only, never your notes. They wait in their account for them to keep or discard.": {
+  "many": "Desde entonces anotaste {n} planes que no le has ofrecido. Solo fechas, lugares y títulos, nunca tus notas. Esperan en su cuenta a que los conserve o los descarte.",
+  "one": "Desde entonces anotaste {n} plan que no le has ofrecido. Solo fechas, lugar y título, nunca tus notas. Espera en su cuenta a que lo conserve o lo descarte.",
+  "other": "Desde entonces anotaste {n} planes que no le has ofrecido. Solo fechas, lugares y títulos, nunca tus notas. Esperan en su cuenta a que los conserve o los descarte."
+ },
  "They see": "Ve",
  "They see nothing until they accept.": "No ven nada hasta que acepten.",
  "They see what's written here and who would join, never your plans.": "Ven lo que está escrito aquí y quién se apunta, nunca tus planes.",
@@ -2455,10 +2459,10 @@
  "You have {what} then ({dates})": "Tienes {what} entonces ({dates})",
  "You haven't added your policy yet. You can do that afterwards.": "Aún no has añadido tu póliza. Puedes hacerlo después.",
  "You may have entered this already:": "Puede que ya lo hayas añadido:",
- "You offered them a copy of the stays you noted. They keep or discard each one.": {
-  "many": "Le ofreciste una copia de las estancias que anotaste. Puede conservar o descartar cada una.",
-  "one": "Le ofreciste una copia de la estancia que anotaste. Puede conservarla o descartarla.",
-  "other": "Le ofreciste una copia de las estancias que anotaste. Puede conservar o descartar cada una."
+ "You offered them a copy of {n} plans you noted. They keep or discard each one.": {
+  "many": "Le ofreciste una copia de {n} planes que anotaste. Puede conservar o descartar cada uno.",
+  "one": "Le ofreciste una copia de {n} plan que anotaste. Puede conservarlo o descartarlo.",
+  "other": "Le ofreciste una copia de {n} planes que anotaste. Puede conservar o descartar cada uno."
  },
  "You organise": "Organizas tú",
  "You organise this trip. To leave it, hand it over to someone first (nobody else has joined yet), or end the group trip.": "Este viaje lo organizas tú. Para salir, traspásalo antes a otra persona (aún no se ha unido nadie más) o termina el viaje en grupo.",

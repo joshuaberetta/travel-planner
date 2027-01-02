@@ -113,8 +113,8 @@ class ContactInviteTests(TestCase):
         self.client.force_login(self.jody)
         page = props(self.client, reverse("travel:contact_edit", args=[self.lian.pk]))
         self.assertEqual(
-            (page["linked"]["account"], page["linked"]["stays"], page["linked"]["shared"]),
-            ("lian", 1, False),
+            (page["linked"]["account"], page["linked"]["to_offer"], page["linked"]["offered"]),
+            ("lian", 2, 0),
         )
         self.assertIsNone(page["invite"])
         link = reverse("travel:contact_link", args=[self.lian.pk])
@@ -213,7 +213,7 @@ class ContactInviteTests(TestCase):
         self.assertFalse(Stay.objects.filter(person=mia.person).exists())
         self.assertTrue(call(give_plans_copy=True, dry_run=True)["dry_run"])
         self.assertFalse(Stay.objects.filter(person=mia.person).exists())
-        self.assertEqual(call(give_plans_copy=True)["stays_copied"], 1)
+        self.assertEqual(call(give_plans_copy=True)["plans_copied"], 2)
         self.assertEqual(call(unlink=True)["action"], "unlink")
 
     def test_the_connector_makes_a_private_record_of_someone_followed(self):

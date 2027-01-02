@@ -708,18 +708,18 @@ msgstr "علم %(name)s أنك سترغب في الانضمام."
 
 #: templates/travel/email/group_co_organiser.txt
 #, python-format
-msgid "%(name)s made you a co-organiser of \"%(trip)s\". You can now change any stop, task or idea, and invite and remove people. Ending the trip and handing it over stay with %(name)s."
-msgstr "جعلك %(name)s منظّمًا مشاركًا في «%(trip)s». يمكنك الآن تغيير أي محطة أو مهمة أو فكرة، ودعوة الأشخاص وإزالتهم. أما إنهاء الرحلة وتسليمها فيبقيان لـ %(name)s."
+msgid "%(name)s made you a co-organiser of \"%(trip)s\". You can now change any stop or task, drop any idea, and invite and remove people. Ending the trip and handing it over stay with %(name)s."
+msgstr "أشركك %(name)s في تنظيم «%(trip)s». يمكنك الآن تغيير أي محطة أو مهمة، واستبعاد أي فكرة، ودعوة الأشخاص وإزالتهم. أما إنهاء الرحلة وتسليمها فيبقيان لـ %(name)s."
 
 #: travel/group.py
 #, python-format
 msgid "%(name)s made you a co-organiser of %(title)s"
-msgstr "جعلك %(name)s منظّمًا مشاركًا في %(title)s"
+msgstr "أشركك %(name)s في تنظيم %(title)s"
 
 #: templates/travel/email/group_co_organiser.txt
 #, python-format
 msgid "%(name)s made you a co-organiser of the pot \"%(trip)s\". You can now invite and remove people too. Ending it and handing it over stay with %(name)s."
-msgstr "جعلك %(name)s منظّمًا مشاركًا في الصندوق «%(trip)s». يمكنك الآن أيضًا دعوة الأشخاص وإزالتهم. أما إنهاؤه وتسليمه فيبقيان لـ %(name)s."
+msgstr "أشركك %(name)s في تنظيم الصندوق «%(trip)s». يمكنك الآن أيضًا دعوة الأشخاص وإزالتهم. أما إنهاؤه وتسليمه فيبقيان لـ %(name)s."
 
 #: templates/travel/email/group_mention.txt
 #, python-format
@@ -3073,7 +3073,7 @@ msgstr "غابات سحابية وبراكين وساحلان، مع حيوان�
 
 #: travel/models_group.py
 msgid "Co-organiser"
-msgstr "منظّم مشارك"
+msgstr "المشاركة في التنظيم"
 
 #: travel/models.py
 msgid "Co-working or studio"
@@ -6948,14 +6948,14 @@ msgstr "متوقف"
 
 #: travel/views_people.py
 #, python-format
-msgid "Offered them a copy of %(count)s stay. They keep or discard it."
-msgid_plural "Offered them a copy of %(count)s stays. They keep or discard each one."
-msgstr[0] "عرضت عليه نسخة من الإقامات (%(count)s). يمكنه الاحتفاظ بكل منها أو تجاهلها."
-msgstr[1] "عرضت عليه نسخة من إقامة واحدة (%(count)s). يمكنه الاحتفاظ بها أو تجاهلها."
-msgstr[2] "عرضت عليه نسخة من الإقامات (%(count)s). يمكنه الاحتفاظ بكل منها أو تجاهلها."
-msgstr[3] "عرضت عليه نسخة من الإقامات (%(count)s). يمكنه الاحتفاظ بكل منها أو تجاهلها."
-msgstr[4] "عرضت عليه نسخة من الإقامات (%(count)s). يمكنه الاحتفاظ بكل منها أو تجاهلها."
-msgstr[5] "عرضت عليه نسخة من الإقامات (%(count)s). يمكنه الاحتفاظ بكل منها أو تجاهلها."
+msgid "Offered them a copy of %(count)s plan. They keep or discard it."
+msgid_plural "Offered them a copy of %(count)s plans. They keep or discard each one."
+msgstr[0] "عرضت عليه نسخة من الخطط (%(count)s). يمكنه الاحتفاظ بكل منها أو تجاهلها."
+msgstr[1] "عرضت عليه نسخة من خطة واحدة (%(count)s). يمكنه الاحتفاظ بها أو تجاهلها."
+msgstr[2] "عرضت عليه نسخة من الخطط (%(count)s). يمكنه الاحتفاظ بكل منها أو تجاهلها."
+msgstr[3] "عرضت عليه نسخة من الخطط (%(count)s). يمكنه الاحتفاظ بكل منها أو تجاهلها."
+msgstr[4] "عرضت عليه نسخة من الخطط (%(count)s). يمكنه الاحتفاظ بكل منها أو تجاهلها."
+msgstr[5] "عرضت عليه نسخة من الخطط (%(count)s). يمكنه الاحتفاظ بكل منها أو تجاهلها."
 
 #: travel/countries.py
 msgid "Oman"
@@ -7174,7 +7174,7 @@ msgstr "صاحب المغامرة وحده يستطيع طلب البحث."
 
 #: travel/group.py
 msgid "Only the trip's organiser chooses the co-organisers."
-msgstr "منظّم الرحلة وحده يختار المنظّمين المشاركين."
+msgstr "من ينظّم الرحلة وحده يختار من يشارك في تنظيمها."
 
 #: travel/group.py
 msgid "Only the trip's owner can share it."
@@ -7577,11 +7577,6 @@ msgstr "أشخاص بلا أسماء لن يسدّدوا"
 #, python-format
 msgid "People on %(trip)s"
 msgstr "المشاركون في %(trip)s"
-
-#: travel/forms.py
-#, python-format
-msgid "People on “%(trip)s” see when, where and the reference, not the cost."
-msgstr "يرى المشاركون في «%(trip)s» الموعد والمكان والرقم المرجعي، لا التكلفة."
 
 #: travel/forms.py
 msgid "People who aren't named each take an equal part."
@@ -9993,6 +9988,10 @@ msgstr "يجب أن تكون النهاية بعد البداية."
 #: travel/claims.py
 msgid "The entry"
 msgstr "القيد"
+
+#: travel/forms.py
+msgid "The group sees when, where and the reference. The cost, your notes, the documents on it and the manage link stay with you."
+msgstr "ترى المجموعة الموعد والمكان والرقم المرجعي، أما التكلفة وملاحظاتك والمستندات المرفقة ورابط الإدارة فتبقى لديك."
 
 #: travel/models_lists.py
 msgid "The group trip it became."
@@ -12913,7 +12912,7 @@ msgstr "مقفل بكلمة مرور: أرسله على حدة"
 #: travel/said.py
 #, python-format
 msgid "made %(name)s a co-organiser"
-msgstr "عيّن %(name)s منظّمًا مشاركًا"
+msgstr "أشرك %(name)s في التنظيم"
 
 #: travel/group_assistant.py
 msgid "mark it done"

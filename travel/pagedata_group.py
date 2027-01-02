@@ -354,7 +354,7 @@ def page(request, trip, bound=None) -> dict:
             "no_transport": [_name(m.user) for m in lacking["transport"]],
             "no_bed": [_name(m.user) for m in lacking["bed"]],
             "add_url": url("booking_create") if has_money and can_post else None,
-            "money_url": url("money") if has_money else None,
+            "costs_url": url("group_costs", trip.code),
         },
         "budgets": {
             "shared": [{"name": _name(m.user), "text": text} for m, text in budgets["shared"]],

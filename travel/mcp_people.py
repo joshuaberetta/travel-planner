@@ -53,7 +53,8 @@ def _person_row(user, p, known=None) -> dict:
         row["linked_account"] = {
             "person_id": p.linked_user.person.pk,
             "name": p.linked_user.person.name,
-            "plans_copy_given": bool(p.plans_shared_at),
+            "plans_copied": contacts.offered(p),
+            "plans_not_copied_yet": sum(map(len, contacts.to_offer(p))),
         }
     if kind == "followed":
         record = Person.objects.filter(owner=user, linked_user_id=p.user_id).first()
@@ -428,7 +429,7 @@ def _link(user, contact, arguments, linking) -> dict:
             contacts.unlink(contact)
             done = {"action": "unlink"}
         else:
-            done = {"action": "give_plans_copy", "stays_copied": contacts.share_plans(contact)}
+            done = {"action": "give_plans_copy", "plans_copied": contacts.share_plans(contact)}
         return {"dry_run": dry, **done, "person": _person_row(user, contact)}
 
     try:
@@ -797,7 +798,8 @@ TOOLS = [
             "answer's plans_with_them lists those still private, to offer. The contact's "
             "notes, bases and noted stays stay the user's alone, so "
             "stays they were told about still go on the contact. give_plans_copy offers the "
-            "noted stays (dates, places, titles; never notes) to that person's account, where "
+            "noted stays and events (dates, places, titles; never notes) that the linked "
+            "account hasn't been offered yet (plans_not_copied_yet) to that account, where "
             "each waits for them to keep or discard: they will see the offer and who it is "
             "from, it can't be taken back, so only when the user asks. Deleting also deletes "
             "the stays and events noted for them and "
