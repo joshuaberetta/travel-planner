@@ -20,6 +20,7 @@ from .models import AssistantTurn, Change, Person, Stay, Visibility
 
 ARGUMENT = "confirmation"
 WRITES = ("plan_stay", "add_event", "update_item")
+WIDTH = (Visibility.PRIVATE, Visibility.PEOPLE, Visibility.FRIENDS)  # from fewest to most
 VALID = timedelta(hours=24)
 SEEN = {
     access.Level.BUSY: "that they are away, without the place",
@@ -56,6 +57,11 @@ SHOW = {
         "properties": {
             "kind": {"type": "string", "enum": ["stay", "event"]},
             "id": {"type": "integer"},
+            "only_people_on_it": {
+                "type": "boolean",
+                "description": "Show it only to its companions who follow the traveller, "
+                "when they name someone who is on it. Otherwise all their followers see it.",
+            },
         },
         "required": ["kind", "id"],
     },
@@ -104,7 +110,8 @@ class _Rollback(Exception):
 def showing(arguments: dict) -> tuple[str, dict]:
     """The write behind `show_to_followers`, so that its code works for both."""
     given = {k: v for k, v in arguments.items() if k in ("kind", "id", ARGUMENT)}
-    return "update_item", {**given, "visibility": Visibility.FRIENDS.value}
+    seen = Visibility.PEOPLE if arguments.get("only_people_on_it") else Visibility.FRIENDS
+    return "update_item", {**given, "visibility": seen.value}
 
 
 def unasked(turn: AssistantTurn, reply: str) -> str:
@@ -139,12 +146,8 @@ def _opens(change: Change, before: dict) -> tuple[bool, list[dict]]:
     after = access.viewers(obj)
     in_stay = getattr(obj, "stay_id", None) is not None
     new = change.before is None
-    friends = Visibility.FRIENDS
-    opened = (
-        not in_stay
-        and obj.visibility == friends
-        and (new or change.before.get("visibility") != friends)
-    )
+    was = Visibility.PRIVATE if new else change.before.get("visibility", Visibility.PRIVATE)
+    opened = not in_stay and WIDTH.index(obj.visibility) > WIDTH.index(was)
     more = {pk: level for pk, level in after.items() if level > before.get(pk, 0)}
     if new and in_stay:
         return False, []  # added inside a stay that people see already

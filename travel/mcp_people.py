@@ -375,6 +375,36 @@ def _update_contact(user, arguments: dict, channel: str = "mcp") -> dict:
         return run(False)
 
 
+def _plans_with(contact) -> dict:
+    """The user's coming stays and events with this contact on them that their
+    account doesn't see yet, and what it would see."""
+    stays, events = contacts.naming(contact)
+    follow = contacts.follow_of(contact)
+    private = [
+        {
+            "kind": kind,
+            "id": item.pk,
+            "title": str(item),
+            "start": item.start_date.isoformat(),
+            "end": item.end_date.isoformat(),
+        }
+        for kind, items in (("stay", stays), ("event", events))
+        for item in items
+        if contacts.unshown(contact, item)
+    ]
+    if not private:
+        hint = "No private plans name them: nothing to offer."
+    else:
+        hint = (
+            "They don't see these. Offer to share them: for each one the user agrees to, "
+            "update_item with visibility 'people' shows it to the people on it only, at the "
+            "level each has (set_follower_access changes that)."
+        )
+        if follow is None:
+            hint += " They don't follow the user yet, so until then they would see nothing."
+    return {"still_private": private, "their_level": follow.level if follow else None, "hint": hint}
+
+
 def _link(user, contact, arguments, linking) -> dict:
     """Link a contact to an account, unlink it, or give the account a copy of
     the plans kept on it. One at a time."""
@@ -387,7 +417,7 @@ def _link(user, contact, arguments, linking) -> dict:
             if person is None:
                 raise contacts.LinkError("No such person (see list_people)")
             contacts.link_to_followed(contact, person)
-            done = {"action": "link"}
+            done = {"action": "link", "plans_with_them": _plans_with(contact)}
         elif linking == ["unlink"]:
             contacts.unlink(contact)
             done = {"action": "unlink"}
@@ -756,8 +786,10 @@ TOOLS = [
             "Rename a contact (from list_people), change the private notes or colour, or "
             "delete them. Where they are based is save_home_base. A contact can be the "
             "user's private record of someone who has an account: link_to_person_id links "
-            "it to someone they follow, unlink undoes that. Linking shows that person "
-            "nothing: the contact's notes, bases and noted stays stay the user's alone, so "
+            "it to someone they follow, unlink undoes that. Linking opens only the user's own "
+            "plans already set to visibility 'people' with this contact on them, and the "
+            "answer's plans_with_them lists those still private, to offer. The contact's "
+            "notes, bases and noted stays stay the user's alone, so "
             "stays they were told about still go on the contact. give_plans_copy offers the "
             "noted stays (dates, places, titles; never notes) to that person's account, where "
             "each waits for them to keep or discard: they will see the offer and who it is "

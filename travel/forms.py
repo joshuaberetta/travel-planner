@@ -114,6 +114,15 @@ class DatePrecisionMixin:
         return cleaned
 
 
+def _can_come(user, item):
+    """Who can be put on a stay or event: everyone the user may see, and
+    whoever is on it already, so one they no longer follow doesn't stop a save."""
+    there = item.companions.values_list("pk", flat=True) if item.pk else []
+    return Person.objects.filter(
+        Q(pk__in=access.visible_people(user).values("pk")) | Q(pk__in=list(there))
+    )
+
+
 class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
     class Meta:
         model = Stay
@@ -149,7 +158,7 @@ class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
         self.fields["person"].queryset = access.editable_people(user)
         self.fields["date_precision"].required = False
         self.fields["person"].empty_label = None
-        self.fields["companions"].queryset = access.visible_people(user)
+        self.fields["companions"].queryset = _can_come(user, self.instance)
         self.fields["trip"].queryset = Trip.objects.filter(owner=user, pot=False)
         self.fields["trip"].empty_label = _("No trip")
         self.fields["title"].help_text = _("Optional, e.g. the conference or reason.")
@@ -194,6 +203,7 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
             "category",
             "link",
             "visibility",
+            "companions",
             "trip",
             "notes",
         ]
@@ -201,6 +211,7 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
             "start_date": DATE_WIDGET,
             "end_date": DATE_WIDGET,
             "notes": forms.Textarea(attrs={"rows": 3}),
+            "companions": forms.CheckboxSelectMultiple,
         }
         help_texts = {
             "stay": _l(
@@ -223,6 +234,7 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
         self.fields["stay"].label_from_instance = lambda s: (
             f"{s.person} · {s.label} ({day_month(s.start_date)} – {short_date(s.end_date)})"
         )
+        self.fields["companions"].queryset = _can_come(user, self.instance)
         self.fields["trip"].queryset = Trip.objects.filter(owner=user, pot=False)
         self.fields["trip"].empty_label = _("No trip")
         if not self.instance.pk and not self.initial.get("person"):
@@ -233,6 +245,10 @@ class EventForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
         cleaned = super().clean()
         if cleaned.get("stay"):
             cleaned["trip"] = None  # it goes with its stay's trip
+            cleaned["companions"] = Person.objects.none()  # and has its stay's people
+        person, along = cleaned.get("person"), cleaned.get("companions")
+        if person is not None and along is not None:
+            cleaned["companions"] = along.exclude(pk=person.pk)
         self._place_data = self.clean_place(cleaned)
         return cleaned
 

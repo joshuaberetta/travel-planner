@@ -285,7 +285,12 @@ def event(e, user, level: Level) -> dict:
         [
             fact(_("When"), dates(e)),
             at(place),
-            fact(_("Who"), e.person.name),
+            fact(
+                _("Who"),
+                ", ".join([e.person.name, *(c.name for c in access.along(user, e))])
+                if stay is None
+                else e.person.name,
+            ),
             fact(_("Website"), e.link, "out"),
             fact(_("Notes"), e.notes, "prose") if level >= Level.FULL else None,
             links(_("Stay"), [stay]),
@@ -523,6 +528,9 @@ def person(p, user, record, stays) -> dict:
         ),
     ]
     known = url("known_edit", p.pk)
+    # On the contact's page, and on the page of the account it is linked to.
+    record = p if contact else user.contacts.filter(linked_user=p.user_id).first()
+    share = url("contact_share", record.pk) if record and record.linked_user_id else ""
     return page(
         p.name,
         facts,
@@ -536,6 +544,7 @@ def person(p, user, record, stays) -> dict:
             "together": group.together(user, p.user),
         },
         actions=[
+            *([{"label": _("Share plans"), "url": share}] if share else []),
             *([{"label": _("Where they're based"), "url": known}] if contact else []),
             *(
                 [{"label": _("+ Stay"), "url": url("stay_create") + f"?person={p.pk}"}]

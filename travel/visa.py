@@ -187,20 +187,12 @@ def nationalities(user, person) -> list[str]:
 def stays_of(user, person, since: date | None = None):
     """A traveller's stays, ideas aside. A contact's are those the user
     noted for them or put them on: all the user's own to see."""
-    qs = Stay.objects.filter(Q(person=person) | Q(companions=person)).exclude(status=Status.IDEA)
+    from . import access
+
+    # The user's: their own, and stays of others they are on and may see.
+    qs = access.stays_on(person).exclude(status=Status.IDEA)
     if person.user_id != user.pk:
         qs = qs.filter(Q(person__owner=user) | Q(person=user.person))
-    else:
-        # Their own, and stays of others they are on that they may see at
-        # Details or above: being named on a stay doesn't show it by itself.
-        from . import access
-
-        seen = [
-            s.pk
-            for s in access.with_levels(user, access.visible_stays(user).filter(companions=person))
-            if s.level >= access.Level.DETAILS
-        ]
-        qs = qs.filter(Q(person=person) | Q(pk__in=seen))
     if since:
         qs = qs.filter(end_date__gte=since)
     return qs.distinct().select_related("place").order_by("start_date", "end_date")
@@ -287,8 +279,7 @@ def save_permit(user, stay: Stay, person: Person, last_day, basis="", note="") -
     """Set, change or (with no day) clear a traveller's last legal day for
     the visit this stay is in. A later day is an extension: the old one is
     kept beside it, and the reminders start again from the new one."""
-    on_it = stay.person_id == person.pk or stay.companions.filter(pk=person.pk).exists()
-    if not on_it or not stays_of(user, person).filter(pk=stay.pk).exists():
+    if not stays_of(user, person).filter(pk=stay.pk).exists():
         raise VisaError(_("That person isn't on this stay."))
     visit = next(v for v in visits(person, stays_of(user, person)) if stay in v.stays)
     held = StayPermit.objects.filter(owner=user, person=person, stay__in=visit.stays)
@@ -436,9 +427,11 @@ def positions(user, today: date | None = None, now=None, person=None) -> list[di
 
 def for_stay(user, stay: Stay, now=None) -> list[dict]:
     """Where each traveller on this stay stands, the user first."""
+    from . import access
+
     out = []
     for who in travellers(user):
-        if stay.person_id != who.pk and who not in stay.companions.all():
+        if stay.person_id != who.pk and who not in access.along(user, stay):
             continue
         stays = list(stays_of(user, who))
         visit = next((v for v in visits(who, stays) if stay in v.stays), None)

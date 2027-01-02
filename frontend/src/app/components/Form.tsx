@@ -274,13 +274,14 @@ export function PlacePicker({ form, label = t("Place") }: { form: DjangoForm; la
 export interface GroupLevel { name: string; label: string; value: string }
 
 /** A level per group of followers for one stay, event or trip. */
-export function GroupLevels({ groups, levels, trip }: { groups: GroupLevel[]; levels: [string, string][]; trip?: boolean }) {
+export function GroupLevels({ groups, levels, trip, peopleOnly }: { groups: GroupLevel[]; levels: [string, string][]; trip?: boolean; peopleOnly?: boolean }) {
   if (!groups.length) return null;
   return (
     <fieldset className="group-levels">
       <legend><T text="Who sees this <span>(optional)</span>" span={<span className="muted small" />} /></legend>
       <p className="muted small">
         {trip ? t("By default each follower sees the trip's stays at the level you gave them.") : t("By default each follower sees this at the level you gave them, if it's marked for followers.")}{" "}<T text="Set a level for a group to change that for its members, up or down. <a>Groups</a>" a={<a href="/sharing/" />} />
+        {peopleOnly && <>{" "}<strong>{t("Here it counts only for members who are on it.")}</strong></>}
       </p>
       <div className="form-grid">
         {groups.map((g) => (

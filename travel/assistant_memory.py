@@ -27,9 +27,11 @@ from .models import (
     DecisionShare,
     Event,
     Follow,
+    Person,
     Profile,
     ShareOverride,
     Stay,
+    Visibility,
 )
 from .models_bucket import Adventure, AdventureInterest
 from .models_group import Block, TripMember
@@ -323,6 +325,42 @@ def _item_saved(sender, instance, **kwargs):
         now = access.viewers(sender.objects.get(pk=instance.pk))
         forget(pk for pk, level in seen.items() if now.get(pk, access.Level.NONE) < level)
     instance._seen = None
+
+
+@receiver(m2m_changed, sender=Stay.companions.through)
+@receiver(m2m_changed, sender=Event.companions.through)
+def _item_people(sender, instance, action, reverse, **kwargs):
+    """Taken off a stay or event that only its people see."""
+    if reverse or instance.visibility != Visibility.PEOPLE:
+        return
+    if action in ("pre_remove", "pre_clear"):
+        instance._along = access.viewers(instance)
+    elif action in ("post_remove", "post_clear"):
+        now = access.viewers(instance)
+        seen = getattr(instance, "_along", {})
+        forget(pk for pk, level in seen.items() if now.get(pk, access.Level.NONE) < level)
+
+
+def _sees_through(contact) -> bool:
+    """Whether the contact's being on something may open it to an account."""
+    return any(
+        named.filter(visibility=Visibility.PEOPLE).exists()
+        for named in (contact.joint_stays, contact.joint_events)
+    )
+
+
+@receiver(pre_save, sender=Person)
+def _contact_saving(sender, instance, **kwargs):
+    old = _old(instance, "linked_user_id") if instance.owner_id else None
+    if old and old["linked_user_id"] not in (None, instance.linked_user_id):
+        if _sees_through(instance):
+            instance._see_less = [old["linked_user_id"]]
+
+
+@receiver(pre_delete, sender=Person)
+def _contact_going(sender, instance, **kwargs):
+    if instance.owner_id and instance.linked_user_id and _sees_through(instance):
+        forget([instance.linked_user_id])
 
 
 @receiver(pre_delete, sender=Stay)

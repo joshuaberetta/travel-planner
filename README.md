@@ -57,6 +57,12 @@ subscriptions · the Anthropic SDK for the research agent.
   choose your level: *Busy* (away, not where), *Location* (city and dates),
   *Details* (titles, events, who they're with) or *Full* (also notes and
   bookings, never costs, for a partner or travel companion).
+- Who sees a stay, or an event on its own: only you (the start), *only the
+  people on it*, or everyone you let follow you. For the people on it, each
+  companion needs an account and your yes to follow you, and sees it at their
+  level; your other followers see nothing of it. A contact linked to an account
+  counts as that account. After linking a contact you can choose which plans to
+  share with them; nothing is shared until you do.
 - Invites by email for people not on here yet (single-use link, 14 days).
 - Layered sharing (Sharing page): groups of your followers ("Family", "Close
   friends"), and on any stay, event or trip a level per group that overrides

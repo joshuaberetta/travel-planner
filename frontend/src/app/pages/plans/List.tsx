@@ -10,7 +10,7 @@ interface StayRow {
   level: "busy" | "location" | "details" | "full" | "owner"; overlap: boolean;
   where: string | null; country: string; status: string | null; status_label: string; url: string | null;
   title: string; category: string; category_label: string; companions: string[]; companion_ids: number[]; place: Place | null;
-  events: { title: string; dates: string }[]; shared: boolean; edit_url: string | null; delete_url: string | null;
+  events: { title: string; dates: string }[]; shared: boolean; people_only?: boolean; edit_url: string | null; delete_url: string | null;
 }
 interface EventRow {
   id: number; title: string; link: string; dates: string; person: PersonRef; place: string; category: string;
@@ -38,7 +38,7 @@ function Table({ rows }: { rows: StayRow[] }) {
                 {s.events.map((e) => <span key={e.title + e.dates}><br /><span className="muted small">◆ {e.title} ({e.dates})</span></span>)}
               </td>
               <td className="cat">{seesDetails(s) ? <span className={`pill cat-${s.category}`}>{s.category_label}</span> : <span className="muted">—</span>}</td>
-              <td className="status">{s.status_label}{s.shared && <span className="shared-mark" title={t("Visible to people who follow you")}> · {t("shared")}</span>}</td>
+              <td className="status">{s.status_label}{s.shared && <span className="shared-mark" title={t("Visible to people who follow you")}> · {t("shared")}</span>}{s.people_only && <span className="shared-mark" title={t("Visible only to the people on it")}> · {t("shared with the people on it")}</span>}</td>
               <td className="actions nowrap">
                 {s.edit_url && <a href={s.edit_url}>{t("Edit")}</a>}
                 {s.delete_url && <DeleteButton to={s.delete_url} ask={t("Delete {title} and its events?", { title: s.title || s.where || t("this stay") })} />}

@@ -32,6 +32,8 @@ from . import (
     invites,
     known,
     notify,
+    pagedata,
+    services,
 )
 from . import pagedata_people as data
 from .models import (
@@ -524,6 +526,7 @@ def _contact_page(request, form, contact):
             "url": url("contact_link", contact.pk),
             "name": contact.name,
             "account": account.person.name if account else "",
+            "share": url("contact_share", contact.pk) if account else "",
             "stays": contact.stays.count(),
             "shared": bool(contact.plans_shared_at),
             "choices": []
@@ -576,6 +579,7 @@ def contact_link(request, pk):
                 _("Linked to %(name)s's account. What you keep here stays private to you.")
                 % {"name": person.name},
             )
+            return redirect("travel:contact_share", pk=contact.pk)
         elif action == "unlink":
             contacts.unlink(contact)
             messages.success(request, _("Unlinked. Your notes are as they were."))
@@ -589,6 +593,98 @@ def contact_link(request, pk):
     except contacts.LinkError as exc:
         messages.error(request, str(exc))
     return redirect("travel:contact_edit", pk=contact.pk)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def contact_share(request, pk):
+    """After linking a contact, and any time later: which plans with them on
+    it their account may see. Nothing is shown to them until this is sent."""
+    contact = _my_contact(request, pk)
+    account = contact.linked_user
+    if account is None:
+        return redirect("travel:contact_edit", pk=contact.pk)
+    back = url("person_detail", contact.code)
+    trips = contacts.trips_to_offer(contact)
+    if request.method == "POST":
+        sent = request.POST
+        trip = next((t for t in trips if str(t.pk) == sent.get("trip")), None)
+        level = sent.get("level", "")
+        try:
+            done = contacts.share_with(
+                contact,
+                stays={int(i) for i in sent.getlist("stay") if i.isdigit()},
+                events={int(i) for i in sent.getlist("event") if i.isdigit()},
+                level=level if level in FollowLevel.values else "",
+                trip=trip,
+                copy="copy" in sent and not contact.plans_shared_at,
+            )
+        except (contacts.LinkError, group.GroupError, services.ServiceError) as exc:
+            messages.error(request, str(exc))
+            return redirect("travel:contact_share", pk=contact.pk)
+        _say_shared(request, contact, done)
+        return redirect(back)
+    follow = contacts.follow_of(contact)
+    stays, events = contacts.naming(contact)
+
+    def row(kind, item, title, where):
+        return {
+            "kind": kind,
+            "id": item.pk,
+            "title": title,
+            "url": where,
+            "dates": pagedata.dates(item),
+            # Already shown: to the people on it, to everyone who follows, or to a group.
+            "shown": "" if contacts.unshown(contact, item) else item.visibility,
+        }
+
+    return render_page(
+        request,
+        "people/ShareWith",
+        {
+            "name": account.person.name,
+            "items": [
+                *(row("stay", s, s.label, url("stay_detail", s.code)) for s in stays),
+                *(row("event", e, e.title, url("event_detail", e.code)) for e in events),
+            ],
+            "level": follow.level if follow else "",
+            "levels": [[v, str(label)] for v, label in FollowLevel.choices],
+            "trips": [{"id": t.pk, "title": t.title, "pot": t.pot} for t in trips],
+            "copy": 0 if contact.plans_shared_at else contact.stays.count(),
+            "urls": {"back": back, "people": url("people")},
+        },
+        title=_("Share plans with %(name)s") % {"name": account.person.name},
+    )
+
+
+def _say_shared(request, contact, done) -> None:
+    name = contact.linked_user.person.name
+    said = []
+    if done["shared"]:
+        said.append(
+            ngettext(
+                "%(count)s plan is now shown to the people on it.",
+                "%(count)s plans are now shown to the people on them.",
+                done["shared"],
+            )
+            % {"count": done["shared"]}
+        )
+    if done["level"]:
+        said.append(_("Level changed for %(name)s.") % {"name": name})
+    if done["invited"]:
+        said.append(
+            _("Invited %(name)s to “%(title)s” by email.")
+            % {"name": name, "title": done["invited"]}
+        )
+    if done["copied"] is not None:
+        said.append(
+            _("Offered them a copy of %(count)s stays. They keep or discard each one.")
+            % {"count": done["copied"]}
+        )
+    if said:
+        messages.success(request, " ".join(said))
+    else:
+        messages.info(request, _("Nothing was changed."))
 
 
 @login_required

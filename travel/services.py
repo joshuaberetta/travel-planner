@@ -668,7 +668,7 @@ def feed(user, stays, events, joint: bool = False) -> dict:
         stay_rows.append(row)
         if s.level < access.Level.DETAILS:
             continue
-        companions = list(s.companions.all())
+        companions = access.along(user, s)
         row["companions"] = [{"id": c.pk, "name": c.name} for c in companions]
         for n, c in enumerate(companions):
             # Entered for them as well already: one row is enough.
@@ -761,7 +761,11 @@ def where_is(user, person: Person, on: date) -> Whereabouts:
     stays = access.with_levels(
         user,
         access.visible_stays(user)
-        .filter(Q(person=person) | Q(companions=person))
+        .filter(
+            Q(person=person)
+            | Q(companions=person)
+            | (Q(pk__in=access.with_me(user).values("pk")) if person.user_id == user.pk else Q())
+        )
         .filter(start_date__lte=on, end_date__gte=on)
         .distinct(),
     )
@@ -802,7 +806,7 @@ def stay_detail(user, pk) -> dict:
     data = present.stay_dict(stay, stay.level, overlaps.highlighted_stay_ids(user))
     data["person"] = _person(stay.person)
     if stay.level >= access.Level.DETAILS:
-        data["companions"] = [_person(c) for c in stay.companions.all()]
+        data["companions"] = [_person(c) for c in access.along(user, stay)]
         events = access.with_levels(user, access.visible_events(user).filter(stay=stay))
         data["events"] = [event_dict_for(user, e) for e in events if e.level]
     if stay.level >= access.Level.FULL:
@@ -812,9 +816,17 @@ def stay_detail(user, pk) -> dict:
     if stay.level == access.Level.OWNER:
         data["external_ref"] = stay.external_ref
         data["no_lodging_needed"] = stay.no_lodging_needed
-        data["visibility"] = stay.visibility
+        data["seen_by"] = _seen_by(stay)
         data["trip"] = {"id": stay.trip_id, "title": stay.trip.title} if stay.trip_id else None
     return data
+
+
+def _seen_by(item) -> list[dict]:
+    """Who sees a stay or event of the user's, and how much."""
+    return [
+        {"name": f.follower.person.name, "level": level.name.lower()}
+        for f, level in access.event_viewers(item)
+    ]
 
 
 def shared_bookings(stay):
@@ -852,16 +864,15 @@ def event_detail(user, pk) -> dict:
         raise NotFound(_("No such event."))
     data = event_dict_for(user, event)
     data["person"] = _person(event.person)
+    if event.stay_id is None:
+        data["companions"] = [_person(c) for c in access.along(user, event)]
     if event.level >= access.Level.FULL:
         from . import wallet  # here: it reads what the pages say, which import this module
 
         data |= wallet.for_connector("event", event.code)
     if event.level == access.Level.OWNER:
         # Who the event really opens for, whatever its own visibility says.
-        data["seen_by"] = [
-            {"name": f.follower.person.name, "level": level.name.lower()}
-            for f, level in access.event_viewers(event)
-        ]
+        data["seen_by"] = _seen_by(event)
     return data
 
 

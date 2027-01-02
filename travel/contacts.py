@@ -3,7 +3,9 @@ owner). Their stays count for your overlaps like anyone else's, and are never
 shown to anyone but you.
 
 A contact can be linked to an account: when someone you invited signs up, or
-to someone you already follow. Linking changes nothing about who sees what.
+to someone you already follow. Linking shows them nothing that wasn't meant for
+the people on it: your stays and events set to that, with this contact on them,
+open to the account if it follows you (travel.access). Nothing else changes.
 The contact stays yours alone, with everything on it: the stays you noted
 ("they told me they'd be in Spain until the 4th"), where they are based, and
 your notes. The account's person is never shown any of it, or that it exists.
@@ -16,11 +18,13 @@ waits for them to keep or discard. Never your notes.
 """
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from . import access, wall
-from .models import Event, Person, Stay, Visibility
+from .models import Event, Follow, Person, Stay, Trip, Visibility
+from .models_group import TripMember
 
 STAY_FIELDS = ("title", "start_date", "end_date", "date_precision", "category", "status")
 EVENT_FIELDS = ("title", "start_date", "end_date", "date_precision", "category", "link")
@@ -46,7 +50,7 @@ def link(contact: Person, user) -> None:
     if taken.exists():
         raise LinkError(_("Another contact of yours is already linked to that account."))
     contact.linked_user = user
-    contact.save(update_fields=["linked_user"])
+    _save_link(contact)
 
 
 def link_to_followed(contact: Person, person: Person) -> None:
@@ -58,7 +62,93 @@ def link_to_followed(contact: Person, person: Person) -> None:
 
 def unlink(contact: Person) -> None:
     contact.linked_user = None
+    _save_link(contact)
+
+
+def _save_link(contact: Person) -> None:
+    from . import signals  # here: it imports the invitations, which import this
+
     contact.save(update_fields=["linked_user"])
+    # What is for the people on it may open or close with the link, and overlaps with it.
+    signals.resync_for(contact.owner.person)
+
+
+def naming(contact: Person) -> tuple[list[Stay], list[Event]]:
+    """The owner's own stays and events, now or to come, with this contact (or
+    the account it is linked to) on them. Events in a stay go with the stay."""
+    on_it = Q(companions=contact)
+    if contact.linked_user_id:
+        on_it |= Q(companions__user=contact.linked_user_id)
+    ahead = {"person__user": contact.owner_id, "end_date__gte": timezone.localdate()}
+    stays = Stay.objects.filter(on_it, **ahead).distinct().select_related("place", "person")
+    events = Event.objects.filter(on_it, stay=None, **ahead).distinct()
+    return (
+        list(stays.order_by("start_date", "pk")),
+        list(events.select_related("place", "person").order_by("start_date", "pk")),
+    )
+
+
+def unshown(contact: Person, item) -> bool:
+    """Whether an item can be opened to the people on it with nobody losing
+    sight of it: it is private, and no level set for a group shows it."""
+    if item.visibility != Visibility.PRIVATE:
+        return False
+    return not set(access.viewers(item)) - {contact.linked_user_id}
+
+
+def follow_of(contact: Person) -> Follow | None:
+    """The linked account's approved follow of the contact's owner, if any."""
+    return Follow.objects.filter(
+        follower=contact.linked_user_id, followed=contact.owner_id, status=Follow.Status.APPROVED
+    ).first()
+
+
+def trips_to_offer(contact: Person) -> list[Trip]:
+    """Pots and group trips the owner organises and may invite this account to."""
+    from . import group
+
+    if contact.linked_user_id is None:
+        return []
+    organised = Trip.objects.filter(
+        shared=True,
+        members__user=contact.owner_id,
+        members__role=TripMember.Role.ORGANISER,
+        members__status=TripMember.Status.JOINED,
+    ).distinct()
+    return [
+        t
+        for t in organised.order_by("title", "pk")
+        if group.invitable(contact.owner, t).filter(pk=contact.linked_user_id).exists()
+    ]
+
+
+@transaction.atomic
+def share_with(contact: Person, *, stays=(), events=(), level="", trip=None, copy=False) -> dict:
+    """What the owner ticked on the page after linking, all or nothing. Each
+    stay and event becomes one that only the people on it see; one that is
+    already shown to others is left alone. `stays` and `events` are ids."""
+    from . import following, group, services
+
+    if contact.linked_user_id is None:
+        raise LinkError(_("Link this contact to an account first."))
+    owner, done = contact.owner, {"shared": 0, "invited": "", "copied": None, "level": ""}
+    for items, chosen, save in zip(
+        naming(contact), (stays, events), (services.save_stay, services.save_event), strict=True
+    ):
+        for item in items:
+            if item.pk in chosen and unshown(contact, item):
+                save(owner, {"visibility": Visibility.PEOPLE}, item)
+                done["shared"] += 1
+    follow = follow_of(contact)
+    if level and follow and level != follow.level:
+        following.set_level(owner, follow.pk, level)
+        done["level"] = level
+    if copy:
+        done["copied"] = share_plans(contact)
+    if trip is not None:  # last: this one sends an email
+        group.invite_user(owner, trip, contact.linked_user)
+        done["invited"] = trip.title
+    return done
 
 
 def linkable(owner) -> list[Person]:

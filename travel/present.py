@@ -89,6 +89,8 @@ def stay_dict(stay, level: Level, highlighted: set | frozenset) -> dict | None:
             url=reverse("travel:stay_detail", args=[stay.code]),
         )
     data["editable"] = level == Level.OWNER
+    if level == Level.OWNER:
+        data["visibility"] = stay.visibility
     if level == Level.OWNER and stay.external_ref:
         # Their own reference for it, so an assistant can tell it is already there.
         data["external_ref"] = stay.external_ref
@@ -99,7 +101,7 @@ def stay_dict(stay, level: Level, highlighted: set | frozenset) -> dict | None:
 def event_dict(event, level: Level) -> dict | None:
     if level < Level.DETAILS:
         return None
-    return {
+    data = {
         "id": event.pk,
         "person": event.person_id,
         "stay": event.stay_id,
@@ -110,3 +112,7 @@ def event_dict(event, level: Level) -> dict | None:
         "status": event.stay.status if event.stay_id else "confirmed",
         "url": reverse("travel:event_detail", args=[event.code]),
     }
+    if level == Level.OWNER:
+        # An event in a stay is seen by whoever sees the stay.
+        data["visibility"] = (event.stay or event).visibility
+    return data

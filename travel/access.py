@@ -16,6 +16,13 @@ Rules (private by default):
   replaces the member's own for that item, up or down, whether or not the
   item is marked for followers. A stay's own setting beats its trip's; in
   several groups, the highest level wins.
+- A stay, or an event on its own, can be for "the people on it" only: its
+  companions who follow the owner (approved) see it, at the level the owner
+  gave them or a group of theirs; nobody else sees anything of it, whatever
+  levels are set for groups on it or its trip. A companion can be the owner's
+  contact linked to an account: that account is then on it. A contact without
+  an account gives nobody access. Nothing of this is stored, so taking someone
+  off, unlinking, ending the follow or a block ends it at once.
 - Unconfirmed stays (tentative, idea) can be capped for followers
   (Profile.rough_level); a group's level on the item is not capped.
 - Events are shown to followers only at DETAILS level or above, never above
@@ -81,15 +88,19 @@ class Grants:
     events: dict[int, Level] = field(default_factory=dict)
     trips: dict[int, Level] = field(default_factory=dict)
     caps: dict[int, Level] = field(default_factory=dict)  # owner → cap on rough stays
+    on_stays: set[int] = field(default_factory=set)  # others' stays the viewer is on
+    on_events: set[int] = field(default_factory=set)
 
     def stay_level(self, owner_id, stay_id, visibility, status, trip_id) -> Level:
         if owner_id not in self.follows:
+            return Level.NONE
+        if visibility == Visibility.PEOPLE and stay_id not in self.on_stays:
             return Level.NONE
         if stay_id in self.stays:
             return self.stays[stay_id]
         if trip_id is not None and trip_id in self.trips:
             return self.trips[trip_id]
-        if visibility != Visibility.FRIENDS:
+        if visibility == Visibility.PRIVATE:
             return Level.NONE
         level = self.follows[owner_id]
         if status != Status.CONFIRMED and owner_id in self.caps:
@@ -103,11 +114,13 @@ class Grants:
             return Level.NONE
         if stay_level is not None:
             level = min(self.events.get(event_id, stay_level), stay_level)
+        elif visibility == Visibility.PEOPLE and event_id not in self.on_events:
+            level = Level.NONE
         elif event_id in self.events:
             level = self.events[event_id]
         elif trip_id is not None and trip_id in self.trips:
             level = self.trips[trip_id]
-        elif visibility == Visibility.FRIENDS:
+        elif visibility != Visibility.PRIVATE:
             level = self.follows[owner_id]
         else:
             level = Level.NONE
@@ -144,7 +157,52 @@ def grants(user) -> Grants:
         target[key] = max(target.get(key, Level.NONE), NAMED[name])
     caps = Profile.objects.filter(user_id__in=list(g.follows)).exclude(rough_level="")
     g.caps = {uid: NAMED[name] for uid, name in caps.values_list("user_id", "rough_level")}
+    g.on_stays = set(_names(Stay, user).values_list("pk", flat=True))
+    g.on_events = set(_names(Event, user).values_list("pk", flat=True))
     return g
+
+
+def _names(model, user) -> QuerySet:
+    """Other users' stays or events that have this account on them: as the
+    person they follow, or through the owner's own contact linked to it."""
+    return model.objects.filter(
+        Q(companions__user=user)
+        | Q(companions__linked_user=user, companions__owner=F("person__user"))
+    ).distinct()
+
+
+def along(user, item) -> list[Person]:
+    """Who else is on a stay or event, as `user` may read it. Someone who is on
+    it through the owner's private contact reads their own name there, never
+    the contact's."""
+    out = []
+    for person in item.companions.all():
+        if person.linked_user_id and person.linked_user_id == user.pk != person.owner_id:
+            person = user.person
+        if person not in out:
+            out.append(person)
+    return out
+
+
+def with_me(user) -> QuerySet[Stay]:
+    """Other people's stays the user is on and may read at Details or above.
+    Being named on a stay doesn't show it by itself."""
+    named = _names(Stay, user).exclude(person__user=user)
+    if not named.exists():
+        return Stay.objects.none()
+    g = grants(user)
+    levels = {s.pk: level_for(user, s, g) for s in named.select_related("person")}
+    return Stay.objects.filter(pk__in=[k for k, v in levels.items() if v >= Level.DETAILS])
+
+
+def stays_on(person) -> QuerySet[Stay]:
+    """Every stay that is this person's: their own, and those they are on. For
+    someone with an account, only what they may see themselves."""
+    if person.user_id:
+        mine = Q(person=person) | Q(pk__in=with_me(person.user).values("pk"))
+    else:
+        mine = Q(person=person) | Q(companions=person)
+    return Stay.objects.filter(mine).distinct()
 
 
 def followed_levels(user) -> dict[int, Level]:
@@ -244,17 +302,18 @@ def viewers(obj) -> dict[int, Level]:
     return {pk: level for pk, level in seen.items() if level > Level.NONE}
 
 
-def event_viewers(event) -> list[tuple[Follow, Level]]:
-    """Every follower an event opens for, and how much of it each sees: the
-    same rules as `level_for`, asked from the owner's side."""
-    owner = event.person.user_id
+def event_viewers(item) -> list[tuple[Follow, Level]]:
+    """Every follower an event or a stay opens for, and how much of it each
+    sees: the same rules as `level_for`, asked from the owner's side."""
+    owner = item.person.user_id
+    least = Level.DETAILS if isinstance(item, Event) else Level.BUSY
     if owner is None:  # a contact's plans are their keeper's alone
         return []
     follows = Follow.objects.filter(followed_id=owner, status=Follow.Status.APPROVED)
     out = []
     for follow in follows.select_related("follower__person").order_by("follower__person__name"):
-        level = level_for(follow.follower, event)
-        if level >= Level.DETAILS:
+        level = level_for(follow.follower, item)
+        if level >= least:
             out.append((follow, level))
     return out
 

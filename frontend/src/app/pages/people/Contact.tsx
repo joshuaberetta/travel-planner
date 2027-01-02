@@ -7,7 +7,7 @@ interface Props {
   heading: string;
   form: FormData_;
   invite: { url: string; name: string; stays: number } | null;
-  linked: { url: string; name: string; account: string; stays: number; shared: boolean; choices: { id: number; name: string }[] } | null;
+  linked: { url: string; name: string; account: string; share: string; stays: number; shared: boolean; choices: { id: number; name: string }[] } | null;
   cancel: string;
 }
 
@@ -31,6 +31,7 @@ export default function Contact({ heading, form, invite, linked, cancel }: Props
           <p className="muted small">
             {t("This is your private record of them: your notes, where they are based, and stays they told you about. Only you see it. They are not shown any of it, or that it exists. What they enter themselves reaches you through following, at the level they choose.")}
           </p>
+          <p className="small"><a href={linked.share}>{t("Choose which plans to share with them")}</a></p>
           {linked.shared
             ? <p className="muted small">{t("You offered them a copy of the stays you noted. They keep or discard each one.")}</p>
             : linked.stays > 0 && (
@@ -50,7 +51,7 @@ export default function Contact({ heading, form, invite, linked, cancel }: Props
         <Form action={linked.url} className="card narrow form">
           <h2>{t("Link to an account")}</h2>
           <p className="muted small">
-            {t("If they already use the app and you follow them, link this contact to their account. Nothing changes for them and nothing here is shown to them: it stays your private record.")}
+            {t("If they already use the app and you follow them, link this contact to their account. Nothing you keep here is shown to them: it stays your private record. You then choose which plans to share with them.")}
           </p>
           <input type="hidden" name="action" value="link" />
           <div className="field">
