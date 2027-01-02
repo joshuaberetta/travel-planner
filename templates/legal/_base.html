@@ -2,7 +2,8 @@
 {% load i18n %}
 {% block content %}
 <article class="prose-page">
-{% if not legal_reviewed %}<p class="draft-note small">{% translate "Draft, not yet reviewed. Ask us if anything is unclear." %}</p>{% endif %}
+{# The owner has put the terms and the privacy policy live: they leave this out. #}
+{% block draft %}{% if not legal_reviewed %}<p class="draft-note small">{% translate "Draft, not yet reviewed. Ask us if anything is unclear." %}</p>{% endif %}{% endblock %}
 {% if LANGUAGE_CODE != "en-gb" %}<p class="draft-note small">{% translate "This translation is for convenience. If it differs from the English version, the English version applies." %} <a href="?lang=en" hreflang="en" lang="en">English</a></p>{% endif %}
 {% block page %}{% endblock %}
 {% url 'travel:contact' as contact %}
