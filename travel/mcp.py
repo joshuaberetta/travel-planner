@@ -450,7 +450,17 @@ STAY_ARGS = (
     "companion_ids",
     "no_lodging_needed",
 )
-EVENT_ARGS = ("title", "start", "end", "date_precision", "category", "link", "visibility", "notes")
+EVENT_ARGS = (
+    "title",
+    "start",
+    "end",
+    "date_precision",
+    "category",
+    "link",
+    "visibility",
+    "companion_ids",
+    "notes",
+)
 
 
 def _form_data(arguments: dict, names) -> dict:
@@ -804,6 +814,12 @@ WINDOW = {
     "end": {**DATE, "description": "Last day, inclusive (YYYY-MM-DD)"},
 }
 DRY_RUN = {"type": "boolean", "default": False, "description": "Preview only; save nothing"}
+WHO_SEES = (
+    "private (default): only you. people: only the companions on it who have an account and "
+    "follow you, each at their level (a contact linked to an account counts; a contact without "
+    "one gives nobody access; your other followers see nothing of it). friends: everyone you "
+    "let follow you, each at their level. Ask before choosing people or friends"
+)
 CHOICES = {
     "date_precision": {
         "type": "string",
@@ -814,7 +830,7 @@ CHOICES = {
     "visibility": {
         "type": "string",
         "enum": [c for c, _ in Visibility.choices],
-        "description": "private (default) or friends (people who follow you, at their level)",
+        "description": WHO_SEES,
     },
 }
 NOTES_SEEN = "Read by you, and by followers with the Full level who see the item; nobody else"
@@ -841,10 +857,16 @@ EVENT_PROPS = {
         "type": "string",
         "enum": [c for c, _ in Visibility.choices],
         "description": (
-            "Only for an event on its own: private (default) or friends (people who follow "
-            "you, at their level). An event in a stay is seen by whoever sees the stay in "
-            "detail, whatever is said here"
+            f"Only for an event on its own. {WHO_SEES}. An event shows from the details level "
+            "up. An event in a stay is seen by whoever sees the stay in detail, whatever is "
+            "said here"
         ),
+    },
+    "companion_ids": {
+        "type": "array",
+        "items": {"type": "integer"},
+        "description": "Who else is going (ids from list_people), for an event on its own; "
+        "one in a stay has the stay's companions",
     },
 }
 LEVELS = (
@@ -1015,7 +1037,8 @@ TOOLS = {
             description=(
                 "Add a stay: you (or one of your contacts, person_id) in a place "
                 "from start to end. Place is plain text ('Tbilisi', 'Hotel X, "
-                "Lisbon'). New stays are private unless visibility is 'friends'. "
+                "Lisbon'). New stays are private unless visibility is 'people' (only the "
+                "companions on it who follow the user) or 'friends' (all followers). "
                 "With external_ref (a booking reference or email id), calling again "
                 "updates the same stay instead of adding another. Use dry_run to "
                 "preview, and ask before saving if the user hasn't confirmed. "

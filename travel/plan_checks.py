@@ -15,10 +15,8 @@ quietly. Rules, kept simple:
 
 from datetime import date
 
-from django.db.models import Q
-
+from . import access
 from .geo import distance_km
-from .models import Stay
 
 DUPLICATE_KM = 50
 BASE_NIGHTS = 21
@@ -86,11 +84,7 @@ def compare(a, b) -> dict | None:
 
 def _own_stays(person, start: date | None = None, end: date | None = None):
     # Their own, and the ones they are a companion on: a joint stay is theirs too.
-    stays = (
-        Stay.objects.filter(Q(person=person) | Q(companions=person))
-        .distinct()
-        .select_related("place")
-    )
+    stays = access.stays_on(person).select_related("place")
     if start:
         stays = stays.filter(end_date__gte=start)
     if end:
@@ -115,9 +109,8 @@ def issues(person, start: date | None = None, end: date | None = None) -> list[d
 def issues_for_stay(stay) -> list[dict]:
     """Problems between one stay and the person's other stays."""
     others = (
-        Stay.objects.filter(Q(person_id=stay.person_id) | Q(companions=stay.person_id))
+        access.stays_on(stay.person)
         .filter(start_date__lt=stay.end_date, end_date__gt=stay.start_date)
-        .distinct()
         .select_related("place")
     )
     if stay.pk:

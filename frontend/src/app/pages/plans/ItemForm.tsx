@@ -24,13 +24,15 @@ export default function ItemForm({ kind, heading, form, groups, group_levels, ca
   const editing = Boolean(f.start_date?.value);
   const [who, setWho] = useState(String(f.person?.value ?? ""));
   const [stay, setStay] = useState(String(f.stay?.value ?? ""));
+  const [seen, setSeen] = useState(String(f.visibility?.value ?? ""));
   const others = (f.companions?.choices ?? []).filter(([id]) => id !== who);
   // Nobody else to choose: no question to ask.
   const names = hasChoices(form, "person", 2);
   const whoSees = (
-    <Field field={no_followers ? { ...f.visibility, choices: f.visibility.choices?.map(([v, label]) => [v, v === "friends" ? t("People I let follow me") : label]) } : f.visibility} label={t("Who sees this")}>
-      {no_followers ? t("Nobody follows you yet, so nobody else can see it until you let someone.") : undefined}
-    </Field>
+    <div onChange={(ev) => setSeen((ev.target as unknown as HTMLSelectElement).value)}><Field field={no_followers ? { ...f.visibility, choices: f.visibility.choices?.map(([v, label]) => [v, v === "friends" ? t("People I let follow me") : v === "people" ? t("Only the people on it") : label]) } : f.visibility} label={t("Who sees this")}>
+      {no_followers ? t("Nobody follows you yet, so nobody else can see it until you let someone.")
+        : seen === "people" ? t("Only those you choose as going with you, if you let them follow you. Nobody else sees anything of it. A contact without an account sees nothing.") : undefined}
+    </Field></div>
   );
   return (
     <>
@@ -61,7 +63,9 @@ export default function ItemForm({ kind, heading, form, groups, group_levels, ca
           </>
         ) : (
           <>
-            {names ? <Fields form={form} names={["title", "person"]} /> : <><Field field={{ ...f.person, type: "hidden" }} /><Field field={f.title} /></>}
+            <div onChange={(ev) => { const el = ev.target as unknown as HTMLSelectElement; if (el.name === f.person?.html_name) setWho(el.value); }}>
+              {names ? <Fields form={form} names={["title", "person"]} /> : <><Field field={{ ...f.person, type: "hidden" }} /><Field field={f.title} /></>}
+            </div>
             <div onChange={(ev) => setStay((ev.target as unknown as HTMLSelectElement).value)}><Field field={f.stay} /></div>
             <When form={form} />
             <Field field={f.category} />
@@ -69,12 +73,13 @@ export default function ItemForm({ kind, heading, form, groups, group_levels, ca
             {stay ? <Field field={{ ...f.visibility, type: "hidden" }} /> : whoSees}
             <PlacePicker form={form} label={t("Place (if different from the stay)")} />
             <Field field={f.link} />
-            {/* It goes with its stay's trip too. */}
+            {/* It goes with its stay's people and trip too. */}
+            {!stay && others.length > 0 && <Field key={who} field={{ ...f.companions!, choices: others }} />}
             {hasChoices(form, "trip", 2) && (stay ? <Field field={{ ...f.trip, type: "hidden" }} /> : <Field field={f.trip} />)}
           </>
         )}
         <Field field={f.notes} />
-        <GroupLevels groups={groups} levels={group_levels} />
+        <GroupLevels groups={groups} levels={group_levels} peopleOnly={!stay && seen === "people"} />
         <div className="form-actions">
           <button type="submit" className="button">{t("Save")}</button>
           <a href={cancel}>{t("Cancel")}</a>

@@ -45,7 +45,11 @@ def _times(user, today):
     theirs = access.with_levels(
         user,
         access.visible_stays(user)
-        .filter(companions=me, status=Status.CONFIRMED, start_date__lte=today)
+        .filter(
+            pk__in=access.with_me(user).values("pk"),
+            status=Status.CONFIRMED,
+            start_date__lte=today,
+        )
         .exclude(person=me)
         .select_related("person__user")
         .prefetch_related("companions__user"),
@@ -53,7 +57,7 @@ def _times(user, today):
     for stay in theirs:
         if stay.level < access.Level.DETAILS:
             continue
-        others = [stay.person] + [c for c in stay.companions.all() if c.pk != me.pk]
+        others = [stay.person] + [c for c in access.along(user, stay) if c.pk != me.pk]
         yield stay.place, stay.start_date.year, stay.place.city or stay.place.name, others
 
     mine = TripMember.objects.filter(

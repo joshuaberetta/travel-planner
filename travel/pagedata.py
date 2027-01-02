@@ -8,10 +8,21 @@ than the feed or the connector would.
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import countries, flex, handovers, journeys, present, stayprefs, vaccine_checks, visa_checks
+from . import (
+    access,
+    countries,
+    flex,
+    handovers,
+    journeys,
+    present,
+    stayprefs,
+    vaccine_checks,
+    visa_checks,
+)
 from .access import Level
 from .dates import format_dates, write
 from .language import current, money_amount
+from .models import FollowLevel
 from .pages import url
 
 BOOKING_ICONS = journeys.ICONS
@@ -65,6 +76,7 @@ def stay_row(stay, user) -> dict:
         "companion_ids": [],
         "events": [],
         "shared": False,
+        "people_only": False,
         "edit_url": None,
         "delete_url": None,
     }
@@ -82,13 +94,14 @@ def stay_row(stay, user) -> dict:
             title=stay.title,
             category=stay.category,
             category_label=stay.get_category_display(),
-            companions=[c.name for c in stay.companions.all()],
-            companion_ids=[c.pk for c in stay.companions.all()],
+            companions=[c.name for c in access.along(user, stay)],
+            companion_ids=[c.pk for c in access.along(user, stay)],
             events=[{"title": e.title, "dates": dates(e)} for e in stay.events.all()],
         )
     if level == Level.OWNER:
         row.update(
             shared=stay.visibility == "friends",
+            people_only=stay.visibility == "people",
             edit_url=url("stay_edit", stay.code),
             delete_url=url("stay_delete", stay.code),
         )
@@ -324,7 +337,7 @@ def stay_page(stay, user) -> dict:
         "level": level.name.lower(),
         "heading": stay.label if details else f"{stay.person.name} in {label}",
         "person": person(stay.person),
-        "companions": [c.name for c in stay.companions.all()] if details else [],
+        "companions": [c.name for c in access.along(user, stay)] if details else [],
         "where": str(stay.place) if details else label,
         "dates": dates(stay),
         "nights": None if stay.date_precision == "month" else stay.nights,
@@ -343,12 +356,18 @@ def stay_page(stay, user) -> dict:
         },
         "trip": None,
         "visibility": "",
+        "seen_by": None,
         "has_group_levels": False,
     }
     if level == Level.OWNER:
         if stay.trip:
             data["trip"] = {"label": stay.trip.title, "url": url("trip_detail", stay.trip.code)}
         data["visibility"] = stay.get_visibility_display()
+        if stay.visibility == "people":
+            data["seen_by"] = [
+                {"name": f.follower.person.name, "level": str(FollowLevel[level.name].label)}
+                for f, level in access.event_viewers(stay)
+            ]
         data["has_group_levels"] = stay.overrides.exists()
     return data
 

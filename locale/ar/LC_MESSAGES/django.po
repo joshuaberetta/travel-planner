@@ -212,6 +212,17 @@ msgstr[3] "%(count)s أشخاص تعرفهم بالقرب من رحلاتك ال
 msgstr[4] "%(count)s شخصًا تعرفهم بالقرب من رحلاتك القادمة"
 msgstr[5] "%(count)s شخص تعرفهم بالقرب من رحلاتك القادمة"
 
+#: travel/views_people.py
+#, python-format
+msgid "%(count)s plan is now shown to the people on it."
+msgid_plural "%(count)s plans are now shown to the people on them."
+msgstr[0] "لا خطط جديدة معروضة للمشاركين فيها."
+msgstr[1] "خطة واحدة معروضة الآن للمشاركين فيها."
+msgstr[2] "خطتان معروضتان الآن للمشاركين فيهما."
+msgstr[3] "%(count)s خطط معروضة الآن للمشاركين فيها."
+msgstr[4] "%(count)s خطة معروضة الآن للمشاركين فيها."
+msgstr[5] "%(count)s خطة معروضة الآن للمشاركين فيها."
+
 #: travel/views_history.py
 #, python-format
 msgid "%(count)s removed"
@@ -5019,6 +5030,11 @@ msgstr "مدعو"
 
 #: travel/views_people.py
 #, python-format
+msgid "Invited %(name)s to “%(title)s” by email."
+msgstr "تمت دعوة %(name)s إلى «%(title)s» بالبريد الإلكتروني."
+
+#: travel/views_people.py
+#, python-format
 msgid "Invited %(name)s. When they sign up, this contact is linked to their account. What you keep here stays private to you."
 msgstr "تمت دعوة %(name)s. عند التسجيل ستُربط جهة الاتصال هذه بحسابه. ما تحتفظ به هنا يبقى خاصًا بك."
 
@@ -5536,6 +5552,11 @@ msgstr "السماح لمساعدي المتصل بالعمل على مطالب�
 #: templates/oauth2_provider/authorize.html
 msgid "Let this app use Vagemo?"
 msgstr "هل تريد السماح لهذا التطبيق باستخدام Vagemo؟"
+
+#: travel/views_people.py
+#, python-format
+msgid "Level changed for %(name)s."
+msgstr "تم تغيير المستوى لـ %(name)s."
 
 #: travel/countries.py
 msgid "Liberia"
@@ -6723,6 +6744,10 @@ msgstr "لا شيء أضيفه"
 msgid "Nothing to research: add an upcoming stay first."
 msgstr "لا شيء للبحث فيه: يلزم إضافة إقامة قادمة أولًا."
 
+#: travel/views_people.py
+msgid "Nothing was changed."
+msgstr "لم يتغير شيء."
+
 #: travel/decide.py
 msgid "Nothing was chosen."
 msgstr "لم يُختر شيء."
@@ -6947,6 +6972,10 @@ msgstr "لا يمكن إزالة المحطة إلا للمنظّم أو لمن 
 msgid "Only the organiser or whoever added a task can delete it."
 msgstr "لا يمكن حذف المهمة إلا للمنظّم أو لمن أضافها."
 
+#: travel/models.py
+msgid "Only the people on it (at the level I chose)"
+msgstr "المشاركون فيه فقط (بالمستوى الذي اخترته)"
+
 #: travel/lists.py
 msgid "Only the person who added an idea can change it."
 msgstr "لا يمكن تعديل الفكرة إلا لمن أضافها."
@@ -7125,6 +7154,10 @@ msgstr "أخرى"
 #: travel/visa_checks.py
 msgid "Other Schengen countries only for short visits, up to 90 days in 180."
 msgstr "دول شنغن الأخرى للزيارات القصيرة فقط، حتى 90 يومًا في كل 180 يومًا."
+
+#: travel/models.py
+msgid "Other people going to this event."
+msgstr "أشخاص آخرون ذاهبون إلى هذه الفعالية."
 
 #: travel/models.py
 msgid "Other people on this trip (joint trips)."
@@ -8481,6 +8514,15 @@ msgstr "سيشل"
 #, python-format
 msgid "Share %(trip)s"
 msgstr "مشاركة %(trip)s"
+
+#: travel/pagedata_detail.py
+msgid "Share plans"
+msgstr "شارك الخطط"
+
+#: travel/views_people.py
+#, python-format
+msgid "Share plans with %(name)s"
+msgstr "شارك الخطط مع %(name)s"
 
 #: travel/models_group.py
 msgid "Share the amount"

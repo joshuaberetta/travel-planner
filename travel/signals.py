@@ -4,7 +4,7 @@ from allauth.account.signals import user_signed_up
 from django.conf import settings
 from django.contrib.auth.signals import user_logged_in, user_login_failed
 from django.db import transaction
-from django.db.models.signals import post_delete, post_save
+from django.db.models.signals import m2m_changed, post_delete, post_save
 from django.dispatch import receiver
 
 from . import invites, notify, overlaps
@@ -19,6 +19,7 @@ from .models import (
     Person,
     Profile,
     Stay,
+    Visibility,
 )
 from .models_claims import ClaimFile
 from .models_costs import TripReceipt
@@ -137,6 +138,22 @@ def resync_for(person) -> None:
 def stay_saved(sender, instance, raw=False, **kwargs):
     if not raw:
         resync_for(instance.person)
+
+
+@receiver(m2m_changed, sender=Stay.companions.through)
+def stay_people_changed(sender, instance, action, reverse, **kwargs):
+    """Who is on a stay can decide who sees it, and so who overlaps."""
+    if action.startswith("post_") and not reverse and instance.visibility == Visibility.PEOPLE:
+        resync_for(instance.person)
+
+
+@receiver(post_delete, sender=Person)
+def linked_contact_gone(sender, instance, **kwargs):
+    """Stays shown to an account only through this contact are shown no more."""
+    if instance.owner_id and instance.linked_user_id:
+        keeper = Person.objects.filter(user_id=instance.owner_id).first()
+        if keeper is not None:  # None when the whole account is going
+            resync_for(keeper)
 
 
 @receiver(post_delete, sender=TripReceipt)

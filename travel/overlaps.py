@@ -21,10 +21,23 @@ from django.utils.translation import gettext as _
 
 from . import access
 from .geo import distance_km
-from .models import DatePrecision, Overlap, Status, Stay
+from .models import DatePrecision, Overlap, Status, Stay, Visibility
 
 NEAR_MISS_DAYS = 3
 NEARBY_KM = 150
+
+
+def _linked_on(stay, other) -> bool:
+    """Whether the other stay's person is on this one through its owner's
+    contact linked to their account. Their name there is private to the owner,
+    so this counts only where they may read who is on the stay."""
+    level = getattr(stay, "level", access.Level.OWNER)
+    if level < access.Level.DETAILS and stay.visibility != Visibility.PEOPLE:
+        return False
+    owner, user = stay.person.user_id, other.person.user_id
+    return bool(owner and user) and any(
+        c.linked_user_id == user and c.owner_id == owner for c in stay.companions.all()
+    )
 
 
 @dataclass(frozen=True)
@@ -78,7 +91,9 @@ def compare(mine, theirs, radius_km: int) -> Found | None:
         kind = Overlap.Kind.NEAR_DATES
         start, end = end, start
     together = (
-        theirs.person_id in {c.pk for c in mine.companions.all()}
+        _linked_on(mine, theirs)
+        or _linked_on(theirs, mine)
+        or theirs.person_id in {c.pk for c in mine.companions.all()}
         or mine.person_id in {c.pk for c in theirs.companions.all()}
         # Both are their owner's part of the same stop of a group trip.
         or (mine.trip_stop_id is not None and mine.trip_stop_id == theirs.trip_stop_id)

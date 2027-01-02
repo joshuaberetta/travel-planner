@@ -186,7 +186,7 @@ class StayAdmin(admin.ModelAdmin):
 class EventAdmin(admin.ModelAdmin):
     list_display = ["title", "person", "start_date", "end_date", "category", "stay"]
     list_filter = ["person", "category"]
-    autocomplete_fields = ["place"]
+    autocomplete_fields = ["place", "companions"]
 
 
 @admin.register(GeocodeCache)

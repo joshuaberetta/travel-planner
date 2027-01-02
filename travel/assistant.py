@@ -84,14 +84,15 @@ MONEY_WRITES = ("add_booking", "add_expense")
 # each question pays for what it reads. And those that may show others more: told
 # to ask before saving, it asked twice, as assistant_consent asks by itself.
 SHOWING = (
-    " Setting visibility to friends saves nothing the first time. It answers with who would "
-    "see what. Always call it before you say who would see it."
+    " Setting visibility to friends or people saves nothing the first time. It answers "
+    "with who would see what. Always call it before you say who would see it."
 )
 SHORTER = {
     "plan_stay": (
         "Add a stay: the traveller (or one of their contacts, person_id) in a place from "
         "start to end. Place is plain text ('Tbilisi', 'Hotel X, Lisbon'). New stays are "
-        "private unless visibility is 'friends'. With external_ref (a booking reference), "
+        "private unless visibility is 'people' (only its companions) or 'friends' (everyone "
+        "who follows them). With external_ref (a booking reference), "
         "calling again updates the same stay. dry_run previews. The answer's warnings list a "
         "stay this may duplicate or clash with: say so and fix it." + mcp.PLACE_NOTE + SHOWING
     ),

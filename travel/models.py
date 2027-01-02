@@ -58,6 +58,7 @@ class DatePrecision(models.TextChoices):
 
 class Visibility(models.TextChoices):
     PRIVATE = "private", _l("Only me")
+    PEOPLE = "people", _l("Only the people on it (at the level I chose)")
     FRIENDS = "friends", _l("People I let follow me (at the level I chose)")
 
 
@@ -751,6 +752,13 @@ class Event(DatedItem):
     link = models.URLField(blank=True)
     visibility = models.CharField(
         max_length=10, choices=Visibility.choices, default=Visibility.PRIVATE
+    )
+    # Only for an event on its own: one in a stay has the stay's people.
+    companions = models.ManyToManyField(
+        Person,
+        blank=True,
+        related_name="joint_events",
+        help_text=_l("Other people going to this event."),
     )
     trip = models.ForeignKey(
         Trip,

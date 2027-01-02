@@ -72,7 +72,10 @@ def overlap_list(request):
                 their_grants[person.user_id] = access.grants(person.user)
             sees = access.level_for(person.user, o.my_stay, their_grants[person.user_id])
             if not sees or sees < access.Level.LOCATION:
-                row["unseen"] = "private" if o.my_stay.visibility == Visibility.PRIVATE else "level"
+                row["unseen"] = {
+                    Visibility.PRIVATE: "private",
+                    Visibility.PEOPLE: "people",
+                }.get(o.my_stay.visibility, "level")
         entry["overlaps"].append(row)
         if "reach_out" not in entry and person.user is None:
             # A contact has no account: how to reach them is in the user's own notes.

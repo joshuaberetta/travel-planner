@@ -160,6 +160,13 @@ msgid_plural "%(count)s people you know near your next trips"
 msgstr[0] "%(count)s persona que conoces cerca de tus próximos viajes"
 msgstr[1] "%(count)s personas que conoces cerca de tus próximos viajes"
 
+#: travel/views_people.py
+#, python-format
+msgid "%(count)s plan is now shown to the people on it."
+msgid_plural "%(count)s plans are now shown to the people on them."
+msgstr[0] "Las personas que participan ya ven %(count)s plan."
+msgstr[1] "Las personas que participan ya ven %(count)s planes."
+
 #: travel/views_history.py
 #, python-format
 msgid "%(count)s removed"
@@ -4879,6 +4886,11 @@ msgstr "Con invitación"
 
 #: travel/views_people.py
 #, python-format
+msgid "Invited %(name)s to “%(title)s” by email."
+msgstr "Se invitó a %(name)s a «%(title)s» por correo."
+
+#: travel/views_people.py
+#, python-format
 msgid "Invited %(name)s. When they sign up, this contact is linked to their account. What you keep here stays private to you."
 msgstr "Has invitado a %(name)s. Cuando se registre, este contacto se vinculará a su cuenta. Lo que guardas aquí sigue siendo privado, solo para ti."
 
@@ -5388,6 +5400,11 @@ msgstr "Permitir que mi asistente conectado trabaje con mis reclamaciones al seg
 #: templates/oauth2_provider/authorize.html
 msgid "Let this app use Vagemo?"
 msgstr "¿Permitir que esta aplicación use Vagemo?"
+
+#: travel/views_people.py
+#, python-format
+msgid "Level changed for %(name)s."
+msgstr "Nivel cambiado para %(name)s."
 
 #: travel/countries.py
 msgid "Liberia"
@@ -6571,6 +6588,10 @@ msgstr "Nada que añadir"
 msgid "Nothing to research: add an upcoming stay first."
 msgstr "No hay nada que investigar: añade primero una próxima estancia."
 
+#: travel/views_people.py
+msgid "Nothing was changed."
+msgstr "No se cambió nada."
+
 #: travel/decide.py
 msgid "Nothing was chosen."
 msgstr "No se eligió nada."
@@ -6795,6 +6816,10 @@ msgstr "Solo quien organiza o quien añadió la parada puede quitarla."
 msgid "Only the organiser or whoever added a task can delete it."
 msgstr "Solo quien organiza o quien añadió la tarea puede eliminarla."
 
+#: travel/models.py
+msgid "Only the people on it (at the level I chose)"
+msgstr "Solo las personas que participan (con el nivel que elegí)"
+
 #: travel/lists.py
 msgid "Only the person who added an idea can change it."
 msgstr "Solo quien añadió una idea puede cambiarla."
@@ -6969,6 +6994,10 @@ msgstr "Otro"
 #: travel/visa_checks.py
 msgid "Other Schengen countries only for short visits, up to 90 days in 180."
 msgstr "Los demás países Schengen, solo para visitas cortas, hasta 90 días de cada 180."
+
+#: travel/models.py
+msgid "Other people going to this event."
+msgstr "Otras personas que van a este evento."
 
 #: travel/models.py
 msgid "Other people on this trip (joint trips)."
@@ -8321,6 +8350,15 @@ msgstr "Seychelles"
 #, python-format
 msgid "Share %(trip)s"
 msgstr "Compartir %(trip)s"
+
+#: travel/pagedata_detail.py
+msgid "Share plans"
+msgstr "Compartir planes"
+
+#: travel/views_people.py
+#, python-format
+msgid "Share plans with %(name)s"
+msgstr "Compartir planes con %(name)s"
 
 #: travel/models_group.py
 msgid "Share the amount"

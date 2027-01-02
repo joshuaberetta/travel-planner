@@ -12,7 +12,7 @@ import { t, T, tn } from "../../../i18n";
 interface StayData {
   id: number; level: string; heading: string; person: PersonRef; companions: string[]; where: string; dates: string;
   nights: number | null; approximate: boolean; category: string | null; category_label: string; status: string;
-  status_label: string; notes: string; trip: LinkRef | null; visibility: string; has_group_levels: boolean;
+  status_label: string; notes: string; trip: LinkRef | null; visibility: string; seen_by: { name: string; level: string }[] | null; has_group_levels: boolean;
   map: { lat: number; lng: number; zoom: number; label: string; country: string };
 }
 interface EventData {
@@ -154,7 +154,11 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
                     ? <CopyField value={unseen.link} label={t("Your follow link")} />
                     : <div><PostButton to={unseen.make} data={{ do: "on", next: location.pathname }} className="button secondary small">{t("Make my follow link")}</PostButton></div>}
                 </>
-              ) : stay.visibility}{stay.has_group_levels && urls && <span className="muted small">{" "}<T text="(with group levels: <a>see the form</a>)" a={<a href={urls.edit} />} /></span>}</dd>
+              ) : stay.visibility}
+              {stay.seen_by && (stay.seen_by.length
+                ? stay.seen_by.map((p) => <div className="small" key={p.name}><strong>{p.name}</strong>{" · "}{p.level}</div>)
+                : <div className="muted small">{t("Nobody on it can see it yet: they need an account, and you need to let them follow you.")}</div>)}
+              {stay.has_group_levels && urls && <span className="muted small">{" "}<T text="(with group levels: <a>see the form</a>)" a={<a href={urls.edit} />} /></span>}</dd>
             </>
           )}
           {stay.notes && <><dt>{t("Notes")}</dt><dd><Prose text={stay.notes} /></dd></>}

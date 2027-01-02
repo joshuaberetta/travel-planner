@@ -8,7 +8,7 @@ import { T, t, tn } from "../../i18n";
 
 interface Overlap {
   id: number; kind: string; kind_label: string; possible: boolean; new: boolean; start: string; month: string; when: string; distance: string;
-  mine: LinkRef & { dates: string }; theirs: LinkRef & { dates: string }; unseen?: "private" | "level";
+  mine: LinkRef & { dates: string }; theirs: LinkRef & { dates: string }; unseen?: "private" | "people" | "level";
 }
 interface Friend { person: PersonRef; overlaps: Overlap[]; reach_out?: string; mailto?: string; contact?: boolean }
 interface Props {
@@ -45,6 +45,8 @@ function Meeting({ o }: { o: Row }) {
         <div className="muted small">
           {o.unseen === "private"
             ? <T text="{name} doesn't see this: your stay is set to “Only me”. <a>Change who sees it</a>." name={name} a={<a href={`${o.mine.url}edit/`} />} />
+            : o.unseen === "people"
+            ? <T text="{name} doesn't see this: your stay is shown only to the people on it. <a>Change who sees it</a>." name={name} a={<a href={`${o.mine.url}edit/`} />} />
             : t("{name} doesn't see this: they don't follow you, or see only that you're busy.", { name })}
         </div>
       )}

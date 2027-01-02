@@ -24,7 +24,7 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import billing, countries, group, services, wall
+from . import access, billing, countries, group, services, wall
 from .models import Follow, FollowLevel, Status, Stay, Trip
 from .models_bucket import Adventure, AdventureInterest, AdventurePlace
 from .models_group import new_token
@@ -522,13 +522,12 @@ def _busy(user, start: date, end: date) -> list[tuple[date, date, str]]:
     """The user's confirmed and tentative stays in a span, merged where they
     touch. Ideas don't count: they're no firmer than the adventure."""
     stays = (
-        Stay.objects.filter(
-            Q(person__user=user) | Q(companions__user=user),
+        access.stays_on(user.person)
+        .filter(
             status__in=(Status.CONFIRMED, Status.TENTATIVE),
             end_date__gte=start,
             start_date__lte=end,
         )
-        .distinct()
         .select_related("place")
         .order_by("start_date", "end_date")
     )

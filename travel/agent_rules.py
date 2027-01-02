@@ -7,11 +7,10 @@ They only know the stays in the app, so the wording says so.
 
 from datetime import date, timedelta
 
-from django.db.models import Q
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
-from . import findings, present, vaccine_checks, visa
+from . import access, findings, present, vaccine_checks, visa
 from .dates import day_month, format_dates, short_date
 from .language import ENGLISH, speaking
 from .models import Finding, Status, Stay
@@ -26,10 +25,9 @@ SCHENGEN_KEY = "rules:schengen-90-180"
 
 
 def my_stays(user, since: date | None = None):
-    """The user's own stays (and joint ones they're on) ending on or after
-    `since`, every status."""
-    person = user.person
-    qs = Stay.objects.filter(Q(person=person) | Q(companions=person)).distinct()
+    """The user's own stays (and joint ones they're on and may see) ending on or
+    after `since`, every status."""
+    qs = access.stays_on(user.person)
     if since:
         qs = qs.filter(end_date__gte=since)
     return qs.select_related("place").order_by("start_date", "end_date")
