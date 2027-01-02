@@ -449,6 +449,12 @@ ol.legs { list-style: none; padding: 0; display: grid; grid-template-columns: mi
 ol.legs .gap { padding-inline-start: 1rem; border-inline-start: 2px dashed var(--line); margin-inline-start: 1rem; }
 ol.legs .events { margin: 0.4rem 0 0; }
 .pick-list { display: grid; gap: 0.3rem; max-height: 24rem; overflow-y: auto; margin-bottom: 0.75rem; }
+.loose-stays { display: grid; gap: 0.5rem; margin: 0 0 1.25rem; padding: 0; list-style: none; }
+.loose-stays li { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; margin: 0; padding: 0.6rem 0.9rem; }
+.stay-limits.fold { margin-block: 1rem; }
+.month-pick { border: 0; margin-inline: 0; padding: 0; }
+.month-pick > div { display: flex; gap: 0.5rem; }
+.month-pick select { flex: 1; min-width: 0; }
 .pick-list label { display: flex; gap: 0.5rem; align-items: baseline; }
 
 /* Bookings */

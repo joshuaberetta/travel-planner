@@ -1,11 +1,11 @@
 import "../../../styles/whatson.css";
-import { Copy } from "@/components/CopyField";
+import { Copy, CopyField } from "@/components/CopyField";
 import { Bookings, type BookingData } from "@/components/Bookings";
 import { Back, DeleteButton, Dot, Out, PageHead, type LinkRef, type PersonRef, Prose, Who } from "@/components/bits";
 import { Findings, type FindingData } from "@/components/Finding";
 import { Briefs, type Brief, KnownMatches, type KnownMatch } from "@/components/Known";
 import { WorldMap } from "@/components/WorldMap";
-import { Form } from "@/lib/router";
+import { Form, PostButton } from "@/lib/router";
 import { t, T, tn } from "../../../i18n";
 
 interface StayData {
@@ -37,14 +37,17 @@ interface Props {
   bookings: BookingData[] | null;
   known: KnownMatch[] | null;
   visiting: { id: number; person: PersonRef; when: string; kind: string; km: number | null; kind_label: string; distance: string; theirs: { label: string; url: string; dates: string } }[] | null;
+  /** There when nobody follows the person, so that nobody can see the stay whatever it says. */
+  unseen?: { link: string; make: string; chosen: boolean };
   offers?: { kind: string; text: string; partner: string; url: string }[];
 }
 
 /** How long each traveller may stay: the day they typed in, or plainly "not checked". Only the user sees it. */
 function StayLimits({ limits }: { limits: Limits }) {
-  return (
-    <section className="stay-limits">
-      <h2>{t("How long you can stay")}</h2>
+  // Nothing known for anyone: one closed line, not a page that opens with what is missing.
+  const unknown = limits.rows.every((row) => row.status === "not_checked" && !row.by_visa?.known);
+  const body = (
+    <>
       <p className="muted small">{t("Enter the last legal day from the passport stamp or visa. It beats any general rule, and reminders run from it. Only you see this; never enter a passport number.")}{limits.visas && <> <a href={limits.visas}>{t("Your visas and days left")}</a></>}</p>
       <ul className="limit-list">
         {limits.rows.map((row) => (
@@ -73,7 +76,7 @@ function StayLimits({ limits }: { limits: Limits }) {
               </p>
             )}
             {row.reason === "no_nationality" && row.you && <p className="small"><a href={limits.details}>{t("Add your nationality and passport expiry")}</a></p>}
-            <details open={row.status === "not_checked"}>
+            <details>
               <summary>{row.last_legal_day ? t("Change or extend") : t("Enter the last legal day")}</summary>
               <Form action={limits.save} className="inline-form">
                 <input type="hidden" name="person" value={row.person_id} />
@@ -91,11 +94,25 @@ function StayLimits({ limits }: { limits: Limits }) {
           </li>
         ))}
       </ul>
+    </>
+  );
+  if (unknown) {
+    return (
+      <details className="stay-limits fold">
+        <summary>{limits.rows.some((row) => row.you && row.reason === "no_nationality") ? t("Visa days: add your nationality to check") : t("Visa days: not checked yet")}</summary>
+        {body}
+      </details>
+    );
+  }
+  return (
+    <section className="stay-limits">
+      <h2>{t("How long you can stay")}</h2>
+      {body}
     </section>
   );
 }
 
-export default function Stay({ stay, editable, urls, events, findings, briefs, bookings, known, visiting, offers, limits }: Props) {
+export default function Stay({ stay, editable, urls, events, findings, briefs, bookings, known, visiting, offers, limits, unseen }: Props) {
   return (
     <>
       <Back href="/stays/">{t("All stays")}</Back>
@@ -127,7 +144,14 @@ export default function Stay({ stay, editable, urls, events, findings, briefs, b
           {editable && (
             <>
               <dt>{t("Visible to")}</dt>
-              <dd>{stay.visibility}{stay.has_group_levels && urls && <span className="muted small">{" "}<T text="(with group levels: <a>see the form</a>)" a={<a href={urls.edit} />} /></span>}</dd>
+              <dd>{unseen?.chosen ? (
+                <>
+                  {t("Nobody can see this yet. Share your follow link:")}
+                  {unseen.link
+                    ? <CopyField value={unseen.link} label={t("Your follow link")} />
+                    : <div><PostButton to={unseen.make} data={{ do: "on", next: location.pathname }} className="button secondary small">{t("Make my follow link")}</PostButton></div>}
+                </>
+              ) : stay.visibility}{stay.has_group_levels && urls && <span className="muted small">{" "}<T text="(with group levels: <a>see the form</a>)" a={<a href={urls.edit} />} /></span>}</dd>
             </>
           )}
           {stay.notes && <><dt>{t("Notes")}</dt><dd><Prose text={stay.notes} /></dd></>}

@@ -305,6 +305,15 @@ def _list_trips(user, arguments: dict, channel="mcp") -> dict:
                 : 10 if _int(arguments, "past_limit") is None else _int(arguments, "past_limit")
             ]
         ],
+        "stays_without_trip": [
+            {
+                "id": s.pk,
+                "label": s.label,
+                "start": s.start_date.isoformat(),
+                "end": s.end_date.isoformat(),
+            }
+            for s in trips.loose_stays(user)[:20]
+        ],
     }
 
 
@@ -1151,7 +1160,8 @@ TOOLS = [
         title="List trips",
         description=(
             "Your trips (private groupings of your stays), upcoming first, with "
-            "dates, nights, places and stay ids."
+            "dates, nights, places and stay ids, and the user's own stays from today on "
+            "that are in no trip: save_trip groups them."
         ),
         input_schema=_schema({"past_limit": {"type": "integer", "minimum": 0, "maximum": 50}}),
         scope="read",

@@ -195,7 +195,7 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand }:
   const waiting = state.turns.filter((turn) => turn.status === "waiting").length;
 
   return (
-    <div className={compact ? "chat-box compact" : "chat-box"}>
+    <div className={`chat-box${compact ? " compact" : ""}${add && !state.turns.length ? " adding" : ""}`}>
       <div className="chat" aria-live="polite" ref={list}>
         {state.more && <button type="button" ref={top} className="link chat-older" onClick={further}>{t("Show earlier messages")}</button>}
         {state.turns.length === 0 && !state.blocked && !add && (

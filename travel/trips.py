@@ -139,6 +139,17 @@ def candidates(user, trip: Trip):
     )
 
 
+def loose_stays(user):
+    """The user's own stays from today on that are in no trip, soonest first."""
+    return (
+        Stay.objects.filter(
+            person__user=user, trip__isnull=True, end_date__gte=timezone.localdate()
+        )
+        .select_related("place", "person")
+        .order_by("start_date", "pk")
+    )
+
+
 def save_trip(user, form) -> Trip:
     if not form.is_valid():
         raise services.ServiceError(_("Please fix the highlighted fields."), services._errors(form))
@@ -156,7 +167,7 @@ def set_stays(user, trip: Trip, stay_ids, channel: str = "web") -> tuple[int, in
     Ids the user can't pick are ignored."""
     if trip.owner_id != user.pk:
         raise services.NotFound(_("No such trip."))
-    wanted = {int(i) for i in stay_ids}
+    wanted = {int(i) for i in stay_ids if str(i).isdecimal()}
     pickable = {s.pk: s for s in candidates(user, trip)}
     added = removed = 0
     with transaction.atomic():

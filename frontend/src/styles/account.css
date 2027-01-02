@@ -19,6 +19,8 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .assistant { max-width: 46rem; margin-inline: auto; }
 .assistant .chat-foot { position: sticky; bottom: 0; z-index: 2; margin-inline: -0.5rem; padding: 0.6rem 0.5rem 0.4rem; background: var(--bg); }
 .assistant .chat { min-height: calc(100dvh - 24rem); align-content: end; }
+/* Opened to add something, with nothing said yet: the question and its examples come first. */
+.assistant .adding .chat { min-height: 0; margin: 0; }
 @media (max-width: 899px) {
   .assistant .chat-foot { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
 }

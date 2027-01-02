@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { When } from "@/components/When";
 import { Field, Fields, FormErrors, GroupLevels, type DjangoForm, type GroupLevel, HiddenFields, PlacePicker } from "@/components/Form";
 import { Form } from "@/lib/router";
 import { t } from "../../../i18n";
@@ -10,13 +11,15 @@ interface Props {
   groups: GroupLevel[];
   group_levels: [string, string][];
   cancel: string;
+  /** Nobody follows the person yet: no words about the level they chose. */
+  no_followers?: boolean;
 }
 
 const MORE = ["category", "status", "trip", "no_lodging_needed"];
 const hasChoices = (form: DjangoForm, name: string, min: number) => (form.fields[name]?.choices?.length ?? 0) >= min;
 
 /** Add or edit a stay or an event. */
-export default function ItemForm({ kind, heading, form, groups, group_levels, cancel }: Props) {
+export default function ItemForm({ kind, heading, form, groups, group_levels, cancel, no_followers }: Props) {
   const f = form.fields;
   const editing = Boolean(f.start_date?.value);
   const [who, setWho] = useState(String(f.person?.value ?? ""));
@@ -31,13 +34,16 @@ export default function ItemForm({ kind, heading, form, groups, group_levels, ca
         {kind === "stay" ? (
           <>
             <div onChange={(ev) => { const el = ev.target as unknown as HTMLSelectElement; if (el.name === f.person?.html_name) setWho(el.value); }}>
-              <Fields form={form} names={["person", "title"]} />
+              {/* Nobody else to choose: no question to ask. */}
+              {hasChoices(form, "person", 2) ? <Fields form={form} names={["person", "title"]} /> : <><Field field={{ ...f.person, type: "hidden" }} /><Field field={f.title} /></>}
             </div>
             <PlacePicker form={form} />
-            <Fields form={form} names={["start_date", "end_date", "date_precision"]} />
+            <When form={form} />
             {/* On the form itself: a stay starts as yours alone, and following each
                 other shows nothing until this says otherwise. */}
-            <Field field={f.visibility} label={t("Who sees this")} />
+            <Field field={no_followers ? { ...f.visibility, choices: f.visibility.choices?.map(([v, label]) => [v, v === "friends" ? t("People I let follow me") : label]) } : f.visibility} label={t("Who sees this")}>
+              {no_followers ? t("Nobody follows you yet, so nobody else can see it until you let someone.") : undefined}
+            </Field>
             {/* Whoever the stay is for is on it already: only the others can come along. */}
             {others.length > 0 && <Field key={who} field={{ ...f.companions, choices: others }} />}
             {/* The rest have sensible defaults: out of the way for a new stay,
@@ -53,7 +59,8 @@ export default function ItemForm({ kind, heading, form, groups, group_levels, ca
           <>
             <Fields form={form} names={["title", "person"]} />
             <div onChange={(ev) => setStay((ev.target as unknown as HTMLSelectElement).value)}><Field field={f.stay} /></div>
-            <Fields form={form} names={["start_date", "end_date", "date_precision", "category"]} />
+            <When form={form} />
+            <Field field={f.category} />
             {/* Inside a stay the stay decides who sees it: no choice to offer here. */}
             {stay ? <Field field={{ ...f.visibility, type: "hidden" }} /> : <Field field={f.visibility} label={t("Who sees this")} />}
             <PlacePicker form={form} label={t("Place (if different from the stay)")} />
