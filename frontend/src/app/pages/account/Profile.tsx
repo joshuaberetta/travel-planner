@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { type DjangoForm, Fields, FormErrors, PlacePicker } from "@/components/Form";
 import { Form, PostButton, useShared, visit } from "@/lib/router";
 import { ConnectSteps } from "@/components/Connect";
@@ -23,8 +24,11 @@ interface Props {
   kept_too: string;
 }
 
+const MORE = ["overlap_radius_km", "overlap_emails", "reach_out_weeks", "getting_started_emails", "home_currency", "receipt_images", "reach_out", "share_email"];
+
 export default function Profile({ form, home, has_mfa, apps, changes, calendar, mcp_url, plan, push, vee, menu, boards_url, kept_too }: Props) {
   const { site } = useShared();
+  const [wide] = useState(() => !matchMedia("(max-width: 760px)").matches);
   const setCalendar = (action: string, include?: boolean) =>
     visit(calendar.settings_url, { method: "post", data: { action, ...(include === undefined ? {} : { include: include ? "1" : "" }) }, keepScroll: true });
   return (
@@ -32,14 +36,17 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
       <h1>{t("Profile")}</h1>
       <Form className="card form">
         <FormErrors form={form} />
-        <Fields form={form} names={["name", "colour", "overlap_radius_km", "overlap_emails", "reach_out_weeks", "getting_started_emails", "home_currency", "receipt_images"]} />
-        <Fields form={form} names={["reach_out", "share_email"]} />
+        <Fields form={form} names={["name", "colour"]} />
         <PlacePicker form={home} label={t("Home base")} />
+        {/* A phone shows the first three alone. What is wrong is never folded away. */}
+        <details className="more-settings" open={wide || MORE.some((n) => form.fields[n]?.errors.length)}
+          onInvalidCapture={(ev) => { ev.currentTarget.open = true; }}>
+          <summary>{t("More settings")}</summary>
+          <Fields form={form} names={MORE.slice(0, -2)} />
+          <Fields form={form} names={MORE.slice(-2)} />
+        </details>
         <div className="form-actions"><button type="submit" className="button">{t("Save")}</button></div>
       </Form>
-      <p className="muted small">
-        {t("Your colour is used for your row on the timeline and your route on the map.")}
-      </p>
 
       <h2 id="sign-in">{t("Sign-in and password")}</h2>
       <div className="card">

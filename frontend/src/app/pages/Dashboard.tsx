@@ -1,4 +1,5 @@
 import { Bookings, type BookingData } from "@/components/Bookings";
+import { FirstSteps, type Step } from "@/components/FirstSteps";
 import { Handovers, type HandoverDay } from "@/components/Handovers";
 import { PageHead } from "@/components/bits";
 import { Findings, type FindingData } from "@/components/Finding";
@@ -24,7 +25,7 @@ interface Props {
   all_clear?: string[];
   /** The newest message from Vee not read yet, or no words when there is none. */
   vee?: { text: string; url: string } | null;
-  first_steps?: { done: boolean; title: string; text: string; url: string }[];
+  first_steps?: Step[];
 }
 
 const away = (days: number) => (days < 0 ? t("overdue") : days === 0 ? t("today") : days === 1 ? t("tomorrow") : tn("in {n} day", "in {n} days", days));
@@ -33,7 +34,7 @@ export default function Dashboard({ home, year, has_money, todo, todo_count, on,
   const steps = first_steps ?? [];
   return (
     <>
-      <PageHead title={t("Dashboard")} />
+      <PageHead title={t("Home")} />
 
       {vee && (
         <a className={vee.text ? "vee-line new" : "vee-line"} href={vee.url}>
@@ -54,23 +55,7 @@ export default function Dashboard({ home, year, has_money, todo, todo_count, on,
         !steps.length && <p className="empty"><T text="Nothing coming up yet. <a>Add a stay</a> and this page fills in around it." a={<a href="/stays/new/" />} /></p>
       )}
 
-      {steps.length > 0 && (
-        <section className="card first-steps" aria-labelledby="first-steps">
-          <h2 id="first-steps">{t("Three things to start with")}</h2>
-          <ol>
-            {steps.map((s) => (
-              <li key={s.url} className={s.done ? "done" : undefined}>
-                <span className="mark" aria-hidden="true">{s.done ? "✓" : ""}</span>
-                <div>
-                  {s.done ? <strong>{s.title}</strong> : <a href={s.url}><strong>{s.title}</strong></a>}
-                  {s.done && <span className="sr"> ({t("done")})</span>}
-                  <p className="muted small">{s.text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
+      {steps.length > 0 && <FirstSteps steps={steps} />}
 
       <Handovers days={handovers} />
 

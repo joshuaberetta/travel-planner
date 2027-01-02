@@ -13,14 +13,15 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import account_data, billing, forms_json, language
+from . import account_data, billing, dashboard, forms_json, language
 from .models import Subscription
 from .pages import render_page
 
 
 @login_required
 def welcome(request):
-    return render_page(request, "account/Welcome", title=_("Welcome"))
+    steps = dashboard.first_steps(request.user)
+    return render_page(request, "account/Welcome", {"first_steps": steps}, title=_("Welcome"))
 
 
 @login_required

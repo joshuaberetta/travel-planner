@@ -157,6 +157,9 @@ class FirstVisitTests(TestCase):
         self.assertEqual(props["actions"], [])
         self.assertEqual(props["all_clear"], [])
         self.assertEqual([s["done"] for s in props["first_steps"]], [False, False, False])
+        # The welcome page has the same list, in the same order.
+        welcome = pages.props(self.client, reverse("travel:welcome"))
+        self.assertEqual(welcome["first_steps"], props["first_steps"])
 
     def test_each_line_needs_something_it_was_checked_against(self):
         today = timezone.localdate()

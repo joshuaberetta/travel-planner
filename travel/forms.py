@@ -137,6 +137,11 @@ class StayForm(DatePrecisionMixin, PlacePickerMixin, forms.ModelForm):
             "notes": forms.Textarea(attrs={"rows": 3}),
             "companions": forms.CheckboxSelectMultiple,
         }
+        help_texts = {
+            "no_lodging_needed": _l(
+                "Staying with friends, or it's sorted another way: Home won't ask."
+            ),
+        }
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
@@ -248,7 +253,13 @@ class ProfileForm(forms.Form):
         ),
     )
     colour = forms.CharField(
-        max_length=7, widget=forms.TextInput(attrs={"type": "color"}), label=_l("Colour")
+        max_length=7,
+        widget=forms.TextInput(attrs={"type": "color"}),
+        label=_l("Colour"),
+        help_text=_l(
+            "Press the box to choose another. It marks your row on the timeline and your "
+            "route on the map."
+        ),
     )
     overlap_radius_km = forms.IntegerField(
         min_value=1,
@@ -510,9 +521,7 @@ class BookingForm(forms.ModelForm):
     cancel_by = LocalDateTimeField(
         label=_l("Free cancellation until"),
         required=False,
-        help_text=_l(
-            "In the booking's own time zone. It shows on your dashboard before it passes."
-        ),
+        help_text=_l("In the booking's own time zone. It shows on Home before it passes."),
     )
 
     class Meta:

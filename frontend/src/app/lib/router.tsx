@@ -7,7 +7,7 @@
    that isn't one of our pages (sign-in, a download) gets a normal page load. */
 import {
   type ComponentType, type FormEvent, type FormHTMLAttributes, type ReactNode,
-  createContext, useContext, useSyncExternalStore,
+  createContext, useContext, useRef, useSyncExternalStore,
 } from "react";
 import type { PageData, Shared } from "../types";
 import { language, t } from "../../i18n";
@@ -220,9 +220,11 @@ type FormProps = Omit<FormHTMLAttributes<HTMLFormElement>, "method" | "onSubmit"
 /** A form that posts through the router. Fields are ordinary inputs with names. */
 export function Form({ action, method = "post", native, keepScroll, clear, children, ...rest }: FormProps) {
   const shared = useShared();
+  const sending = useRef(false);
   const onSubmit = (ev: FormEvent<HTMLFormElement>) => {
     if (native) return;
     ev.preventDefault();
+    if (sending.current) return; // pressed again while the first is on its way
     const submitter = (ev.nativeEvent as SubmitEvent).submitter;
     const data = new FormData(ev.currentTarget, submitter);
     const to = submitter?.getAttribute("formaction") || action || location.href;
@@ -233,7 +235,16 @@ export function Form({ action, method = "post", native, keepScroll, clear, child
       void visit(target.href, { keepScroll, replace: keepScroll });
     } else {
       const form = ev.currentTarget;
-      void visit(to, { method: "post", data, keepScroll }).then(() => { if (clear) form.reset(); });
+      const button = submitter ?? form.querySelector<HTMLElement>("button[type=submit]");
+      sending.current = true;
+      // Shown by the style (.button[data-busy]), so the words React drew stay its own.
+      button?.setAttribute("data-busy", form.classList.contains("form") && !button.classList.contains("danger") ? t("Saving…") : "");
+      button?.setAttribute("aria-disabled", "true");
+      void visit(to, { method: "post", data, keepScroll }).then(() => { if (clear) form.reset(); }).finally(() => {
+        sending.current = false;
+        button?.removeAttribute("data-busy");
+        button?.removeAttribute("aria-disabled");
+      });
     }
   };
   return (
